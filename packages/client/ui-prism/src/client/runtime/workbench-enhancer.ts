@@ -1,0 +1,787 @@
+/**
+ * Workbench Enhancer for `@deepseek-ai/dsh-client-ui-prism`:
+ * - Composer `ResizeObserver` responsive collapse (`data-t="1|2|5"`) & Studio placeholder
+ * - Sidebar nav fold (`More (N)` / `Less`) & active session glide pill
+ * - Sticky code headers + manual Fold/Expand button on blocks >= 48 lines (never auto-truncates)
+ * - Right-rail conversation Outline popover + search + Fold Steps + `Alt+ArrowUp/Down` + 720ms sonar
+ * - Inertial smooth Scroll-to-Bottom with immediate wheel/pointer/touch/key interrupt
+ * - 1200ms window-blur debounce (`data-ag-cs-win-blur="1"`) & CJK readability detection
+ */
+
+import { translatePrism, type PrismLocaleCode } from '../../shared/i18n.ts'
+import type { PrismSettings } from '../../shared/schema.ts'
+import { createAnimatedIconSvg } from './animated-icons.ts'
+import { glideIndicator } from './motion-engine.ts'
+
+/** Minimum number of lines in a code block before showing the manual Fold button. */
+export const MIN_CODE_FOLD_LINES = 48
+/** Debounce delay in ms after window blur before setting `data-ag-cs-win-blur="1"`. */
+export const WIN_BLUR_DEBOUNCE_MS = 1200
+/** Maximum number of visible sidebar workspace/session rows before folding under `sidebarNavFold`. */
+export const SIDEBAR_FOLD_LIMIT = 8
+
+/* v8 ignore next -- SSR default document guard */
+const getDefaultDoc = (): Document | undefined => (typeof document === 'undefined' ? undefined : document)
+/* v8 ignore next -- SSR default window guard */
+const getDefaultWin = (): Window | undefined => (typeof window === 'undefined' ? undefined : window)
+
+const CJK_CHAR_RE = /[\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF]/
+
+/**
+ * Count display lines in a `<pre>` code block element.
+ * @param text - Code text content.
+ * @returns Number of lines (>= 0).
+ */
+export function countCodeLines(text: string): number {
+  if (text.length === 0) return 0
+  const trimmed = text.endsWith('\n') ? text.slice(0, -1) : text
+  if (trimmed.length === 0) return 0
+  return trimmed.split('\n').length
+}
+
+/**
+ * Compute smooth scroll-to-bottom animation duration in milliseconds.
+ * @param distancePx - Remaining scroll distance in pixels.
+ * @returns Clamped duration in `[340, 540]` ms.
+ */
+export function computeScrollGlideDuration(distancePx: number): number {
+  /* v8 ignore next -- defensive guard for non-finite inputs */
+  const safeDist = Math.max(0, Number.isFinite(distancePx) ? distancePx : 0)
+  return Math.max(340, Math.min(540, Math.round(250 + Math.sqrt(safeDist) * 6.5)))
+}
+
+/**
+ * Collapse all expanded historical Think / Reasoning disclosure rows except the latest turn.
+ * @param doc - Document instance.
+ * @returns Number of disclosure rows collapsed.
+ */
+export function foldHistoricalSteps(doc: Document): number {
+  const openRows = [...doc.querySelectorAll<HTMLElement>(
+    '[data-variant="think"] [data-open="true"] [data-disclosure-row], [data-variant="think"] [data-disclosure-row][data-open="true"]',
+  )]
+  const rowSet = new Set<Element>()
+  const targets: HTMLElement[] = []
+  for (const row of openRows) {
+    /* v8 ignore next -- DOM querySelectorAll returns unique elements */
+    if (rowSet.has(row)) continue
+    rowSet.add(row)
+    const isRowTrigger = row.getAttribute('data-expandable') === 'true'
+      || row.getAttribute('role') === 'button'
+      || row.matches('button')
+    const clickable = isRowTrigger ? row : (row.querySelector<HTMLElement>('button') ?? row)
+    targets.push(clickable)
+  }
+  if (targets.length <= 1) return 0
+  let count = 0
+  for (const target of targets.slice(0, -1)) {
+    target.click()
+    count += 1
+  }
+  return count
+}
+
+/** Controller managing Prism workbench DOM enhancements with clean teardown. */
+export class WorkbenchEnhancer {
+  private settings: PrismSettings
+  private localeCode: PrismLocaleCode
+  private observer: MutationObserver | null = null
+  private resizeObserver: ResizeObserver | null = null
+  private observedComposerCard: HTMLElement | null = null
+  private originalPlaceholders = new WeakMap<HTMLTextAreaElement, string>()
+  private stampedPlaceholders = new WeakMap<HTMLTextAreaElement, string>()
+  private navExpanded = false
+  private lastSelectedSessionKey = ''
+  private lastSelectedSessionRect: DOMRect | null = null
+  private outlineOpen = false
+  private outlineQuery = ''
+  private blurTimer: ReturnType<typeof setTimeout> | null = null
+  private scanTimer: ReturnType<typeof setTimeout> | null = null
+  private scrollRaf = 0
+  private activeScrollCleanup: (() => void) | null = null
+  private sonarTimers = new Set<ReturnType<typeof setTimeout>>()
+  private destroyed = false
+
+  private readonly onWindowBlur = (): void => {
+    /* v8 ignore next -- listener active only when doc is present and enabled */
+    if (this.destroyed || this.doc === undefined || !this.settings.enabled) return
+    if (this.blurTimer !== null) clearTimeout(this.blurTimer)
+    this.blurTimer = setTimeout(() => {
+      this.blurTimer = null
+      /* v8 ignore next -- blurTimer cleared in destroy() and attach requires doc */
+      if (this.destroyed || this.doc === undefined) return
+      /* v8 ignore next -- browser always defines document.hasFocus */
+      const hasFocus = typeof this.doc.hasFocus === 'function' ? this.doc.hasFocus() : false
+      if (!hasFocus) {
+        this.doc.documentElement.setAttribute('data-ag-cs-win-blur', '1')
+      }
+    }, WIN_BLUR_DEBOUNCE_MS)
+  }
+
+  private readonly onWindowFocus = (): void => {
+    if (this.blurTimer !== null) {
+      clearTimeout(this.blurTimer)
+      this.blurTimer = null
+    }
+    this.doc?.documentElement.removeAttribute('data-ag-cs-win-blur')
+  }
+
+  private readonly onVisibilityChange = (): void => {
+    if (this.doc !== undefined && !this.doc.hidden) {
+      this.onWindowFocus()
+    }
+  }
+
+  private readonly onKeyDown = (e: KeyboardEvent): void => {
+    /* v8 ignore next -- detached on destroy */
+    if (this.destroyed || !this.settings.enabled) return
+    if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+      if (e.key === 'ArrowUp') {
+        e.preventDefault()
+        this.jumpUserTurn(-1)
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault()
+        this.jumpUserTurn(1)
+      }
+    }
+  }
+
+  private readonly onScrollToBottomClick = (e: MouseEvent): void => {
+    /* v8 ignore next -- detached on destroy; ignores non-button clicks */
+    if (this.destroyed || !this.settings.enabled || this.settings.scrollBottomMotion !== 'smooth') return
+    const target = (e.target as Element | null)?.closest('[data-scroll-to-bottom]')
+    /* v8 ignore next -- click outside button or missing scrollport */
+    if (target === null || this.doc === undefined) return
+    const scrollport = this.doc.querySelector<HTMLElement>('[data-conversation-scroll]')
+    /* v8 ignore next -- missing scrollport */
+    if (scrollport === null) return
+    e.preventDefault()
+    e.stopPropagation()
+    this.smoothScrollToBottom(scrollport)
+  }
+
+  /**
+   * @param initialSettings - Initial normalized Prism settings.
+   * @param initialLocale - Initial resolved Prism locale code.
+   * @param doc - Target Document instance.
+   * @param win - Target Window instance.
+   */
+  constructor(
+    initialSettings: PrismSettings,
+    initialLocale: PrismLocaleCode,
+    private readonly doc: Document | undefined = getDefaultDoc(),
+    private readonly win: Window | undefined = getDefaultWin(),
+  ) {
+    this.settings = initialSettings
+    this.localeCode = initialLocale
+  }
+
+  /**
+   * Update active settings and locale, re-synchronizing all DOM enhancements.
+   * @param settings - Updated Prism settings.
+   * @param localeCode - Updated resolved locale code.
+   */
+  update(settings: PrismSettings, localeCode: PrismLocaleCode): void {
+    this.settings = settings
+    this.localeCode = localeCode
+    if (!settings.enabled) {
+      this.cleanupInjectedUi()
+      return
+    }
+    this.syncAll()
+  }
+
+  /** Attach observers, global keyboard/focus listeners, and perform initial DOM pass. */
+  attach(): void {
+    /* v8 ignore next -- destroyed/SSR guard */
+    if (this.destroyed || this.doc === undefined) return
+    this.win?.addEventListener('blur', this.onWindowBlur)
+    this.win?.addEventListener('focus', this.onWindowFocus)
+    this.doc.addEventListener('visibilitychange', this.onVisibilityChange)
+    this.doc.addEventListener('keydown', this.onKeyDown)
+    this.doc.addEventListener('click', this.onScrollToBottomClick, true)
+
+    if (typeof MutationObserver !== 'undefined') {
+      this.observer = new MutationObserver(() => {
+        if (this.destroyed || !this.settings.enabled) return
+        if (this.scanTimer !== null) return
+        this.scanTimer = setTimeout(() => {
+          this.scanTimer = null
+          if (!this.destroyed && this.settings.enabled) {
+            this.syncAll()
+          }
+        }, 60)
+      })
+      this.observer.observe(this.doc.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['data-session-selected', 'data-streaming', 'data-phase', 'readonly', 'disabled'],
+      })
+    }
+
+    /* v8 ignore next -- runs initial pass when enabled at attach time */
+    if (this.settings.enabled) {
+      this.syncAll()
+    }
+  }
+
+  /** Run a full synchronous enhancement pass across composer, sidebar, code blocks, outline, and CJK. */
+  syncAll(): void {
+    /* v8 ignore next -- destroyed/SSR/disabled guard */
+    if (this.destroyed || this.doc === undefined || !this.settings.enabled) return
+    this.syncCjkAttribute(this.doc)
+    this.syncComposer(this.doc)
+    this.syncSidebarNavFold(this.doc)
+    this.syncSidebarGlidePill(this.doc)
+    this.syncCodeBlocks(this.doc)
+    this.syncOutlineTrigger(this.doc)
+  }
+
+  /**
+   * Jump to the previous (`-1`) or next (`+1`) `[data-user-message]` turn,
+   * scrolling it into view and applying a 720ms `[data-ag-cs-sonar="1"]` pulse.
+   * @param direction - `-1` for previous turn, `1` for next turn.
+   * @returns Whether a target turn was found and focused.
+   */
+  jumpUserTurn(direction: -1 | 1): boolean {
+    /* v8 ignore next -- SSR guard */
+    if (this.doc === undefined) return false
+    const turns = [...this.doc.querySelectorAll<HTMLElement>('[data-user-message]')]
+    /* v8 ignore next -- empty turns check */
+    if (turns.length === 0) return false
+
+    const activeKey = this.doc.documentElement.getAttribute('data-ag-cs-active-turn')
+    let idx = activeKey !== null
+      ? turns.findIndex((el, i) => (el.getAttribute('data-chat-anchor-key') ?? String(i)) === activeKey)
+      : (direction > 0 ? -1 : turns.length)
+    /* v8 ignore next -- wraps upward from index -1 */
+    if (idx === -1 && direction < 0) idx = turns.length
+    const nextIdx = Math.max(0, Math.min(turns.length - 1, idx + direction))
+    const target = turns[nextIdx]
+    /* v8 ignore next -- nextIdx is clamped within [0, turns.length - 1] */
+    if (target === undefined) return false
+
+    const key = target.getAttribute('data-chat-anchor-key') ?? String(nextIdx)
+    this.doc.documentElement.setAttribute('data-ag-cs-active-turn', key)
+    this.focusTurnElement(target)
+    return true
+  }
+
+  /**
+   * Smoothly scroll a scrollport to its bottom with immediate user-gesture cancellation.
+   * @param scrollport - Scrollable conversation container.
+   */
+  smoothScrollToBottom(scrollport: HTMLElement): void {
+    this.cancelSmoothScroll()
+    const startTop = scrollport.scrollTop
+    const targetTop = Math.max(0, scrollport.scrollHeight - scrollport.clientHeight)
+    const dist = Math.abs(targetTop - startTop)
+    if (dist <= 1) {
+      scrollport.scrollTop = targetTop
+      return
+    }
+
+    const duration = computeScrollGlideDuration(dist)
+    /* v8 ignore next -- non-browser Date.now fallback */
+    const startAt = typeof performance !== 'undefined' ? performance.now() : Date.now()
+    const abort = (): void => {
+      this.cancelSmoothScroll()
+    }
+    const events = ['wheel', 'pointerdown', 'touchstart', 'keydown'] as const
+    for (const ev of events) {
+      scrollport.addEventListener(ev, abort, { passive: true, once: true })
+    }
+    this.activeScrollCleanup = () => {
+      for (const ev of events) {
+        scrollport.removeEventListener(ev, abort)
+      }
+    }
+
+    const step = (now: number): void => {
+      /* v8 ignore next 4 -- RAF cancelled synchronously in destroy() */
+      if (this.destroyed) {
+        this.cancelSmoothScroll()
+        return
+      }
+      const elapsed = Math.max(0, now - startAt)
+      const t = Math.min(1, elapsed / duration)
+      const eased = 1 - Math.pow(1 - t, 3.6)
+      scrollport.scrollTop = Math.round(startTop + (targetTop - startTop) * eased)
+      if (t < 1 && typeof requestAnimationFrame === 'function') {
+        this.scrollRaf = requestAnimationFrame(step)
+      } else {
+        scrollport.scrollTop = targetTop
+        this.cancelSmoothScroll()
+      }
+    }
+
+    if (typeof requestAnimationFrame === 'function') {
+      this.scrollRaf = requestAnimationFrame(step)
+    } else {
+      scrollport.scrollTop = targetTop
+      this.cancelSmoothScroll()
+    }
+  }
+
+  /** Cancel any in-flight smooth scroll-to-bottom glide animation. */
+  cancelSmoothScroll(): void {
+    if (this.scrollRaf !== 0 && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(this.scrollRaf)
+    }
+    this.scrollRaf = 0
+    this.activeScrollCleanup?.()
+    this.activeScrollCleanup = null
+  }
+
+  /** Tear down all observers, listeners, timers, and injected DOM elements. */
+  destroy(): void {
+    this.destroyed = true
+    this.cancelSmoothScroll()
+    this.observer?.disconnect()
+    this.observer = null
+    this.resizeObserver?.disconnect()
+    this.resizeObserver = null
+    if (this.blurTimer !== null) {
+      clearTimeout(this.blurTimer)
+      this.blurTimer = null
+    }
+    if (this.scanTimer !== null) {
+      clearTimeout(this.scanTimer)
+      this.scanTimer = null
+    }
+    for (const timer of this.sonarTimers) {
+      clearTimeout(timer)
+    }
+    this.sonarTimers.clear()
+    this.win?.removeEventListener('blur', this.onWindowBlur)
+    this.win?.removeEventListener('focus', this.onWindowFocus)
+    this.doc?.removeEventListener('visibilitychange', this.onVisibilityChange)
+    this.doc?.removeEventListener('keydown', this.onKeyDown)
+    this.doc?.removeEventListener('click', this.onScrollToBottomClick, true)
+    this.cleanupInjectedUi()
+  }
+
+  private syncCjkAttribute(doc: Document): void {
+    const isCjkLocale = this.localeCode === 'zh-CN' || this.localeCode === 'zh-TW'
+      || this.localeCode === 'ja' || this.localeCode === 'ko'
+    let hasCjk = isCjkLocale
+    if (!hasCjk) {
+      const md = doc.querySelector('[data-assistant-markdown]')
+      if (md !== null && CJK_CHAR_RE.test(md.textContent)) {
+        hasCjk = true
+      }
+    }
+    if (hasCjk) {
+      doc.documentElement.setAttribute('data-ag-cs-cjk', '1')
+    } else {
+      doc.documentElement.removeAttribute('data-ag-cs-cjk')
+    }
+  }
+
+  private restoreStampedPlaceholder(ta: HTMLTextAreaElement): void {
+    const orig = this.originalPlaceholders.get(ta)
+    const stamped = this.stampedPlaceholders.get(ta)
+    if (orig !== undefined && stamped !== undefined && ta.placeholder === stamped) {
+      ta.placeholder = orig
+    }
+    this.stampedPlaceholders.delete(ta)
+  }
+
+  private resolveEffectiveMotion(doc: Document): PrismSettings['motionLevel'] {
+    const raw = doc.documentElement.getAttribute('data-ag-cs-motion')
+    if (raw === 'off' || raw === 'subtle' || raw === 'standard' || raw === 'ultra') {
+      return raw
+    }
+    return this.settings.motionLevel
+  }
+
+  private syncComposer(doc: Document): void {
+    const card = doc.querySelector<HTMLElement>('[data-composer-card]')
+    if (card === null) return
+
+    if (this.observedComposerCard !== card) {
+      this.resizeObserver?.disconnect()
+      this.observedComposerCard = card
+      const updateTokens = (width: number): void => {
+        if (width <= 0) return
+        if (width <= 340) card.setAttribute('data-t', '1 2 5')
+        else if (width <= 420) card.setAttribute('data-t', '1 2')
+        else if (width <= 520) card.setAttribute('data-t', '1')
+        else card.removeAttribute('data-t')
+      }
+      if (typeof ResizeObserver !== 'undefined') {
+        this.resizeObserver = new ResizeObserver((entries) => {
+          const entry = entries[0]
+          /* v8 ignore next -- ResizeObserver invokes with >=1 entry */
+          if (entry !== undefined) updateTokens(entry.contentRect.width)
+        })
+        this.resizeObserver.observe(card)
+      }
+      updateTokens(card.getBoundingClientRect().width)
+    }
+
+    const textarea = card.querySelector<HTMLTextAreaElement>('textarea')
+    /* v8 ignore next -- composer card contains textarea in DSH */
+    if (textarea === null) return
+    if (textarea.disabled || textarea.readOnly) {
+      this.restoreStampedPlaceholder(textarea)
+      card.removeAttribute('data-ag-cs-placeholder')
+      return
+    }
+    if (textarea.placeholder !== this.stampedPlaceholders.get(textarea)) {
+      this.originalPlaceholders.set(textarea, textarea.placeholder)
+    }
+    if (this.settings.composerRestyle && this.settings.placeholderStyle === 'studio') {
+      const studioText = translatePrism(this.localeCode, 'studioPlaceholder')
+      if (textarea.placeholder !== studioText) {
+        textarea.placeholder = studioText
+      }
+      this.stampedPlaceholders.set(textarea, studioText)
+      card.setAttribute('data-ag-cs-placeholder', 'studio')
+    } else {
+      this.restoreStampedPlaceholder(textarea)
+      card.removeAttribute('data-ag-cs-placeholder')
+    }
+  }
+
+  private syncSidebarNavFold(doc: Document): void {
+    const host = doc.querySelector<HTMLElement>('[data-sidebar-workspaces]')
+    if (host === null) return
+    const items = [...host.querySelectorAll<HTMLElement>('[data-workspace-row], [data-session-row]')]
+    const existingBtn = host.querySelector<HTMLButtonElement>('.ag-cs-sb-more-btn')
+
+    if (this.settings.sidebarNavFold !== 'on' || items.length <= SIDEBAR_FOLD_LIMIT) {
+      for (const item of items) {
+        item.removeAttribute('data-ag-sb-more-hidden')
+      }
+      existingBtn?.remove()
+      return
+    }
+
+    let hiddenCount = 0
+    for (let i = 0; i < items.length; i += 1) {
+      const item = items[i]
+      /* v8 ignore next -- dense array loop */
+      if (item === undefined) continue
+      const selected = item.getAttribute('data-session-selected') === 'true'
+      if (i >= SIDEBAR_FOLD_LIMIT && !this.navExpanded && !selected) {
+        item.setAttribute('data-ag-sb-more-hidden', '1')
+        hiddenCount += 1
+      } else {
+        item.removeAttribute('data-ag-sb-more-hidden')
+      }
+    }
+
+    const btn = existingBtn ?? doc.createElement('button')
+    btn.type = 'button'
+    btn.className = 'ag-cs-sb-more-btn'
+    btn.textContent = this.navExpanded
+      ? translatePrism(this.localeCode, 'navLessBtn')
+      : `${translatePrism(this.localeCode, 'navMoreBtn')} (${hiddenCount})`
+    if (existingBtn === null) {
+      btn.addEventListener('click', () => {
+        this.navExpanded = !this.navExpanded
+        this.syncSidebarNavFold(doc)
+      })
+      host.appendChild(btn)
+    }
+  }
+
+  private syncSidebarGlidePill(doc: Document): void {
+    const selected = doc.querySelector<HTMLElement>('[data-session-row][data-session-selected="true"]')
+    if (selected === null) return
+    const key = selected.getAttribute('data-session-id') ?? selected.textContent
+    const nextRect = selected.getBoundingClientRect()
+    const motionTier = this.resolveEffectiveMotion(doc)
+    const motionOk = motionTier === 'standard' || motionTier === 'ultra'
+
+    if (
+      motionOk
+      && this.settings.sidebarRestyle
+      && this.lastSelectedSessionKey !== ''
+      && this.lastSelectedSessionKey !== key
+      && this.lastSelectedSessionRect !== null
+      && nextRect.height > 0
+      && this.lastSelectedSessionRect.height > 0
+    ) {
+      const pill = doc.createElement('div')
+      pill.className = 'ag-cs-sidebar-glide-pill'
+      pill.setAttribute('aria-hidden', 'true')
+      if (selected.getAttribute('data-session-running') === 'true') {
+        pill.setAttribute('data-ag-cs-glide-running', '1')
+      }
+      const prevBarRect = {
+        left: Math.round(this.lastSelectedSessionRect.left + 2),
+        top: Math.round(this.lastSelectedSessionRect.top + 4),
+        width: 3,
+        height: Math.max(8, Math.round(this.lastSelectedSessionRect.height - 8)),
+      }
+      const nextBarRect = {
+        left: Math.round(nextRect.left + 2),
+        top: Math.round(nextRect.top + 4),
+        width: 3,
+        height: Math.max(8, Math.round(nextRect.height - 8)),
+      }
+      pill.style.left = `${nextBarRect.left}px`
+      pill.style.top = `${nextBarRect.top}px`
+      pill.style.height = `${nextBarRect.height}px`
+      doc.body.appendChild(pill)
+
+      glideIndicator(pill, prevBarRect, nextBarRect, {
+        durationMs: 240,
+        stiffness: 390,
+        damping: 32,
+        mass: 0.9,
+        motionTier,
+      })
+      setTimeout(() => {
+        pill.remove()
+      }, 260)
+    }
+
+    this.lastSelectedSessionKey = key
+    this.lastSelectedSessionRect = nextRect
+  }
+
+  private syncCodeBlocks(doc: Document): void {
+    const blocks = doc.querySelectorAll<HTMLElement>('.md-code-block')
+    for (const block of blocks) {
+      const bannerWrap = block.firstElementChild as HTMLElement | null
+      if (bannerWrap !== null && bannerWrap.getAttribute('data-ag-cs-code-sticky') !== '1') {
+        bannerWrap.setAttribute('data-ag-cs-code-sticky', '1')
+      }
+      const pre = block.querySelector('pre')
+      /* v8 ignore next -- .md-code-block always wraps a <pre> */
+      if (pre === null) continue
+      const lines = countCodeLines(pre.textContent)
+      const existingBtn = block.querySelector<HTMLButtonElement>('.ag-cs-code-fold-btn')
+      if (lines < MIN_CODE_FOLD_LINES) {
+        existingBtn?.remove()
+        block.removeAttribute('data-ag-cs-code-folded')
+        continue
+      }
+
+      const folded = block.getAttribute('data-ag-cs-code-folded') === '1'
+      const labelPrefix = folded
+        ? translatePrism(this.localeCode, 'expandCodeBtn')
+        : translatePrism(this.localeCode, 'foldCodeBtn')
+      const btnText = `${labelPrefix} (${lines} L)`
+
+      if (existingBtn !== null) {
+        if (existingBtn.textContent !== btnText) existingBtn.textContent = btnText
+        continue
+      }
+
+      const btn = doc.createElement('button')
+      btn.type = 'button'
+      btn.className = 'ag-cs-code-fold-btn'
+      btn.textContent = btnText
+      btn.addEventListener('click', () => {
+        const isFolded = block.getAttribute('data-ag-cs-code-folded') === '1'
+        if (isFolded) {
+          block.removeAttribute('data-ag-cs-code-folded')
+        } else {
+          block.setAttribute('data-ag-cs-code-folded', '1')
+        }
+        const currentLines = countCodeLines(pre.textContent)
+        const nextPrefix = isFolded
+          ? translatePrism(this.localeCode, 'foldCodeBtn')
+          : translatePrism(this.localeCode, 'expandCodeBtn')
+        btn.textContent = `${nextPrefix} (${currentLines} L)`
+      })
+
+      const actionHost = bannerWrap?.querySelector('div:last-child') ?? bannerWrap
+      if (actionHost !== null) {
+        actionHost.appendChild(btn)
+      }
+    }
+  }
+
+  private syncOutlineTrigger(doc: Document): void {
+    const chatFlow = doc.querySelector('[data-chat-flow]')
+    let trigger = doc.querySelector<HTMLButtonElement>('.ag-cs-nav-outline-trigger')
+    if (chatFlow === null) {
+      trigger?.remove()
+      doc.querySelector('.ag-cs-nav-outline-popover')?.remove()
+      this.outlineOpen = false
+      return
+    }
+
+    const motionOff = this.resolveEffectiveMotion(doc) === 'off'
+    if (trigger === null) {
+      trigger = doc.createElement('button')
+      trigger.type = 'button'
+      trigger.className = 'ag-cs-nav-outline-trigger'
+      const iconSvg = createAnimatedIconSvg(doc, 'layers-stack', { size: 14 })
+      /* v8 ignore else -- layers-stack is always valid */
+      if (iconSvg !== null) {
+        if (motionOff) iconSvg.removeAttribute('data-anim-icon')
+        trigger.appendChild(iconSvg)
+      }
+      trigger.setAttribute('aria-label', translatePrism(this.localeCode, 'outlineTitle'))
+      trigger.addEventListener('click', () => {
+        this.outlineOpen = !this.outlineOpen
+        this.renderOutlinePopover(doc)
+      })
+      doc.body.appendChild(trigger)
+    } else {
+      trigger.setAttribute('aria-label', translatePrism(this.localeCode, 'outlineTitle'))
+      const iconSvg = trigger.querySelector<SVGSVGElement>('svg.ag-anim-icon')
+      if (iconSvg !== null) {
+        if (motionOff) iconSvg.removeAttribute('data-anim-icon')
+        else iconSvg.setAttribute('data-anim-icon', 'layers-stack')
+      }
+    }
+
+    if (this.outlineOpen) {
+      this.renderOutlinePopover(doc)
+    }
+  }
+
+  private renderOutlinePopover(doc: Document): void {
+    const existing = doc.querySelector<HTMLElement>('.ag-cs-nav-outline-popover')
+    if (!this.outlineOpen) {
+      existing?.remove()
+      return
+    }
+
+    const titleText = translatePrism(this.localeCode, 'outlineTitle')
+    const foldText = translatePrism(this.localeCode, 'outlineFoldSteps')
+    const searchPlaceholder = translatePrism(this.localeCode, 'outlineSearchPlaceholder')
+
+    if (existing !== null) {
+      const titleEl = existing.querySelector<HTMLElement>('.ag-cs-nav-outline-head span')
+      const foldBtn = existing.querySelector<HTMLButtonElement>('.ag-cs-nav-outline-fold')
+      const searchEl = existing.querySelector<HTMLInputElement>('.ag-cs-nav-outline-search')
+      const listEl = existing.querySelector<HTMLElement>('.ag-cs-nav-outline-list')
+      /* v8 ignore else -- popover always contains its initial header, search, and list nodes */
+      if (titleEl !== null && foldBtn !== null && searchEl !== null && listEl !== null) {
+        if (titleEl.textContent !== titleText) titleEl.textContent = titleText
+        if (foldBtn.textContent !== foldText) foldBtn.textContent = foldText
+        if (searchEl.placeholder !== searchPlaceholder) searchEl.placeholder = searchPlaceholder
+        if (searchEl.value !== this.outlineQuery) searchEl.value = this.outlineQuery
+        this.renderOutlineItems(listEl, doc)
+        return
+      }
+    }
+
+    const popover = existing ?? doc.createElement('div')
+    popover.className = 'ag-cs-nav-outline-popover'
+    popover.replaceChildren()
+
+    const head = doc.createElement('div')
+    head.className = 'ag-cs-nav-outline-head'
+    const title = doc.createElement('span')
+    title.textContent = titleText
+    const foldBtn = doc.createElement('button')
+    foldBtn.type = 'button'
+    foldBtn.className = 'ag-cs-nav-outline-fold'
+    foldBtn.textContent = foldText
+    foldBtn.addEventListener('click', () => {
+      foldHistoricalSteps(doc)
+    })
+    head.append(title, foldBtn)
+
+    const search = doc.createElement('input')
+    search.type = 'search'
+    search.className = 'ag-cs-nav-outline-search'
+    search.value = this.outlineQuery
+    search.placeholder = searchPlaceholder
+    search.addEventListener('input', () => {
+      this.outlineQuery = search.value
+      this.renderOutlineItems(list, doc)
+    })
+
+    const list = doc.createElement('div')
+    list.className = 'ag-cs-nav-outline-list'
+    this.renderOutlineItems(list, doc)
+
+    popover.append(head, search, list)
+    /* v8 ignore else -- existing popover returns early above unless externally emptied */
+    if (!popover.isConnected) {
+      doc.body.appendChild(popover)
+    }
+  }
+
+  private renderOutlineItems(list: HTMLElement, doc: Document): void {
+    list.replaceChildren()
+    const turns = [...doc.querySelectorAll<HTMLElement>('[data-user-message]')]
+    const q = this.outlineQuery.trim().toLowerCase()
+    let matched = 0
+
+    for (let i = 0; i < turns.length; i += 1) {
+      const turn = turns[i]
+      /* v8 ignore next -- dense array loop */
+      if (turn === undefined) continue
+      const bubble = turn.querySelector('[data-user-bubble]')
+      const label = (bubble?.textContent ?? turn.textContent).trim().replace(/\s+/g, ' ')
+      if (q.length > 0 && !label.toLowerCase().includes(q)) continue
+
+      matched += 1
+      const item = doc.createElement('button')
+      item.type = 'button'
+      item.className = 'ag-cs-nav-outline-item'
+      item.textContent = `${i + 1}. ${label.slice(0, 64) || 'Turn'}`
+      item.addEventListener('click', () => {
+        const key = turn.getAttribute('data-chat-anchor-key') ?? String(i)
+        doc.documentElement.setAttribute('data-ag-cs-active-turn', key)
+        this.focusTurnElement(turn)
+      })
+      list.appendChild(item)
+    }
+
+    if (matched === 0) {
+      const empty = doc.createElement('div')
+      empty.className = 'ag-cs-nav-outline-item'
+      empty.textContent = translatePrism(this.localeCode, 'outlineEmpty')
+      list.appendChild(empty)
+    }
+  }
+
+  private focusTurnElement(target: HTMLElement): void {
+    /* v8 ignore next -- jsdom mock may omit scrollIntoView */
+    if (typeof target.scrollIntoView === 'function') {
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+    target.setAttribute('data-ag-cs-sonar', '1')
+    const timer = setTimeout(() => {
+      this.sonarTimers.delete(timer)
+      target.removeAttribute('data-ag-cs-sonar')
+    }, 720)
+    this.sonarTimers.add(timer)
+  }
+
+  private cleanupInjectedUi(): void {
+    /* v8 ignore next -- SSR guard */
+    if (this.doc === undefined) return
+    this.doc.documentElement.removeAttribute('data-ag-cs-win-blur')
+    this.doc.documentElement.removeAttribute('data-ag-cs-cjk')
+    this.doc.documentElement.removeAttribute('data-ag-cs-active-turn')
+    for (const btn of this.doc.querySelectorAll('.ag-cs-code-fold-btn')) btn.remove()
+    for (const block of this.doc.querySelectorAll('.md-code-block[data-ag-cs-code-folded]')) {
+      block.removeAttribute('data-ag-cs-code-folded')
+    }
+    for (const el of this.doc.querySelectorAll('[data-ag-cs-code-sticky]')) {
+      el.removeAttribute('data-ag-cs-code-sticky')
+    }
+    for (const btn of this.doc.querySelectorAll('.ag-cs-sb-more-btn')) btn.remove()
+    for (const hidden of this.doc.querySelectorAll('[data-ag-sb-more-hidden]')) {
+      hidden.removeAttribute('data-ag-sb-more-hidden')
+    }
+    for (const pill of this.doc.querySelectorAll('.ag-cs-sidebar-glide-pill')) pill.remove()
+    this.doc.querySelector('.ag-cs-nav-outline-trigger')?.remove()
+    this.doc.querySelector('.ag-cs-nav-outline-popover')?.remove()
+    this.outlineOpen = false
+
+    const card = this.doc.querySelector<HTMLElement>('[data-composer-card]')
+    if (card !== null) {
+      card.removeAttribute('data-t')
+      card.removeAttribute('data-ag-cs-placeholder')
+      const ta = card.querySelector<HTMLTextAreaElement>('textarea')
+      /* v8 ignore next -- ta present when composer card has textarea */
+      if (ta !== null) {
+        this.restoreStampedPlaceholder(ta)
+      }
+    }
+  }
+}

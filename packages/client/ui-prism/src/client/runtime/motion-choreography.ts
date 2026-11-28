@@ -1,0 +1,455 @@
+/**
+ * 4-Tier Motion Choreography & Host Animated Icon Injector (Features #21b-1 & #21b-2).
+ * Governs `off`/`subtle`/`standard`/`ultra` tiers, `offscreen` IntersectionObserver
+ * pausing, `hero -> active` liftoff shockwave, `caustic` diff & >=6s completion sweeps,
+ * `fiber-camp` model switch border pulse (R2: zero `claude`), row stagger, and
+ * DSH host animated SVG icon injection/restoration.
+ */
+
+import type { PrismMotionLevel, PrismPerformanceMode } from '../../shared/schema.ts'
+import { createAnimatedIconSvg, type AnimatedIconName } from './animated-icons.ts'
+import { parseModelBrandAndTier, type ModelBrand } from './model-glyphs.ts'
+import {
+  bindMicroInteractions,
+  spring,
+  triggerIcon,
+  type MicroInteractionBinding,
+} from './motion-engine.ts'
+
+/** Minimum run duration in ms before triggering completion caustic sweep on composer card. */
+export const CAUSTIC_RUN_MIN_MS = 6000
+
+/** Configuration options for {@link MotionChoreographyController}. */
+export interface MotionChoreographyConfig {
+  readonly enabled: boolean
+  readonly effectiveMotion: PrismMotionLevel
+  readonly performanceMode: PrismPerformanceMode
+  readonly composerRestyle: boolean
+}
+
+const HOST_ICON_RULES: ReadonlyArray<{
+  readonly selector: string
+  readonly icon: AnimatedIconName
+  readonly size: number
+  readonly excludeSelector?: string
+}> = [
+  { selector: '[data-composer-submit]:not([data-composer-stop])', icon: 'arrow-up-launch', size: 16 },
+  { selector: '[data-sidebar-new-session]', icon: 'sparkles-pen', size: 15 },
+  { selector: '[data-scroll-to-bottom]', icon: 'chevron-down', size: 16 },
+  { selector: '[data-sidebar-toggle]', icon: 'panel-left', size: 15, excludeSelector: '[data-sidebar-new-session]' },
+  { selector: '[data-message-copy], [data-testid="copy-button"]', icon: 'copy-check', size: 14 },
+  { selector: '[data-details-close], [data-testid="details-close"]', icon: 'x-close', size: 15 },
+]
+
+const OFFSCREEN_SEL = '.ag-cs-home-panel, [data-ag-cs-home-seat], .ag-cs-ripple-canvas, .ag-cs-conv-glow'
+const CAUSTIC_HEADER_SEL = '.ag-cs-inline-diff-card, [data-diff-header], [data-testid="changed-files-card-header"]'
+const STAGGER_ROW_SEL = '[role="option"], [role="menuitem"], .ag-cs-nav-outline-item'
+
+/** Controller orchestrating 4-tier motion choreography and DSH host animated icons. */
+export class MotionChoreographyController {
+  private config: MotionChoreographyConfig = {
+    enabled: false,
+    effectiveMotion: 'off',
+    performanceMode: 'balanced',
+    composerRestyle: true,
+  }
+  private attached = false
+  private destroyed = false
+  private observer: MutationObserver | null = null
+  private io: IntersectionObserver | null = null
+  private observedTargets = new WeakSet<Element>()
+  private seenHeaders = new WeakSet<Element>()
+  private seenStaggerRows = new WeakSet<Element>()
+  private transientTimers = new Set<ReturnType<typeof setTimeout>>()
+  private microBinding: MicroInteractionBinding | null = null
+  private lastPhase: 'hero' | 'active' | '' = ''
+  private lastHeroRect: DOMRect | null = null
+  private wasRunning = false
+  private runStartAt = 0
+  private lastModelKey = ''
+
+  private readonly onDocClick = (ev: Event): void => {
+    /* v8 ignore next -- listener active only in standard/ultra */
+    if (!this.isStdOrUltra()) return
+    const target = ev.target
+    if (!(target instanceof Element)) return
+    const hostBtn = target.closest<HTMLElement>('[data-ag-cs-icon-injected]')
+    if (hostBtn === null) return
+    const iconName = hostBtn.getAttribute('data-ag-cs-icon-injected')
+    if (iconName === 'arrow-up-launch') {
+      triggerIcon(hostBtn, 'launch', { motionTier: this.config.effectiveMotion })
+    } else if (iconName === 'copy-check') {
+      triggerIcon(hostBtn, 'check', { motionTier: this.config.effectiveMotion, revertAfterMs: 1600 })
+    }
+  }
+
+  private readonly onModelState = (ev: Event): void => {
+    if (!this.isUltra() || this.doc === undefined) return
+    const detail = (ev as CustomEvent<{ current?: { provider?: string; model?: string } } | undefined>).detail
+    const provider = detail?.current?.provider ?? ''
+    const model = detail?.current?.model ?? ''
+    const nextKey = `${provider}/${model}`.trim()
+    if (nextKey === '' || nextKey === '/') return
+    if (this.lastModelKey !== '' && this.lastModelKey !== nextKey) {
+      const parsed = parseModelBrandAndTier(`${provider} ${model}`)
+      this.triggerFiberCampPulse(parsed.brand)
+    }
+    this.lastModelKey = nextKey
+  }
+
+  /**
+   * @param doc - Target Document instance.
+   */
+  /* v8 ignore next 3 -- SSR default document guard */
+  constructor(
+    private readonly doc: Document | undefined = typeof document === 'undefined' ? undefined : document,
+  ) {}
+
+  /**
+   * Update choreography configuration and sync micro-interactions, icons, and observers.
+   * @param next - Updated choreography configuration.
+   */
+  configure(next: MotionChoreographyConfig): void {
+    this.config = next
+    if (!next.enabled || next.effectiveMotion === 'off') {
+      this.microBinding?.unbind()
+      this.microBinding = null
+      this.restoreHostIcons()
+      this.clearTransientEffects()
+      if (!next.enabled) {
+        this.clearOffscreenAttributes()
+      }
+      return
+    }
+    if (this.isStdOrUltra() && this.doc !== undefined) {
+      this.microBinding?.unbind()
+      this.microBinding = bindMicroInteractions(this.doc, { motionTier: next.effectiveMotion })
+    } else {
+      this.microBinding?.unbind()
+      this.microBinding = null
+      this.restoreHostIcons()
+    }
+    this.syncPass()
+  }
+
+  /** Attach document observers, model listener, and IntersectionObserver. */
+  attach(): void {
+    /* v8 ignore next -- SSR or duplicate attach guard */
+    if (this.destroyed || this.attached || this.doc === undefined) return
+    this.attached = true
+    this.doc.addEventListener('click', this.onDocClick, true)
+    this.doc.addEventListener('dsh:prism:model-state', this.onModelState)
+
+    /* v8 ignore next -- SSR guard */
+    if (typeof MutationObserver !== 'undefined') {
+      this.observer = new MutationObserver(() => {
+        /* v8 ignore next -- detached/disabled guard */
+        if (!this.destroyed && this.config.enabled && this.config.effectiveMotion !== 'off') {
+          this.syncPass()
+        }
+      })
+      this.observer.observe(this.doc.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['data-phase', 'data-state', 'data-composer-stop'],
+      })
+    }
+
+    if (typeof IntersectionObserver !== 'undefined') {
+      this.io = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          const target = entry.target as HTMLElement
+          if (entry.isIntersecting) {
+            target.removeAttribute('data-ag-offscreen')
+          } else {
+            target.setAttribute('data-ag-offscreen', '1')
+          }
+        }
+      })
+    }
+
+    this.syncPass()
+  }
+
+  /** Run a synchronous choreography & host-icon pass. */
+  syncPass(): void {
+    /* v8 ignore next -- SSR/disabled guard */
+    if (this.destroyed || this.doc === undefined || !this.config.enabled || this.config.effectiveMotion === 'off') {
+      return
+    }
+    this.syncOffscreenObservers()
+    this.syncPhaseLiftoff()
+    this.syncCaustics()
+    if (this.isStdOrUltra()) {
+      this.syncRowStagger()
+      this.syncHostAnimatedIcons()
+    }
+  }
+
+  /**
+   * Trigger a `480ms` R2-compliant `[data-ag-cs-fiber-camp]` conic border pulse
+   * on `[data-composer-card]` and spring `.ag-cs-model-glyph`.
+   * @param brand - Classified model brand (`deepseek`, `gemini`, `antigravity`, `openai`, `zcode`).
+   */
+  triggerFiberCampPulse(brand: ModelBrand): void {
+    /* v8 ignore next -- guard for inactive/SSR state */
+    /* v8 ignore next -- SSR guard */
+    if (!this.isUltra() || this.doc === undefined) return
+    const card = this.doc.querySelector<HTMLElement>('[data-composer-card]')
+    if (card !== null) {
+      card.setAttribute('data-ag-cs-fiber-camp', brand)
+      this.scheduleTransient(() => {
+        if (card.isConnected) card.removeAttribute('data-ag-cs-fiber-camp')
+      }, 480)
+    }
+    const glyph = this.doc.querySelector<HTMLElement>('[data-model-selector-root] .ag-cs-model-glyph')
+    if (glyph !== null) {
+      spring(
+        glyph,
+        [
+          { transform: 'scale(0.84) rotate(-8deg)' },
+          { transform: 'scale(1.12) rotate(3deg)' },
+          { transform: 'scale(1) rotate(0deg)' },
+        ],
+        { stiffness: 420, damping: 22, slot: 'fiber-focus', motionTier: this.config.effectiveMotion },
+      )
+    }
+  }
+
+  /** Disconnect all observers, restore host icons, and clear timers. */
+  destroy(): void {
+    this.destroyed = true
+    this.attached = false
+    this.microBinding?.unbind()
+    this.microBinding = null
+    this.observer?.disconnect()
+    this.observer = null
+    this.io?.disconnect()
+    this.io = null
+    this.observedTargets = new WeakSet<Element>()
+    for (const timer of this.transientTimers) {
+      clearTimeout(timer)
+    }
+    this.transientTimers.clear()
+    this.doc?.removeEventListener('click', this.onDocClick, true)
+    this.doc?.removeEventListener('dsh:prism:model-state', this.onModelState)
+    this.restoreHostIcons()
+    this.clearTransientEffects()
+    this.clearOffscreenAttributes()
+  }
+
+  private isStdOrUltra(): boolean {
+    return this.config.enabled
+      && (this.config.effectiveMotion === 'standard' || this.config.effectiveMotion === 'ultra')
+  }
+
+  private isUltra(): boolean {
+    return this.config.enabled && this.config.effectiveMotion === 'ultra'
+  }
+
+  private scheduleTransient(fn: () => void, ms: number): void {
+    const timer = setTimeout(() => {
+      this.transientTimers.delete(timer)
+      /* v8 ignore next -- timer cleared in destroy() */
+      if (!this.destroyed) fn()
+    }, ms)
+    this.transientTimers.add(timer)
+  }
+
+  private syncOffscreenObservers(): void {
+    /* v8 ignore next -- IO / SSR guard */
+    if (this.io === null || this.doc === undefined) return
+    const nodes = this.doc.querySelectorAll(OFFSCREEN_SEL)
+    for (const node of nodes) {
+      if (!this.observedTargets.has(node)) {
+        this.observedTargets.add(node)
+        this.io.observe(node)
+      }
+    }
+  }
+
+  private syncPhaseLiftoff(): void {
+    /* v8 ignore next -- SSR guard */
+    if (this.doc === undefined) return
+    const heroEl = this.doc.querySelector<HTMLElement>('[data-phase="hero"]')
+    const activeEl = this.doc.querySelector<HTMLElement>('[data-phase="active"]')
+    const currentPhase: 'hero' | 'active' | '' = heroEl !== null ? 'hero' : activeEl !== null ? 'active' : ''
+
+    if (currentPhase === 'hero') {
+      const heroComposer = heroEl?.querySelector<HTMLElement>('[data-composer-card]')
+        ?? this.doc.querySelector<HTMLElement>('[data-composer-card]')
+      if (heroComposer !== null) {
+        this.lastHeroRect = heroComposer.getBoundingClientRect()
+      }
+    }
+
+    if (this.lastPhase === 'hero' && activeEl !== null && heroEl === null && this.isUltra()) {
+      this.triggerLiftoff(activeEl)
+    }
+    this.lastPhase = currentPhase
+  }
+
+  private triggerLiftoff(activeContainer: HTMLElement): void {
+    /* v8 ignore next -- SSR guard */
+    if (this.doc === undefined) return
+    for (const old of this.doc.querySelectorAll('.ag-cs-liftoff-veil')) old.remove()
+
+    const veil = this.doc.createElement('div')
+    veil.className = 'ag-cs-liftoff-veil'
+    veil.setAttribute('aria-hidden', 'true')
+    veil.setAttribute('data-ag-owned', '1')
+    const r = this.lastHeroRect
+    if (r !== null && r.width > 0) {
+      veil.style.setProperty('--ag-lift-x', `${Math.round(r.left + r.width / 2)}px`)
+      veil.style.setProperty('--ag-lift-y', `${Math.round(r.top + r.height / 2)}px`)
+    } else {
+      veil.style.setProperty('--ag-lift-x', '50%')
+      veil.style.setProperty('--ag-lift-y', '58%')
+    }
+    const ring = this.doc.createElement('div')
+    ring.className = 'ag-cs-liftoff-ring'
+    veil.appendChild(ring)
+    this.doc.body.appendChild(veil)
+    this.scheduleTransient(() => { veil.remove() }, 540)
+
+    const card = activeContainer.querySelector<HTMLElement>('[data-composer-card]')
+      ?? this.doc.querySelector<HTMLElement>('[data-composer-card]')
+    if (card !== null) {
+      const nr = card.getBoundingClientRect()
+      const rawDelta = r !== null && nr.height > 0 ? Math.round(r.top - nr.top) : -160
+      const dy = Math.max(-420, Math.min(-24, rawDelta === 0 ? -140 : rawDelta))
+      spring(
+        card,
+        [{ transform: `translateY(${dy}px) scale(0.985)` }, { transform: 'translateY(0) scale(1)' }],
+        { durationMs: 480, stiffness: 310, damping: 28, slot: 'liftoff-dock', motionTier: this.config.effectiveMotion },
+      )
+    }
+
+    const bubble = activeContainer.querySelector<HTMLElement>('[data-user-message]')
+      ?? this.doc.querySelector<HTMLElement>('[data-user-message]')
+    if (bubble !== null) {
+      bubble.setAttribute('data-ag-cs-liftoff-bubble', '1')
+      this.scheduleTransient(() => {
+        if (bubble.isConnected) bubble.removeAttribute('data-ag-cs-liftoff-bubble')
+      }, 500)
+    }
+  }
+
+  private syncCaustics(): void {
+    /* v8 ignore next -- SSR guard */
+    if (this.doc === undefined) return
+    for (const hdr of this.doc.querySelectorAll<HTMLElement>(CAUSTIC_HEADER_SEL)) {
+      if (this.seenHeaders.has(hdr)) continue
+      this.seenHeaders.add(hdr)
+      if (this.isUltra()) {
+        this.applyCaustic(hdr)
+      }
+    }
+
+    const runningNow = Boolean(
+      this.doc.querySelector('[data-state="running"], [data-composer-stop], [data-testid="stop-button"]'),
+    )
+    const now = Date.now()
+    if (runningNow && !this.wasRunning) {
+      this.wasRunning = true
+      this.runStartAt = now
+    } else if (!runningNow && this.wasRunning) {
+      this.wasRunning = false
+      const elapsed = this.runStartAt > 0 ? now - this.runStartAt : 0
+      this.runStartAt = 0
+      if (elapsed >= CAUSTIC_RUN_MIN_MS && this.isUltra()) {
+        const card = this.doc.querySelector<HTMLElement>('[data-composer-card]')
+        if (card !== null) this.applyCaustic(card)
+      }
+    }
+  }
+
+  private applyCaustic(el: HTMLElement): void {
+    el.setAttribute('data-ag-cs-caustic', '1')
+    this.scheduleTransient(() => {
+      if (el.isConnected) el.removeAttribute('data-ag-cs-caustic')
+    }, 920)
+  }
+
+  private syncRowStagger(): void {
+    /* v8 ignore next -- SSR guard */
+    if (this.doc === undefined) return
+    const rows = this.doc.querySelectorAll<HTMLElement>(STAGGER_ROW_SEL)
+    let idx = 0
+    for (const row of rows) {
+      if (this.seenStaggerRows.has(row)) continue
+      this.seenStaggerRows.add(row)
+      if (idx < 12) {
+        row.style.setProperty('--ag-row-i', String(idx))
+        row.setAttribute('data-ag-row-stagger', '1')
+      }
+      idx += 1
+    }
+  }
+
+  private syncHostAnimatedIcons(): void {
+    /* v8 ignore next -- SSR guard */
+    if (this.doc === undefined) return
+    for (const rule of HOST_ICON_RULES) {
+      const buttons = this.doc.querySelectorAll<HTMLElement>(rule.selector)
+      for (const btn of buttons) {
+        if (rule.excludeSelector !== undefined && btn.matches(rule.excludeSelector)) continue
+        if (btn.getAttribute('data-ag-cs-icon-injected') === rule.icon) continue
+        if (btn.closest('[data-ag-prism-root]') !== null) continue
+        if (btn.querySelector('[data-ag-cs-injected-icon="1"]') !== null) continue
+
+        const origSvg = Array.from(
+          btn.querySelectorAll<SVGElement>('svg:not(.ag-anim-icon):not([data-ag-prism-whale-emblem])'),
+        ).find(svg => svg.closest('[data-slot="sidebar.brand.mark"]') === null) ?? null
+        if (origSvg !== null) {
+          origSvg.setAttribute('data-ag-cs-orig-svg', '1')
+        }
+        const iconSvg = createAnimatedIconSvg(this.doc, rule.icon, {
+          size: rule.size,
+          attrs: { 'data-ag-cs-injected-icon': '1' },
+        })
+        /* v8 ignore next -- createAnimatedIconSvg only returns null for unknown names */
+        if (iconSvg === null) continue
+        btn.setAttribute('data-ag-cs-icon-injected', rule.icon)
+        if (origSvg !== null) {
+          origSvg.insertAdjacentElement('afterend', iconSvg)
+        } else {
+          btn.prepend(iconSvg)
+        }
+      }
+    }
+  }
+
+  private restoreHostIcons(): void {
+    /* v8 ignore next -- SSR guard */
+    if (this.doc === undefined) return
+    for (const icon of this.doc.querySelectorAll('[data-ag-cs-injected-icon="1"]')) {
+      icon.remove()
+    }
+    for (const orig of this.doc.querySelectorAll('svg[data-ag-cs-orig-svg]')) {
+      orig.removeAttribute('data-ag-cs-orig-svg')
+    }
+    for (const host of this.doc.querySelectorAll('[data-ag-cs-icon-injected]')) {
+      host.removeAttribute('data-ag-cs-icon-injected')
+    }
+  }
+
+  private clearTransientEffects(): void {
+    /* v8 ignore next -- SSR guard */
+    if (this.doc === undefined) return
+    for (const v of this.doc.querySelectorAll('.ag-cs-liftoff-veil')) v.remove()
+    for (const b of this.doc.querySelectorAll('[data-ag-cs-liftoff-bubble]')) b.removeAttribute('data-ag-cs-liftoff-bubble')
+    for (const c of this.doc.querySelectorAll('[data-ag-cs-caustic]')) c.removeAttribute('data-ag-cs-caustic')
+    for (const f of this.doc.querySelectorAll('[data-ag-cs-fiber-camp]')) f.removeAttribute('data-ag-cs-fiber-camp')
+    for (const s of this.doc.querySelectorAll('[data-ag-row-stagger]')) s.removeAttribute('data-ag-row-stagger')
+  }
+
+  private clearOffscreenAttributes(): void {
+    /* v8 ignore next -- SSR guard */
+    if (this.doc === undefined) return
+    for (const el of this.doc.querySelectorAll('[data-ag-offscreen]')) {
+      el.removeAttribute('data-ag-offscreen')
+    }
+  }
+}

@@ -1,0 +1,50 @@
+Obsidian Prism Port for DeepSeek Harness (`@deepseek-ai/dsh-client-ui-prism`)
+Derived from Obsidian Prism (黑曜棱镜)
+Copyright (C) 2026 RMvdesi (https://github.com/RMvdesi/obsidian-prism)
+DeepSeek Harness Port Modifications (C) 2026 DeepSeek Harness Prism Contributors (2026-11-27..2026-11-28)
+
+================================================================================
+1. PRIMARY LICENSE & DOWNSTREAM DERIVATIVE OBLIGATIONS (GPL-3.0 + Section 7)
+================================================================================
+
+This package is a port and adaptation of Obsidian Prism for DeepSeek Harness.
+Pursuant to Sections 4, 5, and 7 of the GNU General Public License v3.0
+(`GPL-3.0-only`), this work as a whole is licensed under `GPL-3.0-only` (see
+`LICENSE`), and preserves all required legal and attribution notices:
+
+  (a) Copyleft / Open-Source Reciprocity (Sections 5 & 6):
+      Any modified or derivative work distributed in source or bundled form
+      MUST be licensed as a whole at no charge under the GNU General Public
+      License v3.0, with complete corresponding source code made accessible.
+
+  (b) Preservation of Legal & Attribution Notices (Section 7(b)):
+      - Original Project: Obsidian Prism
+      - Original Author:  @RMvdesi (RMvdesi)
+      - Original Source:  https://github.com/RMvdesi/obsidian-prism
+      Equivalent attribution is also preserved in `README.md` and inside the
+      interactive Settings -> Prism -> About UI.
+
+  (c) Prominent Modification Marking & Non-Endorsement (Sections 5(a), 7(c)-(e)):
+      Modified on 2026-11-27..2026-11-28 for DeepSeek Harness (`dsh` dual-half Cordis
+      architecture, `--dsw-*` / `--shiki-*` token integration, and DeepSeek
+      Whale brand adaptation with all legacy non-whale mascot assets removed).
+      This derivative work is NOT an official release of Obsidian Prism or
+      @RMvdesi, and the names "Obsidian Prism" and "RMvdesi" are not used to
+      endorse or misrepresent this port as an official upstream release.
+
+================================================================================
+2. ABSORBED UPSTREAM OPEN-SOURCE COMPONENTS (MIT LICENSE — GPL-3.0 COMPATIBLE)
+================================================================================
+
+Preserved from upstream Obsidian Prism `NOTICE`:
+  - 0DNANCY/agy-claude-style (https://github.com/0DNANCY/agy-claude-style)
+    Copyright (c) 2026 0DNANCY — MIT License
+  - ATtacK030130/antigrative-dashboard v0.9.1 (https://github.com/ATtacK030130/antigrative-dashboard)
+    Copyright (c) 2026 AG Pulse contributors — MIT License
+  - LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider (https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider)
+    Copyright (c) 2026 月上寒 / LLYSH-HANNARI — MIT License
+  - yiheng8023/antigravity-chinese v3.3.63 (https://github.com/yiheng8023/antigravity-chinese)
+    Copyright (c) 2026 Antigravity Chinese Localization Contributors — MIT License
+  - Design & interaction inspirations: Nwflower/dsh-claude-style,
+    Microqian2th/dsh-codex-effort-slider, mobius/dsh-performance-slider,
+    claudenoshujin/claude-web, wp3171216237/dsh-TUI.

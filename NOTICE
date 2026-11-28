@@ -1,0 +1,29 @@
+DSH Prism (deepseek_harness_prism)
+Built on DeepSeek Harness (https://github.com/deepseek-ai/deepseek-harness)
+Integrating @deepseek-ai/dsh-client-ui-prism (ported from Obsidian Prism by @RMvdesi)
+
+================================================================================
+DUAL-LICENSE & ATTRIBUTION NOTICE
+================================================================================
+
+1. DeepSeek Harness Workspace & Host/Core Packages (`MIT License`)
+   Copyright (c) 2026 DeepSeek
+   Licensed under the MIT License (see `LICENSE` in the repository root).
+   Third-party dependency notices for the workspace are automatically compiled
+   in `THIRD_PARTY_NOTICES.md`.
+
+2. `@deepseek-ai/dsh-client-ui-prism` (`GPL-3.0-only` + Section 7 Attribution)
+   Location: `packages/client/ui-prism/`
+   Derived from Obsidian Prism (https://github.com/RMvdesi/obsidian-prism),
+   Copyright (C) 2026 RMvdesi.
+   DeepSeek Harness port modifications (C) 2026 DeepSeek Harness Prism Contributors
+   (2026-11-27..2026-11-28).
+   Licensed under GNU General Public License v3.0 (`GPL-3.0-only`); see
+   `packages/client/ui-prism/LICENSE`, `packages/client/ui-prism/NOTICE`, and
+   `packages/client/ui-prism/THIRD_PARTY_NOTICES.md` for full GPL-3.0 Section 7
+   and absorbed MIT component notices.
+
+3. Brand & Non-Affiliation Notice
+   Pursuant to `BRAND_GUIDELINES.md`, DSH Prism is an independent community
+   integration built on DeepSeek Harness and is not an official release of
+   DeepSeek AI or @RMvdesi / Obsidian Prism.

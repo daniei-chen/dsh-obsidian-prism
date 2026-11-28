@@ -1,0 +1,122 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from 'vitest'
+import { DEFAULT_PRISM_SETTINGS } from '../src/shared/schema.ts'
+import {
+  buildPrismTokenOverrides,
+  clearPrismRootAttributes,
+  resolveEffectiveMotionLevel,
+  syncPrismRootAttributes,
+} from '../src/client/theme-tokens.ts'
+
+describe('ui-prism theme token overrides and html[data-ag-cs-*] sync', () => {
+  it('builds 4 palettes + Follow Host + 5 accent token overrides', () => {
+    expect(buildPrismTokenOverrides({ ...DEFAULT_PRISM_SETTINGS, enabled: false })).toEqual({})
+    expect(buildPrismTokenOverrides({ ...DEFAULT_PRISM_SETTINGS, palette: 'host', accentTone: 'follow' })).toEqual({})
+
+    const hostIris = buildPrismTokenOverrides({ ...DEFAULT_PRISM_SETTINGS, palette: 'host', accentTone: 'iris' })
+    expect(hostIris['--dsw-alias-brand-primary']).toEqual({ light: '#7C3AED', dark: '#A58AF8' })
+
+    const obsidianCrystal = buildPrismTokenOverrides(DEFAULT_PRISM_SETTINGS)
+    expect(obsidianCrystal['--dsw-alias-bg-base']).toEqual({ light: '#F4F7FB', dark: '#0B0B0E' })
+    expect(obsidianCrystal['--dsw-specific-sidebar-fill']).toEqual({ light: '#E8EEF6', dark: '#09090B' })
+
+    const obsidianAlabaster = buildPrismTokenOverrides({ ...DEFAULT_PRISM_SETTINGS, lightPreset: 'alabaster' })
+    expect(obsidianAlabaster['--dsw-alias-bg-base']).toEqual({ light: '#F6F4EE', dark: '#0B0B0E' })
+
+    const warm = buildPrismTokenOverrides({ ...DEFAULT_PRISM_SETTINGS, palette: 'warm' })
+    expect(warm['--dsw-alias-bg-base']).toEqual({ light: '#F6F4EE', dark: '#141413' })
+    expect(warm['--dsw-alias-brand-primary']).toEqual({ light: '#C25934', dark: '#D97757' })
+
+    const mono = buildPrismTokenOverrides({ ...DEFAULT_PRISM_SETTINGS, accentTone: 'mono' })
+    expect(mono['--dsw-alias-brand-primary']).toEqual({ light: '#334155', dark: '#D4D7E0' })
+
+    const amber = buildPrismTokenOverrides({ ...DEFAULT_PRISM_SETTINGS, accentTone: 'amber' })
+    expect(amber['--dsw-alias-label-primary-foreground']).toEqual({ light: '#FFFFFF', dark: '#14120E' })
+  })
+
+  it('resolves motion level with OS prefers-reduced-motion and syncs/clears root attributes', () => {
+    expect(resolveEffectiveMotionLevel({ ...DEFAULT_PRISM_SETTINGS, motionLevel: 'off' }, false)).toBe('off')
+    expect(resolveEffectiveMotionLevel({ ...DEFAULT_PRISM_SETTINGS, motionLevel: 'ultra', ignoreReducedMotion: false }, true)).toBe('off')
+    expect(resolveEffectiveMotionLevel({ ...DEFAULT_PRISM_SETTINGS, motionLevel: 'ultra', ignoreReducedMotion: true }, true)).toBe('ultra')
+
+    const root = document.documentElement
+    syncPrismRootAttributes(root, {
+      ...DEFAULT_PRISM_SETTINGS,
+      palette: 'warm',
+      accentTone: 'cobalt',
+      cornerStyle: 'soft',
+      ambientIntensity: '35',
+      sidebarCompact: true,
+      codeLigatures: true,
+      logoInk: 'foreground',
+      homeRipple: false,
+      convRipple: 'medium',
+      mascot: 'off',
+      telemetryModule: 'on',
+      telemetryQuotaMode: 'both',
+      targetFps: '120',
+      effortSliderModule: 'on',
+      effortMemory: 'off',
+      periodicModelPicker: 'on',
+    }, 'light', false)
+
+    expect(root.getAttribute('data-ag-cs-style')).toBe('1')
+    expect(root.getAttribute('data-ag-cs-theme')).toBe('light')
+    expect(root.getAttribute('data-ag-cs-palette')).toBe('warm')
+    expect(root.getAttribute('data-ag-cs-accent')).toBe('cobalt')
+    expect(root.getAttribute('data-ag-cs-corners')).toBe('soft')
+    expect(root.getAttribute('data-ag-cs-ambient')).toBe('0.35')
+    expect(root.style.getPropertyValue('--ag-ambient-mul')).toBe('0.35')
+    expect(root.getAttribute('data-ag-cs-logo-ink')).toBe('foreground')
+    expect(root.getAttribute('data-ag-cs-home-ripple')).toBe('off')
+    expect(root.getAttribute('data-ag-cs-conv-ripple')).toBe('medium')
+    expect(root.getAttribute('data-ag-cs-mascot')).toBe('off')
+    expect(root.getAttribute('data-ag-cs-sidebar-compact')).toBe('on')
+    expect(root.getAttribute('data-ag-cs-ligatures')).toBe('1')
+    expect(root.getAttribute('data-ag-cs-telemetry')).toBe('on')
+    expect(root.getAttribute('data-ag-cs-telemetry-quota')).toBe('both')
+    expect(root.getAttribute('data-ag-cs-target-fps')).toBe('120')
+    expect(root.getAttribute('data-ag-cs-effort-slider')).toBe('on')
+    expect(root.getAttribute('data-ag-cs-effort-memory')).toBe('off')
+    expect(root.getAttribute('data-ag-cs-periodic-picker')).toBe('on')
+
+    // Repeat call exercises unchanged attribute branch
+    syncPrismRootAttributes(root, {
+      ...DEFAULT_PRISM_SETTINGS,
+      palette: 'warm',
+      accentTone: 'cobalt',
+      cornerStyle: 'soft',
+      ambientIntensity: '35',
+      sidebarCompact: true,
+      codeLigatures: true,
+      logoInk: 'foreground',
+      homeRipple: false,
+      convRipple: 'medium',
+      mascot: 'off',
+      telemetryModule: 'on',
+      telemetryQuotaMode: 'both',
+      targetFps: '120',
+      effortSliderModule: 'on',
+      effortMemory: 'off',
+      periodicModelPicker: 'on',
+    }, 'light', false)
+
+    syncPrismRootAttributes(root, { ...DEFAULT_PRISM_SETTINGS, enabled: false }, 'dark')
+    expect(root.hasAttribute('data-ag-cs-style')).toBe(false)
+
+    syncPrismRootAttributes(root, {
+      ...DEFAULT_PRISM_SETTINGS,
+      sidebarRestyle: false,
+      composerRestyle: false,
+      thoughtTranslate: 'ai',
+      thoughtView: 'bilingual',
+    }, 'dark')
+    expect(root.getAttribute('data-ag-cs-sidebar')).toBe('off')
+    expect(root.getAttribute('data-ag-cs-composer')).toBe('off')
+    expect(root.getAttribute('data-ag-prism-thought-view')).toBe('bilingual')
+    clearPrismRootAttributes(root)
+    expect(root.hasAttribute('data-ag-cs-sidebar')).toBe(false)
+    expect(root.hasAttribute('data-ag-prism-thought-view')).toBe(false)
+    expect(root.style.getPropertyValue('--ag-ambient-mul')).toBe('')
+  })
+})

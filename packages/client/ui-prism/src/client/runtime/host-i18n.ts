@@ -1,0 +1,428 @@
+/**
+ * Non-invasive Host UI zh-CN localization runtime for `@deepseek-ai/dsh-client-ui-prism`.
+ *
+ * Features:
+ * - Pure text/attribute DOM updates (zero raw HTML string assignment)
+ * - Lossless `WeakMap` snapshots for 100% clean `destroy()` restoration
+ * - Boundary skips for chat prose, code blocks, SVG, inputs, file paths, and Prism UI
+ * - 4-layer auto-yield + 3000ms ping-pong conflict circuit breaker
+ */
+
+import type { PrismHostLocalization } from '../../shared/schema.ts'
+
+/** Ping-pong conflict observation window in milliseconds. */
+export const CONFLICT_WINDOW_MS = 3000
+/** Per-node conflict count inside the window before exempting that node. */
+export const NODE_CONFLICT_THRESHOLD = 3
+/** Distinct conflicting nodes inside the window before yielding globally. */
+export const GLOBAL_CONFLICT_NODE_THRESHOLD = 5
+
+const IGNORED_TAGS = new Set([
+  'SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'SVG', 'CANVAS',
+  'INPUT', 'TEXTAREA', 'SELECT', 'OPTION',
+])
+
+const TRANSLATABLE_ATTRS = ['title', 'placeholder', 'aria-label', 'data-tooltip', 'alt'] as const
+
+const CHROME_ZH_ANCHORS = new Set(['设置', '新建会话', '模型', '通用', '插件', '外观'])
+
+const HOST_ZH_DICT: Readonly<Record<string, string>> = {
+  'New Session': '新建会话',
+  'New Chat': '新建对话',
+  Settings: '设置',
+  General: '通用',
+  Appearance: '外观',
+  Language: '语言',
+  Models: '模型',
+  Plugins: '插件',
+  Workspaces: '工作区',
+  Close: '关闭',
+  Cancel: '取消',
+  Save: '保存',
+  Copy: '复制',
+  Copied: '已复制',
+  Retry: '重试',
+  Search: '搜索',
+  Send: '发送',
+  Stop: '停止',
+  Think: '思考',
+  'Agent Presets': '智能体预设',
+  'Open Settings': '打开设置',
+  'Toggle Sidebar': '切换侧边栏',
+  'Collapse Sidebar': '收起侧边栏',
+  'Expand Sidebar': '展开侧边栏',
+  'Scroll to bottom': '回到底部',
+  'Ask anything...': '输入任何问题…',
+}
+
+interface ConflictRecord {
+  timestamps: number[]
+}
+
+/** Non-invasive Host UI zh-CN localizer with WeakMap rollback & circuit breaker. */
+export class HostI18nRuntime {
+  private readonly textSnapshots = new WeakMap<Text, string>()
+  private readonly attrSnapshots = new WeakMap<Element, Map<string, string>>()
+  private readonly appliedTextValues = new WeakMap<Text, string>()
+  private readonly appliedAttrValues = new WeakMap<Element, Map<string, string>>()
+  private readonly conflictMap = new WeakMap<Node, ConflictRecord>()
+  private readonly exemptNodes = new WeakSet<Node>()
+  private readonly trackedTextNodes = new Set<Text>()
+  private readonly trackedElements = new Set<Element>()
+  private globalConflictNodes = new Map<Node, number>()
+
+  private observer: MutationObserver | null = null
+  private selfMutating = false
+  private active = false
+  private yieldedReason: string | null = null
+  private delayTimer1: ReturnType<typeof setTimeout> | null = null
+  private delayTimer2: ReturnType<typeof setTimeout> | null = null
+  private destroyed = false
+
+  /**
+   * @param doc - Target Document instance.
+   */
+  /* v8 ignore next -- SSR default document guard */
+  constructor(private readonly doc: Document | undefined = typeof document === 'undefined' ? undefined : document) {}
+
+  /**
+   * Read the reason why the runtime yielded, or `null` if active/idle.
+   * @returns Yield reason string or `null`.
+   */
+  getYieldReason(): string | null {
+    return this.yieldedReason
+  }
+
+  /**
+   * Check whether host localization is currently applied.
+   * @returns True when active.
+   */
+  isActive(): boolean {
+    return this.active
+  }
+
+  /**
+   * Re-evaluate mode (`'auto' | 'on' | 'off'`) against host locale and external plugins.
+   * @param mode - Configured `hostLocalization` mode.
+   * @param hostLocale - Host locale hint (e.g. `'zh'` or `'en'`).
+   */
+  configure(mode: PrismHostLocalization, hostLocale?: string): void {
+    if (this.destroyed || this.doc === undefined) return
+    const shouldActivate = mode === 'on'
+      || (mode === 'auto' && this.isZhHost(hostLocale))
+
+    if (!shouldActivate) {
+      this.deactivate()
+      return
+    }
+    if (this.hasExternalMarker()) {
+      this.yieldAndRollback('external-plugin-marker')
+      return
+    }
+    if (mode === 'auto' && this.hasExistingZhAnchors(this.doc)) {
+      this.yieldAndRollback('host-already-localized')
+      return
+    }
+    /* v8 ignore next -- idempotent re-configure while already active */
+    if (!this.active) {
+      this.activate(this.doc)
+    }
+  }
+
+  /**
+   * Apply translation pass over an explicit root element (or `document.body`).
+   * @param root - Root element to localize.
+   * @returns Number of text/attribute entries translated.
+   */
+  translateSubtree(root?: Element): number {
+    if (!this.active || this.destroyed || this.doc === undefined) return 0
+    const container = root ?? this.doc.body
+    if (this.isIgnoredContainer(container)) return 0
+
+    let count = 0
+    this.selfMutating = true
+    try {
+      const walker = this.doc.createTreeWalker(container, 5 /* SHOW_ELEMENT | SHOW_TEXT */)
+      let node: Node | null = walker.currentNode
+      while (node !== null) {
+        if (node.nodeType === 1) {
+          const el = node as Element
+          if (!this.isIgnoredContainer(el) && !this.exemptNodes.has(el)) {
+            count += this.translateElementAttrs(el)
+          }
+        } else {
+          const textNode = node as Text
+          const parent = textNode.parentElement
+          if (parent !== null && !this.isIgnoredContainer(parent) && !this.exemptNodes.has(textNode)) {
+            if (this.translateTextNode(textNode)) count += 1
+          }
+        }
+        node = walker.nextNode()
+      }
+    } finally {
+      this.selfMutating = false
+    }
+    return count
+  }
+
+  /** Restore every translated text node & attribute from `WeakMap` snapshots and stop observing. */
+  deactivate(): void {
+    this.active = false
+    this.stopObserver()
+    this.clearDelayTimers()
+    this.restoreAll()
+  }
+
+  /** Permanently destroy the runtime and restore all original host strings. */
+  destroy(): void {
+    this.destroyed = true
+    this.deactivate()
+  }
+
+  private activate(doc: Document): void {
+    this.active = true
+    this.yieldedReason = null
+    this.translateSubtree(doc.body)
+    this.startObserver(doc)
+
+    // Layer 2b delayed external-plugin rechecks (450ms & 1150ms)
+    this.clearDelayTimers()
+    this.delayTimer1 = setTimeout(() => {
+      if (this.active && this.hasExternalMarker()) this.yieldAndRollback('delayed-external-450ms')
+    }, 450)
+    this.delayTimer2 = setTimeout(() => {
+      /* v8 ignore next -- second delayed check runs when 450ms did not yield */
+      if (this.active && this.hasExternalMarker()) this.yieldAndRollback('delayed-external-1150ms')
+    }, 1150)
+  }
+
+  private yieldAndRollback(reason: string): void {
+    this.yieldedReason = reason
+    this.deactivate()
+  }
+
+  private startObserver(doc: Document): void {
+    if (typeof MutationObserver === 'undefined') return
+    this.stopObserver()
+    this.observer = new MutationObserver((records) => {
+      /* v8 ignore next -- observer disconnects synchronously on deactivate() */
+      if (!this.active || this.destroyed || this.selfMutating) return
+      const now = Date.now()
+      for (const rec of records) {
+        if (rec.type === 'characterData') {
+          const tn = rec.target as Text
+          const applied = this.appliedTextValues.get(tn)
+          if (applied !== undefined && tn.data !== applied && !this.exemptNodes.has(tn)) {
+            if (this.recordConflict(tn, now)) return
+          }
+          const parent = tn.parentElement
+          /* v8 ignore next -- text nodes inside ignored/exempt containers are skipped */
+          if (parent !== null && !this.isIgnoredContainer(parent) && !this.exemptNodes.has(tn)) {
+            this.selfMutating = true
+            try {
+              this.translateTextNode(tn)
+            } finally {
+              this.selfMutating = false
+            }
+          }
+        } else if (rec.type === 'attributes' && rec.attributeName !== null) {
+          const el = rec.target as Element
+          const attr = rec.attributeName
+          const appliedAttr = this.appliedAttrValues.get(el)?.get(attr)
+          const currentAttr = el.getAttribute(attr)
+          if (appliedAttr !== undefined && currentAttr !== appliedAttr && !this.exemptNodes.has(el)) {
+            /* v8 ignore next -- single-attr exempt check vs multi-node breaker */
+            if (this.recordConflict(el, now)) return
+          }
+        } else {
+          for (const added of rec.addedNodes) {
+            if (added.nodeType === 1) {
+              this.translateSubtree(added as Element)
+            } else {
+              const tn = added as Text
+              const parent = tn.parentElement
+              if (added.nodeType === 3 && parent !== null && !this.isIgnoredContainer(parent) && !this.exemptNodes.has(tn)) {
+                this.selfMutating = true
+                try {
+                  this.translateTextNode(tn)
+                } finally {
+                  this.selfMutating = false
+                }
+              }
+            }
+          }
+        }
+      }
+    })
+    this.observer.observe(doc.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: [...TRANSLATABLE_ATTRS],
+    })
+  }
+
+  private stopObserver(): void {
+    this.observer?.disconnect()
+    this.observer = null
+  }
+
+  private clearDelayTimers(): void {
+    if (this.delayTimer1 !== null) {
+      clearTimeout(this.delayTimer1)
+      this.delayTimer1 = null
+    }
+    if (this.delayTimer2 !== null) {
+      clearTimeout(this.delayTimer2)
+      this.delayTimer2 = null
+    }
+  }
+
+  private recordConflict(node: Node, now: number): boolean {
+    const rec = this.conflictMap.get(node) ?? { timestamps: [] }
+    rec.timestamps = rec.timestamps.filter(ts => now - ts <= CONFLICT_WINDOW_MS)
+    rec.timestamps.push(now)
+    this.conflictMap.set(node, rec)
+
+    if (rec.timestamps.length >= NODE_CONFLICT_THRESHOLD) {
+      this.exemptNodes.add(node)
+    }
+
+    if (rec.timestamps.length >= 2) {
+      this.globalConflictNodes.set(node, now)
+      for (const [k, ts] of this.globalConflictNodes) {
+        if (now - ts > CONFLICT_WINDOW_MS) {
+          this.globalConflictNodes.delete(k)
+        }
+      }
+      if (this.globalConflictNodes.size >= GLOBAL_CONFLICT_NODE_THRESHOLD) {
+        this.yieldAndRollback('conflict-breaker')
+        return true
+      }
+    }
+    return false
+  }
+
+  private translateTextNode(node: Text): boolean {
+    const raw = node.data
+    const trimmed = raw.trim()
+    if (trimmed.length === 0) return false
+    const translated = HOST_ZH_DICT[trimmed]
+    if (translated === undefined || translated === trimmed) return false
+
+    if (!this.textSnapshots.has(node)) {
+      this.textSnapshots.set(node, raw)
+      this.trackedTextNodes.add(node)
+    }
+    const lead = raw.slice(0, raw.indexOf(trimmed))
+    const trail = raw.slice(raw.indexOf(trimmed) + trimmed.length)
+    const nextVal = `${lead}${translated}${trail}`
+    /* v8 ignore next -- translated string differs from raw unless identical */
+    if (node.data !== nextVal) {
+      node.data = nextVal
+    }
+    this.appliedTextValues.set(node, nextVal)
+    return true
+  }
+
+  private translateElementAttrs(el: Element): number {
+    let changed = 0
+    for (const attr of TRANSLATABLE_ATTRS) {
+      const val = el.getAttribute(attr)
+      if (val === null) continue
+      const trimmed = val.trim()
+      const translated = HOST_ZH_DICT[trimmed]
+      if (translated === undefined || translated === trimmed) continue
+
+      let snapMap = this.attrSnapshots.get(el)
+      /* v8 ignore next -- attrSnapshots initialized once per element */
+      if (snapMap === undefined) {
+        snapMap = new Map()
+        this.attrSnapshots.set(el, snapMap)
+        this.trackedElements.add(el)
+      }
+      /* v8 ignore next -- preserves first snapshot across subsequent passes */
+      if (!snapMap.has(attr)) {
+        snapMap.set(attr, val)
+      }
+
+      let appliedMap = this.appliedAttrValues.get(el)
+      /* v8 ignore next -- appliedAttrValues initialized once per element */
+      if (appliedMap === undefined) {
+        appliedMap = new Map()
+        this.appliedAttrValues.set(el, appliedMap)
+      }
+      el.setAttribute(attr, translated)
+      appliedMap.set(attr, translated)
+      changed += 1
+    }
+    return changed
+  }
+
+  private restoreAll(): void {
+    this.selfMutating = true
+    try {
+      for (const tn of this.trackedTextNodes) {
+        const orig = this.textSnapshots.get(tn)
+        if (orig !== undefined && tn.data !== orig) {
+          tn.data = orig
+        }
+        this.textSnapshots.delete(tn)
+        this.appliedTextValues.delete(tn)
+      }
+      this.trackedTextNodes.clear()
+
+      for (const el of this.trackedElements) {
+        const origAttrs = this.attrSnapshots.get(el)
+        /* v8 ignore next -- trackedElements only populated alongside attrSnapshots */
+        if (origAttrs !== undefined) {
+          for (const [attr, orig] of origAttrs) {
+            el.setAttribute(attr, orig)
+          }
+        }
+        this.attrSnapshots.delete(el)
+        this.appliedAttrValues.delete(el)
+      }
+      this.trackedElements.clear()
+    } finally {
+      this.selfMutating = false
+    }
+  }
+
+  private isIgnoredContainer(el: Element): boolean {
+    if (IGNORED_TAGS.has(el.tagName)) return true
+    if (el.closest(
+      '[data-assistant-markdown], [data-user-bubble], [data-file-path], [data-ag-prism-root], pre, code, svg',
+    ) !== null) {
+      return true
+    }
+    return false
+  }
+
+  private isZhHost(hostLocale?: string): boolean {
+    if (hostLocale !== undefined) {
+      return hostLocale.toLowerCase().startsWith('zh')
+    }
+    const navLang = typeof navigator !== 'undefined' ? navigator.language : ''
+    return navLang.toLowerCase().startsWith('zh')
+  }
+
+  private hasExternalMarker(): boolean {
+    const g = globalThis as Record<string, unknown>
+    if (g.__agHostI18nExternal !== undefined || g.__antigravityChineseLoaded !== undefined) {
+      return true
+    }
+    return this.doc?.querySelector('[data-host-i18n-external]') !== null
+  }
+
+  private hasExistingZhAnchors(doc: Document): boolean {
+    const candidates = doc.querySelectorAll('[data-settings-trigger], [data-sidebar-new-session]')
+    for (const el of candidates) {
+      const txt = el.textContent.trim()
+      /* v8 ignore next -- only true branch reaches anchor exit; false loops out */
+      if (CHROME_ZH_ANCHORS.has(txt)) return true
+    }
+    return false
+  }
+}

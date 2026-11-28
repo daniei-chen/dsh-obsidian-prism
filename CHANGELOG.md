@@ -1,0 +1,21 @@
+# Changelog — DSH Prism
+
+All notable milestones for the DeepSeek Harness Prism (`deepseek_harness_prism`) repository are summarized below.
+
+## [0.1.1-rc.2] — 2026-11-28
+
+### M4 — Open-Source Packaging, Documentation & Static Audits
+- Added root `CHANGELOG.md`, `SECURITY.md`, and `NOTICE`, and updated root `README.md` / `README.zh.md` with DSH Prism branding, offline `pnpm run dev:mock` quickstart, `DEEPSEEK_API_KEY` production quickstart, and dual-licensing documentation.
+- Completed `@deepseek-ai/dsh-client-ui-prism` open-source packaging: bilingual `README.md` + `README.zh.md` + `README.i18n.yaml`, unwrapped `THIRD_PARTY_NOTICES.md`, reconciled `NOTICE`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, and validated `config.example.json`.
+- Synced repository doc gates (`docs/config-catalog.zh.md`, `scripts/translation-pairing.manifest.json`) and hardened `scripts/dev-mock.ts` (`~/.dsh/*` subpath & `--reset` ancestor protection), `packages/test-support/llm-mock-server` (`404`-before-`405` routing), and `scripts/publish-npm-baseline.ts` (R3 no-publish guard).
+
+### M3 — DeepSeek Whale Brand & Visual Modules
+- Adapted all branding and mascot modules around the DeepSeek Whale identity (`Deepy` pixel whale rig and 24x24 whale emblem, zero crab/Clawd assets).
+- Implemented Home Studio dashboard, WebGL2/2D Matrix Ripple & 32% Horizon Aura, 512K Physical Water Vial telemetry HUD, Cut-Crystal bar, Effort Slider, 3D Periodic Model Picker, `/btw` context menu, Inline Diff, Omni viewer, Thought Translator, Ghost Suggester, Wallpaper Beta, Sidebar Studio Chat Beta, 4-tier Motion Engine, 21 animated icons, and 7-tab Prism Control Center UI.
+
+### M2 — Prism Core Theme & 54-Key Schema
+- Created `@deepseek-ai/dsh-client-ui-prism` dual-half Cordis plugin with 54-key settings schema, pre-boot anti-flash injection, 4 palettes + Follow Host, 5 accents, 3 corner scales, Smoked Obsidian surfaces, 5-step `CSS.highlights` ink streaming, typography controls, sidebar/composer/markdown/outline restyles, and 9-language i18n.
+
+### M1 — Workspace Bootstrap & Offline Simulation Backend
+- Bootstrapped `deepseek_harness_prism` with external push remotes removed and R3 no-publish guards enforced.
+- Added minimal core theme/slot/pre-boot hooks and built the keyless `127.0.0.1` `pnpm run dev:mock` offline simulation stack (streaming reasoning/markdown, auto titles, simulated tool calls, offline search, and onboarding bypass).

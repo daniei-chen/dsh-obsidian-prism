@@ -1,0 +1,163 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  PrismRimCanvasController,
+  resolveRimStops,
+  RIM_IDLE_RECLAIM_MS,
+} from '../src/client/runtime/prism-rim-canvas.ts'
+
+describe('ui-prism cursor-reactive prism rim canvas', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    document.body.replaceChildren()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('resolves palette and accent rim stops for dark and light schemes', () => {
+    expect(resolveRimStops('obsidian', 'follow', 'dark').length).toBeGreaterThan(2)
+    expect(resolveRimStops('warm', 'follow', 'light')[0]?.[1]).toBe('#9A3412')
+    expect(resolveRimStops('obsidian', 'cobalt', 'dark')[1]?.[1]).toBe('#7CE2FF')
+    expect(resolveRimStops('obsidian', 'iris', 'light')[1]?.[1]).toBe('#7C3AED')
+    expect(resolveRimStops('obsidian', 'amber', 'dark')[2]?.[1]).toBe('#F2B84B')
+    expect(resolveRimStops('obsidian', 'mono', 'light')[0]?.[1]).toBe('#1E293B')
+  })
+
+  it('draws 2D gradient rim, skips <1.5px jitter, reclaims to 0x0 after 1800ms, and supports CSS fallback', () => {
+    const card = document.createElement('div')
+    card.setAttribute('data-composer-card', '')
+    card.getBoundingClientRect = () => ({ left: 0, top: 0, right: 300, bottom: 80, width: 300, height: 80, x: 0, y: 0, toJSON: () => ({}) })
+    document.body.appendChild(card)
+
+    const addColorStop = vi.fn()
+    const strokeRect = vi.fn()
+    const mockCtx2d = {
+      setTransform: vi.fn(),
+      clearRect: vi.fn(),
+      createRadialGradient: vi.fn(() => ({ addColorStop })),
+      save: vi.fn(),
+      restore: vi.fn(),
+      strokeRect,
+      globalAlpha: 1,
+      strokeStyle: '',
+      lineWidth: 1,
+    }
+    const origGetContext = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'getContext')
+    HTMLCanvasElement.prototype.getContext = vi.fn(() => mockCtx2d) as never
+
+    const ctrl = new PrismRimCanvasController(document)
+    ctrl.attach()
+    ctrl.configure({
+      enabled: true,
+      palette: 'obsidian',
+      accent: 'cobalt',
+      colorScheme: 'dark',
+      ambientMul: 1,
+    })
+
+    ctrl.renderForCard(card, 120, 40)
+    const canvas = card.querySelector<HTMLCanvasElement>('.ag-cs-prism-rim-cv')
+    expect(canvas).not.toBeNull()
+    expect(canvas?.width).toBe(302)
+    expect(strokeRect).toHaveBeenCalledTimes(1)
+    expect(card.style.getPropertyValue('--ag-px')).toBe('120px')
+
+    // < 1.5px delta skips redraw
+    ctrl.renderForCard(card, 120.5, 40.5)
+    expect(strokeRect).toHaveBeenCalledTimes(1)
+
+    // Idle timeout reclaims VRAM to 0x0
+    vi.advanceTimersByTime(RIM_IDLE_RECLAIM_MS + 10)
+    expect(canvas?.width).toBe(0)
+    expect(canvas?.height).toBe(0)
+
+    // Fallback when 2D context is null
+    HTMLCanvasElement.prototype.getContext = vi.fn(() => null) as never
+    ctrl.renderForCard(card, 160, 40)
+    expect(card.getAttribute('data-ag-cs-prism-fallback')).toBe('1')
+
+    // Disabling reclaims canvases immediately
+    ctrl.configure({
+      enabled: false,
+      palette: 'obsidian',
+      accent: 'follow',
+      colorScheme: 'dark',
+      ambientMul: 0,
+    })
+    expect(canvas?.width).toBe(0)
+
+    // Delegated pointermove and pointerleave events
+    ctrl.configure({
+      enabled: true,
+      palette: 'obsidian',
+      accent: 'follow',
+      colorScheme: 'dark',
+      ambientMul: 1,
+    })
+    card.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 50, clientY: 20 }))
+    card.dispatchEvent(new MouseEvent('pointerleave', { bubbles: false }))
+    expect(canvas?.width).toBe(0)
+
+    ctrl.destroy()
+    expect(card.querySelector('.ag-cs-prism-rim-cv')).toBeNull()
+    if (origGetContext !== undefined) Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', origGetContext)
+  })
+
+  it('guards against missing DOM, zero-rect cards, non-card pointer events, and DPR fallbacks', () => {
+    const headless = new PrismRimCanvasController(undefined)
+    headless.attach()
+    headless.reclaimAll()
+    headless.destroy()
+
+    const card = document.createElement('div')
+    card.setAttribute('data-composer-card', '')
+    card.getBoundingClientRect = () => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}) })
+    const outside = document.createElement('div')
+    document.body.append(card, outside)
+
+    const ctrl = new PrismRimCanvasController(document)
+    ctrl.attach()
+    ctrl.renderForCard(card, 10, 10)
+    outside.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 10, clientY: 10 }))
+    outside.dispatchEvent(new MouseEvent('pointerleave', { bubbles: false }))
+
+    ctrl.configure({
+      enabled: true,
+      palette: 'obsidian',
+      accent: 'follow',
+      colorScheme: 'dark',
+      ambientMul: 0,
+    })
+    outside.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 10, clientY: 10 }))
+    ctrl.renderForCard(card, 10, 10)
+
+    const origDpr = window.devicePixelRatio
+    Object.defineProperty(window, 'devicePixelRatio', { value: 0, configurable: true })
+    card.getBoundingClientRect = () => ({ left: 0, top: 0, right: 200, bottom: 50, width: 200, height: 50, x: 0, y: 0, toJSON: () => ({}) })
+    ctrl.configure({
+      enabled: true,
+      palette: 'obsidian',
+      accent: 'follow',
+      colorScheme: 'dark',
+      ambientMul: 1,
+    })
+    const origGetContext = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'getContext')
+    HTMLCanvasElement.prototype.getContext = vi.fn(() => {
+      return {
+        setTransform: vi.fn(),
+        clearRect: vi.fn(),
+        createRadialGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
+        save: vi.fn(),
+        restore: vi.fn(),
+        strokeRect: vi.fn(),
+      }
+    }) as never
+    ctrl.renderForCard(card, 20, 20)
+    ctrl.reclaimAll()
+    ctrl.destroy()
+    if (origGetContext !== undefined) Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', origGetContext)
+    Object.defineProperty(window, 'devicePixelRatio', { value: origDpr, configurable: true })
+  })
+})

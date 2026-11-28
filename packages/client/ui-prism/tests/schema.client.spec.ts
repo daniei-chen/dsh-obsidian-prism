@@ -1,0 +1,242 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import {
+  buildSanitizedConfigExport,
+  DEFAULT_PRISM_SETTINGS,
+  expandAliasPatch,
+  MAX_CONFIG_IMPORT_BYTES,
+  normalizePrismSettings,
+  PRISM_CORE_SCHEMA_KEYS,
+  PRISM_SETTINGS_NAMESPACE,
+  PrismSettingsSchema,
+  redactSecrets,
+  sanitizePrismKeyVal,
+  SCENE_PRESETS,
+  validateImportedConfigJson,
+} from '../src/shared/schema.ts'
+
+describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
+  it('declares all 54 canonical Obsidian Prism schema keys plus enabled', () => {
+    expect(PRISM_SETTINGS_NAMESPACE).toBe('ui-prism')
+    expect(PRISM_CORE_SCHEMA_KEYS).toHaveLength(54)
+    expect(new Set(PRISM_CORE_SCHEMA_KEYS).size).toBe(54)
+    for (const key of PRISM_CORE_SCHEMA_KEYS) {
+      expect(Object.hasOwn(DEFAULT_PRISM_SETTINGS, key)).toBe(true)
+    }
+    expect(DEFAULT_PRISM_SETTINGS.enabled).toBe(true)
+    expect(DEFAULT_PRISM_SETTINGS.mascot).toBe('whale')
+    const parsed = PrismSettingsSchema({} as never)
+    expect(parsed.palette).toBe('obsidian')
+    expect(parsed.mascot).toBe('whale')
+  })
+
+  it('migrates legacy palette, performanceMode, mascot (R2 zero crab), and language values', () => {
+    const migrated = normalizePrismSettings({
+      palette: 'claude',
+      performanceMode: 'eco',
+      mascot: 'crab',
+      language: 'yue',
+      ambientIntensity: 0.35,
+      targetFps: 120,
+      pollIntervalMs: 999999,
+      homeMode: 'classic',
+      ripple: 'off',
+      composer: 'off',
+      promptStyle: 'host',
+      sidebar: 'off',
+    })
+
+    expect(migrated.palette).toBe('warm')
+    expect(migrated.performanceMode).toBe('performance')
+    expect(migrated.mascot).toBe('whale')
+    expect(migrated.language).toBe('zh-CN')
+    expect(migrated.lang).toBe('zh-CN')
+    expect(migrated.ambientIntensity).toBe('35')
+    expect(migrated.targetFps).toBe('120')
+    expect(migrated.pollIntervalMs).toBe(60000)
+    expect(migrated.homeLayout).toBe('classic')
+    expect(migrated.homeRipple).toBe(false)
+    expect(migrated.composerRestyle).toBe(false)
+    expect(migrated.placeholderStyle).toBe('host')
+    expect(migrated.sidebarRestyle).toBe(false)
+
+    expect(sanitizePrismKeyVal('performanceMode', 'auto')).toBe('balanced')
+    expect(sanitizePrismKeyVal('mascot', 'dual')).toBe('whale')
+    expect(sanitizePrismKeyVal('mascot', 'minis')).toBe('whale')
+    expect(sanitizePrismKeyVal('mascot', 'quad')).toBe('whale')
+    expect(sanitizePrismKeyVal('mascot', 'quad-minis')).toBe('whale')
+    expect(sanitizePrismKeyVal('mascot', 'r:d1')).toBe('whale')
+    expect(sanitizePrismKeyVal('mascot', false)).toBe('off')
+    expect(sanitizePrismKeyVal('mascot', true)).toBe('whale')
+    expect(sanitizePrismKeyVal('mascot', 42)).toBeUndefined()
+    expect(sanitizePrismKeyVal('language', 'zh-TW')).toBe('zh-TW')
+    expect(sanitizePrismKeyVal('language', 'zh-cn')).toBe('zh-CN')
+    expect(sanitizePrismKeyVal('language', 123)).toBeUndefined()
+    expect(sanitizePrismKeyVal('ambientIntensity', '0.35')).toBe('35')
+    expect(sanitizePrismKeyVal('ambientIntensity', '0.7')).toBe('70')
+    expect(sanitizePrismKeyVal('ambientIntensity', '1')).toBe('100')
+    expect(sanitizePrismKeyVal('ambientIntensity', 0)).toBe('0')
+    expect(sanitizePrismKeyVal('ambientIntensity', 0.7)).toBe('70')
+    expect(sanitizePrismKeyVal('ambientIntensity', 1)).toBe('100')
+    expect(sanitizePrismKeyVal('ambientIntensity', 'invalid')).toBeUndefined()
+    expect(sanitizePrismKeyVal('mascot', 'unknown')).toBeUndefined()
+    expect(sanitizePrismKeyVal('pollIntervalMs', 100)).toBe(500)
+    expect(sanitizePrismKeyVal('pollIntervalMs', 'nan')).toBeUndefined()
+    expect(sanitizePrismKeyVal('enabled', 'on')).toBe(true)
+    expect(sanitizePrismKeyVal('enabled', 'off')).toBe(false)
+    expect(sanitizePrismKeyVal('enabled', 'maybe')).toBeUndefined()
+    expect(sanitizePrismKeyVal('autoPromptCdpRelaunch', undefined)).toBeUndefined()
+    expect(sanitizePrismKeyVal('autoPromptCdpRelaunch', true)).toBe(true)
+    expect(sanitizePrismKeyVal('telemetryModule', 'auto')).toBe('auto')
+    expect(sanitizePrismKeyVal('telemetryModule', true)).toBe('on')
+    expect(sanitizePrismKeyVal('telemetryModule', 123)).toBeUndefined()
+    expect(sanitizePrismKeyVal('chatFontCustom', 42)).toBeUndefined()
+    expect(sanitizePrismKeyVal('lightPreset', 'alabaster')).toBe('alabaster')
+    expect(sanitizePrismKeyVal('darkAuraStyle', 'neon')).toBe('neon')
+    expect(sanitizePrismKeyVal('accentTone', 'mono')).toBe('mono')
+    expect(sanitizePrismKeyVal('cornerStyle', 'soft')).toBe('soft')
+    expect(sanitizePrismKeyVal('darkAura', 'vivid')).toBe('vivid')
+    expect(sanitizePrismKeyVal('motionLevel', 'standard')).toBe('standard')
+    expect(sanitizePrismKeyVal('convRipple', 'full')).toBe('full')
+    expect(sanitizePrismKeyVal('logoInk', 'foreground')).toBe('foreground')
+    expect(sanitizePrismKeyVal('hostLocalization', 'on')).toBe('on')
+    expect(sanitizePrismKeyVal('scrollBottomMotion', 'instant')).toBe('instant')
+    expect(sanitizePrismKeyVal('chatFont', 'inter')).toBe('inter')
+    expect(sanitizePrismKeyVal('codeFont', 'jetbrains')).toBe('jetbrains')
+    expect(sanitizePrismKeyVal('thoughtTranslate', 'machine')).toBe('machine')
+    expect(sanitizePrismKeyVal('thoughtTrigger', 'expand')).toBe('expand')
+    expect(sanitizePrismKeyVal('thoughtView', 'bilingual')).toBe('bilingual')
+    expect(sanitizePrismKeyVal('telemetryQuotaMode', 'both')).toBe('both')
+    expect(sanitizePrismKeyVal('linkTarget', 'external')).toBe('external')
+    expect(sanitizePrismKeyVal('updateChannel', 'beta')).toBe('beta')
+    expect(sanitizePrismKeyVal('sidebarNavFold', 'on')).toBe('on')
+  })
+
+  it('normalizes empty input and expands alias patches bidirectionally', () => {
+    expect(normalizePrismSettings(undefined)).toEqual(DEFAULT_PRISM_SETTINGS)
+    expect(normalizePrismSettings({ lang: 'ja' }).language).toBe('ja')
+    expect(normalizePrismSettings({ composerRestyle: false, sidebarRestyle: false }).composer).toBe('off')
+    expect(normalizePrismSettings({ palette: 999 as never, ambientIntensity: {} as never }).ambientIntensity).toBe('100')
+
+    expect(expandAliasPatch({ homeLayout: 'off' })).toEqual({ homeLayout: 'off', homeMode: 'off' })
+    expect(expandAliasPatch({ homeMode: 'classic' })).toEqual({ homeMode: 'classic', homeLayout: 'classic' })
+    expect(expandAliasPatch({ homeRipple: false })).toEqual({ homeRipple: false, ripple: 'off' })
+    expect(expandAliasPatch({ ripple: 'on' })).toEqual({ ripple: 'on', homeRipple: true })
+    expect(expandAliasPatch({ language: 'ko' })).toEqual({ language: 'ko', lang: 'ko' })
+    expect(expandAliasPatch({ lang: 'es' })).toEqual({ lang: 'es', language: 'es' })
+    expect(expandAliasPatch({ composerRestyle: false })).toEqual({ composerRestyle: false, composer: 'off' })
+    expect(expandAliasPatch({ composer: 'on' })).toEqual({ composer: 'on', composerRestyle: true })
+    expect(expandAliasPatch({ placeholderStyle: 'host' })).toEqual({ placeholderStyle: 'host', promptStyle: 'host' })
+    expect(expandAliasPatch({ promptStyle: 'studio' })).toEqual({ promptStyle: 'studio', placeholderStyle: 'studio' })
+    expect(expandAliasPatch({ sidebarRestyle: false })).toEqual({ sidebarRestyle: false, sidebar: 'off' })
+    expect(expandAliasPatch({ sidebar: 'on' })).toEqual({ sidebar: 'on', sidebarRestyle: true })
+    expect(expandAliasPatch({ palette: 'invalid' as never })).toEqual({})
+  })
+
+  it('defines R2-compliant scene presets with whale mascot in ultra', () => {
+    expect(SCENE_PRESETS.ultra.mascot).toBe('whale')
+    expect(SCENE_PRESETS.focus.sidebarCompact).toBe(true)
+    expect(SCENE_PRESETS.eco.motionLevel).toBe('off')
+  })
+
+  it('redacts secrets in export and guards against oversized, malformed, or prototype-polluting imports', () => {
+    const rawSecret = 'key sk-1234567890abcdef and Bearer token_abcdefgh12345 and Bearer abc+def/ghi=123456 and Bearer tok_12345678+sig/end= and ghp_1234567890abcd and https://user:secretpass@host.test/api'
+    const redacted = redactSecrets(rawSecret)
+    expect(redacted).not.toContain('sk-1234567890abcdef')
+    expect(redacted).not.toContain('token_abcdefgh12345')
+    expect(redacted).not.toContain('abc+def/ghi=123456')
+    expect(redacted).not.toContain('tok_12345678+sig/end=')
+    expect(redacted).not.toContain('ghp_1234567890abcd')
+    expect(redacted).not.toContain('secretpass')
+    expect(redacted).toContain('https://***@host.test/api')
+    expect(redactSecrets('Bearer abc+def/ghi=123456')).toBe('Bearer [REDACTED]')
+    expect(redactSecrets('Bearer tok_12345678+sig/end=')).toBe('Bearer [REDACTED]')
+
+    const exported = buildSanitizedConfigExport(DEFAULT_PRISM_SETTINGS, {
+      version: '0.1.1-rc.2',
+      thought: {
+        activeProfile: 'work sk-1234567890abcdef',
+        profiles: [
+          {
+            name: 'local',
+            baseUrl: 'https://user:pass1234@api.example.com/v1',
+            model: 'deepseek-chat',
+            customPrompt: 'use Bearer secret_token_123456',
+          },
+        ],
+      },
+    })
+    expect(exported.schema).toBe('obsidian-prism-config-v1')
+    expect(exported.thought?.activeProfile).toBe('work [REDACTED]')
+    expect(exported.thought?.profiles?.[0]?.baseUrl).toBe('https://***@api.example.com/v1')
+    expect(exported.thought?.profiles?.[0]?.customPrompt).toBe('use Bearer [REDACTED]')
+    const minimalExport = buildSanitizedConfigExport(DEFAULT_PRISM_SETTINGS, {
+      thought: { profiles: undefined },
+    })
+    expect(minimalExport.thought?.profiles).toEqual([])
+    const minProfileExport = buildSanitizedConfigExport(DEFAULT_PRISM_SETTINGS, {
+      thought: { profiles: [{ name: 'min', baseUrl: 'https://a.test', model: 'm1' }] },
+    })
+    expect(minProfileExport.thought?.profiles?.[0]?.customPrompt).toBeUndefined()
+
+    const oversized = ' '.repeat(MAX_CONFIG_IMPORT_BYTES + 1)
+    expect(validateImportedConfigJson(oversized)).toEqual({ ok: false, error: 'payload-too-large' })
+    expect(validateImportedConfigJson('{bad json')).toEqual({ ok: false, error: 'invalid-json' })
+    expect(validateImportedConfigJson('[]')).toEqual({ ok: false, error: 'invalid-root' })
+    expect(validateImportedConfigJson('{"__proto__":{"polluted":true}}')).toEqual({ ok: false, error: 'invalid-root' })
+    expect(validateImportedConfigJson('{"nested":[{"constructor":{}}]}')).toEqual({ ok: false, error: 'invalid-root' })
+    expect(validateImportedConfigJson('{"unknownKey":123}')).toEqual({ ok: false, error: 'no-valid-keys' })
+    expect(validateImportedConfigJson('{"accentTone":"invalid","thought":{"profiles":[{"baseUrl":123}]}}')).toEqual({
+      ok: false,
+      error: 'no-valid-keys',
+    })
+    const exportedNoThought = buildSanitizedConfigExport(DEFAULT_PRISM_SETTINGS)
+    expect(exportedNoThought.thought).toBeUndefined()
+
+    const imported = validateImportedConfigJson(JSON.stringify({
+      settings: {
+        palette: 'claude',
+        apiKey: 'sk-should-be-ignored',
+        secretToken: 'should-be-ignored',
+        accentTone: 'cobalt',
+      },
+      thought: {
+        profiles: [
+          'not-an-object',
+          { name: 'bad-proto', baseUrl: 'ftp://evil.example.com', model: 'x' },
+          { name: 'ok', baseUrl: 'https://api.example.com/v1', model: 'deepseek-chat', customPrompt: 'be concise' },
+          { baseUrl: 'http://localhost:11434/v1' },
+        ],
+      },
+    }))
+    expect(imported.ok).toBe(true)
+    if (imported.ok) {
+      expect(imported.settings.palette).toBe('warm')
+      expect(imported.settings.accentTone).toBe('cobalt')
+      expect(Object.hasOwn(imported.settings, 'apiKey')).toBe(false)
+      expect(imported.thought?.profiles).toHaveLength(2)
+      expect(imported.thought?.profiles?.[0]?.customPrompt).toBe('be concise')
+      expect(imported.thought?.profiles?.[1]?.name).toBe('Profile')
+    }
+
+    const thoughtOnly = validateImportedConfigJson(JSON.stringify({
+      thought: {
+        profiles: [{ baseUrl: 'https://ok.local' }],
+      },
+    }))
+    expect(thoughtOnly.ok).toBe(true)
+  })
+
+  it('ships config.example.json matching DEFAULT_PRISM_SETTINGS with whale mascot and zero secrets', () => {
+    const raw = readFileSync(resolve(import.meta.dirname, '../config.example.json'), 'utf8')
+    const parsed = JSON.parse(raw) as Record<string, unknown>
+    expect(parsed.mascot).toBe('whale')
+    expect(parsed.enabled).toBe(true)
+    const validated = validateImportedConfigJson(raw)
+    expect(validated.ok).toBe(true)
+    if (validated.ok) {
+      expect(normalizePrismSettings(validated.settings)).toEqual(DEFAULT_PRISM_SETTINGS)
+    }
+  })
+})

@@ -1,0 +1,1538 @@
+/**
+ * Host-side SSRF-hardened Thought & Title Translator Proxy (`thought-proxy.ts`).
+ *
+ * Implements:
+ * - `isBlockedSsrfHost` (IPv4/IPv6/cloud metadata/NAT64/6to4/mapped/malformed IPv6),
+ * - `BLOCKED_AI_PORTS` & `verifyOutboundUrlSafety` (with DNS rebinding hook),
+ * - `isKeylessAllowedEndpoint` (keyless `127.0.0.1`/localhost/LAN while blocking SSRF/ports),
+ * - `redirect: 'error'` + explicit `3xx` abort,
+ * - `MachineTranslateClient` (`ALLOWED_MT_HOSTS`, HTTPS:443 only),
+ * - OpenAI `/models` & `/chat/completions` streaming (`MAX_STREAM_BYTES = 8 MiB`),
+ * - `0o600` atomic profile storage & full secret redaction.
+ */
+
+import crypto from 'node:crypto'
+import dns from 'node:dns'
+import fs from 'node:fs'
+import http from 'node:http'
+import https from 'node:https'
+import net from 'node:net'
+import os from 'node:os'
+import path from 'node:path'
+import { Readable } from 'node:stream'
+import tls from 'node:tls'
+import { redactSecrets } from '../shared/schema.ts'
+import { atomicWriteFileExclusiveSync } from './path-guard.ts'
+
+/** Sensitive/non-HTTP TCP ports blocked on outbound AI endpoint connections. */
+export const BLOCKED_AI_PORTS = new Set([
+  21, 22, 23, 25, 53, 110, 135, 139, 143, 445, 1433, 3306, 3389, 5432, 6379, 11211, 27017,
+])
+
+/** Exact allowlisted machine-translation hostnames (`https:` port 443 only). */
+export const ALLOWED_MT_HOSTS = new Set(['translate.googleapis.com', 'www.bing.com'])
+/** Maximum SSE/HTTP response size accepted from upstream translation providers (`8 MiB`). */
+export const MAX_STREAM_BYTES = 8 * 1024 * 1024
+/** Maximum character length per translated thought chunk. */
+export const MAX_SINGLE_THOUGHT_CHARS = 48_000
+/** Maximum total character budget across chunked thought translations. */
+export const MAX_TOTAL_THOUGHT_CHARS = 96_000
+/** Maximum concurrent outbound translation requests permitted in flight. */
+export const MAX_CONCURRENCY = 3
+
+/**
+ * Parse strict dotted-quad IPv4 octets `[a, b, c, d]`, or `null` if invalid.
+ * @param raw - Raw IPv4 address string.
+ * @returns Tuple of 4 octets `[0..255]` or `null` when invalid.
+ */
+export function parseIpv4Octets(raw: string): [number, number, number, number] | null {
+  const parts = raw.split('.')
+  if (parts.length !== 4) return null
+  const out: number[] = []
+  for (const part of parts) {
+    if (!/^\d{1,3}$/.test(part)) return null
+    const n = Number(part)
+    if (!Number.isInteger(n) || n < 0 || n > 255) return null
+    out.push(n)
+  }
+  /* v8 ignore next -- 4 octets verified above */
+  return [out[0] ?? 0, out[1] ?? 0, out[2] ?? 0, out[3] ?? 0]
+}
+
+function isBlockedCloudOrUnspecifiedIpv4(a: number, b: number, c: number, d: number): boolean {
+  if (a === 0) return true
+  if (a === 169 && b === 254) return true
+  if (a === 100 && b === 100 && c === 100 && d === 200) return true
+  if (a >= 224) return true
+  return false
+}
+
+/**
+ * Return `true` if IPv4/IPv6 string is private, loopback, metadata, link-local, or reserved.
+ * @param rawIp - IPv4 or IPv6 literal string.
+ * @returns `true` if the IP belongs to a private, loopback, link-local, metadata, or reserved block.
+ */
+export function isPrivateOrReservedIp(rawIp: string): boolean {
+  const ip = rawIp.trim().toLowerCase().replace(/^\[|\]$/g, '')
+  const v4 = parseIpv4Octets(ip)
+  if (v4 !== null) {
+    const [a, b, c, d] = v4
+    if (isBlockedCloudOrUnspecifiedIpv4(a, b, c, d)) return true
+    if (a === 127 || a === 10) return true
+    if (a === 172 && b >= 16 && b <= 31) return true
+    if (a === 192 && b === 168) return true
+    if (a === 100 && b >= 64 && b <= 127) return true
+    return false
+  }
+  const h = parseIpv6Hextets(ip)
+  if (h === null) return true
+  if (h.every(x => x === 0)) return true
+  if (h[0] === 0 && h[1] === 0 && h[2] === 0 && h[3] === 0 && h[4] === 0 && h[5] === 0 && h[6] === 0 && h[7] === 1) {
+    return true
+  }
+  /* v8 ignore next -- parseIpv6Hextets guarantees 8 hextets */
+  const h0 = h[0] ?? 0
+  if ((h0 & 0xfe00) === 0xfc00) return true
+  if ((h0 & 0xffc0) === 0xfe80) return true
+  const embedded = extractEmbeddedIpv4FromIpv6(h)
+  if (embedded !== null) return isPrivateOrReservedIp(embedded.join('.'))
+  return false
+}
+
+/**
+ * Parse an IPv6 address into 8 16-bit hextets, supporting `::` compression and
+ * embedded IPv4 tails; returns `null` if malformed.
+ * @param raw - Raw IPv6 literal string (with optional brackets and zone suffix).
+ * @returns Array of 8 16-bit integer hextets or `null` if malformed.
+ */
+export function parseIpv6Hextets(raw: string): number[] | null {
+  let s = raw.trim().toLowerCase().replace(/^\[|\]$/g, '')
+  const zoneIdx = s.indexOf('%')
+  if (zoneIdx >= 0) s = s.slice(0, zoneIdx)
+  if (!s.includes(':')) return null
+
+  let ipv4Tail: [number, number] | null = null
+  const lastColon = s.lastIndexOf(':')
+  const tailPart = s.slice(lastColon + 1)
+  if (tailPart.includes('.')) {
+    const octets = parseIpv4Octets(tailPart)
+    if (octets === null) return null
+    ipv4Tail = [(octets[0] << 8) | octets[1], (octets[2] << 8) | octets[3]]
+    s = lastColon > 0 && s[lastColon - 1] === ':' ? s.slice(0, lastColon + 1) : s.slice(0, lastColon)
+  }
+
+  const targetGroups = ipv4Tail !== null ? 6 : 8
+  const dblIdx = s.indexOf('::')
+  let groups: string[]
+  if (dblIdx >= 0) {
+    if (s.includes('::', dblIdx + 2)) return null
+    const leftStr = s.slice(0, dblIdx)
+    const rightStr = s.slice(dblIdx + 2)
+    const left = leftStr !== '' ? leftStr.split(':') : []
+    const right = rightStr !== '' ? rightStr.split(':') : []
+    const missing = targetGroups - left.length - right.length
+    if (missing < 1) return null
+    groups = [...left, ...new Array<string>(missing).fill('0'), ...right]
+  } else {
+    groups = s.split(':')
+    if (groups.length !== targetGroups) return null
+  }
+
+  const hextets: number[] = []
+  for (const grp of groups) {
+    if (!/^[0-9a-f]{1,4}$/.test(grp)) return null
+    hextets.push(Number.parseInt(grp, 16))
+  }
+  if (ipv4Tail !== null) {
+    hextets.push(ipv4Tail[0], ipv4Tail[1])
+  }
+  /* v8 ignore next -- targetGroups + ipv4Tail guarantees 8 hextets */
+  return hextets.length === 8 ? hextets : null
+}
+
+function extractEmbeddedIpv4FromIpv6(h: number[]): [number, number, number, number] | null {
+  const isV4Mapped = h[0] === 0 && h[1] === 0 && h[2] === 0 && h[3] === 0 && h[4] === 0 && h[5] === 0xffff
+  const isV4Translated = h[0] === 0 && h[1] === 0 && h[2] === 0 && h[3] === 0 && h[4] === 0xffff && h[5] === 0
+  /* v8 ignore start -- parseIpv6Hextets guarantees 8 hextets */
+  const h6 = h[6] ?? 0
+  const h7 = h[7] ?? 0
+  /* v8 ignore stop */
+  const isV4Compatible =
+    h[0] === 0 && h[1] === 0 && h[2] === 0 && h[3] === 0 && h[4] === 0 && h[5] === 0
+    && (h6 !== 0 || (h7 !== 0 && h7 !== 1))
+  const isNat64 = h[0] === 0x0064 && h[1] === 0xff9b && ((h[2] === 0 && h[3] === 0 && h[4] === 0 && h[5] === 0) || h[2] === 0x0001)
+  if (isV4Mapped || isV4Translated || isV4Compatible || isNat64) {
+    return [h6 >> 8, h6 & 0xff, h7 >> 8, h7 & 0xff]
+  }
+  /* v8 ignore start -- parseIpv6Hextets guarantees 8 hextets */
+  const h1 = h[1] ?? 0
+  const h2 = h[2] ?? 0
+  /* v8 ignore stop */
+  if (h[0] === 0x2002) {
+    return [h1 >> 8, h1 & 0xff, h2 >> 8, h2 & 0xff]
+  }
+  return null
+}
+
+/**
+ * Return `true` if `rawHost` is a cloud metadata, unspecified, link-local,
+ * IPv6 `::` / `fe80::/10` / `fd00:ec2::/32` / embedded blocked IPv4, or malformed IPv6 host.
+ * @param rawHost - Hostname or IP literal extracted from a URL.
+ * @returns `true` if the host is blocked by SSRF policy.
+ */
+export function isBlockedSsrfHost(rawHost: string): boolean {
+  const host = rawHost.trim().toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '')
+  if (host === '') return true
+  if (
+    host === 'metadata.google.internal'
+    || host.endsWith('.metadata.google.internal')
+    || host === 'metadata.goog'
+    || host === 'metadata'
+    || host === 'instance-data'
+  ) {
+    return true
+  }
+
+  const v4 = parseIpv4Octets(host)
+  if (v4 !== null) {
+    return isBlockedCloudOrUnspecifiedIpv4(v4[0], v4[1], v4[2], v4[3])
+  }
+
+  if (host.includes(':')) {
+    const h = parseIpv6Hextets(host)
+    if (h === null) return true
+    if (h.every(x => x === 0)) return true
+    /* v8 ignore next -- 8 hextets verified */
+    if (((h[0] ?? 0) & 0xffc0) === 0xfe80) return true
+    if (h[0] === 0xfd00 && h[1] === 0x0ec2) return true
+    const embedded = extractEmbeddedIpv4FromIpv6(h)
+    if (embedded !== null && isBlockedCloudOrUnspecifiedIpv4(embedded[0], embedded[1], embedded[2], embedded[3])) {
+      return true
+    }
+  }
+
+  return false
+}
+
+/**
+ * Return `true` for explicit loopback hosts (`localhost`, `*.localhost`, `127.0.0.0/8`, `::1`).
+ * @param rawHost - Hostname or IP literal.
+ * @returns `true` if `rawHost` explicitly resolves to local loopback.
+ */
+export function isExplicitLoopbackHost(rawHost: string): boolean {
+  const host = rawHost.trim().toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '')
+  if (host === '') return false
+  if (host === 'localhost' || host.endsWith('.localhost')) return true
+  const v4 = parseIpv4Octets(host)
+  if (v4 !== null) return v4[0] === 127
+  if (host.includes(':')) {
+    const h = parseIpv6Hextets(host)
+    if (h === null) return false
+    return h[0] === 0 && h[1] === 0 && h[2] === 0 && h[3] === 0 && h[4] === 0 && h[5] === 0 && h[6] === 0 && h[7] === 1
+  }
+  return false
+}
+
+/**
+ * Return `true` if `rawUrl` points to a local loopback or LAN endpoint where keyless
+ * inference (Ollama/LM Studio/vLLM) is permitted, while still blocking SSRF targets & unsafe ports.
+ * @param rawUrl - Candidate endpoint Base URL.
+ * @returns `true` if keyless inference is permitted for `rawUrl`.
+ */
+export function isKeylessAllowedEndpoint(rawUrl: string): boolean {
+  const raw = rawUrl.trim()
+  if (raw === '') return false
+  const hasExplicitScheme =
+    /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(raw)
+    || /^[a-zA-Z][a-zA-Z0-9+.-]*:(?!\d+(?:[/?#]|$))/.test(raw)
+  const withProto = hasExplicitScheme ? raw : `http://${raw}`
+  try {
+    const parsed = new URL(withProto)
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false
+    const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '')
+    if (isBlockedSsrfHost(host)) return false
+    if (parsed.port !== '' && BLOCKED_AI_PORTS.has(Number(parsed.port))) return false
+    if (
+      host === 'localhost'
+      || host.endsWith('.localhost')
+      || host === '::1'
+      || host === 'host.docker.internal'
+      || host === 'gateway.docker.internal'
+    ) {
+      return true
+    }
+    if (/^127(?:\.\d{1,3}){3}$/.test(host)) return true
+    if (/^10(?:\.\d{1,3}){3}$/.test(host)) return true
+    if (/^192\.168(?:\.\d{1,3}){2}$/.test(host)) return true
+    if (/^172\.(?:1[6-9]|2\d|3[0-1])(?:\.\d{1,3}){2}$/.test(host)) return true
+    if (/^100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])(?:\.\d{1,3}){2}$/.test(host)) return true
+    if (/^(?:f[cd][0-9a-f]{2}:|fe80:)/i.test(host)) return true
+    if (/\.(?:local|lan|internal|home|arpa)$/i.test(host)) return true
+    if (!host.includes('.') && !host.includes(':')) return true
+    return false
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Validate an OpenAI-compatible Base URL (`http:`/`https:`, no SSRF host, no blocked ports).
+ * @param rawUrl - Candidate Base URL string.
+ * @returns Normalized Base URL and TLS warning flag, or structured rejection error.
+ */
+export function validateOpenAiBaseUrl(
+  rawUrl: string,
+): { ok: true; url: string; insecureHttp: boolean } | { ok: false; reason: string; error: string } {
+  const trimmed = rawUrl.trim()
+  if (trimmed === '' || /[\x00-\x08\x0e-\x1f\x7f\s]/.test(trimmed)) {
+    return { ok: false, reason: 'invalid-url', error: 'Invalid Base URL format' }
+  }
+  const hasExplicitScheme =
+    /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(trimmed)
+    || /^[a-zA-Z][a-zA-Z0-9+.-]*:(?!\d+(?:[/?#]|$))/.test(trimmed)
+  const withProto = hasExplicitScheme ? trimmed : `https://${trimmed}`
+  let parsed: URL
+  try {
+    parsed = new URL(withProto)
+  } catch {
+    return { ok: false, reason: 'invalid-url', error: 'Invalid Base URL format' }
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return { ok: false, reason: 'invalid-protocol', error: `Unsupported protocol: ${parsed.protocol}` }
+  }
+  if (parsed.username !== '' || parsed.password !== '') {
+    return { ok: false, reason: 'credentials-in-url', error: 'Credentials inside Base URL are not allowed' }
+  }
+  const port = parsed.port !== '' ? Number(parsed.port) : (parsed.protocol === 'https:' ? 443 : 80)
+  if (!Number.isInteger(port) || port < 1 || port > 65535 || BLOCKED_AI_PORTS.has(port)) {
+    return { ok: false, reason: 'blocked-port', error: `Blocked target port: ${String(port)}` }
+  }
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '')
+  if (isBlockedSsrfHost(host)) {
+    return { ok: false, reason: 'blocked-ssrf-host', error: 'Blocked target host (SSRF protection)' }
+  }
+  const pathname = parsed.pathname.replace(/\/+$/, '')
+  return {
+    ok: true,
+    url: `${parsed.origin}${pathname}`,
+    insecureHttp: parsed.protocol === 'http:',
+  }
+}
+
+/**
+ * Validate outbound URL safety including DNS rebinding check against private/SSRF IPs.
+ * @param rawUrl - Outbound target URL.
+ * @param options - Private-IP override and optional DNS lookup implementation.
+ * @returns Verified host and resolved IP metadata.
+ */
+export async function verifyOutboundUrlSafety(
+  rawUrl: string,
+  options?: {
+    allowPrivateIp?: boolean
+    skipDnsLookup?: boolean
+    dnsLookup?: (hostname: string) => Promise<Array<{ address: string } | string>>
+  },
+): Promise<{ ok: true; host: string; loopback?: boolean; resolvedAddresses?: string[] }> {
+  const parsed = new URL(rawUrl)
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error(`Blocked outbound protocol: ${parsed.protocol}`)
+  }
+  const port = parsed.port !== '' ? Number(parsed.port) : (parsed.protocol === 'https:' ? 443 : 80)
+  if (!Number.isInteger(port) || port < 1 || port > 65535 || BLOCKED_AI_PORTS.has(port)) {
+    throw new Error(`Blocked target port: ${String(port)}`)
+  }
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '')
+  if (isBlockedSsrfHost(host)) {
+    throw new Error('Blocked target host (SSRF protection)')
+  }
+  if (isExplicitLoopbackHost(host)) {
+    return { ok: true, host, loopback: true }
+  }
+  if (net.isIP(host) !== 0) {
+    if (isPrivateOrReservedIp(host) && options?.allowPrivateIp !== true) {
+      throw new Error('Blocked private or reserved IP address (SSRF protection)')
+    }
+    return { ok: true, host, resolvedAddresses: [host] }
+  }
+  if (options?.skipDnsLookup === true) {
+    return { ok: true, host }
+  }
+
+  /* v8 ignore next -- default Node dns.promises.lookup wrapper */
+  const lookupFn = options?.dnsLookup ?? ((h: string) => dns.promises.lookup(h, { all: true }))
+  const rawList = await lookupFn(host)
+  const addresses = rawList
+    .map(item => (typeof item === 'string' ? item : item.address))
+    .filter(Boolean)
+  if (addresses.length === 0) {
+    throw new Error(`DNS resolution returned no addresses for ${host}`)
+  }
+  for (const ip of addresses) {
+    if (isBlockedSsrfHost(ip) || (isPrivateOrReservedIp(ip) && options?.allowPrivateIp !== true)) {
+      throw new Error(`Blocked DNS-resolved private/loopback/metadata IP for ${host} (SSRF / DNS Rebinding protection)`)
+    }
+  }
+  return { ok: true, host, resolvedAddresses: addresses }
+}
+
+/**
+ * Validate custom proxy URL (`http:`, `https:`, `socks5:`, `socks5h:`, no control chars or SSRF host).
+ * @param rawProxy - Proxy URL input string.
+ * @returns Canonicalized proxy URL or validation error.
+ */
+export function validateProxyUrl(rawProxy: string): { ok: true; url: string } | { ok: false; error: string } {
+  const trimmed = rawProxy.trim()
+  if (trimmed === '' || /[\x00-\x1f\x7f]/.test(trimmed)) {
+    return { ok: false, error: 'Invalid proxy URL' }
+  }
+  let parsed: URL
+  try {
+    parsed = new URL(trimmed)
+  } catch {
+    return { ok: false, error: 'Malformed proxy URL' }
+  }
+  if (!['http:', 'https:', 'socks5:', 'socks5h:'].includes(parsed.protocol)) {
+    return { ok: false, error: `Unsupported proxy protocol: ${parsed.protocol}` }
+  }
+  const defaultPort = parsed.protocol === 'https:' ? 443 : parsed.protocol === 'http:' ? 80 : 1080
+  const port = parsed.port !== '' ? Number(parsed.port) : defaultPort
+  if (!Number.isInteger(port) || port < 1 || port > 65535 || BLOCKED_AI_PORTS.has(port)) {
+    return { ok: false, error: `Blocked proxy port: ${String(port)}` }
+  }
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '')
+  if (isBlockedSsrfHost(host)) {
+    return { ok: false, error: 'Blocked SSRF proxy host' }
+  }
+  return { ok: true, url: parsed.href }
+}
+
+const PROXY_CREDENTIAL_RE = /((?:https?|socks5h?):\/\/)([^/\s:@]+):([^/\s@]*)@/gi
+
+/**
+ * Mask embedded credentials inside a proxy URL (`http://user:pass@host` -> `http://***@host`,
+ * including `socks5://` and `socks5h://`).
+ * @param rawProxy - Proxy URL string.
+ * @returns Redacted proxy URL safe for UI/logging.
+ */
+export function maskProxyUrl(rawProxy: string): string {
+  return redactSecrets(rawProxy.trim().replaceAll(PROXY_CREDENTIAL_RE, '$1***@'))
+}
+
+/**
+ * Mask an API key for UI/diagnostic display while preserving prefix/suffix hints.
+ * @param apiKey - Raw secret API key.
+ * @returns Masked key preview string.
+ */
+export function maskApiKey(apiKey: string): string {
+  const s = apiKey.trim()
+  if (s === '') return ''
+  if (s.length <= 8) return '****'
+  return `${s.slice(0, 4)}...${s.slice(-4)}`
+}
+
+/**
+ * Redact secret keys and arbitrary known key strings from error/log messages.
+ * @param text - Raw diagnostic or error string.
+ * @param extraSecrets - Additional secret values to scrub.
+ * @returns Redacted output string.
+ */
+export function redactWithKeys(text: string, extraSecrets: readonly string[] = []): string {
+  let out = redactSecrets(text)
+    .replaceAll(/\b(?:gsk_|hf_|pplx-|csk-|nvapi-)[A-Za-z0-9_-]{8,}\b/g, '[REDACTED]')
+    .replaceAll(/([?&](?:api_key|token|key|access_token)=)[^&\s]+/gi, '$1[REDACTED]')
+  for (const secret of extraSecrets) {
+    const trimmed = secret.trim()
+    if (trimmed.length >= 4) {
+      out = out.replaceAll(trimmed, '[REDACTED]')
+    }
+  }
+  return out
+}
+
+/**
+ * Build model-specific parameters disabling extended reasoning on helper translation calls.
+ * @param model - Target model identifier.
+ * @param baseUrl - Upstream API base URL.
+ * @returns Model-specific request parameters or `null`.
+ */
+export function buildNoThinkingParams(model: string, baseUrl = ''): Record<string, unknown> | null {
+  const m = model.trim().toLowerCase()
+  if (m === '') return null
+  const isOllamaPort = /:11434(?:\/|$)/.test(baseUrl)
+  if (/qwen3|qwq|qwen/.test(m)) {
+    const params: Record<string, unknown> = {
+      enable_thinking: false,
+      chat_template_kwargs: { enable_thinking: false },
+    }
+    if (isOllamaPort) params.reasoning_effort = 'none'
+    return params
+  }
+  if (/glm|zhipu|deepseek|doubao|kimi|moonshot/.test(m)) {
+    return { thinking: { type: 'disabled' } }
+  }
+  if (/(?:^|\/)o[134](?:[-_.]|$)|gpt-5|reasoning/.test(m)) {
+    return { reasoning_effort: 'low' }
+  }
+  return null
+}
+
+/**
+ * Split oversized reasoning text into bounded chunks <= `MAX_SINGLE_THOUGHT_CHARS`.
+ * @param text - Source reasoning text.
+ * @param maxChunkChars - Maximum characters per output chunk.
+ * @param maxChunks - Maximum number of chunks retained.
+ * @returns Bounded array of text chunks.
+ */
+export function splitOversizedThought(
+  text: string,
+  maxChunkChars = MAX_SINGLE_THOUGHT_CHARS,
+  maxChunks = 3,
+): string[] {
+  const trimmed = text.trim()
+  if (trimmed === '') return []
+  if (trimmed.length <= maxChunkChars) return [trimmed]
+  const out: string[] = []
+  let idx = 0
+  while (idx < trimmed.length && out.length < maxChunks) {
+    let end = Math.min(trimmed.length, idx + maxChunkChars)
+    if (end < trimmed.length) {
+      const nl = trimmed.lastIndexOf('\n', end)
+      if (nl > idx + Math.floor(maxChunkChars * 0.5)) end = nl + 1
+    }
+    out.push(trimmed.slice(idx, end))
+    idx = end
+  }
+  return out
+}
+
+const TOOL_ID_PROTECT_RE = new RegExp(
+  '`[^`\\n]+`|(?:[a-z]:[\\\\/][^\\s,)]+|(?:\\/[a-z0-9._-]+){2,}|[a-z0-9_.-]+\\.[a-z0-9]+(?::\\d+|#L\\d+(?:-\\d+)?)?|\\bexit\\s+code\\s+-?\\d+\\b)',
+  'gi',
+)
+
+/**
+ * Protect code/file/exit-code identifiers with `__OPID_N__` placeholders before tool-summary translation.
+ * @param text - Raw tool summary text.
+ * @returns Masked text and ordered original token list.
+ */
+export function protectToolSummaryIdentifiers(text: string): { masked: string; tokens: string[] } {
+  const tokens: string[] = []
+  const masked = text.replace(
+    TOOL_ID_PROTECT_RE,
+    (match) => {
+      const idx = tokens.push(match) - 1
+      return `__OPID_${String(idx)}__`
+    },
+  )
+  return { masked, tokens }
+}
+
+/**
+ * Restore `__OPID_N__` placeholders back to original identifiers after tool-summary translation.
+ * @param text - Translated text containing `__OPID_N__` markers.
+ * @param tokens - Original identifier tokens produced by {@link protectToolSummaryIdentifiers}.
+ * @returns Text with original identifiers restored.
+ */
+export function restoreToolSummaryIdentifiers(text: string, tokens: readonly string[]): string {
+  return text.replace(/__OPID_(\d+)__/g, (full, rawIdx: string) => {
+    const idx = Number(rawIdx)
+    return tokens[idx] ?? full
+  })
+}
+
+/**
+ * Validate machine-translate destination URL (`https:` port 443, exact `ALLOWED_MT_HOSTS`, no credentials).
+ * @param rawUrl - Candidate machine-translate URL.
+ * @returns Canonicalized `https:` URL string.
+ */
+export function assertAllowedMtUrl(rawUrl: string): string {
+  let u: URL
+  try {
+    u = new URL(rawUrl)
+  } catch {
+    throw new Error('Blocked invalid machine translate URL')
+  }
+  const host = u.hostname.toLowerCase()
+  if (u.protocol !== 'https:' || !ALLOWED_MT_HOSTS.has(host) || u.username !== '' || u.password !== '' || (u.port !== '' && u.port !== '443')) {
+    throw new Error(`Blocked non-allowlisted machine translate URL: ${u.protocol}//${host}`)
+  }
+  return u.href
+}
+
+/** Fetch-compatible transport function signature used for SSRF-safe outbound requests. */
+export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
+
+/**
+ * Perform `fetch` with `redirect: 'error'` and explicit `3xx` abort check.
+ * @param fetchImpl - Fetch implementation to invoke.
+ * @param url - Destination URL.
+ * @param init - Standard fetch `RequestInit` options.
+ * @returns Non-redirect HTTP `Response`.
+ */
+export async function fetchNoRedirect(
+  fetchImpl: FetchLike,
+  url: string,
+  init: RequestInit = {},
+): Promise<Response> {
+  const res = await fetchImpl(url, {
+    ...init,
+    redirect: 'error',
+  })
+  if (res.status >= 300 && res.status < 400) {
+    try { await res.body?.cancel() } catch {}
+    throw new Error(`Redirect responses (HTTP ${String(res.status)}) are blocked for SSRF safety`)
+  }
+  return res
+}
+
+function readExactlyFromSocket(socket: net.Socket, length: number): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const tryConsume = (): void => {
+      const chunk = socket.read(length) as Buffer | null
+      if (chunk === null) return
+      cleanup()
+      if (chunk.length < length) {
+        reject(new Error('Proxy socket closed unexpectedly'))
+        return
+      }
+      resolve(chunk)
+    }
+    const onError = (err: Error): void => { cleanup(); reject(err) }
+    const onClose = (): void => { cleanup(); reject(new Error('Proxy socket closed unexpectedly')) }
+    const cleanup = (): void => {
+      socket.off('readable', tryConsume)
+      socket.off('error', onError)
+      socket.off('close', onClose)
+    }
+    socket.on('readable', tryConsume)
+    socket.once('error', onError)
+    socket.once('close', onClose)
+    tryConsume()
+  })
+}
+
+async function openSocks5Tunnel(
+  proxyUrl: URL,
+  targetHost: string,
+  targetPort: number,
+  signal?: AbortSignal,
+): Promise<net.Socket> {
+  const proxyHost = proxyUrl.hostname.replace(/^\[|\]$/g, '')
+  const proxyPort = proxyUrl.port !== '' ? Number(proxyUrl.port) : 1080
+  const socket = net.connect({ host: proxyHost, port: proxyPort })
+  const onAbort = (): void => { socket.destroy(new Error('Aborted')) }
+  if (signal?.aborted) {
+    socket.destroy()
+    throw new Error('Aborted')
+  }
+  signal?.addEventListener('abort', onAbort, { once: true })
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const onConnect = (): void => { socket.off('error', onErr); resolve() }
+      const onErr = (err: Error): void => { socket.off('connect', onConnect); reject(err) }
+      socket.once('connect', onConnect)
+      socket.once('error', onErr)
+    })
+    const username = decodeURIComponent(proxyUrl.username)
+    const password = decodeURIComponent(proxyUrl.password)
+    const hasAuth = username !== '' || password !== ''
+    socket.write(hasAuth ? Buffer.from([0x05, 0x02, 0x00, 0x02]) : Buffer.from([0x05, 0x01, 0x00]))
+    const greeting = await readExactlyFromSocket(socket, 2)
+    if (greeting[0] !== 0x05 || greeting[1] === 0xff) {
+      throw new Error('SOCKS5 proxy rejected authentication methods')
+    }
+    if (greeting[1] === 0x02) {
+      const uBuf = Buffer.from(username, 'utf8')
+      const pBuf = Buffer.from(password, 'utf8')
+      if (uBuf.length > 255 || pBuf.length > 255) {
+        throw new Error('SOCKS5 credentials exceed 255 bytes')
+      }
+      socket.write(Buffer.concat([Buffer.from([0x01, uBuf.length]), uBuf, Buffer.from([pBuf.length]), pBuf]))
+      const authReply = await readExactlyFromSocket(socket, 2)
+      if (authReply[1] !== 0x00) {
+        throw new Error('SOCKS5 proxy authentication failed')
+      }
+    }
+    const hostBuf = Buffer.from(targetHost, 'utf8')
+    if (hostBuf.length > 255) throw new Error('Target hostname exceeds SOCKS5 limit')
+    const req = Buffer.alloc(7 + hostBuf.length)
+    req[0] = 0x05
+    req[1] = 0x01
+    req[2] = 0x00
+    req[3] = 0x03
+    req[4] = hostBuf.length
+    hostBuf.copy(req, 5)
+    req.writeUInt16BE(targetPort, 5 + hostBuf.length)
+    socket.write(req)
+
+    const head = await readExactlyFromSocket(socket, 4)
+    if (head[0] !== 0x05 || head[1] !== 0x00) {
+      throw new Error(`SOCKS5 CONNECT failed (code ${String(head[1])})`)
+    }
+    const atyp = head[3]
+    if (atyp === 0x01) await readExactlyFromSocket(socket, 6)
+    else if (atyp === 0x03) {
+      const lenBuf = await readExactlyFromSocket(socket, 1)
+      await readExactlyFromSocket(socket, lenBuf.readUInt8(0) + 2)
+    } else if (atyp === 0x04) {
+      await readExactlyFromSocket(socket, 18)
+    } else {
+      throw new Error(`Unsupported SOCKS5 address type (${String(atyp)})`)
+    }
+    return socket
+  } catch (err) {
+    socket.destroy()
+    throw err
+  } finally {
+    signal?.removeEventListener('abort', onAbort)
+  }
+}
+
+async function openHttpConnectTunnel(
+  proxyUrl: URL,
+  targetHost: string,
+  targetPort: number,
+  signal?: AbortSignal,
+): Promise<net.Socket> {
+  const authority = `${targetHost.includes(':') ? `[${targetHost}]` : targetHost}:${String(targetPort)}`
+  const headers: Record<string, string> = { Host: authority }
+  if (proxyUrl.username !== '' || proxyUrl.password !== '') {
+    const creds = `${decodeURIComponent(proxyUrl.username)}:${decodeURIComponent(proxyUrl.password)}`
+    headers['Proxy-Authorization'] = `Basic ${Buffer.from(creds, 'utf8').toString('base64')}`
+  }
+  const transport = proxyUrl.protocol === 'https:' ? https : http
+  return await new Promise<net.Socket>((resolve, reject) => {
+    const connectOpts: http.RequestOptions = {
+      host: proxyUrl.hostname.replace(/^\[|\]$/g, ''),
+      port: proxyUrl.port !== '' ? Number(proxyUrl.port) : (proxyUrl.protocol === 'https:' ? 443 : 80),
+      method: 'CONNECT',
+      path: authority,
+      headers,
+    }
+    if (signal !== undefined) connectOpts.signal = signal
+    const req = transport.request(connectOpts)
+    req.once('connect', (res, socket) => {
+      const statusCode = res.statusCode ?? 0
+      if (statusCode >= 200 && statusCode < 300) {
+        resolve(socket)
+      } else {
+        socket.destroy()
+        reject(new Error(`Proxy CONNECT failed (HTTP ${String(statusCode)})`))
+      }
+    })
+    req.once('error', reject)
+    req.end()
+  })
+}
+
+/**
+ * Perform an outbound HTTP/HTTPS request tunneled through an `http:`, `https:`,
+ * `socks5:`, or `socks5h:` proxy without following 3xx redirects.
+ * @param proxyUrl - Validated proxy URL.
+ * @param targetUrl - Destination `http:` or `https:` URL.
+ * @param init - Standard fetch `RequestInit` options.
+ * @returns Web `Response` bound to the tunneled stream.
+ */
+export async function fetchViaProxy(
+  proxyUrl: string,
+  targetUrl: string,
+  init: RequestInit = {},
+): Promise<Response> {
+  const pUrl = new URL(proxyUrl)
+  const tUrl = new URL(targetUrl)
+  const targetHost = tUrl.hostname.replace(/^\[|\]$/g, '')
+  const targetPort = tUrl.port !== '' ? Number(tUrl.port) : (tUrl.protocol === 'https:' ? 443 : 80)
+  const signal = init.signal ?? undefined
+
+  const rawSocket = pUrl.protocol === 'socks5:' || pUrl.protocol === 'socks5h:'
+    ? await openSocks5Tunnel(pUrl, targetHost, targetPort, signal)
+    : await openHttpConnectTunnel(pUrl, targetHost, targetPort, signal)
+
+  let tunnelSocket: net.Socket = rawSocket
+  if (tUrl.protocol === 'https:') {
+    tunnelSocket = await new Promise<tls.TLSSocket>((resolve, reject) => {
+      const tlsSock = tls.connect({ socket: rawSocket, servername: targetHost })
+      const onError = (err: Error): void => { tlsSock.destroy(); reject(err) }
+      tlsSock.once('secureConnect', () => { tlsSock.off('error', onError); resolve(tlsSock) })
+      tlsSock.once('error', onError)
+    })
+  }
+
+  const headers: Record<string, string> = {}
+  if (init.headers !== undefined) {
+    new Headers(init.headers).forEach((value, key) => {
+      headers[key] = value
+    })
+  }
+  const method = (init.method ?? 'GET').toUpperCase()
+  const bodyBuf = typeof init.body === 'string'
+    ? Buffer.from(init.body, 'utf8')
+    : init.body instanceof Uint8Array
+      ? Buffer.from(init.body)
+      : undefined
+  if (bodyBuf !== undefined && headers['content-length'] === undefined) {
+    headers['content-length'] = String(bodyBuf.byteLength)
+  }
+
+  return await new Promise<Response>((resolve, reject) => {
+    const reqOpts: http.RequestOptions = {
+      hostname: targetHost,
+      port: targetPort,
+      path: `${tUrl.pathname}${tUrl.search}`,
+      method,
+      headers,
+      createConnection: () => tunnelSocket,
+    }
+    if (signal !== undefined) reqOpts.signal = signal
+    const req = http.request(reqOpts, (inRes) => {
+      const resHeaders = new Headers()
+      for (const [k, v] of Object.entries(inRes.headers)) {
+        if (Array.isArray(v)) {
+          for (const item of v) resHeaders.append(k, item)
+        } else {
+          resHeaders.set(k, String(v))
+        }
+      }
+      const status = Number(inRes.statusCode)
+      const noBody = method === 'HEAD' || status === 204 || status === 205 || status === 304
+      const webBody = noBody ? null : (Readable.toWeb(inRes) as unknown as ReadableStream<Uint8Array>)
+      if (noBody) inRes.resume()
+      resolve(new Response(webBody, {
+        status,
+        statusText: String(inRes.statusMessage),
+        headers: resHeaders,
+      }))
+    })
+    req.once('error', (err) => {
+      tunnelSocket.destroy()
+      reject(err)
+    })
+    if (bodyBuf !== undefined) req.write(bodyBuf)
+    req.end()
+  })
+}
+
+/** Dual-route free Machine Translate client (Google GTX + Bing) restricted to `ALLOWED_MT_HOSTS`. */
+export class MachineTranslateClient {
+  private readonly fetchImpl: FetchLike
+
+  constructor(options?: { fetchImpl?: FetchLike }) {
+    /* v8 ignore next -- global fetch fallback */
+    this.fetchImpl = options?.fetchImpl ?? ((input, init) => fetch(input, init))
+  }
+
+  /**
+   * Translate text via allowlisted Google GTX machine translation endpoint.
+   * @param text - Source text to translate.
+   * @param targetLang - Target language code (default `'zh-CN'`).
+   * @returns Translated text and active route identifier.
+   */
+  async translate(text: string, targetLang = 'zh-CN'): Promise<{ text: string; route: 'gtx' | 'bing' }> {
+    const trimmed = text.trim()
+    if (trimmed === '') return { text: '', route: 'gtx' }
+    const gtxUrl = assertAllowedMtUrl(
+      `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(trimmed)}`,
+    )
+    const res = await fetchNoRedirect(this.fetchImpl, gtxUrl, { method: 'GET' })
+    if (!res.ok) {
+      throw new Error(`Machine translate HTTP ${String(res.status)}`)
+    }
+    const json = await res.json() as unknown
+    if (!Array.isArray(json) || !Array.isArray(json[0])) {
+      throw new Error('Unexpected GTX response payload')
+    }
+    const parts: string[] = []
+    for (const seg of json[0] as unknown[]) {
+      if (Array.isArray(seg) && typeof seg[0] === 'string') {
+        parts.push(seg[0])
+      }
+    }
+    return { text: parts.join(''), route: 'gtx' }
+  }
+
+  /**
+   * Probe connectivity and latency against the allowlisted GTX translation route.
+   * @returns Diagnostic latency and HTTP status report.
+   */
+  async diagnose(): Promise<{ ok: boolean; target: 'gtx'; status?: number; latencyMs: number; error?: string }> {
+    const t0 = Date.now()
+    try {
+      const probeUrl = assertAllowedMtUrl(
+        'https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&q=ok',
+      )
+      const res = await fetchNoRedirect(this.fetchImpl, probeUrl, { method: 'GET' })
+      const latencyMs = Date.now() - t0
+      if (!res.ok) {
+        return { ok: false, target: 'gtx', status: res.status, latencyMs, error: `HTTP ${String(res.status)}` }
+      }
+      return { ok: true, target: 'gtx', status: res.status, latencyMs }
+    } catch (err) {
+      return {
+        ok: false,
+        target: 'gtx',
+        latencyMs: Date.now() - t0,
+        error: redactSecrets(err instanceof Error ? err.message : String(err)),
+      }
+    }
+  }
+}
+
+/** Persisted OpenAI-compatible profile for Thought Translator & Ghost Suggester. */
+export interface ThoughtEndpointProfile {
+  id: string
+  name: string
+  baseUrl: string
+  apiKey: string
+  model: string
+}
+
+/** Public masked profile view (never exposes raw `apiKey`). */
+export interface PublicThoughtEndpointProfile {
+  id: string
+  name: string
+  baseUrl: string
+  maskedApiKey: string
+  hasApiKey: boolean
+  model: string
+}
+
+/** Translation style preset applied when using AI polish mode. */
+export type ThoughtStylePreset = 'technical' | 'concise' | 'custom'
+/** Outbound network proxy selection mode for Thought Proxy requests. */
+export type ThoughtProxyMode = 'auto' | 'custom' | 'direct'
+
+/** Persisted Thought Proxy configuration shape. */
+export interface ThoughtProxyConfig {
+  version: 1
+  activeProfileId: string
+  profiles: ThoughtEndpointProfile[]
+  stylePreset: ThoughtStylePreset
+  customPrompt: string
+  proxyMode: ThoughtProxyMode
+  proxyUrl: string
+  translateToolSummaries: boolean
+  translateTitles: boolean
+}
+
+/** Configuration options accepted by {@link ThoughtProxyService}. */
+export interface ThoughtProxyServiceOptions {
+  configPath?: string
+  fetchImpl?: FetchLike
+  dnsLookup?: (hostname: string) => Promise<Array<{ address: string } | string>>
+  allowPrivateIp?: boolean
+}
+
+const DEFAULT_THOUGHT_CONFIG: ThoughtProxyConfig = {
+  version: 1,
+  activeProfileId: '',
+  profiles: [],
+  stylePreset: 'technical',
+  customPrompt: '',
+  proxyMode: 'auto',
+  proxyUrl: '',
+  translateToolSummaries: false,
+  translateTitles: false,
+}
+
+function defaultThoughtConfigPath(): string {
+  const dshHome = process.env.DSH_HOME?.trim()
+  const baseDir = dshHome !== undefined && dshHome !== '' ? dshHome : path.join(os.homedir(), '.dsh')
+  return path.join(baseDir, 'ui-prism-thought.json')
+}
+
+/**
+ * Host service managing OpenAI endpoint profiles (`0o600`), SSRF-hardened upstream
+ * `/models` & `/chat/completions` streaming, Machine Translate fallback, and diagnostics.
+ */
+export class ThoughtProxyService {
+  /** Absolute filesystem path where Thought Proxy settings and profiles are stored (`0o600`). */
+  readonly configPath: string
+  private readonly fetchImpl: FetchLike
+  private readonly hasCustomFetchImpl: boolean
+  private readonly dnsLookup: ((hostname: string) => Promise<Array<{ address: string } | string>>) | undefined
+  private readonly allowPrivateIp: boolean
+  private readonly mtClient: MachineTranslateClient
+  private config: ThoughtProxyConfig
+  private readonly cache = new Map<string, { text: string; engine: string }>()
+  private activeCount = 0
+  private readonly waitQueue: Array<() => void> = []
+
+  constructor(options: ThoughtProxyServiceOptions = {}) {
+    this.configPath = options.configPath ?? defaultThoughtConfigPath()
+    this.hasCustomFetchImpl = options.fetchImpl !== undefined
+    /* v8 ignore next -- global fetch fallback */
+    this.fetchImpl = options.fetchImpl ?? ((input, init) => fetch(input, init))
+    this.dnsLookup = options.dnsLookup
+    this.allowPrivateIp = options.allowPrivateIp === true
+    this.mtClient = new MachineTranslateClient({
+      fetchImpl: (input, init) => this.executeFetch(input, init),
+    })
+    this.config = this.loadConfig()
+  }
+
+  private loadConfig(): ThoughtProxyConfig {
+    try {
+      if (!fs.existsSync(this.configPath)) return { ...DEFAULT_THOUGHT_CONFIG, profiles: [] }
+      const raw = fs.readFileSync(this.configPath, 'utf8')
+      const parsed = JSON.parse(raw) as Partial<ThoughtProxyConfig>
+      const profiles = Array.isArray(parsed.profiles)
+        ? parsed.profiles.slice(0, 16).map(p => ({
+          id: typeof p.id === 'string' && p.id !== '' ? p.id : crypto.randomUUID(),
+          name: typeof p.name === 'string' ? p.name.slice(0, 120) : 'Profile',
+          baseUrl: typeof p.baseUrl === 'string' ? p.baseUrl.slice(0, 500) : '',
+          apiKey: typeof p.apiKey === 'string' ? p.apiKey.slice(0, 512) : '',
+          model: typeof p.model === 'string' ? p.model.slice(0, 120) : '',
+        }))
+        : []
+      return {
+        version: 1,
+        activeProfileId: typeof parsed.activeProfileId === 'string' ? parsed.activeProfileId : '',
+        profiles,
+        stylePreset: parsed.stylePreset === 'concise' || parsed.stylePreset === 'custom' ? parsed.stylePreset : 'technical',
+        customPrompt: typeof parsed.customPrompt === 'string' ? parsed.customPrompt.slice(0, 4000) : '',
+        proxyMode: parsed.proxyMode === 'custom' || parsed.proxyMode === 'direct' ? parsed.proxyMode : 'auto',
+        proxyUrl: typeof parsed.proxyUrl === 'string' ? parsed.proxyUrl.slice(0, 500) : '',
+        translateToolSummaries: parsed.translateToolSummaries === true,
+        translateTitles: parsed.translateTitles === true,
+      }
+    } catch {
+      return { ...DEFAULT_THOUGHT_CONFIG, profiles: [] }
+    }
+  }
+
+  private saveConfig(): void {
+    atomicWriteFileExclusiveSync(this.configPath, JSON.stringify(this.config, null, 2), 0o600)
+  }
+
+  /**
+   * Return raw internal profiles (server-side use only; never send directly over HTTP).
+   * @returns Configured endpoint profile objects including raw API keys.
+   */
+  getInternalProfiles(): readonly ThoughtEndpointProfile[] {
+    return this.config.profiles
+  }
+
+  /**
+   * Return active profile or specified profile ID for server-side inference.
+   * @param profileId - Optional profile ID override.
+   * @returns Matching endpoint profile or `undefined` if none configured.
+   */
+  resolveProfile(profileId?: string): ThoughtEndpointProfile | undefined {
+    const id = profileId !== undefined && profileId !== '' ? profileId : this.config.activeProfileId
+    return this.config.profiles.find(p => p.id === id) ?? this.config.profiles[0]
+  }
+
+  /**
+   * Return public config state with all API keys and proxy credentials masked.
+   * @returns Public sanitized Thought Proxy state object.
+   */
+  getPublicState(): Record<string, unknown> {
+    return {
+      ok: true,
+      activeProfileId: this.config.activeProfileId,
+      profiles: this.config.profiles.map((p): PublicThoughtEndpointProfile => ({
+        id: p.id,
+        name: p.name,
+        baseUrl: p.baseUrl,
+        maskedApiKey: maskApiKey(p.apiKey),
+        hasApiKey: p.apiKey !== '',
+        model: p.model,
+      })),
+      stylePreset: this.config.stylePreset,
+      customPrompt: this.config.customPrompt,
+      proxyMode: this.config.proxyMode,
+      proxyUrl: this.config.proxyUrl !== '' ? maskProxyUrl(this.config.proxyUrl) : '',
+      translateToolSummaries: this.config.translateToolSummaries,
+      translateTitles: this.config.translateTitles,
+      cacheSize: this.cache.size,
+    }
+  }
+
+  /**
+   * Update config and/or upsert/delete profiles atomically (`0o600`).
+   * @param payload - Settings patch or profile upsert/delete mutation.
+   * @returns Updated sanitized public state or validation error.
+   */
+  saveSettings(payload: Record<string, unknown>): Record<string, unknown> {
+    if (payload.stylePreset === 'technical' || payload.stylePreset === 'concise' || payload.stylePreset === 'custom') {
+      this.config.stylePreset = payload.stylePreset
+    }
+    if (typeof payload.customPrompt === 'string') {
+      this.config.customPrompt = payload.customPrompt.slice(0, 4000)
+    }
+    if (payload.proxyMode === 'auto' || payload.proxyMode === 'custom' || payload.proxyMode === 'direct') {
+      this.config.proxyMode = payload.proxyMode
+    }
+    if (typeof payload.proxyUrl === 'string') {
+      const trimmed = payload.proxyUrl.trim()
+      if (trimmed === '') {
+        this.config.proxyUrl = ''
+      } else if (this.config.proxyUrl !== '' && trimmed === maskProxyUrl(this.config.proxyUrl)) {
+        // Preserve existing embedded credentials when UI echoes back the masked proxy URL.
+      } else if (/^[a-z0-9+.-]+:\/\/\*\*\*@/i.test(trimmed)) {
+        return { ok: false, error: 'Invalid proxy credentials' }
+      } else {
+        const checked = validateProxyUrl(trimmed)
+        if (!checked.ok) return { ok: false, error: checked.error }
+        this.config.proxyUrl = checked.url
+      }
+    }
+    if (typeof payload.translateToolSummaries === 'boolean') {
+      this.config.translateToolSummaries = payload.translateToolSummaries
+    }
+    if (typeof payload.translateTitles === 'boolean') {
+      this.config.translateTitles = payload.translateTitles
+    }
+    if (typeof payload.activeProfileId === 'string') {
+      this.config.activeProfileId = payload.activeProfileId
+    }
+    if (typeof payload.deleteProfileId === 'string') {
+      this.config.profiles = this.config.profiles.filter(p => p.id !== payload.deleteProfileId)
+      if (this.config.activeProfileId === payload.deleteProfileId) {
+        this.config.activeProfileId = this.config.profiles[0]?.id ?? ''
+      }
+    }
+    if (typeof payload.upsertProfile === 'object' && payload.upsertProfile !== null) {
+      const up = payload.upsertProfile as Record<string, unknown>
+      const id = typeof up.id === 'string' && up.id !== '' ? up.id : crypto.randomUUID()
+      const existing = this.config.profiles.find(p => p.id === id)
+      const rawBase = typeof up.baseUrl === 'string' ? up.baseUrl : (existing?.baseUrl ?? '')
+      const baseCheck = validateOpenAiBaseUrl(rawBase)
+      if (!baseCheck.ok) return { ok: false, error: baseCheck.error }
+      const rawKey = up.clearApiKey === true
+        ? ''
+        : typeof up.apiKey === 'string'
+          ? up.apiKey.trim()
+          : (existing?.apiKey ?? '')
+      if (rawKey === '' && !isKeylessAllowedEndpoint(baseCheck.url)) {
+        return { ok: false, error: 'API key is required for non-local endpoints' }
+      }
+      const nextProf: ThoughtEndpointProfile = {
+        id,
+        name: typeof up.name === 'string' && up.name.trim() !== '' ? up.name.trim().slice(0, 120) : 'Profile',
+        baseUrl: baseCheck.url,
+        apiKey: rawKey,
+        model: typeof up.model === 'string' ? up.model.trim().slice(0, 120) : (existing?.model ?? ''),
+      }
+      const idx = this.config.profiles.findIndex(p => p.id === id)
+      if (idx >= 0) this.config.profiles[idx] = nextProf
+      else if (this.config.profiles.length < 16) this.config.profiles.push(nextProf)
+      this.config.activeProfileId = id
+    }
+    this.saveConfig()
+    return this.getPublicState()
+  }
+
+  /**
+   * Resolve the effective outbound proxy URL for `targetUrl` according to `proxyMode`
+   * (`'direct'`, `'custom'`, or `'auto'` environment proxy settings).
+   * @param targetUrl - Destination URL being requested.
+   * @returns Validated proxy URL or empty string for direct connection.
+   */
+  resolveEffectiveProxyUrl(targetUrl: string): string {
+    if (this.config.proxyMode === 'direct') return ''
+    if (this.config.proxyMode === 'custom') {
+      if (this.config.proxyUrl === '') return ''
+      const checked = validateProxyUrl(this.config.proxyUrl)
+      return checked.ok ? checked.url : ''
+    }
+    let parsedTarget: URL
+    try {
+      parsedTarget = new URL(targetUrl)
+    } catch {
+      return ''
+    }
+    const targetHost = parsedTarget.hostname.toLowerCase().replace(/^\[|\]$/g, '')
+    if (isExplicitLoopbackHost(targetHost)) return ''
+    const readEnv = (name: string): string => {
+      const lower = name.toLowerCase()
+      for (const [k, v] of Object.entries(process.env)) {
+        if (k.toLowerCase() === lower && v !== undefined && v.trim() !== '') return v.trim()
+      }
+      return ''
+    }
+    const noProxy = readEnv('NO_PROXY')
+    if (noProxy !== '') {
+      const patterns = noProxy.split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
+      for (const pat of patterns) {
+        if (pat === '*' || targetHost === pat || targetHost.endsWith(pat.startsWith('.') ? pat : `.${pat}`)) {
+          return ''
+        }
+      }
+    }
+    const envProxy = readEnv(parsedTarget.protocol === 'https:' ? 'HTTPS_PROXY' : 'HTTP_PROXY') || readEnv('ALL_PROXY')
+    if (envProxy === '') return ''
+    const checked = validateProxyUrl(envProxy)
+    return checked.ok ? checked.url : ''
+  }
+
+  private async executeFetch(url: string, init: RequestInit = {}): Promise<Response> {
+    if (!this.hasCustomFetchImpl) {
+      const proxyUrl = this.resolveEffectiveProxyUrl(url)
+      if (proxyUrl !== '') {
+        return await fetchViaProxy(proxyUrl, url, init)
+      }
+    }
+    return await this.fetchImpl(url, init)
+  }
+
+  /**
+   * Perform SSRF-hardened outbound request (`redirect: 'error'`, explicit `3xx` abort).
+   * @param url - Destination URL.
+   * @param init - Standard fetch `RequestInit` options.
+   * @returns Verified HTTP `Response`.
+   */
+  async requestOutbound(url: string, init: RequestInit = {}): Promise<Response> {
+    const guardOpts: {
+      allowPrivateIp: boolean
+      dnsLookup?: (hostname: string) => Promise<Array<{ address: string } | string>>
+    } = { allowPrivateIp: this.allowPrivateIp }
+    if (this.dnsLookup !== undefined) guardOpts.dnsLookup = this.dnsLookup
+    await verifyOutboundUrlSafety(url, guardOpts)
+    return fetchNoRedirect((input, reqInit) => this.executeFetch(input, reqInit), url, init)
+  }
+
+  /**
+   * Fetch `/models` from a validated OpenAI-compatible endpoint.
+   * @param payload - Optional profile ID, `baseUrl`, and `apiKey` overrides.
+   * @returns Model ID list or redacted error response.
+   */
+  async fetchModels(payload: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
+    const profile = this.resolveProfile(typeof payload.profileId === 'string' ? payload.profileId : undefined)
+    const rawBase = typeof payload.baseUrl === 'string' && payload.baseUrl.trim() !== ''
+      ? payload.baseUrl
+      : (profile?.baseUrl ?? '')
+    const baseCheck = validateOpenAiBaseUrl(rawBase)
+    if (!baseCheck.ok) return { ok: false, error: baseCheck.error }
+    const apiKey = typeof payload.apiKey === 'string' && payload.apiKey.trim() !== ''
+      ? payload.apiKey.trim()
+      : (profile?.apiKey ?? '')
+    if (apiKey === '' && !isKeylessAllowedEndpoint(baseCheck.url)) {
+      return { ok: false, error: 'API key required for remote endpoint' }
+    }
+    try {
+      const headers: Record<string, string> = { Accept: 'application/json' }
+      if (apiKey !== '') headers.Authorization = `Bearer ${apiKey}`
+      const res = await this.requestOutbound(`${baseCheck.url}/models`, { method: 'GET', headers })
+      if (!res.ok) {
+        const snippet = await readResponseTextBounded(res, 4096)
+        return { ok: false, error: redactWithKeys(`HTTP ${String(res.status)}: ${snippet}`, [apiKey]) }
+      }
+      const text = await readResponseTextBounded(res, 512 * 1024)
+      const parsed = JSON.parse(text) as { data?: Array<{ id?: string }> }
+      const models = Array.isArray(parsed.data)
+        ? parsed.data.map(m => m.id).filter((id): id is string => typeof id === 'string' && id !== '')
+        : []
+      return { ok: true, models }
+    } catch (err) {
+      return {
+        ok: false,
+        error: redactWithKeys(err instanceof Error ? err.message : String(err), [apiKey]),
+      }
+    }
+  }
+
+  /**
+   * Run a live test call on the active or given AI profile.
+   * @param payload - Optional profile and model overrides.
+   * @returns Live test translation outcome.
+   */
+  async testConnection(payload: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
+    const res = await this.translate({
+      text: 'Checking connection latency.',
+      mode: 'ai',
+      targetLang: 'zh-CN',
+      profileId: payload.profileId,
+      baseUrl: payload.baseUrl,
+      apiKey: payload.apiKey,
+      model: payload.model,
+      noCache: true,
+    })
+    return res
+  }
+
+  /**
+   * Run 1-click diagnostics across Machine Translate + active AI endpoint.
+   * @param payload - Optional `{ profileId }` override.
+   * @returns Combined Machine Translate and AI diagnostics result.
+   */
+  async diagnose(payload: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
+    const mt = await this.mtClient.diagnose()
+    const profile = this.resolveProfile(typeof payload.profileId === 'string' ? payload.profileId : undefined)
+    let ai: Record<string, unknown> = { ok: false, skipped: true, reason: 'no-profile' }
+    if (profile !== undefined && profile.baseUrl !== '') {
+      ai = await this.fetchModels({ profileId: profile.id })
+    }
+    return { ok: mt.ok || ai.ok === true, machine: mt, ai }
+  }
+
+  /**
+   * Clear all cached translation results.
+   * @returns Summary containing the count of cleared cache entries.
+   */
+  clearCache(): { ok: true; cleared: number } {
+    const cleared = this.cache.size
+    this.cache.clear()
+    return { ok: true, cleared }
+  }
+
+  private async runWithConcurrency<T>(fn: () => Promise<T>): Promise<T> {
+    if (this.activeCount >= MAX_CONCURRENCY) {
+      await new Promise<void>((resolve) => { this.waitQueue.push(resolve) })
+    } else {
+      this.activeCount += 1
+    }
+    try {
+      return await fn()
+    } finally {
+      const next = this.waitQueue.shift()
+      if (next !== undefined) next()
+      else this.activeCount = Math.max(0, this.activeCount - 1)
+    }
+  }
+
+  /**
+   * Translate a chain-of-thought block via Machine Translate or AI Polish (with fallback).
+   * @param payload - Translation payload (`text`, `mode`, `targetLang`, `isToolSummary`, `noCache`).
+   * @returns Translated text and engine/fallback metadata.
+   */
+  async translate(payload: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const rawText = typeof payload.text === 'string' ? payload.text : ''
+    const mode = payload.mode === 'ai' ? 'ai' : 'machine'
+    const targetLang = typeof payload.targetLang === 'string' ? payload.targetLang : 'zh-CN'
+    const isToolSummary = payload.isToolSummary === true
+    if (rawText.trim() === '') return { ok: true, translatedText: '', engine: mode }
+
+    const cacheKey = `${mode}:${targetLang}:${isToolSummary ? '1' : '0'}:${rawText}`
+    if (payload.noCache !== true) {
+      const hit = this.cache.get(cacheKey)
+      if (hit !== undefined) return { ok: true, translatedText: hit.text, engine: hit.engine, cached: true }
+    }
+
+    return this.runWithConcurrency(async () => {
+      const prepared = isToolSummary ? protectToolSummaryIdentifiers(rawText) : { masked: rawText, tokens: [] as string[] }
+      const chunks = splitOversizedThought(prepared.masked)
+
+      if (mode === 'machine') {
+        try {
+          const outChunks: string[] = []
+          for (const ch of chunks) {
+            const mtRes = await this.mtClient.translate(ch, targetLang)
+            outChunks.push(mtRes.text)
+          }
+          const combined = isToolSummary
+            ? restoreToolSummaryIdentifiers(outChunks.join('\n\n'), prepared.tokens)
+            : outChunks.join('\n\n')
+          this.cache.set(cacheKey, { text: combined, engine: 'machine' })
+          return { ok: true, translatedText: combined, engine: 'machine' }
+        } catch (err) {
+          return {
+            ok: false,
+            error: redactSecrets(err instanceof Error ? err.message : String(err)),
+          }
+        }
+      }
+
+      const profile = this.resolveProfile(typeof payload.profileId === 'string' ? payload.profileId : undefined)
+      const rawBase = typeof payload.baseUrl === 'string' && payload.baseUrl.trim() !== ''
+        ? payload.baseUrl
+        : (profile?.baseUrl ?? '')
+      const baseCheck = validateOpenAiBaseUrl(rawBase)
+      const apiKey = typeof payload.apiKey === 'string' && payload.apiKey.trim() !== ''
+        ? payload.apiKey.trim()
+        : (profile?.apiKey ?? '')
+      const model = typeof payload.model === 'string' && payload.model.trim() !== ''
+        ? payload.model.trim()
+        : (profile?.model ?? '')
+
+      const aiUsable = baseCheck.ok && model !== '' && (apiKey !== '' || isKeylessAllowedEndpoint(baseCheck.url))
+      if (aiUsable) {
+        try {
+          const outChunks: string[] = []
+          for (const ch of chunks) {
+            outChunks.push(await this.callAiTranslate(baseCheck.url, apiKey, model, ch, targetLang))
+          }
+          const combined = isToolSummary
+            ? restoreToolSummaryIdentifiers(outChunks.join('\n\n'), prepared.tokens)
+            : outChunks.join('\n\n')
+          this.cache.set(cacheKey, { text: combined, engine: 'ai' })
+          return { ok: true, translatedText: combined, engine: 'ai' }
+        } catch (aiErr) {
+          // Graceful machine-fallback on AI upstream error
+          try {
+            const fbChunks: string[] = []
+            for (const ch of chunks) {
+              const fbRes = await this.mtClient.translate(ch, targetLang)
+              fbChunks.push(fbRes.text)
+            }
+            const combined = isToolSummary
+              ? restoreToolSummaryIdentifiers(fbChunks.join('\n\n'), prepared.tokens)
+              : fbChunks.join('\n\n')
+            return {
+              ok: true,
+              translatedText: combined,
+              engine: 'machine-fallback',
+              fallbackReason: redactWithKeys(aiErr instanceof Error ? aiErr.message : String(aiErr), [apiKey]),
+            }
+          } catch {
+            return {
+              ok: false,
+              error: redactWithKeys(aiErr instanceof Error ? aiErr.message : String(aiErr), [apiKey]),
+            }
+          }
+        }
+      }
+
+      // No usable AI profile configured -> explicit fallback or error
+      try {
+        const fbChunks: string[] = []
+        for (const ch of chunks) {
+          const fbRes = await this.mtClient.translate(ch, targetLang)
+          fbChunks.push(fbRes.text)
+        }
+        const combined = isToolSummary
+          ? restoreToolSummaryIdentifiers(fbChunks.join('\n\n'), prepared.tokens)
+          : fbChunks.join('\n\n')
+        return { ok: true, translatedText: combined, engine: 'machine-fallback', fallbackReason: 'no-ai-profile' }
+      } catch (err) {
+        return {
+          ok: false,
+          error: !baseCheck.ok ? baseCheck.error : redactSecrets(err instanceof Error ? err.message : String(err)),
+        }
+      }
+    })
+  }
+
+  private async callAiTranslate(
+    baseUrl: string,
+    apiKey: string,
+    model: string,
+    text: string,
+    targetLang: string,
+  ): Promise<string> {
+    const sysPrompt = this.config.stylePreset === 'custom' && this.config.customPrompt.trim() !== ''
+      ? this.config.customPrompt.trim()
+      : `Translate and polish the engineering chain-of-thought into ${targetLang}. Preserve all code identifiers, backticks, file paths, and line numbers verbatim. Output only the translated text.`
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      Accept: 'text/event-stream, application/json',
+    }
+    if (apiKey !== '') headers.Authorization = `Bearer ${apiKey}`
+    const bodyObj: Record<string, unknown> = {
+      model,
+      stream: true,
+      messages: [
+        { role: 'system', content: sysPrompt },
+        { role: 'user', content: text },
+      ],
+      ...buildNoThinkingParams(model, baseUrl),
+    }
+    const res = await this.requestOutbound(`${baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(bodyObj),
+    })
+    if (!res.ok) {
+      const snippet = await readResponseTextBounded(res, 4096)
+      throw new Error(`HTTP ${String(res.status)}: ${snippet.slice(0, 160)}`)
+    }
+    const ct = (res.headers.get('content-type') ?? '').toLowerCase()
+    if (ct.includes('text/event-stream') && res.body !== null) {
+      return await readSseDeltaBounded(res.body, MAX_STREAM_BYTES)
+    }
+    const raw = await readResponseTextBounded(res, MAX_STREAM_BYTES)
+    const json = JSON.parse(raw) as { choices?: Array<{ message?: { content?: string }; text?: string }> }
+    return (json.choices?.[0]?.message?.content ?? json.choices?.[0]?.text ?? '').trim()
+  }
+
+  /**
+   * Dispatch Thought Proxy RPC action.
+   * @param action - RPC action identifier.
+   * @param payload - Action arguments payload.
+   * @returns Action response payload.
+   */
+  async handleAction(action: string, payload: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
+    switch (action) {
+      case 'get-config':
+        return this.getPublicState()
+      case 'save-config':
+        return this.saveSettings(payload)
+      case 'fetch-models':
+        return await this.fetchModels(payload)
+      case 'test-connection':
+        return await this.testConnection(payload)
+      case 'diagnose':
+        return await this.diagnose(payload)
+      case 'translate':
+        return await this.translate(payload)
+      case 'clear-cache':
+        return this.clearCache()
+      default:
+        return { ok: false, error: `Unknown thought action: ${action}` }
+    }
+  }
+}
+
+/**
+ * Read a bounded UTF-8 response body up to `maxBytes`.
+ * @param res - Fetch HTTP `Response`.
+ * @param maxBytes - Maximum permitted response byte length.
+ * @returns Decoded UTF-8 response text.
+ */
+export async function readResponseTextBounded(res: Response, maxBytes: number): Promise<string> {
+  if (res.body === null) return await res.text()
+  const reader = res.body.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      total += value.byteLength
+      if (total > maxBytes) {
+        throw new Error(`Response exceeded ${String(maxBytes)} byte safety limit`)
+      }
+      chunks.push(value)
+    }
+  } finally {
+    reader.releaseLock()
+  }
+  return Buffer.concat(chunks).toString('utf8')
+}
+
+async function readSseDeltaBounded(body: ReadableStream<Uint8Array>, maxBytes: number): Promise<string> {
+  const reader = body.getReader()
+  const decoder = new TextDecoder()
+  let total = 0
+  let buffer = ''
+  const out: string[] = []
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      total += value.byteLength
+      if (total > maxBytes) {
+        throw new Error(`Stream exceeded ${String(maxBytes)} byte safety limit`)
+      }
+      buffer += decoder.decode(value, { stream: true })
+      const lines = buffer.split(/\r?\n/)
+      /* v8 ignore next -- split always returns at least one element */
+      buffer = lines.pop() ?? ''
+      for (const line of lines) {
+        if (!line.startsWith('data:')) continue
+        const data = line.slice(5).trim()
+        if (data === '' || data === '[DONE]') continue
+        try {
+          const obj = JSON.parse(data) as { choices?: Array<{ delta?: { content?: string }; message?: { content?: string } }> }
+          const chunk = obj.choices?.[0]?.delta?.content ?? obj.choices?.[0]?.message?.content ?? ''
+          if (chunk !== '') out.push(chunk)
+        } catch {
+          // Ignore malformed keepalive chunks
+        }
+      }
+    }
+  } finally {
+    reader.releaseLock()
+  }
+  return out.join('').trim()
+}
