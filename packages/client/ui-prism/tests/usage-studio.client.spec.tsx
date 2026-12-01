@@ -768,6 +768,7 @@ describe('Feature #15: Usage Core, Collector & Home Studio Dashboard', () => {
             output: 0,
             cacheRead: 0,
             cacheWrite: 0,
+            missingCacheInput: 0,
             total: 10,
             hours: [],
             models: {},
@@ -789,9 +790,10 @@ describe('Feature #15: Usage Core, Collector & Home Studio Dashboard', () => {
             output: 5,
             cacheRead: 0,
             cacheWrite: 0,
+            missingCacheInput: 0,
             total: 25,
             hours: [1],
-            models: { 'm-a': { input: 20, output: 5, cacheRead: 0, cacheWrite: 0, total: 25, calls: 1 } },
+            models: { 'm-a': { input: 20, output: 5, cacheRead: 0, cacheWrite: 0, missingCacheInput: 0, total: 25, calls: 1 } },
           },
           [yesterdayKey]: {
             calls: 1,
@@ -799,9 +801,10 @@ describe('Feature #15: Usage Core, Collector & Home Studio Dashboard', () => {
             output: 0,
             cacheRead: 0,
             cacheWrite: 0,
+            missingCacheInput: 0,
             total: 5,
             hours: [],
-            models: { 'm-b': { input: 5, output: 0, cacheRead: 0, cacheWrite: 0, total: 5, calls: 1 } },
+            models: { 'm-b': { input: 5, output: 0, cacheRead: 0, cacheWrite: 0, missingCacheInput: 0, total: 5, calls: 1 } },
           },
         },
       },
@@ -827,6 +830,7 @@ describe('Feature #15: Usage Core, Collector & Home Studio Dashboard', () => {
               output: 0,
               cacheRead: 0,
               cacheWrite: 0,
+              missingCacheInput: 0,
               total: 50,
               hours: new Array<number>(24).fill(0),
               models: {},
@@ -837,6 +841,7 @@ describe('Feature #15: Usage Core, Collector & Home Studio Dashboard', () => {
               output: 0,
               cacheRead: 0,
               cacheWrite: 0,
+              missingCacheInput: 0,
               total: 0,
               hours: new Array<number>(24).fill(0),
               models: {},
@@ -847,11 +852,12 @@ describe('Feature #15: Usage Core, Collector & Home Studio Dashboard', () => {
               output: 0,
               cacheRead: 0,
               cacheWrite: 0,
+              missingCacheInput: 0,
               total: 20,
               hours: new Array<number>(24).fill(0),
               models: {
-                'z-mod': { input: 10, output: 0, cacheRead: 0, cacheWrite: 0, total: 10, calls: 1 },
-                'a-mod': { input: 10, output: 0, cacheRead: 0, cacheWrite: 0, total: 10, calls: 1 },
+                'z-mod': { input: 10, output: 0, cacheRead: 0, cacheWrite: 0, missingCacheInput: 0, total: 10, calls: 1 },
+                'a-mod': { input: 10, output: 0, cacheRead: 0, cacheWrite: 0, missingCacheInput: 0, total: 10, calls: 1 },
               },
             },
           },
@@ -871,6 +877,7 @@ describe('Feature #15: Usage Core, Collector & Home Studio Dashboard', () => {
               output: 0,
               cacheRead: 0,
               cacheWrite: 0,
+              missingCacheInput: 0,
               total: 1,
               hours: [],
               models: {},
@@ -911,14 +918,15 @@ describe('Feature #15: Usage Core, Collector & Home Studio Dashboard', () => {
       output: number
       cacheRead: number
       cacheWrite: number
+      missingCacheInput: number
       total: number
       calls: number
     }
     const tenModels: Record<string, ModelUsageRec> = {
-      'm-zero': { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, calls: 0 },
+      'm-zero': { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, missingCacheInput: 0, total: 0, calls: 0 },
     }
     for (let i = 0; i < 10; i += 1) {
-      tenModels[`model-${i}`] = { input: 100 - i, output: 10, cacheRead: 0, cacheWrite: 0, total: 110 - i, calls: 1 }
+      tenModels[`model-${i}`] = { input: 100 - i, output: 10, cacheRead: 0, cacheWrite: 0, missingCacheInput: 0, total: 110 - i, calls: 1 }
     }
     const edgeStorage = {
       getItem: () => JSON.stringify({
@@ -937,6 +945,7 @@ describe('Feature #15: Usage Core, Collector & Home Studio Dashboard', () => {
               output: 100,
               cacheRead: 0,
               cacheWrite: 0,
+              missingCacheInput: 0,
               total: 600,
               hours: new Array<number>(24).fill(0),
               models: tenModels,
@@ -947,6 +956,7 @@ describe('Feature #15: Usage Core, Collector & Home Studio Dashboard', () => {
               output: 20,
               cacheRead: 0,
               cacheWrite: 0,
+              missingCacheInput: 0,
               total: 120,
               hours: new Array<number>(24).fill(0),
               models: tenModels,
@@ -990,6 +1000,7 @@ describe('Feature #15: Usage Core, Collector & Home Studio Dashboard', () => {
                 output: 20,
                 cacheRead: 0,
                 cacheWrite: 0,
+                missingCacheInput: 0,
                 total: 120,
                 hours: new Array<number>(24).fill(0),
                 models: {},
@@ -1039,11 +1050,12 @@ describe('Feature #15: Usage Core, Collector & Home Studio Dashboard', () => {
             output: 20,
             cacheRead: 0,
             cacheWrite: 0,
+            missingCacheInput: 0,
             total: 120,
             hours: null,
             models: {
               'null-model': null,
-              'deepseek-chat': { input: 100, output: 20, cacheRead: 0, cacheWrite: 0, total: 120, calls: 1 },
+              'deepseek-chat': { input: 100, output: 20, cacheRead: 0, cacheWrite: 0, missingCacheInput: 0, total: 120, calls: 1 },
             },
           },
           '2026-11-26': {
@@ -1052,6 +1064,7 @@ describe('Feature #15: Usage Core, Collector & Home Studio Dashboard', () => {
             output: 0,
             cacheRead: 0,
             cacheWrite: 0,
+            missingCacheInput: 0,
             total: 10,
             hours: [1],
             models: null,
@@ -1087,9 +1100,13 @@ describe('Feature #15: Usage Core, Collector & Home Studio Dashboard', () => {
             output: 0,
             cacheRead: 0,
             cacheWrite: 0,
+            missingCacheInput: 0,
             total: 10,
             hours: null as never,
-            models: { badModel: null as never, goodModel: { input: 10, output: 0, cacheRead: 0, cacheWrite: 0, total: 10, calls: 1 } },
+            models: {
+              badModel: null as never,
+              goodModel: { input: 10, output: 0, cacheRead: 0, cacheWrite: 0, missingCacheInput: 0, total: 10, calls: 1 },
+            },
           },
         },
       },
@@ -1109,6 +1126,7 @@ describe('Feature #15: Usage Core, Collector & Home Studio Dashboard', () => {
             output: 5,
             cacheRead: 0,
             cacheWrite: 0,
+            missingCacheInput: 0,
             total: 10,
             hours: null as never,
             models: null as never,
@@ -1144,6 +1162,7 @@ describe('Feature #15: Usage Core, Collector & Home Studio Dashboard', () => {
             output: 0,
             cacheRead: 0,
             cacheWrite: 0,
+            missingCacheInput: 0,
             total: 10,
             hours: null as never,
             models: { badMod: null as never },
@@ -1154,6 +1173,7 @@ describe('Feature #15: Usage Core, Collector & Home Studio Dashboard', () => {
             output: 0,
             cacheRead: 0,
             cacheWrite: 0,
+            missingCacheInput: 0,
             total: 10,
             hours: new Array<number>(24).fill(0),
             models: null as never,

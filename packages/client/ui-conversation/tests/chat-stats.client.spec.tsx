@@ -209,6 +209,16 @@ describe('StatsLine', () => {
     expect(emptyView.container.textContent).toBe('')
   })
 
+  it('keeps token totals when a billed request omitted the cache-read count', () => {
+    const { source } = makeSource({ nodes: [assistant(1, 1)] })
+    const usage = tokenUsage(0, 10)
+    const view = render(<StatsLine {...props(source, { tokenUsage: { ...usage, cacheReadIncomplete: true } })} />)
+    expect(view.container.textContent).toContain('Input 10 tok')
+    expect(view.container.textContent).not.toContain('Cache hit')
+    view.rerender(<StatsLine {...props(source, { tokenUsage: usage })} />)
+    expect(view.container.textContent).toContain('Cache hit 0%')
+  })
+
   it.each([
     { actual: '98.6%', tokenUsageValue: tokenUsage(986, 14), expected: 'Cache hit 99%' },
     { actual: '99.1%', tokenUsageValue: tokenUsage(991, 9), expected: 'Cache hit 99%' },

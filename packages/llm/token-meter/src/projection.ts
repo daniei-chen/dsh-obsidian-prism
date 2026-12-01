@@ -15,6 +15,8 @@ export interface TokenUsageProjection {
   outputTokens: number
   cacheReadTokens: number
   cacheWriteTokens: number
+  /** At least one billed input sample omitted its cache read count. */
+  cacheReadIncomplete?: true
 }
 
 /**

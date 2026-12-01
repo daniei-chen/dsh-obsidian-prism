@@ -31,6 +31,13 @@ function sanitizeNum(v: unknown): number {
   return Number.isFinite(n) && n > 0 ? n : 0
 }
 
+function cachedMissingCacheInput(bucket: Record<string, unknown>): number {
+  // Older rollups cannot distinguish an omitted count from an explicit zero.
+  return bucket.missingCacheInput === undefined
+    ? sanitizeNum(bucket.input) + sanitizeNum(bucket.cacheRead) + sanitizeNum(bucket.cacheWrite)
+    : sanitizeNum(bucket.missingCacheInput)
+}
+
 /** `localStorage` persistence key for cached per-session rollups. */
 export const USAGE_CACHE_STORAGE_KEY = 'dsh:prism:usageRollup:v1'
 /** Maximum number of sessions backfilled via `sessions.history` per refresh pass. */
@@ -451,7 +458,7 @@ export class UsageCollector {
         const rollup = extractUsageFromEvents(summary.sessionId, summary.cwd, summary.updatedAt,
           pages.reverse().flat(), summary.origin === 'subagent' || Boolean(summary.parentSessionId),
           summary.parentSessionId ?? '', base)
-        return { ...rollup, historySeq, historyVersion: 2 }
+        return { ...rollup, historySeq, historyVersion: 3 }
       }
       beforeSeq = oldest
     }
@@ -515,6 +522,7 @@ export class UsageCollector {
                 output: sanitizeNum(rawModel.output),
                 cacheRead: sanitizeNum(rawModel.cacheRead),
                 cacheWrite: sanitizeNum(rawModel.cacheWrite),
+                missingCacheInput: cachedMissingCacheInput(rawModel),
                 total: sanitizeNum(rawModel.total),
                 calls: sanitizeNum(rawModel.calls),
               }
@@ -526,6 +534,7 @@ export class UsageCollector {
             output: sanitizeNum(rawDay.output),
             cacheRead: sanitizeNum(rawDay.cacheRead),
             cacheWrite: sanitizeNum(rawDay.cacheWrite),
+            missingCacheInput: cachedMissingCacheInput(rawDay),
             total: sanitizeNum(rawDay.total),
             hours,
             models,
@@ -536,8 +545,8 @@ export class UsageCollector {
         const validTail = isPlainObject(tail) && typeof tail.model === 'string'
           && typeof tail.time === 'number' && Number.isFinite(tail.time) && tail.time > 0
           && [tail.turn, tail.step].every(value => value === null || (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0))
-          && [tail.input, tail.output, tail.cacheRead, tail.cacheWrite].every(value => typeof value === 'number' && Number.isFinite(value) && value >= 0)
-        const complete = rec.historyVersion === 2 && (tail === undefined || validTail)
+          && [tail.input, tail.output, tail.cacheRead, tail.cacheWrite, tail.missingCacheInput].every(value => typeof value === 'number' && Number.isFinite(value) && value >= 0)
+        const complete = rec.historyVersion === 3 && (tail === undefined || validTail)
         this.records.set(sessionId, {
           sessionId,
           updatedAt: sanitizeNum(rec.updatedAt),
@@ -547,7 +556,7 @@ export class UsageCollector {
           calls: sanitizeNum(rec.calls),
           hasModelDetail: rec.hasModelDetail === true,
           ...complete && typeof rec.historySeq === 'number' && Number.isSafeInteger(rec.historySeq) && rec.historySeq >= -1
-            ? { historySeq: rec.historySeq, historyVersion: 2 as const,
+            ? { historySeq: rec.historySeq, historyVersion: 3 as const,
               ...typeof rec.historyModel === 'string' ? { historyModel: rec.historyModel } : {},
               ...validTail ? { lastUsage: tail as unknown as UsageStepSample } : {} } : {},
           days: cleanDays,

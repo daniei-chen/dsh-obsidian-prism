@@ -38,6 +38,7 @@ export interface TelemetryTokenUsage {
   readonly outputTokens: number
   readonly cacheReadTokens: number
   readonly cacheWriteTokens: number
+  readonly cacheReadIncomplete?: true
 }
 
 /** Structural session-stats projection read from `useProjection('sessionStats')`. */
@@ -324,7 +325,8 @@ export function deriveSessionTelemetry(input: DeriveTelemetryInput): DerivedSess
       : 0
   const totalTokensRaw = tokenUsage !== undefined ? billedInput + tokenUsage.outputTokens : 0
   const totalTokens = totalTokensRaw > 0 ? totalTokensRaw : null
-  const cacheHitRate = billedInput > 0 && tokenUsage !== undefined ? tokenUsage.cacheReadTokens / billedInput : null
+  const cacheHitRate = billedInput > 0 && tokenUsage !== undefined && tokenUsage.cacheReadIncomplete !== true
+    ? tokenUsage.cacheReadTokens / billedInput : null
 
   const rawLlmMs = sessionStats?.llmMs ?? totalLlmMs
   const rawToolMs = sessionStats?.toolMs ?? totalToolMs

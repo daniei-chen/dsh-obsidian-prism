@@ -29,6 +29,15 @@ describe('cache hit-rate formatting', () => {
     },
   )
 
+  it('keeps incomplete cache data unavailable in the dashboard and session telemetry', () => {
+    const tokenUsage = { uncachedInputTokens: 60, cacheReadTokens: 40, cacheWriteTokens: 0, outputTokens: 10,
+      cacheReadIncomplete: true as const }
+    const record = buildSummaryFallbackRollup({ sessionId: 'incomplete', updatedAt: 1,
+      projections: { values: { tokenUsage } } })!
+    expect(aggregateUsageRollup([record])).toMatchObject({ tokens: 110, cacheHitRate: null })
+    expect(deriveSessionTelemetry({ nodes: [], running: false, tokenUsage })).toMatchObject({ totalTokens: 110, cacheHitRate: null })
+  })
+
   it.each([
     [1, 999, 0, '<100%'],
     [0, 999, 1, '<100%'],

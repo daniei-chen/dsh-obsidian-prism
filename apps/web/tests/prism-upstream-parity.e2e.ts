@@ -380,21 +380,29 @@ describe('web e2e: Prism native model catalog and whale habitat', () => {
       await replay.locator(`[data-session-row][data-session-id="${id}"]`).click({ timeout: 10_000 })
       await replay.getByText('Sample received.', { exact: true }).waitFor({ timeout: 10_000 })
       await replay.setViewportSize({ width: 390, height: 700 })
+      await expect.poll(() => replay!.locator('[data-sidebar-col]').evaluate(node =>
+        Math.round(node.getBoundingClientRect().width))).toBe(56)
       const meter = replay.getByRole('button', { name: 'Context Window Context capacity unavailable' })
       await meter.press('Enter', { timeout: 10_000 })
       const card = replay.getByRole('dialog', { name: 'Context Window' })
       await card.waitFor()
+      await expect.poll(() => card.evaluate((node) => {
+        const rect = node.getBoundingClientRect()
+        return rect.top >= 11 && rect.left >= 11 && rect.right <= window.innerWidth - 11
+          && rect.bottom <= window.innerHeight - 11
+      })).toBe(true)
       const report = {
         summary: await card.locator('strong').first().innerText(),
         knownUsage: await card.getByText('12.4k tok · used').count() === 1,
         sampledModel: await card.getByText('sampled-without-capacity', { exact: true }).count() === 1,
+        cache: await card.locator('[data-card=cache] span').last().innerText(),
         occupancyDecorations: await card.locator('[data-prism-context-ocean], [data-layer-slice], [data-ag-pulse-compact]').count(),
       }
       expect(report).toEqual({
-        summary: 'Context capacity unavailable', knownUsage: true, sampledModel: true, occupancyDecorations: 0,
+        summary: 'Context capacity unavailable', knownUsage: true, sampledModel: true, cache: '—', occupancyDecorations: 0,
       })
       await compareOrRefreshGolden(join(fixture, 'missing-capacity.expected.json'), JSON.stringify(report, null, 2), webSnapshotMode())
-      await card.screenshot({ path: join(captures, 'context-missing-capacity.png') })
+      await replay.screenshot({ path: join(captures, 'context-missing-capacity.png') })
       await replay.keyboard.press('Escape')
       await card.waitFor({ state: 'detached' })
       expect(await meter.evaluate(node => document.activeElement === node)).toBe(true)

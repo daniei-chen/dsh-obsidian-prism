@@ -182,6 +182,7 @@ describe('tokenUsage session projection', () => {
       outputTokens: 15,
       cacheReadTokens: 2,
       cacheWriteTokens: 4,
+      cacheReadIncomplete: true,
     })
   })
 
@@ -195,6 +196,7 @@ describe('tokenUsage session projection', () => {
       outputTokens: 1,
       cacheReadTokens: 0,
       cacheWriteTokens: 0,
+      cacheReadIncomplete: true,
     })
   })
 
@@ -221,7 +223,28 @@ describe('tokenUsage session projection', () => {
       outputTokens: 3,
       cacheReadTokens: 0,
       cacheWriteTokens: 0,
+      cacheReadIncomplete: true,
     })
+  })
+
+  it('replaces cache availability even when the numeric buckets are identical', async () => {
+    const { ctx, session } = await harness()
+    const absent = { inputTokens: 10, outputTokens: 5 }
+    const explicitZero = { ...absent, cacheReadTokens: 0 }
+    startStep(session, 1, 1)
+    const first = usageChunk(session, absent, 1, 1)
+    expect(projected(ctx, session)).toHaveProperty('cacheReadIncomplete', true)
+    finalUsage(session, explicitZero, 1, 1, [first])
+    expect(projected(ctx, session)).not.toHaveProperty('cacheReadIncomplete')
+    expect(projected(ctx, session).cacheReadTokens).toBe(0)
+
+    startStep(session, 1, 2)
+    const second = usageChunk(session, explicitZero, 1, 2)
+    finalUsage(session, absent, 1, 2, [second])
+    expect(projected(ctx, session)).toHaveProperty('cacheReadIncomplete', true)
+    expect(projected(ctx, session).uncachedInputTokens).toBe(20)
+    const checkpoint = ctx.sessionProjections.checkpoint(session)
+    expect(ctx.sessionProjections.viewCheckpoint(checkpoint).tokenUsage).toEqual(projected(ctx, session))
   })
 
   it('unregisters with the token-meter fiber and restores from a JSON checkpoint', async () => {

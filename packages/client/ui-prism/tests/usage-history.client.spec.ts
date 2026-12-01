@@ -178,6 +178,24 @@ describe('usage history progress and complete pagination', () => {
     expect(absent.calls).toBe(1)
   })
 
+  it('does not present a partial session cache ratio or discard other models’ known rates', () => {
+    const route: UsageHistoryEntry = { event: { type: 'request/context', seq: 1, time: now,
+      data: { model: 'unreported' } } }
+    const base = extractUsageFromEvents('session', '', now, [route, message(2, 'known'), sample(3, 1, 1, 20)])
+    const mixed = aggregateUsageRollup([base])
+    expect(mixed.tokens).toBe(130)
+    expect(mixed.cacheHitRate).toBeNull()
+    expect(mixed.models.map(model => [model.id, model.cacheHitRate])).toEqual([['known', 0.4], ['unreported', null]])
+
+    const final: UsageHistoryEntry = { event: { type: 'assistant/message', seq: 4, time: now,
+      data: { turn: 1, step: 1, usage: { inputTokens: 20, cacheReadTokens: 0, outputTokens: 0 },
+        message: { source: { model: 'unreported' } } } } }
+    const settled = aggregateUsageRollup([extractUsageFromEvents('session', '', now, [final], false, '', base)])
+    expect(settled.tokens).toBe(130)
+    expect(settled.cacheHitRate).toBe(40 / 120)
+    expect(settled.models.find(model => model.id === 'unreported')?.cacheHitRate).toBe(0)
+  })
+
   it('moves the replaced contribution to the final sample date and model after midnight', () => {
     const beforeMidnight = new Date(2026, 10, 28, 23, 59).getTime()
     const afterMidnight = new Date(2026, 10, 29, 0, 1).getTime()

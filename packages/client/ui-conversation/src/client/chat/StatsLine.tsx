@@ -126,9 +126,10 @@ function roundedIntegerPercent(cacheReadTokens: number, denominator: number): nu
  * @param usage - the session's token-usage projection value.
  * @returns integer text when integer rounding stays below 100, otherwise the
  * minimum decimal precision that still rounds below 100; a full hit returns
- * 100, and no billed input returns null.
+ * 100, and incomplete cache data or no billed input returns null.
  */
 export function cacheHitPercent(usage: TokenUsageProjection): string | null {
+  if (usage.cacheReadIncomplete === true) return null
   const denominator = billedInputTokens(usage)
   if (denominator === 0) return null
   const missedInputTokens = usage.uncachedInputTokens + usage.cacheWriteTokens

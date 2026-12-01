@@ -855,7 +855,7 @@ function usageSampleOf(event: SessionEvent): FixtureUsageSample | undefined {
 }
 
 /** Fixture parallel of token-meter's last-sample-replacing usage projection. */
-function tokenUsageOf(log: readonly SessionEvent[]): FixtureTokenUsageProjection {
+function tokenUsageOf(log: readonly SessionEvent[]): FixtureTokenUsageProjection & { cacheReadIncomplete?: true } {
   const totals: FixtureTokenUsageProjection = {
     uncachedInputTokens: 0,
     outputTokens: 0,
@@ -866,7 +866,9 @@ function tokenUsageOf(log: readonly SessionEvent[]): FixtureTokenUsageProjection
     turn: number
     step: number
     buckets: FixtureTokenUsageProjection
+    cacheReadMissing: boolean
   } | null = null
+  let cacheReadMissingSteps = 0
   for (const event of log) {
     const sample = usageSampleOf(event)
     if (sample === undefined) continue
@@ -876,16 +878,18 @@ function tokenUsageOf(log: readonly SessionEvent[]): FixtureTokenUsageProjection
       cacheReadTokens: sample.usage.cacheReadTokens ?? 0,
       cacheWriteTokens: sample.usage.cacheWriteTokens ?? 0,
     }
-    const previous = last?.turn === sample.turn && last.step === sample.step
-      ? last.buckets
-      : undefined
+    const cacheReadMissing = sample.usage.cacheReadTokens === undefined
+      && buckets.uncachedInputTokens + buckets.cacheWriteTokens > 0
+    const previousStep = last?.turn === sample.turn && last.step === sample.step ? last : undefined
+    const previous = previousStep?.buckets
     totals.uncachedInputTokens += buckets.uncachedInputTokens - (previous?.uncachedInputTokens ?? 0)
     totals.outputTokens += buckets.outputTokens - (previous?.outputTokens ?? 0)
     totals.cacheReadTokens += buckets.cacheReadTokens - (previous?.cacheReadTokens ?? 0)
     totals.cacheWriteTokens += buckets.cacheWriteTokens - (previous?.cacheWriteTokens ?? 0)
-    last = { turn: sample.turn, step: sample.step, buckets }
+    cacheReadMissingSteps += Number(cacheReadMissing) - Number(previousStep?.cacheReadMissing === true)
+    last = { turn: sample.turn, step: sample.step, buckets, cacheReadMissing }
   }
-  return totals
+  return cacheReadMissingSteps === 0 ? totals : { ...totals, cacheReadIncomplete: true }
 }
 
 /** Fixture parallel of session-stats' whole-log counting and wall-time fold. */

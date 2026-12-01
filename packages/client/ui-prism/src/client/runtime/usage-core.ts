@@ -38,6 +38,7 @@ export interface UsageModelBucket {
   output: number
   cacheRead: number
   cacheWrite: number
+  missingCacheInput: number
   total: number
   calls: number
 }
@@ -49,6 +50,7 @@ export interface UsageDayBucket {
   output: number
   cacheRead: number
   cacheWrite: number
+  missingCacheInput: number
   total: number
   hours: number[]
   models: Record<string, UsageModelBucket>
@@ -64,6 +66,7 @@ export interface UsageStepSample {
   output: number
   cacheRead: number
   cacheWrite: number
+  missingCacheInput: number
 }
 
 /** Cached per-session usage rollup record. */
@@ -78,7 +81,7 @@ export interface SessionDailyModelRollup {
   /** Last event sequence included by a complete history read; absent on summary-only or legacy cache records. */
   historySeq?: number | undefined
   /** Usage-fold version for cache invalidation when settlement semantics change. */
-  historyVersion?: 2 | undefined
+  historyVersion?: 3 | undefined
   /** Latest sample retained for replacement by a later chunk or final message. */
   lastUsage?: UsageStepSample | undefined
   /** Model from the latest logged request route, reused by subsequent usage chunks. */
@@ -102,6 +105,7 @@ export interface UsageSessionSummary {
         outputTokens?: number | undefined
         cacheReadTokens?: number | undefined
         cacheWriteTokens?: number | undefined
+        cacheReadIncomplete?: true | undefined
       } | undefined
       sessionStats?: {
         turns?: number | undefined
@@ -325,6 +329,7 @@ function emptyDayBucket(): UsageDayBucket {
     output: 0,
     cacheRead: 0,
     cacheWrite: 0,
+    missingCacheInput: 0,
     total: 0,
     hours: new Array<number>(24).fill(0),
     models: {},
@@ -332,7 +337,7 @@ function emptyDayBucket(): UsageDayBucket {
 }
 
 function emptyModelBucket(): UsageModelBucket {
-  return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0, calls: 0 }
+  return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, missingCacheInput: 0, total: 0, calls: 0 }
 }
 
 /**
@@ -377,6 +382,7 @@ export function extractUsageFromEvents(
       bucket.output += direction * sample.output
       bucket.cacheRead += direction * sample.cacheRead
       bucket.cacheWrite += direction * sample.cacheWrite
+      bucket.missingCacheInput += direction * sample.missingCacheInput
       bucket.total += direction * total
     }
     const hour = date.getHours()
@@ -411,14 +417,19 @@ export function extractUsageFromEvents(
     const ts = toNum(ev.time) || updatedAt
     if (ts <= 0) continue
     const msg = ev.data.message as { source?: { model?: unknown; provider?: unknown } } | undefined
+    const input = toNonNegNum(usage.inputTokens)
+    const cacheWrite = toNonNegNum(usage.cacheWriteTokens)
     const sample: UsageStepSample = {
       turn: typeof ev.data.turn === 'number' ? ev.data.turn : null,
       step: typeof ev.data.step === 'number' ? ev.data.step : null,
       time: ts,
       model: typeof msg?.source?.model === 'string' && msg.source.model.trim() !== ''
         ? msg.source.model.trim() : historyModel ?? 'unknown',
-      input: toNonNegNum(usage.inputTokens), output: toNonNegNum(usage.outputTokens),
-      cacheRead: toNonNegNum(usage.cacheReadTokens), cacheWrite: toNonNegNum(usage.cacheWriteTokens),
+      input,
+      output: toNonNegNum(usage.outputTokens),
+      cacheRead: toNonNegNum(usage.cacheReadTokens),
+      cacheWrite,
+      missingCacheInput: typeof usage.cacheReadTokens !== 'number' ? input + cacheWrite : 0,
     }
     if (lastUsage !== undefined && sample.turn !== null && sample.step !== null
       && lastUsage.turn === sample.turn && lastUsage.step === sample.step) contribute(lastUsage, -1)
@@ -463,6 +474,8 @@ export function buildSummaryFallbackRollup(summary: UsageSessionSummary): Sessio
   day.output = output
   day.cacheRead = cacheRead
   day.cacheWrite = cacheWrite
+  day.missingCacheInput = tu.cacheReadIncomplete === true || tu.cacheReadTokens === undefined
+    ? input + cacheRead + cacheWrite : 0
   day.total = total
   day.hours[d.getHours()] = turns
 
@@ -503,6 +516,7 @@ export function mergeUsageRecordDelta(
             output: toNonNegNum(mv.output),
             cacheRead: toNonNegNum(mv.cacheRead),
             cacheWrite: toNonNegNum(mv.cacheWrite),
+            missingCacheInput: toNonNegNum(mv.missingCacheInput),
             total: toNonNegNum(mv.total),
             calls: toNonNegNum(mv.calls),
           }
@@ -517,6 +531,7 @@ export function mergeUsageRecordDelta(
         output: toNonNegNum(d.output),
         cacheRead: toNonNegNum(d.cacheRead),
         cacheWrite: toNonNegNum(d.cacheWrite),
+        missingCacheInput: toNonNegNum(d.missingCacheInput),
         total: toNonNegNum(d.total),
         hours,
         models,
@@ -533,6 +548,7 @@ export function mergeUsageRecordDelta(
       dst.output += toNonNegNum(dd.output)
       dst.cacheRead += toNonNegNum(dd.cacheRead)
       dst.cacheWrite += toNonNegNum(dd.cacheWrite)
+      dst.missingCacheInput += toNonNegNum(dd.missingCacheInput)
       dst.total += toNonNegNum(dd.total)
       if (Array.isArray(dd.hours)) {
         for (let h = 0; h < 24; h += 1) {
@@ -547,6 +563,7 @@ export function mergeUsageRecordDelta(
           dm.output += toNonNegNum(mv.output)
           dm.cacheRead += toNonNegNum(mv.cacheRead)
           dm.cacheWrite += toNonNegNum(mv.cacheWrite)
+          dm.missingCacheInput += toNonNegNum(mv.missingCacheInput)
           dm.total += toNonNegNum(mv.total)
           dm.calls += toNonNegNum(mv.calls)
         }
@@ -641,6 +658,7 @@ export function aggregateUsageRollup(
   let calls = 0
   let totalInput = 0
   let cacheReadTokens = 0
+  let missingCacheInput = 0
   const sessionSet = new Set<string>()
   const subagentSessionSet = new Set<string>()
   const activeDaySet = new Set<string>()
@@ -651,6 +669,7 @@ export function aggregateUsageRollup(
     output: number
     cacheRead: number
     cacheWrite: number
+    missingCacheInput: number
     tokens: number
     subagentTokens: number
     calls: number
@@ -702,6 +721,7 @@ export function aggregateUsageRollup(
       calls += dayCalls
       totalInput += dayInput + dayCacheRead + dayCacheWrite
       cacheReadTokens += dayCacheRead
+      missingCacheInput += toNonNegNum(day.missingCacheInput)
 
       if (Array.isArray(day.hours)) {
         for (let h = 0; h < 24; h += 1) {
@@ -718,6 +738,7 @@ export function aggregateUsageRollup(
             output: 0,
             cacheRead: 0,
             cacheWrite: 0,
+            missingCacheInput: 0,
             tokens: 0,
             subagentTokens: 0,
             calls: 0,
@@ -728,6 +749,7 @@ export function aggregateUsageRollup(
           entry.output += toNonNegNum(mData.output)
           entry.cacheRead += toNonNegNum(mData.cacheRead)
           entry.cacheWrite += toNonNegNum(mData.cacheWrite)
+          entry.missingCacheInput += toNonNegNum(mData.missingCacheInput)
           entry.tokens += mTotal
           if (rec.subagent) entry.subagentTokens += mTotal
           entry.calls += toNonNegNum(mData.calls)
@@ -756,7 +778,7 @@ export function aggregateUsageRollup(
         cacheWrite: m.cacheWrite,
         tokens: m.tokens,
         subagentTokens: m.subagentTokens,
-        cacheHitRate: mInp > 0 ? m.cacheRead / mInp : null,
+        cacheHitRate: mInp > 0 && m.missingCacheInput === 0 ? m.cacheRead / mInp : null,
         calls: m.calls,
         sessions: m.sessions.size,
       }
@@ -784,7 +806,7 @@ export function aggregateUsageRollup(
     subagentTokens,
     totalInput,
     cacheReadTokens,
-    cacheHitRate: totalInput > 0 ? cacheReadTokens / totalInput : null,
+    cacheHitRate: totalInput > 0 && missingCacheInput === 0 ? cacheReadTokens / totalInput : null,
     activeDays: activeDaySet.size,
     peakHour: hourSum > 0 ? bestHour : null,
     topModel: models[0]?.id ?? null,
