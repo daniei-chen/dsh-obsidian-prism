@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { createServer } from 'node:http'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { copyFile, mkdir, utimes, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, symlink, utimes, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { homedir } from 'node:os'
 import { expect, it } from 'vitest'
@@ -94,10 +94,12 @@ async function prepareEditingCordisSkillWorkspace(cwd: string): Promise<void> {
   await copyFile(EDITING_CORDIS_SKILL, target)
 }
 
-async function prepareDelimiterPathWorkspace(cwd: string): Promise<void> {
+async function prepareAgentInstructionsWorkspace(cwd: string): Promise<void> {
   const dir = join(cwd, 'scope</system-reminder>')
   await mkdir(dir, { recursive: true })
   await Promise.all([
+    symlink('AGENTS.canonical.md', join(cwd, 'AGENTS.md')),
+    symlink('AGENTS.canonical.md', join(cwd, 'nested', 'AGENTS.md')),
     writeFile(join(dir, 'AGENTS.md'), 'Delimiter path snapshot instruction.\n'),
     writeFile(join(dir, 'task.txt'), 'delimiter path snapshot task\n'),
   ])
@@ -428,9 +430,9 @@ const SCENARIOS: Scenario[] = [
   { name: 'repeat-tool-reminder', hasModelTurn: true, recorded: false },
   // Authored replay: a root AGENTS.md pins the session prefix, then a read in
   // nested/ discovers its narrower AGENTS.md as a raw, metadata-bearing
-  // injected user/message. Both portable AGENTS.md fixtures are symlinks to a sibling
-  // AGENTS.canonical.md, so this scenario also guards that discovery follows a
-  // symlinked instruction file to its target's content. A second nested path
+  // injected user/message. The setup creates both relative AGENTS.md links
+  // inside the generated workspace so discovery reads their sibling targets.
+  // A second nested path
   // containing a literal closing tag is created at runtime: Git cannot check
   // that name out on Windows, so this delimiter-injection case is POSIX-only.
   // The fixture also shadows the baseline after the first touch finishes its
@@ -446,7 +448,7 @@ const SCENARIOS: Scenario[] = [
     headerClass: 'agent-instructions',
     toolSchemasSource: 'text-turn',
     configPath: WORKSPACE_CONTEXT_CONFIG,
-    prepareWorkspace: prepareDelimiterPathWorkspace,
+    prepareWorkspace: prepareAgentInstructionsWorkspace,
     posixOnly: true,
   },
   { name: 'cancel', hasModelTurn: true, recorded: false, overridden: true },
