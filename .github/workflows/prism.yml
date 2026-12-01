@@ -1,0 +1,67 @@
+name: Prism integration
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    name: Prism integration (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      DSH_SNAPSHOT: replay
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.7.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build
+      - run: pnpm run test:prism:unit
+        env:
+          PRISM_TEST_TMP: ${{ runner.temp }}/prism-unit
+      - name: Install browser on Linux
+        if: runner.os == 'Linux'
+        run: pnpm --filter @deepseek-ai/dsh-web-frontend exec playwright install --with-deps chromium
+      - name: Install browser on Windows
+        if: runner.os == 'Windows'
+        run: pnpm --filter @deepseek-ai/dsh-web-frontend exec playwright install chromium
+      - name: Replay built browser flows
+        env:
+          PRISM_TEST_TMP: ${{ runner.temp }}/prism-browser
+        run: >-
+          pnpm run test:prism:unit --config vitest.web.config.ts
+          apps/web/tests/prism-upstream-parity.e2e.ts
+          apps/web/tests/prism-native-light-reference.e2e.ts
+          apps/web/tests/prism-native-layout.e2e.ts
+          apps/web/tests/prism-dashboard-keyboard.e2e.ts
+          apps/web/tests/prism-settings-recovery.e2e.ts
+          apps/web/tests/prism-native-recovery.e2e.ts
+          apps/web/tests/prism-native-approval.e2e.ts
+          apps/web/tests/prism-inline-diff-layout.e2e.ts
+          apps/web/tests/prism-omni-history.e2e.ts
+      - name: Replay keyless snapshots
+        if: runner.os == 'Linux'
+        env:
+          DSH_SNAPSHOT_MAX_CONCURRENCY: '1'
+        run: pnpm run test:snapshot --maxWorkers=1
