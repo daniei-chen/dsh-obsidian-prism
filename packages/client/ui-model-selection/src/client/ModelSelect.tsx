@@ -153,13 +153,23 @@ export function ModelSelect(
       const bounds = viewport?.getBoundingClientRect()
       const edgeLeft = Math.max(0, bounds?.left ?? 0)
       const edgeRight = Math.min(window.innerWidth, bounds?.right ?? window.innerWidth)
+      const edgeTop = Math.max(0, bounds?.top ?? 0)
+      const edgeBottom = Math.min(window.innerHeight, bounds?.bottom ?? window.innerHeight)
+      const anchor = root.getBoundingClientRect()
       // Content-box width excludes the native 4px padding and 1px border on each side.
       panel.style.setProperty('--model-menu-space', `${Math.max(0, edgeRight - edgeLeft - 34)}px`)
       const width = panel.offsetWidth
       if (width === 0) return
-      const left = root.getBoundingClientRect().right - width
+      const left = anchor.right - width
       const bounded = Math.max(edgeLeft + 12, Math.min(left, edgeRight - width - 12))
       panel.style.setProperty('--model-menu-shift-x', `${bounded - left}px`)
+      // Leave 8px to the trigger and 8px to the edge of the clipping column.
+      const above = Math.max(0, Math.floor(anchor.top - edgeTop - 16))
+      const below = Math.max(0, Math.floor(edgeBottom - anchor.bottom - 16))
+      const preferredHeight = Math.min(370, panel.scrollHeight + panel.offsetHeight - panel.clientHeight)
+      const placeBelow = above < preferredHeight && below > above
+      panel.toggleAttribute('data-model-menu-below', placeBelow)
+      panel.style.setProperty('--model-menu-space-y', `${placeBelow ? below : above}px`)
     }
     fit()
     window.addEventListener('resize', fit)
@@ -173,7 +183,7 @@ export function ModelSelect(
       window.removeEventListener('resize', fit)
       window.removeEventListener('scroll', fit, true)
     }
-  }, [open])
+  }, [open, pane])
 
   useLayoutEffect(() => {
     const previous = previousPaneRef.current
@@ -410,7 +420,7 @@ export function ModelSelect(
         <div
           ref={panelRef}
           id={`${id}-menu`}
-          className={css.menu}
+          className={clsx(css.menu, 'scrollable')}
           data-testid="model-selector-panel"
           data-model-selector-panel=""
           data-model-selector-pane={pane}
@@ -451,7 +461,7 @@ export function ModelSelect(
                   <button ref={itemRef()} type="button" role="menuitem" className={css.cell} onClick={() => { setPane('root') }}>
                     <span className={css.cellLabel}>{t('provider.back')}</span>
                   </button>
-                  <div className={clsx(css.groups, 'scrollable')}>
+                  <div className={css.groups}>
                     {state.groups.map(group => (
                       <button
                         ref={itemRef()}
@@ -475,7 +485,7 @@ export function ModelSelect(
                 </>
               )}
               {pane === 'root' && (
-                <div className={clsx(css.groups, 'scrollable')}>
+                <div className={css.groups}>
                   {visibleGroups.map((group) => {
                     const headingId = `${id}-${group.id}`
                     return (

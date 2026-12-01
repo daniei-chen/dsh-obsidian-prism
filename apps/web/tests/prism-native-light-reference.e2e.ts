@@ -37,6 +37,14 @@ describe('web e2e: Prism native light reference surfaces', () => {
   let page: Page
   const errors: string[] = []
   const captures = join(REPO_ROOT, '.artifacts', 'prism-user-reference-20261130')
+  async function populateConversation(): Promise<void> {
+    const composer = page.locator('[data-composer-root] textarea')
+    await composer.fill('Showcase markdown, tables, alerts, and long TypeScript code')
+    await composer.press('Enter')
+    await expect.poll(async () => await page.locator('[data-assistant-markdown]').last().innerText(), { timeout: 30_000 })
+      .toContain('pnpm run dev:mock')
+    await page.locator('[data-composer-stop]').waitFor({ state: 'detached' })
+  }
 
   beforeAll(async () => {
     mkdirSync(captures, { recursive: true })
@@ -63,12 +71,7 @@ describe('web e2e: Prism native light reference surfaces', () => {
 
   it('keeps the native light conversation, effort interaction and live context card usable', async () => {
     onTestFailed(async () => { await saveFailureShot(page, 'prism-native-light-reference-failure') })
-    const composer = page.locator('[data-composer-root] textarea')
-    await composer.fill('Showcase markdown, tables, alerts, and long TypeScript code')
-    await composer.press('Enter')
-    await expect.poll(async () => await page.locator('[data-assistant-markdown]').last().innerText(), { timeout: 30_000 })
-      .toContain('pnpm run dev:mock')
-    await page.locator('[data-composer-stop]').waitFor({ state: 'detached' })
+    await populateConversation()
     await page.setViewportSize({ width: 1920, height: 1032 })
     const horizon = page.locator('.ag-cs-conv-aura-host')
     await horizon.waitFor({ timeout: 5000 })
@@ -214,6 +217,7 @@ describe('web e2e: Prism native light reference surfaces', () => {
       writeFileSync(join(captures, 'material-failure-events.json'), JSON.stringify(await page.evaluate(() =>
         (window as unknown as { prismEffortTrace: unknown[] }).prismEffortTrace), null, 2))
     })
+    if (await page.locator('[data-assistant-markdown]').count() === 0) await populateConversation()
     await page.evaluate(() => {
       const trace: unknown[] = []
       const traceWindow = window as unknown as { prismEffortTrace: unknown[] }
@@ -309,8 +313,9 @@ describe('web e2e: Prism native light reference surfaces', () => {
     const narrowSurface = await assertMenuSurfaceAndHits(page)
     expect(await page.locator('[data-composer-seat]').evaluate(el => getComputedStyle(el).zIndex)).toBe('9')
     await page.screenshot({ path: join(captures, 'material-starfield-narrow-320.png') })
-    for (const paneName of ['Model', 'Effort']) {
-      await panel.getByRole('menuitem', { name: new RegExp(`^${paneName}`) }).click()
+    async function checkNativePane(label: RegExp, pane: 'model' | 'effort'): Promise<void> {
+      await panel.getByRole('menuitem', { name: label }).click()
+      await expect.poll(() => panel.getAttribute('data-model-selector-pane')).toBe(pane)
       await expect.poll(async () => (await panel.boundingBox())!.x).toBeGreaterThanOrEqual(12)
       const paneBounds = await panel.boundingBox()
       expect(paneBounds!.x + paneBounds!.width).toBeLessThanOrEqual(308)
@@ -323,6 +328,7 @@ describe('web e2e: Prism native light reference surfaces', () => {
       await page.keyboard.press('Escape')
       await expect.poll(() => panel.getAttribute('data-model-selector-pane')).toBe('root')
     }
+    await checkNativePane(/^Provider/, 'model')
     await page.setViewportSize({ width: 390, height: 844 })
     await expect.poll(async () => (await panel.boundingBox())!.x).toBeGreaterThanOrEqual(12)
     await page.setViewportSize({ width: 320, height: 240 })
@@ -330,9 +336,39 @@ describe('web e2e: Prism native light reference surfaces', () => {
     const shortBounds = await panel.boundingBox()
     expect(shortBounds!.y).toBeGreaterThanOrEqual(0)
     expect(shortBounds!.y + shortBounds!.height).toBeLessThanOrEqual(240)
+    expect(await panel.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true)
+    await panel.getByRole('menuitem', { name: /^Provider/ }).focus()
+    for (let index = 0; index < await panel.getByRole('menuitemradio').count(); index++) {
+      await page.keyboard.press('ArrowDown')
+    }
+    const lastModel = panel.getByRole('menuitemradio').last()
+    expect(await lastModel.evaluate((el) => {
+      const rect = el.getBoundingClientRect()
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
+      return document.activeElement === el && el.contains(hit)
+    })).toBe(true)
     await page.screenshot({ path: join(captures, 'material-starfield-short-320.png') })
     await panel.getByRole('slider').press('Escape')
     await expect.poll(() => page.locator('[data-composer-seat]').evaluate(el => getComputedStyle(el).zIndex)).toBe('7')
+    await page.setViewportSize({ width: 320, height: 568 })
+    async function setPrismEffortSlider(mode: 'on' | 'off'): Promise<void> {
+      await page.locator('[data-settings-trigger]').click()
+      await page.locator('[data-settings-nav-item="prism"]').click()
+      await page.locator('[data-prism-tab="modules"]').click()
+      await page.locator(`[data-prism-effort-slider-opt="${mode}"]`).click()
+      await expect.poll(() => {
+        const saved = yaml.load(readFileSync(join(host.dshHome, 'settings.yaml'), 'utf8')) as Record<string, Record<string, unknown>>
+        return saved['ui-prism']?.['effortSliderModule']
+      }).toBe(mode)
+      await page.keyboard.press('Escape')
+      await page.locator('[data-settings-panel]').waitFor({ state: 'detached' })
+    }
+    await setPrismEffortSlider('off')
+    await trigger.click()
+    await checkNativePane(/^Effort/, 'effort')
+    await page.keyboard.press('Escape')
+    await panel.waitFor({ state: 'detached' })
+    await setPrismEffortSlider('on')
     writeFileSync(join(captures, 'material-matrix.json'), JSON.stringify({ records, bounds, narrowSurface, errors }, null, 2))
     writeFileSync(join(captures, 'material-selection-events.json'), JSON.stringify(await page.evaluate(() =>
       (window as unknown as { prismEffortTrace: unknown[] }).prismEffortTrace), null, 2))

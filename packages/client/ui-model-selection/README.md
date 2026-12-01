@@ -24,7 +24,7 @@ Each model row exposes its existing trailing selection indicator through `data-m
 
 Model logos use the model's ID before its display name, independently of the routing gateway. Provider rows use the most frequent recognized family in their live catalog; ties remain neutral. A provider-only fallback can use a known bundled model-provider mark. Unknown gateway identities use the native API symbol and retain their catalog label.
 
-The native model menu keeps its above-trigger alignment and shifts horizontally when needed to retain 12px viewport clearance. Open menus refit on scrolling, resizing, and trigger or panel size changes; closing removes those observers and listeners.
+The model menu opens above its trigger when there is room, uses the roomier side otherwise, and shifts horizontally to keep 12px clearance. In short windows, the entire menu scrolls so model choices and reasoning controls remain reachable. An open menu refits on scrolling, resizing, and size changes. Closing removes its observers and listeners.
 
 ## Model Experience
 

@@ -94,7 +94,7 @@ The opt-in conversation aura uses the pinned upstream horizon shader and color b
 
 Effort material is a durable user preference independent of motion and adapter-owned reasoning levels. Starfield is the default for native Harness reasoning controls, matching upstream standard-model sliders; the canvas-free starfield retains static stars under reduced motion and pauses CSS animation during suspension. A material change retires the old renderer and restores focus only when the retired slider owned it. Local slider changes and in-flight native selections both preserve a rapid return to the displayed effort; a stale displayed selection cannot discard the latest intent.
 
-The native model menu retains its in-place above-trigger composition and clamps its horizontal offset with 12px viewport clearance. Measuring the anchor and actual panel width avoids left-edge clipping when a narrow toolbar moves the trigger inward. Resize, captured scroll and size observation refit only while open; cleanup removes all three owners.
+The native model menu stays anchored inside the conversation. It prefers the space above the trigger and uses the roomier side when the preferred placement would clip. Measuring the anchor, clipping column, and panel width preserves horizontal clearance. In short viewports, the entire panel scrolls so both native choices and the Prism effort control can be reached. Resize, captured scroll, and size observation refit the open menu. Closing releases all three.
 
 Native menus use opaque raised surfaces. While the native model menu is open, the native composer seat occupies layer 9 above the transcript's back-to-bottom control at layer 8; closing restores layer 7. This is native menu ownership, with identical geometry under Prism on and off.
 
