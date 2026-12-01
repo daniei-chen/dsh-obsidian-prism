@@ -12,7 +12,9 @@
 
 import { randomBytes } from 'node:crypto'
 import { lstat, mkdir, rename, rm, writeFile } from 'node:fs/promises'
+import { platform } from 'node:os'
 import { dirname } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 
 /**
  * Filesystem options for {@link writeFileAtomic}; `mode` is required so the
@@ -32,6 +34,24 @@ export interface WriteFileAtomicOptions {
   dirMode?: number
 }
 
+const WINDOWS_RENAME_RETRY_MS = [20, 40, 80, 160] as const
+
+/** A Windows reader can briefly hold a handle that disallows replacement. */
+async function replacePreparedFile(source: string, destination: string): Promise<void> {
+  const windows = platform() === 'win32'
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      await rename(source, destination)
+      return
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException | null)?.code
+      const wait = WINDOWS_RENAME_RETRY_MS[attempt]
+      if (!windows || wait === undefined || (code !== 'EPERM' && code !== 'EBUSY')) throw error
+      await delay(wait)
+    }
+  }
+}
+
 /**
  * Replace `filename` with `content` in one atomic step, creating parent
  * directories. The content is first written to a random-suffix sibling opened
@@ -40,8 +60,9 @@ export interface WriteFileAtomicOptions {
  * rename, so replacing a wider-permission file narrows it without a chmod
  * race. The rename also replaces a symlinked target itself instead of writing
  * through to its referent, and the same-directory sibling keeps the rename on
- * one filesystem. On any failure the temp file is removed and the failure
- * rethrown. Crash durability (fsync) is out of scope.
+ * one filesystem. Windows rename errors `EPERM` and `EBUSY` allow up to four
+ * retries of that same replacement. On failure the temp file is removed and
+ * the failure rethrown. Crash durability (fsync) is out of scope.
  * @param filename - final path receiving the content.
  * @param content - complete next file content.
  * @param options - permission bits for the replacement inode.
@@ -56,7 +77,7 @@ export async function writeFileAtomic(filename: string, content: string, options
   const temp = `${filename}.${randomBytes(6).toString('hex')}.tmp`
   try {
     await writeFile(temp, content, { mode: options.mode, flag: 'wx' })
-    await rename(temp, filename)
+    await replacePreparedFile(temp, filename)
   } catch (error) {
     await rm(temp, { force: true })
     throw error

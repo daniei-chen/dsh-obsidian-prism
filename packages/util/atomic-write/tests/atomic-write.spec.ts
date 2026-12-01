@@ -4,12 +4,28 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { withFileLock, writeFileAtomic } from '../src/index.ts'
 
-const state = vi.hoisted(() => ({ failLockCreateWithEPERM: false }))
+const state = vi.hoisted(() => ({
+  failLockCreateWithEPERM: false,
+  platform: process.platform,
+  renameErrors: [] as NodeJS.ErrnoException[],
+  renameSources: [] as string[],
+}))
+
+vi.mock('node:os', async importOriginal => ({
+  ...await importOriginal<typeof import('node:os')>(),
+  platform: () => state.platform,
+}))
 
 vi.mock('node:fs/promises', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:fs/promises')>()
   return {
     ...actual,
+    rename: async (source: string, target: string) => {
+      state.renameSources.push(source)
+      const error = state.renameErrors.shift()
+      if (error !== undefined) throw error
+      await actual.rename(source, target)
+    },
     writeFile: (async (path: unknown, ...rest: never[]) => {
       if (state.failLockCreateWithEPERM && String(path).endsWith('.lock')) {
         state.failLockCreateWithEPERM = false
@@ -22,6 +38,9 @@ vi.mock('node:fs/promises', async (importOriginal) => {
 
 afterEach(() => {
   state.failLockCreateWithEPERM = false
+  state.platform = process.platform
+  state.renameErrors = []
+  state.renameSources = []
 })
 
 async function scratch(): Promise<string> {
@@ -76,6 +95,41 @@ describe('writeFileAtomic', () => {
     await mkdir(target)
     await expect(writeFileAtomic(target, 'content', { mode: 0o600 })).rejects.toThrow()
     expect((await readdir(dir)).filter(entry => entry.includes('.tmp'))).toEqual([])
+  })
+
+  it('commits the same prepared content after Windows temporarily denies a rename', async () => {
+    const dir = await scratch()
+    const target = join(dir, 'settings.yaml')
+    await writeFile(target, 'old')
+    state.platform = 'win32'
+    state.renameErrors = [Object.assign(new Error('busy destination'), { code: 'EPERM' })]
+
+    await writeFileAtomic(target, 'new', { mode: 0o600 })
+
+    expect(state.renameSources).toHaveLength(2)
+    expect(new Set(state.renameSources).size).toBe(1)
+    expect(await readFile(target, 'utf8')).toBe('new')
+    expect(await readdir(dir)).toEqual(['settings.yaml'])
+  })
+
+  it.each([
+    { platform: 'win32' as const, code: 'EPERM', attempts: 5 },
+    { platform: 'win32' as const, code: 'EBUSY', attempts: 5 },
+    { platform: 'win32' as const, code: 'ENOENT', attempts: 1 },
+    { platform: 'linux' as const, code: 'EPERM', attempts: 1 },
+  ])('preserves the destination after $code on $platform', async ({ platform, code, attempts }) => {
+    const dir = await scratch()
+    const target = join(dir, 'settings.yaml')
+    await writeFile(target, 'old')
+    state.platform = platform
+    const error = Object.assign(new Error('rename rejected'), { code })
+    state.renameErrors = Array.from({ length: attempts + 1 }, () => error)
+
+    await expect(writeFileAtomic(target, 'new', { mode: 0o600 })).rejects.toBe(error)
+
+    expect(state.renameSources).toHaveLength(attempts)
+    expect(await readFile(target, 'utf8')).toBe('old')
+    expect(await readdir(dir)).toEqual(['settings.yaml'])
   })
 })
 
