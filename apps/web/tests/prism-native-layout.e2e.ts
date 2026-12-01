@@ -46,6 +46,10 @@ async function transcriptCodeMetrics(answer: ReturnType<Page['locator']>) {
   }))
 }
 
+async function transcriptScroll(page: Page) {
+  return page.locator('[data-conversation-scroll]').evaluate(el => Math.round(el.scrollTop))
+}
+
 async function regionBoxes(page: Page) {
   return Promise.all(regions.map(selector => page.locator(selector).evaluate((element) => {
     const { x, y, width, height } = element.getBoundingClientRect()
@@ -129,11 +133,19 @@ it.each([
       const before = { boxes: await regionBoxes(page), order: await composerTabOrder(page) }
       expect(before.order).toEqual(['permission', 'model', 'send'])
       await composer.focus()
+      const scrollToBottom = page.locator('[data-scroll-to-bottom]')
+      const scrollport = page.locator('[data-conversation-scroll]')
+      await scrollport.hover({ position: { x: 80, y: 100 } })
+      await page.mouse.wheel(0, -360)
+      await scrollToBottom.waitFor()
+      const readingPosition = await transcriptScroll(page)
+      expect(readingPosition).toBeGreaterThan(0)
       mkdirSync(captureDir, { recursive: true })
       await page.screenshot({ path: join(captureDir, `${locale}-${theme}-conversation-on.png`) })
 
       await disablePrism(page)
       await expect.poll(() => regionBoxes(page)).toEqual(before.boxes)
+      await expect.poll(() => transcriptScroll(page)).toBe(readingPosition)
       expect(await composer.inputValue()).toBe(draft)
       expect(await composer.evaluate((current, previous) => current === previous, original)).toBe(true)
       expect(await transcriptText(answer)).toBe(transcript)
