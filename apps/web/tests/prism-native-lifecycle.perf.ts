@@ -359,4 +359,43 @@ describe('native Prism browser lifecycle', () => {
     }
     expect(errors).toEqual([])
   })
+
+  it.skipIf(process.env['PRISM_NATIVE_SOAK'] !== '1')('keeps the home usable through sustained idle and repeated menu visits', async () => {
+    const trigger = page.getByTestId('model-selector-trigger')
+    const panel = page.getByTestId('model-selector-panel')
+    const track = panel.getByRole('slider')
+    const active = await sample('soak-start')
+    expect(active.visibility).toBe('visible')
+    expect(background(active).length).toBeGreaterThan(0)
+    for (let visit = 0; visit < 20; visit++) {
+      await trigger.click()
+      await track.hover()
+      const open = await sample(`soak-menu-${visit}-open`)
+      expect(open.canvases.some(canvas => canvas.kind === 'effort' && canvas.connected && canvas.draws > 0)).toBe(true)
+      await track.press('Escape')
+      await panel.waitFor({ state: 'detached' })
+      const closed = await sample(`soak-menu-${visit}-closed`)
+      expect(closed.canvases.filter(canvas => canvas.kind === 'effort').every(canvas =>
+        !canvas.connected && canvas.width === 0 && canvas.height === 0 && canvas.resources === 0)).toBe(true)
+      expect(resources(closed)).toBeLessThanOrEqual(resources(active))
+    }
+
+    await control.bringToFront()
+    await page.waitForFunction(() => document.visibilityState === 'hidden')
+    await expect.poll(async () => background(await sample('soak-suspending')).every(canvas => canvas.width === 0 && canvas.height === 0)).toBe(true)
+    const hidden = await sample('soak-hidden')
+    await pause(60_000)
+    const idle = await sample('soak-hidden-after-minute')
+    expect(idle.visibility).toBe('hidden')
+    expect(idle.canvases).toEqual(hidden.canvases)
+
+    await page.bringToFront()
+    await page.mouse.move(620, 300)
+    await expect.poll(async () => draws(await sample('soak-waking'))).toBeGreaterThan(draws(idle))
+    const resumed = await sample('soak-resumed')
+    expect(resumed.composerRetained).toBe(true)
+    expect(resumed.draft).toBe(draft)
+    expect([resumed.model, resumed.effort]).toEqual([active.model, active.effort])
+    expect(errors).toEqual([])
+  })
 })
