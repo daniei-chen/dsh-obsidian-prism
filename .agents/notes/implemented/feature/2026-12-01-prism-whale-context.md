@@ -16,6 +16,8 @@ The context popover renders a rightward breaking wave with the pixel whale behin
 
 The illustration mirrors the bundled sprite to face right and clips its tail so it can move independently. A short glide conveys the direction when the popover opens. Keeping the repeating motion at the tail leaves the whale near the same point as the user reads the figures. CSS ties both movements to the open view and removes them when motion is disabled or the system prefers reduced motion.
 
+The positioning effect owns the current trigger and card. It clears the coordinates when either element is absent and publishes an update only when a measurement changes the coordinates or size limits. This keeps an unchanged scroll or resize notification from scheduling a React update.
+
 ## Consequences
 
 The assembled browser tests exercise native Flash, Pro and manually configured model selection, draft and permission retention, viewport constraints, sample attribution and the compact choice. Component tests cover telemetry details, focus return and the missing context state. The packaged README records user controls. A local mock supplies provider usage in the browser scenarios.

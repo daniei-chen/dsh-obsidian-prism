@@ -19,15 +19,15 @@ export function useTelemetryPopoverPosition(options: TelemetryPopoverOptions): C
   const [position, setPosition] = useState<CSSProperties | null>(null)
 
   useLayoutEffect(() => {
-    if (!open) {
+    const anchor = anchorRef.current
+    const panel = panelRef.current
+    if (!open || anchor === null || panel === null) {
       setPosition(null)
       return
     }
-    const anchor = anchorRef.current
-    const panel = panelRef.current
-    if (anchor === null || panel === null) return
 
     const viewport = window.visualViewport
+    let lastPlacement: CSSProperties | undefined
     const place = (): void => {
       const margin = 12
       const maxWidth = Math.max(0, (viewport?.width ?? window.innerWidth) - margin * 2)
@@ -43,10 +43,11 @@ export function useTelemetryPopoverPosition(options: TelemetryPopoverOptions): C
       const height = Math.min(card.height, maxHeight)
       const left = Math.max(minLeft, Math.min(trigger.right - width, minLeft + maxWidth - width))
       const top = Math.max(minTop, Math.min(trigger.top - height - 10, minTop + maxHeight - height))
-      setPosition(previous => previous?.left === left && previous.top === top
-        && previous.maxWidth === maxWidth && previous.maxHeight === maxHeight
-        ? previous
-        : { position: 'fixed', left, top, maxWidth, maxHeight })
+      if (lastPlacement?.left === left && lastPlacement.top === top
+        && lastPlacement.maxWidth === maxWidth && lastPlacement.maxHeight === maxHeight) return
+
+      lastPlacement = { position: 'fixed', left, top, maxWidth, maxHeight }
+      setPosition(lastPlacement)
     }
 
     place()

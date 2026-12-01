@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { useRef } from 'react'
+import { Profiler, useRef } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { useTelemetryPopoverPosition } from '../src/client/ui/useTelemetryPopoverPosition.ts'
@@ -14,14 +14,18 @@ function rect(left: number, top: number, width: number, height: number): DOMRect
   return { left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) }
 }
 
-function Host({ open = true, layoutKey = 'context:vial' }: { open?: boolean; layoutKey?: string }) {
+function Host({ open = true, layoutKey = 'context:bar', missing }: {
+  open?: boolean
+  layoutKey?: string
+  missing?: 'anchor' | 'panel'
+}) {
   const anchorRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const position = useTelemetryPopoverPosition({ open, layoutKey, anchorRef, panelRef })
   return (
     <div>
-      <button ref={anchorRef} type="button" data-testid="anchor">context</button>
-      {open && <div ref={panelRef} data-testid="panel" style={position ?? { visibility: 'hidden' }} />}
+      {missing !== 'anchor' && <button ref={anchorRef} type="button" data-testid="anchor">context</button>}
+      {open && missing !== 'panel' && <div ref={panelRef} data-testid="panel" style={position ?? { visibility: 'hidden' }} />}
     </div>
   )
 }
@@ -98,7 +102,7 @@ describe('telemetry popover viewport positioning', () => {
     expect(panel.style.maxHeight).toBe('156px')
 
     measured.panel = rect(0, 0, 304, 300)
-    ui.rerender(<Host layoutKey="context:bar" />)
+    ui.rerender(<Host layoutKey="context:ocean" />)
     expect(panel.style.left).toBe('12px')
     expect(panel.style.top).toBe('12px')
     expect(observers[0]?.disconnect).toHaveBeenCalledOnce()
@@ -158,6 +162,49 @@ describe('telemetry popover viewport positioning', () => {
     measured.anchor = rect(283, 500, 28, 28)
     fireEvent.scroll(ui.container)
     expect(ui.getByTestId('panel').style.top).toBe('190px')
+  })
+
+  it.each(['anchor', 'panel'] as const)('waits for a replacement %s before measuring an open card', (missing) => {
+    viewport(390, 700)
+    const measured = geometry()
+    const observers = observeSizes()
+    const ui = render(<Host missing={missing} />)
+    expect(observers).toHaveLength(0)
+    expect(ui.queryByTestId(missing)).toBeNull()
+    if (missing === 'anchor') expect(ui.getByTestId('panel').style.visibility).toBe('hidden')
+
+    measured.anchor = rect(283, 500, 28, 28)
+    ui.rerender(<Host layoutKey="context:ocean" />)
+    const panel = ui.getByTestId('panel')
+    expect(panel.style.visibility).toBe('')
+    expect(panel.style.top).toBe('190px')
+    expect(observers[0]?.observed).toEqual([panel, ui.getByTestId('anchor')])
+
+    ui.rerender(<Host missing={missing} />)
+    expect(observers[0]?.disconnect).toHaveBeenCalledOnce()
+    if (missing === 'anchor') expect(panel.style.visibility).toBe('hidden')
+  })
+
+  it('refreshes size limits without card movement and avoids a commit for duplicate measurements', () => {
+    viewport(900, 800)
+    geometry(rect(620, 560, 28, 28), rect(0, 0, 224, 130))
+    const observers = observeSizes()
+    const onRender = vi.fn()
+    const ui = render(<Profiler id="telemetry" onRender={onRender}><Host /></Profiler>)
+    const panel = ui.getByTestId('panel')
+
+    viewport(880, 800)
+    fireEvent.resize(window)
+    expect(panel.style.maxWidth).toBe('856px')
+    viewport(880, 760)
+    fireEvent.resize(window)
+    expect(panel.style.maxHeight).toBe('736px')
+    expect(panel.style.left).toBe('424px')
+    expect(panel.style.top).toBe('420px')
+
+    onRender.mockClear()
+    act(() => { observers[0]?.notify() })
+    expect(onRender).not.toHaveBeenCalled()
   })
 
   it('remeasures newly available panel width during resize even without ResizeObserver', () => {
