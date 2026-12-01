@@ -368,6 +368,7 @@ describe('web e2e: Prism native light reference surfaces', () => {
       model: await trigger.getAttribute('data-model-id'),
       cache: contextCache.replace(/\s+/g, ' '),
       whaleViewAfterReopen: await card.getByRole('button', { name: 'Whale view' }).getAttribute('aria-pressed') === 'true',
+      calmWaterAtLowUsage: await ocean.getAttribute('data-calm') === '1',
       contextReopened: await contextTrigger.getAttribute('aria-expanded') === 'true',
     }, null, 2), mode)
     writeFileSync(join(captures, 'implementation-measurements.json'), JSON.stringify({

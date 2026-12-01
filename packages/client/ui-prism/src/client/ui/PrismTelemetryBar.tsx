@@ -140,6 +140,7 @@ export function PrismTelemetryBar({
   sessionId,
   useSession,
   useProjection,
+  useInput,
   inputActions,
   useStore,
   useUsage,
@@ -152,6 +153,8 @@ export function PrismTelemetryBar({
   const nodes = useSession(s => s.chat.legacy.nodes)
   const running = useSession(s => s.running)
   const composerPhase = useSession(s => s.composerPhase)
+  const emptyComposer = useInput(input => input.phase === 'plain' && input.draft === '' && input.imageIds.length === 0)
+  const canInsertCompact = emptyComposer && !running
 
   const readProjection = useProjection as (key: never) => unknown
   const contextPressure = readProjection('contextPressure' as never) as TelemetryContextPressure | undefined
@@ -165,7 +168,6 @@ export function PrismTelemetryBar({
   const [openCard, setOpenCard] = useState<OpenCardKind>('none')
   const [hoveredSlice, setHoveredSlice] = useState<number>(-1)
   const [selectedQuotaGroupId, setSelectedQuotaGroupId] = useState<string>('')
-  const [compactFeedback, setCompactFeedback] = useState<string | null>(null)
   const [domModelLabel, setDomModelLabel] = useState('')
 
   const hostRef = useRef<HTMLDivElement | null>(null)
@@ -173,16 +175,16 @@ export function PrismTelemetryBar({
   const openerRef = useRef<HTMLButtonElement | null>(null)
   const panelRef = useRef<HTMLDivElement | null>(null)
   const prevWarnRef = useRef(false)
-  const compactTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const effectiveMotion = resolveEffectiveMotionLevel(settings, osReducedMotion)
   const sampledContext = contextPressure?.sampledContext
   const capacity = sampledContext === undefined ? contextPressure?.contextWindow : sampledContext.contextWindow
+  const reportedTokens = contextPressure?.projectedTokens ?? contextPressure?.pressureTokens
   const hiddenByState =
     !settings.enabled
     || settings.telemetryModule === 'off'
     || composerPhase === 'blank'
-    || (contextPressure?.projectedTokens ?? contextPressure?.pressureTokens) === undefined
+    || reportedTokens === undefined || !Number.isFinite(reportedTokens) || reportedTokens < 0
     || capacity === undefined || !Number.isFinite(capacity) || capacity <= 0
 
   const panelPosition = useTelemetryPopoverPosition({
@@ -251,24 +253,11 @@ export function PrismTelemetryBar({
         || panelRef.current?.contains(e.target) === true)) return
       setOpenCard('none')
     }
-    const onKeyDown = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') {
-        setOpenCard('none')
-        const opener = openerRef.current ?? triggerRef.current
-        opener?.focus()
-      }
-    }
     document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
     return () => {
       document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
     }
   }, [openCard, hiddenByState])
-
-  useEffect(() => () => {
-    if (compactTimerRef.current !== null) clearTimeout(compactTimerRef.current)
-  }, [])
 
   if (hiddenByState) return null
 
@@ -300,35 +289,12 @@ export function PrismTelemetryBar({
   }
 
   const handleInsertCompact = (): void => {
-    let inserted = false
-    if (typeof inputActions.setDraft === 'function') {
-      inputActions.setDraft('/compact')
-      inserted = true
-    }
-    const ta = document.querySelector<HTMLTextAreaElement>('[data-composer-card] textarea')
-    if (ta !== null) {
-      if (!inserted) {
-        ta.value = '/compact'
-        ta.dispatchEvent(new Event('input', { bubbles: true }))
-        inserted = true
-      }
-      ta.focus()
-    }
-    try {
-      const clip = navigator.clipboard as Clipboard | undefined
-      /* v8 ignore next -- missing writeText method guard */
-      if (clip !== undefined && typeof clip.writeText === 'function') {
-        void clip.writeText('/compact')
-      }
-    } catch {
-      // Clipboard may be unavailable in headless environments.
-    }
-    if (compactTimerRef.current !== null) clearTimeout(compactTimerRef.current)
-    setCompactFeedback(t(inserted ? 'vialCompactInserted' : 'vialCompactCopied'))
-    compactTimerRef.current = setTimeout(() => {
-      compactTimerRef.current = null
-      setCompactFeedback(null)
-    }, 1400)
+    if (!canInsertCompact) return
+    const editor = hostRef.current?.closest('[data-composer-root]')?.querySelector<HTMLTextAreaElement>('textarea')
+    if (!editor || editor.disabled || editor.readOnly || editor.value !== '') return
+    inputActions.setDraft('/compact')
+    setOpenCard('none')
+    editor.focus()
   }
 
   const sliceNames = [
@@ -381,6 +347,15 @@ export function PrismTelemetryBar({
       data-prism-context-view={contextView}
       data-pv-warn={telemetry.warning ? '1' : undefined}
       data-pv-crit={telemetry.critical ? '1' : undefined}
+      onKeyDown={(event) => {
+        if (openCard === 'none' || event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing) return
+        event.stopPropagation()
+        event.preventDefault()
+        setOpenCard('none')
+        const opener = openerRef.current
+        const visibleOpener = opener?.getClientRects().length ? opener : triggerRef.current
+        visibleOpener?.focus()
+      }}
     >
       <button
         type="button"
@@ -465,10 +440,12 @@ export function PrismTelemetryBar({
                   className={css.pvCmp}
                   data-ag-pulse-compact="1"
                   hidden={telemetry.usedFraction < 0.8}
-                  title={t('vialCompactTooltip')}
+                  aria-disabled={!canInsertCompact}
+                  aria-label={t(canInsertCompact ? 'vialCompactTooltip' : 'vialCompactUnavailable')}
+                  title={t(canInsertCompact ? 'vialCompactTooltip' : 'vialCompactUnavailable')}
                   onClick={handleInsertCompact}
                 >
-                  {compactFeedback ?? '/compact'}
+                  /compact
                 </button>
                 <button
                   type="button"
@@ -493,6 +470,7 @@ export function PrismTelemetryBar({
                 className={css.ocean}
                 data-prism-context-ocean=""
                 data-motion={effectiveMotion}
+                data-calm={telemetry.usedFraction < 0.1 ? '1' : undefined}
                 data-critical={telemetry.critical ? '1' : undefined}
                 style={{ '--prism-depth': `${telemetry.usedFraction * 100}%` } as CSSProperties}
               >

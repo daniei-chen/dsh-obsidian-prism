@@ -187,6 +187,12 @@
   color: #fbbf24;
 }
 
+.pvCmp[aria-disabled="true"] {
+  color: var(--dsw-alias-label-secondary);
+  border-color: var(--dsw-alias-border-l2);
+  cursor: default;
+}
+
 .pvBtn[aria-pressed="true"] {
   background: color-mix(in srgb, var(--dsw-alias-brand-primary, #4d6bfe) 20%, transparent);
   border-color: color-mix(in srgb, var(--dsw-alias-brand-primary, #4d6bfe) 48%, transparent);
@@ -282,6 +288,15 @@
   transform: translateX(-50%);
   image-rendering: pixelated;
   filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--ocean-deep) 44%, transparent));
+}
+
+.ocean[data-calm="1"] .oceanCrest {
+  transform: scaleY(0.43);
+  transform-origin: bottom right;
+}
+
+.ocean[data-calm="1"] .oceanWhale {
+  top: 56px;
 }
 
 @keyframes oceanArrival {

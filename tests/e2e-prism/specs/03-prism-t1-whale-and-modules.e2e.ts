@@ -679,13 +679,13 @@ describe('Prism Tier 1 Whale Brand, Visual Modules & OSS Packaging (Features #13
       }
     })
 
-    it('T1-F17-5: /compact quick button inserts /compact into composer when context >= 80%', async () => {
+    it('T1-F17-5: /compact quick button preserves an existing draft and inserts /compact into an empty composer at high context', async () => {
       const highCtxProc = await startDshProcess({
         useMock: true,
         themePreference: 'dark',
         sequence: ['interactive'],
         repeatLast: true,
-        mockPromptTokens: 850_000,
+        mockPromptTokens: 1_000_000,
       })
       const { context, page } = await openPrismPage(browser)
       try {
@@ -695,12 +695,27 @@ describe('Prism Tier 1 Whale Brand, Visual Modules & OSS Packaging (Features #13
         await sendPrompt(page, 'Trigger >=80% context usage for /compact quick button')
         await waitForSettledReply(page, 45_000)
 
+        const editor = page.locator('[data-composer-root] textarea')
+        await editor.fill('Keep this unsent draft')
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        const card = await openPrismTelemetryContext(page)
+        const wave = card.locator('[data-prism-context-wave]')
+        expect(await wave.evaluate((el) => {
+          const stage = el.parentElement!
+          return Math.abs(el.getBoundingClientRect().width - stage.clientWidth) < 1
+        })).toBe(true)
+        const compactBtn = card.locator('[data-ag-pulse-compact]')
+        expect(await compactBtn.getAttribute('aria-disabled')).toBe('true')
+        await compactBtn.press('Enter')
+        expect(await editor.inputValue()).toBe('Keep this unsent draft')
+        await page.keyboard.press('Escape')
+        await editor.fill('')
         await openPrismTelemetryContext(page)
-        const compactBtn = page.locator('#context-card [data-ag-pulse-compact="1"]').first()
-        await compactBtn.waitFor({ state: 'visible', timeout: 10_000 })
-        expect(await compactBtn.isVisible()).toBe(true)
-        await compactBtn.click()
-        expect(await page.locator('[data-composer-root] textarea').inputValue()).toContain('/compact')
+        await expect.poll(() => compactBtn.getAttribute('aria-disabled')).toBe('false')
+        await compactBtn.press('Enter')
+        await expect.poll(() => editor.inputValue()).toBe('/compact')
+        expect(await editor.evaluate(el => document.activeElement === el)).toBe(true)
+        expect(await card.count()).toBe(0)
       } finally {
         await context.close()
         await highCtxProc.stop()

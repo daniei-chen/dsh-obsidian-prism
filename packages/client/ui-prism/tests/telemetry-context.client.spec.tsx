@@ -286,7 +286,7 @@ describe('Feature #17 PrismTelemetryBar component', () => {
         sessionId: 's1',
         useSession: (fn: (s: unknown) => unknown) => fn({ composerPhase: overrides.composerPhase ?? 'active', running: false, chat: { legacy: { nodes: [] } } }),
         useProjection: (k: string) => projData[k],
-        useInput: () => ({}),
+        useInput: (select: (input: unknown) => unknown) => select({ phase: 'plain', draft: '', imageIds: [] }),
         inputActions: { setDraft },
         useSessions: () => undefined,
         useWorkspaces: () => undefined,
@@ -340,7 +340,7 @@ describe('Feature #17 PrismTelemetryBar component', () => {
       expect(view.baseElement.querySelector('#context-card')).not.toBeNull()
       fireEvent.pointerDown(trigger)
       expect(view.baseElement.querySelector('#context-card')).not.toBeNull()
-      fireEvent.keyDown(document, { key: 'Escape' })
+      fireEvent.keyDown(view.getByRole('dialog'), { key: 'Escape' })
       expect(view.baseElement.querySelector('[role="dialog"]')).toBeNull()
       expect(document.activeElement).toBe(trigger)
       fireEvent.click(trigger)
@@ -419,12 +419,21 @@ describe('Feature #17 PrismTelemetryBar component', () => {
     expect(trigger.getAttribute('aria-haspopup')).toBe('dialog')
     fireEvent.click(trigger)
     expect(view.getByRole('dialog').contains(document.activeElement)).toBe(true)
-    fireEvent.keyDown(document, { key: 'Escape' })
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    const dialog = view.getByRole('dialog')
+    fireEvent.keyDown(dialog, { key: 'Escape', isComposing: true })
+    expect(dialog.isConnected).toBe(true)
+    fireEvent.keyDown(dialog, { key: 'Escape' })
     expect(view.queryByRole('dialog')).toBeNull()
     expect(document.activeElement).toBe(trigger)
-    const unavailable = { ...props, useProjection: (() => undefined) as never }
-    view.rerender(<PrismTelemetryBar {...unavailable} />)
-    expect(view.queryByRole('button')).toBeNull()
+    for (const projectedTokens of [undefined, Number.NaN, -1, Infinity]) {
+      const unavailable = {
+        ...props,
+        useProjection: (() => ({ projectedTokens, contextWindow: 1_000_000 })) as typeof props.useProjection,
+      }
+      view.rerender(<PrismTelemetryBar {...unavailable} />)
+      expect(view.queryByRole('button')).toBeNull()
+    }
     view.rerender(<PrismTelemetryBar {...props} />)
     expect(view.queryByRole('dialog')).toBeNull()
     view.unmount()
@@ -501,20 +510,6 @@ describe('Feature #17 PrismTelemetryBar component', () => {
     expect(card.querySelector('[data-ag-pulse-telemetry-left]')?.textContent).toContain('System & Rules')
     fireEvent.blur(slice0)
     expect(card.querySelector('[data-ag-pulse-telemetry-left]')?.textContent).toContain('TTFT')
-
-    // /compact button visible at >=80% and inserts '/compact' via inputActions.setDraft
-    const ta = document.createElement('textarea')
-    const cardWrap = document.createElement('div')
-    cardWrap.setAttribute('data-composer-card', '')
-    cardWrap.appendChild(ta)
-    document.body.appendChild(cardWrap)
-
-    const compactBtn = card.querySelector('[data-ag-pulse-compact="1"]') as HTMLButtonElement
-    expect(compactBtn.hidden).toBe(false)
-    fireEvent.click(compactBtn)
-    expect(active.setDraft).toHaveBeenCalledWith('/compact')
-    expect(compactBtn.textContent).toBe('Inserted')
-    cardWrap.remove()
 
     // Hide the illustration while keeping the same readout.
     const modeBtn = card.querySelector('[data-mode]')!
@@ -593,28 +588,6 @@ describe('Feature #17 PrismTelemetryBar component', () => {
     expect(baseElement.querySelector('#speed-card')).not.toBeNull()
     fireEvent.pointerDown(document.body)
     expect(baseElement.querySelector('#speed-card')).toBeNull()
-
-    // Reopen context card and test visibility pause/resume + compact timer expiry + DOM textarea fallback
-    fireEvent.click(container.querySelector('[data-card="context"]')!)
-    const compactBtn2 = baseElement.querySelector('[data-ag-pulse-compact="1"]') as HTMLButtonElement
-    const noActionProps = {
-      ...active.props,
-      inputActions: {} as never,
-    }
-    rerender(<PrismTelemetryBar {...noActionProps} />)
-    const ta2 = document.createElement('textarea')
-    const cardWrap2 = document.createElement('div')
-    cardWrap2.setAttribute('data-composer-card', '')
-    cardWrap2.appendChild(ta2)
-    document.body.appendChild(cardWrap2)
-    fireEvent.click(compactBtn2)
-    expect(ta2.value).toBe('/compact')
-    act(() => { vi.advanceTimersByTime(1500) })
-    cardWrap2.remove()
-
-    // Escape closes popover
-    fireEvent.keyDown(document, { key: 'Escape' })
-    expect(baseElement.querySelector('#context-card')).toBeNull()
 
     // Light mode + mono/iris/amber + sub-80% critical=false + absent projections
     const nonCrit = makeBarProps({

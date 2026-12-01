@@ -12,7 +12,7 @@ DeepSeek's principal text models fit in the native Harness menu. A duplicate mod
 
 The Harness model menu owns selection and provider browsing. Prism supplies model glyphs and the reasoning slider inside that menu. The duplicate dialog, its factory and its settings are absent. Import normalization ignores its retired keys.
 
-The context popover renders a rightward breaking wave with the pixel whale behind the crest. The water ends at the fraction given by estimated tokens and advertised capacity from the latest sampled model. The toggle hides the decorative view and persists the choice. Both views retain the figures and size. With motion enabled, the wave sweeps in on open and moves when the sampled position changes. It uses no canvas or render interval.
+The context popover renders a rightward breaking wave with the pixel whale behind the crest. The water ends at the fraction given by estimated tokens and advertised capacity from the latest sampled model. The toggle hides the decorative view and persists the choice. Both views retain the figures and size. With motion enabled, the wave sweeps in on open and moves when the sampled position changes. The wave uses a lower crest below 10% occupancy. Escape belongs to the active card and leaves composition events alone. The `/compact` action writes to the owning native editor only when the input is idle and empty.
 
 ## Consequences
 

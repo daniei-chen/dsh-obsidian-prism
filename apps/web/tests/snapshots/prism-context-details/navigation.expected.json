@@ -3,5 +3,6 @@
   "model": "deepseek-v4-flash",
   "cache": "Cache 40%",
   "whaleViewAfterReopen": true,
+  "calmWaterAtLowUsage": true,
   "contextReopened": true
 }
