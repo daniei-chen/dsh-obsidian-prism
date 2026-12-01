@@ -488,7 +488,7 @@ describe('watch', () => {
     }, { timeout: 5000 })
   })
 
-  it('treats file removal as an empty document', async () => {
+  it('publishes defaults after file removal and observes a replacement at the same path', async () => {
     const dir = await tempDir()
     const path = join(dir, 'settings.yaml')
     await writeFile(path, 'ui-theme:\n  theme: light\n')
@@ -498,6 +498,25 @@ describe('watch', () => {
     await rm(path)
     await vi.waitFor(() => {
       expect(scope.get()).toEqual({ theme: 'dark', fontSize: 14 })
+    }, { timeout: 5000 })
+    await writeFileAtomic(path, 'ui-theme:\n  theme: light\n  fontSize: 18\n', { mode: 0o600 })
+    await vi.waitFor(() => {
+      expect(scope.get()).toEqual({ theme: 'light', fontSize: 18 })
+    }, { timeout: 5000 })
+  })
+
+  it('observes a document created after its parent directory', async () => {
+    const dir = await tempDir()
+    const parent = join(dir, 'settings')
+    const path = join(parent, 'settings.yaml')
+    const ctx = await boot({ path, debounceMs: 10 })
+    const scope = ctx.settings.register(settingsNamespace('ui-theme'), ThemeSchema)
+    expect(scope.get().theme).toBe('dark')
+
+    await mkdir(parent)
+    await writeFile(path, 'ui-theme:\n  theme: light\n')
+    await vi.waitFor(() => {
+      expect(scope.get().theme).toBe('light')
     }, { timeout: 5000 })
   })
 

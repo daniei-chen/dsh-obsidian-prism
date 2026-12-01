@@ -10,8 +10,8 @@
 import { Context, Service } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { watch as chokidarWatch } from 'chokidar'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { dirname, extname, join, resolve } from 'node:path'
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { Document, parseDocument } from 'yaml'
 import { withFileLock, writeFileAtomic } from '@deepseek-ai/dsh-atomic-write'
 import { canonicalizeWatchPath, resolveDshHome } from '@deepseek-ai/dsh-home-paths'
@@ -94,6 +94,22 @@ function patchNode(document: Document, path: readonly string[], current: unknown
 /** Whether a filesystem error means absence; every non-ENOENT failure must surface. */
 function isENOENT(error: unknown): boolean {
   return (error as NodeJS.ErrnoException | null)?.code === 'ENOENT'
+}
+
+// An absent parent can appear between Chokidar's initial probe and its
+// fallback watch. Start from a directory that already exists so ready is
+// emitted after the initial scan of the one relevant path.
+async function settingsWatchRoot(filename: string): Promise<string> {
+  let parent = dirname(filename)
+  for (;;) {
+    try {
+      await stat(parent)
+      return parent
+    } catch (error) {
+      if (!isENOENT(error)) throw error
+      parent = dirname(parent)
+    }
+  }
 }
 
 /** Whether an exclusive file create found an existing document. */
@@ -224,15 +240,22 @@ export class FileSettingsProvider extends SettingsProvider {
     // failure: an existing-but-invalid document must fail loud, never be
     // silently ignored or overwritten.
     yield* super[Service.init]()
-    const watcher = this.spec.watch
-      ? chokidarWatch(await canonicalizeWatchPath(this.spec.filename), {
+    const watchedFile = this.spec.watch ? await canonicalizeWatchPath(this.spec.filename) : undefined
+    const watcher = watchedFile === undefined
+      ? undefined
+      : chokidarWatch(await settingsWatchRoot(watchedFile), {
         ignoreInitial: true,
+        // A directory handle keeps observing the name through deletion and
+        // atomic replacement. Admit only the file and its ancestor chain.
+        ignored: (candidate) => {
+          const target = relative(candidate, watchedFile)
+          return isAbsolute(target) || target === '..' || target.startsWith('..' + sep)
+        },
         awaitWriteFinish: {
           stabilityThreshold: this.spec.debounceMs,
           pollInterval: Math.max(1, Math.min(this.spec.debounceMs, 10)),
         },
       })
-      : undefined
     if (watcher !== undefined) {
       watcher.on('all', () => {
         if (this.closed) return

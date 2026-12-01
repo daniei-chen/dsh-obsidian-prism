@@ -1,11 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
-import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { chmod, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { settingsNamespace } from '@deepseek-ai/dsh-settings'
 import { FileSettingsProvider } from '../src/index.ts'
+
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const fs = await importOriginal<typeof import('node:fs/promises')>()
+  return { ...fs, stat: vi.fn(fs.stat) }
+})
 
 // chokidar is the nondeterministic OS boundary: faking it lets these tests
 // drive the event pipeline (error events, races with unreadable files)
@@ -70,6 +75,14 @@ describe('watcher pipeline', () => {
     await boot({ path: join(dir, 'settings.yaml'), debounceMs: 0 })
     const [instance] = await fakeInstances()
     expect(instance!.options.awaitWriteFinish).toEqual({ stabilityThreshold: 0, pollInterval: 1 })
+  })
+
+  it('reports a denied directory probe instead of watching a broader ancestor', async () => {
+    const dir = await tempDir()
+    const denied = Object.assign(new Error('settings watch directory access denied'), { code: 'EACCES' })
+    vi.mocked(stat).mockRejectedValueOnce(denied)
+    await expect(boot({ path: join(dir, 'settings.yaml') })).rejects.toThrow(denied.message)
+    expect(await fakeInstances()).toHaveLength(0)
   })
 
   it('survives a watcher error and keeps publishing later edits', async () => {
