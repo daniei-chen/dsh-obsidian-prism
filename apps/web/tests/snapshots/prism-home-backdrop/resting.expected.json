@@ -1,0 +1,15 @@
+{
+  "idle": {
+    "layers": 2,
+    "hasLiveBacking": false
+  },
+  "pointer": {
+    "layers": 0,
+    "hasLiveBacking": true
+  },
+  "reduced": {
+    "layers": 2,
+    "hasLiveBacking": false
+  },
+  "draftRetained": true
+}

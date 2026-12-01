@@ -289,6 +289,7 @@ describe('Feature #16: ASCII Matrix Ripple & 32% Conversation Horizon Aura', () 
   })
 
   it('mounts HomeRippleController on [data-phase="hero"], handles pointer skimmer/pulse, sleeps at 0fps, and respects browser-hole/wallpaper', async () => {
+    const toDataURL = vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,c3RhdGlj')
     const ctx2d = create2DCtx()
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(((kind: string) =>
       kind === '2d' ? ctx2d : null) as never)
@@ -343,11 +344,17 @@ describe('Feature #16: ASCII Matrix Ripple & 32% Conversation Horizon Aura', () 
     expect(ctrl.isSleeping()).toBe(true)
     const matrixCanvas = hero.querySelector<HTMLCanvasElement>('.ag-cs-ripple-canvas')!
     expect(matrixCanvas.width).toBe(0)
+    const backdrop = hero.querySelector<HTMLElement>('.ag-cs-ripple-host')!
+    expect(backdrop.style.backgroundImage.match(/data:image\/png/g)).toHaveLength(2)
+    expect(toDataURL).toHaveBeenCalledTimes(2)
+    ctrl.syncMount()
+    expect(toDataURL).toHaveBeenCalledTimes(2)
 
     // Trigger MutationObserver synchronously via DOM change
     document.documentElement.setAttribute('data-ag-cs-win-blur', '1')
     await Promise.resolve()
     expect(ctrl.isSleeping()).toBe(true)
+    expect(backdrop.style.backgroundImage).toBe('')
     document.documentElement.removeAttribute('data-ag-cs-win-blur')
     await Promise.resolve()
     expect(ctrl.isSleeping()).toBe(false)
@@ -427,6 +434,8 @@ describe('Feature #16: ASCII Matrix Ripple & 32% Conversation Horizon Aura', () 
       ambientMul: 0.7,
     })
     expect(ctrl.isMounted()).toBe(true)
+    expect(ctrl.isSleeping()).toBe(true)
+    expect(hero.querySelector<HTMLElement>('.ag-cs-ripple-host')?.style.backgroundImage.match(/data:image\/png/g)).toHaveLength(2)
 
     ctrl.configure({
       enabled: true,

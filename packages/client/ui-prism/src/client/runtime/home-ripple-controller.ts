@@ -2,8 +2,8 @@
  * Home ASCII Matrix Ripple & Brand Horizon Glow Host (`home-ripple-controller.ts`):
  * Mounts `.ag-cs-ripple-host` inside `[data-phase="hero"]`, computes calm exclusion
  * zones inside the input card and optional dashboard, reacts to `pointermove` skimmer &
- * `pointerdown` ripple pulses, enters `0fps` idle sleep after `1200ms` + shrinks
- * canvases to `0x0` VRAM reclamation, and suppresses rendering when
+ * `pointerdown` ripple pulses, retains a static frame after `1200ms` of quiet
+ * while reclaiming canvas backing, and suppresses rendering when
  * both `homeRipple` and `homeGlow` are false, `motionLevel === 'off'`, browser holes,
  * or custom wallpaper (`data-ag-cs-wallpaper="true"`) is active.
  */
@@ -68,6 +68,11 @@ export class HomeRippleController {
   private glowRenderer: HorizonGlowRenderer | null = null
   private matrixRenderer: GlyphMatrixRenderer | null = null
   private waves: WaveField | null = null
+  private width = 0
+  private height = 0
+  private dpr = 1
+  private calmGeometry = ''
+  private restingPaint: string | null = null
   private domSubscription: PrismDomSubscription | null = null
   private resizeObserver: ResizeObserver | null = null
   private frameSubscription: PrismFrameSubscription | undefined
@@ -84,7 +89,7 @@ export class HomeRippleController {
 
   private readonly onPointerMove = (e: PointerEvent): void => {
     /* v8 ignore next -- detached on unmount/destroy */
-    if (this.destroyed || !this.isAllowed() || this.shouldSleep() || this.heroRoot === null) return
+    if (this.destroyed || !this.isAllowed() || this.motionSuspended() || this.heroRoot === null) return
     const rect = this.heroRoot.getBoundingClientRect()
     const lx = e.clientX - rect.left
     const ly = e.clientY - rect.top
@@ -99,7 +104,7 @@ export class HomeRippleController {
 
   private readonly onPointerDown = (e: PointerEvent): void => {
     /* v8 ignore next -- detached on unmount/destroy */
-    if (this.destroyed || this.heroRoot === null || !this.isAllowed() || this.shouldSleep()) return
+    if (this.destroyed || this.heroRoot === null || !this.isAllowed() || this.motionSuspended()) return
     const rect = this.heroRoot.getBoundingClientRect()
     this.wake()
     this.waves?.disturb(e.clientX - rect.left, e.clientY - rect.top, 1.4)
@@ -153,9 +158,15 @@ export class HomeRippleController {
    * @param next - Updated home ripple configuration.
    */
   configure(next: HomeRippleConfig): void {
-    if (this.config.homeRipple !== next.homeRipple || this.config.homeGlow !== next.homeGlow) this.unmount()
+    const previous = this.config
+    if (previous.homeRipple !== next.homeRipple || previous.homeGlow !== next.homeGlow) this.unmount()
+    if (previous.colorScheme !== next.colorScheme || previous.palette !== next.palette
+      || previous.accentTone !== next.accentTone || previous.ambientMul !== next.ambientMul) {
+      this.restingPaint = null
+    }
     this.config = next
     this.syncMount()
+    if (previous.osReducedMotion && !next.osReducedMotion && this.isMounted()) this.wake()
   }
 
   /**
@@ -189,11 +200,17 @@ export class HomeRippleController {
     }
     this.ensureMounted(hero)
     this.updateSizeAndCalmZones()
-    if (this.shouldSleep()) {
+    if (this.hiddenOrBlurred()) {
+      this.restingPaint = null
+      this.hostEl?.style.removeProperty('background-image')
       this.enterIdleSleep()
       return
     }
-    this.wake()
+    if (this.config.osReducedMotion || (this.sleeping && this.restingPaint !== null)) {
+      this.rest()
+    } else if (!this.frameSubscription?.active) {
+      this.wake()
+    }
   }
 
   /** Enter `0fps` idle sleep and reclaim GPU/canvas backing (`0x0`). */
@@ -207,11 +224,15 @@ export class HomeRippleController {
     }
     this.frameSubscription?.stop()
     this.frameSubscription = undefined
+    this.reclaimBacking()
+  }
+
+  private reclaimBacking(): void {
     this.glowRenderer?.reclaim()
     this.matrixRenderer?.reclaim()
     for (const canvas of this.hostEl?.querySelectorAll('canvas') ?? []) {
-      canvas.width = 0
-      canvas.height = 0
+      if (canvas.width !== 0) canvas.width = 0
+      if (canvas.height !== 0) canvas.height = 0
     }
   }
 
@@ -236,9 +257,13 @@ export class HomeRippleController {
     return true
   }
 
-  private shouldSleep(): boolean {
-    return this.config.osReducedMotion || this.doc?.hidden === true
+  private hiddenOrBlurred(): boolean {
+    return this.doc?.hidden === true
       || this.doc?.documentElement.getAttribute('data-ag-cs-win-blur') === '1'
+  }
+
+  private motionSuspended(): boolean {
+    return this.config.osReducedMotion || this.hiddenOrBlurred()
   }
 
   private ensureMounted(hero: HTMLElement): void {
@@ -277,7 +302,7 @@ export class HomeRippleController {
     if (typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver(() => {
         /* v8 ignore next -- detached on unmount */
-        if (!this.destroyed) this.updateSizeAndCalmZones()
+        if (!this.destroyed) this.syncMount()
       })
       this.resizeObserver.observe(hero)
     }
@@ -299,6 +324,10 @@ export class HomeRippleController {
     this.hostEl = null
     this.heroRoot = null
     this.waves = null
+    this.width = 0
+    this.height = 0
+    this.calmGeometry = ''
+    this.restingPaint = null
     this.hasLastPointer = false
   }
 
@@ -310,9 +339,12 @@ export class HomeRippleController {
     const h = Math.max(1, Math.round(rect.height || 600))
     const dpr = Math.min(1.5, this.doc?.defaultView?.devicePixelRatio || 1)
 
-    if (!this.sleeping) {
-      this.glowRenderer?.resize(w, h, Math.max(0.5, dpr * 0.7))
-      this.matrixRenderer?.resize(w, h, dpr)
+    if (w !== this.width || h !== this.height || dpr !== this.dpr) {
+      this.width = w
+      this.height = h
+      this.dpr = dpr
+      this.restingPaint = null
+      if (!this.sleeping) this.resizeBacking()
     }
 
     const cols = Math.max(4, Math.ceil(w / RIPPLE_CONFIG.cellWidth))
@@ -334,20 +366,51 @@ export class HomeRippleController {
         bottom: er.bottom - rect.top,
       })
     }
-    this.matrixRenderer?.setCalmZones(zones)
+    const calmGeometry = JSON.stringify(zones)
+    if (this.calmGeometry !== calmGeometry) {
+      this.calmGeometry = calmGeometry
+      this.restingPaint = null
+      this.matrixRenderer?.setCalmZones(zones)
+    }
+  }
+
+  private resizeBacking(): void {
+    this.glowRenderer?.resize(this.width, this.height, Math.max(0.5, this.dpr * 0.7))
+    this.matrixRenderer?.resize(this.width, this.height, this.dpr)
+  }
+
+  private rest(): void {
+    if (this.restingPaint === null) {
+      if (this.sleeping) this.resizeBacking()
+      const timeSec = 14.4
+      const { glow, matrix } = this.frameOptions(timeSec, true)
+      let matrixImage: string | null = null
+      if (this.waves !== null && this.matrixRenderer !== null) {
+        this.waves.clear()
+        this.matrixRenderer.draw(this.waves, timeSec, matrix)
+        matrixImage = this.matrixRenderer.snapshot()
+      }
+      const glowImage = this.glowRenderer?.snapshot(glow)
+      this.restingPaint = [matrixImage, glowImage]
+        .filter(image => image != null)
+        .map(image => `url("${image}")`).join(', ')
+      if (this.sleeping) this.reclaimBacking()
+    }
+    this.hostEl?.style.setProperty('background-image', this.restingPaint)
+    if (!this.sleeping) this.enterIdleSleep()
   }
 
   private wake(): void {
     /* v8 ignore next -- guarded by syncMount/pointer listeners */
     if (!this.isAllowed() || this.heroRoot === null) return
-    if (this.shouldSleep()) {
+    if (this.motionSuspended()) {
       this.enterIdleSleep()
       return
     }
     const wasSleeping = this.sleeping
     this.sleeping = false
     if (wasSleeping) {
-      this.updateSizeAndCalmZones()
+      this.resizeBacking()
     }
     this.armIdleTimer()
     const view = this.doc?.defaultView
@@ -362,7 +425,7 @@ export class HomeRippleController {
         clock: this.frameClock,
         targetFps: () => this.config.targetFps,
         onFrame: (dt) => {
-          if (this.destroyed || this.sleeping || !this.isAllowed() || this.shouldSleep()) {
+          if (this.destroyed || this.sleeping || !this.isAllowed() || this.motionSuspended()) {
             this.enterIdleSleep()
             return false
           }
@@ -380,28 +443,35 @@ export class HomeRippleController {
     if (this.heroRoot === null) return
     if (this.frameAtMs !== null) this.flowSec += Math.max(0, Math.min(0.35, (nowMs - this.frameAtMs) / 1000))
     this.frameAtMs = nowMs
-    const timeSec = nowMs / 1000
+    const { glow, matrix } = this.frameOptions(12 + this.flowSec, this.config.motionLevel === 'subtle')
+    this.glowRenderer?.draw(glow)
+    if (this.waves !== null) this.matrixRenderer?.draw(this.waves, nowMs / 1000, matrix)
+    this.hostEl?.style.removeProperty('background-image')
+  }
+
+  private frameOptions(timeSec: number, still: boolean) {
     const dark = this.config.colorScheme === 'dark'
     const spec = resolveSpectrumCode(this.config.palette, this.config.accentTone)
     const amb = Math.max(0, Math.min(1, this.config.ambientMul))
 
-    this.glowRenderer?.draw({
-      timeSec: 12 + this.flowSec,
+    const glow = {
+      timeSec,
       dark,
       reach: 0.47,
       strength: (dark ? 0.34 : 0.48) * amb,
       prism: 0.52 * amb,
       surge: 0,
       spectrumCode: spec,
-      semanticCode: 0,
-    })
-
-    if (this.waves !== null) this.matrixRenderer?.draw(this.waves, timeSec, {
+      semanticCode: 0 as const,
+      still,
+    }
+    const matrix = {
       dark,
       spectrumCode: spec,
       ambientIntensity: amb,
-      still: this.config.motionLevel === 'subtle',
-    })
+      still,
+    }
+    return { glow, matrix }
   }
 
   private armIdleTimer(): void {
@@ -411,7 +481,7 @@ export class HomeRippleController {
       /* v8 ignore next -- cleared on destroy */
       if (!this.destroyed) {
         this.waves?.clear()
-        this.enterIdleSleep()
+        this.rest()
       }
     }, HOME_RIPPLE_IDLE_SLEEP_MS)
   }

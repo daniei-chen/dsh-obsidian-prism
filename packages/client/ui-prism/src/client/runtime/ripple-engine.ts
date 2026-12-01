@@ -321,6 +321,7 @@ export interface GlyphMatrixRenderer {
   resize: (width: number, height: number, dpr: number) => void
   setCalmZones: (zones: readonly CalmRect[]) => void
   draw: (waves: WaveField, timeSec: number, opts: MatrixDrawOptions) => void
+  snapshot: () => string | null
   reclaim: () => void
   dispose: () => void
 }
@@ -338,6 +339,7 @@ export function createGlyphMatrixRenderer(canvas: HTMLCanvasElement): GlyphMatri
       resize: () => {},
       setCalmZones: () => {},
       draw: () => {},
+      snapshot: () => null,
       reclaim: () => {},
       dispose: () => {},
     }
@@ -417,6 +419,7 @@ export function createGlyphMatrixRenderer(canvas: HTMLCanvasElement): GlyphMatri
         }
       }
     },
+    snapshot: () => serializeCanvasSnapshot(canvas),
     reclaim: () => {
       canvas.width = 0
       canvas.height = 0
@@ -773,7 +776,7 @@ function paintHorizon2D(
   return image
 }
 
-function serializeHorizon(canvas: HTMLCanvasElement): string | null {
+function serializeCanvasSnapshot(canvas: HTMLCanvasElement): string | null {
   if (canvas.width === 0 || canvas.height === 0) return null
   let image: string
   try {
@@ -782,7 +785,7 @@ function serializeHorizon(canvas: HTMLCanvasElement): string | null {
     // Serialization can fail after context loss or an exhausted browser image allocation.
     return null
   }
-  return image.startsWith('data:image/png') ? image : null
+  return image?.startsWith('data:image/png') ? image : null
 }
 
 /**
@@ -964,10 +967,10 @@ export function createHorizonGlowRenderer(canvas: HTMLCanvasElement): HorizonGlo
         if (contextState === 'fallback') {
           if (fallbackCtx === null || fallbackCanvas === null || fallbackCanvas.width === 0) return null
           fallbackImage = paintHorizon2D(fallbackCtx, cssW, cssH, curDpr, p, fallbackImage)
-          return serializeHorizon(fallbackCanvas)
+          return serializeCanvasSnapshot(fallbackCanvas)
         }
         drawGl(p)
-        return serializeHorizon(canvas)
+        return serializeCanvasSnapshot(canvas)
       },
       reclaim: () => {
         reclaimed = true
@@ -1038,7 +1041,7 @@ export function createHorizonGlowRenderer(canvas: HTMLCanvasElement): HorizonGlo
     snapshot: (p) => {
       if (disposed || reclaimed || targetCanvas.width === 0 || targetCanvas.height === 0) return null
       image2d = paintHorizon2D(resolvedCtx2d, cssW, cssH, curDpr, p, image2d)
-      return serializeHorizon(targetCanvas)
+      return serializeCanvasSnapshot(targetCanvas)
     },
     reclaim: () => {
       reclaimed = true

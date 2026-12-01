@@ -52,7 +52,7 @@ describe('web e2e: Prism native light reference surfaces', () => {
       useMock: true, useMockGtxProxy: false, themePreference: 'light', chunkDelayMs: 0,
       uiPrismSeed: {
         enabled: true, homeLayout: 'classic', palette: 'obsidian', lightPreset: 'crystal',
-        effortSliderModule: 'on', mascotHabitat: 'crystal', hostLocalization: 'off',
+        homeRipple: true, homeGlow: true, effortSliderModule: 'on', mascotHabitat: 'crystal', hostLocalization: 'off',
         convRipple: 'medium', targetFps: '60',
       },
     })
@@ -67,6 +67,47 @@ describe('web e2e: Prism native light reference surfaces', () => {
   afterAll(async () => {
     await browser?.close()
     await host?.stop()
+  })
+
+  it('keeps both home effects visible when the canvases sleep and reduced motion is requested', async () => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const home = page.locator('.ag-cs-ripple-host')
+    const composer = page.locator('[data-composer-root] textarea')
+    const draft = 'Native draft above the home background'
+    const state = () => home.evaluate((element) => {
+      const canvases = [...element.querySelectorAll('canvas')]
+      return {
+        layers: (getComputedStyle(element).backgroundImage.match(/data:image\/png/g) ?? []).length,
+        hasLiveBacking: canvases.some(canvas => canvas.width > 0),
+      }
+    })
+    await composer.fill(draft)
+    const resting = { layers: 2, hasLiveBacking: false }
+    await expect.poll(state, { timeout: 8_000 }).toEqual(resting)
+    const idle = await state()
+    const bounds = (await home.boundingBox())!
+    await page.mouse.move(bounds.x + bounds.width / 3, bounds.y + bounds.height / 2)
+    await expect.poll(state).toEqual({ layers: 0, hasLiveBacking: true })
+    const pointer = await state()
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    try {
+      await expect.poll(state).toEqual(resting)
+      await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
+      await page.setViewportSize({ width: 520, height: 800 })
+      await expect.poll(state).toEqual(resting)
+      const reduced = await state()
+      expect(await composer.inputValue()).toBe(draft)
+      const directory = join(REPO_ROOT, 'apps/web/tests/snapshots/prism-home-backdrop')
+      const mode = webSnapshotMode()
+      if (mode === 'refresh') mkdirSync(directory, { recursive: true })
+      await compareOrRefreshGolden(join(directory, 'resting.expected.json'), JSON.stringify({
+        idle, pointer, reduced, draftRetained: await composer.inputValue() === draft,
+      }, null, 2), mode)
+    } finally {
+      await composer.fill('')
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      await page.setViewportSize({ width: 1680, height: 1000 })
+    }
   })
 
   it('keeps the native light conversation, effort interaction and live context card usable', async () => {
