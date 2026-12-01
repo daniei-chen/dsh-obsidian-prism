@@ -1,4 +1,6 @@
 .pane {
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
   position: fixed;
   inset-block: 92px 16px;
   inset-inline-end: 16px;

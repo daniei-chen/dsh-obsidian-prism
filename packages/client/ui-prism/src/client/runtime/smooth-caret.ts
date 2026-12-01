@@ -35,6 +35,8 @@ interface CaretMeasurement {
   hostTop: number
 }
 
+const EDITOR_SELECTOR = '[data-composer-card] textarea, [data-composer-card] [contenteditable="true"]'
+
 /** FastDOM smooth typing caret controller for composer editors. */
 export class SmoothCaretController {
   private readonly caretNodes = new WeakMap<HTMLElement, HTMLDivElement>()
@@ -44,12 +46,27 @@ export class SmoothCaretController {
   private pendingTyping = false
   private enabled = true
   private destroyed = false
+  private composingEditor: HTMLElement | undefined
+  private resizeTarget: HTMLElement | undefined
+  private resizeObserver: ResizeObserver | undefined
 
-  private readonly onInput = (): void => {
-    this.schedule(true)
+  private readonly onInput = (event: Event): void => {
+    if (this.composingEditor !== event.target) this.schedule(true)
   }
 
   private readonly onSelectOrFocus = (): void => {
+    this.schedule(false)
+  }
+
+  private readonly onCompositionStart = (event: Event): void => {
+    if (!(event.target instanceof HTMLElement) || !event.target.matches(EDITOR_SELECTOR)) return
+    this.composingEditor = event.target
+    this.pendingTyping = false
+    this.syncNow()
+  }
+
+  private readonly onCompositionOrFocusEnd = (event: Event): void => {
+    if (this.composingEditor === event.target) this.composingEditor = undefined
     this.schedule(false)
   }
 
@@ -66,6 +83,8 @@ export class SmoothCaretController {
   setEnabled(nextEnabled: boolean): void {
     this.enabled = nextEnabled
     if (!nextEnabled) {
+      this.watchEditorSize(undefined)
+      this.cancelPendingPaint()
       this.clearDom()
     } else {
       this.schedule(false)
@@ -79,8 +98,11 @@ export class SmoothCaretController {
     this.doc.addEventListener('input', this.onInput, true)
     this.doc.addEventListener('selectionchange', this.onSelectOrFocus, true)
     this.doc.addEventListener('focusin', this.onSelectOrFocus, true)
-    this.doc.addEventListener('focusout', this.onSelectOrFocus, true)
+    this.doc.addEventListener('focusout', this.onCompositionOrFocusEnd, true)
+    this.doc.addEventListener('compositionstart', this.onCompositionStart, true)
+    this.doc.addEventListener('compositionend', this.onCompositionOrFocusEnd, true)
     this.doc.addEventListener('scroll', this.onSelectOrFocus, true)
+    this.doc.defaultView?.addEventListener('resize', this.onSelectOrFocus)
   }
 
   /** Detach event listeners and remove all rendered smooth caret nodes. */
@@ -91,9 +113,19 @@ export class SmoothCaretController {
       this.doc.removeEventListener('input', this.onInput, true)
       this.doc.removeEventListener('selectionchange', this.onSelectOrFocus, true)
       this.doc.removeEventListener('focusin', this.onSelectOrFocus, true)
-      this.doc.removeEventListener('focusout', this.onSelectOrFocus, true)
+      this.doc.removeEventListener('focusout', this.onCompositionOrFocusEnd, true)
+      this.doc.removeEventListener('compositionstart', this.onCompositionStart, true)
+      this.doc.removeEventListener('compositionend', this.onCompositionOrFocusEnd, true)
       this.doc.removeEventListener('scroll', this.onSelectOrFocus, true)
+      this.doc.defaultView?.removeEventListener('resize', this.onSelectOrFocus)
     }
+    this.composingEditor = undefined
+    this.watchEditorSize(undefined)
+    this.cancelPendingPaint()
+    this.clearDom()
+  }
+
+  private cancelPendingPaint(): void {
     if (this.typingTimer !== null) {
       clearTimeout(this.typingTimer)
       this.typingTimer = null
@@ -102,7 +134,19 @@ export class SmoothCaretController {
       cancelAnimationFrame(this.rafId)
       this.rafId = 0
     }
-    this.clearDom()
+    this.pendingTyping = false
+  }
+
+  private watchEditorSize(host: HTMLElement | undefined): void {
+    if (host === this.resizeTarget) return
+    this.resizeObserver?.disconnect()
+    this.resizeTarget = host
+    if (host === undefined || typeof ResizeObserver !== 'function') {
+      this.resizeObserver = undefined
+      return
+    }
+    this.resizeObserver ??= new ResizeObserver(this.onSelectOrFocus)
+    this.resizeObserver.observe(host)
   }
 
   /**
@@ -134,21 +178,20 @@ export class SmoothCaretController {
     /* v8 ignore next -- destroyed/disabled/SSR guard */
     if (this.destroyed || !this.enabled || this.doc === undefined) return
     const measurements = this.measureAll(this.doc)
+    this.watchEditorSize(measurements.find(measurement => measurement.focused)?.host)
     this.applyAll(measurements, isTyping, this.doc)
   }
 
   private measureAll(doc: Document): CaretMeasurement[] {
     const activeEl = doc.activeElement
-    const editors = doc.querySelectorAll<HTMLElement>(
-      '[data-composer-card] textarea, [data-composer-card] [contenteditable="true"]',
-    )
+    const editors = doc.querySelectorAll<HTMLElement>(EDITOR_SELECTOR)
     const results: CaretMeasurement[] = []
     for (const editor of editors) {
       const host = editor.parentElement
       /* v8 ignore next -- editor always has parent inside [data-composer-card] */
       if (host === null) continue
       const focused = activeEl === editor || (activeEl !== null && editor.contains(activeEl))
-      if (!focused) {
+      if (!focused || editor === this.composingEditor || editor.matches('textarea:is(:disabled, [readonly])')) {
         results.push({ editor, host, focused: false, box: null, hostLeft: 0, hostTop: 0 })
         continue
       }

@@ -549,4 +549,62 @@ describe('web e2e: Prism native light reference surfaces', () => {
     writeFileSync(join(captures, 'implementation-2d-measurements.json'), JSON.stringify({ snapshot, errors }, null, 2))
     expect(errors).toEqual([])
   })
+
+  it('tracks the wrapped native caret and yields to the Chromium IME', async () => {
+    onTestFailed(() => saveFailureShot(page, 'prism-native-caret-failure'))
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.setViewportSize({ width: 1400, height: 850 })
+    const composer = page.locator('[data-composer-root] textarea')
+    const draft = 'Draft with wide and narrow glyphs, 中文标点, and wrapping. '.repeat(4)
+    await composer.fill(draft)
+    await composer.press('Control+Home')
+    const before = await composer.evaluate(element => (element as HTMLTextAreaElement).selectionStart)
+    expect(before).toBe(0)
+    await composer.press('Control+End')
+    const caret = page.locator('[data-ag-cs-caret-visible="1"]')
+    await caret.waitFor()
+    const measure = () => composer.evaluate((element) => {
+      const input = element as HTMLTextAreaElement
+      const text = input.parentElement!.querySelector('[data-input-mirror]')!.firstChild!
+      const range = document.createRange()
+      range.setStart(text, input.selectionStart)
+      range.collapse(true)
+      const target = range.getBoundingClientRect()
+      const painted = input.parentElement!.querySelector<HTMLElement>('[data-ag-cs-caret-visible="1"]')
+      const drawn = painted?.getBoundingClientRect()
+      return { y: target.top, x: target.left, dx: Math.abs(target.left - (drawn?.left ?? -1000)),
+        dy: Math.abs(target.top - (drawn?.top ?? -1000)), transform: painted?.style.transform,
+        measuredTransform: getComputedStyle(painted ?? input).transform, selection: input.selectionStart,
+        hostLeft: input.parentElement!.getBoundingClientRect().left, drawnLeft: drawn?.left }
+    })
+    await expect.poll(async () => (await measure()).dx).toBeLessThan(2)
+    const wide = await measure()
+    await page.setViewportSize({ width: 520, height: 800 })
+    const narrow = await measure()
+    expect(Math.abs(narrow.x - wide.x) + Math.abs(narrow.y - wide.y)).toBeGreaterThan(32)
+    try {
+      await expect.poll(async () => (await measure()).dx).toBeLessThan(2)
+      await expect.poll(async () => (await measure()).dy).toBeLessThan(2)
+    } finally {
+      const measurements = { wide, narrow, settled: await measure() }
+      writeFileSync(join(captures, 'native-caret-measurements.json'), JSON.stringify(measurements, null, 2))
+    }
+    const cdp = await page.context().newCDPSession(page)
+    try {
+      await cdp.send('Input.imeSetComposition', { text: '拟', selectionStart: 1, selectionEnd: 1 })
+      await expect.poll(() => composer.getAttribute('data-ag-cs-smooth-caret')).toBeNull()
+      await cdp.send('Input.insertText', { text: '鲸' })
+    } finally {
+      await cdp.detach()
+    }
+    await expect.poll(() => composer.inputValue()).toBe(`${draft}鲸`)
+    await caret.waitFor()
+    await expect.poll(async () => (await measure()).dx).toBeLessThan(2)
+    const directory = join(REPO_ROOT, 'apps/web/tests/snapshots/prism-native-caret')
+    const mode = webSnapshotMode()
+    if (mode === 'refresh') mkdirSync(directory, { recursive: true })
+    const state = { reflowTracksCaret: true, yieldsToIme: true, committedDraft: await composer.inputValue() }
+    await compareOrRefreshGolden(join(directory, 'ime.expected.json'), JSON.stringify(state, null, 2), mode)
+    await composer.fill('')
+  })
 })
