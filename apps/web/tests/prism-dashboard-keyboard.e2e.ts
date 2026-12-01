@@ -6,6 +6,7 @@ import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import * as yaml from 'js-yaml'
 import { startDshProcess, type DshProcessHandle, REPO_ROOT } from '../../../tests/e2e-prism/helpers/dsh-process.ts'
+import { compareOrRefreshGolden, webSnapshotMode } from './scaffold.ts'
 import { connectFreshWorkspace, newEnglishPage, saveFailureShot } from './support.ts'
 
 describe('web e2e: Prism dashboard keyboard and native composer', () => {
@@ -59,6 +60,19 @@ describe('web e2e: Prism dashboard keyboard and native composer', () => {
     await composer.fill('Resident Prism dashboard draft')
 
     const artifacts = join(REPO_ROOT, '.artifacts')
+    const measureTabs = () => panel.getByRole('tablist').evaluate((list) => {
+      const bounds = list.getBoundingClientRect()
+      return {
+        fits: list.scrollWidth <= list.clientWidth,
+        tabs: [...list.querySelectorAll('[role="tab"]')].map((tab) => {
+          const rect = tab.getBoundingClientRect()
+          return {
+            name: tab.textContent?.trim(),
+            fits: rect.width > 0 && rect.left >= bounds.left && rect.right <= bounds.right,
+          }
+        }),
+      }
+    })
     mkdirSync(artifacts, { recursive: true })
     await active.setViewportSize({ width: 1280, height: 720 })
     await active.screenshot({ path: join(artifacts, 'prism-dashboard-desktop.png') })
@@ -81,6 +95,7 @@ describe('web e2e: Prism dashboard keyboard and native composer', () => {
     expect(heroHeadline390.badgeTop, JSON.stringify(heroHeadline390)).toBeGreaterThanOrEqual(heroHeadline390.titleBottom)
     await expect.poll(async () => await active.locator('[data-app-frame]').evaluate(el => el.getAnimations().some(animation => animation.playState === 'running'))).toBe(false)
     await expect.poll(async () => await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+    const tabs390 = await measureTabs()
     expect(await active.locator('.ag-v2-mascot-actor').evaluate((actor) => {
       const row = actor.closest('[data-composer-stack]')?.querySelector('[data-composer-workspace-row]')
       if (row === null || row === undefined) return false
@@ -93,6 +108,13 @@ describe('web e2e: Prism dashboard keyboard and native composer', () => {
     await active.screenshot({ path: join(artifacts, 'prism-dashboard-narrow.png') })
     await active.setViewportSize({ width: 320, height: 568 })
     await expect.poll(async () => await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+    const tabs320 = await measureTabs()
+    for (const layout of [tabs390, tabs320]) {
+      expect(layout.fits).toBe(true)
+      expect(layout.tabs.map(tab => tab.fits)).toEqual([true, true, true])
+    }
+    await compareOrRefreshGolden(join(REPO_ROOT, 'apps/web/tests/snapshots/prism-dashboard-keyboard/layout.expected.json'),
+      JSON.stringify({ width390: tabs390, width320: tabs320 }, null, 2), webSnapshotMode())
     expect(await panel.locator('[data-prism-home-title]').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
     const heroHeadline = await active.locator('[data-hero-headline]').evaluate((headline) => {
       const [mark, title, badge] = [...headline.children].map(child => child.getBoundingClientRect())

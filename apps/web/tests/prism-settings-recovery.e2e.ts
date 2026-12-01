@@ -23,6 +23,7 @@ describe('web e2e: Prism settings recovery', () => {
   let errors: string[]
   let trace: unknown[]
   let caseName: string
+  let restartingHost: boolean
   const captures = join(REPO_ROOT, '.artifacts', 'prism-settings-recovery')
   const composer = () => page.locator('[data-composer-root] textarea')
   const draft = 'Resident draft through uncertain settings saves'
@@ -58,6 +59,7 @@ describe('web e2e: Prism settings recovery', () => {
               : context.task.name.includes('atomic') ? 'atomic' : context.task.name.includes('wallpaper') ? 'wallpaper' : 'suggester'
     trace = []
     errors = []
+    restartingHost = false
     release = undefined
     host = await startDshProcess({
       useMock: true, useMockGtxProxy: false, themePreference: 'dark', chunkDelayMs: 0,
@@ -70,7 +72,12 @@ describe('web e2e: Prism settings recovery', () => {
     })
     page.on('pageerror', (error) => { errors.push(error.message) })
     page.on('console', (message) => {
-      if (message.type() === 'error' && !message.text().includes('net::ERR_FAILED')) errors.push(message.text())
+      const text = message.text()
+      if (message.type() !== 'error' || text.includes('net::ERR_FAILED')) return
+      // Terminating the old host can truncate its open development event stream.
+      if (restartingHost && message.location().url === `${host.baseUrl}/plugins/events`
+        && text === 'Failed to load resource: net::ERR_INCOMPLETE_CHUNKED_ENCODING') return
+      errors.push(text)
     })
     onTestFailed(async () => { await saveFailureShot(page, `prism-settings-recovery-${caseName}-failure`) })
     await page.goto(host.baseUrl)
@@ -262,8 +269,13 @@ describe('web e2e: Prism settings recovery', () => {
     await close()
     const beforeToken = await page.locator('meta[name="dsh-prism-api-token"]').getAttribute('content')
     const reconnected = page.waitForResponse(response => response.url().endsWith('/api/settings.describe') && response.ok())
-    await host.restart()
-    await reconnected
+    const streamReady = page.waitForResponse(response => response.url() === `${host.baseUrl}/plugins/events` && response.ok())
+    restartingHost = true
+    try {
+      await Promise.all([host.restart(), reconnected, streamReady])
+    } finally {
+      restartingHost = false
+    }
     expect(await composer().inputValue()).toBe(draft)
     await open('beta')
     await expect.poll(() => ttl.inputValue()).toBe('30')

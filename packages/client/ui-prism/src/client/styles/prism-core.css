@@ -1305,6 +1305,13 @@ html[data-ag-cs-style][data-ag-cs-home="studio"] [data-hero-headline] {
   }
 }
 
+@media (max-width: 360px) {
+  html[data-ag-cs-style][data-ag-cs-home="studio"] [data-hero-headline] {
+    font-size: 17px;
+    line-height: 24px;
+  }
+}
+
 html[data-ag-cs-style] [data-phase="hero"] [data-composer-stack],
 html[data-ag-cs-style] [data-phase="active"] [data-conversation-scroll] {
   position: relative;
