@@ -16,9 +16,9 @@
  * checkout cannot stand in for a missing file here.
  */
 
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { releaseFamily } from './families.ts'
@@ -67,16 +67,21 @@ function packedDependencies(directories: readonly string[]): Map<string, { url: 
 }
 
 /** Install every tarball under `--from` and drive the `--family` entry. */
-function main(): void {
+async function main(): Promise<void> {
   const { values } = parseArgs({
-    options: { family: { type: 'string' }, from: { type: 'string', multiple: true } },
+    options: {
+      family: { type: 'string' }, from: { type: 'string', multiple: true },
+      'web-smoke': { type: 'boolean' }, screenshot: { type: 'string' },
+    },
     allowPositionals: false,
   })
   if (values.family === undefined || values.from === undefined || values.from.length === 0) {
-    throw new Error('usage: verify-packed-install.ts --family <dsh|vendor> --from <packed directory> [--from ...]')
+    throw new Error('usage: verify-packed-install.ts --family <dsh|vendor> --from <packed directory> [--from ...] [--web-smoke [--screenshot <path>]]')
   }
 
   const family = releaseFamily(values.family)
+  if (values['web-smoke'] === true && family.id !== 'dsh') throw new Error('--web-smoke requires --family dsh')
+  if (values.screenshot !== undefined && values['web-smoke'] !== true) throw new Error('--screenshot requires --web-smoke')
   const entry = family.installedEntry
   if (entry === undefined) {
     console.log(`release verify-packed-install: family ${family.id} publishes no executable, nothing to drive`)
@@ -101,8 +106,15 @@ function main(): void {
     console.log(`release verify-packed-install: installing ${String(packed.size)} tarball(s) into ${consumerRoot}`)
     // Native dependencies such as Koffi distribute their binaries as optional
     // packages. Use npm's normal install so the smoke exercises that path.
-    capture('npm', ['install', '--no-audit', '--no-fund', '--package-lock=false'],
-      { cwd: consumerRoot, env: environment })
+    const installArgs = ['install', '--no-audit', '--no-fund', '--package-lock=false']
+    const installOptions = { cwd: consumerRoot, env: environment }
+    if (process.platform === 'win32') {
+      const npmCli = join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js')
+      if (!existsSync(npmCli)) throw new Error(`The current Node.js installation must include npm at ${npmCli}`)
+      capture(process.execPath, [npmCli, ...installArgs], installOptions)
+    } else {
+      capture('npm', installArgs, installOptions)
+    }
 
     const bin = join(consumerRoot, 'node_modules', ...entry.packageName.split('/'), entry.binPath)
     const version = capture(process.execPath, [bin, '--version'], { cwd: consumerRoot, env: environment })
@@ -110,9 +122,13 @@ function main(): void {
       throw new Error(`installed ${entry.packageName} --version reported ${JSON.stringify(version)}, expected ${expected.version}`)
     }
     console.log(`release verify-packed-install: installed ${entry.packageName} reports ${version}`)
+    if (values['web-smoke'] === true) {
+      const { verifyPackedPrismWeb } = await import('./packed-prism-web.ts')
+      await verifyPackedPrismWeb(bin, consumerRoot, environment, values.screenshot)
+    }
   } finally {
     rmSync(consumerRoot, { recursive: true, force: true })
   }
 }
 
-if (isEntry(import.meta.url)) main()
+if (isEntry(import.meta.url)) await main()

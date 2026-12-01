@@ -73,6 +73,8 @@ pnpm run test:prism:unit --config vitest.web.config.ts apps/web/tests/prism-upst
 
 要使用已安装的 Chromium，可将 `DSH_E2E_BROWSER_EXECUTABLE` 设为其可执行文件路径，再跳过浏览器下载。如果测试运行器拒绝临时路径，将 `PRISM_TEST_TMP` 设为任意 Git 工作区之外的可写目录。修改应用后先重新构建，再执行回放。GitHub Actions 在 Windows 和 Linux 上运行构建、定向测试、浏览器回放及仓库覆盖率检查。Linux 还运行无密钥快照、代码检查和发布包检查。 [Prism 集成检查](https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/prism.yml)
 
+要验证打包产物，先按[保留的 Harness 工作流](.github/upstream-workflows/release.yml)完成打包，再运行 `pnpm run release:verify-packed-install --family dsh --from dist/npm --from dist/npm-vendor --from dist/npm-landlock --web-smoke`。命令把产物安装到临时目录，用 Chromium 打开安装后的 Web，检查原生 Prism 设置、Flash 模型菜单和本地模拟回复。添加 `--screenshot <path>` 可保存截图。
+
 <a id="development-status"></a>
 
 ## 开发进度
