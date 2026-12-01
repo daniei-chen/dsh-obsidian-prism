@@ -209,61 +209,101 @@
 
 .ocean {
   --ocean-ink: var(--dsw-alias-brand-primary);
+  --ocean-surface: color-mix(in srgb, var(--ocean-ink) 68%, #71dff6);
+  --ocean-deep: color-mix(in srgb, var(--ocean-ink) 60%, var(--dsw-alias-bg-base));
+  --ocean-water: linear-gradient(180deg, var(--ocean-surface) 36%, var(--ocean-ink) 76%, var(--ocean-deep));
   position: relative;
-  height: 70px;
+  height: 94px;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--ocean-ink) 22%, var(--dsw-alias-border-l1));
+  isolation: isolate;
+  border: 1px solid color-mix(in srgb, var(--ocean-ink) 19%, var(--dsw-alias-border-l1));
   border-radius: var(--ag-cs-r-md, 10px);
   background:
-    radial-gradient(ellipse at 16% 0%, color-mix(in srgb, var(--ocean-ink) 23%, transparent), transparent 70%),
-    linear-gradient(164deg, var(--dsw-alias-bg-layer-2), color-mix(in srgb, var(--ocean-ink) 16%, var(--dsw-alias-bg-base)));
+    radial-gradient(ellipse at 20% 0%, color-mix(in srgb, var(--ocean-ink) 13%, transparent), transparent 76%),
+    var(--dsw-alias-bg-layer-2);
 }
 
 .ocean[data-critical="1"] {
-  --ocean-ink: var(--ag-cs-accent-amber, #d97706);
+  --ocean-surface: color-mix(in srgb, var(--ocean-ink) 77%, #fbbf68);
+  border-color: color-mix(in srgb, #df9536 42%, var(--dsw-alias-border-l1));
 }
 
-.oceanPath {
-  position: absolute;
-  inset: auto 24px 17px;
-  height: 2px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ocean-ink) 23%, var(--dsw-alias-bg-layer-2));
-}
-
-.oceanPath::before {
-  position: absolute;
-  inset: -3px 0;
-  content: "";
-  background:
-    linear-gradient(var(--ocean-ink), var(--ocean-ink)) left center / 1px 100% no-repeat,
-    linear-gradient(var(--ocean-ink), var(--ocean-ink)) center / 1px 65% no-repeat,
-    linear-gradient(var(--ocean-ink), var(--ocean-ink)) right center / 1px 100% no-repeat;
-  opacity: 0.58;
-}
-
-.oceanUsed {
+.oceanWater {
   position: absolute;
   inset: 0 auto 0 0;
   width: var(--prism-depth);
-  border-radius: inherit;
-  background: var(--ocean-ink);
+  overflow: hidden;
+  direction: ltr;
+}
+
+.oceanWake,
+.oceanCrest {
+  position: absolute;
+  inset: 0 0 0 auto;
+}
+
+.oceanWake {
+  inset: 0 67px 0 0;
+  background: var(--ocean-water);
+  clip-path: polygon(0 62%, 18% 65%, 38% 60%, 63% 65%, 100% 62%, 100% 100%, 0 100%);
+  clip-path: shape(from 0 62%, curve to 37% 61% with 14% 70% / 23% 54%,
+    curve to 72% 61% with 51% 68% / 61% 68%, line to 100% 62%, line to 100% 100%, line to 0 100%, close);
+}
+
+.oceanCrest {
+  width: 84px;
+  background: var(--ocean-water);
+  clip-path: path("M 0 61 C 18 61 27 56 37 42 C 52 17 73 16 84 41 C 73 35 65 38 66 48 C 67 61 79 70 82 81 Q 84 87 84 94 H 0 Z");
+}
+
+.oceanCrest::before,
+.oceanCrest::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.oceanCrest::before {
+  background: linear-gradient(110deg, transparent 15%, #b3f3ff 72%, #edfdff);
+  clip-path: path("M 0 61 C 18 61 28 52 39 38 C 54 17 74 18 84 41 C 73 33 62 39 62 47 C 58 42 64 35 70 34 C 62 30 51 38 44 46 C 26 63 12 63 0 61 Z");
+}
+
+.oceanCrest::after {
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, #b3f3ff 65%, transparent));
+  clip-path: path("M 0 80 C 26 83 42 71 51 57 C 45 75 29 87 0 84 Z");
 }
 
 .oceanWhale {
   position: absolute;
-  bottom: 4px;
-  left: var(--prism-depth);
-  width: 44px;
-  height: 22px;
+  top: 41px;
+  left: clamp(24px, calc(var(--prism-depth) - 53px), calc(100% - 24px));
+  width: 46px;
+  height: 23px;
   transform: translateX(-50%);
   image-rendering: pixelated;
-  filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--ocean-ink) 35%, transparent));
+  filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--ocean-deep) 44%, transparent));
+}
+
+@keyframes oceanArrival {
+  from { width: 0; }
+  to { width: var(--prism-depth); }
+}
+
+@keyframes whaleArrival {
+  from { opacity: 0; transform: translate(-50%, 4px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .ocean:not([data-motion="off"]) .oceanUsed { transition: width 240ms ease-out; }
-  .ocean:not([data-motion="off"]) .oceanWhale { transition: left 240ms ease-out; }
+  .ocean:not([data-motion="off"]) .oceanWater {
+    animation: oceanArrival 640ms cubic-bezier(0.16, 0.75, 0.24, 1);
+    transition: width 420ms cubic-bezier(0.22, 0.8, 0.23, 1);
+  }
+
+  .ocean:not([data-motion="off"]) .oceanWhale {
+    animation: whaleArrival 420ms 100ms ease-out both;
+    transition: left 420ms cubic-bezier(0.22, 0.8, 0.23, 1);
+  }
 }
 
 .pvBw {

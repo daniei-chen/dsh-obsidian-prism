@@ -113,7 +113,7 @@ Usage comes from real Harness session summaries and history backfill for at most
 
 Dashboard and composer telemetry receive live usage snapshots through native renderer-bound hooks; the dashboard receives a separate quota-refresh callback. The [native integration decision](../../../.agents/notes/implemented/architecture/2026-11-28-prism-native-layout-and-lifetime.md) describes subscription ownership.
 
-The context popover estimates occupancy for the model that supplied the latest usage sample. Its whale marks the occupied fraction on a horizontal scale. The Whale view control hides the illustration while retaining the same metrics. Selecting another model updates the sampled model and capacity when it first reports usage. A sampled route without an advertised capacity has no Prism percentage. The illustration uses the bundled whale art and a CSS transition on usage changes when motion is enabled.
+The context popover estimates occupancy for the model that supplied the latest usage sample. A breaking wave advances from left to right. Its crest stops at the estimated occupied fraction and the pixel whale rides behind it. The Whale view control hides the illustration while retaining the same metrics. Selecting another model updates the sampled model and capacity when it first reports usage. A sampled route without an advertised capacity has no Prism percentage. The illustration uses the bundled whale art and a short sweep on open and a CSS transition on usage changes when motion is enabled.
 
 ## Local gateway
 

@@ -226,12 +226,19 @@ describe('web e2e: Prism native model catalog and whale habitat', () => {
     await meter.click()
     const card = page.getByRole('dialog', { name: 'Context Window' })
     const ocean = card.locator('[data-prism-context-ocean]')
+    const wave = ocean.locator('[data-prism-context-wave]')
     const summary = card.locator('strong').first()
     const depth = await ocean.evaluate(el => Number.parseFloat((el as HTMLElement).style.getPropertyValue('--prism-depth')))
     expect(depth).toBeGreaterThanOrEqual(43.6)
     expect(depth).toBeLessThan(44)
     const text = await summary.innerText()
     expect(text).toContain(`${Math.round(depth * 10) / 10}% used`)
+    const waveEdge = () => wave.evaluate((el) => {
+      const water = el.getBoundingClientRect()
+      const stage = el.parentElement!
+      return Math.abs(water.width - stage.clientWidth * Number.parseFloat(stage.style.getPropertyValue('--prism-depth')) / 100)
+    })
+    await expect.poll(waveEdge).toBeLessThan(1)
     await card.screenshot({ path: join(captures, 'context-whale-dark.png') })
     await page.setViewportSize({ width: 320, height: 568 })
     await expect.poll(() => card.evaluate((el) => {
@@ -240,6 +247,8 @@ describe('web e2e: Prism native model catalog and whale habitat', () => {
         && el.scrollWidth <= el.clientWidth
     })).toBe(true)
     await page.emulateMedia({ reducedMotion: 'reduce' })
+    expect(await wave.evaluate(el => el.getAnimations().some(animation => animation.playState === 'running'))).toBe(false)
+    expect(await waveEdge()).toBeLessThan(1)
     expect(await ocean.locator('img').evaluate(el => Number.parseFloat(getComputedStyle(el).transitionDuration))).toBeLessThan(0.001)
     await card.screenshot({ path: join(captures, 'context-whale-narrow.png') })
     const showWhale = card.getByRole('button', { name: 'Whale view' })

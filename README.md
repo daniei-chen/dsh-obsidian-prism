@@ -18,7 +18,7 @@ This independent community project is based on **Obsidian Prism by RMvdesi** and
 | --- | --- |
 | **Optical theme** | Choose from four dark and light looks. Tune typography, ambient light, motion, and optional wallpaper in **Settings → Prism**. |
 | **Native model controls** | Choose Flash, Pro, or a configured provider in the Harness menu. The reasoning slider fills from blue to violet as effort rises. |
-| **Context and usage** | Open the context meter to see used and remaining capacity, cache, and speed. A pixel whale marks context occupancy using the last model sample. |
+| **Context and usage** | Open the context meter to see used and remaining capacity, cache, and speed. The wave carries a pixel whale and stops at the latest sampled occupancy. |
 | **Pixel whale and Home Studio** | Add a habitat for the whale or open the optional dashboard above the composer. Close it to return to the classic home with your draft intact. |
 | **Harness integration** | Keep the familiar sidebar, workspaces, conversation layout, and permission controls. Manage Prism from the native Settings screen. |
 

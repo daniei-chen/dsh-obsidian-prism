@@ -496,10 +496,11 @@ export function PrismTelemetryBar({
                 data-critical={telemetry.critical ? '1' : undefined}
                 style={{ '--prism-depth': `${telemetry.usedFraction * 100}%` } as CSSProperties}
               >
-                <div className={css.oceanPath}>
-                  <span className={css.oceanUsed} />
-                  <img className={css.oceanWhale} src={DEEPY_WHALE_ART_URL} alt="" draggable={false} />
+                <div className={css.oceanWater} data-prism-context-wave="">
+                  <span className={css.oceanWake} />
+                  <span className={css.oceanCrest} />
                 </div>
+                <img className={css.oceanWhale} src={DEEPY_WHALE_ART_URL} alt="" draggable={false} />
               </div>
             )}
 
