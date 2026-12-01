@@ -322,6 +322,14 @@ describe('web e2e: Prism native light reference surfaces', () => {
       }
     }
     await page.setViewportSize({ width: 320, height: 568 })
+    await expect.poll(() => trigger.evaluate((el) => {
+      const button = el.getBoundingClientRect()
+      const icon = el.querySelector('[data-model-brand-icon]')!.getBoundingClientRect()
+      const centered = Math.abs((icon.left + icon.right) - (button.left + button.right)) <= 1
+      return { width: button.width, height: button.height, centered }
+    })).toEqual({ width: 28, height: 28, centered: true })
+    expect(await trigger.getAttribute('aria-label')).toContain('DeepSeek-V4-Flash')
+    expect(await trigger.getAttribute('aria-label')).toContain('Max')
     await trigger.click()
     const panel = page.locator('[data-model-selector-panel]')
     await panel.getByRole('slider').waitFor()

@@ -17,6 +17,7 @@
     "apps/web/tests/prism-native-light-reference.e2e.ts",
     "apps/web/tests/prism-native-recovery.e2e.ts",
     "apps/web/tests/prism-native-approval.e2e.ts",
+    "apps/web/tests/prism-inline-diff-layout.e2e.ts",
     "apps/web/tests/prism-settings-recovery.e2e.ts",
     "apps/web/tests/prism-native-lifecycle.perf.ts",
     "apps/web/tests/model-transport-recovery.e2e.ts",

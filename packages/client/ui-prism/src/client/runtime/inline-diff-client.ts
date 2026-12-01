@@ -374,17 +374,21 @@ export class InlineDiffController {
     const header = this.doc.createElement('div')
     header.className = 'ag-cs-inline-diff-header'
 
+    const identity = this.doc.createElement('div')
+    identity.className = 'ag-cs-inline-diff-identity'
     const title = this.doc.createElement('span')
     title.className = 'ag-cs-inline-diff-path'
     title.textContent = payload.fileName ?? filePath
-    header.appendChild(title)
+    title.title = title.textContent
+    identity.appendChild(title)
 
     const stats = this.doc.createElement('span')
     stats.className = 'ag-cs-inline-diff-stats'
     const adds = payload.additions ?? 0
     const dels = payload.deletions ?? 0
     stats.textContent = `+${adds} -${dels}`
-    header.appendChild(stats)
+    identity.appendChild(stats)
+    header.appendChild(identity)
 
     const actions = this.doc.createElement('div')
     actions.className = 'ag-cs-inline-diff-actions'

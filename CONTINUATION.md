@@ -6,6 +6,7 @@ Build `https://github.com/daniei-chen/dsh-obsidian-prism` into a faithful, innov
 
 ## User's binding design clarifications
 
+- Reproduce the latest open-source Obsidian Prism components at pixel level in equivalent states, reviewing the source behavior and connecting each component to the matching Harness feature. Record any host-dependent difference and verify both the visual match and native interaction before claiming parity.
 - Preserve DeepSeek Harness's native overall layout, navigation, settings shell, sidebar, conversation column, composer, and workflow.
 - Integrate theme settings into Harness Settings. Apply Prism styling to existing components, backgrounds, materials, colors, and motion.
 - The user explicitly permits a dashboard above the home composer, provided it can be closed like the original. It must have a settings toggle and a direct close action. Closing it restores the original home composition and preserves the draft.

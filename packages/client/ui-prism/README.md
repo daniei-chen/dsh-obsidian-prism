@@ -101,6 +101,8 @@ Composer rim canvases release their backing storage on pointer leave, idle timeo
 
 Translation and inline-diff requests retain their cancellation owner through response decoding. Disabling or destroying a controller aborts its requests and clears queued work; retired responses cannot update a new lifetime's DOM or cache. Presentation-only edits preserve applicable requests. Disconnected diff targets cannot receive a preview.
 
+Inline Git previews use the current theme's elevated surface. The filename wraps in narrow conversations, with change counts beside it. Actions wrap onto the next row as space requires. Code lines retain their columns and scroll horizontally inside the preview.
+
 ## Capability status
 
 The model picker opens with the live Harness model directory in a responsive 2D card grid. It does not invent model names, reasoning levels or capacity data and it dispatches the same native model-selection action as the composer. Settings → Prism → Modules can select the optional `keyboard3d` renderer; WebGL is created only while the picker is open in that mode.

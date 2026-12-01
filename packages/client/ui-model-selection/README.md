@@ -26,6 +26,8 @@ Model logos use the model's ID before its display name, independently of the rou
 
 The model menu opens above its trigger when there is room, uses the roomier side otherwise, and shifts horizontally to keep 12px clearance. In short windows, the entire menu scrolls so model choices and reasoning controls remain reachable. An open menu refits on scrolling, resizing, and size changes. Closing removes its observers and listeners.
 
+At toolbar widths of 260px or less, the trigger uses a centered model mark in a 28px button. Its accessible name and tooltip retain the complete model and effort labels.
+
 ## Model Experience
 
 Indirectly, through the `session.selectModel` RPC available to ordinary sessions, both entries submit the complete `ModelSelection` that the Host snapshots at the next prompt-assembly boundary, so the following request uses the selected provider, model, and effort while a running step keeps its assembled selection; the selection becomes durable only when the existing request header records a request that consumes it, and menu interaction adds no prompt content.

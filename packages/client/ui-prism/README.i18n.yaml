@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/client/ui-prism/README.md
-README.md: c8eabed7520a6548cd7f6b4389497afc30cbeff3
-README.zh.md: b715749d49f4a4a488e179cd282c6e6178ce343a
+README.md: d4f105662f05611d1716f8c6375cdb2a7c04a713
+README.zh.md: d71ebc73ba1239f532aa025f794c8ee8c75ef7f1

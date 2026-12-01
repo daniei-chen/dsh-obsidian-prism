@@ -65,6 +65,23 @@
   transform: rotate(180deg);
 }
 
+@container (max-width: 260px) {
+  .trigger {
+    box-sizing: border-box;
+    width: 28px;
+    min-width: 28px;
+    max-width: 28px;
+    justify-content: center;
+    padding-inline: 4px;
+  }
+
+  .triggerLabel,
+  .triggerEffort,
+  .chevron {
+    display: none;
+  }
+}
+
 .menu {
   position: absolute;
   right: 0;
