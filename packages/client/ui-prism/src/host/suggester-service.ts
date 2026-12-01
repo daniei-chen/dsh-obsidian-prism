@@ -14,6 +14,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { atomicWriteFileExclusiveSync } from './path-guard.ts'
+import { getSettingsRevision, readSettingsMutationId, rejectSettingsConflict } from './settings-revision.ts'
 import {
   buildNoThinkingParams,
   isKeylessAllowedEndpoint,
@@ -260,8 +261,9 @@ export class PromptSuggesterService {
   readonly configPath: string
   private readonly thoughtProxy: ThoughtProxyService
   private config: SuggesterConfig
+  private lastMutationId: string | undefined
   private readonly cache = new Map<string, string>()
-  private readonly inflight = new Map<string, AbortController>()
+  private readonly inflight = new Map<AbortController, string | undefined>()
 
   constructor(options: PromptSuggesterServiceOptions) {
     this.configPath = options.configPath ?? defaultSuggesterConfigPath()
@@ -295,8 +297,10 @@ export class PromptSuggesterService {
     }
   }
 
-  private saveConfig(): void {
-    atomicWriteFileExclusiveSync(this.configPath, JSON.stringify(this.config, null, 2), 0o600)
+  private saveConfig(next: SuggesterConfig, mutationId: string | undefined): void {
+    atomicWriteFileExclusiveSync(this.configPath, JSON.stringify(next, null, 2), 0o600)
+    this.config = next
+    this.lastMutationId = mutationId
   }
 
   /**
@@ -307,6 +311,8 @@ export class PromptSuggesterService {
     const thoughtPub = this.thoughtProxy.getPublicState()
     return {
       ok: true,
+      revision: getSettingsRevision(this.config),
+      lastMutationId: this.lastMutationId,
       enabled: this.config.enabled,
       ttlMinutes: this.config.ttlMinutes,
       activeProfileId: this.config.activeProfileId,
@@ -318,39 +324,44 @@ export class PromptSuggesterService {
 
   /**
    * Persist suggester enablement, TTL, active profile, or per-profile model selection.
-   * @param payload - Partial workbench configuration patch.
-   * @returns Updated public suggester state.
+   * @param payload - Partial workbench configuration patch, with optional expectedRevision.
+   * Failed persistence leaves the active and durable configuration unchanged.
+   * @returns Updated public state after persistence succeeds, or conflict without writing.
    */
   saveWorkbenchConfig(payload: Record<string, unknown>): Record<string, unknown> {
+    const conflict = rejectSettingsConflict(payload, this.getPublicState())
+    if (conflict !== undefined) return conflict
+    const next: SuggesterConfig = { ...this.config, modelsByProfile: { ...this.config.modelsByProfile } }
     if (typeof payload.enabled === 'boolean') {
-      this.config.enabled = payload.enabled
+      next.enabled = payload.enabled
     }
     if (payload.ttlMinutes !== undefined) {
       const ttl = Number(payload.ttlMinutes)
       if (Number.isFinite(ttl)) {
-        this.config.ttlMinutes = Math.max(1, Math.min(120, Math.round(ttl)))
+        next.ttlMinutes = Math.max(1, Math.min(120, Math.round(ttl)))
       }
     }
     if (typeof payload.activeProfileId === 'string') {
-      this.config.activeProfileId = payload.activeProfileId
+      next.activeProfileId = payload.activeProfileId
     }
     if (typeof payload.profileId === 'string' && payload.profileId !== '' && typeof payload.model === 'string') {
       const m = payload.model.trim().slice(0, 120)
-      if (m === '') Reflect.deleteProperty(this.config.modelsByProfile, payload.profileId)
-      else this.config.modelsByProfile[payload.profileId] = m
+      if (m === '') Reflect.deleteProperty(next.modelsByProfile, payload.profileId)
+      else next.modelsByProfile[payload.profileId] = m
     }
-    this.saveConfig()
+    this.saveConfig(next, readSettingsMutationId(payload))
     return this.getPublicState()
   }
 
   /**
    * Fetch and curate chat-capable models for the requested or active profile.
    * @param payload - Optional `{ profileId }` override.
+   * @param signal - Cancellation signal owned by this model-list operation.
    * @returns Curated chat model list or proxy error response.
    */
-  async fetchModels(payload: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
+  async fetchModels(payload: Record<string, unknown> = {}, signal?: AbortSignal): Promise<Record<string, unknown>> {
     const profileId = typeof payload.profileId === 'string' ? payload.profileId : this.config.activeProfileId
-    const res = await this.thoughtProxy.fetchModels({ ...payload, profileId })
+    const res = await this.thoughtProxy.fetchModels({ ...payload, profileId }, signal)
     if (res.ok !== true) return res
     const rawModels = Array.isArray(res.models) ? (res.models as string[]) : []
     return { ok: true, models: curateChatModelList(rawModels) }
@@ -359,23 +370,26 @@ export class PromptSuggesterService {
   /**
    * Verify connectivity and prompt synthesis against the configured suggester profile.
    * @param payload - Optional `{ profileId, model }` test overrides.
+   * @param signal - Cancellation signal owned by this connection test.
    * @returns Test suggestion result payload.
    */
-  async testConnection(payload: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
+  async testConnection(payload: Record<string, unknown> = {}, signal?: AbortSignal): Promise<Record<string, unknown>> {
     return await this.suggest({
       turns: [{ role: 'user', text: 'Briefly summarize the project status.' }],
       profileId: payload.profileId,
       model: payload.model,
       forceRefresh: true,
-    })
+    }, signal)
   }
 
   /**
    * Generate or serve a cached single-line next prompt suggestion from sanitized conversation turns.
    * @param payload - Request payload containing `turns`, optional `profileId`, `model`, `locale`, and `requestId`.
+   * @param signal - Caller-owned cancellation; concurrent callers remain independent even with matching IDs.
    * @returns Suggestion response payload (`ok`, `suggestion`, `cached`) or error reason.
    */
-  async suggest(payload: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
+  async suggest(payload: Record<string, unknown> = {}, signal?: AbortSignal): Promise<Record<string, unknown>> {
+    if (signal?.aborted) return { ok: false, cancelled: true, reason: 'cancelled' }
     const secretKeys = this.thoughtProxy.getInternalProfiles().map(p => p.apiKey).filter(Boolean)
     const rawTurns = Array.isArray(payload.turns) ? (payload.turns as Array<{ role?: unknown; text?: unknown }>) : []
     const turns = sanitizeConversationTurns(rawTurns, secretKeys)
@@ -409,12 +423,13 @@ export class PromptSuggesterService {
       }
     }
 
-    const reqId = typeof payload.requestId === 'string' && payload.requestId !== '' ? payload.requestId : 'default'
-    this.cancelRequest(reqId)
+    const reqId = typeof payload.requestId === 'string' && payload.requestId !== '' ? payload.requestId : undefined
     const abortCtl = new AbortController()
-    this.inflight.set(reqId, abortCtl)
+    const operationSignal = signal === undefined ? abortCtl.signal : AbortSignal.any([signal, abortCtl.signal])
+    this.inflight.set(abortCtl, reqId)
 
     try {
+      operationSignal.throwIfAborted()
       const messages: Array<{ role: string; content: string }> = turns.map(t => ({
         role: t.role,
         content: t.text,
@@ -445,17 +460,22 @@ export class PromptSuggesterService {
         method: 'POST',
         headers,
         body: JSON.stringify(bodyObj),
-        signal: abortCtl.signal,
+        signal: operationSignal,
       })
       if (!res.ok) {
-        const snippet = await readResponseTextBounded(res, 8192).catch(() => '')
+        const snippet = await readResponseTextBounded(res, 8192, operationSignal).catch((err: unknown) => {
+          if (operationSignal.aborted || (err instanceof Error && err.name === 'AbortError')) throw err
+          return ''
+        })
+        operationSignal.throwIfAborted()
         return {
           ok: false,
           reason: 'upstream-error',
           error: redactWithKeys(`HTTP ${String(res.status)}: ${snippet.slice(0, 160)}`, secretKeys),
         }
       }
-      const rawBody = await readResponseTextBounded(res, 256 * 1024)
+      const rawBody = await readResponseTextBounded(res, 256 * 1024, operationSignal)
+      operationSignal.throwIfAborted()
       const parsed = JSON.parse(rawBody) as { choices?: Array<{ message?: { content?: string }; text?: string }> }
       const rawContent = parsed.choices?.[0]?.message?.content ?? parsed.choices?.[0]?.text ?? ''
       if (/^\s*(?:NOTHING|NONE|NULL)\s*\.?\s*$/i.test(rawContent)) {
@@ -473,7 +493,7 @@ export class PromptSuggesterService {
       this.cache.set(cacheKey, suggestion)
       return { ok: true, suggestion, engine: 'ai', model, lang, cached: false }
     } catch (err) {
-      if (abortCtl.signal.aborted) {
+      if (operationSignal.aborted || (err instanceof Error && err.name === 'AbortError')) {
         return { ok: false, cancelled: true, reason: 'cancelled' }
       }
       return {
@@ -482,29 +502,21 @@ export class PromptSuggesterService {
         error: redactWithKeys(err instanceof Error ? err.message : String(err), secretKeys).slice(0, 180),
       }
     } finally {
-      if (this.inflight.get(reqId) === abortCtl) {
-        this.inflight.delete(reqId)
-      }
+      this.inflight.delete(abortCtl)
     }
   }
 
   /**
-   * Abort one active suggestion request by ID or all in-flight requests when omitted.
+   * Abort active suggestion requests matching an explicit ID, or all requests when omitted.
    * @param requestId - Optional request identifier to abort.
    * @returns Acknowledgement `{ ok: true }`.
    */
   cancelRequest(requestId?: string): { ok: true } {
-    if (requestId !== undefined && requestId !== '') {
-      const ctl = this.inflight.get(requestId)
-      if (ctl !== undefined) {
+    for (const [ctl, id] of this.inflight) {
+      if (requestId === undefined || requestId === '' || id === requestId) {
         ctl.abort()
-        this.inflight.delete(requestId)
+        this.inflight.delete(ctl)
       }
-    } else {
-      for (const ctl of this.inflight.values()) {
-        ctl.abort()
-      }
-      this.inflight.clear()
     }
     return { ok: true }
   }
@@ -523,20 +535,21 @@ export class PromptSuggesterService {
    * Dispatch a suggester RPC action (`get-config`, `save-config`, `fetch-models`, `suggest`, etc.).
    * @param action - Action identifier.
    * @param payload - Action arguments payload.
+   * @param signal - Caller-owned cancellation for network operations; persistence actions ignore it.
    * @returns Action response payload.
    */
-  async handleAction(action: string, payload: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
+  async handleAction(action: string, payload: Record<string, unknown> = {}, signal?: AbortSignal): Promise<Record<string, unknown>> {
     switch (action) {
       case 'get-config':
         return this.getPublicState()
       case 'save-config':
         return this.saveWorkbenchConfig(payload)
       case 'fetch-models':
-        return await this.fetchModels(payload)
+        return await this.fetchModels(payload, signal)
       case 'test-connection':
-        return await this.testConnection(payload)
+        return await this.testConnection(payload, signal)
       case 'suggest':
-        return await this.suggest(payload)
+        return await this.suggest(payload, signal)
       case 'cancel':
         return this.cancelRequest(typeof payload.requestId === 'string' ? payload.requestId : undefined)
       case 'clear-cache':

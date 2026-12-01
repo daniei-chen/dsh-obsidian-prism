@@ -51,7 +51,7 @@ function piAiNamespace(
   userProviders: Record<string, unknown> = providers,
   baseProviders: Record<string, unknown> = {},
 ): SettingsNamespaceView {
-  return {
+  return { registrationId: 'fixture-registration' as never,
     ns: 'llm-pi-ai',
     schema: JSON.parse(JSON.stringify(PiAiConfig.toJSON())) as unknown,
     // `value` is the effective section; `user` is only the layer this page
@@ -210,7 +210,7 @@ describe('model list editing', () => {
     fireEvent.click(screen.getByText(en.apply))
 
     await waitFor(() => { expect(mutate).toHaveBeenCalled() })
-    expect(firstMutate(mutate)).toMatchObject({
+    expect(firstMutate(mutate)).toMatchObject({ expectedRegistrationId: 'fixture-registration',
       ns: 'llm-pi-ai',
       expectedRevision: 3,
       ops: [{ op: 'set', path: ['providers', 'openai', 'models'], value: [{ id: 'acme-large', contextWindow: 65_536 }] }],
@@ -540,7 +540,7 @@ describe('endpoint interrogation', () => {
     const scripted = scriptedFace()
     render(
       <CustomProviderCard
-        taken={[]} protocols={PROTOCOLS} revision={7} api={scripted.face as never}
+        registrationId={'fixture-registration' as never}         taken={[]} protocols={PROTOCOLS} revision={7} api={scripted.face as never}
         t={t} readOnly={false} onClose={vi.fn()}
       />,
     )
@@ -688,7 +688,7 @@ describe('hand-declared providers', () => {
     const onClose = vi.fn()
     render(
       <CustomProviderCard
-        taken={['openai']}
+        registrationId={'fixture-registration' as never}         taken={['openai']}
         protocols={PROTOCOLS}
         revision={7}
         api={scripted.face as never}
@@ -715,7 +715,7 @@ describe('hand-declared providers', () => {
     fireEvent.click(screen.getByText(en.create))
 
     await waitFor(() => { expect(onClose).toHaveBeenCalledWith(true) })
-    expect(firstMutate(mutate)).toEqual({
+    expect(firstMutate(mutate)).toEqual({ expectedRegistrationId: 'fixture-registration',
       ns: 'llm-pi-ai',
       ops: [{
         op: 'set',
@@ -877,7 +877,7 @@ describe('hand-declared providers', () => {
     await waitFor(() => { expect(mutate).toHaveBeenCalledTimes(1) })
     // Only the protocol travels: every other stored field is unchanged, so no
     // op restates it.
-    expect(firstMutate(mutate)).toEqual({
+    expect(firstMutate(mutate)).toEqual({ expectedRegistrationId: 'fixture-registration',
       ns: 'llm-pi-ai',
       ops: [{ op: 'set', path: ['providers', 'acme-gateway', 'api'], value: 'anthropic-messages' }],
       expectedRevision: 3,

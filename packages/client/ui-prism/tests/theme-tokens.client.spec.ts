@@ -8,7 +8,42 @@ import {
   syncPrismRootAttributes,
 } from '../src/client/theme-tokens.ts'
 
+function contrast(a: string, b: string): number {
+  const luminance = (hex: string) => {
+    const n = Number.parseInt(hex.slice(1), 16)
+    const channel = (v: number) => {
+      const normalized = v / 255
+      return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4
+    }
+    return channel((n >> 16) & 255) * 0.2126 + channel((n >> 8) & 255) * 0.7152 + channel(n & 255) * 0.0722
+  }
+  const first = luminance(a)
+  const second = luminance(b)
+  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05)
+}
+
 describe('ui-prism theme token overrides and html[data-ag-cs-*] sync', () => {
+  it('gives native menus an opaque raised surface in both light presets and dark palettes', () => {
+    for (const palette of ['obsidian', 'warm'] as const) {
+      for (const lightPreset of ['crystal', 'alabaster'] as const) {
+        const tokens = buildPrismTokenOverrides({ ...DEFAULT_PRISM_SETTINGS, palette, lightPreset })
+        expect(tokens['--dsw-specific-menu']).toEqual(tokens['--dsw-alias-bg-layer-1'])
+      }
+    }
+  })
+  it.each(['obsidian', 'warm', 'host'] as const)('keeps %s filled action labels readable for every accent and hover color', (palette) => {
+    for (const accentTone of ['follow', 'cobalt', 'iris', 'amber', 'mono'] as const) {
+      const tokens = buildPrismTokenOverrides({ ...DEFAULT_PRISM_SETTINGS, palette, accentTone })
+      if (palette === 'host' && accentTone === 'follow') continue
+      for (const scheme of ['light', 'dark'] as const) {
+        const foreground = tokens['--dsw-alias-label-primary-foreground']![scheme]
+        for (const key of ['--dsw-alias-button-primary-fill', '--dsw-alias-button-primary-hover']) {
+          expect(contrast(foreground, tokens[key]![scheme]), `${palette}/${accentTone}/${scheme}/${key}`).toBeGreaterThanOrEqual(4.5)
+        }
+      }
+    }
+  })
+
   it('builds 4 palettes + Follow Host + 5 accent token overrides', () => {
     expect(buildPrismTokenOverrides({ ...DEFAULT_PRISM_SETTINGS, enabled: false })).toEqual({})
     expect(buildPrismTokenOverrides({ ...DEFAULT_PRISM_SETTINGS, palette: 'host', accentTone: 'follow' })).toEqual({})
@@ -25,7 +60,7 @@ describe('ui-prism theme token overrides and html[data-ag-cs-*] sync', () => {
 
     const warm = buildPrismTokenOverrides({ ...DEFAULT_PRISM_SETTINGS, palette: 'warm' })
     expect(warm['--dsw-alias-bg-base']).toEqual({ light: '#F6F4EE', dark: '#141413' })
-    expect(warm['--dsw-alias-brand-primary']).toEqual({ light: '#C25934', dark: '#D97757' })
+    expect(warm['--dsw-alias-brand-primary']).toEqual({ light: '#B54D28', dark: '#D97757' })
 
     const mono = buildPrismTokenOverrides({ ...DEFAULT_PRISM_SETTINGS, accentTone: 'mono' })
     expect(mono['--dsw-alias-brand-primary']).toEqual({ light: '#334155', dark: '#D4D7E0' })

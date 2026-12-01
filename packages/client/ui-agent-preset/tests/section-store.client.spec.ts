@@ -8,6 +8,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { IApiClient } from '@deepseek-ai/dsh-api-remotes/client'
+import { SettingsDescribeMirror } from '@deepseek-ai/dsh-client-ui-settings/src/client/settings-mirror.ts'
 import { AgentPresetSectionController, draftBlocker } from '../src/client/section-store.ts'
 import type { CopyDraft, PresetRow } from '../src/client/section-store.ts'
 
@@ -123,12 +124,13 @@ function fakeApi(
       },
     },
     settings: {
+      describe: () => ok({ writable: true, hasDocument: false, namespaces: [{ ns: 'agent-presets', registrationId: 'fixture-registration' as never, revision: 0, schema: {}, value: { default: defaultId.id }, applies: 'live', secrets: [] }] }),
       update: (payload: { ns: string; patch: { default?: string } }) => {
         record('settings.update', payload)
         if (options.failSettings !== undefined) return fail(options.failSettings)
         /* v8 ignore next -- the controller only ever patches `default` */
         defaultId.id = payload.patch.default ?? defaultId.id
-        return ok({})
+        return ok({ ns: 'agent-presets', registrationId: 'fixture-registration' as never, revision: 0, schema: {}, value: { default: defaultId.id }, applies: 'live', secrets: [] })
       },
     },
   } as unknown as Pick<IApiClient, 'agentPresets' | 'settings'>
@@ -146,8 +148,9 @@ function harness(options: FakeOptions = {}) {
   const defaultId = { id: 'standard' }
   const calls: Recorded[] = []
   let rosterChanges = 0
+  const api = fakeApi(presets, defaultId, { ...options, calls: options.calls ?? calls })
   const controller = new AgentPresetSectionController(
-    fakeApi(presets, defaultId, { ...options, calls: options.calls ?? calls }),
+    api, new SettingsDescribeMirror(api),
     () => { rosterChanges += 1 },
   )
   return { controller, presets, defaultId, calls, rosterChanges: () => rosterChanges }
@@ -534,7 +537,7 @@ describe('deleting', () => {
         remove: () => Promise.reject(new Error('socket closed')),
       },
       settings: {},
-    } as unknown as Pick<IApiClient, 'agentPresets' | 'settings'>)
+    } as unknown as Pick<IApiClient, 'agentPresets' | 'settings'>, new SettingsDescribeMirror({} as never))
     broken.confirmDelete('mine')
 
     await broken.remove()
@@ -548,7 +551,8 @@ describe('a controller with no roster listener', () => {
     // The rosterChanged callback is optional wiring, not a requirement: a
     // page composed without sibling surfaces still deletes cleanly.
     const presets = seed()
-    const alone = new AgentPresetSectionController(fakeApi(presets, { id: 'standard' }))
+    const api = fakeApi(presets, { id: 'standard' })
+    const alone = new AgentPresetSectionController(api, new SettingsDescribeMirror(api))
     await alone.load()
     alone.confirmDelete('mine')
 

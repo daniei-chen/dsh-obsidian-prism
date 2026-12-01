@@ -1,0 +1,14 @@
+{
+  "field": "ttlMinutes",
+  "value": 45,
+  "writes": [
+    {
+      "ttlMinutes": 30
+    },
+    {
+      "ttlMinutes": 45
+    }
+  ],
+  "draft": "Resident draft through uncertain settings saves",
+  "errors": []
+}

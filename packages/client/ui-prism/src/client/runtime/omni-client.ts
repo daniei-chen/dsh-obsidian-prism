@@ -7,6 +7,7 @@
 
 import { translatePrism, type PrismLocaleCode } from '../../shared/i18n.ts'
 import type { PrismLinkTarget } from '../../shared/schema.ts'
+import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
 import { applyDraftToComposer, callPrismApi, isEditableTarget } from './prism-api.ts'
 
 /** Payload emitted when opening a target in the Omni side pane. */
@@ -25,6 +26,8 @@ export interface OmniControllerConfig {
   localeCode: PrismLocaleCode
   getWorkspaceRoot: () => string | undefined
   onOpenPane?: ((detail: OmniOpenDetail) => void) | undefined
+  /** Construction-only owner subscription; omission creates a standalone observation owner. */
+  observeDom?: PrismDomSubscribe | undefined
   doc?: Document | undefined
   win?: Window | undefined
 }
@@ -76,7 +79,8 @@ export class OmniController {
   private readonly doc: Document
   private readonly win: Window
   private attached = false
-  private observer: MutationObserver | null = null
+  private readonly observeDom: PrismDomSubscribe
+  private observation: PrismDomSubscription | null = null
   private scanTimer: number | null = null
   private detectedRanges: DetectedOmniRange[] = []
   private wrappedSpans: HTMLElement[] = []
@@ -146,6 +150,7 @@ export class OmniController {
   constructor(config: OmniControllerConfig) {
     this.doc = config.doc ?? document
     this.win = config.win ?? window
+    this.observeDom = config.observeDom ?? createPrismDomObserver(this.doc).subscribe
     this.getWorkspaceRoot = config.getWorkspaceRoot
     this.onOpenPane = config.onOpenPane
     this.configure(config)
@@ -179,23 +184,23 @@ export class OmniController {
     this.doc.addEventListener('pointerdown', this.onDismissPointer, true)
     this.doc.addEventListener('keydown', this.onKeyDown, true)
 
-    this.observer = new MutationObserver(() => { this.scheduleScan() })
-    this.observer.observe(this.doc.body, { childList: true, subtree: true })
+    this.observation = this.observeDom([
+      { target: this.doc.body, options: { childList: true, subtree: true, characterData: true } },
+    ], () => { this.scheduleScan() })
     this.attached = true
     this.scanDocument()
   }
 
   /** Disconnect observers, clear highlights/spans, and detach all listeners. */
   destroy(): void {
+    this.enabled = false
     this.closeMenu()
     if (this.scanTimer !== null) {
       this.win.clearTimeout(this.scanTimer)
       this.scanTimer = null
     }
-    if (this.observer) {
-      this.observer.disconnect()
-      this.observer = null
-    }
+    this.observation?.unsubscribe()
+    this.observation = null
     this.clearHighlightsAndFallbacks()
     if (!this.attached) return
     this.doc.removeEventListener('click', this.onClick, true)
@@ -208,11 +213,19 @@ export class OmniController {
   /** Scan prose regions for bare URLs and local paths to highlight or linkify. */
   scanDocument(): void {
     if (!this.enabled) return
-    this.clearHighlightsAndFallbacks()
-
     const supportsCssHighlights = this.supportsCssHighlights()
+    const retained: HTMLElement[] = []
+    for (const span of this.wrappedSpans) {
+      const parent = span.parentElement
+      if (!supportsCssHighlights && span.isConnected && parent?.closest(PROSE_SCOPE_SELECTOR)
+        && !parent.closest(SKIP_SCAN_SELECTOR) && span.textContent === span.getAttribute('data-omni-target')) {
+        retained.push(span)
+      } else if (span.parentNode) {
+        span.parentNode.replaceChild(this.doc.createTextNode(span.textContent), span)
+      }
+    }
+    this.wrappedSpans = retained
     const scopes = Array.from(this.doc.querySelectorAll<HTMLElement>(PROSE_SCOPE_SELECTOR))
-    if (scopes.length === 0) return
 
     const seenTextNodes = new WeakSet<Text>()
     const collectedRanges: DetectedOmniRange[] = []
@@ -257,14 +270,18 @@ export class OmniController {
     }
 
     this.detectedRanges = collectedRanges
-    if (supportsCssHighlights && collectedRanges.length > 0) {
+    if (supportsCssHighlights) {
       const HighlightCtor = (this.win as unknown as {
         Highlight: new (...ranges: Range[]) => unknown
       }).Highlight
       const cssObj = (this.win as unknown as {
         CSS: { highlights: Map<string, unknown> }
       }).CSS
-      cssObj.highlights.set(HIGHLIGHT_KEY, new HighlightCtor(...collectedRanges.map(r => r.range)))
+      if (collectedRanges.length > 0) {
+        cssObj.highlights.set(HIGHLIGHT_KEY, new HighlightCtor(...collectedRanges.map(r => r.range)))
+      } else {
+        cssObj.highlights.delete(HIGHLIGHT_KEY)
+      }
     }
   }
 

@@ -87,7 +87,7 @@ const DEFAULT_DEEPSEEK_MODELS = [
 
 function wireNamespaces(): SettingsNamespaceView[] {
   return [
-    {
+    { registrationId: 'fixture-registration' as never,
       ns: 'llm-deepseek',
       schema: JSON.parse(JSON.stringify(DeepSeekConfig.toJSON())) as unknown,
       value: {
@@ -103,7 +103,7 @@ function wireNamespaces(): SettingsNamespaceView[] {
       secrets: [],
       revision: 0,
     },
-    {
+    { registrationId: 'fixture-registration' as never,
       ns: 'llm-plain',
       schema: JSON.parse(JSON.stringify(Schema.object({
         profiles: Schema.dict(Schema.object({ note: Schema.string() })),
@@ -113,7 +113,7 @@ function wireNamespaces(): SettingsNamespaceView[] {
       secrets: [],
       revision: 0,
     },
-    {
+    { registrationId: 'fixture-registration' as never,
       ns: 'llm-pi-ai',
       schema: JSON.parse(JSON.stringify(PiAiConfig.toJSON())) as unknown,
       value: { providers: { openai: { apiKeyEnv: 'OPENAI_API_KEY', baseURL: 'https://proxy', headers: { 'X-Team': 'a' } }, zombie: {} } },
@@ -437,7 +437,7 @@ describe('ModelsSection', () => {
     await waitFor(() => { expect(mutate).toHaveBeenCalledTimes(1) })
     // Only the field that actually changed: reasoningEffort was already
     // 'high' in the loaded profile, so it produces no op.
-    expect(mutate.mock.calls[0]?.[0]).toEqual({
+    expect(mutate.mock.calls[0]?.[0]).toEqual({ expectedRegistrationId: 'fixture-registration',
       ns: 'llm-deepseek',
       ops: [{ op: 'set', path: ['baseURL'], value: 'https://next2' }],
       expectedRevision: 0,
@@ -464,7 +464,7 @@ describe('ModelsSection', () => {
     fireEvent.click(screen.getByText(en.apply))
 
     await waitFor(() => { expect(mutate).toHaveBeenCalledTimes(1) })
-    expect(mutate.mock.calls[0]?.[0]).toEqual({
+    expect(mutate.mock.calls[0]?.[0]).toEqual({ expectedRegistrationId: 'fixture-registration',
       ns: 'llm-deepseek',
       ops: [{
         op: 'set',
@@ -574,7 +574,7 @@ describe('ModelsSection', () => {
     fireEvent.click(screen.getByText(en.apply))
 
     await waitFor(() => { expect(mutate).toHaveBeenCalledTimes(1) })
-    expect(mutate.mock.calls[0]?.[0]).toEqual({
+    expect(mutate.mock.calls[0]?.[0]).toEqual({ expectedRegistrationId: 'fixture-registration',
       ns: 'llm-deepseek',
       ops: [{
         op: 'set',
@@ -615,7 +615,7 @@ describe('ModelsSection', () => {
     // and the catalog only looked restored after reopening the card.
     const { face } = scriptedFace()
     const stored = { models: [{ id: 'user-only-model', name: 'User Only' }] }
-    const overridden: SettingsNamespaceView = {
+    const overridden: SettingsNamespaceView = { registrationId: 'fixture-registration' as never,
       ns: 'llm-deepseek',
       schema: JSON.parse(JSON.stringify(DeepSeekConfig.toJSON())) as unknown,
       value: { ...stored, defaultContextWindow: 1_000_000 },
@@ -746,7 +746,7 @@ describe('ModelsSection', () => {
 
     fireEvent.click(screen.getByText(en.apply))
     await waitFor(() => { expect(mutate).toHaveBeenCalledTimes(1) })
-    expect(mutate.mock.calls[0]?.[0]).toEqual({
+    expect(mutate.mock.calls[0]?.[0]).toEqual({ expectedRegistrationId: 'fixture-registration',
       ns: 'llm-deepseek',
       ops: [{
         op: 'set',
@@ -813,7 +813,7 @@ describe('ModelsSection', () => {
     fireEvent.click(screen.getByText(en.apply))
 
     await waitFor(() => { expect(mutate).toHaveBeenCalledTimes(1) })
-    expect(mutate.mock.calls[0]?.[0]).toEqual({
+    expect(mutate.mock.calls[0]?.[0]).toEqual({ expectedRegistrationId: 'fixture-registration',
       ns: 'llm-deepseek',
       ops: [{
         op: 'set',
@@ -838,7 +838,7 @@ describe('ModelsSection', () => {
     await waitFor(() => { expect(mutate).toHaveBeenCalledTimes(1) })
     expect(replace).not.toHaveBeenCalled()
     expect(update).not.toHaveBeenCalled()
-    expect(mutate.mock.calls[0]?.[0]).toEqual({
+    expect(mutate.mock.calls[0]?.[0]).toEqual({ expectedRegistrationId: 'fixture-registration',
       ns: 'llm-deepseek',
       ops: [{ op: 'unset', path: ['baseURL'] }],
       expectedRevision: 0,
@@ -847,7 +847,7 @@ describe('ModelsSection', () => {
 
   it('pins the deepseek placeholder and clears typed input back to inherited', async () => {
     const { face } = scriptedFace()
-    const bare: SettingsNamespaceView = {
+    const bare: SettingsNamespaceView = { registrationId: 'fixture-registration' as never,
       ns: 'llm-deepseek',
       schema: JSON.parse(JSON.stringify(DeepSeekConfig.toJSON())) as unknown,
       value: {},
@@ -901,7 +901,7 @@ describe('ModelsSection', () => {
     await waitFor(() => { expect(mutate).toHaveBeenCalledTimes(1) })
     // Only the edited field travels: apiKeyEnv and headers were already stored
     // with these values, so no op restates them.
-    expect(mutate.mock.calls[0]?.[0]).toEqual({
+    expect(mutate.mock.calls[0]?.[0]).toEqual({ expectedRegistrationId: 'fixture-registration',
       ns: 'llm-pi-ai',
       ops: [{ op: 'set', path: ['providers', 'openai', 'baseURL'], value: 'https://proxy/v2' }],
       expectedRevision: 0,
@@ -923,7 +923,7 @@ describe('ModelsSection', () => {
     fireEvent.change(addKey, { target: { value: 'sk-ant' } })
     fireEvent.click(screen.getByText(en.apply))
     await waitFor(() => { expect(mutate).toHaveBeenCalledTimes(1) })
-    expect(mutate.mock.calls[0]?.[0]).toEqual({
+    expect(mutate.mock.calls[0]?.[0]).toEqual({ expectedRegistrationId: 'fixture-registration',
       ns: 'llm-pi-ai',
       ops: [{ op: 'set', path: ['providers', 'anthropic', 'apiKeyEnv'], value: 'ANTHROPIC_API_KEY' }],
       expectedRevision: 0,
@@ -937,7 +937,7 @@ describe('ModelsSection', () => {
     await screen.findByLabelText(en.provider)
     fireEvent.click(screen.getByText(en.apply))
     await waitFor(() => { expect(mutate).toHaveBeenCalledOnce() })
-    expect(mutate.mock.calls[0]?.[0]).toEqual({
+    expect(mutate.mock.calls[0]?.[0]).toEqual({ expectedRegistrationId: 'fixture-registration',
       ns: 'llm-pi-ai',
       ops: [{ op: 'set', path: ['providers', 'anthropic'], value: {} }],
       expectedRevision: 0,
@@ -1128,7 +1128,7 @@ describe('ModelsSection', () => {
     expect(unset.mock.invocationCallOrder[0]).toBeLessThan(mutate.mock.invocationCallOrder[0] as number)
     expect(screen.queryByRole('dialog', { name: openaiCopy(en.deleteTitle) })).toBeNull()
     expect(replace).not.toHaveBeenCalled()
-    expect(mutate.mock.calls[0]?.[0]).toEqual({
+    expect(mutate.mock.calls[0]?.[0]).toEqual({ expectedRegistrationId: 'fixture-registration', expectedRevision: 0,
       ns: 'llm-pi-ai',
       ops: [{ op: 'unset', path: ['providers', 'openai'] }],
     })
@@ -1266,7 +1266,7 @@ describe('ModelsSection', () => {
       controller,
       { settingsNs: 'llm-plain', settingsPath: ['ghost-profile'] },
     )
-    expect(mutate.mock.calls[0]?.[0]).toEqual({
+    expect(mutate.mock.calls[0]?.[0]).toEqual({ expectedRegistrationId: 'fixture-registration', expectedRevision: 0,
       ns: 'llm-plain',
       ops: [{ op: 'unset', path: ['ghost-profile'] }],
     })
@@ -1318,7 +1318,7 @@ describe('ModelsSection', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: providerCopy(en.deleteConfirm, target) }))
     await waitFor(() => { expect(mutate).toHaveBeenCalledOnce() })
     expect(unset).not.toHaveBeenCalled()
-    expect(mutate.mock.calls[0]?.[0]).toEqual({
+    expect(mutate.mock.calls[0]?.[0]).toEqual({ expectedRegistrationId: 'fixture-registration', expectedRevision: 0,
       ns: 'llm-pi-ai',
       ops: [{ op: 'unset', path: ['providers', 'zombie'] }],
     })

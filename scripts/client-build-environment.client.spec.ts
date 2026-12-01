@@ -21,13 +21,16 @@ const PROBE_KEY = `process.env.${PROBE_NAME}`
 const originalProbe = process.env[PROBE_NAME]
 const roots: string[] = []
 const dshBuildWorkflows = [
-  'build-exe-for-python-sdk.yml',
-  'ci.yml',
-  'e2b-e2e.yml',
-  'e2e.yml',
-  'release.yml',
-  'release-publish.yml',
-  'sandbox.yml',
+  '.github/workflows/prism.yml',
+  ...[
+    'build-exe-for-python-sdk.yml',
+    'ci.yml',
+    'e2b-e2e.yml',
+    'e2e.yml',
+    'release.yml',
+    'release-publish.yml',
+    'sandbox.yml',
+  ].map(name => `.github/upstream-workflows/${name}`),
 ]
 
 afterEach(() => {
@@ -164,8 +167,7 @@ describe('client build environment', () => {
   })
 
   it('keeps public client values out of workflow-wide environments', () => {
-    for (const name of dshBuildWorkflows) {
-      const path = `.github/workflows/${name}`
+    for (const path of dshBuildWorkflows) {
       const document: unknown = yaml.load(readFileSync(resolve(root, path), 'utf8'))
       if (typeof document !== 'object' || document === null || Array.isArray(document)) {
         throw new TypeError(`${path} must contain a workflow object`)

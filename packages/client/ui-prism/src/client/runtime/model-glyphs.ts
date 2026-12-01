@@ -6,6 +6,8 @@
  */
 
 import { WHALE_BODY_PATH } from '../ui/PrismWhaleEmblem.tsx'
+import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
+import type { ModelBridgeSnapshot } from './effort-slider.ts'
 
 /** Supported model brand identifiers (R2: zero `claude` / crab brand). */
 export type ModelBrand = 'deepseek' | 'openai' | 'gemini' | 'antigravity' | 'zcode'
@@ -34,7 +36,7 @@ export const BRAND_SVG_PATHS: Readonly<Record<ModelBrand, string>> = {
     'M20.562 10.188c.25-.688.313-1.376.25-2.063c-.062-.687-.312-1.375-.625-2c-.562-.937-1.375-1.687-2.312-2.125c-1-.437-2.063-.562-3.125-.312c-.5-.5-1.063-.938-1.688-1.25S11.687 2 11 2a5.17 5.17 0 0 0-3 .938c-.875.624-1.5 1.5-1.813 2.5c-.75.187-1.375.5-2 .875c-.562.437-1 1-1.375 1.562c-.562.938-.75 2-.625 3.063a5.44 5.44 0 0 0 1.25 2.874a4.7 4.7 0 0 0-.25 2.063c.063.688.313 1.375.625 2c.563.938 1.375 1.688 2.313 2.125c1 .438 2.062.563 3.125.313c.5.5 1.062.937 1.687 1.25S12.312 22 13 22a5.17 5.17 0 0 0 3-.937c.875-.625 1.5-1.5 1.812-2.5a4.54 4.54 0 0 0 1.938-.875c.562-.438 1.062-.938 1.375-1.563c.562-.937.75-2 .625-3.062c-.125-1.063-.5-2.063-1.188-2.876m-7.5 10.5c-1 0-1.75-.313-2.437-.875c0 0 .062-.063.125-.063l4-2.312a.5.5 0 0 0 .25-.25a.57.57 0 0 0 .062-.313V11.25l1.688 1v4.625a3.685 3.685 0 0 1-3.688 3.813M5 17.25c-.438-.75-.625-1.625-.438-2.5c0 0 .063.063.125.063l4 2.312a.56.56 0 0 0 .313.063c.125 0 .25 0 .312-.063l4.875-2.812v1.937l-4.062 2.375A3.7 3.7 0 0 1 7.312 19c-1-.25-1.812-.875-2.312-1.75M3.937 8.563a3.8 3.8 0 0 1 1.938-1.626v4.751c0 .124 0 .25.062.312a.5.5 0 0 0 .25.25l4.875 2.813l-1.687 1l-4-2.313a3.7 3.7 0 0 1-1.75-2.25c-.25-.937-.188-2.062.312-2.937M17.75 11.75l-4.875-2.812l1.687-1l4 2.312c.625.375 1.125.875 1.438 1.5s.5 1.313.437 2.063a3.7 3.7 0 0 1-.75 1.937c-.437.563-1 1-1.687 1.25v-4.75c0-.125 0-.25-.063-.312c0 0-.062-.126-.187-.188m1.687-2.5s-.062-.062-.125-.062l-4-2.313c-.125-.062-.187-.062-.312-.062s-.25 0-.313.062L9.812 9.688V7.75l4.063-2.375c.625-.375 1.312-.5 2.062-.5c.688 0 1.375.25 2 .688c.563.437 1.063 1 1.313 1.625s.312 1.375.187 2.062m-10.5 3.5l-1.687-1V7.063c0-.688.187-1.438.562-2C8.187 4.438 8.75 4 9.375 3.688a3.37 3.37 0 0 1 2.062-.313c.688.063 1.375.375 1.938.813c0 0-.063.062-.125.062l-4 2.313a.5.5 0 0 0-.25.25c-.063.125-.063.187-.063.312zm.875-2L12 9.5l2.187 1.25v2.5L12 14.5l-2.188-1.25z',
   antigravity: SPARK_PATH,
   zcode:
-    'M4 5h16v3.2L9.6 15.8H20V19H4v-3.2L14.4 8.2H4V5z',
+    'M12.082 4.2L10.383 6.503H3.149L4.847 4.2zM20.778 17.497L19.081 19.8H11.872L13.568 17.497zM21.36 4.2L9.866 19.8H2.64L14.134 4.2z',
 }
 
 const ZH_EFFORT_PAREN_RE = /\s*[（(]\s*(超高|极高|超深|高思考|中思考|低思考|极低|最低|深度思考|思考中?|中等|高|中|低|自动)\s*[)）]/g
@@ -49,42 +51,51 @@ function normalizeModelEffortLabel(rawText: string): string {
   })
 }
 
+function modelBrand(raw: string): ModelBrand | undefined {
+  const text = raw.toLowerCase()
+  if (/\bdeepseek\b|深度求索/.test(text)) return 'deepseek'
+  if (/\bgpt\b|\bopenai\b|\bo[134]\b|\bcodex\b/.test(text)) return 'openai'
+  if (/\bzcode\b|\bchatglm\b|\bzhipu\b|\bglm\d*\b|z\.ai|智谱/.test(text)) return 'zcode'
+  if (/\borchestrator\b|\bantigravity\b|编排|调度器/.test(text)) return 'antigravity'
+  if (/\bgemini\b/.test(text)) return 'gemini'
+  return undefined
+}
+
+function explicitEffortTier(effort: string): ModelTier | undefined {
+  const value = effort.trim().toLowerCase()
+  if (/^(fixed|固定)$/.test(value)) return 'fixed'
+  if (/^(xhigh|extra(?:[-_ ]high)?|max|超高|极高|超深)$/.test(value)) return 'xhigh'
+  if (/^(high|thinking|深度思考|高思考|高)$/.test(value)) return 'high'
+  if (/^(low|lite|minimal|off|none|低思考|极低|最低|低)$/.test(value)) return 'low'
+  if (/^(medium|med|standard|中思考|中等|中)$/.test(value)) return 'medium'
+  if (/^(auto|自动)$/.test(value)) return 'auto'
+  return undefined
+}
+
 /**
  * Classify a model label / identifier and optional effort string into a
  * R2-compliant brand (`deepseek`, `openai`, `gemini`, `antigravity`, `zcode`)
  * and visual reasoning tier (`low`, `medium`, `high`, `xhigh`, `auto`, `fixed`).
  * @param rawLabel - Model display name or identifier.
- * @param effortHint - Optional explicit reasoning effort id (`off`, `low`, `high`, `max`, etc.).
+ * @param effortHint - Recognized explicit effort id, taking precedence over words in the model name.
  * @returns Parsed brand, tier, and orchestrator metadata.
  */
 export function parseModelBrandAndTier(rawLabel: string, effortHint = ''): ParsedModelInfo {
-  const combined = `${rawLabel} ${effortHint}`.trim()
-  const norm = normalizeModelEffortLabel(combined).toLowerCase()
+  const norm = normalizeModelEffortLabel(rawLabel).toLowerCase()
   const base = rawLabel.replace(ZH_EFFORT_PAREN_RE, '').toLowerCase()
   const isOrchestrator = /\borchestrator\b|编排|调度器/.test(base)
 
-  let brand: ModelBrand = 'deepseek'
-  if (/\bdeepseek\b|deepseek-v|deepseek-r|deepseek-chat|deepseek-reasoner/.test(base)) {
-    brand = 'deepseek'
-  } else if (/\bgpt\b|\bopenai\b|\bo1\b|\bo3\b|\bo4\b|\bcodex\b/.test(base)) {
-    brand = 'openai'
-  } else if (/\bzcode\b|\bglm\b/.test(base)) {
-    brand = 'zcode'
-  } else if (isOrchestrator || /\bantigravity\b/.test(base)) {
-    brand = 'antigravity'
-  } else if (/\bgemini\b|\bflash\b|\bpro\b/.test(base)) {
-    brand = 'gemini'
-  }
+  const brand = modelBrand(base) ?? 'deepseek'
 
   let tier: ModelTier = 'medium'
-  if (/\bfixed\b|固定/.test(norm)) tier = 'fixed'
+  if (/\bfixed\b|\bgpt-oss\b|固定/.test(norm)) tier = 'fixed'
   else if (/\bxhigh\b|\bextra\b|\bmax\b|超高|极高|超深/.test(norm)) tier = 'xhigh'
   else if (/\bhigh\b|\bthinking\b|深度思考|高思考|思考|高/.test(norm)) tier = 'high'
   else if (/\blow\b|\blite\b|\bminimal\b|\boff\b|低思考|极低|最低|低/.test(norm)) tier = 'low'
   else if (/\bmedium\b|\bmed\b|中思考|中等|中/.test(norm)) tier = 'medium'
-  else if (isOrchestrator) tier = 'auto'
+  else if (/\bauto\b/.test(norm) || isOrchestrator) tier = 'auto'
 
-  return { brand, tier, isOrchestrator }
+  return { brand, tier: explicitEffortTier(effortHint) ?? tier, isOrchestrator }
 }
 
 function svgEl<K extends keyof SVGElementTagNameMap>(
@@ -97,6 +108,59 @@ function svgEl<K extends keyof SVGElementTagNameMap>(
     el.setAttribute(k, v)
   }
   return el
+}
+
+function createSparkSvg(doc: Document, size: number, tier: ModelTier, monochrome: boolean): SVGSVGElement {
+  const mono = monochrome || tier === 'fixed'
+  const svg = svgEl(doc, 'svg', {
+    class: 'ag-spark-orbit-svg ag-cs-model-glyph-svg',
+    'data-brand': 'antigravity',
+    'data-tier': tier,
+    'data-monochrome': String(mono),
+    width: String(size),
+    height: String(size),
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    'aria-hidden': 'true',
+  })
+  if (!mono && tier === 'xhigh') {
+    svg.appendChild(svgEl(doc, 'path', {
+      class: 'ai-part-orbit-outer', d: SPARK_PATH, stroke: '#4285F4',
+      'stroke-width': '0.95', opacity: '0.62', transform: 'scale(1.06)',
+      style: 'transform-origin:12px 12px',
+    }))
+  }
+  const core = svgEl(doc, 'g', { class: 'ai-part-spark-core' })
+  core.appendChild(svgEl(doc, 'path', {
+    d: SPARK_PATH,
+    fill: mono ? 'currentColor' : '#4285F4',
+    'fill-opacity': mono ? (tier === 'low' ? '0.45' : '0.88') : '1',
+  }))
+  if (!mono) {
+    const clipped = svgEl(doc, 'g', { style: `clip-path:path('${SPARK_PATH}')` })
+    const mesh = svgEl(doc, 'g', { style: 'filter:blur(2.7px)' })
+    for (const [cx, cy, rx, ry, fill] of [
+      ['9.4', '4.4', '7.0', '6.0', '#EA4335'],
+      ['4.6', '13.2', '6.2', '5.6', '#FBBC04'],
+      ['10.4', '20.2', '6.6', '5.6', '#34A853'],
+      ['18.0', '10.8', '6.8', '6.4', '#3B82F6'],
+    ] as const) mesh.appendChild(svgEl(doc, 'ellipse', { cx, cy, rx, ry, fill }))
+    clipped.appendChild(mesh)
+    core.appendChild(clipped)
+  }
+  svg.appendChild(core)
+  if (tier === 'fixed') {
+    const lock = svgEl(doc, 'g', { class: 'ai-part-lock', opacity: '0.82' })
+    lock.appendChild(svgEl(doc, 'rect', {
+      x: '15.8', y: '16.4', width: '6.4', height: '5.2', rx: '1.3', fill: 'currentColor',
+    }))
+    lock.appendChild(svgEl(doc, 'path', {
+      d: 'M17.4 16.4V15a1.6 1.6 0 0 1 3.2 0v1.4', stroke: 'currentColor',
+      'stroke-width': '1.35', fill: 'none',
+    }))
+    svg.appendChild(lock)
+  }
+  return svg
 }
 
 /**
@@ -118,22 +182,8 @@ export function createModelGlyphSvgElement(
   const isRow = options.isRow === true
   const isSelected = options.isSelected === true
 
-  /* v8 ignore next -- SVG helper always receives explicit fill condition */
   if (brand === 'antigravity') {
-    const svg = svgEl(doc, 'svg', {
-      class: 'ag-cs-model-glyph-svg',
-      width: String(size),
-      height: String(size),
-      viewBox: '0 0 24 24',
-      fill: 'none',
-      'aria-hidden': 'true',
-    })
-    svg.appendChild(svgEl(doc, 'path', {
-      class: 'ag-cs-glyph-body',
-      d: SPARK_PATH,
-      fill: isMono || (isRow && !isSelected) ? 'currentColor' : 'var(--glyph-color, #669DF6)',
-    }))
-    return svg
+    return createSparkSvg(doc, size, isRow && !isSelected ? 'low' : tier, isMono || (isRow && !isSelected))
   }
 
   if (isRow) {
@@ -243,18 +293,25 @@ export class ModelGlyphController {
     accentTone: 'follow',
     reduceMotion: false,
   }
-  private observer: MutationObserver | null = null
+  private domSubscription: PrismDomSubscription | null = null
   private destroyed = false
+  private modelState: ModelBridgeSnapshot | null = null
 
-  private readonly onEvent = (): void => {
+  private readonly onEvent = (event: Event): void => {
+    const detail = (event as CustomEvent<ModelBridgeSnapshot | null | undefined>).detail
+    if (detail != null) this.modelState = detail
     /* v8 ignore next -- detached on destroy */
     if (!this.destroyed) this.syncAll()
   }
 
   /**
    * @param doc - Target Document instance (optional in SSR environments).
+   * @param observeDom - Shared owner subscription; standalone instances observe locally.
    */
-  constructor(private readonly doc: Document | undefined) {}
+  constructor(
+    private readonly doc: Document | undefined,
+    private readonly observeDom?: PrismDomSubscribe,
+  ) {}
 
   /** Attach DOM and `dsh:prism:model-state` listeners and run initial glyph sync. */
   attach(): void {
@@ -262,8 +319,15 @@ export class ModelGlyphController {
     if (this.destroyed || this.doc === undefined) return
     this.doc.addEventListener('dsh:prism:model-state', this.onEvent)
     /* v8 ignore next -- MutationObserver & body guard */
-    if (typeof MutationObserver !== 'undefined' && (this.doc.body as HTMLElement | null) !== null) {
-      this.observer = new MutationObserver((mutations) => {
+    if ((this.observeDom !== undefined || typeof MutationObserver !== 'undefined') && (this.doc.body as HTMLElement | null) !== null) {
+      this.domSubscription?.unsubscribe()
+      const subscribe = this.observeDom ?? createPrismDomObserver(this.doc).subscribe
+      this.domSubscription = subscribe([{ target: this.doc.body, options: {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['data-model-id', 'data-provider-id', 'data-effort-id', 'data-selected', 'data-model-selector-pane'],
+      } }], (mutations) => {
         for (const m of mutations) {
           const target = m.target as Element | null
           if (target !== null && target.closest('.ag-cs-model-glyph') !== null) continue
@@ -271,13 +335,8 @@ export class ModelGlyphController {
           break
         }
       })
-      this.observer.observe(this.doc.body, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ['data-model-id', 'data-effort-id', 'data-selected', 'data-model-selector-pane'],
-      })
     }
+    this.doc.querySelector('[data-model-selector-root]')?.dispatchEvent(new CustomEvent('dsh:prism:query-model-state'))
     this.syncAll()
   }
 
@@ -307,11 +366,18 @@ export class ModelGlyphController {
       '[data-model-selector-root] button[data-testid="model-selector-trigger"]',
     )
     for (const btn of triggers) {
+      // Native catalog marks remain available when Prism is disabled.
+      if (btn.querySelector('[data-model-brand-icon]') !== null) {
+        btn.querySelector(':scope > .ag-cs-model-glyph')?.remove()
+        continue
+      }
       const modelId = btn.getAttribute('data-model-id') ?? ''
       const effortId = btn.getAttribute('data-effort-id') ?? ''
       const labelEl = btn.querySelector('[data-model-label]')
       const labelText = (labelEl !== null ? labelEl.textContent : btn.textContent)
-      const info = parseModelBrandAndTier(`${modelId} ${labelText}`.trim(), effortId)
+      const providerId = btn.getAttribute('data-provider-id')
+        ?? (this.modelState?.current?.model === modelId ? this.modelState.current.provider : '')
+      const info = this.modelInfo(modelId, providerId, labelText, effortId)
 
       let glyph = btn.querySelector<HTMLSpanElement>(':scope > .ag-cs-model-glyph')
       let created = false
@@ -351,12 +417,23 @@ export class ModelGlyphController {
     }
 
     const rows = this.doc.querySelectorAll<HTMLElement>(
-      '[data-model-selector-panel] [data-model-option], [role="listbox"] [role="option"]',
+      '[data-model-selector-panel] [data-model-option]',
     )
     for (const row of rows) {
+      if (row.querySelector('[data-model-brand-icon]') !== null) {
+        row.querySelector('.ag-cs-panel-row-glyph')?.remove()
+        continue
+      }
+      const indicator = row.querySelector<HTMLElement>('[data-model-indicator]')
+      if (indicator === null) continue
       const modelId = row.getAttribute('data-model-id') ?? ''
-      const labelText = row.textContent
-      const info = parseModelBrandAndTier(`${modelId} ${labelText}`.trim())
+      const providerId = row.getAttribute('data-provider-id') ?? ''
+      const model = this.modelState?.groups.find(group => group.id === providerId)?.models.find(item => item.id === modelId)
+      const labelText = model?.name ?? row.getAttribute('title')
+        ?? row.querySelector('[data-model-label]')?.textContent
+        ?? row.firstElementChild?.firstElementChild?.textContent
+        ?? Array.from(row.childNodes).filter(node => node.nodeType === 3).map(node => node.textContent).join(' ')
+      const info = this.modelInfo(modelId, providerId, labelText, row.getAttribute('data-effort-id') ?? '')
       const isSelected =
         row.getAttribute('data-selected') === 'true'
         || row.getAttribute('aria-checked') === 'true'
@@ -370,7 +447,7 @@ export class ModelGlyphController {
         glyph.className = 'ag-cs-model-glyph ag-cs-panel-row-glyph'
         glyph.setAttribute('aria-hidden', 'true')
         glyph.setAttribute('data-ag-owned', '1')
-        row.insertBefore(glyph, row.firstChild)
+        indicator.appendChild(glyph)
         created = true
       }
 
@@ -385,6 +462,7 @@ export class ModelGlyphController {
         glyph.setAttribute('data-tier', info.tier)
         glyph.setAttribute('data-selected', selStr)
         glyph.setAttribute('data-mono', monoStr)
+        glyph.hidden = isSelected
         glyph.replaceChildren(
           createModelGlyphSvgElement(this.doc, info.brand, info.tier, {
             isMono,
@@ -403,10 +481,16 @@ export class ModelGlyphController {
   /** Remove all Prism-owned model glyph elements and disconnect observers. */
   destroy(): void {
     this.destroyed = true
-    this.observer?.disconnect()
-    this.observer = null
+    this.domSubscription?.unsubscribe()
+    this.domSubscription = null
     this.doc?.removeEventListener('dsh:prism:model-state', this.onEvent)
+    this.modelState = null
     this.removeAllGlyphs()
+  }
+
+  private modelInfo(modelId: string, providerId: string, label: string, effort: string): ParsedModelInfo {
+    const parsed = parseModelBrandAndTier(`${modelId} ${label}`.trim(), effort)
+    return { ...parsed, brand: modelBrand(modelId) ?? modelBrand(providerId) ?? parsed.brand }
   }
 
   private removeAllGlyphs(): void {

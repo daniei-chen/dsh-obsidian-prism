@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import {
   aggregateUsageRollup,
   axisMax,
@@ -21,11 +21,13 @@ import {
   quotaWindows,
   type UsageQuotaGroup,
 } from '../src/client/runtime/usage-core.ts'
-import { USAGE_CACHE_STORAGE_KEY, UsageCollector } from '../src/client/runtime/usage-collector.ts'
+import { USAGE_CACHE_STORAGE_KEY, UsageCollector, type UsageCollectorSnapshot } from '../src/client/runtime/usage-collector.ts'
+import { bindSnapshotSelector } from '@deepseek-ai/dsh-client-test-runtime'
 import { createPrismStore } from '../src/client/store.ts'
 import { HomeStudioPanel } from '../src/client/ui/HomeStudioPanel.tsx'
-import { PrismOverlay } from '../src/client/ui/PrismOverlay.tsx'
+import { PrismHomeWidget } from '../src/client/ui/PrismHomeWidget.tsx'
 import { DEFAULT_PRISM_SETTINGS } from '../src/shared/schema.ts'
+import { translatePrism } from '../src/shared/i18n.ts'
 
 afterEach(() => {
   cleanup()
@@ -357,7 +359,7 @@ describe('Feature #15: Usage Core, Collector & Home Studio Dashboard', () => {
     // Forced refresh replaces refreshPromise so p1's finally sees this.refreshPromise !== p1
     const p3 = slowCollector.refresh(true)
     // Skeleton shimmer visible while loading and records empty
-    const { unmount: unmountSkel } = render(<HomeStudioPanel collector={slowCollector} localeCode="en" />)
+    const { unmount: unmountSkel } = render(<HomeStudioPanel snapshot={slowCollector.getSnapshot()} refreshQuotas={() => slowCollector.refreshQuotas()} localeCode="en" />)
     expect(document.querySelector('[data-prism-home-skeleton]')).not.toBeNull()
     unmountSkel()
     for (const resolveFn of listResolvers) {
@@ -446,7 +448,7 @@ describe('Feature #15: Usage Core, Collector & Home Studio Dashboard', () => {
     collector.destroy()
   })
 
-  it('renders HomeStudioPanel across Overview/Models/Quotas, empty states, tooltips, and PrismOverlay Portal', async () => {
+  it('renders HomeStudioPanel across Overview/Models/Quotas, empty states, tooltips, and closable native Home Studio', async () => {
     const nowMs = Date.now()
     const collector = new UsageCollector({
       getConnection: () => undefined,
@@ -458,7 +460,7 @@ describe('Feature #15: Usage Core, Collector & Home Studio Dashboard', () => {
     })
 
     // Empty state first
-    const { rerender } = render(<HomeStudioPanel collector={collector} localeCode="en" />)
+    const { rerender } = render(<HomeStudioPanel snapshot={collector.getSnapshot()} refreshQuotas={() => collector.refreshQuotas()} localeCode="en" />)
     expect(screen.getByText('No model usage data yet')).toBeTruthy()
     fireEvent.click(screen.getByText('Models'))
     expect(screen.getByText('No model usage data yet')).toBeTruthy()
@@ -535,7 +537,7 @@ describe('Feature #15: Usage Core, Collector & Home Studio Dashboard', () => {
 
     await liveCollector.refresh()
     await liveCollector.refreshQuotas()
-    rerender(<HomeStudioPanel collector={liveCollector} localeCode="en" />)
+    rerender(<HomeStudioPanel snapshot={liveCollector.getSnapshot()} refreshQuotas={() => liveCollector.refreshQuotas()} localeCode="en" />)
 
     // Single-day model with cacheHitRate === null + output-only model + All scope button
     const outputOnlyCollector = new UsageCollector({
@@ -568,14 +570,14 @@ describe('Feature #15: Usage Core, Collector & Home Studio Dashboard', () => {
       storage: { getItem: () => null, setItem: () => {} },
     })
     await outputOnlyCollector.refresh()
-    rerender(<HomeStudioPanel collector={outputOnlyCollector} localeCode="en" />)
+    rerender(<HomeStudioPanel snapshot={outputOnlyCollector.getSnapshot()} refreshQuotas={() => outputOnlyCollector.refreshQuotas()} localeCode="en" />)
     fireEvent.click(screen.getByText('Overview'))
     expect(screen.getAllByText('--').length).toBeGreaterThanOrEqual(1)
     fireEvent.click(screen.getByText('Models'))
     expect(document.querySelector('polyline')).toBeNull()
     outputOnlyCollector.destroy()
 
-    rerender(<HomeStudioPanel collector={liveCollector} localeCode="en" />)
+    rerender(<HomeStudioPanel snapshot={liveCollector.getSnapshot()} refreshQuotas={() => liveCollector.refreshQuotas()} localeCode="en" />)
     fireEvent.click(screen.getByText('Overview'))
     fireEvent.click(screen.getByText('7d'))
     fireEvent.click(screen.getByText('Current'))
@@ -596,79 +598,139 @@ describe('Feature #15: Usage Core, Collector & Home Studio Dashboard', () => {
     expect(screen.getByText('Remaining 72%')).toBeTruthy()
     expect(screen.getByText('Remaining 88%')).toBeTruthy()
 
-    // Test PrismOverlay Portal into [data-phase="hero"] [data-conversation-scroll] keeping InputBar intact
-    const hero = document.createElement('div')
-    hero.setAttribute('data-phase', 'hero')
-    const scroll = document.createElement('div')
-    scroll.setAttribute('data-conversation-scroll', '')
-    const input = document.createElement('textarea')
-    input.value = 'keep draft'
-    scroll.appendChild(input)
-    hero.appendChild(scroll)
-    document.body.appendChild(hero)
-
-    const handle = createPrismStore()
-    const instance = handle.create()
-    instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, enabled: true, homeLayout: 'studio' }, 'memory', 1)
+    const instance = createPrismStore().create()
+    instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, homeLayout: 'studio' }, 'memory', 1)
     instance.actions.syncEnvironment('en', 'dark')
-    const useStore = (<T,>(selector: (s: ReturnType<typeof instance.store.getSnapshot>) => T) =>
-      selector(instance.store.getSnapshot())) as never
-
-    // First render without pre-existing seat (creates fresh seat), then re-render with pre-existing seat
-    const { unmount: unmountFreshOv } = render(
-      <PrismOverlay
-        useSessions={(() => undefined) as never}
-        useWorkspaces={(() => undefined) as never}
-        useStore={useStore}
-        actions={instance.actions}
-        collector={liveCollector}
-      />,
-    )
-    await waitFor(() => {
-      expect(scroll.querySelector('[data-ag-cs-home-seat="1"]')).not.toBeNull()
-    })
-    unmountFreshOv()
-
-    // Pre-existing seat in heroScroll adopts without creating duplicate seat
-    const preSeat = document.createElement('div')
-    preSeat.setAttribute('data-ag-cs-home-seat', '1')
-    scroll.appendChild(preSeat)
-
-    const { rerender: rerenderOv } = render(
-      <PrismOverlay
-        useSessions={(() => undefined) as never}
-        useWorkspaces={(() => undefined) as never}
-        useStore={useStore}
-        actions={instance.actions}
-        collector={liveCollector}
-      />,
-    )
-
-    await waitFor(() => {
-      expect(scroll.querySelector('[data-ag-cs-home-seat="1"]')).not.toBeNull()
-      expect(scroll.querySelector('[data-ag-cs-home-panel]')).not.toBeNull()
-    })
-    expect(input.value).toBe('keep draft')
-
-    // Transition to active phase removes seat without disturbing input
-    hero.setAttribute('data-phase', 'active')
-    await waitFor(() => {
-      expect(scroll.querySelector('[data-ag-cs-home-seat="1"]')).toBeNull()
-    })
-    expect(input.value).toBe('keep draft')
-
-    instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, enabled: true, homeLayout: 'classic' }, 'memory', 2)
-    rerenderOv(
-      <PrismOverlay
-        useSessions={(() => undefined) as never}
-        useWorkspaces={(() => undefined) as never}
-        useStore={useStore}
-        actions={instance.actions}
-        collector={liveCollector}
-      />,
-    )
-    expect(scroll.querySelector('[data-ag-cs-home-panel]')).toBeNull()
+    const useStore = bindSnapshotSelector(instance.store)
+    const closeDashboard = vi.fn(async (): Promise<void> => { throw new Error('disk read-only') })
+    const widgetProps = {
+      useSessions: (() => undefined) as never, useWorkspaces: (() => undefined) as never,
+      useStore, actions: instance.actions, useUsage: bindSnapshotSelector(liveCollector),
+      refreshQuotas: () => liveCollector.refreshQuotas(), closeDashboard,
+    }
+    const widget = render(<PrismHomeWidget {...widgetProps} />)
+    expect(widget.container.querySelector('[data-ag-cs-home-panel]')).not.toBeNull()
+    fireEvent.click(widget.getByRole('button', { name: 'Close dashboard (restore in Settings)' }))
+    expect(closeDashboard).toHaveBeenCalledOnce()
+    await waitFor(() => { expect(widget.getByRole('alert').textContent).toBe(translatePrism('en', 'operationError')) })
+    closeDashboard.mockResolvedValueOnce(undefined)
+    fireEvent.click(widget.getByRole('button', { name: 'Close dashboard (restore in Settings)' }))
+    expect(widget.queryByRole('alert')).toBeNull()
+    act(() => { instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, homeLayout: 'classic' }, 'memory', 2) })
+    expect(widget.container.querySelector('[data-ag-cs-home-seat]')).toBeNull()
+    act(() => { instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, enabled: false, homeLayout: 'studio' }, 'memory', 3) })
+    expect(widget.container.querySelector('[data-ag-cs-home-panel]')).toBeNull()
     liveCollector.destroy()
+  })
+
+  it('updates the native home widget through its bound usage hook and forwards quota refresh without a service prop', async () => {
+    const nowMs = Date.now()
+    let resolveQuota!: (snapshot: NonNullable<UsageCollectorSnapshot['quotaSnapshot']>) => void
+    const fetchSnapshot = vi.fn(() => new Promise<NonNullable<UsageCollectorSnapshot['quotaSnapshot']>>((resolve) => {
+      resolveQuota = resolve
+    }))
+    const collector = new UsageCollector({
+      getConnection: () => ({ api: { sessions: {
+        list: async () => ({ result: { ok: true, value: { items: [{
+          sessionId: 'live-home', updatedAt: nowMs, cwd: '/repo',
+          projections: { values: { tokenUsage: { outputTokens: 321 } } },
+        }] } } }),
+        history: async () => ({ result: { ok: false, error: { code: 'internal', message: 'history unavailable' } } }),
+      } } }) as never,
+      getSessions: () => undefined,
+      getWorkspaces: () => undefined,
+      quotaProvider: { fetchSnapshot },
+      storage: { getItem: () => null, setItem: vi.fn() },
+    })
+    const instance = createPrismStore().create()
+    instance.actions.syncEnvironment('en', 'dark')
+    instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, homeLayout: 'studio' }, 'memory', 1)
+    const props = {
+      useSessions: (() => undefined) as never, useWorkspaces: (() => undefined) as never,
+      actions: instance.actions, useStore: bindSnapshotSelector(instance.store),
+      useUsage: bindSnapshotSelector(collector), refreshQuotas: () => collector.refreshQuotas(),
+      closeDashboard: vi.fn(),
+    }
+    const view = render(<PrismHomeWidget {...props} />)
+    expect(view.getByText('No model usage data yet')).toBeTruthy()
+    await act(async () => { await collector.refresh() })
+    expect(view.queryByText('No model usage data yet')).toBeNull()
+    expect(view.getAllByText('321').length).toBeGreaterThan(0)
+
+    fireEvent.click(view.getByRole('tab', { name: 'Quotas' }))
+    expect(view.getByText('Waiting for live quota snapshot')).toBeTruthy()
+    fireEvent.click(view.getByRole('button', { name: 'Refresh' }))
+    expect(fetchSnapshot).toHaveBeenCalledOnce()
+    expect(view.getByRole('tabpanel', { name: 'Quotas' }).getAttribute('aria-busy')).toBe('true')
+    await act(async () => {
+      resolveQuota({ updatedAt: nowMs, groups: [{
+        id: 'live', name: 'Live quota', windows: { '5h': { remaining: 0.42 } },
+      }] })
+      await Promise.resolve()
+    })
+    expect(view.getByText('Remaining 42%')).toBeTruthy()
+    expect(view.getByRole('tabpanel', { name: 'Quotas' }).getAttribute('aria-busy')).toBe('false')
+
+    act(() => { collector.setQuotaProvider(null) })
+    expect(view.getByText('Waiting for live quota snapshot')).toBeTruthy()
+    fireEvent.click(view.getByRole('button', { name: 'Refresh' }))
+    expect(fetchSnapshot).toHaveBeenCalledOnce()
+    act(() => {
+      collector.setEnabled(false)
+      instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, enabled: false, homeLayout: 'studio' }, 'memory', 2)
+    })
+    expect(view.container.querySelector('[data-ag-cs-home-panel]')).toBeNull()
+    view.unmount()
+    collector.destroy()
+  })
+
+  it('associates each dashboard tab with a panel and moves one tab stop with arrows, Home, and End', () => {
+    const snapshot: UsageCollectorSnapshot = {
+      records: [], activeCwd: '', loading: false, quotaLoading: false,
+      quotaSnapshot: null, lastUpdatedAt: 0,
+    }
+    const refreshQuotas = vi.fn(async () => {})
+    const view = render(<HomeStudioPanel snapshot={snapshot} refreshQuotas={refreshQuotas} localeCode="en" />)
+    const tabs = view.getAllByRole('tab')
+    const [overview, models, quotas] = tabs as [HTMLElement, HTMLElement, HTMLElement]
+    const checkSelected = (tab: HTMLElement): void => {
+      expect(tabs.filter(button => button.tabIndex === 0)).toEqual([tab])
+      expect(view.getByRole('tab', { selected: true })).toBe(tab)
+      const panel = view.getByRole('tabpanel')
+      expect(panel.id).toBe(tab.getAttribute('aria-controls'))
+      expect(panel.getAttribute('aria-labelledby')).toBe(tab.id)
+      expect(panel.tabIndex).toBe(0)
+    }
+    for (const tab of tabs) {
+      const panel = document.getElementById(tab.getAttribute('aria-controls')!)!
+      expect(panel.getAttribute('role')).toBe('tabpanel')
+      expect(panel.getAttribute('aria-labelledby')).toBe(tab.id)
+    }
+    checkSelected(overview)
+    overview.focus()
+    for (const [key, target] of [
+      ['ArrowLeft', quotas], ['ArrowRight', overview], ['ArrowRight', models],
+      ['End', quotas], ['Home', overview],
+    ] as const) {
+      fireEvent.keyDown(document.activeElement!, { key })
+      expect(document.activeElement).toBe(target)
+      checkSelected(target)
+    }
+    fireEvent.keyDown(overview, { key: 'ArrowDown' })
+    checkSelected(overview)
+    fireEvent.click(quotas)
+    checkSelected(quotas)
+    expect(within(view.getByRole('tabpanel')).getByText('Waiting for live quota snapshot')).toBeTruthy()
+    fireEvent.click(view.getByRole('button', { name: 'Refresh' }))
+    expect(refreshQuotas).toHaveBeenCalledOnce()
+
+    const second = render(<HomeStudioPanel snapshot={snapshot} refreshQuotas={refreshQuotas} localeCode="zh-CN" />)
+    const secondTabs = within(second.container).getAllByRole('tab')
+    expect(secondTabs.every(tab => !tabs.some(first => first.id === tab.id))).toBe(true)
+    view.rerender(<HomeStudioPanel snapshot={{ ...snapshot, loading: true }} refreshQuotas={refreshQuotas} localeCode="en" />)
+    const busyPanel = within(view.container).getByRole('tabpanel')
+    expect(busyPanel.getAttribute('aria-busy')).toBe('true')
+    expect(within(busyPanel).getByLabelText('Aggregating session usage...')).toBeTruthy()
   })
 
   it('covers edge branches in usage-core aggregation, model palette overflow, and summary-only peakHour', async () => {
@@ -900,7 +962,7 @@ describe('Feature #15: Usage Core, Collector & Home Studio Dashboard', () => {
       getWorkspaces: () => undefined,
       storage: edgeStorage,
     })
-    render(<HomeStudioPanel collector={edgeCollector} localeCode="en" />)
+    render(<HomeStudioPanel snapshot={edgeCollector.getSnapshot()} refreshQuotas={() => edgeCollector.refreshQuotas()} localeCode="en" />)
     expect(screen.getAllByText('--').length).toBeGreaterThanOrEqual(1)
     fireEvent.click(screen.getByText('Models'))
     expect(screen.getByText('model-5')).toBeTruthy()
@@ -938,7 +1000,7 @@ describe('Feature #15: Usage Core, Collector & Home Studio Dashboard', () => {
         setItem: () => {},
       },
     })
-    render(<HomeStudioPanel collector={noModelCollector} localeCode="en" />)
+    render(<HomeStudioPanel snapshot={noModelCollector.getSnapshot()} refreshQuotas={() => noModelCollector.refreshQuotas()} localeCode="en" />)
     expect(screen.getAllByText('--').length).toBeGreaterThanOrEqual(2)
     noModelCollector.destroy()
   })
@@ -1003,7 +1065,7 @@ describe('Feature #15: Usage Core, Collector & Home Studio Dashboard', () => {
       getWorkspaces: () => undefined,
       storage: { getItem: () => JSON.stringify(corruptPayload), setItem: () => {} },
     })
-    expect(() => render(<HomeStudioPanel collector={corruptCollector} localeCode="en" />)).not.toThrow()
+    expect(() => render(<HomeStudioPanel snapshot={corruptCollector.getSnapshot()} refreshQuotas={() => corruptCollector.refreshQuotas()} localeCode="en" />)).not.toThrow()
     expect(corruptCollector.getSnapshot().records).toHaveLength(1)
     corruptCollector.destroy()
 

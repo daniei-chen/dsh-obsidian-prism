@@ -21,7 +21,7 @@ const DIRECTORY = [
 ]
 
 const NAMESPACES = [
-  {
+  { registrationId: 'fixture-registration' as never,
     ns: 'llm-deepseek',
     schema: {},
     value: { apiKeyEnv: 'DEEPSEEK_API_KEY', baseURL: 'https://base' },
@@ -30,7 +30,7 @@ const NAMESPACES = [
     secrets: [],
     revision: 0,
   },
-  {
+  { registrationId: 'fixture-registration' as never,
     ns: 'llm-pi-ai',
     schema: {},
     value: { providers: { openai: { apiKeyEnv: 'OPENAI_API_KEY' } } },
@@ -174,7 +174,7 @@ describe('edge joins', () => {
       describeSettings: () => Promise.resolve(ok({
         writable: true,
         hasDocument: false,
-        namespaces: [{
+        namespaces: [{ registrationId: 'fixture-registration' as never,
           ns: 'llm-pi-ai',
           schema: {},
           value: { providers: { weird: 'oops' } },
@@ -201,7 +201,7 @@ describe('edge joins', () => {
       describeSettings: () => Promise.resolve(ok({
         writable: true,
         hasDocument: false,
-        namespaces: [{ ns: 'llm-pi-ai', schema: {}, value: { providers: {} }, applies: 'live' as const, secrets: [], revision: 0 }] as never,
+        namespaces: [{ registrationId: 'fixture-registration' as never, ns: 'llm-pi-ai', schema: {}, value: { providers: {} }, applies: 'live' as const, secrets: [], revision: 0 }] as never,
       })),
       providers: () => Promise.resolve(ok({
         providers: [

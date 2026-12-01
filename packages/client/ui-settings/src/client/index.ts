@@ -56,6 +56,7 @@ export function apply(ctx: ClientContext): void {
   ctx.effect(() => {
     const disposers = [
       (ctx.get('remote') as ClientContext['remote']).$on('settings/document-updated', () => { void mirror.load() }),
+      (ctx.get('remote') as ClientContext['remote']).$on('settings/registrations-updated', () => { void mirror.load() }),
       ctx.on('connection/reset', () => { void mirror.load() }),
     ]
     // The first connection also emits connection/reset, so startup normally

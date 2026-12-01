@@ -31,6 +31,7 @@
 
 import type {} from '@deepseek-ai/cordis'
 import type { ClientModuleSystem } from './system.ts'
+import { deferredNames } from './deferred.ts'
 
 declare module '@deepseek-ai/cordis' {
   interface Context {
@@ -61,6 +62,8 @@ export interface WebBootEntry {
   immediately?: boolean
   /** Non-baseline module specifiers this row requests; omitted when it requests none. */
   external?: string[]
+  /** Owning plugin for a private deferred factory; these rows are not Cordis entries. */
+  owner?: string
 }
 
 /** The composed client entry graph the host injects as `window.__DSH_BOOT__`. */
@@ -85,6 +88,8 @@ export interface BootModuleRow {
   rev: string
   /** Module specifiers this row requests from the module table ([] when the wire omits them). */
   external: string[]
+  /** Plugin whose lifetime and hot reload own this deferred factory. */
+  owner?: string
 }
 
 /** The cordis-plugin view of one boot row: what entry composition needs (optional wire fields normalized). */
@@ -157,6 +162,7 @@ export function parseBootManifest(wire: unknown): BootManifest {
   }
   const modules: BootModuleRow[] = []
   const plugins: BootPluginRow[] = []
+  const ids = new Set<string>()
   for (const value of graph.entries as unknown[]) {
     if (typeof value !== 'object' || value === null) {
       throw new Error('client-modules: boot manifest entry is not an object')
@@ -167,22 +173,40 @@ export function parseBootManifest(wire: unknown): BootManifest {
       throw new Error(`client-modules: boot manifest entry ${where} must carry string id/url/rev`)
     }
     const subject = `boot manifest entry ${where}`
+    if (ids.has(row.id)) throw new Error(`client-modules: duplicate graph entry "${row.id}"`)
+    ids.add(row.id)
     const inject = optionalStringArray(subject, 'inject', row.inject)
     const external = optionalStringArray(subject, 'external', row.external)
     if (row.immediately !== undefined && typeof row.immediately !== 'boolean') {
       throw new Error(`client-modules: boot manifest entry ${where} immediately must be a boolean`)
+    }
+    if (row.owner !== undefined) {
+      if (typeof row.owner !== 'string' || row.owner === '' || !row.id.startsWith(`${row.owner}/deferred/`)) {
+        throw new Error(`client-modules: ${subject} has an invalid deferred owner`)
+      }
+      deferredNames(subject, [row.id.slice(`${row.owner}/deferred/`.length)])
+      if (row.immediately === true || (inject?.length ?? 0) > 0) {
+        throw new Error(`client-modules: ${subject} deferred factories cannot prefetch at boot or inject services`)
+      }
     }
     modules.push({
       id: row.id,
       url: row.url,
       rev: row.rev,
       external: external === undefined ? [] : [...external],
+      ...(typeof row.owner === 'string' ? { owner: row.owner } : {}),
     })
-    plugins.push({
+    if (row.owner === undefined) plugins.push({
       id: row.id,
       inject: inject === undefined ? [] : [...inject],
       immediately: row.immediately === true,
     })
+  }
+  const pluginIds = new Set(plugins.map(row => row.id))
+  for (const row of modules) {
+    if (row.owner !== undefined && !pluginIds.has(row.owner)) {
+      throw new Error(`client-modules: deferred factory "${row.id}" has no plugin owner "${row.owner}"`)
+    }
   }
   return { rev: graph.rev, modules, plugins }
 }
@@ -283,7 +307,7 @@ export interface ClientModuleLoader {
    */
   prefetch(id: string): Promise<void>
   /**
-   * Full reset of one non-bootstrap module: drop its registered factory and
+   * Full reset of one non-bootstrap module and its private companions: drop registered factories and
    * materialized record so the next prefetch/import reloads it (the HMR
    * invalidation hook). The bootstrap module remains materialized.
    * @param id - entry name to invalidate.

@@ -17,7 +17,7 @@ function ok<T>(value: T): RpcResponse<T> {
 }
 
 function namespace(value: unknown = {}, revision = 0) {
-  return {
+  return { registrationId: 'fixture-registration' as never,
     ns: WELCOME_NOTICE_SETTINGS_NAMESPACE,
     schema: {},
     value,
@@ -92,6 +92,7 @@ describe('WelcomeNoticeStore', () => {
     await controller.load()
     await expect(controller.acknowledge()).resolves.toBe(true)
     expect(mutate).toHaveBeenCalledWith({
+      expectedRegistrationId: 'fixture-registration',
       ns: WELCOME_NOTICE_SETTINGS_NAMESPACE,
       ops: [{ op: 'set', path: [WELCOME_NOTICE_ACK_FIELD], value: WELCOME_NOTICE_VERSION }],
       expectedRevision: 3,

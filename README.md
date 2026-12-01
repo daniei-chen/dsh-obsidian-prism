@@ -1,58 +1,56 @@
-# DSH Prism
+# DSH Obsidian Prism
 
 English | [中文](README.zh.md)
 
-**DSH Prism** is an open-source local desktop agent studio built on **DeepSeek Harness** (`dsh`), integrating the [`@deepseek-ai/dsh-client-ui-prism`](packages/client/ui-prism/README.md) optical UI and workbench suite (ported from [Obsidian Prism](https://github.com/RMvdesi/obsidian-prism) by [@RMvdesi](https://github.com/RMvdesi)), DeepSeek Whale brand adaptation (zero crab/Clawd assets), and an offline `127.0.0.1` local simulation stack for keyless out-of-the-box usage.
+A community Obsidian Prism adaptation for DeepSeek Harness: optical surfaces, backgrounds, motion, and component polish within the native Harness layout.
 
-> **Non-Affiliation & Local-Only Notice**: Following [`BRAND_GUIDELINES.md`](BRAND_GUIDELINES.md), **DSH Prism** is an independent community distribution built on DeepSeek Harness and is not an official release of DeepSeek AI or `@RMvdesi` / Obsidian Prism. Per repository no-publish constraints, packages remain local-only (`"private": true` on `ui-prism`) with external publishing disabled.
+**Development status:** active implementation. This repository is not a stable release and does not claim complete visual fidelity or a completed compatibility audit. See [implementation and acceptance](PRISM-PLAN.md) for current evidence and outstanding work.
+
+## Design principles
+
+Harness owns the sidebar, conversation area, composer, workspace controls, permission controls, and Settings. Prism supplies the visual language. The theme settings live in **Harness Settings → Prism**. Defaults preserve the native home and placeholder.
+
+The optional Home Studio dashboard appears above the home composer. Enable it in Settings → Prism → Appearance → Home layout. Close it using its × button; this preference is saved and Settings can restore it. Closing the dashboard preserves the native composer and draft.
 
 <a id="run"></a>
 
-## Run
+## Run from source
 
-### Offline Local Demo (`pnpm run dev:mock`, Keyless)
-
-Run the entire Web UI + Prism Studio + streaming thinking/markdown/tool-call simulation strictly on `127.0.0.1` without an external API key or touching `~/.dsh`:
+Use Node 24 or a supported Node version from [package.json](package.json), and pnpm 11.7.0.
 
 ```sh
-pnpm install
+pnpm install --frozen-lockfile
 pnpm run build
 pnpm run dev:mock
 ```
 
-By default `dev:mock` seeds an isolated `.dsh-mock` home directory, starts an interactive local mock LLM & search server on `127.0.0.1`, and opens the Web UI at `http://127.0.0.1:3080`. Pass `-- --no-open --port 3080 --reset` to customize port or reset mock state. See the [Web UI guide](docs/user/guide/index.md).
+The mock application runs locally without an API key and uses simulated model responses. It proves local composition and interaction behavior, not real DeepSeek API behavior. For live operation, follow the included [Harness guide](README.harness.md) / [中文](README.harness.zh.md); keep credentials in the local environment and out of source control.
 
-<a id="run-from-source"></a>
-
-### Production DeepSeek API (Run from Source)
-
-To run with a live DeepSeek API key from a built workspace:
+## Verify changes
 
 ```sh
-pnpm install
-pnpm run build
-DEEPSEEK_API_KEY=your_api_key pnpm dsh web
+pnpm run test:prism:unit
 ```
 
-You can also configure your API key via `.env`, environment variables, or **Settings → Models** inside the Web UI. See the [Providers guide](docs/user/guide/providers.md).
+This command uses workspace-adjacent temporary fixtures outside any Git checkout on every platform and limits worker concurrency. It covers Prism, native composer integration, module loading, hot reload and browser factory artifacts. The full build checks the integrated workspace. Browser interaction checks, visual comparisons, real-provider checks, and platform validation remain separate requirements.
 
-## Prism Studio Highlights (`@deepseek-ai/dsh-client-ui-prism`)
+The active [CI workflow](.github/workflows/prism.yml) builds and runs the focused tests on Windows and Linux. Imported upstream release and moderation workflows are kept as non-executing reference under [.github/upstream-workflows](.github/upstream-workflows/README.md).
 
-- **4 Core Palettes + Follow Host & 5 Accents**: `Obsidian Dark` (`obsidian`), `Warm Charcoal` (`warm`), `Daylight Crystal` (`crystal`), `Warm Alabaster` (`alabaster`), and `Follow Host` (`host`) with pre-boot anti-flash injection, 5 accents (`follow`, `cobalt`, `iris`, `amber`, `mono`), Smoked Obsidian bevels, and 5-step `CSS.highlights` ink streaming.
-- **DeepSeek Whale Brand & `Deepy` Mascot**: DeepSeek Whale refraction emblem and interactive `Deepy` pixel whale companion (`whale` / `off`, zero crab/Clawd assets).
-- **Shaders, Telemetry & Model Controls**: Home Studio dashboard (`Overview`, `Models`, `Quotas`), WebGL2/2D ASCII Matrix Ripple (`0fps` idle sleep), 32% Horizon Aura, 512K Physical Water Vial HUD, Model Glyphs, Cut-Crystal bar, Effort Slider, and `420ms` long-press 3D Periodic Model Picker.
-- **Workbench, Gateway & 9-Language I18n**: `/btw` context menu (`Shift+Right-Click` native), Inline Diff, Omni URL/file side-pane viewer, Thought Translator, Ghost Suggester, Wallpaper & Sidebar Chat Studio Betas (`off` by default), 4-tier damped-spring Motion Engine + 21 animated icons, 54-key schema + sanitized JSON backup, and 9 UI locales + host `zh-CN` localizer.
+## Source layout
 
-See [`packages/client/ui-prism/README.md`](packages/client/ui-prism/README.md) for full configuration details.
+- [Theme package](packages/client/ui-prism/README.md): host and browser halves, settings, rendering, and tests.
+- [Harness workspace](README.harness.md) / [中文](README.harness.zh.md): included so the adaptation can be built and verified with its actual host.
+- [Acceptance plan](PRISM-PLAN.md): requirements and verification status.
+- [Continuation record](CONTINUATION.md): task continuity and the user-authorized ninety-turn handoff rule.
 
-## Documentation & Governance
+## Capabilities and limitations
 
-- **Plugin Documentation**: [`packages/client/ui-prism/README.md`](packages/client/ui-prism/README.md)
-- **Development & Architecture**: [Development guide](docs/development.md), [Architecture documentation](docs/architecture.md), and [AGENTS.md](AGENTS.md)
-- **Security & Releases**: [`SECURITY.md`](SECURITY.md) and [`CHANGELOG.md`](CHANGELOG.md)
-- **Contributing & Brand Guidelines**: [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`BRAND_GUIDELINES.md`](BRAND_GUIDELINES.md)
+The imported port includes four palettes, native theme tokens, preboot anti-flash, a pixel whale, context telemetry, model controls, optical effects, optional wallpaper, translation, and workbench enhancements. These modules have different verification status; their presence is not a promise that every path is complete.
 
-## Licensing & Attribution
+Machine translation uses an online Google GTX endpoint; it does not operate offline. Provider quotas stay unavailable without a real provider. Harness owns actual execution permissions. Optional modules load through deferred factories, while resident theme and settings code still load with the plugin.
 
-- **Dual-License Structure**: The DeepSeek Harness host, CLI, and workspace packages are licensed under [`MIT`](LICENSE), while [`@deepseek-ai/dsh-client-ui-prism`](packages/client/ui-prism/README.md) is licensed under [`GPL-3.0-only`](packages/client/ui-prism/LICENSE) with Section 7 attribution in [`packages/client/ui-prism/NOTICE`](packages/client/ui-prism/NOTICE).
-- **Notices**: See [`NOTICE`](NOTICE) for repository-wide attribution and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for workspace third-party dependency licenses.
+## Attribution and license
+
+Based on [Obsidian Prism](https://github.com/RMvdesi/obsidian-prism), Copyright (C) 2026 RMvdesi, and the supplied DeepSeek Harness Prism adaptation. This is an independent community project, not an official DeepSeek or Obsidian Prism release.
+
+The Prism adaptation and assembled derivative use [GPL-3.0-only](LICENSE). Preserve [NOTICE](NOTICE), [upstream notices](NOTICE.upstream), and the [theme notices](packages/client/ui-prism/NOTICE). The included Harness source retains its [MIT notice](LICENSE.harness), and vendored components retain their individual licenses. Package publication remains disabled; creating this source repository does not publish any npm package.

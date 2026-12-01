@@ -25,8 +25,12 @@ import {
   waitForSettledReply,
 } from '../helpers/onboarding.ts'
 import {
+  assertNativePrismLayout,
   closeSettingsModal,
+  enablePrismDashboard,
+  importPrismConfigViaUi,
   openPrismControlCenter,
+  openPrismTelemetryContext,
   selectPrismTab,
   setHostAppearanceTheme,
   setPrismOption,
@@ -114,7 +118,7 @@ describe('Prism Tier 4 Real-World End-to-End Scenarios (T4-01..T4-07)', () => {
     await browser?.close()
   }, 60_000)
 
-  it('T4-01: Keyless First-Run Boot -> Studio Home -> Deepy Whale Interaction -> Multi-Turn Mock Conversation', async () => {
+  it('T4-01: Keyless Native First-Run -> Opt-In Dashboard -> Deepy Whale -> Multi-Turn Mock Conversation', async () => {
     const proc = await startDshProcess({
       useMock: true,
       seedCredentials: false,
@@ -129,9 +133,10 @@ describe('Prism Tier 4 Real-World End-to-End Scenarios (T4-01..T4-07)', () => {
       await page.goto(proc.baseUrl, { waitUntil: 'load' })
       await assertAppReady(page)
       await assertNoCredentialBlocker(page)
+      await assertNativePrismLayout(page)
+      expect(await page.locator('[data-ag-cs-home-panel]').count()).toBe(0)
 
-      // Studio Home + Whale mark + Matrix Ripple + Deepy above composer
-      await page.locator('.ag-cs-home-panel').waitFor({ state: 'visible', timeout: 10_000 })
+      await enablePrismDashboard(page)
       const brandSvgs = await page.locator('[data-sidebar-header] svg, [data-hero-shell] svg').count()
       expect(brandSvgs).toBeGreaterThanOrEqual(2)
 
@@ -321,9 +326,7 @@ describe('Prism Tier 4 Real-World End-to-End Scenarios (T4-01..T4-07)', () => {
       await page.keyboard.press('Escape')
 
       // 6. Water Vial popover + pointer slosh
-      await page.locator('#ag-prism-pulse-bar [data-card="context"]').click()
-      const popover = page.locator('#context-card[data-ag-pulse-vial-mode]')
-      await popover.waitFor({ state: 'visible', timeout: 5_000 })
+      const popover = await openPrismTelemetryContext(page)
       const vialCanvas = popover.locator('canvas').first()
       const sloshHeader = popover.locator('[data-ag-pulse-vial-rail] > div > div').first()
       const hBox = (await sloshHeader.boundingBox())!
@@ -355,11 +358,7 @@ describe('Prism Tier 4 Real-World End-to-End Scenarios (T4-01..T4-07)', () => {
       await page.goto(proc.baseUrl, { waitUntil: 'load' })
       await assertAppReady(page)
 
-      // Footer quick switcher presence
-      await page.locator('[data-prism-footer-popover-trigger]').first().waitFor({
-        state: 'visible',
-        timeout: 10_000,
-      })
+      expect(await page.locator('[data-prism-footer-popover-trigger]').count()).toBe(0)
 
       // Cycle 4 core themes
       await setHostAppearanceTheme(page, 'dark')
@@ -460,7 +459,7 @@ describe('Prism Tier 4 Real-World End-to-End Scenarios (T4-01..T4-07)', () => {
     }
   })
 
-  it('T4-04: Multilingual (zh-CN/ja/en/tr), Host Localization WeakMap Restore, Chat Mode Beta & Wallpaper Security', async () => {
+  it('T4-04: Multilingual (zh-CN/ja/en/tr), Host Localization Restore, Retired Studio Import & Wallpaper Security', async () => {
     const proc = await startDshProcess({
       useMock: true,
       themePreference: 'light',
@@ -495,20 +494,17 @@ describe('Prism Tier 4 Real-World End-to-End Scenarios (T4-01..T4-07)', () => {
       await setPrismOption(panel, 'hostLocalization', 'off', /Native EN|关闭|原生英文/i)
       expect(await page.locator('[data-sidebar-new-session]').innerText()).toBe(origNewSession)
 
-      // 3. Chat Mode Beta on -> Chat -> off
-      await selectPrismTab(panel, 'beta', /Beta|实验/i)
-      await setPrismToggle(panel, 'sidebarStudio', true, /Chat Mode|聊天模式/i)
+      const nativeComposer = await page.locator('[data-composer-root]').elementHandle()
+      await importPrismConfigViaUi(page, {
+        settings: { sidebarStudio: 'on', autoArchiveOnExit: true, accentTone: 'iris' },
+      })
       await closeSettingsModal(page)
-
-      const switcher = page.locator('[data-testid="prism-studio-mode-dock"], .ag-prism-mode-dock').first()
-      await switcher.waitFor({ state: 'visible', timeout: 5_000 })
-      await switcher.getByRole('button', { name: /Chat|对话/i }).click()
-      expect(await page.evaluate(() => document.documentElement.getAttribute('data-ag-prism-mode'))).toBe('chat')
+      await expect.poll(async () => (await readPrismRootState(page)).accent).toBe('iris')
+      await assertNativePrismLayout(page)
+      expect(await nativeComposer!.evaluate(el => el.isConnected && el === document.querySelector('[data-composer-root]'))).toBe(true)
 
       const panel2 = await openPrismControlCenter(page)
       await selectPrismTab(panel2, 'beta', /Beta|实验/i)
-      await setPrismToggle(panel2, 'sidebarStudio', false, /Chat Mode|聊天模式/i)
-      expect(await page.locator('[data-testid="prism-studio-mode-dock"], .ag-prism-mode-dock').count()).toBe(0)
 
       // 4. Wallpaper Security rejections & valid PNG ripple yield
       await setPrismToggle(panel2, 'wallpaperEnabled', true, /Wallpaper|壁纸/i)
@@ -662,10 +658,12 @@ describe('Prism Tier 4 Real-World End-to-End Scenarios (T4-01..T4-07)', () => {
       for (const theme of themes) {
         await setHostAppearanceTheme(page, theme.host)
         const panel = await openPrismControlCenter(page)
+        await selectPrismTab(panel, 'appearance', /Appearance|外观/i)
         await setPrismOption(panel, 'palette', theme.palette, theme.paletteRe)
         if (theme.lightPreset !== null && theme.lightPresetRe !== null) {
           await setPrismOption(panel, 'lightPreset', theme.lightPreset, theme.lightPresetRe)
         }
+        await setPrismOption(panel, 'homeLayout', 'studio', /Studio|工作室/i)
         await closeSettingsModal(page)
 
         for (const vp of viewports) {
@@ -688,13 +686,7 @@ describe('Prism Tier 4 Real-World End-to-End Scenarios (T4-01..T4-07)', () => {
           await connectWorkspace(page, proc.workspaceCwd)
           await sendPrompt(page, 'Showcase markdown, tables, alerts, and long TypeScript code')
           await waitForSettledReply(page, 45_000)
-          const pulseBar = page.locator('#ag-prism-pulse-bar')
-          await pulseBar.waitFor({ state: 'visible', timeout: 10_000 })
-          await pulseBar.locator('[data-card="context"]').click()
-          await page.locator('#context-card[data-ag-pulse-vial-mode]').first().waitFor({
-            state: 'visible',
-            timeout: 5_000,
-          })
+          await openPrismTelemetryContext(page)
           await checkLayoutIntegrity(page)
           await assertNoOverlap(page, '.ag-cs-mascot-stage', '[data-composer-root] textarea')
           await assertNoOverlap(page, '#context-card[data-ag-pulse-vial-mode]', '[data-composer-submit]')

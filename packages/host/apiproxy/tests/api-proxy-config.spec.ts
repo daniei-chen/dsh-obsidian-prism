@@ -40,6 +40,12 @@ function request<P>(payload: P): RpcRequest<P> {
   return { rpcId: RpcId(`req-${String(nextRpc++)}`), payload }
 }
 
+function settingsRequest<P extends { ns: string }>(ctx: Context, payload: P) {
+  const registrationId = ctx.settings.describe().find(row => row.ns === payload.ns)?.registrationId
+    ?? 'missing-registration' as import('@deepseek-ai/dsh-settings').SettingsRegistrationId
+  return request({ ...payload, expectedRegistrationId: registrationId })
+}
+
 function expectOk<T>(response: RpcResponse<T>): T {
   expect(response.result.ok).toBe(true)
   if (!response.result.ok) throw new Error('unreachable')
@@ -392,43 +398,43 @@ describe('settings domain', () => {
       'llm-deepseek', 'some-other-plugin', 'permission', 'ui-theme', 'locale',
       'ui-conversation', 'shell', 'agent-loop', 'web-search-deepseek',
     ])
-    const permission = expectOk(await api.settings.mutate(request({
+    const permission = expectOk(await api.settings.mutate(settingsRequest(ctx, {
       ns: 'permission',
       ops: [{ op: 'set', path: ['defaultPreset'], value: 'workspace-write' }],
     })))
     expect(permission.value).toEqual({ defaultPreset: 'workspace-write' })
-    const theme = expectOk(await api.settings.mutate(request({
+    const theme = expectOk(await api.settings.mutate(settingsRequest(ctx, {
       ns: 'ui-theme',
       ops: [{ op: 'set', path: ['preference'], value: 'dark' }],
     })))
     expect(theme.value).toEqual({ preference: 'dark' })
-    const locale = expectOk(await api.settings.mutate(request({
+    const locale = expectOk(await api.settings.mutate(settingsRequest(ctx, {
       ns: 'locale',
       ops: [{ op: 'set', path: ['preference'], value: 'en' }],
     })))
     expect(locale.value).toEqual({ preference: 'en' })
-    const conversation = expectOk(await api.settings.mutate(request({
+    const conversation = expectOk(await api.settings.mutate(settingsRequest(ctx, {
       ns: 'ui-conversation',
       ops: [{ op: 'set', path: ['busyEnter'], value: 'steer' }],
     })))
     expect(conversation.value).toEqual({ busyEnter: 'steer' })
-    const bash = expectOk(await api.settings.mutate(request({
+    const bash = expectOk(await api.settings.mutate(settingsRequest(ctx, {
       ns: 'shell',
       ops: [{ op: 'set', path: ['timeoutMs'], value: 5_000 }],
     })))
     expect(bash.value).toEqual({ timeoutMs: 5_000 })
-    const agentLoop = expectOk(await api.settings.mutate(request({
+    const agentLoop = expectOk(await api.settings.mutate(settingsRequest(ctx, {
       ns: 'agent-loop',
       ops: [{ op: 'set', path: ['maxParallelToolCalls'], value: 2 }],
     })))
     expect(agentLoop.value).toEqual({ maxParallelToolCalls: 2 })
-    const webSearch = expectOk(await api.settings.mutate(request({
+    const webSearch = expectOk(await api.settings.mutate(settingsRequest(ctx, {
       ns: 'web-search-deepseek',
       ops: [{ op: 'set', path: ['baseURL'], value: 'https://search.test/v1' }],
     })))
     expect(webSearch.value).toEqual({ baseURL: 'https://search.test/v1' })
 
-    const other = expectOk(await api.settings.update(request({
+    const other = expectOk(await api.settings.update(settingsRequest(ctx, {
       ns: 'some-other-plugin',
       patch: { secretPath: '/etc/shadow' },
     })))
@@ -447,11 +453,11 @@ describe('settings domain', () => {
     expect(expectOk(await api.settings.describe(request({}))).namespaces.map(view => view.ns))
       .toEqual(['ui-onboarding', 'ui-theme'])
     const frames = await collectHost(api, ['host/remote-event'], 2, async () => {
-      expectOk(await api.settings.mutate(request({
+      expectOk(await api.settings.mutate(settingsRequest(ctx, {
         ns: 'ui-onboarding',
         ops: [{ op: 'set', path: ['welcomeNoticeVersion'], value: 'v1' }],
       })))
-      expectOk(await api.settings.mutate(request({
+      expectOk(await api.settings.mutate(settingsRequest(ctx, {
         ns: 'ui-theme',
         ops: [{ op: 'set', path: ['preference'], value: 'dark' }],
       })))
@@ -464,7 +470,7 @@ describe('settings domain', () => {
     ctx.settings.register(settingsNamespace('agent-presets'), z.object({ default: z.string() }))
     const api = createApiProxy(ctx, DEFAULTS)
 
-    expectOk(await api.settings.update(request({ ns: 'agent-presets', patch: { default: 'minimal' } })))
+    expectOk(await api.settings.update(settingsRequest(ctx, { ns: 'agent-presets', patch: { default: 'minimal' } })))
 
     // Both browser surfaces that offer the choice — the General row and the
     // management section — write the default through `settings.update`, so a
@@ -483,7 +489,7 @@ describe('settings domain', () => {
     const api = createApiProxy(ctx, DEFAULTS)
     expect(expectOk(await api.settings.describe(request({}))).namespaces.map(view => view.ns))
       .toEqual(['llm-deepseek'])
-    expect(expectOk(await api.settings.update(request({ ns: 'llm-deepseek', patch: { baseURL: 'https://x' } }))).value)
+    expect(expectOk(await api.settings.update(settingsRequest(ctx, { ns: 'llm-deepseek', patch: { baseURL: 'https://x' } }))).value)
       .toMatchObject({ baseURL: 'https://x' })
   })
 
@@ -497,7 +503,7 @@ describe('settings domain', () => {
     ctx.settings.register(NS, AdapterConfig, { base: { baseURL: 'https://base' } })
     const api = createApiProxy(ctx, DEFAULTS)
     const frames = await collectHost(api, ['host/remote-event'], 1, async () => {
-      await api.settings.update(request({ ns: 'llm-deepseek', patch: { baseURL: 'https://base' } }))
+      await api.settings.update(settingsRequest(ctx, { ns: 'llm-deepseek', patch: { baseURL: 'https://base' } }))
     })
     expect(frames).toEqual([forwardedSettings('llm-deepseek')])
     // The resolved value never moved: base already said https://base.
@@ -540,9 +546,9 @@ describe('settings domain', () => {
     ctx.settings.register(NS, AdapterConfig)
     const api = createApiProxy(ctx, DEFAULTS)
     const opened = expectOk(await api.settings.describe(request({}))).namespaces[0]!.revision
-    expect(expectOk(await api.settings.update(request({ ns: 'llm-deepseek', patch: { baseURL: 'https://first' }, expectedRevision: opened })))
+    expect(expectOk(await api.settings.update(settingsRequest(ctx, { ns: 'llm-deepseek', patch: { baseURL: 'https://first' }, expectedRevision: opened })))
       .revision).toBe(opened + 1)
-    const error = expectErr(await api.settings.update(request({ ns: 'llm-deepseek', patch: { baseURL: 'https://second' }, expectedRevision: opened })))
+    const error = expectErr(await api.settings.update(settingsRequest(ctx, { ns: 'llm-deepseek', patch: { baseURL: 'https://second' }, expectedRevision: opened })))
     expect(error.code).toBe('settings-conflict')
     expect(error.details).toEqual({ ns: 'llm-deepseek', expected: opened, actual: opened + 1 })
     // The refused write changed nothing.
@@ -554,7 +560,7 @@ describe('settings domain', () => {
     ctx.settings.register(NS, AdapterConfig, { base: { baseURL: 'https://base' } })
     const api = createApiProxy(ctx, DEFAULTS)
     const frames = await collectHost(api, ['host/remote-event'], 1, async () => {
-      const view = expectOk(await api.settings.update(request({ ns: 'llm-deepseek', patch: { apiKey: 'sk-new', baseURL: 'https://next' } })))
+      const view = expectOk(await api.settings.update(settingsRequest(ctx, { ns: 'llm-deepseek', patch: { apiKey: 'sk-new', baseURL: 'https://next' } })))
       expect(view.value).toEqual({ apiKeyEnv: 'DEEPSEEK_API_KEY', baseURL: 'https://next' })
       expect(view.user).toEqual({ baseURL: 'https://next' })
       expect(view.secrets).toEqual([{ path: ['apiKey'], set: true }])
@@ -567,7 +573,7 @@ describe('settings domain', () => {
     const ctx = await harness({ settings: { doc: { 'llm-deepseek': { baseURL: 'https://user' } } } })
     ctx.settings.register(NS, AdapterConfig)
     const api = createApiProxy(ctx, DEFAULTS)
-    const view = expectOk(await api.settings.replace(request({ ns: 'llm-deepseek', section: {} })))
+    const view = expectOk(await api.settings.replace(settingsRequest(ctx, { ns: 'llm-deepseek', section: {} })))
     expect(view.value).toEqual({ apiKeyEnv: 'DEEPSEEK_API_KEY' })
     expect(view.user).toEqual({})
   })
@@ -579,23 +585,20 @@ describe('settings domain', () => {
     const ctx = await harness()
     ctx.settings.register(NS, AdapterConfig)
     const api = createApiProxy(ctx, DEFAULTS)
-    const error = expectErr(await api.settings.update(request({ ns, patch })))
+    const error = expectErr(await api.settings.update(settingsRequest(ctx, { ns, patch })))
     expect(error.code).toBe('settings-rejected')
     expect(error.details).toEqual({ ns })
   })
 
-  it('answers an unregistered namespace as the seam does, and a malformed one alike', async () => {
-    // A name no registration answers and a name no registration could answer
-    // fold into the same rejection: the proxy adds no boundary of its own, so
-    // the seam's own refusal is the whole answer.
+  it('reports removal as a registration conflict and malformed names as rejected', async () => {
     const ctx = await harness()
     ctx.settings.register(NS, AdapterConfig)
     const api = createApiProxy(ctx, DEFAULTS)
-    const unknown = expectErr(await api.settings.update(request({ ns: 'unknown-ns', patch: {} })))
-    const malformed = expectErr(await api.settings.update(request({ ns: 'Not A Namespace', patch: {} })))
-    expect(unknown.code).toBe('settings-rejected')
-    expect(unknown.message).toContain('is not registered')
-    expect(malformed.code).toBe(unknown.code)
+    const unknown = expectErr(await api.settings.update(settingsRequest(ctx, { ns: 'unknown-ns', patch: {} })))
+    const malformed = expectErr(await api.settings.update(settingsRequest(ctx, { ns: 'Not A Namespace', patch: {} })))
+    expect(unknown.code).toBe('settings-registration-conflict')
+    expect(unknown.details).toEqual({ ns: 'unknown-ns', expectedRegistrationId: 'missing-registration' })
+    expect(malformed.code).toBe('settings-rejected')
   })
 
   it('maps a read-only provider refusal onto the same rejection', async () => {
@@ -604,7 +607,7 @@ describe('settings domain', () => {
     const api = createApiProxy(ctx, DEFAULTS)
     const value = expectOk(await api.settings.describe(request({})))
     expect(value.writable).toBe(false)
-    const error = expectErr(await api.settings.update(request({ ns: 'llm-deepseek', patch: {} })))
+    const error = expectErr(await api.settings.update(settingsRequest(ctx, { ns: 'llm-deepseek', patch: {} })))
     expect(error.code).toBe('settings-rejected')
     expect(error.message).toContain('read-only')
   })

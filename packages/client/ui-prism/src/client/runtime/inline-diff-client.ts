@@ -37,6 +37,7 @@ export interface InlineDiffControllerConfig {
   enabled: boolean
   localeCode: PrismLocaleCode
   getWorkspaceRoot: () => string | undefined
+  /** Current sidebar action; omission at construction or explicit undefined on update removes it. */
   onOpenInSidebar?: ((filePath: string) => void) | undefined
   doc?: Document | undefined
   win?: Window | undefined
@@ -72,6 +73,11 @@ interface DiffTargetInfo {
   delCount?: number | undefined
 }
 
+interface DiffWork {
+  workspaceRoot: string | undefined
+  requests: Map<string, { controller: AbortController; result: Promise<InlineDiffPayload | undefined> }>
+}
+
 /** Controller handling inline diff hover prefetch, cards, and context menus. */
 export class InlineDiffController {
   private enabled = false
@@ -82,8 +88,9 @@ export class InlineDiffController {
   private readonly win: Window
   private attached = false
   private readonly cache = new Map<string, InlineDiffPayload>()
-  private readonly activeCards = new Map<HTMLElement, { card: HTMLElement; filePath: string; trigger: HTMLElement }>()
+  private readonly activeCards = new Map<HTMLElement, { card: HTMLElement; filePath: string; previewPath: string; trigger: HTMLElement }>()
   private readonly hostSeq = new WeakMap<HTMLElement, number>()
+  private work: DiffWork = { workspaceRoot: undefined, requests: new Map() }
   private hoverTimer: number | null = null
   private pendingTrigger: HTMLElement | null = null
   private ctxMenuEl: HTMLDivElement | null = null
@@ -144,13 +151,21 @@ export class InlineDiffController {
   }
 
   /**
-   * Apply configuration updates and toggle controller attachment.
+   * Apply settings; disabling or changing workspace cancels pending previews.
+   * Locale/callback updates and equivalent workspace getters preserve requests.
+   * Explicit undefined retires the sidebar action in existing cards and menus.
    * @param config - Partial configuration update.
    */
   configure(config: Partial<InlineDiffControllerConfig>): void {
     if (config.localeCode) this.localeCode = config.localeCode
     if (config.getWorkspaceRoot) this.getWorkspaceRoot = config.getWorkspaceRoot
-    if (config.onOpenInSidebar) this.onOpenInSidebar = config.onOpenInSidebar
+    const hadSidebar = this.onOpenInSidebar !== undefined
+    if ('onOpenInSidebar' in config) this.onOpenInSidebar = config.onOpenInSidebar
+    this.syncWorkspace()
+    if (hadSidebar !== (this.onOpenInSidebar !== undefined)) {
+      this.closeContextMenu()
+      for (const { card, previewPath } of this.activeCards.values()) this.syncSidebarAction(card, previewPath)
+    }
     if (typeof config.enabled === 'boolean') {
       this.enabled = config.enabled
       if (this.enabled) {
@@ -172,14 +187,10 @@ export class InlineDiffController {
     this.attached = true
   }
 
-  /** Cancel pending prefetches, remove mounted cards, and detach listeners. */
+  /** Disable previews, abort owned HTTP requests, and remove cards and listeners. */
   destroy(): void {
-    this.cancelPrefetch()
-    this.closeContextMenu()
-    for (const entry of this.activeCards.values()) {
-      entry.card.remove()
-    }
-    this.activeCards.clear()
+    this.enabled = false
+    this.cancelWork(this.work.workspaceRoot)
     if (!this.attached) return
     this.doc.removeEventListener('mouseover', this.onPointerOver, true)
     this.doc.removeEventListener('mouseout', this.onPointerOut, true)
@@ -187,6 +198,25 @@ export class InlineDiffController {
     this.doc.removeEventListener('pointerdown', this.onDismissMenu, true)
     this.doc.removeEventListener('keydown', this.onKeyDown, true)
     this.attached = false
+  }
+
+  private cancelWork(workspaceRoot: string | undefined): void {
+    const previous = this.work
+    this.work = { workspaceRoot, requests: new Map() }
+    this.cancelPrefetch()
+    this.closeContextMenu()
+    this.cache.clear()
+    for (const entry of this.activeCards.values()) entry.card.remove()
+    this.activeCards.clear()
+    const requests = [...previous.requests.values()]
+    previous.requests.clear()
+    for (const request of requests) request.controller.abort()
+  }
+
+  private syncWorkspace(): DiffWork {
+    const workspaceRoot = this.getWorkspaceRoot()
+    if (workspaceRoot !== this.work.workspaceRoot) this.cancelWork(workspaceRoot)
+    return this.work
   }
 
   private cancelPrefetch(): void {
@@ -242,8 +272,10 @@ export class InlineDiffController {
     return raw
   }
 
-  private async fetchDiff(info: DiffTargetInfo): Promise<InlineDiffPayload> {
-    const workspaceRoot = this.getWorkspaceRoot()
+  private async fetchDiff(info: DiffTargetInfo): Promise<InlineDiffPayload | undefined> {
+    if (!this.enabled) return undefined
+    const work = this.syncWorkspace()
+    const workspaceRoot = work.workspaceRoot
     const resolvedUri = resolveAgainstWorkspaceRoot(info.filePath, workspaceRoot)
     const key = `${workspaceRoot ?? ''}::${resolvedUri}::${info.addCount ?? ''}::${info.delCount ?? ''}`
     const cached = this.cache.get(key)
@@ -253,6 +285,23 @@ export class InlineDiffController {
       return cached
     }
 
+    const pending = work.requests.get(key)
+    if (pending) return pending.result
+    const controller = new AbortController()
+    const result = this.requestDiff(info, resolvedUri, work, key, controller).finally(() => {
+      if (work.requests.get(key)?.controller === controller) work.requests.delete(key)
+    })
+    work.requests.set(key, { controller, result })
+    return result
+  }
+
+  private async requestDiff(
+    info: DiffTargetInfo,
+    resolvedUri: string,
+    work: DiffWork,
+    key: string,
+    controller: AbortController,
+  ): Promise<InlineDiffPayload | undefined> {
     try {
       const hints: { additions?: number; deletions?: number } = {}
       if (info.addCount !== undefined) hints.additions = info.addCount
@@ -263,8 +312,10 @@ export class InlineDiffController {
           uri: resolvedUri,
           hints,
         },
+        signal: controller.signal,
         doc: this.doc,
       })
+      if (controller.signal.aborted || !this.isCurrentWork(work)) return undefined
       if (this.cache.size >= MAX_CLIENT_LRU) {
         const oldest = this.cache.keys().next().value
         /* v8 ignore next -- non-empty LRU cache always yields first key */
@@ -274,6 +325,7 @@ export class InlineDiffController {
       this.cache.set(key, enriched)
       return enriched
     } catch (error) {
+      if (controller.signal.aborted || !this.isCurrentWork(work)) return undefined
       return {
         ok: false,
         filePath: resolvedUri,
@@ -282,7 +334,12 @@ export class InlineDiffController {
     }
   }
 
+  private isCurrentWork(work: DiffWork): boolean {
+    return this.enabled && this.work === work && work.workspaceRoot === this.getWorkspaceRoot()
+  }
+
   private async toggleCard(info: DiffTargetInfo): Promise<void> {
+    const work = this.syncWorkspace()
     const nextSeq = (this.hostSeq.get(info.mountHost) ?? 0) + 1
     this.hostSeq.set(info.mountHost, nextSeq)
     const existing = this.activeCards.get(info.mountHost)
@@ -294,11 +351,11 @@ export class InlineDiffController {
       }
     }
     const payload = await this.fetchDiff(info)
-    /* v8 ignore next -- disabled or superseded async click guard */
-    if (!this.enabled || this.hostSeq.get(info.mountHost) !== nextSeq) return
+    if (!payload || !this.isCurrentWork(work) || this.hostSeq.get(info.mountHost) !== nextSeq
+      || !info.mountHost.isConnected || !info.trigger.isConnected) return
     const card = this.renderCard(payload, info.mountHost)
     info.mountHost.insertAdjacentElement('afterend', card)
-    this.activeCards.set(info.mountHost, { card, filePath: info.filePath, trigger: info.trigger })
+    this.activeCards.set(info.mountHost, { card, filePath: info.filePath, previewPath: payload.filePath ?? '', trigger: info.trigger })
   }
 
   private renderCard(payload: InlineDiffPayload, mountHost: HTMLElement): HTMLElement {
@@ -332,12 +389,7 @@ export class InlineDiffController {
     const actions = this.doc.createElement('div')
     actions.className = 'ag-cs-inline-diff-actions'
 
-    const sidebarBtn = this.doc.createElement('button')
-    sidebarBtn.type = 'button'
-    sidebarBtn.className = 'ag-cs-inline-diff-btn'
-    sidebarBtn.textContent = translatePrism(this.localeCode, 'diffOpenSidebar')
-    sidebarBtn.addEventListener('click', () =>{  this.openSidebar(filePath) })
-    actions.appendChild(sidebarBtn)
+    if (this.onOpenInSidebar !== undefined) actions.appendChild(this.createSidebarAction(filePath))
 
     const copyBtn = this.doc.createElement('button')
     copyBtn.type = 'button'
@@ -487,10 +539,10 @@ export class InlineDiffController {
           void this.copyToClipboard(filePath)
         },
       },
-      {
+      ...(this.onOpenInSidebar === undefined ? [] : [{
         label: translatePrism(this.localeCode, 'diffOpenSidebar'),
-        run: () =>{  this.openSidebar(filePath) },
-      },
+        run: () => { this.openSidebar(filePath) },
+      }]),
       {
         label: translatePrism(this.localeCode, 'diffExpandAll'),
         run: () => {
@@ -523,6 +575,7 @@ export class InlineDiffController {
       btn.addEventListener('click', (ev) => {
         ev.preventDefault()
         ev.stopPropagation()
+        if (this.ctxMenuEl !== menu || !card.isConnected) return
         this.closeContextMenu()
         entry.run()
       })
@@ -536,13 +589,28 @@ export class InlineDiffController {
   }
 
   private openSidebar(filePath: string): void {
-    if (this.onOpenInSidebar) {
-      this.onOpenInSidebar(filePath)
-      return
+    if (this.enabled) this.onOpenInSidebar?.(filePath)
+  }
+
+  private createSidebarAction(filePath: string): HTMLButtonElement {
+    const button = this.doc.createElement('button')
+    button.type = 'button'
+    button.className = 'ag-cs-inline-diff-btn'
+    button.setAttribute('data-prism-diff-open-sidebar', '')
+    button.textContent = translatePrism(this.localeCode, 'diffOpenSidebar')
+    button.addEventListener('click', () => {
+      if (button.isConnected) this.openSidebar(filePath)
+    })
+    return button
+  }
+
+  private syncSidebarAction(card: HTMLElement, filePath: string): void {
+    const existing = card.querySelector('[data-prism-diff-open-sidebar]')
+    if (this.onOpenInSidebar === undefined) {
+      existing?.remove()
+    } else if (existing === null) {
+      card.querySelector('.ag-cs-inline-diff-actions')?.prepend(this.createSidebarAction(filePath))
     }
-    this.win.dispatchEvent(new CustomEvent('dsh:prism:omni-open', {
-      detail: { target: filePath },
-    }))
   }
 
   private async copyToClipboard(text: string): Promise<void> {

@@ -69,8 +69,26 @@ export interface PrismApiCallOptions {
   doc?: Document | undefined
 }
 
+async function refreshRejectedToken(doc: Document, rejected: string, signal?: AbortSignal): Promise<string> {
+  if (getPrismApiToken(doc) !== rejected) return getPrismApiToken(doc)
+  const response = await fetch('/', {
+    credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'text/html' },
+    ...(signal === undefined ? {} : { signal }),
+  })
+  if (!response.ok) return rejected
+  const boot = new DOMParser().parseFromString(await response.text(), 'text/html')
+  signal?.throwIfAborted()
+  const refreshed = getPrismApiToken(boot)
+  if (!/^[a-f0-9]{64}$/i.test(refreshed)) return rejected
+  // Another request may already have published a later boot while this read was pending.
+  if (getPrismApiToken(doc) === rejected) doc.querySelector(META_TOKEN_SELECTOR)?.setAttribute('content', refreshed)
+  return getPrismApiToken(doc)
+}
+
 /**
  * Send an authenticated JSON request to a `/prism-api/*` host endpoint.
+ * An explicit 401 may refresh the boot token and retry once; transport and
+ * server failures never replay a possibly committed operation.
  * @param route - Target `/prism-api/...` route.
  * @param options - Request method, JSON payload, signal, and document overrides.
  * @returns Parsed JSON response body.
@@ -97,7 +115,21 @@ export async function callPrismApi<T>(
     headers['Content-Type'] = 'application/json'
     init.body = JSON.stringify(options.body)
   }
-  const response = await fetch(url, init)
+  let response = await fetch(url, init)
+  if (response.status === 401 && token !== '') {
+    let refreshed = token
+    try {
+      refreshed = await refreshRejectedToken(doc, token, options.signal)
+    } catch (error) {
+      if (options.signal?.aborted) throw error
+      // An unavailable boot document cannot replace the original authentication error.
+    }
+    if (refreshed !== '' && refreshed !== token) {
+      options.signal?.throwIfAborted()
+      headers['X-Prism-Token'] = refreshed
+      response = await fetch(url, init)
+    }
+  }
   if (!response.ok) {
     let message = `HTTP ${response.status}`
     try {

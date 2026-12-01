@@ -141,18 +141,25 @@ export class PermissionPresetSettingsController {
     try {
       const response = await this.api.settings.mutate({
         ns: PERMISSION_SETTINGS_NS,
+        expectedRegistrationId: view.registrationId,
         ops: [{ op: 'set', path: ['defaultPreset'], value: preset }],
         expectedRevision: view.revision,
       })
       if (!response.result.ok) throw new Error(response.result.error.message)
+      const saved = response.result.value.value
+      if (response.result.value.registrationId !== view.registrationId
+        || typeof saved !== 'object' || saved === null || !('defaultPreset' in saved) || saved.defaultPreset !== preset) {
+        throw new Error('Permission settings response did not confirm the saved preset. Reload settings and retry.')
+      }
       this.saving = false
       if (this.disposed) return
       // The mirror publish reaches this row's own subscription, so the fold
       // is also what republishes the accepted value here.
-      this.describeFace.acceptView(response.result.value)
+      if (!this.describeFace.acceptView(response.result.value, view.registrationId)) this.derive()
     } catch (error) {
       this.saving = false
       if (this.disposed) return
+      this.derive()
       this.fail(error)
     }
   }

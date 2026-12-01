@@ -1,61 +1,24 @@
-/**
- * Deepy 16x10 Pixel Whale Mascot Rig & Physics Controller (`PX=3`, `96x84` canvas,
- * `whaleSpout0/1/2` water fountain, drag/throw ballistics, `360ms` pet hold,
- * `45000ms` idle loaf/sleep, `peek` mode, `streaming`/`thinking`/`error` state
- * reactions via `ctx.sessions` + DOM fallback, `46px` composer clearance without
- * `:has()`, and `0fps` idle sleep + `0x0` VRAM reclamation).
- *
- * R2 Compliance: Pure DeepSeek pixel whale mascot with zero legacy sprites or identifiers.
- */
+/** Interactive pixel whale companion driven by the active native SessionFace. */
 
-import type { ISessions, SessionId } from '@deepseek-ai/dsh-client-runtime/client'
-import type { PrismMascotMode, PrismMotionLevel } from '../../shared/schema.ts'
+import type { ConversationSnapshot, ISessions, SessionFace, SessionId } from '@deepseek-ai/dsh-client-runtime/client'
+import type { PrismHabitatMode, PrismMascotMode, PrismMotionLevel } from '../../shared/schema.ts'
+import { DEEPY_HABITAT_ART } from '../assets/habitat-props.ts'
+import { resolveDeepyHabitat } from './deepy-habitat.ts'
+import { DeepyWhaleArtwork } from './deepy-whale-art.ts'
+import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
 
-/** Pixel cell size in CSS pixels. */
-export const DEEPY_PX = 3
-/** Canvas width in CSS pixels (32 cells * 3px). */
-export const DEEPY_CANVAS_W = 96
-/** Canvas height in CSS pixels (28 cells * 3px). */
-export const DEEPY_CANVAS_H = 84
-/** Horizontal sprite origin cell offset inside the 32x28 grid. */
-export const DEEPY_OX = 8
-/** Vertical sprite origin cell offset (foot row y=10 lands at y=27 -> 81px). */
-export const DEEPY_OY = 17
-/** Normal animation tick interval (ms). */
+/** Composer artwork width in logical CSS pixels. */
+export const DEEPY_CANVAS_W = 80
+/** Composer artwork height in logical CSS pixels. */
+export const DEEPY_CANVAS_H = 56
+/** Active-pose sampling interval in milliseconds. */
 export const DEEPY_TICK_MS = 100
-/** Sleep/doze tick interval (ms). */
-export const DEEPY_DOZE_TICK_MS = 400
-/** Stationary press duration before triggering pet reaction (ms). */
+/** Stationary hold duration before the pet reaction. */
 export const DEEPY_PET_HOLD_MS = 360
-/** Inactivity duration before Deepy curls into loaf/sleep mode (ms). */
+/** Inactivity duration before the static resting pose. */
 export const DEEPY_DOZE_AFTER_MS = 45_000
-/** Drag distance threshold in CSS pixels separating click/pet from drag/throw. */
+/** Pointer travel separating activation from drag. */
 export const DEEPY_DRAG_THRESHOLD_PX = 7
-
-/** Deepy pixel whale color palette (`PRISM_SPEC.md` §7.1). */
-export const DEEPY_PALETTE: Readonly<Record<string, string>> = {
-  '#': '#4e6fff',
-  s: '#3450cf',
-  o: '#141413',
-  q: '#86a2ff',
-  Q: '#c7d6ff',
-  U: '#e5f0ff',
-  T: '#a8cbff',
-  X: '#38bdf8',
-  h: 'rgba(20, 20, 19, 0.20)',
-  r: '#ef4444',
-  y: '#fbbf24',
-  k: '#94a3b8',
-  B: '#38bdf8',
-  b: '#bae6fd',
-}
-
-/** A single pixel-art frame anchored at `(ox, oy)` in 16x10 grid space. */
-export interface PixelLayerFrame {
-  readonly ox: number
-  readonly oy: number
-  readonly rows: readonly string[]
-}
 
 /** Deepy behavioral pose identifier. */
 export type DeepyPose =
@@ -77,257 +40,6 @@ export type DeepyPose =
   | 'error'
   | 'dangle'
   | 'sleep'
-
-/** 16x10 Deepy pixel whale sprites across poses. */
-export const DEEPY_SPRITES: Readonly<Record<string, PixelLayerFrame>> = {
-  shadow: { ox: 2, oy: 10, rows: ['..hhhhhhhhhh..'] },
-  stand: {
-    ox: 0,
-    oy: 2,
-    rows: [
-      '....qqqqqq......',
-      '..qq######qq....',
-      '.q##########q...',
-      '############o##.',
-      '#####QQQUUUU###T',
-      '###QQUUUUUUU###T',
-      '..sQQQUUUUUUs.T.',
-      '...sssssssss....',
-    ],
-  },
-  squash: {
-    ox: 0,
-    oy: 4,
-    rows: [
-      '...qqqqqqqq.....',
-      '.qq########qq...',
-      '#############o#.',
-      '####QQQUUUUU###T',
-      '..sQQUUUUUUUs.T.',
-      '...ssssssssss...',
-    ],
-  },
-  loaf: {
-    ox: 1,
-    oy: 4,
-    rows: [
-      '...qqqqqqq....',
-      '.qq#######qq..',
-      '.######ss###T.',
-      '.###QQUUUU##T.',
-      '..ssUUUUUUs...',
-      '...sssssss....',
-    ],
-  },
-  stretch: {
-    ox: 0,
-    oy: 2,
-    rows: [
-      '.....qqqqqq.....',
-      '..qqq######qq...',
-      '.q###########q..',
-      '############o###',
-      '####QQQUUUUU###T',
-      '..ssQQQUUUUss..T',
-      '....ssssssss....',
-      '................',
-    ],
-  },
-  flat: {
-    ox: 0,
-    oy: 6,
-    rows: [
-      '.qqqqqqqqqqqq...',
-      '#############o#T',
-      '.QQQUUUUUUUUUsT.',
-      '..sssssssssss...',
-    ],
-  },
-  turnL: {
-    ox: 0,
-    oy: 2,
-    rows: [
-      '......qqqqqq....',
-      '....qq######qq..',
-      '...q##########q.',
-      '.##o############',
-      'T###UUUUQQQ#####',
-      'T###UUUUUUUQQ###',
-      '.T.sUUUUUUQQQs..',
-      '....sssssssss...',
-    ],
-  },
-  turnR: {
-    ox: 0,
-    oy: 2,
-    rows: [
-      '....qqqqqq......',
-      '..qq######qq....',
-      '.q##########q...',
-      '############o##.',
-      '#####QQQUUUU###T',
-      '###QQUUUUUUU###T',
-      '..sQQQUUUUUUs.T.',
-      '...sssssssss....',
-    ],
-  },
-  leanL: {
-    ox: 0,
-    oy: 2,
-    rows: [
-      '...qqqqqq.......',
-      '.qq######qq.....',
-      'q##########q....',
-      '###########o##..',
-      '####QQQUUUU###T.',
-      '..sQQUUUUUU###T.',
-      '..sQQQUUUUUs.T..',
-      '...ssssssss.....',
-    ],
-  },
-  leanR: {
-    ox: 0,
-    oy: 2,
-    rows: [
-      '.....qqqqqq.....',
-      '...qq######qq...',
-      '..q##########q..',
-      '.############o##',
-      '..####QQQUUUU###',
-      '..##QQUUUUUUU##T',
-      '...sQQQUUUUUUsT.',
-      '....sssssssss...',
-    ],
-  },
-  peek: {
-    ox: 0,
-    oy: 4,
-    rows: [
-      '....qqqqqq......',
-      '..qq######qq....',
-      '.q##########q...',
-      '############o##.',
-      '#####QQQUUUU###T',
-      '###QQUUUUUUU###T',
-    ],
-  },
-  happy: {
-    ox: 0,
-    oy: 2,
-    rows: [
-      '....qqqqqq......',
-      '..qq######qq....',
-      '.q##########q...',
-      '###########ss##.',
-      '#####QQQUUUU###T',
-      '###QQUUUUUUU###T',
-      '..sQQQUUUUUUs.T.',
-      '...sssssssss....',
-    ],
-  },
-  error: {
-    ox: 0,
-    oy: 2,
-    rows: [
-      '....qqqqqq......',
-      '..qq######qq....',
-      '.q##########q...',
-      '###########oo##.',
-      '#####QQQUUUU###T',
-      '###QQUUUUUUU###T',
-      '..sQQQUUUUUUs.T.',
-      '...sssssssss....',
-    ],
-  },
-}
-
-/** 3-frame animated cyan-blue water fountain frames (`whaleSpout0/1/2`). */
-export const WHALE_SPOUT_FRAMES: readonly PixelLayerFrame[] = [
-  {
-    ox: 5,
-    oy: -2,
-    rows: [
-      '..XX..',
-      '..XX..',
-      '..XX..',
-      '..XX..',
-    ],
-  },
-  {
-    ox: 3,
-    oy: -5,
-    rows: [
-      '.X..X..X..',
-      'X..XXXX..X',
-      '...XXXX...',
-      '...XXXX...',
-      '....XX....',
-      '....XX....',
-      '....XX....',
-    ],
-  },
-  {
-    ox: 2,
-    oy: -6,
-    rows: [
-      'X...X....X..',
-      '.X..XX..XX..',
-      '....XXXX....',
-      '.....XX.....',
-      '.....XX.....',
-      '.....XX.....',
-      '.....XX.....',
-      '.....XX.....',
-    ],
-  },
-]
-
-/** Floating mood/status pixel symbols rendered above Deepy. */
-export const DEEPY_SYMBOLS: Readonly<Record<string, PixelLayerFrame>> = {
-  heart: { ox: 5, oy: -7, rows: ['.r.r.', 'rrrrr', '.rrr.', '..r..'] },
-  spark: { ox: 5, oy: -8, rows: ['..y..', '..y..', 'yyyyy', '..y..', '..y..'] },
-  z1: { ox: 10, oy: -5, rows: ['kkkk', '..k.', '.k..', 'kkkk'] },
-  z2: { ox: 12, oy: -9, rows: ['kkk', '.k.', 'kkk'] },
-  sweat: { ox: 13, oy: -4, rows: ['.B.', 'BbB', 'BbB', '.B.'] },
-}
-
-/**
- * Draw a list of pixel layer frames onto a 2D canvas context on integer `PX` cells.
- * @param ctx2d - Target 2D rendering context.
- * @param layers - Pixel layers in draw order.
- * @param px - Cell edge size in CSS pixels.
- * @param ox - Origin X offset in grid cells.
- * @param oy - Origin Y offset in grid cells.
- */
-export function renderDeepyFrame(
-  ctx2d: CanvasRenderingContext2D,
-  layers: readonly PixelLayerFrame[],
-  px = DEEPY_PX,
-  ox = DEEPY_OX,
-  oy = DEEPY_OY,
-): void {
-  ctx2d.imageSmoothingEnabled = false
-  let lastFill = ''
-  for (const layer of layers) {
-    for (let r = 0; r < layer.rows.length; r += 1) {
-      const row = layer.rows[r]
-      /* v8 ignore next -- dense rows array */
-      if (row === undefined) continue
-      for (let c = 0; c < row.length; c += 1) {
-        const ch = row[c]
-        /* v8 ignore next -- charAt inside row bounds */
-        if (ch === undefined || ch === '.') continue
-        const color = DEEPY_PALETTE[ch]
-        if (color === undefined) continue
-        if (color !== lastFill) {
-          ctx2d.fillStyle = color
-          lastFill = color
-        }
-        ctx2d.fillRect((ox + layer.ox + c) * px, (oy + layer.oy + r) * px, px, px)
-      }
-    }
-  }
-}
 
 /** Physics state for ballistic drag/throw bounce simulation. */
 export interface DeepyPhysicsState {
@@ -383,27 +95,49 @@ export function computeBounceStep(state: DeepyPhysicsState, halfSpan: number): '
 export interface DeepyMascotConfig {
   enabled: boolean
   mascot: PrismMascotMode
+  habitat: PrismHabitatMode
   motionLevel: PrismMotionLevel
   osReducedMotion: boolean
 }
 
+function nativeSignals(snapshot: ConversationSnapshot) {
+  const lastBlock = snapshot.partial?.blocks.at(-1)
+  return {
+    running: snapshot.running,
+    thinking: snapshot.running && (
+      lastBlock?.kind === 'reasoning'
+      || lastBlock?.kind === 'tool-call'
+      || (snapshot.runningCalls.length > 0 && lastBlock?.kind !== 'text')
+    ),
+    waiting: snapshot.pending.length > 0,
+    error: snapshot.promptError !== null || snapshot.openError !== null || snapshot.lastAgentError !== null,
+  }
+}
+
 /**
- * Mounts and drives the interactive Deepy pixel whale stage above `[data-composer-card]`.
+ * Mounts and drives the interactive Deepy whale stage above `[data-composer-card]`.
  */
 export class DeepyMascotController {
   private config: DeepyMascotConfig = {
     enabled: true,
     mascot: 'whale',
+    habitat: 'auto',
     motionLevel: 'ultra',
     osReducedMotion: false,
   }
 
   private stageEl: HTMLDivElement | null = null
   private actorEl: HTMLDivElement | null = null
+  private habitatEl: HTMLImageElement | null = null
   private canvasEl: HTMLCanvasElement | null = null
+  private artwork: DeepyWhaleArtwork | null = null
+  private density = 1
   private mountedCard: HTMLElement | null = null
-  private observer: MutationObserver | null = null
+  private domSubscription: PrismDomSubscription | null = null
   private sessionUnsub: (() => void) | null = null
+  private activeSession: SessionFace | undefined
+  private activeSessionUnsub: (() => void) | null = null
+  private attached = false
   private tickTimer: ReturnType<typeof setTimeout> | null = null
   private petTimer: ReturnType<typeof setTimeout> | null = null
   private spoutTimer: ReturnType<typeof setTimeout> | null = null
@@ -421,6 +155,7 @@ export class DeepyMascotController {
   private sleeping = false
   private sessionRunning = false
   private sessionThinking = false
+  private sessionWaiting = false
   private sessionError = false
   private peekActive = false
 
@@ -452,9 +187,16 @@ export class DeepyMascotController {
 
   private readonly onActorPointerDown = (e: PointerEvent): void => {
     /* v8 ignore next -- guard for inactive or secondary button */
-    if (this.destroyed || e.button !== 0 || this.actorEl === null) return
+    if (this.destroyed || this.sleeping || this.dragging || e.button !== 0 || this.actorEl === null) return
     this.touchActivity()
+    this.clearTimers()
     this.cancelPhysics()
+    this.physics.thrown = false
+    this.physics.vx = 0
+    this.physics.vy = 0
+    this.physics.bounces = 0
+    this.spoutFrame = -1
+    this.pose = this.resolveBasePose()
     this.dragging = true
     this.dragPointerId = e.pointerId
     this.dragStartClientX = e.clientX
@@ -479,10 +221,12 @@ export class DeepyMascotController {
       this.petTriggered = true
       this.triggerReaction('pet', 1800)
     }, DEEPY_PET_HOLD_MS)
+    this.drawCurrentFrame()
+    this.scheduleNextTick()
   }
 
   private readonly onActorPointerMove = (e: PointerEvent): void => {
-    if (!this.dragging || this.destroyed || e.pointerId !== this.dragPointerId) return
+    if (!this.dragging || this.destroyed || !this.isMotionEnabled() || e.pointerId !== this.dragPointerId) return
     const dx = e.clientX - this.dragStartClientX
     const dy = e.clientY - this.dragStartClientY
     if (!this.dragMoved && Math.hypot(dx, dy) > DEEPY_DRAG_THRESHOLD_PX) {
@@ -500,8 +244,7 @@ export class DeepyMascotController {
     this.lastMoveClientX = e.clientX
     this.lastMoveAt = now
 
-    const stageW = this.stageEl?.getBoundingClientRect().width || 320
-    const halfSpan = Math.max(24, stageW / 2 - DEEPY_CANVAS_W / 2)
+    const halfSpan = this.horizontalTravelLimit()
     this.physics.x = Math.max(-halfSpan, Math.min(halfSpan, this.dragStartOffsetX + dx))
     this.physics.y = Math.max(-28, Math.min(0, dy * 0.4))
     this.physics.rot = Math.max(-0.36, Math.min(0.36, this.physics.vx * 0.025))
@@ -541,6 +284,14 @@ export class DeepyMascotController {
     this.startPhysicsLoop()
   }
 
+  private readonly onActorPointerCancel = (e: PointerEvent): void => {
+    if (!this.dragging || e.pointerId !== this.dragPointerId) return
+    this.resetInteraction()
+    this.pose = this.resolveBasePose()
+    this.drawCurrentFrame()
+    this.scheduleNextTick()
+  }
+
   private readonly onActorKeyDown = (e: KeyboardEvent): void => {
     /* v8 ignore next -- listener detached on unmount/destroy */
     if (this.destroyed) return
@@ -554,18 +305,22 @@ export class DeepyMascotController {
   /**
    * @param doc - Target Document instance.
    * @param getSessions - Optional getter for DSH `ctx.sessions`.
+   * @param observeDom - Shared owner subscription; standalone instances observe locally.
    */
   /* v8 ignore next -- SSR default document guard */
   constructor(
     private readonly doc: Document | undefined = typeof document === 'undefined' ? undefined : document,
     private readonly getSessions?: () => ISessions | undefined,
+    private readonly observeDom?: PrismDomSubscribe,
   ) {}
 
-  /** Attach DOM observers and optional `ctx.sessions` subscription. */
+  /** Attach DOM observers and current-selection tracking once; bind the visible active SessionFace. */
   attach(): void {
     /* v8 ignore next -- SSR/destroyed guard */
-    if (this.destroyed || this.doc === undefined) return
+    if (this.destroyed || this.doc === undefined || this.attached) return
+    this.attached = true
     this.doc.addEventListener('visibilitychange', this.onVisibilityOrAttr)
+    this.doc.defaultView?.addEventListener('resize', this.onVisibilityOrAttr)
 
     const sessions = this.getSessions?.()
     if (sessions !== undefined && typeof sessions.currentProvideInfo.subscribe === 'function') {
@@ -574,20 +329,22 @@ export class DeepyMascotController {
       })
     }
 
-    if (typeof MutationObserver !== 'undefined') {
-      this.observer = new MutationObserver(() => {
+    if (this.observeDom !== undefined || typeof MutationObserver !== 'undefined') {
+      const subscribe = this.observeDom ?? createPrismDomObserver(this.doc).subscribe
+      this.domSubscription = subscribe([
+        { target: this.doc.body, options: {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ['data-composer-stop', 'data-state', 'aria-expanded', 'data-ag-cs-win-blur', 'data-phase'],
+        } },
+        { target: this.doc.documentElement, options: {
+          attributes: true,
+          attributeFilter: ['data-ag-cs-win-blur', 'data-ag-cs-motion', 'data-ag-cs-style'],
+        } },
+      ], () => {
         /* v8 ignore next -- detached/destroyed guard */
         if (!this.destroyed) this.syncStageState()
-      })
-      this.observer.observe(this.doc.body, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ['data-composer-stop', 'data-state', 'aria-expanded', 'data-ag-cs-win-blur', 'data-phase'],
-      })
-      this.observer.observe(this.doc.documentElement, {
-        attributes: true,
-        attributeFilter: ['data-ag-cs-win-blur', 'data-ag-cs-motion', 'data-ag-cs-style'],
       })
     }
 
@@ -599,7 +356,9 @@ export class DeepyMascotController {
    * @param next - Updated mascot configuration.
    */
   configure(next: DeepyMascotConfig): void {
+    const wasAnimated = this.isMotionEnabled()
     this.config = next
+    if (wasAnimated && !this.isMotionEnabled()) this.resetInteraction()
     this.syncStageState()
   }
 
@@ -609,13 +368,23 @@ export class DeepyMascotController {
    * @param durationMs - Reaction duration in milliseconds.
    */
   triggerReaction(kind: 'whaleSpout' | 'pet' = 'whaleSpout', durationMs = 1600): void {
+    if (this.destroyed || this.stageEl === null || this.sleeping) return
     this.touchActivity()
     this.pose = kind
-    this.spoutFrame = 0
+    this.spoutFrame = this.isMotionEnabled() ? 0 : -1
     this.symFrame += 1
     this.drawCurrentFrame()
+    this.scheduleNextTick()
 
     if (this.spoutTimer !== null) clearTimeout(this.spoutTimer)
+    if (!this.isMotionEnabled()) {
+      this.spoutTimer = setTimeout(() => {
+        this.spoutTimer = null
+        this.pose = this.resolveBasePose()
+        this.drawCurrentFrame()
+      }, durationMs)
+      return
+    }
     const startedAt = Date.now()
     const advance = (): void => {
       /* v8 ignore next -- cleared on destroy */
@@ -628,7 +397,7 @@ export class DeepyMascotController {
         this.drawCurrentFrame()
         return
       }
-      this.spoutFrame = (this.spoutFrame + 1) % WHALE_SPOUT_FRAMES.length
+      this.spoutFrame = (this.spoutFrame + 1) % 12
       this.drawCurrentFrame()
       this.spoutTimer = setTimeout(advance, DEEPY_TICK_MS)
     }
@@ -664,8 +433,10 @@ export class DeepyMascotController {
     }
 
     const stage = this.ensureMounted(card)
+    this.syncActiveSession()
     this.syncClearance(card)
-    this.readRuntimeAndDomSignals()
+    this.readRuntimeSignals(card)
+    this.syncHabitat()
 
     if (this.peekActive) {
       stage.setAttribute('data-ag-mascot-peek', '1')
@@ -686,18 +457,21 @@ export class DeepyMascotController {
     this.destroyed = true
     this.clearTimers()
     this.cancelPhysics()
-    this.observer?.disconnect()
-    this.observer = null
+    this.domSubscription?.unsubscribe()
+    this.domSubscription = null
     this.sessionUnsub?.()
     this.sessionUnsub = null
     this.doc?.removeEventListener('visibilitychange', this.onVisibilityOrAttr)
+    this.doc?.defaultView?.removeEventListener('resize', this.onVisibilityOrAttr)
     this.unmountStage()
   }
 
   private isFeatureActive(): boolean {
-    if (!this.config.enabled || this.config.mascot === 'off') return false
-    if (this.config.motionLevel === 'off' && this.config.osReducedMotion) return false
-    return this.config.motionLevel !== 'off'
+    return this.config.enabled && this.config.mascot !== 'off'
+  }
+
+  private isMotionEnabled(): boolean {
+    return this.config.motionLevel !== 'off' && !this.config.osReducedMotion
   }
 
   private shouldSleep(): boolean {
@@ -722,7 +496,6 @@ export class DeepyMascotController {
     stage.className = 'ag-cs-mascot-stage'
     stage.setAttribute('data-mascot-stage', 'true')
     stage.setAttribute('data-ag-cs-mascot-species', 'whale')
-    stage.setAttribute('aria-hidden', 'true')
 
     const actor = this.doc.createElement('div')
     actor.className = 'ag-v2-mascot-actor'
@@ -734,6 +507,7 @@ export class DeepyMascotController {
     canvas.className = 'ag-v2-mascot-canvas'
     canvas.width = DEEPY_CANVAS_W
     canvas.height = DEEPY_CANVAS_H
+    canvas.setAttribute('aria-label', '蓝色鲸鱼 Deepy')
     canvas.setAttribute('aria-hidden', 'true')
 
     actor.appendChild(canvas)
@@ -743,31 +517,41 @@ export class DeepyMascotController {
     actor.addEventListener('pointerdown', this.onActorPointerDown)
     actor.addEventListener('pointermove', this.onActorPointerMove)
     actor.addEventListener('pointerup', this.onActorPointerUp)
-    actor.addEventListener('pointercancel', this.onActorPointerUp)
+    actor.addEventListener('pointercancel', this.onActorPointerCancel)
+    actor.addEventListener('lostpointercapture', this.onActorPointerCancel)
     actor.addEventListener('keydown', this.onActorKeyDown)
 
     this.stageEl = stage
     this.actorEl = actor
     this.canvasEl = canvas
+    this.artwork = new DeepyWhaleArtwork(this.doc, () => {
+      if (this.destroyed || this.canvasEl !== canvas) return
+      this.lastSignature = ''
+      this.drawCurrentFrame()
+    })
     this.lastSignature = ''
     this.applyActorTransform()
     return stage
   }
 
   private unmountStage(): void {
-    this.clearTimers()
-    this.cancelPhysics()
+    this.releaseActiveSession()
+    this.resetInteraction()
     if (this.actorEl !== null) {
       this.actorEl.removeEventListener('pointerdown', this.onActorPointerDown)
       this.actorEl.removeEventListener('pointermove', this.onActorPointerMove)
       this.actorEl.removeEventListener('pointerup', this.onActorPointerUp)
-      this.actorEl.removeEventListener('pointercancel', this.onActorPointerUp)
+      this.actorEl.removeEventListener('pointercancel', this.onActorPointerCancel)
+      this.actorEl.removeEventListener('lostpointercapture', this.onActorPointerCancel)
       this.actorEl.removeEventListener('keydown', this.onActorKeyDown)
     }
     this.reclaimCanvas()
+    this.artwork?.dispose()
+    this.artwork = null
     this.stageEl?.remove()
     this.stageEl = null
     this.actorEl = null
+    this.habitatEl = null
     this.canvasEl = null
     this.mountedCard?.removeAttribute('data-ag-cs-mascot-anchor')
     this.mountedCard = null
@@ -802,54 +586,59 @@ export class DeepyMascotController {
     }
   }
 
-  private readRuntimeAndDomSignals(): void {
+  private syncActiveSession(): void {
+    const sessions = this.getSessions?.()
+    const sessionId = sessions?.currentProvideInfo.getSnapshot().sessionId as SessionId | undefined
+    const scope = sessionId !== undefined ? sessions?.scope(sessionId) : undefined
+    const next = scope !== undefined ? sessions?.sessionOf(scope) : undefined
+    if (next === this.activeSession) return
+    this.releaseActiveSession()
+    this.resetInteraction()
+    this.activeSession = next
+    if (next !== undefined) {
+      this.activeSessionUnsub = next.subscribe(() => {
+        if (!this.destroyed && this.activeSession === next) this.syncStageState()
+      })
+    }
+  }
+
+  private releaseActiveSession(): void {
+    this.activeSessionUnsub?.()
+    this.activeSessionUnsub = null
+    this.activeSession = undefined
+  }
+
+  private readRuntimeSignals(card: HTMLElement): void {
     /* v8 ignore next -- SSR guard */
     if (this.doc === undefined) return
-    let running = false
-    let thinking = false
-    let error = false
-
-    const sessions = this.getSessions?.()
-    const info = sessions?.currentProvideInfo.getSnapshot()
-    const sessionId = info?.sessionId as SessionId | undefined
-    if (sessionId !== undefined && sessions !== undefined) {
-      const scope = sessions.scope(sessionId)
-      const sessionFace = scope !== undefined ? sessions.sessionOf(scope) : undefined
-      const snap = sessionFace?.getSnapshot()
-      if (snap !== undefined) {
-        running = snap.running
-        error = snap.promptError !== null || snap.openError !== null
+    const snapshot = this.activeSession?.getSnapshot()
+    const signals = snapshot !== undefined
+      ? nativeSignals(snapshot)
+      : {
+        running: this.doc.querySelector('[data-composer-submit][data-composer-stop]') !== null,
+        thinking: this.doc.querySelector('[data-variant="think"][data-state="running"]') !== null,
+        waiting: this.doc.querySelector('[role="menu"], [role="listbox"], [data-composer-seat] [data-approval-panel]') !== null,
+        error: this.doc.querySelector('[data-state="error"]') !== null,
       }
-    }
+    const { running, thinking, waiting, error } = signals
+    const menuOpen = waiting || card.querySelector('[aria-expanded="true"]') !== null
 
-    if (!running && this.doc.querySelector('[data-composer-submit][data-composer-stop]') !== null) {
-      running = true
-    }
-    if (this.doc.querySelector('[data-variant="think"][data-state="running"]') !== null) {
-      thinking = true
-    }
-    if (!error && this.doc.querySelector('[data-state="error"]') !== null) {
-      error = true
-    }
-
-    const menuOpen = this.doc.querySelector(
-      '[role="menu"], [role="listbox"], [data-composer-seat] [data-approval-panel], [data-composer-card] [aria-expanded="true"]',
-    ) !== null
-
-    const prevBusy = this.sessionRunning || this.sessionThinking || this.sessionError
-    const nextBusy = running || thinking || error
-    if (nextBusy && !prevBusy) {
+    const prevBusy = this.sessionRunning || this.sessionThinking || this.sessionWaiting || this.sessionError
+    if ((error && !this.sessionError) || (waiting && !this.sessionWaiting)) this.resetInteraction()
+    const nextBusy = running || thinking || error || waiting
+    if (nextBusy !== prevBusy) {
       this.touchActivity()
     }
     this.sessionRunning = running
     this.sessionThinking = thinking
+    this.sessionWaiting = waiting
     this.sessionError = error
     this.peekActive = menuOpen
   }
 
   private resolveBasePose(): DeepyPose {
-    if (this.peekActive) return 'peek'
     if (this.sessionError) return 'error'
+    if (this.peekActive) return 'peek'
     if (this.sessionThinking) return 'thinking'
     if (this.sessionRunning) return 'streaming'
     if (Date.now() - this.lastActivityAt >= DEEPY_DOZE_AFTER_MS) return 'sleep'
@@ -858,15 +647,19 @@ export class DeepyMascotController {
 
   private enterSleep(): void {
     this.sleeping = true
-    this.clearTickTimer()
+    this.stageEl?.setAttribute('data-habitat-motion', 'off')
+    this.resetInteraction()
     this.reclaimCanvas()
   }
 
   private wakeUp(): void {
     this.sleeping = false
-    if (this.canvasEl !== null && (this.canvasEl.width !== DEEPY_CANVAS_W || this.canvasEl.height !== DEEPY_CANVAS_H)) {
-      this.canvasEl.width = DEEPY_CANVAS_W
-      this.canvasEl.height = DEEPY_CANVAS_H
+    this.density = Math.min(3, Math.max(1, this.doc?.defaultView?.devicePixelRatio ?? 1))
+    const width = Math.round(DEEPY_CANVAS_W * this.density)
+    const height = Math.round(DEEPY_CANVAS_H * this.density)
+    if (this.canvasEl !== null && (this.canvasEl.width !== width || this.canvasEl.height !== height)) {
+      this.canvasEl.width = width
+      this.canvasEl.height = height
       this.lastSignature = ''
     }
     if (this.spoutTimer === null && !this.dragging && !this.physics.thrown) {
@@ -877,10 +670,10 @@ export class DeepyMascotController {
   }
 
   private scheduleNextTick(): void {
-    this.clearTickTimer()
     /* v8 ignore next -- guarded by wakeUp before scheduling */
-    if (this.destroyed || this.sleeping || !this.isFeatureActive()) return
-    const delay = this.pose === 'sleep' ? DEEPY_DOZE_TICK_MS : DEEPY_TICK_MS
+    if (this.destroyed || this.sleeping || !this.isFeatureActive() || !this.isMotionEnabled()) return
+    if (this.pose === 'sleep' || this.tickTimer !== null) return
+    const delay = DEEPY_TICK_MS
     this.tickTimer = setTimeout(() => {
       this.tickTimer = null
       /* v8 ignore next -- cleared on destroy */
@@ -899,8 +692,7 @@ export class DeepyMascotController {
     const step = (): void => {
       /* v8 ignore next -- cancelled on destroy/unmount */
       if (this.destroyed || this.stageEl === null) return
-      const stageW = this.stageEl.getBoundingClientRect().width || 320
-      const halfSpan = Math.max(24, stageW / 2 - DEEPY_CANVAS_W / 2)
+      const halfSpan = this.horizontalTravelLimit()
       const outcome = computeBounceStep(this.physics, halfSpan)
       if (outcome === 'bounce') {
         this.pose = 'squash'
@@ -943,6 +735,47 @@ export class DeepyMascotController {
     this.physicsRaf = 0
   }
 
+  private horizontalTravelLimit(): number {
+    const stage = this.stageEl
+    const actor = this.actorEl
+    if (stage === null || actor === null) return DEEPY_CANVAS_W / 2
+    const stageBounds = stage.getBoundingClientRect()
+    const stageWidth = stageBounds.width || 320
+    const actorWidth = actor.offsetWidth || DEEPY_CANVAS_W
+    const actorLeft = stageBounds.width > 0
+      ? actor.offsetLeft
+      : (stageWidth - actorWidth) / 2
+    return Math.max(24, Math.min(actorLeft, stageWidth - actorLeft - actorWidth))
+  }
+
+  private resetInteraction(): void {
+    this.clearTimers()
+    this.cancelPhysics()
+    const pointerId = this.dragPointerId
+    this.dragging = false
+    this.dragPointerId = null
+    if (pointerId !== null && typeof this.actorEl?.releasePointerCapture === 'function') {
+      try {
+        this.actorEl.releasePointerCapture(pointerId)
+      } catch {
+        // Synthetic events and already-released pointers have no capture to release.
+      }
+    }
+    this.dragMoved = false
+    this.petTriggered = false
+    this.physics.x = 0
+    this.physics.y = 0
+    this.physics.vx = 0
+    this.physics.vy = 0
+    this.physics.rot = 0
+    this.physics.bounces = 0
+    this.physics.thrown = false
+    this.spoutFrame = -1
+    this.symFrame = 0
+    this.lastSignature = ''
+    this.applyActorTransform()
+  }
+
   private applyActorTransform(): void {
     /* v8 ignore next -- actorEl initialized in ensureMounted */
     if (this.actorEl === null) return
@@ -951,46 +784,54 @@ export class DeepyMascotController {
 
   private drawCurrentFrame(): void {
     if (this.canvasEl === null || this.sleeping) return
+    this.syncHabitat()
     const ctx2d = this.canvasEl.getContext('2d')
     if (ctx2d === null) return
 
-    const spoutIdx = this.spoutFrame >= 0
-      ? this.spoutFrame
-      : this.pose === 'streaming'
-        ? this.symFrame % WHALE_SPOUT_FRAMES.length
-        : -1
-
-    const bodyKey =
-      this.pose === 'sleep' ? 'loaf'
-        : this.pose === 'whaleSpout' || this.pose === 'pet' ? 'happy'
-          : this.pose === 'streaming' ? (this.symFrame % 2 === 0 ? 'happy' : 'stretch')
-            : this.pose === 'thinking' ? (this.symFrame % 4 < 2 ? 'leanL' : 'leanR')
-              : this.pose === 'dangle' ? 'stretch'
-                : this.pose
-
-    const symKey =
-      this.pose === 'pet' ? 'heart'
-        : this.pose === 'error' ? 'sweat'
-          : this.pose === 'sleep' ? (this.symFrame % 2 === 0 ? 'z1' : 'z2')
-            : this.pose === 'thinking' ? 'spark'
-              : ''
-
-    const sig = `${bodyKey}:${spoutIdx}:${symKey}`
+    const animated = this.isMotionEnabled()
+    const active = ['streaming', 'thinking', 'whaleSpout', 'pet'].includes(this.pose)
+    const phase = animated && active ? this.symFrame : 0
+    const sig = `${this.pose}:${phase}:${this.density}`
     if (sig === this.lastSignature) return
     this.lastSignature = sig
+    this.stageEl?.setAttribute('data-deepy-pose', this.pose)
+    this.canvasEl.setAttribute('data-deepy-state', this.pose)
+    ctx2d.setTransform(this.density, 0, 0, this.density, 0, 0)
+    this.artwork?.paint(ctx2d, {
+      width: DEEPY_CANVAS_W, height: DEEPY_CANVAS_H,
+      pose: this.pose, phase, animated,
+    })
+  }
 
-    const layers: PixelLayerFrame[] = []
-    const shadowCandidate = (this.pose !== 'peek' && !this.dragging && this.physics.y >= -2)
-      ? DEEPY_SPRITES.shadow
-      : undefined
-    const spoutCandidate = spoutIdx >= 0 ? WHALE_SPOUT_FRAMES[spoutIdx] : undefined
-    const symCandidate = symKey !== '' ? DEEPY_SYMBOLS[symKey] : undefined
-    for (const candidate of [shadowCandidate, DEEPY_SPRITES[bodyKey], spoutCandidate, symCandidate]) {
-      if (candidate !== undefined) layers.push(candidate)
+  private syncHabitat(): void {
+    const stage = this.stageEl
+    if (stage === null || this.doc === undefined) return
+    const mode = resolveDeepyHabitat(this.config.habitat, Date.now(), this.activeSession !== undefined && this.sessionWaiting)
+    if (mode === null) {
+      this.habitatEl?.remove()
+      this.habitatEl = null
+      return
     }
-
-    ctx2d.clearRect(0, 0, DEEPY_CANVAS_W, DEEPY_CANVAS_H)
-    renderDeepyFrame(ctx2d, layers)
+    if (this.habitatEl === null) {
+      const image = this.doc.createElement('img')
+      image.className = 'ag-v2-habitat-prop'
+      image.alt = ''
+      image.setAttribute('aria-hidden', 'true')
+      image.draggable = false
+      image.width = 24
+      image.height = 30
+      stage.append(image)
+      this.habitatEl = image
+    }
+    if (this.habitatEl.getAttribute('data-habitat-mode') !== mode) {
+      this.habitatEl.src = DEEPY_HABITAT_ART[mode]
+      this.habitatEl.setAttribute('data-habitat-mode', mode)
+      const light = ['lamp', 'lantern', 'candle', 'campfire'].includes(mode) ? 'warm'
+        : ['crystal', 'starjar'].includes(mode) ? 'prism' : 'none'
+      this.habitatEl.setAttribute('data-habitat-light', light)
+    }
+    const motion = this.isMotionEnabled() && !this.sleeping ? 'on' : 'off'
+    if (stage.getAttribute('data-habitat-motion') !== motion) stage.setAttribute('data-habitat-motion', motion)
   }
 
   private reclaimCanvas(): void {

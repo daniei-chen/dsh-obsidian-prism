@@ -28,7 +28,7 @@ afterEach(async () => {
 })
 
 /** Write a cordis.yml with one webserver row, then boot it through the real Loader. */
-async function loadComposition(port = 0): Promise<Context> {
+async function loadComposition(port = 0, mountRoutes?: (ctx: Context) => Promise<void>): Promise<Context> {
   root = await mkdtemp(join(tmpdir(), 'dsh-webserver-loader-'))
   const configPath = join(root, 'cordis.yml')
   await writeFile(configPath, [
@@ -36,6 +36,7 @@ async function loadComposition(port = 0): Promise<Context> {
     '  config:',
     "    host: '127.0.0.1'",
     `    port: ${String(port)}`,
+    ...mountRoutes === undefined ? [] : ["- name: 'delayed-routes'"],
     '',
   ].join('\n'))
 
@@ -45,6 +46,7 @@ async function loadComposition(port = 0): Promise<Context> {
   context.loader.builtins.include = Include
   const modules = new Map<string, unknown>([
     ['@deepseek-ai/dsh-host-webserver', HttpServer],
+    ['delayed-routes', { inject: ['webServer'], apply: mountRoutes }],
   ])
   context.loader.internal = {
     version: 'v2',
@@ -86,6 +88,42 @@ async function upgrade(port: number, path: string): Promise<ReturnType<typeof co
 }
 
 describe('real Loader composition', () => {
+  it('holds early HTTP and upgrade requests until sibling routes finish mounting', { timeout: 60_000 }, async () => {
+    let release!: () => void
+    let bound!: (port: number) => void
+    const pending = new Promise<void>((resolve) => { release = resolve })
+    const listening = new Promise<number>((resolve) => { bound = resolve })
+    const boot = loadComposition(0, async (ctx) => {
+      bound(ctx.webServer.port)
+      await pending
+      ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/late', handler: (_req, res) => {
+        res.writeHead(200)
+        res.end('READY')
+      } }))
+      ctx.effect(() => ctx.webServer.registerUpgrade({ path: '/late', handler: (_req, socket) => {
+        socket.end('HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: dsh-test\r\n\r\n')
+      } }))
+    })
+    const port = await listening
+    const earlyHttp = request(port, '/late')
+    const socket = connect(port, '127.0.0.1')
+    const packets: string[] = []
+    socket.on('data', (data) => { packets.push(String(data)) })
+    const closed = once(socket, 'close')
+    await once(socket, 'connect')
+    socket.write('GET /late HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: Upgrade\r\nUpgrade: dsh-test\r\n\r\n')
+    try {
+      // Keep the route owner pending while the bound socket receives the reconnect attempts.
+      await new Promise((resolve) => { setTimeout(resolve, 100) })
+    } finally {
+      release()
+      await boot
+    }
+    expect(await earlyHttp).toEqual({ status: 200, body: 'READY' })
+    await closed
+    expect(packets.join('')).toContain('101 Switching Protocols')
+  })
+
   // Real-Loader composition resolves workspace packages through tsx at test
   // time; first resolution after the host/client program split is slow enough
   // to trip the default 5s budget on cold caches.

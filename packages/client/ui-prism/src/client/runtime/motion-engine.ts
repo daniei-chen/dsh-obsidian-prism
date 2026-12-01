@@ -396,6 +396,16 @@ export function syncSpringCssVars(root?: HTMLElement | null): void {
   }
 }
 
+/**
+ * Remove the spring properties owned by Prism when motion is disabled or the plugin unloads.
+ * @param root - Root element that received Prism's spring properties.
+ */
+export function clearSpringCssVars(root: HTMLElement): void {
+  for (const preset of Object.keys(SPRING_PRESETS)) {
+    root.style.removeProperty(`--ag-spring-${preset}`)
+  }
+}
+
 const noop = (durationMs = 0, easing = 'linear'): SpringHandle => ({
   animation: null,
   durationMs,

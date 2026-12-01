@@ -7,6 +7,7 @@
  */
 
 import type { RpcRequest, RpcResponse } from './rpc.ts'
+import type { SettingsRegistrationId } from '@deepseek-ai/dsh-settings/types'
 
 /** One schema-declared secret slot inside a redacted namespace value. */
 export interface SettingsSecretView {
@@ -20,6 +21,8 @@ export interface SettingsSecretView {
 export interface SettingsNamespaceView {
   /** Namespace key (`llm-deepseek`, `llm-pi-ai`, …). */
   ns: string
+  /** Identity of the live namespace registration; revision numbers are comparable only within it. */
+  registrationId: SettingsRegistrationId
   /** Serialized schemastery schema envelope (`schema.toJSON()`); rehydrate with `new Schema(json)`. */
   schema: unknown
   /** Redacted resolved value (schema defaults → composition base → user layer). */
@@ -33,7 +36,7 @@ export interface SettingsNamespaceView {
   /** Every schema-declared secret slot with its configured state. */
   secrets: SettingsSecretView[]
   /**
-   * Monotonic revision of the raw user section this view was read at. Send it
+   * Revision of the raw user section within this registration. Send it
    * back as `expectedRevision` on a write so a stale editor is refused rather
    * than silently overwriting a concurrent change.
    */
@@ -80,8 +83,15 @@ export interface SettingsApi {
    * direction); a form that leaves a secret untouched simply omits it and the
    * merge preserves the stored value. Responds with the namespace's new
    * redacted view; a schema or storage rejection is `settings-rejected`.
+   * expectedRegistrationId is required; a retired identity answers
+   * settings-registration-conflict, even when expectedRevision still matches.
    */
-  update(request: RpcRequest<{ ns: string; patch: object; expectedRevision?: number }>): Promise<RpcResponse<SettingsNamespaceView>>
+  update(request: RpcRequest<{
+    ns: string
+    patch: object
+    expectedRegistrationId: SettingsRegistrationId
+    expectedRevision?: number
+  }>): Promise<RpcResponse<SettingsNamespaceView>>
 
   /**
    * Replace one namespace's user section wholesale — the removal/reset path a
@@ -90,7 +100,12 @@ export interface SettingsApi {
    * fold the descriptor's `user` layer (and re-supply any secret it wants to
    * keep) or accept the reset.
    */
-  replace(request: RpcRequest<{ ns: string; section: object; expectedRevision?: number }>): Promise<RpcResponse<SettingsNamespaceView>>
+  replace(request: RpcRequest<{
+    ns: string
+    section: object
+    expectedRegistrationId: SettingsRegistrationId
+    expectedRevision?: number
+  }>): Promise<RpcResponse<SettingsNamespaceView>>
 
   /**
    * Apply path-addressed edits to one namespace's user section, resolved
@@ -101,6 +116,11 @@ export interface SettingsApi {
    * deliberate wholesale reset.
    */
   mutate(
-    request: RpcRequest<{ ns: string; ops: SettingsPathOpView[]; expectedRevision?: number }>,
+    request: RpcRequest<{
+      ns: string
+      ops: SettingsPathOpView[]
+      expectedRegistrationId: SettingsRegistrationId
+      expectedRevision?: number
+    }>,
   ): Promise<RpcResponse<SettingsNamespaceView>>
 }

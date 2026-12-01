@@ -1,29 +1,29 @@
-DSH Prism (deepseek_harness_prism)
-Built on DeepSeek Harness (https://github.com/deepseek-ai/deepseek-harness)
-Integrating @deepseek-ai/dsh-client-ui-prism (ported from Obsidian Prism by @RMvdesi)
+DSH Obsidian Prism
+An independent Obsidian Prism adaptation for DeepSeek Harness.
 
-================================================================================
-DUAL-LICENSE & ATTRIBUTION NOTICE
-================================================================================
+Original theme: Obsidian Prism, Copyright (C) 2026 RMvdesi.
+Source: https://github.com/RMvdesi/obsidian-prism
+Original notices are preserved verbatim in NOTICE.upstream.
 
-1. DeepSeek Harness Workspace & Host/Core Packages (`MIT License`)
-   Copyright (c) 2026 DeepSeek
-   Licensed under the MIT License (see `LICENSE` in the repository root).
-   Third-party dependency notices for the workspace are automatically compiled
-   in `THIRD_PARTY_NOTICES.md`.
+Initial Harness adaptation: DeepSeek Harness Prism Contributors,
+2026-11-27..2026-11-28. Its attribution and modification notices are
+preserved in packages/client/ui-prism/NOTICE and THIRD_PARTY_NOTICES.md.
 
-2. `@deepseek-ai/dsh-client-ui-prism` (`GPL-3.0-only` + Section 7 Attribution)
-   Location: `packages/client/ui-prism/`
-   Derived from Obsidian Prism (https://github.com/RMvdesi/obsidian-prism),
-   Copyright (C) 2026 RMvdesi.
-   DeepSeek Harness port modifications (C) 2026 DeepSeek Harness Prism Contributors
-   (2026-11-27..2026-11-28).
-   Licensed under GNU General Public License v3.0 (`GPL-3.0-only`); see
-   `packages/client/ui-prism/LICENSE`, `packages/client/ui-prism/NOTICE`, and
-   `packages/client/ui-prism/THIRD_PARTY_NOTICES.md` for full GPL-3.0 Section 7
-   and absorbed MIT component notices.
+Modifications in this repository, 2026-11-28..2026-12-01:
+- Native-layout-preserving theme defaults and optional closable dashboard.
+- Reversible engine lifetime and cancellation of disabled background work.
+- Shared canvas frame-rate policy and wallpaper object URL lifetime repair.
+- Reproducible plugin development commands and focused integration CI.
+- Candidate-before-publication configuration writes and conditional controller lifetimes.
+- Native-catalog perspective keycaps adapted from the upstream periodic keyboard geometry and camera.
+- Closed keycap dish geometry, optical surface shading and exposed cross-stem travel.
+- Per-operation HTTP cancellation through translation and suggestion queues and upstream body reads.
 
-3. Brand & Non-Affiliation Notice
-   Pursuant to `BRAND_GUIDELINES.md`, DSH Prism is an independent community
-   integration built on DeepSeek Harness and is not an official release of
-   DeepSeek AI or @RMvdesi / Obsidian Prism.
+The Prism adaptation and assembled derivative are distributed under
+GPL-3.0-only; see LICENSE and the preserved notices. The included Harness
+source retains its MIT notices (LICENSE.harness and package manifests).
+Vendored dependencies retain their own license and attribution files.
+
+This is a community project, not an official release of DeepSeek AI,
+RMvdesi, Google, or Antigravity. Their names identify compatibility and
+source provenance, not sponsorship or endorsement.

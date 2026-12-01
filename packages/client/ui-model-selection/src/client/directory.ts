@@ -40,8 +40,10 @@ export class ModelDirectory {
     current: null, routable: null, groups: [], failures: [], status: 'idle', error: null,
   })
 
-  /** Latest operation wins; an older response never overwrites a newer one. */
+  /** Selection/reset ownership; catalog refreshes cannot retire a pending selection. */
   private generation = 0
+  /** Catalog requests have independent ownership because settings saves trigger refreshes. */
+  private catalogGeneration = 0
   private disposed = false
 
   /**
@@ -57,30 +59,45 @@ export class ModelDirectory {
 
   /**
    * Refresh the advisory directory (both entries call this on open).
-   * Failure preserves the last good groups and current selection.
+   * Failure preserves the last good groups and current selection. A refresh
+   * started during selection only updates advisory catalog data.
    * @returns the fresh directory value.
+   * @throws The Host or transport failure after publishing it for the current request.
    */
   async load(): Promise<SessionModels> {
     this.assertAvailable()
-    const generation = ++this.generation
-    this.store.update((s) => { s.status = 'loading'; s.error = null })
-    const { result } = await this.sessions.models({ sessionId: this.sessionId })
-    if (this.disposed || generation !== this.generation) {
+    const generation = this.generation
+    const catalogGeneration = ++this.catalogGeneration
+    const duringSelection = this.store.getSnapshot().status === 'selecting'
+    if (!duringSelection) this.store.update((s) => { s.status = 'loading'; s.error = null })
+    let response: Awaited<ReturnType<IApiClient['sessions']['models']>>
+    try {
+      response = await this.sessions.models({ sessionId: this.sessionId })
+    } catch (error) {
+      if (!this.disposed && generation === this.generation && catalogGeneration === this.catalogGeneration && !duringSelection) {
+        this.store.update((s) => { s.status = 'error'; s.error = error instanceof Error ? error.message : String(error) })
+      }
+      throw error
+    }
+    const { result } = response
+    if (this.disposed || generation !== this.generation || catalogGeneration !== this.catalogGeneration) {
       if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`)
       return result.value
     }
     if (!result.ok) {
-      this.store.update((s) => { s.status = 'error'; s.error = `${result.error.code}: ${result.error.message}` })
+      if (!duringSelection) this.store.update((s) => { s.status = 'error'; s.error = `${result.error.code}: ${result.error.message}` })
       throw new Error(`session.models failed: ${result.error.code}: ${result.error.message}`)
     }
     const { current, routable, groups, failures } = result.value
     this.store.update((s) => {
-      s.current = current
-      s.routable = routable
       s.groups = groups
       s.failures = failures
-      s.status = 'ready'
-      s.error = null
+      if (!duringSelection) {
+        s.current = current
+        s.routable = routable
+        s.status = 'ready'
+        s.error = null
+      }
     })
     return result.value
   }
@@ -90,19 +107,29 @@ export class ModelDirectory {
    * updates the shared current; failure surfaces on the store and throws so
    * each entry's own retry surface engages.
    * @param selection - provider, provider-owned model id, and optional adapter-owned effort.
- */
+   * @throws The Host or transport failure after publishing it for the current selection.
+   */
   async select(selection: ModelSelection): Promise<void> {
     this.assertAvailable()
     const generation = ++this.generation
     this.store.update((s) => { s.status = 'selecting'; s.error = null })
-    const { result } = await this.sessions.selectModel({
-      sessionId: this.sessionId,
-      provider: selection.provider,
-      model: selection.model,
-      ...selection.reasoningEffort === undefined
-        ? {}
-        : { reasoningEffort: selection.reasoningEffort },
-    })
+    let response: Awaited<ReturnType<IApiClient['sessions']['selectModel']>>
+    try {
+      response = await this.sessions.selectModel({
+        sessionId: this.sessionId,
+        provider: selection.provider,
+        model: selection.model,
+        ...selection.reasoningEffort === undefined
+          ? {}
+          : { reasoningEffort: selection.reasoningEffort },
+      })
+    } catch (error) {
+      if (!this.disposed && generation === this.generation) {
+        this.store.update((s) => { s.status = 'error'; s.error = error instanceof Error ? error.message : String(error) })
+      }
+      throw error
+    }
+    const { result } = response
     if (this.disposed || generation !== this.generation) {
       if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`)
       return

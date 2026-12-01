@@ -1,7 +1,8 @@
 /**
  * Cursor-reactive 2D Prism Rim Canvas for `[data-composer-card]` (`1800ms` idle
  * `0x0` VRAM reclamation, `dpr <= 1.5`, `1.5px` pointer deadzone, and CSS
- * `--ag-px`/`--ag-py` radial fallback when 2D Canvas is unavailable).
+ * `--ag-px`/`--ag-py` radial fallback when 2D Canvas is unavailable). Hidden
+ * documents release backing stores and timers until the next visible pointer input.
  */
 
 import type { PrismAccentTone, PrismPalette } from '../../shared/schema.ts'
@@ -134,7 +135,7 @@ export function resolveRimStops(
 /** Controller managing cursor-reactive Prism Rim Canvases on composer cards. */
 export class PrismRimCanvasController {
   private readonly canvases = new WeakMap<HTMLElement, HTMLCanvasElement>()
-  private readonly idleTimers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>()
+  private readonly idleTimers = new Map<HTMLElement, ReturnType<typeof setTimeout>>()
   private readonly lastPointer = new WeakMap<HTMLElement, { x: number; y: number }>()
   private enabled = true
   private palette: PrismPalette = 'obsidian'
@@ -145,18 +146,28 @@ export class PrismRimCanvasController {
 
   private readonly onPointerMove = (e: PointerEvent): void => {
     if (!this.enabled || this.destroyed || this.ambientMul <= 0) return
-    const target = e.target as Element | null
-    const card = target?.closest<HTMLElement>('[data-composer-card]') ?? null
+    const target = e.target
+    if (!(target instanceof Element)) return
+    const card = target.closest<HTMLElement>('[data-composer-card]')
     if (card === null) return
     this.renderForCard(card, e.clientX, e.clientY)
   }
 
   private readonly onPointerLeave = (e: Event): void => {
-    const target = e.target as Element | null
-    const card = target?.closest<HTMLElement>('[data-composer-card]') ?? null
+    const target = e.target
+    if (target === this.doc) {
+      this.reclaimAll()
+      return
+    }
+    if (!(target instanceof Element)) return
+    const card = target.closest<HTMLElement>('[data-composer-card]')
     if (card !== null) {
       this.reclaimCard(card)
     }
+  }
+
+  private readonly onVisibilityChange = (): void => {
+    if (this.doc?.hidden === true) this.reclaimAll()
   }
 
   /**
@@ -186,12 +197,13 @@ export class PrismRimCanvasController {
     }
   }
 
-  /** Attach delegated pointer listeners on the document. */
+  /** Attach delegated pointer listeners and hidden-document reclamation. */
   attach(): void {
     /* v8 ignore next -- destroyed/SSR guard */
     if (this.destroyed || this.doc === undefined) return
     this.doc.addEventListener('pointermove', this.onPointerMove, { passive: true })
     this.doc.addEventListener('pointerleave', this.onPointerLeave, true)
+    this.doc.addEventListener('visibilitychange', this.onVisibilityChange)
   }
 
   /**
@@ -201,7 +213,7 @@ export class PrismRimCanvasController {
    * @param clientY - Viewport Y coordinate.
    */
   renderForCard(card: HTMLElement, clientX: number, clientY: number): void {
-    if (!this.enabled || this.destroyed || this.ambientMul <= 0 || this.doc === undefined) return
+    if (!this.enabled || this.destroyed || this.ambientMul <= 0 || this.doc === undefined || this.doc.hidden) return
     const rect = card.getBoundingClientRect()
     if (rect.width <= 0 || rect.height <= 0) return
 
@@ -258,6 +270,7 @@ export class PrismRimCanvasController {
    * @param card - Composer card element.
    */
   reclaimCard(card: HTMLElement): void {
+    this.lastPointer.delete(card)
     const timer = this.idleTimers.get(card)
     if (timer !== undefined) {
       clearTimeout(timer)
@@ -274,7 +287,11 @@ export class PrismRimCanvasController {
   reclaimAll(): void {
     /* v8 ignore next -- SSR guard */
     if (this.doc === undefined) return
-    for (const card of this.doc.querySelectorAll<HTMLElement>('[data-composer-card]')) {
+    const cards = new Set([
+      ...this.doc.querySelectorAll<HTMLElement>('[data-composer-card]'),
+      ...this.idleTimers.keys(),
+    ])
+    for (const card of cards) {
       this.reclaimCard(card)
     }
   }
@@ -286,6 +303,12 @@ export class PrismRimCanvasController {
     if (this.doc !== undefined) {
       this.doc.removeEventListener('pointermove', this.onPointerMove)
       this.doc.removeEventListener('pointerleave', this.onPointerLeave, true)
+      this.doc.removeEventListener('visibilitychange', this.onVisibilityChange)
+      for (const card of this.idleTimers.keys()) {
+        this.reclaimCard(card)
+        this.canvases.get(card)?.remove()
+      }
+      this.reclaimAll()
       for (const cv of this.doc.querySelectorAll('.ag-cs-prism-rim-cv')) {
         cv.remove()
       }

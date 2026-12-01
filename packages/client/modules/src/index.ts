@@ -32,6 +32,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/cordis-plugin-loader'
 import type { IndexInjection } from '@deepseek-ai/dsh-host-webserver'
 import { optionalStringArray, stripClientSuffix } from './client/manifest.ts'
+import { deferredNames } from './client/deferred.ts'
 import type { WebBootEntry, WebBootGraph } from './client/manifest.ts'
 
 export { stripClientSuffix } from './client/manifest.ts'
@@ -60,6 +61,7 @@ interface DshClientDeclaration {
    * Absent means the package uses only the baseline externals.
    */
   external?: string[]
+  deferred: string[]
 }
 
 /** The declared fields a graph row carries, normalized (absent array declarations become empty). */
@@ -73,6 +75,7 @@ interface WebBootRowFields {
 /** Resolved package metadata for one `dsh.client` package (cached per name, never expires). */
 interface PkgMeta extends WebBootRowFields {
   clientPath: string
+  deferred: string[]
 }
 
 /** Recovery instruction shared by grouped startup and steady-state bundle diagnostics. */
@@ -120,6 +123,7 @@ class ClientPackageCompositionError extends AggregateError {
 interface WebPluginRecord {
   entry: WebBootEntry
   meta: PkgMeta
+  deferred: Map<string, { entry: WebBootEntry; clientPath: string }>
 }
 
 /** Narrow an unknown parsed JSON value to the `dsh.client` declaration, throwing on malformed fields. */
@@ -139,6 +143,7 @@ function parseDshClient(pkgName: string, value: unknown): DshClientDeclaration |
   }
   return {
     platform: decl.platform,
+    deferred: deferredNames(pkgName, decl.deferred),
     ...(inject !== undefined ? { inject } : {}),
     ...(external !== undefined ? { external } : {}),
     ...(decl.immediately !== undefined ? { immediately: decl.immediately } : {}),
@@ -359,7 +364,12 @@ export class ClientModuleRegistry extends Service {
    * @returns the path, or undefined for an unknown id.
    */
   clientPath(id: string): string | undefined {
-    return this.table.get(id)?.meta.clientPath
+    return this.table.get(id)?.meta.clientPath ?? this.deferredRecord(id)?.clientPath
+  }
+
+  private deferredRecord(id: string): { entry: WebBootEntry; clientPath: string } | undefined {
+    const separator = id.lastIndexOf('/deferred/')
+    return separator === -1 ? undefined : this.table.get(id.slice(0, separator))?.deferred.get(id)
   }
 
   /**
@@ -369,11 +379,12 @@ export class ClientModuleRegistry extends Service {
    * @returns the new rev, or undefined for an unknown id.
    */
   rebuilt(id: string): string | undefined {
-    const record = this.table.get(id)
-    if (record === undefined) return undefined
-    const rev = shortHash(readFileSync(record.meta.clientPath))
+    const record = this.table.get(id) ?? this.deferredRecord(id)
+    const path = this.clientPath(id)
+    if (record === undefined || path === undefined) return undefined
+    const rev = shortHash(readFileSync(path))
     if (rev === record.entry.rev) return rev
-    record.entry = graphRow(id, rev, record.meta)
+    record.entry = { ...record.entry, rev, url: `/plugins/${id}/client.js?rev=${rev}` }
     this.composed = this.compose()
     for (const notify of this.rebuildListeners) {
       // Containment: rebuilt() runs inside the HMR watch callback — a
@@ -410,7 +421,9 @@ export class ClientModuleRegistry extends Service {
   }
 
   private compose(): WebBootGraph {
-    const entries = orderByModuleGraph([...this.table.values()].map(record => record.entry))
+    const entries = orderByModuleGraph([...this.table.values()].flatMap(record => [
+      record.entry, ...[...record.deferred.values()].map(companion => companion.entry),
+    ]))
     return { rev: shortHash(JSON.stringify(entries)), entries }
   }
 
@@ -454,6 +467,7 @@ export class ClientModuleRegistry extends Service {
     }
     const meta: PkgMeta = {
       clientPath: join(dirname(pkgPath), clientRel),
+      deferred: decl.deferred,
       ...(decl.inject !== undefined ? { inject: decl.inject } : {}),
       external: decl.external ?? [],
       immediately: decl.immediately === true,
@@ -494,7 +508,17 @@ export class ClientModuleRegistry extends Service {
     // The rev rides the row from here on: a fiber restart reuses the row (and
     // its rev) untouched; only rebuilt() re-reads the bundle.
     const rev = this.initialBundleRevision(entryName, meta.clientPath)
-    this.table.set(entryName, { entry: graphRow(entryName, rev, meta), meta })
+    const deferred: WebPluginRecord['deferred'] = new Map()
+    for (const name of meta.deferred) {
+      const id = `${entryName}/deferred/${name}`
+      const clientPath = join(dirname(meta.clientPath), 'deferred', name, 'client.js')
+      const revision = this.initialBundleRevision(id, clientPath)
+      deferred.set(id, {
+        clientPath,
+        entry: { ...graphRow(id, revision, { external: meta.external, immediately: false }), owner: entryName },
+      })
+    }
+    this.table.set(entryName, { entry: graphRow(entryName, rev, meta), meta, deferred })
     return true
   }
 

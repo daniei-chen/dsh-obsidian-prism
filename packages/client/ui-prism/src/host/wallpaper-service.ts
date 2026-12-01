@@ -18,6 +18,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import { parseHttpByteRange } from './omni-server.ts'
+import { getSettingsRevision, readSettingsMutationId, rejectSettingsConflict } from './settings-revision.ts'
 import {
   atomicWriteFileExclusiveSync,
   canonicalRealpathSync,
@@ -342,7 +343,7 @@ function defaultWallpaperConfigPath(): string {
 /** Configuration options accepted by {@link WallpaperService}. */
 export interface WallpaperServiceOptions {
   configPath?: string
-  pickMediaImpl?: () => Promise<string | null>
+  pickMediaImpl?: (signal?: AbortSignal) => Promise<string | null>
 }
 
 /**
@@ -352,8 +353,10 @@ export interface WallpaperServiceOptions {
 export class WallpaperService {
   /** Absolute filesystem path where wallpaper settings are persisted (`0o600`). */
   readonly configPath: string
-  private readonly pickMediaImpl: (() => Promise<string | null>) | undefined
+  private readonly pickMediaImpl: ((signal?: AbortSignal) => Promise<string | null>) | undefined
   private config: WallpaperConfig
+  private lastMutationId: string | undefined
+  private picker: AbortController | null = null
 
   constructor(options: WallpaperServiceOptions = {}) {
     this.configPath = options.configPath ?? defaultWallpaperConfigPath()
@@ -394,24 +397,31 @@ export class WallpaperService {
     }
   }
 
-  private saveConfig(): void {
-    atomicWriteFileExclusiveSync(this.configPath, JSON.stringify(this.config, null, 2), 0o600)
+  private saveConfig(next: WallpaperConfig, mutationId?: string): void {
+    atomicWriteFileExclusiveSync(this.configPath, JSON.stringify(next, null, 2), 0o600)
+    this.config = next
+    this.lastMutationId = mutationId
+    this.picker?.abort()
+    this.picker = null
   }
 
   /**
    * Return public wallpaper state for bootstrap or RPC response.
    * @returns Public wallpaper configuration snapshot with `ok: true`.
    */
-  getConfig(): Record<string, unknown> & WallpaperConfig & { ok: true } {
-    return { ok: true, ...this.config }
+  getConfig(): Record<string, unknown> & WallpaperConfig & { ok: true; revision: string } {
+    return { ok: true, ...this.config, revision: getSettingsRevision(this.config), lastMutationId: this.lastMutationId }
   }
 
   /**
-   * Save validated wallpaper config updates (`0o600` atomic write).
-   * @param payload - Partial wallpaper configuration fields.
-   * @returns Updated public configuration or media validation error.
+   * Save validated wallpaper config updates (`0o600` atomic write), then publish them in memory.
+   * Failed persistence leaves the active and durable configuration unchanged.
+   * @param payload - Partial wallpaper configuration fields, with optional expectedRevision.
+   * @returns Updated configuration, media validation error, or conflict without writing.
    */
   setConfig(payload: Record<string, unknown>): Record<string, unknown> {
+    const conflict = rejectSettingsConflict(payload, this.getConfig())
+    if (conflict !== undefined) return conflict
     const next: WallpaperConfig = { ...this.config }
     if (typeof payload.mediaPath === 'string') {
       const trimmed = payload.mediaPath.trim()
@@ -444,18 +454,19 @@ export class WallpaperService {
     if (typeof payload.pauseOnBlur === 'boolean') {
       next.pauseOnBlur = payload.pauseOnBlur
     }
-    this.config = next
-    this.saveConfig()
+    this.saveConfig(next, readSettingsMutationId(payload))
     return this.getConfig()
   }
 
   /**
-   * Clear the configured wallpaper media and disable wallpaper playback.
-   * @returns Updated disabled wallpaper configuration.
+   * Persist removal of the wallpaper media, then disable playback in the active configuration.
+   * @param payload - Optional expectedRevision precondition.
+   * @returns Updated disabled configuration, or conflict without writing.
    */
-  clearMedia(): Record<string, unknown> {
-    this.config = { ...this.config, enabled: false, mediaPath: '', mediaType: '' }
-    this.saveConfig()
+  clearMedia(payload: Record<string, unknown> = {}): Record<string, unknown> {
+    const conflict = rejectSettingsConflict(payload, this.getConfig())
+    if (conflict !== undefined) return conflict
+    this.saveConfig({ ...this.config, enabled: false, mediaPath: '', mediaType: '' }, readSettingsMutationId(payload))
     return this.getConfig()
   }
 
@@ -482,32 +493,47 @@ export class WallpaperService {
   }
 
   /**
-   * Open the native OS media picker (or injected test hook), validate selection, and persist it.
-   * @returns Updated wallpaper config or `{ ok: false, cancelled: true }` / validation error.
+   * Open a media picker and commit only while no later picker or successful mutation supersedes it.
+   * @param signal - Request cancellation, also passed to the native picker process.
+   * @param mutationId - Optional validated receipt identifier for a successful selection.
+   * @returns Updated config, explicit cancellation/supersession, or a validation error.
    */
-  async pickMedia(): Promise<Record<string, unknown>> {
-    let selectedPath: string | null = null
-    /* v8 ignore else -- OS native file picker dialog */
-    if (this.pickMediaImpl !== undefined) {
-      selectedPath = await this.pickMediaImpl()
-    } else {
-      selectedPath = await spawnNativeMediaPicker()
+  async pickMedia(signal?: AbortSignal, mutationId?: string): Promise<Record<string, unknown>> {
+    const cancelled = { ok: false, cancelled: true, reason: 'cancelled' }
+    if (signal?.aborted === true) return cancelled
+    this.picker?.abort()
+    const operation = new AbortController()
+    this.picker = operation
+    const pickerSignal = signal === undefined ? operation.signal : AbortSignal.any([signal, operation.signal])
+    const cancellation = (): Record<string, unknown> => signal?.aborted === true
+      ? cancelled
+      : { ok: false, cancelled: true, reason: 'superseded' }
+    try {
+      let selectedPath: string | null
+      try {
+        selectedPath = await (this.pickMediaImpl ?? spawnNativeMediaPicker)(pickerSignal)
+      } catch (error) {
+        if (pickerSignal.aborted) return cancellation()
+        throw error
+      }
+      if (pickerSignal.aborted) return cancellation()
+      if (selectedPath === null || selectedPath.trim() === '') {
+        return { ok: false, cancelled: true }
+      }
+      const checked = validateWallpaperMediaPath(selectedPath)
+      if (!checked.ok) {
+        return { ok: false, code: checked.code, error: checked.error }
+      }
+      this.saveConfig({
+        ...this.config,
+        enabled: true,
+        mediaPath: checked.realPath,
+        mediaType: checked.mediaType,
+      }, mutationId)
+      return this.getConfig()
+    } finally {
+      if (this.picker === operation) this.picker = null
     }
-    if (selectedPath === null || selectedPath.trim() === '') {
-      return { ok: false, cancelled: true }
-    }
-    const checked = validateWallpaperMediaPath(selectedPath)
-    if (!checked.ok) {
-      return { ok: false, code: checked.code, error: checked.error }
-    }
-    this.config = {
-      ...this.config,
-      enabled: true,
-      mediaPath: checked.realPath,
-      mediaType: checked.mediaType,
-    }
-    this.saveConfig()
-    return this.getConfig()
   }
 
   /**
@@ -589,20 +615,25 @@ export class WallpaperService {
    * Dispatch a wallpaper RPC action (`get-config`, `set-config`, `clear-media`, `get-media-blob`, `pick-media`).
    * @param action - Action name.
    * @param payload - Action arguments payload.
+   * @param signal - Request cancellation for an uncommitted media selection.
    * @returns Action response payload.
    */
-  async handleAction(action: string, payload: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
+  async handleAction(action: string, payload: Record<string, unknown> = {}, signal?: AbortSignal): Promise<Record<string, unknown>> {
+    if (action === 'pick-media') {
+      const conflict = rejectSettingsConflict(payload, this.getConfig())
+      if (conflict !== undefined) return conflict
+    }
     switch (action) {
       case 'get-config':
         return this.getConfig()
       case 'set-config':
         return this.setConfig(payload)
       case 'clear-media':
-        return this.clearMedia()
+        return this.clearMedia(payload)
       case 'get-media-blob':
         return this.getMediaBlob()
       case 'pick-media':
-        return await this.pickMedia()
+        return await this.pickMedia(signal, readSettingsMutationId(payload))
       default:
         return { ok: false, error: `Unknown wallpaper action: ${action}` }
     }
@@ -610,7 +641,7 @@ export class WallpaperService {
 }
 
 /* v8 ignore start -- OS native file picker implementation */
-function spawnNativeMediaPicker(): Promise<string | null> {
+function spawnNativeMediaPicker(signal?: AbortSignal): Promise<string | null> {
   return new Promise((resolve) => {
     if (process.platform === 'win32') {
       const psScript = [
@@ -623,6 +654,7 @@ function spawnNativeMediaPicker(): Promise<string | null> {
       execFile('powershell.exe', ['-NoLogo', '-NoProfile', '-STA', '-EncodedCommand', encoded], {
         windowsHide: true,
         timeout: 120_000,
+        signal,
       }, (err, stdout) => {
         if (err !== null) {
           resolve(null)
@@ -637,13 +669,13 @@ function spawnNativeMediaPicker(): Promise<string | null> {
       execFile('osascript', [
         '-e',
         'POSIX path of (choose file with prompt "Select Wallpaper" of type {"public.jpeg","public.png","public.webp","com.compuserve.gif","public.avif","public.mpeg-4","org.webmproject.webm"})',
-      ], { timeout: 120_000 }, (err, stdout) => {
+      ], { timeout: 120_000, signal }, (err, stdout) => {
         if (err !== null) resolve(null)
         else resolve(stdout.trim() || null)
       })
       return
     }
-    execFile('zenity', ['--file-selection', '--title=Select Wallpaper'], { timeout: 120_000 }, (err, stdout) => {
+    execFile('zenity', ['--file-selection', '--title=Select Wallpaper'], { timeout: 120_000, signal }, (err, stdout) => {
       if (err !== null) resolve(null)
       else resolve(stdout.trim() || null)
     })

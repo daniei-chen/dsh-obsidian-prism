@@ -55,6 +55,10 @@ export async function connectWorkspace(page: Page, dirPath: string): Promise<voi
   await trigger.click()
 
   const dialog = page.getByRole('dialog', { name: /Select Workspace Directory|选择工作区目录/i })
+  const addWorkspace = page.getByRole('menuitem', { name: /Add workspace|添加工作区/i })
+  await dialog.or(addWorkspace).or(connectedComposer).first().waitFor({ state: 'visible', timeout: 10_000 })
+  if (await addWorkspace.isVisible()) await addWorkspace.click()
+  else if (!(await dialog.isVisible()) && await connectedComposer.isVisible()) return
   await dialog.waitFor({ state: 'visible', timeout: 10_000 })
 
   const editPathBtn = dialog.getByRole('button', { name: /Edit path|编辑路径/i })

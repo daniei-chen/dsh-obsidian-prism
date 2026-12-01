@@ -7,6 +7,8 @@
  * otherwise close a reference cycle.
  */
 
+import type { SettingsNamespaceView } from '@deepseek-ai/dsh-api-remotes/client'
+
 /** Client-side sync state of one settings namespace. */
 export interface SettingsScopeSnapshot<T> {
   /**
@@ -30,6 +32,8 @@ export interface SettingsScopeSnapshot<T> {
   user: unknown
   /** Namespace revision fencing the next write; undefined before the first Host view. */
   revision: number | undefined
+  /** Current namespace registration, absent before hydration or after removal. */
+  registrationId: SettingsNamespaceView['registrationId'] | undefined
   /** Whether the Host document accepts writes; memory mode never does. */
   writable: boolean
   /** `host` syncs with the Host document; `memory` keeps a remote browser process-local. */

@@ -5,12 +5,12 @@
  * 4 Palettes + Follow Host, 5 Accents, Corners, Ambient/Aura, Performance/Motion,
  * Fonts (+ local font picker, clear buttons & CSS sanitizer feedback), Deepy Whale
  * Casting Stage pose selector, Thought Translator Workbench, Beta Lab, Config & About
- * (autoUpdate/updateChannel/autoArchiveOnExit, sanitized JSON Export/Download &
+ * (sanitized JSON Export/Download &
  * File/Paste Import/Reset, DeepSeek Whale R2 notice, upstream MIT credits, and
  * GPL-3.0 Section 7 attribution to Obsidian Prism / @RMvdesi).
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
 import type { PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
@@ -23,7 +23,9 @@ import {
 } from '../../shared/fonts.ts'
 import { translatePrism, type PrismI18nKey } from '../../shared/i18n.ts'
 import {
+  MAX_CONFIG_IMPORT_BYTES,
   PRISM_LANGUAGES,
+  PRISM_HABITAT_MODES,
   type ConfigImportResult,
   type ExportedThoughtConfig,
   type PrismScenePresetId,
@@ -36,14 +38,19 @@ import { resolveEffectiveMotionLevel } from '../theme-tokens.ts'
 import { AnimatedIcon } from './AnimatedIcon.tsx'
 import { PrismWhaleEmblem } from './PrismWhaleEmblem.tsx'
 import { callPrismApi } from '../runtime/prism-api.ts'
+import type { RunPrismSettingsOperation, PrismSettingsRevisionCallbacks } from '../runtime/settings-mutation-lane.ts'
+import type { PrismServiceArea } from '../runtime/settings-window-sync.ts'
+import type { PrismServiceSettingsRevisions, PrismServiceRevisionBaseline } from '../runtime/service-settings-revisions.ts'
 import css from './PrismSettings.module.css'
 
 /** Injected business callbacks for {@link PrismSettingsSection}. */
-export interface PrismSettingsInjected {
+export interface PrismSettingsInjected extends PrismSettingsRevisionCallbacks {
+  /** Plugin-owned mutation lane shared across settings remounts; its signal ends only on plugin disposal. */
+  runSettingsOperation: RunPrismSettingsOperation
   /** Persist a single Prism setting key. */
-  setField: <K extends keyof PrismSettings>(key: K, value: PrismSettings[K]) => void
+  setField: <K extends keyof PrismSettings>(key: K, value: PrismSettings[K]) => void | Promise<void>
   /** Apply one of the 3 Scene Presets. */
-  applyPreset: (preset: PrismScenePresetId) => void
+  applyPreset: (preset: PrismScenePresetId) => void | Promise<void>
   /** Build sanitized export JSON string (secrets redacted). */
   exportConfig: (thought?: ExportedThoughtConfig) => string
   /** Validate and import JSON config string. */
@@ -61,6 +68,15 @@ export type PrismSettingsSectionComponentProps =
   & PrismSettingsInjected
 
 type TabId = 'appearance' | 'workspace' | 'thought' | 'modules' | 'beta' | 'config' | 'all'
+const SETTINGS_TABS = [
+  ['appearance', 'tabAppearance', 'sun-moon'],
+  ['workspace', 'tabWorkspace', 'sliders-tune'],
+  ['thought', 'tabThought', 'sparkles-pen'],
+  ['modules', 'tabModules', 'layers-stack'],
+  ['beta', 'tabBeta', 'zap-bolt'],
+  ['config', 'tabConfig', 'settings-gear'],
+  ['all', 'tabAll', 'more-horizontal'],
+] as const
 type ThoughtStylePresetValue = 'technical' | 'concise' | 'custom'
 type ThoughtProxyModeValue = 'auto' | 'custom' | 'direct'
 
@@ -75,6 +91,10 @@ interface ThoughtProfileSummary {
 
 interface ThoughtRpcState {
   ok?: boolean
+  revision?: string
+  lastMutationId?: string
+  code?: string
+  importedProfilesNeedingKeys?: number
   activeProfileId?: string
   profiles?: ThoughtProfileSummary[]
   stylePreset?: ThoughtStylePresetValue
@@ -93,6 +113,9 @@ interface ThoughtRpcState {
 
 interface SuggesterRpcState {
   ok?: boolean
+  revision?: string
+  lastMutationId?: string
+  code?: string
   enabled?: boolean
   ttlMinutes?: number
   activeProfileId?: string
@@ -105,6 +128,10 @@ interface SuggesterRpcState {
 
 interface WallpaperRpcState {
   ok?: boolean
+  revision?: string
+  lastMutationId?: string
+  code?: string
+  cancelled?: boolean
   enabled?: boolean
   mediaPath?: string
   path?: string
@@ -115,6 +142,36 @@ interface WallpaperRpcState {
   fit?: 'cover' | 'contain'
   pauseOnBlur?: boolean
   error?: string
+}
+
+type SuggesterConfigPatch = Pick<SuggesterRpcState, 'enabled' | 'ttlMinutes' | 'activeProfileId'> & { profileId?: string; model?: string }
+type WallpaperConfigPatch = Pick<WallpaperRpcState, 'enabled' | 'mediaPath' | 'opacity' | 'blurPx' | 'dimOverlay' | 'fit' | 'pauseOnBlur'>
+type SettingsArea = 'thought' | 'suggester' | 'wallpaper' | 'config' | 'beta'
+type SettingsTicket = Partial<Record<SettingsArea, { version: number; operation: number }>>
+type BetaArea = 'suggester' | 'wallpaper'
+interface BetaFieldState {
+  revision: PrismServiceRevisionBaseline | undefined
+  version: number
+  dirty: boolean
+  pending: boolean
+  uncertain: boolean
+}
+type BetaSnapshot = ReadonlyMap<string, number>
+type BetaSubmission = Map<string, { version: number; dirtyBefore: boolean; retainDraft: boolean }>
+
+interface SettingsOperationOwner {
+  revisions: Pick<PrismServiceSettingsRevisions, 'capture' | 'beginRead' | 'acceptRead' | 'beginWrite' | 'commit' | 'conflict'>
+  thoughtDraftRevision: PrismServiceRevisionBaseline | undefined
+  active: boolean
+  tail: Promise<void> | undefined
+  versions: Record<SettingsArea, number>
+  latest: Record<SettingsArea, number>
+  dirty: Record<SettingsArea, boolean>
+  confirmedThought: ThoughtRpcState | undefined
+  confirmedSuggester: SuggesterRpcState | undefined
+  confirmedWallpaper: WallpaperRpcState | undefined
+  fields: Record<BetaArea, Map<string, BetaFieldState>>
+  profile: { id: string }
 }
 
 const ACCENT_DOT_COLORS: Readonly<Record<PrismSettings['accentTone'], string>> = {
@@ -143,8 +200,15 @@ const PROXY_SYNTAX_RE = /^(?:https?|socks5h?):\/\/[^\s/$.?#].[^\s]*$/i
  */
 export function PrismSettingsSection({
   useStore,
-  setField,
-  applyPreset,
+  runSettingsOperation,
+  captureServiceRevision,
+  beginServiceRead,
+  acceptServiceRead,
+  beginServiceWrite,
+  commitServiceWrite,
+  conflictServiceWrite,
+  setField: persistField,
+  applyPreset: persistPreset,
   exportConfig,
   importConfig,
   resetDefaults,
@@ -154,11 +218,16 @@ export function PrismSettingsSection({
   const locale = useStore(s => s.localeCode)
   const colorScheme = useStore(s => s.colorScheme)
   const osReducedMotion = useStore(s => s.osReducedMotion)
+  const serviceRevision = useStore(s => s.serviceRevision)
   const effectiveMotion = resolveEffectiveMotionLevel(settings, osReducedMotion)
   const castingPaused = !settings.enabled || effectiveMotion === 'off'
   const [tab, setTab] = useState<TabId>('appearance')
+  const tabGroupId = useId()
+  const tabButtons = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({})
   const [jsonBuffer, setJsonBuffer] = useState('')
   const [statusNote, setStatusNote] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState(false)
+  const saveFeedbackVersion = useRef(0)
   const [localFonts, setLocalFonts] = useState<string[]>([])
   const [fontWarning, setFontWarning] = useState(false)
   const [chatFontDraft, setChatFontDraft] = useState(settings.chatFontCustom)
@@ -178,7 +247,7 @@ export function PrismSettingsSection({
   const [thoughtSavedMaskedProxy, setThoughtSavedMaskedProxy] = useState('')
   const [thoughtToolSummaries, setThoughtToolSummaries] = useState(false)
   const [thoughtTitles, setThoughtTitles] = useState(false)
-  const [thoughtWbStatus, setThoughtWbStatus] = useState<string | null>(null)
+  const [thoughtWbStatus, setThoughtWbStatus] = useState<string | { error: string; conflict?: boolean } | null>(null)
   const [thoughtDiag, setThoughtDiag] = useState<{ machine: string; ai: string; proxy: string } | null>(null)
   const [suggesterEnabled, setSuggesterEnabled] = useState(false)
   const [suggesterProfiles, setSuggesterProfiles] = useState<ThoughtProfileSummary[]>([])
@@ -193,13 +262,178 @@ export function PrismSettingsSection({
   const [wallpaperDim, setWallpaperDim] = useState(0.45)
   const [wallpaperFit, setWallpaperFit] = useState<'cover' | 'contain'>('cover')
   const [wallpaperPauseOnBlur, setWallpaperPauseOnBlur] = useState(true)
-  const [betaWbStatus, setBetaWbStatus] = useState<string | null>(null)
+  const [betaWbStatus, setBetaWbStatus] = useState<string | { error: string } | null>(null)
+  const [betaConflict, setBetaConflict] = useState<BetaArea | null>(null)
   const [codeFontDraft, setCodeFontDraft] = useState(settings.codeFontCustom)
   const [castingPose, setCastingPose] = useState<DeepyPose>('stand')
   const castingContainerRef = useRef<HTMLDivElement | null>(null)
   const castingStageRef = useRef<WhaleCastingStageController | null>(null)
+  const operations = useRef<SettingsOperationOwner>({
+    revisions: {
+      capture: captureServiceRevision, beginRead: beginServiceRead, acceptRead: acceptServiceRead,
+      beginWrite: beginServiceWrite, commit: commitServiceWrite, conflict: conflictServiceWrite,
+    },
+    thoughtDraftRevision: undefined,
+    active: true,
+    tail: undefined,
+    versions: { thought: 0, suggester: 0, wallpaper: 0, config: 0, beta: 0 },
+    latest: { thought: 0, suggester: 0, wallpaper: 0, config: 0, beta: 0 },
+    dirty: { thought: false, suggester: false, wallpaper: false, config: false, beta: false },
+    confirmedThought: undefined,
+    confirmedSuggester: undefined,
+    confirmedWallpaper: undefined,
+    fields: { suggester: new Map(), wallpaper: new Map() },
+    profile: { id: '' },
+  })
 
   const show = (id: Exclude<TabId, 'all'>): boolean => tab === id || tab === 'all'
+  const t = (key: PrismI18nKey): string => translatePrism(locale, key)
+
+  const persistSetting = (persist: () => void | Promise<void>): void => {
+    const version = ++saveFeedbackVersion.current
+    const report = (failed: boolean): void => {
+      if (operations.current.active && version === saveFeedbackVersion.current) setSaveError(failed)
+    }
+    try {
+      void Promise.resolve(persist()).then(() => { report(false) }, () => { report(true) })
+    } catch {
+      report(true)
+    }
+  }
+
+  const setField = <K extends keyof PrismSettings>(key: K, value: PrismSettings[K]): void => {
+    persistSetting(() => persistField(key, value))
+  }
+  const applyPreset = (preset: PrismScenePresetId): void => {
+    persistSetting(() => persistPreset(preset))
+  }
+
+  useEffect(() => {
+    operations.current.active = true
+    return () => { operations.current.active = false }
+  }, [])
+
+  const isCurrent = (ticket: SettingsTicket, area: SettingsArea): boolean =>
+    operations.current.active && ticket[area]?.operation === operations.current.latest[area]
+
+  const canUpdateDraft = (ticket: SettingsTicket, area: SettingsArea): boolean =>
+    isCurrent(ticket, area) && ticket[area]?.version === operations.current.versions[area]
+
+  const beginOperation = (areas: readonly SettingsArea[]): SettingsTicket => {
+    const ticket: SettingsTicket = {}
+    for (const area of areas) {
+      ticket[area] = { version: ++operations.current.versions[area], operation: ++operations.current.latest[area] }
+    }
+    if (areas.includes('thought')) setThoughtWbStatus(null)
+    if (areas.includes('config')) setStatusNote(null)
+    if (areas.includes('beta')) { setBetaWbStatus(null); setBetaConflict(null) }
+    return ticket
+  }
+
+  const markEdited = (area: SettingsArea): void => {
+    if (area === 'thought' && !operations.current.dirty.thought) {
+      operations.current.thoughtDraftRevision = operations.current.revisions.capture('thought')
+    }
+    operations.current.versions[area]++
+    operations.current.dirty[area] = true
+    if (area === 'thought') setThoughtWbStatus(null)
+    if (area === 'config') setStatusNote(null)
+    if (area === 'suggester' || area === 'wallpaper') {
+      operations.current.versions.beta++
+      setBetaWbStatus(null)
+    }
+  }
+
+  const betaField = (area: BetaArea, key: string): BetaFieldState => {
+    const fields = operations.current.fields[area]
+    let field = fields.get(key)
+    if (field === undefined) {
+      field = { revision: undefined, version: 0, dirty: false, pending: false, uncertain: false }
+      fields.set(key, field)
+    }
+    return field
+  }
+
+  const captureBetaSnapshot = (area: BetaArea): BetaSnapshot =>
+    new Map([...operations.current.fields[area]].map(([key, field]) => [key, field.version]))
+
+  const editBetaField = (area: BetaArea, key: string): void => {
+    const field = betaField(area, key)
+    if (!field.dirty) field.revision = operations.current.revisions.capture(area)
+    field.version++
+    field.dirty = true
+    field.pending = false
+    field.uncertain = false
+  }
+
+  const beginBetaSubmission = (area: BetaArea, keys: readonly string[], retainDraft = true): BetaSubmission => {
+    const submission: BetaSubmission = new Map()
+    for (const key of keys) {
+      const field = betaField(area, key)
+      if (!field.dirty) field.revision = operations.current.revisions.capture(area)
+      submission.set(key, { version: ++field.version, dirtyBefore: field.dirty, retainDraft: retainDraft && key !== 'enabled' })
+      field.dirty = true
+      field.pending = true
+      field.uncertain = false
+    }
+    return submission
+  }
+
+  const finishBetaSubmission = (area: BetaArea, submission: BetaSubmission, outcome: 'saved' | 'failed' | 'cancelled'): void => {
+    for (const [key, submitted] of submission) {
+      const field = betaField(area, key)
+      if (field.version !== submitted.version) continue
+      field.pending = false
+      field.uncertain = outcome === 'failed'
+      field.dirty = outcome === 'cancelled' ? submitted.dirtyBefore : outcome === 'failed' && submitted.retainDraft
+    }
+  }
+
+  const isFreshBetaField = (area: BetaArea, key: string, snapshot?: BetaSnapshot): boolean =>
+    snapshot === undefined || (snapshot.get(key) ?? 0) === betaField(area, key).version
+
+  const canApplyBetaField = (area: BetaArea, key: string, snapshot?: BetaSnapshot): boolean => {
+    const field = betaField(area, key)
+    if (!isFreshBetaField(area, key, snapshot) || field.pending || field.dirty) return false
+    // Confirmed snapshots also retire older reads, even when no user edit followed them.
+    field.version++
+    field.uncertain = false
+    return true
+  }
+
+  const enqueueOperation = (
+    areas: readonly SettingsArea[],
+    run: (ticket: SettingsTicket, signal: AbortSignal) => Promise<void>,
+    failed?: (ticket: SettingsTicket, error: unknown, signal: AbortSignal) => void | Promise<void>,
+  ): void => {
+    const owner = operations.current
+    const ticket = beginOperation(areas)
+    // The plugin lane orders writes across remounts; this tail only tracks this panel's pending work.
+    const task = runSettingsOperation(async (signal) => {
+      try {
+        await run(ticket, signal)
+      } catch (error: unknown) {
+        if (signal.aborted) return
+        if (failed !== undefined) await failed(ticket, error, signal)
+        else if (areas.includes('config') && isCurrent(ticket, 'config')) setStatusNote(t('operationError'))
+        else if (!areas.includes('config') && isCurrent(ticket, 'thought')) setThoughtWbStatus(t('operationError'))
+      }
+    }, areas.filter((area): area is PrismServiceArea => area === 'thought' || area === 'suggester' || area === 'wallpaper'))
+    const tail = task.finally(() => {
+      if (owner.tail === tail) owner.tail = undefined
+    })
+    owner.tail = tail
+  }
+
+  const publishThoughtFlags = (res: ThoughtRpcState): void => {
+    if (typeof res.translateToolSummaries !== 'boolean' && typeof res.translateTitles !== 'boolean') return
+    window.dispatchEvent(new CustomEvent('dsh:prism:thought-config', {
+      detail: {
+        ...(typeof res.translateToolSummaries === 'boolean' ? { translateToolSummaries: res.translateToolSummaries } : {}),
+        ...(typeof res.translateTitles === 'boolean' ? { translateTitles: res.translateTitles } : {}),
+      },
+    }))
+  }
 
   useEffect(() => {
     setChatFontDraft(settings.chatFontCustom)
@@ -234,13 +468,20 @@ export function PrismSettingsSection({
     castingStageRef.current?.setPaused(castingPaused)
   }, [castingPaused])
 
-  const applyThoughtRpcState = (res: ThoughtRpcState): void => {
+  const applyThoughtRpcState = (res: ThoughtRpcState, updateDraft = true): void => {
+    operations.current.confirmedThought = { ...operations.current.confirmedThought, ...res }
+    if (Array.isArray(res.profiles)) setThoughtProfiles(res.profiles)
+    if (typeof res.translateToolSummaries === 'boolean') setThoughtToolSummaries(res.translateToolSummaries)
+    if (typeof res.translateTitles === 'boolean') setThoughtTitles(res.translateTitles)
+    if (!updateDraft) return
+    operations.current.thoughtDraftRevision = undefined
+    operations.current.dirty.thought = false
     if (Array.isArray(res.profiles)) {
-      setThoughtProfiles(res.profiles)
       const nextActiveId = typeof res.activeProfileId === 'string' && res.activeProfileId !== ''
         ? res.activeProfileId
         : (res.profiles[0]?.id ?? '')
       setThoughtActiveProfileId(nextActiveId)
+      operations.current.profile.id = nextActiveId
       const active = res.profiles.find(p => p.id === nextActiveId) ?? res.profiles[0]
       if (active) {
         setThoughtProfileName(active.name)
@@ -259,6 +500,7 @@ export function PrismSettingsSection({
       }
     } else if (typeof res.activeProfileId === 'string') {
       setThoughtActiveProfileId(res.activeProfileId)
+      operations.current.profile.id = res.activeProfileId
     }
     if (res.stylePreset === 'technical' || res.stylePreset === 'concise' || res.stylePreset === 'custom') {
       setThoughtStylePreset(res.stylePreset)
@@ -271,80 +513,406 @@ export function PrismSettingsSection({
       setThoughtProxyUrl(res.proxyUrl)
       setThoughtSavedMaskedProxy(res.proxyUrl)
     }
-    if (typeof res.translateToolSummaries === 'boolean') {
-      setThoughtToolSummaries(res.translateToolSummaries)
-    }
-    if (typeof res.translateTitles === 'boolean') {
-      setThoughtTitles(res.translateTitles)
-    }
   }
 
-  const applySuggesterRpcState = (res: SuggesterRpcState): void => {
-    if (typeof res.enabled === 'boolean') setSuggesterEnabled(res.enabled)
-    if (typeof res.ttlMinutes === 'number' && Number.isFinite(res.ttlMinutes)) {
+  const mutateThought = (
+    params: Record<string, unknown>,
+    options: { replaceDraft?: boolean; success?: string; failure?: string; rollbackSelection?: boolean; profile?: { id: string } } = {},
+  ): void => {
+    const mutationId = crypto.randomUUID()
+    const revisions = operations.current.revisions
+    const baseline = options.replaceDraft && operations.current.dirty.thought
+      ? operations.current.thoughtDraftRevision ?? revisions.capture('thought') : revisions.capture('thought')
+    if (params.upsertProfile !== undefined && options.profile !== undefined && options.profile.id === '') {
+      options.profile.id = crypto.randomUUID()
+    }
+    const reportFailure = (ticket: SettingsTicket, error: string, rollback: boolean, conflict = false): void => {
+      if (rollback && options.rollbackSelection && canUpdateDraft(ticket, 'thought') && operations.current.confirmedThought !== undefined) {
+        applyThoughtRpcState(operations.current.confirmedThought)
+      }
+      if (isCurrent(ticket, 'thought')) setThoughtWbStatus({ error, conflict })
+    }
+    enqueueOperation(['thought'], async (ticket, signal) => {
+      const expectedRevision = revisions.beginWrite('thought', baseline)
+      const upsert = params.upsertProfile as Record<string, unknown> | undefined
+      const payload = upsert !== undefined && options.profile?.id
+        ? { ...params, upsertProfile: { ...upsert, id: options.profile.id } }
+        : params
+      const res = await callPrismApi<ThoughtRpcState>('/prism-api/thought/rpc', {
+        method: 'POST', body: { action: 'save-config', params: { ...payload, expectedRevision, mutationId } }, signal,
+      })
+      if (signal.aborted) return
+      if (res.ok !== true) {
+        if (res.code === 'settings-conflict') {
+          revisions.conflict('thought', res.revision)
+          operations.current.thoughtDraftRevision = revisions.capture('thought')
+          if (operations.current.active) applyThoughtRpcState(res, false)
+          publishThoughtFlags(res)
+        }
+        reportFailure(ticket, res.error ?? options.failure ?? t('operationError'), true, res.code === 'settings-conflict')
+        return
+      }
+      revisions.commit('thought', res.revision)
+      if (options.profile !== undefined && typeof res.activeProfileId === 'string') options.profile.id = res.activeProfileId
+      if (operations.current.active) {
+        applyThoughtRpcState(res, canUpdateDraft(ticket, 'thought') && (options.replaceDraft === true || !operations.current.dirty.thought))
+      }
+      publishThoughtFlags(res)
+      if (options.success !== undefined && canUpdateDraft(ticket, 'thought')) setThoughtWbStatus(options.success)
+    }, async (ticket, error, signal) => {
+      reportFailure(ticket, error instanceof Error ? error.message : (options.failure ?? t('operationError')), false)
+      // A transport failure can follow a committed write. Reconcile before the next queued mutation.
+      let confirmed: ThoughtRpcState
+      const read = revisions.beginRead('thought')
+      try {
+        confirmed = await callPrismApi<ThoughtRpcState>('/prism-api/thought/rpc', { method: 'POST', body: { action: 'get-config' }, signal })
+      } catch {
+        // The original operation error remains visible; an unavailable snapshot cannot prove rollback.
+        return
+      }
+      if (signal.aborted || confirmed.ok !== true || !revisions.acceptRead('thought', read, confirmed.revision, confirmed.lastMutationId === mutationId)) return
+      operations.current.thoughtDraftRevision = revisions.capture('thought')
+      const previous = operations.current.confirmedThought
+      const flagsChanged = confirmed.translateTitles !== previous?.translateTitles
+        || confirmed.translateToolSummaries !== previous?.translateToolSummaries
+      if (operations.current.active) {
+        const replaceDraft = canUpdateDraft(ticket, 'thought') && (options.rollbackSelection === true || !operations.current.dirty.thought)
+        applyThoughtRpcState(confirmed, replaceDraft)
+      }
+      if (flagsChanged) publishThoughtFlags(confirmed)
+    })
+  }
+
+  const queryThought = (
+    body: { action: string; params: Record<string, unknown> },
+    report: (res: ThoughtRpcState) => void,
+    fallback: string,
+  ): void => {
+    const ticket = beginOperation(['thought'])
+    void callPrismApi<ThoughtRpcState>('/prism-api/thought/rpc', { method: 'POST', body }).then((res) => {
+      if (canUpdateDraft(ticket, 'thought')) report(res)
+    }).catch((err: unknown) => {
+      if (isCurrent(ticket, 'thought')) setThoughtWbStatus(err instanceof Error ? err.message : fallback)
+    })
+  }
+
+  const applySuggesterRpcState = (res: SuggesterRpcState, snapshot?: BetaSnapshot): void => {
+    const confirmed = { ...operations.current.confirmedSuggester }
+    for (const key of ['enabled', 'ttlMinutes', 'activeProfileId'] as const) {
+      if (res[key] !== undefined && isFreshBetaField('suggester', key, snapshot)) Object.assign(confirmed, { [key]: res[key] })
+    }
+    operations.current.confirmedSuggester = confirmed
+    if (Array.isArray(res.profiles)) setSuggesterProfiles(res.profiles)
+    if (typeof res.enabled === 'boolean' && canApplyBetaField('suggester', 'enabled', snapshot)) setSuggesterEnabled(res.enabled)
+    if (typeof res.ttlMinutes === 'number' && Number.isFinite(res.ttlMinutes) && canApplyBetaField('suggester', 'ttlMinutes', snapshot)) {
       setSuggesterTtlMinutes(res.ttlMinutes)
     }
-    if (typeof res.activeProfileId === 'string') setSuggesterActiveProfileId(res.activeProfileId)
+    if (typeof res.activeProfileId === 'string' && canApplyBetaField('suggester', 'activeProfileId', snapshot)) setSuggesterActiveProfileId(res.activeProfileId)
     if (res.modelsByProfile && typeof res.modelsByProfile === 'object') {
-      setSuggesterModelsByProfile(res.modelsByProfile)
+      const models = res.modelsByProfile
+      const ids = new Set([
+        ...Object.keys(models),
+        ...[...operations.current.fields.suggester.keys()].filter(key => key.startsWith('model:')).map(key => key.slice(6)),
+      ])
+      const confirmedModels = { ...confirmed.modelsByProfile }
+      for (const id of ids) {
+        if (!isFreshBetaField('suggester', `model:${id}`, snapshot)) continue
+        if (models[id] === undefined) Reflect.deleteProperty(confirmedModels, id)
+        else confirmedModels[id] = models[id]
+      }
+      confirmed.modelsByProfile = confirmedModels
+      const accepted = [...ids].filter(id => canApplyBetaField('suggester', `model:${id}`, snapshot))
+      setSuggesterModelsByProfile((previous) => {
+        const next = { ...previous }
+        for (const id of accepted) {
+          if (models[id] === undefined) Reflect.deleteProperty(next, id)
+          else next[id] = models[id]
+        }
+        return next
+      })
     }
-    if (Array.isArray(res.profiles)) setSuggesterProfiles(res.profiles)
   }
 
-  const applyWallpaperRpcState = (res: WallpaperRpcState): void => {
-    if (typeof res.enabled === 'boolean') setWallpaperEnabled(res.enabled)
-    if (typeof res.mediaPath === 'string') setWallpaperPath(res.mediaPath)
-    else if (typeof res.path === 'string') setWallpaperPath(res.path)
-    if (typeof res.opacity === 'number' && Number.isFinite(res.opacity)) setWallpaperOpacity(res.opacity)
-    if (typeof res.blurPx === 'number' && Number.isFinite(res.blurPx)) setWallpaperBlur(res.blurPx)
-    if (typeof res.dimOverlay === 'number' && Number.isFinite(res.dimOverlay)) setWallpaperDim(res.dimOverlay)
-    if (res.fit === 'cover' || res.fit === 'contain') setWallpaperFit(res.fit)
-    if (typeof res.pauseOnBlur === 'boolean') setWallpaperPauseOnBlur(res.pauseOnBlur)
+  const applyWallpaperRpcState = (res: WallpaperRpcState, snapshot?: BetaSnapshot): void => {
+    const confirmed = { ...operations.current.confirmedWallpaper }
+    for (const key of ['enabled', 'mediaPath', 'path', 'mediaType', 'opacity', 'blurPx', 'dimOverlay', 'fit', 'pauseOnBlur'] as const) {
+      const field = key === 'path' || key === 'mediaType' ? 'mediaPath' : key
+      if (res[key] !== undefined && isFreshBetaField('wallpaper', field, snapshot)) Object.assign(confirmed, { [key]: res[key] })
+    }
+    operations.current.confirmedWallpaper = confirmed
+    if (typeof res.enabled === 'boolean' && canApplyBetaField('wallpaper', 'enabled', snapshot)) setWallpaperEnabled(res.enabled)
+    const path = res.mediaPath ?? res.path
+    if (typeof path === 'string' && canApplyBetaField('wallpaper', 'mediaPath', snapshot)) setWallpaperPath(path)
+    if (typeof res.opacity === 'number' && Number.isFinite(res.opacity) && canApplyBetaField('wallpaper', 'opacity', snapshot)) setWallpaperOpacity(res.opacity)
+    if (typeof res.blurPx === 'number' && Number.isFinite(res.blurPx) && canApplyBetaField('wallpaper', 'blurPx', snapshot)) setWallpaperBlur(res.blurPx)
+    if (typeof res.dimOverlay === 'number' && Number.isFinite(res.dimOverlay) && canApplyBetaField('wallpaper', 'dimOverlay', snapshot)) setWallpaperDim(res.dimOverlay)
+    if ((res.fit === 'cover' || res.fit === 'contain') && canApplyBetaField('wallpaper', 'fit', snapshot)) setWallpaperFit(res.fit)
+    if (typeof res.pauseOnBlur === 'boolean' && canApplyBetaField('wallpaper', 'pauseOnBlur', snapshot)) setWallpaperPauseOnBlur(res.pauseOnBlur)
+  }
+
+  const reportBetaFailure = (ticket: SettingsTicket, error: unknown): void => {
+    if (isCurrent(ticket, 'beta')) {
+      setBetaWbStatus({ error: error instanceof Error ? error.message : t('operationError') })
+    }
+  }
+
+  const publishSuggesterState = (res: SuggesterRpcState): void => {
+    if (res.enabled === undefined && res.ttlMinutes === undefined) return
+    window.dispatchEvent(new CustomEvent('dsh:prism:suggester-config', {
+      detail: {
+        ...(res.enabled !== undefined ? { enabled: res.enabled } : {}),
+        ...(res.ttlMinutes !== undefined ? { ttlMinutes: res.ttlMinutes } : {}),
+      },
+    }))
+  }
+
+  const publishWallpaperState = (res: WallpaperRpcState): void => {
+    window.dispatchEvent(new CustomEvent('dsh:prism:wallpaper-config', {
+      detail: {
+        enabled: res.enabled,
+        mediaPath: res.mediaPath ?? res.path,
+        mediaKind: res.mediaType === '' ? undefined : res.mediaType,
+        opacity: res.opacity,
+        blurPx: res.blurPx,
+        dimOpacity: res.dimOverlay,
+        fit: res.fit,
+        pauseOnBlur: res.pauseOnBlur,
+      },
+    }))
+  }
+
+  const reconcileBetaFailure = async (
+    area: 'suggester' | 'wallpaper', ticket: SettingsTicket, error: unknown, signal: AbortSignal, mutationId: string,
+  ): Promise<void> => {
+    reportBetaFailure(ticket, error)
+    const snapshot = captureBetaSnapshot(area)
+    const revisions = operations.current.revisions
+    const read = revisions.beginRead(area)
+    try {
+      if (area === 'suggester') {
+        const confirmed = await callPrismApi<SuggesterRpcState>('/prism-api/suggester/rpc', {
+          method: 'POST', body: { action: 'get-config' }, signal,
+        })
+        if (signal.aborted || confirmed.ok !== true) return
+        if (!revisions.acceptRead(area, read, confirmed.revision, confirmed.lastMutationId === mutationId)) return
+        for (const field of operations.current.fields[area].values()) field.revision = revisions.capture(area)
+        const previous = operations.current.confirmedSuggester
+        const changed = confirmed.enabled !== previous?.enabled || confirmed.ttlMinutes !== previous?.ttlMinutes
+        if (operations.current.active) applySuggesterRpcState(confirmed, snapshot)
+        if (changed) publishSuggesterState(confirmed)
+      } else {
+        const confirmed = await callPrismApi<WallpaperRpcState>('/prism-api/wallpaper/rpc', {
+          method: 'POST', body: { action: 'get-config' }, signal,
+        })
+        if (signal.aborted || confirmed.ok !== true) return
+        if (!revisions.acceptRead(area, read, confirmed.revision, confirmed.lastMutationId === mutationId)) return
+        for (const field of operations.current.fields[area].values()) field.revision = revisions.capture(area)
+        const previous = operations.current.confirmedWallpaper
+        const keys = ['enabled', 'mediaPath', 'path', 'mediaType', 'opacity', 'blurPx', 'dimOverlay', 'fit', 'pauseOnBlur'] as const
+        const changed = keys.some(key => confirmed[key] !== previous?.[key])
+        if (operations.current.active) applyWallpaperRpcState(confirmed, snapshot)
+        if (changed) publishWallpaperState(confirmed)
+      }
+    } catch {
+      // The original error remains visible; an unavailable read cannot establish whether the write committed.
+    }
+  }
+
+  const saveSuggester = (params: SuggesterConfigPatch): void => {
+    const mutationId = crypto.randomUUID()
+    const revisions = operations.current.revisions
+    const baseline = revisions.capture('suggester')
+    const keys = Object.keys(params).filter(key => key !== 'profileId' && key !== 'model')
+    if (params.profileId !== undefined && params.model !== undefined) keys.push(`model:${params.profileId}`)
+    const submission = beginBetaSubmission('suggester', keys)
+    enqueueOperation(['suggester', 'beta'], async (ticket, signal) => {
+      const expectedRevision = revisions.beginWrite('suggester', baseline)
+      const res = await callPrismApi<SuggesterRpcState>('/prism-api/suggester/rpc', {
+        method: 'POST', body: { action: 'save-config', params: { ...params, expectedRevision, mutationId } }, signal,
+      })
+      if (signal.aborted) return
+      if (res.ok === false) {
+        finishBetaSubmission('suggester', submission, 'failed')
+        if (res.code === 'settings-conflict') {
+          revisions.conflict('suggester', res.revision)
+          if (operations.current.active) applySuggesterRpcState(res)
+          publishSuggesterState(res)
+          if (isCurrent(ticket, 'beta')) setBetaConflict('suggester')
+          return
+        }
+        reportBetaFailure(ticket, new Error(res.error ?? t('operationError')))
+        return
+      }
+      if (res.ok !== true) throw new Error(res.error ?? t('operationError'))
+      revisions.commit('suggester', res.revision)
+      finishBetaSubmission('suggester', submission, 'saved')
+      if (operations.current.active) applySuggesterRpcState({
+        ...params,
+        ...(params.profileId !== undefined && params.model !== undefined
+          ? { modelsByProfile: { ...operations.current.confirmedSuggester?.modelsByProfile, [params.profileId]: params.model } }
+          : {}),
+        ...res,
+      })
+      const enabled = res.enabled ?? params.enabled
+      const ttlMinutes = res.ttlMinutes ?? params.ttlMinutes
+      publishSuggesterState({
+        ...(enabled !== undefined ? { enabled } : {}),
+        ...(ttlMinutes !== undefined ? { ttlMinutes } : {}),
+      })
+    }, (ticket, error, signal) => {
+      finishBetaSubmission('suggester', submission, 'failed')
+      return reconcileBetaFailure('suggester', ticket, error, signal, mutationId)
+    })
+  }
+
+  const querySuggester = (
+    action: 'fetch-models' | 'test-connection',
+    params: { profileId: string; model?: string },
+    report: (res: SuggesterRpcState) => void,
+  ): void => {
+    const ticket = beginOperation(['beta'])
+    void callPrismApi<SuggesterRpcState>('/prism-api/suggester/rpc', {
+      method: 'POST', body: { action, params },
+    }).then((res) => {
+      if (!canUpdateDraft(ticket, 'beta')) return
+      if (res.ok !== true) throw new Error(res.error ?? t('operationError'))
+      report(res)
+    }).catch((error: unknown) => {
+      if (canUpdateDraft(ticket, 'beta')) reportBetaFailure(ticket, error)
+    })
+  }
+
+  const clearSuggesterCache = (): void => {
+    enqueueOperation(['suggester', 'beta'], async (ticket, signal) => {
+      const res = await callPrismApi<SuggesterRpcState>('/prism-api/suggester/rpc', {
+        method: 'POST', body: { action: 'clear-cache' }, signal,
+      })
+      if (signal.aborted) return
+      if (res.ok !== true) throw new Error(res.error ?? t('operationError'))
+      window.dispatchEvent(new CustomEvent('dsh:prism:suggester-config', { detail: { clearCache: true } }))
+      if (canUpdateDraft(ticket, 'beta')) setBetaWbStatus('Suggester cache cleared')
+    }, reportBetaFailure)
+  }
+
+  const mutateWallpaper = (
+    action: 'set-config' | 'pick-media' | 'clear-media',
+    params: WallpaperConfigPatch = {},
+    success?: string,
+  ): void => {
+    const mutationId = crypto.randomUUID()
+    const revisions = operations.current.revisions
+    const baseline = action === 'set-config'
+      ? Object.keys(params).map(key => betaField('wallpaper', key)).find(field => field.dirty)?.revision ?? revisions.capture('wallpaper')
+      : revisions.capture('wallpaper')
+    const submission = beginBetaSubmission('wallpaper', action === 'set-config' ? Object.keys(params) : ['enabled', 'mediaPath'], action === 'set-config')
+    enqueueOperation(['wallpaper', 'beta'], async (ticket, signal) => {
+      const expectedRevision = revisions.beginWrite('wallpaper', baseline)
+      const res = await callPrismApi<WallpaperRpcState>('/prism-api/wallpaper/rpc', {
+        method: 'POST', body: { action, params: { ...params, expectedRevision, mutationId } }, signal,
+      })
+      if (signal.aborted) return
+      if (action === 'pick-media' && res.ok === false && res.cancelled === true) {
+        finishBetaSubmission('wallpaper', submission, 'cancelled')
+        return
+      }
+      if (res.ok === false) {
+        finishBetaSubmission('wallpaper', submission, 'failed')
+        if (res.code === 'settings-conflict') {
+          revisions.conflict('wallpaper', res.revision)
+          for (const field of operations.current.fields.wallpaper.values()) field.revision = revisions.capture('wallpaper')
+          if (operations.current.active) applyWallpaperRpcState(res)
+          publishWallpaperState(res)
+          if (isCurrent(ticket, 'beta')) setBetaConflict('wallpaper')
+          return
+        }
+        reportBetaFailure(ticket, new Error(res.error ?? t('operationError')))
+        return
+      }
+      if (res.ok !== true) throw new Error(res.error ?? t('operationError'))
+      revisions.commit('wallpaper', res.revision)
+      const confirmed = { ...(action === 'clear-media' ? { enabled: false, mediaPath: '' } : params), ...res }
+      if (confirmed.mediaPath === undefined && res.path !== undefined) confirmed.mediaPath = res.path
+      if (action === 'pick-media' && confirmed.mediaPath) confirmed.enabled ??= true
+      finishBetaSubmission('wallpaper', submission, 'saved')
+      if (operations.current.active) applyWallpaperRpcState(confirmed)
+      publishWallpaperState(confirmed)
+      if (success !== undefined && canUpdateDraft(ticket, 'beta')) setBetaWbStatus(success)
+    }, (ticket, error, signal) => {
+      finishBetaSubmission('wallpaper', submission, 'failed')
+      return reconcileBetaFailure('wallpaper', ticket, error, signal, mutationId)
+    })
+  }
+
+  const applyWallpaperDraft = (): void => {
+    const values: WallpaperConfigPatch = {
+      enabled: wallpaperEnabled, mediaPath: wallpaperPath, opacity: wallpaperOpacity,
+      blurPx: wallpaperBlur, dimOverlay: wallpaperDim, fit: wallpaperFit, pauseOnBlur: wallpaperPauseOnBlur,
+    }
+    const patch: WallpaperConfigPatch = {}
+    for (const key of Object.keys(values) as (keyof WallpaperConfigPatch)[]) {
+      if (betaField('wallpaper', key).dirty) Object.assign(patch, { [key]: values[key] })
+    }
+    if (patch.mediaPath !== undefined) patch.enabled = patch.mediaPath.trim() !== ''
+    if (Object.keys(patch).length > 0) mutateWallpaper('set-config', patch, 'Wallpaper applied')
   }
 
   useEffect(() => {
     let cancelled = false
-    const hydrateAll = (): void => {
+    const owner = operations.current
+    const versions = { ...owner.versions }
+    const thoughtOperation = owner.latest.thought
+    const idleAtStart = owner.tail === undefined
+    const canHydrate = (area: SettingsArea): boolean =>
+      !cancelled && owner.active && (area === 'thought'
+        ? thoughtOperation === owner.latest.thought && idleAtStart && owner.tail === undefined
+        : versions[area] === owner.versions[area])
+    const hydrateAll = (signal: AbortSignal): void => {
+      const revisions = owner.revisions
+      const thoughtRead = revisions.beginRead('thought')
+      const suggesterRead = revisions.beginRead('suggester')
+      const wallpaperRead = revisions.beginRead('wallpaper')
+      const suggesterSnapshot = captureBetaSnapshot('suggester')
+      const wallpaperSnapshot = captureBetaSnapshot('wallpaper')
       void callPrismApi<ThoughtRpcState>('/prism-api/thought/rpc', {
         method: 'POST',
         body: { action: 'get-config' },
+        signal,
       }).then((res) => {
-        if (cancelled) return
-        applyThoughtRpcState(res)
-        if (typeof res.translateToolSummaries === 'boolean' || typeof res.translateTitles === 'boolean') {
-          window.dispatchEvent(new CustomEvent('dsh:prism:thought-config', {
-            detail: {
-              ...(typeof res.translateToolSummaries === 'boolean'
-                ? { translateToolSummaries: res.translateToolSummaries }
-                : {}),
-              ...(typeof res.translateTitles === 'boolean'
-                ? { translateTitles: res.translateTitles }
-                : {}),
-            },
-          }))
-        }
-      }).catch(() => undefined)
+        if (signal.aborted || !canHydrate('thought')) return
+        if (res.ok === false) throw new Error('Thought settings unavailable')
+        if (!revisions.acceptRead('thought', thoughtRead, res.revision)) return
+        applyThoughtRpcState(res, !owner.dirty.thought)
+        publishThoughtFlags(res)
+      }).catch(() => { if (!signal.aborted && canHydrate('thought')) setThoughtWbStatus(t('operationError')) })
 
       void callPrismApi<SuggesterRpcState>('/prism-api/suggester/rpc', {
         method: 'POST',
         body: { action: 'get-config' },
+        signal,
       }).then((res) => {
-        if (!cancelled) applySuggesterRpcState(res)
-      }).catch(() => undefined)
+        if (signal.aborted || cancelled || !owner.active) return
+        if (res.ok === false) throw new Error('Suggester settings unavailable')
+        revisions.acceptRead('suggester', suggesterRead, res.revision)
+        applySuggesterRpcState(res, suggesterSnapshot)
+      }).catch(() => { if (!signal.aborted && canHydrate('suggester') && canHydrate('beta')) setBetaWbStatus(t('operationError')) })
 
       void callPrismApi<WallpaperRpcState>('/prism-api/wallpaper/rpc', {
         method: 'POST',
         body: { action: 'get-config' },
+        signal,
       }).then((res) => {
-        if (!cancelled) applyWallpaperRpcState(res)
-      }).catch(() => undefined)
+        if (signal.aborted || cancelled || !owner.active) return
+        if (res.ok === false) throw new Error('Wallpaper settings unavailable')
+        revisions.acceptRead('wallpaper', wallpaperRead, res.revision)
+        applyWallpaperRpcState(res, wallpaperSnapshot)
+      }).catch(() => { if (!signal.aborted && canHydrate('wallpaper') && canHydrate('beta')) setBetaWbStatus(t('operationError')) })
     }
 
-    hydrateAll()
+    void runSettingsOperation((signal) => {
+      if (!cancelled && owner.active) hydrateAll(signal)
+    })
     return () => { cancelled = true }
-  }, [tab])
-
-  const t = (key: PrismI18nKey): string => translatePrism(locale, key)
+  }, [tab, serviceRevision])
 
   const commitCustomFont = (field: 'chatFontCustom' | 'codeFontCustom', raw: string): void => {
     const clean = sanitizeCustomFontInput(raw)
@@ -372,53 +940,100 @@ export function PrismSettingsSection({
 
   const buildThoughtExportBlock = (): ExportedThoughtConfig | undefined => {
     if (thoughtProfiles.length === 0) return undefined
+    const activeIndex = thoughtProfiles.findIndex(p => p.id === thoughtActiveProfileId)
+    const active = thoughtProfiles[activeIndex]
     return {
       profiles: thoughtProfiles.map(p => ({
         name: p.name,
         baseUrl: p.baseUrl,
         model: p.model,
       })),
-      ...(thoughtActiveProfileId !== '' ? { activeProfile: thoughtActiveProfileId } : {}),
+      ...(active !== undefined ? { activeProfile: active.name, activeProfileIndex: activeIndex } : {}),
     }
   }
 
   const onExport = (): void => {
-    const thoughtExport = buildThoughtExportBlock()
-    const json = thoughtExport !== undefined ? exportConfig(thoughtExport) : exportConfig()
-    setJsonBuffer(json)
-    setStatusNote(t('exportSuccess'))
+    beginOperation(['config'])
+    try {
+      const thoughtExport = buildThoughtExportBlock()
+      const json = thoughtExport !== undefined ? exportConfig(thoughtExport) : exportConfig()
+      setJsonBuffer(json)
+      setStatusNote(t('exportSuccess'))
+    } catch {
+      setStatusNote(t('operationError'))
+    }
   }
 
   const onDownloadJson = (): void => {
-    const thoughtExport = buildThoughtExportBlock()
-    const json = jsonBuffer.trim() !== ''
-      ? jsonBuffer
-      : (thoughtExport !== undefined ? exportConfig(thoughtExport) : exportConfig())
-    if (jsonBuffer.trim() === '') setJsonBuffer(json)
+    beginOperation(['config'])
+    let url: string | undefined
     try {
+      const thoughtExport = buildThoughtExportBlock()
+      const json = jsonBuffer.trim() !== ''
+        ? jsonBuffer
+        : (thoughtExport !== undefined ? exportConfig(thoughtExport) : exportConfig())
+      if (jsonBuffer.trim() === '') setJsonBuffer(json)
       const blob = new Blob([json], { type: 'application/json' })
-      const url = URL.createObjectURL(blob)
+      url = URL.createObjectURL(blob)
       const anchor = document.createElement('a')
       anchor.href = url
       anchor.download = 'obsidian-prism-settings-v0.1.1-rc.2.json'
       anchor.click()
-      URL.revokeObjectURL(url)
-    /* v8 ignore next -- jsdom/SSR download fallback */
-    } catch {}
-    setStatusNote(t('exportSuccess'))
+      setStatusNote(t('exportSuccess'))
+    } catch {
+      setStatusNote(t('operationError'))
+    } finally {
+      if (url !== undefined) URL.revokeObjectURL(url)
+    }
   }
 
-  const applyImportedText = (rawText: string): void => {
-    void importConfig(rawText).then((res) => {
-      setStatusNote(res.ok ? t('importSuccess') : t('importError'))
-      if (res.ok && res.thought?.profiles !== undefined) {
-        for (const prof of res.thought.profiles) {
-          void callPrismApi('/prism-api/thought/rpc', {
+  const applyImportedText = (source: string | (() => Promise<string>)): void => {
+    const mutationId = crypto.randomUUID()
+    const revisions = operations.current.revisions
+    const baseline = revisions.capture('thought')
+    enqueueOperation(['config', 'thought'], async (ticket, signal) => {
+      const rawText = typeof source === 'string' ? source : await source()
+      signal.throwIfAborted()
+      if (typeof source !== 'string' && canUpdateDraft(ticket, 'config')) setJsonBuffer(rawText)
+      const res = await importConfig(rawText)
+      signal.throwIfAborted()
+      if (!res.ok) {
+        if (isCurrent(ticket, 'config')) setStatusNote(t('importError'))
+        return
+      }
+      if (res.thought !== undefined) {
+        try {
+          const expectedRevision = revisions.beginWrite('thought', baseline)
+          const saved = await callPrismApi<ThoughtRpcState>('/prism-api/thought/rpc', {
             method: 'POST',
-            body: { action: 'save-config', params: { upsertProfile: prof } },
-          }).catch(() => undefined)
+            body: { action: 'import-config', params: { ...res.thought, expectedRevision, mutationId } },
+            signal,
+          })
+          signal.throwIfAborted()
+          if (saved.ok !== true) {
+            if (saved.code === 'settings-conflict') {
+              revisions.conflict('thought', saved.revision)
+              operations.current.thoughtDraftRevision = revisions.capture('thought')
+              if (operations.current.active) applyThoughtRpcState(saved, false)
+            }
+            if (isCurrent(ticket, 'config')) setStatusNote(t('importPartial'))
+            return
+          }
+          revisions.commit('thought', saved.revision)
+          if (operations.current.active) applyThoughtRpcState(saved, canUpdateDraft(ticket, 'thought'))
+          publishThoughtFlags(saved)
+          if ((saved.importedProfilesNeedingKeys ?? 0) > 0) {
+            if (canUpdateDraft(ticket, 'config')) setStatusNote(t('importNeedsKeys'))
+            return
+          }
+        } catch {
+          if (signal.aborted) return
+          // Theme settings are already persisted; report profile failures without claiming rollback.
+          if (isCurrent(ticket, 'config')) setStatusNote(t('importPartial'))
+          return
         }
       }
+      if (canUpdateDraft(ticket, 'config')) setStatusNote(t('importSuccess'))
     })
   }
 
@@ -427,10 +1042,14 @@ export function PrismSettingsSection({
   }
 
   const onReset = (): void => {
-    void resetDefaults().then(() => {
-      setJsonBuffer('')
-      setFontWarning(false)
-      setStatusNote(t('resetSuccess'))
+    enqueueOperation(['config'], async (ticket, signal) => {
+      await resetDefaults()
+      if (signal.aborted) return
+      if (canUpdateDraft(ticket, 'config')) {
+        setJsonBuffer('')
+        setFontWarning(false)
+        setStatusNote(t('resetSuccess'))
+      }
     })
   }
 
@@ -505,6 +1124,7 @@ export function PrismSettingsSection({
 
   return (
     <div className={css.section} data-ag-prism-root="settings" data-prism-settings-section="">
+      {saveError && <div className={css.statusMsg} role="alert">{t('operationError')}</div>}
       <div className={css.headerCard}>
         <div className={css.headerTop}>
           <div className={css.brandCluster}>
@@ -552,24 +1172,35 @@ export function PrismSettingsSection({
         </div>
       </div>
 
-      <div className={css.tabs} role="tablist">
-        {([
-          ['appearance', 'tabAppearance', 'sun-moon'],
-          ['workspace', 'tabWorkspace', 'sliders-tune'],
-          ['thought', 'tabThought', 'sparkles-pen'],
-          ['modules', 'tabModules', 'layers-stack'],
-          ['beta', 'tabBeta', 'zap-bolt'],
-          ['config', 'tabConfig', 'settings-gear'],
-          ['all', 'tabAll', 'more-horizontal'],
-        ] as const).map(([id, labelKey, iconName]) => (
+      <div className={css.tabs} role="tablist" aria-label={t('panelTitle')}>
+        {SETTINGS_TABS.map(([id, labelKey, iconName], index) => (
           <button
             key={id}
+            ref={(button) => { tabButtons.current[id] = button }}
+            id={`${tabGroupId}-${id}`}
             type="button"
             role="tab"
             aria-selected={tab === id}
+            aria-controls={`${tabGroupId}-panel`}
+            tabIndex={tab === id ? 0 : -1}
             className={clsx(css.tabBtn, tab === id && css.tabBtnActive)}
             data-prism-tab={id}
             onClick={() => { setTab(id) }}
+            onKeyDown={(event) => {
+              let nextIndex: number
+              switch (event.key) {
+                case 'ArrowRight': nextIndex = (index + 1) % SETTINGS_TABS.length; break
+                case 'ArrowLeft': nextIndex = (index + SETTINGS_TABS.length - 1) % SETTINGS_TABS.length; break
+                case 'Home': nextIndex = 0; break
+                case 'End': nextIndex = SETTINGS_TABS.length - 1; break
+                default: return
+              }
+              event.preventDefault()
+              const next = SETTINGS_TABS[nextIndex]?.[0]
+              if (next === undefined) return
+              setTab(next)
+              tabButtons.current[next]?.focus()
+            }}
           >
             <AnimatedIcon name={iconName} size={13} motionLevel={effectiveMotion} />
             <span>{t(labelKey)}</span>
@@ -577,1317 +1208,1394 @@ export function PrismSettingsSection({
         ))}
       </div>
 
-      {show('appearance') && (
-        <div className={css.tabBody}>
-          <div className={css.previewCard} style={previewStyle.card} data-prism-live-preview="">
-            <div className={css.previewHead}>
-              <span className={css.brandCluster}>
-                <PrismWhaleEmblem
-                  size={16}
-                  logoInk={settings.logoInk}
-                  accentTone={settings.accentTone}
-                />
-                <span>{t('previewTitle')}</span>
-              </span>
-              <span className={css.previewBadge} style={{ borderColor: previewStyle.accent, color: previewStyle.accent }}>
-                {`${settings.palette} / ${settings.accentTone}`}
-              </span>
-            </div>
-            <div className={css.previewBubble} style={previewStyle.bubble}>
-              {t('previewSampleUser')}
-            </div>
-            <div className={css.previewReply} style={previewStyle.reply}>
-              {t('previewSampleReply')}
-            </div>
-            <pre className={css.previewCode} style={previewStyle.code} data-prism-preview-code="">
-              {t('previewSampleCodeLabel')}
-            </pre>
-          </div>
-
-          <div className={css.row}>
-            <div className={css.rowLabel}>
-              <span className={css.rowTitle}>{t('paletteTitle')}</span>
-              <span className={css.rowHint}>{t('paletteDesc')}</span>
-            </div>
-            <div className={css.segmented}>
-              {([
-                ['obsidian', 'paletteObsidian'],
-                ['warm', 'paletteWarm'],
-                ['host', 'paletteHost'],
-              ] as const).map(([val, key]) => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.palette === val && css.segBtnActive)}
-                  data-prism-palette-opt={val}
-                  onClick={() => { setField('palette', val) }}
-                >
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={clsx(css.row, lightPresetHintKey !== null && css.rowDimmed)} data-ag-cs-dimmed={lightPresetHintKey !== null ? '1' : undefined}>
-            <div className={css.rowLabel}>
-              <span className={css.rowTitle}>{t('lightPresetTitle')}</span>
-              {lightPresetHintKey !== null && (
-                <span className={css.rowHint}>{t(lightPresetHintKey)}</span>
-              )}
-            </div>
-            <div className={css.segmented}>
-              {([
-                ['crystal', 'lightPresetCrystal'],
-                ['alabaster', 'lightPresetAlabaster'],
-              ] as const).map(([val, key]) => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.lightPreset === val && css.segBtnActive)}
-                  onClick={() => { setField('lightPreset', val) }}
-                >
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={css.row}>
-            <div className={css.rowLabel}>
-              <span className={css.rowTitle}>{t('accentTitle')}</span>
-              <span className={css.rowHint}>{t('accentDesc')}</span>
-            </div>
-            <div className={css.segmented}>
-              {([
-                ['follow', 'accentFollow'],
-                ['cobalt', 'accentCobalt'],
-                ['iris', 'accentIris'],
-                ['amber', 'accentAmber'],
-                ['mono', 'accentMono'],
-              ] as const).map(([val, key]) => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.accentTone === val && css.segBtnActive)}
-                  data-prism-accent-opt={val}
-                  onClick={() => { setField('accentTone', val) }}
-                >
-                  <span className={css.accentDot} style={{ background: ACCENT_DOT_COLORS[val] }} />
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={css.row}>
-            <div className={css.rowLabel}>
-              <span className={css.rowTitle}>{t('cornersTitle')}</span>
-              <span className={css.rowHint}>{t('cornersDesc')}</span>
-            </div>
-            <div className={css.segmented}>
-              {([
-                ['sharp', 'cornersSharp'],
-                ['balanced', 'cornersBalanced'],
-                ['soft', 'cornersSoft'],
-              ] as const).map(([val, key]) => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.cornerStyle === val && css.segBtnActive)}
-                  onClick={() => { setField('cornerStyle', val) }}
-                >
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={css.row}>
-            <div className={css.rowLabel}>
-              <span className={css.rowTitle}>{t('ambientTitle')}</span>
-              <span className={css.rowHint}>{t('ambientDesc')}</span>
-            </div>
-            <div className={css.segmented}>
-              {(['0', '35', '70', '100'] as const).map(val => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.ambientIntensity === val && css.segBtnActive)}
-                  onClick={() => { setField('ambientIntensity', val) }}
-                >
-                  {`${val}%`}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={css.row}>
-            <div className={css.rowLabel}>
-              <span className={css.rowTitle}>{t('auraStyleTitle')}</span>
-            </div>
-            <div className={css.segmented}>
-              {([
-                ['prism', 'auraPrism'],
-                ['neon', 'auraNeon'],
-              ] as const).map(([val, key]) => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.darkAuraStyle === val && css.segBtnActive)}
-                  onClick={() => { setField('darkAuraStyle', val) }}
-                >
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={css.row}>
-            <div className={css.rowLabel}>
-              <span className={css.rowTitle}>{t('auraStrengthTitle')}</span>
-            </div>
-            <div className={css.segmented}>
-              {([
-                ['subtle', 'auraSubtle'],
-                ['balanced', 'auraBalanced'],
-                ['vivid', 'auraVivid'],
-              ] as const).map(([val, key]) => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.darkAura === val && css.segBtnActive)}
-                  onClick={() => { setField('darkAura', val) }}
-                >
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={css.row}>
-            <div className={css.rowLabel}>
-              <span className={css.rowTitle}>{t('perfModeTitle')}</span>
-            </div>
-            <div className={css.segmented}>
-              {([
-                ['performance', 'perfPerformance'],
-                ['balanced', 'perfBalanced'],
-                ['quality', 'perfQuality'],
-              ] as const).map(([val, key]) => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.performanceMode === val && css.segBtnActive)}
-                  onClick={() => { setField('performanceMode', val) }}
-                >
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={css.row}>
-            <div className={css.rowLabel}>
-              <span className={css.rowTitle}>{t('motionTitle')}</span>
-              <span className={css.rowHint}>{t('motionDesc')}</span>
-            </div>
-            <div className={css.segmented}>
-              {([
-                ['off', 'motionOff'],
-                ['subtle', 'motionSubtle'],
-                ['standard', 'motionStandard'],
-                ['ultra', 'motionUltra'],
-              ] as const).map(([val, key]) => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.motionLevel === val && css.segBtnActive)}
-                  onClick={() => { setField('motionLevel', val) }}
-                >
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={css.row}>
-            <div className={css.rowLabel}>
-              <span className={css.rowTitle}>{t('ignoreReducedMotionTitle')}</span>
-            </div>
-            <div className={css.segmented}>
-              {([true, false] as const).map(val => (
-                <button
-                  key={String(val)}
-                  type="button"
-                  className={clsx(css.segBtn, settings.ignoreReducedMotion === val && css.segBtnActive)}
-                  onClick={() => { setField('ignoreReducedMotion', val) }}
-                >
-                  {val ? t('onLabel') : t('offLabel')}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={css.row}>
-            <div className={css.rowLabel}>
-              <span className={css.rowTitle}>{t('targetFpsTitle')}</span>
-            </div>
-            <div className={css.segmented}>
-              {(['60', '120', '180', 'native'] as const).map(val => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.targetFps === val && css.segBtnActive)}
-                  data-prism-target-fps-opt={val}
-                  onClick={() => { setField('targetFps', val) }}
-                >
-                  {val === 'native' ? t('targetFpsNative') : `${val} FPS`}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={css.row}>
-            <div className={css.rowLabel}>
-              <span className={css.rowTitle}>{t('logoInkTitle')}</span>
-            </div>
-            <div className={css.segmented}>
-              {([
-                ['accent', 'logoInkAccent'],
-                ['foreground', 'logoInkForeground'],
-              ] as const).map(([val, key]) => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.logoInk === val && css.segBtnActive)}
-                  data-prism-logo-ink-opt={val}
-                  onClick={() => { setField('logoInk', val) }}
-                >
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={css.row}>
-            <div className={css.rowLabel}>
-              <span className={css.rowTitle}>{t('homeLayoutTitle')}</span>
-            </div>
-            <div className={css.segmented}>
-              {([
-                ['studio', 'homeLayoutStudio'],
-                ['classic', 'homeLayoutClassic'],
-                ['off', 'homeLayoutOff'],
-              ] as const).map(([val, key]) => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.homeLayout === val && css.segBtnActive)}
-                  data-prism-home-layout-opt={val}
-                  onClick={() => { setField('homeLayout', val) }}
-                >
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={clsx(css.row, settings.homeLayout === 'off' && css.rowDimmed)} data-ag-cs-dimmed={settings.homeLayout === 'off' ? '1' : undefined}>
-            <div className={css.rowLabel}>
-              <span className={css.rowTitle}>{t('homeRippleTitle')}</span>
-            </div>
-            <div className={css.segmented}>
-              {([true, false] as const).map(val => (
-                <button
-                  key={String(val)}
-                  type="button"
-                  className={clsx(css.segBtn, settings.homeRipple === val && css.segBtnActive)}
-                  data-prism-home-ripple-opt={String(val)}
-                  onClick={() => { setField('homeRipple', val) }}
-                >
-                  {val ? t('onLabel') : t('offLabel')}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={css.row}>
-            <div className={css.rowLabel}>
-              <span className={css.rowTitle}>{t('convRippleTitle')}</span>
-            </div>
-            <div className={css.segmented}>
-              {([
-                ['off', 'rippleOff'],
-                ['subtle', 'rippleSubtle'],
-                ['medium', 'rippleMedium'],
-                ['full', 'rippleFull'],
-              ] as const).map(([val, key]) => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.convRipple === val && css.segBtnActive)}
-                  data-prism-conv-ripple-opt={val}
-                  onClick={() => { setField('convRipple', val) }}
-                >
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={css.row}>
-            <div className={css.rowLabel}>
-              <span className={css.rowTitle}>{t('languageTitle')}</span>
-            </div>
-            <select
-              className={css.select}
-              aria-label={t('languageTitle')}
-              value={settings.language}
-              onChange={(e) => {
-                setField('language', e.target.value as PrismSettings['language'])
-              }}
-            >
-              {PRISM_LANGUAGES.map(langOpt => (
-                <option key={langOpt} value={langOpt}>
-                  {langOpt === 'auto' ? t('languageAuto') : langOpt}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className={css.row}>
-            <div className={css.rowLabel}>
-              <span className={css.rowTitle}>{t('hostI18nTitle')}</span>
-            </div>
-            <div className={css.segmented}>
-              {([
-                ['auto', 'hostI18nAuto'],
-                ['on', 'hostI18nOn'],
-                ['off', 'hostI18nOff'],
-              ] as const).map(([val, key]) => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.hostLocalization === val && css.segBtnActive)}
-                  onClick={() => { setField('hostLocalization', val) }}
-                >
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {show('workspace') && (
-        <div className={css.tabBody}>
-          <div className={css.row}>
-            <div className={css.rowLabel}>
-              <span className={css.rowTitle}>{t('chatFontTitle')}</span>
-              {fontWarning && <span className={css.warnMsg}>{t('fontInvalidHint')}</span>}
-            </div>
-            <div className={css.actionRow}>
-              <select
-                className={css.select}
-                aria-label={t('chatFontTitle')}
-                value={settings.chatFont}
-                onChange={(e) => {
-                  setField('chatFont', e.target.value as PrismSettings['chatFont'])
-                }}
-              >
-                {CHAT_FONT_PRESETS.map(preset => (
-                  <option key={preset} value={preset}>
-                    {preset === 'default' ? t('chatFontDefault') : preset === 'custom' ? t('chatFontCustom') : preset}
-                  </option>
-                ))}
-              </select>
-              {settings.chatFont === 'custom' && (
-                <>
-                  <input
-                    type="text"
-                    className={css.textInput}
-                    value={chatFontDraft}
-                    placeholder={t('customFontPlaceholder')}
-                    aria-label={`${t('chatFontTitle')} ${t('chatFontCustom')}`}
-                    onChange={(e) => { setChatFontDraft(e.target.value) }}
-                    onBlur={() => { commitCustomFont('chatFontCustom', chatFontDraft) }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        commitCustomFont('chatFontCustom', chatFontDraft)
-                      }
-                    }}
+      <div
+        id={`${tabGroupId}-panel`}
+        role="tabpanel"
+        aria-labelledby={`${tabGroupId}-${tab}`}
+        tabIndex={0}
+        className={css.tabPanel}
+      >
+        {show('appearance') && (
+          <div className={css.tabBody}>
+            <div className={css.previewCard} style={previewStyle.card} data-prism-live-preview="">
+              <div className={css.previewHead}>
+                <span className={css.brandCluster}>
+                  <PrismWhaleEmblem
+                    size={16}
+                    logoInk={settings.logoInk}
+                    accentTone={settings.accentTone}
                   />
-                  <button type="button" className={css.actionBtn} onClick={onLoadLocalFonts}>
-                    {t('fontLoadLocal')}
-                  </button>
-                  <button
-                    type="button"
-                    className={css.actionBtn}
-                    data-prism-clear-chat-font=""
-                    onClick={() => { clearCustomFont('chatFontCustom') }}
-                  >
-                    {t('fontClearBtn')}
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-
-          {localFonts.length > 0 && settings.chatFont === 'custom' && (
-            <div className={css.row}>
-              <select
-                className={css.select}
-                aria-label={t('fontLoadLocal')}
-                value=""
-                onChange={(e) => {
-                  if (e.target.value !== '') {
-                    setField('chatFontCustom', e.target.value)
-                  }
-                }}
-              >
-                <option value="">{t('fontLoadLocal')}</option>
-                {localFonts.map(f => (
-                  <option key={f} value={f}>{f}</option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          <div className={css.row}>
-            <div className={css.rowLabel}>
-              <span className={css.rowTitle}>{t('codeFontTitle')}</span>
-            </div>
-            <div className={css.actionRow}>
-              <select
-                className={css.select}
-                aria-label={t('codeFontTitle')}
-                value={settings.codeFont}
-                onChange={(e) => {
-                  setField('codeFont', e.target.value as PrismSettings['codeFont'])
-                }}
-              >
-                {CODE_FONT_PRESETS.map(preset => (
-                  <option key={preset} value={preset}>
-                    {preset === 'default' ? t('codeFontDefault') : preset === 'custom' ? t('codeFontCustom') : preset}
-                  </option>
-                ))}
-              </select>
-              {settings.codeFont === 'custom' && (
-                <>
-                  <input
-                    type="text"
-                    className={css.textInput}
-                    value={codeFontDraft}
-                    placeholder={t('customFontPlaceholder')}
-                    aria-label={`${t('codeFontTitle')} ${t('codeFontCustom')}`}
-                    onChange={(e) => { setCodeFontDraft(e.target.value) }}
-                    onBlur={() => { commitCustomFont('codeFontCustom', codeFontDraft) }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        commitCustomFont('codeFontCustom', codeFontDraft)
-                      }
-                    }}
-                  />
-                  <button type="button" className={css.actionBtn} data-prism-code-load-fonts="" onClick={onLoadLocalFonts}>
-                    {`${t('fontLoadLocal')} (${t('codeFontTitle')})`}
-                  </button>
-                  <button
-                    type="button"
-                    className={css.actionBtn}
-                    data-prism-clear-code-font=""
-                    onClick={() => { clearCustomFont('codeFontCustom') }}
-                  >
-                    {t('fontClearBtn')}
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-
-          {localFonts.length > 0 && settings.codeFont === 'custom' && (
-            <div className={css.row}>
-              <select
-                className={css.select}
-                aria-label={`${t('codeFontTitle')} ${t('fontLoadLocal')}`}
-                value=""
-                onChange={(e) => {
-                  if (e.target.value !== '') {
-                    setField('codeFontCustom', e.target.value)
-                  }
-                }}
-              >
-                <option value="">{t('fontLoadLocal')}</option>
-                {localFonts.map(f => (
-                  <option key={f} value={f}>{f}</option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          <div className={css.row}>
-            <span className={css.rowTitle}>{t('codeLigaturesTitle')}</span>
-            <div className={css.segmented}>
-              {([true, false] as const).map(val => (
-                <button
-                  key={String(val)}
-                  type="button"
-                  className={clsx(css.segBtn, settings.codeLigatures === val && css.segBtnActive)}
-                  onClick={() => { setField('codeLigatures', val) }}
-                >
-                  {val ? t('onLabel') : t('offLabel')}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={css.row}>
-            <span className={css.rowTitle}>{t('sidebarRestyleTitle')}</span>
-            <div className={css.segmented}>
-              {([true, false] as const).map(val => (
-                <button
-                  key={String(val)}
-                  type="button"
-                  className={clsx(css.segBtn, settings.sidebarRestyle === val && css.segBtnActive)}
-                  onClick={() => { setField('sidebarRestyle', val) }}
-                >
-                  {val ? t('onLabel') : t('offLabel')}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={clsx(css.row, !settings.sidebarRestyle && css.rowDimmed)} data-ag-cs-dimmed={!settings.sidebarRestyle ? '1' : undefined}>
-            <span className={css.rowTitle}>{t('sidebarCompactTitle')}</span>
-            <div className={css.segmented}>
-              {([true, false] as const).map(val => (
-                <button
-                  key={String(val)}
-                  type="button"
-                  className={clsx(css.segBtn, settings.sidebarCompact === val && css.segBtnActive)}
-                  onClick={() => { setField('sidebarCompact', val) }}
-                >
-                  {val ? t('onLabel') : t('offLabel')}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={clsx(css.row, !settings.sidebarRestyle && css.rowDimmed)} data-ag-cs-dimmed={!settings.sidebarRestyle ? '1' : undefined}>
-            <span className={css.rowTitle}>{t('sidebarNavFoldTitle')}</span>
-            <div className={css.segmented}>
-              {(['on', 'off'] as const).map(val => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.sidebarNavFold === val && css.segBtnActive)}
-                  onClick={() => { setField('sidebarNavFold', val) }}
-                >
-                  {val === 'on' ? t('onLabel') : t('offLabel')}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={css.row}>
-            <span className={css.rowTitle}>{t('composerRestyleTitle')}</span>
-            <div className={css.segmented}>
-              {([true, false] as const).map(val => (
-                <button
-                  key={String(val)}
-                  type="button"
-                  className={clsx(css.segBtn, settings.composerRestyle === val && css.segBtnActive)}
-                  onClick={() => { setField('composerRestyle', val) }}
-                >
-                  {val ? t('onLabel') : t('offLabel')}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={clsx(css.row, !settings.composerRestyle && css.rowDimmed)} data-ag-cs-dimmed={!settings.composerRestyle ? '1' : undefined}>
-            <span className={css.rowTitle}>{t('placeholderStyleTitle')}</span>
-            <div className={css.segmented}>
-              {([
-                ['studio', 'placeholderStudio'],
-                ['host', 'placeholderHost'],
-              ] as const).map(([val, key]) => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.placeholderStyle === val && css.segBtnActive)}
-                  onClick={() => { setField('placeholderStyle', val) }}
-                >
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={css.row}>
-            <span className={css.rowTitle}>{t('smoothCaretTitle')}</span>
-            <div className={css.segmented}>
-              {([true, false] as const).map(val => (
-                <button
-                  key={String(val)}
-                  type="button"
-                  className={clsx(css.segBtn, settings.smoothCaret === val && css.segBtnActive)}
-                  onClick={() => { setField('smoothCaret', val) }}
-                >
-                  {val ? t('onLabel') : t('offLabel')}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={css.row}>
-            <span className={css.rowTitle}>{t('scrollMotionTitle')}</span>
-            <div className={css.segmented}>
-              {([
-                ['smooth', 'scrollSmooth'],
-                ['instant', 'scrollInstant'],
-              ] as const).map(([val, key]) => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.scrollBottomMotion === val && css.segBtnActive)}
-                  onClick={() => { setField('scrollBottomMotion', val) }}
-                >
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={css.row}>
-            <span className={css.rowTitle}>{t('mascotTitle')}</span>
-            <div className={css.segmented}>
-              {([
-                ['whale', 'mascotWhale'],
-                ['off', 'mascotOff'],
-              ] as const).map(([val, key]) => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.mascot === val && css.segBtnActive)}
-                  data-prism-mascot-opt={val}
-                  onClick={() => { setField('mascot', val) }}
-                >
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {settings.mascot === 'whale' && (
-            <div className={css.castingBlock} data-prism-casting-block="">
-              <div className={css.castingHead}>
-                <div className={css.rowLabel}>
-                  <span className={css.rowTitle}>
-                    {t('castingStageTitle')}
-                    {castingPaused && (
-                      <span className={css.previewBadge} data-prism-casting-paused="" style={{ marginLeft: '6px' }}>
-                        {t('castingStatusPaused')}
-                      </span>
-                    )}
-                  </span>
-                  <span className={css.rowHint}>{`${t('castingStageHint')} (${castingPose})`}</span>
-                </div>
-                <button
-                  type="button"
-                  className={css.actionBtn}
-                  data-prism-casting-spout=""
-                  onClick={() => { castingStageRef.current?.cycleAndSpout() }}
-                >
-                  <AnimatedIcon name="sparkles-pen" size={13} motionLevel={effectiveMotion} />
-                  <span>{t('castingSpoutAction')}</span>
-                </button>
-              </div>
-              <div className={css.poseChips}>
-                {CASTING_POSES.map(pose => (
-                  <button
-                    key={pose}
-                    type="button"
-                    className={clsx(css.segBtn, castingPose === pose && css.segBtnActive)}
-                    data-prism-casting-pose={pose}
-                    onClick={() => { castingStageRef.current?.setPose(pose) }}
-                  >
-                    {pose}
-                  </button>
-                ))}
-              </div>
-              <div className={css.castingWrap}>
-                <div
-                  ref={castingContainerRef}
-                  className="ag-cs-whale-casting-stage"
-                  data-prism-whale-casting-stage=""
-                />
-              </div>
-            </div>
-          )}
-
-          <div className={css.row}>
-            <span className={css.rowTitle}>{t('contextMenuTitle')}</span>
-            <div className={css.segmented}>
-              {([
-                [true, 'onLabel'],
-                [false, 'offLabel'],
-              ] as const).map(([val, key]) => (
-                <button
-                  key={String(val)}
-                  type="button"
-                  className={clsx(css.segBtn, settings.contextMenu === val && css.segBtnActive)}
-                  data-prism-context-menu-opt={String(val)}
-                  onClick={() => { setField('contextMenu', val) }}
-                >
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {show('modules') && (
-        <div className={css.tabBody}>
-          <div className={css.row}>
-            <span className={css.rowTitle}>{t('telemetryModuleTitle')}</span>
-            <div className={css.segmented}>
-              {([
-                ['auto', 'telemetryAuto'],
-                ['on', 'telemetryOn'],
-                ['off', 'telemetryOff'],
-              ] as const).map(([val, key]) => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.telemetryModule === val && css.segBtnActive)}
-                  data-prism-telemetry-opt={val}
-                  onClick={() => { setField('telemetryModule', val) }}
-                >
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={css.row}>
-            <span className={css.rowTitle}>{t('telemetryQuotaModeTitle')}</span>
-            <div className={css.segmented}>
-              {([
-                ['compact', 'telemetryQuotaCompact'],
-                ['both', 'telemetryQuotaBoth'],
-              ] as const).map(([val, key]) => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.telemetryQuotaMode === val && css.segBtnActive)}
-                  data-prism-telemetry-quota-opt={val}
-                  onClick={() => { setField('telemetryQuotaMode', val) }}
-                >
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={css.row}>
-            <span className={css.rowTitle}>{t('effortSliderModuleTitle')}</span>
-            <div className={css.segmented}>
-              {([
-                ['auto', 'telemetryAuto'],
-                ['on', 'telemetryOn'],
-                ['off', 'telemetryOff'],
-              ] as const).map(([val, key]) => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.effortSliderModule === val && css.segBtnActive)}
-                  data-prism-effort-slider-opt={val}
-                  onClick={() => { setField('effortSliderModule', val) }}
-                >
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={css.row}>
-            <span className={css.rowTitle}>{t('effortMemoryTitle')}</span>
-            <div className={css.segmented}>
-              {(['on', 'off'] as const).map(val => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.effortMemory === val && css.segBtnActive)}
-                  data-prism-effort-memory-opt={val}
-                  onClick={() => { setField('effortMemory', val) }}
-                >
-                  {val === 'on' ? t('onLabel') : t('offLabel')}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={css.row}>
-            <span className={css.rowTitle}>{t('periodicModelPickerTitle')}</span>
-            <div className={css.segmented}>
-              {(['on', 'off'] as const).map(val => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.periodicModelPicker === val && css.segBtnActive)}
-                  data-prism-periodic-picker-opt={val}
-                  onClick={() => { setField('periodicModelPicker', val) }}
-                >
-                  {val === 'on' ? t('onLabel') : t('offLabel')}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={css.row}>
-            <span className={css.rowTitle}>{t('omniModuleTitle')}</span>
-            <div className={css.segmented}>
-              {(['on', 'off'] as const).map(val => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.omniModule === val && css.segBtnActive)}
-                  data-prism-omni-module-opt={val}
-                  onClick={() => { setField('omniModule', val) }}
-                >
-                  {val === 'on' ? t('onLabel') : t('offLabel')}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={clsx(css.row, settings.omniModule === 'off' && css.rowDimmed)} data-ag-cs-dimmed={settings.omniModule === 'off' ? '1' : undefined}>
-            <span className={css.rowTitle}>{t('linkTargetTitle')}</span>
-            <div className={css.segmented}>
-              {([
-                ['builtin', 'linkTargetBuiltin'],
-                ['external', 'linkTargetExternal'],
-              ] as const).map(([val, key]) => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.linkTarget === val && css.segBtnActive)}
-                  data-prism-link-target-opt={val}
-                  onClick={() => { setField('linkTarget', val) }}
-                >
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {show('thought') && (
-        <div className={css.tabBody} data-prism-thought-workbench="">
-          <div className={css.noticeBanner}>{t('thoughtPrivacyHint')}</div>
-
-          <div className={css.row}>
-            <span className={css.rowTitle}>{t('thoughtModeTitle')}</span>
-            <div className={css.segmented}>
-              {([
-                ['off', 'thoughtModeOff'],
-                ['machine', 'thoughtModeMachine'],
-                ['ai', 'thoughtModeAi'],
-              ] as const).map(([val, key]) => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.thoughtTranslate === val && css.segBtnActive)}
-                  data-prism-thought-mode-opt={val}
-                  onClick={() => { setField('thoughtTranslate', val) }}
-                >
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={clsx(css.row, settings.thoughtTranslate === 'off' && css.rowDimmed)} data-ag-cs-dimmed={settings.thoughtTranslate === 'off' ? '1' : undefined}>
-            <span className={css.rowTitle}>{t('thoughtTriggerTitle')}</span>
-            <div className={css.segmented}>
-              {([
-                ['preload', 'thoughtTriggerPreload'],
-                ['expand', 'thoughtTriggerExpand'],
-              ] as const).map(([val, key]) => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.thoughtTrigger === val && css.segBtnActive)}
-                  data-prism-thought-trigger-opt={val}
-                  onClick={() => { setField('thoughtTrigger', val) }}
-                >
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={clsx(css.row, settings.thoughtTranslate === 'off' && css.rowDimmed)} data-ag-cs-dimmed={settings.thoughtTranslate === 'off' ? '1' : undefined}>
-            <span className={css.rowTitle}>{t('thoughtViewTitle')}</span>
-            <div className={css.segmented}>
-              {([
-                ['immersive', 'thoughtViewImmersive'],
-                ['bilingual', 'thoughtViewBilingual'],
-              ] as const).map(([val, key]) => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.thoughtView === val && css.segBtnActive)}
-                  data-prism-thought-view-opt={val}
-                  onClick={() => { setField('thoughtView', val) }}
-                >
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={css.row}>
-            <span className={css.rowTitle}>{t('thoughtToolSummariesTitle')}</span>
-            <div className={css.segmented}>
-              {([
-                [true, 'onLabel'],
-                [false, 'offLabel'],
-              ] as const).map(([val, key]) => (
-                <button
-                  key={String(val)}
-                  type="button"
-                  className={clsx(css.segBtn, thoughtToolSummaries === val && css.segBtnActive)}
-                  data-prism-thought-tool-summaries-opt={String(val)}
-                  onClick={() => {
-                    setThoughtToolSummaries(val)
-                    window.dispatchEvent(new CustomEvent('dsh:prism:thought-config', {
-                      detail: { translateToolSummaries: val },
-                    }))
-                    void callPrismApi<ThoughtRpcState>('/prism-api/thought/rpc', {
-                      method: 'POST',
-                      body: { action: 'save-config', params: { translateToolSummaries: val } },
-                    }).catch(() => undefined)
-                  }}
-                >
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={css.row}>
-            <span className={css.rowTitle}>{t('thoughtTitlesTitle')}</span>
-            <div className={css.segmented}>
-              {([
-                [true, 'onLabel'],
-                [false, 'offLabel'],
-              ] as const).map(([val, key]) => (
-                <button
-                  key={String(val)}
-                  type="button"
-                  className={clsx(css.segBtn, thoughtTitles === val && css.segBtnActive)}
-                  data-prism-thought-titles-opt={String(val)}
-                  onClick={() => {
-                    setThoughtTitles(val)
-                    window.dispatchEvent(new CustomEvent('dsh:prism:thought-config', {
-                      detail: { translateTitles: val },
-                    }))
-                    void callPrismApi<ThoughtRpcState>('/prism-api/thought/rpc', {
-                      method: 'POST',
-                      body: { action: 'save-config', params: { translateTitles: val } },
-                    }).catch(() => undefined)
-                  }}
-                >
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={css.wbCard}>
-            <div className={css.castingHead}>
-              <div className={css.wbTitle}>{t('thoughtProfileTitle')}</div>
-              {showKeylessBadge && (
-                <span className={css.previewBadge} data-prism-thought-keyless="">
-                  {t('thoughtKeylessBadge')}
+                  <span>{t('previewTitle')}</span>
                 </span>
-              )}
+                <span className={css.previewBadge} style={{ borderColor: previewStyle.accent, color: previewStyle.accent }}>
+                  {`${settings.palette} / ${settings.accentTone}`}
+                </span>
+              </div>
+              <div className={css.previewBubble} style={previewStyle.bubble}>
+                {t('previewSampleUser')}
+              </div>
+              <div className={css.previewReply} style={previewStyle.reply}>
+                {t('previewSampleReply')}
+              </div>
+              <pre className={css.previewCode} style={previewStyle.code} data-prism-preview-code="">
+                {t('previewSampleCodeLabel')}
+              </pre>
             </div>
-            <div className={css.actionRow}>
+
+            <div className={css.row}>
+              <div className={css.rowLabel}>
+                <span className={css.rowTitle}>{t('paletteTitle')}</span>
+                <span className={css.rowHint}>{t('paletteDesc')}</span>
+              </div>
+              <div className={css.segmented}>
+                {([
+                  ['obsidian', 'paletteObsidian'],
+                  ['warm', 'paletteWarm'],
+                  ['host', 'paletteHost'],
+                ] as const).map(([val, key]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={clsx(css.segBtn, settings.palette === val && css.segBtnActive)}
+                    aria-pressed={settings.palette === val}
+                    data-prism-palette-opt={val}
+                    onClick={() => { setField('palette', val) }}
+                  >
+                    {t(key)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={clsx(css.row, lightPresetHintKey !== null && css.rowDimmed)} data-ag-cs-dimmed={lightPresetHintKey !== null ? '1' : undefined}>
+              <div className={css.rowLabel}>
+                <span className={css.rowTitle}>{t('lightPresetTitle')}</span>
+                {lightPresetHintKey !== null && (
+                  <span className={css.rowHint}>{t(lightPresetHintKey)}</span>
+                )}
+              </div>
+              <div className={css.segmented}>
+                {([
+                  ['crystal', 'lightPresetCrystal'],
+                  ['alabaster', 'lightPresetAlabaster'],
+                ] as const).map(([val, key]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={clsx(css.segBtn, settings.lightPreset === val && css.segBtnActive)}
+                    aria-pressed={settings.lightPreset === val}
+                    onClick={() => { setField('lightPreset', val) }}
+                  >
+                    {t(key)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.row}>
+              <div className={css.rowLabel}>
+                <span className={css.rowTitle}>{t('accentTitle')}</span>
+                <span className={css.rowHint}>{t('accentDesc')}</span>
+              </div>
+              <div className={css.segmented}>
+                {([
+                  ['follow', 'accentFollow'],
+                  ['cobalt', 'accentCobalt'],
+                  ['iris', 'accentIris'],
+                  ['amber', 'accentAmber'],
+                  ['mono', 'accentMono'],
+                ] as const).map(([val, key]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={clsx(css.segBtn, settings.accentTone === val && css.segBtnActive)}
+                    aria-pressed={settings.accentTone === val}
+                    data-prism-accent-opt={val}
+                    onClick={() => { setField('accentTone', val) }}
+                  >
+                    <span className={css.accentDot} style={{ background: ACCENT_DOT_COLORS[val] }} />
+                    {t(key)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.row}>
+              <div className={css.rowLabel}>
+                <span className={css.rowTitle}>{t('cornersTitle')}</span>
+                <span className={css.rowHint}>{t('cornersDesc')}</span>
+              </div>
+              <div className={css.segmented}>
+                {([
+                  ['sharp', 'cornersSharp'],
+                  ['balanced', 'cornersBalanced'],
+                  ['soft', 'cornersSoft'],
+                ] as const).map(([val, key]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={clsx(css.segBtn, settings.cornerStyle === val && css.segBtnActive)}
+                    aria-pressed={settings.cornerStyle === val}
+                    onClick={() => { setField('cornerStyle', val) }}
+                  >
+                    {t(key)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.row}>
+              <div className={css.rowLabel}>
+                <span className={css.rowTitle}>{t('ambientTitle')}</span>
+                <span className={css.rowHint}>{t('ambientDesc')}</span>
+              </div>
+              <div className={css.segmented}>
+                {(['0', '35', '70', '100'] as const).map(val => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={clsx(css.segBtn, settings.ambientIntensity === val && css.segBtnActive)}
+                    aria-pressed={settings.ambientIntensity === val}
+                    onClick={() => { setField('ambientIntensity', val) }}
+                  >
+                    {`${val}%`}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.row}>
+              <div className={css.rowLabel}>
+                <span className={css.rowTitle}>{t('auraStyleTitle')}</span>
+              </div>
+              <div className={css.segmented}>
+                {([
+                  ['prism', 'auraPrism'],
+                  ['neon', 'auraNeon'],
+                ] as const).map(([val, key]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={clsx(css.segBtn, settings.darkAuraStyle === val && css.segBtnActive)}
+                    aria-pressed={settings.darkAuraStyle === val}
+                    onClick={() => { setField('darkAuraStyle', val) }}
+                  >
+                    {t(key)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.row}>
+              <div className={css.rowLabel}>
+                <span className={css.rowTitle}>{t('auraStrengthTitle')}</span>
+              </div>
+              <div className={css.segmented}>
+                {([
+                  ['subtle', 'auraSubtle'],
+                  ['balanced', 'auraBalanced'],
+                  ['vivid', 'auraVivid'],
+                ] as const).map(([val, key]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={clsx(css.segBtn, settings.darkAura === val && css.segBtnActive)}
+                    aria-pressed={settings.darkAura === val}
+                    onClick={() => { setField('darkAura', val) }}
+                  >
+                    {t(key)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.row}>
+              <div className={css.rowLabel}>
+                <span className={css.rowTitle}>{t('perfModeTitle')}</span>
+              </div>
+              <div className={css.segmented}>
+                {([
+                  ['performance', 'perfPerformance'],
+                  ['balanced', 'perfBalanced'],
+                  ['quality', 'perfQuality'],
+                ] as const).map(([val, key]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={clsx(css.segBtn, settings.performanceMode === val && css.segBtnActive)}
+                    aria-pressed={settings.performanceMode === val}
+                    onClick={() => { setField('performanceMode', val) }}
+                  >
+                    {t(key)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.row}>
+              <div className={css.rowLabel}>
+                <span className={css.rowTitle}>{t('motionTitle')}</span>
+                <span className={css.rowHint}>{t('motionDesc')}</span>
+              </div>
+              <div className={css.segmented}>
+                {([
+                  ['off', 'motionOff'],
+                  ['subtle', 'motionSubtle'],
+                  ['standard', 'motionStandard'],
+                  ['ultra', 'motionUltra'],
+                ] as const).map(([val, key]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={clsx(css.segBtn, settings.motionLevel === val && css.segBtnActive)}
+                    aria-pressed={settings.motionLevel === val}
+                    onClick={() => { setField('motionLevel', val) }}
+                  >
+                    {t(key)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.row}>
+              <div className={css.rowLabel}>
+                <span className={css.rowTitle}>{t('ignoreReducedMotionTitle')}</span>
+              </div>
+              <div className={css.segmented}>
+                {([true, false] as const).map(val => (
+                  <button
+                    key={String(val)}
+                    type="button"
+                    className={clsx(css.segBtn, settings.ignoreReducedMotion === val && css.segBtnActive)}
+                    aria-pressed={settings.ignoreReducedMotion === val}
+                    onClick={() => { setField('ignoreReducedMotion', val) }}
+                  >
+                    {val ? t('onLabel') : t('offLabel')}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.row}>
+              <div className={css.rowLabel}>
+                <span className={css.rowTitle}>{t('targetFpsTitle')}</span>
+              </div>
+              <div className={css.segmented}>
+                {(['60', '120', '180', 'native'] as const).map(val => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={clsx(css.segBtn, settings.targetFps === val && css.segBtnActive)}
+                    aria-pressed={settings.targetFps === val}
+                    data-prism-target-fps-opt={val}
+                    onClick={() => { setField('targetFps', val) }}
+                  >
+                    {val === 'native' ? t('targetFpsNative') : `${val} FPS`}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.row}>
+              <div className={css.rowLabel}>
+                <span className={css.rowTitle}>{t('logoInkTitle')}</span>
+              </div>
+              <div className={css.segmented}>
+                {([
+                  ['accent', 'logoInkAccent'],
+                  ['foreground', 'logoInkForeground'],
+                ] as const).map(([val, key]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={clsx(css.segBtn, settings.logoInk === val && css.segBtnActive)}
+                    aria-pressed={settings.logoInk === val}
+                    data-prism-logo-ink-opt={val}
+                    onClick={() => { setField('logoInk', val) }}
+                  >
+                    {t(key)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.row}>
+              <div className={css.rowLabel}>
+                <span className={css.rowTitle}>{t('homeLayoutTitle')}</span>
+              </div>
+              <div className={css.segmented}>
+                {([
+                  ['studio', 'homeLayoutStudio'],
+                  ['classic', 'homeLayoutClassic'],
+                  ['off', 'homeLayoutOff'],
+                ] as const).map(([val, key]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={clsx(css.segBtn, settings.homeLayout === val && css.segBtnActive)}
+                    aria-pressed={settings.homeLayout === val}
+                    data-prism-home-layout-opt={val}
+                    onClick={() => { setField('homeLayout', val) }}
+                  >
+                    {t(key)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={clsx(css.row, settings.homeLayout === 'off' && css.rowDimmed)} data-ag-cs-dimmed={settings.homeLayout === 'off' ? '1' : undefined}>
+              <div className={css.rowLabel}>
+                <span className={css.rowTitle}>{t('homeRippleTitle')}</span>
+              </div>
+              <div className={css.segmented}>
+                {([true, false] as const).map(val => (
+                  <button
+                    key={String(val)}
+                    type="button"
+                    className={clsx(css.segBtn, settings.homeRipple === val && css.segBtnActive)}
+                    aria-pressed={settings.homeRipple === val}
+                    data-prism-home-ripple-opt={String(val)}
+                    onClick={() => { setField('homeRipple', val) }}
+                  >
+                    {val ? t('onLabel') : t('offLabel')}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.row}>
+              <div className={css.rowLabel}>
+                <span className={css.rowTitle}>{t('homeGlowTitle')}</span>
+              </div>
+              <div className={css.segmented}>
+                {([true, false] as const).map(val => (
+                  <button
+                    key={String(val)}
+                    type="button"
+                    className={clsx(css.segBtn, settings.homeGlow === val && css.segBtnActive)}
+                    aria-pressed={settings.homeGlow === val}
+                    data-prism-home-glow-opt={String(val)}
+                    onClick={() => { setField('homeGlow', val) }}
+                  >
+                    {val ? t('onLabel') : t('offLabel')}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.row}>
+              <div className={css.rowLabel}>
+                <span className={css.rowTitle}>{t('convRippleTitle')}</span>
+              </div>
+              <div className={css.segmented}>
+                {([
+                  ['off', 'rippleOff'],
+                  ['subtle', 'rippleSubtle'],
+                  ['medium', 'rippleMedium'],
+                  ['full', 'rippleFull'],
+                ] as const).map(([val, key]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={clsx(css.segBtn, settings.convRipple === val && css.segBtnActive)}
+                    aria-pressed={settings.convRipple === val}
+                    data-prism-conv-ripple-opt={val}
+                    onClick={() => { setField('convRipple', val) }}
+                  >
+                    {t(key)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.row}>
+              <div className={css.rowLabel}>
+                <span className={css.rowTitle}>{t('languageTitle')}</span>
+              </div>
               <select
-                className={css.wbSelect}
-                aria-label={t('thoughtProfileSelectLabel')}
-                value={thoughtActiveProfileId}
+                className={css.select}
+                aria-label={t('languageTitle')}
+                value={settings.language}
                 onChange={(e) => {
-                  const nextId = e.target.value
-                  setThoughtActiveProfileId(nextId)
-                  const prof = thoughtProfiles.find(p => p.id === nextId)
-                  if (prof) {
-                    setThoughtProfileName(prof.name)
-                    setThoughtBaseUrl(prof.baseUrl)
-                    setThoughtModel(prof.model)
-                    setThoughtHasApiKey(prof.hasApiKey)
-                    setThoughtMaskedApiKey(prof.maskedApiKey)
-                    setThoughtApiKey('')
-                  }
-                  void callPrismApi<ThoughtRpcState>('/prism-api/thought/rpc', {
-                    method: 'POST',
-                    body: { action: 'save-config', params: { activeProfileId: nextId } },
-                  }).catch(() => undefined)
+                  setField('language', e.target.value as PrismSettings['language'])
                 }}
               >
-                {thoughtProfiles.length === 0 && <option value="">—</option>}
-                {thoughtProfiles.map(p => (
-                  <option key={p.id} value={p.id}>{p.name}</option>
+                {PRISM_LANGUAGES.map(langOpt => (
+                  <option key={langOpt} value={langOpt}>
+                    {langOpt === 'auto' ? t('languageAuto') : langOpt}
+                  </option>
                 ))}
               </select>
-              <button
-                type="button"
-                className={css.actionBtn}
-                data-prism-thought-new-profile=""
-                onClick={() => {
-                  setThoughtActiveProfileId('')
-                  setThoughtProfileName('')
-                  setThoughtBaseUrl('')
-                  setThoughtApiKey('')
-                  setThoughtMaskedApiKey('')
-                  setThoughtHasApiKey(false)
-                  setThoughtModel('')
-                  setThoughtWbStatus(null)
-                }}
-              >
-                {t('thoughtProfileNewBtn')}
-              </button>
-              <button
-                type="button"
-                className={css.actionBtn}
-                data-prism-thought-delete-profile=""
-                disabled={thoughtActiveProfileId === ''}
-                onClick={() => {
-                  void callPrismApi<ThoughtRpcState>('/prism-api/thought/rpc', {
-                    method: 'POST',
-                    body: { action: 'save-config', params: { deleteProfileId: thoughtActiveProfileId } },
-                  }).then((res) => {
-                    applyThoughtRpcState(res)
-                    setThoughtWbStatus('Deleted')
-                  }).catch((err: unknown) => {
-                    setThoughtWbStatus(err instanceof Error ? err.message : 'Delete failed')
-                  })
-                }}
-              >
-                {t('thoughtProfileDeleteBtn')}
-              </button>
-              {thoughtHasApiKey && (
-                <button
-                  type="button"
-                  className={css.actionBtn}
-                  data-prism-thought-clear-key=""
-                  onClick={() => {
-                    setThoughtApiKey('')
-                    setThoughtMaskedApiKey('')
-                    setThoughtHasApiKey(false)
-                    if (thoughtActiveProfileId !== '') {
-                      void callPrismApi<ThoughtRpcState>('/prism-api/thought/rpc', {
-                        method: 'POST',
-                        body: {
-                          action: 'save-config',
-                          params: { upsertProfile: { id: thoughtActiveProfileId, baseUrl: thoughtBaseUrl, clearApiKey: true } },
-                        },
-                      }).then((res) => {
-                        if (res.ok !== false) applyThoughtRpcState(res)
-                      }).catch(() => undefined)
-                    }
+            </div>
+
+            <div className={css.row}>
+              <div className={css.rowLabel}>
+                <span className={css.rowTitle}>{t('hostI18nTitle')}</span>
+              </div>
+              <div className={css.segmented}>
+                {([
+                  ['auto', 'hostI18nAuto'],
+                  ['on', 'hostI18nOn'],
+                  ['off', 'hostI18nOff'],
+                ] as const).map(([val, key]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={clsx(css.segBtn, settings.hostLocalization === val && css.segBtnActive)}
+                    aria-pressed={settings.hostLocalization === val}
+                    onClick={() => { setField('hostLocalization', val) }}
+                  >
+                    {t(key)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {show('workspace') && (
+          <div className={css.tabBody}>
+            <div className={css.row}>
+              <div className={css.rowLabel}>
+                <span className={css.rowTitle}>{t('chatFontTitle')}</span>
+                {fontWarning && <span className={css.warnMsg}>{t('fontInvalidHint')}</span>}
+              </div>
+              <div className={css.actionRow}>
+                <select
+                  className={css.select}
+                  aria-label={t('chatFontTitle')}
+                  value={settings.chatFont}
+                  onChange={(e) => {
+                    setField('chatFont', e.target.value as PrismSettings['chatFont'])
                   }}
                 >
-                  {t('thoughtClearKeyBtn')}
-                </button>
-              )}
-            </div>
-            <div className={css.wbGrid}>
-              <input
-                type="text"
-                className={css.wbInput}
-                placeholder={t('thoughtProfileNamePlaceholder')}
-                value={thoughtProfileName}
-                onChange={(e) => { setThoughtProfileName(e.target.value) }}
-              />
-              <input
-                type="text"
-                className={css.wbInput}
-                placeholder={t('thoughtApiBaseUrl')}
-                value={thoughtBaseUrl}
-                onChange={(e) => { setThoughtBaseUrl(e.target.value) }}
-              />
-              <input
-                type="password"
-                className={css.wbInput}
-                placeholder={thoughtHasApiKey && thoughtMaskedApiKey !== '' ? `${t('thoughtApiKey')} (${thoughtMaskedApiKey})` : t('thoughtApiKey')}
-                value={thoughtApiKey}
-                onChange={(e) => { setThoughtApiKey(e.target.value) }}
-              />
-              <input
-                type="text"
-                className={css.wbInput}
-                placeholder={t('thoughtModelName')}
-                value={thoughtModel}
-                onChange={(e) => { setThoughtModel(e.target.value) }}
-              />
-            </div>
-
-            {thoughtModels.length > 0 && (
-              <select
-                className={css.wbSelect}
-                value={thoughtModel}
-                onChange={(e) => { setThoughtModel(e.target.value) }}
-              >
-                {thoughtModels.map(m => (
-                  <option key={m} value={m}>{m}</option>
-                ))}
-              </select>
-            )}
-
-            <div className={css.wbGrid}>
-              <select
-                className={css.wbSelect}
-                value={thoughtStylePreset}
-                onChange={(e) => { setThoughtStylePreset(e.target.value as ThoughtStylePresetValue) }}
-                aria-label={t('thoughtStylePresetTitle')}
-              >
-                <option value="technical">{t('thoughtStyleTechnical')}</option>
-                <option value="concise">{t('thoughtStyleConcise')}</option>
-                <option value="custom">{t('thoughtStyleCustom')}</option>
-              </select>
-              <select
-                className={css.wbSelect}
-                value={thoughtProxyMode}
-                onChange={(e) => { setThoughtProxyMode(e.target.value as ThoughtProxyModeValue) }}
-                aria-label={t('thoughtProxyModeTitle')}
-              >
-                <option value="auto">{t('thoughtProxyAuto')}</option>
-                <option value="custom">{t('thoughtProxyCustom')}</option>
-                <option value="direct">{t('thoughtProxyDirect')}</option>
-              </select>
-            </div>
-
-            {thoughtProxyMode === 'custom' && (
-              <>
-                <div className={css.wbRangeRow}>
-                  <input
-                    type="text"
-                    className={css.wbInput}
-                    placeholder={t('thoughtProxyUrlTitle')}
-                    value={thoughtProxyUrl}
-                    onChange={(e) => { setThoughtProxyUrl(e.target.value) }}
-                  />
-                  {thoughtProxyUrl !== '' && (
+                  {CHAT_FONT_PRESETS.map(preset => (
+                    <option key={preset} value={preset}>
+                      {preset === 'default' ? t('chatFontDefault') : preset === 'custom' ? t('chatFontCustom') : preset}
+                    </option>
+                  ))}
+                </select>
+                {settings.chatFont === 'custom' && (
+                  <>
+                    <input
+                      type="text"
+                      className={css.textInput}
+                      value={chatFontDraft}
+                      placeholder={t('customFontPlaceholder')}
+                      aria-label={`${t('chatFontTitle')} ${t('chatFontCustom')}`}
+                      onChange={(e) => { setChatFontDraft(e.target.value) }}
+                      onBlur={() => { commitCustomFont('chatFontCustom', chatFontDraft) }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          commitCustomFont('chatFontCustom', chatFontDraft)
+                        }
+                      }}
+                    />
+                    <button type="button" className={css.actionBtn} onClick={onLoadLocalFonts}>
+                      {t('fontLoadLocal')}
+                    </button>
                     <button
                       type="button"
                       className={css.actionBtn}
-                      data-prism-thought-clear-proxy=""
-                      onClick={() => {
-                        setThoughtProxyUrl('')
-                        setThoughtSavedMaskedProxy('')
-                      }}
+                      data-prism-clear-chat-font=""
+                      onClick={() => { clearCustomFont('chatFontCustom') }}
                     >
-                      {t('thoughtClearProxyBtn')}
+                      {t('fontClearBtn')}
                     </button>
-                  )}
-                </div>
-                {proxyHintInfo !== null && (
-                  <span className={proxyHintInfo.warn ? css.warnMsg : css.rowHint} data-prism-proxy-hint="">
-                    {t(proxyHintInfo.key)}
-                  </span>
+                  </>
                 )}
-              </>
+              </div>
+            </div>
+
+            {localFonts.length > 0 && settings.chatFont === 'custom' && (
+              <div className={css.row}>
+                <select
+                  className={css.select}
+                  aria-label={t('fontLoadLocal')}
+                  value=""
+                  onChange={(e) => {
+                    if (e.target.value !== '') {
+                      setField('chatFontCustom', e.target.value)
+                    }
+                  }}
+                >
+                  <option value="">{t('fontLoadLocal')}</option>
+                  {localFonts.map(f => (
+                    <option key={f} value={f}>{f}</option>
+                  ))}
+                </select>
+              </div>
             )}
 
-            <input
-              type="text"
-              className={css.wbInput}
-              placeholder={t('thoughtCustomPromptTitle')}
-              value={thoughtCustomPrompt}
-              onChange={(e) => { setThoughtCustomPrompt(e.target.value) }}
-            />
+            <div className={css.row}>
+              <div className={css.rowLabel}>
+                <span className={css.rowTitle}>{t('codeFontTitle')}</span>
+              </div>
+              <div className={css.actionRow}>
+                <select
+                  className={css.select}
+                  aria-label={t('codeFontTitle')}
+                  value={settings.codeFont}
+                  onChange={(e) => {
+                    setField('codeFont', e.target.value as PrismSettings['codeFont'])
+                  }}
+                >
+                  {CODE_FONT_PRESETS.map(preset => (
+                    <option key={preset} value={preset}>
+                      {preset === 'default' ? t('codeFontDefault') : preset === 'custom' ? t('codeFontCustom') : preset}
+                    </option>
+                  ))}
+                </select>
+                {settings.codeFont === 'custom' && (
+                  <>
+                    <input
+                      type="text"
+                      className={css.textInput}
+                      value={codeFontDraft}
+                      placeholder={t('customFontPlaceholder')}
+                      aria-label={`${t('codeFontTitle')} ${t('codeFontCustom')}`}
+                      onChange={(e) => { setCodeFontDraft(e.target.value) }}
+                      onBlur={() => { commitCustomFont('codeFontCustom', codeFontDraft) }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          commitCustomFont('codeFontCustom', codeFontDraft)
+                        }
+                      }}
+                    />
+                    <button type="button" className={css.actionBtn} data-prism-code-load-fonts="" onClick={onLoadLocalFonts}>
+                      {`${t('fontLoadLocal')} (${t('codeFontTitle')})`}
+                    </button>
+                    <button
+                      type="button"
+                      className={css.actionBtn}
+                      data-prism-clear-code-font=""
+                      onClick={() => { clearCustomFont('codeFontCustom') }}
+                    >
+                      {t('fontClearBtn')}
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
 
-            <div className={css.actionRow}>
-              <button
-                type="button"
-                className={css.actionBtn}
-                onClick={() => {
-                  void callPrismApi<ThoughtRpcState>('/prism-api/thought/rpc', {
-                    method: 'POST',
-                    body: {
+            {localFonts.length > 0 && settings.codeFont === 'custom' && (
+              <div className={css.row}>
+                <select
+                  className={css.select}
+                  aria-label={`${t('codeFontTitle')} ${t('fontLoadLocal')}`}
+                  value=""
+                  onChange={(e) => {
+                    if (e.target.value !== '') {
+                      setField('codeFontCustom', e.target.value)
+                    }
+                  }}
+                >
+                  <option value="">{t('fontLoadLocal')}</option>
+                  {localFonts.map(f => (
+                    <option key={f} value={f}>{f}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div className={css.row}>
+              <span className={css.rowTitle}>{t('codeLigaturesTitle')}</span>
+              <div className={css.segmented}>
+                {([true, false] as const).map(val => (
+                  <button
+                    key={String(val)}
+                    type="button"
+                    className={clsx(css.segBtn, settings.codeLigatures === val && css.segBtnActive)}
+                    aria-pressed={settings.codeLigatures === val}
+                    onClick={() => { setField('codeLigatures', val) }}
+                  >
+                    {val ? t('onLabel') : t('offLabel')}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.row}>
+              <span className={css.rowTitle}>{t('sidebarRestyleTitle')}</span>
+              <div className={css.segmented}>
+                {([true, false] as const).map(val => (
+                  <button
+                    key={String(val)}
+                    type="button"
+                    className={clsx(css.segBtn, settings.sidebarRestyle === val && css.segBtnActive)}
+                    aria-pressed={settings.sidebarRestyle === val}
+                    onClick={() => { setField('sidebarRestyle', val) }}
+                  >
+                    {val ? t('onLabel') : t('offLabel')}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={clsx(css.row, !settings.sidebarRestyle && css.rowDimmed)} data-ag-cs-dimmed={!settings.sidebarRestyle ? '1' : undefined}>
+              <span className={css.rowTitle}>{t('sidebarCompactTitle')}</span>
+              <div className={css.segmented}>
+                {([true, false] as const).map(val => (
+                  <button
+                    key={String(val)}
+                    type="button"
+                    className={clsx(css.segBtn, settings.sidebarCompact === val && css.segBtnActive)}
+                    aria-pressed={settings.sidebarCompact === val}
+                    onClick={() => { setField('sidebarCompact', val) }}
+                  >
+                    {val ? t('onLabel') : t('offLabel')}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={clsx(css.row, !settings.sidebarRestyle && css.rowDimmed)} data-ag-cs-dimmed={!settings.sidebarRestyle ? '1' : undefined}>
+              <span className={css.rowTitle}>{t('sidebarNavFoldTitle')}</span>
+              <div className={css.segmented}>
+                {(['on', 'off'] as const).map(val => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={clsx(css.segBtn, settings.sidebarNavFold === val && css.segBtnActive)}
+                    aria-pressed={settings.sidebarNavFold === val}
+                    onClick={() => { setField('sidebarNavFold', val) }}
+                  >
+                    {val === 'on' ? t('onLabel') : t('offLabel')}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.row}>
+              <span className={css.rowTitle}>{t('composerRestyleTitle')}</span>
+              <div className={css.segmented}>
+                {([true, false] as const).map(val => (
+                  <button
+                    key={String(val)}
+                    type="button"
+                    className={clsx(css.segBtn, settings.composerRestyle === val && css.segBtnActive)}
+                    aria-pressed={settings.composerRestyle === val}
+                    onClick={() => { setField('composerRestyle', val) }}
+                  >
+                    {val ? t('onLabel') : t('offLabel')}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={clsx(css.row, !settings.composerRestyle && css.rowDimmed)} data-ag-cs-dimmed={!settings.composerRestyle ? '1' : undefined}>
+              <span className={css.rowTitle}>{t('placeholderStyleTitle')}</span>
+              <div className={css.segmented}>
+                {([
+                  ['studio', 'placeholderStudio'],
+                  ['host', 'placeholderHost'],
+                ] as const).map(([val, key]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={clsx(css.segBtn, settings.placeholderStyle === val && css.segBtnActive)}
+                    aria-pressed={settings.placeholderStyle === val}
+                    onClick={() => { setField('placeholderStyle', val) }}
+                  >
+                    {t(key)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.row}>
+              <span className={css.rowTitle}>{t('smoothCaretTitle')}</span>
+              <div className={css.segmented}>
+                {([true, false] as const).map(val => (
+                  <button
+                    key={String(val)}
+                    type="button"
+                    className={clsx(css.segBtn, settings.smoothCaret === val && css.segBtnActive)}
+                    aria-pressed={settings.smoothCaret === val}
+                    onClick={() => { setField('smoothCaret', val) }}
+                  >
+                    {val ? t('onLabel') : t('offLabel')}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.row}>
+              <span className={css.rowTitle}>{t('scrollMotionTitle')}</span>
+              <div className={css.segmented}>
+                {([
+                  ['smooth', 'scrollSmooth'],
+                  ['instant', 'scrollInstant'],
+                ] as const).map(([val, key]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={clsx(css.segBtn, settings.scrollBottomMotion === val && css.segBtnActive)}
+                    aria-pressed={settings.scrollBottomMotion === val}
+                    onClick={() => { setField('scrollBottomMotion', val) }}
+                  >
+                    {t(key)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.row}>
+              <span className={css.rowTitle}>{t('mascotTitle')}</span>
+              <div className={css.segmented}>
+                {([
+                  ['whale', 'mascotWhale'],
+                  ['off', 'mascotOff'],
+                ] as const).map(([val, key]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={clsx(css.segBtn, settings.mascot === val && css.segBtnActive)}
+                    aria-pressed={settings.mascot === val}
+                    data-prism-mascot-opt={val}
+                    onClick={() => { setField('mascot', val) }}
+                  >
+                    {t(key)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.row}>
+              <span className={css.rowTitle}>{t('habitatTitle')}</span>
+              <select
+                className={css.select}
+                aria-label={t('habitatTitle')}
+                data-prism-habitat-select=""
+                value={settings.mascotHabitat}
+                disabled={settings.mascot === 'off'}
+                onChange={(event) => { setField('mascotHabitat', event.target.value as PrismSettings['mascotHabitat']) }}
+              >
+                {PRISM_HABITAT_MODES.map(mode => (
+                  <option key={mode} value={mode}>{t(`habitat_${mode}`)}</option>
+                ))}
+              </select>
+            </div>
+
+            {settings.mascot === 'whale' && (
+              <div className={css.castingBlock} data-prism-casting-block="">
+                <div className={css.castingHead}>
+                  <div className={css.rowLabel}>
+                    <span className={css.rowTitle}>
+                      {t('castingStageTitle')}
+                      {castingPaused && (
+                        <span className={css.previewBadge} data-prism-casting-paused="" style={{ marginLeft: '6px' }}>
+                          {t('castingStatusPaused')}
+                        </span>
+                      )}
+                    </span>
+                    <span className={css.rowHint}>{`${t('castingStageHint')} (${castingPose})`}</span>
+                  </div>
+                  <button
+                    type="button"
+                    className={css.actionBtn}
+                    data-prism-casting-spout=""
+                    onClick={() => { castingStageRef.current?.cycleAndSpout() }}
+                  >
+                    <AnimatedIcon name="sparkles-pen" size={13} motionLevel={effectiveMotion} />
+                    <span>{t('castingSpoutAction')}</span>
+                  </button>
+                </div>
+                <div className={css.poseChips}>
+                  {CASTING_POSES.map(pose => (
+                    <button
+                      key={pose}
+                      type="button"
+                      className={clsx(css.segBtn, castingPose === pose && css.segBtnActive)}
+                      aria-pressed={castingPose === pose}
+                      data-prism-casting-pose={pose}
+                      onClick={() => { castingStageRef.current?.setPose(pose) }}
+                    >
+                      {pose}
+                    </button>
+                  ))}
+                </div>
+                <div className={css.castingWrap}>
+                  <div
+                    ref={castingContainerRef}
+                    className="ag-cs-whale-casting-stage"
+                    data-prism-whale-casting-stage=""
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className={css.row}>
+              <span className={css.rowTitle}>{t('contextMenuTitle')}</span>
+              <div className={css.segmented}>
+                {([
+                  [true, 'onLabel'],
+                  [false, 'offLabel'],
+                ] as const).map(([val, key]) => (
+                  <button
+                    key={String(val)}
+                    type="button"
+                    className={clsx(css.segBtn, settings.contextMenu === val && css.segBtnActive)}
+                    aria-pressed={settings.contextMenu === val}
+                    data-prism-context-menu-opt={String(val)}
+                    onClick={() => { setField('contextMenu', val) }}
+                  >
+                    {t(key)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {show('modules') && (
+          <div className={css.tabBody}>
+            <div className={css.row}>
+              <span className={css.rowTitle}>{t('telemetryModuleTitle')}</span>
+              <div className={css.segmented}>
+                {([
+                  ['on', 'onLabel'],
+                  ['off', 'offLabel'],
+                ] as const).map(([val, key]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={clsx(css.segBtn, (val === 'on' ? settings.telemetryModule !== 'off' : settings.telemetryModule === 'off') && css.segBtnActive)}
+                    aria-pressed={val === 'on' ? settings.telemetryModule !== 'off' : settings.telemetryModule === 'off'}
+                    data-prism-telemetry-opt={val}
+                    onClick={() => { setField('telemetryModule', val) }}
+                  >
+                    {t(key)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.row}>
+              <span className={css.rowTitle}>{t('telemetryQuotaModeTitle')}</span>
+              <div className={css.segmented}>
+                {([
+                  ['compact', 'telemetryQuotaCompact'],
+                  ['both', 'telemetryQuotaBoth'],
+                ] as const).map(([val, key]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={clsx(css.segBtn, settings.telemetryQuotaMode === val && css.segBtnActive)}
+                    aria-pressed={settings.telemetryQuotaMode === val}
+                    data-prism-telemetry-quota-opt={val}
+                    onClick={() => { setField('telemetryQuotaMode', val) }}
+                  >
+                    {t(key)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.row}>
+              <span className={css.rowTitle}>{t('effortSliderModuleTitle')}</span>
+              <div className={css.segmented}>
+                {([
+                  ['auto', 'telemetryAuto'],
+                  ['on', 'telemetryOn'],
+                  ['off', 'telemetryOff'],
+                ] as const).map(([val, key]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={clsx(css.segBtn, settings.effortSliderModule === val && css.segBtnActive)}
+                    aria-pressed={settings.effortSliderModule === val}
+                    data-prism-effort-slider-opt={val}
+                    onClick={() => { setField('effortSliderModule', val) }}
+                  >
+                    {t(key)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.row}>
+              <span className={css.rowTitle}>{t('effortSliderMaterialTitle')}</span>
+              <div className={css.segmented}>
+                {([
+                  ['crystal', 'effortSliderCrystal'],
+                  ['starfield', 'effortSliderStarfield'],
+                ] as const).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={clsx(css.segBtn, settings.effortSliderMaterial === value && css.segBtnActive)}
+                    aria-pressed={settings.effortSliderMaterial === value}
+                    data-prism-effort-material-opt={value}
+                    onClick={() => { setField('effortSliderMaterial', value) }}
+                  >
+                    {t(label)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.row}>
+              <span className={css.rowTitle}>{t('effortMemoryTitle')}</span>
+              <div className={css.segmented}>
+                {(['on', 'off'] as const).map(val => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={clsx(css.segBtn, settings.effortMemory === val && css.segBtnActive)}
+                    aria-pressed={settings.effortMemory === val}
+                    data-prism-effort-memory-opt={val}
+                    onClick={() => { setField('effortMemory', val) }}
+                  >
+                    {val === 'on' ? t('onLabel') : t('offLabel')}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.row}>
+              <span className={css.rowTitle}>{t('periodicModelPickerTitle')}</span>
+              <div className={css.segmented}>
+                {(['on', 'off'] as const).map(val => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={clsx(css.segBtn, settings.periodicModelPicker === val && css.segBtnActive)}
+                    aria-pressed={settings.periodicModelPicker === val}
+                    data-prism-periodic-picker-opt={val}
+                    onClick={() => { setField('periodicModelPicker', val) }}
+                  >
+                    {val === 'on' ? t('onLabel') : t('offLabel')}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={clsx(css.row, settings.periodicModelPicker === 'off' && css.rowDimmed)} data-ag-cs-dimmed={settings.periodicModelPicker === 'off' ? '1' : undefined}>
+              <span className={css.rowTitle}>{t('periodicPickerModeTitle')}</span>
+              <div className={css.segmented}>
+                {([
+                  ['standard', 'periodicPickerStandard'],
+                  ['keyboard3d', 'periodicPickerKeyboard3d'],
+                ] as const).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={clsx(css.segBtn, settings.periodicPickerMode === value && css.segBtnActive)}
+                    aria-pressed={settings.periodicPickerMode === value}
+                    data-prism-periodic-picker-mode-opt={value}
+                    onClick={() => { setField('periodicPickerMode', value) }}
+                  >
+                    {t(label)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.row}>
+              <span className={css.rowTitle}>{t('omniModuleTitle')}</span>
+              <div className={css.segmented}>
+                {(['on', 'off'] as const).map(val => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={clsx(css.segBtn, settings.omniModule === val && css.segBtnActive)}
+                    aria-pressed={settings.omniModule === val}
+                    data-prism-omni-module-opt={val}
+                    onClick={() => { setField('omniModule', val) }}
+                  >
+                    {val === 'on' ? t('onLabel') : t('offLabel')}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={clsx(css.row, settings.omniModule === 'off' && css.rowDimmed)} data-ag-cs-dimmed={settings.omniModule === 'off' ? '1' : undefined}>
+              <span className={css.rowTitle}>{t('linkTargetTitle')}</span>
+              <div className={css.segmented}>
+                {([
+                  ['builtin', 'linkTargetBuiltin'],
+                  ['external', 'linkTargetExternal'],
+                ] as const).map(([val, key]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={clsx(css.segBtn, settings.linkTarget === val && css.segBtnActive)}
+                    aria-pressed={settings.linkTarget === val}
+                    data-prism-link-target-opt={val}
+                    onClick={() => { setField('linkTarget', val) }}
+                  >
+                    {t(key)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {show('thought') && (
+          <div className={css.tabBody} data-prism-thought-workbench="" onChangeCapture={() => { markEdited('thought') }}>
+            <div className={css.noticeBanner}>{t('thoughtPrivacyHint')}</div>
+
+            <div className={css.row}>
+              <span className={css.rowTitle}>{t('thoughtModeTitle')}</span>
+              <div className={css.segmented}>
+                {([
+                  ['off', 'thoughtModeOff'],
+                  ['machine', 'thoughtModeMachine'],
+                  ['ai', 'thoughtModeAi'],
+                ] as const).map(([val, key]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={clsx(css.segBtn, settings.thoughtTranslate === val && css.segBtnActive)}
+                    aria-pressed={settings.thoughtTranslate === val}
+                    data-prism-thought-mode-opt={val}
+                    onClick={() => { setField('thoughtTranslate', val) }}
+                  >
+                    {t(key)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={clsx(css.row, settings.thoughtTranslate === 'off' && css.rowDimmed)} data-ag-cs-dimmed={settings.thoughtTranslate === 'off' ? '1' : undefined}>
+              <span className={css.rowTitle}>{t('thoughtTriggerTitle')}</span>
+              <div className={css.segmented}>
+                {([
+                  ['preload', 'thoughtTriggerPreload'],
+                  ['expand', 'thoughtTriggerExpand'],
+                ] as const).map(([val, key]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={clsx(css.segBtn, settings.thoughtTrigger === val && css.segBtnActive)}
+                    aria-pressed={settings.thoughtTrigger === val}
+                    data-prism-thought-trigger-opt={val}
+                    onClick={() => { setField('thoughtTrigger', val) }}
+                  >
+                    {t(key)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={clsx(css.row, settings.thoughtTranslate === 'off' && css.rowDimmed)} data-ag-cs-dimmed={settings.thoughtTranslate === 'off' ? '1' : undefined}>
+              <span className={css.rowTitle}>{t('thoughtViewTitle')}</span>
+              <div className={css.segmented}>
+                {([
+                  ['immersive', 'thoughtViewImmersive'],
+                  ['bilingual', 'thoughtViewBilingual'],
+                ] as const).map(([val, key]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={clsx(css.segBtn, settings.thoughtView === val && css.segBtnActive)}
+                    aria-pressed={settings.thoughtView === val}
+                    data-prism-thought-view-opt={val}
+                    onClick={() => { setField('thoughtView', val) }}
+                  >
+                    {t(key)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.row}>
+              <span className={css.rowTitle}>{t('thoughtToolSummariesTitle')}</span>
+              <div className={css.segmented}>
+                {([
+                  [true, 'onLabel'],
+                  [false, 'offLabel'],
+                ] as const).map(([val, key]) => (
+                  <button
+                    key={String(val)}
+                    type="button"
+                    className={clsx(css.segBtn, thoughtToolSummaries === val && css.segBtnActive)}
+                    aria-pressed={thoughtToolSummaries === val}
+                    data-prism-thought-tool-summaries-opt={String(val)}
+                    onClick={() => {
+                      mutateThought({ translateToolSummaries: val })
+                    }}
+                  >
+                    {t(key)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.row}>
+              <span className={css.rowTitle}>{t('thoughtTitlesTitle')}</span>
+              <div className={css.segmented}>
+                {([
+                  [true, 'onLabel'],
+                  [false, 'offLabel'],
+                ] as const).map(([val, key]) => (
+                  <button
+                    key={String(val)}
+                    type="button"
+                    className={clsx(css.segBtn, thoughtTitles === val && css.segBtnActive)}
+                    aria-pressed={thoughtTitles === val}
+                    data-prism-thought-titles-opt={String(val)}
+                    onClick={() => {
+                      mutateThought({ translateTitles: val })
+                    }}
+                  >
+                    {t(key)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.wbCard}>
+              <div className={css.castingHead}>
+                <div className={css.wbTitle}>{t('thoughtProfileTitle')}</div>
+                {showKeylessBadge && (
+                  <span className={css.previewBadge} data-prism-thought-keyless="">
+                    {t('thoughtKeylessBadge')}
+                  </span>
+                )}
+              </div>
+              <div className={css.actionRow}>
+                <select
+                  className={css.wbSelect}
+                  aria-label={t('thoughtProfileSelectLabel')}
+                  value={thoughtActiveProfileId}
+                  onChange={(e) => {
+                    const nextId = e.target.value
+                    operations.current.profile = { id: nextId }
+                    setThoughtActiveProfileId(nextId)
+                    const prof = thoughtProfiles.find(p => p.id === nextId)
+                    if (prof) {
+                      setThoughtProfileName(prof.name)
+                      setThoughtBaseUrl(prof.baseUrl)
+                      setThoughtModel(prof.model)
+                      setThoughtHasApiKey(prof.hasApiKey)
+                      setThoughtMaskedApiKey(prof.maskedApiKey)
+                      setThoughtApiKey('')
+                    }
+                    mutateThought({ activeProfileId: nextId }, { replaceDraft: true, rollbackSelection: true })
+                  }}
+                >
+                  {thoughtProfiles.length === 0 && <option value="">—</option>}
+                  {thoughtProfiles.map(p => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className={css.actionBtn}
+                  data-prism-thought-new-profile=""
+                  onClick={() => {
+                    beginOperation(['thought'])
+                    markEdited('thought')
+                    operations.current.profile = { id: '' }
+                    setThoughtActiveProfileId('')
+                    setThoughtProfileName('')
+                    setThoughtBaseUrl('')
+                    setThoughtApiKey('')
+                    setThoughtMaskedApiKey('')
+                    setThoughtHasApiKey(false)
+                    setThoughtModel('')
+                    setThoughtWbStatus(null)
+                  }}
+                >
+                  {t('thoughtProfileNewBtn')}
+                </button>
+                <button
+                  type="button"
+                  className={css.actionBtn}
+                  data-prism-thought-delete-profile=""
+                  disabled={thoughtActiveProfileId === ''}
+                  onClick={() => {
+                    mutateThought({ deleteProfileId: thoughtActiveProfileId }, { replaceDraft: true, success: 'Deleted', failure: 'Delete failed' })
+                  }}
+                >
+                  {t('thoughtProfileDeleteBtn')}
+                </button>
+                {thoughtHasApiKey && (
+                  <button
+                    type="button"
+                    className={css.actionBtn}
+                    data-prism-thought-clear-key=""
+                    onClick={() => {
+                      if (thoughtActiveProfileId !== '') {
+                        mutateThought({
+                          upsertProfile: { id: thoughtActiveProfileId, baseUrl: thoughtBaseUrl, clearApiKey: true },
+                        }, { replaceDraft: true })
+                      }
+                    }}
+                  >
+                    {t('thoughtClearKeyBtn')}
+                  </button>
+                )}
+              </div>
+              <div className={css.wbGrid}>
+                <input
+                  type="text"
+                  className={css.wbInput}
+                  placeholder={t('thoughtProfileNamePlaceholder')}
+                  value={thoughtProfileName}
+                  onChange={(e) => { setThoughtProfileName(e.target.value) }}
+                />
+                <input
+                  type="text"
+                  className={css.wbInput}
+                  placeholder={t('thoughtApiBaseUrl')}
+                  value={thoughtBaseUrl}
+                  onChange={(e) => { setThoughtBaseUrl(e.target.value) }}
+                />
+                <input
+                  type="password"
+                  className={css.wbInput}
+                  placeholder={thoughtHasApiKey && thoughtMaskedApiKey !== '' ? `${t('thoughtApiKey')} (${thoughtMaskedApiKey})` : t('thoughtApiKey')}
+                  value={thoughtApiKey}
+                  onChange={(e) => { setThoughtApiKey(e.target.value) }}
+                />
+                <input
+                  type="text"
+                  className={css.wbInput}
+                  placeholder={t('thoughtModelName')}
+                  value={thoughtModel}
+                  onChange={(e) => { setThoughtModel(e.target.value) }}
+                />
+              </div>
+
+              {thoughtModels.length > 0 && (
+                <select
+                  className={css.wbSelect}
+                  value={thoughtModel}
+                  onChange={(e) => { setThoughtModel(e.target.value) }}
+                >
+                  {thoughtModels.map(m => (
+                    <option key={m} value={m}>{m}</option>
+                  ))}
+                </select>
+              )}
+
+              <div className={css.wbGrid}>
+                <select
+                  className={css.wbSelect}
+                  value={thoughtStylePreset}
+                  onChange={(e) => { setThoughtStylePreset(e.target.value as ThoughtStylePresetValue) }}
+                  aria-label={t('thoughtStylePresetTitle')}
+                >
+                  <option value="technical">{t('thoughtStyleTechnical')}</option>
+                  <option value="concise">{t('thoughtStyleConcise')}</option>
+                  <option value="custom">{t('thoughtStyleCustom')}</option>
+                </select>
+                <select
+                  className={css.wbSelect}
+                  value={thoughtProxyMode}
+                  onChange={(e) => { setThoughtProxyMode(e.target.value as ThoughtProxyModeValue) }}
+                  aria-label={t('thoughtProxyModeTitle')}
+                >
+                  <option value="auto">{t('thoughtProxyAuto')}</option>
+                  <option value="custom">{t('thoughtProxyCustom')}</option>
+                  <option value="direct">{t('thoughtProxyDirect')}</option>
+                </select>
+              </div>
+
+              {thoughtProxyMode === 'custom' && (
+                <>
+                  <div className={css.wbRangeRow}>
+                    <input
+                      type="text"
+                      className={css.wbInput}
+                      placeholder={t('thoughtProxyUrlTitle')}
+                      value={thoughtProxyUrl}
+                      onChange={(e) => { setThoughtProxyUrl(e.target.value) }}
+                    />
+                    {thoughtProxyUrl !== '' && (
+                      <button
+                        type="button"
+                        className={css.actionBtn}
+                        data-prism-thought-clear-proxy=""
+                        onClick={() => {
+                          markEdited('thought')
+                          setThoughtProxyUrl('')
+                          setThoughtSavedMaskedProxy('')
+                        }}
+                      >
+                        {t('thoughtClearProxyBtn')}
+                      </button>
+                    )}
+                  </div>
+                  {proxyHintInfo !== null && (
+                    <span className={proxyHintInfo.warn ? css.warnMsg : css.rowHint} data-prism-proxy-hint="">
+                      {t(proxyHintInfo.key)}
+                    </span>
+                  )}
+                </>
+              )}
+
+              <input
+                type="text"
+                className={css.wbInput}
+                placeholder={t('thoughtCustomPromptTitle')}
+                value={thoughtCustomPrompt}
+                onChange={(e) => { setThoughtCustomPrompt(e.target.value) }}
+              />
+
+              <div className={css.actionRow}>
+                <button
+                  type="button"
+                  className={css.actionBtn}
+                  onClick={() => {
+                    queryThought({
                       action: 'fetch-models',
                       params: {
                         profileId: thoughtActiveProfileId,
                         baseUrl: thoughtBaseUrl,
                         apiKey: thoughtApiKey,
                       },
-                    },
-                  }).then((res) => {
-                    if (res.ok === false) {
-                      setThoughtWbStatus(res.error ?? 'Fetch failed')
-                      return
+                    }, (res) => {
+                      if (res.ok === false) {
+                        setThoughtWbStatus(res.error ?? 'Fetch failed')
+                        return
+                      }
+                      const list = res.models ?? []
+                      setThoughtModels(list)
+                      const firstModel = list[0]
+                      if (firstModel !== undefined && !thoughtModel) setThoughtModel(firstModel)
+                      setThoughtWbStatus(`Loaded ${list.length} models`)
+                    }, 'Fetch failed')
+                  }}
+                >
+                  {t('thoughtFetchModelsBtn')}
+                </button>
+                <button
+                  type="button"
+                  className={css.actionBtn}
+                  onClick={() => {
+                    const params: Record<string, unknown> = {
+                      stylePreset: thoughtStylePreset,
+                      customPrompt: thoughtCustomPrompt,
+                      proxyMode: thoughtProxyMode,
                     }
-                    const list = res.models ?? []
-                    setThoughtModels(list)
-                    const firstModel = list[0]
-                    if (firstModel !== undefined && !thoughtModel) setThoughtModel(firstModel)
-                    setThoughtWbStatus(`Loaded ${list.length} models`)
-                  }).catch((err: unknown) => { setThoughtWbStatus(err instanceof Error ? err.message : 'Fetch failed') })
-                }}
-              >
-                {t('thoughtFetchModelsBtn')}
-              </button>
-              <button
-                type="button"
-                className={css.actionBtn}
-                onClick={() => {
-                  const params: Record<string, unknown> = {
-                    stylePreset: thoughtStylePreset,
-                    customPrompt: thoughtCustomPrompt,
-                    proxyMode: thoughtProxyMode,
-                    translateToolSummaries: thoughtToolSummaries,
-                    translateTitles: thoughtTitles,
-                  }
-                  if (thoughtSavedMaskedProxy === '' || thoughtProxyUrl.trim() !== thoughtSavedMaskedProxy) {
-                    params.proxyUrl = thoughtProxyUrl
-                  }
-                  if (thoughtBaseUrl.trim() !== '') {
-                    const upsert: Record<string, unknown> = {
-                      name: thoughtProfileName.trim() || 'Profile',
-                      baseUrl: thoughtBaseUrl.trim(),
-                      model: thoughtModel.trim(),
+                    if (thoughtSavedMaskedProxy === '' || thoughtProxyUrl.trim() !== thoughtSavedMaskedProxy) {
+                      params.proxyUrl = thoughtProxyUrl
                     }
-                    if (thoughtActiveProfileId !== '') upsert.id = thoughtActiveProfileId
-                    if (thoughtApiKey.trim() !== '') upsert.apiKey = thoughtApiKey.trim()
-                    params.upsertProfile = upsert
-                  }
-                  void callPrismApi<ThoughtRpcState>('/prism-api/thought/rpc', {
-                    method: 'POST',
-                    body: { action: 'save-config', params },
-                  }).then((res) => {
-                    if (res.ok === false) {
-                      setThoughtWbStatus(res.error ?? 'Save failed')
-                      return
+                    if (thoughtBaseUrl.trim() !== '') {
+                      const upsert: Record<string, unknown> = {
+                        name: thoughtProfileName.trim() || 'Profile',
+                        baseUrl: thoughtBaseUrl.trim(),
+                        model: thoughtModel.trim(),
+                      }
+                      if (thoughtActiveProfileId !== '') upsert.id = thoughtActiveProfileId
+                      if (thoughtApiKey.trim() !== '') upsert.apiKey = thoughtApiKey.trim()
+                      params.upsertProfile = upsert
                     }
-                    applyThoughtRpcState(res)
-                    setThoughtWbStatus('Saved')
-                  }).catch((err: unknown) => { setThoughtWbStatus(err instanceof Error ? err.message : 'Save failed') })
-                }}
-              >
-                {t('thoughtSaveBtn')}
-              </button>
-              <button
-                type="button"
-                className={css.actionBtn}
-                onClick={() => {
-                  void callPrismApi<ThoughtRpcState>('/prism-api/thought/rpc', {
-                    method: 'POST',
-                    body: {
+                    mutateThought(params, { replaceDraft: true, success: 'Saved', failure: 'Save failed', profile: operations.current.profile })
+                  }}
+                >
+                  {t('thoughtSaveBtn')}
+                </button>
+                <button
+                  type="button"
+                  className={css.actionBtn}
+                  onClick={() => {
+                    queryThought({
                       action: 'test-connection',
                       params: {
                         profileId: thoughtActiveProfileId,
@@ -1896,671 +2604,438 @@ export function PrismSettingsSection({
                         model: thoughtModel,
                         targetLang: locale,
                       },
-                    },
-                  }).then((res) => {
-                    if (res.ok === false) {
-                      setThoughtWbStatus(res.error ?? 'Test failed')
-                      return
-                    }
-                    setThoughtWbStatus(res.translatedText ?? 'OK')
-                  }).catch((err: unknown) => { setThoughtWbStatus(err instanceof Error ? err.message : 'Test failed') })
-                }}
-              >
-                {t('thoughtTestBtn')}
-              </button>
-              <button
-                type="button"
-                className={css.actionBtn}
-                onClick={() => {
-                  void callPrismApi<ThoughtRpcState>('/prism-api/thought/rpc', {
-                    method: 'POST',
-                    body: { action: 'diagnose', params: { profileId: thoughtActiveProfileId } },
-                  }).then((res) => {
-                    setThoughtWbStatus(res.summary ?? (res.ok ? 'Healthy' : 'Issue detected'))
-                    setThoughtDiag({
-                      machine: res.machine?.ok ? 'OK' : (res.machine?.error ?? 'Unavailable'),
-                      ai: res.ai?.ok ? 'OK' : (res.ai?.skipped ? 'Skipped' : (res.ai?.error ?? 'Issue')),
-                      proxy: `${thoughtProxyMode}${thoughtProxyUrl ? ` (${thoughtProxyUrl})` : ''}`,
+                    }, (res) => {
+                      if (res.ok === false) {
+                        setThoughtWbStatus(res.error ?? 'Test failed')
+                        return
+                      }
+                      setThoughtWbStatus(res.translatedText ?? 'OK')
+                    }, 'Test failed')
+                  }}
+                >
+                  {t('thoughtTestBtn')}
+                </button>
+                <button
+                  type="button"
+                  className={css.actionBtn}
+                  onClick={() => {
+                    queryThought({ action: 'diagnose', params: { profileId: thoughtActiveProfileId } }, (res) => {
+                      setThoughtWbStatus(res.summary ?? (res.ok ? 'Healthy' : 'Issue detected'))
+                      setThoughtDiag({
+                        machine: res.machine?.ok ? 'OK' : (res.machine?.error ?? 'Unavailable'),
+                        ai: res.ai?.ok ? 'OK' : (res.ai?.skipped ? 'Skipped' : (res.ai?.error ?? 'Issue')),
+                        proxy: `${thoughtProxyMode}${thoughtProxyUrl ? ` (${thoughtProxyUrl})` : ''}`,
+                      })
+                    }, 'Diagnose failed')
+                  }}
+                >
+                  {t('thoughtDiagnoseBtn')}
+                </button>
+                <button
+                  type="button"
+                  className={css.actionBtn}
+                  onClick={() => {
+                    enqueueOperation(['thought'], async (ticket, signal) => {
+                      const res = await callPrismApi<ThoughtRpcState>('/prism-api/thought/rpc', {
+                        method: 'POST', body: { action: 'clear-cache' }, signal,
+                      })
+                      if (signal.aborted) return
+                      if (res.ok !== true) throw new Error('Cache was not cleared')
+                      window.dispatchEvent(new CustomEvent('dsh:prism:thought-config', { detail: { clearCache: true } }))
+                      if (canUpdateDraft(ticket, 'thought')) setThoughtWbStatus('Cache cleared')
                     })
-                  })
-                    .catch((err: unknown) => { setThoughtWbStatus(err instanceof Error ? err.message : 'Diagnose failed') })
-                }}
-              >
-                {t('thoughtDiagnoseBtn')}
-              </button>
-              <button
-                type="button"
-                className={css.actionBtn}
-                onClick={() => {
-                  window.dispatchEvent(new CustomEvent('dsh:prism:thought-config', { detail: { clearCache: true } }))
-                  void callPrismApi('/prism-api/thought/rpc', {
-                    method: 'POST',
-                    body: { action: 'clear-cache' },
-                  }).then(() => { setThoughtWbStatus('Cache cleared') })
-                    .catch(() => { setThoughtWbStatus('Cache cleared') })
-                }}
-              >
-                {t('thoughtClearCacheBtn')}
-              </button>
-            </div>
-            {thoughtWbStatus && <div className={css.wbStatus}>{thoughtWbStatus}</div>}
-            {thoughtDiag !== null && (
-              <div className={css.diagGrid} data-prism-thought-diagnose-grid="">
-                <div className={css.diagItem}>
-                  <span className={css.rowHint}>Machine</span>
-                  <span>{thoughtDiag.machine}</span>
-                </div>
-                <div className={css.diagItem}>
-                  <span className={css.rowHint}>AI Upstream</span>
-                  <span>{thoughtDiag.ai}</span>
-                </div>
-                <div className={css.diagItem}>
-                  <span className={css.rowHint}>Proxy</span>
-                  <span>{thoughtDiag.proxy}</span>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {show('beta') && (
-        <div className={css.tabBody} data-prism-beta-workbench="">
-          <div className={css.noticeBanner} data-prism-beta-notice="">{t('betaPlaceholderNotice')}</div>
-
-          <div className={css.row}>
-            <div className={css.rowLabel}>
-              <span className={css.rowTitle}>{t('sidebarStudioTitle')}</span>
-              <span className={css.rowHint}>{t('studioBetaNotice')}</span>
-            </div>
-            <div className={css.segmented}>
-              {(['on', 'off'] as const).map(val => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.sidebarStudio === val && css.segBtnActive)}
-                  data-prism-sidebar-studio-opt={val}
-                  onClick={() => { setField('sidebarStudio', val) }}
+                  }}
                 >
-                  {val === 'on' ? t('onLabel') : t('offLabel')}
+                  {t('thoughtClearCacheBtn')}
                 </button>
-              ))}
+              </div>
+              {thoughtWbStatus && (
+                <div className={css.wbStatus} role={typeof thoughtWbStatus === 'string' ? 'status' : 'alert'}>
+                  {typeof thoughtWbStatus === 'string' ? thoughtWbStatus : thoughtWbStatus.conflict ? t('settingsConflict') : (
+                    <>
+                      <span>{t('operationError')}</span>
+                      {thoughtWbStatus.error !== t('operationError') && <>{' · '}<span>{thoughtWbStatus.error}</span></>}
+                    </>
+                  )}
+                </div>
+              )}
+              {thoughtDiag !== null && (
+                <div className={css.diagGrid} data-prism-thought-diagnose-grid="">
+                  <div className={css.diagItem}>
+                    <span className={css.rowHint}>Machine</span>
+                    <span>{thoughtDiag.machine}</span>
+                  </div>
+                  <div className={css.diagItem}>
+                    <span className={css.rowHint}>AI Upstream</span>
+                    <span>{thoughtDiag.ai}</span>
+                  </div>
+                  <div className={css.diagItem}>
+                    <span className={css.rowHint}>Proxy</span>
+                    <span>{thoughtDiag.proxy}</span>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
+        )}
 
-          <div className={css.wbCard}>
-            <div className={css.wbTitle}>{t('suggesterSectionTitle')}</div>
-            <span className={css.rowHint}>{t('suggesterAcceptHint')}</span>
-            <div className={css.row}>
-              <span className={css.rowTitle}>{t('suggesterEnableTitle')}</span>
-              <div className={css.segmented}>
-                {([true, false] as const).map(val => (
-                  <button
-                    key={String(val)}
-                    type="button"
-                    className={clsx(css.segBtn, suggesterEnabled === val && css.segBtnActive)}
-                    data-prism-suggester-opt={String(val)}
-                    onClick={() => {
-                      const effectiveProfileId = suggesterActiveProfileId || suggesterProfiles[0]?.id || ''
-                      const currentModel = effectiveProfileId !== '' ? (suggesterModelsByProfile[effectiveProfileId] ?? '') : ''
-                      setSuggesterEnabled(val)
-                      window.dispatchEvent(new CustomEvent('dsh:prism:suggester-config', {
-                        detail: { enabled: val, ttlMinutes: suggesterTtlMinutes },
-                      }))
-                      const params: Record<string, unknown> = {
-                        enabled: val,
-                        ttlMinutes: suggesterTtlMinutes,
-                        activeProfileId: suggesterActiveProfileId,
-                      }
-                      if (effectiveProfileId !== '') {
-                        params.profileId = effectiveProfileId
-                        params.model = currentModel
-                      }
-                      void callPrismApi<SuggesterRpcState>('/prism-api/suggester/rpc', {
-                        method: 'POST',
-                        body: { action: 'save-config', params },
-                      }).then((res) => { applySuggesterRpcState(res) }).catch(() => undefined)
-                    }}
-                  >
-                    {val ? t('onLabel') : t('offLabel')}
-                  </button>
-                ))}
+        {show('beta') && (
+          <div className={css.tabBody} data-prism-beta-workbench="">
+            <div className={css.noticeBanner} data-prism-beta-notice="">{t('betaPlaceholderNotice')}</div>
+
+            <div className={css.wbCard} onChangeCapture={() => { markEdited('suggester') }}
+              onClickCapture={(event) => { if ((event.target as HTMLElement).closest('button')) markEdited('suggester') }}>
+              <div className={css.wbTitle}>{t('suggesterSectionTitle')}</div>
+              {betaConflict === 'suggester' && <div className={css.wbStatus} role="alert">{t('settingsConflict')}</div>}
+              <span className={css.rowHint}>{t('suggesterAcceptHint')}</span>
+              <div className={css.row}>
+                <span className={css.rowTitle}>{t('suggesterEnableTitle')}</span>
+                <div className={css.segmented}>
+                  {([true, false] as const).map(val => (
+                    <button
+                      key={String(val)}
+                      type="button"
+                      className={clsx(css.segBtn, suggesterEnabled === val && css.segBtnActive)}
+                      aria-pressed={suggesterEnabled === val}
+                      data-prism-suggester-opt={String(val)}
+                      onClick={() => {
+                        setSuggesterEnabled(val)
+                        saveSuggester({ enabled: val })
+                      }}
+                    >
+                      {val ? t('onLabel') : t('offLabel')}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className={css.wbGrid}>
+                <select
+                  className={css.wbSelect}
+                  value={suggesterActiveProfileId}
+                  aria-label={t('suggesterProfileTitle')}
+                  onChange={(e) => {
+                    const nextId = e.target.value
+                    setSuggesterActiveProfileId(nextId)
+                    saveSuggester({ activeProfileId: nextId })
+                  }}
+                >
+                  {suggesterProfiles.length === 0 && <option value="">—</option>}
+                  {suggesterProfiles.map(p => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  className={css.wbInput}
+                  placeholder={t('suggesterModelTitle')}
+                  aria-label={t('suggesterModelTitle')}
+                  value={suggesterModelsByProfile[suggesterActiveProfileId || suggesterProfiles[0]?.id || ''] ?? ''}
+                  onChange={(e) => {
+                    const effectiveProfileId = suggesterActiveProfileId || suggesterProfiles[0]?.id || ''
+                    const nextModel = e.target.value
+                    if (effectiveProfileId !== '') {
+                      setSuggesterModelsByProfile(prev => ({ ...prev, [effectiveProfileId]: nextModel }))
+                      saveSuggester({ profileId: effectiveProfileId, model: nextModel })
+                    }
+                  }}
+                />
+                <input
+                  type="number"
+                  min={1}
+                  max={120}
+                  className={css.wbInput}
+                  value={suggesterTtlMinutes}
+                  onChange={(e) => {
+                    const rawVal = Number(e.target.value)
+                    const nextTtl = Number.isFinite(rawVal) && rawVal > 0 ? Math.max(1, Math.min(120, Math.round(rawVal))) : 15
+                    setSuggesterTtlMinutes(nextTtl)
+                    saveSuggester({ ttlMinutes: nextTtl })
+                  }}
+                  aria-label={t('suggesterTtlTitle')}
+                />
+              </div>
+              {suggesterModels.length > 0 && (
+                <select
+                  className={css.wbSelect}
+                  aria-label={`${t('suggesterModelTitle')} list`}
+                  value={suggesterModelsByProfile[suggesterActiveProfileId || suggesterProfiles[0]?.id || ''] ?? ''}
+                  onChange={(e) => {
+                    const effectiveProfileId = suggesterActiveProfileId || suggesterProfiles[0]?.id || ''
+                    const nextModel = e.target.value
+                    if (effectiveProfileId !== '') {
+                      setSuggesterModelsByProfile(prev => ({ ...prev, [effectiveProfileId]: nextModel }))
+                      saveSuggester({ profileId: effectiveProfileId, model: nextModel })
+                    }
+                  }}
+                >
+                  {suggesterModels.map(m => (
+                    <option key={m} value={m}>{m}</option>
+                  ))}
+                </select>
+              )}
+              <div className={css.actionRow}>
+                <button
+                  type="button"
+                  className={css.actionBtn}
+                  onClick={() => {
+                    const effectiveProfileId = suggesterActiveProfileId || suggesterProfiles[0]?.id || ''
+                    querySuggester('fetch-models', { profileId: effectiveProfileId }, (res) => {
+                      const list = res.models ?? []
+                      setSuggesterModels(list)
+                      setBetaWbStatus(`Loaded ${list.length} suggester models`)
+                    })
+                  }}
+                >
+                  {t('suggesterFetchModelsBtn')}
+                </button>
+                <button
+                  type="button"
+                  className={css.actionBtn}
+                  onClick={() => {
+                    const effectiveProfileId = suggesterActiveProfileId || suggesterProfiles[0]?.id || ''
+                    const model = effectiveProfileId !== '' ? (suggesterModelsByProfile[effectiveProfileId] ?? '') : ''
+                    querySuggester('test-connection', { profileId: effectiveProfileId, model }, (res) => {
+                      setBetaWbStatus(res.suggestion ?? 'Suggester OK')
+                    })
+                  }}
+                >
+                  {t('suggesterTestBtn')}
+                </button>
+                <button
+                  type="button"
+                  className={css.actionBtn}
+                  onClick={clearSuggesterCache}
+                >
+                  {t('suggesterClearCacheBtn')}
+                </button>
               </div>
             </div>
-            <div className={css.wbGrid}>
-              <select
-                className={css.wbSelect}
-                value={suggesterActiveProfileId}
-                aria-label={t('suggesterProfileTitle')}
-                onChange={(e) => {
-                  const nextId = e.target.value
-                  setSuggesterActiveProfileId(nextId)
-                  void callPrismApi<SuggesterRpcState>('/prism-api/suggester/rpc', {
-                    method: 'POST',
-                    body: { action: 'save-config', params: { activeProfileId: nextId } },
-                  }).then((res) => { applySuggesterRpcState(res) }).catch(() => undefined)
-                }}
-              >
-                {suggesterProfiles.length === 0 && <option value="">—</option>}
-                {suggesterProfiles.map(p => (
-                  <option key={p.id} value={p.id}>{p.name}</option>
-                ))}
-              </select>
-              <input
-                type="text"
-                className={css.wbInput}
-                placeholder={t('suggesterModelTitle')}
-                aria-label={t('suggesterModelTitle')}
-                value={suggesterModelsByProfile[suggesterActiveProfileId || suggesterProfiles[0]?.id || ''] ?? ''}
-                onChange={(e) => {
-                  const effectiveProfileId = suggesterActiveProfileId || suggesterProfiles[0]?.id || ''
-                  const nextModel = e.target.value
-                  if (effectiveProfileId !== '') {
-                    setSuggesterModelsByProfile(prev => ({ ...prev, [effectiveProfileId]: nextModel }))
-                    void callPrismApi<SuggesterRpcState>('/prism-api/suggester/rpc', {
-                      method: 'POST',
-                      body: { action: 'save-config', params: { profileId: effectiveProfileId, model: nextModel } },
-                    }).catch(() => undefined)
-                  }
-                }}
-              />
-              <input
-                type="number"
-                min={1}
-                max={120}
-                className={css.wbInput}
-                value={suggesterTtlMinutes}
-                onChange={(e) => {
-                  const rawVal = Number(e.target.value)
-                  const nextTtl = Number.isFinite(rawVal) && rawVal > 0 ? Math.max(1, Math.min(120, Math.round(rawVal))) : 15
-                  setSuggesterTtlMinutes(nextTtl)
-                  window.dispatchEvent(new CustomEvent('dsh:prism:suggester-config', {
-                    detail: { ttlMinutes: nextTtl },
-                  }))
-                  void callPrismApi<SuggesterRpcState>('/prism-api/suggester/rpc', {
-                    method: 'POST',
-                    body: { action: 'save-config', params: { ttlMinutes: nextTtl } },
-                  }).catch(() => undefined)
-                }}
-                aria-label={t('suggesterTtlTitle')}
-              />
+
+            <div className={css.wbCard} onChangeCapture={() => { markEdited('wallpaper') }}
+              onClickCapture={(event) => { if ((event.target as HTMLElement).closest('button')) markEdited('wallpaper') }}>
+              <div className={css.wbTitle}>{t('wallpaperSectionTitle')}</div>
+              {betaConflict === 'wallpaper' && <div className={css.wbStatus} role="alert">{t('settingsConflict')}</div>}
+              <div className={css.row}>
+                <span className={css.rowTitle}>{t('wallpaperEnableTitle')}</span>
+                <div className={css.segmented}>
+                  {([true, false] as const).map(val => (
+                    <button
+                      key={String(val)}
+                      type="button"
+                      className={clsx(css.segBtn, wallpaperEnabled === val && css.segBtnActive)}
+                      aria-pressed={wallpaperEnabled === val}
+                      data-prism-wallpaper-opt={String(val)}
+                      onClick={() => {
+                        setWallpaperEnabled(val)
+                        mutateWallpaper('set-config', { enabled: val })
+                      }}
+                    >
+                      {val ? t('onLabel') : t('offLabel')}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className={css.wbRangeRow}>
+                <input
+                  type="text"
+                  className={css.wbInput}
+                  placeholder={t('wallpaperPathTitle')}
+                  value={wallpaperPath}
+                  onChange={(e) => { editBetaField('wallpaper', 'mediaPath'); setWallpaperPath(e.target.value) }}
+                />
+                <button
+                  type="button"
+                  className={css.actionBtn}
+                  data-prism-wallpaper-apply=""
+                  onClick={applyWallpaperDraft}
+                >
+                  {t('wallpaperApplyBtn')}
+                </button>
+                <button
+                  type="button"
+                  className={css.actionBtn}
+                  onClick={() => { mutateWallpaper('pick-media') }}
+                >
+                  {t('wallpaperPickBtn')}
+                </button>
+                <button
+                  type="button"
+                  className={css.actionBtn}
+                  onClick={() => {
+                    mutateWallpaper('clear-media')
+                  }}
+                >
+                  {t('wallpaperClearBtn')}
+                </button>
+              </div>
+              <div className={css.row}>
+                <div className={css.rowLabel}>
+                  <span className={css.rowTitle}>{t('wallpaperPauseOnBlurTitle')}</span>
+                  {wallpaperPauseOnBlur && <span className={css.rowHint}>{t('wallpaperPausedHint')}</span>}
+                </div>
+                <div className={css.segmented}>
+                  {([true, false] as const).map(val => (
+                    <button
+                      key={String(val)}
+                      type="button"
+                      className={clsx(css.segBtn, wallpaperPauseOnBlur === val && css.segBtnActive)}
+                      aria-pressed={wallpaperPauseOnBlur === val}
+                      data-prism-wallpaper-pause-opt={String(val)}
+                      onClick={() => {
+                        setWallpaperPauseOnBlur(val)
+                        mutateWallpaper('set-config', { pauseOnBlur: val })
+                      }}
+                    >
+                      {val ? t('onLabel') : t('offLabel')}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className={css.wbGrid}>
+                <label className={css.wbStatus}>
+                  {`${t('wallpaperOpacityTitle')}: ${wallpaperOpacity.toFixed(2)}`}
+                  <input
+                    type="range"
+                    min={0.05}
+                    max={0.85}
+                    step={0.05}
+                    value={wallpaperOpacity}
+                    onChange={(e) => {
+                      const next = Number(e.target.value)
+                      setWallpaperOpacity(next)
+                      mutateWallpaper('set-config', { opacity: next })
+                    }}
+                  />
+                </label>
+                <label className={css.wbStatus}>
+                  {`${t('wallpaperBlurTitle')}: ${wallpaperBlur}px`}
+                  <input
+                    type="range"
+                    min={0}
+                    max={24}
+                    step={1}
+                    value={wallpaperBlur}
+                    onChange={(e) => {
+                      const next = Number(e.target.value)
+                      setWallpaperBlur(next)
+                      mutateWallpaper('set-config', { blurPx: next })
+                    }}
+                  />
+                </label>
+                <label className={css.wbStatus}>
+                  {`${t('wallpaperDimTitle')}: ${wallpaperDim.toFixed(2)}`}
+                  <input
+                    type="range"
+                    min={0}
+                    max={0.85}
+                    step={0.05}
+                    value={wallpaperDim}
+                    onChange={(e) => {
+                      const next = Number(e.target.value)
+                      setWallpaperDim(next)
+                      mutateWallpaper('set-config', { dimOverlay: next })
+                    }}
+                  />
+                </label>
+                <select
+                  className={css.wbSelect}
+                  value={wallpaperFit}
+                  aria-label={t('wallpaperFitTitle')}
+                  onChange={(e) => {
+                    const next = e.target.value as 'cover' | 'contain'
+                    setWallpaperFit(next)
+                    mutateWallpaper('set-config', { fit: next })
+                  }}
+                >
+                  <option value="cover">{t('wallpaperFitCover')}</option>
+                  <option value="contain">{t('wallpaperFitContain')}</option>
+                </select>
+              </div>
+              {betaWbStatus && (
+                <div className={css.wbStatus} role="status" data-prism-beta-status="">
+                  {typeof betaWbStatus === 'string' ? betaWbStatus : (
+                    <>
+                      <span>{t('operationError')}</span>
+                      {betaWbStatus.error !== t('operationError') && <>{' · '}<span>{betaWbStatus.error}</span></>}
+                    </>
+                  )}
+                </div>
+              )}
             </div>
-            {suggesterModels.length > 0 && (
-              <select
-                className={css.wbSelect}
-                aria-label={`${t('suggesterModelTitle')} list`}
-                value={suggesterModelsByProfile[suggesterActiveProfileId || suggesterProfiles[0]?.id || ''] ?? ''}
-                onChange={(e) => {
-                  const effectiveProfileId = suggesterActiveProfileId || suggesterProfiles[0]?.id || ''
-                  const nextModel = e.target.value
-                  if (effectiveProfileId !== '') {
-                    setSuggesterModelsByProfile(prev => ({ ...prev, [effectiveProfileId]: nextModel }))
-                    void callPrismApi<SuggesterRpcState>('/prism-api/suggester/rpc', {
-                      method: 'POST',
-                      body: { action: 'save-config', params: { profileId: effectiveProfileId, model: nextModel } },
-                    }).catch(() => undefined)
-                  }
-                }}
-              >
-                {suggesterModels.map(m => (
-                  <option key={m} value={m}>{m}</option>
-                ))}
-              </select>
-            )}
+          </div>
+        )}
+
+        {show('config') && (
+          <div className={css.tabBody} data-prism-config-tab="">
+            <p className={css.rowHint} data-prism-config-lifecycle="">{t('configLifecycleHint')}</p>
+
             <div className={css.actionRow}>
-              <button
-                type="button"
-                className={css.actionBtn}
-                onClick={() => {
-                  const effectiveProfileId = suggesterActiveProfileId || suggesterProfiles[0]?.id || ''
-                  void callPrismApi<SuggesterRpcState>('/prism-api/suggester/rpc', {
-                    method: 'POST',
-                    body: { action: 'fetch-models', params: { profileId: effectiveProfileId } },
-                  }).then((res) => {
-                    if (res.ok === false) {
-                      setBetaWbStatus(res.error ?? 'Fetch failed')
-                      return
-                    }
-                    const list = res.models ?? []
-                    setSuggesterModels(list)
-                    setBetaWbStatus(`Loaded ${list.length} suggester models`)
-                  }).catch((err: unknown) => { setBetaWbStatus(err instanceof Error ? err.message : 'Fetch failed') })
-                }}
-              >
-                {t('suggesterFetchModelsBtn')}
+              <button type="button" className={css.actionBtn} data-prism-export="" onClick={onExport}>
+                <AnimatedIcon name="copy-check" size={13} motionLevel={effectiveMotion} />
+                <span>{t('exportConfigBtn')}</span>
               </button>
-              <button
-                type="button"
-                className={css.actionBtn}
-                onClick={() => {
-                  const effectiveProfileId = suggesterActiveProfileId || suggesterProfiles[0]?.id || ''
-                  const model = effectiveProfileId !== '' ? (suggesterModelsByProfile[effectiveProfileId] ?? '') : ''
-                  void callPrismApi<SuggesterRpcState>('/prism-api/suggester/rpc', {
-                    method: 'POST',
-                    body: { action: 'test-connection', params: { profileId: effectiveProfileId, model } },
-                  }).then((res) => {
-                    if (res.ok === false) {
-                      setBetaWbStatus(res.error ?? 'Test failed')
-                      return
-                    }
-                    setBetaWbStatus(res.suggestion ?? 'Suggester OK')
-                  }).catch((err: unknown) => { setBetaWbStatus(err instanceof Error ? err.message : 'Test failed') })
-                }}
-              >
-                {t('suggesterTestBtn')}
+              <button type="button" className={css.actionBtn} data-prism-download-json="" onClick={onDownloadJson}>
+                <span>{t('downloadJsonBtn')}</span>
               </button>
-              <button
-                type="button"
-                className={css.actionBtn}
-                onClick={() => {
-                  window.dispatchEvent(new CustomEvent('dsh:prism:suggester-config', {
-                    detail: { clearCache: true },
-                  }))
-                  void callPrismApi('/prism-api/suggester/rpc', {
-                    method: 'POST',
-                    body: { action: 'clear-cache' },
-                  }).catch(() => undefined)
-                  setBetaWbStatus('Suggester cache cleared')
-                }}
-              >
-                {t('suggesterClearCacheBtn')}
-              </button>
-            </div>
-          </div>
-
-          <div className={css.wbCard}>
-            <div className={css.wbTitle}>{t('wallpaperSectionTitle')}</div>
-            <div className={css.row}>
-              <span className={css.rowTitle}>{t('wallpaperEnableTitle')}</span>
-              <div className={css.segmented}>
-                {([true, false] as const).map(val => (
-                  <button
-                    key={String(val)}
-                    type="button"
-                    className={clsx(css.segBtn, wallpaperEnabled === val && css.segBtnActive)}
-                    data-prism-wallpaper-opt={String(val)}
-                    onClick={() => {
-                      setWallpaperEnabled(val)
-                      window.dispatchEvent(new CustomEvent('dsh:prism:wallpaper-config', {
-                        detail: {
-                          enabled: val,
-                          mediaPath: wallpaperPath,
-                          opacity: wallpaperOpacity,
-                          blurPx: wallpaperBlur,
-                          dimOpacity: wallpaperDim,
-                          fit: wallpaperFit,
-                          pauseOnBlur: wallpaperPauseOnBlur,
-                        },
-                      }))
-                      void callPrismApi<WallpaperRpcState>('/prism-api/wallpaper/rpc', {
-                        method: 'POST',
-                        body: {
-                          action: 'set-config',
-                          params: {
-                            enabled: val,
-                            mediaPath: wallpaperPath,
-                            opacity: wallpaperOpacity,
-                            blurPx: wallpaperBlur,
-                            dimOverlay: wallpaperDim,
-                            fit: wallpaperFit,
-                            pauseOnBlur: wallpaperPauseOnBlur,
-                          },
-                        },
-                      }).then((res) => {
-                        if (res.ok === false) setBetaWbStatus(res.error ?? 'Save failed')
-                        else applyWallpaperRpcState(res)
-                      }).catch(() => undefined)
-                    }}
-                  >
-                    {val ? t('onLabel') : t('offLabel')}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className={css.wbRangeRow}>
-              <input
-                type="text"
-                className={css.wbInput}
-                placeholder={t('wallpaperPathTitle')}
-                value={wallpaperPath}
-                onChange={(e) => { setWallpaperPath(e.target.value) }}
-              />
-              <button
-                type="button"
-                className={css.actionBtn}
-                data-prism-wallpaper-apply=""
-                onClick={() => {
-                  const targetEnabled = wallpaperPath.trim() !== '' ? true : false
-                  void callPrismApi<WallpaperRpcState>('/prism-api/wallpaper/rpc', {
-                    method: 'POST',
-                    body: {
-                      action: 'set-config',
-                      params: {
-                        enabled: targetEnabled,
-                        mediaPath: wallpaperPath,
-                        opacity: wallpaperOpacity,
-                        blurPx: wallpaperBlur,
-                        dimOverlay: wallpaperDim,
-                        fit: wallpaperFit,
-                        pauseOnBlur: wallpaperPauseOnBlur,
-                      },
-                    },
-                  }).then((res) => {
-                    if (res.ok === false) {
-                      setBetaWbStatus(res.error ?? 'Apply failed')
-                      return
-                    }
-                    applyWallpaperRpcState(res)
-                    setBetaWbStatus('Wallpaper applied')
-                    window.dispatchEvent(new CustomEvent('dsh:prism:wallpaper-config', {
-                      detail: {
-                        enabled: res.enabled ?? targetEnabled,
-                        mediaPath: res.mediaPath ?? wallpaperPath,
-                        opacity: res.opacity ?? wallpaperOpacity,
-                        blurPx: res.blurPx ?? wallpaperBlur,
-                        dimOpacity: res.dimOverlay ?? wallpaperDim,
-                        fit: res.fit ?? wallpaperFit,
-                        pauseOnBlur: res.pauseOnBlur ?? wallpaperPauseOnBlur,
-                      },
-                    }))
-                  }).catch((err: unknown) => {
-                    setBetaWbStatus(err instanceof Error ? err.message : 'Apply failed')
-                  })
-                }}
-              >
-                {t('wallpaperApplyBtn')}
-              </button>
-              <button
-                type="button"
-                className={css.actionBtn}
-                onClick={() => {
-                  void callPrismApi<WallpaperRpcState>('/prism-api/wallpaper/rpc', {
-                    method: 'POST',
-                    body: { action: 'pick-media' },
-                  }).then((res) => {
-                    const picked = res.mediaPath ?? res.path
-                    if (picked) {
-                      setWallpaperPath(picked)
-                      setWallpaperEnabled(true)
-                      window.dispatchEvent(new CustomEvent('dsh:prism:wallpaper-config', {
-                        detail: { enabled: true, mediaPath: picked },
-                      }))
-                    }
-                  }).catch((err: unknown) => { setBetaWbStatus(err instanceof Error ? err.message : 'Pick cancelled') })
-                }}
-              >
-                {t('wallpaperPickBtn')}
-              </button>
-              <button
-                type="button"
-                className={css.actionBtn}
-                onClick={() => {
-                  setWallpaperEnabled(false)
-                  setWallpaperPath('')
-                  window.dispatchEvent(new CustomEvent('dsh:prism:wallpaper-config', {
-                    detail: { enabled: false, mediaPath: '' },
-                  }))
-                  void callPrismApi('/prism-api/wallpaper/rpc', {
-                    method: 'POST',
-                    body: { action: 'clear-media' },
-                  }).catch(() => undefined)
-                }}
-              >
-                {t('wallpaperClearBtn')}
-              </button>
-            </div>
-            <div className={css.row}>
-              <div className={css.rowLabel}>
-                <span className={css.rowTitle}>{t('wallpaperPauseOnBlurTitle')}</span>
-                {wallpaperPauseOnBlur && <span className={css.rowHint}>{t('wallpaperPausedHint')}</span>}
-              </div>
-              <div className={css.segmented}>
-                {([true, false] as const).map(val => (
-                  <button
-                    key={String(val)}
-                    type="button"
-                    className={clsx(css.segBtn, wallpaperPauseOnBlur === val && css.segBtnActive)}
-                    data-prism-wallpaper-pause-opt={String(val)}
-                    onClick={() => {
-                      setWallpaperPauseOnBlur(val)
-                      window.dispatchEvent(new CustomEvent('dsh:prism:wallpaper-config', {
-                        detail: { pauseOnBlur: val },
-                      }))
-                      void callPrismApi('/prism-api/wallpaper/rpc', {
-                        method: 'POST',
-                        body: { action: 'set-config', params: { pauseOnBlur: val } },
-                      }).catch(() => undefined)
-                    }}
-                  >
-                    {val ? t('onLabel') : t('offLabel')}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className={css.wbGrid}>
-              <label className={css.wbStatus}>
-                {`${t('wallpaperOpacityTitle')}: ${wallpaperOpacity.toFixed(2)}`}
+              <label className={css.fileInputLabel}>
+                <span>{t('importFileBtn')}</span>
                 <input
-                  type="range"
-                  min={0.05}
-                  max={0.85}
-                  step={0.05}
-                  value={wallpaperOpacity}
+                  type="file"
+                  accept=".json,application/json"
+                  className={css.fileInputHidden}
+                  data-prism-import-file=""
                   onChange={(e) => {
-                    const next = Number(e.target.value)
-                    setWallpaperOpacity(next)
-                    if (wallpaperEnabled) {
-                      window.dispatchEvent(new CustomEvent('dsh:prism:wallpaper-config', {
-                        detail: { opacity: next },
-                      }))
+                    const input = e.currentTarget
+                    const file = input.files?.[0]
+                    input.value = ''
+                    /* v8 ignore next -- guard empty file selection */
+                    if (file === undefined) return
+                    if (file.size > MAX_CONFIG_IMPORT_BYTES) {
+                      beginOperation(['config'])
+                      setStatusNote(t('importError'))
+                      return
                     }
-                    void callPrismApi('/prism-api/wallpaper/rpc', {
-                      method: 'POST',
-                      body: { action: 'set-config', params: { opacity: next } },
-                    }).catch(() => undefined)
+                    applyImportedText(() => file.text())
                   }}
                 />
               </label>
-              <label className={css.wbStatus}>
-                {`${t('wallpaperBlurTitle')}: ${wallpaperBlur}px`}
-                <input
-                  type="range"
-                  min={0}
-                  max={24}
-                  step={1}
-                  value={wallpaperBlur}
-                  onChange={(e) => {
-                    const next = Number(e.target.value)
-                    setWallpaperBlur(next)
-                    if (wallpaperEnabled) {
-                      window.dispatchEvent(new CustomEvent('dsh:prism:wallpaper-config', {
-                        detail: { blurPx: next },
-                      }))
-                    }
-                    void callPrismApi('/prism-api/wallpaper/rpc', {
-                      method: 'POST',
-                      body: { action: 'set-config', params: { blurPx: next } },
-                    }).catch(() => undefined)
-                  }}
-                />
-              </label>
-              <label className={css.wbStatus}>
-                {`${t('wallpaperDimTitle')}: ${wallpaperDim.toFixed(2)}`}
-                <input
-                  type="range"
-                  min={0}
-                  max={0.85}
-                  step={0.05}
-                  value={wallpaperDim}
-                  onChange={(e) => {
-                    const next = Number(e.target.value)
-                    setWallpaperDim(next)
-                    if (wallpaperEnabled) {
-                      window.dispatchEvent(new CustomEvent('dsh:prism:wallpaper-config', {
-                        detail: { dimOpacity: next },
-                      }))
-                    }
-                    void callPrismApi('/prism-api/wallpaper/rpc', {
-                      method: 'POST',
-                      body: { action: 'set-config', params: { dimOverlay: next } },
-                    }).catch(() => undefined)
-                  }}
-                />
-              </label>
-              <select
-                className={css.wbSelect}
-                value={wallpaperFit}
-                aria-label={t('wallpaperFitTitle')}
-                onChange={(e) => {
-                  const next = e.target.value as 'cover' | 'contain'
-                  setWallpaperFit(next)
-                  if (wallpaperEnabled) {
-                    window.dispatchEvent(new CustomEvent('dsh:prism:wallpaper-config', {
-                      detail: { fit: next },
-                    }))
-                  }
-                  void callPrismApi('/prism-api/wallpaper/rpc', {
-                    method: 'POST',
-                    body: { action: 'set-config', params: { fit: next } },
-                  }).catch(() => undefined)
-                }}
-              >
-                <option value="cover">{t('wallpaperFitCover')}</option>
-                <option value="contain">{t('wallpaperFitContain')}</option>
-              </select>
+              <button type="button" className={css.actionBtn} data-prism-import="" onClick={onImport}>
+                <span>{t('importApplyBtn')}</span>
+              </button>
+              <button type="button" className={css.actionBtn} data-prism-reset="" onClick={onReset}>
+                <AnimatedIcon name="trash-sweep" size={13} motionLevel={effectiveMotion} />
+                <span>{t('resetConfigBtn')}</span>
+              </button>
             </div>
-            {betaWbStatus && <div className={css.wbStatus}>{betaWbStatus}</div>}
-          </div>
-        </div>
-      )}
-
-      {show('config') && (
-        <div className={css.tabBody} data-prism-config-tab="">
-          <div className={css.row}>
-            <div className={css.rowLabel}>
-              <span className={css.rowTitle}>{t('autoUpdateTitle')}</span>
-              <span className={css.rowHint}>{t('autoUpdateDesc')}</span>
-            </div>
-            <div className={css.segmented}>
-              {(['on', 'off'] as const).map(val => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.autoUpdate === val && css.segBtnActive)}
-                  data-prism-auto-update-opt={val}
-                  onClick={() => { setField('autoUpdate', val) }}
-                >
-                  {val === 'on' ? t('onLabel') : t('offLabel')}
-                </button>
-              ))}
+            {statusNote !== null && <div className={css.statusMsg} role="status" data-prism-config-status="">{statusNote}</div>}
+            <textarea
+              className={css.jsonArea}
+              value={jsonBuffer}
+              placeholder={t('importPlaceholder')}
+              aria-label={t('importConfigBtn')}
+              onChange={(e) => { markEdited('config'); setJsonBuffer(e.target.value) }}
+            />
+            <div className={css.aboutCard} data-prism-about="">
+              <strong>{t('aboutTitle')}</strong>
+              <span>{t('aboutAttribution')}</span>
+              <span>{t('aboutLicense')}</span>
+              <span data-prism-about-whale-notice="">{t('aboutWhaleNotice')}</span>
+              <div>
+                <strong>{t('aboutCreditsTitle')}</strong>
+                <ul className={css.creditsList}>
+                  {UPSTREAM_MIT_CREDITS.map(credit => (
+                    <li key={credit}>{credit}</li>
+                  ))}
+                </ul>
+              </div>
+              <details className={css.licenseDetails} data-prism-license-details="">
+                <summary className={css.licenseSummary}>{t('aboutLicenseSummaryToggle')}</summary>
+                <p>{t('aboutLicenseSummaryBody')}</p>
+              </details>
             </div>
           </div>
-
-          <div className={css.row}>
-            <span className={css.rowTitle}>{t('updateChannelTitle')}</span>
-            <div className={css.segmented}>
-              {([
-                ['stable', 'updateChannelStable'],
-                ['beta', 'updateChannelBeta'],
-              ] as const).map(([val, key]) => (
-                <button
-                  key={val}
-                  type="button"
-                  className={clsx(css.segBtn, settings.updateChannel === val && css.segBtnActive)}
-                  data-prism-update-channel-opt={val}
-                  onClick={() => { setField('updateChannel', val) }}
-                >
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={css.row}>
-            <div className={css.rowLabel}>
-              <span className={css.rowTitle}>{t('autoArchiveOnExitTitle')}</span>
-              <span className={css.rowHint}>{t('autoArchiveOnExitDesc')}</span>
-            </div>
-            <div className={css.segmented}>
-              {([
-                [true, 'onLabel'],
-                [false, 'offLabel'],
-              ] as const).map(([val, key]) => (
-                <button
-                  key={String(val)}
-                  type="button"
-                  className={clsx(css.segBtn, settings.autoArchiveOnExit === val && css.segBtnActive)}
-                  data-prism-auto-archive-opt={String(val)}
-                  onClick={() => { setField('autoArchiveOnExit', val) }}
-                >
-                  {t(key)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className={css.actionRow}>
-            <button type="button" className={css.actionBtn} data-prism-export="" onClick={onExport}>
-              <AnimatedIcon name="copy-check" size={13} motionLevel={effectiveMotion} />
-              <span>{t('exportConfigBtn')}</span>
-            </button>
-            <button type="button" className={css.actionBtn} data-prism-download-json="" onClick={onDownloadJson}>
-              <span>{t('downloadJsonBtn')}</span>
-            </button>
-            <label className={css.fileInputLabel}>
-              <span>{t('importFileBtn')}</span>
-              <input
-                type="file"
-                accept=".json,application/json"
-                className={css.fileInputHidden}
-                data-prism-import-file=""
-                onChange={(e) => {
-                  const file = e.target.files?.[0]
-                  /* v8 ignore next -- guard empty file selection */
-                  if (file === undefined) return
-                  void file.text().then((text) => {
-                    setJsonBuffer(text)
-                    applyImportedText(text)
-                  })
-                }}
-              />
-            </label>
-            <button type="button" className={css.actionBtn} data-prism-import="" onClick={onImport}>
-              <span>{t('importApplyBtn')}</span>
-            </button>
-            <button type="button" className={css.actionBtn} data-prism-reset="" onClick={onReset}>
-              <AnimatedIcon name="trash-sweep" size={13} motionLevel={effectiveMotion} />
-              <span>{t('resetConfigBtn')}</span>
-            </button>
-          </div>
-          {statusNote !== null && <div className={css.statusMsg} data-prism-config-status="">{statusNote}</div>}
-          <textarea
-            className={css.jsonArea}
-            value={jsonBuffer}
-            placeholder={t('importPlaceholder')}
-            aria-label={t('importConfigBtn')}
-            onChange={(e) => { setJsonBuffer(e.target.value) }}
-          />
-          <div className={css.aboutCard} data-prism-about="">
-            <strong>{t('aboutTitle')}</strong>
-            <span>{t('aboutAttribution')}</span>
-            <span>{t('aboutLicense')}</span>
-            <span data-prism-about-whale-notice="">{t('aboutWhaleNotice')}</span>
-            <div>
-              <strong>{t('aboutCreditsTitle')}</strong>
-              <ul className={css.creditsList}>
-                {UPSTREAM_MIT_CREDITS.map(credit => (
-                  <li key={credit}>{credit}</li>
-                ))}
-              </ul>
-            </div>
-            <details className={css.licenseDetails} data-prism-license-details="">
-              <summary className={css.licenseSummary}>{t('aboutLicenseSummaryToggle')}</summary>
-              <p>{t('aboutLicenseSummaryBody')}</p>
-            </details>
-          </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   )
 }

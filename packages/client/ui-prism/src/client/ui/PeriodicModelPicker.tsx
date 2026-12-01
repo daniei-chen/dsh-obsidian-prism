@@ -1,17 +1,19 @@
 /**
- * Lazy-mounted 3D Periodic Table Model Picker (Feature #18, R2 zero-crab).
+ * Lazy-mounted native-catalog model table with an optional 3D keyboard.
  * Opens on `420ms` long-press (`<=12px` pointer drift) of `ModelSelect`'s
  * trigger while short-click preserves the native dropdown untouched. Renders
- * WebGL2 3D mechanical keyboard + sibling-2D fallback, dynamic Bento model
+ * Default DOM-only model cards, optional WebGL2 keyboard with 2D fallback,
  * element cards, OLED preview, optional Web Audio mechanical click, and strict
  * GPU reclamation (`20s` standby / `2s` hidden or blurred + `dispose()` on close).
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import clsx from 'clsx'
 import { translatePrism, type PrismI18nKey, type PrismLocaleCode } from '../../shared/i18n.ts'
-import type { PrismAccentTone, PrismOnOff } from '../../shared/schema.ts'
+import type { PrismAccentTone, PrismOnOff, PrismPalette, PrismLightPreset, PrismPeriodicPickerMode, PrismTargetFps } from '../../shared/schema.ts'
 import { formatTelemetryTokens } from '../runtime/telemetry-core.ts'
+import type { subscribePrismFrames } from '../runtime/frame-clock.ts'
 import { parseModelBrandAndTier, BRAND_SVG_PATHS } from '../runtime/model-glyphs.ts'
 import {
   rememberModelEffort,
@@ -22,11 +24,12 @@ import {
   mountPeriodicKeyboard3D,
   type PeriodicKeyboardHandle,
   type PeriodicKeycapSpec,
+  type PeriodicKeyboardState,
 } from '../runtime/periodic-picker-gl.ts'
 import { AnimatedIcon } from './AnimatedIcon.tsx'
 import css from './PeriodicModelPicker.module.css'
 
-/** Long-press hold threshold in ms before opening the 3D Periodic Picker. */
+/** Long-press hold threshold in ms before opening the Periodic Picker. */
 export const PERIODIC_LONG_PRESS_MS = 420
 /** Maximum pointer drift in CSS pixels allowed during long-press hold. */
 export const PERIODIC_DRIFT_MAX_PX = 12
@@ -47,14 +50,22 @@ export interface PeriodicModelPickerHostProps {
   readonly colorScheme: 'light' | 'dark'
   /** Active Prism accent tone. */
   readonly accentTone: PrismAccentTone
+  /** Native theme palette and light material; defaults support older standalone consumers. */
+  readonly palette?: PrismPalette
+  readonly lightPreset?: PrismLightPreset
+  readonly targetFps?: PrismTargetFps
+  /** Resident owner's shared RAF callback, including across independently bundled factories. */
+  readonly subscribeFrames?: typeof subscribePrismFrames
   /** Whether reduced motion is active (`motionLevel === 'off'` or OS reduce). */
   readonly reduceMotion: boolean
   /** Whether per-model effort memory is enabled (`'on' | 'off'`). */
   readonly effortMemory: PrismOnOff
+  /** Use the live model catalog cards, or the optional WebGL3D keyboard stage. */
+  readonly pickerMode?: PrismPeriodicPickerMode
 }
 
 interface CatalogEntry {
-  readonly atomicNum: string
+  readonly modelPosition: string
   readonly symbol: string
   readonly providerId: string
   readonly providerName: string
@@ -106,11 +117,11 @@ function playMechanicalClick(audioEnabled: boolean): void {
 
 function flattenCatalog(groups: readonly ModelBridgeGroup[]): CatalogEntry[] {
   const out: CatalogEntry[] = []
-  let num = 1
+  let position = 1
   for (const g of groups) {
     for (const m of g.models) {
       out.push({
-        atomicNum: String(num).padStart(2, '0'),
+        modelPosition: String(position).padStart(2, '0'),
         symbol: derivePeriodicSymbol(m.id, m.name),
         providerId: g.id,
         providerName: g.name,
@@ -122,7 +133,7 @@ function flattenCatalog(groups: readonly ModelBridgeGroup[]): CatalogEntry[] {
         efforts: m.reasoning?.efforts ?? [],
         defaultEffort: m.reasoning?.defaultEffort,
       })
-      num += 1
+      position += 1
     }
   }
   return out
@@ -130,7 +141,7 @@ function flattenCatalog(groups: readonly ModelBridgeGroup[]): CatalogEntry[] {
 
 /**
  * Lazy host managing `420ms` / `<=12px` long-press arbitration on `ModelSelect`
- * and mounting the 3D Periodic Table Model Picker only when active & open.
+ * and mounting the Periodic Table Model Picker only when active & open.
  * Renders zero DOM/WebGL when `enabled === false` or closed.
  * @param props - Theme, locale, and module settings props.
  * @returns Periodic picker modal portal content or `null`.
@@ -140,26 +151,38 @@ export function PeriodicModelPickerHost({
   localeCode,
   colorScheme,
   accentTone,
+  palette = 'obsidian',
+  lightPreset = 'crystal',
+  targetFps,
+  subscribeFrames,
   reduceMotion,
   effortMemory,
+  pickerMode = 'standard',
 }: PeriodicModelPickerHostProps) {
   const [open, setOpen] = useState(false)
   const [modelState, setModelState] = useState<ModelBridgeSnapshot | null>(null)
   const [hoveredIdx, setHoveredIdx] = useState<number>(-1)
+  const [pressedIdx, setPressedIdx] = useState<number>(-1)
   const [tilt, setTilt] = useState<{ x: number; y: number }>({ x: 0, y: 0 })
   const [gpuDormant, setGpuDormant] = useState(false)
   const [audioEnabled, setAudioEnabled] = useState(false)
 
   const kbCanvasRef = useRef<HTMLCanvasElement | null>(null)
+  const dialogRef = useRef<HTMLDivElement | null>(null)
   const kbHandleRef = useRef<PeriodicKeyboardHandle | null>(null)
+  const keyboardPressRef = useRef<string | null>(null)
   const standbyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const hiddenTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const suppressNextClickRef = useRef(false)
   const ignoreBackdropUntilRef = useRef(0)
+  const keyboard3d = pickerMode === 'keyboard3d'
 
   const closePicker = (): void => {
     suppressNextClickRef.current = false
     ignoreBackdropUntilRef.current = 0
+    setHoveredIdx(-1)
+    setPressedIdx(-1)
+    keyboardPressRef.current = null
     setOpen(false)
   }
 
@@ -191,12 +214,18 @@ export function PeriodicModelPickerHost({
       activeTrigger = null
     }
 
-    const openPicker = (): void => {
+    const openPicker = (): boolean => {
+      const otherModal = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"]'))
+        .some(modal => modal !== dialogRef.current)
+      if (otherModal) return false
+      const trigger = document.querySelector('[data-model-selector-root] [data-testid="model-selector-trigger"]')
+      if (trigger?.getAttribute('data-locked') === '1') return false
       document.querySelector('[data-model-selector-root]')?.dispatchEvent(
         new CustomEvent('dsh:prism:query-model-state'),
       )
       setGpuDormant(false)
       setOpen(true)
+      return true
     }
 
     const onModelState = (ev: Event): void => {
@@ -211,7 +240,7 @@ export function PeriodicModelPickerHost({
 
     const onPointerDown = (ev: PointerEvent): void => {
       if (ev.button !== 0) return
-      const targetEl = ev.target as Element | null
+      const targetEl = ev.target instanceof Element ? ev.target : null
       /* v8 ignore next -- null Event.target guard */
       const target = targetEl !== null
         ? targetEl.closest<HTMLElement>('[data-model-selector-root] [data-testid="model-selector-trigger"]')
@@ -228,10 +257,10 @@ export function PeriodicModelPickerHost({
       activeTrigger = target
       pressTimer = setTimeout(() => {
         pressTimer = null
+        activeTrigger = null
+        if (!openPicker()) return
         suppressNextClickRef.current = true
         ignoreBackdropUntilRef.current = Number.POSITIVE_INFINITY
-        activeTrigger = null
-        openPicker()
       }, PERIODIC_LONG_PRESS_MS)
     }
 
@@ -263,7 +292,7 @@ export function PeriodicModelPickerHost({
     const onClickCapture = (ev: MouseEvent): void => {
       if (!suppressNextClickRef.current) return
       suppressNextClickRef.current = false
-      const targetEl = ev.target as Element | null
+      const targetEl = ev.target instanceof Element ? ev.target : null
       /* v8 ignore next -- null Event.target guard */
       const target = targetEl !== null
         ? targetEl.closest('[data-model-selector-root] [data-testid="model-selector-trigger"]')
@@ -276,12 +305,10 @@ export function PeriodicModelPickerHost({
     }
 
     const onKeyDown = (ev: KeyboardEvent): void => {
+      if (ev.defaultPrevented || ev.isComposing) return
       if (ev.altKey && ev.key.toLowerCase() === 'm') {
         const trigger = document.querySelector('[data-model-selector-root] [data-testid="model-selector-trigger"]')
-        if (trigger !== null && trigger.getAttribute('data-locked') !== '1') {
-          ev.preventDefault()
-          openPicker()
-        }
+        if (trigger !== null && openPicker()) ev.preventDefault()
       }
     }
 
@@ -315,17 +342,24 @@ export function PeriodicModelPickerHost({
   const keycaps: PeriodicKeycapSpec[] = useMemo(() => {
     const activeProvider = modelState?.current?.provider
     const activeModel = modelState?.current?.model
-    return catalog.slice(0, 6).map((item, idx) => ({
+    return catalog.map((item, idx) => ({
       id: `${item.providerId}/${item.modelId}`,
       symbol: item.symbol,
       label: item.modelName,
       active: item.providerId === activeProvider && item.modelId === activeModel,
-      depressed: idx === hoveredIdx,
+      depressed: idx === pressedIdx,
+      hovered: idx === hoveredIdx,
+      effort: item.efforts.length > 1
+        ? Math.max(0, item.efforts.findIndex(effort => effort.id === modelState?.effectiveEffort)) / (item.efforts.length - 1)
+        : 0,
     }))
-  }, [catalog, hoveredIdx, modelState?.current])
+  }, [catalog, hoveredIdx, pressedIdx, modelState?.current, modelState?.effectiveEffort])
 
-  const kbStateRef = useRef({
+  const material = palette === 'host' ? 'host' : colorScheme === 'light' ? lightPreset : palette
+
+  const kbStateRef = useRef<PeriodicKeyboardState>({
     isDark: colorScheme === 'dark',
+    material,
     accentTone,
     tiltX: tilt.x,
     tiltY: tilt.y,
@@ -333,6 +367,7 @@ export function PeriodicModelPickerHost({
   })
   kbStateRef.current = {
     isDark: colorScheme === 'dark',
+    material,
     accentTone,
     tiltX: tilt.x,
     tiltY: tilt.y,
@@ -341,17 +376,23 @@ export function PeriodicModelPickerHost({
 
   // Mount WebGL2 3D mechanical keyboard only while open, with 20s standby & 2s hidden reclaim.
   useEffect(() => {
-    if (!open || !enabled) return
+    if (!open || !enabled || !keyboard3d) return
     const canvas = kbCanvasRef.current
     /* v8 ignore next -- ref attached while mounted */
     if (canvas === null) return
 
     const handle = mountPeriodicKeyboard3D(canvas, {
       reduceMotion,
+      targetFps,
+      subscribeFrames,
       getState: () => kbStateRef.current,
     })
     kbHandleRef.current = handle
     handle.render(0.016)
+    setGpuDormant(false)
+    let windowBlurred = false
+    const isSuspended = (): boolean => document.hidden || windowBlurred
+      || document.documentElement.getAttribute('data-ag-cs-win-blur') === '1'
 
     const clearTimers = (): void => {
       if (standbyTimerRef.current !== null) {
@@ -374,6 +415,7 @@ export function PeriodicModelPickerHost({
     }
 
     const wakeAndArm = (): void => {
+      if (isSuspended()) return
       if (handle.getDebugState().reclaimed) {
         handle.wake()
         setGpuDormant(false)
@@ -384,8 +426,7 @@ export function PeriodicModelPickerHost({
     armStandby()
 
     const checkHiddenOrBlur = (): void => {
-      const hidden = document.hidden || document.documentElement.getAttribute('data-ag-cs-win-blur') === '1'
-      if (hidden) {
+      if (isSuspended()) {
         if (hiddenTimerRef.current === null) {
           hiddenTimerRef.current = setTimeout(() => {
             hiddenTimerRef.current = null
@@ -402,12 +443,8 @@ export function PeriodicModelPickerHost({
       }
     }
 
-    const onEscape = (ev: KeyboardEvent): void => {
-      if (ev.key === 'Escape') {
-        ev.preventDefault()
-        closePicker()
-        return
-      }
+    const onKeyActivity = (ev: KeyboardEvent): void => {
+      if (ev.defaultPrevented || ev.isComposing || ev.key === 'Escape') return
       wakeAndArm()
     }
 
@@ -416,42 +453,75 @@ export function PeriodicModelPickerHost({
     }
 
     const onBlur = (): void => {
-      if (hiddenTimerRef.current === null) {
-        hiddenTimerRef.current = setTimeout(() => {
-          hiddenTimerRef.current = null
-          handle.reclaim()
-          setGpuDormant(true)
-        }, PERIODIC_HIDDEN_RECLAIM_MS)
-      }
+      windowBlurred = true
+      checkHiddenOrBlur()
     }
 
     const onFocus = (): void => {
+      windowBlurred = false
       checkHiddenOrBlur()
     }
 
     document.addEventListener('visibilitychange', checkHiddenOrBlur)
-    document.addEventListener('keydown', onEscape)
+    document.addEventListener('keydown', onKeyActivity)
     document.addEventListener('pointermove', onActivity)
     window.addEventListener('blur', onBlur)
     window.addEventListener('focus', onFocus)
+    checkHiddenOrBlur()
 
     return () => {
       clearTimers()
       document.removeEventListener('visibilitychange', checkHiddenOrBlur)
-      document.removeEventListener('keydown', onEscape)
+      document.removeEventListener('keydown', onKeyActivity)
       document.removeEventListener('pointermove', onActivity)
       window.removeEventListener('blur', onBlur)
       window.removeEventListener('focus', onFocus)
       handle.dispose()
       kbHandleRef.current = null
     }
-  }, [open, enabled, reduceMotion])
+  }, [open, enabled, keyboard3d, reduceMotion, targetFps, subscribeFrames])
 
   useEffect(() => {
-    if (open && !gpuDormant) {
+    if (open && keyboard3d && !gpuDormant) {
       kbHandleRef.current?.render(0.016)
     }
-  }, [open, gpuDormant, tilt, hoveredIdx, colorScheme, accentTone, keycaps])
+  }, [open, keyboard3d, gpuDormant, tilt, colorScheme, accentTone, material, keycaps])
+
+  useEffect(() => {
+    if (!open || !enabled) return
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const dialog = dialogRef.current
+    const controls = () => Array.from(dialog?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])
+    controls()[0]?.focus()
+    const handleKeys = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing) return
+      if (event.key === 'Tab') {
+        const buttons = controls()
+        const first = buttons[0]
+        const last = buttons.at(-1)
+        if (event.shiftKey && (document.activeElement === first || !dialog?.contains(document.activeElement))) {
+          event.preventDefault()
+          last?.focus()
+        } else if (!event.shiftKey && (document.activeElement === last || !dialog?.contains(document.activeElement))) {
+          event.preventDefault()
+          first?.focus()
+        }
+      }
+      if (event.key === 'Escape') { event.preventDefault(); closePicker() }
+    }
+    const releasePress = () => { setPressedIdx(-1) }
+    document.addEventListener('keydown', handleKeys)
+    document.addEventListener('pointerup', releasePress)
+    document.addEventListener('pointercancel', releasePress)
+    window.addEventListener('blur', releasePress)
+    return () => {
+      document.removeEventListener('keydown', handleKeys)
+      document.removeEventListener('pointerup', releasePress)
+      document.removeEventListener('pointercancel', releasePress)
+      window.removeEventListener('blur', releasePress)
+      if (previousFocus?.isConnected) previousFocus.focus()
+    }
+  }, [open, enabled])
 
   if (!enabled || !open) return null
 
@@ -490,11 +560,12 @@ export function PeriodicModelPickerHost({
     }
   }
 
-  return (
+  return createPortal((
     <div
       id="ag-prism-periodic-picker-root"
       className={css.backdrop}
       data-ag-prism-periodic-picker="1"
+      data-picker-mode={pickerMode}
       onClick={(e) => {
         if (e.target !== e.currentTarget) return
         if (Date.now() <= ignoreBackdropUntilRef.current) {
@@ -505,11 +576,13 @@ export function PeriodicModelPickerHost({
       }}
     >
       <div
+        ref={dialogRef}
         className={css.dialog}
         role="dialog"
         aria-modal="true"
         aria-label={t('periodicPickerTitle')}
         onPointerMove={(e) => {
+          if (!keyboard3d) return
           const rect = e.currentTarget.getBoundingClientRect()
           /* v8 ignore next -- zero-rect layout guard */
           if (rect.width > 0 && rect.height > 0) {
@@ -526,15 +599,20 @@ export function PeriodicModelPickerHost({
             <span className={css.subtitle}>{t('periodicPickerSubtitle')}</span>
           </div>
           <div className={css.headerActions}>
-            <button
-              type="button"
-              className={css.toolBtn}
-              aria-pressed={audioEnabled}
-              onClick={() => { setAudioEnabled(v => !v) }}
-            >
-              <AnimatedIcon name="radar-pulse" size={13} motionLevel={reduceMotion ? 'off' : 'ultra'} />
-              <span>{t('periodicPickerAudio')}</span>
-            </button>
+            <span className={css.modeBadge} data-periodic-view-mode={pickerMode}>
+              {t(keyboard3d ? 'periodicPickerKeyboard3d' : 'periodicPickerStandard')}
+            </span>
+            {keyboard3d && (
+              <button
+                type="button"
+                className={css.toolBtn}
+                aria-pressed={audioEnabled}
+                onClick={() => { setAudioEnabled(v => !v) }}
+              >
+                <AnimatedIcon name="radar-pulse" size={13} motionLevel={reduceMotion ? 'off' : 'ultra'} />
+                <span>{t('periodicPickerAudio')}</span>
+              </button>
+            )}
             <button
               type="button"
               className={css.toolBtn}
@@ -547,18 +625,44 @@ export function PeriodicModelPickerHost({
           </div>
         </div>
 
-        <div className={css.stageGrid}>
-          <div className={css.keyboardWrap}>
+        {keyboard3d && <div className={css.stageGrid}>
+          <div
+            className={css.keyboardWrap}
+            style={{ height: `${String(Math.max(170, Math.min(360, Math.ceil(catalog.length / 6) * 64 + 64)))}px` }}
+            onPointerMove={(event) => {
+              const rect = event.currentTarget.getBoundingClientRect()
+              const id = kbHandleRef.current?.pickKey(event.clientX - rect.left, event.clientY - rect.top)
+              setHoveredIdx(id == null ? -1 : catalog.findIndex(item => `${item.providerId}/${item.modelId}` === id))
+            }}
+            onPointerLeave={() => { setHoveredIdx(-1); setPressedIdx(-1); keyboardPressRef.current = null }}
+            onPointerDown={(event) => {
+              if (event.button !== 0) return
+              const rect = event.currentTarget.getBoundingClientRect()
+              const id = kbHandleRef.current?.pickKey(event.clientX - rect.left, event.clientY - rect.top) ?? null
+              keyboardPressRef.current = id
+              setPressedIdx(id === null ? -1 : catalog.findIndex(item => `${item.providerId}/${item.modelId}` === id))
+            }}
+            onPointerUp={(event) => {
+              const rect = event.currentTarget.getBoundingClientRect()
+              const id = kbHandleRef.current?.pickKey(event.clientX - rect.left, event.clientY - rect.top)
+              const item = keyboardPressRef.current !== null && id === keyboardPressRef.current
+                ? catalog.find(entry => `${entry.providerId}/${entry.modelId}` === id) : undefined
+              keyboardPressRef.current = null
+              setPressedIdx(-1)
+              if (item !== undefined) selectModelOrEffort(item.providerId, item.modelId, item.defaultEffort)
+            }}
+          >
             <canvas
               ref={kbCanvasRef}
               className={css.keyboardCanvas}
               data-periodic-gl-canvas="1"
               width={560}
-              height={108}
+              height={170}
+              aria-hidden="true"
             />
             {gpuDormant && (
               <div className={css.dormantBadge} data-periodic-gpu-dormant="1">
-                {t('periodicPickerGpuDormant')}
+                <span>{t('periodicPickerGpuDormant')}</span>
               </div>
             )}
           </div>
@@ -567,12 +671,12 @@ export function PeriodicModelPickerHost({
             <span className={css.oledTitle}>OLED TELEMETRY</span>
             <span className={css.oledModel}>{activeEntry?.modelName ?? '—'}</span>
             <span className={css.oledMeta}>
-              {`${activeEntry?.symbol ?? '--'} · ${currentEffort} · ${activeEntry?.contextWindow ? formatTelemetryTokens(activeEntry.contextWindow) : '1M'}`}
+              {`${activeEntry?.symbol ?? '--'} · ${currentEffort} · ${activeEntry?.contextWindow ? formatTelemetryTokens(activeEntry.contextWindow) : '—'}`}
             </span>
           </div>
-        </div>
+        </div>}
 
-        <div className={css.bentoGrid}>
+        {catalog.length > 0 ? <div className={css.bentoGrid} data-periodic-model-grid="">
           {catalog.map((item, idx) => {
             const isSelected =
               modelState?.current?.provider === item.providerId
@@ -593,13 +697,20 @@ export function PeriodicModelPickerHost({
                 <button
                   type="button"
                   className={css.cardBtn}
+                  aria-pressed={isSelected}
+                  disabled={modelState?.locked === true}
+                  onFocus={() => { setHoveredIdx(idx) }}
+                  onBlur={() => { setHoveredIdx(-1); setPressedIdx(-1) }}
+                  onPointerDown={(event) => { if (event.button === 0) setPressedIdx(idx) }}
+                  onKeyDown={(event) => { if (event.key === ' ' || event.key === 'Enter') setPressedIdx(idx) }}
+                  onKeyUp={() => { setPressedIdx(-1) }}
                   onClick={() => {
                     selectModelOrEffort(item.providerId, item.modelId, item.defaultEffort)
                   }}
                 >
                   <div className={css.cardTop}>
                     <span className={css.symbolBox}>
-                      <span className={css.atomicNum}>{item.atomicNum}</span>
+                      <span className={css.modelPosition} aria-label={t('periodicPickerModelPosition').replace('{position}', item.modelPosition)}>{item.modelPosition}</span>
                       <span className={css.atomicSym}>{item.symbol}</span>
                     </span>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -629,6 +740,7 @@ export function PeriodicModelPickerHost({
                           className={clsx(css.effortPill, effSelected && css.effortPillActive)}
                           data-periodic-effort={eff.id}
                           aria-pressed={effSelected}
+                          disabled={modelState?.locked === true}
                           onClick={() => {
                             selectModelOrEffort(item.providerId, item.modelId, eff.id, true)
                           }}
@@ -642,10 +754,10 @@ export function PeriodicModelPickerHost({
               </div>
             )
           })}
-        </div>
+        </div> : <div className={css.emptyState} role="status">{t('periodicPickerEmpty')}</div>}
 
         <div className={css.hint}>{t('periodicPickerHint')}</div>
       </div>
     </div>
-  )
+  ), document.body)
 }

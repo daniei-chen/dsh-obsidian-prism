@@ -14,6 +14,8 @@ Node 侧会扫描已启用的 Loader 配置项以发现 web `dsh.client` 包，�
 
 `dsh.client.external` 是统一基座之外的可选精确 specifier 请求列表。统一基座包括外壳播种的 React、Cordis 和静态 UI 库，以及由 HTML parser 预载的 runtime。请求由其命名的动态 package row 或精确静态表键回答；只有末尾 `/client` 会别名到 package row，并且不存在 provider 别名声明。纯类型 import 会被擦除，不产生请求。组合阶段会拒绝畸形请求、缺失提供方、自请求和同步请求环；import 与 prefetch 会在消费者物化前递归登记动态提供方。参见[共享模块与模块图](../AGENTS.md#shared-modules-and-the-module-graph)。
 
+包可以通过私有 `dsh.client.deferred` 声明名称：唯一的小写词，可用连字符分隔，不得包含路径或使用保留名 `client`。构建预设将每项输出为 `lib/deferred/<name>/client.js` 及其 source map，注册为 `<package>/deferred/<name>`。宿主启动时要求这些文件存在，分别计算哈希，并通过现有 bundle 路由提供。`owner` 字段将这些行保留在模块 manifest 中，同时排除在 Cordis 插件创建和启动预取之外。所属插件需要时显式调用 `ctx.modules.import()`；普通内部拆分 chunk 仍不受支持。使 owner 失效也会使其附属模块失效。行校验见[wire](../../../docs/subsystems/client-modules.zh.md)，归属处理见[热重载](../hmr/README.zh.md)。
+
 ## 模型体验
 
 无。模块 loader 属于浏览器侧内核机制；这里没有任何内容进入模型请求。

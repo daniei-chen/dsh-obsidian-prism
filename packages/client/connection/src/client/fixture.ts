@@ -2993,7 +2993,7 @@ function createFixtureWorld(options: FixtureOptions): FixtureWorld {
       describe: request => ok(request, {
         writable: true,
         hasDocument: true,
-        namespaces: [{
+        namespaces: [{ registrationId: 'fixture-registration' as never,
           ns: 'llm-deepseek',
           schema: {},
           value: { apiKeyEnv: 'DEEPSEEK_API_KEY' },

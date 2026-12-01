@@ -33,6 +33,8 @@ interface WebBootEntry {
   immediately?: boolean
   /** Non-baseline module specifiers this row requests; omitted when it requests none. */
   external?: string[]
+  /** Owning plugin for a private deferred factory; these rows are not Cordis entries. */
+  owner?: string
 }
 ```
 
@@ -51,6 +53,8 @@ interface WebBootGraph {
 ```
 
 Each row's `rev` is the bundle's content hash and rides the URL as a cache-busting query; the graph `rev` hashes the composed rows, so any row change changes it. `immediately` marks the stage-one prefetch tier (fetch and execute during module-face boot, registration only); a lazy row is fetched on first import.
+
+Rows with `owner` describe private deferred factories, not Cordis plugins. Their IDs follow `<owner>/deferred/<name>` and their owner must be a plugin row in the same graph. They cannot declare `inject` edges or boot prefetch. The parsed module list retains them; the plugin list excludes them. See [module loading](../../packages/client/modules/README.md) for declaration and invalidation semantics.
 
 ## The scan
 

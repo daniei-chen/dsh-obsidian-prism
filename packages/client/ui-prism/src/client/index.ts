@@ -6,17 +6,18 @@
  * enhancer, host localization, Deepy pixel whale mascot, Home Studio usage
  * collector, Home Matrix Ripple, and 32% Conversation Horizon Aura), and registers
  * `sidebar.brand.mark`, `conversation.hero.brand.mark`, `settings.section`,
- * `settings.general.item`, `sidebar.footer.action`, and `shell.overlay` slots.
+ * `settings.general.item`, `conversation.hero.widget`, and `shell.overlay` slots.
  *
  * Export discipline (`packages/client/AGENTS.md`): exports ONLY `apply`, `inject`,
  * and types. Zero cross-plugin value imports (100% purity compliant).
  */
 
-import type { BoundActions } from '@deepseek-ai/dsh-client-ui-slots'
+import type { BoundActions, HostObservable } from '@deepseek-ai/dsh-client-ui-slots'
 import type { ConnectionHandle } from '@deepseek-ai/dsh-api-remotes/client'
 import type { ClientContext, ISessions, IWorkspaces } from '@deepseek-ai/dsh-client-runtime/client'
 import type {} from '@deepseek-ai/dsh-client-connection/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
+import type {} from '@deepseek-ai/dsh-client-modules/client'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
@@ -25,6 +26,10 @@ import type {} from '@deepseek-ai/dsh-client-ui-theme/client'
 import { PRISM_SETTINGS_NAMESPACE, type PrismSettings } from '../shared/schema.ts'
 import { translatePrism } from '../shared/i18n.ts'
 import { createPrismStore, PrismSettingsController } from './store.ts'
+import { createPrismSettingsMutationLane } from './runtime/settings-mutation-lane.ts'
+import {
+  createPrismSettingsWindowSync, type PrismServiceArea, type PrismSettingsWindowSync,
+} from './runtime/settings-window-sync.ts'
 import { installPrismStyles } from './styles.ts'
 import {
   buildPrismTokenOverrides,
@@ -33,31 +38,16 @@ import {
   syncPrismRootAttributes,
 } from './theme-tokens.ts'
 import { clearCustomFontsStyle, queryLocalFontsSafe, syncCustomFontsStyle } from './runtime/font-customizer.ts'
-import { InkStreamController } from './runtime/ink-stream.ts'
-import { MotionChoreographyController } from './runtime/motion-choreography.ts'
-import { syncSpringCssVars } from './runtime/motion-engine.ts'
-import { callPrismApi, getPrismApiToken } from './runtime/prism-api.ts'
-import { SmoothCaretController } from './runtime/smooth-caret.ts'
-import { PrismRimCanvasController } from './runtime/prism-rim-canvas.ts'
-import { WorkbenchEnhancer } from './runtime/workbench-enhancer.ts'
-import { HostI18nRuntime } from './runtime/host-i18n.ts'
-import { DeepyMascotController } from './runtime/deepy-mascot.ts'
-import { UsageCollector } from './runtime/usage-collector.ts'
-import { HomeRippleController } from './runtime/home-ripple-controller.ts'
-import { ConvAuraController } from './runtime/conv-aura-controller.ts'
-import { ModelGlyphController } from './runtime/model-glyphs.ts'
-import { EffortSliderController } from './runtime/effort-slider.ts'
-import { ContextMenuBtwController } from './runtime/context-menu-btw.ts'
-import { InlineDiffController } from './runtime/inline-diff-client.ts'
-import { OmniController } from './runtime/omni-client.ts'
-import { ThoughtTranslatorController } from './runtime/thought-translator.ts'
-import { GhostSuggesterController } from './runtime/prompt-suggester.ts'
-import { WallpaperController } from './runtime/wallpaper-controller.ts'
-import { SidebarStudioController } from './runtime/sidebar-studio.ts'
+import { clearSpringCssVars, syncSpringCssVars } from './runtime/motion-engine.ts'
+import { callPrismApi, getPrismApiToken, getPrismBootFlags } from './runtime/prism-api.ts'
+import { UsageCollector, type UsageCollectorSnapshot } from './runtime/usage-collector.ts'
+import { PrismEngines, type PrismBetaEngineState } from './runtime/engines.ts'
 import { PrismBrandMark, type PrismBrandMarkComponentProps } from './ui/PrismBrandMark.tsx'
 import { PrismGeneralRow, type PrismGeneralRowComponentProps, type PrismGeneralRowInjected } from './ui/PrismGeneralRow.tsx'
-import { PrismFooterAction, type PrismFooterActionComponentProps, type PrismFooterActionInjected } from './ui/PrismFooterAction.tsx'
-import { PrismOverlay, type PrismOverlayComponentProps, type PrismOverlayInjected } from './ui/PrismOverlay.tsx'
+import type { PrismOverlayComponentProps } from './ui/PrismOverlay.tsx'
+import { DeferredPrismOverlay } from './deferred-overlay.tsx'
+import { OmniPaneHandoff } from './runtime/omni-pane-handoff.ts'
+import { PrismHomeWidget, type PrismHomeInjected } from './ui/PrismHomeWidget.tsx'
 import {
   PrismTelemetryBar,
   type PrismTelemetryBarProps,
@@ -71,12 +61,9 @@ import {
 
 export type {
   PrismBrandMarkComponentProps,
-  PrismFooterActionComponentProps,
-  PrismFooterActionInjected,
   PrismGeneralRowComponentProps,
   PrismGeneralRowInjected,
   PrismOverlayComponentProps,
-  PrismOverlayInjected,
   PrismSettingsInjected,
   PrismSettingsSectionComponentProps,
   PrismTelemetryBarProps,
@@ -94,6 +81,7 @@ export const inject = [
   'settingsScope',
   'sessions',
   'workspaces',
+  'modules',
 ]
 
 const OVERRIDE_SOURCE = 'prism'
@@ -105,6 +93,12 @@ const BRAND_SLOT_PRIORITY = -10
  */
 export function apply(ctx: ClientContext): void {
   const { theme, locale, settingsScope, slots } = ctx
+  const modules = ctx.modules
+  const loadModule = (id: string): Promise<unknown> => modules.import(id, '', {})
+  const onModuleError = (error: unknown): void => {
+    ctx.logger.error('ui-prism: deferred module activation failed')
+    ctx.logger.error(error)
+  }
   installPrismStyles(ctx)
 
   const scope = settingsScope.bind<PrismSettings>({ namespace: PRISM_SETTINGS_NAMESPACE })
@@ -113,10 +107,13 @@ export function apply(ctx: ClientContext): void {
     scope,
     () => ctx.get('connection') as ConnectionHandle | undefined,
     undefined,
-    describeFace !== undefined ? (view) => { describeFace.acceptView(view) } : undefined,
+    describeFace !== undefined ? (view, origin) => { describeFace.acceptView(view, origin) } : undefined,
+    () => settingsScope.refresh(),
   )
 
   const store = createPrismStore()
+  let windowSync: PrismSettingsWindowSync | undefined
+  const settingsMutations = createPrismSettingsMutationLane((areas) => { windowSync?.publish(areas) })
   const telemetryStore = createPrismStore()
   let bound: BoundActions<typeof store> | undefined
   let telemetryBound: BoundActions<typeof telemetryStore> | undefined
@@ -133,6 +130,10 @@ export function apply(ctx: ClientContext): void {
     : matchMedia('(prefers-reduced-motion: reduce)')
   /* v8 ignore stop */
 
+  const omniPane = new OmniPaneHandoff(win)
+  const onOpenOmniPane = (detail: Parameters<OmniPaneHandoff['open']>[0]): void => { omniPane.open(detail) }
+  const onOmniReady = (ready: boolean): void => { omniPane.setReady(ready) }
+
   const isContextActive = (): boolean => {
     if (disposed) return false
     const fiber = (ctx as { fiber?: { uid?: number | null; store?: unknown } }).fiber
@@ -144,27 +145,18 @@ export function apply(ctx: ClientContext): void {
   const getWorkspaces = (): IWorkspaces | undefined => ctx.get('workspaces')
   const getConnection = (): ConnectionHandle | undefined => ctx.get('connection') as ConnectionHandle | undefined
 
-  const inkStream = new InkStreamController(doc)
-  const motionChoreography = new MotionChoreographyController(doc)
-  const smoothCaret = new SmoothCaretController(doc)
-  const rimCanvas = new PrismRimCanvasController(doc)
-  const workbench = new WorkbenchEnhancer(
-    controller.getSettings(),
-    controller.resolveLocale(locale.getSnapshot().active),
-    doc,
-    win,
-  )
-  const hostI18n = new HostI18nRuntime(doc)
-  const deepyMascot = new DeepyMascotController(doc, getSessions)
   const usageCollector = new UsageCollector({
     getConnection,
     getSessions,
     getWorkspaces,
   })
-  const homeRipple = new HomeRippleController(doc)
-  const convAura = new ConvAuraController(doc, getSessions)
-  const modelGlyphs = new ModelGlyphController(doc)
-  const effortSlider = new EffortSliderController(doc)
+  ctx.on('connection/reset', () => { usageCollector.resetHistory() })
+  const usageSource: HostObservable<UsageCollectorSnapshot> = {
+    getSnapshot: () => usageCollector.getSnapshot(),
+    subscribe: listener => usageCollector.subscribe(listener),
+  }
+  let engines: PrismEngines | undefined
+  const betaState: PrismBetaEngineState = {}
   const hasActiveSession = (): boolean => Boolean(getSessions()?.list.getSnapshot().current)
   const getWorkspaceRoot = (): string | undefined => usageCollector.getSnapshot().activeCwd || undefined
   const isStreamingActive = (): boolean => Boolean(
@@ -174,21 +166,31 @@ export function apply(ctx: ClientContext): void {
   let thoughtTitlesFlag = false
   let thoughtFlagsHydrated = false
   let thoughtFlagsOverrideByEvent = false
+  let thoughtFlagsRequest: AbortController | undefined
 
   const hydrateThoughtFlagsIfNeeded = (): void => {
     const s = controller.getSettings()
-    if (!s.enabled || s.thoughtTranslate === 'off' || thoughtFlagsHydrated || doc === undefined) return
+    if (!s.enabled || s.thoughtTranslate === 'off') {
+      thoughtFlagsRequest?.abort()
+      thoughtFlagsRequest = undefined
+      thoughtFlagsHydrated = false
+      return
+    }
+    if (thoughtFlagsHydrated || doc === undefined) return
     if (getPrismApiToken(doc) === '') return
     thoughtFlagsHydrated = true
+    const request = new AbortController()
+    thoughtFlagsRequest = request
     void callPrismApi<{
       translateToolSummaries?: boolean
       translateTitles?: boolean
     }>('/prism-api/thought/rpc', {
       method: 'POST',
       body: { action: 'get-config' },
+      signal: request.signal,
       doc,
     }).then((res) => {
-      if (disposed || thoughtFlagsOverrideByEvent) return
+      if (disposed || request.signal.aborted || thoughtFlagsOverrideByEvent) return
       let changed = false
       if (typeof res.translateToolSummaries === 'boolean' && res.translateToolSummaries !== thoughtToolSummariesFlag) {
         thoughtToolSummariesFlag = res.translateToolSummaries
@@ -199,68 +201,16 @@ export function apply(ctx: ClientContext): void {
         changed = true
       }
       if (changed) syncAll()
-    }).catch(() => undefined)
+    }).catch(() => {
+      if (thoughtFlagsRequest === request) thoughtFlagsHydrated = false
+    }).finally(() => {
+      if (thoughtFlagsRequest === request) thoughtFlagsRequest = undefined
+    })
   }
 
-  const contextMenuBtw = new ContextMenuBtwController({
-    enabled: false,
-    localeCode: controller.resolveLocale(locale.getSnapshot().active),
-    hasActiveSession,
-    doc,
-    win,
-  })
-  const inlineDiff = new InlineDiffController({
-    enabled: false,
-    localeCode: controller.resolveLocale(locale.getSnapshot().active),
-    getWorkspaceRoot,
-    doc,
-    win,
-  })
-  const omniController = new OmniController({
-    enabled: false,
-    linkTarget: controller.getSettings().linkTarget,
-    localeCode: controller.resolveLocale(locale.getSnapshot().active),
-    getWorkspaceRoot,
-    doc,
-    win,
-  })
-  const thoughtTranslator = new ThoughtTranslatorController({
-    mode: 'off',
-    trigger: 'preload',
-    view: 'immersive',
-    translateToolSummaries: false,
-    translateTitles: false,
-    localeCode: controller.resolveLocale(locale.getSnapshot().active),
-    doc,
-    win,
-  })
-  const ghostSuggester = new GhostSuggesterController({
-    enabled: false,
-    localeCode: controller.resolveLocale(locale.getSnapshot().active),
-    getSessionId: () => getSessions()?.list.getSnapshot().current,
-    isStreaming: isStreamingActive,
-    doc,
-    win,
-  })
-  const wallpaperController = new WallpaperController({
-    enabled: false,
-    doc,
-    win,
-  })
-  const sidebarStudio = new SidebarStudioController({
-    enabled: false,
-    localeCode: controller.resolveLocale(locale.getSnapshot().active),
-    onNewChat: () => {
-      const btn = doc?.querySelector<HTMLButtonElement>(
-        '[data-sidebar-new-session], [data-testid="new-session-button"]',
-      )
-      btn?.click()
-    },
-    doc,
-    win,
-  })
-
   const applySyncPass = (): void => {
+    // Schema defaults must not activate effects before durable opt-outs arrive.
+    if (scope.getSnapshot().status === 'loading') return
     const settings = controller.getSettings()
     const themeSnapshot = theme.getTheme()
     const colorScheme = themeSnapshot.active.colorScheme
@@ -268,6 +218,8 @@ export function apply(ctx: ClientContext): void {
     const localeCode = controller.resolveLocale(hostLocale)
     const osReduced = reducedMotionQuery?.matches === true
     const effectiveMotion = resolveEffectiveMotionLevel(settings, osReduced)
+    usageCollector.setEnabled(settings.enabled)
+    omniPane.configure(settings.enabled && settings.omniModule === 'on')
 
     const overrides = buildPrismTokenOverrides(settings)
     const nextOverridesKey = JSON.stringify(overrides)
@@ -290,104 +242,103 @@ export function apply(ctx: ClientContext): void {
       syncPrismRootAttributes(doc.documentElement, settings, colorScheme, osReduced)
       syncCustomFontsStyle(doc, settings)
       if (settings.enabled && effectiveMotion !== 'off') syncSpringCssVars(doc.documentElement)
+      else clearSpringCssVars(doc.documentElement)
     }
 
     const motionOn = settings.enabled && effectiveMotion !== 'off'
     const stdOrUltra = motionOn && (effectiveMotion === 'standard' || effectiveMotion === 'ultra')
     const ambientMul = Number(settings.ambientIntensity) / 100
 
-    motionChoreography.configure({
-      enabled: settings.enabled,
-      effectiveMotion,
-      performanceMode: settings.performanceMode,
-      composerRestyle: settings.composerRestyle,
-    })
-    inkStream.setEnabled(stdOrUltra)
-    smoothCaret.setEnabled(settings.enabled && settings.composerRestyle && settings.smoothCaret && effectiveMotion !== 'off')
-    rimCanvas.configure({
-      enabled: settings.enabled && settings.composerRestyle && stdOrUltra && settings.performanceMode !== 'performance',
-      palette: settings.palette,
-      accent: settings.accentTone,
-      colorScheme,
-      ambientMul,
-    })
-    workbench.update(settings, localeCode)
-    hostI18n.configure(settings.enabled ? settings.hostLocalization : 'off', hostLocale)
-    deepyMascot.configure({
-      enabled: settings.enabled,
-      mascot: settings.mascot,
-      motionLevel: effectiveMotion,
-      osReducedMotion: osReduced,
-    })
-    homeRipple.configure({
-      enabled: settings.enabled,
-      homeRipple: settings.homeRipple,
-      motionLevel: effectiveMotion,
-      osReducedMotion: osReduced,
-      colorScheme,
-      palette: settings.palette,
-      accentTone: settings.accentTone,
-      ambientMul,
-    })
-    convAura.configure({
-      enabled: settings.enabled,
-      convRipple: settings.convRipple,
-      darkAuraStyle: settings.darkAuraStyle,
-      darkAura: settings.darkAura,
-      motionLevel: effectiveMotion,
-      osReducedMotion: osReduced,
-      colorScheme,
-      palette: settings.palette,
-      accentTone: settings.accentTone,
-      ambientMul,
-    })
-    modelGlyphs.configure({
-      enabled: settings.enabled,
-      composerRestyle: settings.composerRestyle,
-      accentTone: settings.accentTone,
-      reduceMotion: effectiveMotion === 'off',
-    })
-    effortSlider.configure({
-      enabled: settings.enabled,
-      effortSliderModule: settings.effortSliderModule,
-      effortMemory: settings.effortMemory,
-      localeCode,
-      isDark: colorScheme === 'dark',
-      accentTone: settings.accentTone,
-      palette: settings.palette,
-      ambientIntensity: ambientMul,
-      reduceMotion: effectiveMotion === 'off',
-    })
-    contextMenuBtw.configure({
-      enabled: settings.enabled && settings.contextMenu,
-      localeCode,
-    })
-    inlineDiff.configure({
-      enabled: settings.enabled && settings.contextMenu,
-      localeCode,
-    })
-    omniController.configure({
-      enabled: settings.enabled && settings.omniModule === 'on',
-      linkTarget: settings.linkTarget,
-      localeCode,
-    })
-    thoughtTranslator.configure({
-      mode: settings.enabled ? settings.thoughtTranslate : 'off',
-      trigger: settings.thoughtTrigger,
-      view: settings.thoughtView,
-      translateToolSummaries: thoughtToolSummariesFlag,
-      translateTitles: thoughtTitlesFlag,
-      localeCode,
-    })
-    hydrateThoughtFlagsIfNeeded()
     if (!settings.enabled) {
-      ghostSuggester.destroy()
-      wallpaperController.destroy()
+      thoughtFlagsRequest?.abort()
+      thoughtFlagsRequest = undefined
+      thoughtFlagsHydrated = false
+      engines?.destroy()
+      engines = undefined
+    } else {
+      const needsAttach = engines === undefined
+      engines ??= new PrismEngines({
+        loadModule, onModuleError, onOpenOmniPane,
+        doc, win, settings, localeCode, getSessions, getWorkspaceRoot, hasActiveSession, isStreamingActive, betaState,
+      })
+      const {
+        inkStream, motionChoreography, smoothCaret, rimCanvas, workbench, hostI18n, deepyMascot,
+        homeRipple, convAura, modelGlyphs, effortSlider,
+      } = engines
+      motionChoreography.configure({
+        enabled: settings.enabled,
+        effectiveMotion,
+        performanceMode: settings.performanceMode,
+        composerRestyle: settings.composerRestyle,
+      })
+      inkStream.setEnabled(stdOrUltra)
+      smoothCaret.setEnabled(settings.composerRestyle && settings.smoothCaret && effectiveMotion !== 'off')
+      rimCanvas.configure({
+        enabled: settings.composerRestyle && stdOrUltra && settings.performanceMode !== 'performance',
+        palette: settings.palette,
+        accent: settings.accentTone,
+        colorScheme,
+        ambientMul,
+      })
+      workbench.update(settings, localeCode)
+      hostI18n.configure(settings.hostLocalization, hostLocale)
+      deepyMascot.configure({
+        enabled: settings.enabled,
+        mascot: settings.mascot,
+        habitat: settings.mascotHabitat,
+        motionLevel: effectiveMotion,
+        osReducedMotion: osReduced,
+      })
+      homeRipple.configure({
+        enabled: settings.enabled,
+        homeRipple: settings.homeRipple,
+        homeGlow: settings.homeGlow,
+        targetFps: settings.targetFps,
+        motionLevel: effectiveMotion,
+        osReducedMotion: osReduced,
+        colorScheme,
+        palette: settings.palette,
+        accentTone: settings.accentTone,
+        ambientMul,
+      })
+      convAura.configure({
+        enabled: settings.enabled,
+        convRipple: settings.convRipple,
+        targetFps: settings.targetFps,
+        darkAuraStyle: settings.darkAuraStyle,
+        darkAura: settings.darkAura,
+        motionLevel: settings.motionLevel,
+        osReducedMotion: osReduced && !settings.ignoreReducedMotion,
+        colorScheme,
+        palette: settings.palette,
+        accentTone: settings.accentTone,
+        ambientMul,
+      })
+      modelGlyphs.configure({
+        enabled: settings.enabled,
+        composerRestyle: settings.composerRestyle,
+        accentTone: settings.accentTone,
+        reduceMotion: effectiveMotion === 'off',
+      })
+      effortSlider.configure({
+        enabled: settings.enabled,
+        targetFps: settings.targetFps,
+        effortSliderModule: settings.effortSliderModule,
+        effortSliderMaterial: settings.effortSliderMaterial,
+        effortMemory: settings.effortMemory,
+        localeCode,
+        isDark: colorScheme === 'dark',
+        accentTone: settings.accentTone,
+        palette: settings.palette,
+        ambientIntensity: ambientMul,
+        reduceMotion: effectiveMotion === 'off',
+      })
+      engines.configureOptional(settings, localeCode, {
+        toolSummaries: thoughtToolSummariesFlag, titles: thoughtTitlesFlag,
+      })
+      hydrateThoughtFlagsIfNeeded()
+      if (needsAttach) engines.attach()
     }
-    sidebarStudio.configure({
-      enabled: settings.enabled && settings.sidebarStudio === 'on',
-      localeCode,
-    })
 
     bound?.syncSettings(settings, controller.getMode(), controller.getRevision())
     bound?.syncEnvironment(localeCode, colorScheme, osReduced)
@@ -418,22 +369,11 @@ export function apply(ctx: ClientContext): void {
   }
 
   ctx.effect(() => {
-    inkStream.attach()
-    motionChoreography.attach()
-    smoothCaret.attach()
-    rimCanvas.attach()
-    workbench.attach()
-    deepyMascot.attach()
-    usageCollector.attach()
-    homeRipple.attach()
-    convAura.attach()
-    modelGlyphs.attach()
-    effortSlider.attach()
-    if (controller.getSettings().enabled) {
-      void ghostSuggester.syncFromHostIfBootFlagEnabled()
-      void wallpaperController.syncFromHostIfBootFlagEnabled()
+    const refreshes = new Map<PrismServiceArea, AbortController>()
+    const retireRefresh = (area: PrismServiceArea): void => {
+      refreshes.get(area)?.abort()
+      refreshes.delete(area)
     }
-
     const onThoughtConfig = (ev: Event): void => {
       const detail = (ev as CustomEvent<{
         translateToolSummaries?: boolean
@@ -441,6 +381,7 @@ export function apply(ctx: ClientContext): void {
         clearCache?: boolean
       } | undefined>).detail
       if (!detail) return
+      retireRefresh('thought')
       if (typeof detail.translateToolSummaries === 'boolean') {
         thoughtFlagsOverrideByEvent = true
         thoughtToolSummariesFlag = detail.translateToolSummaries
@@ -450,7 +391,7 @@ export function apply(ctx: ClientContext): void {
         thoughtTitlesFlag = detail.translateTitles
       }
       if (detail.clearCache) {
-        thoughtTranslator.clearClientCache()
+        engines?.clearThoughtCache()
       }
       syncAll()
     }
@@ -461,12 +402,14 @@ export function apply(ctx: ClientContext): void {
         clearCache?: boolean
       } | undefined>).detail
       if (!detail) return
-      if (detail.clearCache) ghostSuggester.clearCache()
+      retireRefresh('suggester')
+      if (detail.clearCache) engines?.clearSuggesterCache()
+      const update: { enabled?: boolean; ttlMinutes?: number } = {}
+      if (typeof detail.enabled === 'boolean') update.enabled = detail.enabled
+      if (typeof detail.ttlMinutes === 'number') update.ttlMinutes = detail.ttlMinutes
+      Object.assign(betaState.suggester ??= {}, update)
       if (controller.getSettings().enabled) {
-        const update: { enabled?: boolean; ttlMinutes?: number } = {}
-        if (typeof detail.enabled === 'boolean') update.enabled = detail.enabled
-        if (typeof detail.ttlMinutes === 'number') update.ttlMinutes = detail.ttlMinutes
-        ghostSuggester.configure(update)
+        engines?.configureSuggester(update)
       }
     }
     const onWallpaperConfig = (ev: Event): void => {
@@ -481,18 +424,52 @@ export function apply(ctx: ClientContext): void {
         pauseOnBlur?: boolean
       } | undefined>).detail
       if (!detail) return
+      retireRefresh('wallpaper')
+      Object.assign(betaState.wallpaper ??= {}, detail)
       if (controller.getSettings().enabled) {
-        wallpaperController.configure(detail)
+        engines?.configureWallpaper(detail)
       }
     }
     win?.addEventListener('dsh:prism:thought-config', onThoughtConfig)
     win?.addEventListener('dsh:prism:suggester-config', onSuggesterConfig)
     win?.addEventListener('dsh:prism:wallpaper-config', onWallpaperConfig)
 
+    const invalidateServices = (areas: readonly PrismServiceArea[] | undefined): void => {
+      bound?.invalidateServices()
+      if (doc === undefined || win === undefined) return
+      const boot = getPrismBootFlags(doc)
+      const active: PrismServiceArea[] = []
+      if (controller.getSettings().enabled) {
+        if (controller.getSettings().thoughtTranslate !== 'off') active.push('thought')
+        if (betaState.suggester?.enabled ?? boot.suggesterEnabled) active.push('suggester')
+        if (betaState.wallpaper?.enabled ?? boot.wallpaperEnabled) active.push('wallpaper')
+      }
+      for (const area of areas ?? active) {
+        retireRefresh(area)
+        const request = new AbortController()
+        refreshes.set(area, request)
+        void callPrismApi<Record<string, unknown>>(`/prism-api/${area}/rpc`, {
+          body: { action: 'get-config' }, signal: request.signal, doc,
+        }).then((state) => {
+          if (disposed || request.signal.aborted || refreshes.get(area) !== request || state.ok !== true) return
+          const detail = area === 'wallpaper' ? {
+            ...state, dimOpacity: state.dimOverlay, mediaKind: state.mediaType,
+          } : state
+          win.dispatchEvent(new CustomEvent(`dsh:prism:${area}-config`, { detail }))
+        }).catch(() => {
+          // A failed refresh retains the last confirmed engine configuration; later invalidation retries.
+        }).finally(() => {
+          if (refreshes.get(area) === request) refreshes.delete(area)
+        })
+      }
+    }
+    windowSync = createPrismSettingsWindowSync(win, invalidateServices)
+    const offReconnect = ctx.on('connection/reset', () => { invalidateServices(undefined) })
+
     const offController = controller.subscribe(syncAll)
     const offScope = scope.subscribe(() => {
       if (!isContextActive()) return
-      controller.adoptFromScope()
+      if (!controller.adoptFromScope()) syncAll()
     })
     const offTheme = ctx.on('theme/change', () => {
       if (!syncingTheme) syncAll()
@@ -507,6 +484,13 @@ export function apply(ctx: ClientContext): void {
 
     return () => {
       disposed = true
+      settingsMutations.dispose()
+      windowSync?.dispose()
+      windowSync = undefined
+      offReconnect()
+      for (const request of refreshes.values()) request.abort()
+      refreshes.clear()
+      omniPane.destroy()
       offController()
       offScope()
       offTheme()
@@ -515,31 +499,18 @@ export function apply(ctx: ClientContext): void {
       win?.removeEventListener('dsh:prism:thought-config', onThoughtConfig)
       win?.removeEventListener('dsh:prism:suggester-config', onSuggesterConfig)
       win?.removeEventListener('dsh:prism:wallpaper-config', onWallpaperConfig)
-      inkStream.destroy()
-      motionChoreography.destroy()
-      smoothCaret.destroy()
-      rimCanvas.destroy()
-      workbench.destroy()
-      hostI18n.destroy()
-      deepyMascot.destroy()
+      engines?.destroy()
+      engines = undefined
+      thoughtFlagsRequest?.abort()
+      thoughtFlagsRequest = undefined
       usageCollector.destroy()
-      homeRipple.destroy()
-      convAura.destroy()
-      modelGlyphs.destroy()
-      effortSlider.destroy()
-      contextMenuBtw.destroy()
-      inlineDiff.destroy()
-      omniController.destroy()
-      thoughtTranslator.destroy()
-      ghostSuggester.destroy()
-      wallpaperController.destroy()
-      sidebarStudio.destroy()
       if (ctx.get('theme') !== undefined) {
         theme.clearTokenOverrides(OVERRIDE_SOURCE)
       }
       /* v8 ignore next 4 -- SSR guard when document is absent */
       if (doc !== undefined) {
         clearPrismRootAttributes(doc.documentElement)
+        clearSpringCssVars(doc.documentElement)
         clearCustomFontsStyle(doc)
       }
     }
@@ -549,6 +520,7 @@ export function apply(ctx: ClientContext): void {
 
   const syncBound = (actions: BoundActions<typeof store>): void => {
     bound = actions
+    if (scope.getSnapshot().status === 'loading') return
     actions.syncSettings(controller.getSettings(), controller.getMode(), controller.getRevision())
     actions.syncEnvironment(
       controller.resolveLocale(locale.getSnapshot().active),
@@ -569,6 +541,21 @@ export function apply(ctx: ClientContext): void {
     store,
   }, PrismBrandMark))
 
+  slots.inject('conversation.hero.widget', () => slots.register({
+    name: 'conversation.hero.widget',
+    id: 'prism-home',
+    order: 0,
+    store,
+    inject: (actions): PrismHomeInjected => {
+      syncBound(actions)
+      return {
+        hooks: { usage: usageSource },
+        refreshQuotas: () => usageCollector.refreshQuotas(),
+        closeDashboard: () => controller.setField('homeLayout', 'classic'),
+      }
+    },
+  }, PrismHomeWidget))
+
   slots.inject('settings.section', () => slots.register({
     name: 'settings.section',
     id: 'prism',
@@ -578,8 +565,10 @@ export function apply(ctx: ClientContext): void {
     inject: (actions): PrismSettingsInjected => {
       syncBound(actions)
       return {
-        setField: (key, val) => { void controller.setField(key, val) },
-        applyPreset: (preset) => { void controller.applyScenePreset(preset) },
+        runSettingsOperation: settingsMutations.run,
+        ...settingsMutations.revisions,
+        setField: (key, val) => controller.setField(key, val),
+        applyPreset: preset => controller.applyScenePreset(preset),
         exportConfig: thought => controller.exportConfigJson(thought),
         importConfig: jsonText => controller.importConfigJson(jsonText),
         resetDefaults: () => controller.resetToDefaults(),
@@ -596,42 +585,26 @@ export function apply(ctx: ClientContext): void {
     inject: (actions): PrismGeneralRowInjected => {
       syncBound(actions)
       return {
-        setEnabled: (enabled) => { void controller.setField('enabled', enabled) },
-        applyPreset: (preset) => { void controller.applyScenePreset(preset) },
+        setEnabled: enabled => controller.setField('enabled', enabled),
+        applyPreset: preset => controller.applyScenePreset(preset),
       }
     },
   }, PrismGeneralRow))
-
-  slots.inject('sidebar.footer.action', () => slots.register({
-    name: 'sidebar.footer.action',
-    id: 'prism-switcher',
-    order: 10,
-    store,
-    inject: (actions): PrismFooterActionInjected => {
-      syncBound(actions)
-      return {
-        cyclePalette: (next) => { void controller.setField('palette', next) },
-        setField: (key, val) => { void controller.setField(key, val) },
-        applyPreset: (preset) => { void controller.applyScenePreset(preset) },
-      }
-    },
-  }, PrismFooterAction))
 
   slots.inject('shell.overlay', () => slots.register({
     name: 'shell.overlay',
     id: 'prism-overlay',
     order: 10,
     store,
-    inject: (actions): PrismOverlayInjected => {
+    inject: (actions) => {
       syncBound(actions)
-      return {
-        collector: usageCollector,
-      }
+      return { loadModule, onModuleError, onOmniReady }
     },
-  }, PrismOverlay))
+  }, DeferredPrismOverlay))
 
   const syncTelemetryBound = (actions: BoundActions<typeof telemetryStore>): void => {
     telemetryBound = actions
+    if (scope.getSnapshot().status === 'loading') return
     actions.syncSettings(controller.getSettings(), controller.getMode(), controller.getRevision())
     actions.syncEnvironment(
       controller.resolveLocale(locale.getSnapshot().active),
@@ -640,16 +613,33 @@ export function apply(ctx: ClientContext): void {
     )
   }
 
-  slots.inject('conversation.input.right', () => slots.register({
-    name: 'conversation.input.right',
-    id: 'prism-telemetry',
-    order: 5,
-    store: telemetryStore,
-    inject: (_sessionId, actions): PrismTelemetryInjected => {
-      syncTelemetryBound(actions)
-      return {
-        collector: usageCollector,
+  slots.inject('conversation.input.context', () => {
+    let removeMeter: (() => void) | undefined
+    const reconcileMeter = (): void => {
+      const settings = controller.getSettings()
+      if (scope.getSnapshot().status === 'loading' || !settings.enabled || settings.telemetryModule === 'off') {
+        removeMeter?.()
+        removeMeter = undefined
+        telemetryBound = undefined
+        return
       }
-    },
-  }, PrismTelemetryBar))
+      removeMeter ??= slots.register({
+        name: 'conversation.input.context',
+        store: telemetryStore,
+        inject: (_sessionId, actions): PrismTelemetryInjected => {
+          syncTelemetryBound(actions)
+          return { hooks: { usage: usageSource } }
+        },
+      }, PrismTelemetryBar)
+    }
+    const unsubscribe = controller.subscribe(reconcileMeter)
+    const unsubscribeScope = scope.subscribe(reconcileMeter)
+    reconcileMeter()
+    return () => {
+      unsubscribe()
+      unsubscribeScope()
+      removeMeter?.()
+      telemetryBound = undefined
+    }
+  })
 }

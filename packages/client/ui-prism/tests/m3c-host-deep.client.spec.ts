@@ -33,11 +33,6 @@ import {
 } from '../src/host/path-guard.ts'
 import { PrismHostGateway } from '../src/host/prism-gateway.ts'
 import {
-  SidebarStudioService,
-  STUDIO_MAX_ASSIGNMENTS,
-  STUDIO_MAX_FOLDERS,
-} from '../src/host/sidebar-studio-service.ts'
-import {
   curateChatModelList,
   detectConversationLang,
   parseSingleSuggestion,
@@ -225,7 +220,6 @@ describe('Deep coverage: path-guard & PrismHostGateway', () => {
     expect(rJson.status()).toBe(200)
 
     const gw = new PrismHostGateway({
-      studioConfigPath: path.join(d, 'studio.json'),
       suggesterConfigPath: path.join(d, 'suggester.json'),
     })
     for (const ep of ['/prism-api/inline-diff', '/prism-api/thought/rpc']) {
@@ -271,7 +265,7 @@ describe('Deep coverage: path-guard & PrismHostGateway', () => {
       headers: { 'x-prism-token': gw.token },
       body: JSON.stringify({}),
     }), noActionRpc.res)
-    expect(noActionRpc.status()).toBe(200)
+    expect(noActionRpc.status()).toBe(404)
 
     const reqNoUrl = mockReq({ method: 'GET', headers: { 'x-prism-token': gw.token } })
     Object.defineProperty(reqNoUrl, 'url', { configurable: true, value: undefined })
@@ -281,101 +275,7 @@ describe('Deep coverage: path-guard & PrismHostGateway', () => {
   })
 })
 
-describe('Deep coverage: sidebar-studio, wallpaper & suggester services', () => {
-  it('covers SidebarStudioService corrupt recovery, folder/assignment caps, and unassign', () => {
-    const d = makeTmp('prism-ss2-')
-    const cfg = path.join(d, 'studio.json')
-    fs.writeFileSync(cfg, '{corrupt', 'utf8')
-    const svc0 = new SidebarStudioService({ configPath: cfg })
-    expect(svc0.getState().mode).toBe('code')
-
-    fs.writeFileSync(cfg, JSON.stringify({
-      mode: 'chat',
-      activeChatKind: 'spark',
-      folders: [{ id: 'f1', name: 'F1', kind: 'spark', collapsed: true, createdAt: 1 }],
-      assignments: { s1: 'f1', '': 'f1', s2: 'missing' },
-      sessionMeta: { s1: { pinned: true, archived: true, customTitle: 'Title1' } },
-      chatPolicy: { pure: { webSearch: true }, spark: { sandbox: true } },
-    }), 'utf8')
-    const svc = new SidebarStudioService({ configPath: cfg })
-    expect(svc.getState().mode).toBe('chat')
-    expect(svc.getState().assignments).toEqual({ s1: 'f1' })
-    expect(svc.handleAction('assign-session', { sessionId: 's1', folderId: '' })).toMatchObject({ ok: true })
-    expect(svc.handleAction('update-session-meta', { sessionId: 's1', customTitle: '' })).toMatchObject({ ok: true })
-
-    for (let i = 1; i < STUDIO_MAX_FOLDERS; i += 1) {
-      svc.handleAction('create-folder', { name: `F-${i}` })
-    }
-    expect(svc.handleAction('create-folder', { name: 'OverLimit' })).toMatchObject({ code: 'LIMIT_EXCEEDED' })
-
-    const bulkAssignments: Record<string, string> = {}
-    const bulkMeta: Record<string, unknown> = {}
-    for (let i = 0; i < STUDIO_MAX_ASSIGNMENTS + 2; i += 1) {
-      bulkAssignments[`s-${i}`] = 'f1'
-      bulkMeta[`s-${i}`] = { pinned: false, archived: false, customTitle: '' }
-    }
-    fs.writeFileSync(cfg, JSON.stringify({
-      mode: 'chat',
-      activeChatKind: 'knowledge',
-      folders: [{ id: 123, name: '   ' }, { id: 'f1', name: 'F1', kind: 'knowledge', collapsed: false, createdAt: 1 }],
-      assignments: bulkAssignments,
-      sessionMeta: { ...bulkMeta, '': {} },
-    }), 'utf8')
-    const svcFull = new SidebarStudioService({ configPath: cfg })
-    expect(svcFull.handleAction('assign-session', { sessionId: 's-over', folderId: 'f1' })).toMatchObject({
-      code: 'LIMIT_EXCEEDED',
-    })
-    expect(svcFull.handleAction('set-mode', { mode: 'code' })).toMatchObject({ ok: true })
-    expect(svcFull.handleAction('set-chat-kind', { chatKind: 'knowledge' })).toMatchObject({ ok: true })
-    expect(svcFull.handleAction('create-folder', { name: '  ' })).toMatchObject({ code: 'INVALID_ARGUMENT' })
-    expect(svcFull.handleAction('rename-folder', { folderId: 'missing', name: 'X' })).toMatchObject({ code: 'NOT_FOUND' })
-    expect(svcFull.handleAction('rename-folder', { folderId: 'f1', name: '  ' })).toMatchObject({ code: 'INVALID_ARGUMENT' })
-    expect(svcFull.handleAction('toggle-folder', { folderId: 'missing' })).toMatchObject({ code: 'NOT_FOUND' })
-    expect(svcFull.handleAction('delete-folder', { folderId: 'missing' })).toMatchObject({ code: 'NOT_FOUND' })
-    expect(svcFull.handleAction('assign-session', { sessionId: '' })).toMatchObject({ code: 'INVALID_ARGUMENT' })
-    expect(svcFull.handleAction('update-session-meta', { sessionId: '' })).toMatchObject({ code: 'INVALID_ARGUMENT' })
-    expect(svcFull.handleAction('update-policy', {})).toMatchObject({ ok: true })
-    expect(svcFull.handleAction('update-policy', {
-      pure: { webSearch: true, imageAndFiles: true, keepUserRules: false, zeroTools: true },
-      spark: { fileAccess: false, schedule: false, webSearch: true, imageAndFiles: true, keepUserRules: false, sandbox: false },
-    })).toMatchObject({ ok: true })
-
-    // Exercise default DSH_HOME empty fallback and null/undefined JSON fields on load
-    const prevDshHome = process.env.DSH_HOME
-    process.env.DSH_HOME = ''
-    const svcDefaultHome = new SidebarStudioService()
-    expect(svcDefaultHome.configPath).toContain('.dsh')
-    process.env.DSH_HOME = prevDshHome
-
-    const minCfg = path.join(d, 'min.json')
-    fs.writeFileSync(minCfg, JSON.stringify({ mode: 'code', activeChatKind: 'knowledge' }), 'utf8')
-    const svcMin = new SidebarStudioService({ configPath: minCfg })
-    expect(svcMin.getState().folders).toEqual([])
-    expect(svcMin.handleAction('create-folder', { name: 'SparkFolder', kind: 'spark' })).toMatchObject({ ok: true })
-    expect(svcMin.handleAction('update-session-meta', { sessionId: 'sx', pinned: false, archived: false })).toMatchObject({ ok: true })
-    expect(svcMin.handleAction('update-session-meta', { sessionId: 'sx', pinned: true, archived: true })).toMatchObject({ ok: true })
-    // Exercise non-string / non-boolean payload branches across all studio actions
-    expect(svcMin.handleAction('set-chat-kind', {})).toMatchObject({ ok: true })
-    expect(svcMin.handleAction('create-folder', {})).toMatchObject({ code: 'INVALID_ARGUMENT' })
-    expect(svcMin.handleAction('rename-folder', {})).toMatchObject({ code: 'NOT_FOUND' })
-    expect(svcMin.handleAction('toggle-folder', {})).toMatchObject({ code: 'NOT_FOUND' })
-    expect(svcMin.handleAction('delete-folder', {})).toMatchObject({ code: 'NOT_FOUND' })
-    expect(svcMin.handleAction('assign-session', {})).toMatchObject({ code: 'INVALID_ARGUMENT' })
-    expect(svcMin.handleAction('update-session-meta', {})).toMatchObject({ code: 'INVALID_ARGUMENT' })
-    expect(svcMin.handleAction('update-policy', {
-      pure: { webSearch: 'x', imageAndFiles: 1, keepUserRules: null, zeroTools: 'y' },
-      spark: { fileAccess: 1, schedule: 'a', webSearch: null, imageAndFiles: 2, keepUserRules: 'b', sandbox: 3 },
-    })).toMatchObject({ ok: true })
-
-    const malformedCfg = path.join(d, 'malformed.json')
-    fs.writeFileSync(malformedCfg, JSON.stringify({
-      folders: [{ id: '', name: 123 }],
-      sessionMeta: { s1: { customTitle: 123 } },
-      chatPolicy: { pure: {}, spark: {} },
-    }), 'utf8')
-    const svcMal = new SidebarStudioService({ configPath: malformedCfg })
-    expect(svcMal.getState().folders).toHaveLength(1)
-  })
+describe('Deep coverage: wallpaper & suggester services', () => {
 
   it('covers WallpaperService magic bytes, media validation, corrupt reload, and pickMedia', async () => {
     expect(verifyMediaMagicBytes('.jpg', Buffer.from([1, 2]))).toBe(false)

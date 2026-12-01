@@ -3,7 +3,7 @@
  *
  * Enforces loopback `Host`, non-cross-site `sec-fetch-site`, non-`'null'` same-authority
  * `Origin`, and per-boot 64-hex `X-Prism-Token` / `?token=` authentication across
- * `inline-diff`, `omni/*`, `thought/*`, `suggester/*`, `wallpaper/*`, and `studio/*`
+ * `inline-diff`, `omni/*`, `thought/*`, `suggester/*`, and `wallpaper/*`
  * (while delegating `/prism-api/omni/sandbox/<hmacTok>/<mountId>/...` to directory-scoped
  * HMAC-SHA256 sandbox tokens).
  */
@@ -18,7 +18,6 @@ import {
   readJsonBody,
   sendPrismJson,
 } from './path-guard.ts'
-import { SidebarStudioService } from './sidebar-studio-service.ts'
 import { PromptSuggesterService } from './suggester-service.ts'
 import { ThoughtProxyService, type ThoughtProxyServiceOptions } from './thought-proxy.ts'
 import { WallpaperService, type WallpaperServiceOptions } from './wallpaper-service.ts'
@@ -29,7 +28,6 @@ export interface PrismHostGatewayOptions {
   omni?: OmniHostControllerOptions
   thought?: ThoughtProxyServiceOptions
   wallpaper?: WallpaperServiceOptions
-  studioConfigPath?: string
   suggesterConfigPath?: string
   inlineDiffOptions?: ReadSafeInlineDiffOptions
 }
@@ -54,8 +52,6 @@ export class PrismHostGateway {
   readonly suggester: PromptSuggesterService
   /** Custom background wallpaper persistence and streaming service. */
   readonly wallpaper: WallpaperService
-  /** Sidebar Chat Studio folder, mode, and policy persistence service. */
-  readonly studio: SidebarStudioService
   private readonly inlineDiffOpts: ReadSafeInlineDiffOptions | undefined
 
   constructor(options: PrismHostGatewayOptions = {}) {
@@ -70,9 +66,6 @@ export class PrismHostGateway {
     if (options.suggesterConfigPath !== undefined) sugOpts.configPath = options.suggesterConfigPath
     this.suggester = new PromptSuggesterService(sugOpts)
     this.wallpaper = new WallpaperService(options.wallpaper)
-    const studioOpts: { configPath?: string } = {}
-    if (options.studioConfigPath !== undefined) studioOpts.configPath = options.studioConfigPath
-    this.studio = new SidebarStudioService(studioOpts)
     this.inlineDiffOpts = options.inlineDiffOptions
   }
 
@@ -159,7 +152,7 @@ export class PrismHostGateway {
           ...this.inlineDiffOpts,
           hints: rawHints,
         })
-        sendPrismJson(res, 200, diffRes)
+        if (!res.destroyed && !res.writableEnded) sendPrismJson(res, 200, diffRes)
         return
       }
 
@@ -172,38 +165,47 @@ export class PrismHostGateway {
         pathname === '/prism-api/thought/rpc'
         || pathname === '/prism-api/suggester/rpc'
         || pathname === '/prism-api/wallpaper/rpc'
-        || pathname === '/prism-api/studio/rpc'
       ) {
         if (req.method !== 'POST') {
           sendPrismJson(res, 405, { ok: false, error: 'Method not allowed' })
           return
         }
-        const body = await readJsonBody(req)
-        if (!body.ok) {
-          sendPrismJson(res, body.status, { ok: false, error: body.error })
-          return
-        }
-        const action = typeof body.value.action === 'string' ? body.value.action : ''
-        const params = typeof body.value.params === 'object' && body.value.params !== null
-          ? (body.value.params as Record<string, unknown>)
-          : body.value
+        const operation = new AbortController()
+        const onAbort = (): void => { operation.abort() }
+        const onClose = (): void => { if (!res.writableFinished) onAbort() }
+        req.once('aborted', onAbort)
+        res.once('close', onClose)
+        if ((req.destroyed && !req.complete) || res.destroyed) onAbort()
+        try {
+          const body = await readJsonBody(req)
+          if (!body.ok) {
+            if (!operation.signal.aborted && !res.destroyed) sendPrismJson(res, body.status, { ok: false, error: body.error })
+            return
+          }
+          const action = typeof body.value.action === 'string' ? body.value.action : ''
+          const params = typeof body.value.params === 'object' && body.value.params !== null
+            ? (body.value.params as Record<string, unknown>)
+            : body.value
 
-        let result: Record<string, unknown>
-        if (pathname === '/prism-api/thought/rpc') {
-          result = await this.thought.handleAction(action, params)
-        } else if (pathname === '/prism-api/suggester/rpc') {
-          result = await this.suggester.handleAction(action, params)
-        } else if (pathname === '/prism-api/wallpaper/rpc') {
-          result = await this.wallpaper.handleAction(action, params)
-        } else {
-          result = this.studio.handleAction(action, params)
+          let result: Record<string, unknown>
+          if (pathname === '/prism-api/thought/rpc') {
+            result = await this.thought.handleAction(action, params, operation.signal)
+          } else if (pathname === '/prism-api/suggester/rpc') {
+            result = await this.suggester.handleAction(action, params, operation.signal)
+          } else {
+            result = await this.wallpaper.handleAction(action, params, operation.signal)
+          }
+          if (!operation.signal.aborted && !res.destroyed && !res.writableEnded) sendPrismJson(res, 200, result)
+        } finally {
+          req.off('aborted', onAbort)
+          res.off('close', onClose)
         }
-        sendPrismJson(res, 200, result)
         return
       }
 
       sendPrismJson(res, 404, { ok: false, error: 'Route not found' })
     } catch (err) {
+      if (res.destroyed || res.writableEnded) return
       /* v8 ignore start -- unexpected internal gateway error guard */
       if (!res.headersSent) {
         sendPrismJson(res, 500, { ok: false, error: err instanceof Error ? err.message : 'Internal server error' })

@@ -31,6 +31,21 @@ export async function newEnglishPage(browser: Browser, height = 1000): Promise<P
   return await browser.newPage({ viewport: { width: 1680, height }, locale: 'en-US' })
 }
 
+/**
+ * Read the current permission from the English composer's accessible button name.
+ * @param page - Browser page running the English composer.
+ * @returns Current permission name without the surrounding control label.
+ */
+export async function readEnglishComposerPermission(page: Page): Promise<string> {
+  const prefix = 'Access mode, current: '
+  const button = page.getByRole('button', { name: /^Access mode, current: .+$/ })
+  const label = await button.getAttribute('aria-label')
+  if (!label?.startsWith(prefix) || label.length === prefix.length) {
+    throw new Error('The composer has no accessible current permission')
+  }
+  return label.slice(prefix.length)
+}
+
 /** Fail loud on a stale checkout instead of testing yesterday's bundle. */
 export function requireDist(): void {
   if (!existsSync(DIST_INDEX)) {

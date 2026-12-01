@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { useState } from 'react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Button, ConnectionBanner, Input, Menu, Modal, Pill } from '@deepseek-ai/dsh-client-ui-primitives'
 import { POINTER_GRACE_MS } from '../src/pointer-grace.ts'
@@ -95,6 +96,93 @@ describe('Menu', () => {
       <Menu open anchor={<span>trigger</span>} items={items} onSelect={() => {}} onClose={onClose} />)
     fireEvent.pointerDown(screen.getByRole('menuitem', { name: 'Alpha' }))
     expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('returns focus after Escape closes a controlled portal, preserving handled and composing events', async () => {
+    const onClose = vi.fn()
+    const onFocus = vi.fn(() => screen.queryByRole('menu') === null)
+    function Owner() {
+      const [open, setOpen] = useState(true)
+      return (
+        <Menu
+          open={open} portal
+          anchor={<button type="button" onFocus={onFocus}>Language</button>}
+          items={items} onSelect={() => {}}
+          onClose={() => { onClose(); setOpen(false) }}
+        />
+      )
+    }
+    render(<Owner />)
+    const trigger = screen.getByRole('button', { name: 'Language' })
+    const item = screen.getByRole('menuitem', { name: 'Alpha' })
+    item.focus()
+    fireEvent.keyDown(item, { key: 'Escape', isComposing: true })
+    expect(onClose).not.toHaveBeenCalled()
+    const handled = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    handled.preventDefault()
+    fireEvent(item, handled)
+    expect(onClose).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(item)
+
+    const onParentKeyDown = vi.fn((event: KeyboardEvent) => event.defaultPrevented)
+    document.addEventListener('keydown', onParentKeyDown)
+    try {
+      fireEvent.keyDown(item, { key: 'Escape' })
+      expect(onParentKeyDown).toHaveReturnedWith(true)
+    } finally {
+      document.removeEventListener('keydown', onParentKeyDown)
+    }
+    expect(onClose).toHaveBeenCalledOnce()
+    await waitFor(() => { expect(document.activeElement).toBe(trigger) })
+    expect(onFocus).toHaveReturnedWith(true)
+  })
+
+  it.each(['disabled', 'aria-disabled', 'removed'] as const)('does not restore Escape focus to a trigger made %s by the close commit', async (state) => {
+    function Owner() {
+      const [open, setOpen] = useState(true)
+      return (
+        <Menu
+          open={open} portal
+          anchor={(open || state !== 'removed') && (
+            <button type="button" disabled={!open && state === 'disabled'} aria-disabled={!open && state === 'aria-disabled'}>Trigger</button>
+          )}
+          items={items} onSelect={() => {}} onClose={() => { setOpen(false) }}
+        />
+      )
+    }
+    render(<Owner />)
+    const focus = vi.spyOn(screen.getByRole('button', { name: 'Trigger' }), 'focus')
+    const item = screen.getByRole('menuitem', { name: 'Alpha' })
+    item.focus()
+    await act(async () => { fireEvent.keyDown(item, { key: 'Escape' }) })
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(focus).not.toHaveBeenCalled()
+  })
+
+  it('does not return focus to the trigger after an outside pointer close', async () => {
+    function Owner() {
+      const [open, setOpen] = useState(true)
+      return (
+        <>
+          <Menu
+            open={open} portal anchor={<button type="button">Trigger</button>}
+            items={items} onSelect={() => {}} onClose={() => { setOpen(false) }}
+          />
+          <button type="button">Outside</button>
+        </>
+      )
+    }
+    render(<Owner />)
+    const focus = vi.spyOn(screen.getByRole('button', { name: 'Trigger' }), 'focus')
+    screen.getByRole('menuitem', { name: 'Alpha' }).focus()
+    const outside = screen.getByRole('button', { name: 'Outside' })
+    await act(async () => {
+      fireEvent.pointerDown(outside)
+      outside.focus()
+    })
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(document.activeElement).toBe(outside)
+    expect(focus).not.toHaveBeenCalled()
   })
 
   it('selected item shows the trailing check; align=end, side=top, and className apply', () => {

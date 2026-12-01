@@ -1617,6 +1617,11 @@
     },
     {
       "doc": "docs/subsystems/settings.md",
+      "symbol": "SettingsRegistrationId",
+      "source": "packages/settings/settings/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/settings.md",
       "symbol": "SettingsRegisterOptions",
       "source": "packages/settings/settings/src/index.ts"
     },

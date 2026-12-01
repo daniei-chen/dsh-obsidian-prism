@@ -188,7 +188,7 @@ describe('InlineDiffController', () => {
     ctrl.configure({ enabled: false })
     expect(document.querySelector('.ag-cs-inline-diff-card')).toBeNull()
 
-    // Cover LRU eviction (>48), error fetch, card toggle collapse, menu Copy Path / Open Sidebar event, and fallback path
+    // Cover LRU eviction (>48), error fetch, card toggle collapse, and explicit menu actions.
     vi.useFakeTimers()
     Object.defineProperty(window.navigator, 'clipboard', {
       configurable: true,
@@ -236,17 +236,15 @@ describe('InlineDiffController', () => {
     const openedCard = document.querySelector<HTMLElement>('.ag-cs-inline-diff-card')!
     openedCard.dispatchEvent(new MouseEvent('click', { bubbles: true }))
 
-    let fallbackSidebarPath = ''
-    window.addEventListener('dsh:prism:omni-open', (ev: Event) => {
-      fallbackSidebarPath = (ev as CustomEvent<{ target: string }>).detail.target
-    }, { once: true })
+    const openInSidebar = vi.fn()
+    ctrl.configure({ onOpenInSidebar: openInSidebar })
     openedCard.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
     const ctxMenu = document.querySelector<HTMLElement>('.ag-cs-diff-ctx-menu')!
     ctxMenu.dispatchEvent(new Event('pointerdown', { bubbles: true }))
     document.querySelectorAll<HTMLButtonElement>('.ag-cs-diff-ctx-menu .ag-cs-ctx-menu-item')[1]?.click()
     openedCard.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
     document.querySelectorAll<HTMLButtonElement>('.ag-cs-diff-ctx-menu .ag-cs-ctx-menu-item')[2]?.click()
-    expect(fallbackSidebarPath).toBe('/repo/src/f48.ts')
+    expect(openInSidebar).toHaveBeenCalledExactlyOnceWith('/repo/src/f48.ts')
 
     // Escape & outside pointerdown close menu
     openedCard.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))

@@ -192,20 +192,18 @@ describe('ThoughtTranslatorController', () => {
       engine: 'ai',
     }), { status: 200 }))
 
-    let omniEvt = ''
-    window.addEventListener('dsh:prism:omni-open', (ev: Event) => {
-      omniEvt = (ev as CustomEvent<{ target: string }>).detail.target
-    }, { once: true })
+    const openOmni = vi.fn()
+    ctrl.configure({ onOpenOmni: openOmni })
 
     ctrl.scanNow()
     await vi.waitFor(() => {
       expect(document.querySelectorAll('[data-testid="prism-thought-translated"]').length).toBeGreaterThanOrEqual(4)
     })
-    // Re-click expand & verify cache hit path + file pill custom event fallback when no onOpenOmni
+    // Re-click expand and open a cached file pill through its explicitly supported action.
     directBody.click()
     const pills = document.querySelectorAll<HTMLButtonElement>('.ag-prism-file-pill')
     pills[0]?.click()
-    expect(omniEvt).toBe('file:///repo/a.ts')
+    expect(openOmni).toHaveBeenCalledExactlyOnceWith('file:///repo/a.ts')
 
     // Verify error when offline & title toggle false disables mid-flight
     vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce('string error')

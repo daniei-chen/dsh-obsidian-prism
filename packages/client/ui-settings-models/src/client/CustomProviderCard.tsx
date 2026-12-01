@@ -58,6 +58,8 @@ export interface CustomProviderCardProps {
    * than a silent overwrite of its whole profile.
    */
   revision: number
+  /** Namespace registration this draft addresses; absent after owner removal. */
+  registrationId: import('@deepseek-ai/dsh-api-remotes/client').SettingsNamespaceView['registrationId'] | undefined
   /** Wire faces for the write and for interrogating the endpoint. */
   api: Pick<IApiClient, 'settings' | 'credentials' | 'llm'>
   /** Section copy. */
@@ -78,6 +80,7 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
   // Captured at mount, like the editor's: the write must be judged against the
   // section this card was drafted over, not whatever it grew into meanwhile.
   const [openedAt] = useState(() => props.revision)
+  const [registrationId] = useState(() => props.registrationId)
   const [route, setRoute] = useState('')
   const [displayName, setDisplayName] = useState('')
   const [baseURL, setBaseURL] = useState('')
@@ -133,6 +136,7 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
     const keyRef = deriveKeyRef(route)
     const storesKey = keyValue.length > 0
     if (!committed) {
+      if (registrationId === undefined) return t('conflict')
       const profile = {
         ...displayName.length === 0 ? {} : { displayName },
         // The profile names the conventional reference only when this card is
@@ -151,8 +155,10 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
         // declared after this card opened; the revision makes that race a
         // `settings-conflict` instead of a write over the other profile.
         expectedRevision: openedAt,
+        expectedRegistrationId: registrationId,
       })
       if (!response.result.ok) return response.result.error.message
+      if (response.result.value.registrationId !== registrationId) return t('conflict')
       // The provider now exists. A retry after the key write below fails must
       // not re-run this mutate: the revision it holds is the one this write
       // just superseded, so the Host would answer `settings-conflict` and the

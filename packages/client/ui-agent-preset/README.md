@@ -22,7 +22,7 @@ A third surface, beside the session title: the preset THIS session runs, as stat
 
 ## What it reads and writes
 
-Options and the current default both come from one `agentPreset.list` call. The roster already reports which id a session with no explicit choice gets, so the row needs no settings-schema introspection; the write targets the `agent-presets` settings namespace's `default` field, which is what the host resolves at creation.
+Options and the current default both come from one `agentPreset.list` call. The roster already reports which id a session with no explicit choice gets, so the row needs no settings-schema introspection; the write targets the `agent-presets` settings namespace's `default` field, which is what the host resolves at creation. Both default-writing surfaces obtain the registration identity and revision from the shared settings mirror, refuse an unavailable namespace, and require the mutation answer to confirm that registration and selected default.
 
 A locally authored preset is exactly as privileged as the plugins it names, so the list marks `user` rows rather than presenting every preset as shipped and vetted.
 

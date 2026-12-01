@@ -89,6 +89,8 @@ export interface DshProcessHandle {
   readonly mockGtxProxy: MockGtxProxyHandle | undefined
   readonly child: ChildProcess
   getLogs(): string
+  /** Restart the Host on the same origin, retaining durable files and mock services; await before stopping. */
+  restart(): Promise<void>
   stop(): Promise<void>
 }
 
@@ -312,13 +314,17 @@ export async function startDshProcess(options: DshProcessOptions = {}): Promise<
   }
 
   let logs = ''
-  const child = spawn(process.execPath, childArgs, {
-    cwd: REPO_ROOT,
-    env,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
-  child.stdout?.on('data', (chunk: Buffer) => { logs += chunk.toString('utf8') })
-  child.stderr?.on('data', (chunk: Buffer) => { logs += chunk.toString('utf8') })
+  const spawnHost = (): ChildProcess => {
+    const processHandle = spawn(process.execPath, childArgs, {
+      cwd: REPO_ROOT,
+      env,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    processHandle.stdout?.on('data', (chunk: Buffer) => { logs += chunk.toString('utf8') })
+    processHandle.stderr?.on('data', (chunk: Buffer) => { logs += chunk.toString('utf8') })
+    return processHandle
+  }
+  let child = spawnHost()
 
   let stopped = false
   const stop = async (): Promise<void> => {
@@ -351,6 +357,21 @@ export async function startDshProcess(options: DshProcessOptions = {}): Promise<
     await verifyRootBootHtml(baseUrl)
     const parsedUrl = new URL(baseUrl)
     const port = Number(parsedUrl.port)
+    const restart = async (): Promise<void> => {
+      if (stopped) throw new Error('Cannot restart a stopped dsh test process')
+      await stopChildTree(child)
+      childArgs[childArgs.indexOf('--port') + 1] = String(port)
+      const logStart = logs.length
+      child = spawnHost()
+      try {
+        const restartedUrl = await waitForBootUrl(child, () => logs.slice(logStart), 90_000)
+        if (restartedUrl !== baseUrl) throw new Error('Restarted dsh test process changed origin')
+        await verifyRootBootHtml(baseUrl)
+      } catch (error) {
+        await stop()
+        throw error
+      }
+    }
     return {
       baseUrl,
       port,
@@ -361,8 +382,9 @@ export async function startDshProcess(options: DshProcessOptions = {}): Promise<
       dshBundledSkillDir,
       mockServer,
       mockGtxProxy,
-      child,
+      get child() { return child },
       getLogs: () => logs,
+      restart,
       stop,
     }
   } catch (error) {

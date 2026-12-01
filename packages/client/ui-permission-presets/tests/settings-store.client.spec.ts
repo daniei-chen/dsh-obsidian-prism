@@ -24,7 +24,7 @@ function resolveDefault(view: SettingsNamespaceView) {
 }
 
 function view(defaultPreset: string, revision = 0, schema: SettingsNamespaceView['schema'] = SCHEMA): SettingsNamespaceView {
-  return {
+  return { registrationId: 'fixture-registration' as never,
     ns: 'permission',
     schema,
     value: { defaultPreset },
@@ -47,6 +47,26 @@ function permissionController(api: object) {
 }
 
 describe('permission settings store', () => {
+  it.each(['success', 'failure', 'wrong-origin'] as const)('retains the replacement registration when an old write returns %s', async (outcome) => {
+    const answer = Promise.withResolvers<ReturnType<typeof ok<SettingsNamespaceView>>>()
+    let current = view('read-only', 8)
+    const describe = vi.fn(async () => ok({ writable: true, hasDocument: false, namespaces: [current] }))
+    const mutate = vi.fn(() => answer.promise)
+    const { controller, mirror } = permissionController({ describe, mutate })
+    await controller.load()
+    const saving = controller.select('workspace-write')
+    current = { ...view('read-only', 0), registrationId: 'replacement-registration' as never }
+    await mirror.load()
+    const old = view('workspace-write', 9)
+    if (outcome === 'failure') answer.reject(new Error('old write failed'))
+    else answer.resolve(ok(outcome === 'wrong-origin' ? { ...old, registrationId: current.registrationId } : old))
+    await saving
+    expect(mirror.namespace('permission')).toEqual(current)
+    expect(controller.store.getSnapshot()).toMatchObject({ currentValue: 'read-only', revision: 0 })
+    if (outcome === 'success') expect(controller.store.getSnapshot().error).toBeNull()
+    else expect(controller.store.getSnapshot().error).toMatch(outcome === 'failure' ? /old write failed/ : /did not confirm/)
+  })
+
   it('derives dynamic options and host labels from the descriptor schema', () => {
     expect(resolveDefault(view('read-only'))).toEqual({
       currentValue: 'read-only',
@@ -118,6 +138,7 @@ describe('permission settings store', () => {
     })
     await controller.select('workspace-write')
     expect(mutate).toHaveBeenCalledWith({
+      expectedRegistrationId: 'fixture-registration',
       ns: 'permission',
       ops: [{ op: 'set', path: ['defaultPreset'], value: 'workspace-write' }],
       expectedRevision: 4,

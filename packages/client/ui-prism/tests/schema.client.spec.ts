@@ -17,7 +17,7 @@ import {
 } from '../src/shared/schema.ts'
 
 describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
-  it('declares all 54 canonical Obsidian Prism schema keys plus enabled', () => {
+  it('declares the supported visual settings plus enabled', () => {
     expect(PRISM_SETTINGS_NAMESPACE).toBe('ui-prism')
     expect(PRISM_CORE_SCHEMA_KEYS).toHaveLength(54)
     expect(new Set(PRISM_CORE_SCHEMA_KEYS).size).toBe(54)
@@ -26,9 +26,41 @@ describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
     }
     expect(DEFAULT_PRISM_SETTINGS.enabled).toBe(true)
     expect(DEFAULT_PRISM_SETTINGS.mascot).toBe('whale')
+    expect(DEFAULT_PRISM_SETTINGS.homeLayout).toBe('classic')
+    expect(DEFAULT_PRISM_SETTINGS.placeholderStyle).toBe('host')
+    expect(DEFAULT_PRISM_SETTINGS.sidebarCompact).toBe(false)
+    expect(DEFAULT_PRISM_SETTINGS.effortSliderModule).toBe('auto')
+    expect(DEFAULT_PRISM_SETTINGS.periodicPickerMode).toBe('standard')
     const parsed = PrismSettingsSchema({} as never)
     expect(parsed.palette).toBe('obsidian')
     expect(parsed.mascot).toBe('whale')
+    expect(parsed.effortSliderModule).toBe('auto')
+  })
+
+  it('defaults effort decoration to upstream auto while preserving explicit on and off settings through import/export', () => {
+    expect(normalizePrismSettings({}).effortSliderModule).toBe('auto')
+    for (const mode of ['on', 'auto', 'off'] as const) {
+      const settings = normalizePrismSettings({ effortSliderModule: mode })
+      expect(settings.effortSliderModule).toBe(mode)
+      expect(PrismSettingsSchema({ effortSliderModule: mode } as never).effortSliderModule).toBe(mode)
+      const exported = buildSanitizedConfigExport(settings)
+      const imported = validateImportedConfigJson(JSON.stringify(exported))
+      expect(imported).toMatchObject({ ok: true, settings: { effortSliderModule: mode } })
+    }
+    for (const preset of Object.values(SCENE_PRESETS)) {
+      expect(normalizePrismSettings({ ...DEFAULT_PRISM_SETTINGS, ...preset }).effortSliderModule).toBe('auto')
+    }
+  })
+
+  it('uses the upstream standard starfield default and round-trips either selected effort material', () => {
+    expect(normalizePrismSettings({}).effortSliderMaterial).toBe('starfield')
+    for (const material of ['crystal', 'starfield'] as const) {
+      expect(PrismSettingsSchema({ effortSliderMaterial: material } as never).effortSliderMaterial).toBe(material)
+      const settings = normalizePrismSettings({ effortSliderMaterial: material })
+      const imported = validateImportedConfigJson(JSON.stringify(buildSanitizedConfigExport(settings)))
+      expect(imported).toMatchObject({ ok: true, settings: { effortSliderMaterial: material } })
+    }
+    expect(sanitizePrismKeyVal('effortSliderMaterial', 'unknown')).toBeUndefined()
   })
 
   it('migrates legacy palette, performanceMode, mascot (R2 zero crab), and language values', () => {
@@ -109,7 +141,9 @@ describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
     expect(sanitizePrismKeyVal('thoughtView', 'bilingual')).toBe('bilingual')
     expect(sanitizePrismKeyVal('telemetryQuotaMode', 'both')).toBe('both')
     expect(sanitizePrismKeyVal('linkTarget', 'external')).toBe('external')
-    expect(sanitizePrismKeyVal('updateChannel', 'beta')).toBe('beta')
+    expect(sanitizePrismKeyVal('periodicPickerMode', 'standard')).toBe('standard')
+    expect(sanitizePrismKeyVal('periodicPickerMode', 'keyboard3d')).toBe('keyboard3d')
+    expect(sanitizePrismKeyVal('periodicPickerMode', 'unsupported')).toBeUndefined()
     expect(sanitizePrismKeyVal('sidebarNavFold', 'on')).toBe('on')
   })
 
@@ -134,9 +168,22 @@ describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
     expect(expandAliasPatch({ palette: 'invalid' as never })).toEqual({})
   })
 
+  it('ignores retired layout and unimplemented lifecycle flags in persisted settings and imports', () => {
+    const retired = { sidebarStudio: 'on', autoUpdate: 'on', updateChannel: 'beta', autoArchiveOnExit: true }
+    expect(normalizePrismSettings(retired)).toEqual(DEFAULT_PRISM_SETTINGS)
+    const imported = validateImportedConfigJson(JSON.stringify({ ...retired, palette: 'warm' }))
+    expect(imported).toMatchObject({ ok: true, settings: { palette: 'warm' } })
+    if (!imported.ok) throw new Error('Expected supported palette to import')
+    for (const key of Object.keys(retired)) {
+      expect(imported.settings).not.toHaveProperty(key)
+      expect(buildSanitizedConfigExport(normalizePrismSettings(retired))).not.toHaveProperty(`settings.${key}`)
+    }
+    expect(validateImportedConfigJson(JSON.stringify(retired)).ok).toBe(false)
+  })
+
   it('defines R2-compliant scene presets with whale mascot in ultra', () => {
     expect(SCENE_PRESETS.ultra.mascot).toBe('whale')
-    expect(SCENE_PRESETS.focus.sidebarCompact).toBe(true)
+    expect(SCENE_PRESETS.focus.sidebarCompact).toBe(false)
     expect(SCENE_PRESETS.eco.motionLevel).toBe('off')
   })
 

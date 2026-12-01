@@ -7,14 +7,15 @@
  */
 
 import { Context, Service } from '@deepseek-ai/cordis'
+import { randomUUID } from 'node:crypto'
 import type z from '@deepseek-ai/schemastery'
 import { redactSecrets } from './redact.ts'
 import type { RedactedSecret } from './redact.ts'
-import type { SettingsNamespace, SettingsUpdateSource } from './types.ts'
+import type { SettingsNamespace, SettingsRegistrationId, SettingsUpdateSource } from './types.ts'
 
 export { redactSecrets } from './redact.ts'
 export type { RedactedSecret, RedactedValue } from './redact.ts'
-export type { SettingsNamespace, SettingsUpdateSource } from './types.ts'
+export type { SettingsNamespace, SettingsRegistrationId, SettingsUpdateSource } from './types.ts'
 
 const NAMESPACE_PATTERN = /^[a-z][a-z0-9-]*$/
 
@@ -67,13 +68,15 @@ export interface SettingsDescriptor {
   // public API, provider contract, implementations, tests, and consumers.
   /** The registered namespace. */
   ns: SettingsNamespace
+  /** Identity of this registration, independent of its raw-section revision. */
+  registrationId: SettingsRegistrationId
   /** Serialized schemastery schema (`schema.toJSON()`). */
   schema: unknown
   /** Current resolved value. */
   value: unknown
   /**
-   * Monotonic revision of the raw user section this descriptor was read at.
-   * Send it back as `expectedRevision` on a write to refuse a stale one.
+   * Revision of the raw user section within this registration, starting at zero.
+   * Pair it with registrationId when fencing a write.
    */
   revision: number
   /** Registrant's composition `base` layer (detached), when one was declared. */
@@ -179,6 +182,26 @@ export class SettingsConflictError extends Error {
     this.name = 'SettingsConflictError'
     this.expected = expected
     this.actual = actual
+  }
+}
+
+/** A write addressed a registration that has been removed or replaced. */
+export class SettingsRegistrationConflictError extends Error {
+  /** Stable machine code distinguishing replacement from a same-registration edit. */
+  readonly code = 'SETTINGS_REGISTRATION_CONFLICT'
+
+  /**
+   * @param ns - namespace the caller addressed.
+   * @param expected - registration the caller observed.
+   * @param actual - current registration, absent after removal.
+   */
+  constructor(
+    ns: SettingsNamespace,
+    readonly expected: SettingsRegistrationId,
+    readonly actual: SettingsRegistrationId | undefined,
+  ) {
+    super(`settings namespace "${ns}" registration changed; reload settings and retry`)
+    this.name = 'SettingsRegistrationConflictError'
   }
 }
 
@@ -323,6 +346,7 @@ interface SettingsWatcher {
 /** One live namespace registration owned by a registrant fiber. */
 interface SettingsRegistration {
   ns: SettingsNamespace
+  registrationId: SettingsRegistrationId
   schema: z<unknown>
   base: unknown
   applies: SettingsApplies
@@ -416,7 +440,19 @@ export abstract class SettingsProvider extends Service {
   protected abstract load(): Promise<Record<string, unknown>>
 
   /**
+   * Run revision checks, value derivation, persistence and publication as one
+   * storage transaction. Providers sharing storage refresh and publish external
+   * changes before invoking the operation while holding their writer lock.
+   * @param operation - Invoke exactly once after storage synchronization, retaining exclusion until it settles.
+   * @returns Completion of the operation, or rejection without starting it when synchronization fails.
+   */
+  protected withWriteLock(operation: () => Promise<void>): Promise<void> {
+    return operation()
+  }
+
+  /**
    * Durably store one namespace's merged user section.
+   * Called inside {@link withWriteLock}; implementations retain that exclusion.
    * @param ns - the namespace being written.
    * @param section - the complete merged user section to store.
    */
@@ -438,6 +474,7 @@ export abstract class SettingsProvider extends Service {
     }
     const registration: SettingsRegistration = {
       ns,
+      registrationId: randomUUID() as SettingsRegistrationId,
       schema: schema as z<unknown>,
       base: options?.base,
       applies: options?.applies ?? 'live',
@@ -448,12 +485,16 @@ export abstract class SettingsProvider extends Service {
       revision: 0,
       watchers: new Set(),
     }
-    this.ctx.effect(() => {
+    this.ctx.effect(function* (this: SettingsProvider) {
       this.registrations.set(ns, registration)
       // TODO(settings-registration-quiescence): Deactivate every watcher and await
       // its tail on disposal so callbacks cannot outlive the registrant fiber.
-      return () => this.registrations.delete(ns)
-    }, `settings.register(${JSON.stringify(String(ns))})`)
+      yield () => {
+        this.registrations.delete(ns)
+        this.emitRegistrationsUpdated(ns)
+      }
+      this.emitRegistrationsUpdated(ns)
+    }.bind(this), `settings.register(${JSON.stringify(String(ns))})`)
     return {
       get: () => registration.resolved as T,
       watch: (callback) => {
@@ -464,8 +505,8 @@ export abstract class SettingsProvider extends Service {
           registration.watchers.delete(watcher)
         }
       },
-      update: patch => this.update(ns, patch),
-      replace: section => this.replace(ns, section),
+      update: patch => this.update(ns, patch, undefined, registration.registrationId),
+      replace: section => this.replace(ns, section, undefined, registration.registrationId),
     }
   }
 
@@ -491,6 +532,7 @@ export abstract class SettingsProvider extends Service {
       const detachedUser = user === undefined ? undefined : structuredClone(user)
       const descriptor: SettingsDescriptor = {
         ns: registration.ns,
+        registrationId: registration.registrationId,
         schema: registration.schema.toJSON(),
         value: registration.resolved,
         revision: registration.revision,
@@ -530,9 +572,12 @@ export abstract class SettingsProvider extends Service {
    * @param patch - plain-object patch over the user section.
    * @param expectedRevision - the descriptor `revision` the caller read; a
    *   namespace that moved past it rejects with {@link SettingsConflictError}.
+   * @param expectedRegistrationId - descriptor identity; rejects removal or replacement, even at the same revision.
    */
-  async update(ns: SettingsNamespace, patch: object, expectedRevision?: number): Promise<void> {
-    return this.write(ns, patch, 'merge', expectedRevision)
+  async update(
+    ns: SettingsNamespace, patch: object, expectedRevision?: number, expectedRegistrationId?: SettingsRegistrationId,
+  ): Promise<void> {
+    return this.write(ns, patch, 'merge', expectedRevision, expectedRegistrationId)
   }
 
   /**
@@ -544,9 +589,12 @@ export abstract class SettingsProvider extends Service {
    * @param section - the complete next user section.
    * @param expectedRevision - the descriptor `revision` the caller read; a
    *   namespace that moved past it rejects with {@link SettingsConflictError}.
+   * @param expectedRegistrationId - descriptor identity; rejects removal or replacement, even at the same revision.
    */
-  async replace(ns: SettingsNamespace, section: object, expectedRevision?: number): Promise<void> {
-    return this.write(ns, section, 'replace', expectedRevision)
+  async replace(
+    ns: SettingsNamespace, section: object, expectedRevision?: number, expectedRegistrationId?: SettingsRegistrationId,
+  ): Promise<void> {
+    return this.write(ns, section, 'replace', expectedRevision, expectedRegistrationId)
   }
 
   /**
@@ -560,8 +608,11 @@ export abstract class SettingsProvider extends Service {
    * @param ops - ordered path edits; later ops observe earlier ones.
    * @param expectedRevision - the descriptor `revision` the caller read; a
    *   namespace that moved past it rejects with {@link SettingsConflictError}.
+   * @param expectedRegistrationId - descriptor identity; rejects removal or replacement, even at the same revision.
    */
-  async mutate(ns: SettingsNamespace, ops: readonly SettingsPathOp[], expectedRevision?: number): Promise<void> {
+  async mutate(
+    ns: SettingsNamespace, ops: readonly SettingsPathOp[], expectedRevision?: number, expectedRegistrationId?: SettingsRegistrationId,
+  ): Promise<void> {
     if (!Array.isArray(ops)) throw new TypeError(`settings mutate for "${ns}" must be an array of path ops`)
     for (const op of ops) {
       if (!isPlainObject(op) || (op['op'] !== 'set' && op['op'] !== 'unset')) {
@@ -571,7 +622,7 @@ export abstract class SettingsProvider extends Service {
         throw new TypeError(`settings mutate for "${ns}" op paths must be arrays of strings`)
       }
     }
-    return this.write(ns, ops, 'mutate', expectedRevision)
+    return this.write(ns, ops, 'mutate', expectedRevision, expectedRegistrationId)
   }
 
   /** Validate a write, then queue it on the namespace's serialized write chain. */
@@ -580,9 +631,13 @@ export abstract class SettingsProvider extends Service {
     input: object,
     mode: 'merge' | 'replace' | 'mutate',
     expectedRevision?: number,
+    expectedRegistrationId?: SettingsRegistrationId,
   ): Promise<void> {
     const verb = mode === 'merge' ? 'update' : mode === 'replace' ? 'replace' : 'mutate'
     const registration = this.registrations.get(ns)
+    if (expectedRegistrationId !== undefined && registration?.registrationId !== expectedRegistrationId) {
+      throw new SettingsRegistrationConflictError(ns, expectedRegistrationId, registration?.registrationId)
+    }
     if (registration === undefined) {
       throw new Error(`settings namespace "${ns}" is not registered`)
     }
@@ -609,11 +664,14 @@ export abstract class SettingsProvider extends Service {
     const previous = this.writeQueues.get(ns) ?? Promise.resolve()
     // Chain past a failed predecessor: one rejected write must not poison the
     // namespace queue for every later caller.
-    const run = previous.catch(() => undefined).then(async () => {
+    const run = previous.catch(() => undefined).then(() => this.withWriteLock(async () => {
       if (this.isStopped()) {
         throw new Error(`settings service was disposed before the queued "${ns}" ${verb} ran`)
       }
       if (this.registrations.get(ns) !== registration) {
+        if (expectedRegistrationId !== undefined) {
+          throw new SettingsRegistrationConflictError(ns, expectedRegistrationId, this.registrations.get(ns)?.registrationId)
+        }
         throw new Error(`settings namespace "${ns}" registration was disposed before the queued ${verb} ran`)
       }
       // Every mode derives from the section as it stands NOW, at the front of
@@ -636,13 +694,29 @@ export abstract class SettingsProvider extends Service {
       // only when this registration is still the namespace owner — a fiber
       // disposed (or replaced) mid-persist must not receive the notification.
       this.document[ns] = section
-      // TODO(settings-replacement-resync): Re-resolve any replacement registration
-      // from this persisted section so an old in-flight write cannot leave it stale.
       if (this.registrations.get(ns) === registration && !this.isStopped()) {
         this.bumpRevision(registration, current, section)
         this.commit(registration, next, 'update')
+      } else {
+        // Storage cannot be rolled back when an owner leaves mid-persist. The
+        // replacement observes that durable change under its own schema/revision.
+        const replacement = this.registrations.get(ns)
+        if (replacement !== undefined && !this.isStopped()) {
+          let resolved: unknown
+          try {
+            resolved = deepFreeze(this.resolve(replacement.schema, replacement.base, section, replacement.validate))
+          } catch (error) {
+            this.ctx.logger.warn('settings: keeping last good "%s" after invalid stored section', ns)
+            this.ctx.logger.warn(error)
+          }
+          this.bumpRevision(replacement, current, section)
+          if (resolved !== undefined) this.commit(replacement, resolved, 'update')
+        }
+        if (expectedRegistrationId !== undefined) {
+          throw new SettingsRegistrationConflictError(ns, expectedRegistrationId, replacement?.registrationId)
+        }
       }
-    })
+    }))
     this.writeQueues.set(ns, run)
     return run
   }
@@ -733,6 +807,26 @@ export abstract class SettingsProvider extends Service {
           void Promise.resolve(returned as PromiseLike<unknown>).then(undefined, (error: unknown) => {
             this.warnListenerFailure(ns, error)
           })
+        }
+      } catch (error) {
+        if ((error as { code?: unknown } | null)?.code === 'INVARIANT') {
+          invariantFailure ??= error
+          continue
+        }
+        this.warnListenerFailure(ns, error)
+      }
+    }
+    if (invariantFailure !== undefined) throw invariantFailure as Error
+  }
+
+  /** Notify configuration clients of namespace lifetime changes without changing raw-section revisions. */
+  private emitRegistrationsUpdated(ns: SettingsNamespace): void {
+    let invariantFailure: unknown
+    for (const listener of this.ctx.events.dispatch('emit', ['settings/registrations-updated']) as Array<() => unknown>) {
+      try {
+        const result = listener()
+        if (result != null && typeof (result as PromiseLike<unknown>).then === 'function') {
+          void Promise.resolve(result).catch((error: unknown) => { this.warnListenerFailure(ns, error) })
         }
       } catch (error) {
         if ((error as { code?: unknown } | null)?.code === 'INVARIANT') {

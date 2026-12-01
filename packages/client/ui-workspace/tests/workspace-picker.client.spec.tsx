@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { useRef, useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type {
@@ -114,6 +115,80 @@ function chooseAdd(): void {
 }
 
 describe('WorkspacePicker', () => {
+  it.each([false, true])('returns to the workspace anchor after cancelling directory selection (direct: %s)', async (direct) => {
+    const { useDirectoryFlow } = occupancySource()
+    function Owner() {
+      const [open, setOpen] = useState(false)
+      const anchorRef = useRef<HTMLButtonElement>(null)
+      return (
+        <>
+          <button ref={anchorRef} type="button" onClick={() => { setOpen(true) }}>Workspace</button>
+          <WorkspacePicker
+            open={open} anchorRef={anchorRef} useSessions={hook(sessions)}
+            useWorkspaces={hook(workspaceState(direct ? [] : [workspace('alpha', 'Alpha')]))}
+            onPick={vi.fn()} onClose={() => { setOpen(false) }} createWorkspace={vi.fn()}
+            useDirectoryFlow={useDirectoryFlow} t={t}
+            renderSlot={((_name: string, owner: DirectoryFlowOwnerProps) => owner.open
+              ? <button type="button" onClick={owner.onCancel}>Cancel directory</button>
+              : null) as never}
+          />
+        </>
+      )
+    }
+    render(<Owner />)
+    const trigger = screen.getByRole('button', { name: 'Workspace' })
+    trigger.focus()
+    fireEvent.click(trigger)
+    if (!direct) chooseAdd()
+    const cancel = screen.getByRole('button', { name: 'Cancel directory' })
+    cancel.focus()
+    fireEvent.click(cancel)
+    expect(screen.queryByRole('button', { name: 'Cancel directory' })).toBeNull()
+    await waitFor(() => { expect(document.activeElement).toBe(trigger) })
+  })
+
+  it.each([false, true])('returns Escape focus to its external owner after close (unmount: %s)', async (unmountOnClose) => {
+    const onPick = vi.fn()
+    const onClose = vi.fn()
+    const onFocus = vi.fn(() => screen.queryByRole('menu') === null)
+    const { renderSlot } = flowProbe()
+    const { useDirectoryFlow } = occupancySource()
+    const useWorkspaces = hook(workspaceState([workspace('alpha', 'Alpha')]))
+    function Owner() {
+      const [open, setOpen] = useState(false)
+      const anchorRef = useRef<HTMLButtonElement>(null)
+      return (
+        <>
+          <button ref={anchorRef} type="button" onFocus={onFocus} onClick={() => { setOpen(true) }}>Workspace</button>
+          {(open || !unmountOnClose) && (
+            <WorkspacePicker
+              open={open} anchorRef={anchorRef}
+              useSessions={hook(sessions)} useWorkspaces={useWorkspaces}
+              onPick={onPick} onClose={() => { onClose(); setOpen(false) }}
+              createWorkspace={vi.fn()} useDirectoryFlow={useDirectoryFlow}
+              renderSlot={renderSlot} t={t}
+            />
+          )}
+        </>
+      )
+    }
+    render(<Owner />)
+    const trigger = screen.getByRole('button', { name: 'Workspace' })
+    fireEvent.click(trigger)
+    const item = screen.getByRole('menuitem', { name: 'Alpha' })
+    item.focus()
+    fireEvent.keyDown(item, { key: 'Escape', isComposing: true })
+    expect(onClose).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(item)
+
+    fireEvent.keyDown(item, { key: 'Escape' })
+    expect(screen.queryByRole('menu')).toBeNull()
+    await waitFor(() => { expect(document.activeElement).toBe(trigger) })
+    expect(onFocus).toHaveReturnedWith(true)
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(onPick).not.toHaveBeenCalled()
+  })
+
   it('lists same-title Workspaces separately and forwards the selected id', () => {
     const b = mount([workspace('alpha', 'Shared'), workspace('beta', 'Shared')])
     const entries = screen.getAllByRole('menuitem', { name: 'Shared' })

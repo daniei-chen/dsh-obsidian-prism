@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
-import { SettingsProvider, SettingsConflictError, deepEqualJson, installSettingsSection, settingsNamespace, type SettingsNamespace, type SettingsScope, type SettingsUpdateSource } from '../src/index.ts'
+import { SettingsProvider, SettingsConflictError, SettingsRegistrationConflictError, deepEqualJson, installSettingsSection, settingsNamespace, type SettingsNamespace, type SettingsScope, type SettingsUpdateSource } from '../src/index.ts'
 import { MemorySettings } from './memory.ts'
 
 /** A provider implementing only the three primitives: the Service Definition owns initialization. */
@@ -412,7 +412,7 @@ describe('second review regressions', () => {
     })
     await fiber
     await fiber.dispose()
-    await expect(scope!.update({ theme: 'light' })).rejects.toThrow(/disposed|not registered/)
+    await expect(scope!.update({ theme: 'light' })).rejects.toThrow(SettingsRegistrationConflictError)
   })
 
   it('does not notify a registrant disposed while its update was in flight', async () => {
@@ -489,12 +489,12 @@ describe('second review regressions', () => {
   it('rejects a write still queued when the service disposes', async () => {
     const { ctx, fiber } = await boot({ persistDelayMs: 20 })
     const scope = ctx.settings.register(settingsNamespace('ui-theme'), ThemeSchema)
-    const first = scope.update({ theme: 'light' })
-    const second = scope.update({ fontSize: 20 })
+    const first = scope.update({ theme: 'light' }).catch((error: unknown) => error)
+    const second = scope.update({ fontSize: 20 }).catch((error: unknown) => error)
     await new Promise(resolve => setTimeout(resolve, 5))
     await fiber.dispose()
-    await first
-    await expect(second).rejects.toThrow(/disposed before the queued/)
+    expect(await first).toBeInstanceOf(SettingsRegistrationConflictError)
+    expect(String(await second)).toMatch(/disposed before the queued/)
   })
 
   it('rejects a write still queued when the registrant disposes', async () => {
@@ -507,12 +507,12 @@ describe('second review regressions', () => {
       },
     })
     await fiber
-    const first = scope!.update({ theme: 'light' })
-    const second = scope!.update({ fontSize: 20 })
+    const first = scope!.update({ theme: 'light' }).catch((error: unknown) => error)
+    const second = scope!.update({ fontSize: 20 }).catch((error: unknown) => error)
     await new Promise(resolve => setTimeout(resolve, 5))
     await fiber.dispose()
-    await first
-    await expect(second).rejects.toThrow(/registration was disposed before the queued/)
+    expect(await first).toBeInstanceOf(SettingsRegistrationConflictError)
+    expect(await second).toBeInstanceOf(SettingsRegistrationConflictError)
   })
 
   it('snapshots the patch at call time so caller mutation cannot leak in', async () => {

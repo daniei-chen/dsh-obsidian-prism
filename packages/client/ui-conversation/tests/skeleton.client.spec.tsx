@@ -156,6 +156,7 @@ function mount(
   let pickerOwner: unknown
   const renderSlot = ((key: string, owner: object, opts?: { only?: string; fallback?: ReactNode }) => {
     slotCalls.push(key)
+    if (key === 'conversation.hero.widget') return <section aria-label="Home usage">Real usage</section>
     if (key === 'conversation.input.model' || key === 'conversation.input.plan') {
       seatOwners.push({ key, owner })
     }
@@ -296,6 +297,18 @@ describe('Hero chrome', () => {
 })
 
 describe('ConversationRoot resident composer', () => {
+  it('places optional home widgets above the composer without remounting its draft on activation', () => {
+    const b = mount(conversationSnapshot({ composerPhase: 'blank' }), undefined, undefined, { summaryBlank: true })
+    const widget = b.view.getByRole('region', { name: 'Home usage' })
+    const textarea = b.view.getByRole('textbox') as HTMLTextAreaElement
+    expect(widget.compareDocumentPosition(textarea) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    fireEvent.change(textarea, { target: { value: 'keep this draft' } })
+    act(() => { b.session.set(conversationSnapshot({ composerPhase: 'active' })) })
+    expect(b.view.queryByRole('region', { name: 'Home usage' })).toBeNull()
+    expect(b.view.getByRole('textbox')).toBe(textarea)
+    expect(textarea.value).toBe('keep this draft')
+  })
+
   it('renders the composer inert with the blocker\u2019s own reason', () => {
     const b = mount(conversationSnapshot(), undefined, undefined, {
       composerBlock: { reason: 'select a model first' },

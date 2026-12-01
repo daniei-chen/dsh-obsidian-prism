@@ -29,6 +29,7 @@ import { attachmentErrorText, imageSizeText } from '../image-labels.ts'
 import { ReferenceIcon } from '../reference/ReferenceIcon.tsx'
 import { ContextMeter } from './ContextMeter.tsx'
 import { PermissionSelect } from './PermissionSelect.tsx'
+import { SpeechInputButton } from './SpeechInputButton.tsx'
 import { isSafariBrowser, repairSafariTextareaLayout } from './safari.ts'
 import css from './InputBar.module.css'
 
@@ -139,6 +140,7 @@ export function InputBar({
   const cardRef = useRef<HTMLDivElement | null>(null)
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const mirrorRef = useRef<HTMLDivElement | null>(null)
+  const speechCaretFrameRef = useRef<number | undefined>()
   const safari = useMemo(() => isSafariBrowser(navigator), [])
   const safariNativeShrinkRef = useRef(false)
   // IME guard: composition Enter picks a candidate, it must not send. The ref outlives renders;
@@ -179,6 +181,10 @@ export function InputBar({
   // and keyboard users can reach the recovery action.
   const workspaceTrigger = inert && !removed && onRequestWorkspace !== undefined
   const textareaDisabled = removed || (locked && !workspaceTrigger)
+  useLayoutEffect(() => () => {
+    if (speechCaretFrameRef.current !== undefined) cancelAnimationFrame(speechCaretFrameRef.current)
+    speechCaretFrameRef.current = undefined
+  }, [sessionId, keyboard, locked, machineBusy, running, workspaceTrigger])
   const canSteerQueue = !locked && !machineBusy && !commandMenuOpen && empty && running && subagent === null
     && input.queue.some(row => row.placement === 'queued')
 
@@ -808,11 +814,35 @@ export function InputBar({
               {renderSlot('conversation.input.plan', { locked })}
             </div>
             {leftItems}
+            {renderSlot('conversation.input.model', { locked: modelSeatLocked })}
           </div>
           <div className={css.trailing}>
             {rightItems}
-            {renderSlot('conversation.input.model', { locked: modelSeatLocked })}
-            <ContextMeter useProjection={useProjection} t={t} />
+            {renderSlot('conversation.input.context', {}, {
+              fallback: <ContextMeter useProjection={useProjection} t={t} />,
+            })}
+            <SpeechInputButton
+              key={sessionId}
+              disabled={locked || machineBusy || running || workspaceTrigger}
+              t={t}
+              onError={showToast}
+              onTranscript={(text) => {
+                if (locked || machineBusy || running || inputRef.current === null || composingRef.current) return
+                const textarea = inputRef.current
+                const current = keyboard.snapshot.draft
+                const start = textarea.value === current ? textarea.selectionStart : current.length
+                const end = textarea.value === current ? textarea.selectionEnd : current.length
+                const next = current.slice(0, start) + text + current.slice(end)
+                keyboard.setDraft(next, { start, end, insertedLength: text.length })
+                if (speechCaretFrameRef.current !== undefined) cancelAnimationFrame(speechCaretFrameRef.current)
+                speechCaretFrameRef.current = requestAnimationFrame(() => {
+                  speechCaretFrameRef.current = undefined
+                  if (!textarea.isConnected || keyboard.snapshot.draft !== next) return
+                  textarea.focus()
+                  textarea.setSelectionRange(start + text.length, start + text.length)
+                })
+              }}
+            />
             {interruptible && (
               <Tooltip label={t('input.stop')} side="top" delayMs={500}>
                 <button

@@ -5,7 +5,7 @@ import { chmod, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, syml
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { writeFileAtomic } from '@deepseek-ai/dsh-atomic-write'
-import { settingsNamespace } from '@deepseek-ai/dsh-settings'
+import { SettingsConflictError, settingsNamespace } from '@deepseek-ai/dsh-settings'
 import { FileSettingsProvider, resolveSpec } from '../src/index.ts'
 
 interface ThemeConfig {
@@ -197,13 +197,21 @@ describe('persist', () => {
     expect(beta.get().fontSize).toBe(20)
   })
 
-  it('never follows a planted symlink at a temp path and never leaves the document a symlink', async () => {
+  it('never follows a planted symlink at a temp path and never leaves the document a symlink', async ({ skip }) => {
     const dir = await tempDir()
     const path = join(dir, 'settings.yaml')
     const victim = join(dir, 'victim.txt')
     await writeFile(victim, 'precious')
     // A hostile sibling plants the historic fixed temp name as a symlink.
-    await symlink(victim, `${path}.tmp`)
+    try {
+      await symlink(victim, `${path}.tmp`)
+    } catch (error) {
+      if (process.platform === 'win32' && (error as NodeJS.ErrnoException).code === 'EPERM') {
+        skip('Windows requires file-symlink privileges to create the adversarial fixture')
+        return
+      }
+      throw error
+    }
     const ctx = await boot({ path, watch: false })
     const scope = ctx.settings.register(settingsNamespace('ui-theme'), ThemeSchema)
     await scope.update({ theme: 'light' })
@@ -372,6 +380,76 @@ describe('persist', () => {
     await scope.update({ theme: 'light' })
     const written = JSON.parse(await readFile(path, 'utf8')) as Record<string, unknown>
     expect(written).toEqual({ other: { keep: true }, 'ui-theme': { theme: 'light' } })
+  })
+})
+
+describe('unobserved peer writes', () => {
+  it.each(['yaml', 'json'])('rejects a stale fenced %s write after reading the peer commit under the file lock', async (format) => {
+    const dir = await tempDir()
+    const path = join(dir, `settings.${format}`)
+    const first = await boot({ path, watch: false })
+    const second = await boot({ path, watch: false })
+    const ns = settingsNamespace('ui-theme')
+    const local = first.settings.register(ns, ThemeSchema)
+    const peer = second.settings.register(ns, ThemeSchema)
+    const origin = first.settings.describe().find(row => row.ns === ns)!
+    await peer.update({ fontSize: 18 })
+    const committed = await readFile(path, 'utf8')
+
+    await expect(first.settings.update(ns, { theme: 'light' }, origin.revision, origin.registrationId))
+      .rejects.toBeInstanceOf(SettingsConflictError)
+    expect(await readFile(path, 'utf8')).toBe(committed)
+    expect(local.get()).toEqual({ theme: 'dark', fontSize: 18 })
+    const refreshed = first.settings.describe().find(row => row.ns === ns)!
+    await first.settings.update(ns, { theme: 'light' }, refreshed.revision, refreshed.registrationId)
+    expect(local.get()).toEqual({ theme: 'light', fontSize: 18 })
+  })
+
+  it('merges an unfenced owner patch with the peer namespace instead of replacing its unrelated fields', async () => {
+    const dir = await tempDir()
+    const path = join(dir, 'settings.yaml')
+    const first = await boot({ path, watch: false })
+    const second = await boot({ path, watch: false })
+    const ns = settingsNamespace('ui-theme')
+    const local = first.settings.register(ns, ThemeSchema)
+    const peer = second.settings.register(ns, ThemeSchema)
+    await local.update({ theme: 'dark', fontSize: 14 })
+    await peer.update({ fontSize: 18 })
+    await local.update({ theme: 'light' })
+
+    expect(local.get()).toEqual({ theme: 'light', fontSize: 18 })
+    const reloaded = await boot({ path, watch: false })
+    expect(reloaded.settings.register(ns, ThemeSchema).get()).toEqual({ theme: 'light', fontSize: 18 })
+  })
+
+  it('applies path operations against the freshly read peer section', async () => {
+    const dir = await tempDir()
+    const path = join(dir, 'settings.yaml')
+    const first = await boot({ path, watch: false })
+    const second = await boot({ path, watch: false })
+    const ns = settingsNamespace('ui-theme')
+    const local = first.settings.register(ns, ThemeSchema)
+    const peer = second.settings.register(ns, ThemeSchema)
+    await peer.update({ fontSize: 18 })
+    await first.settings.mutate(ns, [{ op: 'set', path: ['theme'], value: 'light' }])
+
+    expect(local.get()).toEqual({ theme: 'light', fontSize: 18 })
+    expect(await readFile(path, 'utf8')).toContain('fontSize: 18')
+  })
+
+  it('retains explicit replacement semantics after discovering the peer section', async () => {
+    const dir = await tempDir()
+    const path = join(dir, 'settings.yaml')
+    const first = await boot({ path, watch: false })
+    const second = await boot({ path, watch: false })
+    const ns = settingsNamespace('ui-theme')
+    const local = first.settings.register(ns, ThemeSchema)
+    const peer = second.settings.register(ns, ThemeSchema)
+    await peer.update({ fontSize: 18 })
+    await local.replace({ theme: 'light' })
+
+    expect(local.get()).toEqual({ theme: 'light', fontSize: 14 })
+    expect(await readFile(path, 'utf8')).not.toContain('fontSize:')
   })
 })
 

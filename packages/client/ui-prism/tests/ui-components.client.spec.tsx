@@ -1,28 +1,39 @@
 // @vitest-environment jsdom
 import { useSyncExternalStore } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createPrismStore } from '../src/client/store.ts'
 import { PrismGeneralRow } from '../src/client/ui/PrismGeneralRow.tsx'
-import { PrismFooterAction } from '../src/client/ui/PrismFooterAction.tsx'
 import { PrismOverlay } from '../src/client/ui/PrismOverlay.tsx'
 import { PrismSettingsSection } from '../src/client/ui/PrismSettingsSection.tsx'
 import { DEFAULT_PRISM_SETTINGS } from '../src/shared/schema.ts'
 import { translatePrism } from '../src/shared/i18n.ts'
+import { createPrismSettingsMutationLane } from '../src/client/runtime/settings-mutation-lane.ts'
+
+const mutationIdMatcher: unknown = expect.stringMatching(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i)
+
+const lanes: ReturnType<typeof createPrismSettingsMutationLane>[] = []
 
 afterEach(() => {
   cleanup()
+  for (const lane of lanes.splice(0)) lane.dispose()
+  vi.restoreAllMocks()
 })
 
 function stubRuntimeProps() {
+  const lane = createPrismSettingsMutationLane()
+  lanes.push(lane)
   const handle = createPrismStore()
   const instance = handle.create()
+  instance.actions.syncSettings(DEFAULT_PRISM_SETTINGS, 'memory', 1)
   const useStore = (<T,>(selector: (s: ReturnType<typeof instance.store.getSnapshot>) => T) =>
     selector(instance.store.getSnapshot())) as never
   const stubHook = (() => undefined) as never
   return {
     instance,
     runtime: {
+      runSettingsOperation: lane.run,
+      ...lane.revisions,
       useSessions: stubHook,
       useWorkspaces: stubHook,
       useStore,
@@ -32,7 +43,24 @@ function stubRuntimeProps() {
 }
 
 describe('ui-prism React slot components', () => {
-  it('renders PrismGeneralRow, PrismFooterAction, and PrismOverlay and dispatches user actions', () => {
+  it('shows rejected quick-setting saves and ignores an older failure after a newer action', async () => {
+    const { instance, runtime } = stubRuntimeProps()
+    instance.actions.syncEnvironment('en', 'dark')
+    let rejectOld!: (error: Error) => void
+    const oldSave = new Promise<void>((_resolve, reject) => { rejectOld = reject })
+    const setEnabled = vi.fn(() => oldSave)
+    const applyPreset = vi.fn(async (): Promise<void> => { throw new Error('disk read-only') })
+    render(<PrismGeneralRow {...runtime} setEnabled={setEnabled} applyPreset={applyPreset} />)
+    fireEvent.click(screen.getByText('Enabled'))
+    fireEvent.click(screen.getByText('Deep Focus'))
+    await waitFor(() => { expect(screen.getByRole('alert').textContent).toBe(translatePrism('en', 'operationError')) })
+    applyPreset.mockResolvedValueOnce(undefined)
+    fireEvent.click(screen.getByText('Deep Focus'))
+    await act(async () => { rejectOld(new Error('late failure')) })
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('renders native settings controls and PrismOverlay and dispatches user actions', () => {
     const { instance, runtime } = stubRuntimeProps()
     instance.actions.syncEnvironment('en', 'dark')
 
@@ -45,29 +73,6 @@ describe('ui-prism React slot components', () => {
     expect(setEnabled).toHaveBeenCalledWith(false)
     fireEvent.click(screen.getByText('Deep Focus'))
     expect(applyPreset).toHaveBeenCalledWith('focus')
-
-    const cyclePalette = vi.fn()
-    const { rerender: rerenderFooter } = render(
-      <PrismFooterAction {...runtime} wide={true} cyclePalette={cyclePalette} />,
-    )
-    fireEvent.click(screen.getByTitle('Cycle Prism Theme Preset'))
-    expect(cyclePalette).toHaveBeenCalledWith('warm')
-
-    instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, palette: 'warm' }, 'memory', 1)
-    rerenderFooter(<PrismFooterAction {...runtime} wide={true} cyclePalette={cyclePalette} />)
-    expect(screen.getByText('Warm Charcoal / Alabaster')).toBeTruthy()
-
-    instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, palette: 'host' }, 'memory', 2)
-    rerenderFooter(<PrismFooterAction {...runtime} wide={true} cyclePalette={cyclePalette} />)
-    expect(screen.getByText('Follow Host')).toBeTruthy()
-    fireEvent.click(screen.getByTitle('Cycle Prism Theme Preset'))
-    expect(cyclePalette).toHaveBeenCalledWith('obsidian')
-
-    instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, enabled: false }, 'memory', 3)
-    rerenderFooter(<PrismFooterAction {...runtime} wide={false} cyclePalette={cyclePalette} />)
-    expect(screen.queryByText('Disabled')).toBeNull()
-    rerenderFooter(<PrismFooterAction {...runtime} wide={true} cyclePalette={cyclePalette} />)
-    expect(screen.getAllByText('Disabled').length).toBeGreaterThanOrEqual(1)
 
     instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, enabled: true }, 'memory', 4)
     const { container: overlayOn } = render(<PrismOverlay {...runtime} />)
@@ -146,6 +151,8 @@ describe('ui-prism React slot components', () => {
     expect(setField).toHaveBeenCalledWith('homeLayout', 'classic')
     fireEvent.click(screen.getAllByText('On')[1]!)
     expect(setField).toHaveBeenCalledWith('homeRipple', true)
+    fireEvent.click(document.querySelector('[data-prism-home-glow-opt="false"]')!)
+    expect(setField).toHaveBeenCalledWith('homeGlow', false)
     fireEvent.click(screen.getByText('Full'))
     expect(setField).toHaveBeenCalledWith('convRipple', 'full')
     fireEvent.click(document.querySelector('[data-prism-target-fps-opt="120"]')!)
@@ -214,6 +221,8 @@ describe('ui-prism React slot components', () => {
     expect(setField).toHaveBeenCalledWith('scrollBottomMotion', 'instant')
     fireEvent.click(screen.getByText('Deepy Whale'))
     expect(setField).toHaveBeenCalledWith('mascot', 'whale')
+    fireEvent.change(screen.getByLabelText('Whale Habitat'), { target: { value: 'crystal' } })
+    expect(setField).toHaveBeenCalledWith('mascotHabitat', 'crystal')
     fireEvent.click(screen.getByText('Spout'))
     expect(document.querySelector('[data-prism-whale-casting-stage]')).not.toBeNull()
 
@@ -246,6 +255,8 @@ describe('ui-prism React slot components', () => {
     expect(setField).toHaveBeenCalledWith('effortMemory', 'off')
     fireEvent.click(document.querySelector('[data-prism-periodic-picker-opt="on"]')!)
     expect(setField).toHaveBeenCalledWith('periodicModelPicker', 'on')
+    fireEvent.click(document.querySelector('[data-prism-periodic-picker-mode-opt="keyboard3d"]')!)
+    expect(setField).toHaveBeenCalledWith('periodicPickerMode', 'keyboard3d')
 
     // Switch to Config & About tab and verify Section 7 attribution + export/import/reset
     fireEvent.click(screen.getByText('Config & About'))
@@ -353,6 +364,32 @@ describe('ui-prism React slot components', () => {
     if (linkOpt) fireEvent.click(linkOpt)
 
     const rpcLog: Array<{ url: string; action: string; params: Record<string, unknown> }> = []
+    const dispatchSpy = vi.spyOn(window, 'dispatchEvent')
+    const expectConfigAfter = async (
+      area: 'thought' | 'suggester' | 'wallpaper',
+      detail: Record<string, unknown>,
+      action: () => void,
+      count = 1,
+    ): Promise<void> => {
+      const start = dispatchSpy.mock.calls.length
+      action()
+      await waitFor(() => {
+        const events = dispatchSpy.mock.calls.slice(start).map(([event]) => event)
+          .filter(event => event.type === `dsh:prism:${area}-config`)
+        expect(events).toHaveLength(count)
+        expect((events.at(-1) as CustomEvent<Record<string, unknown>>).detail).toMatchObject(detail)
+      })
+    }
+    const expectBetaError = async (detail?: string): Promise<void> => {
+      const label = translatePrism('en', 'operationError')
+      await waitFor(() => {
+        expect(document.querySelector('[data-prism-beta-status]')?.textContent).toBe(detail ? `${label} · ${detail}` : label)
+      })
+      expect(screen.queryByText('Wallpaper applied')).toBeNull()
+      expect(screen.queryByText('Suggester cache cleared')).toBeNull()
+    }
+    let thoughtToolSummaries = true
+    let thoughtTitles = false
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
       const urlStr = typeof url === 'string' ? url : ''
       const bodyStr = typeof init?.body === 'string' ? init.body : '{}'
@@ -386,8 +423,8 @@ describe('ui-prism React slot components', () => {
           customPrompt: 'Initial prompt',
           proxyMode: 'auto',
           proxyUrl: '',
-          translateToolSummaries: true,
-          translateTitles: false,
+          translateToolSummaries: thoughtToolSummaries,
+          translateTitles: thoughtTitles,
         }), { status: 200 })
       }
       if (urlStr.includes('/suggester/rpc') && action === 'get-config') {
@@ -427,6 +464,8 @@ describe('ui-prism React slot components', () => {
         return new Response(JSON.stringify({ ok: true, mediaPath: '/tmp/bg.png' }), { status: 200 })
       }
       if (urlStr.includes('/thought/rpc') && action === 'save-config') {
+        if (typeof params.translateToolSummaries === 'boolean') thoughtToolSummaries = params.translateToolSummaries
+        if (typeof params.translateTitles === 'boolean') thoughtTitles = params.translateTitles
         if (typeof params.deleteProfileId === 'string') {
           return new Response(JSON.stringify({
             ok: true,
@@ -436,6 +475,8 @@ describe('ui-prism React slot components', () => {
         }
         return new Response(JSON.stringify({
           ok: true,
+          translateToolSummaries: thoughtToolSummaries,
+          translateTitles: thoughtTitles,
           activeProfileId: 'prof-1',
           profiles: [{
             id: 'prof-1',
@@ -490,8 +531,6 @@ describe('ui-prism React slot components', () => {
     await screen.findByText('Deleted')
 
     fireEvent.click(screen.getByText('Beta Lab'))
-    const studioOn = document.querySelector<HTMLButtonElement>('[data-prism-sidebar-studio-opt="on"]')
-    if (studioOn) fireEvent.click(studioOn)
     const sugOn = document.querySelector<HTMLButtonElement>('[data-prism-suggester-opt="true"]')
     if (sugOn) fireEvent.click(sugOn)
     await waitFor(() => {
@@ -500,8 +539,10 @@ describe('ui-prism React slot components', () => {
     fireEvent.change(screen.getByLabelText('Suggester AI Profile'), { target: { value: 'prof-1' } })
     fireEvent.change(screen.getByLabelText('Suggester Model ID'), { target: { value: 'deepseek-reasoner' } })
     fireEvent.change(screen.getByLabelText('Cache TTL (Minutes)'), { target: { value: '30' } })
-    const ttlSave = rpcLog.findLast(c => c.url.includes('/suggester/rpc') && c.action === 'save-config')
-    expect(ttlSave?.params.ttlMinutes).toBe(30)
+    await waitFor(() => {
+      const ttlSave = rpcLog.findLast(c => c.url.includes('/suggester/rpc') && c.action === 'save-config')
+      expect(ttlSave?.params.ttlMinutes).toBe(30)
+    })
     fireEvent.click(screen.getByText('Fetch Models'))
     await screen.findByText('Loaded 2 suggester models')
     fireEvent.change(screen.getByLabelText('Suggester Model ID list'), { target: { value: 'deepseek-chat' } })
@@ -517,20 +558,29 @@ describe('ui-prism React slot components', () => {
     await screen.findByText('Wallpaper applied')
     fireEvent.click(document.querySelector('[data-prism-wallpaper-pause-opt="false"]')!)
     fireEvent.click(screen.getByText('Choose Media'))
-    await waitFor(() => { expect(fetchSpy).toHaveBeenCalled() })
-    for (const rangeInput of Array.from(document.querySelectorAll<HTMLInputElement>('input[type="range"]'))) {
-      const val = rangeInput.max === '24' ? '12' : '0.4'
-      fireEvent.change(rangeInput, { target: { value: val } })
-    }
-    fireEvent.change(screen.getByLabelText('Media Fit Mode'), { target: { value: 'contain' } })
-    fireEvent.click(screen.getByText('Clear Wallpaper'))
+    await waitFor(() => {
+      expect(screen.getByPlaceholderText<HTMLInputElement>('Local Image or Video Path').value).toBe('/tmp/bg.png')
+    })
+    await expectConfigAfter('wallpaper', { enabled: false, mediaPath: '' }, () => {
+      for (const rangeInput of Array.from(document.querySelectorAll<HTMLInputElement>('input[type="range"]'))) {
+        const val = rangeInput.max === '24' ? '12' : '0.4'
+        fireEvent.change(rangeInput, { target: { value: val } })
+      }
+      fireEvent.change(screen.getByLabelText('Media Fit Mode'), { target: { value: 'contain' } })
+      fireEvent.click(screen.getByText('Clear Wallpaper'))
+    }, 5)
 
     // Thought tab toggles (tool summaries, titles, model select, error catch paths)
     fireEvent.click(screen.getByText('Thought Translator'))
-    fireEvent.click(document.querySelector('[data-prism-thought-tool-summaries-opt="true"]')!)
-    fireEvent.click(document.querySelector('[data-prism-thought-titles-opt="true"]')!)
-    fireEvent.click(document.querySelector('[data-prism-thought-tool-summaries-opt="false"]')!)
-    fireEvent.click(document.querySelector('[data-prism-thought-titles-opt="false"]')!)
+    await waitFor(() => {
+      expect(document.querySelector('[data-prism-thought-tool-summaries-opt="true"]')?.getAttribute('aria-pressed')).toBe('true')
+    })
+    await expectConfigAfter('thought', { translateToolSummaries: false, translateTitles: false }, () => {
+      fireEvent.click(document.querySelector('[data-prism-thought-tool-summaries-opt="true"]')!)
+      fireEvent.click(document.querySelector('[data-prism-thought-titles-opt="true"]')!)
+      fireEvent.click(document.querySelector('[data-prism-thought-tool-summaries-opt="false"]')!)
+      fireEvent.click(document.querySelector('[data-prism-thought-titles-opt="false"]')!)
+    }, 4)
     const modelInput = screen.getByPlaceholderText('Model Name') as HTMLInputElement
     fireEvent.change(modelInput, { target: { value: '' } })
     fireEvent.click(screen.getByText('Fetch Models'))
@@ -548,7 +598,8 @@ describe('ui-prism React slot components', () => {
     fireEvent.click(screen.getByText('1-Click Diagnose'))
     await screen.findByText('RPC err')
     fireEvent.click(screen.getByText('Clear Cache'))
-    await screen.findByText('Cache cleared')
+    await screen.findByText(translatePrism('en', 'operationError'))
+    expect(screen.queryByText('Cache cleared')).toBeNull()
 
     fireEvent.click(screen.getByText('Beta Lab'))
     const wpOff = document.querySelector<HTMLButtonElement>('[data-prism-wallpaper-opt="false"]')
@@ -557,52 +608,56 @@ describe('ui-prism React slot components', () => {
       fireEvent.change(rangeInput, { target: { value: rangeInput.max === '24' ? '4' : '0.3' } })
     }
     fireEvent.change(screen.getByLabelText('Media Fit Mode'), { target: { value: 'cover' } })
+    await expectBetaError('RPC err')
 
     fetchSpy.mockRestore()
     const rpcSpy = vi.spyOn(globalThis, 'fetch')
-    rpcSpy.mockReset()
+    rpcSpy.mockImplementation(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }))
     rpcSpy.mockRejectedValueOnce(new Error('Pick cancelled by user'))
     fireEvent.click(screen.getByText('Choose Media'))
-    await screen.findByText('Pick cancelled by user')
+    await expectBetaError('Pick cancelled by user')
     rpcSpy.mockRejectedValueOnce('str pick err')
     fireEvent.click(screen.getByText('Choose Media'))
-    await screen.findByText('Pick cancelled')
+    await expectBetaError()
     rpcSpy.mockRejectedValueOnce(new Error('sug save err'))
     fireEvent.change(screen.getByLabelText('Cache TTL (Minutes)'), { target: { value: '0' } })
+    await expectBetaError('sug save err')
     const sugOff = document.querySelector<HTMLButtonElement>('[data-prism-suggester-opt="false"]')
-    if (sugOff) fireEvent.click(sugOff)
-    rpcSpy.mockResolvedValueOnce(new Response(JSON.stringify({ mediaPath: '/media/off.png' }), { status: 200 }))
-    fireEvent.click(screen.getByText('Choose Media'))
-    await waitFor(() => {
-      expect(screen.getByPlaceholderText<HTMLInputElement>('Local Image or Video Path').value).toBe('/media/off.png')
+    expect(sugOff).not.toBeNull()
+    await expectConfigAfter('suggester', { enabled: false }, () => { fireEvent.click(sugOff!) })
+    rpcSpy.mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, mediaPath: '/media/off.png' }), { status: 200 }))
+    await expectConfigAfter('wallpaper', { enabled: true, mediaPath: '/media/off.png' }, () => {
+      fireEvent.click(screen.getByText('Choose Media'))
     })
+    expect(screen.getByPlaceholderText<HTMLInputElement>('Local Image or Video Path').value).toBe('/media/off.png')
     rpcSpy.mockResolvedValueOnce(new Response(JSON.stringify({ ok: false, error: 'WP denied' }), { status: 200 }))
     const wpOnLive = document.querySelector<HTMLButtonElement>('[data-prism-wallpaper-opt="true"]')
     if (wpOnLive) fireEvent.click(wpOnLive)
-    await screen.findByText('WP denied')
+    await expectBetaError('WP denied')
     rpcSpy.mockResolvedValueOnce(new Response(JSON.stringify({ ok: false, error: 'Bad path' }), { status: 200 }))
     fireEvent.click(document.querySelector('[data-prism-wallpaper-apply]')!)
-    await screen.findByText('Bad path')
+    await expectBetaError('Bad path')
     rpcSpy.mockRejectedValueOnce(new Error('Apply err'))
     fireEvent.click(document.querySelector('[data-prism-wallpaper-apply]')!)
-    await screen.findByText('Apply err')
+    await expectBetaError('Apply err')
     rpcSpy.mockRejectedValueOnce('str apply err')
     fireEvent.click(document.querySelector('[data-prism-wallpaper-apply]')!)
-    await screen.findByText('Apply failed')
+    await expectBetaError()
     rpcSpy.mockRejectedValueOnce(new Error('clear sug fail'))
     fireEvent.click(screen.getByText('Clear Suggester Cache'))
+    await expectBetaError('clear sug fail')
     rpcSpy.mockResolvedValueOnce(new Response(JSON.stringify({ ok: false, error: 'Sug fetch fail' }), { status: 200 }))
     fireEvent.click(screen.getByText('Fetch Models'))
-    await screen.findByText('Sug fetch fail')
+    await expectBetaError('Sug fetch fail')
     rpcSpy.mockRejectedValueOnce('str sug fetch')
     fireEvent.click(screen.getByText('Fetch Models'))
-    await screen.findByText('Fetch failed')
+    await expectBetaError()
     rpcSpy.mockResolvedValueOnce(new Response(JSON.stringify({ ok: false, error: 'Sug test fail' }), { status: 200 }))
     fireEvent.click(screen.getByText('Test Suggester'))
-    await screen.findByText('Sug test fail')
+    await expectBetaError('Sug test fail')
     rpcSpy.mockRejectedValueOnce('str sug test')
     fireEvent.click(screen.getByText('Test Suggester'))
-    await screen.findByText('Test failed')
+    await expectBetaError()
 
     fireEvent.click(screen.getByText('Thought Translator'))
     rpcSpy.mockRejectedValueOnce('fetch str')
@@ -611,13 +666,13 @@ describe('ui-prism React slot components', () => {
     rpcSpy.mockResolvedValueOnce(new Response(JSON.stringify({ ok: false, error: 'Models err' }), { status: 200 }))
     fireEvent.click(screen.getByText('Fetch Models'))
     await screen.findByText('Models err')
-    rpcSpy.mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 200 }))
+    rpcSpy.mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }))
     fireEvent.click(screen.getByText('Fetch Models'))
     await screen.findByText('Loaded 0 models')
     rpcSpy.mockResolvedValueOnce(new Response(JSON.stringify({ ok: false, error: 'Test err' }), { status: 200 }))
     fireEvent.click(screen.getByText('Send Test'))
     await screen.findByText('Test err')
-    rpcSpy.mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 200 }))
+    rpcSpy.mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }))
     fireEvent.click(screen.getByText('Send Test'))
     await screen.findByText('OK')
     rpcSpy.mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }))
@@ -627,17 +682,27 @@ describe('ui-prism React slot components', () => {
     fireEvent.click(screen.getByText('1-Click Diagnose'))
     await screen.findByText('Issue detected')
 
+    const readsBeforeBeta = rpcSpy.mock.calls.length
     fireEvent.click(screen.getByText('Beta Lab'))
-    rpcSpy.mockResolvedValueOnce(new Response(JSON.stringify({ path: '/media/p.png' }), { status: 200 }))
-    fireEvent.click(screen.getByText('Choose Media'))
-    rpcSpy.mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 200 }))
-    fireEvent.click(screen.getByText('Choose Media'))
     await waitFor(() => {
-      expect(screen.getByPlaceholderText<HTMLInputElement>('Local Image or Video Path').value).toBe('/media/p.png')
+      expect(rpcSpy.mock.calls.slice(readsBeforeBeta).some(([url, init]) => {
+        const body = JSON.parse(typeof init?.body === 'string' ? init.body : '{}') as { action?: string }
+        return typeof url === 'string' && url.includes('/wallpaper/') && body.action === 'get-config'
+      })).toBe(true)
     })
+    rpcSpy.mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, path: '/media/p.png' }), { status: 200 }))
+    await expectConfigAfter('wallpaper', { enabled: true, mediaPath: '/media/p.png' }, () => {
+      fireEvent.click(screen.getByText('Choose Media'))
+    })
+    rpcSpy.mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }))
+    await expectConfigAfter('wallpaper', {}, () => {
+      fireEvent.click(screen.getByText('Choose Media'))
+    })
+    expect(screen.getByPlaceholderText<HTMLInputElement>('Local Image or Video Path').value).toBe('/media/p.png')
 
     rpcSpy.mockRejectedValue('str err2')
     fireEvent.click(screen.getByText('Clear Wallpaper'))
+    await expectBetaError()
     fireEvent.click(screen.getByText('Thought Translator'))
     fireEvent.click(screen.getByText('Save Profile'))
     await screen.findByText('Save failed')
@@ -681,12 +746,13 @@ describe('ui-prism React slot components', () => {
     rpcSpy.mockReset()
     let holdHydrate!: (r: Response) => void
     rpcSpy.mockImplementationOnce(() => new Promise<Response>((r) => { holdHydrate = r }))
-      .mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }))
+      .mockImplementation(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }))
     const viewCancel = render(<PrismSettingsSection {...cancelProps} />)
+    await waitFor(() => { expect(holdHydrate).toBeTypeOf('function') })
     viewCancel.unmount()
-    holdHydrate(new Response(JSON.stringify({ ok: true, activeProfileId: 'p1', profiles: [] }), { status: 200 }))
-    await Promise.resolve()
-    await Promise.resolve()
+    await act(async () => {
+      holdHydrate(new Response(JSON.stringify({ ok: true, activeProfileId: 'p1', profiles: [] }), { status: 200 }))
+    })
 
     rpcSpy.mockImplementation(async (url, init) => {
       const u = typeof url === 'string' ? url : ''
@@ -712,14 +778,17 @@ describe('ui-prism React slot components', () => {
     render(<PrismSettingsSection {...cancelProps} />)
     fireEvent.click(screen.getByText('Thought Translator'))
     await waitFor(() => {
-      expect(rpcSpy).toHaveBeenCalled()
+      expect(document.querySelector('[data-prism-thought-tool-summaries-opt="true"]')?.getAttribute('aria-pressed')).toBe('true')
     })
     rpcSpy.mockRejectedValueOnce(new Error('ts err'))
     fireEvent.click(document.querySelector('[data-prism-thought-tool-summaries-opt="false"]')!)
+    await screen.findByText('ts err')
     rpcSpy.mockRejectedValueOnce(new Error('tt err'))
     fireEvent.click(document.querySelector('[data-prism-thought-titles-opt="true"]')!)
+    await screen.findByText('tt err')
     rpcSpy.mockRejectedValueOnce(new Error('prof err'))
     fireEvent.change(screen.getByLabelText('Active AI Profile'), { target: { value: '' } })
+    await screen.findByText('prof err')
     fireEvent.change(screen.getByPlaceholderText('API Base URL'), { target: { value: '' } })
     fireEvent.click(screen.getByText('Save Profile'))
     await screen.findByText('Saved')
@@ -740,13 +809,15 @@ describe('ui-prism React slot components', () => {
     await waitFor(() => {
       expect(screen.getByPlaceholderText<HTMLInputElement>('Local Image or Video Path').value).toBe('/media/from-path.png')
     })
-    fireEvent.click(document.querySelector('[data-prism-suggester-opt="true"]')!)
+    await expectConfigAfter('suggester', { enabled: true }, () => {
+      fireEvent.click(document.querySelector('[data-prism-suggester-opt="true"]')!)
+    })
     fireEvent.change(screen.getByLabelText('Suggester Model ID'), { target: { value: 'm-ignored' } })
     // Empty-profile Fetch/Test ok:false without error, plus model dropdown when empty profile
     fireEvent.click(screen.getByText('Fetch Models'))
-    await screen.findByText('Fetch failed')
+    await expectBetaError()
     fireEvent.click(screen.getByText('Test Suggester'))
-    await screen.findByText('Test failed')
+    await expectBetaError()
     rpcSpy.mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, models: ['m1', 'm2'] }), { status: 200 }))
     fireEvent.click(screen.getByText('Fetch Models'))
     await screen.findByText('Loaded 2 suggester models')
@@ -758,23 +829,24 @@ describe('ui-prism React slot components', () => {
     // Sliders & Pause-on-Blur while wallpaperEnabled === true & set-config rejects / ok:false without error
     rpcSpy.mockRejectedValueOnce(new Error('pause err'))
     fireEvent.click(document.querySelector('[data-prism-wallpaper-pause-opt="true"]')!)
+    await expectBetaError('pause err')
     for (const rangeInput of Array.from(document.querySelectorAll<HTMLInputElement>('input[type="range"]'))) {
       fireEvent.change(rangeInput, { target: { value: rangeInput.max === '24' ? '12' : '0.5' } })
     }
     fireEvent.change(screen.getByLabelText('Media Fit Mode'), { target: { value: 'contain' } })
     fireEvent.click(document.querySelector('[data-prism-wallpaper-opt="true"]')!)
-    await screen.findByText('Save failed')
+    await expectBetaError()
     fireEvent.change(screen.getByPlaceholderText('Local Image or Video Path'), { target: { value: '' } })
     fireEvent.click(document.querySelector('[data-prism-wallpaper-apply]')!)
-    await screen.findByText('Apply failed')
+    await expectBetaError()
 
     // Cover fetch/test/save error instanceof Error on Suggester & Wallpaper Apply success with minimal response
     rpcSpy.mockRejectedValueOnce(new Error('Sug fetch err'))
     fireEvent.click(screen.getByText('Fetch Models'))
-    await screen.findByText('Sug fetch err')
+    await expectBetaError('Sug fetch err')
     rpcSpy.mockRejectedValueOnce(new Error('Sug test err'))
     fireEvent.click(screen.getByText('Test Suggester'))
-    await screen.findByText('Sug test err')
+    await expectBetaError('Sug test err')
     rpcSpy.mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }))
     fireEvent.click(document.querySelector('[data-prism-wallpaper-apply]')!)
     await screen.findByText('Wallpaper applied')
@@ -814,23 +886,28 @@ describe('ui-prism React slot components', () => {
       expect(screen.getByLabelText<HTMLInputElement>('Suggester Model ID').value).toBe('m-init')
     })
     fireEvent.click(document.querySelector('[data-prism-suggester-opt="false"]')!)
+    await expectBetaError('save-cfg err')
     fireEvent.click(screen.getByText('Test Suggester'))
     await screen.findByText('Suggester OK')
     fireEvent.click(screen.getByText('Fetch Models'))
     await screen.findByText('Loaded 0 suggester models')
     fireEvent.change(screen.getByLabelText('Suggester AI Profile'), { target: { value: 'sp1' } })
+    await expectBetaError('save-cfg err')
     fireEvent.click(document.querySelector('[data-prism-suggester-opt="true"]')!)
+    await expectBetaError('save-cfg err')
     fireEvent.click(screen.getByText('Test Suggester'))
     await screen.findByText('Suggester OK')
     fireEvent.change(screen.getByLabelText('Suggester Model ID'), { target: { value: 'm-typed' } })
+    await expectBetaError('save-cfg err')
     rpcSpy.mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, models: ['m-init', 'm-alt'] }), { status: 200 }))
     fireEvent.click(screen.getByText('Fetch Models'))
     await screen.findByText('Loaded 2 suggester models')
     fireEvent.change(screen.getByLabelText('Suggester Model ID list'), { target: { value: 'm-alt' } })
+    await expectBetaError('save-cfg err')
     for (const rangeInput of Array.from(document.querySelectorAll<HTMLInputElement>('input[type="range"]'))) {
       if (rangeInput.max === '24') fireEvent.change(rangeInput, { target: { value: '12' } })
     }
-    await Promise.resolve()
+    await expectBetaError('wp err')
 
     // Third pass: Thought translateTitles-only boolean + Suggester profile without model entry in modelsByProfile
     cleanup()
@@ -855,19 +932,27 @@ describe('ui-prism React slot components', () => {
     await waitFor(() => {
       expect(screen.getByLabelText<HTMLSelectElement>('Suggester AI Profile').value).toBe('sp-empty')
     })
-    fireEvent.click(document.querySelector('[data-prism-suggester-opt="true"]')!)
+    await expectConfigAfter('suggester', { enabled: true }, () => {
+      fireEvent.click(document.querySelector('[data-prism-suggester-opt="true"]')!)
+    })
     fireEvent.click(screen.getByText('Test Suggester'))
     await screen.findByText('Suggester OK')
 
     rpcSpy.mockRestore()
+    dispatchSpy.mockRestore()
   })
 
   it('supports Feature #22 all-tab, live preview variants, light hints, font clears, casting poses, thought polish, config export/import, and about details', async () => {
     const upsertCalls: Array<Record<string, unknown>> = []
+    const importCalls: Array<Record<string, unknown>> = []
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
       const u = typeof url === 'string' ? url : ''
       const b = JSON.parse(typeof init?.body === 'string' ? init.body : '{}') as Record<string, unknown>
       if (u.includes('/thought/rpc')) {
+        if (b.action === 'import-config') {
+          importCalls.push((b.params ?? {}) as Record<string, unknown>)
+          return new Response(JSON.stringify({ ok: true, importedProfilesNeedingKeys: 1 }), { status: 200 })
+        }
         if (b.action === 'get-config') {
           return new Response(JSON.stringify({
             ok: true,
@@ -1096,14 +1181,6 @@ describe('ui-prism React slot components', () => {
       expect(document.querySelector('[data-prism-thought-diagnose-grid]')).toBeTruthy()
     })
 
-    // Config & About controls: autoUpdate, updateChannel, autoArchiveOnExit, Download JSON, File import, Reset
-    fireEvent.click(document.querySelector('[data-prism-auto-update-opt="off"]')!)
-    expect(setField).toHaveBeenCalledWith('autoUpdate', 'off')
-    fireEvent.click(document.querySelector('[data-prism-update-channel-opt="beta"]')!)
-    expect(setField).toHaveBeenCalledWith('updateChannel', 'beta')
-    fireEvent.click(document.querySelector('[data-prism-auto-archive-opt="true"]')!)
-    expect(setField).toHaveBeenCalledWith('autoArchiveOnExit', true)
-
     fireEvent.click(document.querySelector('[data-prism-download-json]')!)
     expect(onExportConfig).toHaveBeenCalled()
     expect(urlCreateSpy).toHaveBeenCalledTimes(1)
@@ -1126,7 +1203,8 @@ describe('ui-prism React slot components', () => {
     fireEvent.change(fileInput, { target: { files: [mockFile] } })
     await waitFor(() => {
       expect(onImportConfig).toHaveBeenCalled()
-      expect(upsertCalls.some(c => (c.upsertProfile as { name?: string } | undefined)?.name === 'Imported')).toBe(true)
+      expect(importCalls).toContainEqual({ profiles: [{ name: 'Imported', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' }], expectedRevision: '', mutationId: mutationIdMatcher })
+      expect(screen.getByText(translatePrism('en', 'importNeedsKeys'))).toBeTruthy()
     })
 
     // Cover clear-key error & reject, skipped/unavailable diagnose, rejected import upsert, and blank activeProfileId export/download
@@ -1144,7 +1222,7 @@ describe('ui-prism React slot components', () => {
         if (b.action === 'diagnose') {
           return new Response(JSON.stringify({ ok: false, machine: { ok: false }, ai: { skipped: true } }), { status: 200 })
         }
-        if (b.action === 'save-config') {
+        if (b.action === 'save-config' || b.action === 'import-config') {
           return Promise.reject(new Error('save-err'))
         }
       }
@@ -1166,7 +1244,7 @@ describe('ui-prism React slot components', () => {
     })
     // Download JSON with thoughtActiveProfileId === '' & empty jsonBuffer
     fireEvent.click(document.querySelector('[data-prism-download-json]')!)
-    // Import file when save-config rejects
+    // Import file when its batch RPC rejects
     fireEvent.change(document.querySelector('[data-prism-import-file]')!, { target: { files: [mockFile] } })
     // Also test save-config returning ok: false on Clear Key + Export with empty profiles
     fetchSpy.mockImplementation(async (url, init) => {
@@ -1198,7 +1276,7 @@ describe('ui-prism React slot components', () => {
     })
     fireEvent.click(document.querySelector('[data-prism-thought-clear-key]')!)
     fireEvent.click(document.querySelector('[data-prism-export]')!)
-    expect(onExportConfig).toHaveBeenCalledWith(expect.objectContaining({ activeProfile: 'p-err' }))
+    expect(onExportConfig).toHaveBeenCalledWith(expect.objectContaining({ activeProfile: 'Err', activeProfileIndex: 0 }))
     fireEvent.click(screen.getByText(translatePrism('en', 'thoughtDiagnoseBtn')))
     await waitFor(() => {
       expect(screen.getAllByText('OK').length).toBeGreaterThanOrEqual(2)
@@ -1215,7 +1293,7 @@ describe('ui-prism React slot components', () => {
           profiles: [{ id: 'p-rej', name: 'Rej', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat', hasApiKey: true }],
         }), { status: 200 })
       }
-      if (u.includes('/thought/rpc') && b.action === 'save-config') {
+      if (u.includes('/thought/rpc') && (b.action === 'save-config' || b.action === 'import-config')) {
         return Promise.reject(new Error('net err'))
       }
       return new Response(JSON.stringify({ ok: true }), { status: 200 })
@@ -1230,10 +1308,8 @@ describe('ui-prism React slot components', () => {
     fireEvent.click(document.querySelector('[data-prism-thought-clear-key]')!)
     fireEvent.change(document.querySelector('[data-prism-import-file]')!, { target: { files: [mockFile] } })
     await waitFor(() => {
-      expect(screen.getByText(translatePrism('en', 'importSuccess'))).toBeTruthy()
+      expect(screen.getByText(translatePrism('en', 'importPartial'))).toBeTruthy()
     })
-    await new Promise(r => setTimeout(r, 15))
-
     fireEvent.click(screen.getByText(translatePrism('en', 'resetConfigBtn')))
     await waitFor(() => {
       expect(onReset).toHaveBeenCalledTimes(1)
@@ -1272,120 +1348,4 @@ describe('ui-prism React slot components', () => {
     navBtn.remove()
   })
 
-  it('renders PrismFooterAction in expanded and rail modes with quick-switcher popover and Studio jump', async () => {
-    const { instance, runtime } = stubRuntimeProps()
-    instance.actions.syncEnvironment('en', 'dark')
-    const cyclePalette = vi.fn()
-    const applyPreset = vi.fn()
-    const setField = vi.fn()
-
-    const settingsTrigger = document.createElement('button')
-    settingsTrigger.setAttribute('data-settings-trigger', '')
-    const spawnNav = vi.fn(() => {
-      const navBtn = document.createElement('button')
-      navBtn.setAttribute('data-settings-nav-item', 'prism')
-      navBtn.addEventListener('click', () => {
-        navBtn.dataset.clicked = '1'
-      })
-      document.body.appendChild(navBtn)
-    })
-    settingsTrigger.addEventListener('click', spawnNav)
-    document.body.appendChild(settingsTrigger)
-
-    const { rerender, unmount } = render(
-      <PrismFooterAction
-        {...runtime}
-        wide={false}
-        cyclePalette={cyclePalette}
-        applyPreset={applyPreset}
-        setField={setField}
-      />,
-    )
-
-    // Rail mode has circular toggle + popover trigger; toggle twice + innerWidth=0 fallback + disabled + non-Escape key
-    const origW = window.innerWidth
-    const origH = window.innerHeight
-    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 0 })
-    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 0 })
-    const popTrigger = document.querySelector('[data-prism-footer-popover-trigger]')!
-    expect(popTrigger).toBeTruthy()
-    fireEvent.click(popTrigger)
-    const popover = document.querySelector('[data-prism-footer-popover]')!
-    expect(popover).toBeTruthy()
-    // Non-Escape key keeps open; clicking trigger again closes
-    fireEvent.keyDown(document, { key: 'Enter' })
-    expect(document.querySelector('[data-prism-footer-popover]')).toBeTruthy()
-    fireEvent.click(popTrigger)
-    expect(document.querySelector('[data-prism-footer-popover]')).toBeNull()
-    Object.defineProperty(window, 'innerWidth', { configurable: true, value: origW })
-    Object.defineProperty(window, 'innerHeight', { configurable: true, value: origH })
-
-    fireEvent.click(popTrigger)
-
-    // Click inside popover keeps it open, change controls call handlers
-    fireEvent.pointerDown(document.querySelector('[data-prism-footer-popover]')!)
-    expect(document.querySelector('[data-prism-footer-popover]')).toBeTruthy()
-
-    fireEvent.click(document.querySelector('[data-prism-footer-enabled]')!)
-    expect(setField).toHaveBeenCalledWith('enabled', false)
-    fireEvent.click(document.querySelector('[data-prism-footer-preset="focus"]')!)
-    expect(applyPreset).toHaveBeenCalledWith('focus')
-    fireEvent.click(document.querySelector('[data-prism-footer-light-preset="alabaster"]')!)
-    expect(setField).toHaveBeenCalledWith('lightPreset', 'alabaster')
-    fireEvent.click(document.querySelector('[data-prism-footer-palette="warm"]')!)
-    expect(setField).toHaveBeenCalledWith('palette', 'warm')
-    fireEvent.click(document.querySelector('[data-prism-footer-accent="cobalt"]')!)
-    expect(setField).toHaveBeenCalledWith('accentTone', 'cobalt')
-    fireEvent.click(document.querySelector('[data-prism-footer-mascot]')!)
-    expect(setField).toHaveBeenCalledWith('mascot', 'whale')
-
-    // Studio jump opens settings trigger and clicks nav item on next macrotask
-    fireEvent.click(document.querySelector('[data-prism-footer-open-studio]')!)
-    expect(spawnNav).toHaveBeenCalledTimes(1)
-    await waitFor(() => {
-      const nav = document.querySelector('[data-settings-nav-item="prism"]') as HTMLElement | null
-      expect(nav?.dataset.clicked).toBe('1')
-    })
-
-    // Re-open in expanded mode without setField, enabled: false (quickDisable in popover), then rapid studio jumps + unmount
-    instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, enabled: false, mascot: 'whale' }, 'memory', 1)
-    rerender(
-      <PrismFooterAction
-        {...runtime}
-        wide
-        cyclePalette={cyclePalette}
-        applyPreset={applyPreset}
-      />,
-    )
-    fireEvent.click(document.querySelector('[data-prism-footer-popover-trigger]')!)
-    expect(document.querySelector('[data-prism-footer-popover]')).toBeTruthy()
-    expect(document.querySelector('[data-prism-footer-enabled]')?.textContent).toBe('Disabled')
-    fireEvent.click(document.querySelector('[data-prism-footer-palette="obsidian"]')!)
-    expect(cyclePalette).toHaveBeenCalledWith('obsidian')
-    fireEvent.keyDown(document, { key: 'Escape' })
-    expect(document.querySelector('[data-prism-footer-popover]')).toBeNull()
-
-    // Outside pointerdown closes popover
-    fireEvent.click(document.querySelector('[data-prism-footer-popover-trigger]')!)
-    expect(document.querySelector('[data-prism-footer-popover]')).toBeTruthy()
-    fireEvent.pointerDown(document.body)
-    expect(document.querySelector('[data-prism-footer-popover]')).toBeNull()
-
-    // Direct studio jump when nav item already exists, then remove nav items & schedule rapid studio jumps + unmount
-    fireEvent.click(document.querySelector('[data-prism-footer-popover-trigger]')!)
-    fireEvent.click(document.querySelector('[data-prism-footer-open-studio]')!)
-    expect(document.querySelector('[data-prism-footer-popover]')).toBeNull()
-
-    document.querySelectorAll('[data-settings-nav-item="prism"]').forEach((el) => { el.remove() })
-    // Detach spawnNav so second studio jump does not find [data-settings-nav-item="prism"] yet
-    settingsTrigger.removeEventListener('click', spawnNav)
-    fireEvent.click(document.querySelector('[data-prism-footer-popover-trigger]')!)
-    fireEvent.click(document.querySelector('[data-prism-footer-open-studio]')!)
-    fireEvent.click(document.querySelector('[data-prism-footer-popover-trigger]')!)
-    fireEvent.click(document.querySelector('[data-prism-footer-open-studio]')!)
-    unmount()
-
-    document.querySelectorAll('[data-settings-nav-item="prism"]').forEach((el) => { el.remove() })
-    settingsTrigger.remove()
-  })
 })

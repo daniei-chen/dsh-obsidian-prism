@@ -29,7 +29,7 @@ function response<T>(value: T) {
 }
 
 function welcomeView(value: unknown, revision = 0) {
-  return {
+  return { registrationId: 'fixture-registration' as never,
     ns: WELCOME_NOTICE_SETTINGS_NAMESPACE,
     schema: {},
     value,

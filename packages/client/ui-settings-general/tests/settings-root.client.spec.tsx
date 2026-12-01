@@ -5,7 +5,11 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { SettingsRootComponentProps } from '../src/client/shell-contract.ts'
 import { SettingsRoot } from '../src/client/SettingsRoot.tsx'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 
 type Row = { id: string; order: number; label: string }
 type Step = { id: string; order: number }
@@ -80,6 +84,14 @@ function openPanel() {
 }
 
 describe('SettingsRoot trigger', () => {
+  it('mounts the modal outside the sidebar so ancestor clipping cannot cover its controls', () => {
+    const { view } = mount()
+    openPanel()
+    const dialog = screen.getByRole('dialog')
+    expect(view.container.contains(dialog)).toBe(false)
+    expect(dialog.parentElement?.parentElement).toBe(document.body)
+  })
+
   it('renders the trigger seat content as the accessible name (no aria-label of its own)', () => {
     const { renderSlot } = mount()
     const trigger = screen.getByRole('button', { name: 'Settings' })
@@ -159,9 +171,106 @@ describe('SettingsPanel close paths', () => {
     openPanel()
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close' }))
   })
+
+  it('wraps Tab at both dialog edges and restores the invoking control on close', () => {
+    mount()
+    const trigger = screen.getByRole('button', { name: 'Settings' })
+    trigger.focus()
+    openPanel()
+    const first = screen.getByRole('button', { name: 'General' })
+    const last = screen.getByRole('button', { name: 'Close' })
+    const dialog = screen.getByRole('dialog')
+    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockImplementation(function (this: HTMLElement) {
+      return [this.getBoundingClientRect()] as unknown as DOMRectList
+    })
+    last.focus()
+    expect(fireEvent.keyDown(last, { key: 'Tab' })).toBe(false)
+    expect(document.activeElement).toBe(first)
+    expect(fireEvent.keyDown(first, { key: 'Tab', shiftKey: true })).toBe(false)
+    expect(document.activeElement).toBe(last)
+    fireEvent.keyDown(last, { key: 'Escape' })
+    expect(dialog.isConnected).toBe(false)
+    expect(document.activeElement).toBe(trigger)
+  })
+
+  it('skips disabled and hidden controls while leaving nested modal keyboard handling to its owner', () => {
+    mount()
+    openPanel()
+    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockImplementation(function (this: HTMLElement) {
+      return this.hidden ? [] as unknown as DOMRectList : [this.getBoundingClientRect()] as unknown as DOMRectList
+    })
+    const dialog = screen.getByRole('dialog')
+    const first = screen.getByRole('button', { name: 'General' })
+    const models = screen.getByRole('button', { name: 'Models' }) as HTMLButtonElement
+    first.hidden = true
+    models.disabled = true
+    const enabled = screen.getByRole('button', { name: 'Agent presets' })
+    const last = screen.getByRole('button', { name: 'Close' })
+    last.focus()
+    fireEvent.keyDown(last, { key: 'Tab' })
+    expect(document.activeElement).toBe(enabled)
+    const nested = document.createElement('div')
+    nested.role = 'dialog'
+    nested.setAttribute('aria-modal', 'true')
+    const input = document.createElement('input')
+    nested.append(input)
+    document.body.append(nested)
+    input.focus()
+    fireEvent.keyDown(input, { key: 'Escape' })
+    expect(dialog.isConnected).toBe(true)
+    nested.remove()
+    last.focus()
+    fireEvent.keyDown(last, { key: 'Escape' })
+    expect(dialog.isConnected).toBe(false)
+  })
 })
 
 describe('SettingsPanel navigation', () => {
+  it.each([false, true])('keeps the current section visible after narrowing (ResizeObserver: %s)', (hasObserver) => {
+    const callbacks: (() => void)[] = []
+    const disconnect = vi.fn()
+    vi.stubGlobal('ResizeObserver', hasObserver ? class {
+      constructor(callback: () => void) { callbacks.push(callback) }
+      observe() {}
+      disconnect = disconnect
+    } : undefined)
+    const { view } = mount()
+    openPanel()
+    const general = screen.getByRole('button', { name: 'General' })
+    const models = screen.getByRole('button', { name: 'Models' })
+    const list = models.parentElement!
+    let width = 400
+    Object.defineProperties(list, {
+      clientWidth: { configurable: true, get: () => width },
+      scrollWidth: { configurable: true, value: 500 },
+    })
+    const rect = (left: number, width: number) => ({ left, right: left + width, top: 0, bottom: 44, width, height: 44 }) as DOMRect
+    list.getBoundingClientRect = () => rect(0, width)
+    general.getBoundingClientRect = () => rect(-list.scrollLeft, 100)
+    models.getBoundingClientRect = () => rect(250 - list.scrollLeft, 110)
+    fireEvent.click(models)
+    expect(list.scrollLeft).toBe(0)
+    const resize = () => {
+      if (hasObserver) callbacks.at(-1)!()
+      else fireEvent(window, new Event('resize'))
+    }
+    width = 200
+    act(resize)
+    expect(list.scrollLeft).toBe(160)
+    expect(screen.getByRole('button', { name: 'Models' }).getAttribute('aria-current')).toBe('true')
+    fireEvent.click(general)
+    expect(list.scrollLeft).toBe(0)
+    fireEvent.click(models)
+    expect(list.scrollLeft).toBe(160)
+    view.unmount()
+    list.scrollLeft = 0
+    if (hasObserver) expect(disconnect).toHaveBeenCalled()
+    else {
+      fireEvent(window, new Event('resize'))
+      expect(list.scrollLeft).toBe(0)
+    }
+  })
+
   it('projects rows, marks the first active, and renders only that section', () => {
     mount()
     openPanel()

@@ -75,10 +75,6 @@ const OPTION_ATTR_MAP: Readonly<Record<string, string>> = {
   suggesterEnabled: 'data-prism-suggester-opt',
   wallpaperEnabled: 'data-prism-wallpaper-opt',
   wallpaperPauseOnBlur: 'data-prism-wallpaper-pause-opt',
-  sidebarStudio: 'data-prism-sidebar-studio-opt',
-  autoUpdate: 'data-prism-auto-update-opt',
-  updateChannel: 'data-prism-update-channel-opt',
-  autoArchiveOnExit: 'data-prism-auto-archive-opt',
 }
 
 const SELECT_OPTION_MARKER: Readonly<Record<string, string>> = {
@@ -114,7 +110,6 @@ const ROW_TITLE_MAP: Readonly<Record<string, RegExp>> = {
   periodicModelPicker: /3D Periodic Table Model Picker|长按 3D 元素周期表选模器|長按 3D 元素週期表選模器/,
   suggesterEnabled: /Enable Ghost Prompt Predictions|启用幽灵提示预测|啟用幽靈提示預測/,
   wallpaperEnabled: /Enable Custom Wallpaper|启用自定义壁纸|啟用自訂桌布/,
-  sidebarStudio: /Sidebar Studio \/ Chat Mode|侧边栏工作室 \/ 聊天模式|側邊欄工作室 \/ 聊天模式/,
 }
 
 const ROW_OPTION_INDEX: Readonly<Record<string, Readonly<Record<string, number>>>> = {
@@ -206,7 +201,7 @@ export async function setPrismToggle(
 ): Promise<void> {
   const optAttr = OPTION_ATTR_MAP[key]
   if (optAttr !== undefined) {
-    const valStr = key === 'effortMemory' || key === 'periodicModelPicker' || key === 'sidebarStudio'
+    const valStr = key === 'effortMemory' || key === 'periodicModelPicker'
       ? (enabled ? 'on' : 'off')
       : String(enabled)
     const btn = panel.locator(`[${optAttr}="${valStr}"]`)
@@ -239,8 +234,123 @@ export async function setPrismToggle(
       if (checked !== enabled) {
         await sw.click()
       }
+      return
     }
   }
+  throw new Error(`Prism toggle not found: ${key}`)
+}
+
+/**
+ * Enable the optional dashboard through native Settings and wait for its slot content.
+ * @param page - Ready Harness page.
+ * @returns Visible dashboard; callers restore defaults when sharing a host.
+ */
+export async function enablePrismDashboard(page: Page): Promise<Locator> {
+  const panel = await openPrismControlCenter(page)
+  await selectPrismTab(panel, 'appearance', /Appearance|外观/i)
+  await setPrismOption(panel, 'homeLayout', 'studio', /Studio|工作室/i)
+  await closeSettingsModal(page)
+  const dashboard = page.locator('[data-ag-cs-home-panel]')
+  await dashboard.waitFor({ state: 'visible', timeout: 10_000 })
+  expect(await dashboard.count()).toBe(1)
+  return dashboard
+}
+
+/**
+ * Import a supported settings patch and require the successful UI result.
+ * @param page - Ready Harness page.
+ * @param config - Raw settings or a configuration export envelope.
+ * @returns Open Prism Settings panel on the Config tab.
+ */
+export async function importPrismConfigViaUi(page: Page, config: Record<string, unknown>): Promise<Locator> {
+  const panel = await openPrismControlCenter(page)
+  await selectPrismTab(panel, 'config', /Config|About|配置|关于/i)
+  await panel.locator('textarea').fill(JSON.stringify(config))
+  await panel.locator('[data-prism-import]').click()
+  await expect.poll(async () => await panel.locator('[data-prism-config-status]').innerText(), {
+    timeout: 10_000,
+  }).toMatch(/validated and imported|安全.*(?:导入|匯入)/i)
+  return panel
+}
+
+/**
+ * Require the native sidebar and composer tree with no retired Studio replacements.
+ * @param page - Ready Harness page with Settings closed.
+ * @returns Resolves after the native controls and absence checks pass.
+ */
+export async function assertNativePrismLayout(page: Page): Promise<void> {
+  expect(await page.locator('[data-sidebar-root]').count()).toBe(1)
+  expect(await page.locator('[data-conversation-scroll]').count()).toBe(1)
+  expect(await page.locator('[data-composer-stack] [data-composer-root]').count()).toBe(1)
+  expect(await page.locator('[data-composer-root] textarea').count()).toBe(1)
+  expect(await page.locator('[data-composer-toolbar]').count()).toBe(1)
+  expect(await page.locator('[data-composer-root]').isVisible()).toBe(true)
+  expect(await page.locator('[data-sidebar-root]').isVisible()).toBe(true)
+  expect(await page.locator(
+    '.ag-prism-mode-dock, .ag-prism-studio-panel, .ag-prism-chat-landing, .ag-prism-row-actions, [data-studio-action], [data-studio-policy]',
+  ).count()).toBe(0)
+  expect(await page.locator('html').getAttribute('data-ag-prism-mode')).toBeNull()
+  expect(await page.locator('html').getAttribute('data-ag-prism-chat-policy')).toBeNull()
+}
+
+async function assertNativeContextHitTarget(trigger: Locator): Promise<void> {
+  await trigger.waitFor({ state: 'visible', timeout: 10_000 })
+  expect(await trigger.count()).toBe(1)
+  const box = await trigger.boundingBox()
+  expect(box).not.toBeNull()
+  expect(box!.width).toBeCloseTo(28, 0)
+  expect(box!.height).toBeCloseTo(28, 0)
+  expect(await trigger.getAttribute('aria-haspopup')).toBe('dialog')
+  expect(await trigger.getAttribute('aria-label')).toMatch(/%/)
+}
+
+/**
+ * Require a single themed context trigger in the native toolbar's 28px seat.
+ * @param page - Conversation with provider pressure and capacity available.
+ * @returns Visible trigger; speed and cache controls remain inside its popover.
+ */
+export async function assertPrismTelemetryTrigger(page: Page): Promise<Locator> {
+  const trigger = page.locator('[data-composer-toolbar] #ag-prism-pulse-bar > button[data-card="context"]')
+  await assertNativeContextHitTarget(trigger)
+  expect(await page.locator('#ag-prism-pulse-bar').count()).toBe(1)
+  expect(await page.locator('#ag-prism-pulse-bar > button').count()).toBe(1)
+  expect(await page.locator('[data-composer-toolbar] [data-card="speed"], [data-composer-toolbar] [data-card="cache"]').evaluateAll(
+    chips => chips.every(chip => chip.closest('#context-card') !== null),
+  )).toBe(true)
+  return trigger
+}
+
+/**
+ * Open the original context/vial popover from the native-sized Prism trigger.
+ * @param page - Conversation with provider pressure and capacity available.
+ * @returns Visible context dialog containing speed and cache chips.
+ */
+export async function openPrismTelemetryContext(page: Page): Promise<Locator> {
+  const trigger = await assertPrismTelemetryTrigger(page)
+  const popover = page.locator('#context-card[data-ag-pulse-vial-mode][role="dialog"]')
+  if ((await popover.count()) === 0) {
+    if ((await trigger.getAttribute('aria-expanded')) === 'true') await trigger.click()
+    await trigger.click()
+  }
+  await popover.waitFor({ state: 'visible', timeout: 10_000 })
+  expect(await trigger.getAttribute('aria-expanded')).toBe('true')
+  expect(await popover.locator('[data-card="speed"]').count()).toBe(1)
+  expect(await popover.locator('[data-card="cache"]').count()).toBe(1)
+  expect(await popover.innerText()).not.toMatch(/NaN|Infinity|undefined/)
+  return popover
+}
+
+/**
+ * Require the native context meter after Prism releases its single slot.
+ * @param page - Conversation with pressure/capacity and theme or telemetry disabled.
+ * @returns Visible native context button, with the themed contribution removed.
+ */
+export async function assertNativeContextFallback(page: Page): Promise<Locator> {
+  await page.locator('#ag-prism-pulse-bar').waitFor({ state: 'detached', timeout: 10_000 })
+  const trigger = page.locator('[data-composer-toolbar] button[aria-haspopup="dialog"]:not([data-card]):has(svg[viewBox="0 0 14 14"] circle)')
+  await assertNativeContextHitTarget(trigger)
+  expect(await page.locator('#context-card, #speed-card').count()).toBe(0)
+  return trigger
 }
 
 export async function resetPrismDefaultsViaUi(page: Page): Promise<void> {

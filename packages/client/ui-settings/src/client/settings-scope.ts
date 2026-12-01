@@ -33,6 +33,7 @@ import type {} from '@deepseek-ai/dsh-api-remotes/types'
 // never — the owning package's client-safe, type-only subpath supplies the
 // cordis `Events` entry (and with it the branded `SettingsNamespace`).
 import type {} from '@deepseek-ai/dsh-settings/types'
+import type { SettingsRegistrationId } from '@deepseek-ai/dsh-settings/types'
 import type { SettingsSchemaService } from './schema.ts'
 import { SettingsDescribeMirror, type SettingsDescribeFace } from './settings-mirror.ts'
 
@@ -55,7 +56,7 @@ export class SettingsScopeController<T> implements SettingsScope<T> {
    * mirror only folds the LATEST settlement in, so a queued successor takes
    * its fence from here first.
    */
-  private pendingRevision: number | undefined
+  private pendingRevision: { registrationId: SettingsRegistrationId; revision: number } | undefined
 
   /**
    * @param api - settings wire face (writes only; reads ride the mirror).
@@ -77,6 +78,7 @@ export class SettingsScopeController<T> implements SettingsScope<T> {
       base: undefined,
       user: undefined,
       revision: undefined,
+      registrationId: undefined,
       writable: false,
       mode: persistence,
     })
@@ -123,12 +125,24 @@ export class SettingsScopeController<T> implements SettingsScope<T> {
 
   private write(op: SettingsPathOpView): Promise<void> {
     const generation = ++this.writeGeneration
+    const submittedRegistration = this.getSnapshot().registrationId
+    const awaitingFirstView = this.mirror.getSnapshot().view === undefined
     return this.enqueue(async () => {
-      const revision = this.pendingRevision ?? this.getSnapshot().revision
+      if (this.getSnapshot().registrationId === undefined) await this.mirror.ensure()
+      if (this.isDisposed()) return
+      const snapshot = this.getSnapshot()
+      const origin = submittedRegistration ?? (awaitingFirstView ? snapshot.registrationId : undefined)
+      if (origin === undefined || snapshot.registrationId !== origin) {
+        await this.recover(generation)
+        return
+      }
+      const pending = this.pendingRevision?.registrationId === origin ? this.pendingRevision.revision : undefined
+      const revision = pending === undefined ? snapshot.revision : Math.max(pending, snapshot.revision ?? pending)
       let response: Awaited<ReturnType<SettingsFace['settings']['mutate']>>
       try {
         response = await this.api.settings.mutate({
           ns: this.spec.namespace,
+          expectedRegistrationId: origin,
           ops: [op],
           ...(revision === undefined ? {} : { expectedRevision: revision }),
         })
@@ -141,13 +155,23 @@ export class SettingsScopeController<T> implements SettingsScope<T> {
         return
       }
       if (this.disposed) return
+      if (response.result.value.registrationId !== origin) {
+        await this.recover(generation)
+        return
+      }
+      if (this.getSnapshot().registrationId !== origin) return
       if (generation === this.writeGeneration) {
         this.pendingRevision = undefined
-        this.mirror.acceptView(response.result.value)
+        this.mirror.acceptView(response.result.value, origin)
       } else {
-        this.pendingRevision = response.result.value.revision
+        this.pendingRevision = { registrationId: origin, revision: response.result.value.revision }
       }
     })
+  }
+
+  /** Read across awaits without treating the last activity check as permanent. */
+  private isDisposed(): boolean {
+    return this.disposed
   }
 
   /** Reload Host state for the latest failed write; superseded failures leave recovery to it. */
@@ -188,19 +212,28 @@ export class SettingsScopeController<T> implements SettingsScope<T> {
     const { writable } = mirrored.view
     const view = mirrored.view.namespaces.find(candidate => candidate.ns === this.spec.namespace)
     if (view === undefined) {
+      this.pendingRevision = undefined
       this.store.update((draft) => {
         draft.status = 'unavailable'
+        draft.registrationId = undefined
+        draft.revision = undefined
         draft.writable = writable
       })
       return
     }
     const decoded = this.decode(view)
+    const changedRegistration = this.getSnapshot().registrationId !== view.registrationId
+    if (changedRegistration) this.pendingRevision = undefined
     this.store.update((draft) => {
       draft.revision = view.revision
+      draft.registrationId = view.registrationId
       draft.base = view.base
       draft.user = view.user
       draft.writable = writable
-      if (decoded === undefined) return
+      if (decoded === undefined) {
+        if (changedRegistration) { draft.status = 'loading'; draft.value = undefined }
+        return
+      }
       draft.status = 'ready'
       draft.value = decoded
     })
@@ -260,6 +293,16 @@ export class SettingsScopeBinder extends Service {
    */
   describe(): SettingsDescribeFace {
     return this.mirror
+  }
+
+  /**
+   * Re-read Host settings after a direct mutation has an uncertain or rejected
+   * outcome. The shared mirror orders and coalesces this read with invalidations;
+   * failure retains its last confirmed view and error.
+   * @returns settlement after the recovery read and any queued invalidation.
+   */
+  refresh(): Promise<void> {
+    return this.mirror.load()
   }
 
   /**

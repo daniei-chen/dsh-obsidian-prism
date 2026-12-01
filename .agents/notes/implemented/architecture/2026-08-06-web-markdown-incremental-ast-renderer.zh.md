@@ -30,4 +30,6 @@ DOM 由 `tests/fixtures/markdown-dom` 钉死:fixture 录制自替换前的 react
 
 ## Consequences
 
+解析器与全部 micromark 扩展共用工作区锁文件中的同一个 `micromark-util-types` 解析结果。Token 声明扩展作用于该模块的接口；位于不同路径的兼容版本副本不共享这些声明，可能使 `Extension` 和 `TokenizeContext` 不兼容。锁文件将解析器／GFM 的两处旧引用统一到已有的 2.0.3，而不强制转换分词器类型或改变语法。强制客户端编译与 Markdown DOM／增量渲染回归验证这一依赖一致性。
+
 流式的每 chunk 工作量现在跟随不稳定尾部而非整个回复,react-markdown、remark-gfm、remark-math、rehype-katex、unified 及 hast 链退出浏览器 bundle(`mdast-util-math` 与 `micromark-util-sanitize-uri` 成为直接依赖;两者原本就是传递依赖)。包自有约 25 个节点映射、其测试以及 KaTeX DOM 转换——代价由冻结其输出的 fixture 约定对冲。两个行为偏差,均在定稿的全量解析处自愈:定义落在冻结边界另一侧的引用式链接或脚注在流式期间渲染为字面文本;当脚注定义先冻结而引用块仍不稳定时,脚注引用可能闪回字面文本。本模块与 KaTeX 转换假定浏览器 DOM(`DOMParser`),这个 client-only 包本就如此。

@@ -19,9 +19,13 @@ import {
   waitForSettledReply,
 } from '../helpers/onboarding.ts'
 import {
+  assertNativePrismLayout,
+  assertPrismTelemetryTrigger,
   closeSettingsModal,
+  enablePrismDashboard,
   findPrismSettingRow,
   openPrismControlCenter,
+  openPrismTelemetryContext,
   resetPrismDefaultsViaUi,
   selectPrismTab,
   setHostAppearanceTheme,
@@ -226,17 +230,24 @@ describe('Prism Tier 3 Cross-Feature Pairwise Combination Specs (T3-01..T3-24)',
       expect(await page.evaluate(() => document.documentElement.getAttribute('data-ag-cs-motion'))).toBe('off')
       expect(await page.locator('.ag-cs-mascot-stage').count()).toBe(1)
 
-      const rippleCanvas = page.locator('.ag-cs-ripple-canvas').first()
-      await rippleCanvas.waitFor({ state: 'attached', timeout: 5_000 })
-      const snap1 = await rippleCanvas.evaluate(el => (el as HTMLCanvasElement).toDataURL())
+      expect(await page.locator('.ag-cs-ripple-host, .ag-cs-conv-aura-host').count()).toBe(0)
+      const whaleCanvas = page.locator('.ag-cs-mascot-stage canvas').first()
+      await whaleCanvas.waitFor({ state: 'visible', timeout: 5_000 })
+      const snap1 = await whaleCanvas.evaluate(el => (el as HTMLCanvasElement).toDataURL())
       await page.waitForTimeout(250)
-      const snap2 = await rippleCanvas.evaluate(el => (el as HTMLCanvasElement).toDataURL())
+      const snap2 = await whaleCanvas.evaluate(el => (el as HTMLCanvasElement).toDataURL())
       expect(snap2).toBe(snap1)
 
       await connectWorkspace(page, proc.workspaceCwd)
       await sendPrompt(page, 'Hello motion off telemetry bar')
       await waitForSettledReply(page, 45_000)
-      await page.locator('#ag-prism-pulse-bar').waitFor({ state: 'visible', timeout: 10_000 })
+      const contextCard = await openPrismTelemetryContext(page)
+      const vialCanvas = contextCard.locator('[data-vial-canvas]')
+      await vialCanvas.waitFor({ state: 'visible', timeout: 5_000 })
+      const stillVial = await vialCanvas.evaluate(el => (el as HTMLCanvasElement).toDataURL())
+      await page.waitForTimeout(250)
+      expect(await vialCanvas.evaluate(el => (el as HTMLCanvasElement).toDataURL())).toBe(stillVial)
+      await page.keyboard.press('Escape')
 
       const iconAnimDuration = await page.locator('[data-settings-trigger] svg').first().evaluate(
         el => getComputedStyle(el).animationDuration,
@@ -319,8 +330,7 @@ describe('Prism Tier 3 Cross-Feature Pairwise Combination Specs (T3-01..T3-24)',
       await page.goto(proc.baseUrl, { waitUntil: 'load' })
       await assertAppReady(page)
 
-      const homePanel = page.locator('.ag-cs-home-panel')
-      await homePanel.waitFor({ state: 'visible', timeout: 10_000 })
+      const homePanel = await enablePrismDashboard(page)
       const stage = page.locator('.ag-cs-mascot-stage')
       await stage.waitFor({ state: 'visible', timeout: 10_000 })
 
@@ -341,6 +351,7 @@ describe('Prism Tier 3 Cross-Feature Pairwise Combination Specs (T3-01..T3-24)',
 
       await tripwire.assertClean()
     } finally {
+      await resetPrismToDefaults(page).catch(() => {})
       await context.close()
     }
   })
@@ -665,7 +676,7 @@ describe('Prism Tier 3 Cross-Feature Pairwise Combination Specs (T3-01..T3-24)',
 
       await sendPrompt(page, 'Hello telemetry and model glyph')
       await waitForSettledReply(page, 45_000)
-      await page.locator('#ag-prism-pulse-bar').waitFor({ state: 'visible', timeout: 10_000 })
+      await assertPrismTelemetryTrigger(page)
       await tripwire.assertClean()
     } finally {
       await context.close()
@@ -737,9 +748,7 @@ describe('Prism Tier 3 Cross-Feature Pairwise Combination Specs (T3-01..T3-24)',
       await sendPrompt(page, 'Trigger >=80% telemetry context usage')
       await waitForSettledReply(page, 45_000)
 
-      const pulseBar = page.locator('#ag-prism-pulse-bar')
-      await pulseBar.waitFor({ state: 'visible', timeout: 10_000 })
-      await pulseBar.locator('[data-card="context"]').click()
+      await openPrismTelemetryContext(page)
       const compactBtn = page.locator('#context-card [data-ag-pulse-compact="1"]').first()
       await compactBtn.waitFor({ state: 'visible', timeout: 10_000 })
       expect(await compactBtn.isVisible()).toBe(true)
@@ -779,9 +788,15 @@ describe('Prism Tier 3 Cross-Feature Pairwise Combination Specs (T3-01..T3-24)',
       await connectWorkspace(page, proc.workspaceCwd)
       await sendPrompt(page, 'Hello narrow telemetry both mode')
       await waitForSettledReply(page, 45_000)
-      await page.locator('#ag-prism-pulse-bar').waitFor({ state: 'visible', timeout: 10_000 })
+      await assertPrismTelemetryTrigger(page)
       await checkLayoutIntegrity(page)
       await assertNoOverlap(page, '#ag-prism-pulse-bar', '[data-composer-submit]')
+      const popover = await openPrismTelemetryContext(page)
+      const box = (await popover.boundingBox())!
+      expect(box.x).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width).toBeLessThanOrEqual(480)
+      await checkLayoutIntegrity(page)
+      await page.keyboard.press('Escape')
 
       await resetPrismToDefaults(page)
       await tripwire.assertClean()
@@ -881,18 +896,17 @@ describe('Prism Tier 3 Cross-Feature Pairwise Combination Specs (T3-01..T3-24)',
     }
   })
 
-  it('T3-20: Sidebar Footer Quick Switcher syncs Deep Focus preset directly to Control Center', async () => {
+  it('T3-20: native settings apply Deep Focus without adding sidebar controls', async () => {
     const { context, page } = await openPrismPage(browser)
     const tripwire = attachTripwire(page)
     try {
       await page.goto(proc.baseUrl, { waitUntil: 'load' })
       await assertAppReady(page)
 
-      const switcher = page.locator('[data-prism-footer-popover-trigger]').first()
-      await switcher.waitFor({ state: 'visible', timeout: 10_000 })
-      await switcher.click()
-      await page.locator('[data-prism-footer-preset="focus"]').first().click()
-      await page.keyboard.press('Escape')
+      expect(await page.locator('[data-prism-footer-popover-trigger]').count()).toBe(0)
+      const firstPanel = await openPrismControlCenter(page)
+      await firstPanel.locator('[data-prism-scene-preset="focus"]').click()
+      await closeSettingsModal(page)
 
       await expect
         .poll(async () => (await readCssVars(page, ['--ag-ambient-mul']))['--ag-ambient-mul'])
@@ -901,7 +915,7 @@ describe('Prism Tier 3 Cross-Feature Pairwise Combination Specs (T3-01..T3-24)',
 
       const panel = await openPrismControlCenter(page)
       expect(await page.evaluate(() => document.documentElement.getAttribute('data-ag-cs-motion'))).toBe('subtle')
-      await panel.getByRole('button', { name: /Full Visuals|完整光效/i }).click()
+      await panel.locator('[data-prism-scene-preset="ultra"]').click()
       await closeSettingsModal(page)
       await tripwire.assertClean()
     } finally {
@@ -910,24 +924,23 @@ describe('Prism Tier 3 Cross-Feature Pairwise Combination Specs (T3-01..T3-24)',
     }
   })
 
-  it('T3-21: Chat Mode Beta + Obsidian Dark + Soft Corners apply uniformly across Chat turns', async () => {
+  it('T3-21: Obsidian Dark + Soft Corners style native multi-turn conversation without replacing its layout', async () => {
     const { context, page } = await openPrismPage(browser)
     const tripwire = attachTripwire(page)
     try {
       await page.goto(proc.baseUrl, { waitUntil: 'load' })
       await assertAppReady(page)
+      await assertNativePrismLayout(page)
+      const composer = await page.locator('[data-composer-root]').elementHandle()
+      const sidebar = await page.locator('[data-sidebar-root]').elementHandle()
 
       const panel = await openPrismControlCenter(page)
       await setPrismOption(panel, 'palette', 'obsidian', /Obsidian|黑曜/i)
       await setPrismOption(panel, 'cornerStyle', 'soft', /Soft|柔和/i)
-      await selectPrismTab(panel, 'beta', /Beta|实验/i)
-      await setPrismToggle(panel, 'sidebarStudio', true, /Chat Mode|聊天模式/i)
       await closeSettingsModal(page)
-
-      const switcher = page.locator('[data-testid="prism-studio-mode-dock"], .ag-prism-mode-dock').first()
-      await switcher.waitFor({ state: 'visible', timeout: 5_000 })
-      await switcher.getByRole('button', { name: /Chat|对话/i }).click()
-      expect(await page.evaluate(() => document.documentElement.getAttribute('data-ag-prism-mode'))).toBe('chat')
+      expect(await composer!.evaluate(el => el.isConnected && el === document.querySelector('[data-composer-root]'))).toBe(true)
+      expect(await sidebar!.evaluate(el => el.isConnected && el === document.querySelector('[data-sidebar-root]'))).toBe(true)
+      await assertNativePrismLayout(page)
 
       const vars = await readCssVars(page, ['--background', '--ag-cs-r-lg', '--nux-radius-2xl'])
       expectHexEqual(vars['--background']!, '#0B0B0E')
@@ -935,11 +948,12 @@ describe('Prism Tier 3 Cross-Feature Pairwise Combination Specs (T3-01..T3-24)',
       expect(vars['--nux-radius-2xl']).toBe('22px')
 
       await connectWorkspace(page, proc.workspaceCwd)
-      await sendPrompt(page, 'Chat mode turn 1')
+      await sendPrompt(page, 'Native conversation turn 1')
       await waitForSettledReply(page, 45_000)
-      await sendPrompt(page, 'Chat mode turn 2')
+      await sendPrompt(page, 'Native conversation turn 2')
       await waitForSettledReply(page, 45_000)
       expect(await page.locator('[data-assistant-markdown]').count()).toBeGreaterThanOrEqual(2)
+      await assertNativePrismLayout(page)
 
       await resetPrismToDefaults(page)
       await tripwire.assertClean()

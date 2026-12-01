@@ -1,18 +1,13 @@
 /**
  * Interactive Whale Casting Stage (Feature #14, R2 zero-crab mandate):
  * WebGL2 ocean caustic spotlight shader with automatic 2D Canvas fallback,
- * featuring Deepy the DeepSeek pixel whale center-stage with click-to-spout
+ * featuring Deepy the smooth DeepSeek whale center-stage with click-to-spout
  * (`whaleSpout0/1/2`) and pose cycling (`stand`, `happy`, `loaf`, `stretch`,
  * `whaleSpout`). Zero legacy mascot slots.
  */
 
-import {
-  DEEPY_SPRITES,
-  renderDeepyFrame,
-  WHALE_SPOUT_FRAMES,
-  type DeepyPose,
-  type PixelLayerFrame,
-} from './deepy-mascot.ts'
+import type { DeepyPose } from './deepy-mascot.ts'
+import { DeepyWhaleArtwork } from './deepy-whale-art.ts'
 
 /** Poses cycled by the Whale Casting Stage showcase. */
 export const CASTING_POSES: readonly DeepyPose[] = [
@@ -60,6 +55,7 @@ export class WhaleCastingStageController {
   private readonly doc: Document
   private readonly bgCanvas: HTMLCanvasElement
   private readonly fgCanvas: HTMLCanvasElement
+  private readonly artwork: DeepyWhaleArtwork
   private fallbackBgCanvas: HTMLCanvasElement | null = null
   private observer: MutationObserver | null = null
   private gl: WebGL2RenderingContext | null = null
@@ -141,6 +137,9 @@ export class WhaleCastingStageController {
     this.fgCanvas.height = 112
     this.fgCanvas.setAttribute('aria-hidden', 'true')
 
+    this.artwork = new DeepyWhaleArtwork(this.doc, () => {
+      if (!this.destroyed) this.renderForeground()
+    })
     container.setAttribute('data-ag-cs-casting-species', 'whale')
     container.append(this.bgCanvas, this.fgCanvas)
     container.addEventListener('click', this.onClick)
@@ -193,13 +192,13 @@ export class WhaleCastingStageController {
       /* v8 ignore next -- cleared on destroy */
       if (this.destroyed) return
       step += 1
-      if (step >= WHALE_SPOUT_FRAMES.length * 2) {
+      if (step >= 12) {
         this.spoutFrame = -1
         this.spoutTimer = null
         this.renderForeground()
         return
       }
-      this.spoutFrame = step % WHALE_SPOUT_FRAMES.length
+      this.spoutFrame = step % 12
       this.renderForeground()
       this.spoutTimer = setTimeout(next, 110)
     }
@@ -266,6 +265,7 @@ export class WhaleCastingStageController {
   /** Tear down listeners, RAF/timers, WebGL program, and shrink canvases to `0x0`. */
   destroy(): void {
     this.destroyed = true
+    this.artwork.dispose()
     this.container.removeEventListener('click', this.onClick)
     this.bgCanvas.removeEventListener('webglcontextlost', this.onContextLost)
     this.bgCanvas.removeEventListener('webglcontextrestored', this.onContextRestored)
@@ -429,12 +429,10 @@ export class WhaleCastingStageController {
     if (ctx2d === null) return
     ctx2d.clearRect(0, 0, this.fgCanvas.width, this.fgCanvas.height)
     const pose = this.getPose()
-    const bodyKey = pose === 'whaleSpout' ? 'happy' : pose
-    const layers: PixelLayerFrame[] = []
-    for (const candidate of [DEEPY_SPRITES.shadow, DEEPY_SPRITES[bodyKey], WHALE_SPOUT_FRAMES[this.spoutFrame]]) {
-      if (candidate !== undefined) layers.push(candidate)
-    }
-    renderDeepyFrame(ctx2d, layers, 4, 27, 14)
+    this.artwork.paint(ctx2d, {
+      width: this.fgCanvas.width, height: this.fgCanvas.height,
+      pose, phase: Math.max(0, this.spoutFrame), animated: !this.paused, scale: 1.6,
+    })
   }
 
   private scheduleFrame(): void {

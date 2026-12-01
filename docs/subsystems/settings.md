@@ -15,6 +15,13 @@ A namespace names one plugin-owned section of the user document. The brand preve
 type SettingsNamespace = Branded<'SettingsNamespace'>
 ```
 
+Each registration receives an independent `SettingsRegistrationId`, including across provider restart. Its `revision` advances only within that identity; a replacement starts at zero.
+
+```ts type-equiv
+/** Identity of one live namespace registration; changes across re-registration and provider restart. */
+type SettingsRegistrationId = Branded<'SettingsRegistrationId'>
+```
+
 ## Registration
 
 Registration binds a schemastery schema to a namespace on the calling plugin's fiber — disposing that fiber removes the namespace and its observers. The options carry the composition layer, the owner's effect timing, and an optional check for what the schema cannot express.
@@ -100,15 +107,19 @@ interface SettingsScope<T> {
 ```ts type-equiv
 /** One registered namespace as surfaced to configuration UIs. */
 interface SettingsDescriptor {
+  // TODO(settings-namespace-vocabulary): Rename `ns` to `namespace` across the
+  // public API, provider contract, implementations, tests, and consumers.
   /** The registered namespace. */
   ns: SettingsNamespace
+  /** Identity of this registration, independent of its raw-section revision. */
+  registrationId: SettingsRegistrationId
   /** Serialized schemastery schema (`schema.toJSON()`). */
   schema: unknown
   /** Current resolved value. */
   value: unknown
   /**
-   * Monotonic revision of the raw user section this descriptor was read at.
-   * Send it back as `expectedRevision` on a write to refuse a stale one.
+   * Revision of the raw user section within this registration, starting at zero.
+   * Pair it with registrationId when fencing a write.
    */
   revision: number
   /** Registrant's composition `base` layer (detached), when one was declared. */
@@ -152,6 +163,8 @@ interface SettingsDescribeOptions {
 }
 ```
 
+Service `update`/`replace`/`mutate` methods accept `expectedRegistrationId` as the fourth argument; owner scopes capture it automatically. Wire writes require it. Removal or replacement raises `SettingsRegistrationConflictError`, mapped to `settings-registration-conflict`; same-registration revision conflicts remain `SettingsConflictError`/`settings-conflict`. Identity checks cover submission, queue execution and persistence completion, so a retired owner cannot write into its replacement.
+
 ## Change commits
 
 Every committed change — an in-process write or an externally observed provider edit — emits `settings/updated (ns, next, prev, source)` after the new value is authoritative, and never when the resolved value is deep-equal. The source tag separates the two entry paths.
@@ -160,6 +173,8 @@ Every committed change — an in-process write or an externally observed provide
 /** Origin of one committed settings change. */
 type SettingsUpdateSource = 'update' | 'provider'
 ```
+
+`settings/registrations-updated ()` invalidates the directory after registration or removal, even when neither the raw document nor resolved value changed; configuration clients re-read descriptors to observe the new identity.
 
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 
@@ -222,8 +237,9 @@ get(ns: SettingsNamespace): unknown
  * @param patch - plain-object patch over the user section.
  * @param expectedRevision - the descriptor `revision` the caller read; a
  *   namespace that moved past it rejects with {@link SettingsConflictError}.
+ * @param expectedRegistrationId - descriptor identity; rejects removal or replacement, even at the same revision.
  */
-async update(ns: SettingsNamespace, patch: object, expectedRevision?: number): Promise<void>
+async update( ns: SettingsNamespace, patch: object, expectedRevision?: number, expectedRegistrationId?: SettingsRegistrationId, ): Promise<void>
 
 /**
  * Replace one registered namespace's user section wholesale, validate,
@@ -234,8 +250,9 @@ async update(ns: SettingsNamespace, patch: object, expectedRevision?: number): P
  * @param section - the complete next user section.
  * @param expectedRevision - the descriptor `revision` the caller read; a
  *   namespace that moved past it rejects with {@link SettingsConflictError}.
+ * @param expectedRegistrationId - descriptor identity; rejects removal or replacement, even at the same revision.
  */
-async replace(ns: SettingsNamespace, section: object, expectedRevision?: number): Promise<void>
+async replace( ns: SettingsNamespace, section: object, expectedRevision?: number, expectedRegistrationId?: SettingsRegistrationId, ): Promise<void>
 
 /**
  * Apply path-addressed edits to one registered namespace's user section,
@@ -248,8 +265,9 @@ async replace(ns: SettingsNamespace, section: object, expectedRevision?: number)
  * @param ops - ordered path edits; later ops observe earlier ones.
  * @param expectedRevision - the descriptor `revision` the caller read; a
  *   namespace that moved past it rejects with {@link SettingsConflictError}.
+ * @param expectedRegistrationId - descriptor identity; rejects removal or replacement, even at the same revision.
  */
-async mutate(ns: SettingsNamespace, ops: readonly SettingsPathOp[], expectedRevision?: number): Promise<void>
+async mutate( ns: SettingsNamespace, ops: readonly SettingsPathOp[], expectedRevision?: number, expectedRegistrationId?: SettingsRegistrationId, ): Promise<void>
 ```
 
 Source: [`packages/settings/settings/src/index.ts`](../../packages/settings/settings/src/index.ts)
@@ -277,6 +295,23 @@ One registered namespace's RAW user section changed, whether or not the resolved
  * @mode emit
  */
 'settings/document-updated'(ns: SettingsNamespace, revision: number): void
+```
+
+Source: [`packages/settings/settings/src/types.ts`](../../packages/settings/settings/src/types.ts)
+
+<a id="settingsregistrations-updated--emit"></a>
+
+#### `settings/registrations-updated` — emit
+
+A namespace was registered or removed. Configuration clients reload the namespace directory. Listener containment matches settings/updated.
+
+```ts cordis-catalog
+/**
+ * A namespace was registered or removed. Configuration clients reload the namespace directory.
+ * Listener containment matches settings/updated.
+ * @mode emit
+ */
+'settings/registrations-updated'(): void
 ```
 
 Source: [`packages/settings/settings/src/types.ts`](../../packages/settings/settings/src/types.ts)

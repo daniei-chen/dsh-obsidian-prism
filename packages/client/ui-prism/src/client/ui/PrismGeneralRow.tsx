@@ -3,6 +3,7 @@
  */
 
 import clsx from 'clsx'
+import { useRef, useState } from 'react'
 import type { PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import { translatePrism } from '../../shared/i18n.ts'
@@ -15,9 +16,9 @@ import css from './PrismSettings.module.css'
 /** Injected callbacks for the General settings Prism quick row. */
 export interface PrismGeneralRowInjected {
   /** Toggle Prism master switch. */
-  setEnabled: (enabled: boolean) => void
+  setEnabled: (enabled: boolean) => void | Promise<void>
   /** Apply one of the 3 Scene Presets (`ultra`, `focus`, `eco`). */
-  applyPreset: (preset: PrismScenePresetId) => void
+  applyPreset: (preset: PrismScenePresetId) => void | Promise<void>
 }
 
 /** Full props for {@link PrismGeneralRow}. */
@@ -32,11 +33,23 @@ export type PrismGeneralRowComponentProps =
  * @returns General settings row element.
  */
 export function PrismGeneralRow({ useStore, setEnabled, applyPreset }: PrismGeneralRowComponentProps) {
+  const [saveError, setSaveError] = useState(false)
+  const latestSave = useRef(0)
   const settings = useStore(s => s.settings)
   const locale = useStore(s => s.localeCode)
   const osReducedMotion = useStore(s => s.osReducedMotion)
   const effectiveMotion = resolveEffectiveMotionLevel(settings, osReducedMotion)
   const t = (key: Parameters<typeof translatePrism>[1]): string => translatePrism(locale, key)
+
+  const save = async (operation: () => void | Promise<void>): Promise<void> => {
+    const ticket = ++latestSave.current
+    setSaveError(false)
+    try {
+      await operation()
+    } catch {
+      if (ticket === latestSave.current) setSaveError(true)
+    }
+  }
 
   const onOpenStudio = (): void => {
     /* v8 ignore next -- SSR guard */
@@ -56,7 +69,7 @@ export function PrismGeneralRow({ useStore, setEnabled, applyPreset }: PrismGene
           className={clsx(css.segBtn, settings.enabled && css.segBtnActive)}
           aria-pressed={settings.enabled}
           data-prism-toggle=""
-          onClick={() => { setEnabled(!settings.enabled) }}
+          onClick={() => { void save(() => setEnabled(!settings.enabled)) }}
         >
           {settings.enabled ? t('quickEnable') : t('quickDisable')}
         </button>
@@ -73,7 +86,7 @@ export function PrismGeneralRow({ useStore, setEnabled, applyPreset }: PrismGene
                   aria-pressed={active}
                   data-active={active ? '1' : undefined}
                   data-prism-preset={preset}
-                  onClick={() => { applyPreset(preset) }}
+                  onClick={() => { void save(() => applyPreset(preset)) }}
                 >
                   {t(labelKey)}
                 </button>
@@ -91,6 +104,7 @@ export function PrismGeneralRow({ useStore, setEnabled, applyPreset }: PrismGene
           <span>{t('quickCustomize')}</span>
         </button>
       </div>
+      {saveError && <div className={css.statusMsg} role="alert">{t('operationError')}</div>}
     </div>
   )
 }

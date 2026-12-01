@@ -6,6 +6,8 @@
  * `CSS.highlights` is unavailable.
  */
 
+import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
+
 /** Ordered CSS Custom Highlight names for the 5-step ink fade. */
 export const INK_HIGHLIGHT_NAMES = [
   'ag-stream-f0',
@@ -51,7 +53,7 @@ export class InkStreamController {
   private readonly textLengths = new WeakMap<Text, number>()
   private readonly animatedBlocks = new WeakSet<Element>()
   private buckets: HighlightLike[] | null = null
-  private observer: MutationObserver | null = null
+  private domSubscription: PrismDomSubscription | null = null
   private batchTimer: ReturnType<typeof setTimeout> | null = null
   private fadeTimer: ReturnType<typeof setTimeout> | null = null
   private fadeRaf = 0
@@ -62,9 +64,13 @@ export class InkStreamController {
 
   /**
    * @param doc - Document instance (defaults to global `document` if present).
+   * @param observeDom - Shared owner subscription; standalone instances observe locally.
    */
   /* v8 ignore next -- SSR default document guard */
-  constructor(private readonly doc: Document | undefined = typeof document === 'undefined' ? undefined : document) {}
+  constructor(
+    private readonly doc: Document | undefined = typeof document === 'undefined' ? undefined : document,
+    private readonly observeDom?: PrismDomSubscribe,
+  ) {}
 
   /**
    * Enable or disable ink streaming; disabling clears all active highlight buckets.
@@ -85,9 +91,10 @@ export class InkStreamController {
     /* v8 ignore next -- destroyed/SSR guard */
     if (this.destroyed || this.doc === undefined) return
     const target = root ?? this.doc.body
-    if (typeof MutationObserver === 'undefined') return
+    if (this.observeDom === undefined && typeof MutationObserver === 'undefined') return
     this.detach()
-    this.observer = new MutationObserver((records) => {
+    const subscribe = this.observeDom ?? createPrismDomObserver(this.doc).subscribe
+    this.domSubscription = subscribe([{ target, options: { childList: true, subtree: true, characterData: true } }], (records) => {
       /* v8 ignore next -- observer disconnects on destroy; disabled returns early */
       if (!this.enabled || this.destroyed) return
       for (const rec of records) {
@@ -107,13 +114,12 @@ export class InkStreamController {
         }, STREAM_BATCH_MS)
       }
     })
-    this.observer.observe(target, { childList: true, subtree: true, characterData: true })
   }
 
   /** Detach the MutationObserver without destroying the controller. */
   detach(): void {
-    this.observer?.disconnect()
-    this.observer = null
+    this.domSubscription?.unsubscribe()
+    this.domSubscription = null
     if (this.batchTimer !== null) {
       clearTimeout(this.batchTimer)
       this.batchTimer = null

@@ -3,7 +3,8 @@
  *
  * Listens on the host's system SSE channel (`GET /plugins/events`); on a
  * `rebuilt` frame it reloads the entry's bundle and swaps the cordis
- * fiber in place. Every graph entry is a plugin bundle
+ * fiber in place. A deferred companion frame reloads its owning plugin without
+ * prefetching disabled companions. Plugin graph entries remain ordinary bundles
  * — `immediately` rows differ only in stage-one prefetch (a boot
  * optimization), so all rostered plugin packages share these reload semantics;
  * normal packages (react family, cordis, shell, pure libs) are not entries
@@ -30,10 +31,9 @@
  * Failure window: if prefetch rejects after invalidate, the module is left
  * unregistered while the OLD fiber keeps running untouched (teardown never
  * started) — degraded but recoverable, the next rebuilt frame retries from
- * scratch. Consistent with the no-rollback policy below. Known dev-only
- * race: a rebuilt frame overlapping a still-in-flight boot arrival shares
- * that arrival's task and may materialize the pre-rebuild bytes; the next
- * rebuilt frame self-heals.
+ * scratch. Consistent with the no-rollback policy below. In-flight scripts
+ * from a retired module epoch drain before their replacements download;
+ * their registrations and awaiting imports cannot populate the new epoch.
  *
  * Why not the naive `entry.fiber.dispose()` → `entry.refresh()` path:
  * 1. `Entry.fiber` is never cleared on dispose (vendor/loader/src/config/
@@ -102,6 +102,7 @@ export function apply(ctx: Context): void {
   const loader: Loader = ctx.loader
 
   async function reload(id: string): Promise<void> {
+    id = modLoader.manifest.modules.find(row => row.id === id)?.owner ?? id
     const entry = findEntry(loader, id)
     if (entry === undefined) {
       ctx.logger.warn(`client-hmr: rebuilt frame for unknown entry "${id}" (not in the loader tree)`)
@@ -130,6 +131,13 @@ export function apply(ctx: Context): void {
     // Old owned styles go before materialization re-injects them (the CSS
     // idempotency guard keys on stable tag ids).
     removeOwnedStyles(id)
+    for (const row of modLoader.manifest.modules) {
+      if (row.owner !== id) continue
+      // The old fiber can request companions while owner prefetch is pending.
+      // Retire that lifetime's factories again without discarding the prefetched owner.
+      modLoader.invalidate(row.id)
+      removeOwnedStyles(row.id)
+    }
     // Re-init through the entry: fiber cleared above, so refresh() re-imports
     // — materializing the prefetched factory (CSS injects here) — and
     // re-plugins under the entry context. Import failures are logged by

@@ -6,11 +6,16 @@ import { promisify } from 'node:util'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { launchPrismBrowser, openPrismPage, type Browser } from '../helpers/browser.ts'
 import { auditZeroCrabDom, auditZeroCrabStatic } from '../helpers/dom-inspect.ts'
-import { REPO_ROOT, startDshProcess, type DshProcessHandle } from '../helpers/dsh-process.ts'
+import { REPO_ROOT, readDshSettingsYaml, startDshProcess, type DshProcessHandle } from '../helpers/dsh-process.ts'
 import { assertAppReady, connectWorkspace, sendPrompt, waitForSettledReply } from '../helpers/onboarding.ts'
 import {
+  assertNativePrismLayout,
+  assertPrismTelemetryTrigger,
   closeSettingsModal,
+  enablePrismDashboard,
+  importPrismConfigViaUi,
   openPrismControlCenter,
+  openPrismTelemetryContext,
   openSettingsModal,
   resetPrismDefaultsViaUi,
   selectPrismTab,
@@ -215,33 +220,31 @@ describe('Prism Tier 1 Whale Brand, Visual Modules & OSS Packaging (Features #13
       }
     })
 
-    it('T1-F14-2: clicking/petting Deepy triggers happy/water-spout cyan animation', async () => {
+    it('T1-F14-2: clicking and holding Deepy animates spout and pet reactions, then returns to rest', async () => {
       const { context, page } = await openPrismPage(browser)
       try {
         await page.goto(proc.baseUrl, { waitUntil: 'load' })
         await assertAppReady(page)
         const stage = page.locator('.ag-cs-mascot-stage')
         await stage.waitFor({ state: 'visible', timeout: 10_000 })
-        const box = await stage.boundingBox()
-        expect(box).not.toBeNull()
+        const actor = page.getByRole('button', { name: 'Deepy', exact: true })
+        const canvas = stage.locator('canvas')
+        const idleFrame = await canvas.evaluate(el => (el as HTMLCanvasElement).toDataURL())
+        await actor.click()
+        await expect.poll(async () => await stage.getAttribute('data-deepy-pose')).toBe('whaleSpout')
+        await expect.poll(async () => await canvas.evaluate(el => (el as HTMLCanvasElement).toDataURL())).not.toBe(idleFrame)
+        const spoutFrame = await canvas.evaluate(el => (el as HTMLCanvasElement).toDataURL())
+        await expect.poll(async () => await canvas.evaluate(el => (el as HTMLCanvasElement).toDataURL())).not.toBe(spoutFrame)
+        await expect.poll(async () => await stage.getAttribute('data-deepy-pose'), { timeout: 3_000 }).toBe('stand')
 
-        await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2)
-        await page.waitForTimeout(180)
-        const hasSpoutOrHappy = await stage.evaluate((el) => {
-          const pose = el.getAttribute('data-pose') ?? ''
-          const canvas = el.querySelector('canvas')
-          const ctx = canvas?.getContext('2d')
-          if (!ctx || !canvas) return pose === 'happy' || pose === 'pet'
-          const img = ctx.getImageData(0, 0, canvas.width, canvas.height).data
-          for (let i = 0; i < img.length; i += 4) {
-            // Cyan spout #38bdf8 -> (56, 189, 248)
-            if (img[i + 3]! > 0 && img[i + 1]! > 160 && img[i + 2]! > 220 && img[i]! < 100) {
-              return true
-            }
-          }
-          return pose === 'happy' || pose === 'pet'
-        })
-        expect(hasSpoutOrHappy).toBe(true)
+        const box = await actor.boundingBox()
+        expect(box).not.toBeNull()
+        await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2)
+        await page.mouse.down()
+        await expect.poll(async () => await stage.getAttribute('data-deepy-pose')).toBe('pet')
+        await page.mouse.up()
+        expect(await stage.getAttribute('data-deepy-pose')).toBe('pet')
+        await expect.poll(async () => await stage.getAttribute('data-deepy-pose'), { timeout: 3_000 }).toBe('stand')
       } finally {
         await context.close()
       }
@@ -347,16 +350,27 @@ describe('Prism Tier 1 Whale Brand, Visual Modules & OSS Packaging (Features #13
   })
 
   describe('Feature #15: Home Studio Dashboard', () => {
-    it('T1-F15-1: homeLayout="studio" renders top-aligned Studio greeting, DeepSeek whale mark, and <=520px panel', async () => {
+    it('T1-F15-1: classic is the default and an opt-in <=520px dashboard precedes the same native composer', async () => {
       const { context, page } = await openPrismPage(browser)
       try {
         await page.goto(proc.baseUrl, { waitUntil: 'load' })
         await assertAppReady(page)
-
+        await resetPrismDefaultsViaUi(page)
+        expect(await page.locator('[data-ag-cs-home-panel]').count()).toBe(0)
+        await assertNativePrismLayout(page)
+        const composer = await page.locator('[data-composer-root]').elementHandle()
+        await enablePrismDashboard(page)
         const panelBox = await page.locator('.ag-cs-home-panel').boundingBox()
         expect(panelBox).not.toBeNull()
         expect(panelBox!.width).toBeLessThanOrEqual(525)
+        expect(await composer!.evaluate(el => el.isConnected && el === document.querySelector('[data-composer-root]'))).toBe(true)
+        expect(await page.locator('[data-ag-cs-home-panel]').evaluate(el => {
+          const composer = document.querySelector('[data-composer-root]')!
+          return (el.compareDocumentPosition(composer) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+        })).toBe(true)
+        await assertNativePrismLayout(page)
       } finally {
+        await resetPrismDefaultsViaUi(page).catch(() => {})
         await context.close()
       }
     })
@@ -371,6 +385,7 @@ describe('Prism Tier 1 Whale Brand, Visual Modules & OSS Packaging (Features #13
         await waitForSettledReply(page, 45_000)
 
         await page.locator('[data-sidebar-new-session]').first().click()
+        await enablePrismDashboard(page)
         const homePanel = page.locator('.ag-cs-home-panel')
         await homePanel.waitFor({ state: 'visible', timeout: 10_000 })
         await homePanel.getByRole('tab', { name: /Overview|概览|总览/i }).click()
@@ -384,6 +399,7 @@ describe('Prism Tier 1 Whale Brand, Visual Modules & OSS Packaging (Features #13
           })
           .toBeGreaterThan(0)
       } finally {
+        await resetPrismDefaultsViaUi(page).catch(() => {})
         await context.close()
       }
     })
@@ -398,6 +414,7 @@ describe('Prism Tier 1 Whale Brand, Visual Modules & OSS Packaging (Features #13
         await waitForSettledReply(page, 45_000)
 
         await page.locator('[data-sidebar-new-session]').first().click()
+        await enablePrismDashboard(page)
         const homePanel = page.locator('.ag-cs-home-panel')
         await homePanel.waitFor({ state: 'visible', timeout: 10_000 })
         await homePanel.getByRole('tab', { name: /Models|模型/i }).click()
@@ -432,6 +449,7 @@ describe('Prism Tier 1 Whale Brand, Visual Modules & OSS Packaging (Features #13
         })
         expect(labelsOverlap).toBe(false)
       } finally {
+        await resetPrismDefaultsViaUi(page).catch(() => {})
         await context.close()
       }
     })
@@ -441,11 +459,12 @@ describe('Prism Tier 1 Whale Brand, Visual Modules & OSS Packaging (Features #13
       try {
         await page.goto(proc.baseUrl, { waitUntil: 'load' })
         await assertAppReady(page)
-        const homePanel = page.locator('.ag-cs-home-panel')
+        const homePanel = await enablePrismDashboard(page)
         await homePanel.getByRole('tab', { name: /Quotas|配额/i }).click()
         const text = await homePanel.innerText()
         expect(text).toMatch(/5h|Weekly|配额|Waiting|%/i)
       } finally {
+        await resetPrismDefaultsViaUi(page).catch(() => {})
         await context.close()
       }
     })
@@ -457,7 +476,7 @@ describe('Prism Tier 1 Whale Brand, Visual Modules & OSS Packaging (Features #13
         await assertAppReady(page)
         await connectWorkspace(page, proc.workspaceCwd)
         await page.locator('[data-sidebar-new-session]').first().click()
-
+        await enablePrismDashboard(page)
         const homePanel = page.locator('.ag-cs-home-panel')
         await homePanel.waitFor({ state: 'visible', timeout: 10_000 })
         const currentBtn = homePanel.locator('[data-prism-home-scope="current"]')
@@ -468,6 +487,7 @@ describe('Prism Tier 1 Whale Brand, Visual Modules & OSS Packaging (Features #13
         await allBtn.click()
         expect(await allBtn.getAttribute('class')).toMatch(/Active|active/)
       } finally {
+        await resetPrismDefaultsViaUi(page).catch(() => {})
         await context.close()
       }
     })
@@ -593,8 +613,8 @@ describe('Prism Tier 1 Whale Brand, Visual Modules & OSS Packaging (Features #13
     })
   })
 
-  describe('Feature #17: 512K Physical Water Vial & Telemetry Bar', () => {
-    it('T1-F17-1: #ag-prism-pulse-bar renders near composer displaying tokens/TTFT/TPS in tabular-nums', async () => {
+  describe('Feature #17: Native Context Trigger & Physical Water Vial', () => {
+    it('T1-F17-1: one 28px native-seat trigger opens tokens/cache/speed details inside the context popover', async () => {
       const { context, page } = await openPrismPage(browser)
       try {
         await page.goto(proc.baseUrl, { waitUntil: 'load' })
@@ -603,15 +623,24 @@ describe('Prism Tier 1 Whale Brand, Visual Modules & OSS Packaging (Features #13
         await sendPrompt(page, 'Hello telemetry bar')
         await waitForSettledReply(page, 45_000)
 
-        const pulseBar = page.locator('#ag-prism-pulse-bar')
-        await pulseBar.waitFor({ state: 'visible', timeout: 10_000 })
-        expect(await pulseBar.evaluate(el => getComputedStyle(el).fontVariantNumeric)).toContain('tabular-nums')
+        await assertPrismTelemetryTrigger(page)
+        const popover = await openPrismTelemetryContext(page)
+        expect(await popover.evaluate(el => getComputedStyle(el).fontVariantNumeric)).toContain('tabular-nums')
+        expect(await popover.locator('[data-card="cache"]').innerText()).toMatch(/tok/)
+        await popover.locator('[data-card="speed"]').click()
+        await page.locator('#speed-card[role="dialog"]').waitFor({ state: 'visible' })
+        expect(await page.locator('#speed-card').innerText()).toMatch(/TTFT|TPS/)
+        await page.keyboard.press('Escape')
+        await page.locator('#speed-card').waitFor({ state: 'detached' })
+        await openPrismTelemetryContext(page)
+        await popover.locator('[data-card="cache"]').click()
+        await page.locator('#speed-card[role="dialog"]').waitFor({ state: 'visible' })
       } finally {
         await context.close()
       }
     })
 
-    it('T1-F17-2: clicking #ag-prism-pulse-bar opens telemetry popover with 512K Water Vial canvas', async () => {
+    it('T1-F17-2: the native context trigger opens the physical Water Vial popover', async () => {
       const { context, page } = await openPrismPage(browser)
       try {
         await page.goto(proc.baseUrl, { waitUntil: 'load' })
@@ -620,9 +649,7 @@ describe('Prism Tier 1 Whale Brand, Visual Modules & OSS Packaging (Features #13
         await sendPrompt(page, 'Hello water vial popover')
         await waitForSettledReply(page, 45_000)
 
-        await page.locator('#ag-prism-pulse-bar [data-card="context"]').click()
-        const popover = page.locator('#context-card[data-ag-pulse-vial-mode]')
-        await popover.waitFor({ state: 'visible', timeout: 10_000 })
+        const popover = await openPrismTelemetryContext(page)
         const box = await popover.boundingBox()
         expect(box!.width).toBeGreaterThanOrEqual(280)
         await popover.locator('canvas').first().waitFor({ state: 'visible', timeout: 5_000 })
@@ -640,9 +667,7 @@ describe('Prism Tier 1 Whale Brand, Visual Modules & OSS Packaging (Features #13
         await sendPrompt(page, 'Hello vial bar toggle')
         await waitForSettledReply(page, 45_000)
 
-        await page.locator('#ag-prism-pulse-bar [data-card="context"]').click()
-        const popover = page.locator('#context-card[data-ag-pulse-vial-mode]')
-        await popover.waitFor({ state: 'visible', timeout: 10_000 })
+        const popover = await openPrismTelemetryContext(page)
         const modeBtn = popover.locator('button[data-mode]')
         await modeBtn.click()
         expect(await modeBtn.getAttribute('data-mode')).toBe('bar')
@@ -663,8 +688,7 @@ describe('Prism Tier 1 Whale Brand, Visual Modules & OSS Packaging (Features #13
         await sendPrompt(page, 'Hello vial slosh')
         await waitForSettledReply(page, 45_000)
 
-        await page.locator('#ag-prism-pulse-bar [data-card="context"]').click()
-        const popover = page.locator('#context-card[data-ag-pulse-vial-mode]')
+        const popover = await openPrismTelemetryContext(page)
         const vialCanvas = popover.locator('canvas').first()
         await vialCanvas.waitFor({ state: 'visible', timeout: 5_000 })
         const sloshHeader = popover.locator('[data-ag-pulse-vial-rail] > div > div').first()
@@ -700,9 +724,7 @@ describe('Prism Tier 1 Whale Brand, Visual Modules & OSS Packaging (Features #13
         await sendPrompt(page, 'Trigger >=80% context usage for /compact quick button')
         await waitForSettledReply(page, 45_000)
 
-        const pulseBar = page.locator('#ag-prism-pulse-bar')
-        await pulseBar.waitFor({ state: 'visible', timeout: 10_000 })
-        await pulseBar.locator('[data-card="context"]').click()
+        await openPrismTelemetryContext(page)
         const compactBtn = page.locator('#context-card [data-ag-pulse-compact="1"]').first()
         await compactBtn.waitFor({ state: 'visible', timeout: 10_000 })
         expect(await compactBtn.isVisible()).toBe(true)
@@ -1179,39 +1201,54 @@ describe('Prism Tier 1 Whale Brand, Visual Modules & OSS Packaging (Features #13
     })
   })
 
-  describe('Feature #21: Chat Mode Beta, 4-Tier Motion Engine & 21 Animated Icons', () => {
-    it('T1-F21-1: sidebarStudio="on" mounts Code/Chat workspace switcher and starter chips', async () => {
+  describe('Feature #21: Native Layout, Retired Studio Imports, Motion Engine & Animated Icons', () => {
+    it('T1-F21-1: native Settings exposes current Beta modules without retired Chat/Pure layout controls', async () => {
       const { context, page } = await openPrismPage(browser)
       try {
         await page.goto(proc.baseUrl, { waitUntil: 'load' })
         await assertAppReady(page)
         const panel = await openPrismControlCenter(page)
         await selectPrismTab(panel, 'beta', /Beta|实验/i)
-        await setPrismToggle(panel, 'sidebarStudio', true, /Chat Mode|聊天模式/i)
+        expect(await panel.locator('[data-prism-key="sidebarStudio"], [data-prism-sidebar-studio-opt]').count()).toBe(0)
+        expect(await panel.innerText()).not.toMatch(/Sidebar Studio|Chat Mode|Pure Chat|聊天模式|纯聊天/)
+        expect(await panel.locator('[data-prism-wallpaper-opt]').count()).toBeGreaterThan(0)
         await closeSettingsModal(page)
-
-        await page.locator('[data-testid="prism-studio-mode-dock"], .ag-prism-mode-dock').first().waitFor({ state: 'visible', timeout: 5_000 })
+        await assertNativePrismLayout(page)
       } finally {
         await resetPrismDefaultsViaUi(page).catch(() => {})
         await context.close()
       }
     })
 
-    it('T1-F21-2: switching sidebarStudio between Code and Chat isolates workspace mode cleanly', async () => {
+    it('T1-F21-2: dashboard open/close preserves the native composer node and unsent draft, and close persists', async () => {
       const { context, page } = await openPrismPage(browser)
       try {
         await page.goto(proc.baseUrl, { waitUntil: 'load' })
         await assertAppReady(page)
-        const panel = await openPrismControlCenter(page)
-        await selectPrismTab(panel, 'beta', /Beta|实验/i)
-        await setPrismToggle(panel, 'sidebarStudio', true, /Chat Mode|聊天模式/i)
-        await closeSettingsModal(page)
-
-        const switcher = page.locator('[data-testid="prism-studio-mode-dock"], .ag-prism-mode-dock').first()
-        await switcher.getByRole('button', { name: /Chat|对话/i }).click()
-        expect(await page.evaluate(() => document.documentElement.getAttribute('data-ag-prism-mode'))).toBe('chat')
-        await switcher.getByRole('button', { name: /Code|代码/i }).click()
-        expect(await page.evaluate(() => document.documentElement.getAttribute('data-ag-prism-mode'))).toBe('code')
+        await connectWorkspace(page, proc.workspaceCwd)
+        await page.locator('[data-sidebar-new-session]').first().click()
+        await connectWorkspace(page, proc.workspaceCwd)
+        const textarea = page.locator('[data-composer-root] textarea')
+        await textarea.fill('Keep this native composer draft while changing decoration')
+        const original = await textarea.elementHandle()
+        const dashboard = await enablePrismDashboard(page)
+        await expect.poll(() => (readDshSettingsYaml(proc.dshHome)['ui-prism'] as Record<string, unknown> | undefined)?.homeLayout, {
+          timeout: 10_000,
+        }).toBe('studio')
+        expect(await original!.evaluate(el => el.isConnected && el === document.querySelector('[data-composer-root] textarea'))).toBe(true)
+        expect(await textarea.inputValue()).toBe('Keep this native composer draft while changing decoration')
+        await dashboard.locator('[data-prism-home-close]').click()
+        await dashboard.waitFor({ state: 'detached', timeout: 10_000 })
+        expect(await original!.evaluate(el => el.isConnected && el === document.querySelector('[data-composer-root] textarea'))).toBe(true)
+        expect(await textarea.inputValue()).toBe('Keep this native composer draft while changing decoration')
+        await assertNativePrismLayout(page)
+        await expect.poll(() => (readDshSettingsYaml(proc.dshHome)['ui-prism'] as Record<string, unknown> | undefined)?.homeLayout, {
+          timeout: 10_000,
+        }).toBe('classic')
+        await page.reload({ waitUntil: 'load' })
+        await assertAppReady(page)
+        expect(await page.locator('[data-ag-cs-home-panel]').count()).toBe(0)
+        await assertNativePrismLayout(page)
       } finally {
         await resetPrismDefaultsViaUi(page).catch(() => {})
         await context.close()
@@ -1246,6 +1283,7 @@ describe('Prism Tier 1 Whale Brand, Visual Modules & OSS Packaging (Features #13
       try {
         await page.goto(proc.baseUrl, { waitUntil: 'load' })
         await assertAppReady(page)
+        await enablePrismDashboard(page)
         const animIcons = page.locator('svg.ag-anim-icon[data-anim-icon]')
         await animIcons.first().waitFor({ state: 'visible', timeout: 10_000 })
         expect(await animIcons.count()).toBeGreaterThan(0)
@@ -1269,17 +1307,29 @@ describe('Prism Tier 1 Whale Brand, Visual Modules & OSS Packaging (Features #13
           )
           .toBeGreaterThan(0)
       } finally {
+        await resetPrismDefaultsViaUi(page).catch(() => {})
         await context.close()
       }
     })
 
-    it('T1-F21-5: sidebarStudio="off" leaves 0 Chat Mode Beta DOM nodes', async () => {
+    it('T1-F21-5: mixed archived Studio imports apply supported styling and discard retired flags on export', async () => {
       const { context, page } = await openPrismPage(browser)
       try {
         await page.goto(proc.baseUrl, { waitUntil: 'load' })
         await assertAppReady(page)
-        expect(await page.locator('[data-testid="prism-studio-mode-dock"], .ag-prism-mode-dock').count()).toBe(0)
+        const retired = { sidebarStudio: 'on', autoUpdate: 'on', updateChannel: 'beta', autoArchiveOnExit: true }
+        const panel = await importPrismConfigViaUi(page, { settings: { ...retired, palette: 'warm', homeLayout: 'classic' } })
+        await expect.poll(async () => await page.locator('html').getAttribute('data-ag-cs-palette')).toBe('warm')
+        await panel.locator('[data-prism-export]').click()
+        const exported = JSON.parse(await panel.locator('textarea').inputValue()) as { settings: Record<string, unknown> }
+        expect(exported.settings.palette).toBe('warm')
+        expect(exported.settings.homeLayout).toBe('classic')
+        for (const key of Object.keys(retired)) expect(Object.hasOwn(exported.settings, key)).toBe(false)
+        await closeSettingsModal(page)
+        await assertNativePrismLayout(page)
+        expect(await page.locator('[data-ag-cs-home-panel]').count()).toBe(0)
       } finally {
+        await resetPrismDefaultsViaUi(page).catch(() => {})
         await context.close()
       }
     })
@@ -1341,16 +1391,17 @@ describe('Prism Tier 1 Whale Brand, Visual Modules & OSS Packaging (Features #13
       }
     })
 
-    it('T1-F22-4: sidebar.footer.action quick switcher opens and syncs preset changes', async () => {
+    it('T1-F22-4: Prism controls stay inside native settings without a sidebar footer row', async () => {
       const { context, page } = await openPrismPage(browser)
       try {
         await page.goto(proc.baseUrl, { waitUntil: 'load' })
         await assertAppReady(page)
-        const footerSwitcher = page.locator('[data-prism-footer-popover-trigger]').first()
-        await footerSwitcher.waitFor({ state: 'visible', timeout: 10_000 })
-        await footerSwitcher.click()
-        await page.locator('[data-prism-footer-popover="1"]').waitFor({ state: 'visible', timeout: 5_000 })
-        await page.keyboard.press('Escape')
+        expect(await page.locator('[data-prism-footer-popover-trigger]').count()).toBe(0)
+        const panel = await openPrismControlCenter(page)
+        await panel.locator('[data-prism-scene-preset="focus"]').click()
+        expect(await page.locator('html').getAttribute('data-ag-cs-motion')).toBe('subtle')
+        await panel.locator('[data-prism-scene-preset="ultra"]').click()
+        await closeSettingsModal(page)
       } finally {
         await context.close()
       }

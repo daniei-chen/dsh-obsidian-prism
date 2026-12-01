@@ -59,7 +59,8 @@ export class ClientModuleSystem implements ClientModuleLoader {
   private readonly factories = new Map<string, ClientBundleRegistration['factory']>()
   private readonly bootstrapIds = new Set<string>()
   /** In-flight prefetch (script load) per id; concurrent callers share it. */
-  private readonly pendingArrival = new Map<string, Promise<void>>()
+  private readonly pendingArrival = new Map<string, { epoch: number; task: Promise<void> }>()
+  private readonly epochs = new Map<string, number>()
   /** Materialization re-entrancy guard: factory-form CJS cannot deliver partial exports, so a cycle is fatal. */
   private readonly materializing = new Set<string>()
   private readonly graphRows = new Map<string, BootModuleRow>()
@@ -103,6 +104,8 @@ export class ClientModuleSystem implements ClientModuleLoader {
   /** Register one bundle factory, rejecting a script that executes twice without invalidation. */
   private register(registration: ClientBundleRegistration): void {
     const id = stripClientSuffix(registration.id)
+    const arrival = this.pendingArrival.get(id)
+    if (arrival !== undefined && arrival.epoch !== this.epoch(id)) return
     if (this.bootstrapIds.has(id) || this.factories.has(id)) {
       throw new Error(`client-modules: duplicate factory registration for "${registration.id}" (bundle executed twice without invalidate?)`)
     }
@@ -112,20 +115,30 @@ export class ClientModuleSystem implements ClientModuleLoader {
   /** Load one graph row so its factory is registered (idempotent per in-flight arrival). */
   private arrive(row: BootModuleRow): Promise<void> {
     const { id, url } = row
+    const epoch = this.epoch(id)
     const pending = this.pendingArrival.get(id)
-    if (pending !== undefined) return pending
+    if (pending !== undefined) {
+      if (pending.epoch === epoch) return pending.task
+      // Classic scripts register synchronously before load settles. Drain a retired
+      // script before starting its replacement so its registration cannot claim the new epoch.
+      return pending.task.catch((_retiredArrivalError: unknown) => {}).then(() => this.arrive(row))
+    }
     if (this.loadCache.has(id) || this.factories.has(id)) return Promise.resolve()
     const task = this.loadBundle(url).then(() => {
+      if (this.epoch(id) !== epoch) return
       if (!this.factories.has(id)) {
         throw new Error(`client-modules: bundle ${url} loaded without registering "${id}" via __ModuleLoader__.load`)
       }
-    }).finally(() => { this.pendingArrival.delete(id) })
-    this.pendingArrival.set(id, task)
+    }).finally(() => {
+      if (this.pendingArrival.get(id)?.task === task) this.pendingArrival.delete(id)
+    })
+    this.pendingArrival.set(id, { epoch, task })
     return task
   }
 
   /** Register each unresolved dynamic request before registering its consumer. */
   private async arriveGraphRow(row: BootModuleRow, open: readonly string[] = []): Promise<void> {
+    const epoch = this.epoch(row.id)
     const cycleStart = open.indexOf(row.id)
     if (cycleStart !== -1) {
       throw new Error(
@@ -141,7 +154,10 @@ export class ClientModuleSystem implements ClientModuleLoader {
       if (dependency !== undefined) await this.arriveGraphRow(dependency, next)
     }
     await this.arrive(row)
+    if (this.epoch(row.id) !== epoch) throw new Error(`client-modules: "${row.id}" invalidated during bundle arrival`)
   }
+
+  private epoch(id: string): number { return this.epochs.get(id) ?? 0 }
 
   /** Materialize a registered factory (synchronous; memoized in loadCache). */
   private materialize(id: string): ClientModuleRecord {
@@ -189,6 +205,7 @@ export class ClientModuleSystem implements ClientModuleLoader {
   async import(specifier: string): Promise<unknown> {
     if (this.seed.has(specifier)) return this.seed.get(specifier)
     const id = stripClientSuffix(specifier)
+    const epoch = this.epoch(id)
     const existing = this.loadCache.get(id)
     if (existing !== undefined) return existing.exports
     const row = this.graphRows.get(id)
@@ -200,6 +217,7 @@ export class ClientModuleSystem implements ClientModuleLoader {
         + 'and not a row in the boot graph (the runtime mirror of the bundle purity gate)',
       )
     }
+    if (this.epoch(id) !== epoch) throw new Error(`client-modules: "${id}" invalidated during import`)
     return this.materialize(id).exports
   }
 
@@ -214,7 +232,14 @@ export class ClientModuleSystem implements ClientModuleLoader {
   invalidate(id: string): void {
     const normalized = stripClientSuffix(id)
     if (this.bootstrapIds.has(normalized)) return
+    this.epochs.set(normalized, this.epoch(normalized) + 1)
     this.factories.delete(normalized)
     this.loadCache.delete(normalized)
+    for (const row of this.graphRows.values()) {
+      if (row.owner !== normalized) continue
+      this.epochs.set(row.id, this.epoch(row.id) + 1)
+      this.factories.delete(row.id)
+      this.loadCache.delete(row.id)
+    }
   }
 }

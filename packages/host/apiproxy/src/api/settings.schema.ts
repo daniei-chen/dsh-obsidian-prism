@@ -7,6 +7,10 @@ import { z } from 'zod'
 import type { RequestPayload, ResponseValue } from './rpc-map.ts'
 import type { Wire } from './rpc.schema.ts'
 import type { SettingsNamespaceView, SettingsPathOpView, SettingsSecretView } from './settings.ts'
+import type { SettingsRegistrationId } from '@deepseek-ai/dsh-settings/types'
+
+/** Opaque namespace-registration identity validated at the wire boundary. */
+const registrationIdSchema = z.string().min(1) as unknown as z.ZodType<SettingsRegistrationId>
 
 /** One redacted secret slot. */
 export const settingsSecretViewSchema = z.object({
@@ -17,6 +21,7 @@ export const settingsSecretViewSchema = z.object({
 /** SettingsNamespaceView row of settings.describe and the write responses. */
 export const settingsNamespaceViewSchema = z.object({
   ns: z.string().min(1),
+  registrationId: registrationIdSchema,
   schema: z.unknown(),
   value: z.unknown(),
   base: z.unknown().optional(),
@@ -47,6 +52,7 @@ export const settingsOpenDocumentValueSchema = z.object({
 /** settings.update request payload. */
 export const settingsUpdateRequestSchema = z.object({
   ns: z.string().min(1),
+  expectedRegistrationId: registrationIdSchema,
   patch: z.record(z.string(), z.unknown()),
   expectedRevision: z.number().optional(),
 }) satisfies z.ZodType<Wire<RequestPayload<'settings.update'>>>
@@ -57,6 +63,7 @@ export const settingsUpdateValueSchema = settingsNamespaceViewSchema satisfies z
 /** settings.replace request payload. */
 export const settingsReplaceRequestSchema = z.object({
   ns: z.string().min(1),
+  expectedRegistrationId: registrationIdSchema,
   section: z.record(z.string(), z.unknown()),
   expectedRevision: z.number().optional(),
 }) satisfies z.ZodType<Wire<RequestPayload<'settings.replace'>>>
@@ -70,6 +77,7 @@ export const settingsPathOpSchema = z.discriminatedUnion('op', [
 /** settings.mutate request payload. */
 export const settingsMutateRequestSchema = z.object({
   ns: z.string().min(1),
+  expectedRegistrationId: registrationIdSchema,
   ops: z.array(settingsPathOpSchema),
   expectedRevision: z.number().optional(),
 }) satisfies z.ZodType<Wire<RequestPayload<'settings.mutate'>>>

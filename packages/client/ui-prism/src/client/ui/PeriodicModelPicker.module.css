@@ -1,7 +1,7 @@
 .backdrop {
   position: fixed;
   inset: 0;
-  z-index: 90;
+  z-index: 1000;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -12,7 +12,10 @@
 }
 
 .dialog {
-  width: min(720px, calc(100vw - 32px));
+  box-sizing: border-box;
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  width: min(758px, calc(100vw - 40px));
   max-height: calc(100vh - 48px);
   overflow: auto;
   display: flex;
@@ -32,6 +35,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
 }
 
 .titleBlock {
@@ -56,6 +60,16 @@
   gap: 8px;
 }
 
+.modeBadge {
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary, #669df6) 32%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary, #669df6) 9%, transparent);
+  color: var(--dsw-alias-label-secondary, #c4c4ce);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
 .toolBtn {
   padding: 5px 10px;
   border-radius: 8px;
@@ -74,14 +88,16 @@
 
 .stageGrid {
   display: grid;
-  grid-template-columns: 1fr 220px;
+  grid-template-columns: minmax(0, 1fr) 180px;
   gap: 12px;
   align-items: stretch;
 }
 
 .keyboardWrap {
   position: relative;
-  height: 108px;
+  height: 170px;
+  min-width: 0;
+  cursor: pointer;
   border-radius: 12px;
   border: 1px solid var(--dsw-alias-border-l1, rgba(218, 228, 255, 0.1));
   overflow: hidden;
@@ -100,8 +116,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(9, 12, 20, 0.68);
-  color: var(--dsw-alias-label-secondary, #c4c4ce);
+  background: rgba(9, 12, 20, 0.94);
+  color: #cbd5e1;
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
 }
@@ -114,6 +130,7 @@
   border-radius: 12px;
   border: 1px solid rgba(77, 107, 254, 0.35);
   background: radial-gradient(120% 100% at 20% 0%, rgba(77, 107, 254, 0.16), rgba(8, 12, 22, 0.94));
+  background-color: #080c16;
   color: #e2e8f0;
   font-family: var(--ag-cs-mono-stack, ui-monospace, monospace);
   font-variant-numeric: tabular-nums;
@@ -180,9 +197,9 @@
   gap: 5px;
 }
 
-.atomicNum {
+.modelPosition {
   font-size: 10px;
-  color: var(--dsw-alias-label-tertiary, #8a8a98);
+  color: var(--dsw-alias-label-secondary, #c4c4ce);
   font-variant-numeric: tabular-nums;
 }
 
@@ -190,10 +207,12 @@
   font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: var(--dsw-alias-brand-primary, #669df6);
+  color: var(--dsw-alias-label-primary-bluish, #8ab4f8);
 }
 
 .cardBtn {
+  min-width: 0;
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -205,7 +224,15 @@
   cursor: pointer;
 }
 
+.cardBtn:focus-visible,
+.effortPill:focus-visible,
+.toolBtn:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary, #669df6);
+  outline-offset: 2px;
+}
+
 .cardName {
+  overflow-wrap: anywhere;
   font-size: 13px;
   font-weight: 600;
   color: var(--dsw-alias-label-primary, #f2f2f5);
@@ -213,7 +240,7 @@
 
 .cardGroup {
   font-size: 11px;
-  color: var(--dsw-alias-label-tertiary, #8a8a98);
+  color: var(--dsw-alias-label-secondary, #c4c4ce);
 }
 
 .badges {
@@ -256,5 +283,22 @@
 
 .hint {
   font-size: 11px;
-  color: var(--dsw-alias-label-tertiary, #8a8a98);
+  color: var(--dsw-alias-label-secondary, #c4c4ce);
+}
+
+.emptyState {
+  padding: 36px 16px;
+  border: 1px dashed var(--dsw-alias-border-l2, rgba(218, 228, 255, 0.14));
+  border-radius: var(--ag-cs-r-md, 10px);
+  color: var(--dsw-alias-label-secondary, #c4c4ce);
+  text-align: center;
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .stageGrid { grid-template-columns: minmax(0, 1fr); }
+  .oled { min-height: 94px; gap: 8px; }
+  .dialog { padding: 14px; }
+  .headerActions { flex-wrap: wrap; }
+  .bentoGrid { grid-template-columns: minmax(0, 1fr); }
 }

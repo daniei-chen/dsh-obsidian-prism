@@ -164,6 +164,22 @@ export function formatTelemetryTokens(n: number | null | undefined): string {
 }
 
 /**
+ * Format context occupancy to one decimal without labelling a partial window empty or full.
+ * @param fraction - Context used or remaining, in `[0, 1]`.
+ * @param complement - Display remaining capacity with rounding complementary to the supplied used fraction.
+ * @returns Percent text; exact endpoints alone display `0%` and `100%`.
+ */
+export function formatContextPercent(fraction: number, complement = false): string {
+  const used = clamp01(fraction)
+  const value = complement ? 1 - used : used
+  const roundedUsed = Math.round(used * 1000)
+  const rounded = (complement ? 1000 - roundedUsed : roundedUsed) / 10
+  if (rounded === 0 && value > 0) return '<0.1%'
+  if (rounded === 100 && value < 1) return '>99.9%'
+  return `${rounded}%`
+}
+
+/**
  * Format time-to-first-token in seconds (`'—'`, `0.42s`, `12.3s`).
  * @param seconds - TTFT in seconds, or `null`/`undefined`.
  * @returns Formatted duration string or `'—'`.

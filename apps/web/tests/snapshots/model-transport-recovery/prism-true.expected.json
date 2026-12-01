@@ -1,0 +1,13 @@
+{
+  "prismEnabled": true,
+  "failures": [
+    "catalog",
+    "selection"
+  ],
+  "selections": 2,
+  "model": "origin-small",
+  "draft": "Keep this draft while recovering model requests.",
+  "savedDefault": true,
+  "warnings": [],
+  "pageErrors": []
+}

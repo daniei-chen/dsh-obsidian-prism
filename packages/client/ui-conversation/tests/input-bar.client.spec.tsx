@@ -56,6 +56,8 @@ interface BenchOptions {
   /** The `plan` projection value the standard-kit useProjection serves. */
   plan?: { active: boolean; pending: boolean }
   modelEntry?: React.ReactNode
+  contextEntry?: React.ReactNode
+  contextPressure?: { pressureTokens: number; contextWindow: number }
   /** Hot text-ref lexicon (injects a minimal slash stub exposing only lexicon()). */
   lexicon?: ReadonlyMap<'/' | '@', readonly string[]>
   permissions?: { options: { value: string; name: string; description?: string }[]; currentValue: string }
@@ -145,10 +147,13 @@ function bench(over?: BenchOptions) {
   const removeImage = vi.fn((id: DraftAttachmentId) => { shell.removeImage(id) })
   const menuLauncher = createSnapshotStore<string | null>(over?.commandMenuOpen === true ? 'command' : null)
   const slotCalls: { key: string; owner: unknown }[] = []
-  const renderSlot = ((key: string, owner: object) => {
+  const renderSlot = ((key: string, owner: object, opts?: { fallback?: React.ReactNode }) => {
     slotCalls.push({ key, owner })
     if (key === 'conversation.input.plan') return over?.planEntry ?? null
     if (key === 'conversation.input.model') return over?.modelEntry ?? null
+    if (key === 'conversation.input.context') {
+      return over !== undefined && Object.hasOwn(over, 'contextEntry') ? over.contextEntry : opts?.fallback ?? null
+    }
     return null
   }) as InputBarProps['renderSlot']
   const props: InputBarProps = {
@@ -166,7 +171,8 @@ function bench(over?: BenchOptions) {
     useProjection: ((key: string, selector?: (v: unknown) => unknown) =>
       (selector ?? (v => v))(key === 'permissions'
         ? over?.permissions
-        : key === 'plan' ? over?.plan : key === 'imageLimits' ? over?.imageLimits : undefined)),
+        : key === 'plan' ? over?.plan : key === 'imageLimits' ? over?.imageLimits
+          : key === 'contextPressure' ? over?.contextPressure : undefined)),
     useInput: bindSnapshotSelector(shell.state),
     inputActions: shell.actions,
     keyboard: shell,
@@ -232,6 +238,30 @@ function attachmentOwner(slotCalls: readonly { key: string; owner: unknown }[]):
   }
   throw new Error('attachment slot was not rendered')
 }
+
+describe('native context meter seat', () => {
+  it('restores its fallback after an optional contribution is removed without replacing the draft', () => {
+    const options: BenchOptions = {
+      draft: 'Keep this native draft',
+      contextPressure: { pressureTokens: 32_000, contextWindow: 128_000 },
+    }
+    const { view, props, textarea, slotCalls } = bench(options)
+    expect(view.getByRole('button', { name: '上下文已用 25%' })).toBeTruthy()
+    options.contextEntry = <button type="button" aria-label="Prism context">25%</button>
+    view.rerender(<InputBar {...props} />)
+    expect(view.queryByRole('button', { name: '上下文已用 25%' })).toBeNull()
+    expect(view.getByRole('button', { name: 'Prism context' })).toBeTruthy()
+    expect(view.container.querySelector('textarea')).toBe(textarea)
+    expect(textarea.value).toBe('Keep this native draft')
+    delete options.contextEntry
+    view.rerender(<InputBar {...props} />)
+    expect(view.getByRole('button', { name: '上下文已用 25%' })).toBeTruthy()
+    expect(view.queryByRole('button', { name: 'Prism context' })).toBeNull()
+    expect(view.container.querySelector('textarea')).toBe(textarea)
+    expect(textarea.value).toBe('Keep this native draft')
+    expect(slotCalls).toContainEqual({ key: 'conversation.input.context', owner: {} })
+  })
+})
 
 describe('image draft rail', () => {
   it('collects clipboard files while preserving text from a mixed paste', () => {
@@ -1468,6 +1498,28 @@ describe('strips and variants', () => {
   })
 })
 
+describe('voice draft integration', () => {
+  it('inserts recognized speech at the caret and never sends or drops the surrounding draft', () => {
+    type SpeechEvent = { resultIndex: number; results: { isFinal: boolean; 0: { transcript: string } }[] }
+    const recognizers: Array<{ onresult: ((event: SpeechEvent) => void) | null }> = []
+    class Recognition {
+      onresult: ((event: SpeechEvent) => void) | null = null
+      start() {}
+      stop() {}
+      abort() {}
+      constructor() { recognizers.push(this) }
+    }
+    vi.stubGlobal('SpeechRecognition', Recognition)
+    onTestFinished(() => { vi.unstubAllGlobals() })
+    const { view, textarea, sink } = bench({ draft: '原有草稿' })
+    textarea.setSelectionRange(2, 2)
+    fireEvent.click(view.getByRole('button', { name: '语音输入' }))
+    act(() => { recognizers[0]?.onresult?.({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: '语音' } }] }) })
+    expect(textarea.value).toBe('原有语音草稿')
+    expect(sink).not.toHaveBeenCalled()
+  })
+})
+
 describe('command launcher chrome and control seats', () => {
   it('renders the command launcher; the Access chip is absent without the permissions projection; the control seats render EMPTY without entries', () => {
     const { view, slotCalls } = bench()
@@ -1476,7 +1528,7 @@ describe('command launcher chrome and control seats', () => {
     expect(view.queryByLabelText(/^访问模式/)).toBeNull()
     // Every seat dispatched, nothing rendered.
     expect(slotCalls.map(c => c.key)).toEqual([
-      'conversation.input.attachments', 'conversation.input.plan', 'conversation.input.model',
+      'conversation.input.attachments', 'conversation.input.plan', 'conversation.input.model', 'conversation.input.context',
     ])
     expect(view.queryByLabelText('Plan mode')).toBeNull()
     expect(view.queryByLabelText('Model')).toBeNull()
@@ -1507,7 +1559,8 @@ describe('command launcher chrome and control seats', () => {
     const { view } = bench({ permissions, command })
     const trigger = view.getByLabelText(/^访问模式/) as HTMLButtonElement
     // Title-case display is presentation only; the menu ids stay machine names.
-    expect(trigger.textContent).toBe('Read Only')
+    expect(trigger.textContent).toBe('')
+    expect(trigger.getAttribute('aria-label')).toContain('Read Only')
     expect([...trigger.querySelectorAll('svg')]
       .every(icon => icon.closest('[aria-hidden="true"]') !== null)).toBe(true)
     fireEvent.click(trigger)
@@ -1516,7 +1569,8 @@ describe('command launcher chrome and control seats', () => {
     fireEvent.click(items[1]!)
     // Optimistic pick + disable until admission resolves (command stub resolves true).
     const busy = view.getByLabelText(/^访问模式/) as HTMLButtonElement
-    expect(busy.textContent).toBe('Workspace Write')
+    expect(busy.textContent).toBe('')
+    expect(busy.getAttribute('aria-label')).toContain('Workspace Write')
     expect(busy.disabled).toBe(true)
     expect(command).toHaveBeenCalledWith('/permission workspace-write')
     await act(async () => {})
@@ -1548,7 +1602,7 @@ describe('command launcher chrome and control seats', () => {
     expect(command).toHaveBeenCalledOnce()
     expect(command).toHaveBeenCalledWith('/permission danger-full-access')
     expect(view.queryByRole('dialog')).toBeNull()
-    expect((view.getByLabelText(/^访问模式/) as HTMLButtonElement).textContent).toBe('Full access')
+    expect(view.getByLabelText(/^访问模式/).getAttribute('aria-label')).toContain('Full access')
     await act(async () => {})
   })
 
@@ -1571,7 +1625,7 @@ describe('command launcher chrome and control seats', () => {
     fireEvent.click(view.getByRole('checkbox'))
     fireEvent.click(view.getByRole('button', { name: '取消' }))
     expect(command).not.toHaveBeenCalled()
-    expect((view.getByLabelText(/^访问模式/) as HTMLButtonElement).textContent).toBe('Workspace Write')
+    expect(view.getByLabelText(/^访问模式/).getAttribute('aria-label')).toContain('Workspace Write')
 
     openConfirmation()
     expect((view.getByRole('checkbox') as HTMLInputElement).checked).toBe(false)
@@ -1623,12 +1677,12 @@ describe('command launcher chrome and control seats', () => {
     expect(view.getByTestId('plan-entry')).toBeTruthy()
     expect(view.getByTestId('model-entry')).toBeTruthy()
     // The bar hands its chrome disable state to the filling entry.
-    const controls = slotCalls.filter(call => call.key !== 'conversation.input.attachments')
+    const controls = slotCalls.filter(call => call.key === 'conversation.input.plan' || call.key === 'conversation.input.model')
     expect(controls.every(c => (c.owner as { locked: boolean }).locked)).toBe(true)
     expect(attachmentOwner(slotCalls).canAcceptDrop).toBe(false)
     cleanup()
     const live = bench({ running: true })
-    const liveControls = live.slotCalls.filter(call => call.key !== 'conversation.input.attachments')
+    const liveControls = live.slotCalls.filter(call => call.key === 'conversation.input.plan' || call.key === 'conversation.input.model')
     expect(liveControls.every(c => !(c.owner as { locked: boolean }).locked)).toBe(true)
     expect(attachmentOwner(live.slotCalls).canAcceptDrop).toBe(true)
   })

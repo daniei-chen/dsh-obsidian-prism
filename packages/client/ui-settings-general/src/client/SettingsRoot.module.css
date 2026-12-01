@@ -224,3 +224,60 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* Keep section navigation above the content on narrow viewports. Header
+   actions stay outside the horizontal scroller and retain their native DOM. */
+@media (max-width: 600px) {
+  .panel {
+    flex-direction: column;
+    width: calc(100vw - 24px);
+    max-width: calc(100vw - 24px);
+    height: min(800px, calc(100vh - 24px));
+    height: min(800px, calc(100dvh - 24px));
+  }
+
+  .nav {
+    width: 100%;
+    gap: 12px;
+    padding: 16px 16px 12px;
+  }
+
+  .navTitle {
+    min-height: 28px;
+    padding: 0 152px 0 0;
+  }
+
+  .navList {
+    flex-direction: row;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+
+  .navCell {
+    flex: none;
+    height: 44px;
+  }
+
+  .content {
+    min-height: 0;
+  }
+
+  .header {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    max-width: calc(100% - 112px);
+    height: 28px;
+    padding: 0;
+  }
+
+  .close {
+    flex: none;
+  }
+
+  .options {
+    padding: 0 16px 16px;
+  }
+}

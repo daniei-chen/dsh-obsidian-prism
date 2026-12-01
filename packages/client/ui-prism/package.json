@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-client-ui-prism",
-  "description": "Prism optical UI & theme plugin for DeepSeek Harness: 54-key settings schema, pre-boot anti-flash, 4 palettes + Follow Host, 5 accents, Smoked Obsidian surfaces, 5-step ink streaming, DeepSeek Whale brand & Deepy pixel whale mascot, Home Studio dashboard, WebGL2 Matrix Ripple & Horizon Aura, 512K Physical Water Vial HUD, Cut-Crystal/Effort Slider/3D Periodic Picker, /btw menu, Inline Diff, Omni viewer, Thought Translator, Ghost Suggester, Wallpaper & Studio Chat Betas, 4-tier Motion Engine & 21 animated icons, and 9-language i18n",
+  "description": "An Obsidian Prism theme for DeepSeek Harness with native layout, optical surfaces, a closable dashboard, live context telemetry and whale interactions.",
   "version": "0.1.1-rc.2",
   "private": true,
   "type": "module",
@@ -28,6 +28,7 @@
         "@deepseek-ai/dsh-client-connection",
         "@deepseek-ai/dsh-client-runtime",
         "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-modules",
         "@deepseek-ai/dsh-client-ui-conversation",
         "@deepseek-ai/dsh-client-ui-settings",
         "@deepseek-ai/dsh-client-ui-theme",
@@ -36,6 +37,9 @@
         "@deepseek-ai/dsh-api-remotes"
       ],
       "platform": "web",
+      "deferred": [
+        "context-menu", "inline-diff", "omni", "thought", "suggester", "wallpaper", "omni-pane", "periodic-picker"
+      ],
       "immediately": true
     }
   },
@@ -45,6 +49,7 @@
     "@deepseek-ai/dsh-api-remotes": "workspace:^",
     "@deepseek-ai/dsh-client-connection": "workspace:^",
     "@deepseek-ai/dsh-client-locale": "workspace:^",
+    "@deepseek-ai/dsh-client-modules": "workspace:^",
     "@deepseek-ai/dsh-client-runtime": "workspace:^",
     "@deepseek-ai/dsh-client-ui-conversation": "workspace:^",
     "@deepseek-ai/dsh-client-ui-layout": "workspace:^",
@@ -60,6 +65,7 @@
     "@deepseek-ai/dsh-api-remotes": "workspace:^",
     "@deepseek-ai/dsh-client-connection": "workspace:^",
     "@deepseek-ai/dsh-client-locale": "workspace:^",
+    "@deepseek-ai/dsh-client-modules": "workspace:^",
     "@deepseek-ai/dsh-client-runtime": "workspace:^",
     "@deepseek-ai/dsh-client-test-runtime": "workspace:^",
     "@deepseek-ai/dsh-client-ui-conversation": "workspace:^",
@@ -81,6 +87,8 @@
     "lib/index.js",
     "lib/invariant.js",
     "lib/client.js",
+    "lib/deferred/*/client.js",
+    "lib/deferred/*/client.js.map",
     "lib/types/**/*.d.ts"
   ],
   "scripts": {

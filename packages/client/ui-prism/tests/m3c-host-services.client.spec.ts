@@ -27,11 +27,6 @@ import {
   validateRawCandidatePath,
 } from '../src/host/path-guard.ts'
 import {
-  SidebarStudioService,
-  STUDIO_MAX_ASSIGNMENTS,
-  STUDIO_MAX_FOLDERS,
-} from '../src/host/sidebar-studio-service.ts'
-import {
   detectConversationLang,
   parseSingleSuggestion,
   PromptSuggesterService,
@@ -167,24 +162,23 @@ describe('M3C host deep coverage: PrismHostGateway & path-guard', () => {
       thought: { configPath: path.join(d, 'thought.json') },
       suggesterConfigPath: path.join(d, 'sug.json'),
       wallpaper: { configPath: path.join(d, 'wp.json') },
-      studioConfigPath: path.join(d, 'studio.json'),
     })
 
     // Forbidden origin & OPTIONS preflight
     const badOrigin = mockRes()
     await gw.handleHttpRequest(mockReq({
-      url: '/prism-api/studio/rpc',
+      url: '/prism-api/thought/rpc',
       headers: { host: 'attacker.com', origin: 'https://attacker.com' },
     }), badOrigin.res)
     expect(badOrigin.status()).toBe(403)
 
     const optRes = mockRes()
-    await gw.handleHttpRequest(mockReq({ method: 'OPTIONS', url: '/prism-api/studio/rpc' }), optRes.res)
+    await gw.handleHttpRequest(mockReq({ method: 'OPTIONS', url: '/prism-api/thought/rpc' }), optRes.res)
     expect(optRes.status()).toBe(204)
 
     // Missing token
     const unauth = mockRes()
-    await gw.handleHttpRequest(mockReq({ method: 'POST', url: '/prism-api/studio/rpc' }), unauth.res)
+    await gw.handleHttpRequest(mockReq({ method: 'POST', url: '/prism-api/thought/rpc' }), unauth.res)
     expect(unauth.status()).toBe(401)
 
     // Query token auth + method not allowed + invalid JSON body
@@ -215,8 +209,8 @@ describe('M3C host deep coverage: PrismHostGateway & path-guard', () => {
     expect(diffOk.status()).toBe(200)
     expect(diffOk.json().ok).toBe(true)
 
-    // RPC routes: thought, suggester, wallpaper, studio + unknown 404
-    for (const route of ['/prism-api/thought/rpc', '/prism-api/suggester/rpc', '/prism-api/wallpaper/rpc', '/prism-api/studio/rpc']) {
+    // RPC routes: thought, suggester, wallpaper + unknown 404
+    for (const route of ['/prism-api/thought/rpc', '/prism-api/suggester/rpc', '/prism-api/wallpaper/rpc']) {
       const get405 = mockRes()
       await gw.handleHttpRequest(mockReq({
         method: 'GET',
@@ -230,7 +224,7 @@ describe('M3C host deep coverage: PrismHostGateway & path-guard', () => {
         method: 'POST',
         url: route,
         headers: { 'x-prism-token': gw.token },
-        body: JSON.stringify({ action: route.includes('studio') ? 'get-state' : 'get-config' }),
+        body: JSON.stringify({ action: 'get-config' }),
       }), postOk.res)
       expect(postOk.status()).toBe(200)
     }
@@ -287,53 +281,7 @@ describe('M3C host deep coverage: PrismHostGateway & path-guard', () => {
   })
 })
 
-describe('M3C host deep coverage: sidebar-studio, wallpaper & suggester services', () => {
-  it('covers all SidebarStudioService actions, limits, and reload', () => {
-    const d = makeTmp('prism-studio-')
-    const cfgPath = path.join(d, 'studio.json')
-    const s = new SidebarStudioService({ configPath: cfgPath })
-
-    expect(s.handleAction('set-mode', { mode: 'chat', chatKind: 'spark' }).mode).toBe('chat')
-    expect(s.handleAction('set-chat-kind', { chatKind: 'knowledge' }).activeChatKind).toBe('knowledge')
-    expect(s.handleAction('create-folder', { name: '' }).ok).toBe(false)
-
-    const created = s.handleAction('create-folder', { name: 'Alpha', kind: 'spark' }) as { folders: Array<{ id: string }> }
-    const fid = created.folders[0]?.id ?? ''
-    expect(s.handleAction('rename-folder', { folderId: fid, name: 'Beta' }).ok).toBe(true)
-    expect(s.handleAction('rename-folder', { folderId: 'missing', name: 'X' }).ok).toBe(false)
-    expect(s.handleAction('rename-folder', { folderId: fid, name: '' }).ok).toBe(false)
-    expect(s.handleAction('toggle-folder', { folderId: fid }).ok).toBe(true)
-    expect(s.handleAction('toggle-folder', { folderId: 'missing' }).ok).toBe(false)
-
-    expect(s.handleAction('assign-session', { sessionId: '', folderId: fid }).ok).toBe(false)
-    expect(s.handleAction('assign-session', { sessionId: 's1', folderId: 'missing' }).ok).toBe(false)
-    expect(s.handleAction('assign-session', { sessionId: 's1', folderId: fid }).ok).toBe(true)
-    expect(s.handleAction('assign-session', { sessionId: 's1', folderId: '' }).ok).toBe(true)
-    expect(s.handleAction('assign-session', { sessionId: 's1', folderId: fid }).ok).toBe(true)
-
-    expect(s.handleAction('update-session-meta', { sessionId: '', pinned: true }).ok).toBe(false)
-    expect(s.handleAction('update-session-meta', { sessionId: 's1', pinned: true, archived: true, customTitle: 'Hi' }).ok).toBe(true)
-    expect(s.handleAction('update-session-meta', { sessionId: 's1', customTitle: '' }).ok).toBe(true)
-
-    expect(s.handleAction('update-policy', {
-      pure: { webSearch: true, imageAndFiles: true, keepUserRules: false, zeroTools: false },
-      spark: { fileAccess: false, schedule: false, webSearch: true, imageAndFiles: true, keepUserRules: false, sandbox: true },
-    }).ok).toBe(true)
-
-    expect(s.handleAction('delete-folder', { folderId: fid }).ok).toBe(true)
-    expect(s.handleAction('delete-folder', { folderId: fid }).ok).toBe(false)
-    expect(s.handleAction('unknown-act').ok).toBe(false)
-
-    // Reload persisted file
-    const s2 = new SidebarStudioService({ configPath: cfgPath })
-    expect(s2.getState().mode).toBe('chat')
-    expect(STUDIO_MAX_ASSIGNMENTS).toBe(2000)
-
-    for (let i = 0; i < STUDIO_MAX_FOLDERS; i += 1) {
-      s2.handleAction('create-folder', { name: `F${String(i)}` })
-    }
-    expect(s2.handleAction('create-folder', { name: 'Overflow' }).ok).toBe(false)
-  })
+describe('M3C host deep coverage: wallpaper & suggester services', () => {
 
   it('covers WallpaperService magic bytes, streaming 206/416/HEAD, blob fallback, and clear-media', async () => {
     expect(verifyMediaMagicBytes('.jpg', Buffer.from([0xff, 0xd8, 0xff, 0xe0]))).toBe(true)

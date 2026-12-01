@@ -33,15 +33,31 @@ export function messageOf(error: unknown): string {
  * namespace and field the host resolves at session creation.
  * @param api - the settings wire face.
  * @param id - the preset to make default.
+ * @param describeFace - shared authoritative namespace directory supplying the registration fence.
  * @returns the failure message, or undefined once the write landed.
  */
 export async function writeDefaultPreset(
   api: Pick<IApiClient, 'settings'>,
   id: string,
+  describeFace: SettingsDescribeFace,
 ): Promise<string | undefined> {
   let response
   try {
-    response = await api.settings.update({ ns: AGENT_PRESET_SETTINGS_NS, patch: { default: id } })
+    await describeFace.ensure()
+    const view = describeFace.getSnapshot().view?.namespaces.find(row => row.ns === AGENT_PRESET_SETTINGS_NS)
+    if (view === undefined) return 'Agent preset settings are unavailable. Reload settings and retry.'
+    response = await api.settings.update({
+      ns: AGENT_PRESET_SETTINGS_NS, patch: { default: id },
+      expectedRegistrationId: view.registrationId, expectedRevision: view.revision,
+    })
+    if (response.result.ok) {
+      const saved = response.result.value.value
+      if (response.result.value.registrationId !== view.registrationId
+        || typeof saved !== 'object' || saved === null || !('default' in saved) || saved.default !== id) {
+        return 'Agent preset settings response did not confirm the saved default. Reload settings and retry.'
+      }
+      describeFace.acceptView(response.result.value, view.registrationId)
+    }
   } catch (error) {
     // The transport rejected rather than answering; the caller must be able to
     // say so instead of the row silently snapping back.
@@ -247,7 +263,7 @@ export class AgentPresetSettingsController {
     const before = this.store.getSnapshot()
     if (before.status === 'saving' || id === before.currentValue) return
     this.set({ status: 'saving', error: null, currentValue: id })
-    const failure = await writeDefaultPreset(this.api, id)
+    const failure = await writeDefaultPreset(this.api, id, this.describeFace)
     if (failure !== undefined) {
       this.set({ status: 'ready', currentValue: before.currentValue, error: failure })
       return

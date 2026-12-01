@@ -85,6 +85,7 @@ async function bench() {
   new TestRemote(ctx)
   const calls: string[] = []
   ctx.provide('connection', {
+    isLoopback: true,
     api: {
       agentPresets: {
         list: () => { calls.push('list'); return Promise.resolve(ROSTER) },
@@ -113,9 +114,9 @@ async function bench() {
         // The row reads this to learn whether this browser may write at all.
         describe: () => Promise.resolve({
           rpcId: 'r',
-          result: { ok: true as const, value: { writable: true, hasDocument: true, namespaces: [] } },
+          result: { ok: true as const, value: { writable: true, hasDocument: true, namespaces: [{ ns: 'agent-presets', registrationId: 'fixture-registration', revision: 0, schema: {}, value: { default: 'standard' }, applies: 'live', secrets: [] }] } },
         }),
-        update: (payload: { patch: unknown }) => { calls.push(`settings:${JSON.stringify(payload.patch)}`); return Promise.resolve({ rpcId: 'r', result: { ok: true as const, value: {} } }) },
+        update: (payload: { patch: unknown }) => { calls.push(`settings:${JSON.stringify(payload.patch)}`); return Promise.resolve({ rpcId: 'r', result: { ok: true as const, value: { ns: 'agent-presets', registrationId: 'fixture-registration', revision: 1, schema: {}, value: payload.patch, applies: 'live', secrets: [] } } }) },
       },
     },
   } as never)
@@ -224,6 +225,7 @@ describe('ui-agent-preset apply', () => {
     await row.select('standard')
     await section.makeDefault('standard')
     expect(row.hooks.agentPreset.getSnapshot().options).toEqual([{ id: 'standard', trust: 'system' }])
+    await vi.waitFor(() => { expect(section.hooks.agentPresetSection.getSnapshot().status).toBe('ready') })
     expect(section.hooks.agentPresetSection.getSnapshot().rows)
       .toEqual([{ id: 'standard', trust: 'system', isDefault: true }])
   })

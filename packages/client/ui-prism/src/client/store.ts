@@ -1,11 +1,12 @@
 /**
  * Reactive Prism client store (`defineStore`) and `SettingsScope` + memory-mode
- * persistence bridge. Ensures immediate reactivity (<10ms) and atomic batch
- * writes for Scene Presets, JSON import, and reset.
+ * persistence bridge. Native Host writes submit only the edited fields in one
+ * mutation; optimistic edits remain separate from acknowledged Host state.
  */
 
 import { defineStore, type EngineStoreHandle, type SettingsScope } from '@deepseek-ai/dsh-client-runtime/client'
 import type { ConnectionHandle, SettingsNamespaceView } from '@deepseek-ai/dsh-api-remotes/client'
+import type { SettingsRegistrationId } from '@deepseek-ai/dsh-settings/types'
 import {
   buildSanitizedConfigExport,
   DEFAULT_PRISM_SETTINGS,
@@ -23,7 +24,7 @@ import { resolvePrismLocale, type PrismLocaleCode } from '../shared/i18n.ts'
 
 /** Reactive state held by the Prism UI store. */
 export interface PrismStoreState {
-  /** Normalized 54-key Prism settings + `enabled`. */
+  /** Normalized supported Prism visual settings. */
   settings: PrismSettings
   /** Resolved concrete 9-language locale code. */
   localeCode: PrismLocaleCode
@@ -35,9 +36,12 @@ export interface PrismStoreState {
   mode: 'host' | 'memory'
   /** Monotonic sync revision. */
   revision: number
+  /** Service invalidation counter; never persisted as a theme preference. */
+  serviceRevision: number
 }
 
 type PrismStoreActions = {
+  invalidateServices: (draft: PrismStoreState) => void
   syncSettings: (draft: PrismStoreState, settings: PrismSettings, mode: 'host' | 'memory', revision: number) => void
   syncEnvironment: (
     draft: PrismStoreState,
@@ -63,20 +67,24 @@ export function isScenePresetActive(settings: PrismSettings, presetId: PrismScen
 
 /**
  * Create the Prism slot store factory consumed by `settings.section`,
- * `settings.general.item`, `sidebar.footer.action`, and `shell.overlay`.
- * @returns DSH engine store handle for Prism UI state.
+ * `settings.general.item`, and `shell.overlay`. Stores remain inactive until
+ * the apply owner synchronizes resolved settings or explicit local defaults.
+ * @returns DSH engine store handle for inactive Prism UI state.
  */
 export function createPrismStore(): EngineStoreHandle<PrismStoreState, PrismStoreActions> {
   return defineStore({
     init: (): PrismStoreState => ({
-      settings: { ...DEFAULT_PRISM_SETTINGS },
+      // Slot mounting may precede the first Host settings response.
+      settings: { ...DEFAULT_PRISM_SETTINGS, enabled: false },
       localeCode: 'en',
       colorScheme: 'dark',
       osReducedMotion: false,
       mode: 'memory',
       revision: 0,
+      serviceRevision: 0,
     }),
     actions: {
+      invalidateServices: (d) => { d.serviceRevision++ },
       syncSettings: (d, settings: PrismSettings, mode: 'host' | 'memory', revision: number) => {
         d.settings = settings
         d.mode = mode
@@ -94,28 +102,36 @@ export function createPrismStore(): EngineStoreHandle<PrismStoreState, PrismStor
 /** Persistence and mutation controller shared across Prism client modules. */
 export class PrismSettingsController {
   private current: PrismSettings = { ...DEFAULT_PRISM_SETTINGS }
+  private confirmed: PrismSettings = this.current
   private mode: 'host' | 'memory'
   private revision = 0
   private writeTail: Promise<void> = Promise.resolve()
-  private pendingWrites = 0
-  private pendingRevision: number | undefined
+  private nextWrite = 0
+  private readonly pending = new Map<number, {
+    patch: Partial<PrismSettings>
+    registrationId: SettingsRegistrationId | undefined
+  }>()
+  private pendingRevision: { registrationId: SettingsRegistrationId; revision: number } | undefined
   private readonly listeners = new Set<(settings: PrismSettings) => void>()
 
   /**
    * @param scope - Settings scope bound to `ui-prism` (optional in pure tests).
-   * @param getConnection - Optional getter returning the live ConnectionHandle for batch writes.
+   * @param getConnection - Optional getter returning the live ConnectionHandle for atomic field mutations.
    * @param initial - Optional initial settings override.
-   * @param onMutateSuccess - Optional callback invoked with host view after direct `settings.mutate`.
+   * @param onMutateSuccess - Optional callback invoked with a direct mutation view not superseded by the current scope.
+   * @param refreshSettings - Optional shared-mirror refresh awaited after a failed or unconfirmed save, before queued edits resume.
    */
   constructor(
     private readonly scope: SettingsScope<PrismSettings> | undefined,
     private readonly getConnection?: () => ConnectionHandle | undefined,
     initial?: Partial<PrismSettings>,
-    private readonly onMutateSuccess?: (view: SettingsNamespaceView) => void,
+    private readonly onMutateSuccess?: (view: SettingsNamespaceView, origin: SettingsRegistrationId) => void,
+    private readonly refreshSettings?: () => Promise<void>,
   ) {
     this.mode = scope?.getSnapshot().mode ?? 'memory'
     if (initial !== undefined) {
       this.current = normalizePrismSettings(initial)
+      this.confirmed = this.current
     }
     this.adoptFromScope()
   }
@@ -164,26 +180,25 @@ export class PrismSettingsController {
     if (this.scope === undefined) return false
     const snap = this.scope.getSnapshot()
     this.mode = snap.mode
-    if (this.pendingWrites > 0) return false
     if (snap.status !== 'ready' || snap.value === undefined) return false
+    if (this.pendingRevision !== undefined && this.pendingRevision.registrationId !== snap.registrationId) {
+      this.pendingRevision = undefined
+    }
     if (
       this.pendingRevision !== undefined
-      && snap.revision !== undefined
-      && snap.revision < this.pendingRevision
+      && (snap.revision === undefined || snap.revision < this.pendingRevision.revision)
     ) {
       return false
     }
     if (
       this.pendingRevision !== undefined
       && snap.revision !== undefined
-      && snap.revision >= this.pendingRevision
+      && snap.revision >= this.pendingRevision.revision
     ) {
       this.pendingRevision = undefined
     }
-    const next = normalizePrismSettings(snap.value)
-    this.current = next
-    this.revision += 1
-    this.notify()
+    this.confirmed = normalizePrismSettings(snap.value)
+    this.publishPending()
     return true
   }
 
@@ -191,7 +206,7 @@ export class PrismSettingsController {
    * Update a single key (expanding any alias pair) and persist to Host if available.
    * @param key - Setting key.
    * @param value - New value.
-   * @returns Promise settled once persistence completes (or immediately in memory mode).
+   * @returns Promise resolving after confirmation, rejecting on failed or unconfirmed Host persistence; memory mode settles locally.
    */
   setField<K extends keyof PrismSettings>(key: K, value: PrismSettings[K]): Promise<void> {
     const raw: Partial<PrismSettings> = {}
@@ -200,31 +215,38 @@ export class PrismSettingsController {
   }
 
   /**
-   * Apply a multi-key patch (synchronizing aliases) and persist via serialized `settings.mutate` or `scope.set`.
+   * Apply a multi-key patch, synchronizing aliases. Native Host connections persist
+   * the edited fields atomically; scope-only callers verify each fallback write.
    * @param patch - Partial Prism settings update.
-   * @returns Promise settled when persistence finishes.
+   * @returns Promise resolving after confirmation, rejecting on failed or unconfirmed Host persistence.
    */
   applyPatch(patch: Partial<PrismSettings>): Promise<void> {
     const expanded = expandAliasPatch(patch)
     const entries = Object.entries(expanded) as Array<[keyof PrismSettings, PrismSettings[keyof PrismSettings]]>
     if (entries.length === 0) return Promise.resolve()
 
-    const next = normalizePrismSettings({ ...this.current, ...expanded })
-    this.current = next
-    this.revision += 1
-    this.notify()
-
     const scope = this.scope
-    if (scope === undefined) return Promise.resolve()
-    const initialSnap = scope.getSnapshot()
-    if (initialSnap.mode !== 'host' || !initialSnap.writable) return Promise.resolve()
+    if (scope === undefined || scope.getSnapshot().mode === 'memory') {
+      this.confirmed = normalizePrismSettings({ ...this.current, ...expanded })
+      this.publishPending()
+      return Promise.resolve()
+    }
 
-    this.pendingWrites += 1
+    const write = ++this.nextWrite
+    const origin = scope.getSnapshot().registrationId
+    this.pending.set(write, { patch: expanded, registrationId: origin })
+    this.publishPending()
     const run = this.writeTail.then(async () => {
       try {
-        await this.persistEntries(scope, entries, next)
+        await this.persistEntries(scope, entries, origin)
+      } catch (error) {
+        try { await this.refreshSettings?.() } catch {
+          // Recovery cannot replace the save error or establish a successful write.
+        }
+        throw error
       } finally {
-        this.pendingWrites -= 1
+        this.pending.delete(write)
+        if (!this.adoptFromScope()) this.publishPending()
       }
     })
     this.writeTail = run.catch(() => {})
@@ -234,43 +256,69 @@ export class PrismSettingsController {
   private async persistEntries(
     scope: SettingsScope<PrismSettings>,
     entries: Array<[keyof PrismSettings, PrismSettings[keyof PrismSettings]]>,
-    next: PrismSettings,
+    submittedRegistration: SettingsRegistrationId | undefined,
   ): Promise<void> {
     const snap = scope.getSnapshot()
-    if (snap.mode !== 'host' || !snap.writable) {
-      return
+    if (snap.mode !== 'host' || !snap.writable) throw new Error('Prism settings are not writable. Reload settings and retry.')
+    const origin = submittedRegistration
+    if (origin === undefined || snap.registrationId !== origin) {
+      throw new Error('Prism settings registration changed. Reload settings and retry.')
     }
     const conn = this.getConnection?.()
     const scopeRevision = snap.revision
     const pendingAhead = this.pendingRevision !== undefined
-      && (scopeRevision === undefined || this.pendingRevision > scopeRevision)
-    const expectedRevision = pendingAhead ? this.pendingRevision : scopeRevision
-    const useMutate = (entries.length > 1 || pendingAhead) && conn !== undefined && expectedRevision !== undefined
-
-    if (useMutate) {
-      try {
-        const res = await conn.api.settings.mutate({
-          ns: PRISM_SETTINGS_NAMESPACE,
-          ops: [{ op: 'set', path: [], value: next }],
-          expectedRevision,
-        })
-        if (res.result.ok) {
-          const view = (res.result as { value?: SettingsNamespaceView }).value
-          if (view !== undefined && typeof view.revision === 'number') {
-            this.pendingRevision = view.revision
-            this.onMutateSuccess?.(view)
-          }
-          return
-        }
-      } catch {
-        // Fall back to serialized scope.set writes on conflict or RPC mismatch.
+      && this.pendingRevision.registrationId === origin
+      && (scopeRevision === undefined || this.pendingRevision.revision > scopeRevision)
+    const expectedRevision = pendingAhead ? this.pendingRevision?.revision : scopeRevision
+    if (conn !== undefined) {
+      const res = await conn.api.settings.mutate({
+        ns: PRISM_SETTINGS_NAMESPACE,
+        expectedRegistrationId: origin,
+        ops: entries.map(([key, value]) => ({ op: 'set', path: [key], value })),
+        ...(expectedRevision !== undefined ? { expectedRevision } : {}),
+      })
+      if (!res.result.ok) throw new Error(res.result.error.message)
+      const view = res.result.value
+      if (view.registrationId !== origin) {
+        throw new Error('Prism settings response did not confirm the saved registration. Reload settings and retry.')
       }
-      this.pendingRevision = undefined
+      if (typeof view.value !== 'object' || view.value === null || Array.isArray(view.value)) {
+        throw new Error('Prism settings response did not confirm the saved fields. Reload settings and retry.')
+      }
+      const acknowledged = normalizePrismSettings(view.value)
+      if (entries.some(([key, value]) => acknowledged[key] !== value)) {
+        throw new Error('Prism settings response did not confirm the saved fields. Reload settings and retry.')
+      }
+      const currentScope = scope.getSnapshot()
+      const superseded = currentScope.registrationId !== origin
+        || (currentScope.revision !== undefined && currentScope.revision > view.revision)
+      if (!superseded) {
+        this.confirmed = acknowledged
+        this.pendingRevision = { registrationId: origin, revision: view.revision }
+        this.onMutateSuccess?.(view, origin)
+      }
+      return
     }
 
     for (const [k, v] of entries) {
       await scope.set(k, v)
+      const committed = scope.getSnapshot()
+      if (committed.status !== 'ready' || committed.registrationId !== origin || committed.value?.[k] !== v) {
+        throw new Error('Prism settings were not saved. Reload settings and retry.')
+      }
+      this.confirmed = normalizePrismSettings(committed.value)
     }
+  }
+
+  private publishPending(): void {
+    let next = this.confirmed
+    const registrationId = this.scope?.getSnapshot().registrationId
+    for (const pending of this.pending.values()) {
+      if (pending.registrationId === registrationId) next = { ...next, ...pending.patch }
+    }
+    this.current = normalizePrismSettings(next)
+    this.revision += 1
+    this.notify()
   }
 
   /**

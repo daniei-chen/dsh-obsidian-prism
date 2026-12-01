@@ -32,7 +32,7 @@ async function bench(isLoopback = true) {
   locale.setLocale('zh')
   ctx.provide('locale', locale)
   let preference = 'system'
-  const namespace = () => ({
+  const namespace = () => ({ registrationId: 'fixture-registration' as never,
     ns: THEME_SETTINGS_NAMESPACE,
     schema: ThemeSettingsSchema.toJSON(),
     value: { preference },

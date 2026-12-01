@@ -1,0 +1,9 @@
+{
+  "rejected": true,
+  "retainedDraft": 20,
+  "peerCommitted": 40,
+  "retried": 25,
+  "writes": 2,
+  "draft": "Resident draft through uncertain settings saves",
+  "errors": []
+}

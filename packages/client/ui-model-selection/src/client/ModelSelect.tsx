@@ -1,18 +1,12 @@
 /**
- * ModelSelect: the composer's named model seat (`conversation.input.model`).
- * Two-level selection per figma 496:26454's MenuDropdown: the root menu is
- * the Model / Effort row pair (label + current value + a right chevron),
- * each drilling into its own list — the provider-grouped model list over
- * the shared directory, and the effort levels. The trigger (313:14108's
- * ToggleButton) shows both: model name + effort in the caption tone.
- * Data and submission ride the SAME per-session ModelDirectory as the
- * /model popup; exact-model reasoning metadata and the selected effort come
- * from the Host rather than a client-owned vocabulary. A rejected selection
- * announces through the shared transient Toast anchored to the composer
- * card; the in-menu strip with Retry remains the catalog-load surface.
+ * Composer model menu over the shared per-session directory. The root shows
+ * the browsed provider's models and a native effort fallback; Prism can own the
+ * marked fallback while its single visual controller is mounted. Host
+ * metadata supplies model and effort choices. Selection errors use the
+ * composer toast; catalog errors keep their in-menu reload action.
  */
 import {
-  useEffect, useId, useMemo, useRef, useState, useSyncExternalStore,
+  useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore,
   type KeyboardEvent, type FocusEvent,
 } from 'react'
 import clsx from 'clsx'
@@ -24,9 +18,10 @@ import {
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
 import type { ModelDirectoryState } from './directory.ts'
 import type { ModelSelectInjected } from './slots.ts'
+import { ModelBrandIcon } from './ModelBrandIcon.tsx'
 import css from './ModelSelect.module.css'
 
-/** Which pane the dropdown shows: the two-row root or one drilled-in list. */
+/** Which catalog or native effort pane the dropdown shows. */
 type Pane = 'root' | 'model' | 'effort'
 
 /** One dynamic effort row; undefined means preserve the provider default. */
@@ -53,6 +48,8 @@ export function ModelSelect(
   )
   const [open, setOpen] = useState(false)
   const [pane, setPane] = useState<Pane>('root')
+  const [browsedProvider, setBrowsedProvider] = useState<string | null>(null)
+  const previousPaneRef = useRef<Pane>('root')
   // The in-menu error strip serves catalog loads (its Retry re-runs the
   // load); a rejected SELECTION announces through the transient toast
   // instead, so the strip renders only while the latest failure-capable
@@ -62,6 +59,7 @@ export function ModelSelect(
   const toastSeq = useRef(0)
   const rootRef = useRef<HTMLDivElement | null>(null)
   const triggerRef = useRef<HTMLButtonElement | null>(null)
+  const panelRef = useRef<HTMLDivElement | null>(null)
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([])
   const id = useId()
   const bridgeRef = useRef<{
@@ -69,9 +67,12 @@ export function ModelSelect(
       current: ModelDirectoryState['current']
       groups: ModelDirectoryState['groups']
       effectiveEffort: string | undefined
+      providerDefaultLabel: string
+      selecting: boolean
       locked: boolean
       open: boolean
       pane: Pane
+      browsingProvider: string | undefined
     }
     locked: boolean
     select: (selection: ModelSelection) => Promise<boolean>
@@ -94,6 +95,11 @@ export function ModelSelect(
     ? -1
     : choices.findIndex(c => c.selection.provider === state.current?.provider && c.selection.model === state.current.model)
   const currentChoice = choices[selectedIndex]
+  const visibleGroup = state.groups.find(group => group.id === (browsedProvider ?? state.current?.provider))
+    ?? state.groups.find(group => group.id === state.current?.provider)
+    ?? state.groups[0]
+  const visibleGroups = visibleGroup === undefined ? [] : [visibleGroup]
+  const browsingCurrent = visibleGroup?.id === state.current?.provider
   const reasoning = currentChoice?.model.reasoning
   const effectiveEffort = state.current?.reasoningEffort ?? reasoning?.defaultEffort
   const effortLabel = reasoning === undefined
@@ -138,19 +144,67 @@ export function ModelSelect(
     return () => { document.removeEventListener('mousedown', closeOutside) }
   }, [open])
 
+  useLayoutEffect(() => {
+    const panel = panelRef.current
+    const root = rootRef.current
+    if (!open || panel === null || root === null) return
+    const viewport = root.closest<HTMLElement>('[data-conversation-scroll]')
+    const fit = (): void => {
+      const bounds = viewport?.getBoundingClientRect()
+      const edgeLeft = Math.max(0, bounds?.left ?? 0)
+      const edgeRight = Math.min(window.innerWidth, bounds?.right ?? window.innerWidth)
+      // Content-box width excludes the native 4px padding and 1px border on each side.
+      panel.style.setProperty('--model-menu-space', `${Math.max(0, edgeRight - edgeLeft - 34)}px`)
+      const width = panel.offsetWidth
+      if (width === 0) return
+      const left = root.getBoundingClientRect().right - width
+      const bounded = Math.max(edgeLeft + 12, Math.min(left, edgeRight - width - 12))
+      panel.style.setProperty('--model-menu-shift-x', `${bounded - left}px`)
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    window.addEventListener('scroll', fit, true)
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit)
+    observer?.observe(panel)
+    observer?.observe(root)
+    if (viewport !== null) observer?.observe(viewport)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', fit)
+      window.removeEventListener('scroll', fit, true)
+    }
+  }, [open])
+
+  useLayoutEffect(() => {
+    const previous = previousPaneRef.current
+    previousPaneRef.current = open ? pane : 'root'
+    if (!open) return
+    const items = itemRefs.current.filter(item => item !== null)
+    const target = pane === 'root'
+      ? panelRef.current?.querySelector<HTMLButtonElement>(`[data-model-root-action="${previous === 'effort' ? 'effort' : 'model'}"]`)
+      : items.find(item => item.getAttribute('aria-checked') === 'true') ?? items[0]
+    target?.focus()
+  }, [open, pane])
+
   bridgeRef.current = {
     snapshot: {
       current: state.current,
       groups: state.groups,
       effectiveEffort,
+      providerDefaultLabel: t('effort.providerDefault'),
+      selecting: busy,
       locked,
       open,
       pane,
+      browsingProvider: visibleGroup?.id,
     },
     locked,
     select,
     settle: (accepted: boolean) => {
-      if (accepted) return
+      if (accepted) {
+        if (directory.getSnapshot().status === 'ready') setToast(null)
+        return
+      }
       const message = directory.getSnapshot().error
       if (message !== null) {
         toastSeq.current += 1
@@ -166,7 +220,7 @@ export function ModelSelect(
       bubbles: true,
       detail: bridgeRef.current.snapshot,
     }))
-  }, [available, state.current, state.groups, effectiveEffort, locked, open, pane])
+  }, [available, state.current, state.groups, state.status, effectiveEffort, locked, open, pane, visibleGroup?.id, t])
 
   useEffect(() => {
     const root = rootRef.current
@@ -195,11 +249,15 @@ export function ModelSelect(
         return
       }
       const effort = typeof detail.reasoningEffort === 'string' ? detail.reasoningEffort : undefined
-      const cur = bridge.snapshot.current
+      const live = directory.getSnapshot()
+      const cur = live.current
+      const currentModel = live.groups.find(group => group.id === cur?.provider)?.models.find(model => model.id === cur?.model)
+      const currentEffort = cur?.reasoningEffort ?? currentModel?.reasoning?.defaultEffort
       if (
         cur?.provider === detail.provider
         && cur.model === detail.model
-        && bridge.snapshot.effectiveEffort === effort
+        && currentEffort === effort
+        && live.status !== 'selecting'
       ) {
         return
       }
@@ -219,11 +277,12 @@ export function ModelSelect(
       root.removeEventListener('dsh:prism:query-model-state', onQuery)
       root.removeEventListener('dsh:prism:select-model', onBridgeSelect)
     }
-  }, [available])
+  }, [available, directory])
 
   if (!available) return null
 
   const show = (): void => {
+    setBrowsedProvider(null)
     setPane('root')
     setOpen(true)
     reload()
@@ -236,7 +295,8 @@ export function ModelSelect(
   }
 
   const moveFocus = (offset: number): void => {
-    const items = itemRefs.current.filter(item => item !== null)
+    const items = [...panelRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemradio"], [role="slider"]') ?? []]
+      .filter(item => item.closest('[hidden]') === null && !item.hasAttribute('disabled'))
     if (items.length === 0) return
     const active = items.findIndex(item => item === document.activeElement)
     const next = (Math.max(active, 0) + offset + items.length) % items.length
@@ -244,6 +304,7 @@ export function ModelSelect(
   }
 
   const onRootKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    if (event.defaultPrevented || event.nativeEvent.isComposing) return
     if (event.key === 'Escape' && open) {
       event.preventDefault()
       // Escape backs out of a drilled pane first, then closes.
@@ -265,6 +326,7 @@ export function ModelSelect(
 
   const settleSelection = (accepted: boolean): void => {
     if (accepted) {
+      if (directory.getSnapshot().status === 'ready') setToast(null)
       if (rootRef.current !== null) close(true)
       return
     }
@@ -338,6 +400,7 @@ export function ModelSelect(
           }
         }}
       >
+        <ModelBrandIcon model={currentChoice?.model} provider={currentChoice?.group} />
         <span className={css.triggerLabel} data-model-label="">{modelLabel}</span>
         {effortLabel !== undefined && <span className={css.triggerEffort}>{effortLabel}</span>}
         <IconChevronDownOutline14 className={clsx(css.chevron, open && css.chevronOpen)} />
@@ -345,6 +408,7 @@ export function ModelSelect(
 
       {open && (
         <div
+          ref={panelRef}
           id={`${id}-menu`}
           className={css.menu}
           data-testid="model-selector-panel"
@@ -356,22 +420,16 @@ export function ModelSelect(
         >
           {pane === 'root' && (
             <>
-              <button ref={itemRef()} type="button" role="menuitem" className={css.cell} onClick={() => { setPane('model') }}>
-                <span className={css.cellLabel}>{t('menu.model')}</span>
-                <span className={css.cellValue}>{modelLabel}</span>
+              <button ref={itemRef()} type="button" role="menuitem" data-model-root-action="model" className={css.cell} onClick={() => { setPane('model') }}>
+                <span className={css.cellLabel}>{t('menu.provider')}</span>
+                <ModelBrandIcon provider={visibleGroup} />
+                <span className={css.cellValue}>{visibleGroup?.name ?? t('provider.choose')}</span>
                 <IconChevronRightOutline14 className={css.cellChevron} />
               </button>
-              {reasoning !== undefined && (
-                <button ref={itemRef()} type="button" role="menuitem" className={css.cell} onClick={() => { setPane('effort') }}>
-                  <span className={css.cellLabel}>{t('menu.effort')}</span>
-                  <span className={css.cellValue}>{effortLabel}</span>
-                  <IconChevronRightOutline14 className={css.cellChevron} />
-                </button>
-              )}
             </>
           )}
 
-          {pane === 'model' && (
+          {(pane === 'root' || pane === 'model') && (
             <>
               {state.status === 'loading' && (
                 <div className={css.status}>{t('status.loading')}</div>
@@ -388,48 +446,88 @@ export function ModelSelect(
                   <button type="button" className={css.retry} onClick={reload}>{t('retry')}</button>
                 </div>
               ))}
-              <div className={clsx(css.groups, 'scrollable')}>
-                {state.groups.map((group) => {
-                  const headingId = `${id}-${group.id}`
-                  return (
-                    <section role="group" aria-labelledby={headingId} className={css.group} key={group.id}>
-                      <div className={css.groupTitle} id={headingId}>{group.name}</div>
-                      {group.models.map((model) => {
-                        const selected = state.current?.provider === group.id && state.current.model === model.id
-                        return (
-                          <button
-                            ref={itemRef()}
-                            type="button"
-                            role="menuitemradio"
-                            aria-checked={selected}
-                            data-model-option=""
-                            data-provider-id={group.id}
-                            data-model-id={model.id}
-                            data-selected={selected ? 'true' : 'false'}
-                            className={clsx(css.option, selected && css.selected)}
-                            key={model.id}
-                            title={model.name}
-                            disabled={busy}
-                            onClick={() => { choose({ provider: group.id, model: model.id }) }}
-                          >
-                            <span className={css.optionCopy}>
-                              <span className={css.modelName}>{model.name}</span>
-                              {model.description !== undefined && (
-                                <span className={css.description}>{model.description}</span>
-                              )}
-                            </span>
-                            <span className={css.check}>
-                              {selected ? <IconCheckOutline16 /> : null}
-                            </span>
-                          </button>
-                        )
-                      })}
-                    </section>
-                  )
-                })}
-              </div>
-              {state.status === 'ready' && choices.length === 0 && (
+              {pane === 'model' && (
+                <>
+                  <button ref={itemRef()} type="button" role="menuitem" className={css.cell} onClick={() => { setPane('root') }}>
+                    <span className={css.cellLabel}>{t('provider.back')}</span>
+                  </button>
+                  <div className={clsx(css.groups, 'scrollable')}>
+                    {state.groups.map(group => (
+                      <button
+                        ref={itemRef()}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={visibleGroup?.id === group.id}
+                        data-provider-option=""
+                        data-provider-id={group.id}
+                        className={clsx(css.option, visibleGroup?.id === group.id && css.selected)}
+                        key={group.id}
+                        disabled={busy || locked}
+                        onClick={() => { setBrowsedProvider(group.id); setPane('root') }}
+                      >
+                        <ModelBrandIcon provider={group} />
+                        <span className={css.optionCopy}><span className={css.modelName}>{group.name}</span></span>
+                        <span className={css.providerCount} aria-label={t('provider.modelCount', { count: group.models.length })}>{group.models.length}</span>
+                        <span className={css.check}>{visibleGroup?.id === group.id ? <IconCheckOutline16 /> : null}</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+              {pane === 'root' && (
+                <div className={clsx(css.groups, 'scrollable')}>
+                  {visibleGroups.map((group) => {
+                    const headingId = `${id}-${group.id}`
+                    return (
+                      <section role="group" aria-labelledby={headingId} className={css.group} key={group.id}>
+                        <div className={css.groupTitle} id={headingId}>{group.name}</div>
+                        {group.models.map((model) => {
+                          const selected = state.current?.provider === group.id && state.current.model === model.id
+                          return (
+                            <button
+                              ref={itemRef()}
+                              type="button"
+                              role="menuitemradio"
+                              aria-checked={selected}
+                              data-model-option=""
+                              data-provider-id={group.id}
+                              data-model-id={model.id}
+                              data-selected={selected ? 'true' : 'false'}
+                              className={clsx(css.option, selected && css.selected)}
+                              key={model.id}
+                              title={model.name}
+                              disabled={busy || locked}
+                              onClick={() => { choose({ provider: group.id, model: model.id }) }}
+                            >
+                              <ModelBrandIcon model={model} provider={group} />
+                              <span className={css.optionCopy}>
+                                <span className={css.modelName}>{model.name}</span>
+                                {model.description !== undefined && (
+                                  <span className={css.description}>{model.description}</span>
+                                )}
+                              </span>
+                              <span className={css.check} data-model-indicator="">
+                                {selected ? <IconCheckOutline16 /> : null}
+                              </span>
+                            </button>
+                          )
+                        })}
+                      </section>
+                    )
+                  })}
+                </div>
+              )}
+              {state.status === 'ready' && (choices.length === 0 || (pane === 'root' && visibleGroup?.models.length === 0)) && (
                 <div className={css.empty}>{t('empty.models')}</div>
+              )}
+              {pane === 'root' && browsingCurrent && reasoning !== undefined && effortChoices.length > 0 && (
+                <div data-model-native-effort="">
+                  <button ref={itemRef()} type="button" role="menuitem" data-model-root-action="effort" className={css.cell} onClick={() => { setPane('effort') }}>
+                    <span className={css.cellLabel}>{t('menu.effort')}</span>
+                    <span className={css.cellValue}>{effortLabel}</span>
+                    <IconChevronRightOutline14 className={css.cellChevron} />
+                  </button>
+                </div>
               )}
             </>
           )}
@@ -442,33 +540,35 @@ export function ModelSelect(
                   <button type="button" className={css.retry} onClick={reload}>{t('action.reload')}</button>
                 </div>
               )}
-              {effortChoices.length === 0
-                ? <div className={css.empty}>{t('empty.efforts')}</div>
-                : effortChoices.map(level => (
-                  <button
-                    ref={itemRef()}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={effectiveEffort === level.effort}
-                    data-effort-option=""
-                    data-effort-id={level.effort ?? ''}
-                    data-selected={effectiveEffort === level.effort ? 'true' : 'false'}
-                    className={clsx(css.option, effectiveEffort === level.effort && css.selected)}
-                    key={level.key}
-                    disabled={busy}
-                    onClick={() => { chooseEffort(level.effort) }}
-                  >
-                    <span className={css.optionCopy}>
-                      <span className={css.modelName}>{level.label}</span>
-                      {level.description !== undefined && (
-                        <span className={css.description}>{level.description}</span>
-                      )}
-                    </span>
-                    <span className={css.check}>
-                      {effectiveEffort === level.effort ? <IconCheckOutline16 /> : null}
-                    </span>
-                  </button>
-                ))}
+              <div data-model-native-effort="">
+                {effortChoices.length === 0
+                  ? <div className={css.empty}>{t('empty.efforts')}</div>
+                  : effortChoices.map(level => (
+                    <button
+                      ref={itemRef()}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={effectiveEffort === level.effort}
+                      data-effort-option=""
+                      data-effort-id={level.effort ?? ''}
+                      data-selected={effectiveEffort === level.effort ? 'true' : 'false'}
+                      className={clsx(css.option, effectiveEffort === level.effort && css.selected)}
+                      key={level.key}
+                      disabled={busy}
+                      onClick={() => { chooseEffort(level.effort) }}
+                    >
+                      <span className={css.optionCopy}>
+                        <span className={css.modelName}>{level.label}</span>
+                        {level.description !== undefined && (
+                          <span className={css.description}>{level.description}</span>
+                        )}
+                      </span>
+                      <span className={css.check}>
+                        {effectiveEffort === level.effort ? <IconCheckOutline16 /> : null}
+                      </span>
+                    </button>
+                  ))}
+              </div>
             </>
           )}
         </div>

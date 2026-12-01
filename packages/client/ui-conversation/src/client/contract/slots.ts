@@ -181,6 +181,8 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
      * package's `conversation` entry; the shell supplies a fish fallback.
      */
     'conversation.hero.brand.mark': { kind: 'single'; scope: 'root'; owner: HeroBrandMarkOwnerProps }
+    /** Optional home widgets above the resident composer; absent from active conversations. */
+    'conversation.hero.widget': { kind: 'list'; scope: 'root'; owner: Record<never, never> }
     /**
      * The agent-preset chip beside the workspace picker on the new-session
      * screen. Root scope: no session exists yet, so the choice is staged for
@@ -229,6 +231,8 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
      * `conversation.input.left`.
      */
     'conversation.input.right': { kind: 'list'; scope: 'session'; owner: InputZone }
+    /** Context-meter seat beside Send. Replacements preserve its 28px hit target and native availability. */
+    'conversation.input.context': { kind: 'single'; scope: 'session' }
     /**
      * The default composer body: a single slot rendered as the composer
      * chain's fallback (a real entry, not a chain rider, so a
@@ -605,7 +609,7 @@ export interface InputControlOwnerProps {
 export type ComposerBarProps =
   PropsRuntime<'conversation.composer.bar'>
   & PropsRenderSlots<
-    'conversation.input.attachments' | 'conversation.input.plan' | 'conversation.input.model'
+    'conversation.input.attachments' | 'conversation.input.plan' | 'conversation.input.model' | 'conversation.input.context'
   >
   & InjectFace<ComposerBarInjected>
   & PropsLocale<'conversation'>
@@ -644,6 +648,7 @@ export type ConversationSlotProps =
     | 'conversation.input.dock' | 'conversation.composer.dock'
     | 'conversation.input.left' | 'conversation.input.right'
     | 'conversation.hero.brand.mark'
+    | 'conversation.hero.widget'
     | 'conversation.hero.workspace'
     | 'conversation.hero.agentPreset'
   >

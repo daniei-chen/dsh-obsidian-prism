@@ -20,7 +20,6 @@ import {
   trimIncompleteUtf8Tail,
 } from '../src/host/omni-server.ts'
 import { assertNoSymlink, isSensitivePath, validateRawCandidatePath } from '../src/host/path-guard.ts'
-import { SidebarStudioService } from '../src/host/sidebar-studio-service.ts'
 import { PromptSuggesterService } from '../src/host/suggester-service.ts'
 import {
   buildNoThinkingParams,
@@ -127,8 +126,6 @@ describe('Host coverage closure part 2 (DSH_HOME, ThoughtProxy, Suggester, Wallp
     const origDsh = process.env.DSH_HOME
     process.env.DSH_HOME = d
     try {
-      const studio = new SidebarStudioService()
-      expect(studio.configPath.startsWith(d)).toBe(true)
 
       const tp = new ThoughtProxyService({
         allowPrivateIp: true,

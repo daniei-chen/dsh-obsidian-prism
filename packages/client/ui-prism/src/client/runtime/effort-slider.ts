@@ -8,8 +8,9 @@
  */
 
 import { translatePrism, type PrismLocaleCode } from '../../shared/i18n.ts'
-import type { PrismAutoMode, PrismOnOff } from '../../shared/schema.ts'
+import type { PrismAutoMode, PrismEffortSliderMaterial, PrismOnOff, PrismTargetFps } from '../../shared/schema.ts'
 import { mountCrystalPrismBar, type CrystalPrismHandle } from './crystal-prism-bar.ts'
+import { PrismFrameClock, subscribePrismFrames, type PrismFrameSubscription } from './frame-clock.ts'
 
 /** Canonical 7-tier visual effort vocabulary (`off`..`max`). */
 export const AG_EFFORT_ORDER = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const
@@ -97,15 +98,20 @@ export interface ModelBridgeSnapshot {
   readonly current: { provider: string; model: string; reasoningEffort?: string } | null
   readonly groups: readonly ModelBridgeGroup[]
   readonly effectiveEffort: string | undefined
+  readonly providerDefaultLabel?: string
+  readonly selecting?: boolean
   readonly locked: boolean
   readonly open: boolean
   readonly pane: 'root' | 'model' | 'effort'
+  /** Provider being browsed; browsing alone never changes the selected route. */
+  readonly browsingProvider?: string | undefined
 }
 
 /** Configuration passed to {@link EffortSliderController.configure}. */
 export interface EffortSliderConfig {
   readonly enabled: boolean
   readonly effortSliderModule: PrismAutoMode
+  readonly effortSliderMaterial: PrismEffortSliderMaterial
   readonly effortMemory: PrismOnOff
   readonly localeCode: PrismLocaleCode
   readonly isDark: boolean
@@ -113,6 +119,8 @@ export interface EffortSliderConfig {
   readonly palette: string
   readonly ambientIntensity: number
   readonly reduceMotion: boolean
+  /** Shared animation cap; omitted values use the Prism default. */
+  readonly targetFps?: PrismTargetFps | undefined
 }
 
 /** Diagnostic state returned by {@link EffortSliderController.getState}. */
@@ -534,7 +542,7 @@ interface MountedEffortControls {
   tickEls: HTMLSpanElement[]
   starsEl: HTMLElement | null
   info: {
-    efforts: readonly ModelBridgeEffort[]
+    efforts: readonly { id: string | undefined; name: string }[]
     currentIdx: number
     provider: string
     model: string
@@ -545,7 +553,7 @@ interface MountedEffortControls {
   commitIndex: (nextIdx: number) => void
   syncInPlace: (
     nextInfo: {
-      efforts: readonly ModelBridgeEffort[]
+      efforts: readonly { id: string | undefined; name: string }[]
       currentIdx: number
       provider: string
       model: string
@@ -557,13 +565,14 @@ interface MountedEffortControls {
 
 /**
  * Controller managing the interactive Reasoning Effort Slider inside `ModelSelect`,
- * Cut-Crystal track integration, external slider coexistence (`auto`/`on`/`off`),
+ * Starfield or Cut-Crystal materials, external slider coexistence (`auto`/`on`/`off`),
  * and per-model effort memory synchronization.
  */
 export class EffortSliderController {
   private config: EffortSliderConfig = {
     enabled: true,
     effortSliderModule: 'auto',
+    effortSliderMaterial: 'starfield',
     effortMemory: 'on',
     localeCode: 'en',
     isDark: true,
@@ -577,9 +586,11 @@ export class EffortSliderController {
   private mountedSection: HTMLElement | null = null
   private mountedControls: MountedEffortControls | null = null
   private mountedSig = ''
+  private nativeEffort: { element: HTMLElement; hidden: HTMLElement['hidden'] } | null = null
   private crystalHandle: CrystalPrismHandle | null = null
-  private crystalRaf = 0
-  private knobRaf = 0
+  private frameSubscription: PrismFrameSubscription | undefined
+  private readonly frameClock = new PrismFrameClock()
+  private knobAnimation: { track: HTMLElement; knob: HTMLElement | null; params: EffortMotionParams } | undefined
   private motionState: EffortMotionState = { x: 0, v: 0, a: 0, target: 0 }
   private settingsOpen = false
   private destroyed = false
@@ -604,6 +615,22 @@ export class EffortSliderController {
     }
   }
 
+  private readonly onVisibilityChange = (): void => {
+    this.mountedSection?.setAttribute('data-effort-suspended', String(this.doc?.hidden === true))
+    if (this.doc?.hidden === true) {
+      this.stopAnimations()
+      if (this.mountedControls !== null) this.mountedControls.dragging = false
+      this.crystalHandle?.setPointerClient(-9999, -9999)
+    } else {
+      this.crystalHandle?.invalidate()
+      this.syncDom()
+    }
+  }
+
+  private readonly onViewResize = (): void => {
+    this.renderCrystal(false, true)
+  }
+
   /**
    * @param doc - Target Document instance (optional in SSR).
    * @param storage - Optional Storage override for tests.
@@ -622,6 +649,8 @@ export class EffortSliderController {
     if (this.destroyed || this.doc === undefined) return
     this.doc.addEventListener('dsh:prism:model-state', this.onModelState)
     this.doc.addEventListener('pointerdown', this.onDocPointerDown)
+    this.doc.addEventListener('visibilitychange', this.onVisibilityChange)
+    this.doc.defaultView?.addEventListener('resize', this.onViewResize)
     this.doc.querySelector('[data-model-selector-root]')?.dispatchEvent(
       new CustomEvent('dsh:prism:query-model-state'),
     )
@@ -633,6 +662,10 @@ export class EffortSliderController {
    * @param next - Updated configuration.
    */
   configure(next: EffortSliderConfig): void {
+    if (next.enabled && next.effortMemory === 'on'
+      && (!this.config.enabled || this.config.effortMemory !== 'on')) {
+      this.lastAppliedModelKey = ''
+    }
     this.config = next
     this.syncDom()
   }
@@ -659,6 +692,8 @@ export class EffortSliderController {
     this.destroyed = true
     this.doc?.removeEventListener('dsh:prism:model-state', this.onModelState)
     this.doc?.removeEventListener('pointerdown', this.onDocPointerDown)
+    this.doc?.removeEventListener('visibilitychange', this.onVisibilityChange)
+    this.doc?.defaultView?.removeEventListener('resize', this.onViewResize)
     this.unmountSection()
   }
 
@@ -674,7 +709,7 @@ export class EffortSliderController {
   }
 
   private getActiveModelEfforts(): {
-    efforts: readonly ModelBridgeEffort[]
+    efforts: readonly { id: string | undefined; name: string }[]
     currentIdx: number
     provider: string
     model: string
@@ -683,28 +718,49 @@ export class EffortSliderController {
     if (cur === null || cur === undefined) return null
     const group = this.modelState?.groups.find(g => g.id === cur.provider)
     const model = group?.models.find(m => m.id === cur.model)
-    const efforts = model?.reasoning?.efforts ?? []
-    if (efforts.length === 0) return null
+    const declared = model?.reasoning?.efforts ?? []
+    if (declared.length === 0) return null
+    // DSH adapters can advertise unsorted levels. Keep unknown ids in their
+    // adapter slots, sorting only known strengths (Nwflower's ladder convention).
+    const strength: Readonly<Record<string, number>> = {
+      none: 0, off: 0, minimal: 1, light: 2, low: 3, medium: 4,
+      high: 5, on: 5, xhigh: 6, max: 7, ultra: 8,
+    }
+    const rank = (id: string): number | undefined => Object.hasOwn(strength, id) ? strength[id] : undefined
+    const ranked = declared.filter(e => rank(e.id) !== undefined)
+      .sort((a, b) => (rank(a.id) ?? 0) - (rank(b.id) ?? 0))
+    let next = 0
+    const efforts: { id: string | undefined; name: string }[] = declared.map(e => rank(e.id) === undefined ? e : ranked[next++] ?? e)
+    if (model?.reasoning?.defaultEffort === undefined) {
+      efforts.unshift({ id: undefined, name: this.modelState?.providerDefaultLabel ?? translatePrism(this.config.localeCode, 'effortProviderDefault') })
+    }
     const effId = this.modelState?.effectiveEffort
     const idx = Math.max(0, efforts.findIndex(e => e.id === effId))
     return { efforts, currentIdx: idx, provider: cur.provider, model: cur.model }
   }
 
-  private dispatchSelectEffort(provider: string, model: string, effortId: string): void {
+  private dispatchSelectEffort(provider: string, model: string, effortId: string | undefined): void {
     /* v8 ignore next -- SSR document guard */
     if (this.doc === undefined) return
     if (this.config.effortMemory === 'on') {
-      rememberModelEffort(provider, model, effortId, this.storage)
+      if (effortId === undefined) {
+        const memory = loadEffortMemory(this.storage)
+        delete memory.models[`${provider}/${model}`]
+        saveEffortMemory(memory, this.storage)
+      } else {
+        rememberModelEffort(provider, model, effortId, this.storage)
+      }
     }
     const root = this.doc.querySelector('[data-model-selector-root]')
     root?.dispatchEvent(new CustomEvent('dsh:prism:select-model', {
       bubbles: true,
-      detail: { provider, model, reasoningEffort: effortId },
+      detail: { provider, model, ...effortId === undefined ? {} : { reasoningEffort: effortId } },
     }))
   }
 
   private handleEffortMemoryOnSwitch(): void {
     if (!this.config.enabled || this.config.effortMemory !== 'on') return
+    if (this.modelState?.selecting === true || this.mountedControls?.dragging === true) return
     const info = this.getActiveModelEfforts()
     if (info === null) {
       this.lastAppliedModelKey = ''
@@ -712,7 +768,9 @@ export class EffortSliderController {
     }
     const modelKey = `${info.provider}/${info.model}`
     const currentEffort = this.modelState?.effectiveEffort
-    if (this.lastAppliedModelKey === modelKey) {
+    // The first snapshot belongs to the host's current selection, not a user model switch.
+    if (this.lastAppliedModelKey === '' || this.lastAppliedModelKey === modelKey) {
+      this.lastAppliedModelKey = modelKey
       if (currentEffort !== undefined) {
         rememberModelEffort(info.provider, info.model, currentEffort, this.storage)
       }
@@ -732,15 +790,16 @@ export class EffortSliderController {
     }
   }
 
+  private stopAnimations(): void {
+    this.frameSubscription?.stop()
+    this.frameSubscription = undefined
+    this.frameClock.reset()
+    this.knobAnimation = undefined
+  }
+
   private unmountSection(): void {
-    if (this.crystalRaf !== 0 && typeof cancelAnimationFrame === 'function') {
-      cancelAnimationFrame(this.crystalRaf)
-      this.crystalRaf = 0
-    }
-    if (this.knobRaf !== 0 && typeof cancelAnimationFrame === 'function') {
-      cancelAnimationFrame(this.knobRaf)
-      this.knobRaf = 0
-    }
+    const heldFocus = this.mountedSection?.contains(this.doc?.activeElement ?? null) === true
+    this.stopAnimations()
     this.crystalHandle?.dispose()
     this.crystalHandle = null
     this.mountedSection?.remove()
@@ -748,21 +807,51 @@ export class EffortSliderController {
     this.mountedControls = null
     this.mountedSig = ''
     this.settingsOpen = false
+    if (this.nativeEffort !== null) {
+      this.nativeEffort.element.hidden = this.nativeEffort.hidden
+      if (heldFocus && !this.nativeEffort.hidden && this.nativeEffort.element.isConnected) {
+        this.nativeEffort.element.querySelector<HTMLElement>('[aria-checked="true"], button')?.focus({ preventScroll: true })
+      }
+      this.nativeEffort = null
+    }
+  }
+
+  private hideNativeEffort(panel: HTMLElement): void {
+    const element = panel.querySelector<HTMLElement>('[data-model-native-effort]')
+    if (this.nativeEffort?.element === element) return
+    if (this.nativeEffort !== null) this.nativeEffort.element.hidden = this.nativeEffort.hidden
+    this.nativeEffort = element === null ? null : { element, hidden: element.hidden }
+    if (element !== null) {
+      const heldFocus = element.contains(this.doc?.activeElement ?? null)
+      element.hidden = true
+      if (heldFocus) this.mountedControls?.track.focus({ preventScroll: true })
+    }
   }
 
   private renderStars(doc: Document, starsEl: HTMLElement, targetPct: number): void {
-    starsEl.replaceChildren()
+    // Rate follows the adapter's normalized ladder independently of knob motion.
+    const duration = 6.4 / (1 + 7 * clamp01(targetPct))
+    starsEl.style.setProperty('--ces-star-duration', `${duration.toFixed(3)}s`)
+    if (starsEl.childElementCount === 0) {
+      for (const p of EFFORT_PARTICLES) {
+        const star = doc.createElement('span')
+        star.className = 'ces-star'
+        star.style.top = `${p.y}%`
+        star.style.setProperty('--ces-star-delay', `${(-p.phase * duration).toFixed(2)}s`)
+        star.style.setProperty('--ces-star-x', `${(p.phase * 100).toFixed(2)}%`)
+        const dot = doc.createElement('i')
+        dot.className = 'ces-star__dot'
+        dot.style.opacity = String(p.brightness)
+        star.appendChild(dot)
+        starsEl.appendChild(star)
+      }
+    }
     for (const p of EFFORT_PARTICLES) {
-      if (p.threshold > targetPct + 0.02) continue
-      const star = doc.createElement('span')
-      star.className = 'ces-star'
-      star.style.top = `${p.y}%`
-      star.style.setProperty('--ces-star-delay', `${(-p.phase * 3.2).toFixed(2)}s`)
-      star.style.opacity = String(p.brightness)
-      const dot = doc.createElement('i')
-      dot.className = 'ces-star__dot'
-      star.appendChild(dot)
-      starsEl.appendChild(star)
+      const star = starsEl.children[p.id] as HTMLElement | undefined
+      if (star !== undefined) {
+        star.hidden = p.threshold > targetPct + 0.02
+        star.style.setProperty('--ces-star-delay', `${(-p.phase * duration).toFixed(2)}s`)
+      }
     }
   }
 
@@ -847,12 +936,9 @@ export class EffortSliderController {
     }
 
     const panel = this.doc.querySelector<HTMLElement>('[data-model-selector-panel]')
-    if (panel === null || this.modelState === null || !this.modelState.open) {
-      this.unmountSection()
-      return
-    }
-
-    if (this.modelState.pane === 'model') {
+    if (panel === null || this.modelState === null || !this.modelState.open
+      || this.modelState.pane === 'model'
+      || (this.modelState.browsingProvider !== undefined && this.modelState.browsingProvider !== this.modelState.current?.provider)) {
       this.unmountSection()
       return
     }
@@ -869,7 +955,7 @@ export class EffortSliderController {
     const targetPct = pctFromIndex(info.currentIdx, count)
     const t = (k: Parameters<typeof translatePrism>[1]): string => translatePrism(this.config.localeCode, k)
     const hideLock = count > 1
-    const structSig = `${info.provider}/${info.model}:${info.efforts.map(e => e.id).join(',')}|${sliderSettings.motion}|${sliderSettings.ticks}|${this.config.reduceMotion ? 1 : 0}|${this.config.localeCode}`
+    const structSig = `${info.provider}/${info.model}:${JSON.stringify(info.efforts)}|${sliderSettings.motion}|${sliderSettings.ticks}|${this.config.reduceMotion ? 1 : 0}|${this.config.localeCode}|${this.config.effortSliderMaterial}`
 
     if (
       this.mountedSection !== null
@@ -877,21 +963,14 @@ export class EffortSliderController {
       && this.mountedControls !== null
       && this.mountedSig === structSig
     ) {
-      this.motionState.target = targetPct
-      if (sliderSettings.motion === 'quick' || this.config.reduceMotion) {
-        this.motionState.x = targetPct
-        this.motionState.v = 0
-        this.motionState.a = 0
-      }
       this.mountedControls.syncInPlace(info, targetPct, sliderSettings)
+      this.hideNativeEffort(panel)
       this.syncSettingsPopup(this.doc, this.mountedSection, sliderSettings, t)
       return
     }
 
-    if (this.knobRaf !== 0 && typeof cancelAnimationFrame === 'function') {
-      cancelAnimationFrame(this.knobRaf)
-      this.knobRaf = 0
-    }
+    const restoreTrackFocus = this.mountedControls?.track === this.doc.activeElement
+    this.stopAnimations()
     this.motionState.target = targetPct
     this.motionState.x = targetPct
     this.motionState.v = 0
@@ -909,9 +988,11 @@ export class EffortSliderController {
 
     const sec = this.mountedSection
     this.mountedSig = structSig
+    sec.setAttribute('data-effort-suspended', String(this.doc.hidden))
 
     const row = this.doc.createElement('div')
     row.className = 'ces-ag-effort-row'
+    row.setAttribute('data-effort-material', this.config.effortSliderMaterial)
     if (hideLock) row.setAttribute('data-ag-orch-p', '1')
     else row.setAttribute('data-testid', 'orchestrator-effort-bar')
 
@@ -940,20 +1021,24 @@ export class EffortSliderController {
     track.setAttribute('aria-valuenow', String(info.currentIdx))
     /* v8 ignore next -- activeEffort name fallback */
     track.setAttribute('aria-valuetext', activeEffort?.name ?? '')
+    track.setAttribute('aria-disabled', String(this.modelState.locked || count < 2))
     track.style.setProperty('--ces-fill', knobOffsetOf(this.motionState.x))
 
-    const cv = this.doc.createElement('canvas')
-    cv.className = 'ag-cs-orch-canvas'
-    cv.setAttribute('data-orch-crystal-canvas', 'true')
-    cv.setAttribute('aria-hidden', 'true')
-    track.appendChild(cv)
+    const cv = this.config.effortSliderMaterial === 'crystal' ? this.doc.createElement('canvas') : null
+    if (cv !== null) {
+      cv.className = 'ag-cs-orch-canvas'
+      cv.setAttribute('data-orch-crystal-canvas', 'true')
+      cv.setAttribute('aria-hidden', 'true')
+      track.appendChild(cv)
+    }
 
     const doc = this.doc
     let starsEl: HTMLElement | null = null
-    if (sliderSettings.motion === 'full' && !this.config.reduceMotion && hideLock) {
+    if (hideLock && (this.config.effortSliderMaterial === 'starfield' || (sliderSettings.motion === 'full' && !this.config.reduceMotion))) {
       starsEl = doc.createElement('div')
       starsEl.className = 'ces-stars'
       starsEl.setAttribute('aria-hidden', 'true')
+      starsEl.setAttribute('data-star-motion', !this.config.reduceMotion && (this.config.effortSliderMaterial === 'starfield' || sliderSettings.motion === 'full') ? 'full' : 'static')
       this.renderStars(doc, starsEl, targetPct)
       track.appendChild(starsEl)
     }
@@ -996,6 +1081,7 @@ export class EffortSliderController {
       curIdx: info.currentIdx,
       dragging: false,
       commitIndex: (nextIdx: number): void => {
+        if (this.destroyed || this.mountedControls !== controls || !track.isConnected || this.modelState?.locked === true) return
         const curInfo = controls.info
         const curCount = curInfo.efforts.length
         const clamped = Math.max(0, Math.min(curCount - 1, nextIdx))
@@ -1028,32 +1114,40 @@ export class EffortSliderController {
           this.startKnobLoop(track, knob, controls.sliderSettings.motion)
         }
         this.crystalHandle?.invalidate()
-        this.crystalHandle?.wake()
-        this.startCrystalLoop()
-        if (chosen.id !== this.modelState?.effectiveEffort) {
-          this.dispatchSelectEffort(curInfo.provider, curInfo.model, chosen.id)
-        }
+        this.renderCrystal(true)
+        // The native directory owns deduplication; its rendered snapshot can lag rapid input.
+        this.dispatchSelectEffort(curInfo.provider, curInfo.model, chosen.id)
       },
       syncInPlace: (nextInfo, nextTargetPct, nextSliderSettings): void => {
         controls.info = nextInfo
         controls.sliderSettings = nextSliderSettings
-        if (!controls.dragging) {
-          controls.curIdx = nextInfo.currentIdx
+        track.setAttribute('aria-disabled', String(this.modelState?.locked === true || nextInfo.efforts.length < 2))
+        // Pending native acknowledgements must not pull an active gesture back
+        // to the previously rendered tier. Final success/failure reconciles it.
+        const keepGesture = controls.dragging || this.modelState?.selecting === true
+        const visibleIdx = keepGesture ? controls.curIdx : nextInfo.currentIdx
+        const visiblePct = keepGesture ? pctFromIndex(visibleIdx, nextInfo.efforts.length) : nextTargetPct
+        controls.curIdx = visibleIdx
+        this.motionState.target = visiblePct
+        if (nextSliderSettings.motion === 'quick' || this.config.reduceMotion) {
+          this.motionState.x = visiblePct
+          this.motionState.v = 0
+          this.motionState.a = 0
         }
-        const nextEffort = nextInfo.efforts[nextInfo.currentIdx]
+        const nextEffort = nextInfo.efforts[visibleIdx]
         /* v8 ignore next -- nextEffort name fallback */
         const nextLabel = nextEffort?.name ?? ''
         valueEl.textContent = nextLabel
-        track.setAttribute('aria-valuenow', String(nextInfo.currentIdx))
+        track.setAttribute('aria-valuenow', String(visibleIdx))
         track.setAttribute('aria-valuetext', nextLabel)
         for (let i = 0; i < tickEls.length; i += 1) {
           const tick = tickEls[i]
           /* v8 ignore next -- i < tickEls.length */
           if (tick === undefined) continue
-          tick.className = i <= nextInfo.currentIdx && nextSliderSettings.ticks === 'highlight' ? 'ces-tick is-on' : 'ces-tick'
+          tick.className = i <= visibleIdx && nextSliderSettings.ticks === 'highlight' ? 'ces-tick is-on' : 'ces-tick'
         }
         if (starsEl !== null) {
-          this.renderStars(doc, starsEl, nextTargetPct)
+          this.renderStars(doc, starsEl, visiblePct)
         }
         const off = knobOffsetOf(this.motionState.x)
         track.style.setProperty('--ces-fill', off)
@@ -1062,19 +1156,43 @@ export class EffortSliderController {
         if (
           nextSliderSettings.motion !== 'quick'
           && !this.config.reduceMotion
-          && this.knobRaf === 0
+          && this.knobAnimation === undefined
           && !motionSettled(this.motionState, motionParamsForMode(nextSliderSettings.motion))
         ) {
           this.startKnobLoop(track, knob, nextSliderSettings.motion)
         }
         this.crystalHandle?.invalidate()
-        this.crystalHandle?.step(0.016)
-        this.startCrystalLoop()
+        this.renderCrystal()
       },
     }
     this.mountedControls = controls
 
+    const isCurrent = (): boolean => !this.destroyed && this.doc?.hidden !== true
+      && this.mountedControls === controls && track.isConnected
+    const updatePointer = (event: PointerEvent, wake = false): void => {
+      if (!isCurrent() || this.config.reduceMotion) return
+      this.crystalHandle?.setPointerClient(event.clientX, event.clientY)
+      this.renderCrystal(wake)
+    }
+    const clearPointer = (): void => {
+      if (!isCurrent() || this.config.reduceMotion) return
+      this.crystalHandle?.setPointerClient(-9999, -9999)
+      this.renderCrystal()
+    }
+    track.addEventListener('pointerenter', (event) => { updatePointer(event) })
+    track.addEventListener('pointermove', (event) => { updatePointer(event) })
+    track.addEventListener('pointerleave', clearPointer)
+    track.addEventListener('pointercancel', clearPointer)
+    track.addEventListener('pointerdown', (event) => {
+      if (event.button === 0 && this.modelState?.locked !== true) updatePointer(event, true)
+    })
+
     if (hideLock) {
+      const pointerTarget: {
+        setPointerCapture?: (pointerId: number) => void
+        hasPointerCapture?: (pointerId: number) => boolean
+        releasePointerCapture?: (pointerId: number) => void
+      } = track
       let lastPtrPct = targetPct
       let lastMoveAt = performance.now()
       let lastSpeed = 0
@@ -1086,15 +1204,15 @@ export class EffortSliderController {
       }
 
       track.addEventListener('pointerdown', (e) => {
-        if (e.button !== 0 || this.modelState?.locked === true) return
+        if (!isCurrent() || e.button !== 0 || this.modelState?.locked === true) return
         e.preventDefault()
         e.stopPropagation()
+        track.focus({ preventScroll: true })
+        pointerTarget.setPointerCapture?.(e.pointerId)
         controls.dragging = true
         lastPtrPct = pctFromClientX(e.clientX)
         lastMoveAt = performance.now()
         lastSpeed = 0
-        this.crystalHandle?.setPointerClient(e.clientX, e.clientY)
-        this.crystalHandle?.wake()
         const snapped = detentTargetIndex(controls.curIdx, lastPtrPct, controls.info.efforts.length)
         if (snapped !== controls.curIdx) {
           controls.commitIndex(snapped)
@@ -1102,8 +1220,7 @@ export class EffortSliderController {
       })
 
       track.addEventListener('pointermove', (e) => {
-        this.crystalHandle?.setPointerClient(e.clientX, e.clientY)
-        if (!controls.dragging) return
+        if (!isCurrent() || !controls.dragging) return
         const now = performance.now()
         const nextPct = pctFromClientX(e.clientX)
         const dt = Math.max(0.001, (now - lastMoveAt) / 1000)
@@ -1116,17 +1233,20 @@ export class EffortSliderController {
         }
       })
 
-      const finishDrag = (): void => {
-        if (!controls.dragging) return
+      const finishDrag = (e: PointerEvent): void => {
+        if (!isCurrent() || !controls.dragging) return
         controls.dragging = false
+        if (pointerTarget.hasPointerCapture?.(e.pointerId)) pointerTarget.releasePointerCapture?.(e.pointerId)
         const idleSec = (performance.now() - lastMoveAt) / 1000
         const finalIdx = releaseIndexFor(lastPtrPct, lastSpeed, idleSec, controls.info.efforts.length)
         controls.commitIndex(finalIdx)
       }
       track.addEventListener('pointerup', finishDrag)
       track.addEventListener('pointercancel', finishDrag)
+      track.addEventListener('lostpointercapture', () => { controls.dragging = false })
 
       track.addEventListener('keydown', (e) => {
+        if (e.defaultPrevented || e.isComposing || !isCurrent() || this.modelState?.locked === true) return
         if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
           e.preventDefault()
           controls.commitIndex(controls.curIdx + 1)
@@ -1144,6 +1264,7 @@ export class EffortSliderController {
     }
 
     track.addEventListener('contextmenu', (e) => {
+      if (!isCurrent()) return
       e.preventDefault()
       e.stopPropagation()
       this.settingsOpen = !this.settingsOpen
@@ -1154,9 +1275,13 @@ export class EffortSliderController {
     row.appendChild(inline)
 
     sec.replaceChildren(row)
+    this.hideNativeEffort(panel)
     this.syncSettingsPopup(doc, sec, sliderSettings, t)
 
     this.crystalHandle?.dispose()
+    this.crystalHandle = null
+    if (restoreTrackFocus) track.focus({ preventScroll: true })
+    if (cv === null) return
     this.crystalHandle = mountCrystalPrismBar(cv, {
       reduceMotion: this.config.reduceMotion,
       getState: () => ({
@@ -1171,60 +1296,58 @@ export class EffortSliderController {
         fillRatio: hideLock ? this.motionState.x : -1,
       }),
     })
-    this.crystalHandle?.step(0.016)
-    this.startCrystalLoop()
+    // The renderer changes its drawing surface first; an idle owner must then paint it.
+    const redrawContext = (): void => { if (isCurrent()) this.renderCrystal(false, true) }
+    cv.addEventListener('webglcontextlost', redrawContext)
+    cv.addEventListener('webglcontextrestored', redrawContext)
+    this.renderCrystal()
   }
 
   private startKnobLoop(track: HTMLElement, knob: HTMLElement | null, mode: EffortMotionMode): void {
-    /* v8 ignore next 4 -- RAF cancel guard */
-    if (this.knobRaf !== 0 && typeof cancelAnimationFrame === 'function') {
-      cancelAnimationFrame(this.knobRaf)
-      this.knobRaf = 0
-    }
-    const params = motionParamsForMode(mode)
-    let lastMs = performance.now()
-    const tick = (now: number): void => {
-      this.knobRaf = 0
-      if (this.destroyed || !track.isConnected) return
-      const dt = Math.max(0.002, Math.min(0.05, (now - lastMs) / 1000))
-      lastMs = now
-      motionStep(this.motionState, dt, params)
-      const off = knobOffsetOf(this.motionState.x)
-      track.style.setProperty('--ces-fill', off)
-      /* v8 ignore next -- knob non-null when hideLock creates slider */
-      if (knob !== null) knob.style.left = off
-      /* v8 ignore next -- SSR RAF guard */
-      if (!motionSettled(this.motionState, params) && typeof requestAnimationFrame === 'function') {
-        this.knobRaf = requestAnimationFrame(tick)
-      }
-    }
-    /* v8 ignore next -- SSR RAF guard */
-    if (typeof requestAnimationFrame === 'function') {
-      this.knobRaf = requestAnimationFrame(tick)
-    }
+    if (this.destroyed || this.doc?.hidden === true || this.config.reduceMotion || !track.isConnected) return
+    this.knobAnimation = { track, knob, params: motionParamsForMode(mode) }
+    this.startFrames()
   }
 
-  private startCrystalLoop(): void {
-    if (this.crystalRaf !== 0 && typeof cancelAnimationFrame === 'function') {
-      cancelAnimationFrame(this.crystalRaf)
-      this.crystalRaf = 0
+  private renderCrystal(wake = false, redrawSurface = false): void {
+    if (this.destroyed || this.doc?.hidden === true || this.mountedSection?.isConnected !== true) return
+    if (wake && !this.config.reduceMotion) this.crystalHandle?.wake()
+    this.crystalHandle?.invalidate()
+    // Pointer bursts share the next admitted frame. Surface changes and reduced motion still paint once immediately.
+    if (redrawSurface || this.config.reduceMotion || !this.frameSubscription?.active) {
+      // Static changes have no later animation frame to paint a deferred value.
+      if (redrawSurface || this.config.reduceMotion) this.frameClock.reset()
+      const elapsed = this.frameClock.take(this.doc?.defaultView?.performance.now() ?? 0, this.config.targetFps)
+      if (elapsed !== null) this.crystalHandle?.step(Math.min(0.05, elapsed))
     }
-    if (this.crystalHandle === null || this.crystalHandle.isIdle() || this.config.reduceMotion) return
-    let lastMs = performance.now()
-    const tick = (now: number): void => {
-      this.crystalRaf = 0
-      if (this.destroyed || this.crystalHandle === null || this.doc?.hidden === true) return
-      const dt = Math.max(0.002, Math.min(0.05, (now - lastMs) / 1000))
-      lastMs = now
-      this.crystalHandle.step(dt)
-      /* v8 ignore next -- SSR RAF guard */
-      if (!this.crystalHandle.isIdle() && typeof requestAnimationFrame === 'function') {
-        this.crystalRaf = requestAnimationFrame(tick)
-      }
-    }
-    /* v8 ignore next -- SSR RAF guard */
-    if (typeof requestAnimationFrame === 'function') {
-      this.crystalRaf = requestAnimationFrame(tick)
-    }
+    this.startFrames()
+  }
+
+  private startFrames(): void {
+    const view = this.doc?.defaultView
+    if (this.frameSubscription?.active || view == null || this.destroyed || this.config.reduceMotion || this.doc?.hidden === true) return
+    if (this.knobAnimation === undefined && (this.crystalHandle?.isIdle() ?? true)) return
+    this.frameSubscription = subscribePrismFrames(view, {
+      clock: this.frameClock,
+      targetFps: () => this.config.targetFps,
+      onFrame: (elapsed) => {
+        if (this.destroyed || this.doc?.hidden === true || this.mountedSection?.isConnected !== true) {
+          this.knobAnimation = undefined
+          return false
+        }
+        const dt = Math.min(0.05, elapsed)
+        const animation = this.knobAnimation
+        if (animation !== undefined) {
+          const { track, knob, params } = animation
+          motionStep(this.motionState, dt, params)
+          const off = knobOffsetOf(this.motionState.x)
+          track.style.setProperty('--ces-fill', off)
+          if (knob !== null) knob.style.left = off
+          if (motionSettled(this.motionState, params)) this.knobAnimation = undefined
+        }
+        this.crystalHandle?.step(dt)
+        return this.knobAnimation !== undefined || !(this.crystalHandle?.isIdle() ?? true)
+      },
+    })
   }
 }

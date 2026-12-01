@@ -7,6 +7,7 @@
  */
 
 import { buildPrismApiUrl, callPrismApi, getPrismBootFlags } from './prism-api.ts'
+import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
 
 /** Object-fit sizing strategy for background wallpapers. */
 export type WallpaperFit = 'cover' | 'contain'
@@ -21,6 +22,8 @@ export interface WallpaperControllerConfig {
   dimOpacity?: number | undefined
   fit?: WallpaperFit | undefined
   pauseOnBlur?: boolean | undefined
+  /** Construction-only owner subscription; omission creates a standalone observation owner. */
+  observeDom?: PrismDomSubscribe | undefined
   doc?: Document | undefined
   win?: Window | undefined
 }
@@ -45,8 +48,11 @@ export class WallpaperController {
   private videoEl: HTMLVideoElement | null = null
   private imageEl: HTMLImageElement | null = null
   private objectUrl: string | null = null
-  private holeObserver: MutationObserver | null = null
+  private readonly observeDom: PrismDomSubscribe
+  private observation: PrismDomSubscription | null = null
   private renderToken = 0
+  private bootRequest: AbortController | null = null
+  private mediaRequest: AbortController | null = null
 
   private readonly onBlurOrHidden = (): void => {
     /* v8 ignore next -- listener bound only while enabled */
@@ -67,6 +73,7 @@ export class WallpaperController {
   constructor(config: WallpaperControllerConfig) {
     this.doc = config.doc ?? document
     this.win = config.win ?? window
+    this.observeDom = config.observeDom ?? createPrismDomObserver(this.doc).subscribe
     this.configure(config)
   }
 
@@ -75,6 +82,8 @@ export class WallpaperController {
    * @param config - Partial configuration update.
    */
   configure(config: Partial<WallpaperControllerConfig>): void {
+    this.bootRequest?.abort()
+    this.bootRequest = null
     if (typeof config.mediaPath === 'string') {
       this.mediaPath = config.mediaPath.trim()
       this.mediaKind = config.mediaKind ?? (VIDEO_EXT_RE.test(this.mediaPath) ? 'video' : 'image')
@@ -112,6 +121,9 @@ export class WallpaperController {
   /** Pull wallpaper settings from host RPC when enabled in boot metadata. */
   async syncFromHostIfBootFlagEnabled(): Promise<void> {
     if (!getPrismBootFlags(this.doc).wallpaperEnabled) return
+    this.bootRequest?.abort()
+    const request = new AbortController()
+    this.bootRequest = request
     try {
       const state = await callPrismApi<{
         enabled?: boolean
@@ -127,8 +139,10 @@ export class WallpaperController {
       }>('/prism-api/wallpaper/rpc', {
         method: 'POST',
         body: { action: 'get-config' },
+        signal: request.signal,
         doc: this.doc,
       })
+      if (request.signal.aborted || this.bootRequest !== request) return
       if (state.enabled && state.mediaPath) {
         const nextKind = state.mediaKind ?? (state.mediaType === 'video' ? 'video' : state.mediaType === 'image' ? 'image' : undefined)
         const cfg: Partial<WallpaperControllerConfig> = {
@@ -146,6 +160,8 @@ export class WallpaperController {
       }
     } catch {
       /* fail quietly if gateway is unavailable */
+    } finally {
+      if (this.bootRequest === request) this.bootRequest = null
     }
   }
 
@@ -155,28 +171,32 @@ export class WallpaperController {
     this.win.addEventListener('blur', this.onBlurOrHidden)
     this.win.addEventListener('focus', this.onFocusOrVisible)
     this.doc.addEventListener('visibilitychange', this.onFocusOrVisible)
-    this.holeObserver = new MutationObserver(() => { this.syncBrowserHoleState() })
-    this.holeObserver.observe(this.doc.body, {
-      attributes: true,
-      subtree: true,
-      childList: true,
-      attributeFilter: ['data-has-browser-hole', 'data-browser-hole'],
-    })
+    this.observation = this.observeDom([
+      { target: this.doc.body, options: {
+        attributes: true,
+        subtree: true,
+        childList: true,
+        attributeFilter: ['data-has-browser-hole', 'data-browser-hole'],
+      } },
+    ], () => { this.syncBrowserHoleState() })
     this.attached = true
   }
 
   /** Release active video decoders, remove backdrop DOM, and detach listeners. */
   destroy(): void {
+    this.enabled = false
+    this.bootRequest?.abort()
+    this.bootRequest = null
+    this.mediaRequest?.abort()
+    this.mediaRequest = null
     this.renderToken += 1
     this.releaseMediaElements()
     if (this.rootEl) {
       this.rootEl.remove()
       this.rootEl = null
     }
-    if (this.holeObserver) {
-      this.holeObserver.disconnect()
-      this.holeObserver = null
-    }
+    this.observation?.unsubscribe()
+    this.observation = null
     const html = this.doc.documentElement
     html.removeAttribute('data-ag-cs-wallpaper')
     html.removeAttribute('data-ag-prism-wallpaper')
@@ -191,6 +211,8 @@ export class WallpaperController {
 
   private async renderWallpaper(): Promise<void> {
     const token = ++this.renderToken
+    this.mediaRequest?.abort()
+    this.mediaRequest = null
     const html = this.doc.documentElement
     html.setAttribute('data-ag-cs-wallpaper', 'true')
     html.setAttribute('data-ag-prism-wallpaper', 'on')
@@ -210,17 +232,27 @@ export class WallpaperController {
     )
 
     if (this.mediaKind === 'image') {
-      const resolvedSrc = await this.resolveWithSmallBlobFallback(streamUrl)
-      if (token !== this.renderToken || !this.enabled) return
-      this.mountImage(root, resolvedSrc)
+      const request = new AbortController()
+      this.mediaRequest = request
+      try {
+        const resolvedSrc = await this.resolveWithSmallBlobFallback(streamUrl, request.signal)
+        if (request.signal.aborted || token !== this.renderToken || !this.enabled) {
+          if (resolvedSrc !== streamUrl) URL.revokeObjectURL(resolvedSrc)
+          return
+        }
+        this.mountImage(root, resolvedSrc)
+        if (resolvedSrc !== streamUrl) this.objectUrl = resolvedSrc
+      } finally {
+        if (this.mediaRequest === request) this.mediaRequest = null
+      }
     } else {
       this.mountVideo(root, streamUrl)
     }
   }
 
-  private async resolveWithSmallBlobFallback(streamUrl: string): Promise<string> {
+  private async resolveWithSmallBlobFallback(streamUrl: string, signal: AbortSignal): Promise<string> {
     try {
-      const response = await fetch(streamUrl, { credentials: 'same-origin' })
+      const response = await fetch(streamUrl, { credentials: 'same-origin', signal })
       if (!response.ok) return streamUrl
       const contentLenHeader = response.headers.get('content-length')
       const declaredLen = contentLenHeader ? Number.parseInt(contentLenHeader, 10) : 0
@@ -228,12 +260,10 @@ export class WallpaperController {
         return streamUrl
       }
       const blob = await response.blob()
-      if (blob.size > MAX_BLOB_FALLBACK_BYTES) {
+      if (signal.aborted || blob.size > MAX_BLOB_FALLBACK_BYTES) {
         return streamUrl
       }
-      this.revokeObjectUrl()
-      this.objectUrl = URL.createObjectURL(blob)
-      return this.objectUrl
+      return URL.createObjectURL(blob)
     } catch {
       return streamUrl
     }

@@ -1,15 +1,16 @@
 /**
- * Home Studio Dashboard Panel (`<= 520px`, `Overview` / `Models` / `Quotas`
+ * Optional native Home Studio dashboard (`Overview` / `Models` / `Quotas`
  * tabs, `All` / `Current` workspace scope toggle, 7x26 contribution heatmap
  * with anchor tooltip, stacked bar + trend line SVG chart using `--_d0..--_d9`,
  * 5h/weekly quota cards, skeleton shimmer, and honest empty states).
  */
 
-import { useMemo, useState, useSyncExternalStore } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
 import { translatePrism, type PrismI18nKey, type PrismLocaleCode } from '../../shared/i18n.ts'
 import type { PrismMotionLevel } from '../../shared/schema.ts'
 import { AnimatedIcon } from './AnimatedIcon.tsx'
+import { formatCacheHitRate } from '../runtime/cache-rate-format.ts'
 import {
   aggregateUsageRollup,
   axisMax,
@@ -25,17 +26,28 @@ import {
   type HeatmapCell,
   type HomeRangeId,
 } from '../runtime/usage-core.ts'
-import type { UsageCollector, UsageCollectorSnapshot } from '../runtime/usage-collector.ts'
+import type { UsageCollectorSnapshot } from '../runtime/usage-collector.ts'
 import css from './HomeStudio.module.css'
 
 /** Props for {@link HomeStudioPanel}. */
 export interface HomeStudioPanelProps {
-  collector: UsageCollector
+  /** Published usage and quota data supplied by the parent entry. */
+  snapshot: UsageCollectorSnapshot
+  /** Request a live quota refresh through the entry's injected callback. */
+  refreshQuotas: () => Promise<void>
   localeCode: PrismLocaleCode
   motionLevel?: PrismMotionLevel | undefined
+  /** Persistently hide the dashboard; it can be restored in Harness Settings > Prism. */
+  onClose?: (() => void) | undefined
 }
 
-type StudioTab = 'overview' | 'models' | 'quotas'
+const STUDIO_TABS = [
+  ['overview', 'homeTabOverview', 'clock-history'],
+  ['models', 'homeTabModels', 'layers-stack'],
+  ['quotas', 'homeTabQuotas', 'radar-pulse'],
+] as const
+
+type StudioTab = typeof STUDIO_TABS[number][0]
 
 const SERIES_VARS = [
   'var(--_d0)',
@@ -72,22 +84,19 @@ interface HoveredHeat {
 
 /**
  * Render the Home Studio usage & quota dashboard card.
- * @param props - Live usage collector & active Prism locale.
+ * @param props - Published usage snapshot, refresh callback, and active Prism locale.
  * @returns Home Studio panel tree.
  */
-export function HomeStudioPanel({ collector, localeCode, motionLevel = 'ultra' }: HomeStudioPanelProps) {
-  const snapshot: UsageCollectorSnapshot = useSyncExternalStore(
-    cb => collector.subscribe(cb),
-    () => collector.getSnapshot(),
-    /* v8 ignore next -- SSR server snapshot fallback */
-    () => collector.getSnapshot(),
-  )
-
+export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLevel = 'ultra', onClose }: HomeStudioPanelProps) {
+  const tabsId = useId()
+  const tabRefs = useRef<Record<StudioTab, HTMLButtonElement | null>>({ overview: null, models: null, quotas: null })
   const [tab, setTab] = useState<StudioTab>('overview')
   const [scope, setScope] = useState<'all' | 'current'>('all')
   const [overviewRange, setOverviewRange] = useState<HomeRangeId>('all')
   const [modelsRange, setModelsRange] = useState<HomeRangeId>('30d')
   const [hoveredHeat, setHoveredHeat] = useState<HoveredHeat | null>(null)
+  const [focusedDate, setFocusedDate] = useState<string | null>(null)
+  const heatRefs = useRef(new Map<string, HTMLButtonElement>())
 
   const t = (key: PrismI18nKey): string => translatePrism(localeCode, key)
   const assignColours = useMemo(() => createHomeModelColours(), [])
@@ -109,6 +118,18 @@ export function HomeStudioPanel({ collector, localeCode, motionLevel = 'ultra' }
 
   const showSkeleton = snapshot.loading && snapshot.records.length === 0
   const hasActiveCwd = snapshot.activeCwd !== ''
+  const updatedDate = snapshot.lastUpdatedAt > 0 ? new Date(snapshot.lastUpdatedAt) : null
+  const updatedLabel = snapshot.loading
+    ? t('homeLoading')
+    : updatedDate !== null
+      ? new Intl.DateTimeFormat(localeCode, { hour: '2-digit', minute: '2-digit' }).format(updatedDate)
+      : ''
+  const updatedDescription = updatedDate === null ? '' : `${t('homeLastUpdated')}: ${new Intl.DateTimeFormat(localeCode, {
+    dateStyle: 'medium', timeStyle: 'short',
+  }).format(updatedDate)}`
+  const heatTabDate = aggregated.grid.cells.some(cell => cell.date === focusedDate)
+    ? focusedDate
+    : aggregated.grid.cells.at(-1)?.date
 
   const chartGeometry = useMemo(() => {
     const days = aggregated.modelDays
@@ -154,23 +175,52 @@ export function HomeStudioPanel({ collector, localeCode, motionLevel = 'ultra' }
     <section
       className={clsx(css.panel, 'ag-cs-home-panel')}
       data-ag-cs-home-panel=""
-      aria-label="Home Studio Dashboard"
+      data-motion={motionLevel}
+      aria-label={t('homeStudioLabel')}
     >
+      <div className={css.panelIntro}>
+        <div className={css.panelIdentity}>
+          <span className={css.panelKicker}>{t('navTitle')}</span>
+          <span className={css.panelTitle} data-prism-home-title="" title={t('homeStudioLabel')}>{t('homeStudioLabel')}</span>
+        </div>
+        {updatedLabel !== '' && (
+          <span className={css.panelUpdated} data-state={snapshot.loading ? 'loading' : 'ready'}>
+            <span className={css.statusDot} aria-hidden="true" />
+            {snapshot.loading || updatedDate === null ? <span>{updatedLabel}</span> : (
+              <time dateTime={updatedDate.toISOString()} title={updatedDescription} aria-label={updatedDescription}>
+                {updatedLabel}
+              </time>
+            )}
+          </span>
+        )}
+      </div>
+
       <div className={css.head}>
         <div className={css.tabs} role="tablist">
-          {([
-            ['overview', 'homeTabOverview', 'clock-history'],
-            ['models', 'homeTabModels', 'layers-stack'],
-            ['quotas', 'homeTabQuotas', 'radar-pulse'],
-          ] as const).map(([id, labelKey, iconName]) => (
+          {STUDIO_TABS.map(([id, labelKey, iconName], index) => (
             <button
               key={id}
+              ref={(element) => { tabRefs.current[id] = element }}
+              id={`${tabsId}-${id}-tab`}
               type="button"
               role="tab"
               aria-selected={tab === id}
+              aria-controls={`${tabsId}-${id}-panel`}
+              tabIndex={tab === id ? 0 : -1}
               className={clsx(css.tabBtn, 'ag-cs-home-tab', tab === id && css.tabBtnActive)}
               data-prism-home-tab={id}
               onClick={() => { setTab(id) }}
+              onKeyDown={(event) => {
+                let target: typeof STUDIO_TABS[number] | undefined
+                if (event.key === 'ArrowRight') target = STUDIO_TABS[(index + 1) % STUDIO_TABS.length]
+                else if (event.key === 'ArrowLeft') target = STUDIO_TABS[(index + STUDIO_TABS.length - 1) % STUDIO_TABS.length]
+                else if (event.key === 'Home') target = STUDIO_TABS[0]
+                else if (event.key === 'End') target = STUDIO_TABS[STUDIO_TABS.length - 1]
+                if (target === undefined) return
+                event.preventDefault()
+                setTab(target[0])
+                tabRefs.current[target[0]]?.focus()
+              }}
             >
               <AnimatedIcon name={iconName} size={13} motionLevel={motionLevel} />
               <span>{t(labelKey)}</span>
@@ -179,11 +229,12 @@ export function HomeStudioPanel({ collector, localeCode, motionLevel = 'ultra' }
         </div>
 
         <div className={css.controls}>
-          <div className={css.pillGroup} role="group" aria-label="Workspace scope">
+          <div className={css.pillGroup} role="group" aria-label={t('homeScopeLabel')}>
             <button
               type="button"
               className={clsx(css.pillBtn, scope === 'all' && css.pillBtnActive)}
               data-prism-home-scope="all"
+              aria-pressed={scope === 'all'}
               onClick={() => { setScope('all') }}
             >
               {t('homeScopeAll')}
@@ -192,6 +243,7 @@ export function HomeStudioPanel({ collector, localeCode, motionLevel = 'ultra' }
               type="button"
               className={clsx(css.pillBtn, scope === 'current' && css.pillBtnActive)}
               data-prism-home-scope="current"
+              aria-pressed={scope === 'current'}
               disabled={!hasActiveCwd}
               onClick={() => { setScope('current') }}
             >
@@ -200,13 +252,14 @@ export function HomeStudioPanel({ collector, localeCode, motionLevel = 'ultra' }
           </div>
 
           {tab !== 'quotas' && (
-            <div className={css.pillGroup} role="group" aria-label="Date range">
+            <div className={css.pillGroup} role="group" aria-label={t('homeRangeLabel')}>
               {(tab === 'models' ? HOME_MODEL_RANGES : HOME_OVERVIEW_RANGES).map(rId => (
                 <button
                   key={rId}
                   type="button"
                   className={clsx(css.pillBtn, activeRange === rId && css.pillBtnActive)}
                   data-prism-home-range={rId}
+                  aria-pressed={activeRange === rId}
                   onClick={() => {
                     if (tab === 'models') setModelsRange(rId)
                     else setOverviewRange(rId)
@@ -217,232 +270,301 @@ export function HomeStudioPanel({ collector, localeCode, motionLevel = 'ultra' }
               ))}
             </div>
           )}
+          {onClose !== undefined && (
+            <button
+              type="button"
+              className={css.closeBtn}
+              aria-label={t('homeCloseDashboard')}
+              title={t('homeCloseDashboard')}
+              data-prism-home-close=""
+              onClick={onClose}
+            >
+              <AnimatedIcon name="x-close" size={14} motionLevel={motionLevel} />
+            </button>
+          )}
         </div>
       </div>
 
-      {showSkeleton && (
-        <div className={css.skeletonBox} data-prism-home-skeleton="" aria-label={t('homeLoading')} />
-      )}
-
-      {!showSkeleton && tab === 'overview' && (
-        aggregated.isEmpty ? (
-          <div className={css.emptyState} data-prism-home-empty="overview">
-            <span>{t('homeEmptyUsage')}</span>
-          </div>
-        ) : (
-          <>
-            <div className={css.kpiGrid}>
-              <div className={css.kpiCard}>
-                <span className={css.kpiLabel}>{t('homeKpiTokens')}</span>
-                <span className={css.kpiValue}>{formatCompactTokens(aggregated.tokens)}</span>
-                <span className={css.kpiSub}>{formatHomeCount(aggregated.tokens)}</span>
-              </div>
-              <div className={css.kpiCard}>
-                <span className={css.kpiLabel}>{t('homeKpiSessions')}</span>
-                <span className={css.kpiValue}>{formatHomeCount(aggregated.sessions)}</span>
-                <span className={css.kpiSub}>{`${t('homeKpiActiveDays')}: ${aggregated.activeDays}`}</span>
-              </div>
-              <div className={css.kpiCard}>
-                <span className={css.kpiLabel}>{t('homeKpiTurns')}</span>
-                <span className={css.kpiValue}>{formatHomeCount(aggregated.calls)}</span>
-                <span className={css.kpiSub}>
-                  {aggregated.peakHour !== null ? `${t('homeKpiPeakHour')}: ${aggregated.peakHour}:00` : '--'}
-                </span>
-              </div>
-              <div className={css.kpiCard}>
-                <span className={css.kpiLabel}>{t('homeKpiCacheRate')}</span>
-                <span className={css.kpiValue}>
-                  {aggregated.cacheHitRate !== null ? `${Math.round(aggregated.cacheHitRate * 100)}%` : '--'}
-                </span>
-                <span className={css.kpiSub}>{aggregated.topModel ?? '--'}</span>
-              </div>
-            </div>
-
-            <div className={css.heatSection}>
-              <div className={css.heatHeader}>
-                <span>{t('homeHeatmapTitle')}</span>
-                <span className={css.heatLegend}>
-                  <span>{t('homeHeatmapLess')}</span>
-                  {[0, 1, 2, 3, 4, 5].map(lvl => (
-                    <span
-                      key={lvl}
-                      className={css.heatLegendSwatch}
-                      style={lvl > 0 ? { background: `color-mix(in srgb, var(--dsw-alias-brand-primary, #4F8BFF) ${20 + lvl * 16}%, transparent)` } : undefined}
-                    />
-                  ))}
-                  <span>{t('homeHeatmapMore')}</span>
-                </span>
-              </div>
-
-              <div className={clsx(css.heatGrid, 'ag-cs-home-heat')} data-ag-cs-home-heat="">
-                {aggregated.grid.cells.map(cell => (
-                  <button
-                    key={cell.date}
-                    type="button"
-                    className={css.heatCell}
-                    data-level={cell.level}
-                    data-date={cell.date}
-                    aria-label={`${cell.date}: ${formatHomeCount(cell.tokens)}`}
-                    onMouseEnter={(e) => {
-                      const rect = e.currentTarget.getBoundingClientRect()
-                      setHoveredHeat({
-                        cell,
-                        left: rect.left + rect.width / 2,
-                        top: rect.top - 6,
-                      })
-                    }}
-                    onFocus={(e) => {
-                      const rect = e.currentTarget.getBoundingClientRect()
-                      setHoveredHeat({
-                        cell,
-                        left: rect.left + rect.width / 2,
-                        top: rect.top - 6,
-                      })
-                    }}
-                    onMouseLeave={() => { setHoveredHeat(null) }}
-                    onBlur={() => { setHoveredHeat(null) }}
-                  />
-                ))}
-              </div>
-
-              {hoveredHeat !== null && (
-                <div
-                  className={css.heatTooltip}
-                  role="tooltip"
-                  style={{ left: `${Math.round(hoveredHeat.left)}px`, top: `${Math.round(hoveredHeat.top)}px` }}
-                >
-                  {`${hoveredHeat.cell.date} · ${formatCompactTokens(hoveredHeat.cell.tokens)}`}
-                </div>
+      {STUDIO_TABS.map(([id]) => (
+        <div
+          key={id}
+          id={`${tabsId}-${id}-panel`}
+          role="tabpanel"
+          aria-labelledby={`${tabsId}-${id}-tab`}
+          aria-busy={tab === id && (showSkeleton || (id === 'quotas' && snapshot.quotaLoading))}
+          hidden={tab !== id}
+          tabIndex={0}
+          style={tab === id ? { display: 'flex', flexDirection: 'column', gap: 'inherit' } : undefined}
+        >
+          {tab === id && (
+            <>
+              {showSkeleton && (
+                <div className={css.skeletonBox} data-prism-home-skeleton="" aria-label={t('homeLoading')} />
               )}
-            </div>
-          </>
-        )
-      )}
 
-      {!showSkeleton && tab === 'models' && (
-        aggregated.models.length === 0 ? (
-          <div className={css.emptyState} data-prism-home-empty="models">
-            <span>{t('homeEmptyUsage')}</span>
-          </div>
-        ) : (
-          <>
-            {chartGeometry !== null && (
-              <div className={css.chartCard}>
-                <div className={css.heatHeader}>
-                  <span>{t('homeModelChartTitle')}</span>
-                </div>
-                <svg
-                  className={css.chartSvg}
-                  viewBox={`0 0 ${chartGeometry.width} ${chartGeometry.height}`}
-                  role="img"
-                  aria-label={t('homeModelChartTitle')}
-                >
-                  {chartGeometry.bars.map(bar => (
-                    <g key={bar.date}>
-                      {bar.segments.map(seg => (
-                        <rect
-                          key={`${bar.date}-${seg.modelId}`}
-                          x={bar.x}
-                          y={seg.y}
-                          width={bar.barW}
-                          height={seg.h}
-                          rx={1.5}
-                          fill={seg.color}
-                        />
-                      ))}
-                    </g>
-                  ))}
-                  {chartGeometry.bars.length > 1 && (
-                    <polyline
-                      fill="none"
-                      stroke="var(--dsw-alias-label-primary, #F2F2F5)"
-                      strokeWidth="1.5"
-                      strokeOpacity="0.65"
-                      points={chartGeometry.linePoints}
-                    />
-                  )}
-                </svg>
-              </div>
-            )}
-
-            <div className={css.modelTable}>
-              <div className={css.modelRowHeader}>
-                <span>{t('homeModelColName')}</span>
-                <span className={css.numCell}>{t('homeModelColInput')}</span>
-                <span className={css.numCell}>{t('homeModelColCache')}</span>
-                <span className={css.numCell}>{t('homeModelColOutput')}</span>
-                <span className={css.numCell}>{t('homeModelColTotal')}</span>
-              </div>
-              {aggregated.models.slice(0, HOME_MODEL_ROWS).map((row) => {
-                /* v8 ignore next -- modelPalette keys match aggregated models */
-                const cIdx = modelPalette[row.id] ?? 0
-                return (
-                  <div key={row.id} className={css.modelRow}>
-                    <span className={css.modelNameCell}>
-                      <span
-                        className={css.modelSwatch}
-                        style={{ background: seriesColorAt(cIdx) }}
-                      />
-                      <span className={css.modelNameText}>{row.id}</span>
+              {!showSkeleton && tab === 'overview' && (
+                aggregated.isEmpty ? (
+                  <div className={css.emptyState} data-prism-home-empty="overview">
+                    <span className={css.emptyIcon} aria-hidden="true">
+                      <AnimatedIcon name="layers-stack" size={22} motionLevel={motionLevel} />
                     </span>
-                    <span className={css.numCell}>{formatCompactTokens(row.input)}</span>
-                    <span className={css.numCell}>{formatCompactTokens(row.cacheRead)}</span>
-                    <span className={css.numCell}>{formatCompactTokens(row.output)}</span>
-                    <span className={css.numCell}>{formatCompactTokens(row.tokens)}</span>
+                    <strong>{t('homeEmptyUsage')}</strong>
+                    <span className={css.emptySub}>{t('homeEmptyUsageHint')}</span>
+                  </div>
+                ) : (
+                  <>
+                    <div className={css.kpiGrid}>
+                      <div className={css.kpiCard}>
+                        <span className={css.kpiLabel}>{t('homeKpiTokens')}</span>
+                        <span className={css.kpiValue}>{formatCompactTokens(aggregated.tokens)}</span>
+                        <span className={css.kpiSub}>{formatHomeCount(aggregated.tokens)}</span>
+                      </div>
+                      <div className={css.kpiCard}>
+                        <span className={css.kpiLabel}>{t('homeKpiSessions')}</span>
+                        <span className={css.kpiValue}>{formatHomeCount(aggregated.sessions)}</span>
+                        <span className={css.kpiSub}>{`${t('homeKpiActiveDays')}: ${aggregated.activeDays}`}</span>
+                      </div>
+                      <div className={css.kpiCard}>
+                        <span className={css.kpiLabel}>{t('homeKpiTurns')}</span>
+                        <span className={css.kpiValue}>{formatHomeCount(aggregated.calls)}</span>
+                        <span className={css.kpiSub}>
+                          {aggregated.peakHour !== null ? `${t('homeKpiPeakHour')}: ${aggregated.peakHour}:00` : '--'}
+                        </span>
+                      </div>
+                      <div className={css.kpiCard}>
+                        <span className={css.kpiLabel}>{t('homeKpiCacheRate')}</span>
+                        <span className={css.kpiValue}>
+                          {formatCacheHitRate(aggregated.cacheHitRate, '--')}
+                        </span>
+                        <span className={css.kpiSub}>{aggregated.topModel ?? '--'}</span>
+                      </div>
+                    </div>
+
+                    <div className={css.heatSection}>
+                      <div className={css.heatHeader}>
+                        <span>{t('homeHeatmapTitle')}</span>
+                        <span className={css.heatLegend}>
+                          <span>{t('homeHeatmapLess')}</span>
+                          {[0, 1, 2, 3, 4, 5].map(lvl => (
+                            <span
+                              key={lvl}
+                              className={css.heatLegendSwatch}
+                              style={lvl > 0 ? { background: `color-mix(in srgb, var(--dsw-alias-brand-primary, #4F8BFF) ${20 + lvl * 16}%, transparent)` } : undefined}
+                            />
+                          ))}
+                          <span>{t('homeHeatmapMore')}</span>
+                        </span>
+                      </div>
+
+                      <div
+                        className={clsx(css.heatGrid, 'ag-cs-home-heat')}
+                        data-ag-cs-home-heat=""
+                        role="group"
+                        aria-label={t('homeHeatmapTitle')}
+                      >
+                        {aggregated.grid.cells.map((cell, index) => (
+                          <button
+                            key={cell.date}
+                            ref={(element) => {
+                              if (element === null) heatRefs.current.delete(cell.date)
+                              else heatRefs.current.set(cell.date, element)
+                            }}
+                            type="button"
+                            tabIndex={cell.date === heatTabDate ? 0 : -1}
+                            className={css.heatCell}
+                            data-level={cell.level}
+                            data-date={cell.date}
+                            aria-label={`${cell.date}: ${formatHomeCount(cell.tokens)}`}
+                            onMouseEnter={(e) => {
+                              const rect = e.currentTarget.getBoundingClientRect()
+                              setHoveredHeat({
+                                cell,
+                                left: rect.left + rect.width / 2,
+                                top: rect.top - 6,
+                              })
+                            }}
+                            onFocus={(e) => {
+                              setFocusedDate(cell.date)
+                              const rect = e.currentTarget.getBoundingClientRect()
+                              setHoveredHeat({
+                                cell,
+                                left: rect.left + rect.width / 2,
+                                top: rect.top - 6,
+                              })
+                            }}
+                            onMouseLeave={() => { setHoveredHeat(null) }}
+                            onBlur={() => { setHoveredHeat(null) }}
+                            onKeyDown={(event) => {
+                              if (event.nativeEvent.isComposing || event.defaultPrevented) return
+                              if (event.key === 'Escape') {
+                                event.preventDefault()
+                                setHoveredHeat(null)
+                                return
+                              }
+                              const last = aggregated.grid.cells.length - 1
+                              const columnStart = Math.floor(index / 7) * 7
+                              let target: number
+                              if (event.key === 'ArrowLeft') target = index >= 7 ? index - 7 : index
+                              else if (event.key === 'ArrowRight') target = index + 7 <= last ? index + 7 : index
+                              else if (event.key === 'ArrowUp') target = index % 7 > 0 ? index - 1 : index
+                              else if (event.key === 'ArrowDown') target = index % 7 < 6 && index < last ? index + 1 : index
+                              else if (event.key === 'Home') target = event.ctrlKey || event.metaKey ? 0 : columnStart
+                              else if (event.key === 'End') target = event.ctrlKey || event.metaKey ? last : columnStart + 6
+                              else return
+                              event.preventDefault()
+                              const next = aggregated.grid.cells[Math.max(0, Math.min(last, target))]
+                              if (next !== undefined) heatRefs.current.get(next.date)?.focus()
+                            }}
+                          />
+                        ))}
+                      </div>
+
+                      {hoveredHeat !== null && (
+                        <div
+                          className={css.heatTooltip}
+                          role="tooltip"
+                          style={{ left: `${Math.round(hoveredHeat.left)}px`, top: `${Math.round(hoveredHeat.top)}px` }}
+                        >
+                          {`${hoveredHeat.cell.date} · ${formatCompactTokens(hoveredHeat.cell.tokens)}`}
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )
+              )}
+
+              {!showSkeleton && tab === 'models' && (
+                aggregated.models.length === 0 ? (
+                  <div className={css.emptyState} data-prism-home-empty="models">
+                    <span className={css.emptyIcon} aria-hidden="true">
+                      <AnimatedIcon name="layers-stack" size={22} motionLevel={motionLevel} />
+                    </span>
+                    <strong>{t('homeEmptyUsage')}</strong>
+                    <span className={css.emptySub}>{t('homeEmptyUsageHint')}</span>
+                  </div>
+                ) : (
+                  <>
+                    {chartGeometry !== null && (
+                      <div className={css.chartCard}>
+                        <div className={css.heatHeader}>
+                          <span>{t('homeModelChartTitle')}</span>
+                        </div>
+                        <svg
+                          className={css.chartSvg}
+                          viewBox={`0 0 ${chartGeometry.width} ${chartGeometry.height}`}
+                          role="img"
+                          aria-label={t('homeModelChartTitle')}
+                        >
+                          {chartGeometry.bars.map(bar => (
+                            <g key={bar.date}>
+                              {bar.segments.map(seg => (
+                                <rect
+                                  key={`${bar.date}-${seg.modelId}`}
+                                  x={bar.x}
+                                  y={seg.y}
+                                  width={bar.barW}
+                                  height={seg.h}
+                                  rx={1.5}
+                                  fill={seg.color}
+                                />
+                              ))}
+                            </g>
+                          ))}
+                          {chartGeometry.bars.length > 1 && (
+                            <polyline
+                              fill="none"
+                              stroke="var(--dsw-alias-label-primary, #F2F2F5)"
+                              strokeWidth="1.5"
+                              strokeOpacity="0.65"
+                              points={chartGeometry.linePoints}
+                            />
+                          )}
+                        </svg>
+                      </div>
+                    )}
+
+                    <div className={css.modelTable}>
+                      <div className={css.modelRowHeader}>
+                        <span>{t('homeModelColName')}</span>
+                        <span className={css.numCell}>{t('homeModelColInput')}</span>
+                        <span className={css.numCell}>{t('homeModelColCache')}</span>
+                        <span className={css.numCell}>{t('homeModelColOutput')}</span>
+                        <span className={css.numCell}>{t('homeModelColTotal')}</span>
+                      </div>
+                      {aggregated.models.slice(0, HOME_MODEL_ROWS).map((row) => {
+                        /* v8 ignore next -- modelPalette keys match aggregated models */
+                        const cIdx = modelPalette[row.id] ?? 0
+                        return (
+                          <div key={row.id} className={css.modelRow}>
+                            <span className={css.modelNameCell}>
+                              <span
+                                className={css.modelSwatch}
+                                style={{ background: seriesColorAt(cIdx) }}
+                              />
+                              <span className={css.modelNameText}>{row.id}</span>
+                            </span>
+                            <span className={css.numCell}>{formatCompactTokens(row.input)}</span>
+                            <span className={css.numCell}>{formatCompactTokens(row.cacheRead)}</span>
+                            <span className={css.numCell}>{formatCompactTokens(row.output)}</span>
+                            <span className={css.numCell}>{formatCompactTokens(row.tokens)}</span>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </>
+                )
+              )}
+
+              {!showSkeleton && tab === 'quotas' && (
+                snapshot.quotaSnapshot === null || snapshot.quotaSnapshot.groups.length === 0 ? (
+                  <div className={css.emptyState} data-prism-home-empty="quotas">
+                    <span>{t('homeEmptyQuotas')}</span>
+                    <span className={css.emptySub}>{t('homeQuotaHint')}</span>
+                    <button
+                      type="button"
+                      className={css.refreshBtn}
+                      onClick={() => { void refreshQuotas() }}
+                    >
+                      {t('homeQuotaRefresh')}
+                    </button>
+                  </div>
+                ) : (
+                  <div className={css.quotaGrid}>
+                    {snapshot.quotaSnapshot.groups.map((group) => {
+                      const pace = groupQuotaPace(group)
+                      const wins = quotaWindows(group)
+                      return (
+                        <div key={group.id} className={css.quotaCard} data-prism-quota-card={group.id}>
+                          <div className={css.quotaCardHead}>
+                            <span className={css.quotaName}>{group.name}</span>
+                            <span className={css.quotaPace} data-pace={pace.status}>{pace.status}</span>
+                          </div>
+                          {wins.map(([wk, bucket]) => {
+                            /* v8 ignore next -- quotaWindows pre-filters non-null remaining */
+                            const rem = quotaRemaining(bucket) ?? 0
+                            const pct = Math.round(rem * 100)
+                            return (
+                              <div key={wk}>
+                                <div className={css.quotaWinRow}>
+                                  <span>{wk === '5h' ? t('homeQuota5h') : t('homeQuotaWeekly')}</span>
+                                  <span>{`${t('homeQuotaRemaining')} ${pct}%`}</span>
+                                </div>
+                                <div className={css.quotaTrack}>
+                                  <div className={css.quotaFill} style={{ width: `${pct}%` }} />
+                                </div>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      )
+                    })}
                   </div>
                 )
-              })}
-            </div>
-          </>
-        )
-      )}
-
-      {!showSkeleton && tab === 'quotas' && (
-        snapshot.quotaSnapshot === null || snapshot.quotaSnapshot.groups.length === 0 ? (
-          <div className={css.emptyState} data-prism-home-empty="quotas">
-            <span>{t('homeEmptyQuotas')}</span>
-            <span className={css.emptySub}>{t('homeQuotaHint')}</span>
-            <button
-              type="button"
-              className={css.refreshBtn}
-              onClick={() => { void collector.refreshQuotas() }}
-            >
-              {t('homeQuotaRefresh')}
-            </button>
-          </div>
-        ) : (
-          <div className={css.quotaGrid}>
-            {snapshot.quotaSnapshot.groups.map((group) => {
-              const pace = groupQuotaPace(group)
-              const wins = quotaWindows(group)
-              return (
-                <div key={group.id} className={css.quotaCard} data-prism-quota-card={group.id}>
-                  <div className={css.quotaCardHead}>
-                    <span className={css.quotaName}>{group.name}</span>
-                    <span className={css.quotaPace} data-pace={pace.status}>{pace.status}</span>
-                  </div>
-                  {wins.map(([wk, bucket]) => {
-                    /* v8 ignore next -- quotaWindows pre-filters non-null remaining */
-                    const rem = quotaRemaining(bucket) ?? 0
-                    const pct = Math.round(rem * 100)
-                    return (
-                      <div key={wk}>
-                        <div className={css.quotaWinRow}>
-                          <span>{wk === '5h' ? t('homeQuota5h') : t('homeQuotaWeekly')}</span>
-                          <span>{`${t('homeQuotaRemaining')} ${pct}%`}</span>
-                        </div>
-                        <div className={css.quotaTrack}>
-                          <div className={css.quotaFill} style={{ width: `${pct}%` }} />
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
-              )
-            })}
-          </div>
-        )
-      )}
+              )}
+            </>
+          )}
+        </div>
+      ))}
     </section>
   )
 }

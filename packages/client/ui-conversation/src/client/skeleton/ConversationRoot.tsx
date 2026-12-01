@@ -98,7 +98,7 @@ export function ConversationRoot({
           : workspaceLabel(cwd)))
 
   const heroWorkspaceRow = (
-    <div className={css.heroWorkspaceRow}>
+    <div className={css.heroWorkspaceRow} data-composer-workspace-row="">
       <WorkspaceChip
         buttonRef={pickerAnchor}
         label={chipTitle}
@@ -160,6 +160,7 @@ export function ConversationRoot({
     <div className={clsx(css.composerStack, hero && css.composerHero)} data-composer-stack="">
       {hero && <HeroGlow className={css.heroGlow} />}
       {hero && <HeroShell t={t} renderSlot={renderSlot} />}
+      {hero && renderSlot('conversation.hero.widget', {})}
       {hero && heroWorkspaceRow}
       {zone !== undefined && renderSlot('conversation.input.dock', zone)}
       {inputBar}

@@ -16,12 +16,16 @@ import type {
   PrismDarkAuraStyle,
   PrismMotionLevel,
   PrismPalette,
+  PrismTargetFps,
 } from '../../shared/schema.ts'
+import { PrismFrameClock, subscribePrismFrames, type PrismFrameSubscription } from './frame-clock.ts'
+import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
 import {
   createHorizonGlowRenderer,
+  type HorizonDrawParams,
   type HorizonGlowRenderer,
-  type SpectrumCode,
 } from './ripple-engine.ts'
+import type { HorizonSpectrumCode } from './horizon-shader.ts'
 
 /** Fraction of the active conversation pane height occupied by the bottom horizon aura. */
 export const CONV_AURA_HEIGHT_RATIO = 0.32
@@ -59,12 +63,7 @@ export interface ConvAuraConfig {
   palette: PrismPalette
   accentTone: PrismAccentTone
   ambientMul: number
-}
-
-const STRENGTH_MUL: Readonly<Record<PrismDarkAura, number>> = {
-  subtle: 0.68,
-  balanced: 1.0,
-  vivid: 1.38,
+  targetFps?: PrismTargetFps | undefined
 }
 
 const CONV_RIPPLE_MUL: Readonly<Record<PrismConvRipple, number>> = {
@@ -74,12 +73,13 @@ const CONV_RIPPLE_MUL: Readonly<Record<PrismConvRipple, number>> = {
   full: 1.28,
 }
 
-function resolveSpectrum(palette: PrismPalette, accent: PrismAccentTone): SpectrumCode {
+function resolveSpectrum(palette: PrismPalette, accent: PrismAccentTone, dark: boolean, style: PrismDarkAuraStyle): HorizonSpectrumCode {
   if (accent === 'mono') return 5
   if (accent === 'amber') return 4
   if (accent === 'iris') return 3
   if (accent === 'cobalt') return 2
   if (palette === 'warm') return 1
+  if (dark && style === 'neon') return 6
   return 0
 }
 
@@ -88,7 +88,7 @@ function resolveSpectrum(palette: PrismPalette, accent: PrismAccentTone): Spectr
  * @param phase - Current semantic aura phase.
  * @param phaseElapsedMs - Elapsed time in ms since entering `phase`.
  * @param dark - Whether the active theme is dark mode.
- * @param style - Selected aura shader style (`'prism'` or `'neon'`).
+ * @param _style - Spectrum selection; both styles share upstream phase optics.
  * @param auraStrength - Aura intensity tier (`'subtle'`, `'balanced'`, or `'vivid'`).
  * @param convRipple - Conversation ripple intensity setting.
  * @param ambientMul - Normalized ambient multiplier in `[0, 1]`.
@@ -98,38 +98,43 @@ export function computeConvAuraOptics(
   phase: ConvAuraPhase,
   phaseElapsedMs: number,
   dark: boolean,
-  style: PrismDarkAuraStyle,
+  _style: PrismDarkAuraStyle,
   auraStrength: PrismDarkAura,
   convRipple: PrismConvRipple,
   ambientMul: number,
 ): ConvAuraOptics {
-  const scale = STRENGTH_MUL[auraStrength] * Math.max(0.4, CONV_RIPPLE_MUL[convRipple]) * Math.max(0, Math.min(1, ambientMul))
-  const stylePrism = style === 'neon' ? 0.84 : 0.48
-  const baseIdle = (dark ? 0.21 : 0.42) * scale
+  const scale = CONV_RIPPLE_MUL[convRipple] * Math.max(0, Math.min(1, ambientMul))
+  const darkTier = dark ? auraStrength : 'subtle'
+  const idleStrength = darkTier === 'vivid' ? 0.62 : darkTier === 'balanced' ? 0.46 : dark ? 0.21 : 0.52
+  const runStrength = darkTier === 'vivid' ? 0.76 : darkTier === 'balanced' ? 0.6 : dark ? 0.31 : 0.64
+  const idlePrism = darkTier === 'vivid' ? 0.68 : darkTier === 'balanced' ? 0.5 : dark ? 0.14 : 0.26
+  const runPrism = darkTier === 'vivid' ? 0.9 : darkTier === 'balanced' ? 0.8 : 0.7
+  // The host occupies 32% of the pane; upstream reach values are pane-relative.
+  const reach = (value: number) => Math.min(0.98, value / CONV_AURA_HEIGHT_RATIO)
 
   if (phase === 'running') {
     const pulse = 0.035 * Math.sin(phaseElapsedMs * 0.0022)
     return {
-      strength: Math.min(0.95, (dark ? 0.34 : 0.56) * scale + pulse),
-      reach: 0.72,
-      prism: stylePrism,
-      surge: 0.22,
+      strength: Math.min(0.95, runStrength * scale + pulse),
+      reach: reach(darkTier === 'vivid' ? 0.28 : darkTier === 'balanced' ? 0.25 : 0.22),
+      prism: runPrism,
+      surge: 0.025,
       semanticCode: 0,
     }
   }
   if (phase === 'awaiting-decision') {
     return {
       strength: Math.min(0.92, (dark ? 0.30 : 0.48) * scale),
-      reach: 0.62,
-      prism: 0.34,
-      surge: 0.14,
+      reach: reach(0.18),
+      prism: 0.32,
+      surge: 0,
       semanticCode: 1,
     }
   }
   if (phase === 'error-halted') {
     return {
       strength: Math.min(0.92, (dark ? 0.32 : 0.50) * scale),
-      reach: 0.66,
+      reach: reach(0.21),
       prism: 0.38,
       surge: -0.44,
       semanticCode: 2,
@@ -138,16 +143,16 @@ export function computeConvAuraOptics(
   if (phase === 'long-task-complete') {
     return {
       strength: Math.min(0.95, (dark ? 0.38 : 0.60) * scale),
-      reach: 0.78,
+      reach: reach(0.24),
       prism: 0.62,
       surge: -0.36,
       semanticCode: 3,
     }
   }
   return {
-    strength: baseIdle,
-    reach: 0.5,
-    prism: stylePrism * 0.5,
+    strength: idleStrength * scale,
+    reach: reach(darkTier === 'vivid' ? 0.24 : darkTier === 'balanced' ? 0.2 : 0.16),
+    prism: idlePrism,
     surge: 0,
     semanticCode: 0,
   }
@@ -171,16 +176,21 @@ export class ConvAuraController {
   private activeRoot: HTMLElement | null = null
   private hostEl: HTMLDivElement | null = null
   private renderer: HorizonGlowRenderer | null = null
-  private observer: MutationObserver | null = null
+  private domSubscription: PrismDomSubscription | null = null
   private resizeObserver: ResizeObserver | null = null
   private sessionUnsub: (() => void) | null = null
-  private rafId = 0
+  private frameSubscription: PrismFrameSubscription | undefined
+  private readonly frameClock = new PrismFrameClock()
   private idleTimer: ReturnType<typeof setTimeout> | null = null
   private phase: ConvAuraPhase = 'idle'
   private phaseAtMs = Date.now()
   private runningStartedAt: number | null = null
   private sleeping = false
+  private restingKey = ''
+  private flowSec = 2.4
+  private frameAtMs: number | null = null
   private destroyed = false
+  private attached = false
 
   private readonly onSignalChange = (): void => {
     /* v8 ignore next -- listener detached on destroy */
@@ -190,17 +200,20 @@ export class ConvAuraController {
   /**
    * @param doc - Target Document instance.
    * @param getSessions - Optional getter for DSH `ctx.sessions`.
+   * @param observeDom - Shared owner subscription; standalone instances observe locally.
    */
   /* v8 ignore next -- SSR default document guard */
   constructor(
     private readonly doc: Document | undefined = typeof document === 'undefined' ? undefined : document,
     private readonly getSessions?: () => ISessions | undefined,
+    private readonly observeDom?: PrismDomSubscribe,
   ) {}
 
   /** Attach DOM observers and optional `ctx.sessions` subscription. */
   attach(): void {
     /* v8 ignore next -- SSR/destroyed guard */
-    if (this.destroyed || this.doc === undefined) return
+    if (this.destroyed || this.attached || this.doc === undefined) return
+    this.attached = true
     this.doc.addEventListener('visibilitychange', this.onSignalChange)
 
     const sessions = this.getSessions?.()
@@ -210,20 +223,22 @@ export class ConvAuraController {
       })
     }
 
-    if (typeof MutationObserver !== 'undefined') {
-      this.observer = new MutationObserver(() => {
+    if (this.observeDom !== undefined || typeof MutationObserver !== 'undefined') {
+      const subscribe = this.observeDom ?? createPrismDomObserver(this.doc).subscribe
+      this.domSubscription = subscribe([
+        { target: this.doc.body, options: {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ['data-phase', 'data-composer-stop', 'data-state', 'data-has-browser-hole'],
+        } },
+        { target: this.doc.documentElement, options: {
+          attributes: true,
+          attributeFilter: ['data-ag-cs-win-blur', 'data-ag-cs-wallpaper', 'data-has-browser-hole'],
+        } },
+      ], () => {
         /* v8 ignore next -- detached on destroy */
         if (!this.destroyed) this.syncState()
-      })
-      this.observer.observe(this.doc.body, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ['data-phase', 'data-composer-stop', 'data-state', 'data-has-browser-hole'],
-      })
-      this.observer.observe(this.doc.documentElement, {
-        attributes: true,
-        attributeFilter: ['data-ag-cs-win-blur', 'data-ag-cs-wallpaper', 'data-has-browser-hole'],
       })
     }
 
@@ -284,7 +299,7 @@ export class ConvAuraController {
     this.updateSize()
     this.evaluatePhase(nowMs)
 
-    if (this.doc.hidden || this.doc.documentElement.getAttribute('data-ag-cs-win-blur') === '1') {
+    if (this.shouldSleep()) {
       this.enterIdleSleep()
       return
     }
@@ -292,25 +307,63 @@ export class ConvAuraController {
     this.wake(nowMs)
   }
 
-  /** Enter `0fps` idle sleep and reclaim canvas backing (`0x0`). */
+  /** Reclaim canvas backing at `0fps`, retaining a static horizon only while visible and enabled. */
   enterIdleSleep(): void {
+    this.stopFrames()
+    if (this.hostEl === null) return
+    if (this.isSuspended() || !this.isAllowed()) {
+      this.renderer?.reclaim()
+      this.clearRestingHorizon()
+      return
+    }
+    const frame = this.frameParams(Date.now(), true)
+    const key = JSON.stringify({ ...frame, timeSec: 0 })
+    if (key === this.restingKey && this.hostEl.style.backgroundImage) return
+    this.sleeping = false
+    this.updateSize()
+    const image = this.renderer?.snapshot(frame)
+    this.renderer?.reclaim()
     this.sleeping = true
+    if (!image) {
+      this.clearRestingHorizon()
+      return
+    }
+    this.restingKey = key
+    this.hostEl.style.backgroundImage = `url("${image}")`
+    this.activeRoot?.style.setProperty('--ag-cs-conv-resting-image', this.hostEl.style.backgroundImage)
+    this.updateRestingSize()
+  }
+
+  private stopFrames(): void {
+    this.frameClock.reset()
+    this.sleeping = true
+    this.frameAtMs = null
     if (this.idleTimer !== null) {
       clearTimeout(this.idleTimer)
       this.idleTimer = null
     }
-    if (this.rafId !== 0 && typeof cancelAnimationFrame === 'function') {
-      cancelAnimationFrame(this.rafId)
-    }
-    this.rafId = 0
-    this.renderer?.reclaim()
+    this.frameSubscription?.stop()
+    this.frameSubscription = undefined
+  }
+
+  private clearRestingHorizon(): void {
+    this.restingKey = ''
+    this.hostEl?.style.removeProperty('background-image')
+    this.activeRoot?.style.removeProperty('--ag-cs-conv-resting-image')
+    this.activeRoot?.style.removeProperty('--ag-cs-conv-resting-size')
+  }
+
+  private updateRestingSize(): void {
+    if (this.activeRoot === null) return
+    const rect = this.activeRoot.getBoundingClientRect()
+    this.activeRoot.style.setProperty('--ag-cs-conv-resting-size', `${rect.width}px ${rect.height * CONV_AURA_HEIGHT_RATIO}px`)
   }
 
   /** Tear down observers, subscriptions, timers, and DOM nodes. */
   destroy(): void {
     this.destroyed = true
-    this.observer?.disconnect()
-    this.observer = null
+    this.domSubscription?.unsubscribe()
+    this.domSubscription = null
     this.sessionUnsub?.()
     this.sessionUnsub = null
     this.doc?.removeEventListener('visibilitychange', this.onSignalChange)
@@ -327,6 +380,15 @@ export class ConvAuraController {
     if (this.doc.querySelector('[data-has-browser-hole="true"]') !== null) return false
     if (this.doc.documentElement.getAttribute('data-ag-cs-wallpaper') === 'true') return false
     return true
+  }
+
+  private shouldSleep(): boolean {
+    return this.config.osReducedMotion || this.isSuspended()
+  }
+
+  private isSuspended(): boolean {
+    return this.doc?.hidden === true
+      || this.doc?.documentElement.getAttribute('data-ag-cs-win-blur') === '1'
   }
 
   private readSignals(): { running: boolean; awaiting: boolean; error: boolean } {
@@ -424,7 +486,8 @@ export class ConvAuraController {
   }
 
   private unmount(): void {
-    this.enterIdleSleep()
+    this.stopFrames()
+    this.clearRestingHorizon()
     this.resizeObserver?.disconnect()
     this.resizeObserver = null
     this.renderer?.dispose()
@@ -437,12 +500,15 @@ export class ConvAuraController {
   }
 
   private updateSize(): void {
-    if (this.activeRoot === null || this.renderer === null || this.sleeping) return
+    if (this.activeRoot === null || this.renderer === null) return
+    if (this.sleeping) {
+      if (this.hostEl?.style.backgroundImage) this.updateRestingSize()
+      return
+    }
     const rect = this.activeRoot.getBoundingClientRect()
     const w = Math.max(1, Math.round(rect.width || 800))
     const h = Math.max(1, Math.round((rect.height || 600) * CONV_AURA_HEIGHT_RATIO))
-    /* v8 ignore next -- SSR window fallback */
-    const dpr = Math.min(1.5, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1)
+    const dpr = Math.max(0.5, Math.min(1.35, (this.doc?.defaultView?.devicePixelRatio || 1) * 0.5))
     this.renderer.resize(w, h, dpr)
   }
 
@@ -451,46 +517,65 @@ export class ConvAuraController {
     if (!this.isAllowed() || this.activeRoot === null) return
     const wasSleeping = this.sleeping
     this.sleeping = false
+    this.clearRestingHorizon()
     if (wasSleeping) {
       this.updateSize()
     }
-    this.drawOnce(nowMs)
+    const view = this.doc?.defaultView
+    if (this.phase !== 'running') {
+      this.frameSubscription?.stop()
+      this.frameSubscription = undefined
+    }
+    if (this.phase !== 'running' || this.frameClock.take(view?.performance.now() ?? nowMs, this.config.targetFps) !== null) {
+      this.drawOnce(nowMs)
+    }
     this.armIdleTimer()
-    if (this.phase === 'running' && this.rafId === 0 && typeof requestAnimationFrame === 'function') {
-      const step = (): void => {
-        this.rafId = 0
-        /* v8 ignore next -- cancelled on sleep/unmount/destroy */
-        if (this.destroyed || this.sleeping || this.phase !== 'running' || !this.isAllowed()) return
-        this.drawOnce(Date.now())
-        this.rafId = requestAnimationFrame(step)
-      }
-      this.rafId = requestAnimationFrame(step)
+    if (this.phase === 'running' && view !== null && view !== undefined && !this.frameSubscription?.active) {
+      this.frameSubscription = subscribePrismFrames(view, {
+        clock: this.frameClock,
+        targetFps: () => this.config.targetFps,
+        onFrame: () => {
+          if (this.destroyed || this.sleeping || this.phase !== 'running' || !this.isAllowed() || this.shouldSleep()) {
+            this.enterIdleSleep()
+            return false
+          }
+          this.drawOnce(Date.now())
+          return true
+        },
+      })
     }
   }
 
-  private drawOnce(nowMs: number): void {
-    /* v8 ignore next -- renderer initialized in ensureMounted before wake */
-    if (this.renderer === null) return
+  private frameParams(nowMs: number, still: boolean): HorizonDrawParams {
     const dark = this.config.colorScheme === 'dark'
     const optics = computeConvAuraOptics(
       this.phase,
-      nowMs - this.phaseAtMs,
+      still ? 0 : nowMs - this.phaseAtMs,
       dark,
       this.config.darkAuraStyle,
       this.config.darkAura,
       this.config.convRipple,
       this.config.ambientMul,
     )
-    this.renderer.draw({
-      timeSec: nowMs / 1000,
+    const speed = this.phase === 'running' ? 1.45 : 0.72
+    if (!still && this.frameAtMs !== null) this.flowSec += Math.max(0, Math.min(0.35, (nowMs - this.frameAtMs) / 1000)) * speed
+    this.frameAtMs = still ? null : nowMs
+    return {
+      timeSec: 12 + this.flowSec,
       dark,
       reach: optics.reach,
       strength: optics.strength,
       prism: optics.prism,
       surge: optics.surge,
-      spectrumCode: resolveSpectrum(this.config.palette, this.config.accentTone),
+      spectrumCode: resolveSpectrum(this.config.palette, this.config.accentTone, dark, this.config.darkAuraStyle),
       semanticCode: optics.semanticCode,
-    })
+      speed,
+      still,
+    }
+  }
+
+  private drawOnce(nowMs: number): void {
+    this.renderer?.draw(this.frameParams(nowMs, false))
   }
 
   private armIdleTimer(): void {

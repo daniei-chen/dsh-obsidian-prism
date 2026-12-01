@@ -69,6 +69,8 @@ export interface RpcErrorDetailsMap {
    * first. The details carry both revisions so a client can re-read and retry.
    */
   'settings-conflict': { ns: string; expected: number; actual: number }
+  /** The namespace registration was removed or replaced, independently of its revision. */
+  'settings-registration-conflict': { ns: string; expectedRegistrationId: string; actualRegistrationId?: string }
   /** A credential write was refused (read-only shadowing layer or storage failure); the message is the seam's own text. */
   'credential-rejected': { ref: string }
   /**

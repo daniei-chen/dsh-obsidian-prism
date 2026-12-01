@@ -1,0 +1,10 @@
+{
+  "rejected": true,
+  "retainedDraft": "My retained draft",
+  "peerCommitted": "Peer saved profile",
+  "final": [
+    "My retained draft"
+  ],
+  "draft": "Resident draft through uncertain settings saves",
+  "errors": []
+}

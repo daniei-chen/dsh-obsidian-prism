@@ -14,6 +14,8 @@ The Node half scans enabled Loader entries for web `dsh.client` packages, resolv
 
 `dsh.client.external` is an optional exact-specifier request list beyond the implicit baseline: shell-seeded React, Cordis, and static UI libraries plus parser-preloaded runtime. A request is answered by the dynamic package row it names or an exact static-table key; only a trailing `/client` aliases a package row, and there is no provider-alias declaration. Type-only imports are erased and create no request. Composition rejects malformed requests, missing suppliers, self-requests, and synchronous request cycles; import and prefetch recursively register dynamic suppliers before their consumers materialize. See [shared modules and the module graph](../AGENTS.md#shared-modules-and-the-module-graph).
 
+Packages may declare private `dsh.client.deferred` names: unique lowercase words separated by hyphens, excluding paths and the reserved name `client`. The build preset emits each as `lib/deferred/<name>/client.js` with its source map and registers `<package>/deferred/<name>`. The host requires these files at startup, hashes them independently and serves them through the existing bundle route. An `owner` field keeps these rows in the module manifest while excluding them from Cordis plugin creation and boot prefetch. The owning plugin requests a companion explicitly through `ctx.modules.import()` when needed; ordinary internal split chunks remain unsupported. Invalidating an owner also invalidates its companions. See [the wire](../../../docs/subsystems/client-modules.md) for row validation and [hot reload](../hmr/README.md) for ownership.
+
 ## Model Experience
 
 None, as the module loader is browser-side kernel machinery; nothing here reaches a model request.

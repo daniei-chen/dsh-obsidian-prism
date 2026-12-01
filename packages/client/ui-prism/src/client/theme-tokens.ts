@@ -60,7 +60,7 @@ const OBSIDIAN_DARK: PaletteTokens = {
   fgTertiary: '#8A8A98',
   fgCaption: '#626270',
   primary: '#669DF6',
-  primaryFg: '#FFFFFF',
+  primaryFg: '#0B0B0E',
   link: '#8AB4F8',
   error: '#E5534B',
   warning: '#F2B84B',
@@ -96,7 +96,7 @@ const WARM_DARK: PaletteTokens = {
   fgTertiary: '#A39E93',
   fgCaption: '#6E6A61',
   primary: '#D97757',
-  primaryFg: '#FFFFFF',
+  primaryFg: '#141413',
   link: '#E59377',
   error: '#E5534B',
   warning: '#E5A93B',
@@ -167,9 +167,9 @@ const ALABASTER_LIGHT: PaletteTokens = {
   fgSecondary: '#3F3830',
   fgTertiary: '#6B6257',
   fgCaption: '#8E8477',
-  primary: '#C25934',
+  primary: '#B54D28',
   primaryFg: '#FFFFFF',
-  link: '#B54D28',
+  link: '#9F3F1D',
   error: '#DC2626',
   warning: '#D97706',
   success: '#15803D',
@@ -192,16 +192,16 @@ const ACCENT_MAP: Readonly<Record<Exclude<PrismAccentTone, 'follow'>, {
   light: { primary: string; primaryFg: string; link: string }
 }>> = {
   cobalt: {
-    dark: { primary: '#669DF6', primaryFg: '#FFFFFF', link: '#8AB4F8' },
+    dark: { primary: '#669DF6', primaryFg: '#0B0B0E', link: '#8AB4F8' },
     light: { primary: '#2563EB', primaryFg: '#FFFFFF', link: '#1D4ED8' },
   },
   iris: {
-    dark: { primary: '#A58AF8', primaryFg: '#FFFFFF', link: '#BBA6FF' },
+    dark: { primary: '#A58AF8', primaryFg: '#12101A', link: '#BBA6FF' },
     light: { primary: '#7C3AED', primaryFg: '#FFFFFF', link: '#6D28D9' },
   },
   amber: {
     dark: { primary: '#F2B84B', primaryFg: '#14120E', link: '#F6CB75' },
-    light: { primary: '#D97706', primaryFg: '#FFFFFF', link: '#B45309' },
+    light: { primary: '#B45309', primaryFg: '#FFFFFF', link: '#92400E' },
   },
   mono: {
     dark: { primary: '#D4D7E0', primaryFg: '#0E0F14', link: '#E2E5EE' },
@@ -292,7 +292,7 @@ function buildDswMap(
     '--dsw-specific-sidebar-nav-item-hover': palette.sidebarHover,
     '--dsw-specific-input-major': palette.inputBg,
     '--dsw-specific-bubble': palette.bubbleBg,
-    '--dsw-specific-menu': palette.bgOverlay,
+    '--dsw-specific-menu': palette.bgLayer1,
     '--dsw-specific-selector': palette.bgLayer2,
     ...shiki,
     '--shiki-background': palette.codeBg,

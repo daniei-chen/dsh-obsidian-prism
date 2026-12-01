@@ -14,14 +14,41 @@ import {
   getPrismBootFlags,
 } from '../src/client/runtime/prism-api.ts'
 import { DEFAULT_PRISM_SETTINGS, PRISM_SETTINGS_NAMESPACE, PrismSettingsSchema } from '../src/shared/schema.ts'
+import type { PrismHomeInjected } from '../src/client/ui/PrismHomeWidget.tsx'
+import type { PrismTelemetryInjected } from '../src/client/ui/PrismTelemetryBar.tsx'
+import type { ClientModuleLoader } from '@deepseek-ai/dsh-client-modules/client'
+import type { RunPrismSettingsOperation } from '../src/client/runtime/settings-mutation-lane.ts'
+
+const factories: Record<string, () => Promise<unknown>> = {
+  'context-menu': () => import('../src/client/deferred/context-menu.ts'),
+  'inline-diff': () => import('../src/client/deferred/inline-diff.ts'),
+  omni: () => import('../src/client/deferred/omni.ts'),
+  thought: () => import('../src/client/deferred/thought.ts'),
+  suggester: () => import('../src/client/deferred/suggester.ts'),
+  wallpaper: () => import('../src/client/deferred/wallpaper.ts'),
+}
+
+async function importDeferred(id: string): Promise<unknown> {
+  const load = factories[id.slice(id.lastIndexOf('/') + 1)]
+  if (!load) throw new Error(`Unexpected deferred module ${id}`)
+  return load()
+}
 
 describe('ui-prism client plugin lifecycle & Cordis integration', () => {
-  it('declares inject services, syncs theme overrides, registers 6 UI slots, and cleans up on dispose', async () => {
+  it('syncs native UI slots, persists dashboard close, and releases observers when disabled or disposed', async () => {
     expect(inject).toEqual([
-      'slots', 'theme', 'locale', 'connection', 'remote', 'settingsScope', 'sessions', 'workspaces',
+      'slots', 'theme', 'locale', 'connection', 'remote', 'settingsScope', 'sessions', 'workspaces', 'modules',
     ])
 
     const ctx = new Context()
+    ctx.provide('modules', {
+      version: 'client',
+      manifest: { rev: 'fixture', modules: [], plugins: [] },
+      loadCache: new Map(),
+      import: importDeferred,
+      prefetch: vi.fn(async () => {}),
+      invalidate: vi.fn(),
+    } satisfies ClientModuleLoader)
     let reducedMatches = false
     let reducedListener: (() => void) | undefined
     const origMatchMedia = globalThis.matchMedia
@@ -44,7 +71,7 @@ describe('ui-prism client plugin lifecycle & Cordis integration', () => {
           writable: true,
           hasDocument: true,
           namespaces: [
-            {
+            { registrationId: 'fixture-registration' as never,
               ns: 'ui-theme',
               schema: {},
               value: { preference: 'dark' },
@@ -52,7 +79,7 @@ describe('ui-prism client plugin lifecycle & Cordis integration', () => {
               secrets: [],
               revision: 0,
             },
-            {
+            { registrationId: 'fixture-registration' as never,
               ns: PRISM_SETTINGS_NAMESPACE,
               schema: PrismSettingsSchema.toJSON(),
               value: prismConfig,
@@ -65,17 +92,18 @@ describe('ui-prism client plugin lifecycle & Cordis integration', () => {
       },
     }))
     const mutateRpc = vi.fn(async (req: { ops: { path: string[]; value: unknown }[] }) => {
-      const op = req.ops[0]
-      if (op && op.path.length === 0 && typeof op.value === 'object' && op.value !== null) {
-        prismConfig = { ...prismConfig, ...(op.value as typeof prismConfig) }
-      } else if (op && op.path[0]) {
-        prismConfig = { ...prismConfig, [op.path[0]]: op.value }
+      for (const op of req.ops) {
+        if (op.path.length === 0 && typeof op.value === 'object' && op.value !== null) {
+          prismConfig = { ...prismConfig, ...(op.value as typeof prismConfig) }
+        } else if (op.path[0]) {
+          prismConfig = { ...prismConfig, [op.path[0]]: op.value }
+        }
       }
       return {
         rpcId: 'mut-1' as never,
         result: {
           ok: true as const,
-          value: {
+          value: { registrationId: 'fixture-registration' as never,
             ns: PRISM_SETTINGS_NAMESPACE,
             schema: PrismSettingsSchema.toJSON(),
             value: prismConfig,
@@ -96,7 +124,10 @@ describe('ui-prism client plugin lifecycle & Cordis integration', () => {
     } as never)
     ctx.provide('sessions', {
       list: { getSnapshot: () => ({ ids: [], byId: {}, current: undefined }), subscribe: () => () => {} },
-      currentProvideInfo: { getSnapshot: () => undefined, subscribe: () => () => {} },
+      currentProvideInfo: {
+        getSnapshot: () => ({ sessionId: undefined, hooks: { session: undefined }, props: {} }),
+        subscribe: () => () => {},
+      },
       scope: () => undefined,
       sessionOf: () => undefined,
     } as never)
@@ -115,16 +146,30 @@ describe('ui-prism client plugin lifecycle & Cordis integration', () => {
         children: {
           'sidebar.brand.mark': { kind: 'single', scope: 'root' },
           'conversation.hero.brand.mark': { kind: 'single', scope: 'root' },
+          'conversation.hero.widget': { kind: 'list', scope: 'root' },
           'settings.section': { kind: 'list', scope: 'root' },
           'settings.general.item': { kind: 'list', scope: 'root' },
           'sidebar.footer.action': { kind: 'list', scope: 'root' },
           'shell.overlay': { kind: 'list', scope: 'root' },
-          'conversation.input.right': { kind: 'list', scope: 'session' },
+          'conversation.input.context': { kind: 'single', scope: 'session' },
         },
       } as never,
       () => null,
     )
 
+    const activeObservers = new Set<MutationObserver>()
+    // oxlint-disable-next-line typescript/unbound-method -- apply below supplies the original observer receiver.
+    const nativeObserve = MutationObserver.prototype.observe
+    // oxlint-disable-next-line typescript/unbound-method -- call below supplies the original observer receiver.
+    const nativeDisconnect = MutationObserver.prototype.disconnect
+    const observeSpy = vi.spyOn(MutationObserver.prototype, 'observe').mockImplementation(function (this: MutationObserver, ...args) {
+      activeObservers.add(this)
+      nativeObserve.apply(this, args)
+    })
+    const disconnectSpy = vi.spyOn(MutationObserver.prototype, 'disconnect').mockImplementation(function (this: MutationObserver) {
+      activeObservers.delete(this)
+      nativeDisconnect.call(this)
+    })
     const fiber = ctx.plugin({ inject: [...inject], apply })
     await fiber.await()
 
@@ -136,7 +181,7 @@ describe('ui-prism client plugin lifecycle & Cordis integration', () => {
     theme.setTheme('dark')
     expect(theme.getTheme().active.tokens['--dsw-alias-bg-base']).toBe('#0B0B0E')
 
-    // All 6 slots registered (4 list + 2 brand mark single slots at priority -10)
+    // Native slots and brand mark single slots at priority -10.
     const sidebarBrand = slots.entries('sidebar.brand.mark')
     const heroBrand = slots.entries('conversation.hero.brand.mark')
     expect(sidebarBrand.some(e => e.options.priority === -10)).toBe(true)
@@ -147,19 +192,35 @@ describe('ui-prism client plugin lifecycle & Cordis integration', () => {
     const overlayEntry = slots.entries('shell.overlay').find(e => e.options.id === 'prism-overlay')
     expect(sectionEntry).toBeDefined()
     expect(generalEntry).toBeDefined()
-    expect(footerEntry).toBeDefined()
+    expect(footerEntry).toBeUndefined()
     expect(overlayEntry).toBeDefined()
+    const homeEntry = slots.entries('conversation.hero.widget').find(e => e.options.id === 'prism-home')
+    expect(homeEntry).toBeDefined()
 
     // Invoke slot inject faces cleanly
     const secStore = (sectionEntry!.store as { create: () => { actions: unknown } }).create()
     const secFace = (sectionEntry!.inject as (a: unknown) => {
-      setField: (k: 'palette' | 'performanceMode' | 'motionLevel', v: string) => void
+      runSettingsOperation: RunPrismSettingsOperation
+      setField: (k: 'palette' | 'performanceMode' | 'motionLevel' | 'homeLayout', v: string) => void
       applyPreset: (p: 'eco' | 'ultra') => void
       exportConfig: () => string
       importConfig: (s: string) => Promise<unknown>
       resetDefaults: () => Promise<void>
       loadLocalFonts: () => Promise<string[]>
     })(secStore.actions)
+    secFace.setField('homeLayout', 'studio')
+    await vi.waitFor(() => { expect(prismConfig.homeLayout).toBe('studio') })
+    const injectHome = homeEntry!.inject as unknown as (actions: unknown) => PrismHomeInjected
+    const homeFace = injectHome(secStore.actions)
+    expect(Object.keys(homeFace).sort()).toEqual(['closeDashboard', 'hooks', 'refreshQuotas'])
+    expect(Object.keys(homeFace.hooks.usage).sort()).toEqual(['getSnapshot', 'subscribe'])
+    expect(injectHome(secStore.actions).hooks.usage).toBe(homeFace.hooks.usage)
+    expect(homeFace.hooks.usage.getSnapshot()).toBe(homeFace.hooks.usage.getSnapshot())
+    await homeFace.refreshQuotas()
+    expect(homeFace.hooks.usage.getSnapshot().quotaSnapshot).toBeNull()
+    await homeFace.closeDashboard()
+    expect(document.documentElement.getAttribute('data-ag-cs-home')).toBe('classic')
+    await vi.waitFor(() => { expect(prismConfig.homeLayout).toBe('classic') })
     expect((sectionEntry!.options.label as () => string)()).toBe('Prism')
     secFace.setField('palette', 'host')
     expect(document.documentElement.getAttribute('data-ag-cs-palette')).toBe('host')
@@ -226,10 +287,9 @@ describe('ui-prism client plugin lifecycle & Cordis integration', () => {
     comp.remove()
     vi.useRealTimers()
 
-    // Switch studio dock to chat mode, then click studio new-chat button to trigger onNewChat callback
-    document.querySelector<HTMLButtonElement>('[data-studio-mode="chat"]')?.click()
-    document.querySelector<HTMLButtonElement>('.ag-prism-studio-new-btn')?.click()
-    expect(newChatClicks).toBe(1)
+    expect(document.querySelector('.ag-prism-mode-dock, .ag-prism-chat-landing')).toBeNull()
+    expect(document.documentElement.hasAttribute('data-ag-prism-chat-policy')).toBe(false)
+    expect(newChatClicks).toBe(0)
     expect(toggleClicks).toBe(0)
 
     // Test buildPrismApiUrl without query '?' + callPrismApi explicit method + implicit POST
@@ -300,33 +360,57 @@ describe('ui-prism client plugin lifecycle & Cordis integration', () => {
     const genStore = (generalEntry!.store as { create: () => { actions: unknown } }).create()
     const genFace = (generalEntry!.inject as (a: unknown) => { setEnabled: (b: boolean) => void; applyPreset: (p: 'focus') => void })(genStore.actions)
     genFace.setEnabled(false)
+    expect(slots.entries('conversation.input.context')).toHaveLength(0)
     expect(document.documentElement.hasAttribute('data-ag-cs-style')).toBe(false)
+    expect(document.documentElement.style.getPropertyValue('--ag-spring-snappy')).toBe('')
+    expect(activeObservers.size).toBe(0)
     window.dispatchEvent(new CustomEvent('dsh:prism:suggester-config', { detail: { enabled: true } }))
     window.dispatchEvent(new CustomEvent('dsh:prism:wallpaper-config', { detail: { enabled: true } }))
     genFace.setEnabled(true)
+    expect(slots.entries('conversation.input.context')).toHaveLength(1)
     genFace.applyPreset('focus')
 
-    const footStore = (footerEntry!.store as { create: () => { actions: unknown } }).create()
-    const footFace = (footerEntry!.inject as (a: unknown) => { cyclePalette: (p: 'warm') => void })(footStore.actions)
-    footFace.cyclePalette('warm')
-    expect(document.documentElement.getAttribute('data-ag-cs-palette')).toBe('warm')
-
     const ovStore = (overlayEntry!.store as { create: () => { actions: unknown } }).create()
-    const ovFace = (overlayEntry!.inject as (a: unknown) => { collector?: unknown })(ovStore.actions)
-    expect(ovFace.collector).toBeDefined()
+    const ovFace = (overlayEntry!.inject as (a: unknown) => object)(ovStore.actions)
+    expect(Object.keys(ovFace).sort()).toEqual(['loadModule', 'onModuleError', 'onOmniReady'])
 
-    const telemetryEntry = slots.entries('conversation.input.right').find(e => e.options.id === 'prism-telemetry')
+    const telemetryEntry = slots.entries('conversation.input.context')[0]
     expect(telemetryEntry).toBeDefined()
     const telStore = (telemetryEntry!.store as { create: () => { actions: unknown } }).create()
-    const telFace = (telemetryEntry!.inject as (sid: string, a: unknown) => { collector?: unknown })('s1', telStore.actions)
-    expect(telFace.collector).toBeDefined()
+    const injectTelemetry = telemetryEntry!.inject as unknown as (sid: string, a: unknown) => PrismTelemetryInjected
+    const telFace = injectTelemetry('s1', telStore.actions)
+    expect(Object.keys(telFace)).toEqual(['hooks'])
+    expect(telFace.hooks.usage).toBe(homeFace.hooks.usage)
+    expect(injectTelemetry('another-session', telStore.actions).hooks.usage).toBe(telFace.hooks.usage)
 
-    // Disposing plugin clears token overrides, root attributes, and style tag
+    const remountedFace = (sectionEntry!.inject as (a: unknown) => { runSettingsOperation: RunPrismSettingsOperation })(secStore.actions)
+    expect(remountedFace.runSettingsOperation).toBe(secFace.runSettingsOperation)
+    let operationSignal: AbortSignal | undefined
+    let releaseOperation!: () => void
+    const held = new Promise<void>((resolve) => { releaseOperation = resolve })
+    const pendingOperation = secFace.runSettingsOperation(async (signal) => {
+      operationSignal = signal
+      await held
+    })
+    await Promise.resolve()
+    expect(operationSignal?.aborted).toBe(false)
+    const queuedOperation = vi.fn()
+    const queued = remountedFace.runSettingsOperation(queuedOperation)
+
+    // Disposing plugin clears token overrides, root attributes, style tag and settings work.
     await fiber.dispose()
+    expect(operationSignal?.aborted).toBe(true)
+    releaseOperation()
+    await Promise.all([pendingOperation, queued])
+    await remountedFace.runSettingsOperation(queuedOperation)
+    expect(queuedOperation).not.toHaveBeenCalled()
     globalThis.matchMedia = origMatchMedia
     expect(theme.getTheme().active.tokens['--dsw-alias-bg-base']).toBeUndefined()
     expect(document.documentElement.hasAttribute('data-ag-cs-style')).toBe(false)
     expect(document.head.querySelector('style[data-plugin="@deepseek-ai/dsh-client-ui-prism"]')).toBeNull()
+    expect(activeObservers.size).toBe(0)
+    observeSpy.mockRestore()
+    disconnectSpy.mockRestore()
   })
 
   it('guards against re-entrant theme/locale callbacks and inactive Cordis contexts', async () => {
@@ -363,6 +447,8 @@ describe('ui-prism client plugin lifecycle & Cordis integration', () => {
     }
 
     const fakeCtx = {
+      modules: { import: importDeferred },
+      logger: { error: vi.fn() },
       fiber: fiberState,
       get theme() {
         if (fiberState.store === undefined) {
@@ -463,7 +549,7 @@ describe('ui-prism client plugin lifecycle & Cordis integration', () => {
     }).not.toThrow()
   })
 
-  it('M3C polish #7: hydrates translateToolSummaries and translateTitles on startup via get-config and wires footer/export callbacks', async () => {
+  it('M3C polish #7: hydrates translateToolSummaries and translateTitles on startup via get-config and wires native settings/export callbacks', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(JSON.stringify({
         ok: true,
@@ -477,6 +563,8 @@ describe('ui-prism client plugin lifecycle & Cordis integration', () => {
     let activeThoughtMode: 'off' | 'machine' = 'machine'
     let cleanupEffect: (() => void) | undefined
     const fakeCtx = {
+      modules: { import: importDeferred },
+      logger: { error: vi.fn() },
       fiber: { uid: 1, store: {} },
       theme: {
         getTheme: () => ({ active: { id: 'dark', colorScheme: 'dark' as const, tokens: {} } }),
@@ -561,16 +649,14 @@ describe('ui-prism client plugin lifecycle & Cordis integration', () => {
     const secStore = slotsRegistered.prism!.store.create()
     const secFace = slotsRegistered.prism!.inject(secStore.actions) as {
       exportConfig: (thought?: unknown) => string
+      setField: (key: string, value: unknown) => void
+      applyPreset: (preset: 'eco') => void
     }
     expect(secFace.exportConfig({ profiles: [{ name: 'P1', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' }] })).toContain('P1')
 
-    const footStore = slotsRegistered['prism-switcher']!.store.create()
-    const footFace = slotsRegistered['prism-switcher']!.inject(footStore.actions) as {
-      setField: (k: string, v: unknown) => void
-      applyPreset: (p: 'eco') => void
-    }
-    footFace.setField('accentTone', 'iris')
-    footFace.applyPreset('eco')
+    expect(slotsRegistered['prism-switcher']).toBeUndefined()
+    secFace.setField('accentTone', 'iris')
+    secFace.applyPreset('eco')
     expect(document.documentElement.getAttribute('data-ag-cs-motion')).toBe('off')
 
     activeEnabled = false

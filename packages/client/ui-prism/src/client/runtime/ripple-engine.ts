@@ -2,16 +2,21 @@
  * Pure wavefield physics, 3-lobe nebula solver, ASCII Matrix glyph renderer
  * (`10px` / `7x15` cells, `WAVE_STEP = 1/600`), and Horizon Glow WebGL2 + 2D
  * Canvas fallback renderer ported from `obsidian-prism` `ripple-core.js`.
+ * Horizon rasterization follows 98eea61664169d719918ceed71491f00a58cdece,
+ * copyright (C) 2026 RMvdesi, GPL-3.0-only; frame-buffer lifetime is adapted.
  */
 
+import { HORIZON_FRAGMENT_SHADER, computeHorizonUniforms, type HorizonSpectrumCode, type HorizonUniformValues } from './horizon-shader.ts'
+
+/** Upstream glyph dimensions and wave/nebula constants shared by the ripple controllers. */
 export const RIPPLE_CONFIG = {
   fontSize: 10,
   cellWidth: 7,
   cellHeight: 15,
   digitRatio: 0.3,
-  idleAlphaLight: 0.172,
-  idleAlphaDark: 0.13,
-  waveAlpha: 0.85,
+  idleAlphaLight: 0.12,
+  idleAlphaDark: 0.07,
+  waveAlpha: 0.68,
   sourceRadius: 36,
   sourceAmplitude: 1.4,
   damping: 1,
@@ -80,6 +85,14 @@ export function hash2d(a: number, b: number): number {
 function atF32(arr: Float32Array, index: number): number {
   /* v8 ignore next -- index bounded by wave field dimensions */
   return arr[index] ?? 0
+}
+
+/** Keep the current bitmap when a geometry reconciliation leaves its dimensions unchanged. */
+function resizeCanvasBacking(canvas: HTMLCanvasElement, pixelWidth: number, pixelHeight: number): void {
+  const width = Math.max(1, Math.round(pixelWidth))
+  const height = Math.max(1, Math.round(pixelHeight))
+  if (canvas.width !== width) canvas.width = width
+  if (canvas.height !== height) canvas.height = height
 }
 
 /**
@@ -355,8 +368,7 @@ export function createGlyphMatrixRenderer(canvas: HTMLCanvasElement): GlyphMatri
       cssW = Math.max(0, width)
       cssH = Math.max(0, height)
       curDpr = Math.max(1, dpr)
-      canvas.width = Math.max(1, Math.round(cssW * curDpr))
-      canvas.height = Math.max(1, Math.round(cssH * curDpr))
+      resizeCanvasBacking(canvas, cssW * curDpr, cssH * curDpr)
     },
     setCalmZones: (zones) => {
       calmZones = zones
@@ -423,45 +435,6 @@ void main() {
   gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
 }`
 
-/** WebGL2 `#version 300 es` fragment shader driving Horizon Glow palettes and semantic afterglows. */
-export const HORIZON_FRAGMENT_SHADER = `#version 300 es
-precision highp float;
-uniform vec2 uRes;
-uniform float uTime;
-uniform float uDark;
-uniform float uReach;
-uniform float uIntensity;
-uniform float uPrism;
-uniform float uSurge;
-uniform float uSpectrum;
-uniform float uSemantic;
-out vec4 outColor;
-
-vec3 paletteColor(float spec, float dark, float ph) {
-  float w = 0.5 + 0.5 * sin(ph * 6.2831853);
-  if (spec > 4.5) {
-    return dark > 0.5 ? mix(vec3(0.62,0.66,0.73), vec3(0.85,0.88,0.93), w)
-                      : mix(vec3(0.27,0.32,0.40), vec3(0.42,0.48,0.57), w);
-  }
-  if (spec > 3.5) return mix(vec3(0.82,0.54,0.20), vec3(0.95,0.72,0.29), w);
-  if (spec > 2.5) return mix(vec3(0.44,0.36,0.82), vec3(0.65,0.54,0.97), w);
-  if (spec > 0.5 && spec < 1.5) return mix(vec3(0.58,0.29,0.20), vec3(0.85,0.47,0.34), w);
-  return mix(vec3(0.19,0.52,1.00), vec3(0.36,0.78,0.99), w);
-}
-
-void main() {
-  vec2 uv = gl_FragCoord.xy / max(uRes, vec2(1.0));
-  float y = uv.y / max(uReach, 0.05);
-  float wave = 0.5 + 0.3 * sin(uv.x * 5.2 - uTime * 0.68) + 0.2 * sin(uv.x * 8.6 + uTime * 0.46);
-  float glow = exp(-y * y * 4.0) * (0.76 + 0.42 * wave);
-  vec3 col = paletteColor(uSpectrum, uDark, uv.x + uTime * 0.12);
-  if (uSemantic > 0.5 && uSemantic < 1.5) col = mix(col, vec3(0.95, 0.72, 0.29), 0.75);
-  else if (uSemantic >= 1.5 && uSemantic < 2.5) col = mix(col, vec3(0.85, 0.35, 0.36), 0.75);
-  else if (uSemantic >= 2.5) col = mix(col, vec3(0.31, 0.75, 0.58), 0.75);
-  float alpha = clamp(glow * uIntensity * (0.45 + 0.2 * uPrism + 0.15 * abs(uSurge)), 0.0, 0.85);
-  outColor = vec4(col * alpha, alpha);
-}`
-
 /** Uniform inputs for drawing one Horizon Glow frame. */
 export interface HorizonDrawParams {
   timeSec: number
@@ -470,7 +443,11 @@ export interface HorizonDrawParams {
   strength: number
   prism: number
   surge: number
-  spectrumCode: SpectrumCode
+  spectrumCode: HorizonSpectrumCode
+  /** Static frame uses the same upstream spectral brightness without animation. */
+  still?: boolean
+  /** Relative movement speed used for the upstream wave geometry. */
+  speed?: number
   semanticCode: 0 | 1 | 2 | 3
 }
 
@@ -479,6 +456,8 @@ export interface HorizonGlowRenderer {
   readonly mode: 'webgl2' | '2d' | 'none'
   resize: (width: number, height: number, dpr: number) => void
   draw: (params: HorizonDrawParams) => void
+  /** Render and serialize the active canvas before reclaim; null without drawable backing. */
+  snapshot: (params: HorizonDrawParams) => string | null
   reclaim: () => void
   dispose: () => void
 }
@@ -509,7 +488,10 @@ function tryCompileHorizonProgram(gl: WebGL2RenderingContext): WebGLProgram | nu
   return prog
 }
 
-interface HorizonUniforms {
+interface HorizonUniforms extends Record<keyof HorizonUniformValues, WebGLUniformLocation | null> {
+  uDpr: WebGLUniformLocation | null
+  uPresence: WebGLUniformLocation | null
+  uSpeed: WebGLUniformLocation | null
   uRes: WebGLUniformLocation | null
   uTime: WebGLUniformLocation | null
   uDark: WebGLUniformLocation | null
@@ -522,7 +504,14 @@ interface HorizonUniforms {
 }
 
 function readHorizonUniforms(gl: WebGL2RenderingContext, program: WebGLProgram): HorizonUniforms {
+  const paletteUniforms = Object.fromEntries(
+    Object.keys(computeHorizonUniforms(true, 1, 0, 0, 1, 0, 0)).map(key => [key, gl.getUniformLocation(program, key)]),
+  ) as Record<keyof HorizonUniformValues, WebGLUniformLocation | null>
   return {
+    ...paletteUniforms,
+    uDpr: gl.getUniformLocation(program, 'uDpr'),
+    uPresence: gl.getUniformLocation(program, 'uPresence'),
+    uSpeed: gl.getUniformLocation(program, 'uSpeed'),
     uRes: gl.getUniformLocation(program, 'uRes'),
     uTime: gl.getUniformLocation(program, 'uTime'),
     uDark: gl.getUniformLocation(program, 'uDark'),
@@ -535,42 +524,280 @@ function readHorizonUniforms(gl: WebGL2RenderingContext, program: WebGLProgram):
   }
 }
 
+const HORIZON_PRISM_STOPS = [[66, 133, 244], [155, 114, 203], [234, 67, 53], [251, 188, 4], [92, 198, 252]] as const
+const HORIZON_NEON_STOPS = [[86, 196, 248], [142, 108, 235], [220, 92, 224], [67, 130, 246]] as const
+const HORIZON_DAYLIGHT_STOPS = [[37, 99, 235], [124, 58, 237], [234, 67, 53], [217, 119, 6], [2, 132, 199]] as const
+const HORIZON_PRISM_INDICES = [0, 1, 2, 3, 2, 1, 4] as const
+// Each channel is the upstream base value and sinusoidal amplitude, in RGB order.
+const HORIZON_DARK_TONES = [
+  [168, 64, 86, 72, 58, 35], [49, 43, 134, 64, 255, -3], [112, 69, 92, 51, 209, 36],
+  [209, 33, 139, 45, 51, 24], [158, 58, 168, 56, 185, 52],
+] as const
+const HORIZON_LIGHT_TONES = [
+  [194, -28, 89, 16, 52, -22], [37, -35, 99, 33, 235, -36], [124, -45, 58, 12, 237, -8],
+  [217, -37, 119, -36, 6, 3], [68, 38, 81, 40, 102, 43],
+] as const
+const HORIZON_DARK_SEMANTICS = [[242, 8, 184, 28, 75, 47], [217, -41, 88, -28, 93, -25], [80, 12, 190, 8, 147, 105]] as const
+const HORIZON_LIGHT_SEMANTICS = [[217, -37, 119, -36, 6, 3], [220, -62, 38, -10, 38, -8], [5, -3, 150, -18, 105, 94]] as const
+
+function smoothHorizon(value: number): number {
+  const clamped = Math.max(0, Math.min(1, value))
+  return clamped * clamped * (3 - 2 * clamped)
+}
+
+function horizonNoise(x: number, y: number): number {
+  const x0 = Math.floor(x)
+  const y0 = Math.floor(y)
+  const sx = smoothHorizon(x - x0)
+  const sy = smoothHorizon(y - y0)
+  const top = hash2d(x0, y0) + (hash2d(x0 + 1, y0) - hash2d(x0, y0)) * sx
+  const bottom = hash2d(x0, y0 + 1) + (hash2d(x0 + 1, y0 + 1) - hash2d(x0, y0 + 1)) * sx
+  return top + (bottom - top) * sy
+}
+
+function sampleHorizonTone2D(p: HorizonDrawParams, dark: boolean, phase: number, out: [number, number, number]): void {
+  const tones = p.semanticCode > 0
+    ? (dark ? HORIZON_DARK_SEMANTICS : HORIZON_LIGHT_SEMANTICS)[p.semanticCode - 1]
+    : (dark ? HORIZON_DARK_TONES : HORIZON_LIGHT_TONES)[p.spectrumCode - 1]
+  if (tones !== undefined) {
+    const wave = 0.5 + 0.5 * Math.sin(phase * TAU)
+    out[0] = tones[0] + tones[1] * wave
+    out[1] = tones[2] + tones[3] * wave
+    out[2] = tones[4] + tones[5] * wave
+    return
+  }
+  const neon = p.spectrumCode === 6
+  const stops: readonly RGBTuple[] = neon ? HORIZON_NEON_STOPS : dark ? HORIZON_PRISM_STOPS : HORIZON_DAYLIGHT_STOPS
+  const indices = dark && !neon ? HORIZON_PRISM_INDICES : null
+  const count = indices?.length ?? stops.length
+  const position = (phase - Math.floor(phase)) * count
+  const index = Math.min(count - 1, Math.floor(position))
+  const mix = smoothHorizon(position - index)
+  const a = stops[indices?.[index] ?? index] as RGBTuple
+  const b = stops[indices?.[(index + 1) % count] ?? (index + 1) % count] as RGBTuple
+  out[0] = a[0] + (b[0] - a[0]) * mix
+  out[1] = a[1] + (b[1] - a[1]) * mix
+  out[2] = a[2] + (b[2] - a[2]) * mix
+}
+
+/** Rasterize the pinned upstream fallback, reusing only this owner's live frame buffer. */
 function paintHorizon2D(
   ctx2d: CanvasRenderingContext2D,
   cssW: number,
   cssH: number,
   curDpr: number,
   p: HorizonDrawParams,
-): void {
-  ctx2d.setTransform(curDpr, 0, 0, curDpr, 0, 0)
-  ctx2d.clearRect(0, 0, cssW, cssH)
+  previousImage: ImageData | null,
+): ImageData {
+  const width = Math.max(1, Math.round(cssW * curDpr))
+  const height = Math.max(1, Math.round(cssH * curDpr))
+  const image = previousImage?.width === width && previousImage.height === height
+    ? previousImage : ctx2d.createImageData(width, height)
+  const pixels = image.data
+  pixels.fill(0)
+  const { max, min, sin, exp, pow, round, abs, floor, sqrt, log } = Math
+  const clamp = (value: number) => max(0, min(1, value))
+  const channel = (value: number) => round(min(255, max(0, value))) & 255
+  const prismRgb: [number, number, number] = [0, 0, 0]
+  const surgeRgb: [number, number, number] = [0, 0, 0]
+  const toneRgb: [number, number, number] = [0, 0, 0]
+  const time = p.timeSec
+  const dark = p.dark
+  const flow = time - 12
+  const breath = p.still ? 0.64 : 0.46 + 0.24 * sin(flow * 1.15) + 0.06 * sin(flow * 2.05 + 0.9)
+  const intensity = breath * (0.55 + 0.45 * p.strength)
+  const presence = pow(clamp(p.strength), 0.78)
+  const reach = max(0.01, p.reach)
+  const stretchScale = 1 + 0.08 * ((p.speed ?? 1) - 1)
+  const effectivePrism = p.spectrumCode === 5 ? p.prism * 0.28 : p.prism
+  const hasPrism = effectivePrism > 0.0001
+  const hasSurge = abs(p.surge) > 0.0001
+  const customMode = p.spectrumCode > 0 || p.semanticCode > 0
+  const step = max(1, round(curDpr))
+  // Upstream derives CSS sampling from the rounded backing dimensions.
+  const sampleWidth = width / curDpr
+  const sampleHeight = height / curDpr
+  const lightPresence = dark ? presence : pow(clamp(presence), 0.68)
+  const washGain = dark ? 1 : 1.02 + 0.6 * clamp(intensity)
+  const darkBreath = dark ? 0.68 + 0.56 * clamp(intensity) : 1
+  const startProgress = p.surge > 0.0001 ? min(1, p.surge) : 0
+  const chimeProgress = p.surge < -0.0001 ? min(1, -p.surge) : 0
+  const startEnvelope = startProgress ? sin(startProgress * Math.PI) * (1 - 0.32 * startProgress) : 0
+  const startY = startProgress ? 1.15 * (1 - pow(1 - startProgress, 1.45)) : 0
+  const chimeEnvelope = chimeProgress ? sin(chimeProgress * Math.PI) * (1 - 0.28 * chimeProgress) : 0
+  const chimeRemaining = chimeProgress ? pow(1 - chimeProgress, 1.35) : 1
+  const chimeRadius = 0.04 + 0.43 * (1 - chimeRemaining)
+  const chimeY = 0.7 * chimeRemaining + 0.04
+  for (let py = 0; py < height; py += step) {
+    const uvY = 1 - py / height
+    const yNorm = uvY / reach
+    if (yNorm > 1.48 + 0.25 * max(0, p.surge)) continue
+    const perspective = 1 / (0.55 + uvY)
+    const gridYBase = sampleHeight * log(0.55 + uvY)
+    for (let px = 0; px < width; px += step) {
+      const uvX = px / width
+      const cssX = px / curDpr
+      const waveA = sin(uvX * 5.2 - time * 0.68)
+      const waveB = sin(uvX * 8.6 + time * 0.46 + 1.4)
+      const curtain = 0.5 + 0.32 * waveA + 0.18 * waveB
+      const jut = (horizonNoise(cssX / 220 + time * 0.18, time * 0.11) - 0.5) * 0.68
+        + (waveA * 0.65 + waveB * 0.35) * 0.24
+      const heightJut = max(0, yNorm + 0.25 * stretchScale * jut)
+      const edgeFade = uvX < 0.3 ? 0.35 + 0.65 * smoothHorizon(uvX / 0.3)
+        : uvX > 0.7 ? 0.35 + 0.65 * smoothHorizon((1 - uvX) / 0.3) : 1
+      const glow = exp(-heightJut * heightJut * 4) * (0.76 + 0.42 * curtain) * edgeFade
+      let field = dark ? min(1, glow * 1.12 * darkBreath * presence) : min(1, glow * 1.12)
+      if (!hasSurge && (dark ? field < 0.008 : field * lightPresence < 0.008)) continue
+      const mixSky = 0.5 + 0.5 * sin(uvX * 3.2 + time * 0.48)
+      const phase = uvX * 1.18 - time * 0.18
+        + 0.28 * horizonNoise(uvX * 3.1 + 1.7, yNorm * 1.6 - time * 0.12) + 0.14 * yNorm
+      let baseR: number
+      let baseG: number
+      let baseB: number
+      let dotR = 0
+      let dotG = 0
+      let dotB = 0
+      if (dark) {
+        if (customMode) {
+          sampleHorizonTone2D(p, true, uvX * 0.8 + time * 0.12, toneRgb)
+          baseR = toneRgb[0]
+          baseG = toneRgb[1]
+          baseB = toneRgb[2]
+        } else {
+          baseR = 49 + 43 * mixSky
+          baseG = 134 + 64 * mixSky
+          baseB = 255 - 3 * mixSky
+        }
+      } else {
+        sampleHorizonTone2D(p, false, phase, prismRgb)
+        if (customMode) sampleHorizonTone2D(p, false, uvX * 0.5 + time * 0.08, toneRgb)
+        else {
+          toneRgb[0] = 37 - 35 * mixSky
+          toneRgb[1] = 99 + 33 * mixSky
+          toneRgb[2] = 235 - 36 * mixSky
+        }
+        const caustics = 0.48 + 0.52 * smoothHorizon((jut + 0.24) / 0.5)
+        const prismMix = customMode ? effectivePrism : p.prism
+        const dichroism = min(0.94, (0.48 + 0.46 * prismMix) * (0.58 + 0.42 * caustics))
+        baseR = toneRgb[0] + (prismRgb[0] - toneRgb[0]) * dichroism
+        baseG = toneRgb[1] + (prismRgb[1] - toneRgb[1]) * dichroism
+        baseB = toneRgb[2] + (prismRgb[2] - toneRgb[2]) * dichroism
+        const dotMix = min(0.9, 0.26 + prismMix * 0.64)
+        dotR = (customMode ? toneRgb[0] * 0.86 : 32) * (1 - dotMix) + prismRgb[0] * 0.92 * dotMix
+        dotG = (customMode ? toneRgb[1] * 0.86 : 85) * (1 - dotMix) + prismRgb[1] * 0.92 * dotMix
+        dotB = (customMode ? toneRgb[2] * 0.86 : 202) * (1 - dotMix) + prismRgb[2] * 0.92 * dotMix
+      }
+      let dotBoost = 0
+      if (hasPrism || hasSurge) {
+        if (dark && hasPrism) {
+          sampleHorizonTone2D(p, true, phase + 0.18, prismRgb)
+          const weight = min(0.92, (0.35 + 0.65 * effectivePrism) * smoothHorizon((field - 0.04) / 0.32)
+            * (1 - 0.18 * smoothHorizon((field - 0.72) / 0.27)) * (0.62 + 0.38 * smoothHorizon((jut + 0.24) / 0.5)))
+          baseR += (prismRgb[0] - baseR) * weight
+          baseG += (prismRgb[1] - baseG) * weight
+          baseB += (prismRgb[2] - baseB) * weight
+        }
+        if (startProgress) {
+          const xRel = (uvX - 0.5) * 2
+          const xSpan = smoothHorizon(uvX / 0.22) * (1 - smoothHorizon((uvX - 0.78) / 0.22))
+          const dy = yNorm - (startY - 0.15 * xRel * xRel + 0.06 * jut)
+          const arc = (dy >= 0 ? exp(-dy * dy * 24) : exp(-dy * dy * 5.2)) * startEnvelope * xSpan
+          field = min(1, field + arc * 0.52 * (dark ? presence : 1))
+          sampleHorizonTone2D(p, dark, phase + dy * 1.3 - startProgress * 0.35, surgeRgb)
+          const weight = min(0.88, arc * 0.82)
+          baseR += ((customMode ? surgeRgb[0] : dark ? 92 : 37) * 0.34 + surgeRgb[0] * 0.66 - baseR) * weight
+          baseG += ((customMode ? surgeRgb[1] : dark ? 198 : 99) * 0.34 + surgeRgb[1] * 0.66 - baseG) * weight
+          baseB += ((customMode ? surgeRgb[2] : dark ? 252 : 235) * 0.34 + surgeRgb[2] * 0.66 - baseB) * weight
+          dotBoost += arc * 0.58 * (dark ? presence : 1)
+        } else if (chimeProgress) {
+          const radius = abs(uvX - 0.5)
+          const dr = (radius - chimeRadius) / 0.135
+          const dy = yNorm - chimeY
+          const exponent = radius * radius * 18
+          const chime = (exp(-dr * dr) + 0.32 * (1 - chimeProgress) * (exponent > 40 ? 0 : exp(-exponent)))
+            * exp(-dy * dy * 13.5) * (1 - smoothHorizon((yNorm - 1.05) / 0.3)) * chimeEnvelope
+          field = min(1, field + chime * 0.46 * (dark ? presence : 1))
+          sampleHorizonTone2D(p, dark, uvX * 1.5 + radius * 2 - chimeProgress * 0.35, surgeRgb)
+          const weight = min(0.88, chime * 0.84)
+          baseR += ((customMode ? surgeRgb[0] : dark ? 214 * 0.78 + surgeRgb[0] * 0.22 : 2 * 0.55 + surgeRgb[0] * 0.45) - baseR) * weight
+          baseG += ((customMode ? surgeRgb[1] : dark ? 238 * 0.78 + surgeRgb[1] * 0.22 : 132 * 0.55 + surgeRgb[1] * 0.45) - baseG) * weight
+          baseB += ((customMode ? surgeRgb[2] : dark ? 255 * 0.78 + surgeRgb[2] * 0.22 : 199 * 0.55 + surgeRgb[2] * 0.45) - baseB) * weight
+          dotBoost += chime * 0.42 * (dark ? presence : 1)
+        }
+      }
+      if (dark ? field < 0.008 : field * lightPresence < 0.008) continue
+      const gridX = (cssX - sampleWidth * 0.5) * perspective
+      const gridY = gridYBase + 10 * sin(gridX * 0.007 + time * 0.42) - time * 1.4
+      const cellX = gridX / 7 - floor(gridX / 7) - 0.5
+      const cellY = gridY / 7 - floor(gridY / 7) - 0.5
+      const distance = sqrt(cellX * cellX + cellY * cellY)
+      const band = min(1, smoothHorizon((field - 0.25) / 0.25) * (1 - smoothHorizon((field - 0.72) / 0.26)) + dotBoost)
+      let fillAlpha: number
+      let dotAlpha: number
+      let r: number
+      let g: number
+      let b: number
+      if (dark) {
+        dotAlpha = distance < 0.26 ? (1 - smoothHorizon((distance - 0.12) / 0.14)) * band * 0.65 : 0
+        fillAlpha = field * 0.48
+        r = channel(baseR + dotAlpha * (p.spectrumCode === 5 ? 36 : 72))
+        g = channel(baseG + dotAlpha * (p.spectrumCode === 5 ? 36 : 56))
+        b = channel(baseB + dotAlpha * (p.spectrumCode === 5 ? 38 : 24))
+      } else {
+        fillAlpha = min(0.84, field * 0.66 * washGain * lightPresence)
+        dotAlpha = distance < 0.24
+          ? min(0.88, (1 - smoothHorizon((distance - 0.14) / 0.1)) * band * (0.52 + 0.44 * sqrt(fillAlpha)) * lightPresence) : 0
+        const highlight = 0.24 * smoothHorizon((field - 0.65) / 0.35)
+        const combinedAlpha = fillAlpha + dotAlpha * (1 - fillAlpha)
+        if (combinedAlpha <= 0.002) continue
+        const fillWeight = (fillAlpha * (1 - dotAlpha)) / combinedAlpha
+        const dotWeight = dotAlpha / combinedAlpha
+        r = channel((baseR * (1 - highlight) + (customMode ? baseR * 0.85 : 46) * highlight) * fillWeight + dotR * dotWeight)
+        g = channel((baseG * (1 - highlight) + (customMode ? baseG * 0.85 : 92) * highlight) * fillWeight + dotG * dotWeight)
+        b = channel((baseB * (1 - highlight) + (customMode ? baseB * 0.85 : 235) * highlight) * fillWeight + dotB * dotWeight)
+      }
+      const alpha = round(clamp(fillAlpha + dotAlpha * (1 - fillAlpha)) * 255) & 255
+      if (alpha === 0) continue
+      for (let sy = 0; sy < step && py + sy < height; sy += 1) {
+        for (let sx = 0; sx < step && px + sx < width; sx += 1) {
+          const offset = ((py + sy) * width + px + sx) * 4
+          pixels[offset] = r
+          pixels[offset + 1] = g
+          pixels[offset + 2] = b
+          pixels[offset + 3] = alpha
+        }
+      }
+    }
+  }
+  ctx2d.putImageData(image, 0, 0)
+  return image
+}
 
-  const [r, g, b] = p.semanticCode === 1
-    ? [242, 184, 75]
-    : p.semanticCode === 2
-      ? [229, 83, 75]
-      : p.semanticCode === 3
-        ? [80, 163, 123]
-        : spectrumRgb(0.35, p.dark, p.spectrumCode)
-
-  const grad = ctx2d.createLinearGradient(0, cssH, 0, Math.max(0, cssH * (1 - Math.min(1, p.reach))))
-  const alpha = Math.max(0, Math.min(0.85, p.strength * (0.65 + p.prism * 0.25)))
-  grad.addColorStop(0, `rgba(${r},${g},${b},${alpha.toFixed(3)})`)
-  grad.addColorStop(1, `rgba(${r},${g},${b},0)`)
-  ctx2d.fillStyle = grad
-  ctx2d.fillRect(0, 0, cssW, cssH)
+function serializeHorizon(canvas: HTMLCanvasElement): string | null {
+  if (canvas.width === 0 || canvas.height === 0) return null
+  let image: string
+  try {
+    image = canvas.toDataURL('image/png')
+  } catch {
+    // Serialization can fail after context loss or an exhausted browser image allocation.
+    return null
+  }
+  return image.startsWith('data:image/png') ? image : null
 }
 
 /**
  * Mount a WebGL2 `HORIZON_FRAGMENT_SHADER` renderer with automatic 2D fallback.
+ * Reclaimed restoration waits for a positive resize. Waking during loss uses the sibling fallback.
  * @param canvas - Target HTML canvas element.
  * @returns Horizon glow renderer handle.
  */
 export function createHorizonGlowRenderer(canvas: HTMLCanvasElement): HorizonGlowRenderer {
+  let disposed = false
+  let reclaimed = false
   let gl: WebGL2RenderingContext | null = null
   let activeProgram: WebGLProgram | null = null
   try {
-    gl = canvas.getContext('webgl2')
+    gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false })
   } catch {
     gl = null
   }
@@ -588,6 +815,7 @@ export function createHorizonGlowRenderer(canvas: HTMLCanvasElement): HorizonGlo
   let curDpr = 1
   let fallbackCanvas: HTMLCanvasElement | null = null
   let fallbackCtx: CanvasRenderingContext2D | null = null
+  let fallbackImage: ImageData | null = null
 
   const ensureSiblingFallback = (): { canvas: HTMLCanvasElement; ctx2d: CanvasRenderingContext2D | null } | null => {
     if (fallbackCanvas === null && canvas.parentElement !== null) {
@@ -599,14 +827,14 @@ export function createHorizonGlowRenderer(canvas: HTMLCanvasElement): HorizonGlo
       fallbackCtx = fb.getContext('2d')
     }
     canvas.style.display = 'none'
-    if (fallbackCanvas !== null && cssW > 0 && cssH > 0) {
-      fallbackCanvas.width = Math.max(1, Math.round(cssW * curDpr))
-      fallbackCanvas.height = Math.max(1, Math.round(cssH * curDpr))
+    if (!reclaimed && fallbackCanvas !== null && cssW > 0 && cssH > 0) {
+      resizeCanvasBacking(fallbackCanvas, cssW * curDpr, cssH * curDpr)
     }
     return fallbackCanvas !== null ? { canvas: fallbackCanvas, ctx2d: fallbackCtx } : null
   }
 
   const removeSiblingFallback = (): void => {
+    fallbackImage = null
     if (fallbackCanvas !== null) {
       fallbackCanvas.width = 0
       fallbackCanvas.height = 0
@@ -620,11 +848,11 @@ export function createHorizonGlowRenderer(canvas: HTMLCanvasElement): HorizonGlo
   if (gl !== null && activeProgram !== null) {
     const glCtx = gl
     let uniforms = readHorizonUniforms(glCtx, activeProgram)
-    let contextLost = false
+    let contextState: 'ready' | 'fallback' | 'restore-pending' = 'ready'
     let lastParams: HorizonDrawParams | null = null
 
     const drawGl = (p: HorizonDrawParams): void => {
-      if (activeProgram === null || canvas.width === 0 || canvas.height === 0) return
+      if (disposed || activeProgram === null || canvas.width === 0 || canvas.height === 0) return
       glCtx.viewport(0, 0, canvas.width, canvas.height)
       glCtx.useProgram(activeProgram)
       /* v8 ignore start -- optional GL uniform location guards */
@@ -632,7 +860,21 @@ export function createHorizonGlowRenderer(canvas: HTMLCanvasElement): HorizonGlo
       if (uniforms.uTime !== null) glCtx.uniform1f(uniforms.uTime, p.timeSec)
       if (uniforms.uDark !== null) glCtx.uniform1f(uniforms.uDark, p.dark ? 1 : 0)
       if (uniforms.uReach !== null) glCtx.uniform1f(uniforms.uReach, p.reach)
-      if (uniforms.uIntensity !== null) glCtx.uniform1f(uniforms.uIntensity, p.strength)
+      const flow = p.timeSec - 12
+      const breath = p.still ? 0.64 : 0.46 + 0.24 * Math.sin(flow * 1.15) + 0.06 * Math.sin(flow * 2.05 + 0.9)
+      const presence = Math.pow(Math.max(0, Math.min(1, p.strength)), 0.78)
+      if (uniforms.uIntensity !== null) glCtx.uniform1f(uniforms.uIntensity, breath * (0.55 + 0.45 * p.strength))
+      if (uniforms.uDpr !== null) glCtx.uniform1f(uniforms.uDpr, curDpr)
+      if (uniforms.uPresence !== null) glCtx.uniform1f(uniforms.uPresence, presence)
+      if (uniforms.uSpeed !== null) glCtx.uniform1f(uniforms.uSpeed, p.speed ?? 1)
+      const palette = computeHorizonUniforms(p.dark, presence, p.prism, p.surge, p.speed ?? 1, p.spectrumCode, p.semanticCode)
+      for (const key of Object.keys(palette) as (keyof HorizonUniformValues)[]) {
+        const location = uniforms[key]
+        if (location === null) continue
+        const value = palette[key]
+        if (value.length === 4) glCtx.uniform4f(location, ...value)
+        else glCtx.uniform3f(location, ...value)
+      }
       if (uniforms.uPrism !== null) glCtx.uniform1f(uniforms.uPrism, p.prism)
       if (uniforms.uSurge !== null) glCtx.uniform1f(uniforms.uSurge, p.surge)
       if (uniforms.uSpectrum !== null) glCtx.uniform1f(uniforms.uSpectrum, p.spectrumCode)
@@ -641,34 +883,42 @@ export function createHorizonGlowRenderer(canvas: HTMLCanvasElement): HorizonGlo
       glCtx.drawArrays(glCtx.TRIANGLES, 0, 3)
     }
 
+    const restoreProgram = (): void => {
+      activeProgram = tryCompileHorizonProgram(glCtx)
+      if (activeProgram === null) {
+        contextState = 'fallback'
+        return
+      }
+      uniforms = readHorizonUniforms(glCtx, activeProgram)
+      contextState = 'ready'
+    }
+
     const onContextLost = (e: Event): void => {
       e.preventDefault()
-      contextLost = true
+      contextState = 'fallback'
       activeProgram = null
+      if (reclaimed) return
       ensureSiblingFallback()
       if (lastParams !== null && fallbackCtx !== null && cssW > 0 && cssH > 0) {
-        paintHorizon2D(fallbackCtx, cssW, cssH, curDpr, lastParams)
+        fallbackImage = paintHorizon2D(fallbackCtx, cssW, cssH, curDpr, lastParams, fallbackImage)
       }
     }
 
     const onContextRestored = (): void => {
+      if (disposed) return
       removeSiblingFallback()
-      const restored = tryCompileHorizonProgram(glCtx)
-      if (restored === null) {
-        contextLost = true
+      contextState = 'restore-pending'
+      if (reclaimed || cssW <= 0 || cssH <= 0) return
+      restoreProgram()
+      if (activeProgram === null) {
         ensureSiblingFallback()
+        if (lastParams !== null && fallbackCtx !== null) {
+          fallbackImage = paintHorizon2D(fallbackCtx, cssW, cssH, curDpr, lastParams, fallbackImage)
+        }
         return
       }
-      activeProgram = restored
-      uniforms = readHorizonUniforms(glCtx, restored)
-      contextLost = false
-      if (cssW > 0 && cssH > 0) {
-        canvas.width = Math.max(1, Math.round(cssW * curDpr))
-        canvas.height = Math.max(1, Math.round(cssH * curDpr))
-      }
-      if (lastParams !== null) {
-        drawGl(lastParams)
-      }
+      resizeCanvasBacking(canvas, cssW * curDpr, cssH * curDpr)
+      if (lastParams !== null) drawGl(lastParams)
     }
 
     canvas.addEventListener('webglcontextlost', onContextLost)
@@ -677,22 +927,23 @@ export function createHorizonGlowRenderer(canvas: HTMLCanvasElement): HorizonGlo
     return {
       mode: 'webgl2',
       resize: (w, h, dpr) => {
+        if (disposed) return
+        reclaimed = false
         cssW = Math.max(0, w)
         cssH = Math.max(0, h)
-        curDpr = Math.max(1, dpr)
-        if (contextLost) {
-          if (fallbackCanvas !== null) {
-            fallbackCanvas.width = Math.max(1, Math.round(cssW * curDpr))
-            fallbackCanvas.height = Math.max(1, Math.round(cssH * curDpr))
-          }
+        curDpr = Math.max(0.5, dpr)
+        if (contextState === 'restore-pending' && cssW > 0 && cssH > 0) restoreProgram()
+        if (contextState === 'fallback') {
+          ensureSiblingFallback()
+          if (fallbackCanvas !== null) resizeCanvasBacking(fallbackCanvas, cssW * curDpr, cssH * curDpr)
           return
         }
-        canvas.width = Math.max(1, Math.round(cssW * curDpr))
-        canvas.height = Math.max(1, Math.round(cssH * curDpr))
+        resizeCanvasBacking(canvas, cssW * curDpr, cssH * curDpr)
       },
       draw: (p) => {
+        if (disposed) return
         lastParams = p
-        if (contextLost) {
+        if (contextState === 'fallback') {
           if (
             fallbackCanvas !== null
             && fallbackCtx !== null
@@ -701,13 +952,26 @@ export function createHorizonGlowRenderer(canvas: HTMLCanvasElement): HorizonGlo
             && fallbackCanvas.width > 0
             && fallbackCanvas.height > 0
           ) {
-            paintHorizon2D(fallbackCtx, cssW, cssH, curDpr, p)
+            fallbackImage = paintHorizon2D(fallbackCtx, cssW, cssH, curDpr, p, fallbackImage)
           }
           return
         }
         drawGl(p)
       },
+      snapshot: (p) => {
+        if (disposed || reclaimed) return null
+        lastParams = p
+        if (contextState === 'fallback') {
+          if (fallbackCtx === null || fallbackCanvas === null || fallbackCanvas.width === 0) return null
+          fallbackImage = paintHorizon2D(fallbackCtx, cssW, cssH, curDpr, p, fallbackImage)
+          return serializeHorizon(fallbackCanvas)
+        }
+        drawGl(p)
+        return serializeHorizon(canvas)
+      },
       reclaim: () => {
+        reclaimed = true
+        fallbackImage = null
         canvas.width = 0
         canvas.height = 0
         if (fallbackCanvas !== null) {
@@ -716,10 +980,12 @@ export function createHorizonGlowRenderer(canvas: HTMLCanvasElement): HorizonGlo
         }
       },
       dispose: () => {
+        if (disposed) return
+        disposed = true
         canvas.removeEventListener('webglcontextlost', onContextLost)
         canvas.removeEventListener('webglcontextrestored', onContextRestored)
         removeSiblingFallback()
-        if (!contextLost && activeProgram !== null) {
+        if (activeProgram !== null) {
           glCtx.deleteProgram(activeProgram)
         }
         activeProgram = null
@@ -745,28 +1011,38 @@ export function createHorizonGlowRenderer(canvas: HTMLCanvasElement): HorizonGlo
       mode: 'none',
       resize: () => {},
       draw: () => {},
+      snapshot: () => null,
       reclaim: () => {},
       dispose: () => {},
     }
   }
 
   const resolvedCtx2d = ctx2d
+  let image2d: ImageData | null = null
 
   return {
     mode: '2d',
     resize: (w, h, dpr) => {
+      if (disposed) return
+      reclaimed = false
       cssW = Math.max(0, w)
       cssH = Math.max(0, h)
-      curDpr = Math.max(1, dpr)
-      targetCanvas.width = Math.max(1, Math.round(cssW * curDpr))
-      targetCanvas.height = Math.max(1, Math.round(cssH * curDpr))
+      curDpr = Math.max(0.5, dpr)
+      resizeCanvasBacking(targetCanvas, cssW * curDpr, cssH * curDpr)
     },
     draw: (p) => {
       /* v8 ignore next -- defensive guard when draw invoked after reclaim or zero sizing */
-      if (cssW <= 0 || cssH <= 0 || targetCanvas.width === 0 || targetCanvas.height === 0) return
-      paintHorizon2D(resolvedCtx2d, cssW, cssH, curDpr, p)
+      if (disposed || cssW <= 0 || cssH <= 0 || targetCanvas.width === 0 || targetCanvas.height === 0) return
+      image2d = paintHorizon2D(resolvedCtx2d, cssW, cssH, curDpr, p, image2d)
+    },
+    snapshot: (p) => {
+      if (disposed || reclaimed || targetCanvas.width === 0 || targetCanvas.height === 0) return null
+      image2d = paintHorizon2D(resolvedCtx2d, cssW, cssH, curDpr, p, image2d)
+      return serializeHorizon(targetCanvas)
     },
     reclaim: () => {
+      reclaimed = true
+      image2d = null
       canvas.width = 0
       canvas.height = 0
       if (fallbackCanvas !== null) {
@@ -775,6 +1051,9 @@ export function createHorizonGlowRenderer(canvas: HTMLCanvasElement): HorizonGlo
       }
     },
     dispose: () => {
+      if (disposed) return
+      disposed = true
+      image2d = null
       removeSiblingFallback()
       canvas.width = 0
       canvas.height = 0

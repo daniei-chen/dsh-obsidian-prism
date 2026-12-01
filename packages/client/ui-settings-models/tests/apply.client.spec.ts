@@ -226,7 +226,7 @@ describe('pushed invalidations', () => {
           value: {
             writable: true,
             hasDocument: false,
-            namespaces: [{
+            namespaces: [{ registrationId: 'fixture-registration' as never,
               ns: WELCOME_NOTICE_SETTINGS_NAMESPACE,
               schema: {},
               value: acknowledgement.current === undefined ? {} : { [WELCOME_NOTICE_ACK_FIELD]: acknowledgement.current },
@@ -267,7 +267,7 @@ describe('pushed invalidations', () => {
         value: {
           writable: true,
           hasDocument: false,
-          namespaces: [{
+          namespaces: [{ registrationId: 'fixture-registration' as never,
             ns: 'llm-test',
             schema: {},
             value: {},

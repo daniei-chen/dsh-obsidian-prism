@@ -46,9 +46,12 @@ The repository script writes JSONL to stdout: a `ready` record carries the `/v1`
 | `success` / `slow_success` / `reasoning_success` | Stream a complete text response, optionally delayed or preceded by reasoning |
 | `tool_call_success` / `max_tokens` | Complete with a tool call or `length` finish |
 | `wrong_content_type` | Send a valid SSE body under `application/json` |
+| `interactive` | Route showcase text, available tools, and completed tool summaries from the conversation |
 | `random` | Select a concrete request behavior from weighted seeded randomness |
 
 `connection_refused` is CLI-only and must be the first entry. It delays binding a caller-specified nonzero port, so requests during `--listen-delay-ms` receive a real TCP refusal; the remaining entries begin after the listener starts.
+
+With `--sequence interactive --repeat-last`, prompt selection and tool-result summaries skip runtime-context snapshots, complete workspace-instruction `<system-reminder>` frames from [`agent-instructions`](../../context/agent-instructions/README.md), and complete skill-catalog frames from [`tool-skill`](../../skill/tool-skill/README.md). Workspace frames require that producer's baseline, change, or budget heading; skill catalogs require the initial or replacement introduction and the `<available_skills>` envelope. Generic reminders and frames embedded in surrounding human text remain prompts. Instruction prose and skill descriptions therefore cannot select a tool or replace a requested showcase response.
 
 ## Random mode
 

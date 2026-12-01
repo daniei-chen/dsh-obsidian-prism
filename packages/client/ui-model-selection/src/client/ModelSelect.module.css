@@ -17,11 +17,11 @@
   max-width: min(360px, 45cqw);
   height: 28px;
   padding: 0 4px 0 8px;
-  border: none;
+  border: 1px solid var(--dsw-alias-border-l2-darkmode-thin);
   /* Rounded chip chrome, matching the sibling permission trigger. */
   border-radius: 24px;
   outline: none;
-  background: transparent;
+  background: var(--dsw-specific-selector);
   color: var(--dsw-alias-label-secondary);
   font-size: 13px;
   line-height: 20px;
@@ -68,6 +68,7 @@
 .menu {
   position: absolute;
   right: 0;
+  transform: translateX(var(--model-menu-shift-x, 0px));
   bottom: calc(100% + 8px);
   z-index: 20;
   display: flex;
@@ -75,8 +76,8 @@
   /* Let the visible pane's rows set the card width, but keep pathological ids
      and narrow screens inside a bounded card where ellipsis remains. */
   width: max-content;
-  min-width: min(240px, calc(100vw - 32px));
-  max-width: min(420px, calc(100vw - 32px));
+  min-width: min(240px, calc(100vw - 32px), var(--model-menu-space, 100vw));
+  max-width: min(420px, calc(100vw - 32px), var(--model-menu-space, 100vw));
   max-height: min(360px, calc(100vh - 96px));
   overflow: hidden;
   padding: 4px;
@@ -161,8 +162,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  width: auto;
-  min-width: 100%;
+  width: 100%;
+  min-width: 0;
   min-height: 38px;
   padding: 6px 8px;
   border: none;
@@ -179,10 +180,9 @@
   background: var(--dsw-alias-interactive-bg-hover);
 }
 
-/* Selection marker is the trailing check, not a fill — matches the Menu
- * primitive's selected treatment. */
+/* A quiet selected fill keeps the current model readable beside its check. */
 .selected {
-  background: transparent;
+  background: var(--dsw-alias-interactive-bg-hover);
 }
 
 .option:disabled {
@@ -231,8 +231,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  width: auto;
-  min-width: 100%;
+  width: 100%;
+  min-width: 0;
   height: 40px;
   padding: 0 10px;
   border: none;
@@ -267,4 +267,10 @@
 .cellChevron {
   flex: 0 0 auto;
   color: var(--dsw-alias-label-tertiary);
+}
+
+.providerCount {
+  flex: 0 0 auto;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
 }

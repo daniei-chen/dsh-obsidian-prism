@@ -11,6 +11,7 @@
  * to the step, so a mounted-but-deciding step paints nothing here.
  */
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import clsx from 'clsx'
 import {
   IconAgentPresetOutline16, IconCloseOutline16, IconDataOutline16,
@@ -45,26 +46,84 @@ function SettingsPanel({ rows, renderSlot, activeId, onSelect, onClose }: PanelP
   // projection falls back to the first row when the id is gone.
   const active = rows.find(r => r.id === activeId)?.id ?? rows[0]?.id
   const titleId = useId()
+  const sectionNav = useRef<HTMLDivElement | null>(null)
+  const panel = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+    const list = sectionNav.current
+    if (list === null) return
+    const revealSelection = () => {
+      if (list.scrollWidth <= list.clientWidth) return
+      const selected = list.querySelector<HTMLElement>('[aria-current="true"]')
+      if (selected === null) return
+      const bounds = list.getBoundingClientRect()
+      const item = selected.getBoundingClientRect()
+      if (item.left < bounds.left) list.scrollLeft += item.left - bounds.left
+      else if (item.right > bounds.right) list.scrollLeft += item.right - bounds.right
     }
-    document.addEventListener('keydown', onKeyDown)
-    return () => { document.removeEventListener('keydown', onKeyDown) }
+    revealSelection()
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(revealSelection)
+      observer.observe(list)
+      return () => { observer.disconnect() }
+    }
+    window.addEventListener('resize', revealSelection)
+    return () => { window.removeEventListener('resize', revealSelection) }
+  }, [active, rows])
+
+  useEffect(() => {
+    const dialog = panel.current
+    if (dialog === null) return
+    const doc = dialog.ownerDocument
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing) return
+      const target = e.target instanceof Element ? e.target : null
+      const nestedDialog = target?.closest('[role="dialog"][aria-modal="true"]')
+      if (nestedDialog !== null && nestedDialog !== undefined && nestedDialog !== dialog) return
+      // Portaled menus own their keyboard interaction, including returning focus to their trigger.
+      if (target !== null && target.closest('[role="menu"], [role="listbox"]') !== null) return
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        onClose()
+      }
+      if (e.key !== 'Tab') return
+      const controls = Array.from(dialog.querySelectorAll<HTMLElement>(
+        'button, a[href], input:not([type="hidden"]), select, textarea, [tabindex]',
+      )).filter(control => control.tabIndex >= 0 && !control.matches(':disabled')
+        && control.closest('[hidden], [inert], [aria-hidden="true"]') === null
+        && control.getClientRects().length > 0)
+      const first = controls[0]
+      const last = controls.at(-1)
+      if (e.shiftKey && (doc.activeElement === first || !dialog.contains(doc.activeElement))) {
+        e.preventDefault()
+        last?.focus()
+      } else if (!e.shiftKey && (doc.activeElement === last || !dialog.contains(doc.activeElement))) {
+        e.preventDefault()
+        first?.focus()
+      }
+    }
+    doc.addEventListener('keydown', onKeyDown)
+    return () => { doc.removeEventListener('keydown', onKeyDown) }
   }, [onClose])
 
   // Baseline focus management: entering the dialog lands on the close button.
   const closeButton = useRef<HTMLButtonElement | null>(null)
-  useEffect(() => { closeButton.current?.focus() }, [])
+  useEffect(() => {
+    const button = closeButton.current
+    if (button === null) return
+    const doc = button.ownerDocument
+    const previous = doc.activeElement instanceof HTMLElement ? doc.activeElement : null
+    button.focus()
+    return () => { if (previous?.isConnected) previous.focus() }
+  }, [])
 
-  return (
+  return createPortal((
     <div className={css.overlay} role="presentation">
       <div className={css.mask} aria-hidden="true" onClick={onClose} />
-      <div className={css.panel} data-settings-panel="" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div ref={panel} className={css.panel} data-settings-panel="" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <nav className={css.nav}>
           <div className={css.navTitle} id={titleId}>{renderSlot('settings.header', {})}</div>
-          <div className={css.navList}>
+          <div ref={sectionNav} className={css.navList}>
             {rows.map(row => (
               <button
                 key={row.id}
@@ -94,7 +153,7 @@ function SettingsPanel({ rows, renderSlot, activeId, onSelect, onClose }: PanelP
         </div>
       </div>
     </div>
-  )
+  ), document.body)
 }
 
 /**

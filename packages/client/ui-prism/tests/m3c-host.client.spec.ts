@@ -34,7 +34,6 @@ import {
   readJsonBody,
   validateRawCandidatePath,
 } from '../src/host/path-guard.ts'
-import { SidebarStudioService, STUDIO_MAX_FOLDERS } from '../src/host/sidebar-studio-service.ts'
 import {
   curateChatModelList,
   DEFAULT_SUGGESTER_CONFIG,
@@ -382,7 +381,7 @@ describe('M3C host omni-server & PrismHostGateway', () => {
   })
 })
 
-describe('M3C host thought-proxy, suggester, wallpaper & sidebar-studio', () => {
+describe('M3C host thought-proxy, suggester & wallpaper', () => {
   it('blocks SSRF IPv4/IPv6/NAT64/6to4/ports/redirects and allows keyless localhost', async () => {
     expect(isBlockedSsrfHost('0.0.0.0')).toBe(true)
     expect(isBlockedSsrfHost('169.254.169.254')).toBe(true)
@@ -429,7 +428,7 @@ describe('M3C host thought-proxy, suggester, wallpaper & sidebar-studio', () => 
     expect(trRes.ok).toBe(true)
   })
 
-  it('sanitizes suggester turns, detects langs, validates wallpaper magic bytes, and persists studio state', async () => {
+  it('sanitizes suggester turns, detects langs, and validates wallpaper magic bytes', async () => {
     expect(DEFAULT_SUGGESTER_CONFIG.enabled).toBe(false)
     expect(curateChatModelList(['text-embedding-3-small', 'deepseek-chat', 'deepseek-reasoner'])).toEqual([
       'deepseek-chat',
@@ -460,9 +459,5 @@ describe('M3C host thought-proxy, suggester, wallpaper & sidebar-studio', () => 
     const wpSet = await wp.handleAction('set-config', { enabled: true, mediaPath: pngPath, opacity: 0.5 })
     expect(wpSet.enabled).toBe(true)
 
-    const studio = new SidebarStudioService({ configPath: path.join(dir, 'studio.json') })
-    const created = studio.handleAction('create-folder', { name: 'Research' })
-    expect(created.ok).toBe(true)
-    expect(STUDIO_MAX_FOLDERS).toBe(64)
   })
 })

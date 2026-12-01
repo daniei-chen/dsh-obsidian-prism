@@ -1,0 +1,23 @@
+.icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  color: var(--dsw-alias-label-secondary);
+  background: transparent;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+
+.icon[data-model-brand-icon="generic"] {
+  background: transparent;
+}
+
+.image {
+  display: block;
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}

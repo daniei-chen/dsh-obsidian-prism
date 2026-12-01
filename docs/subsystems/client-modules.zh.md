@@ -33,6 +33,8 @@ interface WebBootEntry {
   immediately?: boolean
   /** Non-baseline module specifiers this row requests; omitted when it requests none. */
   external?: string[]
+  /** Owning plugin for a private deferred factory; these rows are not Cordis entries. */
+  owner?: string
 }
 ```
 
@@ -51,6 +53,8 @@ interface WebBootGraph {
 ```
 
 每一行的 `rev` 是该 bundle 的内容哈希，并作为使缓存失效的查询参数附在 URL 上；图的 `rev` 对组合后的各行做哈希，因此任何一行的变化都会改变它。`immediately` 标记第一阶段预取档位（在模块面启动期间 fetch 并执行，只做登记）；惰性行在首次 import 时才拉取。
+
+带 `owner` 的行描述私有延迟 factory，不是 Cordis 插件。其 ID 遵循 `<owner>/deferred/<name>`，所属插件必须是同一图中的插件行。它们不能声明 `inject` 边或启动预取。解析后的模块列表保留这些行，插件列表排除它们。声明与失效语义见[模块加载](../../packages/client/modules/README.zh.md)。
 
 ## 扫描
 

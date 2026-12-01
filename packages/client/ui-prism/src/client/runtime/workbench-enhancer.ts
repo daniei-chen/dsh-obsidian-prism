@@ -1,17 +1,18 @@
 /**
  * Workbench Enhancer for `@deepseek-ai/dsh-client-ui-prism`:
- * - Composer `ResizeObserver` responsive collapse (`data-t="1|2|5"`) & Studio placeholder
+ * - Optional Studio placeholder with native composer sizing and responsive behavior
  * - Sidebar nav fold (`More (N)` / `Less`) & active session glide pill
  * - Sticky code headers + manual Fold/Expand button on blocks >= 48 lines (never auto-truncates)
  * - Right-rail conversation Outline popover + search + Fold Steps + `Alt+ArrowUp/Down` + 720ms sonar
  * - Inertial smooth Scroll-to-Bottom with immediate wheel/pointer/touch/key interrupt
- * - 1200ms window-blur debounce (`data-ag-cs-win-blur="1"`) & CJK readability detection
+ * - 1200ms window-blur debounce (`data-ag-cs-win-blur="1"`)
  */
 
 import { translatePrism, type PrismLocaleCode } from '../../shared/i18n.ts'
 import type { PrismSettings } from '../../shared/schema.ts'
 import { createAnimatedIconSvg } from './animated-icons.ts'
 import { glideIndicator } from './motion-engine.ts'
+import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
 
 /** Minimum number of lines in a code block before showing the manual Fold button. */
 export const MIN_CODE_FOLD_LINES = 48
@@ -25,7 +26,11 @@ const getDefaultDoc = (): Document | undefined => (typeof document === 'undefine
 /* v8 ignore next -- SSR default window guard */
 const getDefaultWin = (): Window | undefined => (typeof window === 'undefined' ? undefined : window)
 
-const CJK_CHAR_RE = /[\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF]/
+interface OutlineTarget {
+  turn: HTMLElement
+  index: number
+  button: HTMLButtonElement
+}
 
 /**
  * Count display lines in a `<pre>` code block element.
@@ -84,9 +89,7 @@ export function foldHistoricalSteps(doc: Document): number {
 export class WorkbenchEnhancer {
   private settings: PrismSettings
   private localeCode: PrismLocaleCode
-  private observer: MutationObserver | null = null
-  private resizeObserver: ResizeObserver | null = null
-  private observedComposerCard: HTMLElement | null = null
+  private domSubscription: PrismDomSubscription | null = null
   private originalPlaceholders = new WeakMap<HTMLTextAreaElement, string>()
   private stampedPlaceholders = new WeakMap<HTMLTextAreaElement, string>()
   private navExpanded = false
@@ -94,6 +97,7 @@ export class WorkbenchEnhancer {
   private lastSelectedSessionRect: DOMRect | null = null
   private outlineOpen = false
   private outlineQuery = ''
+  private readonly outlineTargets = new WeakMap<Element, OutlineTarget>()
   private blurTimer: ReturnType<typeof setTimeout> | null = null
   private scanTimer: ReturnType<typeof setTimeout> | null = null
   private scrollRaf = 0
@@ -164,12 +168,14 @@ export class WorkbenchEnhancer {
    * @param initialLocale - Initial resolved Prism locale code.
    * @param doc - Target Document instance.
    * @param win - Target Window instance.
+   * @param observeDom - Shared owner subscription; standalone instances observe locally.
    */
   constructor(
     initialSettings: PrismSettings,
     initialLocale: PrismLocaleCode,
     private readonly doc: Document | undefined = getDefaultDoc(),
     private readonly win: Window | undefined = getDefaultWin(),
+    private readonly observeDom?: PrismDomSubscribe,
   ) {
     this.settings = initialSettings
     this.localeCode = initialLocale
@@ -200,8 +206,16 @@ export class WorkbenchEnhancer {
     this.doc.addEventListener('keydown', this.onKeyDown)
     this.doc.addEventListener('click', this.onScrollToBottomClick, true)
 
-    if (typeof MutationObserver !== 'undefined') {
-      this.observer = new MutationObserver(() => {
+    if (this.observeDom !== undefined || typeof MutationObserver !== 'undefined') {
+      this.domSubscription?.unsubscribe()
+      const subscribe = this.observeDom ?? createPrismDomObserver(this.doc).subscribe
+      this.domSubscription = subscribe([{ target: this.doc.body, options: {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ['data-session-selected', 'data-streaming', 'data-phase', 'readonly', 'disabled'],
+      } }], () => {
         if (this.destroyed || !this.settings.enabled) return
         if (this.scanTimer !== null) return
         this.scanTimer = setTimeout(() => {
@@ -211,12 +225,6 @@ export class WorkbenchEnhancer {
           }
         }, 60)
       })
-      this.observer.observe(this.doc.body, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ['data-session-selected', 'data-streaming', 'data-phase', 'readonly', 'disabled'],
-      })
     }
 
     /* v8 ignore next -- runs initial pass when enabled at attach time */
@@ -225,11 +233,10 @@ export class WorkbenchEnhancer {
     }
   }
 
-  /** Run a full synchronous enhancement pass across composer, sidebar, code blocks, outline, and CJK. */
+  /** Run a synchronous enhancement pass across composer, sidebar, code blocks, and outline. */
   syncAll(): void {
     /* v8 ignore next -- destroyed/SSR/disabled guard */
     if (this.destroyed || this.doc === undefined || !this.settings.enabled) return
-    this.syncCjkAttribute(this.doc)
     this.syncComposer(this.doc)
     this.syncSidebarNavFold(this.doc)
     this.syncSidebarGlidePill(this.doc)
@@ -337,10 +344,8 @@ export class WorkbenchEnhancer {
   destroy(): void {
     this.destroyed = true
     this.cancelSmoothScroll()
-    this.observer?.disconnect()
-    this.observer = null
-    this.resizeObserver?.disconnect()
-    this.resizeObserver = null
+    this.domSubscription?.unsubscribe()
+    this.domSubscription = null
     if (this.blurTimer !== null) {
       clearTimeout(this.blurTimer)
       this.blurTimer = null
@@ -359,23 +364,6 @@ export class WorkbenchEnhancer {
     this.doc?.removeEventListener('keydown', this.onKeyDown)
     this.doc?.removeEventListener('click', this.onScrollToBottomClick, true)
     this.cleanupInjectedUi()
-  }
-
-  private syncCjkAttribute(doc: Document): void {
-    const isCjkLocale = this.localeCode === 'zh-CN' || this.localeCode === 'zh-TW'
-      || this.localeCode === 'ja' || this.localeCode === 'ko'
-    let hasCjk = isCjkLocale
-    if (!hasCjk) {
-      const md = doc.querySelector('[data-assistant-markdown]')
-      if (md !== null && CJK_CHAR_RE.test(md.textContent)) {
-        hasCjk = true
-      }
-    }
-    if (hasCjk) {
-      doc.documentElement.setAttribute('data-ag-cs-cjk', '1')
-    } else {
-      doc.documentElement.removeAttribute('data-ag-cs-cjk')
-    }
   }
 
   private restoreStampedPlaceholder(ta: HTMLTextAreaElement): void {
@@ -398,27 +386,6 @@ export class WorkbenchEnhancer {
   private syncComposer(doc: Document): void {
     const card = doc.querySelector<HTMLElement>('[data-composer-card]')
     if (card === null) return
-
-    if (this.observedComposerCard !== card) {
-      this.resizeObserver?.disconnect()
-      this.observedComposerCard = card
-      const updateTokens = (width: number): void => {
-        if (width <= 0) return
-        if (width <= 340) card.setAttribute('data-t', '1 2 5')
-        else if (width <= 420) card.setAttribute('data-t', '1 2')
-        else if (width <= 520) card.setAttribute('data-t', '1')
-        else card.removeAttribute('data-t')
-      }
-      if (typeof ResizeObserver !== 'undefined') {
-        this.resizeObserver = new ResizeObserver((entries) => {
-          const entry = entries[0]
-          /* v8 ignore next -- ResizeObserver invokes with >=1 entry */
-          if (entry !== undefined) updateTokens(entry.contentRect.width)
-        })
-        this.resizeObserver.observe(card)
-      }
-      updateTokens(card.getBoundingClientRect().width)
-    }
 
     const textarea = card.querySelector<HTMLTextAreaElement>('textarea')
     /* v8 ignore next -- composer card contains textarea in DSH */
@@ -557,9 +524,14 @@ export class WorkbenchEnhancer {
       const existingBtn = block.querySelector<HTMLButtonElement>('.ag-cs-code-fold-btn')
       if (lines < MIN_CODE_FOLD_LINES) {
         existingBtn?.remove()
+        block.querySelector('[data-ag-cs-code-actions]')?.removeAttribute('data-ag-cs-code-actions')
         block.removeAttribute('data-ag-cs-code-folded')
         continue
       }
+
+      const actionHost = bannerWrap?.firstElementChild?.lastElementChild ?? null
+      if (actionHost === null || actionHost.querySelector('button') === null) continue
+      if (!actionHost.hasAttribute('data-ag-cs-code-actions')) actionHost.setAttribute('data-ag-cs-code-actions', '')
 
       const folded = block.getAttribute('data-ag-cs-code-folded') === '1'
       const labelPrefix = folded
@@ -569,6 +541,8 @@ export class WorkbenchEnhancer {
 
       if (existingBtn !== null) {
         if (existingBtn.textContent !== btnText) existingBtn.textContent = btnText
+        if (existingBtn.getAttribute('aria-expanded') !== String(!folded)) existingBtn.setAttribute('aria-expanded', String(!folded))
+        if (existingBtn.parentElement !== actionHost) actionHost.appendChild(existingBtn)
         continue
       }
 
@@ -576,6 +550,7 @@ export class WorkbenchEnhancer {
       btn.type = 'button'
       btn.className = 'ag-cs-code-fold-btn'
       btn.textContent = btnText
+      btn.setAttribute('aria-expanded', String(!folded))
       btn.addEventListener('click', () => {
         const isFolded = block.getAttribute('data-ag-cs-code-folded') === '1'
         if (isFolded) {
@@ -588,12 +563,10 @@ export class WorkbenchEnhancer {
           ? translatePrism(this.localeCode, 'foldCodeBtn')
           : translatePrism(this.localeCode, 'expandCodeBtn')
         btn.textContent = `${nextPrefix} (${currentLines} L)`
+        btn.setAttribute('aria-expanded', String(isFolded))
       })
 
-      const actionHost = bannerWrap?.querySelector('div:last-child') ?? bannerWrap
-      if (actionHost !== null) {
-        actionHost.appendChild(btn)
-      }
+      actionHost.appendChild(btn)
     }
   }
 
@@ -704,10 +677,14 @@ export class WorkbenchEnhancer {
   }
 
   private renderOutlineItems(list: HTMLElement, doc: Document): void {
-    list.replaceChildren()
+    const previous = new Map<HTMLElement, OutlineTarget>()
+    for (const element of list.children) {
+      const target = this.outlineTargets.get(element)
+      if (target) previous.set(target.turn, target)
+    }
     const turns = [...doc.querySelectorAll<HTMLElement>('[data-user-message]')]
     const q = this.outlineQuery.trim().toLowerCase()
-    let matched = 0
+    const items: HTMLElement[] = []
 
     for (let i = 0; i < turns.length; i += 1) {
       const turn = turns[i]
@@ -717,24 +694,38 @@ export class WorkbenchEnhancer {
       const label = (bubble?.textContent ?? turn.textContent).trim().replace(/\s+/g, ' ')
       if (q.length > 0 && !label.toLowerCase().includes(q)) continue
 
-      matched += 1
-      const item = doc.createElement('button')
-      item.type = 'button'
-      item.className = 'ag-cs-nav-outline-item'
-      item.textContent = `${i + 1}. ${label.slice(0, 64) || 'Turn'}`
-      item.addEventListener('click', () => {
-        const key = turn.getAttribute('data-chat-anchor-key') ?? String(i)
-        doc.documentElement.setAttribute('data-ag-cs-active-turn', key)
-        this.focusTurnElement(turn)
-      })
-      list.appendChild(item)
+      let target = previous.get(turn)
+      if (target === undefined) {
+        const item = doc.createElement('button')
+        item.type = 'button'
+        item.className = 'ag-cs-nav-outline-item'
+        const created = { turn, index: i, button: item }
+        target = created
+        this.outlineTargets.set(item, created)
+        item.addEventListener('click', () => {
+          if (this.destroyed || !this.settings.enabled || !turn.isConnected) return
+          const key = turn.getAttribute('data-chat-anchor-key') ?? String(created.index)
+          doc.documentElement.setAttribute('data-ag-cs-active-turn', key)
+          this.focusTurnElement(turn)
+        })
+      } else {
+        target.index = i
+      }
+      const item = target.button
+      const text = `${i + 1}. ${label.slice(0, 64) || 'Turn'}`
+      if (item.textContent !== text) item.textContent = text
+      items.push(item)
     }
 
-    if (matched === 0) {
-      const empty = doc.createElement('div')
+    if (items.length === 0) {
+      const empty = list.querySelector<HTMLDivElement>('div.ag-cs-nav-outline-item') ?? doc.createElement('div')
       empty.className = 'ag-cs-nav-outline-item'
-      empty.textContent = translatePrism(this.localeCode, 'outlineEmpty')
-      list.appendChild(empty)
+      const text = translatePrism(this.localeCode, 'outlineEmpty')
+      if (empty.textContent !== text) empty.textContent = text
+      items.push(empty)
+    }
+    if (list.childNodes.length !== items.length || items.some((item, index) => list.childNodes[index] !== item)) {
+      list.replaceChildren(...items)
     }
   }
 
@@ -755,9 +746,9 @@ export class WorkbenchEnhancer {
     /* v8 ignore next -- SSR guard */
     if (this.doc === undefined) return
     this.doc.documentElement.removeAttribute('data-ag-cs-win-blur')
-    this.doc.documentElement.removeAttribute('data-ag-cs-cjk')
     this.doc.documentElement.removeAttribute('data-ag-cs-active-turn')
     for (const btn of this.doc.querySelectorAll('.ag-cs-code-fold-btn')) btn.remove()
+    for (const el of this.doc.querySelectorAll('[data-ag-cs-code-actions]')) el.removeAttribute('data-ag-cs-code-actions')
     for (const block of this.doc.querySelectorAll('.md-code-block[data-ag-cs-code-folded]')) {
       block.removeAttribute('data-ag-cs-code-folded')
     }
@@ -775,7 +766,6 @@ export class WorkbenchEnhancer {
 
     const card = this.doc.querySelector<HTMLElement>('[data-composer-card]')
     if (card !== null) {
-      card.removeAttribute('data-t')
       card.removeAttribute('data-ag-cs-placeholder')
       const ta = card.querySelector<HTMLTextAreaElement>('textarea')
       /* v8 ignore next -- ta present when composer card has textarea */

@@ -23,7 +23,7 @@ async function bench(preference?: string) {
   await ctx.plugin(SlotRegistry).await()
   let stored = preference
   let revision = 0
-  const namespace = () => ({
+  const namespace = () => ({ registrationId: 'fixture-registration' as never,
     ns: LOCALE_SETTINGS_NAMESPACE,
     schema: LocaleSettingsSchema.toJSON(),
     value: stored === undefined ? {} : { preference: stored },

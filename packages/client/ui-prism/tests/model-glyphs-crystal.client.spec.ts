@@ -16,6 +16,257 @@ import {
 afterEach(() => {
   document.body.innerHTML = ''
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+describe('crystal renderer lifetime', () => {
+  function fixture() {
+    const parent = document.createElement('div')
+    const canvas = document.createElement('canvas')
+    canvas.style.display = 'inline-block'
+    parent.appendChild(canvas)
+    document.body.appendChild(parent)
+    const rect = vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({
+      x: 0, y: 0, left: 0, top: 0, right: 220, bottom: 28, width: 220, height: 28, toJSON: () => ({}),
+    })
+    let receive: ResizeObserverCallback | undefined
+    const observer = { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() }
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: ResizeObserverCallback) { receive = callback }
+      observe = observer.observe
+      unobserve = observer.unobserve
+      disconnect = observer.disconnect
+    })
+    const gl = createMockGl()
+    const context = createMock2D()
+    const getContext = vi.spyOn(canvas, 'getContext').mockImplementation(((kind: string) => kind === 'webgl2' ? gl : null) as never)
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => context) as never)
+    const listeners = vi.spyOn(canvas, 'addEventListener')
+    const removeListener = vi.spyOn(canvas, 'removeEventListener')
+    const getState = vi.fn(() => ({ isDark: true, hideLock: true, fillRatio: 1, reduceMotion: false }))
+    return {
+      parent, canvas, gl, context, rect, observer, getContext, getState, removeListener,
+      resize: (target: Element = canvas, width = 1000, height = 1000) => {
+        receive?.([{ target, contentRect: { width, height } } as ResizeObserverEntry], observer)
+      },
+      restore: () => {
+        const callback = listeners.mock.calls.find(([name]) => name === 'webglcontextrestored')?.[1] as EventListener
+        callback(new Event('webglcontextrestored'))
+      },
+    }
+  }
+
+  it('sizes and tracks the visible sibling after context loss instead of the hidden primary', () => {
+    const f = fixture()
+    const handle = mountCrystalPrismBar(f.canvas, { getState: f.getState })!
+    handle.step()
+    f.canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }))
+    const sibling = f.parent.querySelector<HTMLCanvasElement>('canvas[data-orch-crystal-fallback]')!
+    vi.spyOn(sibling, 'getBoundingClientRect').mockReturnValue({
+      x: 40, y: 10, left: 40, top: 10, right: 360, bottom: 40, width: 320, height: 30, toJSON: () => ({}),
+    })
+    f.resize(sibling, 320, 30)
+    f.resize(f.canvas, 0, 0)
+    handle.setPointerClient(200, 25)
+    expect(handle.step()).toBe(true)
+    expect([sibling.width, sibling.height]).toEqual([320, 30])
+    expect(handle.getDebugState().proximityFactor).toBeGreaterThan(0)
+    expect(f.context.clearRect).toHaveBeenCalled()
+    expect(f.observer.unobserve).toHaveBeenCalledWith(f.canvas)
+    expect(f.observer.observe).toHaveBeenCalledWith(sibling)
+    f.restore()
+    f.resize(sibling, 0, 0)
+    f.resize(f.canvas, 220, 28)
+    expect(handle.step()).toBe(true)
+    expect(handle.getDebugState()).toMatchObject({ rendererMode: 'webgl2', width: 220, height: 28 })
+    expect(f.observer.unobserve).toHaveBeenCalledWith(sibling)
+    expect(f.observer.observe).toHaveBeenLastCalledWith(f.canvas)
+    handle.dispose()
+  })
+
+  it('measures the visible fallback without ResizeObserver', () => {
+    const f = fixture()
+    vi.stubGlobal('ResizeObserver', undefined)
+    const handle = mountCrystalPrismBar(f.canvas, { getState: f.getState })!
+    handle.step()
+    f.canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }))
+    const sibling = f.parent.querySelector<HTMLCanvasElement>('canvas[data-orch-crystal-fallback]')!
+    vi.spyOn(sibling, 'getBoundingClientRect').mockReturnValue({
+      x: 40, y: 10, left: 40, top: 10, right: 360, bottom: 40, width: 320, height: 30, toJSON: () => ({}),
+    })
+    f.rect.mockReturnValue({ x: 0, y: 0, left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, toJSON: () => ({}) })
+    handle.setPointerClient(200, 25)
+    expect(handle.step()).toBe(true)
+    expect([sibling.width, sibling.height]).toEqual([320, 30])
+    expect(handle.getDebugState().proximityFactor).toBeGreaterThan(0)
+    handle.dispose()
+  })
+
+  it('makes disposal terminal before any later owner reads, draws, pointer reads or wakes', () => {
+    const f = fixture()
+    const handle = mountCrystalPrismBar(f.canvas, { getState: f.getState })!
+    handle.step()
+    handle.dispose()
+    const counts = { state: f.getState.mock.calls.length, rect: f.rect.mock.calls.length, context: f.getContext.mock.calls.length }
+    const stopped = handle.getDebugState()
+    f.resize()
+    handle.wake()
+    handle.invalidate()
+    handle.setReduceMotion(true)
+    handle.setPointerClient(100, 14)
+    f.restore()
+    expect(handle.step()).toBe(false)
+    expect(f.getState).toHaveBeenCalledTimes(counts.state)
+    expect(f.rect).toHaveBeenCalledTimes(counts.rect)
+    expect(f.getContext).toHaveBeenCalledTimes(counts.context)
+    expect(handle.getDebugState()).toEqual(stopped)
+    expect(stopped).toMatchObject({ idle: true, waking: false, activeGlints: 0, zeroCopy: false })
+    expect(f.observer.disconnect).toHaveBeenCalledTimes(1)
+    expect(f.removeListener.mock.calls.map(([name]) => name)).toEqual(['webglcontextlost', 'webglcontextrestored'])
+  })
+
+  it.each(['webgl2', '2d', 'sibling'])('releases %s backing storage and restores the borrowed canvas display', (mode) => {
+    const f = fixture()
+    f.canvas.style.setProperty('display', 'inline-block', 'important')
+    if (mode === '2d') f.getContext.mockImplementation(((kind: string) => kind === '2d' ? f.context : null) as never)
+    const handle = mountCrystalPrismBar(f.canvas)!
+    handle.step()
+    let sibling: HTMLCanvasElement | null = null
+    if (mode === 'sibling') {
+      f.canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }))
+      handle.step()
+      sibling = f.parent.querySelector('canvas[data-orch-crystal-fallback]')!
+      expect(sibling.width).toBeGreaterThan(0)
+    }
+    expect(f.canvas.width).toBeGreaterThan(0)
+    handle.dispose()
+    expect([f.canvas.width, f.canvas.height]).toEqual([0, 0])
+    expect(f.canvas.style.display).toBe('inline-block')
+    expect(f.canvas.style.getPropertyPriority('display')).toBe('important')
+    if (sibling !== null) {
+      expect([sibling.width, sibling.height]).toEqual([0, 0])
+      expect(sibling.isConnected).toBe(false)
+    }
+    handle.dispose()
+    expect(f.observer.disconnect).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['program', 'buffer', 'observer'])('finishes independent cleanup when %s cleanup throws', (failure) => {
+    const f = fixture()
+    const loseContext = vi.fn()
+    vi.mocked(f.gl.getExtension).mockReturnValue({ loseContext })
+    if (failure === 'program') vi.mocked(f.gl.deleteProgram).mockImplementation(() => { throw new Error('lost program') })
+    if (failure === 'buffer') vi.mocked(f.gl.deleteBuffer).mockImplementation(() => { throw new Error('lost buffer') })
+    if (failure === 'observer') f.observer.disconnect.mockImplementation(() => { throw new Error('observer detached') })
+    const handle = mountCrystalPrismBar(f.canvas)!
+    handle.step()
+    expect(() => { handle.dispose() }).not.toThrow()
+    expect(f.gl.deleteProgram).toHaveBeenCalledTimes(1)
+    expect(f.gl.deleteBuffer).toHaveBeenCalledTimes(1)
+    expect(loseContext).toHaveBeenCalledTimes(1)
+    expect(f.removeListener).toHaveBeenCalledTimes(2)
+    expect([f.canvas.width, f.canvas.height]).toEqual([0, 0])
+    handle.dispose()
+    expect(loseContext).toHaveBeenCalledTimes(1)
+  })
+
+  it('rejects a null GL buffer, deletes its incomplete program and uses the existing sibling 2D renderer', () => {
+    const f = fixture()
+    vi.mocked(f.gl.createBuffer).mockReturnValue(null)
+    const handle = mountCrystalPrismBar(f.canvas)!
+    expect(handle.getDebugState().rendererMode).toBe('2d')
+    expect(f.gl.bindBuffer).not.toHaveBeenCalled()
+    expect(f.gl.deleteProgram).toHaveBeenCalledTimes(1)
+    expect(handle.step()).toBe(true)
+    expect(f.context.clearRect).toHaveBeenCalled()
+    expect(f.gl.drawArrays).not.toHaveBeenCalled()
+    handle.dispose()
+  })
+
+  it.each(['getContext', 'createBuffer', 'nullBuffer', 'uniforms'])('keeps the working 2D fallback through failed %s restoration and later recovers GL', (failure) => {
+    const f = fixture()
+    const handle = mountCrystalPrismBar(f.canvas)!
+    handle.step()
+    f.canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }))
+    const sibling = f.parent.querySelector<HTMLCanvasElement>('canvas[data-orch-crystal-fallback]')!
+    handle.step()
+    const nextGl = createMockGl()
+    if (failure === 'createBuffer') vi.mocked(nextGl.createBuffer).mockImplementation(() => { throw new Error('restore buffer failed') })
+    if (failure === 'nullBuffer') vi.mocked(nextGl.createBuffer).mockReturnValue(null)
+    if (failure === 'uniforms') vi.mocked(nextGl.getUniformLocation).mockImplementation(() => { throw new Error('restore uniform failed') })
+    f.getContext.mockImplementation(((kind: string) => {
+      if (kind !== 'webgl2') return null
+      if (failure === 'getContext') throw new Error('restore unavailable')
+      return nextGl
+    }) as never)
+    expect(() => { f.restore() }).not.toThrow()
+    expect(handle.getDebugState().rendererMode).toBe('2d')
+    handle.invalidate()
+    expect(handle.step()).toBe(true)
+    expect(sibling.isConnected).toBe(true)
+    if (failure !== 'getContext') expect(nextGl.deleteProgram).toHaveBeenCalledTimes(1)
+    if (failure === 'uniforms') expect(nextGl.deleteBuffer).toHaveBeenCalledTimes(1)
+    const good = createMockGl()
+    f.getContext.mockImplementation(((kind: string) => kind === 'webgl2' ? good : null) as never)
+    f.restore()
+    expect(handle.getDebugState().rendererMode).toBe('webgl2')
+    expect(handle.step()).toBe(true)
+    expect(good.drawArrays).toHaveBeenCalledTimes(1)
+    expect([sibling.width, sibling.height]).toEqual([0, 0])
+    expect(sibling.isConnected).toBe(false)
+    expect(f.canvas.style.display).toBe('inline-block')
+    handle.dispose()
+  })
+
+  it('removes a failed sibling and observer instead of leaving a hidden canvas when no context can mount', () => {
+    const f = fixture()
+    f.getContext.mockReturnValue(null)
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    expect(mountCrystalPrismBar(f.canvas)).toBeNull()
+    expect(f.parent.querySelectorAll('canvas')).toHaveLength(1)
+    expect(f.canvas.style.display).toBe('inline-block')
+    expect([f.canvas.width, f.canvas.height]).toEqual([0, 0])
+    expect(f.observer.disconnect).toHaveBeenCalledTimes(1)
+  })
+
+  it('cannot draw if its owner disposes it while supplying the frame state', () => {
+    const f = fixture()
+    let handle: ReturnType<typeof mountCrystalPrismBar> = null
+    const getState = vi.fn(() => {
+      handle?.dispose()
+      return { isDark: true }
+    })
+    handle = mountCrystalPrismBar(f.canvas, { getState })!
+    expect(handle.step()).toBe(false)
+    expect(handle.step()).toBe(false)
+    expect(getState).toHaveBeenCalledTimes(1)
+    expect(f.gl.drawArrays).not.toHaveBeenCalled()
+    expect(handle.getDebugState().drawCount).toBe(0)
+  })
+
+  it('retains force2D and tolerates a throwing primary 2D getter with an available sibling', () => {
+    const f = fixture()
+    f.getContext.mockImplementation((() => { throw new Error('primary context unavailable') }) as never)
+    const handle = mountCrystalPrismBar(f.canvas, { force2D: true })!
+    expect(handle.getDebugState().rendererMode).toBe('2d')
+    expect(handle.step()).toBe(true)
+    const reads = f.getContext.mock.calls.length
+    f.restore()
+    expect(f.getContext).toHaveBeenCalledTimes(reads)
+    expect(handle.getDebugState().rendererMode).toBe('2d')
+    handle.dispose()
+  })
+
+  it.each(['shaderSource', 'linkProgram'] as const)('releases partial GL objects when %s throws during initialization', (failure) => {
+    const f = fixture()
+    vi.mocked(f.gl[failure]).mockImplementation(() => { throw new Error('context setup failed') })
+    const handle = mountCrystalPrismBar(f.canvas)!
+    expect(handle.getDebugState().rendererMode).toBe('2d')
+    expect(f.gl.deleteShader).toHaveBeenCalledTimes(failure === 'shaderSource' ? 1 : 2)
+    expect(f.gl.deleteProgram).toHaveBeenCalledTimes(failure === 'shaderSource' ? 0 : 1)
+    expect(handle.step()).toBe(true)
+    handle.dispose()
+  })
 })
 
 function createMock2D() {
@@ -43,7 +294,7 @@ function createMock2D() {
     lineWidth: 1,
     lineCap: 'butt',
     lineJoin: 'miter',
-  } as unknown as CanvasRenderingContext2D
+  }
 }
 
 function createMockGl(failProgram = false) {
@@ -67,7 +318,7 @@ function createMockGl(failProgram = false) {
     linkProgram: vi.fn(),
     getProgramParameter: vi.fn(() => true),
     deleteProgram: vi.fn(),
-    createBuffer: vi.fn(() => ({})),
+    createBuffer: vi.fn<() => WebGLBuffer | null>(() => ({})),
     deleteBuffer: vi.fn(),
     bindBuffer: vi.fn(),
     bufferData: vi.fn(),
@@ -83,7 +334,7 @@ function createMockGl(failProgram = false) {
     uniform4f: vi.fn(),
     drawArrays: vi.fn(),
     getExtension: vi.fn(() => ({ loseContext: vi.fn() })),
-  } as unknown as WebGL2RenderingContext
+  }
 }
 
 describe('Feature #18 model-glyphs (R2 zero-crab, pure createElementNS)', () => {
@@ -193,6 +444,11 @@ describe('Feature #18 model-glyphs (R2 zero-crab, pure createElementNS)', () => 
     opt2.setAttribute('data-model-id', 'openai-o3')
     opt2.setAttribute('data-selected', 'false')
     opt2.textContent = 'o3'
+    for (const option of [opt1, opt2]) {
+      const indicator = document.createElement('span')
+      indicator.setAttribute('data-model-indicator', '')
+      option.appendChild(indicator)
+    }
     panel.append(opt1, opt2)
     root.append(trig, panel)
     document.body.appendChild(root)
@@ -204,6 +460,8 @@ describe('Feature #18 model-glyphs (R2 zero-crab, pure createElementNS)', () => 
     expect(triggerGlyph?.getAttribute('data-tier')).toBe('high')
     expect(opt1.querySelector('.ag-cs-panel-row-glyph')?.getAttribute('data-selected')).toBe('true')
     expect(opt2.querySelector('.ag-cs-panel-row-glyph')?.getAttribute('data-brand')).toBe('openai')
+    expect(opt1.querySelector<HTMLSpanElement>('.ag-cs-panel-row-glyph')?.hidden).toBe(true)
+    expect(opt2.querySelector<HTMLSpanElement>('.ag-cs-panel-row-glyph')?.hidden).toBe(false)
 
     // Change tier while staying on same mono mode to trigger pulse RAF
     trig.setAttribute('data-effort-id', 'xhigh')
@@ -214,6 +472,7 @@ describe('Feature #18 model-glyphs (R2 zero-crab, pure createElementNS)', () => 
     opt2.setAttribute('data-selected', 'true')
     await Promise.resolve()
     expect(opt2.querySelector('.ag-cs-panel-row-glyph')?.getAttribute('data-selected')).toBe('true')
+    expect(opt2.querySelector<HTMLSpanElement>('.ag-cs-panel-row-glyph')?.hidden).toBe(true)
 
     // Trigger without [data-model-label] and empty attrs
     const bareTrig = document.createElement('button')
@@ -227,7 +486,7 @@ describe('Feature #18 model-glyphs (R2 zero-crab, pure createElementNS)', () => 
     bareOpt.textContent = 'DeepSeek'
     panel.appendChild(bareOpt)
     ctrl.syncAll()
-    expect(bareOpt.querySelector('.ag-cs-panel-row-glyph')).not.toBeNull()
+    expect(bareOpt.querySelector('.ag-cs-panel-row-glyph')).toBeNull()
 
     // Switch to mono mode and update effort
     trig.setAttribute('data-effort-id', 'max')
@@ -240,6 +499,33 @@ describe('Feature #18 model-glyphs (R2 zero-crab, pure createElementNS)', () => 
     expect(document.querySelectorAll('.ag-cs-model-glyph').length).toBe(0)
     ctrl.destroy()
     globalThis.requestAnimationFrame = origRaf
+  })
+
+  it('uses the native indicator seat and leaves command and completion listboxes untouched', () => {
+    document.body.innerHTML = `
+      <div data-model-selector-panel><button data-model-option data-model-id="openai-o3">
+        <span>o3</span><span data-model-indicator></span>
+      </button></div>
+      <div role="listbox"><button role="option">/model</button><button role="option">@file.ts</button></div>`
+    const row = document.querySelector('[data-model-option]')!
+    const copy = row.firstElementChild
+    const indicator = row.lastElementChild!
+    const listbox = document.querySelector('[role="listbox"]')!
+    const before = listbox.outerHTML
+    const ctrl = new ModelGlyphController(document)
+    try {
+      ctrl.attach()
+      expect(row.children).toHaveLength(2)
+      expect(row.firstElementChild).toBe(copy)
+      expect(indicator.querySelector('.ag-cs-panel-row-glyph')).not.toBeNull()
+      expect(listbox.outerHTML).toBe(before)
+      ctrl.syncAll()
+      expect(indicator.children).toHaveLength(1)
+    } finally {
+      ctrl.destroy()
+    }
+    expect(indicator.children).toHaveLength(0)
+    expect(listbox.outerHTML).toBe(before)
   })
 })
 
@@ -496,17 +782,16 @@ describe('Feature #18 crystal-prism-bar (WebGL2 + Sibling-2D fallback)', () => {
       mountFailGl((gl) => { gl.getShaderParameter = vi.fn(() => false) })
       mountFailGl((gl) => { gl.getProgramParameter = vi.fn(() => false) })
 
-      // Valid GL with createBuffer: () => null, hideLock toggles, contextLost on attached + detached canvas, and deleteProgram throw
-      const glNullBuf = createMockGl(false) as unknown as Record<string, unknown>
-      glNullBuf.createBuffer = vi.fn(() => null)
-      glNullBuf.deleteProgram = vi.fn(() => { throw new Error('already lost') })
+      // Valid GL, hideLock toggles, contextLost on attached + detached canvas, and deleteProgram throw
+      const glWithCleanupFailure = createMockGl(false) as unknown as Record<string, unknown>
+      glWithCleanupFailure.deleteProgram = vi.fn(() => { throw new Error('already lost') })
       const attachParent = document.createElement('div')
       const cAttached = document.createElement('canvas')
       attachParent.appendChild(cAttached)
       cAttached.getBoundingClientRect = () => ({
         left: 0, top: 0, width: 200, height: 24, right: 200, bottom: 24, x: 0, y: 0, toJSON: () => ({}),
       })
-      cAttached.getContext = ((kind: string) => (kind === 'webgl2' ? glNullBuf : null)) as never
+      cAttached.getContext = ((kind: string) => (kind === 'webgl2' ? glWithCleanupFailure : null)) as never
       vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => mock2d) as never)
       const hAttached = mountCrystalPrismBar(cAttached, {
         getState: () => ({ isDark: true, hideLock: false, fillRatio: 0.5, reduceMotion: false }),
@@ -525,7 +810,7 @@ describe('Feature #18 crystal-prism-bar (WebGL2 + Sibling-2D fallback)', () => {
         if (kind === 'webgl2') {
           if (restoreMode === 'null') return null
           if (restoreMode === 'bad') return createMockGl(true)
-          return glNullBuf
+          return glWithCleanupFailure
         }
         return null
       }) as never

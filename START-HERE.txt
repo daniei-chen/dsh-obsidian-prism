@@ -1,40 +1,12 @@
-DSH Prism — 脱敏源码快照 / Sanitized source snapshot
-打包日期：2026-11-28（北京时间）
+DSH Obsidian Prism — development workspace
 
-内容
-完整保留当前源码、未提交的开发改动、Prism 插件、本地模拟后端、测试、
-依赖锁文件、文档和原作者许可证。此包用于转交查看或继续开发。
+Start with README.zh.md or README.md.
+The primary plugin lives in packages/client/ui-prism.
+Install: pnpm install --frozen-lockfile
+Build: pnpm run build
+Focused tests: pnpm run test:prism:unit
+Keyless preview: pnpm run dev:mock
 
-运行
-准备 Node.js 24+（或满足 package.json 中 engines 的版本）、pnpm 11.7.0 和 Git。
-在解压后的 DSH-Prism 目录执行。因为包内不含 .git，先指定快照构建编号：
-
-Windows PowerShell：
-  $env:DSH_CLIENT_COMMIT_HASH = '0000000'
-
-macOS / Linux 终端：
-  export DSH_CLIENT_COMMIT_HASH=0000000
-
-然后依次执行：
-
-  pnpm install
-  pnpm run build
-  pnpm run dev:mock
-
-打开 http://127.0.0.1:3080/ 。选择工作区后可体验模拟对话。
-模拟模式不需要真实 API Key；首次安装依赖需要联网。
-
-当前完成度
-这是尚未完成最终验收的开发快照。既有执行记录显示 M1–M4 已阶段通过；
-最新一批基础 E2E 为 130/130 通过，相关单元测试共 819 项通过。
-其余测试、部分缺陷整改、移动端及完整截图/探索式交互验收仍待继续。
-上述是打包前已有记录，本次打包没有重新执行开发测试。
-
-脱敏范围
-不包含 Git 历史/作者提交元数据、本机账号配置、真实凭据、浏览器数据、
-会话与运行日志、模拟运行数据、node_modules、构建产物和缓存。
-源码已检查本机用户名/任务路径及常见密钥格式；命中的密钥样式均为
-代码中的动态引用、测试占位符或本地模拟凭据，保留以维持测试行为。
-原作者公开署名、许可证、上游项目链接和公共测试样例均保留。
-
-请按包内 LICENSE、NOTICE 及各子包许可证处理后续使用和分发。
+This is active development, not a finished or stable release.
+PRISM-PLAN.md records acceptance requirements and actual verification.
+CONTINUATION.md preserves the full goal and the authorized ninety-turn handoff.

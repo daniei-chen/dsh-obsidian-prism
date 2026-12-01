@@ -1,9 +1,9 @@
 /**
  * Live DSH client usage collector: seeds immediate baseline totals from
  * `connection.api.sessions.list` (`projections.values.{tokenUsage, sessionStats}`),
- * performs bounded incremental `sessions.history` backfill (newest 30 sessions,
- * 90-day cutoff, concurrency 3, `AbortController`), tracks active workspace `cwd`
- * via `ctx.workspaces`, and persists per-session rollups in `localStorage`.
+ * pages `sessions.history` to a complete sequence checkpoint (30 sessions per pass,
+ * least-recent-attempt rotation, 90-day cutoff, concurrency 3, `AbortController`),
+ * tracks active workspace `cwd` via `ctx.workspaces`, and persists per-session rollups in `localStorage`.
  *
  * Quota telemetry uses an explicit optional `QuotaSnapshotProvider | null`
  * (`null` by default -> honest empty state, zero fabricated quota numbers).
@@ -23,6 +23,7 @@ import {
   type UsageModelBucket,
   type UsageQuotaSnapshot,
   type UsageSessionSummary,
+  type UsageStepSample,
 } from './usage-core.ts'
 
 function sanitizeNum(v: unknown): number {
@@ -44,7 +45,7 @@ export interface QuotaSnapshotProvider {
   fetchSnapshot: (signal?: AbortSignal) => Promise<UsageQuotaSnapshot | null>
 }
 
-/** Reactive collector state emitted to {@link HomeStudioPanel}. */
+/** JSON-compatible usage state published through the renderer's framework hooks. */
 export interface UsageCollectorSnapshot {
   records: SessionDailyModelRollup[]
   activeCwd: string
@@ -62,10 +63,42 @@ interface UsageCollectorDeps {
   storage?: Pick<Storage, 'getItem' | 'setItem'> | undefined
 }
 
+/**
+ * Derive a parent session's own and directly delegated token totals from published records.
+ * @param records - Usage records from one immutable collector snapshot.
+ * @param sessionId - Parent session identifier, or an empty string when none is selected.
+ * @returns Direct subagent count and own/delegated token totals.
+ */
+export function deriveUsageSubagentSplit(
+  records: readonly SessionDailyModelRollup[],
+  sessionId: string,
+): SubagentTokenSplit {
+  let ownTokens = 0
+  let subagents = 0
+  let delegatedTokens = 0
+  if (sessionId !== '') {
+    for (const record of records) {
+      const isOwn = record.sessionId === sessionId
+      const isChild = record.subagent && record.parentSessionId === sessionId
+      if (!isOwn && !isChild) continue
+      const tokens = Object.values(record.days).reduce((total, day) => total + day.total, 0)
+      if (isOwn) ownTokens = tokens
+      if (isChild) {
+        subagents += 1
+        delegatedTokens += tokens
+      }
+    }
+  }
+  return { subagents, ownTokens, delegatedTokens }
+}
+
 /** Collects and caches real session token/model usage for the Home Studio Dashboard. */
 export class UsageCollector {
   private readonly records = new Map<string, SessionDailyModelRollup>()
   private readonly listeners = new Set<() => void>()
+  private readonly verifiedSessions = new Set<string>()
+  private readonly historyAttempts = new Map<string, number>()
+  private historyAttempt = 0
   private activeCwd = ''
   private loading = false
   private quotaLoading = false
@@ -77,7 +110,10 @@ export class UsageCollector {
   private unsubSessions: (() => void) | null = null
   private unsubWorkspaces: (() => void) | null = null
   private destroyed = false
+  private enabled = true
+  private attached = false
   private refreshPromise: Promise<void> | null = null
+  private refreshAgain = false
   private cachedSnapshot: UsageCollectorSnapshot
 
   private readonly storage: Pick<Storage, 'getItem' | 'setItem'> | undefined
@@ -111,40 +147,11 @@ export class UsageCollector {
   }
 
   /**
-   * Read current stable immutable snapshot for React `useSyncExternalStore`.
+   * Read the stable immutable snapshot consumed by renderer-bound hooks.
    * @returns Current immutable collector snapshot.
    */
   getSnapshot(): UsageCollectorSnapshot {
     return this.cachedSnapshot
-  }
-
-  /**
-   * Compute subagent count and own vs delegated token totals for an active parent session.
-   * @param sessionId - Active parent session identifier.
-   * @returns Subagent count and own/delegated token split.
-   */
-  getSubagentSplit(sessionId: string): SubagentTokenSplit {
-    if (sessionId === '') {
-      return { subagents: 0, ownTokens: 0, delegatedTokens: 0 }
-    }
-    const sumRecordTokens = (rec: SessionDailyModelRollup): number => {
-      let sum = 0
-      for (const day of Object.values(rec.days)) {
-        sum += day.total
-      }
-      return sum
-    }
-    const ownRec = this.records.get(sessionId)
-    const ownTokens = ownRec !== undefined ? sumRecordTokens(ownRec) : 0
-    let subagents = 0
-    let delegatedTokens = 0
-    for (const rec of this.records.values()) {
-      if (rec.subagent && rec.parentSessionId === sessionId) {
-        subagents += 1
-        delegatedTokens += sumRecordTokens(rec)
-      }
-    }
-    return { subagents, ownTokens, delegatedTokens }
   }
 
   private buildSnapshot(): UsageCollectorSnapshot {
@@ -161,12 +168,15 @@ export class UsageCollector {
   /** Attach live subscriptions to `ctx.sessions` and `ctx.workspaces`, then kick off initial refresh. */
   attach(): void {
     /* v8 ignore next -- destroyed guard */
-    if (this.destroyed) return
+    if (this.destroyed || this.attached) return
+    this.enabled = true
+    this.attached = true
     const sessions = this.deps.getSessions()
     if (sessions !== undefined && typeof sessions.list.subscribe === 'function') {
       this.unsubSessions = sessions.list.subscribe(() => {
         this.syncActiveWorkspace()
-        void this.refresh()
+        if (this.refreshPromise !== null) this.refreshAgain = true
+        else void this.refresh()
       })
     }
     const workspaces = this.deps.getWorkspaces()
@@ -178,6 +188,48 @@ export class UsageCollector {
     }
     this.syncActiveWorkspace()
     void this.refresh()
+  }
+
+  /**
+   * Pause subscriptions and abort background work when Prism is disabled; resume without duplicating listeners.
+   * Cached usage remains available while paused and late responses cannot publish it.
+   * @param enabled - Whether Prism may collect live usage.
+   */
+  setEnabled(enabled: boolean): void {
+    if (this.destroyed) return
+    if (enabled) {
+      this.attach()
+      return
+    }
+    if (!this.enabled) return
+    this.enabled = false
+    this.attached = false
+    this.inflightAbort?.abort()
+    this.inflightAbort = null
+    this.quotaAbort?.abort()
+    this.quotaAbort = null
+    this.refreshPromise = null
+    this.refreshAgain = false
+    this.unsubSessions?.()
+    this.unsubSessions = null
+    this.unsubWorkspaces?.()
+    this.unsubWorkspaces = null
+    this.loading = false
+    this.quotaLoading = false
+    this.emit()
+  }
+
+  /** Revalidate cached prefixes after the native connection establishes a new host baseline. */
+  resetHistory(): void {
+    if (this.destroyed) return
+    this.verifiedSessions.clear()
+    this.inflightAbort?.abort()
+    this.inflightAbort = null
+    this.refreshPromise = null
+    this.refreshAgain = false
+    this.loading = false
+    this.emit()
+    if (this.enabled && this.attached) void this.refresh()
   }
 
   /**
@@ -199,7 +251,7 @@ export class UsageCollector {
   async refreshQuotas(): Promise<void> {
     this.quotaAbort?.abort()
     this.quotaAbort = null
-    if (this.destroyed || this.quotaProvider === null) {
+    if (this.destroyed || !this.enabled || this.quotaProvider === null) {
       this.quotaSnapshot = null
       this.quotaLoading = false
       this.emit()
@@ -234,15 +286,15 @@ export class UsageCollector {
   }
 
   /**
-   * Refresh usage records from `connection.api.sessions.list` and incremental
-   * `connection.api.sessions.history`.
+   * Refresh usage records using native projection progress and complete, incremental history pages.
    * @param force - When `true`, aborts any in-flight refresh and starts a fresh pass.
    */
   async refresh(force = false): Promise<void> {
-    if (this.destroyed) return
+    if (this.destroyed || !this.enabled) return
     if (this.refreshPromise !== null && !force) {
       return this.refreshPromise
     }
+    this.refreshAgain = false
 
     const run = async (): Promise<void> => {
       const conn = this.deps.getConnection()
@@ -262,28 +314,38 @@ export class UsageCollector {
         /* v8 ignore next -- aborted/destroyed guard */
         if (isStopped()) return
         const rawResp = listRes as { result?: { ok?: boolean; value?: { items?: UsageSessionSummary[] } } } | undefined
-        const items = rawResp?.result?.ok === true && Array.isArray(rawResp.result.value?.items)
-          ? rawResp.result.value.items
-          : []
+        if (rawResp?.result?.ok !== true || !Array.isArray(rawResp.result.value?.items)) return
+        const items = rawResp.result.value.items
 
         const nowMs = Date.now()
         const cutoffMs = nowMs - BACKFILL_CUTOFF_MS
         const needBackfill: UsageSessionSummary[] = []
 
         for (const item of items) {
-          if (item.blank) continue
+          if (item.blank) {
+            this.records.delete(item.sessionId)
+            continue
+          }
           const cached = this.records.get(item.sessionId)
           const seed = buildSummaryFallbackRollup(item)
           if (cached === undefined && seed !== null) {
             this.records.set(item.sessionId, seed)
           }
-          const stale = cached === undefined || !cached.hasModelDetail || item.updatedAt > cached.updatedAt
+          const sequence = item.projections?.asOfSeq
+          const stale = !this.verifiedSessions.has(item.sessionId) || cached?.historySeq === undefined || sequence === undefined
+            || sequence !== cached.historySeq || item.updatedAt > cached.updatedAt
           if (stale && item.updatedAt >= cutoffMs) {
             needBackfill.push(item)
           }
         }
 
-        needBackfill.sort((a, b) => b.updatedAt - a.updatedAt)
+        const eligibleIds = new Set(needBackfill.map(item => item.sessionId))
+        for (const id of this.historyAttempts.keys()) {
+          if (!eligibleIds.has(id)) this.historyAttempts.delete(id)
+        }
+        // Cold list watermarks and failed histories must not monopolize the bounded queue.
+        needBackfill.sort((a, b) => (this.historyAttempts.get(a.sessionId) ?? 0)
+          - (this.historyAttempts.get(b.sessionId) ?? 0) || b.updatedAt - a.updatedAt)
         const queue = needBackfill.slice(0, MAX_BACKFILL_SESSIONS)
         this.emit()
 
@@ -294,27 +356,12 @@ export class UsageCollector {
             cursor += 1
             /* v8 ignore next -- loop bounds guarantee summary exists */
             if (summary === undefined) continue
+            this.historyAttempts.set(summary.sessionId, ++this.historyAttempt)
             try {
-              const histRes = await conn.api.sessions.history(
-                { sessionId: summary.sessionId as SessionId, maxMessages: 200 },
-                abort.signal,
-              )
-              /* v8 ignore next -- aborted/destroyed guard */
-              if (isStopped()) return
-              const parsed = histRes as { result?: { ok?: boolean; value?: { events?: UsageHistoryEntry[] } } } | undefined
-              const events = parsed?.result?.ok === true && Array.isArray(parsed.result.value?.events)
-                ? parsed.result.value.events
-                : []
-              const rollup = extractUsageFromEvents(
-                summary.sessionId,
-                summary.cwd,
-                summary.updatedAt,
-                events,
-                summary.origin === 'subagent' || Boolean(summary.parentSessionId),
-                summary.parentSessionId ?? '',
-              )
-              if (rollup.calls > 0) {
+              const rollup = await this.readSessionUsage(conn, summary, abort.signal)
+              if (!isStopped() && rollup !== undefined) {
                 this.records.set(summary.sessionId, rollup)
+                this.verifiedSessions.add(summary.sessionId)
               }
             } catch {
               // Keep summary baseline rollup when individual history fetch fails.
@@ -345,23 +392,76 @@ export class UsageCollector {
     const promise = run().finally(() => {
       if (this.refreshPromise === promise) {
         this.refreshPromise = null
+        if (this.refreshAgain && this.enabled && !this.destroyed) void this.refresh()
       }
     })
     this.refreshPromise = promise
     return promise
   }
 
+  /** Read every missing history page before replacing a baseline or advancing its complete-history sequence. */
+  private async readSessionUsage(
+    conn: ConnectionHandle,
+    summary: UsageSessionSummary,
+    signal: AbortSignal,
+  ): Promise<SessionDailyModelRollup | undefined> {
+    const previous = this.records.get(summary.sessionId)
+    let checkpoint = this.verifiedSessions.has(summary.sessionId) ? previous?.historySeq : undefined
+    let base = checkpoint === undefined ? undefined : previous
+    const pages: UsageHistoryEntry[][] = []
+    let beforeSeq: number | undefined
+    let historySeq = -1
+    const isStopped = (): boolean => signal.aborted || this.destroyed
+    while (!isStopped()) {
+      const histRes = await conn.api.sessions.history({
+        sessionId: summary.sessionId as SessionId, maxMessages: 200,
+        ...beforeSeq === undefined ? {} : { beforeSeq },
+      }, signal)
+      if (isStopped()) return undefined
+      const parsed = histRes as { result?: { ok?: boolean; value?: { events?: UsageHistoryEntry[]; hasMore?: boolean } } }
+      const page = parsed.result?.ok === true ? parsed.result.value : undefined
+      if (!Array.isArray(page?.events)) return undefined
+      let oldest = Infinity
+      for (const { event } of page.events) {
+        oldest = Math.min(oldest, event.seq)
+        if (beforeSeq === undefined) historySeq = Math.max(historySeq, event.seq)
+      }
+      if (beforeSeq === undefined && checkpoint !== undefined && historySeq < checkpoint) {
+        checkpoint = undefined
+        base = undefined
+      }
+      // Refuse a non-advancing wire page instead of looping or publishing a truncated session.
+      if (page.hasMore === true && (!Number.isFinite(oldest) || (beforeSeq !== undefined && oldest >= beforeSeq))) return undefined
+      // Retain usage and route records only; conversation text and request prompts are not needed.
+      pages.push(page.events.filter(({ event }) => (checkpoint === undefined || event.seq > checkpoint)
+        && (event.type === 'request/context' || event.type === 'request/header'
+          || event.type === 'assistant/message' || (event.type === 'assistant/chunk'
+          && isPlainObject(event.data?.chunk) && event.data.chunk.type === 'usage')))
+        .map(({ event }) => {
+          const header = event.data?.header
+          const config = isPlainObject(header) ? header.config : undefined
+          return { event: { type: event.type, seq: event.seq, time: event.time,
+            data: event.type === 'request/header' ? { header: { config: { model: isPlainObject(config) ? config.model : undefined } } }
+              : event.type === 'request/context' ? { model: event.data?.model }
+                : { turn: event.data?.turn, step: event.data?.step, usage: event.data?.usage, chunk: event.data?.chunk,
+                  message: isPlainObject(event.data?.message) ? { source: event.data.message.source } : undefined },
+          } }
+        }))
+      if (page.hasMore !== true || (checkpoint !== undefined && oldest <= checkpoint)) {
+        const rollup = extractUsageFromEvents(summary.sessionId, summary.cwd, summary.updatedAt,
+          pages.reverse().flat(), summary.origin === 'subagent' || Boolean(summary.parentSessionId),
+          summary.parentSessionId ?? '', base)
+        return { ...rollup, historySeq, historyVersion: 2 }
+      }
+      beforeSeq = oldest
+    }
+    return undefined
+  }
+
   /** Abort in-flight requests and detach subscriptions. */
   destroy(): void {
+    this.setEnabled(false)
     this.destroyed = true
-    this.inflightAbort?.abort()
-    this.inflightAbort = null
-    this.quotaAbort?.abort()
-    this.quotaAbort = null
-    this.unsubSessions?.()
-    this.unsubSessions = null
-    this.unsubWorkspaces?.()
-    this.unsubWorkspaces = null
     this.listeners.clear()
   }
 
@@ -432,6 +532,12 @@ export class UsageCollector {
           }
         }
         const sessionId = typeof rec.sessionId === 'string' && rec.sessionId !== '' ? rec.sessionId : id
+        const tail = rec.lastUsage
+        const validTail = isPlainObject(tail) && typeof tail.model === 'string'
+          && typeof tail.time === 'number' && Number.isFinite(tail.time) && tail.time > 0
+          && [tail.turn, tail.step].every(value => value === null || (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0))
+          && [tail.input, tail.output, tail.cacheRead, tail.cacheWrite].every(value => typeof value === 'number' && Number.isFinite(value) && value >= 0)
+        const complete = rec.historyVersion === 2 && (tail === undefined || validTail)
         this.records.set(sessionId, {
           sessionId,
           updatedAt: sanitizeNum(rec.updatedAt),
@@ -440,6 +546,10 @@ export class UsageCollector {
           parentSessionId: typeof rec.parentSessionId === 'string' ? rec.parentSessionId : '',
           calls: sanitizeNum(rec.calls),
           hasModelDetail: rec.hasModelDetail === true,
+          ...complete && typeof rec.historySeq === 'number' && Number.isSafeInteger(rec.historySeq) && rec.historySeq >= -1
+            ? { historySeq: rec.historySeq, historyVersion: 2 as const,
+              ...typeof rec.historyModel === 'string' ? { historyModel: rec.historyModel } : {},
+              ...validTail ? { lastUsage: tail as unknown as UsageStepSample } : {} } : {},
           days: cleanDays,
         })
       }

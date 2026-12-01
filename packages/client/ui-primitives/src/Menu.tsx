@@ -64,7 +64,12 @@ const MEASURE_STYLE: CSSProperties = { visibility: 'hidden', left: 0, top: 0 }
  * @param props.selectedId - row shown as selected.
  * @param props.selectedIds - rows shown as selected when a menu contains independent option groups.
  * @param props.onSelect - row click callback (not called for disabled rows or submenu parents that only open children).
- * @param props.onClose - invoked on outside click or Escape.
+ * @param props.onClose - invoked on outside click or Escape; the owner closes the list or unmounts the Menu.
+ * @param props.getReturnFocusTarget - resolve the Escape focus target before
+ * onClose runs; return null to skip restoration. External or transient anchors
+ * must supply an owner element that survives closing. Otherwise Menu uses its
+ * own trigger. Focus returns after the close commit if the target is connected
+ * and enabled and the list has not reopened.
  * @param props.align - list alignment against the anchor (default 'start').
  * @param props.side - open below (`bottom`, default) or above (`top`) the anchor.
  * @param props.portal - render the list into document.body, fixed-positioned
@@ -87,7 +92,7 @@ const MEASURE_STYLE: CSSProperties = { visibility: 'hidden', left: 0, top: 0 }
  * by a hairline; they stay visible while the items above scroll.
  * @returns anchor wrapper with the conditional list.
  */
-export function Menu({ open, anchor, items, selectedId, selectedIds, onSelect, onClose, align = 'start', side = 'bottom', portal = false, closeOnPointerLeave = false, dense = false, compact = false, getAnchorRect, footer, className }: {
+export function Menu({ open, anchor, items, selectedId, selectedIds, onSelect, onClose, getReturnFocusTarget, align = 'start', side = 'bottom', portal = false, closeOnPointerLeave = false, dense = false, compact = false, getAnchorRect, footer, className }: {
   open: boolean
   anchor: ReactNode
   items: readonly MenuEntry[]
@@ -96,6 +101,7 @@ export function Menu({ open, anchor, items, selectedId, selectedIds, onSelect, o
   selectedIds?: readonly string[] | undefined
   onSelect: (id: string) => void
   onClose: () => void
+  getReturnFocusTarget?: () => HTMLElement | null
   align?: 'start' | 'end'
   side?: 'bottom' | 'top' | 'right'
   portal?: boolean
@@ -107,9 +113,23 @@ export function Menu({ open, anchor, items, selectedId, selectedIds, onSelect, o
 }) {
   const rootRef = useRef<HTMLSpanElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  const escapeFocusRef = useRef<HTMLElement | null>(null)
   const [openSubmenuId, setOpenSubmenuId] = useState<string | null>(null)
   const [fixedPos, setFixedPos] = useState<CSSProperties | null>(null)
   const { arm: armClose, cancel: cancelClose } = usePointerGrace(onClose)
+
+  // Unmount cleanup runs before DOM removal; the microtask restores focus
+  // after the close commit, including when the Menu itself is removed.
+  useLayoutEffect(() => () => {
+    const target = escapeFocusRef.current
+    escapeFocusRef.current = null
+    if (target === null) return
+    queueMicrotask(() => {
+      if (listRef.current !== null || !target.isConnected
+        || target.matches(':disabled, [aria-disabled="true"]')) return
+      target.focus()
+    })
+  }, [open])
 
   // Portal mode: fixed-position the list from the anchor rect before paint;
   // track the anchor while open (capture-phase scroll catches nested panes).
@@ -177,7 +197,15 @@ export function Menu({ open, anchor, items, selectedId, selectedIds, onSelect, o
       onClose()
     }
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return
+      e.preventDefault()
+      escapeFocusRef.current = getReturnFocusTarget !== undefined
+        ? getReturnFocusTarget()
+        : Array.from(rootRef.current?.querySelectorAll<HTMLElement>(
+          'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+        ) ?? []).find(element => listRef.current?.contains(element) !== true
+            && !element.matches(':disabled, [aria-disabled="true"]')) ?? null
+      onClose()
     }
     document.addEventListener('pointerdown', onPointerDown)
     document.addEventListener('keydown', onKeyDown)
@@ -185,7 +213,7 @@ export function Menu({ open, anchor, items, selectedId, selectedIds, onSelect, o
       document.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
     }
-  }, [open, onClose])
+  }, [open, onClose, getReturnFocusTarget])
 
   // A close from selection/Escape/outside click outruns a pending grace close;
   // left armed it would shut a list reopened inside the grace window. Its own

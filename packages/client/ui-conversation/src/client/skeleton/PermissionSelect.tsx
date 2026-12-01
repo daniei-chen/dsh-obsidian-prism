@@ -137,7 +137,8 @@ export function PermissionSelect({ value, locked, command, t }: PermissionSelect
         anchor={
           <button
             type="button"
-            className={css.trigger}
+            className={clsx(css.trigger, open && css.triggerOpen)}
+            data-permission-trigger=""
             aria-label={t('input.accessMode', { name: current === undefined ? displayName(currentValue) : optionLabel(current) })}
             title={current?.description}
             disabled={locked || busy}
@@ -146,9 +147,11 @@ export function PermissionSelect({ value, locked, command, t }: PermissionSelect
             {permissionGlyph(currentValue) !== undefined && (
               <span className={css.triggerIcon} aria-hidden>{permissionGlyph(currentValue)}</span>
             )}
-            <span className={css.triggerLabel} data-permission-label="">{current === undefined ? displayName(currentValue) : optionLabel(current)}</span>
+            {(open || permissionGlyph(currentValue) === undefined) && (
+              <span className={css.triggerLabel} data-permission-label="">{current === undefined ? displayName(currentValue) : optionLabel(current)}</span>
+            )}
             {/* Same glyph + open rotation as the sibling ModelSelect trigger. */}
-            <span className={clsx(css.chevron, open && css.chevronOpen)} aria-hidden>
+            <span className={clsx(css.chevron, open && css.chevronOpen)} aria-hidden hidden={!open}>
               <IconChevronDownOutline14 />
             </span>
           </button>

@@ -36,11 +36,17 @@ export function PrismBrandMark({ size, className, useStore }: PrismBrandMarkComp
   }
 
   return (
-    <PrismWhaleEmblem
-      size={size}
-      className={className}
-      logoInk={logoInk}
-      accentTone={accentTone}
-    />
+    <span
+      aria-hidden="true"
+      data-prism-brand-seat=""
+      style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: size, height: size * 17.04 / 23.16 }}
+    >
+      <PrismWhaleEmblem
+        size={size}
+        className={className}
+        logoInk={logoInk}
+        accentTone={accentTone}
+      />
+    </span>
   )
 }

@@ -45,7 +45,7 @@ function fakeApi(
         rpcId: 'r',
         result: {
           ok: true as const,
-          value: { writable: options.readOnly !== true, hasDocument: true, namespaces: [] },
+          value: { writable: options.readOnly !== true, hasDocument: true, namespaces: [{ ns: 'agent-presets', registrationId: 'fixture-registration' as never, revision: 0, schema: {}, value: { default: presets.find(preset => preset.isDefault)?.id }, applies: 'live', secrets: [] }] },
         },
       }),
       update: (payload: { ns: string; patch: unknown }) => {
@@ -58,7 +58,7 @@ function fakeApi(
         for (const preset of presets) {
           preset.isDefault = preset.id === (payload.patch as { default?: string }).default
         }
-        return Promise.resolve({ rpcId: 'r', result: { ok: true as const, value: {} } })
+        return Promise.resolve({ rpcId: 'r', result: { ok: true as const, value: { ns: 'agent-presets', registrationId: 'fixture-registration' as never, revision: 0, schema: {}, value: { default: presets.find(preset => preset.isDefault)?.id }, applies: 'live', secrets: [] } } })
       },
     },
   } as unknown as IApiClient

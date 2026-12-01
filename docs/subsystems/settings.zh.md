@@ -15,6 +15,13 @@ namespace 命名用户文档中一个归插件所有的分节。brand 防止调�
 type SettingsNamespace = Branded<'SettingsNamespace'>
 ```
 
+每次注册生成独立的 `SettingsRegistrationId`，提供方重启后也不同。`revision` 只在该身份内递增；替代注册从零开始。
+
+```ts type-equiv
+/** Identity of one live namespace registration; changes across re-registration and provider restart. */
+type SettingsRegistrationId = Branded<'SettingsRegistrationId'>
+```
+
 ## 注册
 
 注册把 schemastery schema 绑定到调用方插件 fiber 上的 namespace——dispose（资源释放）该 fiber 即移除 namespace 及其观察者。options 携带组合层、owner 的生效时机，以及一个可选的、用于校验 schema 表达不了的约束的钩子。
@@ -100,15 +107,19 @@ interface SettingsScope<T> {
 ```ts type-equiv
 /** One registered namespace as surfaced to configuration UIs. */
 interface SettingsDescriptor {
+  // TODO(settings-namespace-vocabulary): Rename `ns` to `namespace` across the
+  // public API, provider contract, implementations, tests, and consumers.
   /** The registered namespace. */
   ns: SettingsNamespace
+  /** Identity of this registration, independent of its raw-section revision. */
+  registrationId: SettingsRegistrationId
   /** Serialized schemastery schema (`schema.toJSON()`). */
   schema: unknown
   /** Current resolved value. */
   value: unknown
   /**
-   * Monotonic revision of the raw user section this descriptor was read at.
-   * Send it back as `expectedRevision` on a write to refuse a stale one.
+   * Revision of the raw user section within this registration, starting at zero.
+   * Pair it with registrationId when fencing a write.
    */
   revision: number
   /** Registrant's composition `base` layer (detached), when one was declared. */
@@ -152,6 +163,8 @@ interface SettingsDescribeOptions {
 }
 ```
 
+服务的 `update`／`replace`／`mutate` 可在第四参数携带 `expectedRegistrationId`；owner scope 始终捕获该身份。线路写入必须提供它。移除或替换抛出 `SettingsRegistrationConflictError`，由线路映射为 `settings-registration-conflict`；同注册内的版本冲突仍为 `SettingsConflictError`／`settings-conflict`。身份围栏在入队、执行及持久化返回后核对，已退休 owner 不能写入替代注册。
+
 ## 变更提交
 
 每次提交的变更——进程内写入或提供方观察到的外部编辑——在新值成为权威值之后发出 `settings/updated (ns, next, prev, source)`，解析值深相等时绝不发出。source 标记区分两条入口路径。
@@ -160,6 +173,8 @@ interface SettingsDescribeOptions {
 /** Origin of one committed settings change. */
 type SettingsUpdateSource = 'update' | 'provider'
 ```
+
+`settings/registrations-updated ()` 在注册或移除后使目录失效，即使原始文档与解析值均未变化；配置客户端重新读取描述，以观察新身份。
 
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 
@@ -222,8 +237,9 @@ get(ns: SettingsNamespace): unknown
  * @param patch - plain-object patch over the user section.
  * @param expectedRevision - the descriptor `revision` the caller read; a
  *   namespace that moved past it rejects with {@link SettingsConflictError}.
+ * @param expectedRegistrationId - descriptor identity; rejects removal or replacement, even at the same revision.
  */
-async update(ns: SettingsNamespace, patch: object, expectedRevision?: number): Promise<void>
+async update( ns: SettingsNamespace, patch: object, expectedRevision?: number, expectedRegistrationId?: SettingsRegistrationId, ): Promise<void>
 
 /**
  * Replace one registered namespace's user section wholesale, validate,
@@ -234,8 +250,9 @@ async update(ns: SettingsNamespace, patch: object, expectedRevision?: number): P
  * @param section - the complete next user section.
  * @param expectedRevision - the descriptor `revision` the caller read; a
  *   namespace that moved past it rejects with {@link SettingsConflictError}.
+ * @param expectedRegistrationId - descriptor identity; rejects removal or replacement, even at the same revision.
  */
-async replace(ns: SettingsNamespace, section: object, expectedRevision?: number): Promise<void>
+async replace( ns: SettingsNamespace, section: object, expectedRevision?: number, expectedRegistrationId?: SettingsRegistrationId, ): Promise<void>
 
 /**
  * Apply path-addressed edits to one registered namespace's user section,
@@ -248,8 +265,9 @@ async replace(ns: SettingsNamespace, section: object, expectedRevision?: number)
  * @param ops - ordered path edits; later ops observe earlier ones.
  * @param expectedRevision - the descriptor `revision` the caller read; a
  *   namespace that moved past it rejects with {@link SettingsConflictError}.
+ * @param expectedRegistrationId - descriptor identity; rejects removal or replacement, even at the same revision.
  */
-async mutate(ns: SettingsNamespace, ops: readonly SettingsPathOp[], expectedRevision?: number): Promise<void>
+async mutate( ns: SettingsNamespace, ops: readonly SettingsPathOp[], expectedRevision?: number, expectedRegistrationId?: SettingsRegistrationId, ): Promise<void>
 ```
 
 Source: [`packages/settings/settings/src/index.ts`](../../packages/settings/settings/src/index.ts)
@@ -277,6 +295,23 @@ One registered namespace's RAW user section changed, whether or not the resolved
  * @mode emit
  */
 'settings/document-updated'(ns: SettingsNamespace, revision: number): void
+```
+
+Source: [`packages/settings/settings/src/types.ts`](../../packages/settings/settings/src/types.ts)
+
+<a id="settingsregistrations-updated--emit"></a>
+
+#### `settings/registrations-updated` — emit
+
+A namespace was registered or removed. Configuration clients reload the namespace directory. Listener containment matches settings/updated.
+
+```ts cordis-catalog
+/**
+ * A namespace was registered or removed. Configuration clients reload the namespace directory.
+ * Listener containment matches settings/updated.
+ * @mode emit
+ */
+'settings/registrations-updated'(): void
 ```
 
 Source: [`packages/settings/settings/src/types.ts`](../../packages/settings/settings/src/types.ts)

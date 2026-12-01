@@ -99,6 +99,44 @@ describe('JsonTree', () => {
     })
   })
 
+  it.each(['leaf', 'expandable', 'root'] as const)('returns Escape focus to the surviving %s after removing the copy anchor', async (kind) => {
+    const view = render(<JsonTree data={{ first: { a: 1 }, second: { b: 2 }, leaf: 'value' }} />)
+    const tree = screen.getByRole('tree')
+    const rows = within(tree).getAllByRole('treeitem')
+    const row = kind === 'root'
+      ? view.container.querySelector<HTMLElement>('[data-json-root-row]')!
+      : rows[kind === 'leaf' ? 2 : 1]!
+    const target = kind === 'expandable'
+      ? within(row).getByRole('button', { name: 'Expand JSON node' })
+      : row
+    const onFocus = vi.fn(() => screen.queryByRole('button', { name: /Copy/ }) === null)
+    target.addEventListener('focus', onFocus)
+
+    fireEvent.mouseOver(row)
+    const copyButton = screen.getByRole('button', { name: /Copy/ })
+    fireEvent.contextMenu(copyButton)
+    const item = screen.getByRole('menuitem', { name: 'Copy property path' })
+    item.focus()
+    fireEvent.keyDown(item, { key: 'Escape', isComposing: true })
+    expect(screen.getByRole('menu')).toBeDefined()
+    expect(document.activeElement).toBe(item)
+
+    fireEvent.keyDown(item, { key: 'Escape' })
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(copyButton.isConnected).toBe(false)
+    await waitFor(() => { expect(document.activeElement).toBe(target) })
+    expect(onFocus).toHaveReturnedWith(true)
+    expect(writeText).not.toHaveBeenCalled()
+    if (kind === 'expandable') {
+      expect(target.tabIndex).toBe(0)
+      expect(within(rows[0]!).getByRole('button').tabIndex).toBe(-1)
+      fireEvent.keyDown(target, { key: 'ArrowRight' })
+      expect(target.getAttribute('aria-expanded')).toBe('true')
+    } else {
+      expect(target.tabIndex).toBe(-1)
+    }
+  })
+
   it('renders empty containers, JSON-adjacent primitives, and bounded deep previews', () => {
     const anonymous = Object.defineProperty(() => {}, 'name', { value: '' })
     const date = new Date('2026-07-28T00:00:00.000Z')

@@ -1,35 +1,40 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getByRole } from '@testing-library/react'
+import { PendingWait } from '@deepseek-ai/dsh-client-runtime/client'
+import { conversationSnapshot } from '@deepseek-ai/dsh-client-test-runtime'
+import { DEEPY_WHALE_ART_URL } from '../src/client/assets/deepy-whale.ts'
 import {
-  computeBounceStep,
-  DEEPY_CANVAS_H,
-  DEEPY_CANVAS_W,
-  DEEPY_DOZE_AFTER_MS,
-  DEEPY_PET_HOLD_MS,
-  DEEPY_SPRITES,
-  DEEPY_SYMBOLS,
-  DEEPY_TICK_MS,
-  DeepyMascotController,
-  renderDeepyFrame,
-  WHALE_SPOUT_FRAMES,
-  type DeepyPhysicsState,
+  computeBounceStep, DEEPY_CANVAS_H, DEEPY_CANVAS_W, DEEPY_DOZE_AFTER_MS,
+  DEEPY_PET_HOLD_MS, DEEPY_TICK_MS, DeepyMascotController, type DeepyPhysicsState,
 } from '../src/client/runtime/deepy-mascot.ts'
+import { DeepyWhaleArtwork } from '../src/client/runtime/deepy-whale-art.ts'
 
-function createMock2DContext(): CanvasRenderingContext2D {
+
+function createMock2DContext() {
+  const spies = {
+    clearRect: vi.fn(), fillRect: vi.fn(), setTransform: vi.fn(), save: vi.fn(),
+    translate: vi.fn(), rotate: vi.fn(), scale: vi.fn(), restore: vi.fn(),
+    drawImage: vi.fn(), beginPath: vi.fn(), ellipse: vi.fn(), fill: vi.fn(),
+  }
   return {
     imageSmoothingEnabled: true,
     fillStyle: '',
-    clearRect: vi.fn(),
-    fillRect: vi.fn(),
-  } as unknown as CanvasRenderingContext2D
+    ...spies,
+    spies,
+  } as unknown as CanvasRenderingContext2D & { spies: typeof spies }
 }
 
-describe('Feature #14: Deepy Pixel Whale Mascot & Physics', () => {
+describe('Deepy pixel whale companion and physics', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     document.body.replaceChildren()
     document.documentElement.removeAttribute('data-ag-cs-has-mascot')
     document.documentElement.removeAttribute('data-ag-cs-win-blur')
+    vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(1536)
+    vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true)
   })
 
   afterEach(() => {
@@ -37,32 +42,23 @@ describe('Feature #14: Deepy Pixel Whale Mascot & Physics', () => {
     vi.restoreAllMocks()
   })
 
-  it('renders 16x10 Deepy whale sprites, symbols, and whaleSpout0/1/2 frames onto 2D canvas', () => {
-    const ctx2d = createMock2DContext()
-    renderDeepyFrame(ctx2d, [
-      DEEPY_SPRITES.shadow!,
-      DEEPY_SPRITES.stand!,
-      DEEPY_SPRITES.loaf!,
-      DEEPY_SPRITES.squash!,
-      DEEPY_SPRITES.stretch!,
-      DEEPY_SPRITES.flat!,
-      DEEPY_SPRITES.turnL!,
-      DEEPY_SPRITES.turnR!,
-      DEEPY_SPRITES.leanL!,
-      DEEPY_SPRITES.leanR!,
-      DEEPY_SPRITES.peek!,
-      DEEPY_SPRITES.happy!,
-      DEEPY_SPRITES.error!,
-      ...WHALE_SPOUT_FRAMES,
-      DEEPY_SYMBOLS.heart!,
-      DEEPY_SYMBOLS.spark!,
-      DEEPY_SYMBOLS.z1!,
-      DEEPY_SYMBOLS.z2!,
-      DEEPY_SYMBOLS.sweat!,
-      { ox: 0, oy: 0, rows: ['?'] },
-    ])
-    expect(ctx2d.imageSmoothingEnabled).toBe(false)
-    expect((ctx2d.fillRect as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThan(100)
+  it('paints the transparent 2:1 pixel whale without distorting it', () => {
+    const context = createMock2DContext()
+    const painter = new DeepyWhaleArtwork(document, vi.fn())
+    painter.paint(context, { width: DEEPY_CANVAS_W, height: DEEPY_CANVAS_H, pose: 'stand', phase: 0, animated: false })
+    expect(DEEPY_WHALE_ART_URL.startsWith('data:image/png;base64,')).toBe(true)
+    const encoded = DEEPY_WHALE_ART_URL.slice('data:image/png;base64,'.length)
+    const png = Buffer.from(encoded, 'base64')
+    expect(png.equals(readFileSync(resolve(process.cwd(), 'packages/client/ui-prism/src/client/assets/deepy-whale-v2.png')))).toBe(true)
+    expect(png.readUInt32BE(16)).toBe(128)
+    expect(png.readUInt32BE(20)).toBe(64)
+    expect(png.byteLength).toBeLessThan(1024)
+    expect(context.spies.drawImage).toHaveBeenCalledOnce()
+    expect(context.spies.clearRect).toHaveBeenCalledWith(0, 0, DEEPY_CANVAS_W, DEEPY_CANVAS_H)
+    expect(context.imageSmoothingEnabled).toBe(false)
+    expect(context.spies.drawImage).toHaveBeenCalledWith(expect.any(HTMLImageElement), -36, -18, 72, 36)
+    expect(context.spies.fill).not.toHaveBeenCalled()
+    painter.dispose()
   })
 
   it('simulates ballistic drag/throw bounce physics and wall clamping', () => {
@@ -97,7 +93,35 @@ describe('Feature #14: Deepy Pixel Whale Mascot & Physics', () => {
     expect(state.thrown).toBe(false)
   })
 
-  it('mounts inside [data-composer-card], stamps 46px clearance, handles click/pet/drag/keyboard, sleep & VRAM reclaim', () => {
+  it('varies pose and streaming feedback without adding sleep decoration', () => {
+    const context = createMock2DContext()
+    const painter = new DeepyWhaleArtwork(document, vi.fn())
+    painter.paint(context, { width: 100, height: 70, pose: 'thinking', phase: 5, animated: true })
+    expect(context.spies.rotate).toHaveBeenLastCalledWith(-0.055)
+    painter.paint(context, { width: 100, height: 70, pose: 'sleep', phase: 0, animated: false })
+    expect(context.globalAlpha).toBe(0.85)
+    expect(context.spies.fill).not.toHaveBeenCalled()
+    painter.paint(context, { width: 100, height: 70, pose: 'streaming', phase: 1, animated: true })
+    expect(context.spies.fill).toHaveBeenCalledOnce()
+    expect(context.spies.ellipse).toHaveBeenCalledOnce()
+    painter.dispose()
+  })
+
+  it('discards late artwork notifications after release', () => {
+    const context = createMock2DContext()
+    const ready = vi.fn()
+    const painter = new DeepyWhaleArtwork(document, ready)
+    painter.paint(context, { width: 100, height: 70, pose: 'stand', phase: 0, animated: false })
+    const image = context.spies.drawImage.mock.calls[0]?.[0] as HTMLImageElement
+    image.onload?.(new Event('load'))
+    expect(ready).toHaveBeenCalledOnce()
+    painter.dispose()
+    image.onload?.(new Event('load'))
+    expect(ready).toHaveBeenCalledOnce()
+    expect(painter.paint(context, { width: 100, height: 70, pose: 'stand', phase: 0, animated: false })).toBe(false)
+  })
+
+  it('mounts inside the native composer, retains clearance markers, handles interaction, sleep, and VRAM reclaim', () => {
     const ctx2d = createMock2DContext()
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx2d)
 
@@ -123,16 +147,27 @@ describe('Feature #14: Deepy Pixel Whale Mascot & Physics', () => {
     seat.appendChild(stack)
     document.body.appendChild(seat)
 
-    let provideSnap: { sessionId?: string } | undefined = { sessionId: 's-1' }
+    let provideSnap: { sessionId?: string } = { sessionId: 's-1' }
     let provideCb: (() => void) | undefined
-    let sessionSnap = { running: false, promptError: null as unknown, openError: null as unknown }
+    let sessionSnap = {
+      ...conversationSnapshot('s-1' as never),
+      pending: [new PendingWait('question', 'r-1' as never, 's-1' as never, { questions: [{ id: 'q', question: 'Continue?' }] }, vi.fn())],
+    }
+    let sessionCb: (() => void) | undefined
+    const sessionFace = {
+      getSnapshot: () => sessionSnap,
+      subscribe: (cb: () => void) => {
+        sessionCb = cb
+        return () => { sessionCb = undefined }
+      },
+    }
     const sessionsMock = {
       currentProvideInfo: {
         getSnapshot: () => provideSnap,
         subscribe: (cb: () => void) => { provideCb = cb; return () => {} },
       },
       scope: () => ({ id: 'scope-1' }),
-      sessionOf: () => ({ getSnapshot: () => sessionSnap }),
+      sessionOf: () => sessionFace,
     }
 
     const ctrl = new DeepyMascotController(document, () => sessionsMock as never)
@@ -142,6 +177,8 @@ describe('Feature #14: Deepy Pixel Whale Mascot & Physics', () => {
     const actor = card.querySelector<HTMLElement>('.ag-v2-mascot-actor')!
     const canvas = card.querySelector<HTMLCanvasElement>('.ag-v2-mascot-canvas')!
     expect(stage).not.toBeNull()
+    expect(stage.hasAttribute('aria-hidden')).toBe(false)
+    expect(getByRole(card, 'button', { name: 'Deepy' })).toBe(actor)
     expect(stage.getAttribute('data-ag-cs-mascot-species')).toBe('whale')
     expect(card.getAttribute('data-ag-cs-mascot-anchor')).toBe('composer')
     expect(document.documentElement.getAttribute('data-ag-cs-has-mascot')).toBe('1')
@@ -150,10 +187,11 @@ describe('Feature #14: Deepy Pixel Whale Mascot & Physics', () => {
     expect(canvas.width).toBe(DEEPY_CANVAS_W)
     expect(canvas.height).toBe(DEEPY_CANVAS_H)
 
-    // Peek mode active because [data-approval-panel] is present
+    // Native pending interaction uses the existing peek pose.
     expect(stage.getAttribute('data-ag-mascot-peek')).toBe('1')
     expect(ctrl.getPose()).toBe('peek')
     approval.remove()
+    sessionSnap = { ...sessionSnap, pending: [] }
     ctrl.syncStageState()
     expect(stage.hasAttribute('data-ag-mascot-peek')).toBe(false)
 
@@ -180,6 +218,16 @@ describe('Feature #14: Deepy Pixel Whale Mascot & Physics', () => {
     vi.advanceTimersByTime(1700)
 
     // Drag & throw (>= 3 throws triggers dizzy error) + pointer capture & cancel guards
+    stage.getBoundingClientRect = () => ({
+      width: 480, height: 84, left: 0, top: 0, right: 480, bottom: 84, x: 0, y: 0, toJSON: () => {},
+    })
+    Object.defineProperty(actor, 'offsetLeft', { configurable: true, value: 320 })
+    Object.defineProperty(actor, 'offsetWidth', { configurable: true, value: 80 })
+    actor.dispatchEvent(new MouseEvent('pointerdown', { button: 0, clientX: 100, clientY: 50 }))
+    actor.dispatchEvent(new MouseEvent('pointermove', { clientX: 600, clientY: 50 }))
+    expect(actor.style.transform).toContain('translate3d(80px, 0px, 0)')
+    actor.dispatchEvent(new MouseEvent('pointercancel', { clientX: 600, clientY: 50 }))
+
     actor.setPointerCapture = vi.fn(() => { throw new Error('no pointer') })
     actor.releasePointerCapture = vi.fn(() => { throw new Error('no pointer') })
     // Secondary mouse button & mismatched pointerId & pointermove before drag threshold
@@ -238,8 +286,8 @@ describe('Feature #14: Deepy Pixel Whale Mascot & Physics', () => {
     vi.advanceTimersByTime(400)
 
     // Session runtime reactions: streaming (multi-tick), thinking (multi-tick), error
-    sessionSnap = { running: true, promptError: null, openError: null }
-    provideCb?.()
+    sessionSnap = { ...sessionSnap, running: true }
+    sessionCb?.()
     expect(ctrl.getPose()).toBe('streaming')
     vi.advanceTimersByTime(DEEPY_TICK_MS * 2 + 20)
 
@@ -247,16 +295,17 @@ describe('Feature #14: Deepy Pixel Whale Mascot & Physics', () => {
     thinkEl.setAttribute('data-variant', 'think')
     thinkEl.setAttribute('data-state', 'running')
     document.body.appendChild(thinkEl)
-    ctrl.syncStageState()
+    sessionSnap = { ...sessionSnap, partial: { turn: 1, step: 1, blocks: [{ kind: 'reasoning', text: 'Thinking' }] } }
+    sessionCb?.()
     expect(ctrl.getPose()).toBe('thinking')
     vi.advanceTimersByTime(DEEPY_TICK_MS * 4 + 20)
     thinkEl.remove()
 
-    sessionSnap = { running: false, promptError: new Error('boom'), openError: null }
-    provideCb?.()
+    sessionSnap = { ...sessionSnap, running: false, partial: null, lastAgentError: 'boom' }
+    sessionCb?.()
     expect(ctrl.getPose()).toBe('error')
-    sessionSnap = { running: false, promptError: null, openError: null }
-    provideSnap = undefined
+    sessionSnap = { ...sessionSnap, lastAgentError: null }
+    provideSnap = {}
     const stopBtn = document.createElement('button')
     stopBtn.setAttribute('data-composer-submit', '')
     stopBtn.setAttribute('data-composer-stop', '')
@@ -291,13 +340,13 @@ describe('Feature #14: Deepy Pixel Whale Mascot & Physics', () => {
     expect(canvas.width).toBe(DEEPY_CANVAS_W)
 
     // Configure off -> clean unmount; destroy -> clean teardown
-    ctrl.configure({ enabled: true, mascot: 'off', motionLevel: 'ultra', osReducedMotion: false })
+    ctrl.configure({ enabled: true, mascot: 'off', habitat: 'auto', motionLevel: 'ultra', osReducedMotion: false })
     expect(card.querySelector('.ag-cs-mascot-stage')).toBeNull()
 
-    ctrl.configure({ enabled: true, mascot: 'whale', motionLevel: 'off', osReducedMotion: true })
-    expect(card.querySelector('.ag-cs-mascot-stage')).toBeNull()
+    ctrl.configure({ enabled: true, mascot: 'whale', habitat: 'auto', motionLevel: 'off', osReducedMotion: true })
+    expect(card.querySelector('.ag-cs-mascot-stage')).not.toBeNull()
 
-    ctrl.configure({ enabled: true, mascot: 'whale', motionLevel: 'ultra', osReducedMotion: false })
+    ctrl.configure({ enabled: true, mascot: 'whale', habitat: 'auto', motionLevel: 'ultra', osReducedMotion: false })
     expect(card.querySelector('.ag-cs-mascot-stage')).not.toBeNull()
 
     // Undefined scope & card outside [data-composer-root] clearance early-return
@@ -359,7 +408,7 @@ describe('Feature #14: Deepy Pixel Whale Mascot & Physics', () => {
     // SSR undefined document & missing Observer fallback guards
     const ssrCtrl = new DeepyMascotController(undefined)
     ssrCtrl.attach()
-    ssrCtrl.configure({ enabled: true, mascot: 'whale', motionLevel: 'ultra', osReducedMotion: false })
+    ssrCtrl.configure({ enabled: true, mascot: 'whale', habitat: 'auto', motionLevel: 'ultra', osReducedMotion: false })
     expect(ssrCtrl.isSleeping()).toBe(false)
     ssrCtrl.destroy()
 
@@ -367,7 +416,7 @@ describe('Feature #14: Deepy Pixel Whale Mascot & Physics', () => {
     vi.stubGlobal('ResizeObserver', undefined)
     vi.stubGlobal('requestAnimationFrame', undefined)
     const noObsCtrl = new DeepyMascotController(document)
-    noObsCtrl.configure({ enabled: true, mascot: 'whale', motionLevel: 'ultra', osReducedMotion: false })
+    noObsCtrl.configure({ enabled: true, mascot: 'whale', habitat: 'auto', motionLevel: 'ultra', osReducedMotion: false })
     noObsCtrl.attach()
     const noObsActor = card.querySelector<HTMLElement>('.ag-v2-mascot-actor')!
     noObsActor.dispatchEvent(new MouseEvent('pointerdown', { button: 0, clientX: 40, clientY: 40 }))

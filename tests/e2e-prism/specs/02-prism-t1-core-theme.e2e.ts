@@ -12,6 +12,7 @@ import {
 import {
   closeSettingsModal,
   findPrismSettingRow,
+  importPrismConfigViaUi,
   openPrismControlCenter,
   resetPrismDefaultsViaUi,
   selectPrismTab,
@@ -768,7 +769,7 @@ describe('Prism Tier 1 Core Theme & Interaction Specs (Features #4–#12)', () =
       }
     })
 
-    it('T1-F08-5: CJK readability applies 1.7x line-height and tabular-nums on tables', async () => {
+    it('T1-F08-5: Chinese paragraphs and tables retain native typography metrics', async () => {
       const cjkProc = await startDshProcess({
         useMock: true,
         themePreference: 'dark',
@@ -785,7 +786,7 @@ describe('Prism Tier 1 Core Theme & Interaction Specs (Features #4–#12)', () =
         await sendPrompt(page, '请用中文解释棱镜折射原理')
         await waitForSettledReply(page, 45_000)
 
-        const metrics = await page.evaluate(() => {
+        const readMetrics = () => page.evaluate(() => {
           const p = document.querySelector('[data-assistant-markdown] p')
           const td = document.querySelector('[data-assistant-markdown] td')
           const pStyle = p !== null ? getComputedStyle(p) : null
@@ -801,12 +802,15 @@ describe('Prism Tier 1 Core Theme & Interaction Specs (Features #4–#12)', () =
             tabularNums: tdStyle?.fontVariantNumeric ?? '',
           }
         })
-        expect(metrics.cjkAttr).toBe('1')
+        const metrics = await readMetrics()
+        expect(metrics.cjkAttr).toBeNull()
         expect(metrics.fontSize).toBeGreaterThan(0)
-        expect(metrics.lineHeight / metrics.fontSize).toBeGreaterThanOrEqual(1.65)
-        expect(metrics.letterSpacingPx).toBeGreaterThan(0)
+        expect(metrics.lineHeight).toBeGreaterThanOrEqual(metrics.fontSize)
         expect(metrics.hasTd).toBe(true)
-        expect(metrics.tabularNums).toContain('tabular-nums')
+        await importPrismConfigViaUi(page, { enabled: false })
+        await closeSettingsModal(page)
+        await expect.poll(async () => await page.locator('html').getAttribute('data-ag-cs-style')).toBeNull()
+        expect(await readMetrics()).toEqual(metrics)
       } finally {
         await context.close()
         await cjkProc.stop()

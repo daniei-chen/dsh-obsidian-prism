@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-08-06-web-markdown-incremental-ast-renderer.md
-2026-08-06-web-markdown-incremental-ast-renderer.md: 3599bfcc78dc4eefe5e82f461a469bdba15f3aae
-2026-08-06-web-markdown-incremental-ast-renderer.zh.md: 70261f5ef9800308e68762d14255d50d3c9bb908
+2026-08-06-web-markdown-incremental-ast-renderer.md: 137f0ef0e3fcc08f091534589520926ce56181fb
+2026-08-06-web-markdown-incremental-ast-renderer.zh.md: c2322eddf61eae5a93e96eb7cf91521d5fdc7fc2

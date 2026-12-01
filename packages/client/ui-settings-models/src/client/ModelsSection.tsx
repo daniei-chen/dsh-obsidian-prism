@@ -105,15 +105,22 @@ export async function removeProviderProfile(
   target: { settingsNs: string; settingsPath: readonly string[]; credentialRef?: string },
 ): Promise<string | undefined> {
   try {
+    const namespace = controller.store.getSnapshot().namespaces.get(target.settingsNs)
+    if (namespace === undefined) return 'Provider settings are unavailable. Reload settings and retry.'
     if (target.credentialRef !== undefined) {
       const credential = await api.credentials.unset({ ref: target.credentialRef })
       if (!credential.result.ok) return credential.result.error.message
     }
     const response = await api.settings.mutate({
       ns: target.settingsNs,
+      expectedRegistrationId: namespace.registrationId,
+      expectedRevision: namespace.revision,
       ops: [{ op: 'unset', path: [...target.settingsPath] }],
     })
     if (!response.result.ok) return response.result.error.message
+    if (response.result.value.registrationId !== namespace.registrationId) {
+      return 'Provider settings response did not confirm the saved registration. Reload settings and retry.'
+    }
   } catch (error) {
     // The transport rejected rather than answering; the caller must be able
     // to retry the idempotent operation instead of the row silently staying.
@@ -448,6 +455,7 @@ function Loaded({ injected }: { injected: ModelsSectionFace }): ReactNode {
                   protocols={protocols}
                   /* v8 ignore next -- the card only opens from a button disabled without this namespace */
                   revision={state.namespaces.get('llm-pi-ai')?.revision ?? 0}
+                  registrationId={state.namespaces.get('llm-pi-ai')?.registrationId}
                   api={api}
                   t={t}
                   readOnly={!state.writable}

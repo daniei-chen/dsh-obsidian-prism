@@ -23,9 +23,14 @@ import {
   waitForSettledReply,
 } from '../helpers/onboarding.ts'
 import {
+  assertNativeContextFallback,
+  assertNativePrismLayout,
+  assertPrismTelemetryTrigger,
   closeSettingsModal,
+  enablePrismDashboard,
   findPrismSettingRow,
   openPrismControlCenter,
+  openPrismTelemetryContext,
   openSettingsModal,
   resetPrismDefaultsViaUi,
   selectPrismTab,
@@ -800,7 +805,7 @@ describe('Prism Tier 2 Boundary, Negative, Fallback & Security Specs (Features #
           await waitForSettledReply(page, 45_000)
           if (i < 6) {
             await page.locator('[data-sidebar-new-session]').first().click()
-            await page.locator('.ag-cs-home-panel').waitFor({ state: 'visible', timeout: 10_000 })
+            await page.locator('[data-phase="hero"] [data-composer-root]').waitFor({ state: 'visible', timeout: 10_000 })
           }
         }
         const showMore = page.locator('[data-sidebar-workspaces] button').filter({ hasText: /Show \d+ more|显示其余/i })
@@ -1379,11 +1384,12 @@ describe('Prism Tier 2 Boundary, Negative, Fallback & Security Specs (Features #
       try {
         await page.goto(proc.baseUrl, { waitUntil: 'load' })
         await assertAppReady(page)
-        const homePanel = page.locator('.ag-cs-home-panel')
+        const homePanel = await enablePrismDashboard(page)
         await homePanel.getByRole('tab', { name: /Models|模型/i }).click()
         const modelsText = await homePanel.innerText()
         expect(modelsText).not.toMatch(/NaN|undefined/)
       } finally {
+        await resetPrismDefaultsViaUi(page).catch(() => {})
         await context.close()
       }
     })
@@ -1394,6 +1400,7 @@ describe('Prism Tier 2 Boundary, Negative, Fallback & Security Specs (Features #
         await page.goto(proc.baseUrl, { waitUntil: 'load' })
         await assertAppReady(page)
         const panel = await openPrismControlCenter(page)
+        await selectPrismTab(panel, 'appearance', /Appearance|外观/i)
         await setPrismOption(panel, 'homeLayout', 'off', /^Off$|隐藏|关闭/i)
         expect(await page.locator('.ag-cs-home-panel').count()).toBe(0)
         await setPrismOption(panel, 'homeLayout', 'classic', /Classic|经典/i)
@@ -1412,10 +1419,12 @@ describe('Prism Tier 2 Boundary, Negative, Fallback & Security Specs (Features #
       try {
         await page.goto(proc.baseUrl, { waitUntil: 'load' })
         await assertAppReady(page)
+        await enablePrismDashboard(page)
         const box = (await page.locator('.ag-cs-home-panel').boundingBox())!
         expect(box.width).toBeLessThanOrEqual(390)
         await checkLayoutIntegrity(page)
       } finally {
+        await resetPrismDefaultsViaUi(page).catch(() => {})
         await context.close()
       }
     })
@@ -1425,13 +1434,20 @@ describe('Prism Tier 2 Boundary, Negative, Fallback & Security Specs (Features #
       try {
         await page.goto(proc.baseUrl, { waitUntil: 'load' })
         await assertAppReady(page)
-        const homePanel = page.locator('.ag-cs-home-panel')
+        await connectWorkspace(page, proc.workspaceCwd)
+        await sendPrompt(page, 'Seed a real usage record for dashboard tooltip dismissal')
+        await waitForSettledReply(page, 45_000)
+        await page.locator('[data-sidebar-new-session]').first().click()
+        const homePanel = await enablePrismDashboard(page)
         await homePanel.getByRole('tab', { name: /Overview|概览|总览/i }).click()
         const cell = homePanel.locator('[data-ag-cs-home-heat] button[data-date], [data-heatmap-cell], .ag-cs-heatmap-cell').first()
-        if ((await cell.count()) > 0) await cell.hover()
+        await cell.waitFor({ state: 'visible', timeout: 10_000 })
+        await cell.hover()
+        await homePanel.locator('[role="tooltip"]').waitFor({ state: 'visible', timeout: 5_000 })
         await homePanel.getByRole('tab', { name: /Quotas|配额/i }).click()
         expect(await page.locator('[role="tooltip"]:visible, .ag-cs-heatmap-tooltip:visible').count()).toBe(0)
       } finally {
+        await resetPrismDefaultsViaUi(page).catch(() => {})
         await context.close()
       }
     })
@@ -1441,6 +1457,7 @@ describe('Prism Tier 2 Boundary, Negative, Fallback & Security Specs (Features #
       try {
         await page.goto(proc.baseUrl, { waitUntil: 'load' })
         await assertAppReady(page)
+        await enablePrismDashboard(page)
         const beforeBox = (await page.locator('.ag-cs-home-panel').boundingBox())!
         const panel = await openPrismControlCenter(page)
         await setPrismOption(panel, 'logoInk', 'foreground', /Ink|文本墨色|前景色/i)
@@ -1550,15 +1567,22 @@ describe('Prism Tier 2 Boundary, Negative, Fallback & Security Specs (Features #
   })
 
   describe('Feature #17 Boundary: Water Vial Nulls, Narrow Mode, Off, Yield & 2D Fallback', () => {
-    it('T2-F17-1: blank conversation renders "—" placeholders in #ag-prism-pulse-bar with zero NaN/Infinity', async () => {
+    it('T2-F17-1: blank conversation has no themed trigger or invented context values', async () => {
       const { context, page } = await openPrismPage(browser)
       try {
         await page.goto(proc.baseUrl, { waitUntil: 'load' })
         await assertAppReady(page)
+        const panel = await openPrismControlCenter(page)
+        await selectPrismTab(panel, 'modules', /Modules|模块/i)
+        await setPrismOption(panel, 'telemetryModule', 'on', /^On$|开启/i)
+        await closeSettingsModal(page)
         await connectWorkspace(page, proc.workspaceCwd)
-        const text = await page.locator('#ag-prism-pulse-bar').innerText()
-        expect(text).not.toMatch(/NaN|Infinity|undefined/)
+        expect(await page.locator('[data-phase="hero"]').count()).toBe(1)
+        expect(await page.locator('#ag-prism-pulse-bar, #context-card, #speed-card').count()).toBe(0)
+        expect(await page.locator('[data-composer-toolbar]').innerText()).not.toMatch(/NaN|Infinity|undefined|512K/i)
+        await assertNativePrismLayout(page)
       } finally {
+        await resetPrismDefaultsViaUi(page).catch(() => {})
         await context.close()
       }
     })
@@ -1573,6 +1597,10 @@ describe('Prism Tier 2 Boundary, Negative, Fallback & Security Specs (Features #
         await setPrismOption(panel, 'telemetryQuotaMode', 'both', /Both|双配额/i)
         await closeSettingsModal(page)
         await connectWorkspace(page, proc.workspaceCwd)
+        await sendPrompt(page, 'Measure the native context trigger at 480px with both quota windows enabled')
+        await waitForSettledReply(page, 45_000)
+        await assertPrismTelemetryTrigger(page)
+        await openPrismTelemetryContext(page)
         await checkLayoutIntegrity(page)
       } finally {
         await resetPrismDefaultsViaUi(page).catch(() => {})
@@ -1580,24 +1608,56 @@ describe('Prism Tier 2 Boundary, Negative, Fallback & Security Specs (Features #
       }
     })
 
-    it('T2-F17-3: telemetryModule="off" unmounts #ag-prism-pulse-bar completely', async () => {
+    it.each(['module', 'theme'] as const)('T2-F17-3: %s off releases the context slot and restores the working native meter', async (disabled) => {
       const { context, page } = await openPrismPage(browser)
       try {
         await page.goto(proc.baseUrl, { waitUntil: 'load' })
         await assertAppReady(page)
-        const panel = await openPrismControlCenter(page)
-        await selectPrismTab(panel, 'modules', /Modules|模块/i)
-        await setPrismOption(panel, 'telemetryModule', 'off', /^Off$|关闭/i)
-        await closeSettingsModal(page)
         await connectWorkspace(page, proc.workspaceCwd)
-        expect(await page.locator('#ag-prism-pulse-bar').count()).toBe(0)
+        await sendPrompt(page, `Seed pressure/capacity before disabling the ${disabled}`)
+        await waitForSettledReply(page, 45_000)
+        await openPrismTelemetryContext(page)
+        await page.keyboard.press('Escape')
+        const textarea = page.locator('[data-composer-root] textarea')
+        await textarea.fill('Keep native draft through telemetry slot replacement')
+        const original = await textarea.elementHandle()
+        const panel = await openPrismControlCenter(page)
+        if (disabled === 'module') {
+          await selectPrismTab(panel, 'modules', /Modules|模块/i)
+          await setPrismOption(panel, 'telemetryModule', 'off', /^Off$|关闭/i)
+        } else {
+          const enabled = panel.getByRole('button', { name: /^Enabled$|^已开启$|^已開啟$/ })
+          expect(await enabled.getAttribute('aria-pressed')).toBe('true')
+          await enabled.click()
+        }
+        await closeSettingsModal(page)
+        const nativeMeter = await assertNativeContextFallback(page)
+        expect(await original!.evaluate(el => el.isConnected && el === document.querySelector('[data-composer-root] textarea'))).toBe(true)
+        expect(await textarea.inputValue()).toBe('Keep native draft through telemetry slot replacement')
+        await nativeMeter.click()
+        const nativePanel = page.locator('[data-composer-toolbar] [role="dialog"]')
+        await nativePanel.waitFor({ state: 'visible', timeout: 5_000 })
+        expect(await nativePanel.innerText()).not.toMatch(/NaN|Infinity|undefined/)
+        await page.keyboard.press('Escape')
+        await nativePanel.waitFor({ state: 'detached' })
+        const settings = await openPrismControlCenter(page)
+        if (disabled === 'module') {
+          await selectPrismTab(settings, 'modules', /Modules|模块/i)
+          await setPrismOption(settings, 'telemetryModule', 'on', /^On$|开启/i)
+        } else {
+          await settings.getByRole('button', { name: /^Disabled$|^已关闭$|^已關閉$/ }).click()
+        }
+        await closeSettingsModal(page)
+        await assertPrismTelemetryTrigger(page)
+        expect(await page.locator('[data-composer-toolbar] button:not([data-card]):has(svg[viewBox="0 0 14 14"] circle)').count()).toBe(0)
+        expect(await textarea.inputValue()).toBe('Keep native draft through telemetry slot replacement')
       } finally {
         await resetPrismDefaultsViaUi(page).catch(() => {})
         await context.close()
       }
     })
 
-    it('T2-F17-4: external __agPulseExternalBridge causes telemetryModule="auto" to yield cleanly', async () => {
+    it('T2-F17-4: a legacy external Pulse flag cannot suppress the Harness-owned context seat', async () => {
       const { context, page } = await openPrismPage(browser)
       try {
         await page.addInitScript(() => {
@@ -1605,9 +1665,18 @@ describe('Prism Tier 2 Boundary, Negative, Fallback & Security Specs (Features #
         })
         await page.goto(proc.baseUrl, { waitUntil: 'load' })
         await assertAppReady(page)
+        const panel = await openPrismControlCenter(page)
+        await selectPrismTab(panel, 'modules', /Modules|模块/i)
+        await setPrismOption(panel, 'telemetryModule', 'on', /^On$|开启/i)
+        await closeSettingsModal(page)
         await connectWorkspace(page, proc.workspaceCwd)
-        expect(await page.locator('#ag-prism-pulse-bar').count()).toBe(0)
+        await sendPrompt(page, 'Seed real context before checking native telemetry ownership')
+        await waitForSettledReply(page, 45_000)
+        await assertPrismTelemetryTrigger(page)
+        await openPrismTelemetryContext(page)
+        expect(await page.locator('#context-card').count()).toBe(1)
       } finally {
+        await resetPrismDefaultsViaUi(page).catch(() => {})
         await context.close()
       }
     })
@@ -1623,7 +1692,7 @@ describe('Prism Tier 2 Boundary, Negative, Fallback & Security Specs (Features #
           await connectWorkspace(page, proc.workspaceCwd)
           await sendPrompt(page, 'Hello 2D water vial fallback')
           await waitForSettledReply(page, 45_000)
-          await page.locator('#ag-prism-pulse-bar [data-card="context"]').click()
+          await openPrismTelemetryContext(page)
           await page.locator('#context-card canvas').first().waitFor({
             state: 'visible',
             timeout: 5_000,
@@ -2099,7 +2168,7 @@ describe('Prism Tier 2 Boundary, Negative, Fallback & Security Specs (Features #
     })
   })
 
-  describe('Feature #21 Boundary: Reduced Motion Precedence, Mid-Stream Off & Studio Exit', () => {
+  describe('Feature #21 Boundary: Reduced Motion Precedence, Mid-Stream Off & Retired Studio Rejection', () => {
     it('T2-F21-1: prefers-reduced-motion: reduce with ignoreReducedMotion=false downgrades ultra animations', async () => {
       const { context, page } = await openPrismPage(browser, { reducedMotion: 'reduce' })
       try {
@@ -2166,18 +2235,39 @@ describe('Prism Tier 2 Boundary, Negative, Fallback & Security Specs (Features #
       }
     })
 
-    it('T2-F21-5: toggling sidebarStudio on -> off exits Chat Mode cleanly with zero orphan drawers', async () => {
+    it('T2-F21-5: retired-only imports leave native layout/drafts unchanged and authenticated Studio RPCs return 404', async () => {
       const { context, page } = await openPrismPage(browser)
       try {
         await page.goto(proc.baseUrl, { waitUntil: 'load' })
         await assertAppReady(page)
+        await connectWorkspace(page, proc.workspaceCwd)
+        const textarea = page.locator('[data-composer-root] textarea')
+        await textarea.fill('Native draft survives rejected archived layout controls')
+        const original = await textarea.elementHandle()
+        const palette = (await readPrismRootState(page)).palette
         const panel = await openPrismControlCenter(page)
-        await selectPrismTab(panel, 'beta', /Beta|实验/i)
-        await setPrismToggle(panel, 'sidebarStudio', true, /Chat Mode|聊天模式/i)
-        await setPrismToggle(panel, 'sidebarStudio', false, /Chat Mode|聊天模式/i)
+        await selectPrismTab(panel, 'config', /Config|About|配置|关于/i)
+        await panel.locator('textarea').fill(JSON.stringify({ sidebarStudio: 'on', autoArchiveOnExit: true }))
+        await panel.locator('[data-prism-import]').click()
+        await expect.poll(async () => await panel.locator('[data-prism-config-status]').innerText(), {
+          timeout: 5_000,
+        }).toMatch(/Import failed|导入失败|匯入失敗/i)
+        expect((await readPrismRootState(page)).palette).toBe(palette)
         await closeSettingsModal(page)
-
-        expect(await page.locator('[data-testid="prism-studio-mode-dock"], .ag-prism-mode-dock').count()).toBe(0)
+        const html = await (await fetch(proc.baseUrl)).text()
+        const token = /<meta\s+name="dsh-prism-api-token"\s+content="([^"]+)"/i.exec(html)?.[1]
+        expect(token).toBeTruthy()
+        for (const action of ['get-state', 'set-mode', 'update-policy']) {
+          const response = await fetch(`${proc.baseUrl}/prism-api/studio/rpc`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'x-prism-token': token! },
+            body: JSON.stringify({ action, params: { mode: 'chat', chatPolicy: 'pure' } }),
+          })
+          expect(response.status, `Retired Studio action ${action}`).toBe(404)
+        }
+        await assertNativePrismLayout(page)
+        expect(await original!.evaluate(el => el.isConnected && el === document.querySelector('[data-composer-root] textarea'))).toBe(true)
+        expect(await textarea.inputValue()).toBe('Native draft survives rejected archived layout controls')
       } finally {
         await resetPrismDefaultsViaUi(page).catch(() => {})
         await context.close()
@@ -2232,21 +2322,18 @@ describe('Prism Tier 2 Boundary, Negative, Fallback & Security Specs (Features #
       }
     })
 
-    it('T2-F22-4: changing preset via sidebar.footer.action reflects accurately in Control Center', async () => {
+    it('T2-F22-4: changing presets in native settings persists when the panel reopens', async () => {
       const { context, page } = await openPrismPage(browser)
       try {
         await page.goto(proc.baseUrl, { waitUntil: 'load' })
         await assertAppReady(page)
-        const switcher = page.locator('[data-prism-footer-popover-trigger]').first()
-        await switcher.click()
-        const focusBtn = page.locator('[data-prism-footer-preset="focus"]').first()
-        await focusBtn.waitFor({ state: 'visible', timeout: 5_000 })
-        await focusBtn.click()
-        await page.keyboard.press('Escape')
+        const firstPanel = await openPrismControlCenter(page)
+        await firstPanel.locator('[data-prism-scene-preset="focus"]').click()
+        await closeSettingsModal(page)
 
         const panel = await openPrismControlCenter(page)
         expect((await readCssVars(page, ['--ag-ambient-mul']))['--ag-ambient-mul']).toBe('0.35')
-        await panel.getByRole('button', { name: /Full Visuals|完整光效/i }).click()
+        await panel.locator('[data-prism-scene-preset="ultra"]').click()
         await closeSettingsModal(page)
       } finally {
         await resetPrismDefaultsViaUi(page).catch(() => {})

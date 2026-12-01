@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url'
 import type { UserConfig } from 'tsdown'
 import { transform } from 'lightningcss'
 import { optionalStringArray } from './modules/src/client/manifest.ts'
+import { deferredNames } from './modules/src/client/deferred.ts'
 import { PLATFORM_MODULES, PRELOADED_CLIENT_EXTERNALS } from './web/src/platform.ts'
 import { clientBuildEnvironmentDefines } from '../../scripts/client-build-environment.ts'
 
@@ -113,12 +114,17 @@ export function clientBundle(
     const face = buildFace(env?.DSH_BUILD_FACE)
     const clientEntry = face === undefined ? 'src/client/index.ts' : 'lib/types/client/index.js'
     const client = clientConfig(id, clientEntry)
+    const deferred = options.deferred === true
+      ? deferredNames(id, workspaceManifest(id).dsh?.client?.deferred).map(name => clientConfig(
+        id, face === undefined ? `src/client/deferred/${name}.ts` : `lib/types/client/deferred/${name}.js`, name,
+      ))
+      : []
     const node = [lib, ...(options.companions ?? [])]
     if (face === 'host') return options.hostPhase === true ? node : [SKIP_WORKSPACE_BUILD]
     if (face === 'client') {
-      return options.hostPhase === true ? [client] : [...node, client]
+      return options.hostPhase === true ? [client, ...deferred] : [...node, client, ...deferred]
     }
-    return [...node, client]
+    return [...node, client, ...deferred]
   }
 }
 
@@ -195,6 +201,8 @@ export function clientOnly(configs: readonly UserConfig[]): BuildFaceConfig {
 }
 
 interface ClientBundleOptions {
+  /** Emit the private factory names declared by dsh.client.deferred. */
+  readonly deferred?: boolean
   /** Emit the Node-side artifacts during the Host pass instead of the Client pass. */
   readonly hostPhase?: boolean
   /** Additional Node-side configs emitted alongside the package library. */
@@ -338,7 +346,7 @@ interface WorkspaceManifest {
   readonly dependencies?: Record<string, string>
   readonly peerDependencies?: Record<string, string>
   readonly optionalDependencies?: Record<string, string>
-  readonly dsh?: { readonly client?: { readonly external?: unknown } }
+  readonly dsh?: { readonly client?: { readonly external?: unknown; readonly deferred?: unknown } }
 }
 
 const manifestCache = new Map<string, WorkspaceManifest>()
@@ -434,15 +442,16 @@ function matchesSpecifier(patterns: readonly RegExp[], specifier: string): boole
   return patterns.some(pattern => pattern.test(specifier))
 }
 
-function clientConfig(id: string, entry: string): UserConfig {
+function clientConfig(id: string, entry: string, companion?: string): UserConfig {
   const isRequested = (specifier: string): boolean => clientExternals(id).has(specifier)
+  const moduleId = companion === undefined ? id : `${id}/deferred/${companion}`
   return {
-    name: `${id}/client`,
+    name: `${moduleId}/client`,
     entry: { client: entry },
     // Browser bundle lands next to the node half (single lib/ artifact dir;
     // the entryFileNames pin keeps it exactly lib/client.js). clean must stay
     // off — a default clean would wipe the node-half output emitted above.
-    outDir: 'lib',
+    outDir: companion === undefined ? 'lib' : `lib/deferred/${companion}`,
     format: 'cjs',
     platform: 'browser',
     // Types ship from lib/types (tsc); dts here would wrap the banner/footer into .d.cts and break parsing.
@@ -518,7 +527,7 @@ function clientConfig(id: string, entry: string): UserConfig {
         const exportEntries = Object.entries(cssExports ?? {})
           .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
         for (const [local, exp] of exportEntries) classMap[local] = exp.name
-        return styleInjectionModule(id, fileId, code.toString(), classMap)
+        return styleInjectionModule(moduleId, fileId, code.toString(), classMap)
       },
     }, {
       name: 'dsh-css-text-inline',
@@ -549,7 +558,7 @@ function clientConfig(id: string, entry: string): UserConfig {
         this.addWatchFile(fileId)
         const source = await readFile(fileId)
         const { code } = transform({ filename: fileId, code: source, minify: true })
-        return styleInjectionModule(id, fileId, code.toString())
+        return styleInjectionModule(moduleId, fileId, code.toString())
       },
     }],
     outputOptions: {
@@ -558,8 +567,11 @@ function clientConfig(id: string, entry: string): UserConfig {
       // browser resolves its local sources back into URLs that mirror the
       // /packages/<group>/<package>/src directories; sourcesContent keeps them usable
       // without exposing that tree as an HTTP route.
-      sourcemapPathTransform: browserSourcePath,
-      banner: `window.__ModuleLoader__.load({ id: ${JSON.stringify(id)}, factory: (require) => {`,
+      sourcemapPathTransform: (source, mapPath) => {
+        const path = browserSourcePath(source, mapPath)
+        return companion !== undefined && path.startsWith('../../../packages/') ? `../../${path}` : path
+      },
+      banner: `window.__ModuleLoader__.load({ id: ${JSON.stringify(moduleId)}, factory: (require) => {`,
       footer: 'return module.exports; } });',
       intro: 'var module = { exports: {} }; var exports = module.exports;',
     },

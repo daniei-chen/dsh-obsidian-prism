@@ -97,7 +97,7 @@ describe('ui-prism workbench enhancer', () => {
     expect(clicks).toEqual(['d1', 'd2', 'd3', 'd4'])
   })
 
-  it('enhances composer data-t & placeholder, sidebar nav fold & glide pill, code fold, outline, scroll glide, and win-blur', () => {
+  it('enhances placeholder, sidebar nav fold & glide pill, code fold, outline, scroll glide, and win-blur', () => {
     // Composer DOM
     const card = document.createElement('div')
     card.setAttribute('data-composer-card', '')
@@ -146,8 +146,13 @@ describe('ui-prism workbench enhancer', () => {
       const block = document.createElement('div')
       block.className = 'md-code-block'
       const bannerWrap = document.createElement('div')
+      const banner = document.createElement('div')
+      const language = document.createElement('div')
+      language.textContent = 'typescript'
       const actions = document.createElement('div')
-      bannerWrap.appendChild(actions)
+      actions.innerHTML = '<button type="button">Copy</button>'
+      banner.append(language, actions)
+      bannerWrap.appendChild(banner)
       const pre = document.createElement('pre')
       pre.textContent = Array.from({ length: linesCount }, (_, idx) => `line ${idx + 1}`).join('\n')
       block.append(bannerWrap, pre)
@@ -203,10 +208,9 @@ describe('ui-prism workbench enhancer', () => {
     )
     enhancer.attach()
 
-    // CJK detected from assistant markdown
-    expect(document.documentElement.getAttribute('data-ag-cs-cjk')).toBe('1')
-    // Composer responsive data-t + studio placeholder (preserves readOnly/disabled placeholders)
-    expect(card.getAttribute('data-t')).toBe('1 2 5')
+    // Locale and content leave native typography and responsive layout in control.
+    expect(document.documentElement.hasAttribute('data-ag-cs-cjk')).toBe(false)
+    expect(card.hasAttribute('data-t')).toBe(false)
     expect(ta.placeholder).toBe('How can I help you today?')
     ta.readOnly = true
     enhancer.syncAll()
@@ -337,7 +341,7 @@ describe('ui-prism workbench enhancer', () => {
     enhancer.destroy()
   })
 
-  it('covers ResizeObserver tiers, MutationObserver coalescing, keyboard/scroll edge paths, and headless guards', async () => {
+  it('keeps native resizing and covers MutationObserver coalescing, keyboard/scroll edge paths, and headless guards', async () => {
     const headless = new WorkbenchEnhancer(DEFAULT_PRISM_SETTINGS, 'en', undefined, undefined)
     headless.attach()
     headless.syncAll()
@@ -345,11 +349,10 @@ describe('ui-prism workbench enhancer', () => {
     headless.update({ ...DEFAULT_PRISM_SETTINGS, enabled: false }, 'en')
     headless.destroy()
 
-    // ResizeObserver callback exercising 520, 420, 340, >520, and 0 widths
-    let roCallback: ResizeObserverCallback | undefined
+    const constructResizeObserver = vi.fn()
     const origRO = globalThis.ResizeObserver
     globalThis.ResizeObserver = class MockRO {
-      constructor(cb: ResizeObserverCallback) { roCallback = cb }
+      constructor() { constructResizeObserver() }
       observe() {}
       disconnect() {}
       unobserve() {}
@@ -369,6 +372,7 @@ describe('ui-prism workbench enhancer', () => {
     const bigBlock = document.createElement('div')
     bigBlock.className = 'md-code-block'
     const banner = document.createElement('div')
+    banner.innerHTML = '<div><div>typescript</div><div><button type="button">Copy</button></div></div>'
     const pre = document.createElement('pre')
     pre.textContent = Array.from({ length: MIN_CODE_FOLD_LINES }, (_, i) => `l${i}`).join('\n')
     bigBlock.append(banner, pre)
@@ -422,15 +426,8 @@ describe('ui-prism workbench enhancer', () => {
     )
     enhancer.attach()
 
-    // ResizeObserver tiers
-    expect(card.getAttribute('data-t')).toBe('1')
-    roCallback?.([{ contentRect: { width: 400 } } as ResizeObserverEntry], {} as ResizeObserver)
-    expect(card.getAttribute('data-t')).toBe('1 2')
-    roCallback?.([{ contentRect: { width: 300 } } as ResizeObserverEntry], {} as ResizeObserver)
-    expect(card.getAttribute('data-t')).toBe('1 2 5')
-    roCallback?.([{ contentRect: { width: 700 } } as ResizeObserverEntry], {} as ResizeObserver)
+    expect(constructResizeObserver).not.toHaveBeenCalled()
     expect(card.hasAttribute('data-t')).toBe(false)
-    roCallback?.([{ contentRect: { width: 0 } } as ResizeObserverEntry], {} as ResizeObserver)
 
     // Fold button label sync when already present + outline empty text fallback + dist <= 1 smooth scroll
     bigBlock.querySelector<HTMLButtonElement>('.ag-cs-code-fold-btn')?.click()

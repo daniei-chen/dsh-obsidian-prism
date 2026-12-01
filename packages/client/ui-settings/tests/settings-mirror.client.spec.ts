@@ -19,7 +19,7 @@ function rejected<T>(message: string): RpcResponse<T> {
 }
 
 function view(ns: string, revision = 0): SettingsNamespaceView {
-  return { ns, schema: {}, value: { field: ns }, applies: 'live', secrets: [], revision }
+  return { registrationId: 'fixture-registration' as never, ns, schema: {}, value: { field: ns }, applies: 'live', secrets: [], revision }
 }
 
 function described(namespaces: SettingsNamespaceView[]): RpcResponse<SettingsDescribeView> {
@@ -33,6 +33,31 @@ function deferred<T>() {
 }
 
 describe('SettingsDescribeMirror', () => {
+  it('compares revisions only within an observed registration and rejects wrong-origin answers', async () => {
+    const a = { ...view('theme', 9), registrationId: 'registration-a' as never }
+    const b = { ...view('theme', 0), registrationId: 'registration-b' as never }
+    const describeCall = vi.fn()
+      .mockResolvedValueOnce(described([a]))
+      .mockResolvedValueOnce(described([b]))
+      .mockResolvedValueOnce(described([]))
+    const mirror = new SettingsDescribeMirror({ settings: { describe: describeCall } } as never)
+    await mirror.load()
+    await mirror.load()
+    const notify = vi.fn()
+    mirror.subscribe(notify)
+    expect(mirror.acceptView({ ...a, revision: 10 }, a.registrationId)).toBe(false)
+    expect(mirror.acceptView({ ...b, revision: 1 }, a.registrationId)).toBe(false)
+    expect(mirror.namespace('theme')).toEqual(b)
+    expect(notify).not.toHaveBeenCalled()
+    expect(mirror.acceptView({ ...b, revision: 1 }, b.registrationId)).toBe(true)
+    expect(mirror.namespace('theme')?.revision).toBe(1)
+    expect(mirror.acceptView(b, b.registrationId)).toBe(false)
+    expect(mirror.namespace('theme')?.revision).toBe(1)
+    await mirror.load()
+    expect(mirror.acceptView({ ...b, revision: 99 }, b.registrationId)).toBe(false)
+    expect(mirror.namespace('theme')).toBeUndefined()
+  })
+
   it('folds loads before the wire read into it, and mid-flight loads into one rerun', async () => {
     const gate = deferred<RpcResponse<SettingsDescribeView>>()
     const describeCall = vi.fn()
@@ -107,7 +132,7 @@ describe('SettingsDescribeMirror', () => {
     await mirror.load()
     const seen: number[] = []
     mirror.subscribe(() => { seen.push(mirror.namespace('theme')?.revision ?? -1) })
-    mirror.acceptView(view('theme', 9))
+    mirror.acceptView(view('theme', 9), 'fixture-registration' as never)
     expect(mirror.namespace('theme')?.revision).toBe(9)
     expect(mirror.namespace('locale')?.revision).toBe(4)
     expect(seen).toEqual([9])
@@ -117,17 +142,17 @@ describe('SettingsDescribeMirror', () => {
   it('acceptView before any answer is a no-op instead of inventing a document', () => {
     const describeCall = vi.fn()
     const mirror = new SettingsDescribeMirror({ settings: { describe: describeCall } } as never)
-    mirror.acceptView(view('theme', 1))
+    mirror.acceptView(view('theme', 1), 'fixture-registration' as never)
     expect(mirror.getSnapshot()).toEqual({ status: 'idle', view: undefined, error: null })
   })
 
-  it('acceptView appends a namespace the held view has not seen yet', async () => {
+  it('acceptView cannot resurrect a namespace absent from the held directory', async () => {
     const describeCall = vi.fn().mockResolvedValueOnce(described([view('theme', 1)]))
     const mirror = new SettingsDescribeMirror({ settings: { describe: describeCall } } as never)
     await mirror.load()
-    mirror.acceptView(view('fresh-ns', 0))
-    expect(mirror.namespace('fresh-ns')).toBeDefined()
-    expect(mirror.getSnapshot().view?.namespaces).toHaveLength(2)
+    mirror.acceptView(view('fresh-ns', 0), 'fixture-registration' as never)
+    expect(mirror.namespace('fresh-ns')).toBeUndefined()
+    expect(mirror.getSnapshot().view?.namespaces).toHaveLength(1)
   })
 
   it('never loses a load landing between a run settling and its slot clearing', async () => {
@@ -170,7 +195,7 @@ describe('SettingsDescribeMirror', () => {
     const mirror = new SettingsDescribeMirror({ settings: { describe: describeCall } } as never)
     const unsubscribe = mirror.subscribe(() => {
       unsubscribe()
-      mirror.acceptView(view('theme', 2))
+      mirror.acceptView(view('theme', 2), 'fixture-registration' as never)
     })
 
     await mirror.load()
@@ -191,7 +216,7 @@ describe('SettingsDescribeMirror', () => {
     expect(describeCall).toHaveBeenCalledTimes(1)
     const stale = mirror.load()
     await Promise.resolve()
-    mirror.acceptView(view('theme', 5))
+    mirror.acceptView(view('theme', 5), 'fixture-registration' as never)
     slow.resolve(described([view('theme', 4), view('locale', 2)]))
     await stale
     expect(describeCall).toHaveBeenCalledTimes(3)
@@ -207,7 +232,7 @@ describe('SettingsDescribeMirror', () => {
     const mirror = new SettingsDescribeMirror({ settings: { describe: describeCall } } as never)
     const loading = mirror.load()
     await Promise.resolve()
-    mirror.acceptView(view('theme', 2))
+    mirror.acceptView(view('theme', 2), 'fixture-registration' as never)
     slow.resolve(described([view('theme', 1)]))
     await loading
     expect(describeCall).toHaveBeenCalledTimes(2)

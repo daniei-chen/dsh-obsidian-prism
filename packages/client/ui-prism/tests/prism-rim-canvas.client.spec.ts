@@ -13,6 +13,7 @@ describe('ui-prism cursor-reactive prism rim canvas', () => {
   })
 
   afterEach(() => {
+    vi.restoreAllMocks()
     vi.useRealTimers()
   })
 
@@ -73,6 +74,11 @@ describe('ui-prism cursor-reactive prism rim canvas', () => {
     expect(canvas?.width).toBe(0)
     expect(canvas?.height).toBe(0)
 
+    // Returning to the same position after reclamation must restore the canvas.
+    ctrl.renderForCard(card, 120.5, 40.5)
+    expect(canvas?.width).toBe(302)
+    expect(strokeRect).toHaveBeenCalledTimes(2)
+
     // Fallback when 2D context is null
     HTMLCanvasElement.prototype.getContext = vi.fn(() => null) as never
     ctrl.renderForCard(card, 160, 40)
@@ -100,9 +106,78 @@ describe('ui-prism cursor-reactive prism rim canvas', () => {
     card.dispatchEvent(new MouseEvent('pointerleave', { bubbles: false }))
     expect(canvas?.width).toBe(0)
 
+    HTMLCanvasElement.prototype.getContext = vi.fn(() => mockCtx2d) as never
+    card.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 70, clientY: 30 }))
+    expect(canvas?.width).toBe(302)
+    // Browsers can target Document when the pointer leaves the viewport.
+    document.dispatchEvent(new MouseEvent('pointerleave'))
+    expect(canvas?.width).toBe(0)
+    expect(vi.getTimerCount()).toBe(0)
+    card.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 70, clientY: 30 }))
+    expect(canvas?.width).toBe(302)
+    document.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }))
+    const text = document.createTextNode('non-element target')
+    card.appendChild(text)
+    text.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }))
+    text.dispatchEvent(new MouseEvent('pointerleave'))
+
+    card.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 90, clientY: 30 }))
+    expect(vi.getTimerCount()).toBe(1)
+    // Navigation can detach a composer before the controller is destroyed.
+    card.remove()
     ctrl.destroy()
+    expect(vi.getTimerCount()).toBe(0)
+    expect(canvas?.width).toBe(0)
     expect(card.querySelector('.ag-cs-prism-rim-cv')).toBeNull()
     if (origGetContext !== undefined) Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', origGetContext)
+  })
+
+  it.each([false, true])('reclaims a detached composer on suspension and rejects hidden pointer work (fallback=%s)', (fallback) => {
+    let hidden = false
+    vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden)
+    const card = document.createElement('div')
+    card.setAttribute('data-composer-card', '')
+    card.getBoundingClientRect = () => new DOMRect(0, 0, 300, 80)
+    document.body.append(card)
+    const strokeRect = vi.fn()
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(fallback ? null : {
+      setTransform: vi.fn(), clearRect: vi.fn(), createRadialGradient: () => ({ addColorStop: vi.fn() }),
+      save: vi.fn(), restore: vi.fn(), strokeRect,
+    } as unknown as CanvasRenderingContext2D)
+    const controller = new PrismRimCanvasController(document)
+    controller.attach()
+    try {
+      controller.renderForCard(card, 120, 40)
+      const canvas = card.querySelector('canvas')!
+      expect(vi.getTimerCount()).toBe(1)
+      expect(canvas.width).toBeGreaterThan(0)
+      card.remove()
+      hidden = true
+      document.dispatchEvent(new Event('visibilitychange'))
+      expect([canvas.width, canvas.height]).toEqual([0, 0])
+      expect(vi.getTimerCount()).toBe(0)
+      document.body.append(card)
+      controller.renderForCard(card, 120, 40)
+      card.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 160, clientY: 40 }))
+      expect([canvas.width, canvas.height]).toEqual([0, 0])
+      expect(vi.getTimerCount()).toBe(0)
+      expect(strokeRect).toHaveBeenCalledTimes(fallback ? 0 : 1)
+      hidden = false
+      document.dispatchEvent(new Event('visibilitychange'))
+      expect(canvas.width).toBe(0)
+      controller.renderForCard(card, 120, 40)
+      expect(canvas.width).toBe(fallback ? 0 : 302)
+      expect(card.hasAttribute('data-ag-cs-prism-fallback')).toBe(fallback)
+      expect(strokeRect).toHaveBeenCalledTimes(fallback ? 0 : 2)
+      controller.destroy()
+      hidden = true
+      document.dispatchEvent(new Event('visibilitychange'))
+      controller.renderForCard(card, 160, 40)
+      expect(vi.getTimerCount()).toBe(0)
+      expect(card.querySelector('canvas')).toBeNull()
+    } finally {
+      controller.destroy()
+    }
   })
 
   it('guards against missing DOM, zero-rect cards, non-card pointer events, and DPR fallbacks', () => {

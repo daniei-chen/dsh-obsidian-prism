@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ModelSelection } from '@deepseek-ai/dsh-api-remotes/client'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-runtime/client'
@@ -48,6 +48,92 @@ function state(overrides: Partial<ModelDirectoryState> = {}): ModelDirectoryStat
 afterEach(cleanup)
 
 describe('ModelSelect reasoning effort', () => {
+  it('leaves handled slider arrows and composing Escape with their current keyboard owner', async () => {
+    const directory = createSnapshotStore<ModelDirectoryState>(state())
+    const view = render(<ModelSelect locked={false} available directory={directory} load={vi.fn()} select={vi.fn()} t={t} />)
+    fireEvent.click(screen.getByTestId('model-selector-trigger'))
+    const panel = screen.getByRole('menu')
+    const slider = document.createElement('div')
+    slider.tabIndex = 0
+    slider.setAttribute('role', 'slider')
+    slider.addEventListener('keydown', (event) => { if (event.key === 'ArrowDown') event.preventDefault() })
+    panel.appendChild(slider)
+    slider.focus()
+    fireEvent.keyDown(slider, { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(slider)
+    fireEvent.keyDown(slider, { key: 'Escape', isComposing: true })
+    expect(view.container.querySelector('[data-model-selector-panel]')).toBe(panel)
+    expect(document.activeElement).toBe(slider)
+  })
+  it('reads a settled directory selection before the rendered bridge snapshot catches up', () => {
+    const current = { provider: 'deepseek-official', model: 'deepseek-v4-flash', reasoningEffort: 'max' }
+    const directory = createSnapshotStore<ModelDirectoryState>(state({ current }))
+    const select = vi.fn(async (selection: ModelSelection) => {
+      directory.set(state({ current: selection }))
+      return true
+    })
+    const view = render(<ModelSelect locked={false} available directory={directory} load={vi.fn()} select={select} t={t} />)
+    const root = view.container.querySelector('[data-model-selector-root]')!
+    act(() => {
+      for (const reasoningEffort of ['off', 'max']) {
+        root.dispatchEvent(new CustomEvent('dsh:prism:select-model', { detail: { ...current, reasoningEffort } }))
+      }
+    })
+    expect(select.mock.calls.map(([selection]) => selection.reasoningEffort)).toEqual(['off', 'max'])
+  })
+
+  it('keeps keyboard focus inside each drilled pane and returns to its parent row', async () => {
+    const directory = createSnapshotStore<ModelDirectoryState>(state())
+    render(<ModelSelect locked={false} available directory={directory} load={vi.fn()} select={vi.fn()} t={t} />)
+    const trigger = screen.getByRole('button', { name: '选择模型，当前 DeepSeek-V4-Flash，推理等级 High' })
+    fireEvent.click(trigger)
+    const modelRow = screen.getByRole('menuitem', { name: /供应商/ })
+    expect(document.activeElement).toBe(modelRow)
+    fireEvent.click(modelRow)
+    const selectedProvider = screen.getByRole('menuitemradio', { name: /DeepSeek/ })
+    expect(document.activeElement).toBe(selectedProvider)
+    fireEvent.keyDown(selectedProvider, { key: 'Escape' })
+    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: /供应商/ }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /推理等级/ }))
+    const selectedEffort = screen.getByRole('menuitemradio', { name: 'High' })
+    expect(document.activeElement).toBe(selectedEffort)
+    fireEvent.keyDown(selectedEffort, { key: 'Escape' })
+    const effortRow = screen.getByRole('menuitem', { name: /推理等级/ })
+    expect(document.activeElement).toBe(effortRow)
+    fireEvent.keyDown(effortRow, { key: 'Escape' })
+    await waitFor(() => { expect(document.activeElement).toBe(trigger) })
+  })
+
+  it('opens directly onto advertised models and retains native effort choices without Prism', async () => {
+    const directory = createSnapshotStore<ModelDirectoryState>(state())
+    const select = vi.fn(async (selection: ModelSelection) => {
+      directory.set(state({ current: selection }))
+      return true
+    })
+    render(<ModelSelect locked={false} available directory={directory} load={vi.fn()} select={select} t={t} />)
+    fireEvent.click(screen.getByRole('button', { name: /选择模型/ }))
+    expect(screen.getByRole('menuitemradio', { name: 'DeepSeek-V4-Flash' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.queryByRole('slider')).toBeNull()
+    fireEvent.click(screen.getByRole('menuitem', { name: /推理等级/ }))
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /^Max/ }))
+    await waitFor(() => { expect(select).toHaveBeenCalledWith({ provider: 'deepseek-official', model: 'deepseek-v4-flash', reasoningEffort: 'max' }) })
+  })
+
+  it('submits a return to the displayed effort while an earlier bridge selection is still pending', () => {
+    const current = { provider: 'deepseek-official', model: 'deepseek-v4-flash', reasoningEffort: 'max' }
+    const directory = createSnapshotStore<ModelDirectoryState>(state({ current }))
+    const select = vi.fn(async (_selection: ModelSelection) => {
+      directory.set(state({ current, status: 'selecting' }))
+      return true
+    })
+    const view = render(<ModelSelect locked={false} available directory={directory} load={vi.fn()} select={select} t={t} />)
+    const root = view.container.querySelector('[data-model-selector-root]')!
+    for (const reasoningEffort of ['off', 'max']) {
+      fireEvent(root, new CustomEvent('dsh:prism:select-model', { detail: { ...current, reasoningEffort } }))
+    }
+    expect(select.mock.calls.map(([selection]) => selection.reasoningEffort)).toEqual(['off', 'max'])
+  })
+
   it('renders adapter metadata and submits the effort as part of the session selection', async () => {
     const directory = createSnapshotStore<ModelDirectoryState>(state())
     const select = vi.fn(async (selection: ModelSelection) => {
@@ -130,12 +216,11 @@ describe('ModelSelect reasoning effort', () => {
     expect(trigger.textContent).toContain('选择模型')
     fireEvent.click(trigger)
     expect(screen.queryByRole('menuitem', { name: /推理等级/ })).toBeNull()
-    fireEvent.click(screen.getByRole('menuitem', { name: /模型/ }))
     expect(screen.queryByText('removed-model')).toBeNull()
     expect(screen.getByRole('menuitemradio', { name: 'DeepSeek-V4-Flash' })).toBeTruthy()
   })
 
-  it('announces a rejected selection as a transient toast and keeps the in-menu strip for loads', async () => {
+  it.each(['native', 'bridge'])('clears a rejected selection toast when the %s retry succeeds', async (entry) => {
     const groups = [{
       id: 'deepseek-official',
       name: 'DeepSeek',
@@ -145,9 +230,14 @@ describe('ModelSelect reasoning effort', () => {
       ],
     }]
     const directory = createSnapshotStore<ModelDirectoryState>(state({ groups }))
-    const select = vi.fn(async () => {
-      directory.set(state({ groups, status: 'error', error: 'model-unavailable: session already contains images' }))
-      return false
+    let reject = true
+    const select = vi.fn(async (selection: ModelSelection) => {
+      if (reject) {
+        directory.set(state({ groups, status: 'error', error: 'model-unavailable: session already contains images' }))
+        return false
+      }
+      directory.set(state({ groups, current: selection }))
+      return true
     })
     render(<ModelSelect
       locked={false}
@@ -159,12 +249,23 @@ describe('ModelSelect reasoning effort', () => {
     />)
 
     fireEvent.click(screen.getByRole('button', { name: /选择模型|当前/ }))
-    fireEvent.click(screen.getByRole('menuitem', { name: /模型/ }))
     fireEvent.click(screen.getByRole('menuitemradio', { name: /DeepSeek-V4-Pro/ }))
     const toast = await screen.findByRole('alert')
     expect(toast.textContent).toContain('模型操作失败：model-unavailable: session already contains images')
     // The selection failure does not render the in-menu load strip (no Retry).
     expect(screen.queryByRole('button', { name: '重试' })).toBeNull()
+    reject = false
+    await act(async () => {
+      if (entry === 'native') {
+        fireEvent.click(screen.getByRole('menuitemradio', { name: /DeepSeek-V4-Pro/ }))
+      } else {
+        screen.getByTestId('model-selector-trigger').parentElement!.dispatchEvent(new CustomEvent('dsh:prism:select-model', {
+          bubbles: true, detail: { provider: 'deepseek-official', model: 'deepseek-v4-pro' },
+        }))
+      }
+    })
+    expect(select).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('renders no Agent-bound control for an addressed subagent session', () => {
@@ -270,12 +371,13 @@ describe('ModelSelect reasoning effort', () => {
     fireEvent.click(trigger)
     const panel = document.querySelector('[data-model-selector-panel]')!
     expect(panel.getAttribute('data-model-selector-pane')).toBe('root')
-    fireEvent.click(screen.getByRole('menuitem', { name: /模型/ }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /供应商/ }))
     expect(panel.getAttribute('data-model-selector-pane')).toBe('model')
+    expect(document.querySelector('[data-provider-option][data-provider-id="deepseek-official"]')).not.toBeNull()
+    fireEvent.keyDown(root, { key: 'Escape' })
     const modelOpt = document.querySelector('[data-model-option][data-model-id="deepseek-v4-flash"]')!
     expect(modelOpt.getAttribute('data-selected')).toBe('true')
 
-    fireEvent.keyDown(root, { key: 'Escape' })
     fireEvent.click(screen.getByRole('menuitem', { name: /推理等级/ }))
     const effortOpt = document.querySelector('[data-effort-option][data-effort-id="high"]')!
     expect(effortOpt.getAttribute('data-selected')).toBe('true')

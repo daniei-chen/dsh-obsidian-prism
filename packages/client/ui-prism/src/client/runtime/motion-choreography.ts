@@ -8,6 +8,7 @@
 
 import type { PrismMotionLevel, PrismPerformanceMode } from '../../shared/schema.ts'
 import { createAnimatedIconSvg, type AnimatedIconName } from './animated-icons.ts'
+import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
 import { parseModelBrandAndTier, type ModelBrand } from './model-glyphs.ts'
 import {
   bindMicroInteractions,
@@ -55,7 +56,7 @@ export class MotionChoreographyController {
   }
   private attached = false
   private destroyed = false
-  private observer: MutationObserver | null = null
+  private domSubscription: PrismDomSubscription | null = null
   private io: IntersectionObserver | null = null
   private observedTargets = new WeakSet<Element>()
   private seenHeaders = new WeakSet<Element>()
@@ -99,10 +100,12 @@ export class MotionChoreographyController {
 
   /**
    * @param doc - Target Document instance.
+   * @param observeDom - Shared owner subscription; standalone instances observe locally.
    */
   /* v8 ignore next 3 -- SSR default document guard */
   constructor(
     private readonly doc: Document | undefined = typeof document === 'undefined' ? undefined : document,
+    private readonly observeDom?: PrismDomSubscribe,
   ) {}
 
   /**
@@ -141,18 +144,18 @@ export class MotionChoreographyController {
     this.doc.addEventListener('dsh:prism:model-state', this.onModelState)
 
     /* v8 ignore next -- SSR guard */
-    if (typeof MutationObserver !== 'undefined') {
-      this.observer = new MutationObserver(() => {
-        /* v8 ignore next -- detached/disabled guard */
-        if (!this.destroyed && this.config.enabled && this.config.effectiveMotion !== 'off') {
-          this.syncPass()
-        }
-      })
-      this.observer.observe(this.doc.body, {
+    if (this.observeDom !== undefined || typeof MutationObserver !== 'undefined') {
+      const subscribe = this.observeDom ?? createPrismDomObserver(this.doc).subscribe
+      this.domSubscription = subscribe([{ target: this.doc.body, options: {
         childList: true,
         subtree: true,
         attributes: true,
         attributeFilter: ['data-phase', 'data-state', 'data-composer-stop'],
+      } }], () => {
+        /* v8 ignore next -- detached/disabled guard */
+        if (!this.destroyed && this.config.enabled && this.config.effectiveMotion !== 'off') {
+          this.syncPass()
+        }
       })
     }
 
@@ -223,8 +226,8 @@ export class MotionChoreographyController {
     this.attached = false
     this.microBinding?.unbind()
     this.microBinding = null
-    this.observer?.disconnect()
-    this.observer = null
+    this.domSubscription?.unsubscribe()
+    this.domSubscription = null
     this.io?.disconnect()
     this.io = null
     this.observedTargets = new WeakSet<Element>()

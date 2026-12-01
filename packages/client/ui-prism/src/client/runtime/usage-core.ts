@@ -54,6 +54,18 @@ export interface UsageDayBucket {
   models: Record<string, UsageModelBucket>
 }
 
+/** Latest provider usage sample; repeated turn/step coordinates replace its contribution. */
+export interface UsageStepSample {
+  turn: number | null
+  step: number | null
+  time: number
+  model: string
+  input: number
+  output: number
+  cacheRead: number
+  cacheWrite: number
+}
+
 /** Cached per-session usage rollup record. */
 export interface SessionDailyModelRollup {
   sessionId: string
@@ -63,6 +75,14 @@ export interface SessionDailyModelRollup {
   parentSessionId: string
   calls: number
   hasModelDetail: boolean
+  /** Last event sequence included by a complete history read; absent on summary-only or legacy cache records. */
+  historySeq?: number | undefined
+  /** Usage-fold version for cache invalidation when settlement semantics change. */
+  historyVersion?: 2 | undefined
+  /** Latest sample retained for replacement by a later chunk or final message. */
+  lastUsage?: UsageStepSample | undefined
+  /** Model from the latest logged request route, reused by subsequent usage chunks. */
+  historyModel?: string | undefined
   days: Record<string, UsageDayBucket>
 }
 
@@ -75,6 +95,7 @@ export interface UsageSessionSummary {
   origin?: 'subagent' | undefined
   cwd?: string | undefined
   projections?: {
+    asOfSeq?: number | undefined
     values?: {
       tokenUsage?: {
         uncachedInputTokens?: number | undefined
@@ -316,13 +337,15 @@ function emptyModelBucket(): UsageModelBucket {
 
 /**
  * Extract per-day and per-model usage buckets from DSH `sessions.history` events.
- * Reads `assistant/message` (`data.usage` + `data.message.source.model`) and `event.time`.
+ * Usage chunks survive failed requests; later samples replace the same turn/step,
+ * matching native token-meter settlement. Logged request routes identify chunk-only usage.
  * @param sessionId - Target session identifier.
  * @param cwd - Session workspace directory path.
  * @param updatedAt - Session last-updated timestamp in ms.
  * @param events - Chronological session history entries.
  * @param subagent - Whether this session belongs to a subagent.
  * @param parentSessionId - Parent session identifier when `subagent` is `true`.
+ * @param base - Complete earlier rollup, including its latest replaceable usage sample.
  * @returns Aggregated per-session daily/model rollup.
  */
 export function extractUsageFromEvents(
@@ -332,64 +355,82 @@ export function extractUsageFromEvents(
   events: readonly UsageHistoryEntry[],
   subagent = false,
   parentSessionId = '',
+  base?: SessionDailyModelRollup,
 ): SessionDailyModelRollup {
-  const days: Record<string, UsageDayBucket> = {}
-  let calls = 0
-  let hasModelDetail = false
+  const rollup = mergeUsageRecordDelta(base, {
+    sessionId, updatedAt, cwd: normalizeWorkspaceCwd(cwd), subagent, parentSessionId,
+    calls: 0, hasModelDetail: false, days: {},
+  })
+  let lastUsage = base?.lastUsage
+  let historyModel = base?.historyModel
+
+  const contribute = (sample: UsageStepSample, direction: 1 | -1): void => {
+    const total = sample.input + sample.output + sample.cacheRead + sample.cacheWrite
+    if (total <= 0) return
+    const date = new Date(sample.time)
+    const key = homeDayKey(date)
+    const day = rollup.days[key] ?? (rollup.days[key] = emptyDayBucket())
+    const model = day.models[sample.model] ?? (day.models[sample.model] = emptyModelBucket())
+    for (const bucket of [day, model]) {
+      bucket.calls += direction
+      bucket.input += direction * sample.input
+      bucket.output += direction * sample.output
+      bucket.cacheRead += direction * sample.cacheRead
+      bucket.cacheWrite += direction * sample.cacheWrite
+      bucket.total += direction * total
+    }
+    const hour = date.getHours()
+    day.hours[hour] = numAt(day.hours, hour) + direction
+    rollup.calls += direction
+    if (model.calls === 0) {
+      const { [sample.model]: _removedModel, ...remainingModels } = day.models
+      day.models = remainingModels
+    }
+    if (day.calls === 0) {
+      const { [key]: _removedDay, ...remainingDays } = rollup.days
+      rollup.days = remainingDays
+    }
+  }
 
   for (const entry of events) {
     const ev = entry.event
-    if (ev.type !== 'assistant/message' || ev.data === undefined) continue
-    const usage = ev.data.usage as Record<string, unknown> | undefined
-    if (usage === undefined) continue
-
-    const input = Math.max(0, toNum(usage.inputTokens))
-    const cacheRead = Math.max(0, toNum(usage.cacheReadTokens))
-    const cacheWrite = Math.max(0, toNum(usage.cacheWriteTokens))
-    const output = Math.max(0, toNum(usage.outputTokens))
-    const total = input + cacheRead + cacheWrite + output
-    if (total <= 0) continue
-
+    if (ev.data === undefined) continue
+    if (ev.type === 'request/context' || ev.type === 'request/header') {
+      const header = ev.data.header
+      const config = isPlainObject(header) ? header.config : undefined
+      const model = ev.type === 'request/context' ? ev.data.model
+        : isPlainObject(config) ? config.model : undefined
+      if (typeof model === 'string' && model.trim() !== '') historyModel = model.trim()
+      continue
+    }
+    const chunk = ev.data.chunk
+    const usage = ev.type === 'assistant/message' ? ev.data.usage
+      : ev.type === 'assistant/chunk' && isPlainObject(chunk) && chunk.type === 'usage'
+        ? chunk.usage : undefined
+    if (!isPlainObject(usage)) continue
     const ts = toNum(ev.time) || updatedAt
     if (ts <= 0) continue
-
     const msg = ev.data.message as { source?: { model?: unknown; provider?: unknown } } | undefined
-    const rawModel = typeof msg?.source?.model === 'string' && msg.source.model.trim() !== ''
-      ? msg.source.model.trim()
-      : 'unknown'
-    if (rawModel !== 'unknown') hasModelDetail = true
-
-    const d = new Date(ts)
-    const dk = homeDayKey(d)
-    const hour = d.getHours()
-    const day = days[dk] ?? (days[dk] = emptyDayBucket())
-    day.calls += 1
-    day.input += input
-    day.output += output
-    day.cacheRead += cacheRead
-    day.cacheWrite += cacheWrite
-    day.total += total
-    day.hours[hour] = numAt(day.hours, hour) + 1
-
-    const modelBucket = day.models[rawModel] ?? (day.models[rawModel] = emptyModelBucket())
-    modelBucket.input += input
-    modelBucket.output += output
-    modelBucket.cacheRead += cacheRead
-    modelBucket.cacheWrite += cacheWrite
-    modelBucket.total += total
-    modelBucket.calls += 1
-    calls += 1
+    const sample: UsageStepSample = {
+      turn: typeof ev.data.turn === 'number' ? ev.data.turn : null,
+      step: typeof ev.data.step === 'number' ? ev.data.step : null,
+      time: ts,
+      model: typeof msg?.source?.model === 'string' && msg.source.model.trim() !== ''
+        ? msg.source.model.trim() : historyModel ?? 'unknown',
+      input: toNonNegNum(usage.inputTokens), output: toNonNegNum(usage.outputTokens),
+      cacheRead: toNonNegNum(usage.cacheReadTokens), cacheWrite: toNonNegNum(usage.cacheWriteTokens),
+    }
+    if (lastUsage !== undefined && sample.turn !== null && sample.step !== null
+      && lastUsage.turn === sample.turn && lastUsage.step === sample.step) contribute(lastUsage, -1)
+    contribute(sample, 1)
+    lastUsage = sample
   }
 
   return {
-    sessionId,
-    updatedAt,
-    cwd: normalizeWorkspaceCwd(cwd),
-    subagent,
-    parentSessionId,
-    calls,
-    hasModelDetail,
-    days,
+    ...rollup,
+    hasModelDetail: Object.values(rollup.days).some(day => Object.keys(day.models).some(model => model !== 'unknown')),
+    ...lastUsage === undefined ? {} : { lastUsage },
+    ...historyModel === undefined ? {} : { historyModel },
   }
 }
 

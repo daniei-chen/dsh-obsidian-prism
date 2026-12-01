@@ -291,6 +291,7 @@ function JsonTreeNode({
       className={css.row}
       role="treeitem"
       aria-expanded={ariaExpanded}
+      tabIndex={expandable ? undefined : -1}
       onMouseOver={(event) => {
         event.stopPropagation()
         onRowHover(event.currentTarget, { path, value })
@@ -401,6 +402,8 @@ export interface JsonTreeProps {
 
 /**
  * Render parsed JSON as a compact, keyboard-accessible inspector tree.
+ * Escape from a copy menu returns focus to the row's expander or the row
+ * itself after the transient copy button is removed, without adding tab stops.
  * @param props - Parsed data, accessible label, and display options.
  * @returns A read-only JSON tree with an optionally fixed-open top level.
  */
@@ -565,6 +568,7 @@ export function JsonTree({
             <div
               className={clsx(css.row, css.topLevelBracket)}
               data-json-root-row
+              tabIndex={-1}
               onMouseOver={(event) => {
                 event.stopPropagation()
                 handleRowHover(event.currentTarget, { path: [], value: data })
@@ -651,6 +655,10 @@ export function JsonTree({
               setCopyMenuOpen(false)
             }}
             onClose={clearCopyTarget}
+            getReturnFocusTarget={() => (
+              activeRowRef.current?.querySelector<HTMLElement>(':scope > [data-json-expander]')
+              ?? activeRowRef.current ?? null
+            )}
             getAnchorRect={() => (
               copyButtonRef.current as HTMLButtonElement
             ).getBoundingClientRect()}

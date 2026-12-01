@@ -32,7 +32,7 @@ const SCHEMA = {
 }
 
 function view(defaultPreset: string, revision = 0): SettingsNamespaceView {
-  return {
+  return { registrationId: 'fixture-registration' as never,
     ns: 'permission',
     schema: SCHEMA,
     value: { defaultPreset },

@@ -9,6 +9,7 @@
  */
 
 import type { PrismHostLocalization } from '../../shared/schema.ts'
+import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
 
 /** Ping-pong conflict observation window in milliseconds. */
 export const CONFLICT_WINDOW_MS = 3000
@@ -71,7 +72,7 @@ export class HostI18nRuntime {
   private readonly trackedElements = new Set<Element>()
   private globalConflictNodes = new Map<Node, number>()
 
-  private observer: MutationObserver | null = null
+  private domSubscription: PrismDomSubscription | null = null
   private selfMutating = false
   private active = false
   private yieldedReason: string | null = null
@@ -81,9 +82,13 @@ export class HostI18nRuntime {
 
   /**
    * @param doc - Target Document instance.
+   * @param observeDom - Shared owner subscription; standalone instances observe locally.
    */
   /* v8 ignore next -- SSR default document guard */
-  constructor(private readonly doc: Document | undefined = typeof document === 'undefined' ? undefined : document) {}
+  constructor(
+    private readonly doc: Document | undefined = typeof document === 'undefined' ? undefined : document,
+    private readonly observeDom?: PrismDomSubscribe,
+  ) {}
 
   /**
    * Read the reason why the runtime yielded, or `null` if active/idle.
@@ -202,9 +207,16 @@ export class HostI18nRuntime {
   }
 
   private startObserver(doc: Document): void {
-    if (typeof MutationObserver === 'undefined') return
+    if (this.observeDom === undefined && typeof MutationObserver === 'undefined') return
     this.stopObserver()
-    this.observer = new MutationObserver((records) => {
+    const subscribe = this.observeDom ?? createPrismDomObserver(doc).subscribe
+    this.domSubscription = subscribe([{ target: doc.body, options: {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: [...TRANSLATABLE_ATTRS],
+    } }], (records) => {
       /* v8 ignore next -- observer disconnects synchronously on deactivate() */
       if (!this.active || this.destroyed || this.selfMutating) return
       const now = Date.now()
@@ -254,18 +266,11 @@ export class HostI18nRuntime {
         }
       }
     })
-    this.observer.observe(doc.body, {
-      childList: true,
-      subtree: true,
-      characterData: true,
-      attributes: true,
-      attributeFilter: [...TRANSLATABLE_ATTRS],
-    })
   }
 
   private stopObserver(): void {
-    this.observer?.disconnect()
-    this.observer = null
+    this.domSubscription?.unsubscribe()
+    this.domSubscription = null
   }
 
   private clearDelayTimers(): void {

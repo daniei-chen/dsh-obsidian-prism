@@ -72,7 +72,7 @@ export interface CrystalPrismDebugState {
   readonly skippedCount: number
 }
 
-/** Controller handle returned by {@link mountCrystalPrismBar}. */
+/** Controller handle; disposal is terminal and leaves only cached diagnostics readable. */
 export interface CrystalPrismHandle {
   step: (dtSec?: number) => boolean
   isIdle: () => boolean
@@ -840,7 +840,7 @@ function drawFallback2D(
 interface CrystalGlState {
   gl: WebGL2RenderingContext
   prog: WebGLProgram
-  buf: WebGLBuffer | null
+  buf: WebGLBuffer
   u: {
     res: WebGLUniformLocation | null
     dpr: WebGLUniformLocation | null
@@ -858,42 +858,55 @@ interface CrystalGlState {
   }
 }
 
-function compileCrystalProgram(gl: WebGL2RenderingContext): WebGLProgram | null {
-  const compile = (type: number, src: string): WebGLShader | null => {
-    const sh = gl.createShader(type)
-    if (sh === null) return null
-    gl.shaderSource(sh, src)
-    gl.compileShader(sh)
-    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-      gl.deleteShader(sh)
-      return null
-    }
-    return sh
-  }
-  const vs = compile(gl.VERTEX_SHADER, VS_SRC)
-  const fs = compile(gl.FRAGMENT_SHADER, FS_SRC)
-  if (vs === null || fs === null) {
-    if (vs !== null) gl.deleteShader(vs)
-    if (fs !== null) gl.deleteShader(fs)
-    return null
-  }
-  const rawProg: unknown = gl.createProgram()
-  if (rawProg === null) {
-    gl.deleteShader(vs)
-    gl.deleteShader(fs)
-    return null
-  }
-  const prog = rawProg as WebGLProgram
-  gl.attachShader(prog, vs)
-  gl.attachShader(prog, fs)
-  gl.linkProgram(prog)
-  gl.deleteShader(vs)
-  gl.deleteShader(fs)
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+function releaseCrystalGlObjects(gl: WebGL2RenderingContext, prog: WebGLProgram, buf: WebGLBuffer | null): void {
+  try {
     gl.deleteProgram(prog)
-    return null
+  } catch {
+    // Program deletion can fail independently after browser context loss.
   }
-  return prog
+  if (buf !== null) {
+    try {
+      gl.deleteBuffer(buf)
+    } catch {
+      // Buffer deletion must not prevent the remaining context cleanup.
+    }
+  }
+}
+
+function compileCrystalProgram(gl: WebGL2RenderingContext): WebGLProgram | null {
+  const shaders: WebGLShader[] = []
+  let prog: WebGLProgram | null = null
+  try {
+    for (const [type, source] of [[gl.VERTEX_SHADER, VS_SRC], [gl.FRAGMENT_SHADER, FS_SRC]] as const) {
+      const shader = gl.createShader(type)
+      if (shader === null) return null
+      shaders.push(shader)
+      gl.shaderSource(shader, source)
+      gl.compileShader(shader)
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return null
+    }
+    const rawProgram: unknown = gl.createProgram()
+    prog = rawProgram as WebGLProgram | null
+    if (prog === null) return null
+    for (const shader of shaders) gl.attachShader(prog, shader)
+    gl.linkProgram(prog)
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null
+    const ready = prog
+    prog = null
+    return ready
+  } catch {
+    // Unavailable or lost contexts retain the existing 2D rendering path.
+    return null
+  } finally {
+    for (const shader of shaders) {
+      try {
+        gl.deleteShader(shader)
+      } catch {
+        // A failed shader deletion must not skip other owned GL objects.
+      }
+    }
+    if (prog !== null) releaseCrystalGlObjects(gl, prog, null)
+  }
 }
 
 /**
@@ -914,6 +927,10 @@ export function mountCrystalPrismBar(
     : (): CrystalPrismStateInput => ({ isDark: true, prismStrength: 1 })
   let reduceMotion = Boolean(options.reduceMotion)
   const force2D = Boolean(options.force2D)
+  let disposed = false
+  const isDisposed = (): boolean => disposed
+  const initialDisplay = canvas.style.getPropertyValue('display')
+  const initialDisplayPriority = canvas.style.getPropertyPriority('display')
 
   let pointerClientX = -9999
   let pointerClientY = -9999
@@ -951,15 +968,19 @@ export function mountCrystalPrismBar(
 
   let cachedW = 0
   let cachedH = 0
+  let fallbackCanvas: HTMLCanvasElement | null = null
   let resizeObserver: ResizeObserver | null = null
   const seedSizeFromRect = (): void => {
-    const rect = canvas.getBoundingClientRect()
-    cachedW = rect.width || canvas.width || 0
-    cachedH = rect.height || canvas.height || 0
+    const target = fallbackCanvas ?? canvas
+    const rect = target.getBoundingClientRect()
+    cachedW = rect.width || target.width || 0
+    cachedH = rect.height || target.height || 0
   }
   if (typeof ResizeObserver === 'function') {
     resizeObserver = new ResizeObserver((entries) => {
+      if (disposed) return
       for (const entry of entries) {
+        if (entry.target !== (fallbackCanvas ?? canvas)) continue
         cachedW = entry.contentRect.width
         cachedH = entry.contentRect.height
       }
@@ -976,43 +997,64 @@ export function mountCrystalPrismBar(
   let rendererMode: 'webgl2' | '2d' = '2d'
   let glState: CrystalGlState | null = null
   let ctx2d: CanvasRenderingContext2D | null = null
-  let fallbackCanvas: HTMLCanvasElement | null = null
   let contextLost = false
+  const hasRenderer = (): boolean => glState !== null || ctx2d !== null
 
   const initWebGL2 = (gl: WebGL2RenderingContext): CrystalGlState | null => {
     const prog = compileCrystalProgram(gl)
     if (prog === null) return null
-    const buf = gl.createBuffer()
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf)
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW)
-    gl.enableVertexAttribArray(0)
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
-    const uloc = (name: string): WebGLUniformLocation | null => gl.getUniformLocation(prog, name)
-    return {
-      gl,
-      prog,
-      buf,
-      u: {
-        res: uloc('u_res'),
-        dpr: uloc('u_dpr'),
-        time: uloc('u_time'),
-        dark: uloc('u_dark'),
-        pointer: uloc('u_pointer'),
-        proximity: uloc('u_proximity'),
-        reduce: uloc('u_reduce'),
-        glints: uloc('u_glints'),
-        glintU: uloc('u_glintU'),
-        glintV: uloc('u_glintV'),
-        wake: uloc('u_wake'),
-        accent: uloc('u_accent'),
-        ambient: uloc('u_ambient'),
-      },
+    let buf: WebGLBuffer | null = null
+    try {
+      const rawBuffer: unknown = gl.createBuffer()
+      buf = rawBuffer as WebGLBuffer | null
+      if (buf === null) {
+        releaseCrystalGlObjects(gl, prog, null)
+        return null
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf)
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW)
+      gl.enableVertexAttribArray(0)
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
+      const uloc = (name: string): WebGLUniformLocation | null => gl.getUniformLocation(prog, name)
+      return {
+        gl,
+        prog,
+        buf,
+        u: {
+          res: uloc('u_res'),
+          dpr: uloc('u_dpr'),
+          time: uloc('u_time'),
+          dark: uloc('u_dark'),
+          pointer: uloc('u_pointer'),
+          proximity: uloc('u_proximity'),
+          reduce: uloc('u_reduce'),
+          glints: uloc('u_glints'),
+          glintU: uloc('u_glintU'),
+          glintV: uloc('u_glintV'),
+          wake: uloc('u_wake'),
+          accent: uloc('u_accent'),
+          ambient: uloc('u_ambient'),
+        },
+      }
+    } catch {
+      // Failed context setup owns its partial program and buffer until released.
+      releaseCrystalGlObjects(gl, prog, buf)
+      return null
+    }
+  }
+
+  const read2DContext = (target: HTMLCanvasElement): CanvasRenderingContext2D | null => {
+    try {
+      return target.getContext('2d')
+    } catch {
+      // A context-bound or unavailable canvas may reject 2D acquisition.
+      return null
     }
   }
 
   const ensureSibling2DContext = (): CanvasRenderingContext2D | null => {
     if (ctx2d !== null) return ctx2d
-    const direct = canvas.getContext('2d')
+    const direct = read2DContext(canvas)
     if (direct !== null) {
       ctx2d = direct
       return direct
@@ -1023,10 +1065,18 @@ export function mountCrystalPrismBar(
       sibling.className = canvas.className
       sibling.setAttribute('aria-hidden', 'true')
       sibling.setAttribute('data-orch-crystal-fallback', '1')
+      const next = read2DContext(sibling)
+      if (next === null) {
+        sibling.width = 0
+        sibling.height = 0
+        return null
+      }
       parent.insertBefore(sibling, canvas.nextSibling)
       canvas.style.display = 'none'
       fallbackCanvas = sibling
-      ctx2d = sibling.getContext('2d')
+      ctx2d = next
+      resizeObserver?.unobserve(canvas)
+      resizeObserver?.observe(sibling)
       return ctx2d
     }
     return null
@@ -1034,41 +1084,19 @@ export function mountCrystalPrismBar(
 
   const removeSibling2D = (): void => {
     if (fallbackCanvas !== null) {
+      resizeObserver?.unobserve(fallbackCanvas)
+      fallbackCanvas.width = 0
+      fallbackCanvas.height = 0
       fallbackCanvas.remove()
       fallbackCanvas = null
       ctx2d = null
+      canvas.style.setProperty('display', initialDisplay, initialDisplayPriority)
+      if (!disposed) resizeObserver?.observe(canvas)
     }
-    canvas.style.display = ''
-  }
-
-  if (!force2D) {
-    try {
-      const gl = canvas.getContext('webgl2', {
-        alpha: true,
-        antialias: true,
-        premultipliedAlpha: true,
-        powerPreference: 'high-performance',
-      })
-      if (gl !== null) {
-        glState = initWebGL2(gl)
-        if (glState !== null) {
-          rendererMode = 'webgl2'
-        }
-      }
-    } catch {
-      glState = null
-    }
-  }
-
-  if (glState === null) {
-    if (ensureSibling2DContext() === null) {
-      resizeObserver?.disconnect()
-      return null
-    }
-    rendererMode = '2d'
   }
 
   const onContextLost = (e: Event): void => {
+    if (disposed || force2D) return
     e.preventDefault()
     contextLost = true
     glState = null
@@ -1078,22 +1106,65 @@ export function mountCrystalPrismBar(
   }
 
   const onContextRestored = (): void => {
-    contextLost = false
-    const gl = canvas.getContext('webgl2', {
-      alpha: true,
-      antialias: true,
-      premultipliedAlpha: true,
-      powerPreference: 'high-performance',
-    })
-    if (gl !== null) {
-      const next = initWebGL2(gl)
-      if (next !== null) {
-        glState = next
-        rendererMode = 'webgl2'
-        removeSibling2D()
-        hasDrawnFrame = false
+    if (disposed || force2D || glState !== null) return
+    try {
+      const gl = canvas.getContext('webgl2', {
+        alpha: true,
+        antialias: true,
+        premultipliedAlpha: true,
+        powerPreference: 'high-performance',
+      })
+      glState = gl === null ? null : initWebGL2(gl)
+    } catch {
+      // A failed browser restoration retains the working 2D fallback.
+      glState = null
+    }
+    contextLost = glState === null
+    rendererMode = glState === null ? '2d' : 'webgl2'
+    if (glState === null) {
+      ensureSibling2DContext()
+    } else {
+      removeSibling2D()
+    }
+    hasDrawnFrame = false
+  }
+
+  const dispose = (): void => {
+    if (disposed) return
+    disposed = true
+    const observer = resizeObserver
+    resizeObserver = null
+    try {
+      observer?.disconnect()
+    } catch {
+      // Observer teardown must not skip canvas or GL cleanup.
+    }
+    canvas.removeEventListener('webglcontextlost', onContextLost)
+    canvas.removeEventListener('webglcontextrestored', onContextRestored)
+    removeSibling2D()
+    const previous = glState
+    glState = null
+    ctx2d = null
+    if (previous !== null) {
+      releaseCrystalGlObjects(previous.gl, previous.prog, previous.buf)
+      try {
+        previous.gl.getExtension('WEBGL_lose_context')?.loseContext()
+      } catch {
+        // Explicit context loss can be unavailable during browser teardown.
       }
     }
+    canvas.width = 0
+    canvas.height = 0
+    cachedW = cachedH = lastCssW = lastCssH = 0
+    currentProximity = targetProximity = 0
+    wakeT = -1
+  }
+
+  if (force2D) ensureSibling2DContext()
+  else onContextRestored()
+  if (!hasRenderer()) {
+    dispose()
+    return null
   }
 
   canvas.addEventListener('webglcontextlost', onContextLost)
@@ -1106,7 +1177,7 @@ export function mountCrystalPrismBar(
       pointerLocalY = -9999
       return
     }
-    const rect = canvas.getBoundingClientRect()
+    const rect = (fallbackCanvas ?? canvas).getBoundingClientRect()
     if (rect.width < 10) {
       pointerLocalX = -9999
       pointerLocalY = -9999
@@ -1121,6 +1192,7 @@ export function mountCrystalPrismBar(
   }
 
   const step = (dtSec = 0.016): boolean => {
+    if (isDisposed() || !hasRenderer()) return false
     const dt = clamp(dtSec || 0.016, 0.001, 0.08)
     if (!reduceMotion) {
       elapsedTime += dt
@@ -1137,6 +1209,7 @@ export function mountCrystalPrismBar(
     }
 
     const st = getState()
+    if (disposed) return false
     if (st.reduceMotion !== undefined) {
       reduceMotion = st.reduceMotion
     }
@@ -1340,6 +1413,7 @@ export function mountCrystalPrismBar(
   }
 
   const isIdle = (): boolean => {
+    if (disposed || (glState === null && ctx2d === null)) return true
     if (!hasDrawnFrame || wakeT >= 0 || fillSettleSec > 0 || currentProximity > 0.001 || targetProximity > 0.001) {
       return false
     }
@@ -1353,6 +1427,7 @@ export function mountCrystalPrismBar(
     step,
     isIdle,
     setReduceMotion(flag: boolean) {
+      if (disposed) return
       const next = flag
       if (reduceMotion !== next) {
         reduceMotion = next
@@ -1365,26 +1440,28 @@ export function mountCrystalPrismBar(
       }
     },
     invalidate() {
+      if (disposed) return
       hasDrawnFrame = false
     },
     setPointerClient(clientX: number, clientY: number) {
+      if (disposed) return
       pointerClientX = Number.isFinite(clientX) ? clientX : -9999
       pointerClientY = Number.isFinite(clientY) ? clientY : -9999
       syncPointerFromRect()
     },
     wake() {
-      if (reduceMotion) return
+      if (disposed || reduceMotion) return
       wakeT = 0
     },
     getDebugState(): CrystalPrismDebugState {
-      fillGlintIntensities(elapsedTime, reduceMotion, glintBuf)
+      if (!disposed) fillGlintIntensities(elapsedTime, reduceMotion, glintBuf)
       let active = 0
       for (let i = 0; i < 4; i += 1) {
-        if (atNum(glintBuf, i) > 0.05) active += 1
+        if (!disposed && atNum(glintBuf, i) > 0.05) active += 1
       }
       return {
         rendererMode,
-        zeroCopy: rendererMode === 'webgl2',
+        zeroCopy: !disposed && rendererMode === 'webgl2',
         width: lastCssW,
         height: lastCssH,
         proximityFactor: Math.round(currentProximity * 1000) / 1000,
@@ -1399,24 +1476,6 @@ export function mountCrystalPrismBar(
         skippedCount,
       }
     },
-    dispose() {
-      resizeObserver?.disconnect()
-      resizeObserver = null
-      canvas.removeEventListener('webglcontextlost', onContextLost)
-      canvas.removeEventListener('webglcontextrestored', onContextRestored)
-      removeSibling2D()
-      if (glState !== null) {
-        const { gl, prog, buf } = glState
-        try {
-          gl.deleteProgram(prog)
-          if (buf !== null) gl.deleteBuffer(buf)
-          gl.getExtension('WEBGL_lose_context')?.loseContext()
-        } catch {
-          // Ignore already-lost WebGL contexts.
-        }
-        glState = null
-      }
-      ctx2d = null
-    },
+    dispose,
   }
 }

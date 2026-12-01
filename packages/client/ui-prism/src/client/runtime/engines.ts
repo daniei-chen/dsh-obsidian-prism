@@ -1,0 +1,275 @@
+/** Owns reversible engine lifetimes; optional controllers arrive through private native module factories. */
+import type { ISessions } from '@deepseek-ai/dsh-client-runtime/client'
+import type { PrismSettings } from '../../shared/schema.ts'
+import type { PrismLocaleCode } from '../../shared/i18n.ts'
+import { InkStreamController } from './ink-stream.ts'
+import { MotionChoreographyController } from './motion-choreography.ts'
+import { SmoothCaretController } from './smooth-caret.ts'
+import { PrismRimCanvasController } from './prism-rim-canvas.ts'
+import { WorkbenchEnhancer } from './workbench-enhancer.ts'
+import { HostI18nRuntime } from './host-i18n.ts'
+import { DeepyMascotController } from './deepy-mascot.ts'
+import { HomeRippleController } from './home-ripple-controller.ts'
+import { ConvAuraController } from './conv-aura-controller.ts'
+import { ModelGlyphController } from './model-glyphs.ts'
+import { EffortSliderController } from './effort-slider.ts'
+import type { ContextMenuBtwController, ContextMenuBtwConfig } from './context-menu-btw.ts'
+import type { InlineDiffController, InlineDiffControllerConfig } from './inline-diff-client.ts'
+import type { OmniController, OmniControllerConfig, OmniOpenDetail } from './omni-client.ts'
+import type { ThoughtTranslatorController, ThoughtTranslatorConfig } from './thought-translator.ts'
+import type { GhostSuggesterController, GhostSuggesterConfig } from './prompt-suggester.ts'
+import type { WallpaperController, WallpaperControllerConfig } from './wallpaper-controller.ts'
+import { ConditionalController } from './conditional-controller.ts'
+import { callPrismApi, getPrismBootFlags } from './prism-api.ts'
+import { createPrismDomObserver, type PrismDomObservation } from './dom-observation.ts'
+
+type DeferredFactories = {
+  'context-menu': typeof import('../deferred/context-menu.ts').create
+  'inline-diff': typeof import('../deferred/inline-diff.ts').create
+  omni: typeof import('../deferred/omni.ts').create
+  thought: typeof import('../deferred/thought.ts').create
+  suggester: typeof import('../deferred/suggester.ts').create
+  wallpaper: typeof import('../deferred/wallpaper.ts').create
+}
+
+/** Retained host settings prevent stale boot flags from reviving a feature after the theme is re-enabled. */
+export interface PrismBetaEngineState {
+  suggester?: Partial<GhostSuggesterConfig>
+  wallpaper?: Partial<WallpaperControllerConfig>
+}
+
+/** Native host access supplied by the plugin; settings remain owned by the settings controller. */
+export interface PrismEngineOptions {
+  loadModule: (id: string) => Promise<unknown>
+  onModuleError: (error: unknown) => void
+  onOpenOmniPane: (detail: OmniOpenDetail) => void
+  doc: Document | undefined
+  win: Window | undefined
+  settings: PrismSettings
+  localeCode: PrismLocaleCode
+  getSessions: () => ISessions | undefined
+  getWorkspaceRoot: () => string | undefined
+  hasActiveSession: () => boolean
+  isStreamingActive: () => boolean
+  betaState: PrismBetaEngineState
+}
+
+/** An enabled-only engine group; disabling destroys it and re-enabling creates a fresh group. */
+export class PrismEngines {
+  /** Streaming text reveal highlights. */
+  readonly inkStream: InkStreamController
+  /** Native component transition choreography. */
+  readonly motionChoreography: MotionChoreographyController
+  /** Composer caret rendering. */
+  readonly smoothCaret: SmoothCaretController
+  /** Optical composer edge rendering. */
+  readonly rimCanvas: PrismRimCanvasController
+  /** Native component visual enhancements. */
+  readonly workbench: WorkbenchEnhancer
+  /** Optional host string localization. */
+  readonly hostI18n: HostI18nRuntime
+  /** Pixel whale rendering and interaction. */
+  readonly deepyMascot: DeepyMascotController
+  /** Home background ripple rendering. */
+  readonly homeRipple: HomeRippleController
+  /** Conversation background aura rendering. */
+  readonly convAura: ConvAuraController
+  /** Native model selector brand glyphs. */
+  readonly modelGlyphs: ModelGlyphController
+  /** Native reasoning-effort controls and memory. */
+  readonly effortSlider: EffortSliderController
+  private readonly contextMenu: ConditionalController<ContextMenuBtwConfig, ContextMenuBtwController>
+  private readonly diff: ConditionalController<InlineDiffControllerConfig, InlineDiffController>
+  private readonly omni: ConditionalController<OmniControllerConfig, OmniController>
+  private readonly thought: ConditionalController<ThoughtTranslatorConfig & { enabled: boolean }, ThoughtTranslatorController>
+  private readonly suggester: ConditionalController<GhostSuggesterConfig, GhostSuggesterController>
+  private readonly wallpaper: ConditionalController<WallpaperControllerConfig, WallpaperController>
+  private readonly domObservation: PrismDomObservation | undefined
+  private localeCode: PrismLocaleCode
+  private attached = false
+  private destroyed = false
+
+  /** @param options - Current settings and native host access for one enabled lifetime. */
+  constructor(private readonly options: PrismEngineOptions) {
+    const { doc, win, localeCode, settings, getSessions, getWorkspaceRoot, hasActiveSession } = options
+    this.domObservation = doc === undefined ? undefined : createPrismDomObserver(doc)
+    const observeDom = this.domObservation?.subscribe
+    this.localeCode = localeCode
+    this.inkStream = new InkStreamController(doc, observeDom)
+    this.motionChoreography = new MotionChoreographyController(doc, observeDom)
+    this.smoothCaret = new SmoothCaretController(doc)
+    this.rimCanvas = new PrismRimCanvasController(doc)
+    this.workbench = new WorkbenchEnhancer(settings, localeCode, doc, win, observeDom)
+    this.hostI18n = new HostI18nRuntime(doc, observeDom)
+    this.deepyMascot = new DeepyMascotController(doc, getSessions, observeDom)
+    this.homeRipple = new HomeRippleController(doc, observeDom)
+    this.convAura = new ConvAuraController(doc, getSessions, observeDom)
+    this.modelGlyphs = new ModelGlyphController(doc, observeDom)
+    this.effortSlider = new EffortSliderController(doc)
+    this.contextMenu = new ConditionalController<ContextMenuBtwConfig, ContextMenuBtwController>(
+      { enabled: false, localeCode, hasActiveSession, doc, win }, { load: () => this.loadFactory('context-menu') },
+      { release: (controller) => { controller.configure({ enabled: false }) }, onLoadError: options.onModuleError },
+    )
+    this.diff = new ConditionalController<InlineDiffControllerConfig, InlineDiffController>(
+      { enabled: false, localeCode, getWorkspaceRoot, doc, win }, { load: () => this.loadFactory('inline-diff') },
+      { release: (controller) => { controller.configure({ enabled: false }) }, onLoadError: options.onModuleError },
+    )
+    this.omni = new ConditionalController<OmniControllerConfig, OmniController>(
+      {
+        enabled: false, linkTarget: settings.linkTarget, localeCode, getWorkspaceRoot,
+        doc, win, observeDom, onOpenPane: options.onOpenOmniPane,
+      },
+      { load: () => this.loadFactory('omni') },
+      { release: (controller) => { controller.configure({ enabled: false }) }, onLoadError: options.onModuleError },
+    )
+    this.thought = new ConditionalController<ThoughtTranslatorConfig & { enabled: boolean }, ThoughtTranslatorController>({
+      enabled: false, mode: 'off', trigger: 'preload', view: 'immersive', translateToolSummaries: false,
+      translateTitles: false, localeCode, doc, win, observeDom,
+    }, { load: () => this.loadFactory('thought') }, {
+      release: (controller) => { controller.configure({ mode: 'off' }) }, onLoadError: options.onModuleError,
+    })
+    this.suggester = new ConditionalController<GhostSuggesterConfig, GhostSuggesterController>({
+      enabled: false, localeCode, getSessionId: () => getSessions()?.list.getSnapshot().current,
+      isStreaming: options.isStreamingActive, doc, win, observeDom,
+    }, { load: () => this.loadFactory('suggester') }, {
+      onLoadError: options.onModuleError,
+      onUpdate: update => Object.assign(options.betaState.suggester ??= {}, update),
+    })
+    this.wallpaper = new ConditionalController<WallpaperControllerConfig, WallpaperController>({ enabled: false, doc, win, observeDom },
+      { load: () => this.loadFactory('wallpaper') }, {
+        onLoadError: options.onModuleError,
+        canActivate: config => Boolean(config.mediaPath?.trim()),
+        onUpdate: update => Object.assign(options.betaState.wallpaper ??= {}, update),
+      })
+  }
+
+  private async loadFactory<Name extends keyof DeferredFactories>(name: Name): Promise<DeferredFactories[Name]> {
+    const module = await this.options.loadModule(`@deepseek-ai/dsh-client-ui-prism/deferred/${name}`)
+    return (module as { create: DeferredFactories[Name] }).create
+  }
+
+  /**
+   * Apply settings to opt-in engines without allocating disabled controllers.
+   * @param settings - Current theme settings.
+   * @param localeCode - Current resolved locale.
+   * @param flags - Confirmed host translation flags.
+   */
+  configureOptional(settings: PrismSettings, localeCode: PrismLocaleCode, flags: { toolSummaries: boolean; titles: boolean }): void {
+    if (this.destroyed) return
+    this.localeCode = localeCode
+    const omniEnabled = settings.enabled && settings.omniModule === 'on'
+    this.contextMenu.configure({ enabled: settings.contextMenu, localeCode })
+    this.diff.configure({
+      enabled: settings.contextMenu, localeCode,
+      onOpenInSidebar: omniEnabled ? (target) => {
+        this.options.onOpenOmniPane({ target, workspaceRoot: this.options.getWorkspaceRoot() })
+      } : undefined,
+    })
+    this.omni.configure({ enabled: omniEnabled, linkTarget: settings.linkTarget, localeCode })
+    this.thought.configure({
+      enabled: settings.thoughtTranslate !== 'off', mode: settings.thoughtTranslate,
+      trigger: settings.thoughtTrigger, view: settings.thoughtView,
+      translateToolSummaries: flags.toolSummaries, translateTitles: flags.titles, localeCode,
+      onOpenOmni: omniEnabled ? (target) => { this.options.onOpenOmniPane({ target }) } : undefined,
+    })
+    this.suggester.configure({ localeCode })
+  }
+
+  /**
+   * Apply confirmed suggestion settings, loading its controller only when enabled.
+   * @param update - Confirmed live host suggester settings.
+   */
+  configureSuggester(update: Partial<GhostSuggesterConfig>): void { this.suggester.configure(update) }
+
+  /**
+   * Apply confirmed wallpaper settings, loading its controller only for enabled media.
+   * @param update - Confirmed live host wallpaper settings.
+   */
+  configureWallpaper(update: Partial<WallpaperControllerConfig>): void { this.wallpaper.configure(update) }
+
+  /** Clear translation cache only when its controller exists. */
+  clearThoughtCache(): void { this.thought.current?.clearClientCache() }
+
+  /** Clear prediction cache only when its controller exists. */
+  clearSuggesterCache(): void { this.suggester.current?.clearCache() }
+
+  /** Attach configured engines once for this enabled lifetime. */
+  attach(): void {
+    if (this.destroyed || this.attached) return
+    this.attached = true
+    this.inkStream.attach()
+    this.motionChoreography.attach()
+    this.smoothCaret.attach()
+    this.rimCanvas.attach()
+    this.workbench.attach()
+    this.deepyMascot.attach()
+    this.homeRipple.attach()
+    this.convAura.attach()
+    this.modelGlyphs.attach()
+    this.effortSlider.attach()
+    const { doc, betaState } = this.options
+    if (doc === undefined) return
+    const boot = getPrismBootFlags(doc)
+    if (typeof betaState.suggester?.enabled === 'boolean') {
+      this.configureSuggester({ ...betaState.suggester, localeCode: this.localeCode })
+    } else if (boot.suggesterEnabled) {
+      void this.suggester.hydrate(async (signal) => {
+        const state = await callPrismApi<Partial<GhostSuggesterConfig> & { ok?: boolean }>('/prism-api/suggester/rpc', {
+          method: 'POST', body: { action: 'get-config' }, signal, doc,
+        })
+        return {
+          enabled: state.ok !== false && state.enabled === true,
+          ...(typeof state.ttlMinutes === 'number' && Number.isFinite(state.ttlMinutes) && state.ttlMinutes > 0
+            ? { ttlMinutes: state.ttlMinutes } : {}),
+        }
+      })
+    }
+    if (typeof betaState.wallpaper?.enabled === 'boolean') {
+      this.configureWallpaper(betaState.wallpaper)
+    } else if (boot.wallpaperEnabled) {
+      void this.wallpaper.hydrate(async (signal) => {
+        const state = await callPrismApi<Partial<WallpaperControllerConfig> & { ok?: boolean; dimOverlay?: number; mediaType?: string }>(
+          '/prism-api/wallpaper/rpc', { method: 'POST', body: { action: 'get-config' }, signal, doc },
+        )
+        const config: Partial<WallpaperControllerConfig> = {
+          enabled: state.ok !== false && state.enabled === true,
+          mediaPath: typeof state.mediaPath === 'string' ? state.mediaPath : '',
+        }
+        const kind = state.mediaKind ?? state.mediaType
+        if (kind === 'image' || kind === 'video') config.mediaKind = kind
+        for (const key of ['opacity', 'blurPx', 'dimOpacity'] as const) {
+          const value = state[key]
+          if (typeof value === 'number' && Number.isFinite(value)) config[key] = value
+        }
+        if (typeof state.dimOverlay === 'number' && Number.isFinite(state.dimOverlay)) config.dimOpacity = state.dimOverlay
+        if (state.fit === 'cover' || state.fit === 'contain') config.fit = state.fit
+        if (typeof state.pauseOnBlur === 'boolean') config.pauseOnBlur = state.pauseOnBlur
+        return config
+      })
+    }
+  }
+
+  /** Release engine-owned DOM, observers, listeners, timers, animation frames, and requests. */
+  destroy(): void {
+    if (this.destroyed) return
+    this.destroyed = true
+    this.domObservation?.dispose()
+    this.inkStream.destroy()
+    this.motionChoreography.destroy()
+    this.smoothCaret.destroy()
+    this.rimCanvas.destroy()
+    this.workbench.destroy()
+    this.hostI18n.destroy()
+    this.deepyMascot.destroy()
+    this.homeRipple.destroy()
+    this.convAura.destroy()
+    this.modelGlyphs.destroy()
+    this.effortSlider.destroy()
+    this.contextMenu.destroy()
+    this.diff.destroy()
+    this.omni.destroy()
+    this.thought.destroy()
+    this.suggester.destroy()
+    this.wallpaper.destroy()
+  }
+}

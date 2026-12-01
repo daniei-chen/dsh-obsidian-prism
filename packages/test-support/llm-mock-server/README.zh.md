@@ -46,9 +46,12 @@ pnpm dsh --profile headless "test provider recovery"
 | `success` / `slow_success` / `reasoning_success` | 流式发送完整文本响应，可选延迟或先发送 reasoning |
 | `tool_call_success` / `max_tokens` | 以工具调用或结束原因 `length` 完成 |
 | `wrong_content_type` | 以 `application/json` 内容类型发送有效 SSE 正文 |
+| `interactive` | 根据对话选择展示文本、可用工具或已完成工具调用的摘要 |
 | `random` | 按带权重的种子随机选择具体请求行为 |
 
 `connection_refused` 只能在 CLI 中使用，且必须是第一个条目。它会延迟绑定调用方指定的非零端口，因此 `--listen-delay-ms` 期间的请求会收到真实 TCP 拒绝；其余条目在 listener 启动后开始。
+
+使用 `--sequence interactive --repeat-last` 时，提示词选择和工具结果摘要会跳过 runtime-context 快照、由 [`agent-instructions`](../../context/agent-instructions/README.zh.md) 生成的完整工作区指令 `<system-reminder>` 框，以及由 [`tool-skill`](../../skill/tool-skill/README.zh.md) 生成的完整技能目录框。工作区指令框要求包含该提供方的基线、变更或预算说明开头；技能目录要求包含初始或替换目录介绍，以及 `<available_skills>` 框。普通提醒和嵌在其他用户文本中的指令框仍视为提示词。因此，指令正文和技能描述不能触发工具，也不能替代用户请求的展示响应。
 
 ## 随机模式
 

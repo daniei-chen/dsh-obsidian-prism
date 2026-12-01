@@ -9,7 +9,7 @@
  * occupant's own create-folder affordance already covers creating one.
  */
 import type { ReactNode, RefObject } from 'react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   Button, IconFolderClose16, IconPlusOutline16, Menu, Modal, type MenuEntry,
 } from '@deepseek-ai/dsh-client-ui-primitives'
@@ -28,7 +28,7 @@ export interface WorkspacePickFlowProps {
   t: WorkspacePickerProps['t']
   /** Popover visibility (anchor button toggle state, owner-local). */
   open: boolean
-  /** The anchor button element — the popover's placement anchor. */
+  /** The external anchor button: supplies placement and receives focus after an Escape close commits. */
   anchorRef?: RefObject<HTMLElement | null> | undefined
   /** Selector hook over the workspace list (framework standard hook). */
   useWorkspaces: <S>(selector: (state: WorkspaceListState) => S) => S
@@ -75,10 +75,22 @@ export function WorkspacePickFlow({
     () => anchorRef?.current?.getBoundingClientRect() ?? null,
     [anchorRef],
   )
+  const getReturnFocusTarget = useCallback(() => anchorRef?.current ?? null, [anchorRef])
   const [errorOpen, setErrorOpen] = useState(false)
   const [modalError, setModalError] = useState<string | null>(null)
   const [flowOpen, setFlowOpen] = useState(false)
   const [pickingFolder, setPickingFolder] = useState(false)
+  const cancelFocus = useRef<HTMLElement | null>(null)
+
+  useLayoutEffect(() => {
+    const target = cancelFocus.current
+    cancelFocus.current = null
+    if (flowOpen || target === null || !target.isConnected
+      || target.matches(':disabled, [aria-disabled="true"]')
+      || target.closest('[hidden], [inert], [aria-hidden="true"]') !== null) return
+    const doc = target.ownerDocument
+    if (doc.activeElement === doc.body || doc.activeElement === target) target.focus({ preventScroll: true })
+  }, [flowOpen])
   // One picking interaction at a time: while the flow is open (native chooser
   // pending, browse dialog up) or its pick is being adopted, every other
   // menu action stays disabled — a late outcome must not race a concurrent
@@ -164,7 +176,11 @@ export function WorkspacePickFlow({
       setPickingFolder(true)
       void adoptDirectory(path).finally(() => { setPickingFolder(false) })
     },
-    onCancel: () => { setFlowOpen(false) },
+    onCancel: () => {
+      // A menu entry disappears before its directory flow opens; the persistent anchor owns return focus.
+      cancelFocus.current = anchorRef?.current ?? null
+      setFlowOpen(false)
+    },
     onError: (message) => {
       setFlowOpen(false)
       setModalError(message)
@@ -193,6 +209,7 @@ export function WorkspacePickFlow({
         side={side}
         portal
         getAnchorRect={getAnchorRect}
+        getReturnFocusTarget={getReturnFocusTarget}
       />
       {open && !addIsTheOnlyEntry && !menuIsEmpty && workspaceSnapshot.phase === 'pending' && <div className={css.menuStatus} role="status">{t('picker.loading')}</div>}
       {renderDirectoryFlow(flowOwner)}

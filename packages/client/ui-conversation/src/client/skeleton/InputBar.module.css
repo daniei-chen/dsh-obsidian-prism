@@ -45,7 +45,7 @@
   flex-direction: column;
   /* figma Input 75:8208: 12px between the text area and the button row; 10px
      top pad on the card before .InputText. */
-  gap: 12px;
+  gap: 8px;
   width: 100%;
   max-width: var(--dsh-composer-card-max-width);
   padding-top: 10px;
@@ -295,11 +295,12 @@
    Read-only; the chip gap widened to 12 so the pill chips read as separate
    controls. */
 .tools {
-  gap: 16px;
+  gap: 6px;
+  flex: 0 1 auto;
 }
 
 .modes {
-  gap: 12px;
+  gap: 4px;
 }
 
 .trailing {
@@ -310,7 +311,7 @@
      model trigger (external:107). The auto margin re-anchors it right on the
      wrapped line; on a single line space-between already pins it right. */
   margin-left: auto;
-  gap: 12px;
+  gap: 6px;
 }
 
 /* Attach circle (figma + control): 28px, selector fill, primary glyph. */

@@ -33,8 +33,8 @@ describe('ui-prism static hygiene & R2 zero-crab audit', () => {
 
     const prismCss = readFileSync(resolve(PKG_ROOT, 'src/client/styles/prism-core.css'), 'utf8')
     expect(prismCss).toContain('color: var(--dsw-alias-label-primary-foreground);')
-    expect(prismCss).toContain('[data-composer-card][data-t~="1"] [data-composer-toolbar] [data-model-label]')
-    expect(prismCss).toContain('[data-composer-card][data-t~="2"] [data-composer-toolbar] [data-permission-label]')
+    expect(/\[data-t(?:\s|[~|^$*]?=|\])/.test(prismCss)).toBe(false)
+    expect(prismCss).not.toContain('data-ag-cs-cjk')
 
     const modelSelectSrc = readFileSync(resolve(PKG_ROOT, '../ui-model-selection/src/client/ModelSelect.tsx'), 'utf8')
     const permissionSelectSrc = readFileSync(resolve(PKG_ROOT, '../ui-conversation/src/client/skeleton/PermissionSelect.tsx'), 'utf8')

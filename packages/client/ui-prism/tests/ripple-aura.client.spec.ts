@@ -18,7 +18,7 @@ import {
   ConvAuraController,
 } from '../src/client/runtime/conv-aura-controller.ts'
 
-function create2DCtx(fillRectSpy = vi.fn()) {
+function create2DCtx(putImageDataSpy = vi.fn()) {
   return {
     font: '',
     textBaseline: '',
@@ -26,7 +26,9 @@ function create2DCtx(fillRectSpy = vi.fn()) {
     setTransform: vi.fn(),
     clearRect: vi.fn(),
     fillText: vi.fn(),
-    fillRect: fillRectSpy,
+    fillRect: vi.fn(),
+    createImageData: (width: number, height: number) => ({ width, height, data: new Uint8ClampedArray(width * height * 4) }),
+    putImageData: putImageDataSpy,
     createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
   } as unknown as CanvasRenderingContext2D
 }
@@ -51,6 +53,8 @@ function createWebGL2Ctx(linkOk = true) {
     useProgram: vi.fn(),
     uniform2f: vi.fn(),
     uniform1f: vi.fn(),
+    uniform3f: vi.fn(),
+    uniform4f: vi.fn(),
     drawArrays: vi.fn(),
   }
 }
@@ -186,6 +190,8 @@ describe('Feature #16: ASCII Matrix Ripple & 32% Conversation Horizon Aura', () 
     cgl.dispatchEvent(new Event('webglcontextlost', { cancelable: true }))
     glOk.getProgramParameter.mockReturnValueOnce(false)
     cgl.dispatchEvent(new Event('webglcontextrestored'))
+    expect(cgl.width).toBe(0)
+    horGl.resize(420, 140, 1)
     expect(cgl.style.display).toBe('none')
     horGl.dispose()
     expect(wrapGl.querySelectorAll('canvas')).toHaveLength(1)
@@ -231,8 +237,8 @@ describe('Feature #16: ASCII Matrix Ripple & 32% Conversation Horizon Aura', () 
     const chromiumCanvas = document.createElement('canvas')
     chromiumCanvas.className = 'ag-cs-conv-glow'
     chromiumWrap.appendChild(chromiumCanvas)
-    const siblingFillRect = vi.fn()
-    const siblingCtx2d = create2DCtx(siblingFillRect)
+    const siblingPaint = vi.fn()
+    const siblingCtx2d = create2DCtx(siblingPaint)
     const glNullProg = createWebGL2Ctx(true)
     glNullProg.createProgram.mockReturnValue(null as never)
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
@@ -258,7 +264,7 @@ describe('Feature #16: ASCII Matrix Ripple & 32% Conversation Horizon Aura', () 
     expect(siblingEl.width).toBe(640)
     expect(siblingEl.height).toBe(240)
     chromiumHor.draw({ timeSec: 1, dark: true, reach: 0.5, strength: 0.4, prism: 0.5, surge: 0, spectrumCode: 0, semanticCode: 0 })
-    expect(siblingFillRect).toHaveBeenCalledWith(0, 0, 320, 120)
+    expect(siblingPaint).toHaveBeenCalledWith(expect.objectContaining({ width: 640, height: 240 }), 0, 0)
 
     chromiumHor.reclaim()
     expect(chromiumCanvas.width).toBe(0)
@@ -399,7 +405,7 @@ describe('Feature #16: ASCII Matrix Ripple & 32% Conversation Horizon Aura', () 
     for (const accentTone of ['follow', 'cobalt', 'iris', 'amber', 'mono'] as const) {
       ctrl.configure({
         enabled: true,
-        homeRipple: true,
+        homeRipple: true, homeGlow: true,
         motionLevel: 'standard',
         osReducedMotion: false,
         colorScheme: 'light',
@@ -412,7 +418,7 @@ describe('Feature #16: ASCII Matrix Ripple & 32% Conversation Horizon Aura', () 
 
     ctrl.configure({
       enabled: true,
-      homeRipple: true,
+      homeRipple: true, homeGlow: true,
       motionLevel: 'subtle',
       osReducedMotion: true,
       colorScheme: 'light',
@@ -424,7 +430,7 @@ describe('Feature #16: ASCII Matrix Ripple & 32% Conversation Horizon Aura', () 
 
     ctrl.configure({
       enabled: true,
-      homeRipple: true,
+      homeRipple: true, homeGlow: true,
       motionLevel: 'off',
       osReducedMotion: true,
       colorScheme: 'light',
@@ -436,7 +442,7 @@ describe('Feature #16: ASCII Matrix Ripple & 32% Conversation Horizon Aura', () 
 
     ctrl.configure({
       enabled: true,
-      homeRipple: false,
+      homeRipple: false, homeGlow: false,
       motionLevel: 'ultra',
       osReducedMotion: false,
       colorScheme: 'dark',
@@ -448,7 +454,7 @@ describe('Feature #16: ASCII Matrix Ripple & 32% Conversation Horizon Aura', () 
     hero.remove()
     ctrl.configure({
       enabled: true,
-      homeRipple: true,
+      homeRipple: true, homeGlow: true,
       motionLevel: 'ultra',
       osReducedMotion: false,
       colorScheme: 'dark',
@@ -478,6 +484,7 @@ describe('Feature #16: ASCII Matrix Ripple & 32% Conversation Horizon Aura', () 
   })
 
   it('mounts 32% ConvAuraController on [data-phase="active"] with semantic states (>=15s long-task-complete) and 0fps sleep', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,c3RhdGlj')
     const ctx2d = create2DCtx()
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(((kind: string) =>
       kind === '2d' ? ctx2d : null) as never)
@@ -616,14 +623,23 @@ describe('Feature #16: ASCII Matrix Ripple & 32% Conversation Horizon Aura', () 
     expect(ctrl.isSleeping()).toBe(true)
     const glowCanvas = active.querySelector<HTMLCanvasElement>('.ag-cs-conv-glow')!
     expect(glowCanvas.width).toBe(0)
+    const restingHorizon = active.querySelector<HTMLElement>('.ag-cs-conv-aura-host')!
+    expect(restingHorizon.style.backgroundImage).toContain('data:image/png')
+    expect(active.style.getPropertyValue('--ag-cs-conv-resting-image')).toBe(restingHorizon.style.backgroundImage)
+    expect(active.style.getPropertyValue('--ag-cs-conv-resting-size')).toBe('800px 192px')
+    roCb?.([] as never, {} as never)
+    expect(glowCanvas.width).toBe(0)
 
     // Trigger MutationObserver via DOM mutation + window blur
     document.documentElement.setAttribute('data-ag-cs-win-blur', '1')
     await Promise.resolve()
     expect(ctrl.isSleeping()).toBe(true)
+    expect(restingHorizon.style.backgroundImage).toBe('')
+    expect(active.style.getPropertyValue('--ag-cs-conv-resting-image')).toBe('')
     document.documentElement.removeAttribute('data-ag-cs-win-blur')
     await Promise.resolve()
     expect(ctrl.isSleeping()).toBe(false)
+    expect(active.style.getPropertyValue('--ag-cs-conv-resting-size')).toBe('')
 
     Object.defineProperty(document, 'hidden', { configurable: true, value: true })
     document.dispatchEvent(new Event('visibilitychange'))

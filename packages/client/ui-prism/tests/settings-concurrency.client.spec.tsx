@@ -1,0 +1,865 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { createPrismStore } from '../src/client/store.ts'
+import { PrismSettingsSection } from '../src/client/ui/PrismSettingsSection.tsx'
+import { translatePrism } from '../src/shared/i18n.ts'
+import { createPrismSettingsMutationLane } from '../src/client/runtime/settings-mutation-lane.ts'
+
+const mutationIdMatcher: unknown = expect.stringMatching(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i)
+
+const lanes: ReturnType<typeof createPrismSettingsMutationLane>[] = []
+
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  let reject!: (reason: Error) => void
+  const promise = new Promise<T>((res, rej) => { resolve = res; reject = rej })
+  return { promise, resolve, reject }
+}
+
+const profileA = { id: 'a', name: 'Profile A', baseUrl: 'https://a.example/v1', model: 'model-a', hasApiKey: true, maskedApiKey: '***a' }
+const profileB = { id: 'b', name: 'Profile B', baseUrl: 'https://b.example/v1', model: 'model-b', hasApiKey: true, maskedApiKey: '***b' }
+const saved = { ok: true, profiles: [profileA, profileB], activeProfileId: 'a', translateTitles: false, translateToolSummaries: false }
+const savedSuggester = { ok: true, profiles: [profileA, profileB], activeProfileId: 'a', enabled: false, ttlMinutes: 15, modelsByProfile: { a: 'model-a', b: 'model-b' } }
+const savedWallpaper = { ok: true, enabled: false, mediaPath: 'D:/saved.png', mediaType: 'image', opacity: 0.28, blurPx: 4, dimOverlay: 0.45, fit: 'cover', pauseOnBlur: true }
+const t = (key: Parameters<typeof translatePrism>[1]): string => translatePrism('en', key)
+
+function mountSettings(manualHydration = false, withImport = false, telemetryModule: 'auto' | 'on' | 'off' = 'auto') {
+  const lane = createPrismSettingsMutationLane()
+  lanes.push(lane)
+  const instance = createPrismStore().create()
+  instance.actions.syncEnvironment('en', 'dark')
+  instance.actions.syncSettings({ ...instance.store.getSnapshot().settings, telemetryModule }, 'memory', 0)
+  const requests: Array<{
+    route: string
+    action: string
+    params: Record<string, unknown>
+    response: ReturnType<typeof deferred<Response>>
+  }> = []
+  const fetchMock = vi.fn(async (url: RequestInfo | URL, options?: RequestInit) => {
+    const route = typeof url === 'string' ? url : url instanceof URL ? url.href : url.url
+    const body = JSON.parse(typeof options?.body === 'string' ? options.body : '{}') as { action: string; params?: Record<string, unknown> }
+    const response = deferred<Response>()
+    requests.push({ route, action: body.action, params: body.params ?? {}, response })
+    if (body.action === 'get-config' && !manualHydration) {
+      return new Response(JSON.stringify(route.includes('/thought/') ? saved : route.includes('/suggester/') ? savedSuggester : savedWallpaper))
+    }
+    return response.promise
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  const resetDefaults = vi.fn(async () => {})
+  const props = {
+    runSettingsOperation: lane.run,
+    ...lane.revisions,
+    useStore: (<T,>(select: (state: ReturnType<typeof instance.store.getSnapshot>) => T) => select(instance.store.getSnapshot())) as never,
+    useSessions: (() => undefined) as never,
+    useWorkspaces: (() => undefined) as never,
+    actions: instance.actions as never,
+    close: vi.fn(),
+    setField: vi.fn(),
+    applyPreset: vi.fn(),
+    exportConfig: vi.fn(() => '{}'),
+    importConfig: vi.fn(async () => ({ ok: true as const, settings: {}, ...(withImport ? { thought: { profiles: [{ name: 'Imported', baseUrl: 'https://import.example/v1', model: 'imported' }] } } : {}) })),
+    resetDefaults,
+    loadLocalFonts: vi.fn(async () => []),
+  }
+  const view = render(<PrismSettingsSection {...props} />)
+  return { ...view, requests, props, fetchMock, mutations: () => requests.filter(request => request.action !== 'get-config') }
+}
+
+function thoughtTab(): void { fireEvent.click(screen.getByRole('tab', { name: t('tabThought') })) }
+function configTab(): void { fireEvent.click(screen.getByRole('tab', { name: t('tabConfig') })) }
+function betaTab(): void { fireEvent.click(screen.getByRole('tab', { name: t('tabBeta') })) }
+function input(name: string): HTMLInputElement { return screen.getByPlaceholderText(name) }
+function keyInput(): HTMLInputElement { return screen.getByPlaceholderText(/^API Key/) }
+function wallpaperPath(): HTMLInputElement { return input(t('wallpaperPathTitle')) }
+function wallpaperRange(key: 'wallpaperOpacityTitle' | 'wallpaperBlurTitle' | 'wallpaperDimTitle'): HTMLInputElement {
+  return screen.getByRole('slider', { name: name => name.startsWith(t(key)) })
+}
+function applyWallpaper(): void { fireEvent.click(document.querySelector('[data-prism-wallpaper-apply]')!) }
+async function hydrateBeta(): Promise<void> {
+  betaTab()
+  await waitFor(() => {
+    expect(wallpaperPath().value).toBe(savedWallpaper.mediaPath)
+    expect(screen.getByLabelText<HTMLInputElement>(t('suggesterModelTitle')).value).toBe('model-a')
+  })
+}
+async function settle(request: ReturnType<typeof mountSettings>['requests'][number], body: Record<string, unknown>): Promise<void> {
+  await act(async () => { request.response.resolve(new Response(JSON.stringify(body))) })
+}
+
+afterEach(() => {
+  cleanup()
+  for (const lane of lanes.splice(0)) lane.dispose()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+describe('Prism settings response ordering', () => {
+  it('rejects a stale translation draft after peer hydration, preserves it and retries only on a new Save', async () => {
+    const fixture = mountSettings(true)
+    thoughtTab()
+    await waitFor(() => { expect(fixture.requests.some(request => request.route.includes('/thought/'))).toBe(true) })
+    await settle(fixture.requests.filter(request => request.route.includes('/thought/')).at(-1)!, { ...saved, revision: 'thought-a' })
+    fireEvent.change(input('Profile Name'), { target: { value: 'My unsaved profile' } })
+    configTab()
+    thoughtTab()
+    await act(async () => {})
+    const peer = { ...saved, revision: 'thought-b', profiles: [{ ...profileA, name: 'Peer profile' }, profileB] }
+    await settle(fixture.requests.filter(request => request.route.includes('/thought/')).at(-1)!, peer)
+    expect(input('Profile Name').value).toBe('My unsaved profile')
+    fireEvent.click(screen.getByRole('button', { name: t('thoughtSaveBtn') }))
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+    expect(fixture.mutations()[0]!.params.expectedRevision).toBe('thought-a')
+    await settle(fixture.mutations()[0]!, { ...peer, ok: false, code: 'settings-conflict', error: 'Review your draft' })
+    expect(input('Profile Name').value).toBe('My unsaved profile')
+    expect(screen.getByRole('alert').textContent).toBe(t('settingsConflict'))
+    expect(fixture.mutations()).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: t('thoughtSaveBtn') }))
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(2) })
+    expect(fixture.mutations()[1]!.params.expectedRevision).toBe('thought-b')
+    await settle(fixture.mutations()[1]!, { ...saved, revision: 'thought-c' })
+    expect(screen.getByText('Saved')).toBeTruthy()
+  })
+
+  it('advances queued TTL edits through acknowledged local revisions', async () => {
+    const fixture = mountSettings(true)
+    betaTab()
+    await waitFor(() => { expect(fixture.requests.some(request => request.route.includes('/suggester/'))).toBe(true) })
+    await settle(fixture.requests.filter(request => request.route.includes('/suggester/')).at(-1)!, { ...savedSuggester, revision: 'suggest-a' })
+    fireEvent.change(screen.getByLabelText(t('suggesterTtlTitle')), { target: { value: '20' } })
+    fireEvent.change(screen.getByLabelText(t('suggesterTtlTitle')), { target: { value: '30' } })
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+    expect(fixture.mutations()[0]!.params.expectedRevision).toBe('suggest-a')
+    await settle(fixture.mutations()[0]!, { ...savedSuggester, ttlMinutes: 20, revision: 'suggest-b' })
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(2) })
+    expect(fixture.mutations()[1]!.params).toEqual({ ttlMinutes: 30, expectedRevision: 'suggest-b', mutationId: mutationIdMatcher })
+    await settle(fixture.mutations()[1]!, { ...savedSuggester, ttlMinutes: 30, revision: 'suggest-c' })
+    expect(screen.getByLabelText<HTMLInputElement>(t('suggesterTtlTitle')).value).toBe('30')
+  })
+
+  it('preserves a dirty wallpaper path baseline through peer refresh and an explicit conflict', async () => {
+    const fixture = mountSettings(true)
+    betaTab()
+    await waitFor(() => { expect(fixture.requests.some(request => request.route.includes('/wallpaper/'))).toBe(true) })
+    await settle(fixture.requests.filter(request => request.route.includes('/wallpaper/')).at(-1)!, { ...savedWallpaper, revision: 'wall-a' })
+    fireEvent.change(wallpaperPath(), { target: { value: 'D:/my-draft.png' } })
+    configTab()
+    betaTab()
+    await act(async () => {})
+    const peer = { ...savedWallpaper, revision: 'wall-b', mediaPath: 'D:/peer.png' }
+    await settle(fixture.requests.filter(request => request.route.includes('/wallpaper/')).at(-1)!, peer)
+    expect(wallpaperPath().value).toBe('D:/my-draft.png')
+    applyWallpaper()
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+    expect(fixture.mutations()[0]!.params.expectedRevision).toBe('wall-a')
+    await settle(fixture.mutations()[0]!, { ...peer, ok: false, code: 'settings-conflict', error: 'Wallpaper changed' })
+    expect(wallpaperPath().value).toBe('D:/my-draft.png')
+    expect(screen.getByRole('alert').textContent).toBe(t('settingsConflict'))
+    applyWallpaper()
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(2) })
+    expect(fixture.mutations()[1]!.params.expectedRevision).toBe('wall-b')
+    await settle(fixture.mutations()[1]!, { ...savedWallpaper, mediaPath: 'D:/my-draft.png', revision: 'wall-c' })
+    expect(wallpaperPath().value).toBe('D:/my-draft.png')
+  })
+
+  it('preserves a new profile, endpoint, model and typed key when initial hydration arrives late', async () => {
+    const fixture = mountSettings(true)
+    thoughtTab()
+    await waitFor(() => { expect(fixture.requests.some(request => request.route.includes('/thought/'))).toBe(true) })
+    fireEvent.click(screen.getByRole('button', { name: t('thoughtProfileNewBtn') }))
+    fireEvent.change(input('Profile Name'), { target: { value: 'Unsaved' } })
+    fireEvent.change(input('API Base URL'), { target: { value: 'https://draft.example/v1' } })
+    fireEvent.change(input('Model Name'), { target: { value: 'draft-model' } })
+    fireEvent.change(keyInput(), { target: { value: 'synthetic-draft-key' } })
+    const hydration = fixture.requests.filter(request => request.route.includes('/thought/')).at(-1)!
+    await settle(hydration, saved)
+    expect(input('Profile Name').value).toBe('Unsaved')
+    expect(input('API Base URL').value).toBe('https://draft.example/v1')
+    expect(input('Model Name').value).toBe('draft-model')
+    expect(keyInput().value).toBe('synthetic-draft-key')
+  })
+
+  it('keeps unsaved fields across tab rehydration and a delayed save acknowledgement', async () => {
+    const fixture = mountSettings()
+    thoughtTab()
+    await waitFor(() => { expect(input('API Base URL').value).toBe(profileA.baseUrl) })
+    fireEvent.click(screen.getByRole('button', { name: t('thoughtSaveBtn') }))
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+    fireEvent.change(input('API Base URL'), { target: { value: 'https://new-draft.example/v1' } })
+    fireEvent.change(input('Model Name'), { target: { value: 'new-draft-model' } })
+    fireEvent.change(keyInput(), { target: { value: 'new-draft-key' } })
+    configTab()
+    thoughtTab()
+    await settle(fixture.mutations()[0]!, saved)
+    expect(input('API Base URL').value).toBe('https://new-draft.example/v1')
+    expect(input('Model Name').value).toBe('new-draft-model')
+    expect(keyInput().value).toBe('new-draft-key')
+    expect(screen.queryByText('Saved')).toBeNull()
+  })
+
+  it('serializes saves and lets the newest failure own the status without losing its draft', async () => {
+    const fixture = mountSettings()
+    thoughtTab()
+    await waitFor(() => { expect(input('API Base URL').value).toBe(profileA.baseUrl) })
+    fireEvent.click(screen.getByRole('button', { name: t('thoughtSaveBtn') }))
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+    fireEvent.change(input('Model Name'), { target: { value: 'second-edit' } })
+    fireEvent.click(screen.getByRole('button', { name: t('thoughtSaveBtn') }))
+    expect(fixture.mutations()).toHaveLength(1)
+    await settle(fixture.mutations()[0]!, saved)
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(2) })
+    expect(input('Model Name').value).toBe('second-edit')
+    expect(screen.queryByText('Saved')).toBeNull()
+    await settle(fixture.mutations()[1]!, { ok: false, error: 'cannot persist' })
+    expect(screen.getByText(t('operationError'))).toBeTruthy()
+    expect(input('Model Name').value).toBe('second-edit')
+    expect(screen.queryByText('Saved')).toBeNull()
+  })
+
+  it.each(['reject', 'validation'] as const)('publishes thought toggles only after a successful host save (%s)', async (failure) => {
+    const fixture = mountSettings()
+    thoughtTab()
+    await waitFor(() => { expect(input('API Base URL').value).toBe(profileA.baseUrl) })
+    const changed = vi.fn()
+    window.addEventListener('dsh:prism:thought-config', changed)
+    try {
+      const titleOn = document.querySelector<HTMLButtonElement>('[data-prism-thought-titles-opt="true"]')!
+      fireEvent.click(titleOn)
+      await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+      expect(changed).not.toHaveBeenCalled()
+      expect(titleOn.getAttribute('aria-pressed')).toBe('false')
+      if (failure === 'reject') await act(async () => { fixture.mutations()[0]!.response.reject(new Error('offline')) })
+      else await settle(fixture.mutations()[0]!, { ok: false })
+      expect(screen.getByText(t('operationError'))).toBeTruthy()
+      expect(changed).not.toHaveBeenCalled()
+      fireEvent.click(titleOn)
+      await waitFor(() => { expect(fixture.mutations()).toHaveLength(2) })
+      await settle(fixture.mutations()[1]!, { ...saved, translateTitles: true })
+      expect(titleOn.getAttribute('aria-pressed')).toBe('true')
+      expect(changed).toHaveBeenCalledOnce()
+      expect((changed.mock.calls[0]![0] as CustomEvent<{ translateTitles: boolean }>).detail.translateTitles).toBe(true)
+    } finally { window.removeEventListener('dsh:prism:thought-config', changed) }
+  })
+
+  it('recovers the confirmed profile after selection fails', async () => {
+    const fixture = mountSettings()
+    thoughtTab()
+    await waitFor(() => { expect(input('API Base URL').value).toBe(profileA.baseUrl) })
+    fireEvent.change(screen.getByLabelText('Active AI Profile'), { target: { value: 'b' } })
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+    await settle(fixture.mutations()[0]!, { ok: false })
+    expect(screen.getByLabelText<HTMLSelectElement>('Active AI Profile').value).toBe('a')
+    expect(input('API Base URL').value).toBe(profileA.baseUrl)
+    expect(screen.getByText(t('operationError'))).toBeTruthy()
+  })
+
+  it('retains a selected profile draft and reports failure if it was edited before selection failed', async () => {
+    const fixture = mountSettings()
+    thoughtTab()
+    await waitFor(() => { expect(input('API Base URL').value).toBe(profileA.baseUrl) })
+    fireEvent.change(screen.getByLabelText('Active AI Profile'), { target: { value: 'b' } })
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+    fireEvent.change(keyInput(), { target: { value: 'synthetic-key-for-b' } })
+    await settle(fixture.mutations()[0]!, { ok: false })
+    expect(input('API Base URL').value).toBe(profileB.baseUrl)
+    expect(keyInput().value).toBe('synthetic-key-for-b')
+    expect(screen.getByText(t('operationError'))).toBeTruthy()
+  })
+
+  it('keeps confirmed toggles when a profile save was queued before their acknowledgement', async () => {
+    const fixture = mountSettings()
+    thoughtTab()
+    await waitFor(() => { expect(input('API Base URL').value).toBe(profileA.baseUrl) })
+    fireEvent.click(document.querySelector('[data-prism-thought-titles-opt="true"]')!)
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+    fireEvent.click(screen.getByRole('button', { name: t('thoughtSaveBtn') }))
+    await settle(fixture.mutations()[0]!, { ...saved, translateTitles: true })
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(2) })
+    expect(fixture.mutations()[1]!.params).not.toHaveProperty('translateTitles')
+    await settle(fixture.mutations()[1]!, { ...saved, translateTitles: true })
+    expect(document.querySelector('[data-prism-thought-titles-opt="true"]')!.getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('reconciles a transport failure with the host instead of assuming the selection rolled back', async () => {
+    const fixture = mountSettings()
+    thoughtTab()
+    await waitFor(() => { expect(input('API Base URL').value).toBe(profileA.baseUrl) })
+    fireEvent.change(screen.getByLabelText('Active AI Profile'), { target: { value: 'b' } })
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+    fixture.fetchMock.mockImplementationOnce(async () => new Response(JSON.stringify({ ...saved, activeProfileId: 'b' })))
+    await act(async () => { fixture.mutations()[0]!.response.reject(new Error('response lost after commit')) })
+    expect(screen.getByLabelText<HTMLSelectElement>('Active AI Profile').value).toBe('b')
+    expect(input('API Base URL').value).toBe(profileB.baseUrl)
+    expect(screen.getByText(t('operationError'))).toBeTruthy()
+    expect(screen.getByText('response lost after commit')).toBeTruthy()
+  })
+
+  it('holds the mutation lane until failure reconciliation finishes', async () => {
+    const fixture = mountSettings()
+    thoughtTab()
+    await waitFor(() => { expect(input('API Base URL').value).toBe(profileA.baseUrl) })
+    fireEvent.click(screen.getByRole('button', { name: t('thoughtSaveBtn') }))
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+    fireEvent.change(input('Model Name'), { target: { value: 'queued-model' } })
+    fireEvent.click(screen.getByRole('button', { name: t('thoughtSaveBtn') }))
+    const recovery = deferred<Response>()
+    const read = vi.fn(() => recovery.promise)
+    fixture.fetchMock.mockImplementationOnce(read)
+    await act(async () => { fixture.mutations()[0]!.response.reject(new Error('connection dropped')) })
+    await waitFor(() => { expect(read).toHaveBeenCalledOnce() })
+    expect(fixture.mutations()).toHaveLength(1)
+    expect(input('Model Name').value).toBe('queued-model')
+    await act(async () => { recovery.resolve(new Response(JSON.stringify(saved))) })
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(2) })
+    await settle(fixture.mutations()[1]!, { ...saved, profiles: [{ ...profileA, model: 'queued-model' }], activeProfileId: 'a' })
+    expect(input('Model Name').value).toBe('queued-model')
+    expect(screen.getByText('Saved')).toBeTruthy()
+  })
+
+  it('updates one newly created profile when two saves are queued before its ID is returned', async () => {
+    const fixture = mountSettings()
+    thoughtTab()
+    await waitFor(() => { expect(input('API Base URL').value).toBe(profileA.baseUrl) })
+    fireEvent.click(screen.getByRole('button', { name: t('thoughtProfileNewBtn') }))
+    fireEvent.change(input('API Base URL'), { target: { value: 'http://127.0.0.1:11434/v1' } })
+    fireEvent.click(screen.getByRole('button', { name: t('thoughtSaveBtn') }))
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+    fireEvent.change(input('Model Name'), { target: { value: 'second-edit' } })
+    fireEvent.click(screen.getByRole('button', { name: t('thoughtSaveBtn') }))
+    const created = { ...profileA, id: 'new-host-id', baseUrl: 'http://127.0.0.1:11434/v1' }
+    await settle(fixture.mutations()[0]!, { ...saved, profiles: [created], activeProfileId: created.id })
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(2) })
+    expect(fixture.mutations()[1]!.params.upsertProfile).toMatchObject({ id: 'new-host-id', model: 'second-edit' })
+    await settle(fixture.mutations()[1]!, { ...saved, profiles: [{ ...created, model: 'second-edit' }], activeProfileId: created.id })
+    expect(input('Model Name').value).toBe('second-edit')
+    expect(screen.getByText('Saved')).toBeTruthy()
+  })
+
+  it.each([false, true])('reuses a new draft UUID after a lost acknowledgement with failed recovery=%s', async (failedRecovery) => {
+    const fixture = mountSettings()
+    thoughtTab()
+    await waitFor(() => { expect(input('API Base URL').value).toBe(profileA.baseUrl) })
+    fireEvent.click(screen.getByRole('button', { name: t('thoughtProfileNewBtn') }))
+    fireEvent.change(input('API Base URL'), { target: { value: 'http://127.0.0.1:11434/v1' } })
+    fireEvent.click(screen.getByRole('button', { name: t('thoughtSaveBtn') }))
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+    const first = fixture.mutations()[0]!.params.upsertProfile as { id: string; baseUrl: string }
+    expect(first.id).toMatch(/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i)
+    fireEvent.change(input('Model Name'), { target: { value: 'queued-after-create' } })
+    fireEvent.click(screen.getByRole('button', { name: t('thoughtSaveBtn') }))
+    const created = { ...profileA, id: first.id, baseUrl: first.baseUrl }
+    fixture.fetchMock.mockImplementationOnce(async () => {
+      if (failedRecovery) throw new Error('confirming read unavailable')
+      return new Response(JSON.stringify({ ...saved, profiles: [created], activeProfileId: first.id }))
+    })
+    await act(async () => { fixture.mutations()[0]!.response.reject(new Error('acknowledgement lost after commit')) })
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(2) })
+    expect(fixture.mutations()[1]!.params.upsertProfile).toMatchObject({ id: first.id, model: 'queued-after-create' })
+    await settle(fixture.mutations()[1]!, { ...saved, profiles: [{ ...created, model: 'queued-after-create' }], activeProfileId: first.id })
+    expect(input('Model Name').value).toBe('queued-after-create')
+    expect(screen.getByText('Saved')).toBeTruthy()
+  })
+
+  it('ignores an older model query after a newer save has failed and lets the lane recover', async () => {
+    const fixture = mountSettings()
+    thoughtTab()
+    await waitFor(() => { expect(input('API Base URL').value).toBe(profileA.baseUrl) })
+    fireEvent.click(screen.getByRole('button', { name: t('thoughtFetchModelsBtn') }))
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+    fireEvent.click(screen.getByRole('button', { name: t('thoughtSaveBtn') }))
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(2) })
+    await act(async () => { fixture.mutations()[1]!.response.reject(new Error('offline')) })
+    expect(screen.getByText(t('operationError'))).toBeTruthy()
+    await settle(fixture.mutations()[0]!, { ok: true, models: ['stale-query-model'] })
+    expect(screen.getByText(t('operationError'))).toBeTruthy()
+    expect(input('Model Name').value).toBe('model-a')
+    fireEvent.click(screen.getByRole('button', { name: t('thoughtSaveBtn') }))
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(3) })
+    await settle(fixture.mutations()[2]!, saved)
+    expect(screen.getByText('Saved')).toBeTruthy()
+  })
+
+  it('does not publish an old save failure into a newly opened profile draft', async () => {
+    const fixture = mountSettings()
+    thoughtTab()
+    await waitFor(() => { expect(input('API Base URL').value).toBe(profileA.baseUrl) })
+    fireEvent.click(screen.getByRole('button', { name: t('thoughtSaveBtn') }))
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+    fireEvent.click(screen.getByRole('button', { name: t('thoughtProfileNewBtn') }))
+    fireEvent.change(keyInput(), { target: { value: 'synthetic-new-draft-key' } })
+    await act(async () => { fixture.mutations()[0]!.response.reject(new Error('old profile failed')) })
+    expect(keyInput().value).toBe('synthetic-new-draft-key')
+    expect(screen.queryByText(t('operationError'))).toBeNull()
+    expect(screen.queryByText('old profile failed')).toBeNull()
+  })
+
+  it('preserves edits made while an import is pending and does not replace a newer export status', async () => {
+    const fixture = mountSettings(false, true)
+    configTab()
+    fireEvent.click(screen.getByRole('button', { name: t('importApplyBtn') }))
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+    fireEvent.click(screen.getByRole('button', { name: t('exportConfigBtn') }))
+    thoughtTab()
+    fireEvent.click(screen.getByRole('button', { name: t('thoughtProfileNewBtn') }))
+    fireEvent.change(input('API Base URL'), { target: { value: 'https://typed-after-import.example/v1' } })
+    fireEvent.change(input('Model Name'), { target: { value: 'typed-after-import' } })
+    fireEvent.change(keyInput(), { target: { value: 'synthetic-new-key' } })
+    await settle(fixture.mutations()[0]!, saved)
+    expect(input('API Base URL').value).toBe('https://typed-after-import.example/v1')
+    expect(input('Model Name').value).toBe('typed-after-import')
+    expect(keyInput().value).toBe('synthetic-new-key')
+    configTab()
+    expect(screen.getByRole('status').textContent).toBe(t('exportSuccess'))
+  })
+
+  it('orders reset after an in-flight profile import and keeps its final status', async () => {
+    const fixture = mountSettings(false, true)
+    configTab()
+    fireEvent.click(screen.getByRole('button', { name: t('importApplyBtn') }))
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+    fireEvent.click(screen.getByRole('button', { name: t('resetConfigBtn') }))
+    expect(fixture.props.resetDefaults).not.toHaveBeenCalled()
+    await settle(fixture.mutations()[0]!, saved)
+    await waitFor(() => { expect(screen.getByRole('status').textContent).toBe(t('resetSuccess')) })
+    expect(fixture.props.resetDefaults).toHaveBeenCalledOnce()
+  })
+
+  it('orders reset after a deferred file read and recovers the lane if reading fails', async () => {
+    const fixture = mountSettings()
+    const fileText = deferred<string>()
+    const text = vi.fn(() => fileText.promise)
+    configTab()
+    fireEvent.change(screen.getByLabelText(t('importFileBtn')), { target: { files: [{ size: 2, text }] } })
+    await waitFor(() => { expect(text).toHaveBeenCalledOnce() })
+    fireEvent.click(screen.getByRole('button', { name: t('resetConfigBtn') }))
+    expect(fixture.props.resetDefaults).not.toHaveBeenCalled()
+    await act(async () => { fileText.reject(new Error('unreadable')) })
+    await waitFor(() => { expect(screen.getByRole('status').textContent).toBe(t('resetSuccess')) })
+    expect(fixture.props.importConfig).not.toHaveBeenCalled()
+    expect(fixture.props.resetDefaults).toHaveBeenCalledOnce()
+  })
+
+  it('does not replace a typed wallpaper path with delayed Beta hydration', async () => {
+    const fixture = mountSettings(true)
+    fireEvent.click(screen.getByRole('tab', { name: t('tabBeta') }))
+    await waitFor(() => { expect(fixture.requests.some(request => request.route.includes('/wallpaper/'))).toBe(true) })
+    fireEvent.change(input('Local Image or Video Path'), { target: { value: 'D:/draft-wallpaper.png' } })
+    const hydration = fixture.requests.filter(request => request.route.includes('/wallpaper/')).at(-1)!
+    await settle(hydration, { ok: true, mediaPath: 'D:/old-wallpaper.png', enabled: false })
+    expect(input('Local Image or Video Path').value).toBe('D:/draft-wallpaper.png')
+  })
+
+  it('does not replace a changed suggester model with an older tab hydration', async () => {
+    const fixture = mountSettings(true)
+    fireEvent.click(screen.getByRole('tab', { name: t('tabBeta') }))
+    await waitFor(() => { expect(fixture.requests.some(request => request.route.includes('/suggester/'))).toBe(true) })
+    const initial = fixture.requests.filter(request => request.route.includes('/suggester/')).at(-1)!
+    const state = { ok: true, profiles: [profileA], activeProfileId: 'a', modelsByProfile: { a: 'saved-model' } }
+    await settle(initial, state)
+    configTab()
+    fireEvent.click(screen.getByRole('tab', { name: t('tabBeta') }))
+    await waitFor(() => { expect(fixture.requests.filter(request => request.route.includes('/suggester/')).length).toBeGreaterThan(1) })
+    const hydration = fixture.requests.filter(request => request.route.includes('/suggester/') && request.action === 'get-config').at(-1)!
+    fireEvent.change(screen.getByLabelText(t('suggesterModelTitle')), { target: { value: 'edited-model' } })
+    await settle(hydration, state)
+    expect(screen.getByLabelText<HTMLInputElement>(t('suggesterModelTitle')).value).toBe('edited-model')
+  })
+})
+
+describe('Prism Beta write ordering', () => {
+  it('merges untouched wallpaper fields from delayed hydration and applies only the edited path', async () => {
+    const fixture = mountSettings(true)
+    betaTab()
+    await waitFor(() => { expect(fixture.requests.some(request => request.route.includes('/wallpaper/'))).toBe(true) })
+    const hydration = fixture.requests.filter(request => request.route.includes('/wallpaper/')).at(-1)!
+    fireEvent.change(wallpaperPath(), { target: { value: 'D:/edited-before-hydration.png' } })
+    await settle(hydration, { ...savedWallpaper, opacity: 0.7, blurPx: 12, fit: 'contain', pauseOnBlur: false })
+    expect(wallpaperPath().value).toBe('D:/edited-before-hydration.png')
+    expect(wallpaperRange('wallpaperOpacityTitle').value).toBe('0.7')
+    expect(wallpaperRange('wallpaperBlurTitle').value).toBe('12')
+    expect(screen.getByLabelText<HTMLSelectElement>(t('wallpaperFitTitle')).value).toBe('contain')
+    applyWallpaper()
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+    expect(fixture.mutations()[0]!.params).toEqual({ mediaPath: 'D:/edited-before-hydration.png', enabled: true, expectedRevision: '', mutationId: mutationIdMatcher })
+    await settle(fixture.mutations()[0]!, { ...savedWallpaper, enabled: true, mediaPath: 'D:/edited-before-hydration.png', opacity: 0.7, blurPx: 12, fit: 'contain' })
+    applyWallpaper()
+    await act(async () => {})
+    expect(fixture.mutations()).toHaveLength(1)
+  })
+
+  it('hydrates untouched suggester fields while preserving a pending model edit', async () => {
+    const fixture = mountSettings(true)
+    betaTab()
+    await waitFor(() => { expect(fixture.requests.some(request => request.route.includes('/suggester/'))).toBe(true) })
+    const initial = fixture.requests.filter(request => request.route.includes('/suggester/')).at(-1)!
+    await settle(initial, savedSuggester)
+    configTab()
+    betaTab()
+    await waitFor(() => { expect(fixture.requests.filter(request => request.route.includes('/suggester/')).length).toBeGreaterThan(1) })
+    const hydration = fixture.requests.filter(request => request.route.includes('/suggester/') && request.action === 'get-config').at(-1)!
+    fireEvent.change(screen.getByLabelText(t('suggesterModelTitle')), { target: { value: 'pending-model' } })
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+    await settle(hydration, { ...savedSuggester, ttlMinutes: 45, enabled: true })
+    expect(screen.getByLabelText<HTMLInputElement>(t('suggesterModelTitle')).value).toBe('pending-model')
+    expect(screen.getByLabelText<HTMLInputElement>(t('suggesterTtlTitle')).value).toBe('45')
+    expect(document.querySelector('[data-prism-suggester-opt="true"]')!.getAttribute('aria-pressed')).toBe('true')
+    await settle(fixture.mutations()[0]!, { ...savedSuggester, ttlMinutes: 45, enabled: true, modelsByProfile: { a: 'canonical-model' } })
+    expect(screen.getByLabelText<HTMLInputElement>(t('suggesterModelTitle')).value).toBe('canonical-model')
+  })
+
+  it('submits an early path edit without default fields and rejects the initial read after its save', async () => {
+    const fixture = mountSettings(true)
+    betaTab()
+    await waitFor(() => { expect(fixture.requests.some(request => request.route.includes('/wallpaper/'))).toBe(true) })
+    const hydration = fixture.requests.filter(request => request.route.includes('/wallpaper/')).at(-1)!
+    fireEvent.change(wallpaperPath(), { target: { value: 'D:/early-path.png' } })
+    applyWallpaper()
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+    expect(fixture.mutations()[0]!.params).toEqual({ mediaPath: 'D:/early-path.png', enabled: true, expectedRevision: '', mutationId: mutationIdMatcher })
+    const current = { ...savedWallpaper, enabled: true, mediaPath: 'D:/early-path.png', opacity: 0.7, fit: 'contain' }
+    await settle(fixture.mutations()[0]!, current)
+    await settle(hydration, savedWallpaper)
+    expect(wallpaperPath().value).toBe('D:/early-path.png')
+    expect(wallpaperRange('wallpaperOpacityTitle').value).toBe('0.7')
+    expect(screen.getByLabelText<HTMLSelectElement>(t('wallpaperFitTitle')).value).toBe('contain')
+    expect(document.querySelector('[data-prism-wallpaper-opt="true"]')!.getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('omits already acknowledged slider edits from a later path Apply', async () => {
+    const fixture = mountSettings()
+    await hydrateBeta()
+    fireEvent.change(wallpaperRange('wallpaperOpacityTitle'), { target: { value: '0.4' } })
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+    await settle(fixture.mutations()[0]!, { ...savedWallpaper, opacity: 0.4 })
+    fireEvent.change(wallpaperPath(), { target: { value: 'D:/path-only.png' } })
+    applyWallpaper()
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(2) })
+    expect(fixture.mutations()[1]!.params).toEqual({ mediaPath: 'D:/path-only.png', enabled: true, expectedRevision: '', mutationId: mutationIdMatcher })
+    await settle(fixture.mutations()[1]!, { ...savedWallpaper, enabled: true, mediaPath: 'D:/path-only.png', opacity: 0.4 })
+    expect(wallpaperRange('wallpaperOpacityTitle').value).toBe('0.4')
+  })
+
+  it('publishes the confirmed wallpaper while preserving later path and slider drafts', async () => {
+    const fixture = mountSettings()
+    await hydrateBeta()
+    const changed = vi.fn()
+    window.addEventListener('dsh:prism:wallpaper-config', changed)
+    try {
+      fireEvent.change(wallpaperPath(), { target: { value: 'D:/submitted.mp4' } })
+      applyWallpaper()
+      await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+      fireEvent.change(wallpaperPath(), { target: { value: 'D:/later-draft.png' } })
+      fireEvent.change(wallpaperRange('wallpaperOpacityTitle'), { target: { value: '0.6' } })
+      expect(changed).not.toHaveBeenCalled()
+      expect(fixture.mutations()).toHaveLength(1)
+      expect(screen.queryByText('Wallpaper applied')).toBeNull()
+      const confirmed = { ...savedWallpaper, enabled: true, mediaPath: 'D:/canonical.mp4', mediaType: 'video', opacity: 0.3 }
+      await settle(fixture.mutations()[0]!, confirmed)
+      await waitFor(() => { expect(fixture.mutations()).toHaveLength(2) })
+      expect(fixture.mutations()[0]!.params).toEqual({ mediaPath: 'D:/submitted.mp4', enabled: true, expectedRevision: '', mutationId: mutationIdMatcher })
+      expect(fixture.mutations()[1]!.params).toEqual({ opacity: 0.6, expectedRevision: '', mutationId: mutationIdMatcher })
+      expect(wallpaperPath().value).toBe('D:/later-draft.png')
+      expect(wallpaperRange('wallpaperOpacityTitle').value).toBe('0.6')
+      expect(screen.queryByText('Wallpaper applied')).toBeNull()
+      expect(changed).toHaveBeenCalledOnce()
+      expect((changed.mock.calls[0]![0] as CustomEvent).detail).toMatchObject({ mediaPath: 'D:/canonical.mp4', mediaKind: 'video', opacity: 0.3, dimOpacity: 0.45 })
+      await settle(fixture.mutations()[1]!, { ...confirmed, opacity: 0.6 })
+      expect(wallpaperPath().value).toBe('D:/later-draft.png')
+      expect(wallpaperRange('wallpaperOpacityTitle').value).toBe('0.6')
+      expect(changed).toHaveBeenCalledTimes(2)
+      configTab()
+      betaTab()
+      await act(async () => {})
+      expect(wallpaperPath().value).toBe('D:/later-draft.png')
+    } finally { window.removeEventListener('dsh:prism:wallpaper-config', changed) }
+  })
+
+  const wallpaperControls = [
+    { name: 'enable', selector: '[data-prism-wallpaper-opt="true"]', patch: { enabled: true } },
+    { name: 'disable', selector: '[data-prism-wallpaper-opt="false"]', patch: { enabled: false } },
+    { name: 'pause on blur', selector: '[data-prism-wallpaper-pause-opt="false"]', patch: { pauseOnBlur: false } },
+    { name: 'opacity', range: 'wallpaperOpacityTitle', value: '0.4', patch: { opacity: 0.4 } },
+    { name: 'blur', range: 'wallpaperBlurTitle', value: '8', patch: { blurPx: 8 } },
+    { name: 'dim', range: 'wallpaperDimTitle', value: '0.6', patch: { dimOverlay: 0.6 } },
+    { name: 'fit', value: 'contain', patch: { fit: 'contain' } },
+    { name: 'clear', patch: { enabled: false, mediaPath: '' } },
+  ] as const
+
+  it.each(wallpaperControls)('waits for host acknowledgement before applying wallpaper $name', async (control) => {
+    const fixture = mountSettings()
+    await hydrateBeta()
+    const changed = vi.fn()
+    window.addEventListener('dsh:prism:wallpaper-config', changed)
+    try {
+      if ('selector' in control) fireEvent.click(document.querySelector(control.selector)!)
+      else if ('range' in control) fireEvent.change(wallpaperRange(control.range), { target: { value: control.value } })
+      else if (control.name === 'fit') fireEvent.change(screen.getByLabelText(t('wallpaperFitTitle')), { target: { value: control.value } })
+      else fireEvent.click(screen.getByRole('button', { name: t('wallpaperClearBtn') }))
+      await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+      expect(changed).not.toHaveBeenCalled()
+      const request = fixture.mutations()[0]!
+      expect(request.route).toContain('/wallpaper/')
+      expect(request.action).toBe(control.name === 'clear' ? 'clear-media' : 'set-config')
+      if (control.name !== 'clear') expect(request.params).toMatchObject(control.patch)
+      await settle(request, { ...savedWallpaper, ...control.patch })
+      expect(changed).toHaveBeenCalledOnce()
+      const detail = (changed.mock.calls[0]![0] as CustomEvent).detail as Record<string, unknown>
+      const { dimOverlay, ...rest } = control.patch as Record<string, unknown>
+      expect(detail).toMatchObject({ ...rest, ...(dimOverlay !== undefined ? { dimOpacity: dimOverlay } : {}) })
+    } finally { window.removeEventListener('dsh:prism:wallpaper-config', changed) }
+  })
+
+  it.each(['wallpaper', 'suggester'] as const)('preserves %s drafts and withholds engine events after failed writes', async (area) => {
+    const fixture = mountSettings()
+    await hydrateBeta()
+    const changed = vi.fn()
+    const event = `dsh:prism:${area}-config`
+    window.addEventListener(event, changed)
+    try {
+      for (const failure of ['validation', 'transport', 'http', 'missing-ok'] as const) {
+        if (area === 'wallpaper') {
+          fireEvent.change(wallpaperPath(), { target: { value: `D:/${failure}-draft.png` } })
+          applyWallpaper()
+        } else {
+          fireEvent.change(screen.getByLabelText(t('suggesterModelTitle')), { target: { value: `${failure}-draft` } })
+        }
+        const count = fixture.mutations().length
+        await waitFor(() => { expect(fixture.mutations().length).toBeGreaterThan(count) })
+        const request = fixture.mutations().at(-1)!
+        const error = `${failure} write failed`
+        if (failure === 'transport') await act(async () => { request.response.reject(new Error(error)) })
+        else if (failure === 'http') await act(async () => { request.response.resolve(new Response(JSON.stringify({ error }), { status: 503 })) })
+        else await settle(request, failure === 'validation' ? { ok: false, error } : {})
+        expect(screen.getByText(t('operationError'))).toBeTruthy()
+        if (failure !== 'missing-ok') expect(screen.getByText(error)).toBeTruthy()
+        expect(area === 'wallpaper' ? wallpaperPath().value : screen.getByLabelText<HTMLInputElement>(t('suggesterModelTitle')).value)
+          .toBe(area === 'wallpaper' ? `D:/${failure}-draft.png` : `${failure}-draft`)
+        expect(changed).not.toHaveBeenCalled()
+        expect(screen.queryByText('Wallpaper applied')).toBeNull()
+      }
+      if (area === 'wallpaper') applyWallpaper()
+      else fireEvent.change(screen.getByLabelText(t('suggesterModelTitle')), { target: { value: 'recovered' } })
+      await waitFor(() => { expect(fixture.mutations()).toHaveLength(5) })
+      await settle(fixture.mutations()[4]!, area === 'wallpaper'
+        ? { ...savedWallpaper, mediaPath: 'D:/missing-ok-draft.png' }
+        : { ...savedSuggester, modelsByProfile: { a: 'recovered' } })
+      expect(changed).toHaveBeenCalledOnce()
+      expect(screen.queryByText(t('operationError'))).toBeNull()
+    } finally { window.removeEventListener(event, changed) }
+  })
+
+  it('retains a failed model draft when a later TTL patch returns the full host snapshot', async () => {
+    const fixture = mountSettings()
+    await hydrateBeta()
+    fireEvent.change(screen.getByLabelText(t('suggesterModelTitle')), { target: { value: 'unsaved-model' } })
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+    await settle(fixture.mutations()[0]!, { ok: false, error: 'model could not be saved' })
+    fireEvent.change(screen.getByLabelText(t('suggesterTtlTitle')), { target: { value: '30' } })
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(2) })
+    expect(fixture.mutations()[1]!.params).toEqual({ ttlMinutes: 30, expectedRevision: '', mutationId: mutationIdMatcher })
+    await settle(fixture.mutations()[1]!, { ...savedSuggester, ttlMinutes: 30 })
+    expect(screen.getByLabelText<HTMLInputElement>(t('suggesterModelTitle')).value).toBe('unsaved-model')
+    expect(screen.getByLabelText<HTMLInputElement>(t('suggesterTtlTitle')).value).toBe('30')
+  })
+
+  it('serializes suggester enablement, TTL, profile and model saves without publishing unsaved drafts', async () => {
+    const fixture = mountSettings()
+    await hydrateBeta()
+    const changed = vi.fn()
+    window.addEventListener('dsh:prism:suggester-config', changed)
+    try {
+      fireEvent.click(document.querySelector('[data-prism-suggester-opt="true"]')!)
+      await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+      fireEvent.change(screen.getByLabelText(t('suggesterTtlTitle')), { target: { value: '45' } })
+      fireEvent.change(screen.getByLabelText(t('suggesterProfileTitle')), { target: { value: 'b' } })
+      fireEvent.change(screen.getByLabelText(t('suggesterModelTitle')), { target: { value: 'draft-b' } })
+      expect(fixture.mutations()).toHaveLength(1)
+      expect(changed).not.toHaveBeenCalled()
+      await settle(fixture.mutations()[0]!, { ...savedSuggester, enabled: true })
+      await waitFor(() => { expect(fixture.mutations()).toHaveLength(2) })
+      expect(fixture.mutations()[0]!.params).toEqual({ enabled: true, expectedRevision: '', mutationId: mutationIdMatcher })
+      expect(fixture.mutations()[1]!.params).toEqual({ ttlMinutes: 45, expectedRevision: '', mutationId: mutationIdMatcher })
+      expect((changed.mock.calls[0]![0] as CustomEvent).detail).toEqual({ enabled: true, ttlMinutes: 15 })
+      expect(screen.getByLabelText<HTMLInputElement>(t('suggesterTtlTitle')).value).toBe('45')
+      expect(screen.getByLabelText<HTMLSelectElement>(t('suggesterProfileTitle')).value).toBe('b')
+      expect(screen.getByLabelText<HTMLInputElement>(t('suggesterModelTitle')).value).toBe('draft-b')
+      await settle(fixture.mutations()[1]!, { ...savedSuggester, enabled: true, ttlMinutes: 45 })
+      await waitFor(() => { expect(fixture.mutations()).toHaveLength(3) })
+      expect(fixture.mutations()[2]!.params).toEqual({ activeProfileId: 'b', expectedRevision: '', mutationId: mutationIdMatcher })
+      await settle(fixture.mutations()[2]!, { ...savedSuggester, enabled: true, ttlMinutes: 45, activeProfileId: 'b' })
+      await waitFor(() => { expect(fixture.mutations()).toHaveLength(4) })
+      expect(fixture.mutations()[3]!.params).toEqual({ profileId: 'b', model: 'draft-b', expectedRevision: '', mutationId: mutationIdMatcher })
+      await settle(fixture.mutations()[3]!, { ...savedSuggester, enabled: true, ttlMinutes: 45, activeProfileId: 'b', modelsByProfile: { a: 'model-a', b: 'canonical-b' } })
+      expect(screen.getByLabelText<HTMLInputElement>(t('suggesterModelTitle')).value).toBe('canonical-b')
+      expect(changed).toHaveBeenCalledTimes(4)
+    } finally { window.removeEventListener('dsh:prism:suggester-config', changed) }
+  })
+
+  it('keeps wallpaper, suggester, thought, import and reset writes in the same lane', async () => {
+    const fixture = mountSettings(false, true)
+    const reset = deferred<undefined>()
+    fixture.props.resetDefaults.mockImplementation(() => reset.promise)
+    thoughtTab()
+    await waitFor(() => { expect(input('Model Name').value).toBe('model-a') })
+    fireEvent.click(screen.getByRole('button', { name: t('thoughtSaveBtn') }))
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+    await hydrateBeta()
+    fireEvent.change(wallpaperPath(), { target: { value: 'D:/queued.png' } })
+    applyWallpaper()
+    fireEvent.change(screen.getByLabelText(t('suggesterTtlTitle')), { target: { value: '60' } })
+    configTab()
+    fireEvent.click(screen.getByRole('button', { name: t('importApplyBtn') }))
+    fireEvent.click(screen.getByRole('button', { name: t('resetConfigBtn') }))
+    expect(fixture.mutations()).toHaveLength(1)
+    expect(fixture.props.importConfig).not.toHaveBeenCalled()
+    expect(fixture.props.resetDefaults).not.toHaveBeenCalled()
+    await settle(fixture.mutations()[0]!, saved)
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(2) })
+    expect(fixture.mutations()[1]!.route).toContain('/wallpaper/')
+    await settle(fixture.mutations()[1]!, { ...savedWallpaper, mediaPath: 'D:/queued.png' })
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(3) })
+    expect(fixture.mutations()[2]!.route).toContain('/suggester/')
+    await settle(fixture.mutations()[2]!, { ...savedSuggester, ttlMinutes: 60 })
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(4) })
+    expect(fixture.props.importConfig).toHaveBeenCalledOnce()
+    expect(fixture.mutations()[3]!.action).toBe('import-config')
+    expect(fixture.props.resetDefaults).not.toHaveBeenCalled()
+    await settle(fixture.mutations()[3]!, saved)
+    await waitFor(() => { expect(fixture.props.resetDefaults).toHaveBeenCalledOnce() })
+    expect(screen.queryByText(t('resetSuccess'))).toBeNull()
+    await act(async () => { reset.resolve(undefined) })
+    expect(screen.getByRole('status').textContent).toBe(t('resetSuccess'))
+    expect(screen.getByText(t('configLifecycleHint'))).toBeTruthy()
+  })
+
+  it('waits for import and reset before starting subsequently requested Beta writes', async () => {
+    const fixture = mountSettings(false, true)
+    const reset = deferred<undefined>()
+    fixture.props.resetDefaults.mockImplementation(() => reset.promise)
+    configTab()
+    fireEvent.click(screen.getByRole('button', { name: t('importApplyBtn') }))
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+    fireEvent.click(screen.getByRole('button', { name: t('resetConfigBtn') }))
+    await hydrateBeta()
+    fireEvent.click(document.querySelector('[data-prism-suggester-opt="true"]')!)
+    fireEvent.change(wallpaperPath(), { target: { value: 'D:/after-reset.png' } })
+    applyWallpaper()
+    await settle(fixture.mutations()[0]!, saved)
+    await waitFor(() => { expect(fixture.props.resetDefaults).toHaveBeenCalledOnce() })
+    expect(fixture.mutations()).toHaveLength(1)
+    await act(async () => { reset.resolve(undefined) })
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(2) })
+    expect(fixture.mutations()[1]!.route).toContain('/suggester/')
+    await settle(fixture.mutations()[1]!, { ...savedSuggester, enabled: true })
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(3) })
+    expect(fixture.mutations()[2]!.route).toContain('/wallpaper/')
+    await settle(fixture.mutations()[2]!, savedWallpaper)
+  })
+
+  it.each(['success', 'failure'] as const)('keeps newer query feedback when an older wallpaper save finishes with %s', async (outcome) => {
+    const fixture = mountSettings()
+    await hydrateBeta()
+    fireEvent.change(wallpaperPath(), { target: { value: 'D:/query-race.png' } })
+    applyWallpaper()
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+    fireEvent.click(screen.getByRole('button', { name: t('suggesterTestBtn') }))
+    expect(fixture.mutations()).toHaveLength(2)
+    await settle(fixture.mutations()[1]!, { ok: true, suggestion: 'newer diagnostic' })
+    expect(screen.getByRole('status').textContent).toBe('newer diagnostic')
+    await settle(fixture.mutations()[0]!, outcome === 'success' ? savedWallpaper : { ok: false, error: 'older write failure' })
+    expect(screen.getByRole('status').textContent).toBe('newer diagnostic')
+    expect(screen.queryByText('Wallpaper applied')).toBeNull()
+    expect(screen.queryByText('older write failure')).toBeNull()
+  })
+
+  it.each(['success', 'failure'] as const)('ignores an older model query %s after a newer wallpaper failure', async (outcome) => {
+    const fixture = mountSettings()
+    await hydrateBeta()
+    fireEvent.click(screen.getByRole('button', { name: t('suggesterFetchModelsBtn') }))
+    fireEvent.change(wallpaperPath(), { target: { value: 'D:/newer-failure.png' } })
+    applyWallpaper()
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(2) })
+    await settle(fixture.mutations()[1]!, { ok: false, error: 'newer save failure' })
+    await settle(fixture.mutations()[0]!, outcome === 'success' ? { ok: true, models: ['stale-model'] } : { ok: false, error: 'older query failure' })
+    expect(screen.getByText('newer save failure')).toBeTruthy()
+    expect(screen.queryByText('older query failure')).toBeNull()
+    expect(screen.queryByLabelText(`${t('suggesterModelTitle')} list`)).toBeNull()
+  })
+
+  it('ignores a late hydration error from the other Beta card after a confirmed save', async () => {
+    const fixture = mountSettings(true)
+    betaTab()
+    await waitFor(() => { expect(fixture.requests.some(request => request.route.includes('/suggester/'))).toBe(true) })
+    const hydration = fixture.requests.filter(request => request.route.includes('/suggester/')).at(-1)!
+    fireEvent.change(wallpaperPath(), { target: { value: 'D:/new.png' } })
+    applyWallpaper()
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+    await settle(fixture.mutations()[0]!, { ...savedWallpaper, enabled: true, mediaPath: 'D:/new.png' })
+    await settle(hydration, { ok: false, error: 'old hydration failed' })
+    expect(screen.getByRole('status').textContent).toBe('Wallpaper applied')
+  })
+
+  it('guards picker responses against later typing and treats cancellation as no save', async () => {
+    const fixture = mountSettings()
+    await hydrateBeta()
+    const changed = vi.fn()
+    window.addEventListener('dsh:prism:wallpaper-config', changed)
+    try {
+      fireEvent.click(screen.getByRole('button', { name: t('wallpaperPickBtn') }))
+      await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+      fireEvent.change(wallpaperPath(), { target: { value: 'D:/typed-during-picker.png' } })
+      await settle(fixture.mutations()[0]!, { ...savedWallpaper, enabled: true, mediaPath: 'D:/picked.png' })
+      expect(wallpaperPath().value).toBe('D:/typed-during-picker.png')
+      expect((changed.mock.calls[0]![0] as CustomEvent).detail).toMatchObject({ enabled: true, mediaPath: 'D:/picked.png' })
+      fireEvent.click(screen.getByRole('button', { name: t('wallpaperPickBtn') }))
+      await waitFor(() => { expect(fixture.mutations()).toHaveLength(2) })
+      await settle(fixture.mutations()[1]!, { ok: false, cancelled: true })
+      expect(wallpaperPath().value).toBe('D:/typed-during-picker.png')
+      expect(screen.queryByText(t('operationError'))).toBeNull()
+      expect(changed).toHaveBeenCalledOnce()
+    } finally { window.removeEventListener('dsh:prism:wallpaper-config', changed) }
+  })
+
+  it('reports failed cache clears and only clears the client cache after host success', async () => {
+    const fixture = mountSettings()
+    await hydrateBeta()
+    const changed = vi.fn()
+    window.addEventListener('dsh:prism:suggester-config', changed)
+    try {
+      fireEvent.click(screen.getByRole('button', { name: t('suggesterClearCacheBtn') }))
+      await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+      expect(changed).not.toHaveBeenCalled()
+      expect(screen.queryByText('Suggester cache cleared')).toBeNull()
+      await settle(fixture.mutations()[0]!, { ok: false, error: 'cache could not be cleared' })
+      expect(screen.getByText('cache could not be cleared')).toBeTruthy()
+      expect(changed).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('button', { name: t('suggesterClearCacheBtn') }))
+      await waitFor(() => { expect(fixture.mutations()).toHaveLength(2) })
+      await settle(fixture.mutations()[1]!, { ok: true })
+      expect(screen.getByRole('status').textContent).toBe('Suggester cache cleared')
+      expect(changed).toHaveBeenCalledOnce()
+      expect((changed.mock.calls[0]![0] as CustomEvent).detail).toEqual({ clearCache: true })
+    } finally { window.removeEventListener('dsh:prism:suggester-config', changed) }
+  })
+})
+
+describe('Prism telemetry module controls', () => {
+  it.each(['auto', 'on', 'off'] as const)('shows two truthful controls for persisted %s without changing effort modes', (mode) => {
+    const fixture = mountSettings(false, false, mode)
+    fireEvent.click(screen.getByRole('tab', { name: t('tabModules') }))
+    const controls = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-prism-telemetry-opt]'))
+    expect(controls).toHaveLength(2)
+    expect(controls.map(button => button.textContent)).toEqual([t('onLabel'), t('offLabel')])
+    expect(controls[0]!.getAttribute('aria-pressed')).toBe(String(mode !== 'off'))
+    expect(controls[1]!.getAttribute('aria-pressed')).toBe(String(mode === 'off'))
+    expect(document.querySelector('[data-prism-telemetry-opt="auto"]')).toBeNull()
+    expect(document.querySelector('[data-prism-effort-slider-opt="auto"]')).not.toBeNull()
+    fireEvent.click(controls[0]!)
+    expect(fixture.props.setField).toHaveBeenLastCalledWith('telemetryModule', 'on')
+    fireEvent.click(controls[1]!)
+    expect(fixture.props.setField).toHaveBeenLastCalledWith('telemetryModule', 'off')
+    configTab()
+    expect(screen.getByText(t('configLifecycleHint'))).toBeTruthy()
+  })
+})

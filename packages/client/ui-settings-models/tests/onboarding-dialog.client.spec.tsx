@@ -43,7 +43,7 @@ const DeepSeekConfig = Schema.object({
 
 function deepSeekNamespace(apiKeyEnv: string | null): SettingsNamespaceView {
   const value = apiKeyEnv === null ? {} : { apiKeyEnv }
-  return {
+  return { registrationId: 'fixture-registration' as never,
     ns: 'llm-deepseek',
     schema: JSON.parse(JSON.stringify(DeepSeekConfig.toJSON())) as unknown,
     value,

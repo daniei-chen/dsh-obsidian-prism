@@ -25,7 +25,6 @@ import {
   readJsonBody,
   validateRawCandidatePath,
 } from '../src/host/path-guard.ts'
-import { SidebarStudioService } from '../src/host/sidebar-studio-service.ts'
 import {
   detectConversationLang,
   parseSingleSuggestion,
@@ -135,8 +134,8 @@ afterEach(() => {
   }
 })
 
-describe('Host coverage closure: path-guard, sidebar-studio, suggester, wallpaper', () => {
-  it('closes remaining path-guard and SidebarStudioService branches', async () => {
+describe('Host coverage closure: path-guard, suggester, wallpaper', () => {
+  it('closes remaining path-guard branches', async () => {
     expect(hasBlockedUncOrDevicePath('file:///%2f/unc/share')).toBe(true)
     expect(isSensitivePath('/work/obsidian-prism-thought-backup.json.tmp')).toBe(true)
     expect(isSensitivePath('/work/obsidian-prism-thought.txt')).toBe(false)
@@ -171,27 +170,6 @@ describe('Host coverage closure: path-guard, sidebar-studio, suggester, wallpape
     expect(validateRawCandidatePath('file:///plain/posix/file.txt').ok).toBe(false)
     expect(validateRawCandidatePath('D:\\safe\\sub\\file.txt').ok).toBe(true)
 
-    // SidebarStudioService default path & remaining actions
-    const origDsh = process.env.DSH_HOME
-    vi.spyOn(os, 'homedir').mockReturnValue(d)
-    Reflect.deleteProperty(process.env, 'DSH_HOME')
-    const studioCfg = path.join(d, '.dsh', 'ui-prism-studio.json')
-    fs.mkdirSync(path.dirname(studioCfg), { recursive: true })
-    fs.writeFileSync(studioCfg, JSON.stringify({
-      folders: [{ id: 'f1', name: 'F1', kind: 'knowledge' }, { id: 'f2', name: 'F2', kind: 'spark' }],
-      assignments: { s1: 'f1', s2: 'f2' },
-      sessionMeta: { '': { pinned: true }, s1: { pinned: true } },
-    }))
-    try {
-      const studio = new SidebarStudioService()
-      expect(studio.handleAction('set-chat-kind', { chatKind: 'knowledge' })).toMatchObject({ activeChatKind: 'knowledge' })
-      expect(studio.handleAction('set-chat-kind', { chatKind: 'spark' })).toMatchObject({ activeChatKind: 'spark' })
-      const del = studio.handleAction('delete-folder', { folderId: 'f1' })
-      expect((del.assignments as Record<string, string>).s2).toBe('f2')
-    } finally {
-      if (origDsh === undefined) Reflect.deleteProperty(process.env, 'DSH_HOME')
-      else process.env.DSH_HOME = origDsh
-    }
   })
 
   it('closes PromptSuggesterService and WallpaperService remaining branches', async () => {

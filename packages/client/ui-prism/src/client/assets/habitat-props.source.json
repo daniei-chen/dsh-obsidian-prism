@@ -1,0 +1,237 @@
+{
+  "commit": "98eea61664169d719918ceed71491f00a58cdece",
+  "palette": {
+    "k": "#9c958c",
+    "w": "#fbf8f1",
+    "c": "#ecdfc6",
+    "g": "#a8a194",
+    "B": "#5b8fb9",
+    "b": "#cfe3ee",
+    "r": "#cc4f45",
+    "y": "#e8b64a",
+    "h": "rgba(20, 20, 19, 0.20)",
+    "d": "#9a8e80",
+    "D": "#6f8ca6",
+    "p": "#ef9aa6",
+    "n": "#8b5e3c",
+    "l": "#6a6158",
+    "e": "#78716a",
+    "F": "#9e3324",
+    "f": "#c9642a",
+    "Y": "#e0a23c",
+    "V": "#fff1dc",
+    "m": "rgba(120, 112, 104, 0.55)",
+    "G": "#7dff9b",
+    "t": "rgba(125, 255, 155, 0.38)",
+    "N": "#ff6bd6",
+    "u": "rgba(255, 107, 214, 0.38)",
+    "W": "#effff3",
+    "Z": "#232120",
+    "z": "#756f69",
+    "A": "#3d8bff",
+    "E": "#d6e8ff",
+    "C": "#2753a8",
+    "i": "rgba(80, 150, 255, 0.78)",
+    "I": "rgba(80, 150, 255, 0.32)",
+    "L": "#ff3b30",
+    "H": "#ffd6d2",
+    "x": "#b3312a",
+    "j": "rgba(255, 80, 60, 0.78)",
+    "J": "rgba(255, 80, 60, 0.32)",
+    "P": "#d87e64",
+    "M": "#ded6cc",
+    "R": "#ff3b4f",
+    "a": "#c6d9f7",
+    "v": "#788eac",
+    "K": "#9b72f2",
+    "S": "#3f7f5c",
+    "#": "#d97757",
+    "s": "#bf684c",
+    "o": "#141413",
+    "O": "#d97757",
+    "q": "#e8a88e",
+    "Q": "#f1cbbb"
+  },
+  "modes": [
+    "lamp",
+    "lantern",
+    "candle",
+    "campfire",
+    "crystal",
+    "starjar",
+    "cactus",
+    "hourglass",
+    "coffee",
+    "books",
+    "vinyl"
+  ],
+  "props": {
+    "lamp": {
+      "ox": 0,
+      "oy": 0,
+      "grounded": true,
+      "rows": [
+        "...yy...",
+        "..lYYl..",
+        ".lYVVYl.",
+        ".lVVVVl.",
+        "..yVVy..",
+        "...zy...",
+        "...z....",
+        "..zzy...",
+        ".lzzzzl."
+      ]
+    },
+    "lantern": {
+      "ox": 0,
+      "oy": 0,
+      "grounded": true,
+      "rows": [
+        "...kk...",
+        "..k..k..",
+        "..yyyy..",
+        ".l.VV.l.",
+        ".lbVVbl.",
+        ".lbYYbl.",
+        ".l.ff.l.",
+        "..yyyy..",
+        ".nyYYyn.",
+        ".nnnnnn."
+      ]
+    },
+    "candle": {
+      "ox": 0,
+      "oy": 0,
+      "grounded": true,
+      "rows": [
+        "...V....",
+        "..YV....",
+        "..fVf...",
+        "..www...",
+        "..wcc...",
+        "..wcw...",
+        "..wcc.yy",
+        ".yyyyy.y",
+        "..nyyn.."
+      ]
+    },
+    "campfire": {
+      "ox": 0,
+      "oy": 0,
+      "grounded": true,
+      "rows": [
+        ".....V..",
+        "...Y....",
+        "..fVY...",
+        ".fYVVf..",
+        ".FfVYFf.",
+        ".nnFFnn.",
+        "zeeeeeez",
+        ".zllllz."
+      ]
+    },
+    "crystal": {
+      "ox": 0,
+      "oy": 0,
+      "grounded": true,
+      "rows": [
+        "....E...",
+        "...EAK..",
+        ".E.EAK..",
+        ".AKAAK.E",
+        ".AKCAKAK",
+        ".CKCCKKC",
+        ".zZZZKKz",
+        "ZZZzZZZZ",
+        ".ZZZZZZ."
+      ]
+    },
+    "starjar": {
+      "ox": 0,
+      "oy": 0,
+      "grounded": true,
+      "rows": [
+        "...nn...",
+        "..bnnb..",
+        ".bEIIEb.",
+        ".bIVVIb.",
+        ".bIAEKb.",
+        ".b.EV.b.",
+        ".bIiiIb.",
+        ".bbEEbb.",
+        "..bbbb.."
+      ]
+    },
+    "cactus": {
+      "ox": 0,
+      "oy": 0,
+      "grounded": true,
+      "rows": [
+        "...P...",
+        "..lGl..",
+        "l.lGl..",
+        "lGlGl.l",
+        "..lGlGl",
+        ".nnnnn.",
+        "..nnn.."
+      ]
+    },
+    "hourglass": {
+      "ox": 0,
+      "oy": 0,
+      "grounded": true,
+      "rows": [
+        ".nnnnn.",
+        ".nbybn.",
+        "..byb..",
+        "...y...",
+        "..byb..",
+        ".nbybn.",
+        ".nnnnn."
+      ]
+    },
+    "coffee": {
+      "ox": 0,
+      "oy": 0,
+      "grounded": true,
+      "rows": [
+        "..m.m...",
+        "...m.m..",
+        "..m.m...",
+        ".wnnnw..",
+        ".wccwcww",
+        ".wccwc.w",
+        ".wccwcww",
+        ".gwwwwg."
+      ]
+    },
+    "books": {
+      "ox": 0,
+      "oy": 0,
+      "grounded": true,
+      "rows": [
+        "..rryrr.",
+        "..rwwwr.",
+        ".BByBBBB",
+        ".BwwwwB.",
+        "SSSSyySS",
+        "SccccccS",
+        "SSSSSSSS"
+      ]
+    },
+    "vinyl": {
+      "ox": 0,
+      "oy": 0,
+      "grounded": true,
+      "rows": [
+        "......kk",
+        "..ZZZZk.",
+        ".ZZrrZk.",
+        ".ZZyZZg.",
+        ".ZZZZZZ.",
+        "nnnnnnnn",
+        "nnnkkyyn"
+      ]
+    }
+  }
+}

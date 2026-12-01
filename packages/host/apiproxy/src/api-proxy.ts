@@ -79,8 +79,8 @@ import type {} from '@deepseek-ai/dsh-skill'
 // The settings/credentials seams: brand guards run at this wire boundary; the
 // service reads stay optional (`ctx.get`) so a composition without either
 // provider still serves every other domain.
-import { SettingsConflictError, settingsNamespace } from '@deepseek-ai/dsh-settings'
-import type { SettingsDescriptor, SettingsNamespace, SettingsPathOp } from '@deepseek-ai/dsh-settings'
+import { SettingsConflictError, SettingsRegistrationConflictError, settingsNamespace } from '@deepseek-ai/dsh-settings'
+import type { SettingsDescriptor, SettingsNamespace, SettingsPathOp, SettingsRegistrationId } from '@deepseek-ai/dsh-settings'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
 // Value edge: the rename impl narrows the title service's validation failure; the import also resolves `ctx.get('sessionTitle')`.
 import { SessionTitleInvalidError } from '@deepseek-ai/dsh-session-title'
@@ -1870,6 +1870,7 @@ export function createApiProxy(ctx: Context, defaults: ApiProxyDefaults): ApiPro
   function namespaceView(descriptor: SettingsDescriptor): SettingsNamespaceView {
     return {
       ns: String(descriptor.ns),
+      registrationId: descriptor.registrationId,
       schema: descriptor.schema,
       value: descriptor.value,
       ...descriptor.base === undefined ? {} : { base: descriptor.base },
@@ -1892,10 +1893,20 @@ export function createApiProxy(ctx: Context, defaults: ApiProxyDefaults): ApiPro
     mode: 'update' | 'replace' | 'mutate',
     section: object,
     expectedRevision?: number,
+    expectedRegistrationId?: SettingsRegistrationId,
   ): Promise<RpcResponse<SettingsNamespaceView>> {
     const settings = ctx.get('settings')
     if (settings === undefined) return err(request, settingsAbsent())
     const rejected = (error: unknown): RpcResponse<SettingsNamespaceView> => {
+      if (error instanceof SettingsRegistrationConflictError) {
+        return err(request, {
+          code: 'settings-registration-conflict', message: error.message,
+          details: {
+            ns, expectedRegistrationId: error.expected,
+            ...(error.actual === undefined ? {} : { actualRegistrationId: error.actual }),
+          },
+        })
+      }
       // A stale writer is its own outcome, not a malformed request: the client
       // must re-read and re-apply rather than treat the write as invalid.
       if (error instanceof SettingsConflictError) {
@@ -1920,13 +1931,16 @@ export function createApiProxy(ctx: Context, defaults: ApiProxyDefaults): ApiPro
       return rejected(error)
     }
     try {
-      if (mode === 'update') await settings.update(branded, section, expectedRevision)
-      else if (mode === 'replace') await settings.replace(branded, section, expectedRevision)
-      else await settings.mutate(branded, section as SettingsPathOp[], expectedRevision)
+      if (mode === 'update') await settings.update(branded, section, expectedRevision, expectedRegistrationId)
+      else if (mode === 'replace') await settings.replace(branded, section, expectedRevision, expectedRegistrationId)
+      else await settings.mutate(branded, section as SettingsPathOp[], expectedRevision, expectedRegistrationId)
     } catch (error: unknown) {
       return rejected(error)
     }
     const descriptor = settings.describe({ redactSecrets: true }).find(candidate => candidate.ns === branded)
+    if (expectedRegistrationId !== undefined && descriptor?.registrationId !== expectedRegistrationId) {
+      return rejected(new SettingsRegistrationConflictError(branded, expectedRegistrationId, descriptor?.registrationId))
+    }
     if (descriptor === undefined) {
       // The write committed but the namespace vanished before this read: only
       // a concurrent registrant disposal can produce it.
@@ -3211,9 +3225,9 @@ export function createApiProxy(ctx: Context, defaults: ApiProxyDefaults): ApiPro
         }
         return openTextFile(request, path, signal)
       },
-      update: request => settingsWrite(request, request.payload.ns, 'update', request.payload.patch, request.payload.expectedRevision),
-      replace: request => settingsWrite(request, request.payload.ns, 'replace', request.payload.section, request.payload.expectedRevision),
-      mutate: request => settingsWrite(request, request.payload.ns, 'mutate', request.payload.ops, request.payload.expectedRevision),
+      update: request => settingsWrite(request, request.payload.ns, 'update', request.payload.patch, request.payload.expectedRevision, request.payload.expectedRegistrationId),
+      replace: request => settingsWrite(request, request.payload.ns, 'replace', request.payload.section, request.payload.expectedRevision, request.payload.expectedRegistrationId),
+      mutate: request => settingsWrite(request, request.payload.ns, 'mutate', request.payload.ops, request.payload.expectedRevision, request.payload.expectedRegistrationId),
     },
 
     credentials: {

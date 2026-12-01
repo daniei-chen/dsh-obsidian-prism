@@ -165,6 +165,7 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
     () => schema.getPath(namespace.user, settingsPath),
   )
   const [expectedRevision, setExpectedRevision] = useState(() => namespace.revision)
+  const [expectedRegistrationId] = useState(() => namespace.registrationId)
   const root = useMemo(() => schema.rehydrate(namespace.schema), [namespace.schema, schema])
   const node = useMemo(() => schema.nodeAtPath(root, settingsPath), [root, schema, settingsPath])
   const fallback = schema.getPath(namespace.value, settingsPath)
@@ -279,12 +280,13 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
         ? [{ op: 'set', path: [...settingsPath], value: {} }]
         : pathOps(settingsPath, committedOriginal, next)
     if (ops.length > 0) {
-      const response = await api.settings.mutate({ ns, ops, expectedRevision })
+      const response = await api.settings.mutate({ ns, ops, expectedRevision, expectedRegistrationId })
       if (!response.result.ok) {
-        return response.result.error.code === 'settings-conflict'
+        return response.result.error.code === 'settings-conflict' || response.result.error.code === 'settings-registration-conflict'
           ? t('conflict')
           : response.result.error.message
       }
+      if (response.result.value.registrationId !== expectedRegistrationId) return t('conflict')
       setCommittedOriginal(schema.getPath(response.result.value.user, settingsPath))
       setExpectedRevision(response.result.value.revision)
       setDraft(next)

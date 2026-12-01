@@ -36,7 +36,7 @@ async function bench(served?: string[]) {
         value: {
           writable: true,
           hasDocument: true,
-          namespaces: served.map(ns => ({
+          namespaces: served.map(ns => ({ registrationId: 'fixture-registration' as never,
             ns, schema: {}, value: {}, applies: 'live', secrets: [], revision: 0,
           })),
         },

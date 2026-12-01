@@ -35,7 +35,7 @@ function rejected<T>(): RpcResponse<T> {
 }
 
 function view(value: unknown, revision = 0): SettingsNamespaceView {
-  return {
+  return { registrationId: 'fixture-registration' as never,
     ns: 'ui-test',
     schema: ENVELOPE,
     value,
@@ -78,14 +78,45 @@ function trackValues(scope: SettingsScope<UiTestSettings>): Array<UiTestSettings
 }
 
 describe('SettingsScopeController', () => {
+  it('fences a queued successor with a newer observed revision instead of the older superseded acknowledgement', async () => {
+    const first = deferred<RpcResponse<SettingsNamespaceView>>()
+    const describeCall = vi.fn()
+      .mockResolvedValueOnce(described({ preference: 'system' }, 4))
+      .mockResolvedValueOnce(described({ preference: 'light' }, 8))
+    const mutate = vi.fn().mockReturnValueOnce(first.promise).mockResolvedValueOnce(ok(view({ preference: 'system' }, 9)))
+    const { mirror, scope } = derivedScope({ describe: describeCall, mutate })
+    await mirror.load()
+    const pending = scope.set('preference', 'dark')
+    const queued = scope.set('preference', 'system')
+    await vi.waitFor(() => { expect(mutate).toHaveBeenCalledOnce() })
+    await mirror.load()
+    first.resolve(ok(view({ preference: 'dark' }, 5)))
+    await Promise.all([pending, queued])
+    expect(mutate).toHaveBeenNthCalledWith(2, {
+      ns: 'ui-test', expectedRegistrationId: 'fixture-registration', expectedRevision: 8,
+      ops: [{ op: 'set', path: ['preference'], value: 'system' }],
+    })
+    expect(scope.getSnapshot()).toMatchObject({ revision: 9, value: { preference: 'system' } })
+  })
+
+  it('recovers rather than accepting a success answered for another registration', async () => {
+    const describeCall = vi.fn().mockResolvedValue(described({ preference: 'system' }, 2))
+    const mutate = vi.fn().mockResolvedValue(ok({ ...view({ preference: 'dark' }, 8), registrationId: 'wrong-origin' as never }))
+    const { mirror, scope } = derivedScope({ describe: describeCall, mutate })
+    await mirror.load()
+    await scope.set('preference', 'dark')
+    expect(scope.getSnapshot()).toMatchObject({ registrationId: 'fixture-registration', revision: 2, value: { preference: 'system' } })
+    expect(describeCall).toHaveBeenCalledTimes(2)
+  })
+
   it('starts loading and derives a schema-valid section with revision and writability', async () => {
     const describeCall = vi.fn().mockResolvedValueOnce(described({ preference: 'dark' }, 3))
     const { mirror, scope } = derivedScope({ describe: describeCall })
-    expect(scope.getSnapshot()).toEqual({
+    expect(scope.getSnapshot()).toEqual({ registrationId: undefined,
       status: 'loading', value: undefined, revision: undefined, writable: false, mode: 'host',
     })
     await mirror.load()
-    expect(scope.getSnapshot()).toEqual({
+    expect(scope.getSnapshot()).toEqual({ registrationId: 'fixture-registration' as never,
       status: 'ready', value: { preference: 'dark' }, revision: 3, writable: true, mode: 'host',
     })
   })
@@ -164,11 +195,13 @@ describe('SettingsScopeController', () => {
     expect(published.map(section => section?.preference)).toEqual([undefined, 'system', 'light'])
     expect(scope.getSnapshot()).toMatchObject({ value: { preference: 'light' }, revision: 6 })
     expect(mutate).toHaveBeenNthCalledWith(1, {
+      expectedRegistrationId: 'fixture-registration',
       ns: 'ui-test',
       ops: [{ op: 'set', path: ['preference'], value: 'dark' }],
       expectedRevision: 4,
     })
     expect(mutate).toHaveBeenNthCalledWith(2, {
+      expectedRegistrationId: 'fixture-registration',
       ns: 'ui-test',
       ops: [{ op: 'set', path: ['preference'], value: 'light' }],
       expectedRevision: 5,
@@ -188,7 +221,7 @@ describe('SettingsScopeController', () => {
     expect(sibling.getSnapshot()).toMatchObject({ value: { preference: 'dark' }, revision: 5 })
   })
 
-  it('re-reads after a revisionless first write lands during the initial read', async () => {
+  it('waits for the initial registration identity before sending a queued write', async () => {
     const initial = deferred<ReturnType<typeof described>>()
     const describeCall = vi.fn()
       .mockReturnValueOnce(initial.promise)
@@ -198,15 +231,19 @@ describe('SettingsScopeController', () => {
     const loading = mirror.load()
     await Promise.resolve()
 
-    await scope.set('preference', 'dark')
+    const saving = scope.set('preference', 'dark')
+    expect(mutate).not.toHaveBeenCalled()
     initial.resolve(described({ preference: 'system' }, 1))
     await loading
+    await saving
 
     expect(mutate).toHaveBeenCalledWith({
+      expectedRegistrationId: 'fixture-registration',
       ns: 'ui-test',
       ops: [{ op: 'set', path: ['preference'], value: 'dark' }],
+      expectedRevision: 1,
     })
-    expect(describeCall).toHaveBeenCalledTimes(2)
+    expect(describeCall).toHaveBeenCalledTimes(1)
     expect(scope.getSnapshot()).toMatchObject({ value: { preference: 'dark' }, revision: 2 })
   })
 
@@ -283,8 +320,9 @@ describe('SettingsScopeController', () => {
   it('cancels queued and post-dispose writes while draining the in-flight mutation', async () => {
     const first = deferred<RpcResponse<SettingsNamespaceView>>()
     const mutate = vi.fn().mockReturnValue(first.promise)
-    const describeCall = vi.fn()
-    const { scope } = derivedScope({ describe: describeCall, mutate })
+    const describeCall = vi.fn().mockResolvedValue(described({ preference: 'system' }, 0))
+    const { mirror, scope } = derivedScope({ describe: describeCall, mutate })
+    await mirror.ensure()
     const published = trackValues(scope)
     const dark = scope.set('preference', 'dark')
     await vi.waitFor(() => { expect(mutate).toHaveBeenCalledOnce() })
@@ -297,8 +335,8 @@ describe('SettingsScopeController', () => {
     await Promise.all([dark, light, stop])
     await scope.set('preference', 'system')
     expect(mutate).toHaveBeenCalledOnce()
-    expect(describeCall).not.toHaveBeenCalled()
-    expect(published).toEqual([undefined])
+    expect(describeCall).toHaveBeenCalledOnce()
+    expect(published).toEqual([{ preference: 'system' }])
   })
 
   it('stops deriving from the mirror after dispose', async () => {
@@ -352,7 +390,7 @@ describe('SettingsScopeController', () => {
     const mirror = new SettingsDescribeMirror(wire, 'memory')
     const scope = new SettingsScopeController<UiTestSettings>(
       wire, { namespace: 'ui-test' }, mirror, 'memory', settingsSchema)
-    expect(scope.getSnapshot()).toEqual({
+    expect(scope.getSnapshot()).toEqual({ registrationId: undefined,
       status: 'unavailable', value: undefined, revision: undefined, writable: false, mode: 'memory',
     })
     await mirror.load()
@@ -401,6 +439,7 @@ describe('SettingsScopeController', () => {
     await scope.unset('preference')
 
     expect(mutate).toHaveBeenCalledWith({
+      expectedRegistrationId: 'fixture-registration',
       ns: 'ui-test',
       ops: [{ op: 'unset', path: ['preference'] }],
       expectedRevision: 3,
@@ -447,9 +486,14 @@ describe('SettingsScopeBinder.bind', () => {
       expect(locale.getSnapshot()).toMatchObject({ status: 'ready', value: { preference: 'dark' } })
     })
     expect(describeCall).toHaveBeenCalledTimes(1)
+    describeCall.mockResolvedValue(described({ preference: 'light' }, 2))
+    await ctx.settingsScope.refresh()
+    expect(describeCall).toHaveBeenCalledTimes(2)
+    expect(theme.getSnapshot()).toMatchObject({ revision: 2, value: { preference: 'light' } })
+    expect(locale.getSnapshot()).toMatchObject({ revision: 2, value: { preference: 'light' } })
     await fiber.dispose()
     await mirror.load()
-    expect(theme.getSnapshot()).toMatchObject({ revision: 1 })
+    expect(theme.getSnapshot()).toMatchObject({ revision: 2 })
   })
 
   it('binds a remote browser in memory mode without starting a settings read', async () => {
@@ -469,6 +513,7 @@ describe('SettingsScopeBinder.bind', () => {
     })
     await fiber.await()
     expect(scope.getSnapshot()).toMatchObject({ status: 'unavailable', mode: 'memory', writable: false })
+    await ctx.settingsScope.refresh()
     await fiber.dispose()
     expect(describeCall).not.toHaveBeenCalled()
   })

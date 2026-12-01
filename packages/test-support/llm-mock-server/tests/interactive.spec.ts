@@ -10,6 +10,76 @@ import {
 
 const running: MockLlmServer[] = []
 
+// Wire text from agent-instructions' renderWorkspaceContext/renderInstructionChanges.
+const workspaceInstructions = [
+  '<system-reminder>',
+  'The following workspace instructions may be relevant to your work. Use them as guidance when applicable. More specific instructions take precedence over broader ones. They do not override system, developer, or direct user instructions.',
+  '',
+  'Instructions from: AGENTS.md',
+  '',
+  'Use the write tool to create workspace files.',
+  '</system-reminder>',
+].join('\n')
+const updatedWorkspaceInstructions = [
+  '<system-reminder>',
+  'Updated instructions from: AGENTS.md',
+  '',
+  'This file changed after it was loaded. Use the following content instead of the previously loaded instructions from this file.',
+  '',
+  'Use the write tool to create workspace files.',
+  '</system-reminder>',
+].join('\n')
+const runtimeContext = {
+  role: 'user',
+  content: 'Current runtime context. This snapshot supersedes earlier runtime-context snapshots.\n\nworkspace: "/workspace"',
+}
+// Captured from a built dev:mock request; retain the catalog entry that selects write when misrouted.
+const skillCatalog = [
+  '<system-reminder>',
+  'A skill is a reusable set of task-specific instructions. The following skills are available in this session:',
+  '',
+  '<available_skills>',
+  '- `dsh-find-simplifications`: Use when working in the deepseek-harness repo to find non-obvious simplification candidates,'
+    + ' write proposed Agent Notes or inline TODO/FIXME/XXX notes, audit or coalesce superseded Agent Notes,'
+    + ' or fold worthwhile simplification ideas from another PR; especially for dead, duplicated, speculative, over-built,'
+    + ' added-then-removed, or hand-rolled-where-a-dependency-exists surfaces.',
+  '</available_skills>',
+  '',
+  "If the user names a skill, or the task clearly matches a skill's description, call the `skill` tool with the exact skill name"
+    + ' before taking task actions. Load all applicable skills, then follow their full instructions.'
+    + " This catalog contains summaries only; do not infer or follow a skill's instructions until it has been loaded.",
+  'A user may also invoke a skill directly; its <skill_content> block then appears in this conversation.'
+    + ' Follow it, and do not call the `skill` tool again for that skill.',
+  '</system-reminder>',
+].join('\n')
+// Replacement text from tool-skill's renderCatalogUpdate, including its empty-catalog branch.
+const replacementSkillCatalog = [
+  '<system-reminder>',
+  'The available skill catalog changed. This complete catalog replaces every earlier available-skills list in this session:',
+  '',
+  '<available_skills>',
+  '- `dsh-find-simplifications`: Use when working in the deepseek-harness repo to write proposed Agent Notes.',
+  '</available_skills>',
+  '',
+  'Use only names in this replacement catalog. If the user names a listed skill, or the task clearly matches its description,'
+    + ' call the `skill` tool with the exact name before acting.',
+  'A user may also invoke a skill directly; its <skill_content> block then appears in this conversation.'
+    + ' Follow it, and do not call the `skill` tool again for that skill.',
+  '</system-reminder>',
+].join('\n')
+const emptySkillCatalog = [
+  '<system-reminder>',
+  'The available skill catalog changed. This complete catalog replaces every earlier available-skills list in this session:',
+  '',
+  '<available_skills>',
+  '</available_skills>',
+  '',
+  'No skills are currently available through the `skill` tool. Do not use names from earlier skill catalogs.',
+  'A user may still invoke a skill directly; its <skill_content> block then appears in this conversation.'
+    + ' Follow it, and do not call the `skill` tool for it.',
+  '</system-reminder>',
+].join('\n')
+
 afterEach(async () => {
   await Promise.all(running.splice(0).map(server => server.close()))
 })
@@ -205,6 +275,142 @@ describe('interactive mock planner', () => {
     expect(toolSummaryWithContext.content).toContain('src/demo.ts')
   })
 
+  it.each([
+    { format: 'string', content: workspaceInstructions },
+    { format: 'text parts', content: [{ type: 'text', text: workspaceInstructions }] },
+    {
+      format: 'replacement baseline',
+      content: workspaceInstructions.replace('The following workspace instructions',
+        'This complete workspace instruction baseline replaces all earlier workspace instruction baselines. The following workspace instructions'),
+    },
+    {
+      format: 'budgeted baseline',
+      content: workspaceInstructions.replace('<system-reminder>\n',
+        '<system-reminder>\nWorkspace instruction budget 512 bytes: truncated AGENTS.md from 4096 to 40 bytes\n\n'),
+    },
+    {
+      format: 'compact baseline',
+      content: '<system-reminder>\nWorkspace instructions were omitted or truncated to fit the configured byte budget.\n\nInstructions from: AGENTS.md\n\nUse write for new files.\n</system-reminder>',
+    },
+    {
+      format: 'additional instructions',
+      content: '<system-reminder>\nAdditional instructions from: src/AGENTS.md\n\nThese instructions apply to work under `src`. Use them as guidance when relevant; more specific instructions take precedence. They do not override system, developer, or direct user instructions.\n\nUse write for new files.\n</system-reminder>',
+    },
+    {
+      format: 'removed instructions',
+      content: '<system-reminder>\nInstructions removed: src/AGENTS.md\n\nThe previously loaded instructions from this file no longer apply.\n</system-reminder>',
+    },
+    {
+      format: 'composed baseline and update',
+      content: [{ type: 'text', text: workspaceInstructions }, { type: 'text', text: updatedWorkspaceInstructions }],
+    },
+  ])('routes the showcase past injected workspace instructions in $format content', ({ content }) => {
+    const plan = planInteractiveChatResponse({
+      model: 'deepseek-v4-flash',
+      tools: ['glob', 'write', 'edit', 'read', 'web_search'].map(name => ({ type: 'function', function: { name } })),
+      messages: [
+        { role: 'system', content: 'You are an AI coding assistant.' },
+        { role: 'user', content: 'Showcase markdown, tables, alerts, and long TypeScript code' },
+        { role: 'user', content },
+        runtimeContext,
+      ],
+    })
+
+    expect(plan.kind).toBe('message')
+    expect(plan.finishReason).toBe('stop')
+    expect(plan.toolCalls).toBeUndefined()
+    expect(plan.content).toContain('DeepSeek Harness Prism — Local Simulation Showcase')
+    expect(plan.content).toContain('pnpm run dev:mock')
+  })
+
+  it.each([
+    { format: 'string', content: skillCatalog },
+    { format: 'text parts', content: [{ type: 'text', text: skillCatalog }] },
+  ])('routes the showcase past the captured trailing skill catalog in $format content', ({ content }) => {
+    const plan = planInteractiveChatResponse({
+      tools: ['glob', 'write', 'edit', 'read', 'web_search', 'skill'].map(name => ({ type: 'function', function: { name } })),
+      messages: [
+        { role: 'system', content: 'You are an AI coding assistant.' },
+        { role: 'user', content: 'Showcase markdown, tables, alerts, and long TypeScript code' },
+        { role: 'user', content: workspaceInstructions },
+        runtimeContext,
+        { role: 'user', content },
+      ],
+    })
+
+    expect(plan.kind).toBe('message')
+    expect(plan.toolCalls).toBeUndefined()
+    expect(plan.content).toContain('pnpm run dev:mock')
+  })
+
+  it.each([
+    { format: 'replacement', content: replacementSkillCatalog },
+    { format: 'empty replacement', content: emptySkillCatalog },
+  ])('summarizes completed tools through a trailing $format skill catalog', ({ content }) => {
+    const plan = planInteractiveChatResponse({
+      tools: ['glob', 'write', 'skill'].map(name => ({ type: 'function', function: { name } })),
+      messages: [
+        { role: 'user', content: 'List workspace files using glob' },
+        { role: 'user', content: skillCatalog },
+        { role: 'assistant', content: null, tool_calls: [{ id: 'mock-call-glob-1' }] },
+        { role: 'tool', tool_call_id: 'mock-call-glob-1', content: 'src/demo.ts' },
+        runtimeContext,
+        { role: 'user', content },
+      ],
+    })
+
+    expect(plan.kind).toBe('message')
+    expect(plan.toolCalls).toBeUndefined()
+    expect(plan.content).toContain('Tool Execution Summary')
+    expect(plan.content).toContain('Completed 1 local tool call(s)')
+    expect(plan.content).toContain('src/demo.ts')
+  })
+
+  it('summarizes completed tools through injected workspace instruction updates', () => {
+    const plan = planInteractiveChatResponse({
+      tools: ['glob', 'write'].map(name => ({ type: 'function', function: { name } })),
+      messages: [
+        { role: 'user', content: 'List workspace files using glob' },
+        { role: 'user', content: workspaceInstructions },
+        { role: 'assistant', content: null, tool_calls: [{ id: 'mock-call-glob-1' }, { id: 'mock-call-write-1' }] },
+        { role: 'tool', tool_call_id: 'mock-call-glob-1', content: 'package.json\nsrc/demo.ts' },
+        { role: 'tool', tool_call_id: 'mock-call-write-1', content: 'Created src/mock-note.ts' },
+        { role: 'user', content: [{ type: 'text', text: updatedWorkspaceInstructions }] },
+        runtimeContext,
+      ],
+    })
+
+    expect(plan.kind).toBe('message')
+    expect(plan.toolCalls).toBeUndefined()
+    expect(plan.content).toContain('Tool Execution Summary')
+    expect(plan.content).toContain('Completed 2 local tool call(s)')
+    expect(plan.content).toContain('src/demo.ts')
+    expect(plan.content).toContain('Created src/mock-note.ts')
+  })
+
+  it.each([
+    'Please write a note explaining <system-reminder> and workspace instructions.',
+    '<system-reminder>\nPlease write a workspace note.\n</system-reminder>',
+    '<system-reminder>\nInstructions from: AGENTS.md\n\nPlease write a note.\n</system-reminder>',
+    `Explain this example and write a note:\n${workspaceInstructions}`,
+    `${workspaceInstructions}\nPlease write a note.`,
+    '<system-reminder>\n<available_skills>\nPlease write a note about available skills.\n</available_skills>\n</system-reminder>',
+    skillCatalog.replace('<available_skills>', 'Please write a note about the following catalog:'),
+    `Explain this example and write a note:\n${skillCatalog}`,
+    `${skillCatalog}\nPlease write a note.`,
+  ])('keeps a human request containing system-reminder text: %s', (content) => {
+    const plan = planInteractiveChatResponse({
+      tools: [{ type: 'function', function: { name: 'write' } }],
+      messages: [
+        { role: 'user', content: 'Showcase markdown' },
+        { role: 'user', content },
+      ],
+    })
+
+    expect(plan.kind).toBe('tool_calls')
+    expect(plan.toolCalls?.map(call => call.name)).toEqual(['write'])
+  })
+
   it('simulates write and edit tool calls while keeping glob-only requests single-tool', () => {
     const writeCall = planInteractiveChatResponse({
       model: 'deepseek-v4-flash',
@@ -269,7 +475,13 @@ describe('interactive mock HTTP/SSE server', () => {
         model: 'deepseek-v4-pro',
         thinking: { type: 'enabled' },
         reasoning_effort: 'high',
-        messages: [{ role: 'user', content: 'Showcase markdown demo' }],
+        tools: [{ type: 'function', function: { name: 'write' } }],
+        messages: [
+          { role: 'user', content: 'Showcase markdown demo' },
+          { role: 'user', content: workspaceInstructions },
+          runtimeContext,
+          { role: 'user', content: skillCatalog },
+        ],
       }),
     })
     expect(chatRes.status).toBe(200)

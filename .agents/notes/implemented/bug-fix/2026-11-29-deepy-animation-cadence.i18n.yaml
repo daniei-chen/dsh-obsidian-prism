@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
+# side as of the last confirmed-consistent state. Both languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-11-29-deepy-animation-cadence.md
+2026-11-29-deepy-animation-cadence.md: b9a22f0a9240078173de1e69d078d2a4658ca10c
+2026-11-29-deepy-animation-cadence.zh.md: b23002218e2b3a34004c804d11eb368777b2798b

@@ -12,11 +12,20 @@ import type { Branded } from '@deepseek-ai/dsh-brand'
 /** Nominal id of one registered settings namespace. */
 export type SettingsNamespace = Branded<'SettingsNamespace'>
 
+/** Identity of one live namespace registration; changes across re-registration and provider restart. */
+export type SettingsRegistrationId = Branded<'SettingsRegistrationId'>
+
 /** Origin of one committed settings change. */
 export type SettingsUpdateSource = 'update' | 'provider'
 
 declare module '@deepseek-ai/cordis' {
   interface Events {
+    /**
+     * A namespace was registered or removed. Configuration clients reload the namespace directory.
+     * Listener containment matches settings/updated.
+     * @mode emit
+     */
+    'settings/registrations-updated'(): void
     /**
      * Committed change to one registered namespace's resolved value. Emitted
      * after the provider persisted (for `update`) or published (`provider`)

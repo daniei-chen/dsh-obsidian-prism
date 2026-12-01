@@ -1,24 +1,26 @@
 /**
- * 512K Physical Water Vial & Telemetry Bar (`#ag-prism-pulse-bar`), registered
- * into `conversation.input.right`. Mirrors upstream `pulse-vial-bridge.js` &
+ * Context water vial and telemetry (`#ag-prism-pulse-bar`), registered
+ * into the native 28px `conversation.input.context` seat. Adapts upstream `pulse-vial-bridge.js` &
  * `inline-fallback.js` using live DSH session projections (`contextPressure`,
- * `contextBreakdown`, `tokenUsage`, `sessionStats`), `UsageCollector` quota/subagent
+ * `contextBreakdown`, `tokenUsage`, `sessionStats`), published usage quota/subagent
  * splits, switchable `Vial` (`396px`) / `Bar` (`304px`) popover, 3 interactive
  * layer slices, `/compact` quick-insert button (`>=80%`), and `targetFps` / `0fps`
  * idle governance.
  */
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import clsx from 'clsx'
-import type { PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
+import type { HostObservable, InjectFace, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import { translatePrism, type PrismI18nKey } from '../../shared/i18n.ts'
-import type { PrismTargetFps } from '../../shared/schema.ts'
+import { PrismFrameClock, subscribePrismFrames, type PrismFrameSubscription } from '../runtime/frame-clock.ts'
+import { formatCacheHitRate } from '../runtime/cache-rate-format.ts'
 import type { createPrismStore } from '../store.ts'
 import { resolveEffectiveMotionLevel } from '../theme-tokens.ts'
 import {
-  computeTelemetryTier,
   deriveSessionTelemetry,
+  formatContextPercent,
   formatResetEta,
   formatTelemetryTokens,
   formatTpsRate,
@@ -29,9 +31,10 @@ import {
   type TelemetryTokenUsage,
 } from '../runtime/telemetry-core.ts'
 import type { UsageQuotaBucket, UsageQuotaGroup } from '../runtime/usage-core.ts'
-import type { UsageCollector } from '../runtime/usage-collector.ts'
+import { deriveUsageSubagentSplit, type UsageCollectorSnapshot } from '../runtime/usage-collector.ts'
 import { mountPhysicalWaterVial, type PhysicalWaterVialHandle } from '../runtime/vial-core.ts'
 import { AnimatedIcon } from './AnimatedIcon.tsx'
+import { useTelemetryPopoverPosition } from './useTelemetryPopoverPosition.ts'
 import css from './PrismTelemetryBar.module.css'
 
 /** `localStorage` key persisting `'vial' | 'bar'` popover mode. */
@@ -39,15 +42,17 @@ export const VIAL_MODE_STORAGE_KEY = 'agCs.pulseVialMode.v1'
 
 /** Injected props for {@link PrismTelemetryBar}. */
 export interface PrismTelemetryInjected {
-  /** Shared usage collector providing quota snapshots and subagent token splits. */
-  collector?: UsageCollector | undefined
+  hooks: {
+    /** Published usage and quota data bound by the slot renderer as useUsage. */
+    usage: HostObservable<UsageCollectorSnapshot>
+  }
 }
 
 /** Full props for {@link PrismTelemetryBar}. */
 export type PrismTelemetryBarProps =
-  PropsRuntime<'conversation.input.right'>
+  PropsRuntime<'conversation.input.context'>
   & PropsStore<ReturnType<typeof createPrismStore>>
-  & PrismTelemetryInjected
+  & InjectFace<PrismTelemetryInjected>
 
 type VialDisplayMode = 'vial' | 'bar'
 type OpenCardKind = 'none' | 'speed' | 'context'
@@ -64,13 +69,6 @@ const SLICE_PALETTES = {
   critDark: ['#c75714', '#f59e0b', '#ffdb47'],
   critLight: ['#7c3aed', '#ea580c', '#f59e0b'],
 } as const
-
-function getTargetFrameIntervalMs(fps: PrismTargetFps): number {
-  if (fps === '60') return 15.2
-  if (fps === '120') return 7.5
-  if (fps === 'native') return 0
-  return 4.8
-}
 
 function readStoredVialMode(): VialDisplayMode {
   try {
@@ -90,41 +88,6 @@ function writeStoredVialMode(mode: VialDisplayMode): void {
     }
   } catch {
     /* v8 ignore next -- storage quota fallback */
-  }
-}
-
-function detectExternalPulsePlugin(): boolean {
-  /* v8 ignore next -- SSR document guard */
-  if (typeof document === 'undefined') return false
-  const win = window as unknown as {
-    __agPulseRuntimeBridge?: { __prismOwned?: boolean }
-    __agPulseInlineInstalled?: boolean
-  }
-  if (win.__agPulseRuntimeBridge !== undefined && win.__agPulseRuntimeBridge.__prismOwned !== true) {
-    return true
-  }
-  if (win.__agPulseInlineInstalled === true) return true
-  const ext = document.getElementById('ag-pulse-status-bar')
-  return ext !== null && ext.getAttribute('data-ag-prism-owned') !== '1'
-}
-
-function emitExternalBridgeEvent(
-  eventName: 'mount' | 'render' | 'card' | 'dispose',
-  payload?: Record<string, unknown>,
-): void {
-  /* v8 ignore next -- SSR window guard */
-  if (typeof window === 'undefined') return
-  const fn = (window as unknown as { __agPulseExternalBridge?: unknown }).__agPulseExternalBridge
-  if (typeof fn === 'function') {
-    try {
-      (fn as (arg: { event: string; data?: Record<string, unknown> }) => void)({
-        event: eventName,
-        /* v8 ignore next -- payload is optional */
-        ...(payload === undefined ? {} : { data: payload }),
-      })
-    } catch {
-      /* v8 ignore next -- ignore external listener throws */
-    }
   }
 }
 
@@ -179,19 +142,17 @@ function resolveGroupWindows(
 }
 
 /**
- * Render `#ag-prism-pulse-bar` and the 512K Physical Water Vial popover inside
- * `conversation.input.right`.
- * @param props - Session slot props, Prism store hooks, and shared UsageCollector.
- * @returns Telemetry bar element or `null` when disabled, blank hero, or yielded.
+ * Render a native-sized context trigger and a physical vial using the actual model capacity.
+ * @param props - Session slot props, Prism store hooks, and renderer-bound usage hook.
+ * @returns Telemetry trigger or `null` when disabled or context is unavailable.
  */
 export function PrismTelemetryBar({
   sessionId,
-  session,
   useSession,
   useProjection,
   inputActions,
   useStore,
-  collector,
+  useUsage,
 }: PrismTelemetryBarProps) {
   const settings = useStore(s => s.settings)
   const locale = useStore(s => s.localeCode)
@@ -200,7 +161,7 @@ export function PrismTelemetryBar({
 
   const nodes = useSession(s => s.chat.legacy.nodes)
   const running = useSession(s => s.running)
-  const composerPhase = session.composerPhase
+  const composerPhase = useSession(s => s.composerPhase)
 
   const readProjection = useProjection as (key: never) => unknown
   const contextPressure = readProjection('contextPressure' as never) as TelemetryContextPressure | undefined
@@ -208,21 +169,20 @@ export function PrismTelemetryBar({
   const tokenUsage = readProjection('tokenUsage' as never) as TelemetryTokenUsage | undefined
   const sessionStats = readProjection('sessionStats' as never) as TelemetrySessionStats | undefined
 
-  const collectorSnap = useSyncExternalStore(
-    fn => (collector !== undefined ? collector.subscribe(fn) : () => {}),
-    () => (collector !== undefined ? collector.getSnapshot() : null),
-  )
+  const usage = useUsage(snapshot => snapshot)
 
   const [vialMode, setVialMode] = useState<VialDisplayMode>(() => readStoredVialMode())
   const [openCard, setOpenCard] = useState<OpenCardKind>('none')
   const [hoveredSlice, setHoveredSlice] = useState<number>(-1)
   const [selectedQuotaGroupId, setSelectedQuotaGroupId] = useState<string>('')
   const [compactFeedback, setCompactFeedback] = useState<string | null>(null)
-  const [tier, setTier] = useState<string>('0')
   const [draggingHeader, setDraggingHeader] = useState(false)
   const [domModelLabel, setDomModelLabel] = useState('')
 
   const hostRef = useRef<HTMLDivElement | null>(null)
+  const triggerRef = useRef<HTMLButtonElement | null>(null)
+  const openerRef = useRef<HTMLButtonElement | null>(null)
+  const panelRef = useRef<HTMLDivElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const vialRef = useRef<PhysicalWaterVialHandle | null>(null)
   const prevWarnRef = useRef(false)
@@ -230,16 +190,31 @@ export function PrismTelemetryBar({
   const dragXRef = useRef<number | null>(null)
 
   const effectiveMotion = resolveEffectiveMotionLevel(settings, osReducedMotion)
-  const isExternalYielded = settings.telemetryModule === 'auto' && detectExternalPulsePlugin()
   const hiddenByState =
     !settings.enabled
     || settings.telemetryModule === 'off'
     || composerPhase === 'blank'
-    || isExternalYielded
+    || (contextPressure?.projectedTokens ?? contextPressure?.pressureTokens) === undefined
+    || contextPressure?.contextWindow === undefined
+
+  const panelPosition = useTelemetryPopoverPosition({
+    open: !hiddenByState && openCard !== 'none',
+    anchorRef: triggerRef,
+    panelRef,
+    layoutKey: `${openCard}:${vialMode}`,
+  })
+
+  useEffect(() => {
+    if (hiddenByState) setOpenCard('none')
+  }, [hiddenByState])
+
+  useEffect(() => {
+    if (openCard !== 'none') panelRef.current?.focus()
+  }, [openCard])
 
   const subagentSplit = useMemo(
-    () => (collector !== undefined ? collector.getSubagentSplit(sessionId) : undefined),
-    [collector, collectorSnap, sessionId],
+    () => deriveUsageSubagentSplit(usage.records, sessionId),
+    [usage.records, sessionId],
   )
 
   const telemetry = useMemo(() => {
@@ -310,50 +285,19 @@ export function PrismTelemetryBar({
   }, [hiddenByState])
 
   useEffect(() => {
-    if (hiddenByState) {
-      setOpenCard('none')
-      return
-    }
-    emitExternalBridgeEvent('mount', { sessionId })
-    return () => {
-      emitExternalBridgeEvent('dispose', { sessionId })
-    }
-  }, [hiddenByState, sessionId])
-
-  useEffect(() => {
-    if (hiddenByState) return
-    emitExternalBridgeEvent('render', {
-      usedFraction: telemetry.usedFraction,
-      maxTokens: telemetry.maxTokens,
-      rounds: telemetry.rounds,
-    })
-  }, [hiddenByState, telemetry.usedFraction, telemetry.maxTokens, telemetry.rounds])
-
-  useEffect(() => {
-    const host = hostRef.current
-    if (hiddenByState || host === null || typeof ResizeObserver === 'undefined') return
-    const toolbar = host.closest<HTMLElement>('[data-composer-toolbar]') ?? host.parentElement
-    /* v8 ignore next -- mounted React element always has parentElement */
-    if (toolbar === null) return
-    const updateWidth = (): void => {
-      const w = toolbar.clientWidth || toolbar.getBoundingClientRect().width
-      if (w > 0) setTier(computeTelemetryTier(w))
-    }
-    updateWidth()
-    const ro = new ResizeObserver(updateWidth)
-    ro.observe(toolbar)
-    return () => { ro.disconnect() }
-  }, [hiddenByState])
-
-  useEffect(() => {
     /* v8 ignore next -- SSR document guard */
-    if (openCard === 'none' || typeof document === 'undefined') return
+    if (hiddenByState || openCard === 'none' || typeof document === 'undefined') return
     const onPointerDown = (e: PointerEvent): void => {
-      if (e.target instanceof Node && hostRef.current?.contains(e.target) === true) return
+      if (e.target instanceof Node && (hostRef.current?.contains(e.target) === true
+        || panelRef.current?.contains(e.target) === true)) return
       setOpenCard('none')
     }
     const onKeyDown = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') setOpenCard('none')
+      if (e.key === 'Escape') {
+        setOpenCard('none')
+        const opener = openerRef.current ?? triggerRef.current
+        opener?.focus()
+      }
     }
     document.addEventListener('pointerdown', onPointerDown)
     document.addEventListener('keydown', onKeyDown)
@@ -361,7 +305,7 @@ export function PrismTelemetryBar({
       document.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
     }
-  }, [openCard])
+  }, [openCard, hiddenByState])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -371,34 +315,32 @@ export function PrismTelemetryBar({
       return
     }
 
-    let rafId = 0
-    let lastFrameMs = 0
+    const view = canvas.ownerDocument.defaultView
+    if (view === null) return
+    let frameSubscription: PrismFrameSubscription | undefined
+    const frameClock = new PrismFrameClock()
     let disposed = false
+    let windowBlurred = document.documentElement.getAttribute('data-ag-cs-win-blur') === '1'
 
     const isPaused = (): boolean =>
       disposed
       || document.hidden
+      || windowBlurred
       || document.documentElement.getAttribute('data-ag-cs-win-blur') === '1'
 
     const scheduleLoop = (): void => {
-      if (rafId !== 0 || isPaused() || vialRef.current === null || vialRef.current.isSettled()) return
-      rafId = requestAnimationFrame(tick)
-    }
-
-    const tick = (now: number): void => {
-      rafId = 0
-      const handle = vialRef.current
-      /* v8 ignore next -- paused/disposed RAF race guard */
-      if (handle === null || isPaused()) return
-      const minGap = getTargetFrameIntervalMs(liveVialStateRef.current.targetFps)
-      if (minGap > 0 && lastFrameMs > 0 && now - lastFrameMs < minGap) {
-        scheduleLoop()
-        return
-      }
-      const dt = lastFrameMs > 0 ? Math.max(0.004, Math.min(0.05, (now - lastFrameMs) / 1000)) : 0.016
-      lastFrameMs = now
-      handle.step(dt)
-      scheduleLoop()
+      if (frameSubscription?.active || isPaused() || liveVialStateRef.current.reduceMotion
+        || vialRef.current === null || vialRef.current.isSettled()) return
+      frameSubscription = subscribePrismFrames(view, {
+        clock: frameClock,
+        targetFps: () => liveVialStateRef.current.targetFps,
+        onFrame: (elapsed) => {
+          const handle = vialRef.current
+          if (handle === null || isPaused() || liveVialStateRef.current.reduceMotion) return false
+          handle.step(elapsed > 0 ? Math.max(0.004, Math.min(0.05, elapsed)) : 0.016)
+          return !handle.isSettled()
+        },
+      })
     }
 
     const vial = mountPhysicalWaterVial(canvas, {
@@ -425,25 +367,35 @@ export function PrismTelemetryBar({
     vialRef.current = vial
     scheduleLoop()
 
+    const redraw = (): void => {
+      if (isPaused()) return
+      vial.step(0.016)
+      scheduleLoop()
+    }
     const onVisibility = (): void => {
       if (isPaused()) {
-        /* v8 ignore next -- rafId zero when already settled */
-        if (rafId !== 0) {
-          cancelAnimationFrame(rafId)
-          rafId = 0
-        }
+        frameSubscription?.stop()
+        frameSubscription = undefined
+        frameClock.reset()
       } else {
         vial.wake()
-        scheduleLoop()
+        redraw()
       }
     }
+    const onBlur = (): void => { windowBlurred = true; onVisibility() }
+    const onFocus = (): void => { windowBlurred = false; onVisibility() }
     document.addEventListener('visibilitychange', onVisibility)
+    view.addEventListener('blur', onBlur)
+    view.addEventListener('focus', onFocus)
+    view.addEventListener('resize', redraw)
 
     return () => {
       disposed = true
       document.removeEventListener('visibilitychange', onVisibility)
-      /* v8 ignore next -- rafId cleanup guard */
-      if (rafId !== 0) cancelAnimationFrame(rafId)
+      view.removeEventListener('blur', onBlur)
+      view.removeEventListener('focus', onFocus)
+      view.removeEventListener('resize', redraw)
+      frameSubscription?.stop()
       vial.dispose()
       vialRef.current = null
     }
@@ -479,7 +431,8 @@ export function PrismTelemetryBar({
   if (hiddenByState) return null
 
   const t = (key: PrismI18nKey): string => translatePrism(locale, key)
-  const pct = Math.round(telemetry.usedFraction * 100)
+  const usedPercent = formatContextPercent(telemetry.usedFraction)
+  const freePercent = formatContextPercent(telemetry.usedFraction, true)
   const usedAngle = `${(telemetry.usedFraction * 360).toFixed(1)}deg`
   const isDark = colorScheme === 'dark'
 
@@ -495,11 +448,7 @@ export function PrismTelemetryBar({
   const sliceColors = SLICE_PALETTES[sliceKey]
 
   const toggleCard = (kind: Exclude<OpenCardKind, 'none'>): void => {
-    setOpenCard((prev) => {
-      const next = prev === kind ? 'none' : kind
-      emitExternalBridgeEvent('card', { card: next })
-      return next
-    })
+    setOpenCard(prev => prev === kind ? 'none' : kind)
   }
 
   const toggleVialMode = (): void => {
@@ -551,9 +500,9 @@ export function PrismTelemetryBar({
     hoveredSlice >= 0 && hoveredSlice <= 2
       ? `${sliceNames[hoveredSlice as 0 | 1 | 2]} · ~${formatTelemetryTokens(Math.round(hoveredRatio * telemetry.maxTokens))} (${(hoveredRatio * 100).toFixed(1)}%)`
       : `TTFT ${formatTtftSeconds(telemetry.ttftSeconds)} · TPS ${formatTpsRate(telemetry.latestTps ?? telemetry.tps)}`
-  const rightReadout = `${telemetry.usedTokens !== null ? formatTelemetryTokens(telemetry.usedTokens) : `${pct}%`} / ${formatTelemetryTokens(telemetry.maxTokens)}`
+  const rightReadout = `${telemetry.usedTokens !== null ? formatTelemetryTokens(telemetry.usedTokens) : usedPercent} / ${formatTelemetryTokens(telemetry.maxTokens)}`
 
-  const quotaGroups = (collectorSnap?.quotaSnapshot?.groups ?? []).filter(
+  const quotaGroups = (usage.quotaSnapshot?.groups ?? []).filter(
     g => resolveGroupWindows(g, settings.telemetryQuotaMode).length > 0,
   )
   const activeQuotaGroup =
@@ -577,7 +526,7 @@ export function PrismTelemetryBar({
           : t('vialPaceIdle')
 
   const showQuotaSection = quotaGroups.length > 0 || telemetry.subagents > 0
-  const cachePctText = telemetry.cacheHitRate !== null ? `${Math.round(telemetry.cacheHitRate * 100)}%` : '—'
+  const cachePctText = formatCacheHitRate(telemetry.cacheHitRate)
 
   return (
     <div
@@ -587,58 +536,49 @@ export function PrismTelemetryBar({
       data-ag-prism-pulse-bar="true"
       data-ag-prism-fallback="1"
       data-ag-prism-owned="1"
-      data-t={tier}
       data-pv-mode={vialMode}
       data-pv-warn={telemetry.warning ? '1' : undefined}
       data-pv-crit={telemetry.critical ? '1' : undefined}
     >
-      <div className={css.bar}>
-        <button
-          type="button"
-          className={clsx(css.chip, css.chipSpeed)}
-          data-card="speed"
-          aria-expanded={openCard === 'speed'}
-          onClick={() => { toggleCard('speed') }}
-        >
-          <AnimatedIcon name="radar-pulse" size={12} motionLevel={effectiveMotion} />
-          <span className={css.rounds}>{`${telemetry.rounds}r`}</span>
-          <span className={css.tpsText}>{formatTpsRate(telemetry.tps)}</span>
-        </button>
+      <button
+        type="button"
+        className={css.inlineTelemetry}
+        data-ag-prism-inline-telemetry=""
+        aria-label={`${t('vialCardSpeedTitle')} ${formatTpsRate(telemetry.latestTps ?? telemetry.tps)} · ${t('vialChipCache')} ${cachePctText}`}
+        aria-haspopup="dialog"
+        aria-expanded={openCard === 'speed'}
+        onClick={(event) => { openerRef.current = event.currentTarget; toggleCard('speed') }}
+      >
+        <span className={css.inlineRate}>{formatTpsRate(telemetry.latestTps ?? telemetry.tps)}</span>
+        <span className={css.inlineDivider} aria-hidden="true">·</span>
+        <span className={css.inlineCache}>{t('vialChipCache')} <strong>{cachePctText}</strong></span>
+      </button>
+      <button
+        ref={triggerRef}
+        type="button"
+        className={css.nativeTrigger}
+        data-card="context"
+        aria-label={`${t('vialCardContextWindow')} ${usedPercent}`}
+        title={`${t('vialCardContextWindow')} ${usedPercent}`}
+        aria-haspopup="dialog"
+        aria-expanded={openCard !== 'none'}
+        onClick={(event) => { openerRef.current = event.currentTarget; toggleCard(openCard === 'none' ? 'context' : openCard) }}
+      >
+        <span
+          className={css.contextRing}
+          style={{ ['--used-angle' as string]: usedAngle }}
+          aria-hidden="true"
+        />
+        <span className={css.inlinePercent}>{usedPercent}</span>
+      </button>
 
-        <button
-          type="button"
-          className={clsx(css.chip, css.chipCache)}
-          data-card="cache"
-          onClick={() => { toggleCard('speed') }}
-        >
-          <span>{`${formatTelemetryTokens(telemetry.totalTokens)} tok`}</span>
-          {telemetry.subagents > 0 && (
-            <span className={css.subBadge}>{`${telemetry.subagents} ${t('vialChipSub')}`}</span>
-          )}
-          <span>{`${t('vialChipCache')} ${cachePctText}`}</span>
-        </button>
-
-        <button
-          type="button"
-          className={clsx(css.chip, css.chipContext)}
-          data-card="context"
-          aria-expanded={openCard === 'context'}
-          onClick={() => { toggleCard('context') }}
-        >
-          <span
-            className={css.contextRing}
-            style={{ ['--used-angle' as string]: usedAngle }}
-            aria-hidden="true"
-          />
-          <span className={css.ctxLabel}>{t('vialChipCtx')}</span>
-          <span className={css.ctxPct}>{`${pct}%`}</span>
-        </button>
-      </div>
-
-      {openCard === 'speed' && (
-        <div id="speed-card" className={css.speedCard} role="dialog" aria-label={t('vialCardSpeedTitle')}>
+      {openCard === 'speed' && createPortal(
+        <div ref={panelRef} tabIndex={-1} id="speed-card" className={css.speedCard} style={panelPosition ?? { visibility: 'hidden' }} role="dialog" aria-label={t('vialCardSpeedTitle')}>
           <div className={css.heading}>
             <span className={css.headingTitle}>{t('vialCardSpeedTitle')}</span>
+            <button type="button" className={css.pvBtn} onClick={() => { toggleCard('context') }}>
+              {t('vialCardContextWindow')}
+            </button>
           </div>
           <div className={css.metaRow}>
             <span>{t('vialCardTtft')}</span>
@@ -652,13 +592,16 @@ export function PrismTelemetryBar({
             <span>TPS</span>
             <span className={css.metaValue}>{formatTpsRate(telemetry.tps)}</span>
           </div>
-        </div>
+        </div>, document.body,
       )}
 
-      {openCard === 'context' && (
+      {openCard === 'context' && createPortal(
         <div
+          ref={panelRef}
+          tabIndex={-1}
           id="context-card"
           className={css.popoverCard}
+          style={panelPosition ?? { visibility: 'hidden' }}
           role="dialog"
           aria-label={t('vialCardContextWindow')}
           data-ag-pulse-vial-mode={vialMode}
@@ -693,7 +636,7 @@ export function PrismTelemetryBar({
                 >
                   <span>CTX</span>
                   <strong className={css.pvPct} data-warn={telemetry.critical ? '1' : undefined}>
-                    {`${pct}%`}
+                    {usedPercent}
                   </strong>
                 </div>
                 <div className={css.pvSlot}>
@@ -713,6 +656,18 @@ export function PrismTelemetryBar({
           )}
 
           <div className={css.pvMain}>
+            <div className={css.bar}>
+              <button type="button" className={clsx(css.chip, css.chipSpeed)} data-card="speed" onClick={() => { toggleCard('speed') }}>
+                <AnimatedIcon name="radar-pulse" size={12} motionLevel={effectiveMotion} />
+                <span className={css.rounds}>{`${telemetry.rounds}r`}</span>
+                <span className={css.tpsText}>{formatTpsRate(telemetry.tps)}</span>
+              </button>
+              <button type="button" className={clsx(css.chip, css.chipCache)} data-card="cache" onClick={() => { toggleCard('speed') }}>
+                <span>{`${formatTelemetryTokens(telemetry.totalTokens)} tok`}</span>
+                {telemetry.subagents > 0 && <span className={css.subBadge}>{`${telemetry.subagents} ${t('vialChipSub')}`}</span>}
+                <span>{`${t('vialChipCache')} ${cachePctText}`}</span>
+              </button>
+            </div>
             <div className={css.heading}>
               <span className={css.headingTitle}>{t('vialCardContextWindow')}</span>
               <span className={css.pvActs}>
@@ -739,7 +694,7 @@ export function PrismTelemetryBar({
             </div>
 
             <div className={css.summaryRow}>
-              <span>{`${pct}% ${t('vialCardUsed')} · ${Math.max(0, 100 - pct)}% ${t('vialCardFree')}`}</span>
+              <span>{`${usedPercent} ${t('vialCardUsed')} · ${freePercent} ${t('vialCardFree')}`}</span>
               <span>{rightReadout}</span>
             </div>
 
@@ -841,7 +796,7 @@ export function PrismTelemetryBar({
               </section>
             )}
           </div>
-        </div>
+        </div>, document.body,
       )}
     </div>
   )

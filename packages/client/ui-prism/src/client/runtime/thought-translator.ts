@@ -12,6 +12,7 @@ import type {
   PrismThoughtView,
 } from '../../shared/schema.ts'
 import { callPrismApi } from './prism-api.ts'
+import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
 
 /** Configuration options for {@link ThoughtTranslatorController}. */
 export interface ThoughtTranslatorConfig {
@@ -21,7 +22,10 @@ export interface ThoughtTranslatorConfig {
   translateToolSummaries: boolean
   translateTitles: boolean
   localeCode: PrismLocaleCode
+  /** Current file-opening action; omission at construction or explicit undefined on update renders plain text. */
   onOpenOmni?: ((target: string) => void) | undefined
+  /** Construction-only owner subscription; omission creates a standalone observation owner. */
+  observeDom?: PrismDomSubscribe | undefined
   doc?: Document | undefined
   win?: Window | undefined
 }
@@ -37,10 +41,14 @@ interface ThoughtRpcTranslateResult {
 
 interface QueueJob {
   key: string
-  text: string
-  kind: 'thought' | 'toolSummary' | 'title'
   priority: number
-  run: () => Promise<void>
+  run: (signal: AbortSignal) => Promise<void>
+}
+
+interface TranslationWork {
+  queue: QueueJob[]
+  queuedKeys: Set<string>
+  requests: Set<AbortController>
 }
 
 const THOUGHT_SELECTOR = '[data-variant="think"], [data-testid="reasoning-row"], [data-reasoning-content]'
@@ -61,11 +69,10 @@ export class ThoughtTranslatorController {
   private readonly doc: Document
   private readonly win: Window
   private attached = false
-  private observer: MutationObserver | null = null
+  private readonly observeDom: PrismDomSubscribe
+  private observation: PrismDomSubscription | null = null
   private scanTimer: number | null = null
-  private inFlight = 0
-  private readonly queue: QueueJob[] = []
-  private readonly queuedKeys = new Set<string>()
+  private work: TranslationWork = { queue: [], queuedKeys: new Set(), requests: new Set() }
   private readonly cache = new Map<string, ThoughtRpcTranslateResult>()
   private readonly thoughtBodies = new WeakMap<Element, string>()
   private readonly originalLabels = new Map<HTMLElement, string>()
@@ -79,16 +86,23 @@ export class ThoughtTranslatorController {
   constructor(config: ThoughtTranslatorConfig) {
     this.doc = config.doc ?? document
     this.win = config.win ?? window
+    this.observeDom = config.observeDom ?? createPrismDomObserver(this.doc).subscribe
     this.onOpenOmni = config.onOpenOmni
     this.configure(config)
   }
 
   /**
-   * Apply translation settings and attach, rescan, or destroy accordingly.
+   * Apply settings; output or eligibility changes cancel pending translations.
+   * Unchanged settings and view/callback updates preserve current requests.
+   * Explicit undefined converts existing file buttons to selectable, nonfocusable text.
    * @param config - Partial configuration update.
    */
   configure(config: Partial<ThoughtTranslatorConfig>): void {
     const prevMode = this.mode
+    const prevLocale = this.localeCode
+    const prevTrigger = this.trigger
+    const prevToolSummaries = this.translateToolSummaries
+    const prevTitles = this.translateTitles
     if (config.mode) this.mode = config.mode
     if (config.trigger) this.trigger = config.trigger
     if (config.view) this.view = config.view
@@ -99,16 +113,24 @@ export class ThoughtTranslatorController {
       this.translateTitles = config.translateTitles
     }
     if (config.localeCode) this.localeCode = config.localeCode
-    if (config.onOpenOmni) this.onOpenOmni = config.onOpenOmni
+    const hadOpenAction = this.onOpenOmni !== undefined
+    if ('onOpenOmni' in config) this.onOpenOmni = config.onOpenOmni
 
     if (this.mode === 'off') {
       this.destroy()
       return
     }
 
-    if (prevMode !== this.mode) {
-      this.cache.clear()
+    const outputChanged = prevMode !== this.mode || prevLocale !== this.localeCode
+    if (outputChanged || prevTrigger !== this.trigger
+      || prevToolSummaries !== this.translateToolSummaries || prevTitles !== this.translateTitles) {
+      this.cancelPendingTranslations()
     }
+    if (outputChanged) {
+      this.cache.clear()
+      this.restoreAllRenderedDom()
+    }
+    if (hadOpenAction !== (this.onOpenOmni !== undefined)) this.syncFileActions()
     this.attach()
     if (!this.translateToolSummaries) this.restoreLabelsByKind('toolSummary')
     if (!this.translateTitles) this.restoreLabelsByKind('title')
@@ -120,30 +142,30 @@ export class ThoughtTranslatorController {
   attach(): void {
     if (this.mode === 'off' || this.attached) return
     this.doc.addEventListener('click', this.onClickExpand, true)
-    this.observer = new MutationObserver(() => { this.scheduleScan() })
-    this.observer.observe(this.doc.body, {
-      childList: true,
-      subtree: true,
-      characterData: true,
-      attributes: true,
-      attributeFilter: ['data-state', 'aria-expanded', 'data-open'],
-    })
+    this.observation = this.observeDom([
+      { target: this.doc.body, options: {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ['data-state', 'aria-expanded', 'data-open'],
+      } },
+    ], () => { this.scheduleScan() })
     this.attached = true
     this.scanNow()
   }
 
-  /** Cancel pending translations, restore original DOM nodes, and detach observers. */
+  /** Disable translation, abort owned HTTP requests, and restore original DOM nodes. */
   destroy(): void {
+    this.mode = 'off'
     if (this.scanTimer !== null) {
       this.win.clearTimeout(this.scanTimer)
       this.scanTimer = null
     }
-    if (this.observer) {
-      this.observer.disconnect()
-      this.observer = null
-    }
-    this.queue.length = 0
-    this.queuedKeys.clear()
+    this.observation?.unsubscribe()
+    this.observation = null
+    this.cancelPendingTranslations()
+    this.cache.clear()
     this.restoreAllRenderedDom()
     if (!this.attached) return
     this.doc.removeEventListener('click', this.onClickExpand, true)
@@ -160,8 +182,9 @@ export class ThoughtTranslatorController {
     }
   }
 
-  /** Clear cached translations, restore rendered overlays, and re-scan if enabled. */
+  /** Cancel pending writers, clear translations, and re-scan if enabled. */
   clearClientCache(): void {
+    this.cancelPendingTranslations()
     this.cache.clear()
     this.restoreAllRenderedDom()
     if (this.mode !== 'off') {
@@ -282,16 +305,17 @@ export class ThoughtTranslatorController {
     }
 
     const priority = this.computeViewportPriority(block)
+    const work = this.work
     this.enqueue({
       key: cacheKey,
-      text: rawText,
-      kind: 'thought',
       priority,
-      run: async () => {
-        const result = await this.requestTranslation(rawText, 'thought')
-        if (this.mode === 'off') return
+      run: async (signal) => {
+        const result = await this.requestTranslation(rawText, 'thought', signal)
+        if (!result || signal.aborted || this.work !== work) return
         this.cache.set(cacheKey, result)
-        this.renderThoughtOverlay(block, bodyEl, cacheKey, result)
+        if (bodyEl.isConnected && block.isConnected) {
+          this.renderThoughtOverlay(block, bodyEl, cacheKey, result)
+        }
       },
     })
   }
@@ -361,25 +385,37 @@ export class ThoughtTranslatorController {
         host.appendChild(this.doc.createTextNode(text.slice(cursor, m.index)))
       }
       const href = m[0]
-      const pill = this.doc.createElement('button')
-      pill.type = 'button'
-      pill.className = 'ag-prism-file-pill'
-      pill.setAttribute('data-file-uri', href)
-      pill.textContent = href
-      pill.addEventListener('click', (ev) => {
-        ev.preventDefault()
-        ev.stopPropagation()
-        if (this.onOpenOmni) {
-          this.onOpenOmni(href)
-        } else {
-          this.win.dispatchEvent(new CustomEvent('dsh:prism:omni-open', { detail: { target: href } }))
-        }
-      })
-      host.appendChild(pill)
+      host.appendChild(this.createFileToken(href))
       cursor = m.index + href.length
     }
     if (cursor < text.length) {
       host.appendChild(this.doc.createTextNode(text.slice(cursor)))
+    }
+  }
+
+  private createFileToken(href: string): HTMLElement {
+    const token = this.doc.createElement(this.onOpenOmni === undefined ? 'span' : 'button')
+    token.setAttribute('data-file-uri', href)
+    token.textContent = href
+    if (this.onOpenOmni !== undefined) {
+      token.setAttribute('type', 'button')
+      token.className = 'ag-prism-file-pill'
+      token.addEventListener('click', (ev) => {
+        ev.preventDefault()
+        ev.stopPropagation()
+        if (this.mode !== 'off' && this.doc.contains(token) && token.closest('.ag-prism-thought-translated')) {
+          this.onOpenOmni?.(href)
+        }
+      })
+    }
+    return token
+  }
+
+  private syncFileActions(): void {
+    for (const token of this.doc.querySelectorAll<HTMLElement>('.ag-prism-thought-translated [data-file-uri]')) {
+      if ((token.tagName === 'BUTTON') === (this.onOpenOmni !== undefined)) continue
+      const href = token.getAttribute('data-file-uri')
+      if (href !== null) token.replaceWith(this.createFileToken(href))
     }
   }
 
@@ -403,18 +439,17 @@ export class ThoughtTranslatorController {
       return
     }
 
+    const work = this.work
     this.enqueue({
       key: cacheKey,
-      text: original,
-      kind,
       priority: this.computeViewportPriority(el),
-      run: async () => {
-        const res = await this.requestTranslation(original, kind)
-        if (this.mode === 'off') return
+      run: async (signal) => {
+        const res = await this.requestTranslation(original, kind, signal)
+        if (!res || signal.aborted || this.work !== work) return
         if (kind === 'toolSummary' && !this.translateToolSummaries) return
         if (kind === 'title' && !this.translateTitles) return
         this.cache.set(cacheKey, res)
-        if (res.translatedText) {
+        if (res.translatedText && el.isConnected) {
           el.setAttribute('data-ag-prism-label-key', cacheKey)
           el.textContent = res.translatedText
         }
@@ -425,7 +460,8 @@ export class ThoughtTranslatorController {
   private async requestTranslation(
     text: string,
     kind: 'thought' | 'toolSummary' | 'title',
-  ): Promise<ThoughtRpcTranslateResult> {
+    signal: AbortSignal,
+  ): Promise<ThoughtRpcTranslateResult | undefined> {
     try {
       const response = await callPrismApi<ThoughtRpcTranslateResult>('/prism-api/thought/rpc', {
         method: 'POST',
@@ -437,10 +473,12 @@ export class ThoughtTranslatorController {
           kind,
           isToolSummary: kind === 'toolSummary',
         },
+        signal,
         doc: this.doc,
       })
       return response
     } catch (error) {
+      if (signal.aborted) return undefined
       return {
         translatedText: text,
         fallbackUsed: false,
@@ -450,23 +488,37 @@ export class ThoughtTranslatorController {
   }
 
   private enqueue(job: QueueJob): void {
-    if (this.queuedKeys.has(job.key)) return
-    this.queuedKeys.add(job.key)
-    this.queue.push(job)
-    this.queue.sort((a, b) => a.priority - b.priority)
-    this.pumpQueue()
+    const work = this.work
+    if (this.mode === 'off' || work.queuedKeys.has(job.key)) return
+    work.queuedKeys.add(job.key)
+    work.queue.push(job)
+    work.queue.sort((a, b) => a.priority - b.priority)
+    this.pumpQueue(work)
   }
 
-  private pumpQueue(): void {
-    while (this.inFlight < MAX_CONCURRENCY && this.queue.length > 0 && this.mode !== 'off') {
-      const next = this.queue.shift()
+  private cancelPendingTranslations(): void {
+    const previous = this.work
+    // Retired finalizers retain their own queue, keys, and concurrency accounting.
+    this.work = { queue: [], queuedKeys: new Set(), requests: new Set() }
+    previous.queue.length = 0
+    previous.queuedKeys.clear()
+    const requests = [...previous.requests]
+    previous.requests.clear()
+    for (const request of requests) request.abort()
+  }
+
+  private pumpQueue(work: TranslationWork): void {
+    while (this.work === work && work.requests.size < MAX_CONCURRENCY
+      && work.queue.length > 0 && this.mode !== 'off') {
+      const next = work.queue.shift()
       /* v8 ignore next -- queue.length > 0 checked above */
       if (!next) break
-      this.inFlight += 1
-      void next.run().finally(() => {
-        this.inFlight = Math.max(0, this.inFlight - 1)
-        this.queuedKeys.delete(next.key)
-        this.pumpQueue()
+      const request = new AbortController()
+      work.requests.add(request)
+      void next.run(request.signal).finally(() => {
+        work.requests.delete(request)
+        work.queuedKeys.delete(next.key)
+        this.pumpQueue(work)
       })
     }
   }

@@ -35,6 +35,7 @@ describe('Feature #13: DeepSeek Whale Brand Emblem & Slot Shadowing', () => {
   it('delegates PrismBrandMark to FishLogo when disabled and PrismWhaleEmblem when enabled', () => {
     const handle = createPrismStore()
     const instance = handle.create()
+    instance.actions.syncSettings(DEFAULT_PRISM_SETTINGS, 'memory', 1)
     const useStore = (<T,>(selector: (s: ReturnType<typeof instance.store.getSnapshot>) => T) =>
       selector(instance.store.getSnapshot())) as never
 
@@ -49,10 +50,14 @@ describe('Feature #13: DeepSeek Whale Brand Emblem & Slot Shadowing', () => {
 
     const { container, rerender } = render(<PrismBrandMark {...runtime} />)
     expect(container.querySelector('[data-ag-prism-whale-emblem]')).not.toBeNull()
+    const seat = container.querySelector<HTMLElement>('[data-prism-brand-seat]')!
+    expect(seat.style.width).toBe('24px')
+    expect(parseFloat(seat.style.height)).toBeCloseTo(24 * 17.04 / 23.16)
 
     instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, enabled: false }, 'memory', 1)
     rerender(<PrismBrandMark {...runtime} />)
     expect(container.querySelector('[data-ag-prism-whale-emblem]')).toBeNull()
+    expect(container.querySelector('[data-prism-brand-seat]')).toBeNull()
     expect(container.querySelector('svg')?.getAttribute('viewBox')).toBe('0 0 23.16 17.04')
   })
 

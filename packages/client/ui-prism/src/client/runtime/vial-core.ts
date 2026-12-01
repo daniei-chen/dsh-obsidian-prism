@@ -1163,9 +1163,10 @@ interface ResolvedVialState {
 }
 
 /**
- * Mount the 512K Physical Water Vial WebGL2/2D renderer onto a `<canvas>` (`96x220`).
+ * Mount the context water vial WebGL2/2D renderer onto a `<canvas>` (`96x220`).
  * Uses an offscreen WebGL2 canvas composited onto the visible 2D canvas + `drawScaleMarks`,
  * falling back seamlessly to 2D rendering whenever WebGL2 or `createProgram()` fails or context is lost.
+ * Disposal releases canvas storage and makes later drawing and interaction operations inert.
  * @param canvas - Target `<canvas>` element.
  * @param options - Optional initial fill, theme, dynamic `getState`, and `onWake` callback.
  * @returns Mounted water vial handle with physics step, impulses, debug state, and dispose.
@@ -1176,6 +1177,7 @@ export function mountPhysicalWaterVial(
 ): PhysicalWaterVialHandle {
   const cssW = 96
   const cssH = 220
+  let disposed = false
   const reduceMotion = Boolean(options.reduceMotion)
   const ctx2d = canvas.getContext('2d')
   let manualFill = clampFillVal(options.fill ?? 0.46)
@@ -1243,7 +1245,12 @@ export function mountPhysicalWaterVial(
   const buildGlState = (gl: WebGL2RenderingContext): VialGlState | null => {
     const prog = compileProgram(gl, VERT_SRC, FRAG_SRC)
     if (prog === null) return null
-    const buf = gl.createBuffer()
+    const rawBuf: unknown = gl.createBuffer()
+    const buf = rawBuf as WebGLBuffer | null
+    if (buf === null) {
+      gl.deleteProgram(prog)
+      return null
+    }
     gl.bindBuffer(gl.ARRAY_BUFFER, buf)
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW)
     const locPos = gl.getAttribLocation(prog, 'a_pos')
@@ -1279,11 +1286,13 @@ export function mountPhysicalWaterVial(
 
   let dirtyRender = false
   const notifyWake = (): void => {
+    if (disposed) return
     dirtyRender = true
     options.onWake?.()
   }
 
   const onGlLost = (ev: Event): void => {
+    if (disposed) return
     ev.preventDefault()
     glContextLost = true
     glState = null
@@ -1297,12 +1306,16 @@ export function mountPhysicalWaterVial(
     const targetGlCanvas = document.createElement('canvas')
     glCanvas = targetGlCanvas
     onGlRestored = (): void => {
-      const gl = targetGlCanvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: false })
-      if (gl !== null) {
-        glState = buildGlState(gl)
-        glContextLost = glState === null
-        notifyWake()
+      if (disposed) return
+      try {
+        const gl = targetGlCanvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: false })
+        glState = gl === null ? null : buildGlState(gl)
+      } catch {
+        // A failed browser context restoration retains the 2D fallback.
+        glState = null
       }
+      glContextLost = glState === null
+      notifyWake()
     }
     targetGlCanvas.addEventListener('webglcontextlost', onGlLost)
     targetGlCanvas.addEventListener('webglcontextrestored', onGlRestored)
@@ -1389,6 +1402,7 @@ export function mountPhysicalWaterVial(
   }
 
   const onPointerMove = (evt: PointerEvent): void => {
+    if (disposed) return
     const rect = readCanvasRect(false)
     if (!rect.width || !rect.height) return
     const rx = evt.clientX - rect.left
@@ -1405,6 +1419,7 @@ export function mountPhysicalWaterVial(
   }
 
   const onPointerDown = (evt: PointerEvent): void => {
+    if (disposed) return
     const rect = readCanvasRect(true)
     if (!rect.width || !rect.height) return
     const rx = evt.clientX - rect.left
@@ -1768,7 +1783,7 @@ export function mountPhysicalWaterVial(
 
   const stepInternal = (dtSec: number, isInitBoot: boolean): void => {
     /* v8 ignore next 2 -- 2D canvas context & dt guards */
-    if (ctx2d === null) return
+    if (disposed || ctx2d === null) return
     const dt = Math.max(0.001, Math.min(MAX_FRAME_DT, dtSec || 0.016))
     const st = resolveEffectiveState()
     phys.setStreaming(st.streaming)
@@ -1878,6 +1893,7 @@ export function mountPhysicalWaterVial(
   }
 
   const isSettled = (): boolean => {
+    if (disposed) return true
     if (dirtyRender) return false
     const st = resolveEffectiveState()
     if (buildVisualSig(st) !== renderedSig) return false
@@ -1895,24 +1911,29 @@ export function mountPhysicalWaterVial(
     step,
     isSettled,
     setLevel(nextFill: number) {
+      if (disposed) return
       manualFill = clampFillVal(nextFill)
       useManualFill = true
       phys.setTargetFill(manualFill)
       notifyWake()
     },
     agitate(strength = 1.6) {
+      if (disposed) return
       phys.injectSlosh(strength)
       notifyWake()
     },
     impulse(strength = 1.6) {
+      if (disposed) return
       phys.injectSlosh(strength)
       notifyWake()
     },
     tilt(angleOrImpulse = 0.18) {
+      if (disposed) return
       phys.injectTilt(angleOrImpulse)
       notifyWake()
     },
     setTheme(isDark: boolean) {
+      if (disposed) return
       manualDark = isDark
       notifyWake()
     },
@@ -1920,6 +1941,7 @@ export function mountPhysicalWaterVial(
       notifyWake()
     },
     spawnDroplet() {
+      if (disposed) return
       phys.spawnDropletNow()
       notifyWake()
     },
@@ -1932,6 +1954,9 @@ export function mountPhysicalWaterVial(
       }
     },
     dispose() {
+      if (disposed) return
+      disposed = true
+      dirtyRender = false
       canvas.removeEventListener('pointermove', onPointerMove)
       canvas.removeEventListener('pointerdown', onPointerDown)
       canvas.removeEventListener('pointerleave', onPointerLeave)
@@ -1944,16 +1969,29 @@ export function mountPhysicalWaterVial(
       }
       if (glState !== null) {
         const { gl, prog, buf } = glState
+        glState = null
         try {
           gl.deleteProgram(prog)
+        } catch {
+          // Program deletion can fail after browser context loss.
+        }
+        try {
           if (buf !== null) gl.deleteBuffer(buf)
+        } catch {
+          // Buffer deletion can fail independently after context loss.
+        }
+        try {
           gl.getExtension('WEBGL_lose_context')?.loseContext()
         } catch {
-          // Ignore already-lost WebGL contexts during teardown.
+          // Context loss can be unavailable during browser teardown.
         }
-        glState = null
       }
       glCanvas = null
+      gradCache.clear()
+      lastPointer = null
+      cachedCanvasRect = null
+      canvas.width = 0
+      canvas.height = 0
     },
   }
 }

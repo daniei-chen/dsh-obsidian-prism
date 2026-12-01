@@ -552,7 +552,7 @@ describe('ConfigurablePluginsTabController', () => {
         value: {
           writable: true,
           hasDocument: true,
-          namespaces: namespaces.map(ns => ({
+          namespaces: namespaces.map(ns => ({ registrationId: 'fixture-registration' as never,
             ns, schema: {}, value: {}, applies: 'live' as const, secrets: [], revision: 0,
           })),
         },
@@ -663,7 +663,7 @@ describe('ConfigurablePluginsTabController', () => {
       view: {
         writable: true,
         hasDocument: true,
-        namespaces: [{
+        namespaces: [{ registrationId: 'fixture-registration' as never,
           ns: 'bash', schema: {}, value: {}, applies: 'live', secrets: [], revision: 1,
         }],
       },

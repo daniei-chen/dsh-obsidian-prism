@@ -1,0 +1,25 @@
+# Agent Note: Prism native catalog views and companion scenery
+
+Status: implemented
+
+English | [中文](2026-11-30-prism-native-catalog-habitat.zh.md)
+
+## Problem
+
+Prism 1.0.9 distinguishes a default 2D model table from its optional 3D keyboard and separates home glow from matrix motion. A faithful Harness adaptation must preserve real model identities and native layout while supporting those choices and companion scenery.
+
+## Decision
+
+`periodicPickerMode` defaults to `standard`; `keyboard3d` enables the existing renderer. Both consume the native model directory and selection bridge, preserve the ordinary model menu, contain dialog focus and restore the opener. Catalog positions replace invented atomic or capacity numbers. The standard view mounts no canvas.
+
+`homeGlow` and `homeRipple` independently own their canvases inside one home effect controller. Changing either retires the old renderers. Wallpaper, browser holes, reduced motion and the shared frame clock retain their existing authority.
+
+`mascotHabitat` selects automatic, disabled or eleven bundled upstream props. PNGs losslessly rasterize the pinned source grid, palette and clipping. Automatic scenery uses device-local time on companion updates; only an active native pending interaction selects the hourglass. Manual choices remain authoritative. Decorative images introduce no independent subscription, polling timer, focus stop or composer geometry change.
+
+## Consequences
+
+Harness remains the authority for provider metadata, selection, native permissions and session state. Original cat/crab identities are not reintroduced. Static scenery conserves resources; local-time scenery advances on a companion update rather than waking an idle or hidden page. The package README documents configuration and limitations. Unit and built-host browser scenarios cover settings persistence, both model views, focus, narrow geometry and native draft retention; these checks do not establish every platform or genuine-provider behavior.
+
+## Alternatives considered
+
+Replacing the native model menu would remove the user's ordinary selection path; the additional table instead shares its authoritative operation. Copying the upstream fixed catalog would invent models and capacities unavailable in Harness. Rebuilding the original multi-species scene would conflict with the requested whale identity and native composer clearances. A dedicated habitat clock would wake an idle companion only for decoration; repaint-time selection keeps the existing lifecycle owner.

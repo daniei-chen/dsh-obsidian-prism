@@ -272,6 +272,12 @@
   );
 }
 
+.root[data-phase='active'] .composerSeat:has(:global([data-model-selector-panel])) {
+  /* Native transcript controls occupy layer 8. An open composer menu must
+     receive pointer hits above them; closing it restores the resting layer. */
+  z-index: 9;
+}
+
 /* Views may opt into a composer overlay while ConversationRoot retains
    ownership of the seat geometry and its active-phase precedence. */
 .scrollBody:has([data-conversation-composer-overlay]) {

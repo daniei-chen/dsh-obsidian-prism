@@ -1,5 +1,5 @@
 /**
- * L0 Prism configuration schema (all 54 upstream schema keys + plugin enable toggle),
+ * L0 Prism configuration schema (upstream visual settings + Harness integration keys + enable toggle),
  * legacy migrations, Scene Presets, secret-redacting JSON export, and
  * prototype-pollution-safe import validation.
  */
@@ -105,6 +105,11 @@ export const PRISM_MASCOT_MODES = ['whale', 'off'] as const
 /** Supported mascot mode. */
 export type PrismMascotMode = typeof PRISM_MASCOT_MODES[number]
 
+/** Companion scenery; automatic mode uses local time and native pending interactions. */
+export const PRISM_HABITAT_MODES = ['auto', 'off', 'lamp', 'lantern', 'candle', 'campfire', 'crystal', 'starjar', 'cactus', 'hourglass', 'coffee', 'books', 'vinyl'] as const
+/** Supported whale habitat setting. */
+export type PrismHabitatMode = typeof PRISM_HABITAT_MODES[number]
+
 /** Generic binary string switch options. */
 export const PRISM_ON_OFF = ['on', 'off'] as const
 /** Binary `'on' | 'off'` switch string. */
@@ -114,6 +119,11 @@ export type PrismOnOff = typeof PRISM_ON_OFF[number]
 export const PRISM_AUTO_MODES = ['auto', 'on', 'off'] as const
 /** Module coexistence mode. */
 export type PrismAutoMode = typeof PRISM_AUTO_MODES[number]
+
+/** Visual materials for the native reasoning-effort slider. */
+export const PRISM_EFFORT_SLIDER_MATERIALS = ['crystal', 'starfield'] as const
+/** Supported reasoning-effort slider material. */
+export type PrismEffortSliderMaterial = typeof PRISM_EFFORT_SLIDER_MATERIALS[number]
 
 /** Thought translator modes. */
 export const PRISM_THOUGHT_TRANSLATE = ['off', 'machine', 'ai'] as const
@@ -140,12 +150,12 @@ export const PRISM_LINK_TARGETS = ['builtin', 'external'] as const
 /** Omni link opening target. */
 export type PrismLinkTarget = typeof PRISM_LINK_TARGETS[number]
 
-/** Plugin self-update channels. */
-export const PRISM_UPDATE_CHANNELS = ['stable', 'beta'] as const
-/** Plugin update channel. */
-export type PrismUpdateChannel = typeof PRISM_UPDATE_CHANNELS[number]
+/** Supported periodic model picker renderers. */
+export const PRISM_PERIODIC_PICKER_MODES = ['standard', 'keyboard3d'] as const
+/** Periodic picker renderer. */
+export type PrismPeriodicPickerMode = typeof PRISM_PERIODIC_PICKER_MODES[number]
 
-/** Canonical 54-key list from Obsidian Prism L0 schema. */
+/** Supported visual settings adapted from Obsidian Prism L0 schema. */
 export const PRISM_CORE_SCHEMA_KEYS = [
   'palette',
   'lightPreset',
@@ -161,6 +171,7 @@ export const PRISM_CORE_SCHEMA_KEYS = [
   'homeLayout',
   'homeMode',
   'homeRipple',
+  'homeGlow',
   'ripple',
   'convRipple',
   'logoInk',
@@ -180,6 +191,7 @@ export const PRISM_CORE_SCHEMA_KEYS = [
   'codeFontCustom',
   'codeLigatures',
   'mascot',
+  'mascotHabitat',
   'sidebarRestyle',
   'sidebar',
   'sidebarCompact',
@@ -190,20 +202,18 @@ export const PRISM_CORE_SCHEMA_KEYS = [
   'telemetryModule',
   'telemetryQuotaMode',
   'effortSliderModule',
+  'effortSliderMaterial',
   'effortMemory',
   'periodicModelPicker',
+  'periodicPickerMode',
   'omniModule',
   'linkTarget',
-  'sidebarStudio',
-  'autoUpdate',
-  'updateChannel',
-  'autoArchiveOnExit',
   'pollIntervalMs',
   'autoPromptCdpRelaunch',
   'autoRelaunchOnBareLaunch',
 ] as const
 
-/** Complete Prism settings state (54 core schema keys + master `enabled` switch). */
+/** Complete supported Prism visual settings and master `enabled` switch. */
 export interface PrismSettings {
   /** Master plugin toggle (default true). */
   enabled: boolean
@@ -235,6 +245,8 @@ export interface PrismSettings {
   homeMode: PrismHomeLayout
   /** Enable Home ASCII Matrix Ripple canvas. */
   homeRipple: boolean
+  /** Enable the home horizon glow independently of the matrix ripple. */
+  homeGlow: boolean
   /** Alias of `homeRipple` (`'on' | 'off'`). */
   ripple: PrismOnOff
   /** Conversation ripple intensity (`off`, `subtle`, `medium`, `full`). */
@@ -273,6 +285,8 @@ export interface PrismSettings {
   codeLigatures: boolean
   /** Mascot mode (`whale`, `off`; R2 zero crab). */
   mascot: PrismMascotMode
+  /** Scenery beside Deepy; does not occupy native composer layout space. */
+  mascotHabitat: PrismHabitatMode
   /** Restyle sidebar rows & indicators. */
   sidebarRestyle: boolean
   /** Alias of `sidebarRestyle` (`'on' | 'off'`). */
@@ -293,22 +307,18 @@ export interface PrismSettings {
   telemetryQuotaMode: PrismTelemetryQuotaMode
   /** Reasoning effort slider module mode. */
   effortSliderModule: PrismAutoMode
+  /** Standard-model starfield by default; crystal is an explicit material choice. */
+  effortSliderMaterial: PrismEffortSliderMaterial
   /** Persist per-model reasoning effort memory. */
   effortMemory: PrismOnOff
   /** Long-press 3D periodic keyboard model picker. */
   periodicModelPicker: PrismOnOff
+  /** Renderer used by the live model-catalog picker. */
+  periodicPickerMode: PrismPeriodicPickerMode
   /** Omni bare URL / file side-pane viewer. */
   omniModule: PrismOnOff
   /** Omni link target (`builtin`, `external`). */
   linkTarget: PrismLinkTarget
-  /** Beta Sidebar Studio workspace switcher. */
-  sidebarStudio: PrismOnOff
-  /** Automatic plugin update checks (`on`, `off`). */
-  autoUpdate: PrismOnOff
-  /** Update release channel (`stable`, `beta`). */
-  updateChannel: PrismUpdateChannel
-  /** Archive subagent conversations on exit. */
-  autoArchiveOnExit: boolean
   /** Background polling interval in ms (500..60000). */
   pollIntervalMs: number
   /** Optional prompt flag for CDP relaunch compatibility. */
@@ -317,7 +327,7 @@ export interface PrismSettings {
   autoRelaunchOnBareLaunch?: boolean | undefined
 }
 
-/** Default Prism settings matching Obsidian Prism defaults + R2 `'whale'` mascot. */
+/** Default optical settings preserve the native Harness layout; Home Studio is explicitly opt-in. */
 export const DEFAULT_PRISM_SETTINGS: Readonly<PrismSettings> = Object.freeze({
   enabled: true,
   palette: 'obsidian',
@@ -331,9 +341,10 @@ export const DEFAULT_PRISM_SETTINGS: Readonly<PrismSettings> = Object.freeze({
   motionLevel: 'ultra',
   ignoreReducedMotion: false,
   targetFps: '180',
-  homeLayout: 'studio',
-  homeMode: 'studio',
+  homeLayout: 'classic',
+  homeMode: 'classic',
   homeRipple: true,
+  homeGlow: true,
   ripple: 'on',
   convRipple: 'off',
   logoInk: 'accent',
@@ -342,8 +353,8 @@ export const DEFAULT_PRISM_SETTINGS: Readonly<PrismSettings> = Object.freeze({
   hostLocalization: 'auto',
   composerRestyle: true,
   composer: 'on',
-  placeholderStyle: 'studio',
-  promptStyle: 'studio',
+  placeholderStyle: 'host',
+  promptStyle: 'host',
   smoothCaret: true,
   scrollBottomMotion: 'smooth',
   contextMenu: true,
@@ -353,6 +364,7 @@ export const DEFAULT_PRISM_SETTINGS: Readonly<PrismSettings> = Object.freeze({
   codeFontCustom: '',
   codeLigatures: false,
   mascot: 'whale',
+  mascotHabitat: 'auto',
   sidebarRestyle: true,
   sidebar: 'on',
   sidebarCompact: false,
@@ -363,14 +375,12 @@ export const DEFAULT_PRISM_SETTINGS: Readonly<PrismSettings> = Object.freeze({
   telemetryModule: 'auto',
   telemetryQuotaMode: 'compact',
   effortSliderModule: 'auto',
+  effortSliderMaterial: 'starfield',
   effortMemory: 'on',
   periodicModelPicker: 'on',
+  periodicPickerMode: 'standard',
   omniModule: 'on',
   linkTarget: 'builtin',
-  sidebarStudio: 'off',
-  autoUpdate: 'off',
-  updateChannel: 'stable',
-  autoArchiveOnExit: false,
   pollIntervalMs: 2500,
   autoPromptCdpRelaunch: undefined,
   autoRelaunchOnBareLaunch: undefined,
@@ -385,6 +395,7 @@ export const SCENE_PRESETS: Readonly<Record<PrismScenePresetId, Partial<PrismSet
     motionLevel: 'ultra',
     targetFps: '180',
     homeRipple: true,
+    homeGlow: true,
     ripple: 'on',
     mascot: 'whale',
     sidebarCompact: false,
@@ -395,10 +406,11 @@ export const SCENE_PRESETS: Readonly<Record<PrismScenePresetId, Partial<PrismSet
     motionLevel: 'subtle',
     targetFps: '120',
     homeRipple: false,
+    homeGlow: false,
     ripple: 'off',
     convRipple: 'off',
     mascot: 'off',
-    sidebarCompact: true,
+    sidebarCompact: false,
     smoothCaret: true,
     ambientIntensity: '35',
   },
@@ -406,6 +418,7 @@ export const SCENE_PRESETS: Readonly<Record<PrismScenePresetId, Partial<PrismSet
     motionLevel: 'off',
     targetFps: '60',
     homeRipple: false,
+    homeGlow: false,
     ripple: 'off',
     convRipple: 'off',
     mascot: 'off',
@@ -432,6 +445,7 @@ export const PrismSettingsSchema: z<PrismSettings> = z.object({
   homeLayout: z.union([...PRISM_HOME_LAYOUTS]).default(DEFAULT_PRISM_SETTINGS.homeLayout),
   homeMode: z.union([...PRISM_HOME_LAYOUTS]).default(DEFAULT_PRISM_SETTINGS.homeMode),
   homeRipple: z.boolean().default(DEFAULT_PRISM_SETTINGS.homeRipple),
+  homeGlow: z.boolean().default(DEFAULT_PRISM_SETTINGS.homeGlow),
   ripple: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.ripple),
   convRipple: z.union([...PRISM_CONV_RIPPLES]).default(DEFAULT_PRISM_SETTINGS.convRipple),
   logoInk: z.union([...PRISM_LOGO_INKS]).default(DEFAULT_PRISM_SETTINGS.logoInk),
@@ -451,6 +465,7 @@ export const PrismSettingsSchema: z<PrismSettings> = z.object({
   codeFontCustom: z.string().default(DEFAULT_PRISM_SETTINGS.codeFontCustom),
   codeLigatures: z.boolean().default(DEFAULT_PRISM_SETTINGS.codeLigatures),
   mascot: z.union([...PRISM_MASCOT_MODES]).default(DEFAULT_PRISM_SETTINGS.mascot),
+  mascotHabitat: z.union([...PRISM_HABITAT_MODES]).default(DEFAULT_PRISM_SETTINGS.mascotHabitat),
   sidebarRestyle: z.boolean().default(DEFAULT_PRISM_SETTINGS.sidebarRestyle),
   sidebar: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.sidebar),
   sidebarCompact: z.boolean().default(DEFAULT_PRISM_SETTINGS.sidebarCompact),
@@ -461,14 +476,12 @@ export const PrismSettingsSchema: z<PrismSettings> = z.object({
   telemetryModule: z.union([...PRISM_AUTO_MODES]).default(DEFAULT_PRISM_SETTINGS.telemetryModule),
   telemetryQuotaMode: z.union([...PRISM_TELEMETRY_QUOTA_MODES]).default(DEFAULT_PRISM_SETTINGS.telemetryQuotaMode),
   effortSliderModule: z.union([...PRISM_AUTO_MODES]).default(DEFAULT_PRISM_SETTINGS.effortSliderModule),
+  effortSliderMaterial: z.union([...PRISM_EFFORT_SLIDER_MATERIALS]).default(DEFAULT_PRISM_SETTINGS.effortSliderMaterial),
   effortMemory: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.effortMemory),
   periodicModelPicker: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.periodicModelPicker),
+  periodicPickerMode: z.union([...PRISM_PERIODIC_PICKER_MODES]).default(DEFAULT_PRISM_SETTINGS.periodicPickerMode),
   omniModule: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.omniModule),
   linkTarget: z.union([...PRISM_LINK_TARGETS]).default(DEFAULT_PRISM_SETTINGS.linkTarget),
-  sidebarStudio: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.sidebarStudio),
-  autoUpdate: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.autoUpdate),
-  updateChannel: z.union([...PRISM_UPDATE_CHANNELS]).default(DEFAULT_PRISM_SETTINGS.updateChannel),
-  autoArchiveOnExit: z.boolean().default(DEFAULT_PRISM_SETTINGS.autoArchiveOnExit),
   pollIntervalMs: z.number().min(500).max(60000).default(DEFAULT_PRISM_SETTINGS.pollIntervalMs),
   autoPromptCdpRelaunch: z.boolean().default(false),
   autoRelaunchOnBareLaunch: z.boolean().default(false),
@@ -545,13 +558,13 @@ export function sanitizePrismKeyVal<K extends keyof PrismSettings>(
     case 'enabled':
     case 'ignoreReducedMotion':
     case 'homeRipple':
+    case 'homeGlow':
     case 'composerRestyle':
     case 'smoothCaret':
     case 'contextMenu':
     case 'codeLigatures':
     case 'sidebarRestyle':
     case 'sidebarCompact':
-    case 'autoArchiveOnExit':
       return coerceBool(val) as PrismSettings[K] | undefined
     case 'autoPromptCdpRelaunch':
     case 'autoRelaunchOnBareLaunch':
@@ -593,8 +606,6 @@ export function sanitizePrismKeyVal<K extends keyof PrismSettings>(
     case 'effortMemory':
     case 'periodicModelPicker':
     case 'omniModule':
-    case 'sidebarStudio':
-    case 'autoUpdate':
       return coerceOnOff(val) as PrismSettings[K] | undefined
     case 'convRipple':
       return oneOf(val, PRISM_CONV_RIPPLES) as PrismSettings[K] | undefined
@@ -621,6 +632,8 @@ export function sanitizePrismKeyVal<K extends keyof PrismSettings>(
         : undefined) as PrismSettings[K] | undefined
     case 'mascot':
       return migrateMascot(val) as PrismSettings[K] | undefined
+    case 'mascotHabitat':
+      return oneOf(val, PRISM_HABITAT_MODES) as PrismSettings[K] | undefined
     case 'thoughtTranslate':
       return oneOf(val, PRISM_THOUGHT_TRANSLATE) as PrismSettings[K] | undefined
     case 'thoughtTrigger':
@@ -630,12 +643,14 @@ export function sanitizePrismKeyVal<K extends keyof PrismSettings>(
     case 'telemetryModule':
     case 'effortSliderModule':
       return coerceAutoMode(val) as PrismSettings[K] | undefined
+    case 'effortSliderMaterial':
+      return oneOf(val, PRISM_EFFORT_SLIDER_MATERIALS) as PrismSettings[K] | undefined
     case 'telemetryQuotaMode':
       return oneOf(val, PRISM_TELEMETRY_QUOTA_MODES) as PrismSettings[K] | undefined
+    case 'periodicPickerMode':
+      return oneOf(val, PRISM_PERIODIC_PICKER_MODES) as PrismSettings[K] | undefined
     case 'linkTarget':
       return oneOf(val, PRISM_LINK_TARGETS) as PrismSettings[K] | undefined
-    case 'updateChannel':
-      return oneOf(val, PRISM_UPDATE_CHANNELS) as PrismSettings[K] | undefined
     case 'pollIntervalMs': {
       const n = typeof val === 'number' ? val : Number(val)
       if (!Number.isFinite(n)) return undefined
@@ -777,6 +792,8 @@ export interface ExportedThoughtConfig {
   profiles?: ExportedThoughtProfile[] | undefined
   /** Active profile name. */
   activeProfile?: string | undefined
+  /** Active profile position, disambiguating profiles with the same display name. */
+  activeProfileIndex?: number | undefined
 }
 
 /** Sanitized JSON export envelope for Prism configuration backups. */
@@ -787,7 +804,7 @@ export interface PrismConfigExport {
   version: string
   /** ISO-8601 export timestamp. */
   exportedAt: string
-  /** Complete sanitized 54-key Prism settings. */
+  /** Complete sanitized supported Prism visual settings. */
   settings: PrismSettings
   /** Optional sanitized thought profiles (API keys omitted). */
   thought?: ExportedThoughtConfig | undefined
@@ -824,6 +841,12 @@ export function buildSanitizedConfigExport(
       profiles,
       ...(options.thought.activeProfile !== undefined
         ? { activeProfile: redactSecrets(options.thought.activeProfile).slice(0, 120) }
+        : {}),
+      ...(Number.isInteger(options.thought.activeProfileIndex)
+        && options.thought.activeProfileIndex !== undefined
+        && options.thought.activeProfileIndex >= 0
+        && options.thought.activeProfileIndex < profiles.length
+        ? { activeProfileIndex: options.thought.activeProfileIndex }
         : {}),
     }
   }
@@ -917,7 +940,20 @@ export function validateImportedConfigJson(jsonText: string): ConfigImportResult
       })
     }
     if (validProfiles.length > 0) {
-      thought = { profiles: validProfiles }
+      thought = {
+        profiles: validProfiles,
+        ...(typeof parsed.thought.activeProfile === 'string'
+          ? { activeProfile: redactSecrets(parsed.thought.activeProfile).slice(0, 120) }
+          : {}),
+        ...(typeof parsed.thought.activeProfileIndex === 'number'
+          && Number.isInteger(parsed.thought.activeProfileIndex)
+          && parsed.thought.activeProfileIndex >= 0
+          && parsed.thought.activeProfileIndex < parsed.thought.profiles.length
+          // Filtering an invalid entry must not select a different profile by position.
+          && validProfiles.length === parsed.thought.profiles.length
+          ? { activeProfileIndex: parsed.thought.activeProfileIndex }
+          : {}),
+      }
     }
   }
 

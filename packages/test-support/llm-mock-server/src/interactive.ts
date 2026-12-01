@@ -126,11 +126,30 @@ const RUNTIME_CONTEXT_PREFIXES = [
   'Current runtime context. This snapshot supersedes earlier runtime-context snapshots.',
   'Current runtime context: none. Earlier runtime-context snapshots no longer apply.',
 ] as const
+const WORKSPACE_INSTRUCTION_PREFIXES = [
+  'The following workspace instructions may be relevant to your work. ',
+  'This complete workspace instruction baseline replaces all earlier workspace instruction baselines. ',
+  'Workspace instructions were omitted or truncated to fit the configured byte budget.',
+  'Additional instructions from: ',
+  'Updated instructions from: ',
+  'Instructions removed: ',
+] as const
+const SKILL_CATALOG_PREFIXES = [
+  'A skill is a reusable set of task-specific instructions. The following skills are available in this session:',
+  'The available skill catalog changed. This complete catalog replaces every earlier available-skills list in this session:',
+].map(intro => `${intro}\n\n<available_skills>\n`)
 
-function isRuntimeContextMessage(message: RawMessage): boolean {
+function isInjectedContextMessage(message: RawMessage): boolean {
   if (message.role !== 'user') return false
-  const text = flattenContent(message.content).trimStart()
-  return RUNTIME_CONTEXT_PREFIXES.some(prefix => text.startsWith(prefix))
+  const text = flattenContent(message.content).trim()
+  if (RUNTIME_CONTEXT_PREFIXES.some(prefix => text.startsWith(prefix))) return true
+  // Match agent-instructions/tool-skill frames; generic system-reminder text remains a human prompt.
+  const reminderBody = /^<system-reminder>\n([\s\S]*)\n<\/system-reminder>$/.exec(text)?.[1]
+  if (reminderBody === undefined) return false
+  if (SKILL_CATALOG_PREFIXES.some(prefix => reminderBody.startsWith(prefix))
+    && reminderBody.includes('\n</available_skills>\n\n')) return true
+  const workspaceBody = reminderBody.replace(/^Workspace instruction budget \d+ bytes: [^\n]+\n\n/, '')
+  return WORKSPACE_INSTRUCTION_PREFIXES.some(prefix => workspaceBody.startsWith(prefix))
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -388,7 +407,7 @@ function summarizeToolTurn(messages: readonly RawMessage[], model: string, effor
   const trailingTools: RawMessage[] = []
   for (let index = messages.length - 1; index >= 0; index -= 1) {
     const message = messages[index]
-    if (message === undefined || isRuntimeContextMessage(message)) continue
+    if (message === undefined || isInjectedContextMessage(message)) continue
     if (message.role !== 'tool') break
     trailingTools.unshift(message)
   }
@@ -437,6 +456,7 @@ function summarizeToolTurn(messages: readonly RawMessage[], model: string, effor
  * Detects `session-title-llm` auxiliary calls, executes loop-safe single-hop tool calls
  * when requested and available in `body.tools`, summarizes completed `role: 'tool'` turns,
  * reflects the active `model` and thinking effort, and returns rich Markdown + realistic usage.
+ * Runtime snapshots, workspace-instruction frames, and skill catalogs do not select prompts or interrupt tool summaries.
  *
  * @param body - Parsed JSON body from `/v1/chat/completions`.
  * @returns Structured response plan ready for SSE chunk streaming.
@@ -460,9 +480,9 @@ export function planInteractiveChatResponse(body: unknown): InteractiveChatPlan 
     .map(message => flattenContent(message.content))
     .join('\n')
 
-  const lastNonContextMessage = [...messages].reverse().find(message => !isRuntimeContextMessage(message))
+  const lastNonContextMessage = [...messages].reverse().find(message => !isInjectedContextMessage(message))
   const lastUserMessage = [...messages].reverse().find(
-    message => message.role === 'user' && !isRuntimeContextMessage(message),
+    message => message.role === 'user' && !isInjectedContextMessage(message),
   ) ?? [...messages].reverse().find(message => message.role === 'user')
   const lastUserText = lastUserMessage === undefined ? '' : flattenContent(lastUserMessage.content)
 

@@ -11,6 +11,7 @@
 
 import type { IApiClient, SettingsNamespaceView } from '@deepseek-ai/dsh-api-remotes/client'
 import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-runtime/client'
+import type { SettingsRegistrationId } from '@deepseek-ai/dsh-settings/types'
 
 type SettingsFace = Pick<IApiClient, 'settings'>
 
@@ -62,8 +63,10 @@ export interface SettingsDescribeFace {
    * Fold one write answer's namespace view into the held view without a wire
    * read, invalidating any older read still in flight.
    * @param view - the namespace view a settings write answered with.
+   * @param origin - registration addressed by that write.
+   * @returns whether the answer belongs to the current registration and was folded in.
    */
-  acceptView(view: SettingsNamespaceView): void
+  acceptView(view: SettingsNamespaceView, origin: SettingsRegistrationId): boolean
 }
 
 /**
@@ -142,16 +145,20 @@ export class SettingsDescribeMirror implements SettingsDescribeFace {
    * answer is not published as a partial document; an in-flight read reruns so
    * it cannot publish a document fetched before the write committed.
    * @param view - the namespace view a settings write answered with.
+   * @param origin - registration addressed by that write.
+   * @returns whether the current registration accepted the answer.
    */
-  acceptView(view: SettingsNamespaceView): void {
+  acceptView(view: SettingsNamespaceView, origin: SettingsRegistrationId): boolean {
     const before = this.store.getSnapshot()
+    if (view.registrationId !== origin) return false
+    const current = before.view?.namespaces.find(row => row.ns === view.ns)
+    if (current !== undefined && (current.registrationId !== origin || current.revision > view.revision)) return false
     this.generation += 1
     if (this.inFlight !== undefined) this.rerun = true
-    if (before.view === undefined) return
-    const namespaces = before.view.namespaces.some(row => row.ns === view.ns)
-      ? before.view.namespaces.map(row => row.ns === view.ns ? view : row)
-      : [...before.view.namespaces, view]
+    if (before.view === undefined || current === undefined) return false
+    const namespaces = before.view.namespaces.map(row => row.ns === view.ns ? view : row)
     this.store.set({ ...before, view: { ...before.view, namespaces } })
+    return true
   }
 
   /**

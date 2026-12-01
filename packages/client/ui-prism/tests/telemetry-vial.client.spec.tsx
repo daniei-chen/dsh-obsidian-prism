@@ -3,7 +3,9 @@ import type { ComponentProps } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import type { ConversationNode } from '@deepseek-ai/dsh-client-runtime/client'
+import { bindSnapshotSelector } from '@deepseek-ai/dsh-client-test-runtime'
 import { createPrismStore } from '../src/client/store.ts'
+import { PrismFrameClock, subscribePrismFrames } from '../src/client/runtime/frame-clock.ts'
 import { DEFAULT_PRISM_SETTINGS } from '../src/shared/schema.ts'
 import {
   createWaterVialPhysics,
@@ -21,7 +23,7 @@ import {
   formatTpsRate,
   formatTtftSeconds,
 } from '../src/client/runtime/telemetry-core.ts'
-import { UsageCollector } from '../src/client/runtime/usage-collector.ts'
+import { deriveUsageSubagentSplit, UsageCollector } from '../src/client/runtime/usage-collector.ts'
 import { PrismTelemetryBar, VIAL_MODE_STORAGE_KEY } from '../src/client/ui/PrismTelemetryBar.tsx'
 
 afterEach(() => {
@@ -205,6 +207,125 @@ describe('Feature #17 vial-core physics & WebGL2/2D renderer', () => {
         expect(pWetOnly.isSettled()).toBe(false)
         break
       }
+    }
+  })
+
+  it('retires vial handles without drawing, waking, reading host state or changing physics after disposal', () => {
+    const mock2d = createMock2DContext()
+    const gl = createMockWebGL2()
+    const onWake = vi.fn()
+    const getState = vi.fn(() => ({ fill: 0.5, streaming: false }))
+    const offscreen: { current?: HTMLCanvasElement } = {}
+    const contextSpy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
+      this: HTMLCanvasElement,
+      kind: string,
+    ) {
+      if (kind === 'webgl2') { offscreen.current = this; return gl }
+      return mock2d
+    } as never)
+    try {
+      const canvas = document.createElement('canvas')
+      const vial = mountPhysicalWaterVial(canvas, { onWake, getState })
+      const liveOffscreen = offscreen.current
+      expect(liveOffscreen).toBeDefined()
+      vial.dispose()
+      const retired = vial.getDebugState()
+      expect(retired.settled).toBe(true)
+      vi.clearAllMocks()
+      vial.step(0.1)
+      vial.wake()
+      vial.setLevel(0.8)
+      vial.setTheme(false)
+      vial.agitate(2)
+      vial.impulse(2)
+      vial.tilt(1)
+      vial.spawnDroplet()
+      fireEvent.pointerDown(canvas, { clientX: 30, clientY: 110 })
+      liveOffscreen?.dispatchEvent(new Event('webglcontextrestored'))
+      vial.dispose()
+      expect(vial.getDebugState()).toEqual(retired)
+      expect(onWake).not.toHaveBeenCalled()
+      expect(getState).not.toHaveBeenCalled()
+      expect(contextSpy).not.toHaveBeenCalled()
+      expect((mock2d.clearRect as ReturnType<typeof vi.fn>).mock.calls).toHaveLength(0)
+      expect(gl.drawArrays).not.toHaveBeenCalled()
+      expect(gl.deleteProgram).not.toHaveBeenCalled()
+      expect([canvas.width, canvas.height, liveOffscreen?.width, liveOffscreen?.height]).toEqual([0, 0, 0, 0])
+    } finally {
+      contextSpy.mockRestore()
+    }
+  })
+
+  it('releases the remaining GPU resources when program deletion fails', () => {
+    const mock2d = createMock2DContext()
+    const gl = createMockWebGL2()
+    const loseContext = vi.fn()
+    gl.getExtension.mockReturnValue({ loseContext })
+    gl.deleteProgram.mockImplementation(() => { throw new Error('context already lost') })
+    const contextSpy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockImplementation(((kind: string) => kind === 'webgl2' ? gl : mock2d) as never)
+    try {
+      const canvas = document.createElement('canvas')
+      const vial = mountPhysicalWaterVial(canvas)
+      expect(() => { vial.dispose() }).not.toThrow()
+      expect(gl.deleteProgram).toHaveBeenCalledOnce()
+      expect(gl.deleteBuffer).toHaveBeenCalledOnce()
+      expect(loseContext).toHaveBeenCalledOnce()
+      expect([canvas.width, canvas.height]).toEqual([0, 0])
+    } finally {
+      contextSpy.mockRestore()
+    }
+  })
+
+  it('uses the 2D fallback if the vertex buffer cannot be allocated', () => {
+    const mock2d = createMock2DContext()
+    const gl = createMockWebGL2()
+    gl.createBuffer.mockReturnValue(null as never)
+    const contextSpy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockImplementation(((kind: string) => kind === 'webgl2' ? gl : mock2d) as never)
+    try {
+      const vial = mountPhysicalWaterVial(document.createElement('canvas'))
+      expect(vial.getDebugState().rendererMode).toBe('2d')
+      expect(gl.deleteProgram).toHaveBeenCalledOnce()
+      expect(gl.bufferData).not.toHaveBeenCalled()
+      expect(gl.drawArrays).not.toHaveBeenCalled()
+      expect((mock2d.fillRect as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThan(0)
+      vial.dispose()
+    } finally {
+      contextSpy.mockRestore()
+    }
+  })
+
+  it('retains a drawable 2D fallback when acquiring a restored context throws', () => {
+    const mock2d = createMock2DContext()
+    const gl = createMockWebGL2()
+    let failRestore = false
+    const offscreen: { current?: HTMLCanvasElement } = {}
+    const contextSpy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
+      this: HTMLCanvasElement,
+      kind: string,
+    ) {
+      if (kind === 'webgl2') {
+        offscreen.current = this
+        if (failRestore) throw new Error('restoration unavailable')
+        return gl
+      }
+      return mock2d
+    } as never)
+    try {
+      const onWake = vi.fn()
+      const vial = mountPhysicalWaterVial(document.createElement('canvas'), { onWake })
+      offscreen.current?.dispatchEvent(new Event('webglcontextlost', { cancelable: true }))
+      failRestore = true
+      expect(() => offscreen.current?.dispatchEvent(new Event('webglcontextrestored'))).not.toThrow()
+      expect(vial.getDebugState().rendererMode).toBe('2d')
+      vi.clearAllMocks()
+      vial.step(0.016)
+      expect((mock2d.fillRect as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThan(0)
+      expect(gl.drawArrays).not.toHaveBeenCalled()
+      vial.dispose()
+    } finally {
+      contextSpy.mockRestore()
     }
   })
 
@@ -624,7 +745,7 @@ describe('Feature #17 telemetry-core & UsageCollector subagent split', () => {
     expect(emptyDerived.cacheHitRate).toBeNull()
   })
 
-  it('computes subagent token split from UsageCollector records', () => {
+  it('derives own and direct-subagent tokens only from the supplied snapshot records', () => {
     const cache = {
       'sess-main': {
         sessionId: 'sess-main',
@@ -658,12 +779,28 @@ describe('Feature #17 telemetry-core & UsageCollector subagent split', () => {
       storage,
     })
 
-    expect(collector.getSubagentSplit('')).toEqual({ subagents: 0, ownTokens: 0, delegatedTokens: 0 })
-    expect(collector.getSubagentSplit('sess-main')).toEqual({
+    expect(deriveUsageSubagentSplit(collector.getSnapshot().records, '')).toEqual({ subagents: 0, ownTokens: 0, delegatedTokens: 0 })
+    expect(deriveUsageSubagentSplit(collector.getSnapshot().records, 'sess-main')).toEqual({
       subagents: 1,
       ownTokens: 1500,
       delegatedTokens: 600,
     })
+    const records = collector.getSnapshot().records
+    expect(deriveUsageSubagentSplit(records, 'missing')).toEqual({ subagents: 0, ownTokens: 0, delegatedTokens: 0 })
+    expect(deriveUsageSubagentSplit(records, 'sess-sub-1')).toEqual({ subagents: 0, ownTokens: 600, delegatedTokens: 0 })
+    const serialized = JSON.stringify(records)
+    const child = records.find(record => record.sessionId === 'sess-sub-1')!
+    const extended = [
+      ...records,
+      { ...child, sessionId: 'grandchild', parentSessionId: 'sess-sub-1' },
+      { ...child, sessionId: 'different-parent', parentSessionId: 'other' },
+      { ...child, sessionId: 'not-subagent', subagent: false },
+      { ...child, sessionId: 'second-child' },
+    ]
+    expect(deriveUsageSubagentSplit(extended, 'sess-main')).toEqual({ subagents: 2, ownTokens: 1500, delegatedTokens: 1200 })
+    expect(deriveUsageSubagentSplit(records, 'sess-main')).toEqual({ subagents: 1, ownTokens: 1500, delegatedTokens: 600 })
+    expect(JSON.stringify(records)).toBe(serialized)
+    collector.destroy()
   })
 })
 
@@ -675,6 +812,7 @@ describe('Feature #17 PrismTelemetryBar component', () => {
   } = {}) {
     const handle = createPrismStore()
     const instance = handle.create()
+    instance.actions.syncSettings(DEFAULT_PRISM_SETTINGS, 'memory', 1)
     instance.actions.syncEnvironment('en', 'dark')
     const useStore = (<T,>(selector: (s: ReturnType<typeof instance.store.getSnapshot>) => T) =>
       selector(instance.store.getSnapshot())) as never
@@ -696,13 +834,12 @@ describe('Feature #17 PrismTelemetryBar component', () => {
 
     return {
       instance,
+      projData,
       setDraft,
       collector,
       props: {
         sessionId: 's1',
-        session: { composerPhase: overrides.composerPhase ?? 'active', running: false, chat: { legacy: { nodes: [] } } },
-        input: {},
-        useSession: (fn: (s: unknown) => unknown) => fn({ running: false, chat: { legacy: { nodes: [] } } }),
+        useSession: (fn: (s: unknown) => unknown) => fn({ composerPhase: overrides.composerPhase ?? 'active', running: false, chat: { legacy: { nodes: [] } } }),
         useProjection: (k: string) => projData[k],
         useInput: () => ({}),
         inputActions: { setDraft },
@@ -710,19 +847,259 @@ describe('Feature #17 PrismTelemetryBar component', () => {
         useWorkspaces: () => undefined,
         useStore,
         actions: instance.actions,
-        collector,
+        useUsage: bindSnapshotSelector(collector),
       } as unknown as ComponentProps<typeof PrismTelemetryBar>,
     }
   }
 
-  it('hides on blank hero, off mode, or external pulse yield; renders Vial/Bar popover, slice hover, quotas, and /compact', async () => {
-    const bridgeEvents: string[] = []
-    ;(window as unknown as Record<string, unknown>).__agPulseExternalBridge = (e: { event: string }) => {
-      bridgeEvents.push(e.event)
-    }
+  it.each([false, true])('resizes the visible vial after density changes with reduced motion %s', (reduceMotion) => {
+    vi.stubGlobal('devicePixelRatio', 1)
+    let hidden = false
+    vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden)
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(((kind: string) => kind === '2d' ? createMock2DContext() : null) as never)
+    const pending = new Map<number, FrameRequestCallback>()
+    let nextFrame = 0
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      pending.set(++nextFrame, callback)
+      return nextFrame
+    })
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => { pending.delete(id) })
+    const bar = makeBarProps({ pressure: { projectedTokens: 200_000, contextWindow: 1_000_000 } })
+    bar.instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, motionLevel: reduceMotion ? 'off' : 'standard' }, 'memory', 2)
+    const view = render(<PrismTelemetryBar {...bar.props} />)
+    try {
+      fireEvent.click(view.container.querySelector('[data-card="context"]')!)
+      const canvas = view.baseElement.querySelector('canvas')!
+      act(() => {
+        for (let time = 0; pending.size > 0 && time < 20_000; time += 17) {
+          const callbacks = [...pending.values()]
+          pending.clear()
+          for (const callback of callbacks) callback(time)
+        }
+      })
+      expect(pending.size).toBe(0)
+      const dimensions = [canvas.width, canvas.height]
+      vi.stubGlobal('devicePixelRatio', 2)
+      act(() => { window.dispatchEvent(new Event('resize')) })
+      expect([canvas.width, canvas.height]).toEqual(dimensions.map(value => value * 2))
+      expect(pending.size).toBe(0)
 
+      hidden = true
+      act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+      expect(pending.size).toBe(0)
+      vi.stubGlobal('devicePixelRatio', 1)
+      act(() => { window.dispatchEvent(new Event('resize')) })
+      expect([canvas.width, canvas.height]).toEqual(dimensions.map(value => value * 2))
+      hidden = false
+      act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+      expect([canvas.width, canvas.height]).toEqual(dimensions)
+      if (reduceMotion) expect(pending.size).toBe(0)
+
+      view.unmount()
+      vi.stubGlobal('devicePixelRatio', 2)
+      act(() => { window.dispatchEvent(new Event('resize')) })
+      expect([canvas.width, canvas.height]).toEqual([0, 0])
+      expect(pending.size).toBe(0)
+    } finally {
+      view.unmount()
+      bar.collector.destroy()
+      vi.restoreAllMocks()
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('portals both cards above a clipped 390px composer and preserves inside-pointer interactions and Escape focus', () => {
+    localStorage.setItem(VIAL_MODE_STORAGE_KEY, 'bar')
+    const measure = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const width = this.id === 'context-card' ? 366 : this.id === 'speed-card' ? 224 : 28
+      const height = this.id === 'context-card' ? 300 : this.id === 'speed-card' ? 130 : 28
+      if (this.id === 'context-card' || this.id === 'speed-card') return { left: 0, top: 0, x: 0, y: 0, right: width, bottom: height, width, height, toJSON: () => ({}) }
+      if (this.matches('[data-card="context"]')) return { left: 283, top: 620, x: 283, y: 620, right: 311, bottom: 648, width, height, toJSON: () => ({}) }
+      return new DOMRect()
+    })
+    vi.stubGlobal('innerWidth', 390)
+    vi.stubGlobal('innerHeight', 700)
+    const bar = makeBarProps()
+    const view = render(<PrismTelemetryBar {...bar.props} />)
+    view.container.style.overflow = 'hidden'
+    const trigger = view.container.querySelector('[data-card="context"]') as HTMLButtonElement
+    try {
+      fireEvent.click(trigger)
+      const context = view.baseElement.querySelector('#context-card') as HTMLElement
+      expect(context.parentElement).toBe(document.body)
+      expect(view.container.contains(context)).toBe(false)
+      expect(context.style.position).toBe('fixed')
+      expect(context.style.left).toBe('12px')
+      expect(context.style.top).toBe('310px')
+      expect(context.style.maxWidth).toBe('366px')
+      expect(view.container.querySelectorAll('button')).toHaveLength(2)
+      const speedButton = context.querySelector('[data-card="speed"]')!
+      fireEvent.pointerDown(speedButton)
+      expect(context.isConnected).toBe(true)
+      fireEvent.click(speedButton)
+      const speed = view.baseElement.querySelector('#speed-card') as HTMLElement
+      expect(speed.parentElement).toBe(document.body)
+      expect(context.isConnected).toBe(false)
+      expect(speed.style.left).toBe('87px')
+      expect(speed.style.top).toBe('480px')
+      fireEvent.pointerDown(speed.querySelector('button')!)
+      expect(speed.isConnected).toBe(true)
+      fireEvent.click(speed.querySelector('button')!)
+      expect(view.baseElement.querySelector('#context-card')).not.toBeNull()
+      fireEvent.pointerDown(trigger)
+      expect(view.baseElement.querySelector('#context-card')).not.toBeNull()
+      fireEvent.keyDown(document, { key: 'Escape' })
+      expect(view.baseElement.querySelector('[role="dialog"]')).toBeNull()
+      expect(document.activeElement).toBe(trigger)
+      fireEvent.click(trigger)
+      fireEvent.pointerDown(document.body)
+      expect(view.baseElement.querySelector('[role="dialog"]')).toBeNull()
+    } finally {
+      view.unmount()
+      bar.collector.destroy()
+      measure.mockRestore()
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it.each([
+    ['context', 'enabled'], ['context', 'telemetryModule'], ['context', 'unmount'],
+    ['speed', 'enabled'], ['speed', 'telemetryModule'], ['speed', 'unmount'],
+  ] as const)('removes the %s body portal on %s and leaves no reopened card', (card, reason) => {
+    localStorage.setItem(VIAL_MODE_STORAGE_KEY, 'bar')
+    const bar = makeBarProps()
+    const view = render(<PrismTelemetryBar {...bar.props} />)
+    fireEvent.click(view.container.querySelector('[data-card="context"]')!)
+    if (card === 'speed') fireEvent.click(view.baseElement.querySelector('[data-card="speed"]')!)
+    const panel = view.baseElement.querySelector(`#${card}-card`)!
+    expect(panel.parentElement).toBe(document.body)
+    if (reason === 'unmount') view.unmount()
+    else {
+      bar.instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, ...(reason === 'enabled' ? { enabled: false } : { telemetryModule: 'off' }) }, 'memory', 2)
+      view.rerender(<PrismTelemetryBar {...bar.props} />)
+      expect(view.container.querySelector('#ag-prism-pulse-bar')).toBeNull()
+      bar.instance.actions.syncSettings(DEFAULT_PRISM_SETTINGS, 'memory', 3)
+      view.rerender(<PrismTelemetryBar {...bar.props} />)
+      expect(view.container.querySelector('[data-card="context"]')?.getAttribute('aria-expanded')).toBe('false')
+    }
+    expect(panel.isConnected).toBe(false)
+    expect(document.body.querySelector('#context-card, #speed-card')).toBeNull()
+    view.unmount()
+    bar.collector.destroy()
+  })
+
+  it('keeps cache misses visible when a cache hit rate rounds to a whole hundred', () => {
+    localStorage.setItem(VIAL_MODE_STORAGE_KEY, 'bar')
+    const bar = makeBarProps()
+    bar.projData['tokenUsage'] = { uncachedInputTokens: 1, cacheReadTokens: 9999, cacheWriteTokens: 0, outputTokens: 0 }
+    const view = render(<PrismTelemetryBar {...bar.props} />)
+    fireEvent.click(view.container.querySelector('[data-card="context"]')!)
+    expect(view.baseElement.querySelector('[data-card="cache"]')?.textContent).toContain('Cache <100%')
+    view.unmount()
+    bar.collector.destroy()
+  })
+
+  it.each([
+    [0, '0%', '100%'],
+    [1, '<0.1%', '>99.9%'],
+    [2700, '0.3%', '99.7%'],
+    [470_000, '47%', '53%'],
+    [470_500, '47.1%', '52.9%'],
+    [999_999, '>99.9%', '<0.1%'],
+    [1_000_000, '100%', '0%'],
+  ])('reports nonzero and incomplete context occupancy without rounding to empty or full: %i', (tokens, used, free) => {
+    localStorage.setItem(VIAL_MODE_STORAGE_KEY, 'bar')
+    const bar = makeBarProps({ pressure: { projectedTokens: tokens, contextWindow: 1_000_000 } })
+    const view = render(<PrismTelemetryBar {...bar.props} />)
+    const trigger = view.getByRole('button', { name: `Context Window ${used}` })
+    fireEvent.click(trigger)
+    expect(view.getByRole('dialog').textContent).toContain(`${used} used · ${free} free`)
+    expect(view.getByRole('dialog').textContent).toContain(`${formatTelemetryTokens(tokens)} / 1M`)
+    view.unmount()
+    bar.collector.destroy()
+  })
+
+  it('uses one native context trigger, shares RAF, and returns focus on Escape', () => {
+    const pending = new Map<number, FrameRequestCallback>()
+    let nextId = 0
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      const id = nextId++
+      pending.set(id, callback)
+      return id
+    })
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => { pending.delete(id) })
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((kind: string) =>
+      kind === '2d' ? createMock2DContext() : null,
+    )
+    const peer = subscribePrismFrames(window, {
+      clock: new PrismFrameClock(), targetFps: () => '60', onFrame: () => true,
+    })
+    const { props, collector } = makeBarProps()
+    const view = render(<PrismTelemetryBar {...props} />)
+    const trigger = view.getByRole('button', { name: /Context Window/ })
+    expect(view.getAllByRole('button')).toEqual([view.container.querySelector('[data-ag-prism-inline-telemetry]'), trigger])
+    expect(trigger.getAttribute('aria-haspopup')).toBe('dialog')
+    fireEvent.click(trigger)
+    expect(view.getByRole('dialog').contains(document.activeElement)).toBe(true)
+    expect(pending.size).toBe(1)
+    peer.stop()
+    expect(pending.size).toBe(1)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(view.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+    expect(pending.size).toBe(0)
+    const unavailable = { ...props, useProjection: (() => undefined) as never }
+    view.rerender(<PrismTelemetryBar {...unavailable} />)
+    expect(view.queryByRole('button')).toBeNull()
+    view.rerender(<PrismTelemetryBar {...props} />)
+    expect(view.queryByRole('dialog')).toBeNull()
+    view.unmount()
+    collector.destroy()
+    vi.restoreAllMocks()
+  })
+
+  it('reacts to published usage records and derives the selected session split without a collector prop', async () => {
+    localStorage.setItem(VIAL_MODE_STORAGE_KEY, 'bar')
+    const nowMs = Date.now()
+    const collector = new UsageCollector({
+      getConnection: () => ({ api: { sessions: {
+        list: async () => ({ result: { ok: true, value: { items: [
+          { sessionId: 's1', updatedAt: nowMs, projections: { values: { tokenUsage: { outputTokens: 1500 } } } },
+          { sessionId: 'child', origin: 'subagent', parentSessionId: 's1', updatedAt: nowMs,
+            projections: { values: { tokenUsage: { outputTokens: 600 } } } },
+        ] } } }),
+        history: async () => ({ result: { ok: false, error: { code: 'internal', message: 'history unavailable' } } }),
+      } } }) as never,
+      getSessions: () => undefined, getWorkspaces: () => undefined,
+      storage: { getItem: () => null, setItem: vi.fn() },
+    })
+    const bar = makeBarProps()
+    bar.instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, motionLevel: 'off' }, 'memory', 1)
+    const props = { ...bar.props, useUsage: bindSnapshotSelector(collector), useStore: bindSnapshotSelector(bar.instance.store) }
+    const view = render(<PrismTelemetryBar {...props} />)
+    expect(view.queryByText('1 sub')).toBeNull()
+    fireEvent.click(view.container.querySelector('[data-card="context"]')!)
+    expect(view.baseElement.querySelector('[data-ag-pulse-quotas]')).toBeNull()
+
+    await act(async () => { await collector.refresh() })
+    expect(view.getByText('1 sub')).toBeTruthy()
+    expect(view.baseElement.querySelector('[data-ag-pulse-quotas]')?.textContent).toBe('Main 1.5k · Sub(1) 600')
+    expect(collector.getSnapshot().quotaSnapshot).toBeNull()
+
+    view.rerender(<PrismTelemetryBar {...props} sessionId={'child' as never} />)
+    expect(view.queryByText('1 sub')).toBeNull()
+    expect(view.baseElement.querySelector('[data-ag-pulse-quotas]')).toBeNull()
+    act(() => { bar.instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, enabled: false }, 'memory', 2) })
+    expect(view.container.querySelector('#ag-prism-pulse-bar')).toBeNull()
+    view.unmount()
+    collector.destroy()
+    bar.collector.destroy()
+  })
+
+  it('hides on blank hero or off mode; keeps its native seat despite Antigravity markers and renders details', async () => {
     const { instance, props } = makeBarProps({ composerPhase: 'blank' })
-    const { container, rerender } = render(<PrismTelemetryBar {...props} />)
+    const { container, baseElement, rerender } = render(<PrismTelemetryBar {...props} />)
     expect(container.querySelector('#ag-prism-pulse-bar')).toBeNull()
 
     // Active conversation renders bar
@@ -731,17 +1108,16 @@ describe('Feature #17 PrismTelemetryBar component', () => {
     const bar = container.querySelector('#ag-prism-pulse-bar')
     expect(bar).not.toBeNull()
     expect(bar?.getAttribute('data-ag-prism-pulse-bar')).toBe('true')
-    expect(bridgeEvents).toContain('mount')
 
-    // Speed chip opens speed-card
-    const speedBtn = container.querySelector('[data-card="speed"]')!
+    // Details use the existing context seat; throughput remains inside its popover.
+    fireEvent.click(container.querySelector('[data-card="context"]')!)
+    const speedBtn = baseElement.querySelector('[data-card="speed"]')!
     fireEvent.click(speedBtn)
-    expect(container.querySelector('#speed-card')).not.toBeNull()
+    expect(baseElement.querySelector('#speed-card')).not.toBeNull()
 
-    // Context chip opens #context-card in Vial mode (396px)
-    const ctxBtn = container.querySelector('[data-card="context"]')!
-    fireEvent.click(ctxBtn)
-    const card = container.querySelector('#context-card')!
+    // Return to context details without changing the native trigger footprint.
+    fireEvent.click(baseElement.querySelector('#speed-card button')!)
+    const card = baseElement.querySelector('#context-card')!
     expect(card.getAttribute('data-ag-pulse-vial-mode')).toBe('vial')
     expect(card.getAttribute('data-ag-pulse-card-width')).toBe('396')
     expect(card.querySelector('canvas[data-vial-canvas="true"]')).not.toBeNull()
@@ -846,30 +1222,30 @@ describe('Feature #17 PrismTelemetryBar component', () => {
     })
     active.instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, telemetryQuotaMode: 'both' }, 'memory', 2)
     rerender(<PrismTelemetryBar {...active.props} />)
-    expect(container.querySelector('[data-ag-pulse-quotas]')).not.toBeNull()
+    expect(baseElement.querySelector('[data-ag-pulse-quotas]')).not.toBeNull()
 
     // Switch quota tabs: DeepSeek (low pace / warnTier 2) -> Extra (tight) -> Healthy (ok) -> unnamed-id -> '' (fallback title)
-    const tabs = Array.from(container.querySelectorAll('[data-ag-pulse-quotas] button'))
+    const tabs = Array.from(baseElement.querySelectorAll('[data-ag-pulse-quotas] button'))
     fireEvent.click(tabs[0]!)
-    expect(container.querySelector('[data-pace="low"]')).not.toBeNull()
+    expect(baseElement.querySelector('[data-pace="low"]')).not.toBeNull()
     fireEvent.click(tabs[1]!)
-    expect(container.querySelector('[data-pace="tight"]')).not.toBeNull()
+    expect(baseElement.querySelector('[data-pace="tight"]')).not.toBeNull()
     fireEvent.click(tabs[2]!)
-    expect(container.querySelector('[data-pace="ok"]')).not.toBeNull()
+    expect(baseElement.querySelector('[data-pace="ok"]')).not.toBeNull()
     fireEvent.click(tabs[4]!)
-    expect(container.querySelector('[data-ag-pulse-quotas]')?.textContent).toContain('unnamed-id')
+    expect(baseElement.querySelector('[data-ag-pulse-quotas]')?.textContent).toContain('unnamed-id')
     fireEvent.click(tabs[5]!)
-    expect(container.querySelector('[data-ag-pulse-quotas]')?.textContent).toContain('Model Quota')
+    expect(baseElement.querySelector('[data-ag-pulse-quotas]')?.textContent).toContain('Model Quota')
 
     // Click cache chip -> opens speed card; pointerdown outside closes it
-    fireEvent.click(container.querySelector('[data-card="cache"]')!)
-    expect(container.querySelector('#speed-card')).not.toBeNull()
+    fireEvent.click(baseElement.querySelector('[data-card="cache"]')!)
+    expect(baseElement.querySelector('#speed-card')).not.toBeNull()
     fireEvent.pointerDown(document.body)
-    expect(container.querySelector('#speed-card')).toBeNull()
+    expect(baseElement.querySelector('#speed-card')).toBeNull()
 
     // Reopen context card and test visibility pause/resume + compact timer expiry + DOM textarea fallback
     fireEvent.click(container.querySelector('[data-card="context"]')!)
-    const compactBtn2 = container.querySelector('[data-ag-pulse-compact="1"]') as HTMLButtonElement
+    const compactBtn2 = baseElement.querySelector('[data-ag-pulse-compact="1"]') as HTMLButtonElement
     const noActionProps = {
       ...active.props,
       inputActions: {} as never,
@@ -887,7 +1263,7 @@ describe('Feature #17 PrismTelemetryBar component', () => {
 
     // Escape closes popover
     fireEvent.keyDown(document, { key: 'Escape' })
-    expect(container.querySelector('#context-card')).toBeNull()
+    expect(baseElement.querySelector('#context-card')).toBeNull()
 
     // Light mode + mono/iris/amber + sub-80% critical=false + absent projections
     const nonCrit = makeBarProps({
@@ -901,7 +1277,7 @@ describe('Feature #17 PrismTelemetryBar component', () => {
       useProjection: (() => undefined) as never,
     }
     rerender(<PrismTelemetryBar {...emptyProjProps} />)
-    expect(container.querySelector('#ag-prism-pulse-bar')).not.toBeNull()
+    expect(container.querySelector('#ag-prism-pulse-bar')).toBeNull()
     nonCrit.instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, accentTone: 'mono', targetFps: '120' }, 'memory', 4)
     rerender(<PrismTelemetryBar {...emptyProjProps} />)
     nonCrit.instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, palette: 'warm', accentTone: 'cobalt', targetFps: '120' }, 'memory', 5)
@@ -912,17 +1288,17 @@ describe('Feature #17 PrismTelemetryBar component', () => {
     nonCrit.instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, accentTone: 'amber', targetFps: '180' }, 'memory', 7)
     rerender(<PrismTelemetryBar {...emptyProjProps} />)
 
-    // Auto-yield via __agPulseRuntimeBridge and DOM element
+    // Antigravity plugins have no ownership of the Harness context seat.
     ;(window as unknown as Record<string, unknown>).__agPulseRuntimeBridge = {}
     rerender(<PrismTelemetryBar {...active.props} />)
-    expect(container.querySelector('#ag-prism-pulse-bar')).toBeNull()
+    expect(container.querySelector('[data-card="context"]')).not.toBeNull()
     delete (window as unknown as Record<string, unknown>).__agPulseRuntimeBridge
 
     const ext = document.createElement('div')
     ext.id = 'ag-pulse-status-bar'
     document.body.appendChild(ext)
     rerender(<PrismTelemetryBar {...active.props} />)
-    expect(container.querySelector('#ag-prism-pulse-bar')).toBeNull()
+    expect(container.querySelector('[data-card="context"]')).not.toBeNull()
     ext.remove()
 
     // telemetryModule === 'off' hides bar
@@ -974,11 +1350,11 @@ describe('Feature #17 PrismTelemetryBar component', () => {
         breakdown: { systemTokens: 40_000, messageTokens: 120_000, toolsTokens: 40_000 },
       })
       lowLoad.instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, targetFps: '60', accentTone: 'iris' }, 'memory', 2)
-      const { container, rerender, unmount } = render(<PrismTelemetryBar {...lowLoad.props} />, { container: toolbar })
+      const { container, baseElement, rerender, unmount } = render(<PrismTelemetryBar {...lowLoad.props} />,
+        { container: toolbar, baseElement: document.body })
 
       document.dispatchEvent(new CustomEvent('dsh:prism:model-state'))
       roRef.current?.([], {} as ResizeObserver)
-      expect(container.querySelector('#ag-prism-pulse-bar')?.getAttribute('data-t')).toBe('1 2 3 4')
 
       // Open context card in Vial mode and pump RAF frames to exercise getTargetFrameIntervalMs('60','120','native')
       fireEvent.click(container.querySelector('[data-card="context"]')!)
@@ -1009,8 +1385,8 @@ describe('Feature #17 PrismTelemetryBar component', () => {
       rafQueue.shift()?.(300)
 
       // Slice 0 hover -> leave on slice 1 exercises prev===idx ? -1 : prev mismatch
-      const slice0 = container.querySelector('[data-layer-slice="0"]')!
-      const slice1 = container.querySelector('[data-layer-slice="1"]')!
+      const slice0 = baseElement.querySelector('[data-layer-slice="0"]')!
+      const slice1 = baseElement.querySelector('[data-layer-slice="1"]')!
       fireEvent.pointerEnter(slice1)
       fireEvent.pointerLeave(slice0)
       fireEvent.focus(slice1)
@@ -1019,11 +1395,11 @@ describe('Feature #17 PrismTelemetryBar component', () => {
       // Toggle card twice -> close path & unmount while compact timer pending
       const highLoad = makeBarProps({ composerPhase: 'active' })
       rerender(<PrismTelemetryBar {...highLoad.props} />)
-      fireEvent.click(container.querySelector('[data-ag-pulse-compact="1"]')!)
+      fireEvent.click(baseElement.querySelector('[data-ag-pulse-compact="1"]')!)
       fireEvent.click(container.querySelector('[data-card="context"]')!)
-      expect(container.querySelector('#context-card')).toBeNull()
+      expect(baseElement.querySelector('#context-card')).toBeNull()
 
-      // Test collector: undefined, inline plugin flag, warm follow-amber light, bad resetAt,
+      // Test empty usage, inline plugin flag, warm follow-amber light, bad resetAt,
       // available:false, subagents-only idle, and clipboard-only compact
       const noCol = makeBarProps({
         composerPhase: 'active',
@@ -1033,32 +1409,31 @@ describe('Feature #17 PrismTelemetryBar component', () => {
       noCol.instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, palette: 'warm', accentTone: 'follow' }, 'memory', 6)
       const noColProps = {
         ...noCol.props,
-        collector: undefined,
         inputActions: {} as never,
       }
       rerender(<PrismTelemetryBar {...noColProps} />)
       fireEvent.click(container.querySelector('[data-card="context"]')!)
-      fireEvent.pointerDown(container.querySelector('[data-ag-pulse-vial-rail] > div > div')!, { clientX: 10 })
-      fireEvent.pointerMove(container.querySelector('[data-ag-pulse-vial-rail] > div > div')!, { clientX: 10.2 })
+      fireEvent.pointerDown(baseElement.querySelector('[data-ag-pulse-vial-rail] > div > div')!, { clientX: 10 })
+      fireEvent.pointerMove(baseElement.querySelector('[data-ag-pulse-vial-rail] > div > div')!, { clientX: 10.2 })
       const origClipboardDesc = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
       const writeTextSpy = vi.fn().mockResolvedValue(undefined)
       Object.defineProperty(navigator, 'clipboard', {
         configurable: true,
         value: { writeText: writeTextSpy },
       })
-      fireEvent.click(container.querySelector('[data-ag-pulse-compact="1"]')!)
+      fireEvent.click(baseElement.querySelector('[data-ag-pulse-compact="1"]')!)
       expect(writeTextSpy).toHaveBeenCalledWith('/compact')
-      expect(container.querySelector('[data-ag-pulse-compact="1"]')?.textContent).toBe('Copied')
+      expect(baseElement.querySelector('[data-ag-pulse-compact="1"]')?.textContent).toBe('Copied')
       if (origClipboardDesc !== undefined) {
         Object.defineProperty(navigator, 'clipboard', origClipboardDesc)
       } else {
         delete (navigator as unknown as { clipboard?: unknown }).clipboard
       }
 
-      // __agPulseInlineInstalled yields in auto mode
+      // A stale Antigravity marker cannot remove the Harness context control.
       ;(window as unknown as Record<string, unknown>).__agPulseInlineInstalled = true
       rerender(<PrismTelemetryBar {...noColProps} />)
-      expect(container.querySelector('#ag-prism-pulse-bar')).toBeNull()
+      expect(container.querySelector('[data-card="context"]')).not.toBeNull()
       delete (window as unknown as Record<string, unknown>).__agPulseInlineInstalled
 
       unmount()
@@ -1126,12 +1501,12 @@ describe('Feature #17 PrismTelemetryBar component', () => {
         breakdown: { systemTokens: 50_000, messageTokens: 156_000, toolsTokens: 50_000 },
       })
       bar.instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, motionLevel: 'off' }, 'memory', 2)
-      const { container, rerender } = render(<PrismTelemetryBar {...bar.props} />)
+      const { container, baseElement, rerender } = render(<PrismTelemetryBar {...bar.props} />)
 
       fireEvent.click(container.querySelector('[data-card="context"]')!)
       const clearCallsAfterMount = (mock2d.clearRect as ReturnType<typeof vi.fn>).mock.calls.length
 
-      fireEvent.pointerEnter(container.querySelector('[data-layer-slice="0"]')!)
+      fireEvent.pointerEnter(baseElement.querySelector('[data-layer-slice="0"]')!)
       const clearCallsAfterHover = (mock2d.clearRect as ReturnType<typeof vi.fn>).mock.calls.length
       expect(clearCallsAfterHover).toBeGreaterThan(clearCallsAfterMount)
 
@@ -1148,7 +1523,7 @@ describe('Feature #17 PrismTelemetryBar component', () => {
       // Hidden under reduceMotion defers wake until visible
       let docHidden = true
       Object.defineProperty(document, 'hidden', { configurable: true, get: () => docHidden })
-      fireEvent.pointerLeave(container.querySelector('[data-layer-slice="0"]')!)
+      fireEvent.pointerLeave(baseElement.querySelector('[data-layer-slice="0"]')!)
       docHidden = false
       document.dispatchEvent(new Event('visibilitychange'))
       delete (document as unknown as { hidden?: boolean }).hidden
@@ -1267,7 +1642,7 @@ describe('Feature #17 PrismTelemetryBar component', () => {
       // Override sessionStats so latestTps === null while tps > 0 (decodeMs: 0, decodeTokens: 0, totalTokens > 0, llmMs > 0)
       const propsWithSub = {
         ...bar.props,
-        collector: subCollector,
+        useUsage: bindSnapshotSelector(subCollector),
         useProjection: (k: string) => {
           if (k === 'contextPressure') return { projectedTokens: 900_000, contextWindow: 1_000_000 }
           if (k === 'contextBreakdown') return { systemTokens: 100_000, messageTokens: 800_000, toolsTokens: 0 }
@@ -1277,24 +1652,24 @@ describe('Feature #17 PrismTelemetryBar component', () => {
         },
       } as unknown as ComponentProps<typeof PrismTelemetryBar>
 
-      const { container, unmount } = render(<PrismTelemetryBar {...propsWithSub} />, { container: plainHostParent })
+      const { container, baseElement, unmount } = render(<PrismTelemetryBar {...propsWithSub} />,
+        { container: plainHostParent, baseElement: document.body })
       rectW = 500
       act(() => {
         roCallbacks[roCallbacks.length - 1]?.([], {} as ResizeObserver)
       })
-      expect(container.querySelector('#ag-prism-pulse-bar')?.getAttribute('data-t')).toBe('1 2')
-      expect(container.querySelector('[data-card="cache"]')?.textContent).toContain('sub')
 
       // Open context card (initially 'bar'), then toggle to 'vial' so pvFt renders with latestTps === null
       fireEvent.click(container.querySelector('[data-card="context"]')!)
-      fireEvent.click(container.querySelector('[data-mode]')!)
-      expect(container.querySelector('canvas[data-vial-canvas="true"]')).not.toBeNull()
-      expect(container.querySelector('[data-layer-slice="2"]')?.getAttribute('data-active')).toBe('0')
-      expect(container.querySelector('[data-ag-pulse-quotas]')?.textContent).toContain('Sub(1)')
+      expect(baseElement.querySelector('[data-card="cache"]')?.textContent).toContain('sub')
+      fireEvent.click(baseElement.querySelector('[data-mode]')!)
+      expect(baseElement.querySelector('canvas[data-vial-canvas="true"]')).not.toBeNull()
+      expect(baseElement.querySelector('[data-layer-slice="2"]')?.getAttribute('data-active')).toBe('0')
+      expect(baseElement.querySelector('[data-ag-pulse-quotas]')?.textContent).toContain('Sub(1)')
 
       // Non-Escape keydown leaves card open
       fireEvent.keyDown(document, { key: 'Enter' })
-      expect(container.querySelector('#context-card')).not.toBeNull()
+      expect(baseElement.querySelector('#context-card')).not.toBeNull()
 
       subCollector.destroy()
       unmount()

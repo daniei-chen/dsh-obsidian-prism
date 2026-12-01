@@ -13,6 +13,7 @@ import type { IncomingMessage, ServerResponse, Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import type { Duplex } from 'node:stream'
 import { Context, Service } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/cordis-plugin-loader'
 import z from '@deepseek-ai/schemastery'
 import { renderIndexInjections, type IndexInjection } from './injections.ts'
 
@@ -65,9 +66,9 @@ export interface Config {
 
 /**
  * The browser HTTP carrier service. Activation listens immediately. Route
- * registration order does not affect requests because configured named routes
- * must be distinct, and the fallback handler answers anything not yet claimed
- * during startup with 404 until its owner registers. A listen failure rejects
+ * dispatch waits for an available Loader to finish mounting sibling routes.
+ * Without a Loader, dispatch is immediate. Named routes must be distinct;
+ * unclaimed paths use the fallback or return 404. A listen failure rejects
  * initialization, and the boot process reports the failed fiber.
  */
 export class WebServer extends Service {
@@ -162,6 +163,8 @@ export class WebServer extends Service {
   /** Listen; resolves once the socket is bound (rejection = FAILED fiber). */
   async [Service.init](): Promise<void> {
     const handle = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
+      await this.ctx.get('loader')?.await()
+      if (res.destroyed) return
       /* v8 ignore next -- `?? '/'` arm: node:http always sets url on server
       requests; the field is only optional on the client-side IncomingMessage type */
       const rawPath = new URL(req.url ?? '/', 'http://x').pathname
@@ -203,29 +206,22 @@ export class WebServer extends Service {
         socket.off('error', onError)
         this.upgradedSockets.delete(socket)
       })
-      let route: WebUpgradeRoute | undefined
-      try {
-        /* v8 ignore next -- node:http always sets url on server requests. */
-        route = this.upgrades.get(new URL(req.url ?? '/', 'http://x').pathname)
-      } catch (error) {
-        this.ctx.logger.warn(error instanceof Error ? error : new Error(String(error)))
-        socket.destroy()
-        return
-      }
-      if (route === undefined) {
-        socket.destroy()
-        return
-      }
       this.upgradedSockets.add(socket)
-      try {
-        Promise.resolve(route.handler(req, socket, head)).catch((error: unknown) => {
-          this.ctx.logger.warn(error instanceof Error ? error : new Error(String(error)))
+      const dispatch = async (): Promise<void> => {
+        await this.ctx.get('loader')?.await()
+        if (socket.destroyed) return
+        /* v8 ignore next -- node:http always sets url on server requests. */
+        const route = this.upgrades.get(new URL(req.url ?? '/', 'http://x').pathname)
+        if (route === undefined) {
           socket.destroy()
-        })
-      } catch (error) {
+          return
+        }
+        await route.handler(req, socket, head)
+      }
+      void dispatch().catch((error: unknown) => {
         this.ctx.logger.warn(error instanceof Error ? error : new Error(String(error)))
         socket.destroy()
-      }
+      })
     })
 
     await new Promise<void>((resolve, reject) => {

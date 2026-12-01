@@ -117,11 +117,12 @@ export function OmniSidePane({ enabled, localeCode, motionLevel = 'ultra' }: Omn
 
   useEffect(() => {
     if (!openDetail || !enabled) return
-    let cancelled = false
-    const isCancelled = (): boolean => cancelled
+    const operation = new AbortController()
+    const isCancelled = (): boolean => operation.signal.aborted
     setError(null)
     setMeta(null)
     setSandboxUrl('')
+    setLoading(false)
 
     if (openDetail.kindOverride === 'mermaid' && openDetail.inlineText) {
       const blob = new Blob([openDetail.inlineText], { type: 'image/svg+xml;charset=utf-8' })
@@ -156,7 +157,7 @@ export function OmniSidePane({ enabled, localeCode, motionLevel = 'ultra' }: Omn
       try {
         const res = await callPrismApi<OmniMetaResponse>(
           `/prism-api/omni/meta?path=${encodeURIComponent(requestTarget)}`,
-          { method: 'GET' },
+          { method: 'GET', signal: operation.signal },
         )
         if (isCancelled()) return
         if (res.ok === false) {
@@ -176,7 +177,7 @@ export function OmniSidePane({ enabled, localeCode, motionLevel = 'ultra' }: Omn
         if (kind === 'html') {
           const sb = await callPrismApi<OmniSandboxInitResponse>(
             `/prism-api/omni/sandbox-init?path=${encodeURIComponent(resolvedPath)}`,
-            { method: 'GET' },
+            { method: 'GET', signal: operation.signal },
           )
           if (!isCancelled()) {
             setSandboxUrl(sb.sandboxUrl)
@@ -192,7 +193,7 @@ export function OmniSidePane({ enabled, localeCode, motionLevel = 'ultra' }: Omn
     })()
 
     return () => {
-      cancelled = true
+      operation.abort()
     }
   }, [openDetail, enabled])
 
