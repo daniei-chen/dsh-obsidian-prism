@@ -23,6 +23,7 @@ export class ComposerSubmissionPolicy {
   /** Reactive preference source for the Settings row. */
   readonly busyEnter: SnapshotStore<BusyEnterBehavior> = createSnapshotStore(DEFAULT_BUSY_ENTER_BEHAVIOR)
   private readonly host: SettingsScope<ConversationSettings> | undefined
+  private pendingWrite: object | undefined
 
   /**
    * @param host - durable preference scope owned by the providing plugin;
@@ -33,7 +34,7 @@ export class ComposerSubmissionPolicy {
   constructor(host?: SettingsScope<ConversationSettings>) {
     this.host = host
     if (host !== undefined) {
-      host.subscribe(() => { this.adopt(host) })
+      host.subscribe(() => { if (this.pendingWrite === undefined) this.adopt(host) })
       this.adopt(host)
     }
   }
@@ -58,13 +59,28 @@ export class ComposerSubmissionPolicy {
 
   /**
    * Change the plain-Enter behavior used during busy state; the live value
-   * publishes before the durable write starts.
+   * publishes before the durable write and reconciles with the accepted scope after settlement.
    * @param behavior - Queue or Steer.
    */
   setBusyEnter(behavior: BusyEnterBehavior): void {
-    if (this.busyEnter.getSnapshot() === behavior) return
+    const before = this.busyEnter.getSnapshot()
+    if (before === behavior) return
     this.busyEnter.set(behavior)
-    void this.host?.set(BUSY_ENTER_FIELD, behavior)
+    const host = this.host
+    if (host === undefined) return
+    if (host.getSnapshot().mode === 'memory') {
+      void host.set(BUSY_ENTER_FIELD, behavior)
+      return
+    }
+    const pending = {}
+    this.pendingWrite = pending
+    const settle = (): void => {
+      if (this.pendingWrite !== pending) return
+      this.pendingWrite = undefined
+      this.busyEnter.set(host.getSnapshot().value?.busyEnter ?? before)
+    }
+    // Recovery can re-read the same revision without notifying subscribers.
+    void host.set(BUSY_ENTER_FIELD, behavior).then(settle, settle)
   }
 
   /**

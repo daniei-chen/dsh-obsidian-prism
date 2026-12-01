@@ -395,6 +395,50 @@ describe('web e2e: settings modal and General preferences', () => {
     expect(tripwire.pageErrors).toEqual([])
   }, 90_000)
 
+  it('restores the confirmed busy Enter choice after a rejected save and accepts an explicit retry', async () => {
+    const independent = await browser.newPage({ viewport: { width: 1680, height: 1000 }, locale: ZH_BROWSER_LOCALE })
+    try {
+      await independent.goto(scaffold.baseUrl)
+      await independent.getByRole('button', { name: '设置', exact: true }).click()
+      const dialog = independent.getByRole('dialog', { name: '设置' })
+      const queue = dialog.getByRole('button', { name: '排队发送' })
+      const steer = dialog.getByRole('button', { name: '插话发送' })
+      const enterMenu = (label: string) => independent.getByRole('menuitem', { name: label })
+      if (await steer.isVisible()) {
+        await steer.click()
+        await enterMenu('排队发送').click()
+        await expect.poll(async () => readFile(join(scaffold.harnessHome, 'settings.yaml'), 'utf8'))
+          .toMatch(/ui-conversation:\n\s+busyEnter: queue/)
+      }
+      await queue.waitFor()
+
+      const rejected = Promise.withResolvers<undefined>()
+      await independent.route('**/api/settings.mutate', async (route) => {
+        const { payload } = route.request().postDataJSON() as { payload: { ns: string } }
+        if (payload.ns !== 'ui-conversation') { await route.continue(); return }
+        await route.abort('failed')
+        rejected.resolve(undefined)
+      })
+      await queue.click()
+      await enterMenu('插话发送').click()
+      await rejected.promise
+      await queue.waitFor({ timeout: 10_000 })
+      const afterRejectedSave = await queue.innerText()
+      await independent.unroute('**/api/settings.mutate')
+
+      await queue.click()
+      await enterMenu('插话发送').click()
+      await expect.poll(async () => readFile(join(scaffold.harnessHome, 'settings.yaml'), 'utf8'))
+        .toMatch(/ui-conversation:\n\s+busyEnter: steer/)
+      await steer.waitFor()
+      await compareOrRefreshGolden(join(SNAPSHOT_DIR, 'enter-save-recovery.expected.json'), JSON.stringify({
+        afterRejectedSave, afterRetry: await steer.innerText(), committed: 'steer',
+      }, null, 2), MODE)
+    } finally {
+      await independent.close()
+    }
+  }, 60_000)
+
   it('persists the settings language across reload and a distinct port', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-settings-language'))
     await page.getByRole('button', { name: '设置', exact: true }).click()
@@ -524,6 +568,8 @@ describe('web e2e: settings modal and General preferences', () => {
 
   it.skipIf(MODE === 'record')('keeps the fixture inventory closed', async () => {
     expect(tripwire.warnings).toEqual([])
-    await assertFixtureInventory(SNAPSHOT_DIR, ['dialog-en.expected.md', 'dialog.expected.md', 'plugins.expected.md'])
+    await assertFixtureInventory(SNAPSHOT_DIR, [
+      'dialog-en.expected.md', 'dialog.expected.md', 'enter-save-recovery.expected.json', 'plugins.expected.md',
+    ])
   })
 })

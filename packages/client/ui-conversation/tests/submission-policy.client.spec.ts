@@ -63,4 +63,38 @@ describe('ComposerSubmissionPolicy', () => {
     const policy = new ComposerSubmissionPolicy(host.scope)
     expect(policy.busyEnter.getSnapshot()).toBe('steer')
   })
+
+  it('restores the confirmed choice when recovery returns the same Host revision', async () => {
+    const host = stubSettingsScope<ConversationSettings>()
+    host.publish({ status: 'ready', value: { busyEnter: 'queue' }, revision: 1, writable: true })
+    const write = Promise.withResolvers<undefined>()
+    const policy = new ComposerSubmissionPolicy({ ...host.scope, set: () => write.promise })
+    policy.setBusyEnter('steer')
+    expect(policy.resolve(true, 'enter', true)).toBe('steer')
+    write.resolve(undefined)
+    await write.promise
+    expect(policy.resolve(true, 'enter', true)).toBe('queue')
+    policy.setBusyEnter('steer')
+    host.publish({ value: { busyEnter: 'steer' }, revision: 2 })
+    await write.promise
+    expect(policy.resolve(true, 'enter', true)).toBe('steer')
+  })
+
+  it('keeps the newest pending choice when an earlier save settles', async () => {
+    const host = stubSettingsScope<ConversationSettings>()
+    host.publish({ status: 'ready', value: { busyEnter: 'queue' }, revision: 1, writable: true })
+    const earlier = Promise.withResolvers<undefined>()
+    const later = Promise.withResolvers<undefined>()
+    const save = vi.fn().mockReturnValueOnce(earlier.promise).mockReturnValueOnce(later.promise)
+    const policy = new ComposerSubmissionPolicy({ ...host.scope, set: save })
+    policy.setBusyEnter('steer')
+    policy.setBusyEnter('queue')
+    host.publish({ value: { busyEnter: 'steer' }, revision: 2 })
+    earlier.resolve(undefined)
+    await earlier.promise
+    expect(policy.busyEnter.getSnapshot()).toBe('queue')
+    later.reject(new Error('Host rejected the write'))
+    await later.promise.catch(() => undefined)
+    expect(policy.busyEnter.getSnapshot()).toBe('steer')
+  })
 })

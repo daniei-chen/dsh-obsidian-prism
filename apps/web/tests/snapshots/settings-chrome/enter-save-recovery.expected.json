@@ -1,0 +1,5 @@
+{
+  "afterRejectedSave": "排队发送",
+  "afterRetry": "插话发送",
+  "committed": "steer"
+}
