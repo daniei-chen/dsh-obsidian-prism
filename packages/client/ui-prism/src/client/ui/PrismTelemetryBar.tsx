@@ -293,11 +293,11 @@ export function PrismTelemetryBar({
     t('vialLayerTool'),
   ] as const
 
-  const hoveredRatio = hoveredSlice >= 0 && hoveredSlice <= 2 ? telemetry.ratios[hoveredSlice as 0 | 1 | 2] : 0
-  const leftReadout =
-    hoveredSlice >= 0 && hoveredSlice <= 2
-      ? `${sliceNames[hoveredSlice as 0 | 1 | 2]} · ~${formatTelemetryTokens(Math.round(hoveredRatio * (telemetry.maxTokens ?? 0)))} (${(hoveredRatio * 100).toFixed(1)}%)`
-      : `TTFT ${formatTtftSeconds(telemetry.ttftSeconds)} · TPS ${formatTpsRate(telemetry.latestTps ?? telemetry.tps)}`
+  const composition = telemetry.composition
+  const hoveredTokens = composition?.tokens[hoveredSlice]
+  const leftReadout = hoveredTokens === undefined
+    ? `TTFT ${formatTtftSeconds(telemetry.ttftSeconds)} · TPS ${formatTpsRate(telemetry.latestTps ?? telemetry.tps)}`
+    : `${sliceNames[hoveredSlice]} · ~${formatTelemetryTokens(hoveredTokens)} tok`
   const rightReadout = `${telemetry.usedTokens !== null ? formatTelemetryTokens(telemetry.usedTokens) : usedPercent} / ${formatTelemetryTokens(telemetry.maxTokens)}`
 
   const quotaGroups = (usage.quotaSnapshot?.groups ?? []).filter(
@@ -481,8 +481,12 @@ export function PrismTelemetryBar({
 
             {hasOccupancy && <div className={css.pvBw} data-warn={telemetry.critical ? '1' : undefined}>
               <div className={css.pvTrk}>
-                {([0, 1, 2] as const).map((idx) => {
-                  const ratio = telemetry.ratios[idx]
+                {composition === null ? (
+                  <span aria-hidden="true" className={css.pvUsed} data-prism-context-used=""
+                    style={{ width: `${telemetry.usedFraction * 100}%`, ['--sc' as string]: sliceColors[1] }} />
+                ) : ([0, 1, 2] as const).map((idx) => {
+                  const ratio = composition.ratios[idx]
+                  if (ratio === 0) return null
                   return (
                     <button
                       key={idx}
@@ -491,7 +495,7 @@ export function PrismTelemetryBar({
                       data-layer-slice={idx}
                       data-active={ratio > 0.002 ? '1' : '0'}
                       data-hover={hoveredSlice === idx ? '1' : '0'}
-                      aria-label={sliceNames[idx]}
+                      aria-label={`${sliceNames[idx]} · ~${formatTelemetryTokens(composition.tokens[idx])} tok`}
                       style={{
                         width: `${(ratio * 100).toFixed(2)}%`,
                         ['--sc' as string]: sliceColors[idx],

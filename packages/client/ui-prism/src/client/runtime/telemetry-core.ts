@@ -6,7 +6,6 @@
  */
 
 import type { ConversationNode } from '@deepseek-ai/dsh-client-runtime/client'
-const FALLBACK_CONTEXT_WINDOW = 512_000
 
 /** Responsive toolbar width thresholds matching upstream `TIER_CUTS`. */
 export const TELEMETRY_TIER_CUTS = [640, 515, 450, 395, 345] as const
@@ -77,7 +76,7 @@ export interface DerivedSessionTelemetry {
   readonly usedFraction: number
   readonly usedTokens: number | null
   readonly maxTokens: number | null
-  readonly ratios: readonly [number, number, number]
+  readonly composition: ContextComposition | null
   readonly ttftSeconds: number | null
   readonly tps: number | null
   readonly latestTps: number | null
@@ -114,46 +113,27 @@ export function computeTelemetryTier(widthPx: number): string {
   return TELEMETRY_TIER_VALS[tier] ?? '0'
 }
 
+interface ContextComposition {
+  tokens: readonly [number, number, number]
+  ratios: readonly [number, number, number]
+}
+
 /**
- * Compute `[system, messages, tool]` layer ratios summing to `usedFraction`.
- * Prefers real `contextBreakdown` counts when available and falls back to
- * upstream `calcR` heuristics otherwise.
- * @param usedFraction - Normalized context occupancy in `[0, 1]`.
- * @param maxTokens - Context window capacity in tokens.
- * @param breakdown - Optional real token breakdown projection.
- * @param splitTiming - Optional LLM vs tool durations for fallback split.
- * @returns Normalized `[system, messages, tool]` fractions.
+ * Scale the reported composition to the known occupancy while preserving each original estimate.
+ * @param usedFraction - Normalized context occupancy in [0, 1].
+ * @param breakdown - Harness estimates for system, messages, and tool schemas.
+ * @returns Context composition, or null while there is no usable breakdown.
  */
-export function calcLayerRatios(
-  usedFraction: number,
-  maxTokens: number,
-  breakdown?: TelemetryContextBreakdown,
-  splitTiming?: { modelSeconds?: number; toolSeconds?: number },
-): readonly [number, number, number] {
-  const t = clamp01(usedFraction)
-  if (t <= 0) return [0, 0, 0]
-
-  if (breakdown !== undefined) {
-    const sys = Number.isFinite(breakdown.systemTokens) ? Math.max(0, breakdown.systemTokens) : 0
-    const msg = Number.isFinite(breakdown.messageTokens) ? Math.max(0, breakdown.messageTokens) : 0
-    const tool = Number.isFinite(breakdown.toolsTokens) ? Math.max(0, breakdown.toolsTokens) : 0
-    const sum = sys + msg + tool
-    if (Number.isFinite(sum) && sum > 0) {
-      return [t * (sys / sum), t * (msg / sum), t * (tool / sum)]
-    }
-  }
-
-  const cap = Number.isFinite(maxTokens) && maxTokens > 0 ? maxTokens : FALLBACK_CONTEXT_WINDOW
-  const sysRatio = Math.min(t * 0.34, Math.max(0.02, Math.min(0.12, 14_000 / cap)))
-  const rem = Math.max(0, t - sysRatio)
-  const rawMs = splitTiming?.modelSeconds ?? 0
-  const rawTs = splitTiming?.toolSeconds ?? 0
-  const ms = Number.isFinite(rawMs) && rawMs > 0 ? rawMs : 0
-  const ts = Number.isFinite(rawTs) && rawTs > 0 ? rawTs : 0
-  const sumSec = ms + ts
-  const toolShare = Number.isFinite(sumSec) && sumSec > 0.05 ? Math.max(0.16, Math.min(0.42, ts / sumSec)) : 0.24
-  const toolRatio = rem * toolShare
-  return [sysRatio, Math.max(0, rem - toolRatio), toolRatio]
+export function deriveContextComposition(usedFraction: number, breakdown?: TelemetryContextBreakdown): ContextComposition | null {
+  const used = clamp01(usedFraction)
+  if (breakdown === undefined || used === 0) return null
+  const { systemTokens, messageTokens, toolsTokens } = breakdown
+  const tokens = [systemTokens, messageTokens, toolsTokens] as const
+  if (tokens.some(count => !Number.isFinite(count) || count < 0)) return null
+  const total = systemTokens + messageTokens + toolsTokens
+  if (!Number.isFinite(total) || total === 0) return null
+  const ratios = [systemTokens / total * used, messageTokens / total * used, toolsTokens / total * used] as const
+  return { tokens, ratios }
 }
 
 /**
@@ -252,31 +232,17 @@ export function deriveSessionTelemetry(input: DeriveTelemetryInput): DerivedSess
   const turns = new Set<number>()
   let latestTtftMs: number | null = null
   let latestTps: number | null = null
-  let totalTtftMs = 0
-  let totalTtftSteps = 0
   let totalDecodeMs = 0
   let totalDecodeTokens = 0
-  let totalLlmMs = 0
-  let totalToolMs = 0
 
   for (const node of nodes) {
-    if (node.kind === 'tool-result') {
-      if (node.callTime !== null) totalToolMs += Math.max(0, node.time - node.callTime)
-      continue
-    }
     if (node.kind !== 'assistant') continue
     turns.add(node.turn)
 
     const timing = node.timing
     if (timing !== undefined) {
-      if (timing.stepStartTime !== null) {
-        totalLlmMs += Math.max(0, timing.completedTime - timing.stepStartTime)
-      }
       if (timing.stepStartTime !== null && timing.firstTokenTime !== null) {
-        const ttft = Math.max(0, timing.firstTokenTime - timing.stepStartTime)
-        latestTtftMs = ttft
-        totalTtftMs += ttft
-        totalTtftSteps += 1
+        latestTtftMs = Math.max(0, timing.firstTokenTime - timing.stepStartTime)
       }
       const rawOut = (node.usage as { outputTokens?: unknown } | undefined)?.outputTokens
       const outTok = typeof rawOut === 'number' && Number.isFinite(rawOut) && rawOut >= 0 ? rawOut : null
@@ -320,12 +286,6 @@ export function deriveSessionTelemetry(input: DeriveTelemetryInput): DerivedSess
   const cacheHitRate = billedInput > 0 && tokenUsage !== undefined && tokenUsage.cacheReadIncomplete !== true
     ? tokenUsage.cacheReadTokens / billedInput : null
 
-  const rawLlmMs = sessionStats?.llmMs ?? totalLlmMs
-  const rawToolMs = sessionStats?.toolMs ?? totalToolMs
-  const modelSeconds = Number.isFinite(rawLlmMs) && rawLlmMs > 0 ? rawLlmMs / 1000 : 0
-  const toolSeconds = Number.isFinite(rawToolMs) && rawToolMs > 0 ? rawToolMs / 1000 : 0
-  const ratios = calcLayerRatios(usedFraction, maxTokens ?? 0, contextBreakdown, { modelSeconds, toolSeconds })
-
   const warning = previousWarning ? usedFraction > 0.78 : usedFraction >= 0.8
   const critical = usedFraction >= 0.85
 
@@ -333,7 +293,7 @@ export function deriveSessionTelemetry(input: DeriveTelemetryInput): DerivedSess
     usedFraction,
     usedTokens,
     maxTokens,
-    ratios,
+    composition: deriveContextComposition(usedFraction, contextBreakdown),
     ttftSeconds,
     tps,
     latestTps: latestTps ?? avgTps,

@@ -380,12 +380,16 @@
   overflow: hidden;
 }
 
+.pvUsed,
 .pvSeg {
   height: 100%;
   border: 0;
   padding: 0;
   border-radius: 999px;
   background: var(--sc, #3186ff);
+}
+
+.pvSeg {
   cursor: pointer;
   transition: filter 120ms ease, opacity 120ms ease;
 }

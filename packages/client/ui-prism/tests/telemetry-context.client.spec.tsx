@@ -7,7 +7,7 @@ import { bindSnapshotSelector } from '@deepseek-ai/dsh-client-test-runtime'
 import { createPrismStore } from '../src/client/store.ts'
 import { DEFAULT_PRISM_SETTINGS } from '../src/shared/schema.ts'
 import {
-  calcLayerRatios,
+  deriveContextComposition,
   computeTelemetryTier,
   deriveSessionTelemetry,
   formatResetEta,
@@ -51,25 +51,16 @@ describe('Feature #17 telemetry-core & UsageCollector subagent split', () => {
     expect(formatResetEta(7_500_000, 'Refreshing')).toBe('2h5m')
     expect(formatResetEta(90_000_000, 'Refreshing')).toBe('1d1h')
 
-    expect(calcLayerRatios(0, 512_000)).toEqual([0, 0, 0])
-    expect(calcLayerRatios(Number.NaN, 0)).toEqual([0, 0, 0])
-    const zeroBreakdownFallback = calcLayerRatios(0.5, 0, {
-      systemTokens: 0,
-      messageTokens: 0,
-      toolsTokens: 0,
-    })
-    expect(zeroBreakdownFallback[0] + zeroBreakdownFallback[1] + zeroBreakdownFallback[2]).toBeCloseTo(0.5, 4)
-    const realRatios = calcLayerRatios(0.5, 1_000_000, {
-      systemTokens: 100,
-      messageTokens: 300,
-      toolsTokens: 100,
-    })
-    expect(realRatios[0]).toBeCloseTo(0.1, 4)
-    expect(realRatios[1]).toBeCloseTo(0.3, 4)
-    expect(realRatios[2]).toBeCloseTo(0.1, 4)
-
-    const fallbackRatios = calcLayerRatios(0.5, 512_000, undefined, { modelSeconds: 2, toolSeconds: 1 })
-    expect(fallbackRatios[0] + fallbackRatios[1] + fallbackRatios[2]).toBeCloseTo(0.5, 4)
+    const breakdown = { systemTokens: 100, messageTokens: 300, toolsTokens: 100 }
+    expect(deriveContextComposition(0, breakdown)).toBeNull()
+    expect(deriveContextComposition(Number.NaN, breakdown)).toBeNull()
+    expect(deriveContextComposition(0.5)).toBeNull()
+    expect(deriveContextComposition(0.5, { systemTokens: 0, messageTokens: 0, toolsTokens: 0 })).toBeNull()
+    expect(deriveContextComposition(0.5, { systemTokens: -1, messageTokens: 10, toolsTokens: 0 })).toBeNull()
+    expect(deriveContextComposition(0.5, { systemTokens: 1e308, messageTokens: 1e308, toolsTokens: 0 })).toBeNull()
+    const composition = deriveContextComposition(0.5, breakdown)
+    expect(composition?.tokens).toEqual([100, 300, 100])
+    expect(composition?.ratios).toEqual([0.1, 0.3, 0.1])
 
     const nodes = [
       { kind: 'user', id: 'u1' },
@@ -399,6 +390,29 @@ describe('Feature #17 PrismTelemetryBar component', () => {
     bar.collector.destroy()
   })
 
+  it('shows the recorded composition estimates and uses a plain fill while the estimates are missing', () => {
+    localStorage.setItem(CONTEXT_VIEW_STORAGE_KEY, 'ocean')
+    const bar = makeBarProps({ breakdown: { systemTokens: 100, messageTokens: 300, toolsTokens: 0 } })
+    const view = render(<PrismTelemetryBar {...bar.props} />)
+    const trigger = view.getByRole('button', { name: 'Context Window 86%' })
+    fireEvent.click(trigger)
+    const card = view.getByRole('dialog')
+    const system = view.getByRole('button', { name: 'System & Rules · ~100 tok' })
+    fireEvent.focus(system)
+    expect(card.textContent).toContain('System & Rules · ~100 tok')
+    expect(view.queryByRole('button', { name: /^Tool schemas/ })).toBeNull()
+    expect(card.querySelectorAll('[data-layer-slice]')).toHaveLength(2)
+
+    delete bar.projData['contextBreakdown']
+    view.rerender(<PrismTelemetryBar {...bar.props} />)
+    expect(card.querySelectorAll('[data-layer-slice]')).toHaveLength(0)
+    expect(card.querySelector<HTMLElement>('[data-prism-context-used]')?.style.width).toBe('86%')
+    expect(card.textContent).toContain('86% used')
+    expect(card.querySelector('[data-prism-context-ocean]')).not.toBeNull()
+    view.unmount()
+    bar.collector.destroy()
+  })
+
   it('keeps cache misses visible when a cache hit rate rounds to a whole hundred', () => {
     localStorage.setItem(CONTEXT_VIEW_STORAGE_KEY, 'bar')
     const bar = makeBarProps()
@@ -701,16 +715,8 @@ describe('Feature #17 PrismTelemetryBar component', () => {
     })
     expect(badWin.maxTokens).toBeNull()
     expect(Number.isFinite(badWin.usedFraction)).toBe(true)
-    expect(badWin.ratios.every(Number.isFinite)).toBe(true)
+    expect(badWin.composition).toBeNull()
     expect(badWin.rounds).toBe(1)
-
-    const allInfRatios = calcLayerRatios(0.5, Infinity, {
-      systemTokens: Infinity,
-      messageTokens: Infinity,
-      toolsTokens: Infinity,
-    })
-    expect(allInfRatios.every(Number.isFinite)).toBe(true)
-    expect(allInfRatios[0] + allInfRatios[1] + allInfRatios[2]).toBeCloseTo(0.5, 4)
   })
 
   it('covers subagent badges, critLight, latestTps===null, ResizeObserver parentElement fallback, localStorage throw, and non-Escape keydown', () => {
@@ -809,7 +815,7 @@ describe('Feature #17 PrismTelemetryBar component', () => {
       expect(baseElement.querySelector('[data-ag-pulse-quotas]')?.textContent).toBe('Main 1k · Sub(1) 4k')
       fireEvent.click(baseElement.querySelector('[data-mode]')!)
       expect(baseElement.querySelector('[data-prism-context-ocean]')).not.toBeNull()
-      expect(baseElement.querySelector('[data-layer-slice="2"]')?.getAttribute('data-active')).toBe('0')
+      expect(baseElement.querySelector('[data-layer-slice="2"]')).toBeNull()
       expect(baseElement.querySelector('[data-ag-pulse-quotas]')?.textContent).toContain('Sub(1)')
 
       // Non-Escape keydown leaves card open

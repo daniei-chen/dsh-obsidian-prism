@@ -337,6 +337,11 @@ describe('web e2e: Prism native model catalog and whale habitat', () => {
     expect(motion.strokeRange).toBeGreaterThan(1)
     expect(motion.strokeRange).toBeLessThan(3)
     expect(await waveEdge()).toBeLessThan(1)
+    const tools = card.getByRole('button', { name: /^Tool schemas · ~/ })
+    await tools.focus()
+    const toolEstimate = await tools.getAttribute('aria-label')
+    expect(toolEstimate).toMatch(/^Tool schemas · ~[\d.]+[kM]? tok$/)
+    expect(await card.locator('[data-ag-pulse-telemetry-left]').innerText()).toBe(toolEstimate)
     await card.screenshot({ path: join(captures, 'context-whale-dark.png') })
     await page.setViewportSize({ width: 320, height: 568 })
     await expect.poll(() => card.evaluate((el) => {
