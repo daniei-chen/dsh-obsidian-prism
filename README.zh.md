@@ -64,7 +64,14 @@ pnpm run dev:mock
 pnpm run test:prism:unit
 ```
 
-定向测试覆盖插件、原生输入区集成、模块加载和浏览器工厂产物。仓库提供在 Windows 与 Linux 上运行构建和定向测试的模板。启用 GitHub Actions 需要工作流写入权限。 [CI 模板](.github/upstream-workflows/prism-integration.example.yml)
+定向测试覆盖插件、原生输入区集成、模块加载和浏览器工厂产物。构建后可以安装 Chromium，回放 Prism 的主要浏览器场景。这些场景使用本地模拟服务，默认只读比对快照。
+
+```sh
+pnpm --filter @deepseek-ai/dsh-web-frontend exec playwright install chromium
+pnpm run test:prism:unit -- --config vitest.web.config.ts apps/web/tests/prism-upstream-parity.e2e.ts apps/web/tests/prism-native-light-reference.e2e.ts
+```
+
+在新的 Linux 环境中，如果 Playwright 报告缺少 Chromium 系统依赖，先安装相应依赖。修改界面样式后，先运行 `pnpm run build:lib:client`，再对构建产物执行回放。仓库提供在 Windows 与 Linux 上运行构建和定向测试的 GitHub Actions 模板。 [CI 模板](.github/upstream-workflows/prism-integration.example.yml)
 
 <a id="development-status"></a>
 
