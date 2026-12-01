@@ -18,6 +18,8 @@ Prism 1.0.9 distinguishes a default 2D model table from its optional 3D keyboard
 
 `mascotHabitat` selects automatic, disabled or eleven bundled upstream props. PNGs losslessly rasterize the pinned source grid, palette and clipping. Automatic scenery uses device-local time on companion updates; only an active native pending interaction selects the hourglass. Manual choices remain authoritative. Decorative images introduce no independent subscription, polling timer, focus stop or composer geometry change.
 
+Illuminated props adapt the [upstream rig’s lighting](https://github.com/RMvdesi/obsidian-prism/blob/bf64fdc9ced2e485b60816e334601a565e1e144b/dual-mascot-rig.js#L85) as two CSS layers on the same decoration. The radial halo and floor reflection use a lower intensity in light palettes. The companion stage permits the slow opacity animation when motion is available. Reduced motion, performance mode and a suspended stage leave the layers static. This keeps the existing stage responsible for the decoration and avoids another canvas or timer.
+
 ## Consequences
 
 Harness remains the authority for provider metadata, selection, native permissions and session state. Original cat/crab identities are not reintroduced. Static scenery conserves resources; local-time scenery advances on a companion update rather than waking an idle or hidden page. The package README documents configuration and limitations. Unit and built-host browser scenarios cover settings persistence, both model views, focus, narrow geometry and native draft retention; these checks do not establish every platform or genuine-provider behavior.

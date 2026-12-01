@@ -128,7 +128,7 @@ export class DeepyMascotController {
 
   private stageEl: HTMLDivElement | null = null
   private actorEl: HTMLDivElement | null = null
-  private habitatEl: HTMLImageElement | null = null
+  private habitatEl: { frame: HTMLDivElement; image: HTMLImageElement } | null = null
   private canvasEl: HTMLCanvasElement | null = null
   private artwork: DeepyWhaleArtwork | null = null
   private density = 1
@@ -808,27 +808,31 @@ export class DeepyMascotController {
     if (stage === null || this.doc === undefined) return
     const mode = resolveDeepyHabitat(this.config.habitat, Date.now(), this.activeSession !== undefined && this.sessionWaiting)
     if (mode === null) {
-      this.habitatEl?.remove()
+      this.habitatEl?.frame.remove()
       this.habitatEl = null
       return
     }
     if (this.habitatEl === null) {
+      const frame = this.doc.createElement('div')
+      frame.className = 'ag-v2-habitat-frame'
+      frame.setAttribute('aria-hidden', 'true')
       const image = this.doc.createElement('img')
       image.className = 'ag-v2-habitat-prop'
       image.alt = ''
-      image.setAttribute('aria-hidden', 'true')
       image.draggable = false
       image.width = 24
       image.height = 30
-      stage.append(image)
-      this.habitatEl = image
+      frame.append(image)
+      stage.append(frame)
+      this.habitatEl = { frame, image }
     }
-    if (this.habitatEl.getAttribute('data-habitat-mode') !== mode) {
-      this.habitatEl.src = DEEPY_HABITAT_ART[mode]
-      this.habitatEl.setAttribute('data-habitat-mode', mode)
+    const { frame, image } = this.habitatEl
+    if (image.getAttribute('data-habitat-mode') !== mode) {
+      image.src = DEEPY_HABITAT_ART[mode]
+      image.setAttribute('data-habitat-mode', mode)
       const light = ['lamp', 'lantern', 'candle', 'campfire'].includes(mode) ? 'warm'
         : ['crystal', 'starjar'].includes(mode) ? 'prism' : 'none'
-      this.habitatEl.setAttribute('data-habitat-light', light)
+      frame.setAttribute('data-habitat-light', light)
     }
     const motion = this.isMotionEnabled() && !this.sleeping ? 'on' : 'off'
     if (stage.getAttribute('data-habitat-motion') !== motion) stage.setAttribute('data-habitat-motion', motion)

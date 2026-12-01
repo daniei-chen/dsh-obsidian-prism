@@ -1,0 +1,44 @@
+{
+  "dark": {
+    "haloStrength": ".32",
+    "glow": {
+      "size": [
+        "48px",
+        "46px"
+      ],
+      "opacity": "0.86",
+      "motion": "static",
+      "visible": true
+    },
+    "floor": {
+      "size": [
+        "58px",
+        "8px"
+      ],
+      "opacity": "0.86",
+      "motion": "static",
+      "visible": true
+    }
+  },
+  "light": {
+    "haloStrength": ".16",
+    "glow": {
+      "size": [
+        "48px",
+        "46px"
+      ],
+      "opacity": "0.86",
+      "motion": "static",
+      "visible": true
+    },
+    "floor": {
+      "size": [
+        "58px",
+        "8px"
+      ],
+      "opacity": "0.86",
+      "motion": "static",
+      "visible": true
+    }
+  }
+}

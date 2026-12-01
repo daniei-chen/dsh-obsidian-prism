@@ -1120,33 +1120,110 @@ html[data-ag-cs-style] .ag-v2-mascot-actor:active {
   cursor: grabbing;
 }
 
-html[data-ag-cs-style] .ag-v2-habitat-prop {
+html[data-ag-cs-style] .ag-v2-habitat-frame {
   position: absolute;
   right: calc(50% - 72px);
   bottom: 8px;
   width: 24px;
   height: 30px;
+  isolation: isolate;
+  pointer-events: none;
+}
+
+html[data-ag-cs-style] .ag-v2-habitat-prop {
+  display: block;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
   image-rendering: pixelated;
   pointer-events: none;
 }
 
-html[data-ag-cs-style] [data-composer-variant="hero"] .ag-v2-habitat-prop {
+html[data-ag-cs-style] [data-composer-variant="hero"] .ag-v2-habitat-frame {
   right: max(12px, calc(15% - 38px));
 }
 
-html[data-ag-cs-style] .ag-v2-habitat-prop[data-habitat-light="warm"] {
-  --ag-habitat-light: rgba(242, 184, 75, 0.34);
-  filter: drop-shadow(0 0 6px var(--ag-habitat-light));
+html[data-ag-cs-style] .ag-v2-habitat-frame[data-habitat-light="warm"] {
+  --ag-habitat-core: 253 230 138;
+  --ag-habitat-rim: 242 184 75;
 }
 
-html[data-ag-cs-style] .ag-v2-habitat-prop[data-habitat-light="prism"] {
-  --ag-habitat-light: color-mix(in srgb, var(--dsw-alias-state-business-primary) 40%, transparent);
-  filter: drop-shadow(0 0 6px var(--ag-habitat-light));
+html[data-ag-cs-style] .ag-v2-habitat-frame[data-habitat-light="prism"] {
+  --ag-habitat-core: 164 208 255;
+  --ag-habitat-rim: 155 114 203;
 }
 
-html[data-ag-cs-style][data-ag-cs-theme="light"] .ag-v2-habitat-prop {
-  filter: none;
+html[data-ag-cs-style] .ag-v2-habitat-frame:not([data-habitat-light="none"]) {
+  --ag-habitat-halo-core: .32;
+  --ag-habitat-halo-mid: .15;
+  --ag-habitat-halo-edge: .048;
+  --ag-habitat-floor-core: .26;
+  --ag-habitat-floor-edge: .1;
+}
+
+html[data-ag-cs-style][data-ag-cs-theme="light"] .ag-v2-habitat-frame {
+  --ag-habitat-halo-core: .16;
+  --ag-habitat-halo-mid: .065;
+  --ag-habitat-halo-edge: .02;
+  --ag-habitat-floor-core: .12;
+  --ag-habitat-floor-edge: .04;
+}
+
+html[data-ag-cs-style][data-ag-cs-theme="light"] .ag-v2-habitat-frame[data-habitat-light="warm"] {
+  --ag-habitat-core: 180 83 9;
+  --ag-habitat-rim: 245 158 11;
+}
+
+html[data-ag-cs-style][data-ag-cs-theme="light"] .ag-v2-habitat-frame[data-habitat-light="prism"] {
+  --ag-habitat-core: 37 99 235;
+  --ag-habitat-rim: 124 58 237;
+}
+
+html[data-ag-cs-style] .ag-v2-habitat-frame:not([data-habitat-light="none"])::before,
+html[data-ag-cs-style] .ag-v2-habitat-frame:not([data-habitat-light="none"])::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  z-index: -1;
+  pointer-events: none;
+  opacity: .86;
+}
+
+html[data-ag-cs-style] .ag-v2-habitat-frame:not([data-habitat-light="none"])::before {
+  top: 38%;
+  width: 48px;
+  height: 46px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle closest-side,
+    rgb(var(--ag-habitat-core) / var(--ag-habitat-halo-core)),
+    rgb(var(--ag-habitat-core) / var(--ag-habitat-halo-mid)) 34%,
+    rgb(var(--ag-habitat-rim) / var(--ag-habitat-halo-edge)) 62%,
+    rgb(var(--ag-habitat-rim) / 0) 90%);
+}
+
+html[data-ag-cs-style] .ag-v2-habitat-frame:not([data-habitat-light="none"])::after {
+  bottom: 3px;
+  width: 58px;
+  height: 8px;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse closest-side,
+    rgb(var(--ag-habitat-core) / var(--ag-habitat-floor-core)),
+    rgb(var(--ag-habitat-rim) / var(--ag-habitat-floor-edge)) 44%,
+    rgb(var(--ag-habitat-rim) / 0) 82%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-ag-cs-style]:not([data-ag-cs-perf="performance"])
+    [data-habitat-motion="on"] .ag-v2-habitat-frame:not([data-habitat-light="none"])::before,
+  html[data-ag-cs-style]:not([data-ag-cs-perf="performance"])
+    [data-habitat-motion="on"] .ag-v2-habitat-frame:not([data-habitat-light="none"])::after {
+    animation: ag-cs-habitat-breath 4.8s ease-in-out infinite;
+  }
+}
+
+@keyframes ag-cs-habitat-breath {
+  0%, 100% { opacity: .78; }
+  50% { opacity: 1; }
 }
 
 html[data-ag-cs-style] .ag-v2-mascot-actor:focus-visible {

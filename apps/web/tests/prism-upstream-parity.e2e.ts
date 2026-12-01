@@ -217,6 +217,61 @@ describe('web e2e: Prism native model catalog and whale habitat', () => {
     expect(errors).toEqual([])
   })
 
+  it('lights the native composer scenery in both palettes and holds it still with reduced motion', async () => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await openSettings('workspace')
+    const scenery = page.locator('[data-prism-habitat-select]')
+    await saveSetting('mascotHabitat', 'lamp', () => scenery.selectOption('lamp'))
+    await closeSettings()
+    const lamp = page.locator('.ag-v2-habitat-frame[data-habitat-light="warm"]')
+    await lamp.locator('[data-habitat-mode="lamp"]').waitFor()
+    const readLight = () => lamp.evaluate((node) => {
+      const readLayer = (pseudo: string) => {
+        const css = getComputedStyle(node, pseudo)
+        return {
+          size: [css.width, css.height], opacity: css.opacity,
+          motion: css.animationName === 'none' ? 'static' : 'animated',
+          visible: css.backgroundImage.startsWith('radial-gradient('),
+        }
+      }
+      return {
+        haloStrength: getComputedStyle(node).getPropertyValue('--ag-habitat-halo-core').trim(),
+        glow: readLayer('::before'), floor: readLayer('::after'),
+      }
+    })
+    const setTheme = async (theme: 'Light' | 'Dark') => {
+      await page.locator('[data-settings-trigger]').click()
+      await page.locator('[data-settings-nav-item="general"]').click()
+      await page.getByRole('button', { name: theme, exact: true }).click()
+      await expect.poll(() => page.locator('html').getAttribute('data-ag-cs-theme')).toBe(theme.toLowerCase())
+      await closeSettings()
+    }
+    const dark = await readLight()
+    await capture('habitat-lamp-dark')
+    await setTheme('Light')
+    const light = await readLight()
+    await capture('habitat-lamp-light')
+    expect(dark.glow).toMatchObject({ size: ['48px', '46px'], visible: true, motion: 'static' })
+    expect(dark.floor).toMatchObject({ size: ['58px', '8px'], visible: true, motion: 'static' })
+    expect(light.glow.motion).toBe('static')
+    expect(light.floor.motion).toBe('static')
+    expect(Number(light.haloStrength)).toBeGreaterThan(0)
+    expect(Number(light.haloStrength)).toBeLessThan(Number(dark.haloStrength))
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await expect.poll(async () => (await readLight()).glow.motion).toBe('animated')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect.poll(async () => (await readLight()).floor.motion).toBe('static')
+    await openSettings('workspace')
+    await saveSetting('mascotHabitat', 'cactus', () => scenery.selectOption('cactus'))
+    await closeSettings()
+    const cactus = page.locator('.ag-v2-habitat-frame:has([data-habitat-mode="cactus"])')
+    expect(await cactus.evaluate(node => getComputedStyle(node, '::before').content)).toBe('none')
+    await compareOrRefreshGolden(join(REPO_ROOT, 'apps/web/tests/snapshots/prism-context-details/habitat-light.expected.json'),
+      JSON.stringify({ dark, light }, null, 2), webSnapshotMode())
+    await setTheme('Dark')
+  })
+
   it('positions the whale from the host sample and keeps numeric context visible in compact mode', async () => {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.setViewportSize({ width: 1280, height: 720 })

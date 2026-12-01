@@ -9,6 +9,10 @@ from RMvdesi/obsidian-prism commit 98eea61664169d719918ceed71491f00a58cdece
 (1.0.9-beta.1), GPL-3.0-only. The 24x30 rasterization retains upstream clipping
 and transparency. No original cat/crab companion is activated by these props.
 
+The habitat halo and floor reflection adapt the CSS gradients and light/dark
+intensities in dual-mascot-rig.js at upstream commit
+bf64fdc9ced2e485b60816e334601a565e1e144b (1.0.9-beta.2), GPL-3.0-only.
+
 The horizon-shader.ts WebGL fragment shader and palette banks are copied from
 ripple-core.js at the same upstream commit (GPL-3.0-only). The typed uniform
 adapter and canvas snapshot/lifetime integration are Harness modifications.

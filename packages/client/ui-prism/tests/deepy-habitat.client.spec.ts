@@ -55,8 +55,10 @@ it('decorates the resident composer without focusable controls, timers, or an ex
     controller.configure(config)
     controller.attach()
     const prop = card.querySelector<HTMLImageElement>('.ag-v2-habitat-prop')!
+    const frame = card.querySelector('.ag-v2-habitat-frame')!
     expect(prop.getAttribute('data-habitat-mode')).toBe('crystal')
-    expect(prop.getAttribute('data-habitat-light')).toBe('prism')
+    expect(frame.getAttribute('data-habitat-light')).toBe('prism')
+    expect(frame.getAttribute('aria-hidden')).toBe('true')
     expect(prop.src).toBe(DEEPY_HABITAT_ART.crystal)
     expect(prop.alt).toBe('')
     expect(prop.tabIndex).toBe(-1)
@@ -64,7 +66,7 @@ it('decorates the resident composer without focusable controls, timers, or an ex
     controller.syncStageState()
     expect(card.querySelectorAll('.ag-v2-habitat-prop')).toHaveLength(1)
     controller.configure({ ...config, habitat: 'off' })
-    expect(card.querySelector('.ag-v2-habitat-prop')).toBeNull()
+    expect(card.querySelector('.ag-v2-habitat-frame')).toBeNull()
     controller.configure({ ...config, habitat: 'lamp' })
     expect(card.querySelector('[data-habitat-light="warm"]')).not.toBeNull()
   } finally {

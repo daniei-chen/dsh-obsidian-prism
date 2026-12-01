@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-11-30-prism-native-catalog-habitat.md
-2026-11-30-prism-native-catalog-habitat.md: 157559f15fae55588e7aacd288a78898948a1b9a
-2026-11-30-prism-native-catalog-habitat.zh.md: b4549ab6bd47434115cadcc74c13575e1e982362
+2026-11-30-prism-native-catalog-habitat.md: 51521f01374b2b0345d232f0f4f627750d8d51d9
+2026-11-30-prism-native-catalog-habitat.zh.md: 3e236cf84d82cd1b08f0d904079789211f5d9bf8
