@@ -168,7 +168,6 @@ export function PrismTelemetryBar({
   const [openCard, setOpenCard] = useState<OpenCardKind>('none')
   const [hoveredSlice, setHoveredSlice] = useState<number>(-1)
   const [selectedQuotaGroupId, setSelectedQuotaGroupId] = useState<string>('')
-  const [domModelLabel, setDomModelLabel] = useState('')
 
   const hostRef = useRef<HTMLDivElement | null>(null)
   const triggerRef = useRef<HTMLButtonElement | null>(null)
@@ -178,7 +177,7 @@ export function PrismTelemetryBar({
 
   const effectiveMotion = resolveEffectiveMotionLevel(settings, osReducedMotion)
   const sampledContext = contextPressure?.sampledContext
-  const capacity = sampledContext === undefined ? contextPressure?.contextWindow : sampledContext.contextWindow
+  const capacity = sampledContext?.contextWindow
   const reportedTokens = contextPressure?.projectedTokens ?? contextPressure?.pressureTokens
   const hasUse = reportedTokens !== undefined && Number.isFinite(reportedTokens) && reportedTokens >= 0
   const hasCapacity = capacity !== undefined && Number.isFinite(capacity) && capacity > 0
@@ -219,7 +218,6 @@ export function PrismTelemetryBar({
       tokenUsage,
       sessionStats,
       subagentSplit,
-      activeModelLabel: domModelLabel,
       previousWarning: prevWarnRef.current,
     })
     prevWarnRef.current = hasOccupancy && next.warning
@@ -232,22 +230,8 @@ export function PrismTelemetryBar({
     tokenUsage,
     sessionStats,
     subagentSplit,
-    domModelLabel,
     hasOccupancy,
   ])
-
-  useEffect(() => {
-    if (hiddenByState || typeof document === 'undefined') return
-    const readActiveModelDom = (): void => {
-      const el = document.querySelector('[data-model-selector-root] [data-model-label]')
-      const txt = el !== null ? el.textContent.trim() : ''
-      if (txt !== '') setDomModelLabel(txt)
-    }
-    readActiveModelDom()
-    const onModelState = (): void => { readActiveModelDom() }
-    document.addEventListener('dsh:prism:model-state', onModelState)
-    return () => { document.removeEventListener('dsh:prism:model-state', onModelState) }
-  }, [hiddenByState])
 
   useEffect(() => {
     /* v8 ignore next -- SSR document guard */
@@ -312,7 +296,7 @@ export function PrismTelemetryBar({
   const hoveredRatio = hoveredSlice >= 0 && hoveredSlice <= 2 ? telemetry.ratios[hoveredSlice as 0 | 1 | 2] : 0
   const leftReadout =
     hoveredSlice >= 0 && hoveredSlice <= 2
-      ? `${sliceNames[hoveredSlice as 0 | 1 | 2]} · ~${formatTelemetryTokens(Math.round(hoveredRatio * telemetry.maxTokens))} (${(hoveredRatio * 100).toFixed(1)}%)`
+      ? `${sliceNames[hoveredSlice as 0 | 1 | 2]} · ~${formatTelemetryTokens(Math.round(hoveredRatio * (telemetry.maxTokens ?? 0)))} (${(hoveredRatio * 100).toFixed(1)}%)`
       : `TTFT ${formatTtftSeconds(telemetry.ttftSeconds)} · TPS ${formatTpsRate(telemetry.latestTps ?? telemetry.tps)}`
   const rightReadout = `${telemetry.usedTokens !== null ? formatTelemetryTokens(telemetry.usedTokens) : usedPercent} / ${formatTelemetryTokens(telemetry.maxTokens)}`
 

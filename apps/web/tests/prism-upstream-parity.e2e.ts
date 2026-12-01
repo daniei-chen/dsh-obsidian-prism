@@ -366,13 +366,16 @@ describe('web e2e: Prism native model catalog and whale habitat', () => {
     expect(errors).toEqual([])
   })
 
-  it('keeps sampled usage visible when the recorded model never supplied a capacity', async () => {
+  it.each([
+    { scenario: 'missing-capacity', sampledModel: 'sampled-without-capacity' },
+    { scenario: 'unattributed-sample', sampledModel: '—' },
+  ])('keeps sampled usage visible for $scenario', async ({ scenario, sampledModel }) => {
     const fixture = join(REPO_ROOT, 'apps/web/tests/snapshots/prism-context-details')
     const seeded = await launchWebScaffold()
     let replay: Page | undefined
     try {
       await seeded.ctx.settings.mutate(settingsNamespace('ui-prism'), [{ op: 'set', path: ['enabled'], value: true }])
-      const id = await seedSession(seeded, readFileSync(join(fixture, 'missing-capacity.jsonl'), 'utf8'), 'prism-no-capacity')
+      const id = await seedSession(seeded, readFileSync(join(fixture, `${scenario}.jsonl`), 'utf8'), `prism-${scenario}`)
       replay = await newEnglishPage(browser, 720)
       await replay.goto(seeded.baseUrl)
       const ungrouped = replay.getByRole('treeitem', { name: 'Ungrouped', exact: true })
@@ -394,20 +397,20 @@ describe('web e2e: Prism native model catalog and whale habitat', () => {
       const report = {
         summary: await card.locator('strong').first().innerText(),
         knownUsage: await card.getByText('12.4k tok · used').count() === 1,
-        sampledModel: await card.getByText('sampled-without-capacity', { exact: true }).count() === 1,
+        sampledModel: await card.getByText('Usage Model', { exact: true }).locator('..').locator('span').last().innerText(),
         cache: await card.locator('[data-card=cache] span').last().innerText(),
         occupancyDecorations: await card.locator('[data-prism-context-ocean], [data-layer-slice], [data-ag-pulse-compact]').count(),
       }
       expect(report).toEqual({
-        summary: 'Context capacity unavailable', knownUsage: true, sampledModel: true, cache: '—', occupancyDecorations: 0,
+        summary: 'Context capacity unavailable', knownUsage: true, sampledModel, cache: '—', occupancyDecorations: 0,
       })
-      await compareOrRefreshGolden(join(fixture, 'missing-capacity.expected.json'), JSON.stringify(report, null, 2), webSnapshotMode())
-      await replay.screenshot({ path: join(captures, 'context-missing-capacity.png') })
+      await compareOrRefreshGolden(join(fixture, `${scenario}.expected.json`), JSON.stringify(report, null, 2), webSnapshotMode())
+      await replay.screenshot({ path: join(captures, `context-${scenario}.png`) })
       await replay.keyboard.press('Escape')
       await card.waitFor({ state: 'detached' })
       expect(await meter.evaluate(node => document.activeElement === node)).toBe(true)
     } catch (error) {
-      if (replay !== undefined) await saveFailureShot(replay, 'prism-native-missing-capacity-failure')
+      if (replay !== undefined) await saveFailureShot(replay, `prism-native-${scenario}-failure`)
       throw error
     } finally {
       await replay?.close()

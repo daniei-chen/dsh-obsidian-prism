@@ -113,7 +113,7 @@ describe('Feature #17 telemetry-core & UsageCollector subagent split', () => {
     const derived = deriveSessionTelemetry({
       nodes,
       running: true,
-      contextPressure: { projectedTokens: 860_000, contextWindow: 1_000_000 },
+      contextPressure: sampledPressure(860_000),
       contextBreakdown: { systemTokens: 100_000, messageTokens: 560_000, toolsTokens: 200_000 },
       tokenUsage: {
         uncachedInputTokens: 20_000,
@@ -146,12 +146,11 @@ describe('Feature #17 telemetry-core & UsageCollector subagent split', () => {
         } as unknown as ConversationNode,
       ],
       running: false,
-      activeModelLabel: '  Custom Model  ',
-      contextPressure: { projectedTokens: 790_000, contextWindow: 1_000_000 },
+      contextPressure: sampledPressure(790_000),
       sessionStats: { turns: 4, steps: 5, llmMs: 2000, toolMs: 500, ttftMs: 800, ttftSteps: 2, decodeMs: 1000, decodeTokens: 40 },
       previousWarning: true,
     })
-    expect(statsFallback.model).toBe('Custom Model')
+    expect(statsFallback.model).toBe('deepseek-v4-pro')
     expect(statsFallback.warning).toBe(true)
     expect(statsFallback.ttftSeconds).toBeCloseTo(0.2, 3)
     expect(statsFallback.tps).toBeCloseTo(40, 1)
@@ -238,10 +237,14 @@ describe('Feature #17 telemetry-core & UsageCollector subagent split', () => {
   })
 })
 
+function sampledPressure(projectedTokens: number | undefined, contextWindow = 1_000_000) {
+  return { projectedTokens, sampledContext: { provider: 'fixture', model: 'deepseek-v4-pro', contextWindow } }
+}
+
 describe('Feature #17 PrismTelemetryBar component', () => {
   it('keeps usage attached to the sampled model and its capacity during a route change', () => {
     const telemetry = deriveSessionTelemetry({
-      nodes: [], running: true, activeModelLabel: 'Next model',
+      nodes: [], running: true,
       contextPressure: { pressureTokens: 50_000, projectedTokens: 55_000, contextWindow: 256_000,
         sampledContext: { provider: 'original-provider', model: 'sampled-model', contextWindow: 64_000 } },
     })
@@ -264,7 +267,7 @@ describe('Feature #17 PrismTelemetryBar component', () => {
 
     const setDraft = vi.fn()
     const projData: Record<string, unknown> = {
-      contextPressure: overrides.pressure ?? { projectedTokens: 860_000, contextWindow: 1_000_000 },
+      contextPressure: sampledPressure(overrides.pressure?.projectedTokens ?? 860_000, overrides.pressure?.contextWindow),
       contextBreakdown: overrides.breakdown ?? { systemTokens: 100_000, messageTokens: 560_000, toolsTokens: 200_000 },
       tokenUsage: { uncachedInputTokens: 20_000, cacheReadTokens: 80_000, cacheWriteTokens: 0, outputTokens: 5_000 },
       sessionStats: { turns: 3, steps: 4, llmMs: 4000, toolMs: 1000, ttftMs: 1200, ttftSteps: 3, decodeMs: 2000, decodeTokens: 100 },
@@ -296,6 +299,22 @@ describe('Feature #17 PrismTelemetryBar component', () => {
       } as unknown as ComponentProps<typeof PrismTelemetryBar>,
     }
   }
+
+  it('does not apply a later route’s capacity or selected model to an unattributed sample', () => {
+    const bar = makeBarProps()
+    bar.projData['contextPressure'] = { projectedTokens: 900_000, contextWindow: 1_000_000 }
+    const view = render(<>
+      <div data-model-selector-root><span data-model-label>Newly selected model</span></div>
+      <PrismTelemetryBar {...bar.props} />
+    </>)
+    fireEvent.click(view.getByRole('button', { name: 'Context Window Context capacity unavailable' }))
+    const card = view.getByRole('dialog')
+    expect(card.textContent).toContain('900k tok · used')
+    expect(card.textContent).not.toContain('Newly selected model')
+    expect(card.querySelector('[data-prism-context-ocean], [data-ag-pulse-compact]')).toBeNull()
+    view.unmount()
+    bar.collector.destroy()
+  })
 
   it('portals both cards above a clipped 390px composer and preserves inside-pointer interactions and Escape focus', () => {
     localStorage.setItem(CONTEXT_VIEW_STORAGE_KEY, 'bar')
@@ -667,7 +686,7 @@ describe('Feature #17 PrismTelemetryBar component', () => {
     const badWin = deriveSessionTelemetry({
       nodes: [{ kind: 'assistant', id: 'a1', turn: 1 } as unknown as ConversationNode],
       running: false,
-      contextPressure: { projectedTokens: 128_000, contextWindow: Infinity },
+      contextPressure: sampledPressure(128_000, Infinity),
       contextBreakdown: { systemTokens: Infinity, messageTokens: Number.NaN, toolsTokens: 10_000 },
       sessionStats: {
         turns: Number.NaN,
@@ -680,7 +699,7 @@ describe('Feature #17 PrismTelemetryBar component', () => {
         decodeTokens: 20,
       },
     })
-    expect(badWin.maxTokens).toBe(512_000)
+    expect(badWin.maxTokens).toBeNull()
     expect(Number.isFinite(badWin.usedFraction)).toBe(true)
     expect(badWin.ratios.every(Number.isFinite)).toBe(true)
     expect(badWin.rounds).toBe(1)
@@ -771,7 +790,7 @@ describe('Feature #17 PrismTelemetryBar component', () => {
         ...bar.props,
         useUsage: bindSnapshotSelector(subCollector),
         useProjection: (k: string) => {
-          if (k === 'contextPressure') return { projectedTokens: 900_000, contextWindow: 1_000_000 }
+          if (k === 'contextPressure') return sampledPressure(900_000)
           if (k === 'contextBreakdown') return { systemTokens: 100_000, messageTokens: 800_000, toolsTokens: 0 }
           if (k === 'tokenUsage') return { uncachedInputTokens: 20_000, cacheReadTokens: 80_000, cacheWriteTokens: 0, outputTokens: 5_000 }
           if (k === 'sessionStats') return { turns: 2, steps: 2, llmMs: 2000, toolMs: 500, ttftMs: 500, ttftSteps: 1, decodeMs: 0, decodeTokens: 0 }

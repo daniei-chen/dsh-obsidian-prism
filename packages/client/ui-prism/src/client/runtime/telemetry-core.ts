@@ -69,7 +69,6 @@ export interface DeriveTelemetryInput {
   readonly tokenUsage?: TelemetryTokenUsage | undefined
   readonly sessionStats?: TelemetrySessionStats | undefined
   readonly subagentSplit?: SubagentTokenSplit | undefined
-  readonly activeModelLabel?: string | undefined
   readonly previousWarning?: boolean | undefined
 }
 
@@ -77,7 +76,7 @@ export interface DeriveTelemetryInput {
 export interface DerivedSessionTelemetry {
   readonly usedFraction: number
   readonly usedTokens: number | null
-  readonly maxTokens: number
+  readonly maxTokens: number | null
   readonly ratios: readonly [number, number, number]
   readonly ttftSeconds: number | null
   readonly tps: number | null
@@ -237,19 +236,18 @@ export function deriveSessionTelemetry(input: DeriveTelemetryInput): DerivedSess
     tokenUsage,
     sessionStats,
     subagentSplit,
-    activeModelLabel,
     previousWarning = false,
   } = input
 
   const sampledContext = contextPressure?.sampledContext
-  const rawWin = sampledContext === undefined ? contextPressure?.contextWindow : sampledContext.contextWindow
+  const rawWin = sampledContext?.contextWindow
   const maxTokens =
     typeof rawWin === 'number' && Number.isFinite(rawWin) && rawWin > 0
       ? rawWin
-      : FALLBACK_CONTEXT_WINDOW
+      : null
   const rawUsed = contextPressure?.projectedTokens ?? contextPressure?.pressureTokens
   const usedTokens = typeof rawUsed === 'number' && Number.isFinite(rawUsed) && rawUsed >= 0 ? rawUsed : null
-  const usedFraction = usedTokens !== null ? clamp01(usedTokens / maxTokens) : 0
+  const usedFraction = usedTokens !== null && maxTokens !== null ? clamp01(usedTokens / maxTokens) : 0
 
   const turns = new Set<number>()
   let latestTtftMs: number | null = null
@@ -260,7 +258,6 @@ export function deriveSessionTelemetry(input: DeriveTelemetryInput): DerivedSess
   let totalDecodeTokens = 0
   let totalLlmMs = 0
   let totalToolMs = 0
-  let latestModel = ''
 
   for (const node of nodes) {
     if (node.kind === 'tool-result') {
@@ -269,11 +266,6 @@ export function deriveSessionTelemetry(input: DeriveTelemetryInput): DerivedSess
     }
     if (node.kind !== 'assistant') continue
     turns.add(node.turn)
-
-    const modelName = node.provenance?.model ?? node.requestConfig?.model
-    if (typeof modelName === 'string' && modelName.trim() !== '') {
-      latestModel = modelName.trim()
-    }
 
     const timing = node.timing
     if (timing !== undefined) {
@@ -332,7 +324,7 @@ export function deriveSessionTelemetry(input: DeriveTelemetryInput): DerivedSess
   const rawToolMs = sessionStats?.toolMs ?? totalToolMs
   const modelSeconds = Number.isFinite(rawLlmMs) && rawLlmMs > 0 ? rawLlmMs / 1000 : 0
   const toolSeconds = Number.isFinite(rawToolMs) && rawToolMs > 0 ? rawToolMs / 1000 : 0
-  const ratios = calcLayerRatios(usedFraction, maxTokens, contextBreakdown, { modelSeconds, toolSeconds })
+  const ratios = calcLayerRatios(usedFraction, maxTokens ?? 0, contextBreakdown, { modelSeconds, toolSeconds })
 
   const warning = previousWarning ? usedFraction > 0.78 : usedFraction >= 0.8
   const critical = usedFraction >= 0.85
@@ -348,7 +340,7 @@ export function deriveSessionTelemetry(input: DeriveTelemetryInput): DerivedSess
     rounds,
     totalTokens,
     cacheHitRate,
-    model: sampledContext?.model || activeModelLabel?.trim() || latestModel,
+    model: sampledContext?.model ?? '',
     streaming: running,
     warning,
     critical,
