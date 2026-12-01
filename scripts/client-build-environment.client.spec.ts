@@ -21,17 +21,15 @@ const PROBE_KEY = `process.env.${PROBE_NAME}`
 const originalProbe = process.env[PROBE_NAME]
 const roots: string[] = []
 const dshBuildWorkflows = [
-  '.github/workflows/prism.yml',
-  ...[
-    'build-exe-for-python-sdk.yml',
-    'ci.yml',
-    'e2b-e2e.yml',
-    'e2e.yml',
-    'release.yml',
-    'release-publish.yml',
-    'sandbox.yml',
-  ].map(name => `.github/upstream-workflows/${name}`),
-]
+  'prism-integration.example.yml',
+  'build-exe-for-python-sdk.yml',
+  'ci.yml',
+  'e2b-e2e.yml',
+  'e2e.yml',
+  'release.yml',
+  'release-publish.yml',
+  'sandbox.yml',
+].map(name => `.github/upstream-workflows/${name}`)
 
 afterEach(() => {
   if (originalProbe === undefined) Reflect.deleteProperty(process.env, PROBE_NAME)
