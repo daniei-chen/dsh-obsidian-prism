@@ -189,12 +189,14 @@ export function PrismTelemetryBar({
   const dragXRef = useRef<number | null>(null)
 
   const effectiveMotion = resolveEffectiveMotionLevel(settings, osReducedMotion)
+  const sampledContext = contextPressure?.sampledContext
+  const capacity = sampledContext === undefined ? contextPressure?.contextWindow : sampledContext.contextWindow
   const hiddenByState =
     !settings.enabled
     || settings.telemetryModule === 'off'
     || composerPhase === 'blank'
     || (contextPressure?.projectedTokens ?? contextPressure?.pressureTokens) === undefined
-    || contextPressure?.contextWindow === undefined
+    || capacity === undefined
 
   const panelPosition = useTelemetryPopoverPosition({
     open: !hiddenByState && openCard !== 'none',
@@ -727,7 +729,7 @@ export function PrismTelemetryBar({
 
             <div className={css.contextDetails}>
               <div className={css.metaRow}>
-                <span>{t('vialCardActiveModel')}</span>
+                <span>{t('vialCardUsageModel')}</span>
                 <span className={css.metaValue}>{telemetry.model !== '' ? telemetry.model : '—'}</span>
               </div>
               <button type="button" className={clsx(css.metaRow, css.detailButton)} data-card="speed" onClick={() => { toggleCard('speed') }}>

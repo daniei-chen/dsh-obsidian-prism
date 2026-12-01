@@ -331,11 +331,15 @@ describe('contextPressure session projection', () => {
     usageChunk(session, { inputTokens: 100, outputTokens: 10 }, 1, 1)
     expect(pressure(ctx, session)).toEqual({
       pressureTokens: 100, projectedTokens: 100, contextWindow: 64_000,
+      sampledContext: { provider: 'mock', model: 'small', contextWindow: 64_000 },
     })
     recordContext(session, 'large', 256_000)
     expect(pressure(ctx, session)).toEqual({
       pressureTokens: 100, projectedTokens: 100, contextWindow: 256_000,
+      sampledContext: { provider: 'mock', model: 'small', contextWindow: 64_000 },
     })
+    usageChunk(session, { inputTokens: 100, outputTokens: 11 }, 1, 1)
+    expect(pressure(ctx, session).sampledContext).toEqual({ provider: 'mock', model: 'large', contextWindow: 256_000 })
   })
 
   it('removes an older capacity when the newest route advertises none', async () => {
@@ -344,7 +348,12 @@ describe('contextPressure session projection', () => {
     recordContext(session, 'small', 64_000)
     usageChunk(session, { inputTokens: 100, outputTokens: 10 }, 1, 1)
     recordContext(session, 'unknown')
-    expect(pressure(ctx, session)).toEqual({ pressureTokens: 100, projectedTokens: 100 })
+    expect(pressure(ctx, session)).toEqual({
+      pressureTokens: 100, projectedTokens: 100,
+      sampledContext: { provider: 'mock', model: 'small', contextWindow: 64_000 },
+    })
+    usageChunk(session, { inputTokens: 150, outputTokens: 11 }, 1, 1)
+    expect(pressure(ctx, session).sampledContext).toEqual({ provider: 'mock', model: 'unknown' })
   })
 
   it('pushes no change for unrelated events or a restated capacity', async () => {
@@ -375,7 +384,7 @@ describe('contextPressure session projection', () => {
     const checkpoint = JSON.parse(JSON.stringify(
       ctx.sessionProjections.checkpoint(session),
     )) as ReturnType<typeof ctx.sessionProjections.checkpoint>
-    expect(checkpoint.contextPressure?.ver).toBe(4)
+    expect(checkpoint.contextPressure?.ver).toBe(5)
 
     await meterFiber.dispose()
     expect(ctx.sessionProjections.snapshot(session).values).not.toHaveProperty('contextPressure')
@@ -385,6 +394,7 @@ describe('contextPressure session projection', () => {
       pressureTokens: 42,
       projectedTokens: 42,
       contextWindow: 64_000,
+      sampledContext: { provider: 'mock', model: 'small', contextWindow: 64_000 },
     })
   })
 

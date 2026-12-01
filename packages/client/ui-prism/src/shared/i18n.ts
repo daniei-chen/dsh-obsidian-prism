@@ -232,7 +232,7 @@ export type PrismI18nKey =
   | 'vialSubMain'
   | 'vialSubSwarm'
   | 'vialCardContextWindow'
-  | 'vialCardActiveModel'
+  | 'vialCardUsageModel'
   | 'vialCardUsed'
   | 'vialCardFree'
   | 'vialCardSpeedTitle'
@@ -615,7 +615,7 @@ const ZH_CN: PrismDictionary = {
   vialSubMain: '主会话',
   vialSubSwarm: '子代理',
   vialCardContextWindow: '上下文窗口',
-  vialCardActiveModel: '当前模型',
+  vialCardUsageModel: '用量采样模型',
   vialCardUsed: '已用',
   vialCardFree: '剩余',
   vialCardSpeedTitle: '生成吞吐',
@@ -996,7 +996,7 @@ const ZH_TW: PrismDictionary = {
   vialSubMain: '主工作階段',
   vialSubSwarm: '子代理',
   vialCardContextWindow: '上下文視窗',
-  vialCardActiveModel: '目前模型',
+  vialCardUsageModel: '用量採樣模型',
   vialCardUsed: '已用',
   vialCardFree: '剩餘',
   vialCardSpeedTitle: '生成吞吐',
@@ -1377,7 +1377,7 @@ const EN: PrismDictionary = {
   vialSubMain: 'Main',
   vialSubSwarm: 'Sub',
   vialCardContextWindow: 'Context Window',
-  vialCardActiveModel: 'Active Model',
+  vialCardUsageModel: 'Usage Model',
   vialCardUsed: 'used',
   vialCardFree: 'free',
   vialCardSpeedTitle: 'Throughput',
@@ -1758,7 +1758,7 @@ const JA: PrismDictionary = {
   vialSubMain: 'メイン',
   vialSubSwarm: 'サブ',
   vialCardContextWindow: 'コンテキスト長',
-  vialCardActiveModel: '使用モデル',
+  vialCardUsageModel: '使用量の計測モデル',
   vialCardUsed: '使用済み',
   vialCardFree: '空き',
   vialCardSpeedTitle: 'スループット',
@@ -2139,7 +2139,7 @@ const KO: PrismDictionary = {
   vialSubMain: '메인',
   vialSubSwarm: '서브',
   vialCardContextWindow: '컨텍스트 창',
-  vialCardActiveModel: '활성 모델',
+  vialCardUsageModel: '사용량 측정 모델',
   vialCardUsed: '사용',
   vialCardFree: '여유',
   vialCardSpeedTitle: '처리 속도',
@@ -2520,7 +2520,7 @@ const ES: PrismDictionary = {
   vialSubMain: 'Principal',
   vialSubSwarm: 'Sub',
   vialCardContextWindow: 'Ventana de Contexto',
-  vialCardActiveModel: 'Modelo Activo',
+  vialCardUsageModel: 'Modelo medido',
   vialCardUsed: 'usado',
   vialCardFree: 'libre',
   vialCardSpeedTitle: 'Rendimiento',
@@ -2901,7 +2901,7 @@ const FR: PrismDictionary = {
   vialSubMain: 'Principal',
   vialSubSwarm: 'Sous-agent',
   vialCardContextWindow: 'Fenetre de Contexte',
-  vialCardActiveModel: 'Modele Actif',
+  vialCardUsageModel: 'Modèle mesuré',
   vialCardUsed: 'utilise',
   vialCardFree: 'libre',
   vialCardSpeedTitle: 'Debit',
@@ -3282,7 +3282,7 @@ const DE: PrismDictionary = {
   vialSubMain: 'Haupt',
   vialSubSwarm: 'Sub',
   vialCardContextWindow: 'Kontextfenster',
-  vialCardActiveModel: 'Aktives Modell',
+  vialCardUsageModel: 'Gemessenes Modell',
   vialCardUsed: 'belegt',
   vialCardFree: 'frei',
   vialCardSpeedTitle: 'Durchsatz',
@@ -3663,7 +3663,7 @@ const TR: PrismDictionary = {
   vialSubMain: 'Ana',
   vialSubSwarm: 'Alt',
   vialCardContextWindow: 'Baglam Penceresi',
-  vialCardActiveModel: 'Etkin Model',
+  vialCardUsageModel: 'Ölçülen Model',
   vialCardUsed: 'kullanim',
   vialCardFree: 'bos',
   vialCardSpeedTitle: 'Verim',

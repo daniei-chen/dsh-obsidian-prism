@@ -45,6 +45,8 @@ export interface ContextPressureProjection {
   projectedTokens?: number
   /** Newest recorded route capacity; absent when no adapter advertised one. */
   contextWindow?: number
+  /** Route and capacity recorded when the latest provider usage was sampled. */
+  sampledContext?: { provider: string; model: string; contextWindow?: number | undefined }
 }
 
 /**

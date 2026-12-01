@@ -18,6 +18,11 @@ export interface TelemetryContextPressure {
   readonly pressureTokens?: number | undefined
   readonly projectedTokens?: number | undefined
   readonly contextWindow?: number | undefined
+  readonly sampledContext?: {
+    readonly provider: string
+    readonly model: string
+    readonly contextWindow?: number | undefined
+  } | undefined
 }
 
 /** Structural context-breakdown projection read from `useProjection('contextBreakdown')`. */
@@ -235,7 +240,8 @@ export function deriveSessionTelemetry(input: DeriveTelemetryInput): DerivedSess
     previousWarning = false,
   } = input
 
-  const rawWin = contextPressure?.contextWindow
+  const sampledContext = contextPressure?.sampledContext
+  const rawWin = sampledContext === undefined ? contextPressure?.contextWindow : sampledContext.contextWindow
   const maxTokens =
     typeof rawWin === 'number' && Number.isFinite(rawWin) && rawWin > 0
       ? rawWin
@@ -340,7 +346,7 @@ export function deriveSessionTelemetry(input: DeriveTelemetryInput): DerivedSess
     rounds,
     totalTokens,
     cacheHitRate,
-    model: activeModelLabel !== undefined && activeModelLabel.trim() !== '' ? activeModelLabel.trim() : latestModel,
+    model: sampledContext?.model || activeModelLabel?.trim() || latestModel,
     streaming: running,
     warning,
     critical,

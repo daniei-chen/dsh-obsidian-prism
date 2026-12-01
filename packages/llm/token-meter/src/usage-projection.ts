@@ -62,14 +62,22 @@ const tokenUsageStateSchema = z.object({
 
 type TokenUsageState = z.infer<typeof tokenUsageStateSchema>
 
+const requestContextSchema = z.object({
+  provider: z.string(),
+  model: z.string(),
+  contextWindow: z.number().int().positive().optional(),
+}).strict()
+
 const pressureSchema: z.ZodType<ContextPressureProjection> = z.object({
   pressureTokens: z.number().int().nonnegative().optional(),
   projectedTokens: z.number().int().nonnegative().optional(),
   contextWindow: z.number().int().positive().optional(),
-}).strict().transform(({ pressureTokens, projectedTokens, contextWindow }) => ({
+  sampledContext: requestContextSchema.optional(),
+}).strict().transform(({ pressureTokens, projectedTokens, contextWindow, sampledContext }) => ({
   ...pressureTokens === undefined ? {} : { pressureTokens },
   ...projectedTokens === undefined ? {} : { projectedTokens },
   ...contextWindow === undefined ? {} : { contextWindow },
+  ...sampledContext === undefined ? {} : { sampledContext },
 }))
 
 /** Prompt-side pressure of one request: input plus cache traffic, no output. */
@@ -93,7 +101,8 @@ declare module '@deepseek-ai/dsh-session-projection/types' {
 
 /** The context-pressure state schema and source of its inferred type. */
 const contextPressureStateSchema = z.object({
-  contextWindow: z.number().int().positive().optional(),
+  requestContext: requestContextSchema.optional(),
+  sampledContext: requestContextSchema.optional(),
   pressureTokens: z.number().int().nonnegative().optional(),
   surfaceTokens: z.number().int().nonnegative(),
   sampledSurfaceTokens: z.number().int().nonnegative().optional(),
@@ -155,9 +164,9 @@ export const tokenUsageProjectionDefinition = {
  *
  * Independent last-wins slots: the newest usage sample supplies the provider
  * numerator, the newest `request/context` record the denominator. Both are
- * whole values, so replay order alone decides the result and no cross-field
- * consistency is claimed — the pair is explicitly not one atomic request
- * observation (see {@link ContextPressureProjection}).
+ * whole values, so replay order alone decides the result. `sampledContext`
+ * retains the route metadata for displays that pair pressure with the
+ * capacity used when the sample was taken.
  *
  * `pressureTokens` is prompt-side only, so it holds still while a turn streams
  * and steps forward once the next request reports its usage. Because nothing
@@ -173,28 +182,26 @@ export const tokenUsageProjectionDefinition = {
  */
 export const contextPressureProjectionDefinition = {
   key: 'contextPressure',
-  stateVersion: 4,
+  stateVersion: 5,
   stateSchema: contextPressureStateSchema,
   init: () => ({ surfaceTokens: 0 }),
   apply: (state, event) => {
     const fold = foldSurfaceProjection(state.claim, event)
     let next = state
     if (event.type === 'request/context') {
-      const contextWindow = event.data.contextWindow
-      if (contextWindow !== state.contextWindow) {
-        if (contextWindow !== undefined) {
-          next = { ...next, contextWindow }
-        } else {
-          const { contextWindow: _removed, ...withoutContextWindow } = next
-          next = withoutContextWindow
-        }
+      const context = event.data
+      const previous = state.requestContext
+      if (previous === undefined || context.provider !== previous.provider || context.model !== previous.model
+        || context.contextWindow !== previous.contextWindow) {
+        next = { ...next, requestContext: context }
       }
     }
     const usage = usageOf(event)
     if (usage !== undefined) {
       const pressureTokens = pressureFrom(usage)
-      if (pressureTokens !== next.pressureTokens || next.sampledSurfaceTokens !== next.surfaceTokens) {
-        next = { ...next, pressureTokens, sampledSurfaceTokens: next.surfaceTokens }
+      if (pressureTokens !== next.pressureTokens || next.sampledSurfaceTokens !== next.surfaceTokens
+        || next.sampledContext !== next.requestContext) {
+        next = { ...next, pressureTokens, sampledSurfaceTokens: next.surfaceTokens, sampledContext: next.requestContext }
       }
     }
     if (fold.deltaTokens !== 0) {
@@ -208,8 +215,9 @@ export const contextPressureProjectionDefinition = {
   },
   wire: {
     viewSchema: pressureSchema,
-    view: ({ contextWindow, pressureTokens, surfaceTokens, sampledSurfaceTokens }) => ({
-      ...contextWindow === undefined ? {} : { contextWindow },
+    view: ({ requestContext, sampledContext, pressureTokens, surfaceTokens, sampledSurfaceTokens }) => ({
+      ...sampledContext === undefined ? {} : { sampledContext },
+      ...requestContext?.contextWindow === undefined ? {} : { contextWindow: requestContext.contextWindow },
       ...pressureTokens === undefined ? {} : { pressureTokens },
       ...pressureTokens === undefined || sampledSurfaceTokens === undefined
         ? {}

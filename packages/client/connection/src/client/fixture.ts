@@ -1019,20 +1019,16 @@ function contextBreakdownOf(log: readonly SessionEvent[]): FixtureContextBreakdo
   }
 }
 
-/** Latest log-only route context, or undefined before any request ran. */
-function lastRequestContext(
-  log: readonly SessionEvent[],
-): FixtureRequestContext | undefined {
+/** Latest recorded route, or undefined before the first request. */
+function lastRequestContext(log: readonly SessionEvent[]): FixtureRequestContext | undefined {
   const event = log.findLast(item => (item as { type: string }).type === 'request/context')
-  return event === undefined
-    ? undefined
-    : (event as unknown as { data: FixtureRequestContext }).data
+  return event === undefined ? undefined : (event as unknown as { data: FixtureRequestContext }).data
 }
 
 /**
  * Fixture parallel of token-meter's request-pressure projection: the last
- * provider-reported prompt size paired with the last recorded capacity. The
- * two need not come from one request — see the token-meter README. The host's
+ * provider-reported prompt size and its route alongside the newest recorded
+ * capacity. The host's
  * `projectedTokens` is deliberately absent: reproducing it would mean
  * reimplementing the estimator client-side, and every consumer falls back to
  * the bare sample, so a fixture-driven view simply lags a compaction the way
@@ -1040,19 +1036,26 @@ function lastRequestContext(
  */
 function contextPressureOf(
   log: readonly SessionEvent[],
-): { pressureTokens?: number; contextWindow?: number } {
+): { pressureTokens?: number; contextWindow?: number; sampledContext?: FixtureRequestContext } {
   let pressureTokens: number | undefined
+  let requestContext: FixtureRequestContext | undefined
+  let sampledContext: FixtureRequestContext | undefined
   for (const event of log) {
+    if ((event as { type: string }).type === 'request/context') {
+      requestContext = (event as unknown as { data: FixtureRequestContext }).data
+    }
     const sample = usageSampleOf(event)
     if (sample === undefined) continue
+    sampledContext = requestContext
     pressureTokens = sample.usage.inputTokens
       + (sample.usage.cacheReadTokens ?? 0)
       + (sample.usage.cacheWriteTokens ?? 0)
   }
-  const contextWindow = lastRequestContext(log)?.contextWindow
+  const contextWindow = requestContext?.contextWindow
   return {
     ...pressureTokens === undefined ? {} : { pressureTokens },
     ...contextWindow === undefined ? {} : { contextWindow },
+    ...sampledContext === undefined ? {} : { sampledContext },
   }
 }
 

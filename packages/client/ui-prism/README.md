@@ -123,6 +123,8 @@ Usage comes from real Harness session summaries and history backfill for at most
 
 Dashboard and composer telemetry receive live usage snapshots through native renderer-bound hooks; the dashboard receives a separate quota-refresh callback. The [native integration decision](../../../.agents/notes/implemented/architecture/2026-11-28-prism-native-layout-and-lifetime.md) describes subscription ownership.
 
+The vial shows estimated context for the model that supplied the latest usage sample. Selecting another model in the composer updates the vial's model and capacity when that model first reports usage. A sampled route without an advertised capacity has no vial percentage.
+
 ## Local gateway
 
 [prism-gateway.ts](src/host/prism-gateway.ts) applies loopback, authority/origin, and per-boot token checks to local theme endpoints. Host modules own file-path validation, preview restrictions, translation routing, and wallpaper media checks. Those mechanisms require their own tests; this README is not a complete security-audit claim.

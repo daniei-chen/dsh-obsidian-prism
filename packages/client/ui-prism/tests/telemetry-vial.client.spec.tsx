@@ -805,6 +805,17 @@ describe('Feature #17 telemetry-core & UsageCollector subagent split', () => {
 })
 
 describe('Feature #17 PrismTelemetryBar component', () => {
+  it('keeps usage attached to the sampled model and its capacity during a route change', () => {
+    const telemetry = deriveSessionTelemetry({
+      nodes: [], running: true, activeModelLabel: 'Next model',
+      contextPressure: { pressureTokens: 50_000, projectedTokens: 55_000, contextWindow: 256_000,
+        sampledContext: { provider: 'original-provider', model: 'sampled-model', contextWindow: 64_000 } },
+    })
+    expect(telemetry.model).toBe('sampled-model')
+    expect(telemetry.maxTokens).toBe(64_000)
+    expect(telemetry.usedFraction).toBe(55_000 / 64_000)
+  })
+
   function makeBarProps(overrides: {
     composerPhase?: 'blank' | 'draft' | 'active'
     pressure?: { projectedTokens: number; contextWindow: number }

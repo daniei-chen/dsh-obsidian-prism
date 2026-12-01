@@ -742,4 +742,47 @@ describe('web e2e: Prism native light reference surfaces', () => {
     await compareOrRefreshGolden(join(directory, 'ime.expected.json'), JSON.stringify(state, null, 2), mode)
     await composer.fill('')
   })
+
+  it('keeps context tied to the model that supplied usage until the new model reports', async () => {
+    const composer = page.locator('[data-composer-root] textarea')
+    const model = page.getByTestId('model-selector-trigger')
+    const assistant = page.locator('[data-assistant-markdown]')
+    const meter = page.locator('[data-ag-prism-pulse-bar] [data-card="context"]')
+    const card = page.getByRole('dialog', { name: 'Context Window' })
+    const usageModel = async () => {
+      await meter.click()
+      const row = card.getByText('Usage Model', { exact: true }).locator('..')
+      const value = await row.locator('span').last().innerText()
+      await page.keyboard.press('Escape')
+      await card.waitFor({ state: 'detached' })
+      return value
+    }
+    const send = async (text: string) => {
+      const prior = await assistant.count()
+      await composer.fill(text)
+      await composer.press('Enter')
+      await expect.poll(() => assistant.count(), { timeout: 30_000 }).toBeGreaterThan(prior)
+      await page.locator('[data-composer-stop]').waitFor({ state: 'detached' })
+    }
+    const initial = await model.getAttribute('data-model-id')
+    expect(initial).toBe('deepseek-v4-flash')
+    await send('Showcase markdown, tables, alerts, and long TypeScript code')
+    const beforeSelection = await usageModel()
+    await model.click()
+    const pro = page.locator('[data-model-selector-panel]').getByRole('menuitemradio', { name: /DeepSeek-V4-Pro/i })
+    await pro.click()
+    await expect.poll(() => model.getAttribute('data-model-id')).toBe('deepseek-v4-pro')
+    await page.keyboard.press('Escape')
+    await page.locator('[data-model-selector-panel]').waitFor({ state: 'detached' })
+    const afterSelection = await usageModel()
+    await send('Continue the example')
+    const afterUsage = await usageModel()
+    expect([beforeSelection, afterSelection, afterUsage]).toEqual(['deepseek-v4-flash', 'deepseek-v4-flash', 'deepseek-v4-pro'])
+    const directory = join(REPO_ROOT, 'apps/web/tests/snapshots/prism-context-details')
+    const mode = webSnapshotMode()
+    if (mode === 'refresh') mkdirSync(directory, { recursive: true })
+    await compareOrRefreshGolden(join(directory, 'usage-model.expected.json'), JSON.stringify({
+      beforeSelection, afterSelection, afterUsage,
+    }, null, 2), mode)
+  }, 90_000)
 })
