@@ -391,6 +391,35 @@ describe('Feature #17 PrismTelemetryBar component', () => {
     bar.collector.destroy()
   })
 
+  it('uses the sampled route instead of a newly selected model capacity and keeps the card usable', () => {
+    localStorage.setItem(CONTEXT_VIEW_STORAGE_KEY, 'ocean')
+    const bar = makeBarProps()
+    bar.projData['contextPressure'] = { projectedTokens: 0, contextWindow: 1_000_000,
+      sampledContext: { provider: 'legacy', model: 'sampled-without-capacity' } }
+    const view = render(<PrismTelemetryBar {...bar.props} />)
+    const trigger = view.getByRole('button', { name: 'Context Window Context capacity unavailable' })
+    fireEvent.click(trigger)
+    const card = view.getByRole('dialog')
+    expect(card.textContent).toContain('0 tok · used')
+    expect(card.textContent).toContain('sampled-without-capacity')
+    expect(card.querySelector('[data-prism-context-ocean], [data-layer-slice], [data-ag-pulse-compact]')).toBeNull()
+    expect(trigger.textContent).not.toContain('%')
+
+    bar.projData['contextPressure'] = { contextWindow: 1_000_000,
+      sampledContext: { provider: 'next', model: 'next-model', contextWindow: 1_000_000 } }
+    view.rerender(<PrismTelemetryBar {...bar.props} />)
+    expect(card.textContent).toContain('Context usage unavailable')
+    expect(card.textContent).not.toContain('0 tok · used')
+
+    bar.projData['contextPressure'] = { projectedTokens: 500_000, contextWindow: 1_000_000,
+      sampledContext: { provider: 'next', model: 'next-model', contextWindow: 1_000_000 } }
+    view.rerender(<PrismTelemetryBar {...bar.props} />)
+    expect(card.textContent).toContain('50% used · 50% free')
+    expect(card.querySelector('[data-prism-context-ocean]')).not.toBeNull()
+    view.unmount()
+    bar.collector.destroy()
+  })
+
   it.each([
     [0, '0%', '100%'],
     [1, '<0.1%', '>99.9%'],

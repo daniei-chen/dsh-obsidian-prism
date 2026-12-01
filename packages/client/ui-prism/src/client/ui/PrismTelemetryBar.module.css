@@ -87,6 +87,13 @@
   mask: radial-gradient(circle, transparent 4px, #000 4.5px);
 }
 
+.nativeTrigger[data-context-unavailable="1"] .contextRing {
+  box-sizing: border-box;
+  border: 2px dashed currentColor;
+  background: transparent;
+  mask: none;
+}
+
 .host[data-pv-warn="1"] .contextRing {
   --pv-ring-color: #f59e0b;
 }

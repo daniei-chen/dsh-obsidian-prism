@@ -4,9 +4,10 @@ import { join } from 'node:path'
 import type { Browser, Page } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import * as yaml from 'js-yaml'
+import { settingsNamespace } from '@deepseek-ai/dsh-settings'
 import { launchPrismBrowser } from '../../../tests/e2e-prism/helpers/browser.ts'
 import { startDshProcess, REPO_ROOT, WELCOME_NOTICE_VERSION, type DshProcessHandle } from '../../../tests/e2e-prism/helpers/dsh-process.ts'
-import { compareOrRefreshGolden, webSnapshotMode } from './scaffold.ts'
+import { compareOrRefreshGolden, launchWebScaffold, seedSession, webSnapshotMode } from './scaffold.ts'
 import { connectFreshWorkspace, newEnglishPage, readEnglishComposerPermission, saveFailureShot } from './support.ts'
 
 describe('web e2e: Prism native model catalog and whale habitat', () => {
@@ -363,5 +364,46 @@ describe('web e2e: Prism native model catalog and whale habitat', () => {
     await showWhale.click()
     await ocean.waitFor()
     expect(errors).toEqual([])
+  })
+
+  it('keeps sampled usage visible when the recorded model never supplied a capacity', async () => {
+    const fixture = join(REPO_ROOT, 'apps/web/tests/snapshots/prism-context-details')
+    const seeded = await launchWebScaffold()
+    let replay: Page | undefined
+    try {
+      await seeded.ctx.settings.mutate(settingsNamespace('ui-prism'), [{ op: 'set', path: ['enabled'], value: true }])
+      const id = await seedSession(seeded, readFileSync(join(fixture, 'missing-capacity.jsonl'), 'utf8'), 'prism-no-capacity')
+      replay = await newEnglishPage(browser, 720)
+      await replay.goto(seeded.baseUrl)
+      const ungrouped = replay.getByRole('treeitem', { name: 'Ungrouped', exact: true })
+      if (await ungrouped.getAttribute('aria-expanded') === 'false') await ungrouped.click()
+      await replay.locator(`[data-session-row][data-session-id="${id}"]`).click({ timeout: 10_000 })
+      await replay.getByText('Sample received.', { exact: true }).waitFor({ timeout: 10_000 })
+      await replay.setViewportSize({ width: 390, height: 700 })
+      const meter = replay.getByRole('button', { name: 'Context Window Context capacity unavailable' })
+      await meter.press('Enter', { timeout: 10_000 })
+      const card = replay.getByRole('dialog', { name: 'Context Window' })
+      await card.waitFor()
+      const report = {
+        summary: await card.locator('strong').first().innerText(),
+        knownUsage: await card.getByText('12.4k tok · used').count() === 1,
+        sampledModel: await card.getByText('sampled-without-capacity', { exact: true }).count() === 1,
+        occupancyDecorations: await card.locator('[data-prism-context-ocean], [data-layer-slice], [data-ag-pulse-compact]').count(),
+      }
+      expect(report).toEqual({
+        summary: 'Context capacity unavailable', knownUsage: true, sampledModel: true, occupancyDecorations: 0,
+      })
+      await compareOrRefreshGolden(join(fixture, 'missing-capacity.expected.json'), JSON.stringify(report, null, 2), webSnapshotMode())
+      await card.screenshot({ path: join(captures, 'context-missing-capacity.png') })
+      await replay.keyboard.press('Escape')
+      await card.waitFor({ state: 'detached' })
+      expect(await meter.evaluate(node => document.activeElement === node)).toBe(true)
+    } catch (error) {
+      if (replay !== undefined) await saveFailureShot(replay, 'prism-native-missing-capacity-failure')
+      throw error
+    } finally {
+      await replay?.close()
+      await seeded.close()
+    }
   })
 })

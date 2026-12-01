@@ -229,6 +229,8 @@ export type PrismI18nKey =
   | 'vialSubMain'
   | 'vialSubSwarm'
   | 'vialCardContextWindow'
+  | 'contextCapacityUnavailable'
+  | 'contextUsageUnavailable'
   | 'vialCardUsageModel'
   | 'vialCardUsed'
   | 'vialCardFree'
@@ -598,6 +600,8 @@ const ZH_CN: PrismDictionary = {
   vialSubMain: '主会话',
   vialSubSwarm: '子代理',
   vialCardContextWindow: '上下文窗口',
+  contextCapacityUnavailable: '未提供上下文容量',
+  contextUsageUnavailable: '未提供上下文用量',
   vialCardUsageModel: '用量采样模型',
   vialCardUsed: '已用',
   vialCardFree: '剩余',
@@ -965,6 +969,8 @@ const ZH_TW: PrismDictionary = {
   vialSubMain: '主工作階段',
   vialSubSwarm: '子代理',
   vialCardContextWindow: '上下文視窗',
+  contextCapacityUnavailable: '未提供上下文容量',
+  contextUsageUnavailable: '未提供上下文用量',
   vialCardUsageModel: '用量採樣模型',
   vialCardUsed: '已用',
   vialCardFree: '剩餘',
@@ -1332,6 +1338,8 @@ const EN: PrismDictionary = {
   vialSubMain: 'Main',
   vialSubSwarm: 'Sub',
   vialCardContextWindow: 'Context Window',
+  contextCapacityUnavailable: 'Context capacity unavailable',
+  contextUsageUnavailable: 'Context usage unavailable',
   vialCardUsageModel: 'Usage Model',
   vialCardUsed: 'used',
   vialCardFree: 'free',
@@ -1699,6 +1707,8 @@ const JA: PrismDictionary = {
   vialSubMain: 'メイン',
   vialSubSwarm: 'サブ',
   vialCardContextWindow: 'コンテキスト長',
+  contextCapacityUnavailable: 'コンテキスト容量は未提供です',
+  contextUsageUnavailable: 'コンテキスト使用量は未提供です',
   vialCardUsageModel: '使用量の計測モデル',
   vialCardUsed: '使用済み',
   vialCardFree: '空き',
@@ -2066,6 +2076,8 @@ const KO: PrismDictionary = {
   vialSubMain: '메인',
   vialSubSwarm: '서브',
   vialCardContextWindow: '컨텍스트 창',
+  contextCapacityUnavailable: '컨텍스트 용량 정보 없음',
+  contextUsageUnavailable: '컨텍스트 사용량 정보 없음',
   vialCardUsageModel: '사용량 측정 모델',
   vialCardUsed: '사용',
   vialCardFree: '여유',
@@ -2433,6 +2445,8 @@ const ES: PrismDictionary = {
   vialSubMain: 'Principal',
   vialSubSwarm: 'Sub',
   vialCardContextWindow: 'Ventana de Contexto',
+  contextCapacityUnavailable: 'Capacidad de contexto no disponible',
+  contextUsageUnavailable: 'Uso de contexto no disponible',
   vialCardUsageModel: 'Modelo medido',
   vialCardUsed: 'usado',
   vialCardFree: 'libre',
@@ -2800,6 +2814,8 @@ const FR: PrismDictionary = {
   vialSubMain: 'Principal',
   vialSubSwarm: 'Sous-agent',
   vialCardContextWindow: 'Fenetre de Contexte',
+  contextCapacityUnavailable: 'Capacité de contexte indisponible',
+  contextUsageUnavailable: 'Utilisation du contexte indisponible',
   vialCardUsageModel: 'Modèle mesuré',
   vialCardUsed: 'utilise',
   vialCardFree: 'libre',
@@ -3167,6 +3183,8 @@ const DE: PrismDictionary = {
   vialSubMain: 'Haupt',
   vialSubSwarm: 'Sub',
   vialCardContextWindow: 'Kontextfenster',
+  contextCapacityUnavailable: 'Kontextkapazität nicht verfügbar',
+  contextUsageUnavailable: 'Kontextnutzung nicht verfügbar',
   vialCardUsageModel: 'Gemessenes Modell',
   vialCardUsed: 'belegt',
   vialCardFree: 'frei',
@@ -3534,6 +3552,8 @@ const TR: PrismDictionary = {
   vialSubMain: 'Ana',
   vialSubSwarm: 'Alt',
   vialCardContextWindow: 'Baglam Penceresi',
+  contextCapacityUnavailable: 'Bağlam kapasitesi mevcut değil',
+  contextUsageUnavailable: 'Bağlam kullanımı mevcut değil',
   vialCardUsageModel: 'Ölçülen Model',
   vialCardUsed: 'kullanim',
   vialCardFree: 'bos',

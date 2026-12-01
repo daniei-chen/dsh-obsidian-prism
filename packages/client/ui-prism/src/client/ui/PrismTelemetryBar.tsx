@@ -180,18 +180,20 @@ export function PrismTelemetryBar({
   const sampledContext = contextPressure?.sampledContext
   const capacity = sampledContext === undefined ? contextPressure?.contextWindow : sampledContext.contextWindow
   const reportedTokens = contextPressure?.projectedTokens ?? contextPressure?.pressureTokens
+  const hasUse = reportedTokens !== undefined && Number.isFinite(reportedTokens) && reportedTokens >= 0
+  const hasCapacity = capacity !== undefined && Number.isFinite(capacity) && capacity > 0
+  const hasOccupancy = hasUse && hasCapacity
   const hiddenByState =
     !settings.enabled
     || settings.telemetryModule === 'off'
     || composerPhase === 'blank'
-    || reportedTokens === undefined || !Number.isFinite(reportedTokens) || reportedTokens < 0
-    || capacity === undefined || !Number.isFinite(capacity) || capacity <= 0
+    || (!hasUse && sampledContext === undefined)
 
   const panelPosition = useTelemetryPopoverPosition({
     open: !hiddenByState && openCard !== 'none',
     anchorRef: triggerRef,
     panelRef,
-    layoutKey: `${openCard}:${contextView}`,
+    layoutKey: `${openCard}:${contextView}:${hasOccupancy}`,
   })
   const isPanelPositioned = panelPosition !== null
 
@@ -220,7 +222,7 @@ export function PrismTelemetryBar({
       activeModelLabel: domModelLabel,
       previousWarning: prevWarnRef.current,
     })
-    prevWarnRef.current = next.warning
+    prevWarnRef.current = hasOccupancy && next.warning
     return next
   }, [
     nodes,
@@ -231,6 +233,7 @@ export function PrismTelemetryBar({
     sessionStats,
     subagentSplit,
     domModelLabel,
+    hasOccupancy,
   ])
 
   useEffect(() => {
@@ -266,6 +269,8 @@ export function PrismTelemetryBar({
   const usedPercent = formatContextPercent(telemetry.usedFraction)
   const freePercent = formatContextPercent(telemetry.usedFraction, true)
   const usedAngle = `${(telemetry.usedFraction * 360).toFixed(1)}deg`
+  const missingContext = t(hasUse ? 'contextCapacityUnavailable' : 'contextUsageUnavailable')
+  const contextLabel = `${t('vialCardContextWindow')} ${hasOccupancy ? usedPercent : missingContext}`
   const isDark = colorScheme === 'dark'
 
   const sliceKey = telemetry.critical
@@ -346,8 +351,8 @@ export function PrismTelemetryBar({
       data-ag-prism-fallback="1"
       data-ag-prism-owned="1"
       data-prism-context-view={contextView}
-      data-pv-warn={telemetry.warning ? '1' : undefined}
-      data-pv-crit={telemetry.critical ? '1' : undefined}
+      data-pv-warn={hasOccupancy && telemetry.warning ? '1' : undefined}
+      data-pv-crit={hasOccupancy && telemetry.critical ? '1' : undefined}
       onKeyDown={(event) => {
         if (openCard === 'none' || event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing) return
         event.stopPropagation()
@@ -376,18 +381,19 @@ export function PrismTelemetryBar({
         type="button"
         className={css.nativeTrigger}
         data-card="context"
-        aria-label={`${t('vialCardContextWindow')} ${usedPercent}`}
-        title={`${t('vialCardContextWindow')} ${usedPercent}`}
+        data-context-unavailable={hasOccupancy ? undefined : '1'}
+        aria-label={contextLabel}
+        title={contextLabel}
         aria-haspopup="dialog"
         aria-expanded={openCard === 'context'}
         onClick={(event) => { openerRef.current = event.currentTarget; toggleCard('context') }}
       >
         <span
           className={css.contextRing}
-          style={{ ['--used-angle' as string]: usedAngle }}
+          style={hasOccupancy ? { ['--used-angle' as string]: usedAngle } : undefined}
           aria-hidden="true"
         />
-        <span className={css.inlinePercent}>{usedPercent}</span>
+        {hasOccupancy && <span className={css.inlinePercent}>{usedPercent}</span>}
       </button>
 
       {openCard === 'speed' && createPortal(
@@ -435,7 +441,7 @@ export function PrismTelemetryBar({
           <div className={css.pvMain}>
             <div className={css.heading}>
               <h2 className={css.headingTitle}>{t('vialCardContextWindow')}</h2>
-              <span className={css.pvActs}>
+              {hasOccupancy && <span className={css.pvActs}>
                 <button
                   type="button"
                   className={css.pvCmp}
@@ -457,15 +463,16 @@ export function PrismTelemetryBar({
                 >
                   {t('contextOceanView')}
                 </button>
-              </span>
+              </span>}
             </div>
 
             <div className={css.summary}>
-              <strong>{`${usedPercent} ${t('vialCardUsed')} · ${freePercent} ${t('vialCardFree')}`}</strong>
-              <span>{`${rightReadout} tok`}</span>
+              <strong>{hasOccupancy ? `${usedPercent} ${t('vialCardUsed')} · ${freePercent} ${t('vialCardFree')}` : missingContext}</strong>
+              {hasOccupancy && <span>{`${rightReadout} tok`}</span>}
+              {!hasOccupancy && hasUse && <span>{`${formatTelemetryTokens(reportedTokens)} tok · ${t('vialCardUsed')}`}</span>}
             </div>
 
-            {contextView === 'ocean' && (
+            {hasOccupancy && contextView === 'ocean' && (
               <div
                 aria-hidden="true"
                 className={css.ocean}
@@ -488,7 +495,7 @@ export function PrismTelemetryBar({
               </div>
             )}
 
-            <div className={css.pvBw} data-warn={telemetry.critical ? '1' : undefined}>
+            {hasOccupancy && <div className={css.pvBw} data-warn={telemetry.critical ? '1' : undefined}>
               <div className={css.pvTrk}>
                 {([0, 1, 2] as const).map((idx) => {
                   const ratio = telemetry.ratios[idx]
@@ -518,7 +525,7 @@ export function PrismTelemetryBar({
                 <span data-ag-pulse-telemetry-left="">{leftReadout}</span>
                 <span>{rightReadout}</span>
               </div>
-            </div>
+            </div>}
 
             <div className={css.contextDetails}>
               <div className={css.metaRow}>
