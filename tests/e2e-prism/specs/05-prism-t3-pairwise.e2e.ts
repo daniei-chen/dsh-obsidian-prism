@@ -211,23 +211,18 @@ describe('Prism Tier 3 Cross-Feature Pairwise Combination Specs (T3-01..T3-24)',
     }
   })
 
-  it('T3-05: motionLevel="off" pauses animations across Water Vial, Ripple, Deepy Whale, and SVG Icons', async () => {
+  it('T3-05: motionLevel="off" pauses animations in the whale context view, ripple, companion and icons', async () => {
+    const motionOff = await startDshProcess({
+      useMock: true, themePreference: 'dark',
+      uiPrismSeed: { motionLevel: 'off', homeRipple: true, mascot: 'whale', telemetryModule: 'on' },
+    })
     const { context, page } = await openPrismPage(browser)
     const tripwire = attachTripwire(page)
     try {
-      await page.goto(proc.baseUrl, { waitUntil: 'load' })
+      await page.goto(motionOff.baseUrl, { waitUntil: 'load' })
       await assertAppReady(page)
 
-      const panel = await openPrismControlCenter(page)
-      await setPrismOption(panel, 'motionLevel', 'off', /^Off$|关闭/i)
-      await setPrismToggle(panel, 'homeRipple', true, /Home Ripple|首页波纹/i)
-      await selectPrismTab(panel, 'workspace', /Workspace|工作区/i)
-      await setPrismOption(panel, 'mascot', 'whale', /Whale|Deepy|鲸鱼/i)
-      await selectPrismTab(panel, 'modules', /Modules|模块/i)
-      await setPrismOption(panel, 'telemetryModule', 'on', /^On$|开启/i)
-      await closeSettingsModal(page)
-
-      expect(await page.evaluate(() => document.documentElement.getAttribute('data-ag-cs-motion'))).toBe('off')
+      await expect.poll(() => page.locator('html').getAttribute('data-ag-cs-motion')).toBe('off')
       expect(await page.locator('.ag-cs-mascot-stage').count()).toBe(1)
 
       expect(await page.locator('.ag-cs-ripple-host, .ag-cs-conv-aura-host').count()).toBe(0)
@@ -238,7 +233,7 @@ describe('Prism Tier 3 Cross-Feature Pairwise Combination Specs (T3-01..T3-24)',
       const snap2 = await whaleCanvas.evaluate(el => (el as HTMLCanvasElement).toDataURL())
       expect(snap2).toBe(snap1)
 
-      await connectWorkspace(page, proc.workspaceCwd)
+      await connectWorkspace(page, motionOff.workspaceCwd)
       await sendPrompt(page, 'Hello motion off telemetry bar')
       await waitForSettledReply(page, 45_000)
       const contextCard = await openPrismTelemetryContext(page)
@@ -251,13 +246,12 @@ describe('Prism Tier 3 Cross-Feature Pairwise Combination Specs (T3-01..T3-24)',
       const iconAnimDuration = await page.locator('[data-settings-trigger] svg').first().evaluate(
         el => getComputedStyle(el).animationDuration,
       )
-      expect(iconAnimDuration).toMatch(/^0s$/)
+      expect(Number.parseFloat(iconAnimDuration)).toBeLessThan(0.001)
 
-      await resetPrismToDefaults(page)
       await tripwire.assertClean()
     } finally {
-      await resetPrismToDefaults(page).catch(() => {})
       await context.close()
+      await motionOff.stop()
     }
   })
 

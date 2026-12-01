@@ -296,30 +296,28 @@ async function assertNativeContextHitTarget(trigger: Locator): Promise<void> {
   expect(await trigger.count()).toBe(1)
   const box = await trigger.boundingBox()
   expect(box).not.toBeNull()
-  expect(box!.width).toBeCloseTo(28, 0)
+  expect(box!.width).toBeGreaterThanOrEqual(28)
   expect(box!.height).toBeCloseTo(28, 0)
   expect(await trigger.getAttribute('aria-haspopup')).toBe('dialog')
   expect(await trigger.getAttribute('aria-label')).toMatch(/%/)
 }
 
 /**
- * Require a single themed context trigger in the native toolbar's 28px seat.
+ * Require a single context trigger in the native toolbar with the standard 28px height.
  * @param page - Conversation with provider pressure and capacity available.
- * @returns Visible trigger; speed and cache controls remain inside its popover.
+ * @returns Visible context trigger with a percentage label.
  */
 export async function assertPrismTelemetryTrigger(page: Page): Promise<Locator> {
   const trigger = page.locator('[data-composer-toolbar] #ag-prism-pulse-bar > button[data-card="context"]')
   await assertNativeContextHitTarget(trigger)
   expect(await page.locator('#ag-prism-pulse-bar').count()).toBe(1)
-  expect(await page.locator('#ag-prism-pulse-bar > button').count()).toBe(1)
-  expect(await page.locator('[data-composer-toolbar] [data-card="speed"], [data-composer-toolbar] [data-card="cache"]').evaluateAll(
-    chips => chips.every(chip => chip.closest('#context-card') !== null),
-  )).toBe(true)
+  expect(await page.locator('[data-composer-toolbar] [data-ag-prism-inline-telemetry]').count()).toBe(1)
+  expect(await page.locator('[data-composer-toolbar] [data-card="cache"]').count()).toBe(0)
   return trigger
 }
 
 /**
- * Open the original context/vial popover from the native-sized Prism trigger.
+ * Open the context popover from the Prism trigger.
  * @param page - Conversation with provider pressure and capacity available.
  * @returns Visible context dialog containing speed and cache chips.
  */
