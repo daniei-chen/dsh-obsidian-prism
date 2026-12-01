@@ -14,6 +14,8 @@ The Harness model menu owns selection and provider browsing. Prism supplies mode
 
 The context popover renders a rightward breaking wave with the pixel whale behind the crest. The water ends at the fraction given by estimated tokens and advertised capacity from the latest sampled model. The toggle hides the decorative view and persists the choice. Both views retain the figures and size. With motion enabled, the wave sweeps in on open and moves when the sampled position changes. The wave uses a lower crest below 10% occupancy. Escape belongs to the active card and leaves composition events alone. The `/compact` action writes to the owning native editor only when the input is idle and empty.
 
+The illustration mirrors the bundled sprite to face right and clips its tail so it can move independently. A short glide conveys the direction when the popover opens. Keeping the repeating motion at the tail leaves the whale near the same point as the user reads the figures. CSS ties both movements to the open view and removes them when motion is disabled or the system prefers reduced motion.
+
 ## Consequences
 
 The assembled browser tests exercise native Flash, Pro and manually configured model selection, draft and permission retention, viewport constraints, sample attribution and the compact choice. Component tests cover telemetry details, focus return and the missing context state. The packaged README records user controls. A local mock supplies provider usage in the browser scenarios.

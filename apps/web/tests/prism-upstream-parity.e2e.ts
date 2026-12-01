@@ -5,6 +5,7 @@ import { chromium, type Browser, type Page } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import * as yaml from 'js-yaml'
 import { startDshProcess, REPO_ROOT, WELCOME_NOTICE_VERSION, type DshProcessHandle } from '../../../tests/e2e-prism/helpers/dsh-process.ts'
+import { compareOrRefreshGolden, webSnapshotMode } from './scaffold.ts'
 import { connectFreshWorkspace, newEnglishPage, readEnglishComposerPermission, saveFailureShot } from './support.ts'
 
 describe('web e2e: Prism native model catalog and whale habitat', () => {
@@ -216,6 +217,7 @@ describe('web e2e: Prism native model catalog and whale habitat', () => {
   })
 
   it('positions the whale from the host sample and keeps numeric context visible in compact mode', async () => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.setViewportSize({ width: 1280, height: 720 })
     const editor = page.locator('[data-composer-root] textarea')
     await editor.fill('Reply with a short greeting')
@@ -227,6 +229,7 @@ describe('web e2e: Prism native model catalog and whale habitat', () => {
     const card = page.getByRole('dialog', { name: 'Context Window' })
     const ocean = card.locator('[data-prism-context-ocean]')
     const wave = ocean.locator('[data-prism-context-wave]')
+    const whale = ocean.locator('[data-prism-context-whale]')
     const summary = card.locator('strong').first()
     const depth = await ocean.evaluate(el => Number.parseFloat((el as HTMLElement).style.getPropertyValue('--prism-depth')))
     expect(depth).toBeGreaterThanOrEqual(43.6)
@@ -239,6 +242,44 @@ describe('web e2e: Prism native model catalog and whale habitat', () => {
       return Math.abs(water.width - stage.clientWidth * Number.parseFloat(stage.style.getPropertyValue('--prism-depth')) / 100)
     })
     await expect.poll(waveEdge).toBeLessThan(1)
+    const motion = await whale.evaluate((el) => {
+      const body = el.querySelector('img')!
+      const tail = el.querySelector<HTMLElement>('[data-prism-context-tail]')!
+      const arrival = el.getAnimations()[0]!
+      const stroke = tail.getAnimations()[0]!
+      const arrivalTiming = arrival.effect!.getComputedTiming()
+      const strokeTiming = stroke.effect!.getComputedTiming()
+      arrival.pause()
+      stroke.pause()
+      const sample = (progress: number) => {
+        arrival.currentTime = (arrivalTiming.delay ?? 0) + Number(arrivalTiming.duration) * progress
+        return el.getBoundingClientRect()
+      }
+      const start = sample(0.15)
+      const middle = sample(0.5)
+      const end = sample(1)
+      const strokeTip = (progress: number) => {
+        stroke.currentTime = (strokeTiming.delay ?? 0) + Number(strokeTiming.duration) * progress
+        const style = getComputedStyle(tail)
+        const tipX = tail.clientWidth * (11 / 128)
+        return new DOMMatrix(style.transform).b * (tipX - Number.parseFloat(style.transformOrigin))
+      }
+      return {
+        facesRight: new DOMMatrix(getComputedStyle(body).transform).a < 0,
+        swimsRight: start.x < middle.x && middle.x < end.x,
+        glide: end.x - start.x,
+        dip: Math.abs(start.y - end.y),
+        strokeRange: Math.abs(strokeTip(0.35) - strokeTip(0.65)),
+      }
+    })
+    expect(motion.facesRight).toBe(true)
+    expect(motion.swimsRight).toBe(true)
+    expect(motion.glide).toBeGreaterThan(1)
+    expect(motion.glide).toBeLessThan(8)
+    expect(motion.dip).toBeLessThan(2)
+    expect(motion.strokeRange).toBeGreaterThan(1)
+    expect(motion.strokeRange).toBeLessThan(3)
+    expect(await waveEdge()).toBeLessThan(1)
     await card.screenshot({ path: join(captures, 'context-whale-dark.png') })
     await page.setViewportSize({ width: 320, height: 568 })
     await expect.poll(() => card.evaluate((el) => {
@@ -247,10 +288,14 @@ describe('web e2e: Prism native model catalog and whale habitat', () => {
         && el.scrollWidth <= el.clientWidth
     })).toBe(true)
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    expect(await wave.evaluate(el => el.getAnimations().some(animation => animation.playState === 'running'))).toBe(false)
+    const staticScene = await ocean.evaluate(el => el.getAnimations({ subtree: true }).length === 0)
+    expect(staticScene).toBe(true)
     expect(await waveEdge()).toBeLessThan(1)
-    expect(await ocean.locator('img').evaluate(el => Number.parseFloat(getComputedStyle(el).transitionDuration))).toBeLessThan(0.001)
+    expect(await whale.evaluate(el => Number.parseFloat(getComputedStyle(el).transitionDuration))).toBeLessThan(0.001)
     await card.screenshot({ path: join(captures, 'context-whale-narrow.png') })
+    await compareOrRefreshGolden(join(REPO_ROOT, 'apps/web/tests/snapshots/prism-context-details/swim.expected.json'), JSON.stringify({
+      facesRight: motion.facesRight, swimsRight: motion.swimsRight, staticWithReducedMotion: staticScene,
+    }, null, 2), webSnapshotMode())
     const showWhale = card.getByRole('button', { name: 'Whale view' })
     await showWhale.click()
     await ocean.waitFor({ state: 'detached' })

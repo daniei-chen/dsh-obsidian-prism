@@ -310,7 +310,7 @@ describe('web e2e: Prism native light reference surfaces', () => {
     const ocean = card.locator('[data-prism-context-ocean]')
     await ocean.waitFor()
     expect(await card.locator('canvas').count()).toBe(0)
-    await expect.poll(() => ocean.locator('img').evaluate(el => (el as HTMLImageElement).naturalWidth)).toBe(128)
+    await expect.poll(() => ocean.locator('img').first().evaluate(el => (el as HTMLImageElement).naturalWidth)).toBe(128)
     const depth = await ocean.evaluate(el => Number.parseFloat((el as HTMLElement).style.getPropertyValue('--prism-depth')))
     const used = await card.locator('strong').first().innerText()
     expect(depth).toBeGreaterThan(0)

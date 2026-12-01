@@ -280,14 +280,37 @@
 }
 
 .oceanWhale {
+  /* The tail meets the body at column 44 of the 128px sprite when facing right. */
+  --fluke-width: 34.375%;
   position: absolute;
   top: 41px;
-  left: clamp(24px, calc(var(--prism-depth) - 53px), calc(100% - 24px));
+  left: clamp(30px, calc(var(--prism-depth) - 53px), calc(100% - 24px));
   width: 46px;
   height: 23px;
-  transform: translateX(-50%);
+  translate: -50%;
   image-rendering: pixelated;
   filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--ocean-deep) 44%, transparent));
+}
+
+.oceanWhale img,
+.oceanWhaleTail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.oceanWhale img {
+  transform: scaleX(-1);
+}
+
+.oceanWhaleBody {
+  clip-path: inset(0 var(--fluke-width) 0 0);
+}
+
+.oceanWhaleTail {
+  clip-path: inset(0 calc(100% - var(--fluke-width)) 0 0);
+  transform-origin: var(--fluke-width) 50%;
 }
 
 .ocean[data-calm="1"] .oceanCrest {
@@ -305,8 +328,14 @@
 }
 
 @keyframes whaleArrival {
-  from { opacity: 0; transform: translate(-50%, 4px); }
-  to { opacity: 1; transform: translate(-50%, 0); }
+  from { opacity: 0; transform: translate(-7px, 1px); }
+  to { opacity: 1; transform: translate(0, 0); }
+}
+
+@keyframes whaleFinStroke {
+  0%, 100% { transform: skewY(0deg); }
+  32% { transform: skewY(6deg); }
+  63% { transform: skewY(-4deg); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -316,8 +345,12 @@
   }
 
   .ocean:not([data-motion="off"]) .oceanWhale {
-    animation: whaleArrival 420ms 100ms ease-out both;
+    animation: whaleArrival 600ms 190ms cubic-bezier(0.22, 0.68, 0.29, 1) both;
     transition: left 420ms cubic-bezier(0.22, 0.8, 0.23, 1);
+  }
+
+  .ocean:not([data-motion="off"]) .oceanWhaleTail {
+    animation: whaleFinStroke 2100ms 190ms ease-in-out infinite;
   }
 }
 

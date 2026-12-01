@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-01-prism-whale-context.md
-2026-12-01-prism-whale-context.md: 22fc018ca5cbe32713a915c218ae942b429907cb
-2026-12-01-prism-whale-context.zh.md: deb8ff63a1f37f617da2f28dec2889f143bffd8a
+2026-12-01-prism-whale-context.md: 1a6db210aa99613938b1a4e9896d67280281a18e
+2026-12-01-prism-whale-context.zh.md: 1e5aa817e1c36da022f46f43b7edb157be1aa880

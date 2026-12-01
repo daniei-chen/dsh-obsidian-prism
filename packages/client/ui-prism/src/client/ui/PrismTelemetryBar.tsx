@@ -478,7 +478,12 @@ export function PrismTelemetryBar({
                   <span className={css.oceanWake} />
                   <span className={css.oceanCrest} />
                 </div>
-                <img className={css.oceanWhale} src={DEEPY_WHALE_ART_URL} alt="" draggable={false} />
+                <span className={css.oceanWhale} data-prism-context-whale="">
+                  <img className={css.oceanWhaleBody} src={DEEPY_WHALE_ART_URL} alt="" draggable={false} />
+                  <span className={css.oceanWhaleTail} data-prism-context-tail="">
+                    <img src={DEEPY_WHALE_ART_URL} alt="" draggable={false} />
+                  </span>
+                </span>
               </div>
             )}
 
