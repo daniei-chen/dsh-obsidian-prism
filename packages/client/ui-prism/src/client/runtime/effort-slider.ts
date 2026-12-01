@@ -828,7 +828,7 @@ export class EffortSliderController {
     }
   }
 
-  private renderStars(doc: Document, starsEl: HTMLElement, targetPct: number): void {
+  private renderStars(doc: Document, starsEl: HTMLElement, targetPct: number, energy?: number): void {
     // Rate follows the adapter's normalized ladder independently of knob motion.
     const duration = 6.4 / (1 + 7 * clamp01(targetPct))
     starsEl.style.setProperty('--ces-star-duration', `${duration.toFixed(3)}s`)
@@ -849,7 +849,7 @@ export class EffortSliderController {
     for (const p of EFFORT_PARTICLES) {
       const star = starsEl.children[p.id] as HTMLElement | undefined
       if (star !== undefined) {
-        star.hidden = p.threshold > targetPct + 0.02
+        star.hidden = energy === undefined ? p.threshold > targetPct + 0.02 : p.id >= Math.round(energy * PARTICLE_COUNT)
         star.style.setProperty('--ces-star-delay', `${(-p.phase * duration).toFixed(2)}s`)
       }
     }
@@ -1033,15 +1033,47 @@ export class EffortSliderController {
     }
 
     const doc = this.doc
+    const starfield = cv === null
+    if (starfield) {
+      track.toggleAttribute('data-ces-static', this.config.reduceMotion)
+      const fill = doc.createElement('div')
+      fill.className = 'ces-fill'
+      fill.setAttribute('aria-hidden', 'true')
+      const sheen = doc.createElement('span')
+      sheen.className = 'ces-energy-sheen'
+      fill.appendChild(sheen)
+      track.appendChild(fill)
+    }
     let starsEl: HTMLElement | null = null
     if (hideLock && (this.config.effortSliderMaterial === 'starfield' || (sliderSettings.motion === 'full' && !this.config.reduceMotion))) {
       starsEl = doc.createElement('div')
       starsEl.className = 'ces-stars'
       starsEl.setAttribute('aria-hidden', 'true')
       starsEl.setAttribute('data-star-motion', !this.config.reduceMotion && (this.config.effortSliderMaterial === 'starfield' || sliderSettings.motion === 'full') ? 'full' : 'static')
-      this.renderStars(doc, starsEl, targetPct)
       track.appendChild(starsEl)
     }
+
+    const syncMaterial = (ladder: typeof info.efforts, index: number, position: number): void => {
+      if (!starfield) {
+        if (starsEl !== null) this.renderStars(doc, starsEl, position)
+        return
+      }
+      const locked = this.modelState?.locked === true || ladder.length < 2
+      const offIndex = ladder[0]?.id === undefined ? 1 : 0
+      const offId = ladder[offIndex]?.id
+      const hasOff = offId === 'off' || offId === 'none'
+      const off = hasOff && index === offIndex
+      const start = hasOff && offIndex + 1 < ladder.length - 1 ? pctFromIndex(offIndex + 1, ladder.length) : 0
+      const energy = locked || off ? 0 : clamp01((position - start) / (1 - start))
+      row.toggleAttribute('data-ces-max', !off && !locked && index === ladder.length - 1)
+      track.toggleAttribute('data-ces-off', off)
+      track.style.setProperty('--ces-energy', energy.toFixed(3))
+      if (starsEl !== null) {
+        this.renderStars(doc, starsEl, energy, energy)
+        starsEl.style.opacity = energy === 0 ? '0' : (0.6 + 0.4 * energy).toFixed(3)
+      }
+    }
+    syncMaterial(info.efforts, info.currentIdx, targetPct)
 
     let ticksEl: HTMLElement | null = null
     const tickEls: HTMLSpanElement[] = []
@@ -1100,9 +1132,7 @@ export class EffortSliderController {
           if (tick === undefined) continue
           tick.className = i <= clamped && controls.sliderSettings.ticks === 'highlight' ? 'ces-tick is-on' : 'ces-tick'
         }
-        if (starsEl !== null) {
-          this.renderStars(doc, starsEl, nextPct)
-        }
+        syncMaterial(curInfo.efforts, clamped, nextPct)
         if (controls.sliderSettings.motion === 'quick' || this.config.reduceMotion) {
           this.motionState.x = nextPct
           this.motionState.v = 0
@@ -1146,9 +1176,7 @@ export class EffortSliderController {
           if (tick === undefined) continue
           tick.className = i <= visibleIdx && nextSliderSettings.ticks === 'highlight' ? 'ces-tick is-on' : 'ces-tick'
         }
-        if (starsEl !== null) {
-          this.renderStars(doc, starsEl, visiblePct)
-        }
+        syncMaterial(nextInfo.efforts, visibleIdx, visiblePct)
         const off = knobOffsetOf(this.motionState.x)
         track.style.setProperty('--ces-fill', off)
         /* v8 ignore next -- knob non-null when hideLock creates slider */

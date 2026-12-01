@@ -25,6 +25,6 @@ At the threshold: finish/record the current coherent edit, persist up-to-date ve
 
 ## Current working record
 
-Read [PRISM-PLAN.md](PRISM-PLAN.md), current `git status`, source, and current logs before proceeding. Current work is uncommitted after the imported baseline `a97ef26`; the goal remains active. The repository includes the Harness workspace for reproducible integration, not merely the theme package.
+Read [PRISM-PLAN.md](PRISM-PLAN.md), current `git status`, source, and current logs before proceeding. The GitHub milestone through `b2f94f6` publishes the integrated Harness workspace, Prism source and bilingual README to `main`. The goal remains active. The user permits observing their installed Antigravity and uses the DSH effort slider credited upstream as the reference for this control.
 
 The ignored local continuation-state file locates reference checkouts, screenshots, logs, and live process handles. No full fidelity, real API, platform matrix, or release-readiness claim is established.

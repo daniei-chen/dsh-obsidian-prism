@@ -114,10 +114,32 @@ describe('web e2e: Prism native light reference surfaces', () => {
     const panel = page.locator('[data-model-selector-panel]')
     const slider = panel.getByRole('slider')
     await slider.waitFor()
-    await slider.press('End')
-    await expect.poll(() => trigger.getAttribute('data-effort-id')).toBe('max')
     expect(await panel.locator('[data-effort-material="starfield"]').count()).toBe(1)
     expect(await panel.locator('canvas').count()).toBe(0)
+    const tiers = []
+    for (const [key, effort, position, stars] of [
+      ['Home', 'off', 0, 0], ['ArrowRight', 'low', 1 / 3, 0], ['ArrowRight', 'high', 2 / 3, 11], ['End', 'max', 1, 22],
+    ] as const) {
+      await slider.press(key)
+      await expect.poll(() => trigger.getAttribute('data-effort-id')).toBe(effort)
+      await expect.poll(() => panel.getAttribute('aria-busy')).toBe('false')
+      const row = panel.locator('[data-effort-material="starfield"]')
+      const fill = slider.locator('.ces-fill')
+      await expect.poll(() => fill.evaluate((el, fraction) => {
+        const track = el.parentElement!.getBoundingClientRect()
+        const width = el.getBoundingClientRect().width
+        const target = 14 + (track.width - 28) * fraction
+        return Math.abs(width - target)
+      }, position)).toBeLessThan(1)
+      const visibleStars = await slider.locator('.ces-star:not([hidden])').count()
+      const filled = await fill.evaluate(el => getComputedStyle(el).visibility === 'visible')
+      const glow = await row.getAttribute('data-ces-max') !== null
+      expect([filled, glow, visibleStars]).toEqual([effort !== 'off', effort === 'max', stars])
+      tiers.push({ effort, filled, glow, visibleStars })
+      await panel.screenshot({ path: join(captures, `implementation-effort-${effort}.png`) })
+    }
+    await compareOrRefreshGolden(join(REPO_ROOT, 'apps/web/tests/snapshots/prism-effort-starfield/tiers.expected.json'),
+      JSON.stringify(tiers, null, 2), webSnapshotMode())
     writeFileSync(join(captures, 'implementation-model-effort-starfield-default.aria.md'), `${await panel.ariaSnapshot()}\n`)
     await panel.screenshot({ path: join(captures, 'implementation-model-effort-starfield-default.png') })
     await slider.press('Escape')
@@ -276,6 +298,7 @@ describe('web e2e: Prism native light reference surfaces', () => {
         expect(await panel.locator('canvas').count()).toBe(material === 'crystal' ? 1 : 0)
         if (material === 'starfield') {
           expect(await panel.locator('.ces-star').first().evaluate(el => getComputedStyle(el).animationName)).toBe('none')
+          expect(await panel.locator('.ces-energy-sheen').evaluate(el => getComputedStyle(el).display)).toBe('none')
         }
         await slider.press('Home')
         await slider.press('End')

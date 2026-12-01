@@ -17,7 +17,7 @@ This independent community project is based on **Obsidian Prism by RMvdesi** and
 | Feature | What you can do |
 | --- | --- |
 | **Optical theme** | Choose from four dark and light looks. Tune typography, ambient light, motion, and optional wallpaper in **Settings → Prism**. |
-| **Native model controls** | Explore the live catalog in a flat 2D picker or switch to an optional 3D keyboard. Use the native menu for everyday model and effort changes. |
+| **Native model controls** | Explore the live catalog in a flat 2D picker or optional 3D keyboard. Adjust reasoning effort in the model menu, where the slider fills from blue to violet as effort rises. [Slider preview](docs/assets/readme/effort-slider.png) |
 | **Context and usage** | Open the context meter beside the composer to see available usage, cache, and capacity data. |
 | **Pixel whale and Home Studio** | Add a habitat for the whale or open the optional dashboard above the composer. Close it to return to the classic home with your draft intact. |
 | **Harness integration** | Keep the familiar sidebar, workspaces, conversation layout, and permission controls. Manage Prism from the native Settings screen. |
