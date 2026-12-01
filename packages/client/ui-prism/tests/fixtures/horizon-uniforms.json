@@ -1,0 +1,107 @@
+{
+  "source": "https://github.com/RMvdesi/obsidian-prism/blob/bf64fdc9ced2e485b60816e334601a565e1e144b/ripple-core.js",
+  "sourceSha256": "0b1674eadf60343112b7896464d33e6962ac2ab17fdf628b063d66e2bed973b2",
+  "shaderSha256": "ac44eb47fb50d646fd99584fd62db719e78ed68093a2d1cbedeeedbf630c4601",
+  "phases": [
+    [
+      0.52,
+      0.26,
+      0,
+      0.72,
+      0
+    ],
+    [
+      0.73,
+      0.41,
+      0.45,
+      1.2,
+      1
+    ],
+    [
+      0.46,
+      0.18,
+      -0.55,
+      0.84,
+      2
+    ],
+    [
+      1,
+      0.26,
+      0.2,
+      1,
+      3
+    ]
+  ],
+  "palettes": [
+    {
+      "dark": false,
+      "spectrum": 0,
+      "sha256": "fe9eeb7f71496f73980584410bc08155d69cb811e0f242b9688ac2daa7799786"
+    },
+    {
+      "dark": false,
+      "spectrum": 1,
+      "sha256": "c4896a3999a621bed76379163a97fc5cd4fee3108bfce2a11320dff59c871d17"
+    },
+    {
+      "dark": false,
+      "spectrum": 2,
+      "sha256": "beab6f1dbf91da1fd6920561419f65031f5a39242c85abc0733ded224c4ee2f5"
+    },
+    {
+      "dark": false,
+      "spectrum": 3,
+      "sha256": "ba3e92dd253dc423b651ef775776fe918813ae4482baffbe1c3e1f1b43397cd4"
+    },
+    {
+      "dark": false,
+      "spectrum": 4,
+      "sha256": "9eb650b707db9cfc38d1a68f3a0b8c5184061f6163a957c493bd6394ab1d9697"
+    },
+    {
+      "dark": false,
+      "spectrum": 5,
+      "sha256": "f1522cabc799c946acc320f7149356266f7668ae5e64e5e0a40adccd06695dcb"
+    },
+    {
+      "dark": false,
+      "spectrum": 6,
+      "sha256": "5e1a45cc7b67e707bada5593c063e2a51b1bae557e71680abf5eccabdc827918"
+    },
+    {
+      "dark": true,
+      "spectrum": 0,
+      "sha256": "5f958a84a98fb121d5583a3d40b34a904b288afc5927665bb51225e5a0f36b23"
+    },
+    {
+      "dark": true,
+      "spectrum": 1,
+      "sha256": "ce4eadcce681dd206b85e7aa276ad46c95481ead9deb3dae1db34fc23a7f0bbe"
+    },
+    {
+      "dark": true,
+      "spectrum": 2,
+      "sha256": "eb0305b6c07fc984111e7183c327029c4711da47e32e88d3504b420ce13968bc"
+    },
+    {
+      "dark": true,
+      "spectrum": 3,
+      "sha256": "a1aa0cf8663090a5a2b8c34613808ffa5b857eb8eef2ee98b364370419b9d914"
+    },
+    {
+      "dark": true,
+      "spectrum": 4,
+      "sha256": "5abc5210d871165285d441fca0a6c710da86f74948c70f78f2c3a0b1445254a5"
+    },
+    {
+      "dark": true,
+      "spectrum": 5,
+      "sha256": "adcb187adf9664dc2df12c3150164c8a41b7dd1ac71e66cacb17b547fff4d87c"
+    },
+    {
+      "dark": true,
+      "spectrum": 6,
+      "sha256": "38588f69a1509694ad4922badf5c8ec7810f99fcb88e4911855f18e0910baf7e"
+    }
+  ]
+}
