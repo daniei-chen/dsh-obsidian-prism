@@ -27,7 +27,7 @@ Any derivative work or modified redistribution MUST remain open-source under **G
 - **Upstream Baseline**: `v0.9.1`
 - **Copyright**: `Copyright (c) 2026 AG Pulse contributors`
 - **Original License**: MIT License (compatible with `GPL-3.0-only`)
-- **Scope in Obsidian Prism / DSH Port**: Absorbed upstream in `vendor/pulse-dashboard/` and adapted in DSH under `src/client/runtime/usage-core.ts`, `src/client/runtime/vial-core.ts`, `src/client/runtime/pulse-vial-bridge.ts`, `src/client/ui/PrismTelemetryBar.tsx`, and `src/client/ui/PrismHomeStudio.tsx` for live token throughput (TPS / TTFT), cache hit rate telemetry, 512K context window estimation, dual-window (`5h` / weekly) model quota tracking & linear depletion forecasting, and main session vs. subagent token attribution.
+- **Scope in Obsidian Prism / DSH Port**: Absorbed upstream in `vendor/pulse-dashboard/` and adapted in DSH under `src/client/runtime/usage-core.ts`, `src/client/ui/PrismTelemetryBar.tsx`, and `src/client/ui/PrismHomeStudio.tsx` for live token throughput (TPS / TTFT), cache hit rate telemetry, context occupancy readouts, dual-window (`5h` / weekly) model quota tracking & linear depletion forecasting, and main session vs. subagent token attribution.
 
 ### 1.3 `LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider`
 - **Repository**: <https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider>

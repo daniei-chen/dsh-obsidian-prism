@@ -2,5 +2,6 @@
   "heading": "Context Window",
   "model": "deepseek-v4-flash",
   "cache": "Cache 40%",
+  "whaleViewAfterReopen": true,
   "contextReopened": true
 }

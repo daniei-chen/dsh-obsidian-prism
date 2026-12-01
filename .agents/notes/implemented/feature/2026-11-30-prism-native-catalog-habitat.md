@@ -4,6 +4,8 @@ Status: implemented
 
 English | [中文](2026-11-30-prism-native-catalog-habitat.zh.md)
 
+The [whale context and native menu decision](2026-12-01-prism-whale-context.md) supersedes the model-picker portion of this note.
+
 ## Problem
 
 Prism 1.0.9 distinguishes a default 2D model table from its optional 3D keyboard and separates home glow from matrix motion. A faithful Harness adaptation must preserve real model identities and native layout while supporting those choices and companion scenery.

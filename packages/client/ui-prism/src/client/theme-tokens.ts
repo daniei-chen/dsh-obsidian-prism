@@ -420,7 +420,6 @@ export function syncPrismRootAttributes(
   set('data-ag-cs-target-fps', settings.targetFps)
   set('data-ag-cs-effort-slider', settings.effortSliderModule)
   set('data-ag-cs-effort-memory', settings.effortMemory)
-  set('data-ag-cs-periodic-picker', settings.periodicModelPicker)
   if (settings.thoughtTranslate !== 'off') {
     set('data-ag-prism-thought-view', settings.thoughtView)
   } else {
@@ -457,7 +456,6 @@ const PRISM_ROOT_ATTRS = [
   'data-ag-cs-target-fps',
   'data-ag-cs-effort-slider',
   'data-ag-cs-effort-memory',
-  'data-ag-cs-periodic-picker',
   'data-ag-cs-cjk',
   'data-ag-cs-win-blur',
   'data-ag-prism-thought-view',

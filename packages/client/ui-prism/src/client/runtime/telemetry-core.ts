@@ -1,12 +1,12 @@
 /**
  * Pure session telemetry derivation, responsive tier collapse, and formatting
- * helpers for `#ag-prism-pulse-bar` & the 512K Physical Water Vial popover.
+ * helpers for `#ag-prism-pulse-bar` & the context popover.
  * Zero DOM dependencies; never fabricates missing quotas or telemetry metrics
  * (returns `null` / `'—'` honestly when unavailable).
  */
 
 import type { ConversationNode } from '@deepseek-ai/dsh-client-runtime/client'
-import { DEFAULT_VIAL_MAX_TOKENS } from './vial-core.ts'
+const FALLBACK_CONTEXT_WINDOW = 512_000
 
 /** Responsive toolbar width thresholds matching upstream `TIER_CUTS`. */
 export const TELEMETRY_TIER_CUTS = [640, 515, 450, 395, 345] as const
@@ -72,7 +72,7 @@ export interface DeriveTelemetryInput {
   readonly previousWarning?: boolean | undefined
 }
 
-/** Complete derived telemetry snapshot consumed by `PrismTelemetryBar` and `vial-core`. */
+/** Complete derived telemetry snapshot consumed by `PrismTelemetryBar`. */
 export interface DerivedSessionTelemetry {
   readonly usedFraction: number
   readonly usedTokens: number | null
@@ -143,7 +143,7 @@ export function calcLayerRatios(
     }
   }
 
-  const cap = Number.isFinite(maxTokens) && maxTokens > 0 ? maxTokens : DEFAULT_VIAL_MAX_TOKENS
+  const cap = Number.isFinite(maxTokens) && maxTokens > 0 ? maxTokens : FALLBACK_CONTEXT_WINDOW
   const sysRatio = Math.min(t * 0.34, Math.max(0.02, Math.min(0.12, 14_000 / cap)))
   const rem = Math.max(0, t - sysRatio)
   const rawMs = splitTiming?.modelSeconds ?? 0
@@ -222,7 +222,7 @@ export function formatResetEta(resetInMs: number, refreshingLabel: string): stri
 }
 
 /**
- * Derive live session telemetry for `#ag-prism-pulse-bar` and the 512K Physical Water Vial
+ * Derive live session telemetry for `#ag-prism-pulse-bar` and the context popover
  * from DSH session nodes, projections, and subagent usage rollups.
  * @param input - Snapshot nodes, projections, running state, and optional subagent split.
  * @returns Derived telemetry snapshot with `'—'`-safe `null` fallbacks for absent metrics.
@@ -245,7 +245,7 @@ export function deriveSessionTelemetry(input: DeriveTelemetryInput): DerivedSess
   const maxTokens =
     typeof rawWin === 'number' && Number.isFinite(rawWin) && rawWin > 0
       ? rawWin
-      : DEFAULT_VIAL_MAX_TOKENS
+      : FALLBACK_CONTEXT_WINDOW
   const rawUsed = contextPressure?.projectedTokens ?? contextPressure?.pressureTokens
   const usedTokens = typeof rawUsed === 'number' && Number.isFinite(rawUsed) && rawUsed >= 0 ? rawUsed : null
   const usedFraction = usedTokens !== null ? clamp01(usedTokens / maxTokens) : 0

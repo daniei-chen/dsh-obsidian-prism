@@ -19,7 +19,7 @@ const packageRoot = join(root, 'packages/client/ui-prism')
 const require = createRequire(new URL('../packages/client/ui-prism/package.json', import.meta.url))
 const heavy = [
   'context-menu-btw.ts', 'inline-diff-client.ts', 'omni-client.ts', 'thought-translator.ts',
-  'prompt-suggester.ts', 'wallpaper-controller.ts', 'OmniSidePane.tsx', 'PeriodicModelPicker.tsx', 'periodic-picker-gl.ts',
+  'prompt-suggester.ts', 'wallpaper-controller.ts', 'OmniSidePane.tsx',
 ]
 
 it('publishes independent native factories and leaves every disabled heavy implementation out of the main download', async () => {
@@ -96,7 +96,7 @@ it('publishes independent native factories and leaves every disabled heavy imple
         for (const source of firstParty) expect(new URL(source, `${base}/plugins/${id}/client.js.map`).pathname).toMatch(/^\/packages\//)
       }
       expect(requests).toHaveLength(1 + manifest.dsh.client.deferred.length)
-      for (const name of ['omni-pane', 'periodic-picker']) {
+      for (const name of ['omni-pane']) {
         const id = `${OWNER}/deferred/${name}`
         const styles = [...document.querySelectorAll(`style[data-plugin="${id}"]`)]
         expect(styles.length).toBeGreaterThan(0)

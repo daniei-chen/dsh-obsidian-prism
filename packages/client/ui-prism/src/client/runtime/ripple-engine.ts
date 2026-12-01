@@ -816,7 +816,7 @@ function serializeCanvasSnapshot(canvas: HTMLCanvasElement): string | null {
     // Serialization can fail after context loss or an exhausted browser image allocation.
     return null
   }
-  return image?.startsWith('data:image/png') ? image : null
+  return image.startsWith('data:image/png') ? image : null
 }
 
 /**

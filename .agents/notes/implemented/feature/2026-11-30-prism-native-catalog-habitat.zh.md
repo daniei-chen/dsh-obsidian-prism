@@ -4,6 +4,8 @@ Status: implemented
 
 [English](2026-11-30-prism-native-catalog-habitat.md) | 中文
 
+[小鲸上下文与原生菜单决策](2026-12-01-prism-whale-context.zh.md)取代本文关于独立选模器的部分。
+
 ## Problem
 
 Prism 1.0.9 区分默认 2D 模型表与可选 3D 键盘，并将首页光晕和矩阵动效分开控制。忠实的 Harness 适配需要保留真实模型身份和原生布局，同时提供这些选择及鲸鱼栖息场景。

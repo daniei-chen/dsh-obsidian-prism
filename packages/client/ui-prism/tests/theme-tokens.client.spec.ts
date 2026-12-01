@@ -92,7 +92,6 @@ describe('ui-prism theme token overrides and html[data-ag-cs-*] sync', () => {
       targetFps: '120',
       effortSliderModule: 'on',
       effortMemory: 'off',
-      periodicModelPicker: 'on',
     }, 'light', false)
 
     expect(root.getAttribute('data-ag-cs-style')).toBe('1')
@@ -113,7 +112,6 @@ describe('ui-prism theme token overrides and html[data-ag-cs-*] sync', () => {
     expect(root.getAttribute('data-ag-cs-target-fps')).toBe('120')
     expect(root.getAttribute('data-ag-cs-effort-slider')).toBe('on')
     expect(root.getAttribute('data-ag-cs-effort-memory')).toBe('off')
-    expect(root.getAttribute('data-ag-cs-periodic-picker')).toBe('on')
 
     // Repeat call exercises unchanged attribute branch
     syncPrismRootAttributes(root, {
@@ -133,7 +131,6 @@ describe('ui-prism theme token overrides and html[data-ag-cs-*] sync', () => {
       targetFps: '120',
       effortSliderModule: 'on',
       effortMemory: 'off',
-      periodicModelPicker: 'on',
     }, 'light', false)
 
     syncPrismRootAttributes(root, { ...DEFAULT_PRISM_SETTINGS, enabled: false }, 'dark')

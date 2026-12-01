@@ -613,7 +613,7 @@ describe('Prism Tier 1 Whale Brand, Visual Modules & OSS Packaging (Features #13
     })
   })
 
-  describe('Feature #17: Native Context Trigger & Physical Water Vial', () => {
+  describe('Feature #17: Native Context Trigger and Whale View', () => {
     it('T1-F17-1: one 28px native-seat trigger opens tokens/cache/speed details inside the context popover', async () => {
       const { context, page } = await openPrismPage(browser)
       try {
@@ -640,31 +640,31 @@ describe('Prism Tier 1 Whale Brand, Visual Modules & OSS Packaging (Features #13
       }
     })
 
-    it('T1-F17-2: the native context trigger opens the physical Water Vial popover', async () => {
+    it('T1-F17-2: the native context trigger opens the context popover', async () => {
       const { context, page } = await openPrismPage(browser)
       try {
         await page.goto(proc.baseUrl, { waitUntil: 'load' })
         await assertAppReady(page)
         await connectWorkspace(page, proc.workspaceCwd)
-        await sendPrompt(page, 'Hello water vial popover')
+        await sendPrompt(page, 'Hello context popover')
         await waitForSettledReply(page, 45_000)
 
         const popover = await openPrismTelemetryContext(page)
         const box = await popover.boundingBox()
         expect(box!.width).toBeGreaterThanOrEqual(280)
-        await popover.locator('canvas').first().waitFor({ state: 'visible', timeout: 5_000 })
+        await popover.locator('[data-prism-context-ocean]').waitFor({ state: 'visible', timeout: 5_000 })
       } finally {
         await context.close()
       }
     })
 
-    it('T1-F17-3: telemetry popover switches cleanly between Vial and Bar modes', async () => {
+    it('T1-F17-3: telemetry popover switches cleanly between whale and compact views', async () => {
       const { context, page } = await openPrismPage(browser)
       try {
         await page.goto(proc.baseUrl, { waitUntil: 'load' })
         await assertAppReady(page)
         await connectWorkspace(page, proc.workspaceCwd)
-        await sendPrompt(page, 'Hello vial bar toggle')
+        await sendPrompt(page, 'Hello context view toggle')
         await waitForSettledReply(page, 45_000)
 
         const popover = await openPrismTelemetryContext(page)
@@ -672,37 +672,8 @@ describe('Prism Tier 1 Whale Brand, Visual Modules & OSS Packaging (Features #13
         await modeBtn.click()
         expect(await modeBtn.getAttribute('data-mode')).toBe('bar')
         await modeBtn.click()
-        expect(await modeBtn.getAttribute('data-mode')).toBe('vial')
-        await popover.locator('canvas').first().waitFor({ state: 'visible', timeout: 5_000 })
-      } finally {
-        await context.close()
-      }
-    })
-
-    it('T1-F17-4: dragging pointer across Water Vial header sloshes liquid meniscus across frames', async () => {
-      const { context, page } = await openPrismPage(browser)
-      try {
-        await page.goto(proc.baseUrl, { waitUntil: 'load' })
-        await assertAppReady(page)
-        await connectWorkspace(page, proc.workspaceCwd)
-        await sendPrompt(page, 'Hello vial slosh')
-        await waitForSettledReply(page, 45_000)
-
-        const popover = await openPrismTelemetryContext(page)
-        const vialCanvas = popover.locator('canvas').first()
-        await vialCanvas.waitFor({ state: 'visible', timeout: 5_000 })
-        const sloshHeader = popover.locator('[data-ag-pulse-vial-rail] > div > div').first()
-        const hBox = await sloshHeader.boundingBox()
-        expect(hBox).not.toBeNull()
-
-        const beforeSlosh = await vialCanvas.evaluate(el => (el as HTMLCanvasElement).toDataURL())
-        await page.mouse.move(hBox!.x + 8, hBox!.y + hBox!.height / 2)
-        await page.mouse.down()
-        await page.mouse.move(hBox!.x + hBox!.width - 8, hBox!.y + hBox!.height / 2, { steps: 8 })
-        await page.mouse.up()
-        await page.waitForTimeout(120)
-        const afterSlosh = await vialCanvas.evaluate(el => (el as HTMLCanvasElement).toDataURL())
-        expect(afterSlosh).not.toBe(beforeSlosh)
+        expect(await modeBtn.getAttribute('data-mode')).toBe('ocean')
+        await popover.locator('[data-prism-context-ocean]').waitFor({ state: 'visible', timeout: 5_000 })
       } finally {
         await context.close()
       }
@@ -737,7 +708,7 @@ describe('Prism Tier 1 Whale Brand, Visual Modules & OSS Packaging (Features #13
     })
   })
 
-  describe('Feature #18: Model Glyphs, Crystal Bar, Effort Slider & 3D Picker', () => {
+  describe('Feature #18: Model Glyphs and Reasoning Slider', () => {
     it('T1-F18-1: short-click model selector renders brand-colored SVG glyphs and tier badges', async () => {
       const { context, page } = await openPrismPage(browser)
       try {
@@ -816,52 +787,7 @@ describe('Prism Tier 1 Whale Brand, Visual Modules & OSS Packaging (Features #13
       }
     })
 
-    it('T1-F18-4: 420ms long-press on model selector opens #ag-prism-periodic-picker-root', async () => {
-      const { context, page } = await openPrismPage(browser)
-      try {
-        await page.goto(proc.baseUrl, { waitUntil: 'load' })
-        await assertAppReady(page)
-        await connectWorkspace(page, proc.workspaceCwd)
 
-        const modelBtn = page.getByRole('button', { name: /^Select model/i })
-        const box = await modelBtn.boundingBox()
-        expect(box).not.toBeNull()
-
-        await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2)
-        await page.mouse.down()
-        await page.waitForTimeout(480)
-        await page.mouse.up()
-
-        const picker = page.locator('#ag-prism-periodic-picker-root')
-        await picker.waitFor({ state: 'visible', timeout: 10_000 })
-        await page.keyboard.press('Escape')
-      } finally {
-        await context.close()
-      }
-    })
-
-    it('T1-F18-5: clicking a model card inside 3D Periodic Picker switches active model and closes picker', async () => {
-      const { context, page } = await openPrismPage(browser)
-      try {
-        await page.goto(proc.baseUrl, { waitUntil: 'load' })
-        await assertAppReady(page)
-        await connectWorkspace(page, proc.workspaceCwd)
-
-        const modelBtn = page.getByRole('button', { name: /^Select model/i })
-        const box = await modelBtn.boundingBox()
-        await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2)
-        await page.mouse.down()
-        await page.waitForTimeout(480)
-        await page.mouse.up()
-
-        const picker = page.locator('#ag-prism-periodic-picker-root')
-        await picker.waitFor({ state: 'visible', timeout: 10_000 })
-        await picker.locator('[data-periodic-card] button').first().click()
-        await picker.waitFor({ state: 'detached', timeout: 10_000 })
-      } finally {
-        await context.close()
-      }
-    })
   })
 
   describe('Feature #19: Context Menu /btw, Inline Diff & Omni Viewer', () => {

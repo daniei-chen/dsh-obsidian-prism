@@ -1566,7 +1566,7 @@ describe('Prism Tier 2 Boundary, Negative, Fallback & Security Specs (Features #
     })
   })
 
-  describe('Feature #17 Boundary: Water Vial Nulls, Narrow Mode, Off, Yield & 2D Fallback', () => {
+  describe('Feature #17 Boundary: Missing Context, Narrow Mode, Off and Yield', () => {
     it('T2-F17-1: blank conversation has no themed trigger or invented context values', async () => {
       const { context, page } = await openPrismPage(browser)
       try {
@@ -1681,7 +1681,7 @@ describe('Prism Tier 2 Boundary, Negative, Fallback & Security Specs (Features #
       }
     })
 
-    it('T2-F17-5: --disable-webgl falls back to 2D Water Vial canvas without errors', async () => {
+    it('T2-F17-5: --disable-webgl renders the whale context view without errors', async () => {
       const noWebglBrowser = await launchPrismBrowser({ extraArgs: ['--disable-webgl'] })
       try {
         const { context, page } = await openPrismPage(noWebglBrowser)
@@ -1690,10 +1690,10 @@ describe('Prism Tier 2 Boundary, Negative, Fallback & Security Specs (Features #
           await page.goto(proc.baseUrl, { waitUntil: 'load' })
           await assertAppReady(page)
           await connectWorkspace(page, proc.workspaceCwd)
-          await sendPrompt(page, 'Hello 2D water vial fallback')
+          await sendPrompt(page, 'Hello context without WebGL')
           await waitForSettledReply(page, 45_000)
           await openPrismTelemetryContext(page)
-          await page.locator('#context-card canvas').first().waitFor({
+          await page.locator('#context-card [data-prism-context-ocean]').first().waitFor({
             state: 'visible',
             timeout: 5_000,
           })
@@ -1707,78 +1707,7 @@ describe('Prism Tier 2 Boundary, Negative, Fallback & Security Specs (Features #
     })
   })
 
-  describe('Feature #18 Boundary: 3D Picker Drift/Off/Escape & Effort Memory Off', () => {
-    it('T2-F18-1: pointer drag >20px during press cancels long-press and does NOT open 3D Periodic Picker', async () => {
-      const { context, page } = await openPrismPage(browser)
-      try {
-        await page.goto(proc.baseUrl, { waitUntil: 'load' })
-        await assertAppReady(page)
-        await connectWorkspace(page, proc.workspaceCwd)
-
-        const modelBtn = page.getByRole('button', { name: /^Select model/i })
-        const b = (await modelBtn.boundingBox())!
-        await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
-        await page.mouse.down()
-        await page.mouse.move(b.x + b.width / 2 + 40, b.y + b.height / 2, { steps: 5 })
-        await page.waitForTimeout(500)
-        await page.mouse.up()
-        expect(await page.locator('#ag-prism-periodic-picker-root').count()).toBe(0)
-      } finally {
-        await resetPrismDefaultsViaUi(page).catch(() => {})
-        await context.close()
-      }
-    })
-
-    it('T2-F18-2: periodicModelPicker="off" ignores 600ms hold on model selector', async () => {
-      const { context, page } = await openPrismPage(browser)
-      try {
-        await page.goto(proc.baseUrl, { waitUntil: 'load' })
-        await assertAppReady(page)
-        const panel = await openPrismControlCenter(page)
-        await selectPrismTab(panel, 'modules', /Modules|模块/i)
-        await setPrismToggle(panel, 'periodicModelPicker', false, /3D|Periodic/i)
-        await closeSettingsModal(page)
-
-        await connectWorkspace(page, proc.workspaceCwd)
-        const modelBtn = page.getByRole('button', { name: /^Select model/i })
-        const b = (await modelBtn.boundingBox())!
-        await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
-        await page.mouse.down()
-        await page.waitForTimeout(600)
-        await page.mouse.up()
-        expect(await page.locator('#ag-prism-periodic-picker-root').count()).toBe(0)
-      } finally {
-        await resetPrismDefaultsViaUi(page).catch(() => {})
-        await context.close()
-      }
-    })
-
-    it('T2-F18-3: closing 3D Periodic Picker via Escape unmounts cleanly without GPU leak warnings', async () => {
-      const { context, page } = await openPrismPage(browser)
-      const tripwire = attachTripwire(page)
-      try {
-        await page.goto(proc.baseUrl, { waitUntil: 'load' })
-        await assertAppReady(page)
-        await connectWorkspace(page, proc.workspaceCwd)
-
-        const modelBtn = page.getByRole('button', { name: /^Select model/i })
-        const b = (await modelBtn.boundingBox())!
-        await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
-        await page.mouse.down()
-        await page.waitForTimeout(480)
-        await page.mouse.up()
-
-        const picker = page.locator('#ag-prism-periodic-picker-root')
-        await picker.waitFor({ state: 'visible', timeout: 10_000 })
-        await page.keyboard.press('Escape')
-        await picker.waitFor({ state: 'detached', timeout: 10_000 })
-        await page.waitForTimeout(2100)
-        await tripwire.assertClean()
-      } finally {
-        await context.close()
-      }
-    })
-
+  describe('Feature #18 Boundary: Effort Slider and Memory Off', () => {
     it('T2-F18-4: external effort slider marker causes effortSliderModule="auto" to yield cleanly', async () => {
       const { context, page } = await openPrismPage(browser)
       try {

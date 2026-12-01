@@ -51,7 +51,6 @@ describe('native Prism browser lifecycle', () => {
     return value
   }
   const background = (value: RenderSample) => value.canvases.filter(canvas => canvas.connected && canvas.kind === 'home')
-  const keyboard = (value: RenderSample) => value.canvases.filter(canvas => canvas.kind === 'keyboard')
   const draws = (value: RenderSample) => value.canvases.reduce((total, canvas) => total + canvas.draws, 0)
   const resources = (value: RenderSample) => value.canvases.reduce((total, canvas) => total + canvas.resources, 0)
   const saveSetting = async (field: string, value: unknown, selector: string) => {
@@ -169,10 +168,9 @@ describe('native Prism browser lifecycle', () => {
             model: document.querySelector('[data-testid="model-selector-trigger"]')?.getAttribute('data-model-id'),
             effort: document.querySelector('[data-testid="model-selector-trigger"]')?.getAttribute('data-effort-id'),
             canvases: [...canvases].map(([canvas, id]) => ({
-              id, kind: canvas.hasAttribute('data-periodic-gl-canvas') ? 'keyboard'
-                : canvas.matches('.ag-cs-brand-glow, .ag-cs-ripple-canvas') ? 'home'
-                  : canvas.matches('.ag-cs-prism-rim-cv') ? 'rim'
-                    : canvas.matches('.ag-cs-orch-canvas') ? 'effort' : 'other',
+              id, kind: canvas.matches('.ag-cs-brand-glow, .ag-cs-ripple-canvas') ? 'home'
+                : canvas.matches('.ag-cs-prism-rim-cv') ? 'rim'
+                  : canvas.matches('.ag-cs-orch-canvas') ? 'effort' : 'other',
               connected: canvas.isConnected, width: canvas.width, height: canvas.height,
               draws: paints.get(canvas) ?? 0, resources: [...live.values()].filter(owner => owner === canvas).length,
             })),
@@ -188,8 +186,6 @@ describe('native Prism browser lifecycle', () => {
     await page.locator('[data-settings-nav-item="prism"]').click()
     await page.locator('[data-prism-tab="appearance"]').click()
     await saveSetting('targetFps', '60', '[data-prism-target-fps-opt="60"]')
-    await page.locator('[data-prism-tab="modules"]').click()
-    await saveSetting('periodicPickerMode', 'keyboard3d', '[data-prism-periodic-picker-mode-opt="keyboard3d"]')
     await page.keyboard.press('Escape')
     await page.locator('[data-settings-panel]').waitFor({ state: 'detached' })
     const [opened] = await Promise.all([
@@ -246,37 +242,6 @@ describe('native Prism browser lifecycle', () => {
     expect(resumed.draft).toBe(draft)
     expect([resumed.model, resumed.effort]).toEqual([active.model, active.effort])
     await page.screenshot({ path: join(captures, 'home-resumed.png') })
-    expect(errors).toEqual([])
-  })
-
-  it('reclaims the actual background 3D picker and releases each resumed renderer on close', async () => {
-    for (let cycle = 0; cycle < 3; cycle++) {
-      await page.getByTestId('model-selector-trigger').press('Alt+m')
-      await page.locator('[data-periodic-gl-canvas]').waitFor()
-      await expect.poll(async () => keyboard(await sample(`picker-${cycle}-open-poll`)).some(canvas => canvas.resources > 0)).toBe(true)
-      const opened = await sample(`picker-${cycle}-opened`)
-      await control.bringToFront()
-      await page.waitForFunction(() => document.visibilityState === 'hidden')
-      await expect.poll(async () => keyboard(await sample(`picker-${cycle}-hidden-poll`))
-        .every(canvas => canvas.resources === 0 && canvas.width === 0 && canvas.height === 0), { timeout: 5_000 }).toBe(true)
-      const hidden = await sample(`picker-${cycle}-hidden`)
-      await pause(1_000)
-      const settled = await sample(`picker-${cycle}-hidden-settled`)
-      expect(settled.visibility).toBe('hidden')
-      expect(draws(settled)).toBe(draws(hidden))
-      await page.bringToFront()
-      await expect.poll(async () => keyboard(await sample(`picker-${cycle}-resume-poll`)).some(canvas => canvas.connected && canvas.resources > 0)).toBe(true)
-      const resumed = await sample(`picker-${cycle}-resumed`)
-      expect(resources(resumed)).toBeLessThanOrEqual(resources(opened))
-      expect(resumed.draft).toBe(draft)
-      expect([resumed.model, resumed.effort]).toEqual([opened.model, opened.effort])
-      if (cycle === 2) await page.screenshot({ path: join(captures, 'picker-resumed.png') })
-      await page.keyboard.press('Escape')
-      await page.locator('#ag-prism-periodic-picker-root').waitFor({ state: 'detached' })
-      const closed = await sample(`picker-${cycle}-closed`)
-      expect(keyboard(closed).every(canvas =>
-        !canvas.connected && canvas.resources === 0 && canvas.width === 0 && canvas.height === 0)).toBe(true)
-    }
     expect(errors).toEqual([])
   })
 

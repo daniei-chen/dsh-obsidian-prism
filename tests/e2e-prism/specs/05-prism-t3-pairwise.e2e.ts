@@ -242,11 +242,10 @@ describe('Prism Tier 3 Cross-Feature Pairwise Combination Specs (T3-01..T3-24)',
       await sendPrompt(page, 'Hello motion off telemetry bar')
       await waitForSettledReply(page, 45_000)
       const contextCard = await openPrismTelemetryContext(page)
-      const vialCanvas = contextCard.locator('[data-vial-canvas]')
-      await vialCanvas.waitFor({ state: 'visible', timeout: 5_000 })
-      const stillVial = await vialCanvas.evaluate(el => (el as HTMLCanvasElement).toDataURL())
-      await page.waitForTimeout(250)
-      expect(await vialCanvas.evaluate(el => (el as HTMLCanvasElement).toDataURL())).toBe(stillVial)
+      const ocean = contextCard.locator('[data-prism-context-ocean]')
+      await ocean.waitFor({ state: 'visible', timeout: 5_000 })
+      expect(await ocean.getAttribute('data-motion')).toBe('off')
+      expect(await ocean.locator('img').evaluate(el => Number.parseFloat(getComputedStyle(el).transitionDuration))).toBeLessThan(0.001)
       await page.keyboard.press('Escape')
 
       const iconAnimDuration = await page.locator('[data-settings-trigger] svg').first().evaluate(
@@ -683,48 +682,7 @@ describe('Prism Tier 3 Cross-Feature Pairwise Combination Specs (T3-01..T3-24)',
     }
   })
 
-  it('T3-15: 3D Periodic Picker inherits Daylight Crystal + Iris accent (#7C3AED)', async () => {
-    const { context, page } = await openPrismPage(browser)
-    const tripwire = attachTripwire(page)
-    try {
-      await page.goto(proc.baseUrl, { waitUntil: 'load' })
-      await assertAppReady(page)
-      await setHostAppearanceTheme(page, 'light')
-
-      const panel = await openPrismControlCenter(page)
-      await setPrismOption(panel, 'palette', 'obsidian', /Obsidian|黑曜石/i)
-      await setPrismOption(panel, 'lightPreset', 'crystal', /Daylight Crystal|晴空晶莹/i)
-      await setPrismOption(panel, 'accentTone', 'iris', /Iris|鸢尾/i)
-      await closeSettingsModal(page)
-
-      const vars = await readCssVars(page, ['--primary'])
-      expectHexEqual(vars['--primary']!, '#7C3AED')
-
-      await connectWorkspace(page, proc.workspaceCwd)
-      const modelBtn = page.getByRole('button', { name: /^Select model/i })
-      const b = (await modelBtn.boundingBox())!
-      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
-      await page.mouse.down()
-      await page.waitForTimeout(480)
-      await page.mouse.up()
-
-      const picker = page.locator('#ag-prism-periodic-picker-root')
-      await picker.waitFor({ state: 'visible', timeout: 10_000 })
-      const state = await readPrismRootState(page)
-      expect(state.theme).toBe('light')
-      expect(state.accent).toBe('iris')
-      await page.keyboard.press('Escape')
-      await picker.waitFor({ state: 'detached', timeout: 10_000 })
-
-      await resetPrismToDefaults(page)
-      await setHostAppearanceTheme(page, 'dark')
-      await tripwire.assertClean()
-    } finally {
-      await context.close()
-    }
-  })
-
-  it('T3-16: Water Vial /compact quick-insert + Composer Restyle + Smooth Caret', async () => {
+  it('T3-16: Context /compact quick-insert + Composer Restyle + Smooth Caret', async () => {
     const highCtxProc = await startDshProcess({
       useMock: true,
       themePreference: 'dark',

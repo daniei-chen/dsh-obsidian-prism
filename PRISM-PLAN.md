@@ -32,9 +32,11 @@ The user explicitly permits a closable dashboard above the home composer. It is 
 - [ ] Compatibility: Windows and Linux checks; narrow viewport, high DPI, browser/desktop host differences documented and tested where available.
 - [ ] Release: clean checkout install/build, scoped test suite, real-composition smoke, screenshots, complete notices, and explicit unresolved limitations.
 - [ ] Innovation: whale states driven by actual Harness events and useful context/cache explanations, without changing host layout.
-- [ ] Latest upstream parity: reconcile the v1.0.9 default 2D / optional 3D picker, standalone home-glow control, and companion habitat visuals against real Harness model IDs and existing host slots; do not fabricate unavailable provider data or add Antigravity-only layout regions.
+- [ ] Latest upstream parity: compare the shared optical effects, standalone home glow, and habitat visuals with the open-source target. Validate the native model catalog, reasoning control and original whale context view against real Harness state.
 
 ## Current verification record
+
+Records about the separate model picker or water vial describe earlier revisions. Current acceptance covers the native model menu and the whale context view.
 
 Evidence below is from Windows, Node 24.19.0 / pnpm 11.7.0. Passing code checks do not establish the unchecked acceptance requirements above.
 
@@ -112,8 +114,8 @@ Local screenshots and detailed findings are indexed by [visual verification](des
 - Default 2D, optional 3D, independent glow, and all eleven habitat props are implemented and pass the bounded checks above. The bounded light/dark, short-window, reduced-motion, emulated-density and repeated-close matrix passes; complete actual zoom, hidden-tab and whole-app sustained-lifetime acceptance; the target's cat/crab identities remain replaced by the requested whale.
 - Capture a correctly styled current-upstream workbench at a documented viewport. The clean checkout's workbench lacks the ignored native host CSS, so its unstyled page is not accepted as visual evidence.
 - Keep the removed Sidebar Studio/Chat/Pure and inert update/archive paths absent, including inherited imports; source and native-layout regression checks cover this removal.
-- Complete component-level original/current material comparisons for periodic keyboard geometry/materials, typography, hover/focus/disabled states and motion. Matched vial/crystal/Spark comparisons cover bounded static states in all four palettes; they do not establish full dynamic fidelity.
+- Complete comparisons for shared typography, materials, hover, focus, disabled states and motion. The whale context view has separate native geometry and data checks.
 - Extend bounded Host-restart and same-origin/browser-partition settings recovery to separate profiles and cross-process coordination. Native and service revisions reject the tested stale same-Host edits while preserving local translation/Beta drafts. Cross-process file coordination remains unsupported. Preserve investigation of the earlier habitat failure with an actual save-error alert; successful delayed acknowledgements are a separate observation.
-- Extend the verified deferred-factory implementation to all lifecycle and failure paths. Home ripple, conversation aura, vial and keyboard settling share one owner-supplied per-Window RAF dispatcher across factory boundaries. Optional factories use native module rows, separate hashed resources and owner-aware HMR invalidation. Shared engine-group DOM observation is integrated and regression-tested; long-duration assembled-browser acceptance remains outstanding.
+- Extend the verified deferred-factory implementation to all lifecycle and failure paths. Home ripple, conversation aura and reasoning-slider motion share one owner-supplied per-Window RAF dispatcher across factory boundaries. Optional factories use native module rows, separate hashed resources and owner-aware HMR invalidation. Shared engine-group DOM observation is integrated and regression-tested; long-duration assembled-browser acceptance remains outstanding.
 - Extend the bounded native-CDP hidden-tab and repeated enable/disable checks to longer navigation runs, actual desktop 200% zoom, physical high DPI and sustained whole-application operation; retain the verified idle and context-restoration paths.
 - Extend the verified Windows remote clean checkout to Linux/platform execution, remote CI and packaged releases. Verify genuine provider behavior, full visual fidelity and release readiness independently.

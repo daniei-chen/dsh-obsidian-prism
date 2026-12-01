@@ -38,7 +38,7 @@
       ],
       "platform": "web",
       "deferred": [
-        "context-menu", "inline-diff", "omni", "thought", "suggester", "wallpaper", "omni-pane", "periodic-picker"
+        "context-menu", "inline-diff", "omni", "thought", "suggester", "wallpaper", "omni-pane"
       ],
       "immediately": true
     }

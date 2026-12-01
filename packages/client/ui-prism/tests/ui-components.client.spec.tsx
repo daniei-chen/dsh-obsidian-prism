@@ -253,10 +253,6 @@ describe('ui-prism React slot components', () => {
     expect(setField).toHaveBeenCalledWith('effortSliderModule', 'on')
     fireEvent.click(document.querySelector('[data-prism-effort-memory-opt="off"]')!)
     expect(setField).toHaveBeenCalledWith('effortMemory', 'off')
-    fireEvent.click(document.querySelector('[data-prism-periodic-picker-opt="on"]')!)
-    expect(setField).toHaveBeenCalledWith('periodicModelPicker', 'on')
-    fireEvent.click(document.querySelector('[data-prism-periodic-picker-mode-opt="keyboard3d"]')!)
-    expect(setField).toHaveBeenCalledWith('periodicPickerMode', 'keyboard3d')
 
     // Switch to Config & About tab and verify Section 7 attribution + export/import/reset
     fireEvent.click(screen.getByText('Config & About'))

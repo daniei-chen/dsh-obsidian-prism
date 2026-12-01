@@ -150,11 +150,6 @@ export const PRISM_LINK_TARGETS = ['builtin', 'external'] as const
 /** Omni link opening target. */
 export type PrismLinkTarget = typeof PRISM_LINK_TARGETS[number]
 
-/** Supported periodic model picker renderers. */
-export const PRISM_PERIODIC_PICKER_MODES = ['standard', 'keyboard3d'] as const
-/** Periodic picker renderer. */
-export type PrismPeriodicPickerMode = typeof PRISM_PERIODIC_PICKER_MODES[number]
-
 /** Supported visual settings adapted from Obsidian Prism L0 schema. */
 export const PRISM_CORE_SCHEMA_KEYS = [
   'palette',
@@ -204,8 +199,6 @@ export const PRISM_CORE_SCHEMA_KEYS = [
   'effortSliderModule',
   'effortSliderMaterial',
   'effortMemory',
-  'periodicModelPicker',
-  'periodicPickerMode',
   'omniModule',
   'linkTarget',
   'pollIntervalMs',
@@ -311,10 +304,7 @@ export interface PrismSettings {
   effortSliderMaterial: PrismEffortSliderMaterial
   /** Persist per-model reasoning effort memory. */
   effortMemory: PrismOnOff
-  /** Long-press 3D periodic keyboard model picker. */
-  periodicModelPicker: PrismOnOff
   /** Renderer used by the live model-catalog picker. */
-  periodicPickerMode: PrismPeriodicPickerMode
   /** Omni bare URL / file side-pane viewer. */
   omniModule: PrismOnOff
   /** Omni link target (`builtin`, `external`). */
@@ -377,8 +367,6 @@ export const DEFAULT_PRISM_SETTINGS: Readonly<PrismSettings> = Object.freeze({
   effortSliderModule: 'auto',
   effortSliderMaterial: 'starfield',
   effortMemory: 'on',
-  periodicModelPicker: 'on',
-  periodicPickerMode: 'standard',
   omniModule: 'on',
   linkTarget: 'builtin',
   pollIntervalMs: 2500,
@@ -478,8 +466,6 @@ export const PrismSettingsSchema: z<PrismSettings> = z.object({
   effortSliderModule: z.union([...PRISM_AUTO_MODES]).default(DEFAULT_PRISM_SETTINGS.effortSliderModule),
   effortSliderMaterial: z.union([...PRISM_EFFORT_SLIDER_MATERIALS]).default(DEFAULT_PRISM_SETTINGS.effortSliderMaterial),
   effortMemory: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.effortMemory),
-  periodicModelPicker: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.periodicModelPicker),
-  periodicPickerMode: z.union([...PRISM_PERIODIC_PICKER_MODES]).default(DEFAULT_PRISM_SETTINGS.periodicPickerMode),
   omniModule: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.omniModule),
   linkTarget: z.union([...PRISM_LINK_TARGETS]).default(DEFAULT_PRISM_SETTINGS.linkTarget),
   pollIntervalMs: z.number().min(500).max(60000).default(DEFAULT_PRISM_SETTINGS.pollIntervalMs),
@@ -604,7 +590,6 @@ export function sanitizePrismKeyVal<K extends keyof PrismSettings>(
     case 'sidebar':
     case 'sidebarNavFold':
     case 'effortMemory':
-    case 'periodicModelPicker':
     case 'omniModule':
       return coerceOnOff(val) as PrismSettings[K] | undefined
     case 'convRipple':
@@ -647,8 +632,6 @@ export function sanitizePrismKeyVal<K extends keyof PrismSettings>(
       return oneOf(val, PRISM_EFFORT_SLIDER_MATERIALS) as PrismSettings[K] | undefined
     case 'telemetryQuotaMode':
       return oneOf(val, PRISM_TELEMETRY_QUOTA_MODES) as PrismSettings[K] | undefined
-    case 'periodicPickerMode':
-      return oneOf(val, PRISM_PERIODIC_PICKER_MODES) as PrismSettings[K] | undefined
     case 'linkTarget':
       return oneOf(val, PRISM_LINK_TARGETS) as PrismSettings[K] | undefined
     case 'pollIntervalMs': {

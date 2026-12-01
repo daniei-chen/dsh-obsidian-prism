@@ -50,17 +50,17 @@ describe('web e2e: Prism Omni native history', () => {
         await composer.press('Enter')
         await expect.poll(() => page.evaluate((path) => {
           const ranges = [...(CSS.highlights.get('ag-omni-link') ?? [])]
-          return ranges.some(range => String(range) === path)
+          return ranges.some(range => range instanceof Range && range.toString() === path)
             && document.querySelector('[data-assistant-markdown][data-streaming]') !== null
         }, assistantPath), { timeout: 15_000 }).toBe(true)
         const historicalRange = await page.evaluateHandle(path =>
-          [...(CSS.highlights.get('ag-omni-link') ?? [])].find(range => String(range) === path), userPath)
+          [...(CSS.highlights.get('ag-omni-link') ?? [])].find(range => range instanceof Range && range.toString() === path), userPath)
         await settled
         await page.locator('[data-assistant-markdown][data-streaming]').waitFor({ state: 'detached' })
         const observed = await page.evaluate(({ stored, paths }) => {
           const ranges = [...(CSS.highlights.get('ag-omni-link') ?? [])]
           return {
-            targets: paths.filter(path => ranges.some(range => String(range) === path)),
+            targets: paths.filter(path => ranges.some(range => range instanceof Range && range.toString() === path)),
             retained: ranges.includes(stored!),
             insideNativeBubble: !!stored?.startContainer.parentElement?.closest('[data-user-bubble]'),
             fallbackSpans: document.querySelectorAll('.ag-omni-autolink').length,

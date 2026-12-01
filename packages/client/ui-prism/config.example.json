@@ -47,8 +47,6 @@
   "effortSliderModule": "auto",
   "effortSliderMaterial": "starfield",
   "effortMemory": "on",
-  "periodicModelPicker": "on",
-  "periodicPickerMode": "standard",
   "omniModule": "on",
   "linkTarget": "builtin",
   "pollIntervalMs": 2500

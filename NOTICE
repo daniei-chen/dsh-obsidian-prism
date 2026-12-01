@@ -15,7 +15,6 @@ Modifications in this repository, 2026-11-28..2026-12-01:
 - Shared canvas frame-rate policy and wallpaper object URL lifetime repair.
 - Reproducible plugin development commands and focused integration CI.
 - Candidate-before-publication configuration writes and conditional controller lifetimes.
-- Native-catalog perspective keycaps adapted from the upstream periodic keyboard geometry and camera.
 - Closed keycap dish geometry, optical surface shading and exposed cross-stem travel.
 - Per-operation HTTP cancellation through translation and suggestion queues and upstream body reads.
 

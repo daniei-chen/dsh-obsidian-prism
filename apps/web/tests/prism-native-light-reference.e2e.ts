@@ -1,4 +1,4 @@
-/** Built native light conversation, effort slider and context vial against the supplied visual references. */
+/** Built native light conversation, effort slider and whale context view. */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium, type Browser, type Locator, type Page } from 'playwright'
@@ -305,12 +305,19 @@ describe('web e2e: Prism native light reference surfaces', () => {
     await panel.waitFor({ state: 'detached' })
 
     await page.locator('[data-ag-prism-pulse-bar] [data-card="context"]').click()
-    const card = page.locator('[data-ag-pulse-vial-mode="vial"]')
+    const card = page.locator('#context-card[data-prism-context-view="ocean"]')
     await card.waitFor()
-    await card.locator('[data-vial-canvas]').waitFor()
+    const ocean = card.locator('[data-prism-context-ocean]')
+    await ocean.waitFor()
+    expect(await card.locator('canvas').count()).toBe(0)
+    await expect.poll(() => ocean.locator('img').evaluate(el => (el as HTMLImageElement).naturalWidth)).toBe(128)
+    const depth = await ocean.evaluate(el => Number.parseFloat((el as HTMLElement).style.getPropertyValue('--prism-depth')))
+    const used = await card.locator('strong').first().innerText()
+    expect(depth).toBeGreaterThan(0)
+    expect(used).toContain(depth < 0.05 ? '<0.1%' : `${Math.round(depth * 10) / 10}%`)
     const bounds = await card.boundingBox()
     expect(bounds).not.toBeNull()
-    expect(bounds!.width).toBeLessThanOrEqual(396)
+    expect(bounds!.width).toBeLessThanOrEqual(340)
     expect(bounds!.x).toBeGreaterThanOrEqual(12)
     expect(bounds!.y).toBeGreaterThanOrEqual(12)
     const paint = await card.evaluate((el) => {
@@ -343,7 +350,7 @@ describe('web e2e: Prism native light reference surfaces', () => {
     await card.getByRole('heading', { name: 'Context Window' }).waitFor()
     const cache = card.getByRole('button', { name: /^Cache / })
     const contextCache = await cache.innerText()
-    await card.screenshot({ path: join(captures, 'implementation-context-vial.png') })
+    await card.screenshot({ path: join(captures, 'implementation-context-whale.png') })
     await cache.click()
     const speed = page.getByRole('dialog', { name: 'Throughput' })
     await speed.waitFor()
@@ -360,6 +367,7 @@ describe('web e2e: Prism native light reference surfaces', () => {
       heading: await card.getByRole('heading').innerText(),
       model: await trigger.getAttribute('data-model-id'),
       cache: contextCache.replace(/\s+/g, ' '),
+      whaleViewAfterReopen: await card.getByRole('button', { name: 'Whale view' }).getAttribute('aria-pressed') === 'true',
       contextReopened: await contextTrigger.getAttribute('aria-expanded') === 'true',
     }, null, 2), mode)
     writeFileSync(join(captures, 'implementation-measurements.json'), JSON.stringify({

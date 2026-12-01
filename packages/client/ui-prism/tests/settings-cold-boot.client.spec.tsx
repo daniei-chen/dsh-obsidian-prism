@@ -20,7 +20,7 @@ async function boot(enabled: boolean) {
   const ctx = new Context()
   let settings = {
     ...DEFAULT_PRISM_SETTINGS, enabled, contextMenu: false, inlineDiff: false,
-    omniModule: 'off' as const, periodicModelPicker: 'off' as const, thoughtTranslate: 'off' as const,
+    omniModule: 'off' as const, thoughtTranslate: 'off' as const,
   }
   const view = () => ({ registrationId: 'fixture-registration' as never,
     ns: PRISM_SETTINGS_NAMESPACE, schema: PrismSettingsSchema.toJSON(), value: settings,
@@ -123,10 +123,10 @@ describe('Prism cold boot with the native asynchronous settings services', () =>
       const scope = f.ctx.settingsScope.bind({ namespace: PRISM_SETTINGS_NAMESPACE })
       await act(async () => {
         if (!enabled) await scope.set('enabled', true)
-        await scope.set('periodicModelPicker', 'on')
+        await scope.set('omniModule', 'on')
       })
       await vi.waitFor(() => {
-        expect(f.loadModule).toHaveBeenCalledExactlyOnceWith('@deepseek-ai/dsh-client-ui-prism/deferred/periodic-picker', '', {})
+        expect(f.loadModule.mock.calls.map(([id]) => id.split('/').at(-1)).sort()).toEqual(['omni', 'omni-pane'])
       })
     } finally {
       cleanup()
@@ -142,7 +142,7 @@ describe('Prism cold boot with the native asynchronous settings services', () =>
       await vi.waitFor(() => { expect(f.instance.store.getSnapshot().settings.enabled).toBe(true) })
       expect(f.ctx.slots.entries('conversation.input.context')).toHaveLength(1)
       expect(f.loadModule.mock.calls.map(([id]) => id.split('/').at(-1)).sort()).toEqual([
-        'context-menu', 'inline-diff', 'omni', 'omni-pane', 'periodic-picker',
+        'context-menu', 'inline-diff', 'omni', 'omni-pane',
       ])
     } finally {
       cleanup()

@@ -124,7 +124,7 @@ describe('deferred controller activation through the native module table', () =>
 
 function overlayFixture() {
   const instance = createPrismStore().create()
-  instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, omniModule: 'off', periodicModelPicker: 'off' }, 'memory', 1)
+  instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, omniModule: 'off' }, 'memory', 1)
   const loadModule = vi.fn<DeferredOverlayProps['loadModule']>()
   const onModuleError = vi.fn()
   const props: DeferredOverlayProps = {
@@ -141,7 +141,7 @@ describe('deferred native overlay layers', () => {
     const f = overlayFixture()
     const pending = deferred<unknown>()
     f.loadModule.mockReturnValue(pending.promise)
-    f.instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, periodicModelPicker: 'off' }, 'memory', 2)
+    f.instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS }, 'memory', 2)
     const handoff = new OmniPaneHandoff(window)
     handoff.configure(true)
     f.props.onOmniReady = (ready) => { handoff.setReady(ready) }
@@ -191,14 +191,14 @@ describe('deferred native overlay layers', () => {
     const { container, rerender } = render(<DeferredPrismOverlay {...f.props} />)
     expect(container.querySelector('[data-ag-prism-overlay]')).not.toBeNull()
     expect(f.loadModule).not.toHaveBeenCalled()
-    f.instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, omniModule: 'off', periodicModelPicker: 'on' }, 'memory', 2)
+    f.instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, omniModule: 'on' }, 'memory', 2)
     rerender(<DeferredPrismOverlay {...f.props} />)
-    expect(f.loadModule).toHaveBeenCalledExactlyOnceWith('@deepseek-ai/dsh-client-ui-prism/deferred/periodic-picker')
+    expect(f.loadModule).toHaveBeenCalledExactlyOnceWith('@deepseek-ai/dsh-client-ui-prism/deferred/omni-pane')
     f.instance.actions.syncEnvironment('zh-CN', 'dark')
     await act(async () => {
-      pending.resolve({ component: ({ localeCode }: { localeCode: string }) => <div data-testid="loaded-picker">{localeCode}</div> })
+      pending.resolve({ component: ({ localeCode }: { localeCode: string }) => <div data-testid="loaded-omni">{localeCode}</div> })
     })
-    expect(screen.getByTestId('loaded-picker').textContent).toBe('zh-CN')
+    expect(screen.getByTestId('loaded-omni').textContent).toBe('zh-CN')
     expect(f.onModuleError).not.toHaveBeenCalled()
   })
 
@@ -206,7 +206,7 @@ describe('deferred native overlay layers', () => {
     const f = overlayFixture()
     const pending = deferred<unknown>()
     f.loadModule.mockReturnValue(pending.promise)
-    f.instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, periodicModelPicker: 'off' }, 'memory', 2)
+    f.instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS }, 'memory', 2)
     const { rerender, unmount } = render(<DeferredPrismOverlay {...f.props} />)
     expect(f.loadModule).toHaveBeenCalledExactlyOnceWith('@deepseek-ai/dsh-client-ui-prism/deferred/omni-pane')
     if (action === 'unmount') unmount()
@@ -224,7 +224,7 @@ describe('deferred native overlay layers', () => {
     const f = overlayFixture()
     const error = new Error('factory download failed')
     f.loadModule.mockRejectedValue(error)
-    f.instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, periodicModelPicker: 'off' }, 'memory', 2)
+    f.instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS }, 'memory', 2)
     await act(async () => { render(<DeferredPrismOverlay {...f.props} />) })
     expect(f.onModuleError).toHaveBeenCalledExactlyOnceWith(error)
     expect(document.querySelector('[data-ag-prism-overlay]')).not.toBeNull()

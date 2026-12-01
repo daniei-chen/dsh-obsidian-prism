@@ -2154,45 +2154,6 @@ export function PrismSettingsSection({
             </div>
 
             <div className={css.row}>
-              <span className={css.rowTitle}>{t('periodicModelPickerTitle')}</span>
-              <div className={css.segmented}>
-                {(['on', 'off'] as const).map(val => (
-                  <button
-                    key={val}
-                    type="button"
-                    className={clsx(css.segBtn, settings.periodicModelPicker === val && css.segBtnActive)}
-                    aria-pressed={settings.periodicModelPicker === val}
-                    data-prism-periodic-picker-opt={val}
-                    onClick={() => { setField('periodicModelPicker', val) }}
-                  >
-                    {val === 'on' ? t('onLabel') : t('offLabel')}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className={clsx(css.row, settings.periodicModelPicker === 'off' && css.rowDimmed)} data-ag-cs-dimmed={settings.periodicModelPicker === 'off' ? '1' : undefined}>
-              <span className={css.rowTitle}>{t('periodicPickerModeTitle')}</span>
-              <div className={css.segmented}>
-                {([
-                  ['standard', 'periodicPickerStandard'],
-                  ['keyboard3d', 'periodicPickerKeyboard3d'],
-                ] as const).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    className={clsx(css.segBtn, settings.periodicPickerMode === value && css.segBtnActive)}
-                    aria-pressed={settings.periodicPickerMode === value}
-                    data-prism-periodic-picker-mode-opt={value}
-                    onClick={() => { setField('periodicPickerMode', value) }}
-                  >
-                    {t(label)}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className={css.row}>
               <span className={css.rowTitle}>{t('omniModuleTitle')}</span>
               <div className={css.segmented}>
                 {(['on', 'off'] as const).map(val => (

@@ -303,7 +303,7 @@ describe.each(['diff', 'thought'] as const)('%s button opens through the deferre
     const engines = makeEngines({}, { onOpenOmniPane: onOpen, getWorkspaceRoot: () => workspaceRoot })
     const store = createPrismStore().create()
     let settings: PrismSettings = {
-      ...offSettings, periodicModelPicker: 'off', omniModule: eligibility === 'off' ? 'off' : 'on',
+      ...offSettings, omniModule: eligibility === 'off' ? 'off' : 'on',
       contextMenu: feature === 'diff', thoughtTranslate: feature === 'thought' ? 'machine' : 'off',
       thoughtTrigger: 'preload',
     }

@@ -19,14 +19,14 @@
 | 功能 | 使用体验 |
 | --- | --- |
 | **光学主题** | 提供四套深浅外观。在 **设置 → Prism 棱镜** 中调整字体、环境光、动效和可选壁纸。 |
-| **原生模型控件** | 在 2D 选取器或可选 3D 键盘中查看实时模型目录。在模型菜单里调节推理强度，档位越高，滑条填充越接近紫色。 [滑条预览](docs/assets/readme/effort-slider.png) |
-| **上下文与用量** | 打开输入框旁的上下文仪表，查看可用的用量、缓存和容量数据。 |
+| **原生模型控件** | 在 Harness 模型菜单里选择 Flash、Pro 或已配置的服务商。推理档位升高时，滑条由蓝色渐变为紫色。 |
+| **上下文与用量** | 打开上下文浮窗即可查看已用和剩余容量、缓存与速度。小鲸的位置对应最近一次模型采样的上下文占用。 |
 | **像素小鲸与 Home Studio** | 为小鲸搭配栖息地，或在输入框上方打开可选仪表盘。关闭后返回经典首页，草稿仍然保留。 |
 | **Harness 原生集成** | 保留熟悉的侧栏、工作区、会话布局和权限控件，通过原生设置管理 Prism。 |
 
-| 3D 模型选取器 | Prism 设置 |
+| 推理强度 | 小鲸上下文视图 |
 | --- | --- |
-| ![带发光键帽的 Prism 3D 模型选取器](docs/assets/readme/model-picker.png) | ![Harness 原生设置内的 Prism 控件](docs/assets/readme/settings.png) |
+| ![原生模型菜单里的推理强度滑条](docs/assets/readme/effort-slider.png) | ![像素鲸鱼标记 43.6% 的上下文占用](docs/assets/readme/context-whale.png) |
 
 <a id="run"></a>
 
@@ -46,7 +46,7 @@ pnpm run dev:mock
 
 模拟应用默认运行在 `http://127.0.0.1:3080`，使用模拟回复，无需 API Key。真实服务商的配置方法见 [Harness guide](README.harness.md) / [中文](README.harness.zh.md)。
 
-进入 **设置 → Prism 棱镜** 调整主题。按 `Alt+M` 或长按模型按钮打开选取器。在 **外观与材质 → 首页布局模式** 选择 **Studio** 即可试用仪表盘，点击 **×** 可关闭。
+进入 **设置 → Prism 棱镜** 调整主题。 [设置预览](docs/assets/readme/settings.png)点击输入区的模型按钮可打开 Harness 模型目录。在 **外观与材质 → 首页布局模式** 选择 **Studio** 即可试用仪表盘，点击 **×** 可关闭。
 
 ## 验证修改
 

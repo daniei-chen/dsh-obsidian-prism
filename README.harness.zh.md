@@ -40,7 +40,7 @@ pnpm dsh --profile web
 
 - **四套核心配色 + 跟随宿主与五档强调色**：支持 `深空黑曜`（`obsidian`）、`暖炭玄岩`（`warm`）、`白昼冷晶`（`crystal`）、`暖白画册`（`alabaster`）与 `跟随宿主`（`host`），搭配启动前防闪白注入、5 档强调色（`follow`、`cobalt`、`iris`、`amber`、`mono`）、Smoked Obsidian 烟熏切面与五级 `CSS.highlights` 水墨流式淡入。
 - **DeepSeek 鲸鱼品牌与 `Deepy` 伙伴**：DeepSeek 鲸鱼棱镜徽标及可交互 `Deepy` 像素鲸鱼桌面伙伴（`whale` / `off`，零螃蟹/Clawd 素材）。
-- **着色器、遥测与模型控制**：可选且可关闭的 Home Studio 仪表盘（`概览`、`模型`、`配额`）、空闲休眠的 WebGL2/2D ASCII 矩阵波纹、会话光晕，以及原生上下文浮窗内的水试管。有模型元数据时使用真实容量；配额需要明确提供者。可选模型徽标、晶体推理控件和周期表选模器保留原生模型选择。
+- **着色器、遥测与模型控制**：可选且可关闭的 Home Studio 仪表盘（`概览`、`模型`、`配额`）、空闲休眠的 WebGL2/2D ASCII 矩阵波纹、会话光晕，以及原生上下文浮窗内的小鲸读数。有模型元数据时使用真实容量；配额需要明确提供者。原生模型菜单提供可选模型徽标和晶体推理控件。
 - **工作台、网关与 9 语种国际化**：`/btw` 右键菜单（`Shift+右键` 呼出原生菜单）、行内 Diff、Omni 链接/文件侧栏检视台、思考转译器、幽灵提示词补全和壁纸 Beta（默认关闭）、阻尼弹簧动效、脱敏 JSON 备份，以及 9 语种 UI 与宿主 `zh-CN` 汉化。可选翻译会按插件文档所述发起外部请求。
 
 完整配置与能力说明请参见 [`packages/client/ui-prism/README.zh.md`](packages/client/ui-prism/README.zh.md)。

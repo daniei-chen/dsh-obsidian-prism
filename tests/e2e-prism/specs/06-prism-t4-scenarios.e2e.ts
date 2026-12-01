@@ -185,7 +185,7 @@ describe('Prism Tier 4 Real-World End-to-End Scenarios (T4-01..T4-07)', () => {
     }
   })
 
-  it('T4-02: Power-User Coding Session — Code Fold, Outline Alt+Up/Down, /btw, Diff, Omni, 3D Picker & Vial', async () => {
+  it('T4-02: Power-User Coding Session — Code Fold, Outline Alt+Up/Down, /btw, Diff, Omni, Native Models & Context', async () => {
     const proc = await startDshProcess({
       useMock: true,
       themePreference: 'dark',
@@ -306,18 +306,8 @@ describe('Prism Tier 4 Real-World End-to-End Scenarios (T4-01..T4-07)', () => {
       }
       await page.locator('[data-testid="prism-omni-side-pane"]').waitFor({ state: 'visible', timeout: 5_000 })
 
-      // 5. 3D Periodic Picker + Effort Slider
-      const modelBtn = page.locator('[data-testid="model-selector-trigger"]').first()
-      const mBox = (await modelBtn.boundingBox())!
-      await page.mouse.move(mBox.x + mBox.width / 2, mBox.y + mBox.height / 2)
-      await page.mouse.down()
-      await page.waitForTimeout(480)
-      await page.mouse.up()
-      const picker = page.locator('#ag-prism-periodic-picker-root')
-      await picker.waitFor({ state: 'visible', timeout: 10_000 })
-      await picker.locator('[data-periodic-card] button').first().click()
-      await picker.waitFor({ state: 'detached', timeout: 10_000 })
-
+      // Use the native model menu to reach the effort slider.
+      const modelBtn = page.getByTestId('model-selector-trigger')
       await modelBtn.click()
       const slider = page.locator('.ces-track.ag-cs-orch-track').first()
       await slider.waitFor({ state: 'visible', timeout: 5_000 })
@@ -325,18 +315,8 @@ describe('Prism Tier 4 Real-World End-to-End Scenarios (T4-01..T4-07)', () => {
       await page.mouse.click(sBox.x + sBox.width * 0.85, sBox.y + sBox.height / 2)
       await page.keyboard.press('Escape')
 
-      // 6. Water Vial popover + pointer slosh
       const popover = await openPrismTelemetryContext(page)
-      const vialCanvas = popover.locator('canvas').first()
-      const sloshHeader = popover.locator('[data-ag-pulse-vial-rail] > div > div').first()
-      const hBox = (await sloshHeader.boundingBox())!
-      const beforeSlosh = await vialCanvas.evaluate(el => (el as HTMLCanvasElement).toDataURL())
-      await page.mouse.move(hBox.x + 8, hBox.y + hBox.height / 2)
-      await page.mouse.down()
-      await page.mouse.move(hBox.x + hBox.width - 8, hBox.y + hBox.height / 2, { steps: 8 })
-      await page.mouse.up()
-      await page.waitForTimeout(120)
-      expect(await vialCanvas.evaluate(el => (el as HTMLCanvasElement).toDataURL())).not.toBe(beforeSlosh)
+      await popover.locator('[data-prism-context-ocean]').waitFor()
 
       await tripwire.assertClean()
     } finally {
@@ -689,7 +669,7 @@ describe('Prism Tier 4 Real-World End-to-End Scenarios (T4-01..T4-07)', () => {
           await openPrismTelemetryContext(page)
           await checkLayoutIntegrity(page)
           await assertNoOverlap(page, '.ag-cs-mascot-stage', '[data-composer-root] textarea')
-          await assertNoOverlap(page, '#context-card[data-ag-pulse-vial-mode]', '[data-composer-submit]')
+          await assertNoOverlap(page, '#context-card[data-prism-context-view]', '[data-composer-submit]')
           expect((await auditZeroCrabDom(page)).violations).toEqual([])
           await capturePrismScreenshot(page, `${theme.id}-${vp.name}-active-conv`, { runId, theme: theme.id })
           await page.keyboard.press('Escape')

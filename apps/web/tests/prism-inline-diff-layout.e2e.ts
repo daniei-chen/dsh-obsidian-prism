@@ -81,7 +81,7 @@ describe('web e2e: Prism inline diff layout', () => {
         ])
         const card = page.getByTestId('prism-inline-diff-card')
         await card.waitFor({ timeout: 10_000 })
-        const wire = { code: response.status(), request: response.request().postDataJSON(), body: await response.text() }
+        const wire = { code: response.status(), request: response.request().postDataJSON() as unknown, body: await response.text() }
         await writeFile(join(scriptDirectory, 'diff-wire.json'), JSON.stringify(wire, null, 2))
         expect(await card.getAttribute('data-diff-status'), await card.innerText()).toBe('git-diff')
         expect(await card.innerText()).toContain('verified after')

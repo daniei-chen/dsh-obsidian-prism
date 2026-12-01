@@ -1,9 +1,7 @@
 /** Native overlay slot adapter; disabled layers do not request their private presentation factories. */
-import { useEffect, useState, type ComponentProps, type ComponentType } from 'react'
+import { useEffect, useState, type ComponentType } from 'react'
 import type { PrismOverlayComponentProps } from './ui/PrismOverlay.tsx'
-import type { PeriodicModelPickerHost } from './ui/PeriodicModelPicker.tsx'
 import type { DeferredOmniPaneProps } from './deferred/omni-pane.ts'
-import { subscribePrismFrames } from './runtime/frame-clock.ts'
 import { resolveEffectiveMotionLevel } from './theme-tokens.ts'
 import css from './ui/PrismSettings.module.css'
 
@@ -42,25 +40,13 @@ function useDeferredLayer<Props>(
 export function DeferredPrismOverlay({ useStore, loadModule, onModuleError, onOmniReady }: DeferredOverlayProps) {
   const settings = useStore(state => state.settings)
   const localeCode = useStore(state => state.localeCode)
-  const colorScheme = useStore(state => state.colorScheme)
   const osReducedMotion = useStore(state => state.osReducedMotion)
-  const periodicEnabled = settings.enabled && settings.periodicModelPicker === 'on'
   const omniEnabled = settings.enabled && settings.omniModule === 'on'
   const effectiveMotion = resolveEffectiveMotionLevel(settings, osReducedMotion)
-  const Picker = useDeferredLayer<ComponentProps<typeof PeriodicModelPickerHost>>(
-    periodicEnabled, 'periodic-picker', loadModule, onModuleError,
-  )
   const Omni = useDeferredLayer<DeferredOmniPaneProps>(omniEnabled, 'omni-pane', loadModule, onModuleError)
   if (!settings.enabled) return null
   return <>
     <div className={css.overlayRoot} data-ag-prism-root="overlay" data-ag-prism-overlay="" aria-hidden="true" />
-    {Picker && <Picker
-      enabled={periodicEnabled} localeCode={localeCode} colorScheme={colorScheme}
-      accentTone={settings.accentTone} palette={settings.palette} lightPreset={settings.lightPreset}
-      targetFps={settings.targetFps} reduceMotion={effectiveMotion === 'off'} effortMemory={settings.effortMemory}
-      pickerMode={settings.periodicPickerMode}
-      subscribeFrames={subscribePrismFrames}
-    />}
     {Omni && <Omni enabled={omniEnabled} localeCode={localeCode} motionLevel={effectiveMotion} onReady={onOmniReady} />}
   </>
 }

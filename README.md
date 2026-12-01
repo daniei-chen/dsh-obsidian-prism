@@ -17,14 +17,14 @@ This independent community project is based on **Obsidian Prism by RMvdesi** and
 | Feature | What you can do |
 | --- | --- |
 | **Optical theme** | Choose from four dark and light looks. Tune typography, ambient light, motion, and optional wallpaper in **Settings → Prism**. |
-| **Native model controls** | Explore the live catalog in a flat 2D picker or optional 3D keyboard. Adjust reasoning effort in the model menu, where the slider fills from blue to violet as effort rises. [Slider preview](docs/assets/readme/effort-slider.png) |
-| **Context and usage** | Open the context meter beside the composer to see available usage, cache, and capacity data. |
+| **Native model controls** | Choose Flash, Pro, or a configured provider in the Harness menu. The reasoning slider fills from blue to violet as effort rises. |
+| **Context and usage** | Open the context meter to see used and remaining capacity, cache, and speed. A pixel whale marks context occupancy using the last model sample. |
 | **Pixel whale and Home Studio** | Add a habitat for the whale or open the optional dashboard above the composer. Close it to return to the classic home with your draft intact. |
 | **Harness integration** | Keep the familiar sidebar, workspaces, conversation layout, and permission controls. Manage Prism from the native Settings screen. |
 
-| 3D model picker | Prism settings |
+| Reasoning effort | Context with the whale |
 | --- | --- |
-| ![Prism 3D model picker with illuminated keycaps](docs/assets/readme/model-picker.png) | ![Prism controls inside native Harness Settings](docs/assets/readme/settings.png) |
+| ![Reasoning effort slider in the native model menu](docs/assets/readme/effort-slider.png) | ![Pixel whale marking 43.6% context occupancy](docs/assets/readme/context-whale.png) |
 
 <a id="run"></a>
 
@@ -42,7 +42,7 @@ pnpm run dev:mock
 
 The mock application serves at `http://127.0.0.1:3080` by default and uses simulated responses without an API key. For real provider setup, see the [Harness guide](README.harness.md) / [中文](README.harness.zh.md).
 
-Open **Settings → Prism** to configure the theme. Press `Alt+M` or long-press the model trigger to open the model picker. Turn on **Studio** in **Appearance → Home layout** to try the dashboard, and use its **×** button to close it.
+Open **Settings → Prism** to configure the theme. [Settings preview](docs/assets/readme/settings.png) Use the composer’s model button to open the Harness catalog. Turn on **Studio** in **Appearance → Home layout** to try the dashboard, and use its **×** button to close it.
 
 ## Verify changes
 

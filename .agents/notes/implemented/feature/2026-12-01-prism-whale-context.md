@@ -1,0 +1,23 @@
+# Agent Note: Prism whale context view and native model menu
+
+Status: implemented
+
+English | [中文](2026-12-01-prism-whale-context.zh.md)
+
+## Problem
+
+DeepSeek's principal text models fit in the native Harness menu. A duplicate model dialog adds an alternate navigation path and renderer for the same operation. The upstream water vial also duplicates the numeric context readout and keeps a GPU renderer in a small utility popover.
+
+## Decision
+
+The Harness model menu owns selection and provider browsing. Prism supplies model glyphs and the reasoning slider inside that menu. The duplicate dialog, its factory and its settings are absent. Import normalization ignores its retired keys.
+
+The context popover places the bundled pixel whale above a horizontal occupancy scale. Its position uses the estimated token count and advertised capacity from the latest sampled model. The toggle hides the decorative view and persists the choice. Both views retain the figures and size. The illustration animates only when the sampled position changes and motion is enabled. It uses no canvas or render interval.
+
+## Consequences
+
+The assembled browser tests exercise native Flash, Pro and manually configured model selection, draft and permission retention, viewport constraints, sample attribution and the compact choice. Component tests cover telemetry details, focus return and the missing context state. The packaged README records user controls. A local mock supplies provider usage in the browser scenarios.
+
+## Alternatives considered
+
+A new visual model switch would still duplicate the native catalog and require another entry point for configured providers. A GPU ocean would repeat the cost of the vial. A decorative whale without the numeric label would make occupancy harder to read and would obscure the precision of the sample.

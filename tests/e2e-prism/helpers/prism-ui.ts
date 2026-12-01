@@ -64,7 +64,6 @@ const OPTION_ATTR_MAP: Readonly<Record<string, string>> = {
   telemetryQuotaMode: 'data-prism-telemetry-quota-opt',
   effortSliderModule: 'data-prism-effort-slider-opt',
   effortMemory: 'data-prism-effort-memory-opt',
-  periodicModelPicker: 'data-prism-periodic-picker-opt',
   omniModule: 'data-prism-omni-module-opt',
   linkTarget: 'data-prism-link-target-opt',
   thoughtTranslate: 'data-prism-thought-mode-opt',
@@ -107,7 +106,6 @@ const ROW_TITLE_MAP: Readonly<Record<string, RegExp>> = {
   homeRipple: /Home Matrix Ripple|首页矩阵波纹光效|首頁矩陣波紋光效/,
   contextMenu: /Conversation Right-Click \/btw Menu|对话右键 \/btw 菜单|對話右鍵 \/btw 選單/,
   effortMemory: /Per-Model Effort Memory|按模型记忆推理等级|按模型記憶推理等級/,
-  periodicModelPicker: /3D Periodic Table Model Picker|长按 3D 元素周期表选模器|長按 3D 元素週期表選模器/,
   suggesterEnabled: /Enable Ghost Prompt Predictions|启用幽灵提示预测|啟用幽靈提示預測/,
   wallpaperEnabled: /Enable Custom Wallpaper|启用自定义壁纸|啟用自訂桌布/,
 }
@@ -201,7 +199,7 @@ export async function setPrismToggle(
 ): Promise<void> {
   const optAttr = OPTION_ATTR_MAP[key]
   if (optAttr !== undefined) {
-    const valStr = key === 'effortMemory' || key === 'periodicModelPicker'
+    const valStr = key === 'effortMemory'
       ? (enabled ? 'on' : 'off')
       : String(enabled)
     const btn = panel.locator(`[${optAttr}="${valStr}"]`)
@@ -327,7 +325,7 @@ export async function assertPrismTelemetryTrigger(page: Page): Promise<Locator> 
  */
 export async function openPrismTelemetryContext(page: Page): Promise<Locator> {
   const trigger = await assertPrismTelemetryTrigger(page)
-  const popover = page.locator('#context-card[data-ag-pulse-vial-mode][role="dialog"]')
+  const popover = page.locator('#context-card[data-prism-context-view][role="dialog"]')
   if ((await popover.count()) === 0) {
     if ((await trigger.getAttribute('aria-expanded')) === 'true') await trigger.click()
     await trigger.click()

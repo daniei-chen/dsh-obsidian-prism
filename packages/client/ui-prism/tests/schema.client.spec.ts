@@ -19,8 +19,8 @@ import {
 describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
   it('declares the supported visual settings plus enabled', () => {
     expect(PRISM_SETTINGS_NAMESPACE).toBe('ui-prism')
-    expect(PRISM_CORE_SCHEMA_KEYS).toHaveLength(54)
-    expect(new Set(PRISM_CORE_SCHEMA_KEYS).size).toBe(54)
+    expect(PRISM_CORE_SCHEMA_KEYS).toHaveLength(52)
+    expect(new Set(PRISM_CORE_SCHEMA_KEYS).size).toBe(52)
     for (const key of PRISM_CORE_SCHEMA_KEYS) {
       expect(Object.hasOwn(DEFAULT_PRISM_SETTINGS, key)).toBe(true)
     }
@@ -30,7 +30,6 @@ describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
     expect(DEFAULT_PRISM_SETTINGS.placeholderStyle).toBe('host')
     expect(DEFAULT_PRISM_SETTINGS.sidebarCompact).toBe(false)
     expect(DEFAULT_PRISM_SETTINGS.effortSliderModule).toBe('auto')
-    expect(DEFAULT_PRISM_SETTINGS.periodicPickerMode).toBe('standard')
     const parsed = PrismSettingsSchema({} as never)
     expect(parsed.palette).toBe('obsidian')
     expect(parsed.mascot).toBe('whale')
@@ -141,9 +140,6 @@ describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
     expect(sanitizePrismKeyVal('thoughtView', 'bilingual')).toBe('bilingual')
     expect(sanitizePrismKeyVal('telemetryQuotaMode', 'both')).toBe('both')
     expect(sanitizePrismKeyVal('linkTarget', 'external')).toBe('external')
-    expect(sanitizePrismKeyVal('periodicPickerMode', 'standard')).toBe('standard')
-    expect(sanitizePrismKeyVal('periodicPickerMode', 'keyboard3d')).toBe('keyboard3d')
-    expect(sanitizePrismKeyVal('periodicPickerMode', 'unsupported')).toBeUndefined()
     expect(sanitizePrismKeyVal('sidebarNavFold', 'on')).toBe('on')
   })
 
