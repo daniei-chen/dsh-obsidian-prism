@@ -50,7 +50,7 @@ Open **Settings → Prism** to configure the theme. Press `Alt+M` or long-press 
 pnpm run test:prism:unit
 ```
 
-The focused suite covers the plugin, native composer integration, module loading, and browser factory artifacts. CI runs the build and focused suite on Windows and Linux. [CI workflow](.github/workflows/prism.yml)
+The focused suite covers the plugin, native composer integration, module loading, and browser factory artifacts. The repository includes a template for running the build and focused suite on Windows and Linux. GitHub Actions activation requires workflow write permission. [CI template](.github/upstream-workflows/prism-integration.example.yml)
 
 ## Development status
 

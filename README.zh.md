@@ -54,7 +54,7 @@ pnpm run dev:mock
 pnpm run test:prism:unit
 ```
 
-定向测试覆盖插件、原生输入区集成、模块加载和浏览器工厂产物。CI 在 Windows 与 Linux 上运行构建和定向测试。 [CI 工作流](.github/workflows/prism.yml)
+定向测试覆盖插件、原生输入区集成、模块加载和浏览器工厂产物。仓库提供在 Windows 与 Linux 上运行构建和定向测试的模板。启用 GitHub Actions 需要工作流写入权限。 [CI 模板](.github/upstream-workflows/prism-integration.example.yml)
 
 <a id="development-status"></a>
 
