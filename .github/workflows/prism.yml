@@ -105,6 +105,13 @@ jobs:
           node-version: '24'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Isolate Windows coverage fixtures outside AppData
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $fixtureRoot = Join-Path $env:RUNNER_WORKSPACE 'prism-coverage-fixtures'
+          New-Item -ItemType Directory -Path $fixtureRoot -Force | Out-Null
+          @("TEMP=$fixtureRoot", "TMP=$fixtureRoot") >> $env:GITHUB_ENV
       - name: Prepare bubblewrap for Linux sandbox tests
         if: runner.os == 'Linux'
         run: |
