@@ -14,6 +14,8 @@ The hosted workflow runs Harness's repository coverage command on Ubuntu and Win
 
 The NodeNext consumer check links built declaration packages into an isolated `node_modules`. Its Windows links are directory junctions because that check needs package resolution through a directory and does not require file symlinks. Teardown unlinks the created junctions and symbolic links before deleting the consumer directory.
 
+Windows coverage places generated fixtures in a sibling of the checkout so tests can exercise allowed paths outside the protected AppData tree. Browser source maps rebase known repository paths regardless of whether the bundler expresses them as relative paths or absolute paths on a separate volume.
+
 ## Consequences
 
 Both platforms keep the existing coverage thresholds and heavy test suites. The [acceptance record](../../../../PRISM-PLAN.md) tracks the outcome and remaining platform checks.
