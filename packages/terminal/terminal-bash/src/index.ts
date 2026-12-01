@@ -13,7 +13,7 @@ import type { SubprocessTerminalHandle, SubprocessTerminalSpawnSpec } from '@dee
 import type { SandboxExecutionPolicy } from '@deepseek-ai/dsh-sandbox'
 import { effectiveSandboxMode } from '@deepseek-ai/dsh-sandbox-policy'
 import { ENCODING_PREAMBLE } from '@deepseek-ai/dsh-pwsh-local'
-import { type Config, type ResolvedConfig, resolveConfig, type ShellDialect, validateConfig } from './config.ts'
+import { type Config, DEFAULT_PWSH_ARGS, type ResolvedConfig, resolveConfig, type ShellDialect, validateConfig } from './config.ts'
 import { LocalPtySession } from './session.ts'
 import { CONTROLLED_PROMPT } from './sanitize.ts'
 
@@ -89,8 +89,11 @@ function childEnvironment(spec: TerminalBackendSpawnSpec, dialect: ShellDialect)
 export const PWSH_PROMPT_SETUP =
   "function prompt { [Console]::Write([char]27 + ']133;D;' + [int]$LASTEXITCODE + [char]7); '" + CONTROLLED_PROMPT + "' }"
 
-function spawnArgv(ctx: Context, config: ResolvedConfig, policy: SandboxExecutionPolicy): string[] {
-  const argv = [config.shellPath, ...config.shellArgs]
+// The POSIX host edits each keystroke through PSReadLine, whose redraws would
+// fill a line-oriented transcript with copies of one submitted command.
+const PWSH_LINE_INPUT = 'function global:PSConsoleHostReadLine { [Console]::ReadLine() }; '
+
+function spawnArgv(ctx: Context, argv: string[], policy: SandboxExecutionPolicy): string[] {
   if (policy.mode === 'danger-full-access') return argv
   const sandbox = ctx.get('sandbox')
   if (sandbox === undefined) {
@@ -106,10 +109,11 @@ function spawnArgv(ctx: Context, config: ResolvedConfig, policy: SandboxExecutio
 async function startupSession(
   session: LocalPtySession,
   dialect: ShellDialect,
+  argvBootstrap: boolean,
   signal?: AbortSignal,
 ): Promise<void> {
   const start = async (): Promise<void> => {
-    if (dialect === 'bash') {
+    if (dialect === 'bash' || argvBootstrap) {
       await session.initialize(signal)
       return
     }
@@ -177,7 +181,13 @@ export class BashTerminalBackend implements TerminalBackend {
     spec.signal?.throwIfAborted()
     ensureSandboxModeFence(this.ctx, spec.owner)
     const policy = this.ctx.sandboxPolicy.resolve({ session: spec.owner.session })
-    const argv = spawnArgv(this.ctx, this.config, policy)
+    const { shellPath, shellArgs, shellDialect } = this.config
+    const argvBootstrap = shellDialect === 'pwsh' && process.platform !== 'win32'
+      && shellArgs.length === DEFAULT_PWSH_ARGS.length
+      && DEFAULT_PWSH_ARGS.every((arg, index) => shellArgs[index] === arg)
+    const shellArgv = [shellPath, ...shellArgs]
+    if (argvBootstrap) shellArgv.push('-NoExit', '-Command', PWSH_LINE_INPUT + ENCODING_PREAMBLE + PWSH_PROMPT_SETUP)
+    const argv = spawnArgv(this.ctx, shellArgv, policy)
     if (argv[0] === undefined) throw new Error('terminal-bash: sandbox returned empty argv')
     const terminal = await this.spawnTerminal({
       argv,
@@ -190,7 +200,7 @@ export class BashTerminalBackend implements TerminalBackend {
     })
     const session = this.createSession(terminal, this.config)
     try {
-      await startupSession(session, this.config.shellDialect, spec.signal)
+      await startupSession(session, shellDialect, argvBootstrap, spec.signal)
       return session
     } catch (error) {
       try {

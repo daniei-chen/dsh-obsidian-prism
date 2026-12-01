@@ -148,6 +148,30 @@ async function initialize(session: LocalPtySession, terminal: FakeTerminal): Pro
 }
 
 describe('LocalPtySession readiness and output', () => {
+  it.skipIf(process.platform === 'win32')('replies to split PowerShell cursor requests without exposing them in scrollback', async () => {
+    const terminal = new FakeTerminal()
+    const session = makeSession(terminal, new FakeInspector(), config({ shellDialect: 'pwsh' }))
+    try {
+      terminal.emitData('abc\x1b[6')
+      terminal.emitData('n\x1b[5n')
+      await expect.poll(() => terminal.writes).toEqual(['\x1b[1;4R'])
+      expect(session.read({}).text).toBe('abc')
+    } finally {
+      await session.close('test complete')
+    }
+  })
+
+  it.skipIf(process.platform === 'win32')('settles a PowerShell startup if the cursor response cannot reach the terminal', async () => {
+    const terminal = new FakeTerminal()
+    terminal.throwWrite = true
+    const session = makeSession(terminal, new FakeInspector(), config({ shellDialect: 'pwsh' }))
+    const started = session.initialize()
+    terminal.emitData('\x1b[6n')
+    await expect(started).rejects.toThrow('write failed')
+    await expect(session.close('test complete')).rejects.toThrow('write failed')
+    expect(terminal.kills).toEqual(['SIGTERM'])
+  })
+
   it('lets queued terminal output run before the first post-write readiness poll', async () => {
     vi.useFakeTimers()
     const terminal = new FakeTerminal()

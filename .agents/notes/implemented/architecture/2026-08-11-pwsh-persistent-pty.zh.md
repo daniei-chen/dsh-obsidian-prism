@@ -26,6 +26,8 @@ harness 在 Windows 上没有持久 shell。持久 `bash` 栈按构造就是 POS
 
 一个 backend、两种方言：`shellDialect: 'bash' | 'pwsh'`（默认 `'bash'`，存量部署逐字节不变）。有效 `shellPath`/`shellArgs` 按方言解析（bash `/bin/bash --noprofile --norc -i`；pwsh 经共享的 `dsh-pwsh-local` 解析器取 `-NoLogo -NoProfile`，保留交互宿主供子 REPL）。子环境去掉 bash 专属 `PS1`/`PROMPT_COMMAND` 标记并为 pwsh 加 `NO_COLOR`。pwsh 无法从环境安装提示符，因此 backend 在启动时通过会话写入 prompt 函数，并等待受控提示符真正可见——因为 pwsh 从横幅到提示符的间隙可能超过静默上限，所以会在后续 send 上循环等待；`session_exit` 或 `timeout` 结算拒绝 spawn。两种方言发出相同的 BEL 终结 OSC `133;D;` 标记，因此 sanitizer、`PROMPT_MARKER_PREFIX`、`CONTROLLED_PROMPT` 与精确尾部就绪逻辑原样复用——标记仍只是就绪信号、载荷不被消费，与 bash 路径完全一致，且没有新增模型通知通道（与当前实现对齐；延后的 BEL 事件通道保持延后）。
 
+POSIX PowerShell 在读取第一条命令前和部分输出操作后会等待光标位置响应。会话把终端输出传给无界面 xterm，并经提供方将光标位置回送给终端。使用默认 PowerShell 参数时，POSIX 后端在启动命令中安装提示符和逐行读取函数，避免首次光标查询消耗已排队的命令输入。逐行读取避免将 PSReadLine 重绘写入会话输出。显式提供的自定义参数保留其启动行为。真实 Linux 终端与 Loader 测试验证命令输出、持久工作目录与环境变量以及 UTF-8 编码。光标响应测试发送拆分的请求，并确认请求没有进入会话记录。
+
 ### `@deepseek-ai/dsh-tool-pwsh-persistent`
 
 新包镜像 `tool-bash-persistent`：同样的 `Config`（`backendType` 默认 `shell`、`timeoutMs`、`maxOutputChars`、`description`）、同样的 owner 作用域 shell 注册表与每 owner 串行队列、同样的超时/中止/退出/重置路径。工具名是 `pwsh`；它与一次性 `tool-pwsh` 永不共挂，因为预设行按平台互斥。

@@ -1,6 +1,7 @@
 /** Persistent PTY session over the subprocess seam's terminal primitive. */
 
 import { Buffer } from 'node:buffer'
+import xterm from '@xterm/headless'
 import type {
   SubprocessOutcome,
   SubprocessTerminalForeground,
@@ -154,6 +155,7 @@ class LocalSendOperation implements TerminalSendOperation {
 
 /** Backend session wrapping one provider-owned terminal process. */
 export class LocalPtySession implements TerminalBackendSession {
+  private readonly cursorTerminal: InstanceType<typeof xterm.Terminal> | undefined
   motd = ''
   readonly pid: number
   private readonly decoder = new TextDecoder()
@@ -192,6 +194,10 @@ export class LocalPtySession implements TerminalBackendSession {
     this.pid = terminal.pid
     this.sanitizer = new TerminalSanitizer(config.maxReadBytes)
     this.scrollback = new BoundedTextBuffer(config.scrollbackMaxBytes, config.scrollbackLines)
+    if (config.shellDialect === 'pwsh' && process.platform !== 'win32') {
+      this.cursorTerminal = new xterm.Terminal({ cols: config.cols, rows: config.rows, scrollback: 0 })
+      this.cursorTerminal.onData(this.onCursorResponse)
+    }
     terminal.output.on('data', this.onTerminalData)
     terminal.output.once('end', this.onTerminalEnd)
     terminal.output.once('error', this.onTerminalError)
@@ -368,16 +374,19 @@ export class LocalPtySession implements TerminalBackendSession {
 
   private readonly onTerminalEnd = (): void => {
     this.onData(this.decoder.decode())
+    this.cursorTerminal?.dispose()
     this.appendOutput(this.sanitizer.flush())
     this.outputEnded.resolve()
   }
 
   private readonly onTerminalError = (error: Error): void => {
+    this.cursorTerminal?.dispose()
     this.onTransportFailure(error)
     this.outputEnded.resolve()
   }
 
   private onData(data: string): void {
+    this.cursorTerminal?.write(data)
     const sanitized = this.sanitizer.push(data)
     this.appendOutput(sanitized.text)
     if (sanitized.prompt) {
@@ -396,6 +405,13 @@ export class LocalPtySession implements TerminalBackendSession {
       if (sanitized.promptTail.length > remaining) this.promptTail = `${CONTROLLED_PROMPT}\0`
       this.promptTextSeen = this.promptTail === CONTROLLED_PROMPT
     }
+  }
+
+  private readonly onCursorResponse = (response: string): void => {
+    // .NET Console waits for a cursor report when running under a POSIX PTY.
+    // The emulator tracks cursor movement, while the transcript stays line-oriented.
+    if (this.closing || !/^\x1b\[\d+;\d+R$/.test(response)) return
+    void this.terminal.write(response).catch((error: unknown) => { this.onTransportFailure(error) })
   }
 
   private async onExit(outcome: SubprocessOutcome): Promise<void> {
