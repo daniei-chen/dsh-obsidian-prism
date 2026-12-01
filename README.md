@@ -67,7 +67,7 @@ pnpm --filter @deepseek-ai/dsh-web-frontend exec playwright install chromium
 pnpm run test:prism:unit --config vitest.web.config.ts apps/web/tests/prism-upstream-parity.e2e.ts apps/web/tests/prism-native-light-reference.e2e.ts apps/web/tests/prism-native-layout.e2e.ts
 ```
 
-To use an installed Chromium, set `DSH_E2E_BROWSER_EXECUTABLE` to its executable path and skip the browser download. If the test runner rejects its temporary path, set `PRISM_TEST_TMP` to a writable directory outside any Git checkout. Rebuild before replaying changes to the app. The GitHub Actions template covers the build and focused suite on Windows and Linux. [CI template](.github/upstream-workflows/prism-integration.example.yml)
+To use an installed Chromium, set `DSH_E2E_BROWSER_EXECUTABLE` to its executable path and skip the browser download. If the test runner rejects its temporary path, set `PRISM_TEST_TMP` to a writable directory outside any Git checkout. Rebuild before replaying changes to the app. GitHub Actions runs the build, focused tests, and browser replays on Windows and Linux, plus the keyless snapshot suite on Linux. [Prism integration checks](https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/prism.yml)
 
 ## Development status
 

@@ -71,7 +71,7 @@ pnpm --filter @deepseek-ai/dsh-web-frontend exec playwright install chromium
 pnpm run test:prism:unit --config vitest.web.config.ts apps/web/tests/prism-upstream-parity.e2e.ts apps/web/tests/prism-native-light-reference.e2e.ts apps/web/tests/prism-native-layout.e2e.ts
 ```
 
-要使用已安装的 Chromium，可将 `DSH_E2E_BROWSER_EXECUTABLE` 设为其可执行文件路径，再跳过浏览器下载。如果测试运行器拒绝临时路径，将 `PRISM_TEST_TMP` 设为任意 Git 工作区之外的可写目录。修改应用后先重新构建，再执行回放。GitHub Actions 模板覆盖 Windows 和 Linux 的构建及定向测试。 [CI 模板](.github/upstream-workflows/prism-integration.example.yml)
+要使用已安装的 Chromium，可将 `DSH_E2E_BROWSER_EXECUTABLE` 设为其可执行文件路径，再跳过浏览器下载。如果测试运行器拒绝临时路径，将 `PRISM_TEST_TMP` 设为任意 Git 工作区之外的可写目录。修改应用后先重新构建，再执行回放。GitHub Actions 在 Windows 和 Linux 上运行构建、定向测试和浏览器回放，并在 Linux 上运行无密钥快照套件。 [Prism 集成检查](https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/prism.yml)
 
 <a id="development-status"></a>
 
