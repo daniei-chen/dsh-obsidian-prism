@@ -70,6 +70,15 @@ describe('web e2e: Prism native light reference surfaces', () => {
   })
 
   it('keeps both home effects visible when the canvases sleep and reduced motion is requested', async () => {
+    onTestFailed(async () => {
+      const evidence = await page.evaluate(() => ({
+        hasFocus: document.hasFocus(),
+        visibility: document.visibilityState,
+        blurAttribute: document.documentElement.getAttribute('data-ag-cs-win-blur'),
+        reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+      }))
+      writeFileSync(join(captures, 'implementation-home-backdrop-failure.json'), JSON.stringify({ evidence, errors }, null, 2))
+    })
     await page.setViewportSize({ width: 1440, height: 900 })
     const home = page.locator('.ag-cs-ripple-host')
     const composer = page.locator('[data-composer-root] textarea')
@@ -85,10 +94,52 @@ describe('web e2e: Prism native light reference surfaces', () => {
     const resting = { layers: 2, hasLiveBacking: false }
     await expect.poll(state, { timeout: 8_000 }).toEqual(resting)
     const idle = await state()
-    const bounds = (await home.boundingBox())!
-    await page.mouse.move(bounds.x + bounds.width / 3, bounds.y + bounds.height / 2)
-    await expect.poll(state).toEqual({ layers: 0, hasLiveBacking: true })
-    const pointer = await state()
+    const field = home.locator('canvas.ag-cs-ripple-canvas')
+    const { sampled: [quietNearby, quietDistant, litNearby, litDistant], pointer, bounds } = await field.evaluate(async (element) => {
+      const canvas = element as HTMLCanvasElement
+      const hero = canvas.closest('[data-phase="hero"]')!
+      const ctx = canvas.getContext('2d')!
+      const currentTime = Date.now
+      const clock = Math.floor(currentTime() / 500) * 500
+      let time = clock
+      const bounds = canvas.getBoundingClientRect()
+      const target = { x: Math.round(bounds.width / 3), y: Math.round(bounds.height * 0.3) }
+      const sampled: number[] = []
+      Date.now = () => time
+      try {
+        hero.dispatchEvent(new PointerEvent('pointermove', { clientX: bounds.x + target.x, clientY: bounds.y + target.y }))
+        const pointer = {
+          layers: (getComputedStyle(canvas.parentElement!).backgroundImage.match(/data:image\/png/g) ?? []).length,
+          hasLiveBacking: canvas.width > 0,
+        }
+        for (const lit of [false, true]) {
+          if (lit) {
+            hero.dispatchEvent(new PointerEvent('pointermove', { clientX: bounds.x + target.x, clientY: bounds.y + target.y }))
+            time = clock + 200
+          } else {
+            hero.dispatchEvent(new PointerEvent('pointerleave'))
+          }
+          for (let frame = 0; frame < 3; frame++) await new Promise(resolve => requestAnimationFrame(resolve))
+          const scale = canvas.width / canvas.clientWidth
+          for (const shift of [0, 280]) {
+            const pixels = ctx.getImageData(Math.round((target.x + shift - 28) * scale), Math.round((target.y - 28) * scale),
+              Math.round(56 * scale), Math.round(56 * scale)).data
+            let alpha = 0
+            for (let i = 3; i < pixels.length; i += 4) alpha += pixels[i]!
+            sampled.push(alpha)
+          }
+        }
+        return { sampled, pointer, bounds: bounds.toJSON() as { x: number; y: number; width: number; height: number } }
+      } finally {
+        Date.now = currentTime
+      }
+    })
+    expect(pointer).toEqual({ layers: 0, hasLiveBacking: true })
+    writeFileSync(join(captures, 'implementation-home-pointer-samples.json'), JSON.stringify({
+      quietNearby, quietDistant, litNearby, litDistant,
+    }, null, 2))
+    expect(litNearby!).toBeGreaterThan(quietNearby! * 1.35)
+    expect(Math.abs(litDistant! - quietDistant!)).toBeLessThan(quietDistant! * 0.2)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     try {
       await expect.poll(state).toEqual(resting)
@@ -101,7 +152,7 @@ describe('web e2e: Prism native light reference surfaces', () => {
       const mode = webSnapshotMode()
       if (mode === 'refresh') mkdirSync(directory, { recursive: true })
       await compareOrRefreshGolden(join(directory, 'resting.expected.json'), JSON.stringify({
-        idle, pointer, reduced, draftRetained: await composer.inputValue() === draft,
+        idle, pointer, localGlyphLift: true, reduced, draftRetained: await composer.inputValue() === draft,
       }, null, 2), mode)
     } finally {
       await composer.fill('')

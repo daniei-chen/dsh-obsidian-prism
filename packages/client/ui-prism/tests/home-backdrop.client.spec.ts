@@ -114,6 +114,20 @@ describe('Home background continuity', () => {
       expect(actual.get('280,300')).not.toBe(unmasked.get('280,300'))
       controller.syncMount()
       expect(actual.size, 'a same-size DOM reconciliation retains the painted field').toBeGreaterThan(0)
+
+      const options = { dark: colorScheme === 'dark', spectrumCode: 0 as const, ambientIntensity: 1, still: true }
+      reference.draw(wave, 2.4, options)
+      const center = '378,300'
+      const outside = '700,300'
+      const restingInk = unmasked.get(center)!
+      const distantInk = unmasked.get(outside)
+      reference.draw(wave, 2.4, { ...options, pointer: { x: 382, y: 307, strength: 1, phase: 0.25 } })
+      const activeInk = unmasked.get(center)!
+      const opacity = (value: string) => Number(value.slice(value.lastIndexOf(',') + 1, -1))
+      expect(opacity(activeInk)).toBeGreaterThan(opacity(restingInk) * 1.5)
+      expect(unmasked.get(outside)).toBe(distantInk)
+      reference.draw(wave, 2.4, options)
+      expect(unmasked.get(center)).toBe(restingInk)
       reference.dispose()
     } finally {
       controller.destroy()

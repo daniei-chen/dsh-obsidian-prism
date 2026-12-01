@@ -4,6 +4,7 @@
  * Canvas fallback renderer ported from `obsidian-prism` `ripple-core.js`.
  * Horizon rasterization follows 98eea61664169d719918ceed71491f00a58cdece,
  * copyright (C) 2026 RMvdesi, GPL-3.0-only; frame-buffer lifetime is adapted.
+ * Home pointer optics follow bf64fdc9ced2e485b60816e334601a565e1e144b.
  */
 
 import { HORIZON_FRAGMENT_SHADER, computeHorizonUniforms, type HorizonSpectrumCode, type HorizonUniformValues } from './horizon-shader.ts'
@@ -19,6 +20,9 @@ export const RIPPLE_CONFIG = {
   waveAlpha: 0.68,
   sourceRadius: 36,
   sourceAmplitude: 1.4,
+  pointerRadius: 230,
+  pointerTint: 0.48,
+  pointerLift: 0.78,
   damping: 1,
   nebulaPeriods: [8.4, 10.8, 12.8] as const,
 } as const
@@ -313,6 +317,7 @@ export interface MatrixDrawOptions {
   spectrumCode: SpectrumCode
   ambientIntensity: number
   still: boolean
+  pointer?: { readonly x: number; readonly y: number; readonly strength: number; readonly phase: number } | undefined
 }
 
 /** ASCII Matrix glyph field renderer (2D Canvas with calm-zone masking). */
@@ -387,10 +392,18 @@ export function createGlyphMatrixRenderer(canvas: HTMLCanvasElement): GlyphMatri
       const tick = Math.floor(timeSec * 2)
       const amb = Math.max(0, Math.min(1, opts.ambientIntensity))
       const baseAlpha = opts.dark ? RIPPLE_CONFIG.idleAlphaDark : RIPPLE_CONFIG.idleAlphaLight
+      const pointer = opts.pointer
+      const pointerStrength = (pointer?.strength ?? 0) * amb * amb
+      const pointerRadius = RIPPLE_CONFIG.pointerRadius
+      const pointerTint = RIPPLE_CONFIG.pointerTint * (opts.spectrumCode === 5 ? 0.55 : 1)
+      const pointerLift = RIPPLE_CONFIG.pointerLift + (opts.dark ? 0 : 0.72)
 
       for (let r = 0; r < waves.rows; r += 1) {
         const py = r * RIPPLE_CONFIG.cellHeight
         if (py > cssH) break
+        const pointerDy = pointer === undefined ? 0 : py + RIPPLE_CONFIG.cellHeight / 2 - pointer.y
+        const pointerDySquared = pointerDy * pointerDy
+        const pointerInRow = pointerStrength > 0.001 && Math.abs(pointerDy) < pointerRadius ? pointer : undefined
         for (let c = 0; c < waves.columns; c += 1) {
           const px = c * RIPPLE_CONFIG.cellWidth
           if (px > cssW) break
@@ -410,11 +423,29 @@ export function createGlyphMatrixRenderer(canvas: HTMLCanvasElement): GlyphMatri
             }
           }
 
-          const alpha = Math.min(0.88, (baseAlpha + hVal * RIPPLE_CONFIG.waveAlpha + nebBoost) * calmMul)
+          let [red, green, blue] = spectrumRgb(nebHue + hVal * 0.35, opts.dark, opts.spectrumCode)
+          let lift = 1
+          if (pointerInRow !== undefined) {
+            const dx = px + RIPPLE_CONFIG.cellWidth / 2 - pointerInRow.x
+            const distanceSquared = dx * dx + pointerDySquared
+            if (distanceSquared < pointerRadius * pointerRadius) {
+              const radiusFraction = Math.sqrt(distanceSquared) / pointerRadius
+              const t = 1 - radiusFraction
+              const falloff = t * t * (3 - 2 * t)
+              const lit = falloff * (0.35 + 0.65 * falloff) * pointerStrength
+              const angle = Math.atan2(pointerDy, dx + 1e-5) / TAU + 0.5
+              const tint = spectrumRgb(angle - radiusFraction * 0.45 + pointerInRow.phase, opts.dark, opts.spectrumCode)
+              const mix = lit * pointerTint * (opts.dark ? 1 : 1.36)
+              red = Math.round(red + (tint[0] - red) * mix)
+              green = Math.round(green + (tint[1] - green) * mix)
+              blue = Math.round(blue + (tint[2] - blue) * mix)
+              lift += pointerLift * lit
+            }
+          }
+          const alpha = Math.min(0.88, (baseAlpha + hVal * RIPPLE_CONFIG.waveAlpha + nebBoost) * calmMul * lift)
           /* v8 ignore next -- defensive low-alpha cull for custom low-alpha configs */
           if (alpha <= 0.015) continue
-          const [cr, cg, cb] = spectrumRgb(nebHue + hVal * 0.35, opts.dark, opts.spectrumCode)
-          ctx2d.fillStyle = `rgba(${cr},${cg},${cb},${alpha.toFixed(3)})`
+          ctx2d.fillStyle = `rgba(${red},${green},${blue},${alpha.toFixed(3)})`
           ctx2d.fillText(glyphAt(c, r, tick), px, py)
         }
       }

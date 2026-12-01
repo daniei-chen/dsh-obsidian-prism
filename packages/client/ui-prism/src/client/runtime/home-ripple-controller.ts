@@ -19,6 +19,7 @@ import {
   type CalmRect,
   type GlyphMatrixRenderer,
   type HorizonGlowRenderer,
+  type MatrixDrawOptions,
   type SpectrumCode,
   type WaveField,
 } from './ripple-engine.ts'
@@ -85,6 +86,8 @@ export class HomeRippleController {
   private frameAtMs: number | null = null
   private lastPointerX = 0
   private lastPointerY = 0
+  private lastPointerAtMs = 0
+  private pointerEnteredAtMs = 0
   private hasLastPointer = false
 
   private readonly onPointerMove = (e: PointerEvent): void => {
@@ -95,11 +98,18 @@ export class HomeRippleController {
     const ly = e.clientY - rect.top
     const vx = this.hasLastPointer ? lx - this.lastPointerX : 0
     const vy = this.hasLastPointer ? ly - this.lastPointerY : 0
+    const nowMs = Date.now()
+    if (!this.hasLastPointer) this.pointerEnteredAtMs = nowMs
     this.lastPointerX = lx
     this.lastPointerY = ly
+    this.lastPointerAtMs = nowMs
     this.hasLastPointer = true
     this.wake()
     this.waves?.skimmer(lx, ly, vx, vy)
+  }
+
+  private readonly onPointerLeave = (): void => {
+    this.hasLastPointer = false
   }
 
   private readonly onPointerDown = (e: PointerEvent): void => {
@@ -215,6 +225,7 @@ export class HomeRippleController {
 
   /** Enter `0fps` idle sleep and reclaim GPU/canvas backing (`0x0`). */
   enterIdleSleep(): void {
+    this.hasLastPointer = false
     this.frameAtMs = null
     this.frameClock.reset()
     this.sleeping = true
@@ -298,6 +309,7 @@ export class HomeRippleController {
 
     hero.addEventListener('pointermove', this.onPointerMove, { passive: true })
     hero.addEventListener('pointerdown', this.onPointerDown, { passive: true })
+    hero.addEventListener('pointerleave', this.onPointerLeave, { passive: true })
 
     if (typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver(() => {
@@ -315,6 +327,7 @@ export class HomeRippleController {
     if (this.heroRoot !== null) {
       this.heroRoot.removeEventListener('pointermove', this.onPointerMove)
       this.heroRoot.removeEventListener('pointerdown', this.onPointerDown)
+      this.heroRoot.removeEventListener('pointerleave', this.onPointerLeave)
     }
     this.glowRenderer?.dispose()
     this.matrixRenderer?.dispose()
@@ -328,7 +341,6 @@ export class HomeRippleController {
     this.height = 0
     this.calmGeometry = ''
     this.restingPaint = null
-    this.hasLastPointer = false
   }
 
   private updateSizeAndCalmZones(): void {
@@ -445,8 +457,23 @@ export class HomeRippleController {
     this.frameAtMs = nowMs
     const { glow, matrix } = this.frameOptions(12 + this.flowSec, this.config.motionLevel === 'subtle')
     this.glowRenderer?.draw(glow)
-    if (this.waves !== null) this.matrixRenderer?.draw(this.waves, nowMs / 1000, matrix)
+    if (this.waves !== null) {
+      this.matrixRenderer?.draw(this.waves, nowMs / 1000, { ...matrix, pointer: this.pointerOptics(nowMs) })
+    }
     this.hostEl?.style.removeProperty('background-image')
+  }
+
+  private pointerOptics(nowMs: number): MatrixDrawOptions['pointer'] {
+    if (!this.hasLastPointer) return undefined
+    const age = nowMs - this.lastPointerAtMs
+    const fade = Math.min(1, Math.max(0, (HOME_RIPPLE_IDLE_SLEEP_MS - age) / 450))
+    const appear = Math.min(1, Math.max(0.12, (nowMs - this.pointerEnteredAtMs) / 180))
+    return {
+      x: this.lastPointerX,
+      y: this.lastPointerY,
+      strength: fade * fade * (3 - 2 * fade) * appear,
+      phase: this.flowSec * 0.6,
+    }
   }
 
   private frameOptions(timeSec: number, still: boolean) {

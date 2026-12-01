@@ -7,6 +7,7 @@
     "layers": 0,
     "hasLiveBacking": true
   },
+  "localGlyphLift": true,
   "reduced": {
     "layers": 2,
     "hasLiveBacking": false
