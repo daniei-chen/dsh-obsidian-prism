@@ -71,6 +71,8 @@ interface SdkScenario {
   configs?: { live: string; replay: string }
   /** Environment overrides passed to the runtime subprocess. */
   environment?: Readonly<Record<string, string>>
+  /** The configured composition requires a POSIX PTY. */
+  requiresPosixPty?: boolean
   /** Cwd-relative files whose final contents are part of the scenario contract. */
   expectedFiles?: Readonly<Record<string, string>>
   /** Assembled model-facing tool names and required argument keys. */
@@ -109,6 +111,7 @@ const SCENARIOS: SdkScenario[] = [
     children: 0,
     configs: { live: minimalLiveConfig, replay: minimalReplayConfig },
     environment: { DSH_SYSTEM_PROMPT: MINIMAL_SYSTEM_PROMPT },
+    requiresPosixPty: true,
     expectedFiles: { 'note.txt': 'target:\n\tnew\n' },
     expectedTools: { bash: ['command'], str_replace_editor: ['command', 'path'] },
     expectedSystem: MINIMAL_SYSTEM_PROMPT,
@@ -212,9 +215,12 @@ function contextOfContents(contents: readonly string[]): NormalizeContext {
 async function hydrateReplayFixtures(scenario: SdkScenario, cwd: string): Promise<string[]> {
   const root = join(cwd, '.replay-fixtures')
   await mkdir(root, { recursive: true })
+  // Forward-slash paths also work on Windows and keep nested tool JSON valid.
+  const portableCwd = process.platform === 'win32' ? cwd.replaceAll('\\', '/') : cwd
+  const escapedCwd = JSON.stringify(portableCwd).slice(1, -1)
   return Promise.all(fixtureFiles(scenario).map(async (source) => {
     const destination = join(root, basename(source))
-    await writeFile(destination, (await readFile(source, 'utf8')).replaceAll('{{cwd}}', cwd))
+    await writeFile(destination, (await readFile(source, 'utf8')).replaceAll('{{cwd}}', () => escapedCwd))
     return destination
   }))
 }
@@ -347,7 +353,7 @@ function fixtureFiles(scenario: SdkScenario): string[] {
 
 describe('TypeScript SDK snapshots over the jsonrpc runtime', () => {
   for (const scenario of SCENARIOS) {
-    it(`replays ${scenario.name} through the SDK`, async () => {
+    it.skipIf(process.platform === 'win32' && scenario.requiresPosixPty === true)(`replays ${scenario.name} through the SDK`, async () => {
       const scenarioDir = join(snapshotsDir, scenario.name)
       const notificationsExpectedPath = join(scenarioDir, 'notifications.expected.jsonl')
       const resultExpectedPath = join(scenarioDir, 'result.expected.json')

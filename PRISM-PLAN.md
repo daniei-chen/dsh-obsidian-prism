@@ -44,6 +44,8 @@ Windows Chrome 159 repeats both home comparisons from the `b620c10` baseline and
 
 The Windows repository unit run at `b620c10` reports 14,810 passes, 62 skips and 41 failures. Thirty failures report `EPERM` while creating fixture symlinks and eleven refer to upstream GitHub workflow files at their old paths. After pointing the workflow tests to the preserved templates, the workflow and client build environment files pass all 21 tests. The symlink cases still need a run on a host that permits those fixtures.
 
+The Windows keyless snapshot run on the `8210b78` runtime reports 104 passes, 8 skips and 16 failures. The SDK replay expands generated workspaces in JSONL with forward slashes on Windows, including paths inside recorded tool arguments. Its three Windows-supported scenarios pass after the fix. The documented minimal composition still requires a POSIX PTY, and its replay runs on POSIX only. The ACP, CLI badge, headless and translation snapshot failures remain open.
+
 The current Prism plug-in tarball contains the host, client and invariant entry points, all seven active deferred factories and three license and notice files. This pack check leaves installation into an independent assembled Harness open.
 
 The Windows consumer replay loads the packed Prism runtime in a separate built Harness checkout. The first run surfaces a Windows `EPERM` during a settings-file replacement while cycling through mascot habitats. A bounded retry of the same staged rename resolves the injected failure. The second consumer run passes all seven layout, model catalog, whale and habitat cases with the corrected host utility. The procedure reuses the consumer checkout's built Harness dependencies and does not establish a standalone release installation.
