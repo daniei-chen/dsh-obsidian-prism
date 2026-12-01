@@ -2,15 +2,31 @@
 
 [English](README.md) | 中文
 
-面向 DeepSeek Harness 的社区版 Obsidian Prism 适配：在 Harness 原生布局内，完善光学材质、背景、动效和组件细节。
+**为 DeepSeek Harness 打造的原生光学主题。** 在熟悉的工作台上加入光影、材质、动效和一只像素小鲸。
 
-**开发状态：**正在实现。当前不是稳定发布版，也不宣称已经完成全部视觉还原或兼容性审计。实际证据与待办见[实现与验收记录](PRISM-PLAN.md)。
+[快速开始](#run) · [功能一览](#highlights) · [开发进度](#development-status) · [致谢与许可](#attribution-and-license)
 
-## 设计原则
+这是一个独立社区项目，基于 **RMvdesi 的 Obsidian Prism** 和已有的 DeepSeek Harness 移植版本。本仓库围绕 Harness 原生体验继续迭代。 [Obsidian Prism 上游](https://github.com/RMvdesi/obsidian-prism)
 
-侧栏、会话区、输入框、工作区控件、权限控件和设置界面由 Harness 原生结构负责，Prism 提供视觉风格。主题设置位于 **Harness 设置 → Prism 棱镜**。默认保留原生首页与输入占位文案。
+![Prism 首页，展示 Harness 原生工作区、输入框、地平线光效和像素小鲸](docs/assets/readme/home.png)
 
-可选的 Home Studio 仪表盘显示在首页输入区上方，在“设置 → Prism 棱镜 → 外观与材质 → 首页布局模式”开启。面板上的 × 按钮可以关闭并保存偏好，之后可从设置恢复。关闭仪表盘会保留原生输入框和草稿。
+*首页预览来自本地模拟应用的实际运行截图。*
+
+<a id="highlights"></a>
+
+## 功能一览
+
+| 功能 | 使用体验 |
+| --- | --- |
+| **光学主题** | 提供四套深浅外观。在 **设置 → Prism 棱镜** 中调整字体、环境光、动效和可选壁纸。 |
+| **原生模型控件** | 在 2D 选取器中查看实时模型目录，也可切换到 3D 键盘。日常切换模型与推理强度仍可使用原生菜单。 |
+| **上下文与用量** | 打开输入框旁的上下文仪表，查看可用的用量、缓存和容量数据。 |
+| **像素小鲸与 Home Studio** | 为小鲸搭配栖息地，或在输入框上方打开可选仪表盘。关闭后返回经典首页，草稿仍然保留。 |
+| **Harness 原生集成** | 保留熟悉的侧栏、工作区、会话布局和权限控件，通过原生设置管理 Prism。 |
+
+| 3D 模型选取器 | Prism 设置 |
+| --- | --- |
+| ![带发光键帽的 Prism 3D 模型选取器](docs/assets/readme/model-picker.png) | ![Harness 原生设置内的 Prism 控件](docs/assets/readme/settings.png) |
 
 <a id="run"></a>
 
@@ -18,15 +34,19 @@
 
 ## 从源码运行
 
-使用 Node 24 或 [package.json](package.json) 声明的受支持版本，以及 pnpm 11.7.0。
+使用 Node.js 24 或工作区声明的受支持版本，以及 pnpm 11.7.0。 [工作区版本要求](package.json)
 
 ```sh
+git clone https://github.com/daniei-chen/dsh-obsidian-prism.git
+cd dsh-obsidian-prism
 pnpm install --frozen-lockfile
 pnpm run build
 pnpm run dev:mock
 ```
 
-模拟应用在本地运行，无需 API Key，模型回复为模拟数据。它能验证本地组合和交互，不能证明真实 DeepSeek API 行为。真实模式请参考随附的 [Harness guide](README.harness.md) / [中文](README.harness.zh.md)；凭据只保存在本地环境，不要提交到版本库。
+模拟应用默认运行在 `http://127.0.0.1:3080`，使用模拟回复，无需 API Key。真实服务商的配置方法见 [Harness guide](README.harness.md) / [中文](README.harness.zh.md)。
+
+进入 **设置 → Prism 棱镜** 调整主题。按 `Alt+M` 或长按模型按钮打开选取器。在 **外观与材质 → 首页布局模式** 选择 **Studio** 即可试用仪表盘，点击 **×** 可关闭。
 
 ## 验证修改
 
@@ -34,25 +54,18 @@ pnpm run dev:mock
 pnpm run test:prism:unit
 ```
 
-该命令在所有平台使用工作区相邻、Git 工作树以外的临时测试目录并限制并发，覆盖 Prism、原生输入区集成、模块加载、热重载和浏览器工厂产物。完整构建检查组合后的工作区。浏览器交互、视觉对比、真实服务商和平台验证仍是独立验收项。
+定向测试覆盖插件、原生输入区集成、模块加载和浏览器工厂产物。CI 在 Windows 与 Linux 上运行构建和定向测试。 [CI 工作流](.github/workflows/prism.yml)
 
-当前 [CI 工作流](.github/workflows/prism.yml)在 Windows 与 Linux 上构建并执行定向测试。导入的上游发布和仓库管理工作流保存在 [.github/upstream-workflows](.github/upstream-workflows/README.zh.md)，仅供参考，不会执行。
+<a id="development-status"></a>
 
-## 源码结构
+## 开发进度
 
-- [主题包](packages/client/ui-prism/README.zh.md)：宿主端、浏览器端、设置、渲染和测试。
-- [Harness workspace](README.harness.md) / [中文](README.harness.zh.md)：保留真实宿主，便于构建和验证适配。
-- [验收计划](PRISM-PLAN.md)：完整要求及验证状态。
-- [续接记录](CONTINUATION.md)：任务连续性与用户授权的九十轮自动续接规则。
+当前为持续维护的源码预览。验收计划记录已验证的功能，以及浏览器与平台覆盖、上游视觉比对和真实服务商验证等后续工作。在线思考翻译使用 Google GTX。配额信息取决于服务商提供的数据。 [验收计划](PRISM-PLAN.md) · [主题包与配置](packages/client/ui-prism/README.zh.md)
 
-## 功能与限制
+<a id="attribution-and-license"></a>
 
-导入版本包含四套配色、原生主题变量、启动防闪、像素鲸鱼、上下文遥测、模型控件、光学特效，以及可选壁纸、翻译和工作区增强。各模块的验证程度不同；有代码不等于所有路径都已完成。
+## 致谢与许可
 
-机器翻译调用在线 Google GTX 服务，不是离线翻译。没有真实提供者时，配额显示不可用。实际执行权限由 Harness 负责。可选模块通过延迟工厂加载，常驻主题和设置代码仍会随插件加载。
+原始设计与实现由 RMvdesi 创作，Copyright © 2026。本版本将原主题适配到 DeepSeek Harness，并在这里持续进行独立开发。 [Obsidian Prism 上游](https://github.com/RMvdesi/obsidian-prism) · [上游声明](NOTICE.upstream)
 
-## 来源与许可
-
-基于 [Obsidian Prism](https://github.com/RMvdesi/obsidian-prism)（Copyright (C) 2026 RMvdesi）和用户提供的 DeepSeek Harness Prism 适配。此项目为独立社区项目，不是 DeepSeek 或 Obsidian Prism 官方发布。
-
-Prism 适配与组合衍生版本使用 [GPL-3.0-only](LICENSE)，保留 [NOTICE](NOTICE)、[上游声明](NOTICE.upstream)和[主题声明](packages/client/ui-prism/NOTICE)。随附 Harness 源码保留 [MIT 声明](LICENSE.harness)，第三方组件保留各自许可证。npm 包保持禁止发布；创建源码仓库不会发布任何 npm 包。
+Prism 适配及组合衍生版本采用 GPL-3.0-only。随附的 Harness 源码保留 MIT 声明，第三方组件保留各自许可证。 [GPL-3.0-only](LICENSE) · [项目声明](NOTICE) · [主题声明](packages/client/ui-prism/NOTICE) · [Harness MIT 声明](LICENSE.harness)

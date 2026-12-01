@@ -2,29 +2,47 @@
 
 English | [中文](README.zh.md)
 
-A community Obsidian Prism adaptation for DeepSeek Harness: optical surfaces, backgrounds, motion, and component polish within the native Harness layout.
+**A native optical theme for DeepSeek Harness.** Prism adds light, materials, motion, and a pixel whale to the workspace you already use.
 
-**Development status:** active implementation. This repository is not a stable release and does not claim complete visual fidelity or a completed compatibility audit. See [implementation and acceptance](PRISM-PLAN.md) for current evidence and outstanding work.
+[Quick start](#run) · [What’s inside](#highlights) · [Development status](#development-status) · [Credits](#attribution-and-license)
 
-## Design principles
+This independent community project is based on **Obsidian Prism by RMvdesi** and the supplied DeepSeek Harness port. It continues to evolve in this repository, with a focus on the native Harness experience. [Original Obsidian Prism](https://github.com/RMvdesi/obsidian-prism)
 
-Harness owns the sidebar, conversation area, composer, workspace controls, permission controls, and Settings. Prism supplies the visual language. The theme settings live in **Harness Settings → Prism**. Defaults preserve the native home and placeholder.
+![Prism home with the native Harness workspace, composer, horizon glow, and pixel whale](docs/assets/readme/home.png)
 
-The optional Home Studio dashboard appears above the home composer. Enable it in Settings → Prism → Appearance → Home layout. Close it using its × button; this preference is saved and Settings can restore it. Closing the dashboard preserves the native composer and draft.
+*Home preview captured from the local mock application.*
+
+## Highlights
+
+| Feature | What you can do |
+| --- | --- |
+| **Optical theme** | Choose from four dark and light looks. Tune typography, ambient light, motion, and optional wallpaper in **Settings → Prism**. |
+| **Native model controls** | Explore the live catalog in a flat 2D picker or switch to an optional 3D keyboard. Use the native menu for everyday model and effort changes. |
+| **Context and usage** | Open the context meter beside the composer to see available usage, cache, and capacity data. |
+| **Pixel whale and Home Studio** | Add a habitat for the whale or open the optional dashboard above the composer. Close it to return to the classic home with your draft intact. |
+| **Harness integration** | Keep the familiar sidebar, workspaces, conversation layout, and permission controls. Manage Prism from the native Settings screen. |
+
+| 3D model picker | Prism settings |
+| --- | --- |
+| ![Prism 3D model picker with illuminated keycaps](docs/assets/readme/model-picker.png) | ![Prism controls inside native Harness Settings](docs/assets/readme/settings.png) |
 
 <a id="run"></a>
 
 ## Run from source
 
-Use Node 24 or a supported Node version from [package.json](package.json), and pnpm 11.7.0.
+Use Node.js 24 or a version supported by the workspace and pnpm 11.7.0. [Workspace requirements](package.json)
 
 ```sh
+git clone https://github.com/daniei-chen/dsh-obsidian-prism.git
+cd dsh-obsidian-prism
 pnpm install --frozen-lockfile
 pnpm run build
 pnpm run dev:mock
 ```
 
-The mock application runs locally without an API key and uses simulated model responses. It proves local composition and interaction behavior, not real DeepSeek API behavior. For live operation, follow the included [Harness guide](README.harness.md) / [中文](README.harness.zh.md); keep credentials in the local environment and out of source control.
+The mock application serves at `http://127.0.0.1:3080` by default and uses simulated responses without an API key. For real provider setup, see the [Harness guide](README.harness.md) / [中文](README.harness.zh.md).
+
+Open **Settings → Prism** to configure the theme. Press `Alt+M` or long-press the model trigger to open the model picker. Turn on **Studio** in **Appearance → Home layout** to try the dashboard, and use its **×** button to close it.
 
 ## Verify changes
 
@@ -32,25 +50,14 @@ The mock application runs locally without an API key and uses simulated model re
 pnpm run test:prism:unit
 ```
 
-This command uses workspace-adjacent temporary fixtures outside any Git checkout on every platform and limits worker concurrency. It covers Prism, native composer integration, module loading, hot reload and browser factory artifacts. The full build checks the integrated workspace. Browser interaction checks, visual comparisons, real-provider checks, and platform validation remain separate requirements.
+The focused suite covers the plugin, native composer integration, module loading, and browser factory artifacts. CI runs the build and focused suite on Windows and Linux. [CI workflow](.github/workflows/prism.yml)
 
-The active [CI workflow](.github/workflows/prism.yml) builds and runs the focused tests on Windows and Linux. Imported upstream release and moderation workflows are kept as non-executing reference under [.github/upstream-workflows](.github/upstream-workflows/README.md).
+## Development status
 
-## Source layout
-
-- [Theme package](packages/client/ui-prism/README.md): host and browser halves, settings, rendering, and tests.
-- [Harness workspace](README.harness.md) / [中文](README.harness.zh.md): included so the adaptation can be built and verified with its actual host.
-- [Acceptance plan](PRISM-PLAN.md): requirements and verification status.
-- [Continuation record](CONTINUATION.md): task continuity and the user-authorized ninety-turn handoff rule.
-
-## Capabilities and limitations
-
-The imported port includes four palettes, native theme tokens, preboot anti-flash, a pixel whale, context telemetry, model controls, optical effects, optional wallpaper, translation, and workbench enhancements. These modules have different verification status; their presence is not a promise that every path is complete.
-
-Machine translation uses an online Google GTX endpoint; it does not operate offline. Provider quotas stay unavailable without a real provider. Harness owns actual execution permissions. Optional modules load through deferred factories, while resident theme and settings code still load with the plugin.
+This is an actively maintained source preview. The acceptance plan tracks verified features and open work, including broader browser and platform coverage, comparison against the original visuals, and real provider validation. Online thought translation uses Google GTX. Quota information depends on provider data. [Acceptance plan](PRISM-PLAN.md) · [Theme package and configuration](packages/client/ui-prism/README.md)
 
 ## Attribution and license
 
-Based on [Obsidian Prism](https://github.com/RMvdesi/obsidian-prism), Copyright (C) 2026 RMvdesi, and the supplied DeepSeek Harness Prism adaptation. This is an independent community project, not an official DeepSeek or Obsidian Prism release.
+Original design and implementation by RMvdesi, Copyright © 2026. This edition adapts the original theme for DeepSeek Harness and continues independent development here. [Obsidian Prism upstream](https://github.com/RMvdesi/obsidian-prism) · [Original notices](NOTICE.upstream)
 
-The Prism adaptation and assembled derivative use [GPL-3.0-only](LICENSE). Preserve [NOTICE](NOTICE), [upstream notices](NOTICE.upstream), and the [theme notices](packages/client/ui-prism/NOTICE). The included Harness source retains its [MIT notice](LICENSE.harness), and vendored components retain their individual licenses. Package publication remains disabled; creating this source repository does not publish any npm package.
+The Prism adaptation and assembled derivative are GPL-3.0-only. The included Harness source retains its MIT notice, and vendored components retain their individual licenses. [GPL-3.0-only](LICENSE) · [Project notice](NOTICE) · [Theme notices](packages/client/ui-prism/NOTICE) · [Harness MIT notice](LICENSE.harness)
