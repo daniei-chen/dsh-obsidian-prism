@@ -49,6 +49,8 @@ Runtime effects, usage collection, optional factories and the context-meter cont
 
 All theme settings live in Harness Settings → Prism, with a quick master toggle in General settings. Palettes, accents, surfaces, component styling, fonts, motion, telemetry, and optional modules use the durable `ui-prism` namespace. Telemetry offers On/Off; inherited `auto` values display as enabled, and explicit choices persist `on` or `off`. [config.example.json](config.example.json) matches the native-layout defaults. Import/export omits protected credentials.
 
+Code blocks inherit the Harness font by default. Choosing a code font or enabling programming ligatures applies that preference while retaining the native width of tab characters.
+
 Settings and dashboard tabs use Left/Right, Home, and End to select and focus a tab; only the selected tab enters the Tab sequence, and panels are labelled by their tabs. Theme settings respond to the available content-column width, wrapping controls and scrolling code previews locally within the native settings shell.
 
 Segmented setting choices expose their current selection through `aria-pressed`, including palette, motion, module and local service options; visual highlighting and accessible state follow the same value.

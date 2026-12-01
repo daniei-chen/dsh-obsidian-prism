@@ -1,0 +1,9 @@
+{
+  "draft": "Keep this draft in the active conversation",
+  "nativeTabOrder": [
+    "permission",
+    "model",
+    "send"
+  ],
+  "transcriptRetained": true
+}

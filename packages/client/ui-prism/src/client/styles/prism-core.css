@@ -298,12 +298,12 @@ html[data-ag-cs-style][data-ag-cs-ligatures="1"] {
   --ag-cs-ffs: "calt" 1, "liga" 1;
 }
 
-html[data-ag-cs-style] pre,
-html[data-ag-cs-style] code,
-html[data-ag-cs-style] kbd,
-html[data-ag-cs-style] .md-code-block {
+html[data-ag-cs-style]:is([data-ag-cs-code-font]:not([data-ag-cs-code-font="default"]), [data-ag-cs-ligatures="1"])
+  :is(pre, code, kbd, .md-code-block) {
   font-family: var(--ag-cs-mono-stack);
-  tab-size: 2;
+}
+
+html[data-ag-cs-style][data-ag-cs-ligatures="1"] :is(pre, code, kbd, .md-code-block) {
   font-variant-ligatures: var(--ag-cs-fvl);
   font-feature-settings: var(--ag-cs-ffs);
 }
