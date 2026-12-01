@@ -1,32 +1,32 @@
-/* Pure ASCII stylesheet for OmniSidePane */
 .pane {
   position: fixed;
-  top: 48px;
-  right: 16px;
-  bottom: 16px;
-  width: min(520px, 44vw);
+  inset-block: 92px 16px;
+  inset-inline-end: 16px;
+  width: min(520px, calc(100vw - 32px), max(320px, 44vw));
   z-index: 9400;
   display: flex;
   flex-direction: column;
-  border-radius: var(--ag-prism-radius, 12px);
-  border: 1px solid rgba(148, 163, 184, 0.24);
-  background: var(--dsh-surface-1, #0f131a);
-  color: var(--dsh-text-1, #e5e7eb);
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.42);
+  border-radius: var(--ag-cs-r-md, 10px);
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-specific-menu);
+  color: var(--dsw-alias-label-primary);
+  box-shadow: var(--ag-cs-surface-sh);
   overflow: hidden;
 }
 
 .header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   padding: 10px 12px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
 }
 
 .titleGroup {
   display: flex;
+  flex: 1 1 9rem;
   align-items: center;
   gap: 8px;
   min-width: 0;
@@ -38,8 +38,8 @@
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
-  background: rgba(56, 189, 248, 0.16);
-  color: #7dd3fc;
+  background: color-mix(in srgb, var(--dsw-alias-label-primary-bluish) 12%, transparent);
+  color: var(--dsw-alias-label-primary-bluish);
 }
 
 .pathText {
@@ -51,19 +51,37 @@
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  flex-shrink: 0;
+  max-width: 100%;
 }
 
 .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
   padding: 4px 8px;
   font-size: 11px;
   border-radius: 6px;
-  border: 1px solid rgba(148, 163, 184, 0.25);
+  border: 1px solid var(--dsw-alias-border-l2);
   background: transparent;
   color: inherit;
   cursor: pointer;
+}
+
+.btn:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: -2px;
+}
+
+@media (max-height: 360px) {
+  .pane { inset-block: 56px 8px; }
 }
 
 .body {
@@ -109,7 +127,7 @@
 .csvTable th,
 .csvTable td {
   padding: 4px 8px;
-  border: 1px solid rgba(148, 163, 184, 0.2);
+  border: 1px solid var(--dsw-alias-border-l1);
   text-align: left;
 }
 
@@ -178,7 +196,7 @@
   min-width: 0;
   padding: 5px 8px;
   border-radius: 6px;
-  border: 1px solid rgba(148, 163, 184, 0.25);
+  border: 1px solid var(--dsw-alias-border-l2);
   background: transparent;
   color: inherit;
   font-size: 12px;
@@ -195,7 +213,7 @@
   align-items: baseline;
   gap: 10px;
   padding-bottom: 6px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
 }
 
 .fontSizeTag {

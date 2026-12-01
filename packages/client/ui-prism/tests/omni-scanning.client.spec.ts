@@ -117,3 +117,101 @@ describe('Omni fallback scanning with the native MutationObserver', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 })
+
+describe('Omni highlights while Harness owns the message nodes', () => {
+  const registry = new Map<string, Set<Range>>()
+  let controller: OmniController | undefined
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.stubGlobal('CSS', { highlights: registry })
+    vi.stubGlobal('Highlight', Set)
+    document.body.replaceChildren()
+  })
+
+  afterEach(() => {
+    controller?.destroy()
+    controller = undefined
+    registry.clear()
+    document.body.replaceChildren()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  function message(value: string): { prose: HTMLElement; text: Text } {
+    const prose = document.createElement('article')
+    prose.setAttribute('data-assistant-markdown', '')
+    const text = document.createTextNode(value)
+    prose.append(text)
+    return { prose, text }
+  }
+
+  function start() {
+    const opened = vi.fn()
+    controller = new OmniController({ enabled: true, linkTarget: 'builtin', localeCode: 'en',
+      getWorkspaceRoot: () => '/workspace', onOpenPane: opened })
+    return opened
+  }
+
+  it('retains historical ranges, rejects a stale stream target before repaint, and prunes a retired message', async () => {
+    const history = message('See /workspace/earlier.ts')
+    const stream = message('See /workspace/partial.ts')
+    document.body.append(history.prose, stream.prose)
+    const caret = vi.fn(() => ({ offsetNode: stream.text, offset: 9 }))
+    Object.defineProperty(document, 'caretPositionFromPoint', { configurable: true, value: caret })
+    try {
+      const opened = start()
+      const highlights = registry.get('ag-omni-link')!
+      const original = [...highlights].find(range => range.startContainer === history.text)
+      expect(highlights.size).toBe(2)
+      stream.prose.click()
+      expect(opened).toHaveBeenLastCalledWith(expect.objectContaining({ target: '/workspace/partial.ts' }))
+
+      stream.text.data = 'See /workspace/completed.ts'
+      stream.prose.click()
+      expect(opened).toHaveBeenCalledTimes(1)
+      await vi.advanceTimersByTimeAsync(100)
+      stream.prose.click()
+      expect(opened).toHaveBeenLastCalledWith(expect.objectContaining({ target: '/workspace/completed.ts' }))
+      expect(stream.prose.firstChild).toBe(stream.text)
+      expect([...highlights].find(range => range.startContainer === history.text)).toBe(original)
+      expect(registry.get('ag-omni-link')).toBe(highlights)
+
+      stream.prose.remove()
+      await vi.advanceTimersByTimeAsync(100)
+      expect([...highlights]).toEqual([original])
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      Reflect.deleteProperty(document, 'caretPositionFromPoint')
+    }
+  })
+
+  it('yields on long history, skips code and oversized text, and cancels remaining work on disable', async () => {
+    const history = Array.from({ length: 350 }, (_, index) => message(`See /workspace/file-${index}.ts`))
+    const excluded = message(`/workspace/prefix.ts ${'x'.repeat(40_000)}`)
+    const code = document.createElement('pre')
+    code.textContent = '/workspace/code.ts'
+    excluded.prose.append(code)
+    document.body.append(excluded.prose, ...history.map(({ prose }) => prose))
+    start()
+    expect(registry.get('ag-omni-link')?.size ?? 0).toBeLessThan(history.length)
+    await vi.advanceTimersByTimeAsync(600)
+    const highlights = registry.get('ag-omni-link')!
+    expect(highlights.size).toBe(history.length)
+    expect([...highlights].every(range => range.startContainer.parentElement?.matches('[data-assistant-markdown]'))).toBe(true)
+
+    const first = history[0]!
+    first.prose.setAttribute('contenteditable', '')
+    await vi.advanceTimersByTimeAsync(100)
+    expect(highlights.size).toBe(history.length - 1)
+    first.prose.removeAttribute('contenteditable')
+    await vi.advanceTimersByTimeAsync(100)
+    expect(highlights.size).toBe(history.length)
+    document.body.append(message('See /workspace/new.ts').prose)
+    await vi.advanceTimersByTimeAsync(1)
+    controller!.configure({ enabled: false })
+    expect(highlights.size).toBe(0)
+    expect(registry.size).toBe(0)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+})

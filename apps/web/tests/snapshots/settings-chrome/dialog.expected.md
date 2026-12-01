@@ -10,6 +10,9 @@
     - button "插件":
       - img
       - text: 插件
+    - button "Prism 棱镜":
+      - img
+      - text: Prism 棱镜
     - button "Agent 预设":
       - img
       - text: Agent 预设
@@ -39,6 +42,13 @@
   - button "跟随系统" [pressed]:
     - img
     - text: 跟随系统
+  - text: Prism 光学主题套件 启用或切换 Prism 配色、材质表面与排版增强
+  - button "已开启" [pressed]
+  - group "场景预设":
+    - button "完整光效" [pressed]
+    - button "专注编码"
+    - button "静默省电"
+  - button "前往配置"
   - text: 繁忙时 Enter 键行为 仅在智能体运行时生效；Cmd/Ctrl+Enter 使用另一行为
   - button "排队发送":
     - text: 排队发送

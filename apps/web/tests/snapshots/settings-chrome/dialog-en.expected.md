@@ -10,6 +10,9 @@
     - button "Plugins":
       - img
       - text: Plugins
+    - button "Prism":
+      - img
+      - text: Prism
     - button "Agent presets":
       - img
       - text: Agent presets
@@ -39,6 +42,13 @@
   - button "System" [pressed]:
     - img
     - text: System
+  - text: Prism Optical Theme Suite Enable or switch Prism palettes, surfaces, and typography refinements
+  - button "Enabled" [pressed]
+  - group "Scene Presets":
+    - button "Full Visuals" [pressed]
+    - button "Deep Focus"
+    - button "Silent Eco"
+  - button "Configure"
   - text: Enter behavior while busy Busy only; Cmd/Ctrl+Enter uses the other behavior
   - button "Queue":
     - text: Queue

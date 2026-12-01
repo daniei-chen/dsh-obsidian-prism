@@ -214,6 +214,7 @@ export function OmniSidePane({ enabled, localeCode, motionLevel = 'ultra' }: Omn
 
   const effectiveKind: OmniPreviewKind = meta ? normalizePreviewKind(meta) : 'text'
   const showRawToggle = effectiveKind === 'markdown' || effectiveKind === 'csv' || effectiveKind === 'json' || effectiveKind === 'html'
+  const title = openDetail.title ?? (effectiveKind === 'url' ? resolvedPath : resolvedPath.split(/[\\/]/).at(-1) || resolvedPath)
 
   return (
     <aside
@@ -225,7 +226,7 @@ export function OmniSidePane({ enabled, localeCode, motionLevel = 'ultra' }: Omn
         <div className={css.titleGroup}>
           <span className={css.kindBadge} data-testid="prism-omni-kind">{effectiveKind}</span>
           <span className={css.pathText} title={resolvedPath}>
-            {openDetail.title ?? resolvedPath}
+            {title}
           </span>
         </div>
         <div className={css.actions}>

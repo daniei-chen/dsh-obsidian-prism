@@ -1069,7 +1069,7 @@ export class EffortSliderController {
       track.toggleAttribute('data-ces-off', off)
       track.style.setProperty('--ces-energy', energy.toFixed(3))
       if (starsEl !== null) {
-        this.renderStars(doc, starsEl, energy, energy)
+        this.renderStars(doc, starsEl, position, energy)
         starsEl.style.opacity = energy === 0 ? '0' : (0.6 + 0.4 * energy).toFixed(3)
       }
     }

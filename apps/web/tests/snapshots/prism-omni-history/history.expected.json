@@ -1,0 +1,10 @@
+{
+  "targets": [
+    "notes/prism-preview.txt",
+    "notes/streamed-preview.txt"
+  ],
+  "retained": true,
+  "insideNativeBubble": true,
+  "fallbackSpans": 0,
+  "preview": "Preview from a real workspace file."
+}

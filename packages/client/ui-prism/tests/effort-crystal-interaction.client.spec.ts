@@ -165,6 +165,9 @@ describe('real effort crystal pointer wake and lifetime', () => {
     }
     for (let index = 1; index < levels.length; index++) {
       expect(durations[index]).toBeLessThan(durations[index - 1]!)
+    }
+    expect(densities.slice(0, 2)).toEqual([0, 0])
+    for (let index = 2; index < levels.length; index++) {
       expect(densities[index]).toBeGreaterThan(densities[index - 1]!)
     }
     expect(durations[0]! / durations.at(-1)!).toBe(8)

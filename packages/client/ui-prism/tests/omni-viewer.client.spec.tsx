@@ -151,14 +151,8 @@ describe('OmniController & OmniSidePane', () => {
 
   it('supports CSS.highlights + caretPositionFromPoint hit-testing and Mermaid SVG XMLSerializer zoom', () => {
     const mockMap = new Map<string, unknown>()
-    class MockHighlight {
-      ranges: Range[]
-      constructor(...ranges: Range[]) {
-        this.ranges = ranges
-      }
-    }
     Object.defineProperty(window, 'CSS', { configurable: true, value: { highlights: mockMap } })
-    Object.defineProperty(window, 'Highlight', { configurable: true, value: MockHighlight })
+    Object.defineProperty(window, 'Highlight', { configurable: true, value: Set })
 
     const msg = document.createElement('div')
     msg.setAttribute('data-message-id', 'm-hi')
@@ -284,10 +278,7 @@ describe('OmniController & OmniSidePane', () => {
     Object.defineProperty(window, 'CSS', { configurable: true, value: { highlights: new Map() } })
     Object.defineProperty(window, 'Highlight', {
       configurable: true,
-      value: class {
-        ranges: Range[]
-        constructor(...r: Range[]) { this.ranges = r }
-      },
+      value: Set,
     })
     const msgRange = document.createElement('div')
     msgRange.setAttribute('data-message-id', 'm-r2')
@@ -360,13 +351,14 @@ describe('OmniController & OmniSidePane', () => {
     document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
 
     // Detached fallback span before destroy
+    ctrl.destroy()
     Reflect.deleteProperty(window, 'CSS')
     Reflect.deleteProperty(window, 'Highlight')
     const detachScope = document.createElement('div')
     detachScope.setAttribute('data-message-id', 'm-detach')
     detachScope.textContent = 'Check /workspace/detach.ts'
     document.body.appendChild(detachScope)
-    ctrl.scanDocument()
+    ctrl.configure({ enabled: true })
     const detachedSpan = detachScope.querySelector('.ag-omni-autolink')
     detachedSpan?.remove()
 

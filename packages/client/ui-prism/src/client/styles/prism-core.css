@@ -2055,13 +2055,13 @@ html[data-ag-cs-win-blur="1"] :is(.ces-star, .ces-energy-sheen) {
 }
 
 ::highlight(ag-omni-link) {
-  color: #60A5FA;
+  color: var(--dsw-alias-label-primary-bluish);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
 .ag-omni-autolink {
-  color: #60A5FA;
+  color: var(--dsw-alias-label-primary-bluish);
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;

@@ -8,6 +8,7 @@
 import { translatePrism, type PrismLocaleCode } from '../../shared/i18n.ts'
 import type { PrismLinkTarget } from '../../shared/schema.ts'
 import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
+import { createOmniHighlightIndex, OMNI_EXCLUDED, OMNI_PROSE, omniTokens, type OmniHighlightIndex, type OmniToken } from './omni-highlight.ts'
 import { applyDraftToComposer, callPrismApi, isEditableTarget } from './prism-api.ts'
 
 /** Payload emitted when opening a target in the Omni side pane. */
@@ -32,43 +33,6 @@ export interface OmniControllerConfig {
   win?: Window | undefined
 }
 
-interface DetectedOmniRange {
-  range: Range
-  target: string
-}
-
-const PROSE_SCOPE_SELECTOR = [
-  '[data-assistant-markdown]',
-  '[data-user-bubble]',
-  '[data-chat-flow]',
-  '[data-message-id]',
-  '[data-testid="conversation-view"]',
-  '[data-testid="message-list"]',
-  '.prose',
-].join(',')
-
-const SKIP_SCAN_SELECTOR = [
-  'a',
-  'button',
-  'input',
-  'textarea',
-  'select',
-  '[contenteditable="true"]',
-  '.ag-cs-inline-diff-card',
-  '.ag-omni-autolink',
-  '.ag-omni-menu',
-  '.ag-cs-ctx-menu',
-].join(',')
-
-const OMNI_TOKEN_RE = new RegExp(
-  '(?:https?:\\/\\/[^\\s<>"\'`)\\]]+|file:\\/\\/\\/[^\\s<>"\'`)\\]]+|(?<![A-Za-z0-9_/.:-])localhost:\\d{1,5}(?:\\/[^\\s<>"\'`)\\]]*)?'
-  + '|(?:[A-Za-z]:[\\\\/]|\\/(?:Users|home|var|opt|etc|Volumes|mnt|workspace|packages|src|apps)\\/)[^\\s<>"\'`)\\]:,;]+(?::\\d+(?::\\d+)?)?'
-  + '|(?<![A-Za-z0-9_/.:\\\\-])(?:[A-Za-z0-9_.-]+[\\\\/])+[A-Za-z0-9_.-]+\\.[A-Za-z][A-Za-z0-9]{0,9}(?::\\d+(?::\\d+)?)?)',
-  'g',
-)
-
-const HIGHLIGHT_KEY = 'ag-omni-link'
-
 /** Controller scanning conversation prose for bare URLs/paths and Mermaid menus. */
 export class OmniController {
   private enabled = false
@@ -82,7 +46,7 @@ export class OmniController {
   private readonly observeDom: PrismDomSubscribe
   private observation: PrismDomSubscription | null = null
   private scanTimer: number | null = null
-  private detectedRanges: DetectedOmniRange[] = []
+  private highlights: OmniHighlightIndex | undefined
   private wrappedSpans: HTMLElement[] = []
   private menuEl: HTMLDivElement | null = null
 
@@ -169,7 +133,6 @@ export class OmniController {
       this.enabled = config.enabled
       if (this.enabled) {
         this.attach()
-        this.scheduleScan()
       } else {
         this.destroy()
       }
@@ -184,9 +147,19 @@ export class OmniController {
     this.doc.addEventListener('pointerdown', this.onDismissPointer, true)
     this.doc.addEventListener('keydown', this.onKeyDown, true)
 
-    this.observation = this.observeDom([
-      { target: this.doc.body, options: { childList: true, subtree: true, characterData: true } },
-    ], () => { this.scheduleScan() })
+    this.highlights = createOmniHighlightIndex(this.doc, this.win)
+    this.observation = this.observeDom([{
+      target: this.doc.body,
+      options: {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        ...(this.highlights ? { attributeFilter: ['contenteditable'] } : {}),
+      },
+    }], (records) => {
+      if (this.highlights) this.highlights.onMutations(records)
+      else this.scheduleScan()
+    })
     this.attached = true
     this.scanDocument()
   }
@@ -201,7 +174,9 @@ export class OmniController {
     }
     this.observation?.unsubscribe()
     this.observation = null
-    this.clearHighlightsAndFallbacks()
+    this.highlights?.destroy()
+    this.highlights = undefined
+    this.clearFallbacks()
     if (!this.attached) return
     this.doc.removeEventListener('click', this.onClick, true)
     this.doc.removeEventListener('contextmenu', this.onContextMenu, true)
@@ -213,74 +188,36 @@ export class OmniController {
   /** Scan prose regions for bare URLs and local paths to highlight or linkify. */
   scanDocument(): void {
     if (!this.enabled) return
-    const supportsCssHighlights = this.supportsCssHighlights()
+    if (this.highlights) {
+      this.highlights.scanDocument()
+      return
+    }
     const retained: HTMLElement[] = []
     for (const span of this.wrappedSpans) {
       const parent = span.parentElement
-      if (!supportsCssHighlights && span.isConnected && parent?.closest(PROSE_SCOPE_SELECTOR)
-        && !parent.closest(SKIP_SCAN_SELECTOR) && span.textContent === span.getAttribute('data-omni-target')) {
+      if (span.isConnected && parent?.closest(OMNI_PROSE)
+        && !parent.closest(OMNI_EXCLUDED) && span.textContent === span.getAttribute('data-omni-target')) {
         retained.push(span)
       } else if (span.parentNode) {
         span.parentNode.replaceChild(this.doc.createTextNode(span.textContent), span)
       }
     }
     this.wrappedSpans = retained
-    const scopes = Array.from(this.doc.querySelectorAll<HTMLElement>(PROSE_SCOPE_SELECTOR))
-
-    const seenTextNodes = new WeakSet<Text>()
-    const collectedRanges: DetectedOmniRange[] = []
-    for (const scope of scopes) {
-      const walker = this.doc.createTreeWalker(scope, NodeFilter.SHOW_TEXT)
+    for (const scope of this.doc.querySelectorAll(OMNI_PROSE)) {
+      if (scope.parentElement?.closest(OMNI_PROSE) || scope.closest(OMNI_EXCLUDED)) continue
+      const walker = this.doc.createTreeWalker(scope, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+        acceptNode: node => node instanceof Element && node.matches(OMNI_EXCLUDED)
+          ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+      })
       const textNodes: Text[] = []
       let current = walker.nextNode()
       while (current) {
-        /* v8 ignore next -- TreeWalker with SHOW_TEXT only visits Text nodes */
-        if (current instanceof Text && current.data.length >= 4 && !seenTextNodes.has(current)) {
-          const parent = current.parentElement
-          /* v8 ignore next -- Text node inside scope always has parentElement */
-          if (parent && !parent.closest(SKIP_SCAN_SELECTOR)) {
-            seenTextNodes.add(current)
-            textNodes.push(current)
-          }
-        }
+        if (current instanceof Text) textNodes.push(current)
         current = walker.nextNode()
       }
-
       for (const node of textNodes) {
-        OMNI_TOKEN_RE.lastIndex = 0
-        const text = node.data
-        const matches: Array<{ start: number; end: number; value: string }> = []
-        let m: RegExpExecArray | null
-        while ((m = OMNI_TOKEN_RE.exec(text)) !== null) {
-          matches.push({ start: m.index, end: m.index + m[0].length, value: m[0] })
-        }
-        if (matches.length === 0) continue
-
-        if (supportsCssHighlights) {
-          for (const hit of matches) {
-            const range = this.doc.createRange()
-            range.setStart(node, hit.start)
-            range.setEnd(node, hit.end)
-            collectedRanges.push({ range, target: hit.value })
-          }
-        } else {
-          this.wrapFallbackAutolinks(node, matches)
-        }
-      }
-    }
-
-    this.detectedRanges = collectedRanges
-    if (supportsCssHighlights) {
-      const HighlightCtor = (this.win as unknown as {
-        Highlight: new (...ranges: Range[]) => unknown
-      }).Highlight
-      const cssObj = (this.win as unknown as {
-        CSS: { highlights: Map<string, unknown> }
-      }).CSS
-      if (collectedRanges.length > 0) {
-        cssObj.highlights.set(HIGHLIGHT_KEY, new HighlightCtor(...collectedRanges.map(r => r.range)))
-      } else {
-        cssObj.highlights.delete(HIGHLIGHT_KEY)
+        const matches = omniTokens(node.data)
+        if (matches.length > 0) this.wrapFallbackAutolinks(node, matches)
       }
     }
   }
@@ -293,18 +230,7 @@ export class OmniController {
     }, 60)
   }
 
-  private supportsCssHighlights(): boolean {
-    const w = this.win as unknown as {
-      CSS?: { highlights?: Map<string, unknown> }
-      Highlight?: unknown
-    }
-    return Boolean(w.CSS && 'highlights' in w.CSS && typeof w.Highlight === 'function')
-  }
-
-  private wrapFallbackAutolinks(
-    node: Text,
-    matches: Array<{ start: number; end: number; value: string }>,
-  ): void {
+  private wrapFallbackAutolinks(node: Text, matches: OmniToken[]): void {
     const parent = node.parentNode
     /* v8 ignore next -- textNode scanned from DOM always has parentNode */
     if (!parent) return
@@ -331,14 +257,7 @@ export class OmniController {
     parent.replaceChild(frag, node)
   }
 
-  private clearHighlightsAndFallbacks(): void {
-    this.detectedRanges = []
-    if (this.supportsCssHighlights()) {
-      const cssObj = (this.win as unknown as {
-        CSS: { highlights: Map<string, unknown> }
-      }).CSS
-      cssObj.highlights.delete(HIGHLIGHT_KEY)
-    }
+  private clearFallbacks(): void {
     for (const span of this.wrappedSpans) {
       if (span.parentNode) {
         span.parentNode.replaceChild(this.doc.createTextNode(span.textContent), span)
@@ -360,16 +279,10 @@ export class OmniController {
       }
     }
 
-    if (this.detectedRanges.length === 0) return null
+    if (!this.highlights) return null
     const caret = this.caretOffsetAtPoint(ev.clientX, ev.clientY)
-    if (!caret) return null
-    for (const entry of this.detectedRanges) {
-      if (entry.range.startContainer !== caret.node) continue
-      if (caret.offset >= entry.range.startOffset && caret.offset <= entry.range.endOffset) {
-        return entry.target
-      }
-    }
-    return null
+    if (!caret || !targetEl.contains(caret.node)) return null
+    return this.highlights.targetAt(caret.node, caret.offset)
   }
 
   private caretOffsetAtPoint(x: number, y: number): { node: Node; offset: number } | null {
