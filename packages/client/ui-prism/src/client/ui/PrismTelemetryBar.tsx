@@ -33,7 +33,6 @@ import {
 import type { UsageQuotaBucket, UsageQuotaGroup } from '../runtime/usage-core.ts'
 import { deriveUsageSubagentSplit, type UsageCollectorSnapshot } from '../runtime/usage-collector.ts'
 import { mountPhysicalWaterVial, type PhysicalWaterVialHandle } from '../runtime/vial-core.ts'
-import { AnimatedIcon } from './AnimatedIcon.tsx'
 import { useTelemetryPopoverPosition } from './useTelemetryPopoverPosition.ts'
 import css from './PrismTelemetryBar.module.css'
 
@@ -561,8 +560,8 @@ export function PrismTelemetryBar({
         aria-label={`${t('vialCardContextWindow')} ${usedPercent}`}
         title={`${t('vialCardContextWindow')} ${usedPercent}`}
         aria-haspopup="dialog"
-        aria-expanded={openCard !== 'none'}
-        onClick={(event) => { openerRef.current = event.currentTarget; toggleCard(openCard === 'none' ? 'context' : openCard) }}
+        aria-expanded={openCard === 'context'}
+        onClick={(event) => { openerRef.current = event.currentTarget; toggleCard('context') }}
       >
         <span
           className={css.contextRing}
@@ -575,7 +574,7 @@ export function PrismTelemetryBar({
       {openCard === 'speed' && createPortal(
         <div ref={panelRef} tabIndex={-1} id="speed-card" className={css.speedCard} style={panelPosition ?? { visibility: 'hidden' }} role="dialog" aria-label={t('vialCardSpeedTitle')}>
           <div className={css.heading}>
-            <span className={css.headingTitle}>{t('vialCardSpeedTitle')}</span>
+            <h2 className={css.headingTitle}>{t('vialCardSpeedTitle')}</h2>
             <button type="button" className={css.pvBtn} onClick={() => { toggleCard('context') }}>
               {t('vialCardContextWindow')}
             </button>
@@ -591,6 +590,14 @@ export function PrismTelemetryBar({
           <div className={css.metaRow}>
             <span>TPS</span>
             <span className={css.metaValue}>{formatTpsRate(telemetry.tps)}</span>
+          </div>
+          <div className={css.metaRow}>
+            <span>{t('homeKpiTokens')}</span>
+            <span className={css.metaValue}>{formatTelemetryTokens(telemetry.totalTokens)}</span>
+          </div>
+          <div className={css.metaRow}>
+            <span>{t('vialChipCache')}</span>
+            <span className={css.metaValue}>{cachePctText}</span>
           </div>
         </div>, document.body,
       )}
@@ -656,20 +663,8 @@ export function PrismTelemetryBar({
           )}
 
           <div className={css.pvMain}>
-            <div className={css.bar}>
-              <button type="button" className={clsx(css.chip, css.chipSpeed)} data-card="speed" onClick={() => { toggleCard('speed') }}>
-                <AnimatedIcon name="radar-pulse" size={12} motionLevel={effectiveMotion} />
-                <span className={css.rounds}>{`${telemetry.rounds}r`}</span>
-                <span className={css.tpsText}>{formatTpsRate(telemetry.tps)}</span>
-              </button>
-              <button type="button" className={clsx(css.chip, css.chipCache)} data-card="cache" onClick={() => { toggleCard('speed') }}>
-                <span>{`${formatTelemetryTokens(telemetry.totalTokens)} tok`}</span>
-                {telemetry.subagents > 0 && <span className={css.subBadge}>{`${telemetry.subagents} ${t('vialChipSub')}`}</span>}
-                <span>{`${t('vialChipCache')} ${cachePctText}`}</span>
-              </button>
-            </div>
             <div className={css.heading}>
-              <span className={css.headingTitle}>{t('vialCardContextWindow')}</span>
+              <h2 className={css.headingTitle}>{t('vialCardContextWindow')}</h2>
               <span className={css.pvActs}>
                 <button
                   type="button"
@@ -693,9 +688,9 @@ export function PrismTelemetryBar({
               </span>
             </div>
 
-            <div className={css.summaryRow}>
-              <span>{`${usedPercent} ${t('vialCardUsed')} · ${freePercent} ${t('vialCardFree')}`}</span>
-              <span>{rightReadout}</span>
+            <div className={css.summary}>
+              <strong>{`${usedPercent} ${t('vialCardUsed')} · ${freePercent} ${t('vialCardFree')}`}</strong>
+              <span>{`${rightReadout} tok`}</span>
             </div>
 
             <div className={css.pvBw} data-warn={telemetry.critical ? '1' : undefined}>
@@ -730,9 +725,19 @@ export function PrismTelemetryBar({
               </div>
             </div>
 
-            <div className={css.metaRow}>
-              <span>{t('vialCardActiveModel')}</span>
-              <span className={css.metaValue}>{telemetry.model !== '' ? telemetry.model : '—'}</span>
+            <div className={css.contextDetails}>
+              <div className={css.metaRow}>
+                <span>{t('vialCardActiveModel')}</span>
+                <span className={css.metaValue}>{telemetry.model !== '' ? telemetry.model : '—'}</span>
+              </div>
+              <button type="button" className={clsx(css.metaRow, css.detailButton)} data-card="speed" onClick={() => { toggleCard('speed') }}>
+                <span>{t('vialCardSpeedTitle')}</span>
+                <span className={css.metaValue}>{formatTpsRate(telemetry.tps)}</span>
+              </button>
+              <button type="button" className={clsx(css.metaRow, css.detailButton)} data-card="cache" onClick={() => { toggleCard('speed') }}>
+                <span>{t('vialChipCache')}</span>
+                <span className={css.metaValue}>{cachePctText}</span>
+              </button>
             </div>
 
             {showQuotaSection && (

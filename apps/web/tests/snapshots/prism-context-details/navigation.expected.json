@@ -1,0 +1,6 @@
+{
+  "heading": "Context Window",
+  "model": "deepseek-v4-flash",
+  "cache": "Cache 40%",
+  "contextReopened": true
+}

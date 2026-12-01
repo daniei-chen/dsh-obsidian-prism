@@ -944,7 +944,10 @@ describe('Feature #17 PrismTelemetryBar component', () => {
       expect(speed.style.top).toBe('480px')
       fireEvent.pointerDown(speed.querySelector('button')!)
       expect(speed.isConnected).toBe(true)
-      fireEvent.click(speed.querySelector('button')!)
+      expect(trigger.getAttribute('aria-expanded')).toBe('false')
+      expect(speed.textContent).toContain('80%')
+      fireEvent.click(trigger)
+      expect(trigger.getAttribute('aria-expanded')).toBe('true')
       expect(view.baseElement.querySelector('#context-card')).not.toBeNull()
       fireEvent.pointerDown(trigger)
       expect(view.baseElement.querySelector('#context-card')).not.toBeNull()
@@ -994,7 +997,7 @@ describe('Feature #17 PrismTelemetryBar component', () => {
     bar.projData['tokenUsage'] = { uncachedInputTokens: 1, cacheReadTokens: 9999, cacheWriteTokens: 0, outputTokens: 0 }
     const view = render(<PrismTelemetryBar {...bar.props} />)
     fireEvent.click(view.container.querySelector('[data-card="context"]')!)
-    expect(view.baseElement.querySelector('[data-card="cache"]')?.textContent).toContain('Cache <100%')
+    expect(view.baseElement.querySelector('[data-card="cache"]')?.lastElementChild?.textContent).toBe('<100%')
     view.unmount()
     bar.collector.destroy()
   })
@@ -1078,17 +1081,14 @@ describe('Feature #17 PrismTelemetryBar component', () => {
     bar.instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, motionLevel: 'off' }, 'memory', 1)
     const props = { ...bar.props, useUsage: bindSnapshotSelector(collector), useStore: bindSnapshotSelector(bar.instance.store) }
     const view = render(<PrismTelemetryBar {...props} />)
-    expect(view.queryByText('1 sub')).toBeNull()
     fireEvent.click(view.container.querySelector('[data-card="context"]')!)
     expect(view.baseElement.querySelector('[data-ag-pulse-quotas]')).toBeNull()
 
     await act(async () => { await collector.refresh() })
-    expect(view.getByText('1 sub')).toBeTruthy()
     expect(view.baseElement.querySelector('[data-ag-pulse-quotas]')?.textContent).toBe('Main 1.5k · Sub(1) 600')
     expect(collector.getSnapshot().quotaSnapshot).toBeNull()
 
     view.rerender(<PrismTelemetryBar {...props} sessionId={'child' as never} />)
-    expect(view.queryByText('1 sub')).toBeNull()
     expect(view.baseElement.querySelector('[data-ag-pulse-quotas]')).toBeNull()
     act(() => { bar.instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, enabled: false }, 'memory', 2) })
     expect(view.container.querySelector('#ag-prism-pulse-bar')).toBeNull()
@@ -1661,7 +1661,7 @@ describe('Feature #17 PrismTelemetryBar component', () => {
 
       // Open context card (initially 'bar'), then toggle to 'vial' so pvFt renders with latestTps === null
       fireEvent.click(container.querySelector('[data-card="context"]')!)
-      expect(baseElement.querySelector('[data-card="cache"]')?.textContent).toContain('sub')
+      expect(baseElement.querySelector('[data-ag-pulse-quotas]')?.textContent).toBe('Main 1k · Sub(1) 4k')
       fireEvent.click(baseElement.querySelector('[data-mode]')!)
       expect(baseElement.querySelector('canvas[data-vial-canvas="true"]')).not.toBeNull()
       expect(baseElement.querySelector('[data-layer-slice="2"]')?.getAttribute('data-active')).toBe('0')

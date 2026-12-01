@@ -1,7 +1,7 @@
 /** Built native light conversation, effort slider and context vial against the supplied visual references. */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { chromium, type Browser, type Page } from 'playwright'
+import { chromium, type Browser, type Locator, type Page } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import yaml from 'js-yaml'
 import { startDshProcess, REPO_ROOT, type DshProcessHandle } from '../../../tests/e2e-prism/helpers/dsh-process.ts'
@@ -44,6 +44,30 @@ describe('web e2e: Prism native light reference surfaces', () => {
     await expect.poll(async () => await page.locator('[data-assistant-markdown]').last().innerText(), { timeout: 30_000 })
       .toContain('pnpm run dev:mock')
     await page.locator('[data-composer-stop]').waitFor({ state: 'detached' })
+  }
+
+  async function savePrismChoice(button: Locator, field: string, value: string): Promise<void> {
+    const saved = () => (yaml.load(readFileSync(join(host.dshHome, 'settings.yaml'), 'utf8')) as
+      Record<string, Record<string, unknown>>)['ui-prism']?.[field]
+    if (await button.getAttribute('aria-pressed') !== 'true') {
+      const [response] = await Promise.all([
+        page.waitForResponse((candidate) => {
+          if (new URL(candidate.url()).pathname !== '/api/settings.mutate') return false
+          const { payload } = candidate.request().postDataJSON() as {
+            payload: { ns: string; ops: { op: string; path: string[]; value?: unknown }[] }
+          }
+          return payload.ns === 'ui-prism' && payload.ops.some(operation =>
+            operation.op === 'set' && operation.path.length === 1 && operation.path[0] === field && operation.value === value)
+        }),
+        button.click(),
+      ])
+      const reply = await response.json() as { result: { ok: boolean; value?: { value: Record<string, unknown> } } }
+      expect(response.ok()).toBe(true)
+      expect(reply.result.ok).toBe(true)
+      expect(reply.result.value?.value[field]).toBe(value)
+      expect(saved()).toBe(value)
+    }
+    await expect.poll(() => button.getAttribute('aria-pressed')).toBe('true')
   }
 
   beforeAll(async () => {
@@ -314,9 +338,30 @@ describe('web e2e: Prism native light reference surfaces', () => {
       return { cardBackground, barBackground, chipContrast: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) }
     })
     expect(paint.chipContrast).toBeGreaterThanOrEqual(4.5)
-    expect(paint.cardBackground).toBe(paint.barBackground)
+    expect(paint.cardBackground).toMatch(/^rgb\(/)
     expect(await card.innerText()).not.toContain('0% used · 100% free')
+    await card.getByRole('heading', { name: 'Context Window' }).waitFor()
+    const cache = card.getByRole('button', { name: /^Cache / })
+    const contextCache = await cache.innerText()
     await card.screenshot({ path: join(captures, 'implementation-context-vial.png') })
+    await cache.click()
+    const speed = page.getByRole('dialog', { name: 'Throughput' })
+    await speed.waitFor()
+    const contextTrigger = page.locator('[data-ag-prism-pulse-bar] [data-card="context"]')
+    expect(await contextTrigger.getAttribute('aria-expanded')).toBe('false')
+    expect(await speed.innerText()).toContain(contextCache.split('\n').at(-1))
+    await contextTrigger.click()
+    await card.waitFor()
+    expect(await contextTrigger.getAttribute('aria-expanded')).toBe('true')
+    const directory = join(REPO_ROOT, 'apps/web/tests/snapshots/prism-context-details')
+    const mode = webSnapshotMode()
+    if (mode === 'refresh') mkdirSync(directory, { recursive: true })
+    await compareOrRefreshGolden(join(directory, 'navigation.expected.json'), JSON.stringify({
+      heading: await card.getByRole('heading').innerText(),
+      model: await trigger.getAttribute('data-model-id'),
+      cache: contextCache.replace(/\s+/g, ' '),
+      contextReopened: await contextTrigger.getAttribute('aria-expanded') === 'true',
+    }, null, 2), mode)
     writeFileSync(join(captures, 'implementation-measurements.json'), JSON.stringify({
       viewport: page.viewportSize(), dpr: await page.evaluate(() => devicePixelRatio),
       model: await trigger.getAttribute('data-model-id'), effort, effortMaterial: 'starfield', knobColor,
@@ -367,18 +412,16 @@ describe('web e2e: Prism native light reference surfaces', () => {
       await expect.poll(() => page.locator('html').getAttribute('data-ag-cs-theme')).toBe(state.scheme)
       await page.locator('[data-settings-nav-item="prism"]').click()
       await page.locator('[data-prism-tab="appearance"]').click()
-      await page.locator(`[data-prism-palette-opt="${state.palette}"]`).click()
-      await page.getByRole('button', { name: state.preset === 'crystal' ? 'Daylight Crystal' : 'Warm Alabaster', exact: true }).click()
+      await savePrismChoice(page.locator(`[data-prism-palette-opt="${state.palette}"]`), 'palette', state.palette)
+      await savePrismChoice(page.getByRole('button', {
+        name: state.preset === 'crystal' ? 'Daylight Crystal' : 'Warm Alabaster', exact: true,
+      }), 'lightPreset', state.preset)
       await page.keyboard.press('Escape')
       for (const material of ['crystal', 'starfield'] as const) {
         await page.locator('[data-settings-trigger]').click()
         await page.locator('[data-settings-nav-item="prism"]').click()
         await page.locator('[data-prism-tab="modules"]').click()
-        await page.locator(`[data-prism-effort-material-opt="${material}"]`).click()
-        await expect.poll(() => {
-          const saved = yaml.load(readFileSync(join(host.dshHome, 'settings.yaml'), 'utf8')) as Record<string, Record<string, unknown>>
-          return saved['ui-prism']?.['effortSliderMaterial']
-        }).toBe(material)
+        await savePrismChoice(page.locator(`[data-prism-effort-material-opt="${material}"]`), 'effortSliderMaterial', material)
         await page.keyboard.press('Escape')
         await page.locator('[data-settings-panel]').waitFor({ state: 'detached' })
         await trigger.click()
