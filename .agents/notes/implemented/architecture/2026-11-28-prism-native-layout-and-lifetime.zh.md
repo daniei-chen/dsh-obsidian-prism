@@ -126,6 +126,8 @@ Omni 的 CSS 高亮索引接收共用的 DOM 变更批次。它把更新的文�
 
 ## Verification
 
+已构建应用的 [Prism 开关对照](../../../../apps/web/tests/prism-native-layout.e2e.ts)通过原生设置关闭 Prism，保持视口、语言、配色方案、工作区和草稿一致。用例保存开关前后的截图，并检查原生区域的边界和输入框节点是否一致。Prism 浏览器回放共用一个启动器，在无法下载 Playwright 浏览器时可使用已安装的 Chromium。
+
 可选的[原生浏览器生命周期场景](../../../../apps/web/tests/prism-native-lifecycle.perf.ts)启动独立 Chromium 配置目录，连接时使用 `noDefaults: true`，避免 Playwright 焦点模拟且不覆盖文档可见性。它测量真实隐藏标签页的绘制与画布存储、前台 60 FPS 上限、三轮 3D 选模器暂停／恢复／关闭，以及六轮持久化原生设置的禁用／启用。[边缘光效快照](../../../../apps/web/tests/snapshots/prism-native-lifecycle/rim.expected.json)固定实际可见性、已释放的画布存储、保留的输入框节点、草稿及原生模型／推理档位。组件回归覆盖已脱离页面的输入框与不可用 2D 上下文在隐藏时的回收、隐藏指针操作拒绝和同一坐标的可见重入。[推理滑块快照](../../../../apps/web/tests/snapshots/prism-native-lifecycle/effort.expected.json)记录前台晶体帧率限制、失焦时原生菜单关闭及存储释放、已退休控件拒绝指针输入，以及重开后保留的推理档位和草稿。这些有限的无头检查不能证明桌面缩放、物理高分屏或整应用长期运行性能。
 
 外壳回归要求对话框遮罩挂载到 body，位于侧栏容器之外。已构建应用的[设置恢复场景](../../../../apps/web/tests/prism-settings-recovery.e2e.ts)覆盖面板关闭与重开期间的回执丢失、依据对齐后的状态继续写入，以及重新加载后的设置持久化和原生草稿保留。它还在 1680 × 900、390 × 844 和 320 × 568 CSS 像素下检查壁纸操作按钮的单词、行溢出和实际 `elementFromPoint` 命中，因此不能仅凭元素自身尺寸有效就判定可用。同一场景也覆盖 Host 重启、对等窗口刷新、同一 Host 的版本冲突和草稿保留；不证明跨进程文件协调。

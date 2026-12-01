@@ -4,6 +4,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import { Readable } from 'node:stream'
+import { pathToFileURL } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   hasUnsafeGitConfig,
@@ -136,12 +137,14 @@ afterEach(() => {
 
 describe('Host coverage closure: path-guard, suggester, wallpaper', () => {
   it('closes remaining path-guard branches', async () => {
+    const d = makeTmp('prism-pg2-')
+    const blocked = path.join(d, 'blocked')
     expect(hasBlockedUncOrDevicePath('file:///%2f/unc/share')).toBe(true)
     expect(isSensitivePath('/work/obsidian-prism-thought-backup.json.tmp')).toBe(true)
     expect(isSensitivePath('/work/obsidian-prism-thought.txt')).toBe(false)
     expect(isSensitivePath('/work/credentials.json')).toBe(true)
     expect(isSensitivePath('/custom/windows/system32/config/sam')).toBe(true)
-    expect(isSensitivePath('C:\\blocked\\sub\\file.txt', { extraBlockedDirs: ['  ', 'C:\\blocked'] })).toBe(true)
+    expect(isSensitivePath(path.join(blocked, 'sub', 'file.txt'), { extraBlockedDirs: ['  ', blocked] })).toBe(true)
 
     const origWindir = process.env.WINDIR
     try {
@@ -154,7 +157,6 @@ describe('Host coverage closure: path-guard, suggester, wallpaper', () => {
       else process.env.WINDIR = origWindir
     }
 
-    const d = makeTmp('prism-pg2-')
     expect(hasSymlinkInChain(d)).toBe(false)
     expect(isTrustedLoopbackRequest(mockReq({ remoteAddress: '' }))).toBe(true)
     const badHostReq = mockReq()
@@ -167,7 +169,7 @@ describe('Host coverage closure: path-guard, suggester, wallpaper', () => {
     expect(validateRawCandidatePath('file:///c:/%01.txt').ok).toBe(false)
     expect(validateRawCandidatePath('file:///c:/%2e%2e/a.txt').ok).toBe(false)
     expect(validateRawCandidatePath('file:///%5C%5Cunc%5Cx').ok).toBe(false)
-    expect(validateRawCandidatePath('file:///plain/posix/file.txt').ok).toBe(false)
+    expect(validateRawCandidatePath('file:///plain/posix/file.txt').ok).toBe(process.platform !== 'win32')
     expect(validateRawCandidatePath('D:\\safe\\sub\\file.txt').ok).toBe(true)
 
   })
@@ -542,7 +544,7 @@ describe('Host coverage closure: ThoughtProxy, InlineDiff, OmniServer', () => {
     expect(parseRawOmniPathInput(`${okFile}:10-20`).lineEnd).toBe(20)
     expect(parseRawOmniPathInput(`${okFile}:10:5`).col).toBe(5)
     expect(parseRawOmniPathInput('file:///%E0%A4%A').cleanPath).toBe('')
-    expect(parseRawOmniPathInput('ok.ts', `file:///${d.replaceAll('\\', '/')}`).relPath).toBe('ok.ts')
+    expect(parseRawOmniPathInput('ok.ts', pathToFileURL(d).href).relPath).toBe('ok.ts')
     expect(trimIncompleteUtf8Tail(Buffer.from([0x61, 0x62]))).toBe(2)
     expect(trimIncompleteUtf8Tail(Buffer.from([0x61, 0x62, 0x63, 0xe4]))).toBe(3)
     expect(trimIncompleteUtf8Tail(Buffer.from([0x61, 0x62, 0x63, 0xff]))).toBe(4)

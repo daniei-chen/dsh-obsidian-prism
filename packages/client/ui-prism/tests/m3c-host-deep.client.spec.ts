@@ -184,9 +184,11 @@ describe('Deep coverage: path-guard & PrismHostGateway', () => {
     expect(isSensitivePath(path.join(d, '.git', 'config'))).toBe(true)
     expect(isSensitivePath(path.join(d, 'thought-translator', 'state.json'))).toBe(true)
     expect(isSensitivePath('/etc/passwd')).toBe(true)
-    expect(isSensitivePath('C:\\repo\\sub\\a.ts', { extraBlockedDirs: ['C:\\repo\\sub'] })).toBe(true)
-    expect(isSensitivePath('C:\\repo\\sub', { extraBlockedDirs: ['C:\\repo\\sub\\'] })).toBe(true)
-    expect(isSensitivePath('C:\\repo\\sub\\a.ts', { extraBlockedDirs: ['   '] })).toBe(false)
+    const blocked = path.join(d, 'sub')
+    const candidate = path.join(blocked, 'a.ts')
+    expect(isSensitivePath(candidate, { extraBlockedDirs: [blocked] })).toBe(true)
+    expect(isSensitivePath(blocked, { extraBlockedDirs: [blocked + path.sep] })).toBe(true)
+    expect(isSensitivePath(candidate, { extraBlockedDirs: ['   '] })).toBe(false)
     expect(isSensitivePath(process.env.SystemRoot ?? 'C:\\Windows')).toBe(true)
     expect(isSensitivePath('C:\\Users\\Demo\\a.txt.')).toBe(false)
     expect(isPathWithinRoot('/repo', '/repo2/file.ts')).toBe(false)
@@ -437,6 +439,7 @@ describe('Deep coverage: wallpaper & suggester services', () => {
     const tp = new ThoughtProxyService({
       configPath: path.join(d, 'tp.json'),
       allowPrivateIp: true,
+      dnsLookup: async () => ['192.0.2.1'],
       fetchImpl: async () => {
         idx += 1
         if (nextMode === 'throw') throw new Error('boom')
@@ -452,7 +455,7 @@ describe('Deep coverage: wallpaper & suggester services', () => {
     expect(await sug.handleAction('suggest', { turns: [{ role: 'user', text: 'hi' }] })).toMatchObject({ reason: 'no-profile' })
 
     tp.saveSettings({
-      upsertProfile: { id: 'p1', name: 'RemoteNoModel', baseUrl: 'https://api.deepseek.com/v1', apiKey: 'sk-abc', model: '' },
+      upsertProfile: { id: 'p1', name: 'RemoteNoModel', baseUrl: 'https://api.example.com/v1', apiKey: 'sk-abc', model: '' },
     })
     sug.saveWorkbenchConfig({ activeProfileId: 'p1', profileId: 'p1', model: '' })
     expect(await sug.handleAction('suggest', { turns: [{ role: 'user', text: 'hi' }] })).toMatchObject({ reason: 'no-model' })

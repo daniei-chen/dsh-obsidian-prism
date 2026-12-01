@@ -64,10 +64,10 @@ The focused suite covers the plugin, native composer integration, module loading
 
 ```sh
 pnpm --filter @deepseek-ai/dsh-web-frontend exec playwright install chromium
-pnpm run test:prism:unit -- --config vitest.web.config.ts apps/web/tests/prism-upstream-parity.e2e.ts apps/web/tests/prism-native-light-reference.e2e.ts
+pnpm run test:prism:unit --config vitest.web.config.ts apps/web/tests/prism-upstream-parity.e2e.ts apps/web/tests/prism-native-light-reference.e2e.ts apps/web/tests/prism-native-layout.e2e.ts
 ```
 
-On a fresh Linux machine, install Chromium’s system dependencies if Playwright reports them missing. For changes to the browser appearance, run `pnpm run build:lib:client` before replaying against the built app. The repository includes a GitHub Actions template for the build and focused suite on Windows and Linux. [CI template](.github/upstream-workflows/prism-integration.example.yml)
+To use an installed Chromium, set `DSH_E2E_BROWSER_EXECUTABLE` to its executable path and skip the browser download. If the test runner rejects its temporary path, set `PRISM_TEST_TMP` to a writable directory outside any Git checkout. Rebuild before replaying changes to the app. The GitHub Actions template covers the build and focused suite on Windows and Linux. [CI template](.github/upstream-workflows/prism-integration.example.yml)
 
 ## Development status
 

@@ -257,6 +257,7 @@ describe('ui-prism client plugin lifecycle & Cordis integration', () => {
       inlineDiff: true,
       sidebarStudio: 'on',
     }))
+    await vi.dynamicImportSettled()
     // Right-click fires ContextMenuBtwController and clicking an action hits hasActiveSession()
     msgNode.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
     document.querySelector<HTMLButtonElement>('[data-prism-ctx-action="compact"]')?.click()
@@ -270,8 +271,19 @@ describe('ui-prism client plugin lifecycle & Cordis integration', () => {
     diffBtn.textContent = '+1'
     diffRow.appendChild(diffBtn)
     document.body.appendChild(diffRow)
-    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(JSON.stringify({ ok: false }), { status: 200 }))
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+      if (typeof url !== 'string') throw new Error('Expected a Prism route string')
+      switch (url) {
+        case '/prism-api/inline-diff': return Response.json({ ok: false })
+        case '/prism-api/post-no-body':
+        case '/prism-api/post-with-body': return Response.json({})
+        case '/prism-api/fail-json': return Response.json({ error: 'Denied' }, { status: 403 })
+        case '/prism-api/fail-text': return new Response('not-json', { status: 500 })
+        default: throw new Error(`Unexpected Prism request: ${url}`)
+      }
+    })
     diffBtn.click()
+    expect(fetchSpy).toHaveBeenCalledWith('/prism-api/inline-diff', expect.objectContaining({ method: 'POST' }))
     await Promise.resolve()
     diffRow.remove()
 
@@ -299,9 +311,6 @@ describe('ui-prism client plugin lifecycle & Cordis integration', () => {
     document.head.appendChild(tokMeta0)
     expect(buildPrismApiUrl('/prism-api/plain', true, document)).toBe('/prism-api/plain?token=t0')
     tokMeta0.remove()
-    vi.spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(new Response('{}', { status: 200 }))
-      .mockResolvedValueOnce(new Response('{}', { status: 200 }))
     await expect(callPrismApi('/prism-api/post-no-body', { method: 'POST', doc: document })).resolves.toEqual({})
     await expect(callPrismApi('/prism-api/post-with-body', { body: { a: 1 }, doc: document })).resolves.toEqual({})
 
@@ -332,9 +341,6 @@ describe('ui-prism client plugin lifecycle & Cordis integration', () => {
     tokMeta.remove()
 
     const ac = new AbortController()
-    vi.spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(new Response(JSON.stringify({ error: 'Denied' }), { status: 403 }))
-      .mockResolvedValueOnce(new Response('not-json', { status: 500 }))
     await expect(callPrismApi('/prism-api/fail-json', { signal: ac.signal, doc: document })).rejects.toThrow('Denied')
     await expect(callPrismApi('/prism-api/fail-text', { doc: document })).rejects.toThrow('HTTP 500')
     expect(applyDraftToComposer('abc', document, false)).toBe(false)
@@ -409,6 +415,7 @@ describe('ui-prism client plugin lifecycle & Cordis integration', () => {
     expect(document.documentElement.hasAttribute('data-ag-cs-style')).toBe(false)
     expect(document.head.querySelector('style[data-plugin="@deepseek-ai/dsh-client-ui-prism"]')).toBeNull()
     expect(activeObservers.size).toBe(0)
+    fetchSpy.mockRestore()
     observeSpy.mockRestore()
     disconnectSpy.mockRestore()
   })

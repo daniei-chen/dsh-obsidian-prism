@@ -25,6 +25,7 @@
     "tests/prism-dashboard-keyboard.e2e.ts",
     "tests/prism-upstream-parity.e2e.ts",
     "tests/prism-native-light-reference.e2e.ts",
+    "tests/prism-native-layout.e2e.ts",
     "tests/prism-native-recovery.e2e.ts",
     "tests/prism-native-approval.e2e.ts",
     "tests/prism-inline-diff-layout.e2e.ts",

@@ -16,7 +16,7 @@ The user explicitly permits a closable dashboard above the home composer. It is 
 - Supplied baseline: `DSH-Prism-source-sanitized-2026-11-28(1).zip`, SHA-256 `2e3099f1d5f694750773699dbc8bfc5286e40e44dc3d828113f2e5a4ca7e569a`.
 - Imported source commit: `a97ef26`.
 - Current upstream target: Obsidian Prism [`bf64fdc9ced2e485b60816e334601a565e1e144b`](https://github.com/RMvdesi/obsidian-prism/commit/bf64fdc9ced2e485b60816e334601a565e1e144b) (`1.0.9-beta.2`), fetched from `main` on 2026-12-01. Earlier comparisons retain their pinned source commits. The reasoning slider also uses the credited [DSH effort slider](https://github.com/Microqian2th/dsh-codex-effort-slider/tree/d74208b55619c5a34fe31297c276732eef3a47a9) and the user’s Antigravity capture as references.
-- Current visual references: upstream `workbench/replica.html`, `workbench/replica.css`, and the committed `assets/screenshots/companions.webp` showcase. The workbench imports a git-ignored Antigravity host mirror that is unavailable in the clean upstream worktree; its unstyled render is rejected. The showcase image is a staged composite, not proof of real Antigravity behavior.
+- Current visual references: the upstream `/legacy` workbench uses committed component styles and shared rendering modules. The `/` replica imports a git-ignored Antigravity host mirror that the clean upstream worktree lacks. Its fallback render cannot establish native Antigravity behavior. The committed `assets/screenshots/companions.webp` showcase is a staged composite.
 - The full Harness workspace is retained to build and test the integrated plugin reproducibly. Theme code lives in `packages/client/ui-prism`.
 
 ## Acceptance requirements
@@ -37,6 +37,14 @@ The user explicitly permits a closable dashboard above the home composer. It is 
 ## Current verification record
 
 Records about the separate model picker or water vial describe earlier revisions. Current acceptance covers the native model menu and the whale context view.
+
+The Linux cloud checkout of `0029c39` built from the frozen lockfile with Node 24.22.3 and pnpm 11.7.0 and generated 216 client artifacts. Chromium 156 passed 10 read-only native catalog, whale and light-surface tests in `prism-upstream-parity.e2e.ts` and `prism-native-light-reference.e2e.ts`. Two matched Prism on/off pairs preserve the native frame, sidebar column, conversation scroll port, composer seat, textarea identity and draft. The pairs cover English dark at 1440 × 900 and Simplified Chinese light at 390 × 844, with reduced motion. The screenshots are in `.artifacts/prism-native-layout/`. Active-conversation layout needs a separate comparison.
+
+Changing Chromium's own page zoom from 100% to 200% changes the built app viewport from 1280 × 813 to 640 × 406 CSS pixels and DPR from 1 to 2. The sampled home state retains the same focused textarea, draft, Pro model and Max effort. The native model menu reopens from the keyboard and fits the zoomed viewport. The headless Chromium probe and screenshots are in `.artifacts/prism-native-zoom/`. A headed desktop and a physical high-DPI display still need separate verification.
+
+The isolated Linux focused suite passes 1,082 tests in 103 files. Native path and URL fixtures exercise the active OS, mock transport tests inject DNS and isolate proxy variables, and the client lifecycle test waits for the deferred diff module and matches responses by request path. Two settings-panel checks failed under concurrent build load and passed in both their isolated file run and the isolated full suite. Full lint and all 28 documentation checks pass.
+
+Upstream `bf64fdc` exposes a styled `/legacy` workbench with the committed component styles and shared rendering modules. Chromium captures at 1440 × 900 and DPR 1 show a blue-to-amber dark horizon and a wider blue-lilac light horizon. The native Harness dark capture shows both optical layers at the same viewport, with its own layout and a static reduced-motion frame. The upstream lamp renders a radial halo and floor reflection beyond the Harness lamp's sprite shadow. The capture uses fallback fonts and does not reproduce upstream's injected light-theme halo dimming. The two workbenches use different scene states. These observations identify details to compare in equivalent states. Captures and measurements are in `.artifacts/prism-upstream-20261201/`.
 
 Evidence below is from Windows, Node 24.19.0 / pnpm 11.7.0. Passing code checks do not establish the unchecked acceptance requirements above.
 
@@ -115,7 +123,7 @@ Local screenshots and detailed findings are indexed by [visual verification](des
 
 - Keep the native host layout invariant beyond the home state: active conversation, model/effort overlays, approvals, replay, cancellation, dashboard transitions and all supported palettes.
 - Default 2D, optional 3D, independent glow, and all eleven habitat props are implemented and pass the bounded checks above. The bounded light/dark, short-window, reduced-motion, emulated-density and repeated-close matrix passes; complete actual zoom, hidden-tab and whole-app sustained-lifetime acceptance; the target's cat/crab identities remain replaced by the requested whale.
-- Capture a correctly styled current-upstream workbench at a documented viewport. The clean checkout's workbench lacks the ignored native host CSS, so its unstyled page is not accepted as visual evidence.
+- Compare with the currently installed Antigravity host or a verified styled `/` replica. The source-backed `/legacy` capture covers shared effects and materials. Native host states still need matched captures.
 - Keep the removed Sidebar Studio/Chat/Pure and inert update/archive paths absent, including inherited imports; source and native-layout regression checks cover this removal.
 - Complete comparisons for shared typography, materials, hover, focus, disabled states and motion. The whale context view has separate native geometry and data checks.
 - Extend bounded Host-restart and same-origin/browser-partition settings recovery to separate profiles and cross-process coordination. Native and service revisions reject the tested stale same-Host edits while preserving local translation/Beta drafts. Cross-process file coordination remains unsupported. Preserve investigation of the earlier habitat failure with an actual save-error alert; successful delayed acknowledgements are a separate observation.

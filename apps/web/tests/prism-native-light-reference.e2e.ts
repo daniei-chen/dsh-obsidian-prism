@@ -1,9 +1,10 @@
 /** Built native light conversation, effort slider and whale context view. */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { chromium, type Browser, type Locator, type Page } from 'playwright'
+import type { Browser, Locator, Page } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import yaml from 'js-yaml'
+import { launchPrismBrowser } from '../../../tests/e2e-prism/helpers/browser.ts'
 import { startDshProcess, REPO_ROOT, type DshProcessHandle } from '../../../tests/e2e-prism/helpers/dsh-process.ts'
 import { connectFreshWorkspace, newEnglishPage, readEnglishComposerPermission, saveFailureShot } from './support.ts'
 import { compareOrRefreshGolden, webSnapshotMode } from './scaffold.ts'
@@ -80,7 +81,7 @@ describe('web e2e: Prism native light reference surfaces', () => {
         convRipple: 'medium', targetFps: '60',
       },
     })
-    browser = await chromium.launch()
+    browser = await launchPrismBrowser()
     page = await newEnglishPage(browser)
     page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()) })
     page.on('pageerror', (error) => { errors.push(error.message) })

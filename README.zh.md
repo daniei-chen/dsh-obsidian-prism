@@ -68,10 +68,10 @@ pnpm run test:prism:unit
 
 ```sh
 pnpm --filter @deepseek-ai/dsh-web-frontend exec playwright install chromium
-pnpm run test:prism:unit -- --config vitest.web.config.ts apps/web/tests/prism-upstream-parity.e2e.ts apps/web/tests/prism-native-light-reference.e2e.ts
+pnpm run test:prism:unit --config vitest.web.config.ts apps/web/tests/prism-upstream-parity.e2e.ts apps/web/tests/prism-native-light-reference.e2e.ts apps/web/tests/prism-native-layout.e2e.ts
 ```
 
-在新的 Linux 环境中，如果 Playwright 报告缺少 Chromium 系统依赖，先安装相应依赖。修改界面样式后，先运行 `pnpm run build:lib:client`，再对构建产物执行回放。仓库提供在 Windows 与 Linux 上运行构建和定向测试的 GitHub Actions 模板。 [CI 模板](.github/upstream-workflows/prism-integration.example.yml)
+要使用已安装的 Chromium，可将 `DSH_E2E_BROWSER_EXECUTABLE` 设为其可执行文件路径，再跳过浏览器下载。如果测试运行器拒绝临时路径，将 `PRISM_TEST_TMP` 设为任意 Git 工作区之外的可写目录。修改应用后先重新构建，再执行回放。GitHub Actions 模板覆盖 Windows 和 Linux 的构建及定向测试。 [CI 模板](.github/upstream-workflows/prism-integration.example.yml)
 
 <a id="development-status"></a>
 

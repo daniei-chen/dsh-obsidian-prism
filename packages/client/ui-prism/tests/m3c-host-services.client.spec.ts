@@ -140,6 +140,7 @@ function mockRes(): {
 }
 
 afterEach(() => {
+  vi.unstubAllEnvs()
   resetInlineDiffCache()
   while (dirs.length > 0) {
     const d = dirs.pop()
@@ -258,7 +259,8 @@ describe('M3C host deep coverage: PrismHostGateway & path-guard', () => {
 
   it('exercises path-guard normalization, validation edge cases, and oversized body rejection', async () => {
     const d = makeTmp('prism-pg-')
-    expect(normalizeComparablePath('C:\\Users\\Demo/')).toBe(path.sep === '\\' ? 'c:\\users\\demo' : 'c:/users/demo')
+    const comparable = path.join(d, 'Users', 'Demo')
+    expect(normalizeComparablePath(comparable + path.sep)).toBe(process.platform === 'win32' ? comparable.toLowerCase() : comparable)
     expect(canonicalRealpathSync(d)).toBeTruthy()
     expect(validateRawCandidatePath('').ok).toBe(false)
     expect(validateRawCandidatePath('relative/path.ts').ok).toBe(false)
@@ -691,14 +693,13 @@ describe('M3C host deep coverage: ThoughtProxy, InlineDiff & OmniHostController'
       expect(tpProxy.resolveEffectiveProxyUrl('https://api.example.com/v1')).toBe('')
       tpProxy.saveSettings({ proxyMode: 'auto' })
       expect(tpProxy.resolveEffectiveProxyUrl('http://127.0.0.1:11434/v1')).toBe('')
-      const prevHttps = process.env.HTTPS_PROXY
-      const prevNoProxy = process.env.NO_PROXY
-      process.env.HTTPS_PROXY = `http://127.0.0.1:${String(httpProxyAddr.port)}`
-      process.env.NO_PROXY = 'internal.example.com,.corp.local'
+      for (const name of Object.keys(process.env)) {
+        if (/^(?:https?|all|no)_proxy$/i.test(name)) vi.stubEnv(name, undefined)
+      }
+      vi.stubEnv('HTTPS_PROXY', `http://127.0.0.1:${String(httpProxyAddr.port)}`)
+      vi.stubEnv('NO_PROXY', 'internal.example.com,.corp.local')
       expect(tpProxy.resolveEffectiveProxyUrl('https://api.example.com/v1')).toContain(String(httpProxyAddr.port))
       expect(tpProxy.resolveEffectiveProxyUrl('https://sub.corp.local/v1')).toBe('')
-      process.env.HTTPS_PROXY = prevHttps ?? ''
-      process.env.NO_PROXY = prevNoProxy ?? ''
 
       // Additional proxy transport edge branches: invalid target URL, HTTP_PROXY / ALL_PROXY, invalid proxy URL,
       // already-aborted signal, SOCKS5 error codes, atyp 0x03/0x04, Uint8Array body, multi-header, TLS error
@@ -714,26 +715,20 @@ describe('M3C host deep coverage: ThoughtProxy, InlineDiff & OmniHostController'
         baseUrl: `http://127.0.0.1:${String(targetAddr.port)}/v1`,
       })).resolves.toMatchObject({ ok: true })
       tpProxy.saveSettings({ proxyMode: 'auto' })
-      const prevHttp = process.env.HTTP_PROXY
-      const prevAll = process.env.ALL_PROXY
-      const prevNo = process.env.NO_PROXY
-      process.env.NO_PROXY = '*'
+      vi.stubEnv('NO_PROXY', '*')
       expect(tpProxy.resolveEffectiveProxyUrl('https://api.example.com/v1')).toBe('')
-      process.env.NO_PROXY = ''
-      process.env.HTTP_PROXY = `http://127.0.0.1:${String(httpProxyAddr.port)}`
+      vi.stubEnv('NO_PROXY', '')
+      vi.stubEnv('HTTP_PROXY', `http://127.0.0.1:${String(httpProxyAddr.port)}`)
       expect(tpProxy.resolveEffectiveProxyUrl('http://api.example.com/v1')).toContain(String(httpProxyAddr.port))
-      process.env.HTTP_PROXY = ''
-      process.env.HTTPS_PROXY = ''
-      process.env.ALL_PROXY = 'socks5://127.0.0.1:22'
+      vi.stubEnv('HTTP_PROXY', '')
+      vi.stubEnv('HTTPS_PROXY', '')
+      vi.stubEnv('ALL_PROXY', 'socks5://127.0.0.1:22')
       expect(tpProxy.resolveEffectiveProxyUrl('https://api.example.com/v1')).toBe('')
-      process.env.ALL_PROXY = `socks5://127.0.0.1:${String(socksAddr.port)}`
+      vi.stubEnv('ALL_PROXY', `socks5://127.0.0.1:${String(socksAddr.port)}`)
       expect(tpProxy.resolveEffectiveProxyUrl('https://api.example.com/v1')).toContain(String(socksAddr.port))
       expect(tpProxy.resolveEffectiveProxyUrl('http://api.example.com/v1')).toContain(String(socksAddr.port))
-      process.env.ALL_PROXY = ''
+      vi.stubEnv('ALL_PROXY', '')
       expect(tpProxy.resolveEffectiveProxyUrl('https://api.example.com/v1')).toBe('')
-      process.env.ALL_PROXY = prevAll ?? ''
-      process.env.HTTP_PROXY = prevHttp ?? ''
-      process.env.NO_PROXY = prevNo ?? ''
 
       // Already-aborted AbortSignal on SOCKS5
       const aborted = new AbortController()

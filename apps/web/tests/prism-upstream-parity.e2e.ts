@@ -1,9 +1,10 @@
 /** Built Harness integration for the native model catalog, independent glow, and whale scenery. */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { chromium, type Browser, type Page } from 'playwright'
+import type { Browser, Page } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import * as yaml from 'js-yaml'
+import { launchPrismBrowser } from '../../../tests/e2e-prism/helpers/browser.ts'
 import { startDshProcess, REPO_ROOT, WELCOME_NOTICE_VERSION, type DshProcessHandle } from '../../../tests/e2e-prism/helpers/dsh-process.ts'
 import { compareOrRefreshGolden, webSnapshotMode } from './scaffold.ts'
 import { connectFreshWorkspace, newEnglishPage, readEnglishComposerPermission, saveFailureShot } from './support.ts'
@@ -76,7 +77,7 @@ describe('web e2e: Prism native model catalog and whale habitat', () => {
         } } },
       }),
     })
-    browser = await chromium.launch()
+    browser = await launchPrismBrowser()
     page = await newEnglishPage(browser, 900)
     page.on('request', (request) => {
       const method = new URL(request.url()).pathname

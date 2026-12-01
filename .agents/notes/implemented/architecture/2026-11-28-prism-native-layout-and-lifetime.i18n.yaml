@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-11-28-prism-native-layout-and-lifetime.md
-2026-11-28-prism-native-layout-and-lifetime.md: fa791f6344bf08f4239dcf5edcd880bf4002e32e
-2026-11-28-prism-native-layout-and-lifetime.zh.md: c1fdc2b60ed556c895432c665f1c697c19ab3cdf
+2026-11-28-prism-native-layout-and-lifetime.md: d984c63a3b233ac67043fa802f138a1b40bba115
+2026-11-28-prism-native-layout-and-lifetime.zh.md: 470de38f2f91cce5d4acd632f4307f7afdc041cb

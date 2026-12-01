@@ -213,8 +213,9 @@ describe('Host coverage closure part 2 (DSH_HOME, ThoughtProxy, Suggester, Wallp
     }
 
     // path-guard exact extraBlockedDirs match, root assertNoSymlink, query ? in file:// URI
-    expect(isSensitivePath('C:\\blocked', { extraBlockedDirs: ['C:\\blocked'] })).toBe(true)
-    expect(isSensitivePath('D:\\unblocked', { extraBlockedDirs: ['C:\\blocked'] })).toBe(false)
+    const blocked = path.join(d, 'blocked')
+    expect(isSensitivePath(blocked, { extraBlockedDirs: [blocked] })).toBe(true)
+    expect(isSensitivePath(path.join(d, 'unblocked'), { extraBlockedDirs: [blocked] })).toBe(false)
     expect(assertNoSymlink(path.parse(d).root, { expectDir: true })).toBe(path.parse(d).root)
     expect(validateRawCandidatePath('file:///c:/%E0%A4%A').ok).toBe(false)
     expect(validateRawCandidatePath('file:///c:/ok.txt?q=1#h').ok).toBe(true)
@@ -241,6 +242,7 @@ describe('Host coverage closure part 2 (DSH_HOME, ThoughtProxy, Suggester, Wallp
     const tp2 = new ThoughtProxyService({
       configPath: badTpPath,
       allowPrivateIp: true,
+      dnsLookup: async () => ['192.0.2.1'],
       fetchImpl: async (url) => {
         if (url.includes('translate.googleapis.com') && callMode === 'mt-fail') {
           throw new Error('mt down')
@@ -271,7 +273,10 @@ describe('Host coverage closure part 2 (DSH_HOME, ThoughtProxy, Suggester, Wallp
     })).toMatchObject({ ok: false })
 
     callMode = 'models-err'
-    expect(await tp2.fetchModels({ baseUrl: 'https://api.example.com', apiKey: 'sk-123' })).toMatchObject({ ok: false })
+    expect(await tp2.fetchModels({ baseUrl: 'https://api.example.com', apiKey: 'sk-123' })).toMatchObject({
+      ok: false,
+      error: 'HTTP 500: err',
+    })
     callMode = 'mt-fail'
     expect(await tp2.translate({ text: 'hello', mode: 'machine' })).toMatchObject({ ok: false })
     expect(await tp2.translate({ text: 'hello', mode: 'ai' })).toMatchObject({ ok: false })
@@ -539,6 +544,7 @@ describe('Host coverage closure part 2 (DSH_HOME, ThoughtProxy, Suggester, Wallp
     const tpStr = new ThoughtProxyService({
       configPath: tpCfgStr,
       allowPrivateIp: true,
+      dnsLookup: async () => ['192.0.2.1'],
       fetchImpl: async (url) => {
         if (url.includes('translate.googleapis.com')) {
           if (tpMode === 'mt-str' || tpMode === 'ai-str-both') return rejectRaw('str-mt-err')
@@ -909,7 +915,7 @@ describe('Host coverage closure part 2 (DSH_HOME, ThoughtProxy, Suggester, Wallp
     const rVNoName = mockRes()
     await omni3.handleHttpRequest(mockReq({ headers: hdr3 }), rVNoName.res, '/viewer', new URL('http://127.0.0.1/viewer?kind=mermaid'))
     expect(rVNoName.status()).toBe(200)
-    expect(parseRawOmniPathInput('a.ts', 'file:///').wsRoot).toBe('')
+    expect(parseRawOmniPathInput('a.ts', 'file:///').wsRoot).toBe(process.platform === 'win32' ? '' : '/')
     fs.writeFileSync(path.join(sbD, '.env'), 'K=1')
     expect(await omni3.handleRpcAction('resolvePath', { path: path.join(sbD, '.env') })).toMatchObject({ ok: true })
     expect(await omni3.handleRpcAction('resolvePath', { path: sbH, workspaceHint: sbD })).toMatchObject({ relPath: 'p.html' })
