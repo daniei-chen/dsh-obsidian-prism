@@ -18,6 +18,8 @@ The illustration mirrors the bundled sprite to face right and clips its tail so 
 
 The positioning effect owns the current trigger and card. It clears the coordinates when either element is absent and publishes an update only when a measurement changes the coordinates or size limits. This keeps an unchanged scroll or resize notification from scheduling a React update.
 
+The card takes focus when its measured position makes it visible. Later measurements preserve the current focus, so keyboard users can continue to operate the card during a page zoom.
+
 ## Consequences
 
 The assembled browser tests exercise native Flash, Pro and manually configured model selection, draft and permission retention, viewport constraints, sample attribution and the compact choice. Component tests cover telemetry details, focus return and the missing context state. The packaged README records user controls. A local mock supplies provider usage in the browser scenarios.

@@ -1,6 +1,6 @@
 /** Native context, speed, and cache readouts from Harness session projections. */
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
 import type { HostObservable, InjectFace, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
@@ -193,14 +193,15 @@ export function PrismTelemetryBar({
     panelRef,
     layoutKey: `${openCard}:${contextView}`,
   })
+  const isPanelPositioned = panelPosition !== null
 
   useEffect(() => {
     if (hiddenByState) setOpenCard('none')
   }, [hiddenByState])
 
-  useEffect(() => {
-    if (openCard !== 'none') panelRef.current?.focus()
-  }, [openCard])
+  useLayoutEffect(() => {
+    if (openCard !== 'none' && isPanelPositioned) panelRef.current?.focus({ preventScroll: true })
+  }, [openCard, isPanelPositioned])
 
   const subagentSplit = useMemo(
     () => deriveUsageSubagentSplit(usage.records, sessionId),

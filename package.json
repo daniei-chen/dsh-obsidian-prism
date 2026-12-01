@@ -147,7 +147,8 @@
     "dev:web": "tsx scripts/dev-web.ts --poll",
     "postinstall": "node scripts/install-lefthook.mjs",
     "test:prism:unit": "tsx scripts/test-prism.ts",
-    "test:prism:lifecycle": "tsx scripts/test-prism.ts --config vitest.web.perf.config.ts apps/web/tests/prism-native-lifecycle.perf.ts"
+    "test:prism:lifecycle": "tsx scripts/test-prism.ts --config vitest.web.perf.config.ts apps/web/tests/prism-native-lifecycle.perf.ts",
+    "test:prism:zoom": "tsx scripts/test-prism.ts --config vitest.web.perf.config.ts apps/web/tests/prism-native-zoom.perf.ts"
   },
   "devDependencies": {
     "@agentclientprotocol/sdk": "0.25.1",

@@ -32,6 +32,7 @@
     "tests/prism-omni-history.e2e.ts",
     "tests/prism-settings-recovery.e2e.ts",
     "tests/prism-native-lifecycle.perf.ts",
+    "tests/prism-native-zoom.perf.ts",
     "tests/model-transport-recovery.e2e.ts",
     "tests/scaffold.ts",
     "tests/scaffold-hermetic.e2e.ts",

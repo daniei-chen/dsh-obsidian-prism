@@ -69,6 +69,8 @@ pnpm run test:prism:unit --config vitest.web.config.ts apps/web/tests/prism-upst
 
 To use an installed Chromium, set `DSH_E2E_BROWSER_EXECUTABLE` to its executable path and skip the browser download. If the test runner rejects its temporary path, set `PRISM_TEST_TMP` to a writable directory outside any Git checkout. Rebuild before replaying changes to the app. GitHub Actions runs the build, focused tests, browser replays, and repository coverage on Windows and Linux. Linux also runs the keyless snapshots, lint, and package hygiene. [Prism integration checks](https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/prism.yml)
 
+Run `pnpm run test:prism:zoom` against the built app to check keyboard focus, context readouts, and card placement at 200% browser zoom. Set `PRISM_NATIVE_BROWSER_HEADED=1` to open a window and `PRISM_NATIVE_CHROMIUM_PATH` to use a Chromium build that supports unpacked extensions. Captures and measurements go to `.artifacts/prism-native-context-zoom/`.
+
 To verify a packed build, follow the pack steps in the [retained Harness workflow](.github/upstream-workflows/release.yml), then run `pnpm run release:verify-packed-install --family dsh --from dist/npm --from dist/npm-vendor --from dist/npm-landlock --web-smoke`. This installs the tarballs into a temporary consumer and opens the installed web profile in Chromium. It exercises native Prism settings, the Flash model menu and a mock reply from a loopback server. Add `--screenshot <path>` to save a capture.
 
 ## Development status
