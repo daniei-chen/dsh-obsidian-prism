@@ -9,7 +9,7 @@ const nativeWindowsPnpmDestination = '${{ runner.temp }}/setup-pnpm-js'
 
 describe('CI workflow', () => {
   it('isolates every pnpm action setup destination per runner', () => {
-    const files = ['.github/workflows/ci.yml', '.github/workflows/ci-master.yml']
+    const files = ['.github/upstream-workflows/ci.yml', '.github/upstream-workflows/ci-master.yml']
     const setups: Array<{ jobName: string; step: unknown }> = []
     for (const file of files) {
       const workflow: unknown = yaml.load(readFileSync(resolve(root, file), 'utf8'))
@@ -37,8 +37,8 @@ describe('CI workflow', () => {
   })
 
   it('keeps a required Wine Windows job, a non-blocking native Windows job with failover, and a master-only standby', () => {
-    const workflow = loadWorkflow('.github/workflows/ci.yml')
-    const masterWorkflow = loadWorkflow('.github/workflows/ci-master.yml')
+    const workflow = loadWorkflow('.github/upstream-workflows/ci.yml')
+    const masterWorkflow = loadWorkflow('.github/upstream-workflows/ci-master.yml')
     if (!isRecord(workflow.jobs)
       || !isRecord(workflow.jobs.windows)
       || !isRecord(workflow.jobs['windows-native'])
@@ -121,8 +121,8 @@ describe('CI workflow', () => {
   })
 
   it('exempts push from cancellation in ci-master, so one master merge does not cancel the running drill', () => {
-    const workflow = loadWorkflow('.github/workflows/ci-master.yml')
-    const prWorkflow = loadWorkflow('.github/workflows/ci.yml')
+    const workflow = loadWorkflow('.github/upstream-workflows/ci-master.yml')
+    const prWorkflow = loadWorkflow('.github/upstream-workflows/ci.yml')
     if (!isRecord(workflow.jobs) || !isRecord(workflow.concurrency)) {
       throw new TypeError('ci-master workflow must define jobs and a workflow-level concurrency block')
     }
@@ -208,7 +208,7 @@ describe('CI workflow', () => {
   })
 
   it('requires one release-shaped Python runtime target on every pull request', () => {
-    const workflow = loadWorkflow('.github/workflows/ci.yml')
+    const workflow = loadWorkflow('.github/upstream-workflows/ci.yml')
     const pythonRuntime = workflowJob(workflow, 'python-runtime')
     const aggregate = workflowJob(workflow, 'all-checks-passed')
     if (!Array.isArray(aggregate.needs)) {
@@ -237,7 +237,7 @@ describe('CI workflow', () => {
 
 describe('DeepSeek e2e workflow', () => {
   it('prepares bubblewrap from the pinned payload without a package transaction', () => {
-    const workflow = loadWorkflow('.github/workflows/e2e.yml')
+    const workflow = loadWorkflow('.github/upstream-workflows/e2e.yml')
     const e2e = workflowJob(workflow, 'e2e')
     if (!Array.isArray(e2e.steps)) throw new TypeError('DeepSeek e2e workflow must define steps')
 
@@ -251,7 +251,7 @@ describe('DeepSeek e2e workflow', () => {
 
 describe('E2B e2e workflow', () => {
   it('is manual-only and fails loud before running the focused live suite', () => {
-    const workflow = loadWorkflow('.github/workflows/e2b-e2e.yml')
+    const workflow = loadWorkflow('.github/upstream-workflows/e2b-e2e.yml')
     expect(workflow.on).toEqual({ workflow_dispatch: null })
     if (!isRecord(workflow.jobs) || !isRecord(workflow.jobs.e2b) || !Array.isArray(workflow.jobs.e2b.steps)) {
       throw new TypeError('E2B e2e workflow must define the e2b job steps')
@@ -278,7 +278,7 @@ describe('E2B e2e workflow', () => {
 
 describe('Python release workflows', () => {
   it('keeps complete wheel validation separate from protected public publication', () => {
-    const workflow = loadWorkflow('.github/workflows/python-release.yml')
+    const workflow = loadWorkflow('.github/upstream-workflows/python-release.yml')
     const dispatch = workflowEvent(workflow, 'workflow_dispatch')
     const pullRequest = workflowEvent(workflow, 'pull_request')
     const build = workflowJob(workflow, 'build')
@@ -359,7 +359,7 @@ describe('Python release workflows', () => {
   })
 
   it('exposes the native wheel builder to the release caller with normalized versions', () => {
-    const workflow = loadWorkflow('.github/workflows/build-exe-for-python-sdk.yml')
+    const workflow = loadWorkflow('.github/upstream-workflows/build-exe-for-python-sdk.yml')
     const call = workflowEvent(workflow, 'workflow_call')
     const plan = workflowJob(workflow, 'plan')
     const build = workflowJob(workflow, 'build')
@@ -425,8 +425,8 @@ describe('Python release workflows', () => {
 
 describe('Issue lifecycle workflow', () => {
   it('runs the lifecycle job on every PR/review event but gates token and board steps', () => {
-    const lifecycle = loadWorkflow('.github/workflows/issue-lifecycle.yml')
-    const policy = loadWorkflow('.github/workflows/issue-policy.yml')
+    const lifecycle = loadWorkflow('.github/upstream-workflows/issue-lifecycle.yml')
+    const policy = loadWorkflow('.github/upstream-workflows/issue-policy.yml')
     const lifecycleJob = workflowJob(lifecycle, 'lifecycle')
     if (!Array.isArray(lifecycleJob.steps)) throw new TypeError('Issue lifecycle job must define steps')
 
@@ -462,7 +462,7 @@ describe('npm release workflows', () => {
   it('keeps publication dispatch-only and pack in the PR workflow', () => {
     // pack stays in the PR/master release workflows so a PR proves the set packs.
     for (const file of ['release.yml', 'release-vendor.yml']) {
-      const workflow = loadWorkflow(`.github/workflows/${file}`)
+      const workflow = loadWorkflow(`.github/upstream-workflows/${file}`)
       if (!isRecord(workflow.jobs)) throw new TypeError(`${file} must define jobs`)
       expect(Object.keys(workflow.jobs).sort()).toEqual(['pack'])
     }
@@ -470,7 +470,7 @@ describe('npm release workflows', () => {
     // publication is workflow_dispatch-only (never a PR check) and keeps the
     // npm-publish environment plus the shared dist-tag group.
     for (const file of ['release-publish.yml', 'release-vendor-publish.yml']) {
-      const workflow = loadWorkflow(`.github/workflows/${file}`)
+      const workflow = loadWorkflow(`.github/upstream-workflows/${file}`)
       if (!isRecord(workflow.on) || !isRecord(workflow.jobs)) throw new TypeError(`${file} must define on and jobs`)
       expect(Object.keys(workflow.on)).toEqual(['workflow_dispatch'])
       const publish = workflow.jobs.publish
@@ -483,7 +483,7 @@ describe('npm release workflows', () => {
 
 describe('Documentation site publication', () => {
   it('keeps Pages deployment dispatch-only from a dsh-v* tag', () => {
-    const workflow = loadWorkflow('.github/workflows/docs-pages.yml')
+    const workflow = loadWorkflow('.github/upstream-workflows/docs-pages.yml')
     const build = workflowJob(workflow, 'build')
     const deploy = workflowJob(workflow, 'deploy')
     if (!isRecord(workflow.on) || !isRecord(workflow.env) || !Array.isArray(build.steps)) {
