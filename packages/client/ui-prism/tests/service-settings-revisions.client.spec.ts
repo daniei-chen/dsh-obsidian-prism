@@ -57,4 +57,34 @@ describe('service settings revision ordering', () => {
     expect(revisions.beginWrite('suggester', queued)).toBe('a')
     expect(revisions.beginWrite('suggester', revisions.capture('suggester'))).toBe('peer')
   })
+
+  it('does not treat a conflict without a revision as a successful save when later local writes advance', () => {
+    const revisions = new PrismServiceSettingsRevisions()
+    revisions.acceptRead('wallpaper', revisions.beginRead('wallpaper'), 'loaded')
+    const queued = revisions.capture('wallpaper')
+    revisions.commit('wallpaper', 'first-save')
+    const pendingRead = revisions.beginRead('wallpaper')
+
+    revisions.conflict('wallpaper', undefined)
+    expect(revisions.acceptRead('wallpaper', pendingRead, 'superseded')).toBe(false)
+    const retry = revisions.capture('wallpaper')
+    expect(revisions.beginWrite('wallpaper', retry)).toBe('first-save')
+    revisions.commit('wallpaper', 'second-save')
+
+    expect(revisions.beginWrite('wallpaper', queued)).toBe('loaded')
+    expect(revisions.beginWrite('wallpaper', retry)).toBe('second-save')
+  })
+
+  it('advances a queued draft only from a matching mutation receipt when a save acknowledgement is lost', () => {
+    const revisions = new PrismServiceSettingsRevisions()
+    revisions.acceptRead('thought', revisions.beginRead('thought'), 'loaded')
+    const queued = revisions.capture('thought')
+    revisions.beginWrite('thought', queued)
+    revisions.commit('thought', undefined)
+    expect(revisions.capture('thought').revision).toBe('loaded')
+
+    revisions.acceptRead('thought', revisions.beginRead('thought'), 'loaded')
+    revisions.acceptRead('thought', revisions.beginRead('thought'), 'confirmed', true)
+    expect(revisions.beginWrite('thought', queued)).toBe('confirmed')
+  })
 })
