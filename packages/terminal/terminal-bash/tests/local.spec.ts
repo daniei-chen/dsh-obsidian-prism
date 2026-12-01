@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -284,26 +284,28 @@ describe.skipIf(!hasPwsh)('terminal-bash pwsh real shell', () => {
     const previous = process.env.DSH_TEST_SECRET
     process.env.DSH_TEST_SECRET = 'must-not-leak'
     try {
+      // Use the product's silence window so the real PowerShell prompt can
+      // establish exact readiness after the deliberately quiet command below.
       const { ctx, root, agent } = await harness('danger-full-access', {
-        idleSilenceMs: 300,
-        handoffGraceMs: 300,
+        idleSilenceMs: 3_000,
+        handoffGraceMs: 500,
         timeoutMs: 8_000,
       }, 'pwsh')
+      mkdirSync(join(root, 'persisted-location'))
       const created = await ctx.terminals.spawn(agent, { type: 'shell', name: 'main', cwd: root })
       expect(created.motd).toContain('dsh> ')
 
       const first = ctx.terminals.startSend(agent, created.sessionId, {
-        text: '$env:KEEP = "ok"; Set-Location /',
+        text: 'Start-Sleep -Milliseconds 750; $env:KEEP = "ok"; Set-Location -LiteralPath persisted-location',
         submit: true,
       })
       expect((await first.done).waitReason).toBe('stdin_read')
       const second = ctx.terminals.startSend(agent, created.sessionId, {
-        text: 'Write-Output "keep=$env:KEEP secret=$env:DSH_TEST_SECRET"',
+        text: 'Write-Output "cwd=$(Split-Path -Leaf (Get-Location).Path) keep=$env:KEEP secret=$env:DSH_TEST_SECRET"',
         submit: true,
       })
       const result = await second.done
-      expect(result.viewport).toContain('keep=ok')
-      expect(result.viewport).toContain('secret=')
+      expect(result.viewport).toContain('cwd=persisted-location keep=ok secret=')
       expect(result.viewport).not.toContain('must-not-leak')
 
       expect(ctx.terminals.read(agent, created.sessionId, { offset: 0, count: 40 }).text).toContain('keep=ok')
