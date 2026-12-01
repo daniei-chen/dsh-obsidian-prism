@@ -151,6 +151,8 @@ const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
   '@deepseek-ai/dsh-client-ui-primitives': ['lib/**/*.css'],
   '@deepseek-ai/dsh-client-web': ['lib/**/*.css'],
   '@deepseek-ai/dsh-client-ui-theme': ['lib/styles'],
+  '@deepseek-ai/dsh-client-ui-model-selection': ['NOTICE'],
+  '@deepseek-ai/dsh-client-ui-prism': ['lib/deferred/*/client.js', 'NOTICE', 'THIRD_PARTY_NOTICES.md'],
   // The CPython side ships as source .py files, published as-is rather than built.
   '@deepseek-ai/dsh-code-runtime-python': ['py/**/*.py'],
   // The Python runtime uses a distinct closed-resolution bin; the public CLI
@@ -203,6 +205,12 @@ function expectedDshPackageFiles(manifest: PackageManifest): readonly string[] {
     // declarations.
     ...usesEmittedTreeDefaults(manifest) ? ['lib/types/**/*.js'] : [],
     'lib/types/**/*.d.ts',
+    ...manifest.name === '@deepseek-ai/dsh-client-ui-prism' ? [
+      '!lib/deferred/periodic-picker/**',
+      '!lib/types/client/**/periodic-*.d.ts',
+      '!lib/types/client/ui/PeriodicModelPicker.d.ts',
+      '!lib/types/client/runtime/vial-core.d.ts',
+    ] : [],
     ...hasExportPair(manifest, './typert', './lib/typert.host.d.ts', './lib/typert.host.js')
       ? ['lib/typert.host.js', 'lib/typert.host.d.ts']
       : [],

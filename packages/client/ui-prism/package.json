@@ -88,14 +88,13 @@
     "lib/invariant.js",
     "lib/client.js",
     "lib/deferred/*/client.js",
-    "lib/deferred/*/client.js.map",
+    "NOTICE",
+    "THIRD_PARTY_NOTICES.md",
     "lib/types/**/*.d.ts",
     "!lib/deferred/periodic-picker/**",
     "!lib/types/client/**/periodic-*.d.ts",
     "!lib/types/client/ui/PeriodicModelPicker.d.ts",
-    "!lib/types/client/runtime/vial-core.d.ts",
-    "NOTICE",
-    "THIRD_PARTY_NOTICES.md"
+    "!lib/types/client/runtime/vial-core.d.ts"
   ],
   "scripts": {
     "bundle": "tsdown",
