@@ -4,7 +4,7 @@ English | [中文](README.zh.md)
 
 **A native optical theme for DeepSeek Harness.** Prism adds light, materials, motion, and a pixel whale to the workspace you already use.
 
-[Quick start](#run) · [What’s inside](#highlights) · [Development status](#development-status) · [Credits](#attribution-and-license)
+[Quick start](#run) · [Cloud development](#cloud) · [What’s inside](#highlights) · [Development status](#development-status) · [Credits](#attribution-and-license)
 
 This independent community project is based on **Obsidian Prism by RMvdesi** and the supplied DeepSeek Harness port. It continues to evolve in this repository, with a focus on the native Harness experience. [Original Obsidian Prism](https://github.com/RMvdesi/obsidian-prism)
 
@@ -26,6 +26,8 @@ This independent community project is based on **Obsidian Prism by RMvdesi** and
 | --- | --- |
 | ![Reasoning effort slider in the native model menu](docs/assets/readme/effort-slider.png) | ![Pixel whale marking 43.6% context occupancy](docs/assets/readme/context-whale.png) |
 
+[Watch the whale swim in the mock application](docs/assets/readme/context-whale-motion.gif)
+
 <a id="run"></a>
 
 ## Run from source
@@ -43,6 +45,14 @@ pnpm run dev:mock
 The mock application serves at `http://127.0.0.1:3080` by default and uses simulated responses without an API key. For real provider setup, see the [Harness guide](README.harness.md) / [中文](README.harness.zh.md).
 
 Open **Settings → Prism** to configure the theme. [Settings preview](docs/assets/readme/settings.png) Use the composer’s model button to open the Harness catalog. Turn on **Studio** in **Appearance → Home layout** to try the dashboard, and use its **×** button to close it.
+
+<a id="cloud"></a>
+
+## Develop in the cloud
+
+Open this repository at `main` in your cloud workspace. If the workspace starts without a checkout, use the clone step above. From the repository root, run the same frozen install and build. Start the mock app with `pnpm run dev:mock --port 3080 --no-open`, then open `http://127.0.0.1:3080` in the cloud workspace’s browser or forward port `3080` privately. The mock server listens on the workspace’s loopback interface and stores its state in `.dsh-mock/`.
+
+Read the repository instructions and acceptance plan before editing. The theme code is in `packages/client/ui-prism`, and the browser scenarios and replay snapshots are in `apps/web/tests`. [Repository instructions](AGENTS.md) · [Project handoff](CONTINUATION.md) · [Acceptance plan](PRISM-PLAN.md)
 
 ## Verify changes
 

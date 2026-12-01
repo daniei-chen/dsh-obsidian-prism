@@ -26,6 +26,8 @@ At the threshold: finish/record the current coherent edit, persist up-to-date ve
 
 ## Current working record
 
-Read [PRISM-PLAN.md](PRISM-PLAN.md), current `git status`, source, and current logs before proceeding. The GitHub milestone through `b2f94f6` publishes the integrated Harness workspace, Prism source and bilingual README to `main`. The goal remains active. The user permits observing their installed Antigravity and uses the DSH effort slider credited upstream as the reference for this control.
+Use the current GitHub `main` checkout as the source of truth. Start with the cloud development steps, the current `git status`, and the acceptance plan. The goal remains active. The user permits observing their installed Antigravity and uses the DSH effort slider credited upstream as the reference for this control. [Cloud development](README.md#cloud) · [Acceptance plan](PRISM-PLAN.md)
 
-The ignored local continuation-state file locates reference checkouts, screenshots, logs, and live process handles. No full fidelity, real API, platform matrix, or release-readiness claim is established.
+The published context view advances a breaking wave to the latest sampled occupancy. Commit `6eeea42` adds a short rightward glide and a gentle tail stroke to the whale. The browser scenarios exercise the native model catalog, sampled context, reduced motion and compact view. Windows evidence for this baseline includes 10 browser replays, 4 native Chrome lifecycle cases and 4,824 passing GUI tests. The development plan still calls for a current Linux run, a release package validation, further reference comparisons and real provider coverage. [Mock motion capture](docs/assets/readme/context-whale-motion.gif)
+
+The mock setup, regression fixtures, replay snapshots, licenses and public design captures are in Git. Local reference captures, `.env`, sessions, generated output and live process state belong to the machine that produced them. [Real provider setup](README.harness.md)

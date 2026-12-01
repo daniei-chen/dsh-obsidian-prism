@@ -4,7 +4,7 @@
 
 **为 DeepSeek Harness 打造的原生光学主题。** 在熟悉的工作台上加入光影、材质、动效和一只像素小鲸。
 
-[快速开始](#run) · [功能一览](#highlights) · [开发进度](#development-status) · [致谢与许可](#attribution-and-license)
+[快速开始](#run) · [云端开发](#cloud) · [功能一览](#highlights) · [开发进度](#development-status) · [致谢与许可](#attribution-and-license)
 
 这是一个独立社区项目，基于 **RMvdesi 的 Obsidian Prism** 和已有的 DeepSeek Harness 移植版本。本仓库围绕 Harness 原生体验继续迭代。 [Obsidian Prism 上游](https://github.com/RMvdesi/obsidian-prism)
 
@@ -28,6 +28,8 @@
 | --- | --- |
 | ![原生模型菜单里的推理强度滑条](docs/assets/readme/effort-slider.png) | ![像素鲸鱼标记 43.6% 的上下文占用](docs/assets/readme/context-whale.png) |
 
+[查看模拟应用中的小鲸游动](docs/assets/readme/context-whale-motion.gif)
+
 <a id="run"></a>
 
 <a id="run-from-source"></a>
@@ -47,6 +49,14 @@ pnpm run dev:mock
 模拟应用默认运行在 `http://127.0.0.1:3080`，使用模拟回复，无需 API Key。真实服务商的配置方法见 [Harness guide](README.harness.md) / [中文](README.harness.zh.md)。
 
 进入 **设置 → Prism 棱镜** 调整主题。 [设置预览](docs/assets/readme/settings.png)点击输入区的模型按钮可打开 Harness 模型目录。在 **外观与材质 → 首页布局模式** 选择 **Studio** 即可试用仪表盘，点击 **×** 可关闭。
+
+<a id="cloud"></a>
+
+## 云端开发
+
+在云端工作区打开本仓库的 `main` 分支。如果工作区是空的，按上面的命令克隆。然后在仓库根目录按锁文件安装依赖并构建。运行 `pnpm run dev:mock --port 3080 --no-open` 启动模拟应用，在云端工作区的浏览器访问 `http://127.0.0.1:3080`，也可以私有转发 `3080` 端口。模拟服务监听工作区的回环地址，运行状态存放在 `.dsh-mock/`。
+
+修改前先读仓库说明和验收计划。主题源码位于 `packages/client/ui-prism`，浏览器用例与回放快照位于 `apps/web/tests`。 [仓库说明](AGENTS.md) · [项目交接](CONTINUATION.md) · [验收计划](PRISM-PLAN.md)
 
 ## 验证修改
 
