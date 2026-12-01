@@ -7,10 +7,11 @@
  */
 
 import { execFileSync } from 'node:child_process'
-import { existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 
 const root = resolve(import.meta.dirname, '..')
+const directoryLinkType = process.platform === 'win32' ? 'junction' : 'dir'
 
 interface ExportTarget {
   types?: string
@@ -80,11 +81,12 @@ function publicSpecifiers(pkg: WorkspacePackage): string[] {
   return [...specifiers].sort()
 }
 
-function linkPackage(pkg: WorkspacePackage, nodeModules: string): void {
+function linkPackage(pkg: WorkspacePackage, nodeModules: string): string {
   const parts = pkg.name.split('/')
   const link = resolve(nodeModules, ...parts)
   mkdirSync(dirname(link), { recursive: true })
-  symlinkSync(pkg.dir, link, 'dir')
+  symlinkSync(pkg.dir, link, directoryLinkType)
+  return link
 }
 
 const packages = workspacePackages()
@@ -106,18 +108,21 @@ if (missingOutputs.length > 0) {
 }
 
 const tmp = mkdtempSync(resolve(root, '.node-next-types-'))
+const links: string[] = []
 let failed = false
 
 try {
   const nodeModules = resolve(tmp, 'node_modules')
   mkdirSync(nodeModules, { recursive: true })
-  for (const pkg of packages) linkPackage(pkg, nodeModules)
+  for (const pkg of packages) links.push(linkPackage(pkg, nodeModules))
 
   const rootTypes = resolve(root, 'node_modules/@types/node')
   if (existsSync(rootTypes)) {
     const typesDir = resolve(nodeModules, '@types')
     mkdirSync(typesDir, { recursive: true })
-    symlinkSync(rootTypes, resolve(typesDir, 'node'), 'dir')
+    const link = resolve(typesDir, 'node')
+    symlinkSync(rootTypes, link, directoryLinkType)
+    links.push(link)
   }
 
   writeFileSync(resolve(tmp, 'package.json'), `${JSON.stringify({ type: 'module', private: true }, null, 2)}\n`)
@@ -154,10 +159,12 @@ try {
   console.log(`verify-node-next-types: ${packages.length} workspace package declaration API(s) compile under NodeNext.`)
 } catch (error: unknown) {
   failed = true
-  const output = error as { stdout?: Buffer; stderr?: Buffer }
+  const output = error as { stdout?: Buffer; stderr?: Buffer; message?: string }
   console.error('verify-node-next-types: NodeNext consumer typecheck failed.\n')
-  console.error(`${output.stdout?.toString() ?? ''}${output.stderr?.toString() ?? ''}`)
+  const diagnostics = `${output.stdout?.toString() ?? ''}${output.stderr?.toString() ?? ''}`
+  console.error(diagnostics || output.message || String(error))
 } finally {
+  for (const link of links) unlinkSync(link)
   rmSync(tmp, { recursive: true, force: true })
 }
 

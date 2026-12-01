@@ -24,6 +24,7 @@
   "workspaces": {
     ".": {
       "entry": [
+        "scripts/build-exe-for-python-sdk.ts",
         "scripts/**/*.mjs",
         "scripts/**/*.cjs",
         "scripts/types/client-build-environment/index.d.ts"
@@ -83,6 +84,17 @@
       "ignoreDependencies": [
         "@deepseek-ai/dsh-client-ui-directory-picker-browse",
         "@deepseek-ai/dsh-client-ui-directory-picker-native"
+      ]
+    },
+    "packages/client/ui-prism": {
+      "ignoreBinaries": [
+        "explorer.exe",
+        "open",
+        "xdg-open",
+        "rundll32.exe",
+        "powershell.exe",
+        "osascript",
+        "zenity"
       ]
     },
     "packages/extensions/cordis-host-runner": {
