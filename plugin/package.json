@@ -9,6 +9,7 @@
   "exports": {
     ".": "./lib/index.js",
     "./client": "./lib/client.js",
+    "./deferred/*": "./lib/deferred/*/client.js",
     "./package.json": "./package.json",
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./assets/*": "./lib/assets/*",
@@ -19,6 +20,15 @@
     "bundle": { "patch": "./cordis.patch.yml" },
     "client": {
       "platform": "web",
+      "deferred": [
+        "context-menu",
+        "inline-diff",
+        "omni",
+        "omni-pane",
+        "suggester",
+        "thought",
+        "wallpaper"
+      ],
       "inject": [
         "@deepseek-ai/dsh-client-ui-renderer",
         "@deepseek-ai/dsh-client-ui-settings",
