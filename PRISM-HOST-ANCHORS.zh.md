@@ -305,3 +305,19 @@ data-ag-prism-thought-view     = "immersive"   （写在正文节点上）
 在拿到 `Profiler.stop` 之外的第二类证据（例如 `Page.startScreencast` 的帧，或主线程任务队列快照）之前，不把它记为 Prism 的缺陷，也不拿它当 fold 验证失败的借口——它只是让"发消息造会话"这条路暂时不可用。
 
 顺带记一个环境事实：**空会话不落盘**。连点 6 次「新建会话」后侧边栏项数仍是 3；伪造会话目录会被 `assertStoredIdentity` 拒绝（文件内 header id 必须与目录名一致），且会连带让 workspace 服务无法激活。所以 fold 那条要真验，得先解决上面这个发送问题。
+### 7.8 fold 为什么在当前环境验不了：四条路都走过了
+
+要有 9 个以上侧边栏项才会出现 `.ag-cs-sb-more-btn`（`SIDEBAR_FOLD_LIMIT = 8`）。当前实例只有 3 项，为此试了四条路：
+
+| 做法 | 结果 |
+|---|---|
+| 连点「新建会话」6 次 | 空会话不落盘，项数仍是 3 |
+| 复制 `sessions/<id>/` 目录 | `assertStoredIdentity` 拒绝，且让 workspace 服务无法激活 |
+| 只改 `workspace.json` 的 `sessionIds` + 复制 `session_projcache` | 服务**接受**了 9 条记录，但 UI 仍只渲染 3 条 |
+| 解压多帧 zstd、改写 header 帧的 `id`、原样拼接其余帧 | 宿主**接受**（无 corrupt 报错、服务正常启动），UI 仍只渲染 3 条 |
+
+第四条是把 header 帧单独改写后与其余 24 帧原样拼接做的，`clone-session.mjs` 就是这段；它证明"让存储层认下来"是做得到的，**缺的是让前端认**——前端显然还依赖 `session_projcache` 之外的某个东西（真实 turn 事件或某个只由运行期写入的字段），而这只能靠真正跑一轮对话产生。
+
+所有伪造数据已回滚（`sessions/`、`session_projcache/`、`workspace.json` 都恢复为 3 条），实例状态干净。
+
+结论：**fold 的代码路径清楚，但端到端证据拿不到**，因为它需要一个有 9 个以上真实会话的实例，而造这种实例在当前环境里依赖"发送消息"，后者又卡在上面 7.7 描述的现象里。
