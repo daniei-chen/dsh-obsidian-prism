@@ -122,6 +122,17 @@ error TS2344: Type '"conversation.input.activity"' does not satisfy the constrai
 
 **修复前提**：让 Prism 的类型解析指向官方发布包（或在 Prism 内显式 augment 它消费的 slot），再改运行时 slot 名。两者必须同时做——只改一边，类型与运行时必有一边是错的。
 
+**已尝试且未成功的改法**：让同一个注册同时 `inject` 两个座位（未声明的座位只是挂起，理论上同一份构建可服务两种宿主，并用单实例守卫避免重复渲染）。类型层用窄化断言绕过 fork 的 SlotMap 限制后可以编译，但在官方宿主上实测失败：
+
+```
+activitySeatPresent: true      // [data-slot="conversation.input.activity"] 存在
+activityChildCount:  0         // 但没有任何贡献被渲染
+prismNodeCount:      10        // Prism 节点仍只有字符场/光标/桌宠
+telemetryLike:       []
+```
+
+即座位存在、注入也发了，组件却没上去。说明除 slot 名之外还有第二层原因（注册时对 owner 参数的校验，或组件在该座位上的渲染前提未满足）。该改动已回滚——留下「看似兼容、实际未生效」的代码比不修更坏。下一步定位需要在**有真实会话与 API key** 的环境中进行，当前隔离实例（无 key、无对话）不具备这个条件。
+
 ## 六、复现
 
 页面处于可调试状态时：
