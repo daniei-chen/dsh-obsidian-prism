@@ -96,7 +96,33 @@ Harness 不使用 `data-testid`。依赖它们的代码路径全部失效。
 2. **可用替代已存在**：`conversation.input.model`、`conversation.input.left/right/dock/overlay`、`conversation.hero.*`、`sidebar.*` 等 slot 足以承载 Prism 想插入的内容，不需要宿主改造。
 3. **修复优先级**：先改"用错锚点但宿主有对应 slot"的部分（模型徽标、推理滑条、输入区附件），再改"宿主确实没有对应物"的部分（这些应明确记为原生替代或不移植）。
 
-## 五、复现
+## 五、运行时关键错配：`conversation.input.context`
+
+上游 `optics.webp` 展示的三件核心光学组件是 512K 云瓶、上下文遥测面板、推理等级滑条。实测结果：
+
+**事实链**
+
+1. 遥测条注入的是 `conversation.input.context`（`packages/client/ui-prism/src/client/index.ts:626` 与 `:637`）。
+2. 该 slot 由**本仓 fork 的宿主**声明：`packages/client/ui-conversation/src/client/apply.ts:291`，并由 `skeleton/InputBar.tsx:821` 渲染。本仓 `README.zh.md` 称之为「原生插槽」，即在 fork 语境里是原生的。
+3. 官方 `@deepseek-ai/dsh@0.2.2-rc.5` 的 slot 表里**没有这个名字**：实测 44 个 slot 名（见第一节），与输入区相关的只有 `activity` / `attachments` / `dock` / `left` / `model` / `overlay` / `permission` / `plan` / `right`。
+4. `slots.inject` 对未声明的 slot 只是挂起等待，不会报错，因此失败是静默的。实测页面 `telemetryNodes = 0`，Prism 实际渲染到页面的只有 10 类节点：字符场（`ag-cs-ripple-host` / `brand-glow` / `ripple-canvas`）、光标（`ag-cs-smooth-caret`）、桌宠（`ag-cs-mascot-stage`、`ag-v2-*` 六个）。
+
+**结论**：上下文遥测整条功能在官方 Harness 上不渲染。根因不是渲染代码，而是绑定了一个只存在于本仓 fork 的私有 slot 名。
+
+**官方对应物**：`conversation.input.activity` —— `kind: 'single'`、`scope: 'session'`、owner 为 `{ locked, onActiveChange }`，官方注释为「模型选择器之后的紧凑动作，可在保留编辑器与提交按钮的前提下横向展开」。语义与本仓那个「发送按钮旁的 28px 单入口 + 自有弹出面板」一致。
+
+**为什么不能直接改名**：Prism 编译时把 `@deepseek-ai/dsh-client-ui-conversation` 解析到 workspace 内的 fork，fork 的 SlotMap 只声明 `context`、没有 `activity`；改名后编译直接失败：
+
+```
+error TS2344: Type '"conversation.input.activity"' does not satisfy the constraint
+  '"root" | "sidebar" | ... | "sidebar.footer.action"'
+```
+
+这条编译错误本身就是证据：**插件的类型来源与运行时宿主已经不是同一份契约**。把宿主源码留在插件仓库里，结果就是插件只能对着 fork 编程，而运行时跑在官方宿主上，两边静默错位。
+
+**修复前提**：让 Prism 的类型解析指向官方发布包（或在 Prism 内显式 augment 它消费的 slot），再改运行时 slot 名。两者必须同时做——只改一边，类型与运行时必有一边是错的。
+
+## 六、复现
 
 页面处于可调试状态时：
 
