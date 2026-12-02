@@ -274,4 +274,15 @@ data-ag-prism-thought-view     = "immersive"   （写在正文节点上）
 
 **但译文没有产生**：`cjkRatio = 0`，且文本长度与原文严格相等。原因是 `machine` / `ai` 两档要调 `/prism-api/thought/rpc`，而 `plugin/src/host.ts` 只注册了 `/prism-api/update/`，宿主上没有这个路由，于是回退原文。所以这一项的准确说法是「接管可用、翻译后端未移植」，不是「未实现」。
 
+### 7.6 思维链翻译要能出译文，必须先有配置文件
+
+`machine` 档并不联网，但它仍会先读 `$DSH_HOME/ui-prism-thought.json`。**文件缺失时它会退到网络路径并报 `fetch failed`**，看起来像"没有后端"，实际只是没配置。补上这个文件后（`profiles` 为空也可以），机器翻译在本地完成，RPC 返回：
+
+```json
+{"ok":true,"translatedText":"我应该首先查看存储库布局，然后决定要触摸哪个表面。","engine":"machine"}
+```
+
+译文写在 `bodyEl` **之后**新建的 `.ag-prism-thought-translated` 容器里（`thought-translator.ts:332`），原 body 保持原文。所以**判断翻译是否成功不能看原 body 的文字**，要看那个容器：实测 CJK 占比 0.931，且 meta 区只有标准「重试翻译」按钮、没有 `prism-thought-fallback-badge` 徽章，才算非降级结果。
+
+`ai` 档才走 OpenAI 兼容上游，profile 存在同一文件的 `profiles[].{id,name,baseUrl,apiKey,model}`，`isKeylessAllowedEndpoint` 明确放行 keyless 的 `127.0.0.1`，所以本地 mock 可用。
 因此判断这一项是否健康，要分两层看：**DOM 接管**看 `data-ag-prism-thought-rendered` 有没有出现；**翻译产物**看正文的 CJK 比例。两者会分离，混在一起看就会得出错误结论。

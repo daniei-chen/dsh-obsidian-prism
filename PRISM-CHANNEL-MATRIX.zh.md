@@ -23,7 +23,7 @@
 | 10 | 侧边栏增强（fold / glide pill） | 部分 | 实测 | **glide pill 已验证**。`motion="ultra"`、`restyle="on"` 下从会话 `a8dfad` 切到 `832de5`，`.ag-cs-sidebar-glide-pill` 被挂到 `BODY`（`left:10px` / `top:300px` / `height:24px`），同一节点上跑两个动画：`CSSAnimation` `ag-cs-glide-fade` 250 ms linear，以及 Web Animations 弹簧 240 ms——`linear()` 缓动带 `1.0057` 过冲峰值，与源码 `durationMs:240 / stiffness:390 / damping:32 / mass:0.9` 完全吻合；260 ms 后 pill 自行移除。**fold 未验证**：`.ag-cs-sb-more-btn` 只在侧边栏导航项超过阈值时才创建，而当前实例没有工作区文件，导航项为空、`hiddenCount` 恒为 0，触发条件不成立 |
 | 11 | 宿主图标动效 | 已实现 | 实测 | `data-ag-cs-icon-injected` 2 处，含发送按钮的 `arrow-up-launch` |
 | 12 | 发滑动效（motion choreography） | 已实现 | 实测 | `data-composer-submit` 由 Prism 依 `aria-label` 桥接写入，CSS/图标/运行态共用同一控件 |
-| 13 | 思维链翻译（thought translator） | 部分 | 实测 | **接管链路通，缺的是翻译上游。** 默认 `thoughtTranslate: "off"`（`shared/schema.ts:362`），需在 profile patch 的 `ui-prism` 行显式开启。折叠状态不接管是对的——折叠节点没有正文；**展开后立即接管**：`data-ag-prism-thought-rendered` 出现且值为 `thought::machine::zh-CN::<原文>`，`data-ag-prism-thought-source` 写入原文，正文带 `data-ag-prism-thought-view="immersive"`，内部 DOM 换成 Prism 的 `_root_l4nv8_*` 结构。**RPC 路由本来就在**：`plugin/src/host.ts` 注册的是整个 `/prism-api` 前缀（只显式 404 掉 `/update/`），`prism-gateway.ts:194` 的 thought / suggester / wallpaper 三条 RPC 都在，鉴权走 `X-Prism-Token`（取自 `<meta name="dsh-prism-api-token">`，实测 64 字符）。带该头 POST `{"action":"translate","text":…,"mode":"machine","targetLang":"zh-CN"}` 返回 **HTTP 200**，但 body 为 `{"ok":false,"error":"fetch failed"}`——宿主侧翻译代理向上游取译文时失败，不是路由缺失。`thought-proxy.ts` 内有 `validateOpenAiBaseUrl`，说明上游按 OpenAI 兼容端点配置，缺的是可达的上游与凭据；因此译文未产生（实测 `cjkRatio=0`、文本长度与原文严格相等），引擎回退原文 |
+| 13 | 思维链翻译（thought translator） | 已实现 | 实测 | 默认 `thoughtTranslate: "off"`（`shared/schema.ts:362`），需在 profile patch 的 `ui-prism` 行开启。折叠时不接管是对的（没有正文）；**展开后立即接管**，内部 DOM 换成 Prism 的 `_root_l4nv8_*` 结构。**关键前提是翻译配置文件存在**：`$DSH_HOME/ui-prism-thought.json`。缺这个文件时 `machine` 档会去走网络路径并报 `fetch failed`，补上后（哪怕 `profiles` 为空也可）`machine` 档走内置机器翻译，全程不出网。实测：RPC `{"action":"translate","text":"I should look at the repository layout first, …","mode":"machine","targetLang":"zh-CN"}` 返回 `{"ok":true,"translatedText":"我应该首先查看存储库布局，然后决定要触摸哪个表面。","engine":"machine"}`（HTTP 200，鉴权头 `X-Prism-Token`）；页面上 `.ag-prism-thought-translated` 容器出现，译文正文 CJK 占比 **0.931**，原文经 `data-ag-prism-thought-source` 完整保留，meta 区只有标准「重试翻译」按钮、无 fallback 徽章，即非降级结果 |
 | 14 | 提示词建议（prompt suggester） | 已实现 | 实测 + 代码 | 写入口经 contenteditable 修复后可用；建议内容由宿主提供，是否需要 API 未验证 |
 | 15 | @ 提及 / 斜杠命令（omni） | 已实现 | 实测 + 代码 | 写入路径同上；候选菜单由宿主渲染 |
 | 16 | 主题与调色板 token | 已实现 | 实测 | 页面存在 28 个 `data-ag-cs-*` 属性（`theme`/`palette`/`accent`/`motion`/`perf` 等）与 5 个 Prism 样式表 |
@@ -31,15 +31,15 @@
 
 ## 统计
 
-- **已实现**：13 项（1–6、8、9、11、12、14–16）
-- **部分**：3 项（10、13、17）
+- **已实现**：14 项（1–6、8、9、11–16）
+- **部分**：2 项（10、17）
 - **未实现**：0 项
 - **明确不移植**：1 项（7）
 - 合计 17 项，无一项同时落入两种状态。
 
 ## 与 DoD 的关系
 
-DoD 要求「每通道恰好落入 `已实现 / 原生替代 / 明确不移植` 之一」。当前仍有 4 项不满足：第 10、13、17 项（部分），加上已裁定的第 7 项（明确不移植，符合 DoD 但不算实现）：
+DoD 要求「每通道恰好落入 `已实现 / 原生替代 / 明确不移植` 之一」。当前仍有 3 项不满足：第 10、17 项（部分），加上已裁定的第 7 项（明确不移植，符合 DoD 但不算实现）：
 
 - 第 9 项：模型菜单已可打开，缺口是锚点——`effort-slider.ts` 只认 `[data-model-selector-panel]`，官方用 `[role="menuitemradio"]` 组。
 - 第 13 项：思维链已能真实渲染，缺口同样是锚点——Prism 找 `[data-reasoning-content]`，官方用 `[data-disclosure-row][data-expandable]`。
