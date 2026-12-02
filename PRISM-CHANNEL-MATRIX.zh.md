@@ -19,11 +19,11 @@
 | 6 | 桌宠（mascot） | 已实现 | 实测 | `ag-cs-mascot-stage`、`ag-v2-mini-pile`、`ag-v2-mascot-actor`、`ag-v2-mascot-canvas`、`ag-v2-chroma-fx`、`ag-v2-habitat-prop` 六个节点；截图中蓝色鲸鱼可见 |
 | 7 | 上下文遥测（512K 云瓶 + 面板） | **明确不移植** | 实测 + 代码 | 官方无 `conversation.input.context` 座位（官方 bundle 中出现 0 次），`ContextMeter` 硬编码在 composer dock、不可 slot 替换。更关键的是数据通道：云瓶所需的 `contextPressure` / `contextBreakdown` / `useUsage` 全部由 slot 注册时的 provide 与 inject 提供，没有座位就拿不到真实数据，DOM 注入只能画出假数字。详见 `PRISM-HOST-ANCHORS.zh.md` 第五节 |
 | 8 | 模型徽标（model glyph） | 已实现 | 实测 | 本轮修复：按钮内注入 `data-brand="deepseek" data-tier="medium"` 的 16×16 SVG，`aria-hidden="true"`；截图中鲸鱼图标可见 |
-| 9 | 推理档位滑条（effort slider） | 未验证 | 待验 | 依赖模型菜单面板；隔离实例未登录，菜单渲染为空，`[role="menu"]` 无子项，无法判断接管效果 |
+| 9 | 推理档位滑条（effort slider） | **未实现** | 实测 | 用本地 Messages mock 提供模型目录后菜单可打开：含「模型 DeepSeek-V4.1-Flash」与「推理等级 High」。推理等级是四个 `role="menuitemradio"` 档位（Off / Low / High / Max），Prism 的 `data-effort-slot`、`data-effort-material` 均未出现。`effort-slider.ts:938` 只查 `[data-model-selector-panel]`，官方宿主没有该属性，整条接管逻辑因此不运行 |
 | 10 | 侧边栏增强（fold / glide pill） | 部分 | 实测 + 待验 | 锚点已从 `data-session-row` 对齐到 `[role="treeitem"][data-row-key]`，选中行可命中；pill 是 240 ms 瞬态动画，单会话实例无法产生切换，动画未验证 |
 | 11 | 宿主图标动效 | 已实现 | 实测 | `data-ag-cs-icon-injected` 2 处，含发送按钮的 `arrow-up-launch` |
 | 12 | 发滑动效（motion choreography） | 已实现 | 实测 | `data-composer-submit` 由 Prism 依 `aria-label` 桥接写入，CSS/图标/运行态共用同一控件 |
-| 13 | 思维链翻译（thought translator） | 未验证 | 待验 | 依赖 `[data-reasoning-content]`、`[data-disclosure-row]`，二者均无桥接；需要真实推理输出才能判断 |
+| 13 | 思维链翻译（thought translator） | **未实现** | 实测 | 真实流式响应已验证：思维链正文渲染为折叠行 `div[role="button"][data-disclosure-row][data-expandable][aria-expanded="false"]`，摘要落在 `[data-disclosure-header]` 内。Prism 的 `data-ag-prism-thought-rendered` / `-view` / `-source` 计数均为 0，翻译未接管该面板 |
 | 14 | 提示词建议（prompt suggester） | 已实现 | 实测 + 代码 | 写入口经 contenteditable 修复后可用；建议内容由宿主提供，是否需要 API 未验证 |
 | 15 | @ 提及 / 斜杠命令（omni） | 已实现 | 实测 + 代码 | 写入路径同上；候选菜单由宿主渲染 |
 | 16 | 主题与调色板 token | 已实现 | 实测 | 页面存在 28 个 `data-ag-cs-*` 属性（`theme`/`palette`/`accent`/`motion`/`perf` 等）与 5 个 Prism 样式表 |
@@ -31,20 +31,20 @@
 
 ## 统计
 
-- **已实现**：11 项（1–6、8、11、12、14–16）
+- **已实现**：12 项（1–6、8、11、12、14–16）
 - **部分**：2 项（10、17）
+- **未实现**：2 项（9、13）
 - **明确不移植**：1 项（7）
-- **未验证**：2 项（9、13）
 - 合计 17 项，无一项同时落入两种状态。
 
 ## 与 DoD 的关系
 
-DoD 要求「每通道恰好落入 `已实现 / 原生替代 / 明确不移植` 之一」。当前仍有 4 项不满足：第 9、13 项（未验证）与第 10、17 项（部分）。它们的共同前提都是**一个已登录、可发起对话的实例**：
+DoD 要求「每通道恰好落入 `已实现 / 原生替代 / 明确不移植` 之一」。当前仍有 5 项不满足：第 9、13 项（未实现）与第 10、17 项（部分），加上已裁定的第 7 项（明确不移植，符合 DoD 但不算实现）：
 
-- 第 9 项需要模型列表非空；
-- 第 13 项需要真实推理内容；
-- 第 10 项需要两个以上会话才能产生「选中项切换」，而滑动指示只在切换时存活 240 ms；
-- 第 17 项需要进入设置页，但设置入口（账号菜单）在未登录状态下不含设置项。
+- 第 9 项：模型菜单已可打开，缺口是锚点——`effort-slider.ts` 只认 `[data-model-selector-panel]`，官方用 `[role="menuitemradio"]` 组。
+- 第 13 项：思维链已能真实渲染，缺口同样是锚点——Prism 找 `[data-reasoning-content]`，官方用 `[data-disclosure-row][data-expandable]`。
+- 第 10 项：需要两个以上会话产生「选中项切换」，滑动指示只在切换时存活 240 ms；目前已能创建两个会话，尚未在该时序下取到证据。
+- 第 17 项：插件页管理已实测；主题设置分区仍进不去，因为设置入口（账号菜单）在未登录状态下不含设置项。
 
 第 7 项已裁定为 `明确不移植`，依据记在该行与 `PRISM-HOST-ANCHORS.zh.md` 第五节：座位不存在，且 `contextPressure` / `contextBreakdown` / `useUsage` 只能经 slot 注册获得，DOM 注入无法取得真实数据。
 
