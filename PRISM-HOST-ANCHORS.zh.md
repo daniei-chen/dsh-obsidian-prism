@@ -90,6 +90,25 @@ Harness 不使用 `data-testid`。依赖它们的代码路径全部失效。
 
 `[data-session-row]` 在首页无会话时可能本就不渲染，需在有会话列表后复测；其余为真实缺失。
 
+## 三·补、必须排除的误判：Prism 会自己桥接锚点
+
+原始 DOM 里不存在的属性，不等于 Prism 用不到——它会给宿主元素补标记。统计 `setAttribute('data-*')` 得到 **91 个 Prism 自建属性**，其中几个正是「缺失清单」里的名字。
+
+**已确认由桥接提供，不是缺口**：
+
+- `data-composer-submit` / `data-composer-stop`：`motion-choreography.ts:211` 在 `[data-composer-card]` 内按 `aria-label`（发送/停止，中英双语正则）认出官方按钮，回退到 `*_primary` 类名，再写入这两个标记。实测发送按钮已带 `data-composer-submit=""`、`data-ag-cs-own-submit="1"`、`data-ag-cs-icon-injected="arrow-up-launch"`——说明图标规则本来就在工作。
+- `data-ag-prism-sidebar-anchor`、`data-ag-cs-icon-injected`：同为桥接产物，实测均已出现在页面上。
+
+**判定方法**：某属性在 Prism 代码里**只读不写**，才是真缺口。按此复核：
+
+| 属性 | 有桥接 | 结论 |
+| --- | --- | --- |
+| `data-session-row` / `data-session-selected` | 无 | 真缺口，已修（第 7 项） |
+| `data-model-selector-root` / `data-testid="model-selector-trigger"` | 无 | 真缺口，已修（第 6 项） |
+| `data-model-label` / `data-model-indicator` | 无 | 缺口，但 glyph 可回退到按钮文本，品牌识别正常 |
+| `data-input-mirror` | 无 | 真缺口；光标层 `.ag-cs-smooth-caret` 本身已注入 |
+| `data-settings-trigger` / `data-queue-dock` / `data-disclosure-row` / `data-reasoning-content` / `data-testid="session-title"` | 无 | 真缺口，均需要会话或队列才有验证条件 |
+
 ## 四、结论与修复路径
 
 1. **锚点层面存在系统性错配**：Prism 沿用上游 Antigravity 的 `data-ag-*`、`data-model-*`、`data-testid` 命名，而 Harness 用 `data-slot` 加语义类名。凡是"效果没出现"的地方，先查锚点是否命中，再怀疑渲染逻辑。
