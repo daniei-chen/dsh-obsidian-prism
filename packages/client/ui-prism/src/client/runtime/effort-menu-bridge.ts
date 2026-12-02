@@ -1,5 +1,5 @@
 /**
- * Drive the host's model-menu effort radios from a Prism slider.
+ * Drive the host's model-menu effort radios from a Prism-material slider.
  *
  * The upstream Prism build expected a `[data-model-selector-panel]` with a
  * `[data-model-native-effort]` block and a `dsh:prism:model-state` event. The official
@@ -7,10 +7,15 @@
  * four `[role="menuitemradio"]` buttons (Off / Low / High / Max) carrying `aria-checked`.
  *
  * So this is an adapter, not a selector patch. It watches for that second level, renders a
- * slider above the radios, and turns slider input into a click on the matching radio. Clicks
- * stay the only way effort is committed, so the host's own selection path (and whatever it
- * persists or sends upstream) is unchanged.
+ * Prism track above the radios, and turns pointer or keyboard input into a click on the
+ * matching radio. Clicks stay the only way effort is committed, so the host's own selection
+ * path (and whatever it persists or sends upstream) is unchanged.
+ *
+ * The track reuses the effort slider's existing `.ces-*` material so the control looks like
+ * Prism rather than a browser range input; it does not reuse that controller, which is bound
+ * to the model-state event this host does not emit.
  */
+import { knobOffsetOf } from './effort-slider.ts'
 
 /** Settings the bridge needs; mirrors the fields the effort slider already receives. */
 export interface EffortMenuBridgeConfig {
@@ -22,18 +27,23 @@ export interface EffortMenuBridgeConfig {
   label: string
   /** Skip transitions when the user asked for reduced motion. */
   reduceMotion: boolean
+  /** Material applied to the track. */
+  material: 'crystal' | 'starfield'
 }
 
 const SECTION_ATTR = 'data-prism-effort-menu'
 const RADIO_ROLE = '[role="menuitemradio"]'
 
-/** Keep the injected slider visually attached to the menu it belongs to. */
-const SECTION_STYLE = 'padding:4px 12px 8px;'
+/** Keep the injected control visually attached to the menu it belongs to. */
+const SECTION_STYLE = 'padding:6px 12px 10px;'
+
+/** Fraction of the track a knob centre may occupy, so it never clips at either end. */
+const EDGE = 0
 
 /**
  * One bridge per plugin lifetime.
  *
- * A menu is recreated per open, so the section is rebuilt whenever the observed menu node
+ * A menu is recreated per open, so the control is rebuilt whenever the observed menu node
  * changes identity. `syncing` guards the re-entrancy that our own DOM writes would otherwise
  * cause inside the mutation callback.
  */
@@ -41,9 +51,12 @@ export class EffortMenuBridge {
   private observer: MutationObserver | null = null
   private section: HTMLElement | null = null
   private menu: HTMLElement | null = null
+  private track: HTMLElement | null = null
+  private fill: HTMLElement | null = null
+  private knob: HTMLElement | null = null
   private radios: HTMLElement[] = []
-  private slider: HTMLInputElement | null = null
   private syncing = false
+  private dragging = false
   private destroyed = false
 
   constructor(private readonly config: EffortMenuBridgeConfig) {}
@@ -65,7 +78,7 @@ export class EffortMenuBridge {
     else this.attach()
   }
 
-  /** Stop observing and remove any injected slider. */
+  /** Stop observing and remove any injected control. */
   destroy(): void {
     this.destroyed = true
     this.observer?.disconnect()
@@ -73,7 +86,7 @@ export class EffortMenuBridge {
     this.teardown()
   }
 
-  /** Reconcile the injected slider against the currently open menu. */
+  /** Reconcile the injected control against the currently open menu. */
   private sync(): void {
     if (this.destroyed || this.syncing) return
     this.syncing = true
@@ -101,57 +114,67 @@ export class EffortMenuBridge {
    */
   private findEffortMenu(): HTMLElement | null {
     for (const menu of this.config.doc.querySelectorAll<HTMLElement>('[role="menu"]')) {
-      const radios = menu.querySelectorAll(RADIO_ROLE)
-      if (radios.length > 0) return menu
+      if (menu.querySelector(RADIO_ROLE) !== null) return menu
     }
     return null
   }
 
-  /** Build the section once per menu instance. */
+  /** Build the control once per menu instance. */
   private mount(menu: HTMLElement, radios: HTMLElement[]): void {
     this.teardown()
     this.menu = menu
     this.radios = radios
+    const doc = this.config.doc
+    const count = radios.length
 
-    const section = this.config.doc.createElement('div')
+    const section = doc.createElement('div')
     section.setAttribute(SECTION_ATTR, '')
     section.style.cssText = SECTION_STYLE
-
-    const slider = this.config.doc.createElement('input')
-    slider.type = 'range'
-    slider.min = '0'
-    slider.max = String(radios.length - 1)
-    slider.step = '1'
-    slider.className = 'ces-effort-menu-range'
-    slider.setAttribute('aria-label', this.config.label)
-    slider.style.cssText = `width:100%;accent-color:currentColor;${this.config.reduceMotion ? '' : 'transition:none;'}`
-    slider.addEventListener('input', () => { this.refreshValue() })
-    slider.addEventListener('change', () => { this.commit() })
-    // Keep pointer gestures inside the menu from reaching the host's outside-click closer.
+    // Keep pointer gestures inside the control from reaching the host's outside-click closer.
     section.addEventListener('pointerdown', (event) => { event.stopPropagation() })
 
-    section.appendChild(slider)
+    const row = doc.createElement('div')
+    row.className = 'ces-ag-effort-row'
+    row.setAttribute('data-effort-material', this.config.material)
+    row.toggleAttribute('data-ces-static', this.config.reduceMotion)
+
+    const track = doc.createElement('div')
+    track.className = 'ces-track ag-cs-orch-track'
+    track.setAttribute('role', 'slider')
+    track.setAttribute('tabindex', '0')
+    track.setAttribute('aria-label', this.config.label)
+    track.setAttribute('aria-valuemin', '0')
+    track.setAttribute('aria-valuemax', String(count - 1))
+    track.setAttribute('data-prism-effort-track', '')
+
+    const fill = doc.createElement('div')
+    fill.className = 'ces-fill'
+    fill.setAttribute('aria-hidden', 'true')
+    const knob = doc.createElement('div')
+    knob.className = 'ces-knob'
+    track.append(fill, knob)
+    row.appendChild(track)
+    section.appendChild(row)
+
+    track.addEventListener('pointerdown', (event) => { this.onPointerDown(event) })
+    track.addEventListener('pointermove', (event) => { this.onPointerMove(event) })
+    track.addEventListener('pointerup', (event) => { this.onPointerUp(event) })
+    track.addEventListener('pointercancel', () => { this.dragging = false })
+    track.addEventListener('keydown', (event) => { this.onKeyDown(event) })
+
     menu.insertBefore(section, menu.firstChild)
     this.section = section
-    this.slider = slider
-    this.refreshValue()
+    this.track = track
+    this.fill = fill
+    this.knob = knob
+    this.paint(this.checkedIndex())
   }
 
   /** Track the host's own choice (keyboard, or a click on a radio). */
   private refresh(radios: HTMLElement[]): void {
     this.radios = radios
-    if (this.slider !== null) this.slider.max = String(radios.length - 1)
-    this.refreshValue()
-  }
-
-  /** Mirror the checked radio into the slider position and its spoken value. */
-  private refreshValue(): void {
-    const slider = this.slider
-    if (slider === null) return
-    const index = this.checkedIndex()
-    const label = index === -1 ? '' : (this.radios[index]?.textContent ?? '').trim()
-    if (document.activeElement !== slider) slider.value = String(Math.max(0, index))
-    if (label !== '') slider.setAttribute('aria-valuetext', label)
+    if (this.track !== null && !this.dragging) this.track.setAttribute('aria-valuemax', String(radios.length - 1))
+    if (!this.dragging) this.paint(this.checkedIndex())
   }
 
   /** @returns The index of the radio the host currently reports as checked, or -1. */
@@ -159,23 +182,96 @@ export class EffortMenuBridge {
     return this.radios.findIndex((radio) => radio.getAttribute('aria-checked') === 'true')
   }
 
-  /** Commit the slider position by clicking the radio the host itself would click. */
-  private commit(): void {
-    const slider = this.slider
-    if (slider === null) return
-    const index = Number(slider.value)
-    if (!Number.isFinite(index)) return
+  /** Position the fill and knob for one index and publish it to assistive tech. */
+  private paint(index: number): void {
+    const track = this.track
+    if (track === null) return
+    const count = this.radios.length
+    const safe = index < 0 ? 0 : Math.min(count - 1, index)
+    const pct = count < 2 ? 0.5 : safe / (count - 1)
+    const label = (this.radios[safe]?.textContent ?? '').trim()
+    const offset = knobOffsetOf(EDGE + pct * (1 - EDGE * 2))
+    track.style.setProperty('--ces-fill', offset)
+    track.setAttribute('aria-valuenow', String(safe))
+    if (label !== '') {
+      track.setAttribute('aria-valuetext', label)
+      track.setAttribute('data-ces-active', label)
+    }
+    this.fill?.style.setProperty('width', offset)
+    if (this.knob !== null) this.knob.style.left = offset
+  }
+
+  /** @returns The index nearest to a client x position, or -1 when the track is unmeasurable. */
+  private indexAt(clientX: number): number {
+    const track = this.track
+    if (track === null) return -1
+    const rect = track.getBoundingClientRect()
+    if (rect.width <= 0) return -1
+    const pct = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width))
+    const count = this.radios.length
+    if (count < 2) return 0
+    return Math.round(pct * (count - 1))
+  }
+
+  private onPointerDown(event: PointerEvent): void {
+    if (event.button !== 0) return
+    this.dragging = true
+    this.track?.setPointerCapture(event.pointerId)
+    this.moveTo(this.indexAt(event.clientX))
+  }
+
+  private onPointerMove(event: PointerEvent): void {
+    if (!this.dragging) return
+    this.moveTo(this.indexAt(event.clientX))
+  }
+
+  private onPointerUp(event: PointerEvent): void {
+    if (!this.dragging) return
+    this.dragging = false
+    this.track?.releasePointerCapture(event.pointerId)
+    this.commit(this.indexAt(event.clientX))
+  }
+
+  private onKeyDown(event: KeyboardEvent): void {
+    const count = this.radios.length
+    if (count < 2) return
+    const current = this.checkedIndex()
+    const base = current < 0 ? 0 : current
+    let next: number
+    if (event.key === 'ArrowRight' || event.key === 'ArrowUp') next = Math.min(count - 1, base + 1)
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') next = Math.max(0, base - 1)
+    else if (event.key === 'Home') next = 0
+    else if (event.key === 'End') next = count - 1
+    else return
+    event.preventDefault()
+    this.commit(next)
+  }
+
+  /** Show the position without committing, so a drag reads smoothly. */
+  private moveTo(index: number): void {
+    if (index >= 0) this.paint(index)
+  }
+
+  /** Commit one index by clicking the radio the host itself would click. */
+  private commit(index: number): void {
+    if (index < 0) return
     const radio = this.radios[index]
-    if (radio === undefined || radio.getAttribute('aria-checked') === 'true') return
+    if (radio === undefined || radio.getAttribute('aria-checked') === 'true') {
+      this.paint(index)
+      return
+    }
     radio.click()
   }
 
-  /** Remove the injected section and forget the menu it belonged to. */
+  /** Remove the injected control and forget the menu it belonged to. */
   private teardown(): void {
     this.section?.remove()
     this.section = null
-    this.slider = null
+    this.track = null
+    this.fill = null
+    this.knob = null
     this.menu = null
     this.radios = []
+    this.dragging = false
   }
 }

@@ -166,6 +166,7 @@ export class PrismEngines {
       enabled: settings.enabled && settings.effortSliderModule !== 'off',
       label: translatePrism(localeCode, 'effortSliderTitle'),
       reduceMotion: false,
+      material: settings.effortSliderMaterial,
     })
     this.contextMenu.configure({ enabled: settings.contextMenu, localeCode })
     this.diff.configure({
