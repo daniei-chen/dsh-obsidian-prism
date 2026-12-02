@@ -38,15 +38,10 @@ The mock setup, regression fixtures, replay snapshots, licenses and public desig
 
 - Four anchor/motion fixes with runtime evidence: idle field modulation, composer reachability, model glyph, sidebar row model. Details and assertions are in `PRISM-VERIFICATION.zh.md` items 3–7.
 - Idle draw budget measured, not inferred: zero `fillText`, zero `drawImage`, zero `requestAnimationFrame` across three static seconds, both field canvases at `0x0`, visual carried by a 1.5 MB baked image. `PRISM-PERFORMANCE.zh.md` also records the architecture divergence — upstream bakes a glyph atlas and calls `fillText` twice, the port calls it ~8,205 times per frame.
-- Capability matrix: 12 implemented, 1 partial, 1 not implemented, 2 unverified, 0 excluded by design. `PRISM-CHANNEL-MATRIX.zh.md`.
+- Capability matrix: 16 implemented, 0 partial, 0 unimplemented, 1 deliberately not ported (channel 7). `PRISM-CHANNEL-MATRIX.zh.md`.
 - `scripts/verify-prism-parity.mjs` holds 12 assertions; three of them were proven by injecting the regression and watching the gate report `11 passed, 1 failed`.
 
-**Open, all sharing one blocker — a logged-in instance that can start a conversation:**
-
-1. Context telemetry (channel 7): the official host has no `conversation.input.context` seat and renders `ContextMeter` hard-coded inside the composer dock, so it cannot be slot-replaced. Needs a decision between an independent activity panel and a native-substitute ruling.
-2. Effort slider (channel 9): the model menu renders empty without credentials, so takeover behaviour cannot be judged.
-3. Thought translator (channel 13): needs real reasoning output.
-
+**No open channel items.** The paragraph that used to sit here listed channels 7, 9 and 13 as blocked on a logged-in instance. All three have since been resolved without one: channel 7 is ruled a native substitute (the official host renders the context meter inside the composer dock, so there is no seat to fill), channel 9 is measured working through the two-level effort menu, and channel 13 is measured working through the `machine` translator.
 **Conclusions already settled — do not re-litigate:** Prism bridges `data-composer-submit` / `data-composer-stop` itself from the button's `aria-label`, so their absence from raw DOM is not a gap; the "深度车辆" typo does not exist.
 ### Channel matrix status (as of the round that closed 17)
 

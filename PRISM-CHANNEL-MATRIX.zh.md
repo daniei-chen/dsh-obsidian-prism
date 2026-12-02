@@ -58,3 +58,8 @@ node .verify/probe.js   # 写入空闲/唤醒探针后执行
 # 截图
 node .verify/cdp.mjs Page.captureScreenshot shot-params.json shot-clean.png
 ```
+## 附：关于「三个 PowerShell 发布阻塞项」的边界
+
+`PRISM-PLAN.md` 记录的三个 Linux 失败（persistent PowerShell loader 与 terminal 套件缺 `working directory`、缺 persisted variable、缺 UTF-8 输出）**属于 DeepSeek Harness 自身的测试套件**，不在本插件仓库的修复范围内。本仓库只交付 `dsh-obsidian-prism` 这个插件包；Harness 的 PTY / PowerShell 后端由上游维护。
+
+同理，早前记录在 `CONTINUATION.md` 的「通道 7、9、13 全部卡在需要一个已登录实例」这一结论已作废：三者最终都在**未登录**环境下取得了证据（7 裁定为原生替代，9 与 13 均为实测通过）。
