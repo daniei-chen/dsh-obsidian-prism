@@ -324,3 +324,19 @@ data-ag-prism-thought-view     = "immersive"   （写在正文节点上）
 所有伪造数据已回滚（`sessions/`、`session_projcache/`、`workspace.json` 都恢复为 3 条），实例状态干净。
 
 结论：**fold 的代码路径清楚，但端到端证据拿不到**，因为它需要一个有 9 个以上真实会话的实例，而造这种实例在当前环境里依赖"发送消息"，后者又卡在上面 7.7 描述的现象里。
+### 7.9 造会话数据的正确路径（fold 卡了很多轮才找到）
+
+要点只有一句：**用 `dsh --profile headless` 造，不要用浏览器发消息**。
+
+```sh
+cd <目标 workspace 目录>
+DSH_HOME=<隔离 home> DEEPSEEK_API_KEY=... DEEPSEEK_BASE_URL=... \
+  dsh --profile headless "任意任务"
+```
+
+两条容易踩的坑：
+
+1. **必须在目标 workspace 目录下执行**。会话 header 的 `cwd` 取进程工作目录；在别处跑出来的会话属于另一个 workspace，侧边栏不会显示。曾因此在实例目录跑了 7 轮，全部落在 `.verify` 这个 cwd 下，UI 一条也看不到。
+2. **`workspace.json` 不会自动重建**。headless 只写 `sessions/<id>/` 和 `session_projcache/`，**不更新** `tables.workspaces.<id>.sessionIds`；即使重启 web 服务也不会扫盘重建。要把新会话显示出来，得手动把 id 写进 `sessionIds`。
+
+这条路径完全绕开浏览器，因此也不受 7.7 那个 CDP WebSocket 失效的影响，是目前唯一可靠的造数方式。用它把项数推到 9 以上之后，`.ag-cs-sb-more-btn` 立即出现，fold 的折叠/展开/收起三步都能观测到。
