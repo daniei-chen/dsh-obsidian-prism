@@ -31,3 +31,20 @@ Use the current GitHub `main` checkout as the source of truth. Start with the cl
 The published context view advances a breaking wave to the latest sampled occupancy. Commit `6eeea42` adds a short rightward glide and a gentle tail stroke to the whale. The browser scenarios exercise the native model catalog, sampled context, reduced motion and compact view. Windows evidence for this baseline includes 10 browser replays, 4 native Chrome lifecycle cases and 4,824 passing GUI tests. The development plan still calls for a current Linux run, a release package validation, further reference comparisons and real provider coverage. [Mock motion capture](docs/assets/readme/context-whale-motion.gif)
 
 The mock setup, regression fixtures, replay snapshots, licenses and public design captures are in Git. Local reference captures, `.env`, sessions, generated output and live process state belong to the machine that produced them. [Real provider setup](README.harness.md)
+
+## Progress snapshot — 2026-12-03 (HEAD `9bd409b`)
+
+**Verified against the shipped host** (`@deepseek-ai/dsh@0.2.2-rc.5`, isolated profile, real Chrome):
+
+- Four anchor/motion fixes with runtime evidence: idle field modulation, composer reachability, model glyph, sidebar row model. Details and assertions are in `PRISM-VERIFICATION.zh.md` items 3–7.
+- Idle draw budget measured, not inferred: zero `fillText`, zero `drawImage`, zero `requestAnimationFrame` across three static seconds, both field canvases at `0x0`, visual carried by a 1.5 MB baked image. `PRISM-PERFORMANCE.zh.md` also records the architecture divergence — upstream bakes a glyph atlas and calls `fillText` twice, the port calls it ~8,205 times per frame.
+- Capability matrix: 12 implemented, 1 partial, 1 not implemented, 2 unverified, 0 excluded by design. `PRISM-CHANNEL-MATRIX.zh.md`.
+- `scripts/verify-prism-parity.mjs` holds 12 assertions; three of them were proven by injecting the regression and watching the gate report `11 passed, 1 failed`.
+
+**Open, all sharing one blocker — a logged-in instance that can start a conversation:**
+
+1. Context telemetry (channel 7): the official host has no `conversation.input.context` seat and renders `ContextMeter` hard-coded inside the composer dock, so it cannot be slot-replaced. Needs a decision between an independent activity panel and a native-substitute ruling.
+2. Effort slider (channel 9): the model menu renders empty without credentials, so takeover behaviour cannot be judged.
+3. Thought translator (channel 13): needs real reasoning output.
+
+**Conclusions already settled — do not re-litigate:** Prism bridges `data-composer-submit` / `data-composer-stop` itself from the button's `aria-label`, so their absence from raw DOM is not a gap; the "深度车辆" typo does not exist.
