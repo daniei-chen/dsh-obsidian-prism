@@ -97,6 +97,16 @@
 
 **复验**：真实页面断言——座位与按钮均命中，按钮内注入 `<span class="ag-cs-model-glyph" data-ag-owned="1" data-brand="deepseek" data-tier="medium" data-mono="0" aria-hidden="true">`，内含 16×16 SVG。品牌识别正确（`deepseek`），不需要额外的名称映射。
 
+### 7. 侧边栏行与选中态锚点错配
+
+**根因**：`workbench-enhancer.ts` 用 `[data-session-row]` / `[data-session-selected="true"]` 定位侧边栏行，官方 Harness 的行是 `[role="treeitem"][data-row-key="session:…"]`，选中态用 `aria-selected="true"`。三条路径（折叠计数、滑动指示、选中判断）全部空转。同时 `MutationObserver` 的 `attributeFilter` 只监听 `data-session-selected`，即使选择器改对，官方选中变化也不会触发更新。
+
+**修复**：行与选中态选择器同时接受官方与 fork 两种标记，`attributeFilter` 补上 `aria-selected`。
+
+**复验（部分）**：官方页面上选中行可被 `[data-row-key^="session:"][aria-selected="true"]` 命中（`session:session-f86939ba-…`，264×32 @8,296），侧边栏图标注入同时确认生效（`data-ag-cs-icon-injected` 2 处）。
+
+**未验证部分**：滑动指示 pill 是 240ms 的瞬态元素——只在「选中项从 A 切到 B」时创建，并在 `setTimeout(() => pill.remove(), 260)` 后移除（`workbench-enhancer.ts:562`）。当前隔离实例只有一个会话（`rowCount = 1`），点「新会话」不会改变选中项，因此无法产生切换，pill 的出现与位移动画未取得证据。折叠计数功能需要行数超过阈值才会触发，同样未验证。
+
 ## 五、回归防线
 
 新增 `scripts/verify-prism-parity.mjs`，9 条断言覆盖上述 4 项修复与插件宿主声明：

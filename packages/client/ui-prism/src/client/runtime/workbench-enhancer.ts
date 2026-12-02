@@ -214,7 +214,7 @@ export class WorkbenchEnhancer {
         subtree: true,
         characterData: true,
         attributes: true,
-        attributeFilter: ['data-session-selected', 'data-streaming', 'data-phase', 'readonly', 'disabled'],
+        attributeFilter: ['data-session-selected', 'aria-selected', 'data-streaming', 'data-phase', 'readonly', 'disabled'],
       } }], () => {
         if (this.destroyed || !this.settings.enabled) return
         if (this.scanTimer !== null) return
@@ -463,7 +463,11 @@ export class WorkbenchEnhancer {
   private syncSidebarNavFold(doc: Document): void {
     const host = doc.querySelector<HTMLElement>('[data-sidebar-workspaces]')
     if (host === null) return
-    const items = [...host.querySelectorAll<HTMLElement>('[data-workspace-row], [data-session-row]')]
+    // Harness marks its sidebar rows with data-row-key plus aria-selected; the
+    // Antigravity attributes below only exist on the forked host.
+    const items = [...host.querySelectorAll<HTMLElement>(
+      '[data-workspace-row], [data-session-row], [role="treeitem"][data-row-key]',
+    )]
     const existingBtn = host.querySelector<HTMLButtonElement>('.ag-cs-sb-more-btn')
 
     if (this.settings.sidebarNavFold !== 'on' || items.length <= SIDEBAR_FOLD_LIMIT) {
@@ -480,6 +484,7 @@ export class WorkbenchEnhancer {
       /* v8 ignore next -- dense array loop */
       if (item === undefined) continue
       const selected = item.getAttribute('data-session-selected') === 'true'
+        || item.getAttribute('aria-selected') === 'true'
       if (i >= SIDEBAR_FOLD_LIMIT && !this.navExpanded && !selected) {
         item.setAttribute('data-ag-sb-more-hidden', '1')
         hiddenCount += 1
@@ -504,9 +509,13 @@ export class WorkbenchEnhancer {
   }
 
   private syncSidebarGlidePill(doc: Document): void {
-    const selected = doc.querySelector<HTMLElement>('[data-session-row][data-session-selected="true"]')
+    const selected = doc.querySelector<HTMLElement>(
+      '[data-session-row][data-session-selected="true"], [data-row-key^="session:"][aria-selected="true"]',
+    )
     if (selected === null) return
-    const key = selected.getAttribute('data-session-id') ?? selected.textContent
+    const key = selected.getAttribute('data-session-id')
+      ?? selected.getAttribute('data-row-key')
+      ?? selected.textContent
     const nextRect = selected.getBoundingClientRect()
     const motionTier = this.resolveEffectiveMotion(doc)
     const motionOk = motionTier === 'standard' || motionTier === 'ultra'
