@@ -113,12 +113,12 @@ html[data-ag-cs-style][data-ag-cs-theme="light"] {
 /* 4 Palettes + Follow Host tonal ramps */
 html[data-ag-cs-style][data-ag-cs-palette="obsidian"][data-ag-cs-theme="dark"] {
   --ag-cs-tonal-0: #08090C;
-  --ag-cs-tonal-1: #0D0F14;
-  --ag-cs-tonal-2: #13161E;
-  --ag-cs-tonal-3: #1A1E29;
-  --ag-cs-tonal-4: #202534;
-  --ag-cs-panel-bg: rgba(19, 20, 25, 0.965);
-  --ag-cs-popover-bg: rgba(23, 24, 30, 0.93);
+  --ag-cs-tonal-1: #101319;
+  --ag-cs-tonal-2: #191E28;
+  --ag-cs-tonal-3: #252B3A;
+  --ag-cs-tonal-4: #313A4E;
+  --ag-cs-panel-bg: rgba(25, 27, 34, 0.965);
+  --ag-cs-popover-bg: rgba(30, 32, 40, 0.93);
 }
 
 html[data-ag-cs-style][data-ag-cs-palette="obsidian"]:not([data-ag-cs-light-preset="alabaster"])[data-ag-cs-theme="light"] {
