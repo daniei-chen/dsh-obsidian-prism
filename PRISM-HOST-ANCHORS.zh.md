@@ -122,16 +122,31 @@ error TS2344: Type '"conversation.input.activity"' does not satisfy the constrai
 
 **修复前提**：让 Prism 的类型解析指向官方发布包（或在 Prism 内显式 augment 它消费的 slot），再改运行时 slot 名。两者必须同时做——只改一边，类型与运行时必有一边是错的。
 
-**已尝试且未成功的改法**：让同一个注册同时 `inject` 两个座位（未声明的座位只是挂起，理论上同一份构建可服务两种宿主，并用单实例守卫避免重复渲染）。类型层用窄化断言绕过 fork 的 SlotMap 限制后可以编译，但在官方宿主上实测失败：
+**尝试与判定**：先给遥测条同时注入 `activity` 与 `context` 两个座位（类型窄化后可编译）。官方宿主上 `[data-slot="conversation.input.activity"]` 存在，但 `childElementCount = 0`。继续查证后，这个现象不能作为失败证据，也不足以支撑任何结论，原因有两层：
 
-```
-activitySeatPresent: true      // [data-slot="conversation.input.activity"] 存在
-activityChildCount:  0         // 但没有任何贡献被渲染
-prismNodeCount:      10        // Prism 节点仍只有字符场/光标/桌宠
-telemetryLike:       []
+1. 组件在无用量数据时按设计返回 `null`：`PrismTelemetryBar.tsx:262` 的 `if (hiddenByState) return null`，而 `hiddenByState` 包含 `!hasUse && sampledContext === undefined`。空会话必然命中。
+2. 更硬的一条：组件第一行就调用 `props.useInput`（`:143`），而官方 `activity` 的渲染调用只传两个参数 —— `renderSlot('conversation.input.activity', { locked, onActiveChange: setActivity })`，没有输入机通道。把 props 类型直接改成 activity 时编译器同样报 `useInput` 不存在。
+
+**官方实现层的关键事实**：官方的 `ContextMeter` **不是 slot 渲染的**，而是硬编码在 composer dock 里：
+
+```js
+div.dock[data-composer-dock]
+  children: [
+    variant === 'composer' && input !== undefined && sessionId !== undefined
+      ? renderSlot('conversation.composer.dock', {})
+      : null,
+    activity ? null : <ContextMeter useProjection t />,
+  ]
 ```
 
-即座位存在、注入也发了，组件却没上去。说明除 slot 名之外还有第二层原因（注册时对 owner 参数的校验，或组件在该座位上的渲染前提未满足）。该改动已回滚——留下「看似兼容、实际未生效」的代码比不修更坏。下一步定位需要在**有真实会话与 API key** 的环境中进行，当前隔离实例（无 key、无对话）不具备这个条件。
+同一个文件里 `conversation.input.context` 出现 **0 次**，`conversation.input.activity` 出现 **2 次**。
+
+**结论**：上下文计量座位在官方 Harness 上不存在，且它的 `ContextMeter` 硬编码在 dock 中，**无法通过 slot 替换**。`conversation.input.activity` 在语义上是「工具栏活动面板」——展开时把 `ContextMeter` 整个隐藏——不是那个 28px 计量座位。因此 Prism 的上下文遥测在官方契约下**没有可替换座位**，只有两条路，且都得明确取舍：
+
+- **(a) 作为独立活动面板挂 `conversation.input.activity`**：位置与形态都变了，且该座位不提供 `useInput` / `inputActions`，取数逻辑要按 activity 的 owner 重写。
+- **(b) 判定为原生替代**：上下文信息保留在 Prism 自己的面板里，不动宿主 dock 内的 `ContextMeter`。
+
+两条路都需要先有真实会话数据才能验证表现，当前隔离实例不具备条件。双注入改动已回滚：在没有判定之前，它既不会被证明有效，也只是「看似兼容」。
 
 ## 六、复现
 
