@@ -12,6 +12,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { IndexInjection } from '@deepseek-ai/dsh-host-webserver'
 import { readSafeInlineDiff, type ReadSafeInlineDiffOptions } from './inline-diff.ts'
 import { OmniHostController, type OmniHostControllerOptions } from './omni-server.ts'
+import { PrismReleaseUpdate } from './prism-release-update.ts'
 import {
   constantTimeTokenMatch,
   isTrustedLoopbackRequest,
@@ -53,6 +54,7 @@ export class PrismHostGateway {
   /** Custom background wallpaper persistence and streaming service. */
   readonly wallpaper: WallpaperService
   private readonly inlineDiffOpts: ReadSafeInlineDiffOptions | undefined
+  private readonly update = new PrismReleaseUpdate()
 
   constructor(options: PrismHostGatewayOptions = {}) {
     const resolvedToken = options.token ?? options.omni?.token
@@ -131,6 +133,33 @@ export class PrismHostGateway {
       }
 
       if (!this.authenticateMasterRequest(req, res, url)) {
+        return
+      }
+
+      if (pathname === '/prism-api/update/check' && req.method === 'GET') {
+        try {
+          sendPrismJson(res, 200, await this.update.check())
+        } catch {
+          sendPrismJson(res, 502, { error: 'Could not check for Prism updates' })
+        }
+        return
+      }
+
+      if (pathname === '/prism-api/update/install' && req.method === 'POST') {
+        if (!constantTimeTokenMatch(this.token, typeof req.headers['x-prism-token'] === 'string' ? req.headers['x-prism-token'] : '')) {
+          sendPrismJson(res, 401, { error: 'Unauthorized' })
+          return
+        }
+        const body = await readJsonBody(req, 1024)
+        if (!body.ok || typeof body.value.version !== 'string') {
+          sendPrismJson(res, 400, { error: 'Missing Prism release version' })
+          return
+        }
+        try {
+          sendPrismJson(res, 200, { version: await this.update.install(body.value.version) })
+        } catch {
+          sendPrismJson(res, 502, { error: 'Could not prepare the Prism update' })
+        }
         return
       }
 

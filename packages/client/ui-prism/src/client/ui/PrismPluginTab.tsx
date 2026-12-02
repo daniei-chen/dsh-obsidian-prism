@@ -1,27 +1,34 @@
+import { useState } from 'react'
 import type { PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
+import type { PrismLocaleCode } from '../../shared/i18n.ts'
+import { PRISM_RELEASE, PRISM_RELEASES_URL, type PrismUpdateStatus } from '../../shared/prism-release.ts'
 import { DEEPY_WHALE_ART_URL } from '../assets/deepy-whale.ts'
+import { callPrismApi } from '../runtime/prism-api.ts'
 import type { createPrismStore } from '../store.ts'
 import css from './PrismPluginTab.module.css'
-
-const RELEASE = 'v0.0.1-rc.1'
-const RELEASES = 'https://github.com/daniei-chen/dsh-obsidian-prism/releases'
 
 const copy = {
   'zh-CN': {
     description: '适配 DeepSeek Harness 的光学主题，带有像素小鲸、原生推理滑条和上下文海浪。',
     version: '当前版本', channel: '升级渠道', preview: '实测版',
-    releases: '查看新版', guide: '在 GitHub 下载并手动安装新版。',
+    releases: '发行记录', check: '检查更新', checking: '正在检查…', install: '安装更新', installing: '正在安装…',
+    verified: '已是当前渠道的最新版。', available: '可更新至', ready: '新版已安装，下次启动时生效。',
+    failure: '更新操作失败，请重试。', download: '下载更新包',
   },
   'zh-TW': {
     description: '為 DeepSeek Harness 打造的光學主題，包含像素小鯨、原生推理滑桿和上下文海浪。',
     version: '目前版本', channel: '更新管道', preview: '實測版',
-    releases: '查看新版', guide: '在 GitHub 下載並手動安裝新版。',
+    releases: '發行紀錄', check: '檢查更新', checking: '正在檢查…', install: '安裝更新', installing: '正在安裝…',
+    verified: '已是目前管道的最新版。', available: '可更新至', ready: '新版已安裝，下次啟動時生效。',
+    failure: '更新操作失敗，請重試。', download: '下載更新套件',
   },
   en: {
     description: 'An optical theme for DeepSeek Harness, with a pixel whale, native reasoning slider, and context wave.',
     version: 'Installed version', channel: 'Update channel', preview: 'Preview',
-    releases: 'View releases', guide: 'Download and install updates from GitHub.',
+    releases: 'Release notes', check: 'Check for updates', checking: 'Checking…', install: 'Install update', installing: 'Installing…',
+    verified: 'You have the latest version for this channel.', available: 'Update available', ready: 'Update installed. Restart the app to use it.',
+    failure: 'The update could not be completed. Try again.', download: 'Download update',
   },
 }
 
@@ -29,7 +36,42 @@ type PrismPluginTabProps = PropsRuntime<'settings.plugins.tab'> & PropsStore<Ret
 
 export function PrismPluginTab({ useStore }: PrismPluginTabProps) {
   const locale = useStore(state => state.localeCode)
+  return <PrismReleaseCard locale={locale} />
+}
+
+export function PrismReleaseCard({ locale }: { locale: PrismLocaleCode }) {
   const text = locale === 'zh-CN' || locale === 'zh-TW' ? copy[locale] : copy.en
+  const [status, setStatus] = useState<PrismUpdateStatus>()
+  const [operation, setOperation] = useState<'checking' | 'installing' | null>(null)
+  const [failed, setFailed] = useState(false)
+  const pending = status?.pendingVersion
+  const candidate = status?.candidate
+
+  async function check() {
+    setOperation('checking')
+    setFailed(false)
+    try {
+      setStatus(await callPrismApi<PrismUpdateStatus>('/prism-api/update/check'))
+    } catch {
+      setFailed(true)
+    } finally {
+      setOperation(null)
+    }
+  }
+
+  async function install(version: string) {
+    setOperation('installing')
+    setFailed(false)
+    try {
+      const updated = await callPrismApi<{ version: string }>('/prism-api/update/install', { body: { version } })
+      setStatus({ candidate: null, pendingVersion: updated.version, managed: true })
+    } catch {
+      setFailed(true)
+    } finally {
+      setOperation(null)
+    }
+  }
+
   return (
     <article className={css.card} data-prism-plugin-card="" aria-label="DSH Obsidian Prism">
       <header className={css.header}>
@@ -43,14 +85,29 @@ export function PrismPluginTab({ useStore }: PrismPluginTabProps) {
       </header>
       <div className={css.footer}>
         <dl className={css.meta}>
-          <div><dt>{text.version}</dt><dd data-prism-release="">{RELEASE}</dd></div>
+          <div><dt>{text.version}</dt><dd data-prism-release="">{PRISM_RELEASE}</dd></div>
           <div><dt>{text.channel}</dt><dd><span className={css.channel}>{text.preview}</span></dd></div>
         </dl>
         <div className={css.actions}>
-          <a className={css.link} href={RELEASES} target="_blank" rel="noopener noreferrer">
-            {text.releases}<span aria-hidden="true">↗</span>
-          </a>
-          <p>{text.guide}</p>
+          <div className={css.buttons}>
+            <button className={css.link} type="button" disabled={operation !== null} onClick={() => { void check() }}>
+              {operation === 'checking' ? text.checking : text.check}
+            </button>
+            <a className={css.link} href={PRISM_RELEASES_URL} target="_blank" rel="noopener noreferrer">
+              {text.releases}<span aria-hidden="true">↗</span>
+            </a>
+          </div>
+          {failed ? <p role="alert">{text.failure}</p>
+            : pending ? <p role="status">{pending} · {text.ready}</p>
+              : status?.candidate === null ? <p role="status">{text.verified}</p> : null}
+          {candidate && !pending && <div className={css.buttons}>
+            <span role="status">{text.available} {candidate.version}</span>
+            {status.managed
+              ? <button className={css.link} type="button" disabled={operation !== null} onClick={() => { void install(candidate.version) }}>
+                {operation === 'installing' ? text.installing : text.install}
+              </button>
+              : <a className={css.link} href={candidate.downloadUrl}>{text.download}</a>}
+          </div>}
         </div>
       </div>
     </article>

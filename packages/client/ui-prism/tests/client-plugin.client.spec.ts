@@ -221,7 +221,7 @@ describe('ui-prism client plugin lifecycle & Cordis integration', () => {
     await homeFace.closeDashboard()
     expect(document.documentElement.getAttribute('data-ag-cs-home')).toBe('classic')
     await vi.waitFor(() => { expect(prismConfig.homeLayout).toBe('classic') })
-    expect((sectionEntry!.options.label as () => string)()).toBe('Prism')
+    expect((sectionEntry!.options.label as () => string)()).toBe('Prism Theme')
     secFace.setField('palette', 'host')
     expect(document.documentElement.getAttribute('data-ag-cs-palette')).toBe('host')
     expect(theme.getTheme().active.tokens['--dsw-alias-bg-base']).toBeUndefined()
@@ -351,7 +351,7 @@ describe('ui-prism client plugin lifecycle & Cordis integration', () => {
 
     // Exercise locale change, reduced-motion change, and settings/document-updated mirror adopt
     locale.setLocale('zh')
-    expect((sectionEntry!.options.label as () => string)()).toBe('Prism 棱镜')
+    expect((sectionEntry!.options.label as () => string)()).toBe('Prism 主题')
     reducedMatches = true
     reducedListener?.()
     expect(document.documentElement.getAttribute('data-ag-cs-motion')).toBe('off')

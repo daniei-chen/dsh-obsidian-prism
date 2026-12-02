@@ -71,7 +71,7 @@ export async function verifyPackedPrismWeb(
     await page.locator('[data-prism-tab="appearance"]').waitFor()
     await page.locator('[data-settings-nav-item="plugins"]').click()
     await page.getByRole('tab', { name: 'Obsidian Prism' }).click()
-    const release = page.locator('[data-prism-plugin-card]').getByRole('link', { name: 'View releases' })
+    const release = page.locator('[data-prism-plugin-card]').getByRole('link', { name: 'Release notes' })
     match(await release.getAttribute('href') ?? '', /^https:\/\/github\.com\/daniei-chen\/dsh-obsidian-prism\/releases$/)
     await page.keyboard.press('Escape')
     const model = page.getByTestId('model-selector-trigger')

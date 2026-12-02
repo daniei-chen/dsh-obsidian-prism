@@ -100,7 +100,7 @@ describe('web e2e: Prism settings recovery', () => {
     await tab.focus()
     await tab.press('Enter')
     const card = page.getByRole('tabpanel', { name: 'Obsidian Prism' }).getByRole('article')
-    const link = card.getByRole('link', { name: 'View releases' })
+    const link = card.getByRole('link', { name: 'Release notes' })
     await link.waitFor()
     const href = await link.getAttribute('href')
     const version = await card.locator('[data-prism-release]').innerText()
@@ -116,9 +116,28 @@ describe('web e2e: Prism settings recovery', () => {
       return rect !== null && rect.x >= 0 && rect.x + rect.width <= 391
     }).toBe(true)
     await page.screenshot({ path: join(captures, 'plugin-release-narrow.png') })
+    const candidate = 'v0.0.1-rc.3'
+    await page.route('**/prism-api/update/check', async (route) => {
+      await route.fulfill({ json: { candidate: { version: candidate, downloadUrl: `${href}/download/${candidate}/test.zip` },
+        pendingVersion: null, managed: true } })
+    })
+    const installRequests: string[] = []
+    await page.route('**/prism-api/update/install', async (route) => {
+      const body = route.request().postDataJSON() as { version: string }
+      installRequests.push(body.version)
+      await route.fulfill({ json: { version: body.version } })
+    })
+    await page.locator('[data-settings-nav-item="prism"]').click()
+    const themeCard = page.locator('[data-prism-settings-section] [data-prism-plugin-card]')
+    await themeCard.getByRole('button', { name: 'Check for updates' }).click()
+    await themeCard.getByRole('status').filter({ hasText: candidate }).waitFor()
+    expect(installRequests).toEqual([])
+    await themeCard.getByRole('button', { name: 'Install update' }).click()
+    await themeCard.getByRole('status').filter({ hasText: 'Restart the app' }).waitFor()
+    expect(installRequests).toEqual([candidate])
     await close()
     expect(errors).toEqual([])
-    await golden('plugin-release', { channel, href, nativeTab: 'Obsidian Prism', draftRetained: true })
+    await golden('plugin-release', { channel, href, nativeTab: 'Obsidian Prism', themeUpdate: installRequests, draftRetained: true })
   })
 
   it('recovers an atomic committed save without invalidation and preserves a queued edit across settings remount', async () => {

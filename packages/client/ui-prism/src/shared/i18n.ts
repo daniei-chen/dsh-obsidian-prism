@@ -389,7 +389,7 @@ export type PrismI18nKey =
 export type PrismDictionary = Readonly<Record<PrismI18nKey, string>>
 
 const ZH_CN: PrismDictionary = {
-  navTitle: 'Prism 棱镜',
+  navTitle: 'Prism 主题',
   panelTitle: 'Prism · 黑曜棱镜控制中心',
   panelSubtitle: '移植自 Obsidian Prism 并为 DeepSeek Harness 深度适配',
   quickTitle: 'Prism 光学主题套件',
@@ -758,7 +758,7 @@ const ZH_CN: PrismDictionary = {
 }
 
 const ZH_TW: PrismDictionary = {
-  navTitle: 'Prism 稜鏡',
+  navTitle: 'Prism 主題',
   panelTitle: 'Prism · 黑曜稜鏡控制中心',
   panelSubtitle: '移植自 Obsidian Prism 並為 DeepSeek Harness 深度適配',
   quickTitle: 'Prism 光學主題套件',
@@ -1127,7 +1127,7 @@ const ZH_TW: PrismDictionary = {
 }
 
 const EN: PrismDictionary = {
-  navTitle: 'Prism',
+  navTitle: 'Prism Theme',
   panelTitle: 'Prism Control Center',
   panelSubtitle: 'Ported from Obsidian Prism & tailored for DeepSeek Harness',
   quickTitle: 'Prism Optical Theme Suite',

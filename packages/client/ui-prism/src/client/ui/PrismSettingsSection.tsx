@@ -37,6 +37,7 @@ import { isScenePresetActive, type createPrismStore } from '../store.ts'
 import { resolveEffectiveMotionLevel } from '../theme-tokens.ts'
 import { AnimatedIcon } from './AnimatedIcon.tsx'
 import { PrismWhaleEmblem } from './PrismWhaleEmblem.tsx'
+import { PrismReleaseCard } from './PrismPluginTab.tsx'
 import { callPrismApi } from '../runtime/prism-api.ts'
 import type { RunPrismSettingsOperation, PrismSettingsRevisionCallbacks } from '../runtime/settings-mutation-lane.ts'
 import type { PrismServiceArea } from '../runtime/settings-window-sync.ts'
@@ -1171,6 +1172,8 @@ export function PrismSettingsSection({
           })}
         </div>
       </div>
+
+      <PrismReleaseCard locale={locale} />
 
       <div className={css.tabs} role="tablist" aria-label={t('panelTitle')}>
         {SETTINGS_TABS.map(([id, labelKey, iconName], index) => (

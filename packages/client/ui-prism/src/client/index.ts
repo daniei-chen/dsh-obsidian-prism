@@ -580,7 +580,7 @@ export function apply(ctx: ClientContext): void {
 
   slots.inject('settings.plugins.tab', () => slots.register({
     name: 'settings.plugins.tab',
-    id: 'prism',
+    id: 'prism-updates',
     order: 20,
     label: () => 'Obsidian Prism',
     store,
