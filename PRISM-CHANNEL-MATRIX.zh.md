@@ -17,7 +17,7 @@
 | 4 | 品牌光晕（brand glow） | 已实现 | 实测 | 与 2 同一渲染器；空闲时 backing `0x0`（已释放） |
 | 5 | 平滑光标（smooth caret） | 已实现 | 实测 | `.ag-cs-smooth-caret` 已注入页面 |
 | 6 | 桌宠（mascot） | 已实现 | 实测 | `ag-cs-mascot-stage`、`ag-v2-mini-pile`、`ag-v2-mascot-actor`、`ag-v2-mascot-canvas`、`ag-v2-chroma-fx`、`ag-v2-habitat-prop` 六个节点；截图中蓝色鲸鱼可见 |
-| 7 | 上下文遥测（512K 云瓶 + 面板） | **未实现** | 实测 + 代码 | 官方无 `conversation.input.context` 座位（官方 bundle 中出现 0 次），`ContextMeter` 硬编码在 composer dock、不可 slot 替换。详见 `PRISM-HOST-ANCHORS.zh.md` 第五节 |
+| 7 | 上下文遥测（512K 云瓶 + 面板） | **明确不移植** | 实测 + 代码 | 官方无 `conversation.input.context` 座位（官方 bundle 中出现 0 次），`ContextMeter` 硬编码在 composer dock、不可 slot 替换。更关键的是数据通道：云瓶所需的 `contextPressure` / `contextBreakdown` / `useUsage` 全部由 slot 注册时的 provide 与 inject 提供，没有座位就拿不到真实数据，DOM 注入只能画出假数字。详见 `PRISM-HOST-ANCHORS.zh.md` 第五节 |
 | 8 | 模型徽标（model glyph） | 已实现 | 实测 | 本轮修复：按钮内注入 `data-brand="deepseek" data-tier="medium"` 的 16×16 SVG，`aria-hidden="true"`；截图中鲸鱼图标可见 |
 | 9 | 推理档位滑条（effort slider） | 未验证 | 待验 | 依赖模型菜单面板；隔离实例未登录，菜单渲染为空，`[role="menu"]` 无子项，无法判断接管效果 |
 | 10 | 侧边栏增强（fold / glide pill） | 部分 | 实测 + 待验 | 锚点已从 `data-session-row` 对齐到 `[role="treeitem"][data-row-key]`，选中行可命中；pill 是 240 ms 瞬态动画，单会话实例无法产生切换，动画未验证 |
