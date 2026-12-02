@@ -58,6 +58,8 @@ export class EffortMenuBridge {
   private syncing = false
   private dragging = false
   private destroyed = false
+  private scheduled = false
+  private frameHandle: number | null = null
 
   constructor(private readonly config: EffortMenuBridgeConfig) {}
 
@@ -66,9 +68,27 @@ export class EffortMenuBridge {
     if (this.destroyed || !this.config.enabled || this.observer !== null) return
     const body = this.config.doc.body
     if (body === null) return
-    this.observer = new MutationObserver(() => { this.sync() })
+    // The observer watches the whole body because the menu appears anywhere under it.
+    // Callers therefore must not reconcile per mutation: streaming output mutates the
+    // body hundreds of times a second, and a full-document query on each of those
+    // would stall the renderer. Collapse a burst into one pass on the next frame.
+    this.observer = new MutationObserver(() => { this.scheduleSync() })
     this.observer.observe(body, { childList: true, subtree: true })
     this.sync()
+  }
+
+  /** Coalesce a burst of mutations into a single reconcile on the next animation frame. */
+  private scheduleSync(): void {
+    if (this.destroyed || this.scheduled) return
+    this.scheduled = true
+    const view = this.config.doc.defaultView
+    const run = (): void => {
+      this.scheduled = false
+      this.frameHandle = null
+      this.sync()
+    }
+    if (view !== null) this.frameHandle = view.requestAnimationFrame(run)
+    else run()
   }
 
   /** Apply a new enabled flag without re-creating the observer. */
@@ -83,7 +103,16 @@ export class EffortMenuBridge {
     this.destroyed = true
     this.observer?.disconnect()
     this.observer = null
+    this.cancelScheduled()
     this.teardown()
+  }
+
+  /** Drop a pending frame callback so a destroyed bridge cannot reconcile. */
+  private cancelScheduled(): void {
+    if (this.frameHandle === null) return
+    this.config.doc.defaultView?.cancelAnimationFrame(this.frameHandle)
+    this.frameHandle = null
+    this.scheduled = false
   }
 
   /** Reconcile the injected control against the currently open menu. */
@@ -91,6 +120,18 @@ export class EffortMenuBridge {
     if (this.destroyed || this.syncing) return
     this.syncing = true
     try {
+      // Fast path: while the menu this control lives in is still mounted and still has its
+      // radios, rescan only inside it. A full-document search is reserved for the case
+      // where the menu has to be located, which is when it opens or closes.
+      const current = this.menu
+      if (current !== null && current.isConnected) {
+        const currentRadios = [...current.querySelectorAll<HTMLElement>(RADIO_ROLE)]
+        if (currentRadios.length >= 2) {
+          if (!this.section?.isConnected) this.mount(current, currentRadios)
+          else this.refresh(currentRadios)
+          return
+        }
+      }
       const menu = this.findEffortMenu()
       if (menu === null) {
         this.teardown()
