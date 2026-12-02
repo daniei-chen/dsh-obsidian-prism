@@ -57,6 +57,8 @@ export class MotionChoreographyController {
   private attached = false
   private destroyed = false
   private domSubscription: PrismDomSubscription | null = null
+  private passScheduled = false
+  private passFrame: number | null = null
   private io: IntersectionObserver | null = null
   private observedTargets = new WeakSet<Element>()
   private seenHeaders = new WeakSet<Element>()
@@ -164,7 +166,7 @@ export class MotionChoreographyController {
       } }], () => {
         /* v8 ignore next -- detached/disabled guard */
         if (!this.destroyed && this.config.enabled && this.config.effectiveMotion !== 'off') {
-          this.syncPass()
+          this.schedulePass()
         }
       })
     }
@@ -183,6 +185,26 @@ export class MotionChoreographyController {
     }
 
     this.syncPass()
+  }
+
+  /**
+   * Coalesce a burst of body mutations into one choreography pass on the next frame.
+   *
+   * The observer watches the whole body, so streaming output would otherwise run the
+   * seven full-document queries in `syncPass` hundreds of times a second.
+   */
+  private schedulePass(): void {
+    if (this.destroyed || this.passScheduled) return
+    this.passScheduled = true
+    const view = this.doc?.defaultView ?? null
+    const run = (): void => {
+      this.passScheduled = false
+      this.passFrame = null
+      this.syncPass()
+    }
+    /* v8 ignore next -- SSR guard */
+    if (view !== null) this.passFrame = view.requestAnimationFrame(run)
+    else run()
   }
 
   /** Run a synchronous choreography & host-icon pass. */
@@ -280,6 +302,11 @@ export class MotionChoreographyController {
     this.microBinding = null
     this.domSubscription?.unsubscribe()
     this.domSubscription = null
+    if (this.passFrame !== null) {
+      this.doc?.defaultView?.cancelAnimationFrame(this.passFrame)
+      this.passFrame = null
+    }
+    this.passScheduled = false
     this.io?.disconnect()
     this.io = null
     this.observedTargets = new WeakSet<Element>()

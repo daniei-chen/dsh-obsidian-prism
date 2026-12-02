@@ -109,7 +109,7 @@ export class PrismEngines {
     this.convAura = new ConvAuraController(doc, getSessions, observeDom)
     this.modelGlyphs = new ModelGlyphController(doc, observeDom)
     this.effortSlider = new EffortSliderController(doc)
-    this.effortMenu = new EffortMenuBridge({ doc, enabled: false, label: '', reduceMotion: false })
+    this.effortMenu = new EffortMenuBridge({ doc, enabled: false, label: '', reduceMotion: false, material: 'starfield' })
     this.contextMenu = new ConditionalController<ContextMenuBtwConfig, ContextMenuBtwController>(
       { enabled: false, localeCode, hasActiveSession, doc, win }, { load: () => this.loadFactory('context-menu') },
       { release: (controller) => { controller.configure({ enabled: false }) }, onLoadError: options.onModuleError },

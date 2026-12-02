@@ -20,7 +20,7 @@ import { knobOffsetOf } from './effort-slider.ts'
 /** Settings the bridge needs; mirrors the fields the effort slider already receives. */
 export interface EffortMenuBridgeConfig {
   /** Owner document; the menu is a portal appended to `body`. */
-  doc: Document
+  doc: Document | undefined
   /** Whether the Prism effort control is enabled at all. */
   enabled: boolean
   /** Localized accessible label for the slider. */
@@ -66,7 +66,9 @@ export class EffortMenuBridge {
   /** Start observing; safe to call repeatedly. */
   attach(): void {
     if (this.destroyed || !this.config.enabled || this.observer !== null) return
-    const body = this.config.doc.body
+    const doc = this.config.doc
+    if (doc === undefined) return
+    const body = doc.body
     if (body === null) return
     // The observer watches the whole body because the menu appears anywhere under it.
     // Callers therefore must not reconcile per mutation: streaming output mutates the
@@ -81,7 +83,7 @@ export class EffortMenuBridge {
   private scheduleSync(): void {
     if (this.destroyed || this.scheduled) return
     this.scheduled = true
-    const view = this.config.doc.defaultView
+    const view = this.config.doc?.defaultView ?? null
     const run = (): void => {
       this.scheduled = false
       this.frameHandle = null
@@ -113,7 +115,7 @@ export class EffortMenuBridge {
   /** Drop a pending frame callback so a destroyed bridge cannot reconcile. */
   private cancelScheduled(): void {
     if (this.frameHandle === null) return
-    this.config.doc.defaultView?.cancelAnimationFrame(this.frameHandle)
+    this.config.doc?.defaultView?.cancelAnimationFrame(this.frameHandle)
     this.frameHandle = null
     this.scheduled = false
   }
@@ -157,7 +159,10 @@ export class EffortMenuBridge {
    * @returns The radio container, or null when the menu is still on its first level.
    */
   private findEffortMenu(): HTMLElement | null {
-    for (const menu of this.config.doc.querySelectorAll<HTMLElement>('[role="menu"]')) {
+    const root = this.config.doc
+    /* v8 ignore next -- SSR guard */
+    if (root === undefined) return null
+    for (const menu of root.querySelectorAll<HTMLElement>('[role="menu"]')) {
       if (menu.querySelector(RADIO_ROLE) !== null) return menu
     }
     return null
@@ -169,6 +174,8 @@ export class EffortMenuBridge {
     this.menu = menu
     this.radios = radios
     const doc = this.config.doc
+    /* v8 ignore next -- SSR guard */
+    if (doc === undefined) return
     const count = radios.length
 
     const section = doc.createElement('div')
