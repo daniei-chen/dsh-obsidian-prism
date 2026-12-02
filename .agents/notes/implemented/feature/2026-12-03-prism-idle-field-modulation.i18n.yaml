@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
+# side as of the last confirmed-consistent state. Both languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-03-prism-idle-field-modulation.md
+2026-12-03-prism-idle-field-modulation.md: 2eced9cde76312a9dfd7b171604682f67205b5a6
+2026-12-03-prism-idle-field-modulation.zh.md: b236cc56ca1a6d4c1e3ee3ae225a9369b3a2a02f

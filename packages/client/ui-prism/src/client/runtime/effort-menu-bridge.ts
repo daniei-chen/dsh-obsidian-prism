@@ -91,7 +91,10 @@ export class EffortMenuBridge {
     else run()
   }
 
-  /** Apply a new enabled flag without re-creating the observer. */
+  /**
+   * Apply a new enabled flag without re-creating the observer.
+   * @param config Fields to merge into the live configuration.
+   */
   configure(config: Partial<EffortMenuBridgeConfig>): void {
     Object.assign(this.config, config)
     if (!this.config.enabled) this.teardown()

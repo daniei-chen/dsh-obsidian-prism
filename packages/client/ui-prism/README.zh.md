@@ -8,7 +8,7 @@
 
 宿主端注册 `ui-prism` 设置、启动防闪注入和本地 `/prism-api/*` 网关。浏览器端使用 Harness 主题变量、插槽、语言、会话及设置，不替换 Harness 设置外壳、侧栏、会话布局、输入框、工作区和权限控件。“跟随宿主”的表面颜色在原生 `body` 变量作用域内解析，包括浅色弹窗及仪表盘浮层。Prism 所拥有的操作填充及悬停颜色与文字搭配时保持至少 4.5:1 对比度；这不代表全部应用控件或自定义宿主主题均已通过可访问性验收。参见[表面及操作颜色决策](../../../.agents/notes/implemented/bug-fix/2026-11-30-prism-host-surface-scope.zh.md)。
 
-上下文遥测使用原生 `conversation.input.context` 插槽，保留发送按钮旁的 28px 入口。用量、缓存和小鲸视图在弹出面板中展示，不增加工具栏统计条。关闭遥测或主题会注销该贡献，由原生上下文控件恢复显示。**该插槽由宿主声明，官方 `@deepseek-ai/dsh@0.2.2-rc.5` 并未声明它**（它的 `ContextMeter` 直接硬编码在 composer dock 内，不走 slot），因此在官方宿主上这一控件不会渲染，上下文用量由宿主自带的 dock 控件承担；数据通道（`contextPressure`、`contextBreakdown`、`useUsage`）同样只能经 slot 注册获得，无法用 DOM 注入替代。详见 [宿主锚点测绘](../../../PRISM-HOST-ANCHORS.zh.md#五遥测条为什么不出现结构性问题) 与 [通道矩阵](../../../PRISM-CHANNEL-MATRIX.zh.md)。模型徽标复用原生箭头位置。主题不提供改变布局的 Sidebar Studio/Chat/Pure 模式，也不提供仅有配置而没有执行能力的更新／归档开关；导入会忽略这些旧字段。更新遵循 Harness 部署方式，会话归档由宿主管理。
+上下文遥测使用原生 `conversation.input.context` 插槽，保留发送按钮旁的 28px 入口。用量、缓存和小鲸视图在弹出面板中展示，不增加工具栏统计条。关闭遥测或主题会注销该贡献，由原生上下文控件恢复显示。**该插槽由宿主声明，官方 `@deepseek-ai/dsh@0.2.2-rc.5` 并未声明它**（它的 `ContextMeter` 直接硬编码在 composer dock 内，不走 slot），因此在官方宿主上这一控件不会渲染，上下文用量由宿主自带的 dock 控件承担；数据通道（`contextPressure`、`contextBreakdown`、`useUsage`）同样只能经 slot 注册获得，无法用 DOM 注入替代。详见 [宿主锚点测绘](../../../PRISM-HOST-ANCHORS.zh.md#五运行时关键错配conversationinputcontext) 与 [通道矩阵](../../../PRISM-CHANNEL-MATRIX.zh.md)。模型徽标复用原生箭头位置。主题不提供改变布局的 Sidebar Studio/Chat/Pure 模式，也不提供仅有配置而没有执行能力的更新／归档开关；导入会忽略这些旧字段。更新遵循 Harness 部署方式，会话归档由宿主管理。
 
 模型选项徽标限定在原生选模器内，通过绝对定位放入现有末端 `data-model-indicator` 位置；选中行保留原生勾选标记。原生工具栏控件和其中的菜单行保留宿主定义的高度。补全与命令列表不受影响。默认会话装饰只改变绘制，不更改原生文档流间距；Prism 不自动启用紧凑模式或 CJK 度量覆盖。推理滑块默认使用上游 auto 模式，遇到外部滑块时让位，禁用时恢复原生控件。手动代码折叠控件脱离标题栏文档流，位于原生复制操作旁，公开展开状态，并在禁用时移除所属标记。
 
