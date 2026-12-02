@@ -286,3 +286,22 @@ data-ag-prism-thought-view     = "immersive"   （写在正文节点上）
 
 `ai` 档才走 OpenAI 兼容上游，profile 存在同一文件的 `profiles[].{id,name,baseUrl,apiKey,model}`，`isKeylessAllowedEndpoint` 明确放行 keyless 的 `127.0.0.1`，所以本地 mock 可用。
 因此判断这一项是否健康，要分两层看：**DOM 接管**看 `data-ag-prism-thought-rendered` 有没有出现；**翻译产物**看正文的 CJK 比例。两者会分离，混在一起看就会得出错误结论。
+
+### 7.7 发送消息后页面失去响应：已排除三个假设
+
+现象：点「发送消息」之后约 10 秒内，`Runtime.evaluate` 与 `Page.captureScreenshot` **同时**超时，但 CPU profile 显示 6510/6510 采样是 idle、`Profiler.stop` 正常返回；磁盘 `sessions/` 也没有新增，说明这一轮请求没走完。
+
+为了不等它自己好，做了三组对照，每组都是"改配置 → 停服务 → 杀掉 Chrome → 新 token → 重新导航 → 发送 → +10s 截图"：
+
+| 组 | `thoughtTranslate` | `sidebarNavFold` | mock | 结果 |
+|---|---|---|---|---|
+| A | `machine` | `on` | 原进程 | 卡死 |
+| B | `off` | `on` | 原进程 | 卡死 |
+| C | `off` | `on` | **重启后** | 卡死 |
+| D | `off` | `off` | 重启后 | 卡死 |
+
+所以可以排除：**不是思维链翻译**、**不是侧边栏 fold**、**不是 mock 进程状态**。这三者是当时唯一新增的变量，全排掉之后，"卡死"与 Prism 的开关无关。
+
+在拿到 `Profiler.stop` 之外的第二类证据（例如 `Page.startScreencast` 的帧，或主线程任务队列快照）之前，不把它记为 Prism 的缺陷，也不拿它当 fold 验证失败的借口——它只是让"发消息造会话"这条路暂时不可用。
+
+顺带记一个环境事实：**空会话不落盘**。连点 6 次「新建会话」后侧边栏项数仍是 3；伪造会话目录会被 `assertStoredIdentity` 拒绝（文件内 header id 必须与目录名一致），且会连带让 workspace 服务无法激活。所以 fold 那条要真验，得先解决上面这个发送问题。
