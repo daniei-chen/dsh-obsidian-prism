@@ -10,7 +10,7 @@ Thank you for contributing to the DeepSeek Harness port of [Obsidian Prism](http
 
 ## Engineering & Hygiene Rules
 
-- **Zero Crab / Brand Purity (R2)**: Never reintroduce legacy non-whale mascot identifiers, crab CSS/DOM hooks, legacy brand attributes, or crab SVG assets. Keep DeepSeek Whale branding (`whale` / `Deepy`) intact (note: `#D97757` in `warm` palette tokens is an unrelated UI accent hex, not a crab sprite).
+- **Pinned companion rig**: The whale uses the DeepSeek-blue Deepy artwork. Crab, cat, dragon and crew modes come from the pinned upstream `dual-mascot-rig.js`; update their interaction source, license notice and fixed commit together.
 - **DOM & CSS Purity**: Never use `innerHTML`, `outerHTML`, or `insertAdjacentHTML`; never use `:has(...)` selectors or non-ASCII bytes in `src/client/styles/*.css`.
 - **Client Bundle Purity**: `src/client/**` must only import browser-safe dependencies and interact with host services through Cordis (`ctx.theme`, `ctx.slots`, `ctx.settingsScope`, `ctx.locale`) or authenticated `/prism-api/*` calls.
 - **Single-Line Markdown Paragraphs**: Every prose paragraph in `.md` files under `packages/client/ui-prism/` must occupy one physical line (`pnpm run verify-md-wrap`), and `README.md` / `README.zh.md` must maintain structural parity (`pnpm run verify-translation-pairing`).

@@ -2,8 +2,10 @@
 import { createElement } from 'react'
 import { version } from '../package.json'
 import type { Context } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/dsh-plugin-manager/remote'
 import { createPrismStore } from '../../packages/client/ui-prism/src/client/store.ts'
 import { PrismSettingsSection } from '../../packages/client/ui-prism/src/client/ui/PrismSettingsSection.tsx'
+import { PrismPluginTab } from '../../packages/client/ui-prism/src/client/ui/PrismPluginTab.tsx'
 import { PrismGeneralRow } from '../../packages/client/ui-prism/src/client/ui/PrismGeneralRow.tsx'
 import { PrismWhaleEmblem } from '../../packages/client/ui-prism/src/client/ui/PrismWhaleEmblem.tsx'
 import { PrismTelemetryView } from '../../packages/client/ui-prism/src/client/ui/PrismTelemetryBar.tsx'
@@ -17,6 +19,7 @@ import { clearSpringCssVars, syncSpringCssVars } from '../../packages/client/ui-
 import { createPrismSettingsMutationLane } from '../../packages/client/ui-prism/src/client/runtime/settings-mutation-lane.ts'
 import { createPrismSettingsWindowSync } from '../../packages/client/ui-prism/src/client/runtime/settings-window-sync.ts'
 import { resolvePrismLocale, translatePrism } from '../../packages/client/ui-prism/src/shared/i18n.ts'
+import { findPrismPluginUpdate } from '../../packages/client/ui-prism/src/shared/prism-release.ts'
 import { OmniPaneHandoff } from '../../packages/client/ui-prism/src/client/runtime/omni-pane-handoff.ts'
 import { buildSummaryFallbackRollup } from '../../packages/client/ui-prism/src/client/runtime/usage-core.ts'
 import { NativePrismSettings } from './settings.ts'
@@ -55,6 +58,28 @@ export function apply(ctx: Context): void {
   const { slots, theme, locale } = ctx
   const form = ctx.configForms.get('ui-prism')
   const settings = new NativePrismSettings(form)
+  const releaseActions = {
+    async check(currentVersion) {
+      return { candidate: await findPrismPluginUpdate(currentVersion), pendingVersion: null, managed: true }
+    },
+    async install(version) {
+      const candidate = await findPrismPluginUpdate(VERSION)
+      if (candidate?.version !== version) throw new Error('The Prism release changed. Check for updates again.')
+      const packageVersion = version.startsWith('v') ? version.slice(1) : version
+      const answer = await ctx.remote.pluginManager.installBundle(candidate.downloadUrl, {
+        enabled: true,
+        saveExact: true,
+        expected: { name: PACKAGE, version: packageVersion },
+      })
+      if (!answer.ok) throw new Error(answer.error.message)
+      const result = answer.value
+      if (!result.changed || result.bundle !== PACKAGE || result.version !== packageVersion
+        || (result.application !== 'applied' && result.application !== 'restart-required')) {
+        throw new Error('Harness did not confirm the Prism package update.')
+      }
+      return { version, restartRequired: result.application === 'restart-required' }
+    },
+  }
   const store = createPrismStore()
   const telemetryStore = createPrismStore()
   const homeStore = createPrismStore()
@@ -191,13 +216,16 @@ export function apply(ctx: Context): void {
     },
   }, props => createElement(PrismSettingsSection, {
     ...props,
-    managePlugin: () => {
-      const navigation = ctx.get('pluginNavigation')
-      if (!navigation) throw new Error('The native Harness plugin manager is not available in this profile.')
-      props.close()
-      navigation.openBundle(PACKAGE)
-    },
+    pluginUpdates: releaseActions,
   })))
+  slots.inject('settings.plugins.tab', () => slots.register({
+    name: 'settings.plugins.tab',
+    id: 'prism-updates',
+    order: 20,
+    label: () => translatePrism(resolvePrismLocale(settings.getSettings().language, locale.getSnapshot().active), 'navTitle'),
+    store,
+    inject: actions => { rootActions = actions; syncActions(actions); return { releaseActions } },
+  }, PrismPluginTab))
   slots.inject('settings.general.item', () => slots.register({ name: 'settings.general.item', id: 'prism-quick', order: 15, store,
     inject: actions => { rootActions = actions; syncActions(actions); return { setEnabled: enabled => settings.setField('enabled', enabled), applyPreset: preset => settings.applyPreset(preset) } },
   }, PrismGeneralRow))

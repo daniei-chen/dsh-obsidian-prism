@@ -11,16 +11,16 @@
 在 Harness 侧栏打开「插件」，通过安装入口填写本插件 `.tgz` 文件的绝对路径，或指向该 `.tgz` 的发行链接。也可以使用现有 Harness 的 CLI：
 
 ```powershell
-dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.1-rc.3.tgz"
+dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.1-rc.4.tgz"
 ```
 
 Web 版使用自己的 `web` profile。由原生插件管理器决定安装后需要刷新页面还是重启应用。不要运行 `npm start`，也不需要注册 npm 账号。
 
 ## 设置与升级
 
-打开 **设置 → Prism 主题** 管理外观、动效、字体、小鲸和可选模块。这里的「插件详情与升级」返回 Harness 侧栏的本插件详情页；安装、启停、卸载和可用的升级操作由原生插件管理器负责。Prism 不下载或切换整套 Harness。
+打开 **设置 → Prism 主题** 管理外观、动效、字体、桌宠和可选模块。Prism 也会在 **设置 → 插件** 中提供独立标签页，设置页的发行卡可直接检查公开的 GitHub 发行包，并通过 Harness 原生包管理器安装较新的已校验 `.tgz`，无需跳转页面。包的启停和卸载仍在原生插件列表中操作。Prism 不切换整套 Harness。
 
-本地文件和 HTTP tarball 是固定安装来源，原生管理器不会把它们自动变成 npm 更新渠道。需要新版时，可再次安装新 `.tgz`。从本仓库 `plugin` 子目录的 Git 来源安装时，使用原生 Git 更新流程；未来发布到 npm 后可使用原生版本列表。安装来源和可用更新方式以插件详情页为准。
+发行卡会先核对候选标签、确切的压缩包地址、SHA-256 摘要和大小，再交给原生管理器安装。npm 来源仍可使用 Harness 自带的版本列表和 Git 更新流程。
 
 配置保存在现有 Harness profile 的原生配置层；会话、密钥、工作区和其他插件继续由原应用管理。同时启用多款全局主题会产生样式覆盖，测试 Prism 时应通过原生界面选择要启用的主题。
 

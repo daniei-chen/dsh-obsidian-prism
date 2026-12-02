@@ -406,11 +406,7 @@ export function PrismTelemetryView({
           </div>
           <div className={css.metaRow}>
             <span>{t('vialCardLatestRate')}</span>
-            <span className={css.metaValue}>{formatTpsRate(telemetry.latestTps)}</span>
-          </div>
-          <div className={css.metaRow}>
-            <span>TPS</span>
-            <span className={css.metaValue}>{formatTpsRate(telemetry.tps)}</span>
+            <span className={css.metaValue}>{formatTpsRate(telemetry.latestTps ?? telemetry.tps)}</span>
           </div>
           <div className={css.metaRow}>
             <span>{t('homeKpiTokens')}</span>
@@ -437,8 +433,8 @@ export function PrismTelemetryView({
           <div className={css.pvMain}>
             <div className={css.heading}>
               <h2 className={css.headingTitle}>{t('vialCardContextWindow')}</h2>
-              {hasOccupancy && <span className={css.pvActs}>
-                <button
+              <span className={css.pvActs}>
+                {hasOccupancy && <button
                   type="button"
                   className={css.pvCmp}
                   data-ag-pulse-compact="1"
@@ -449,7 +445,7 @@ export function PrismTelemetryView({
                   onClick={handleInsertCompact}
                 >
                   /compact
-                </button>
+                </button>}
                 <button
                   type="button"
                   className={css.pvBtn}
@@ -459,7 +455,7 @@ export function PrismTelemetryView({
                 >
                   {t('contextOceanView')}
                 </button>
-              </span>}
+              </span>
             </div>
 
             <div className={css.summary}>
@@ -468,15 +464,16 @@ export function PrismTelemetryView({
               {!hasOccupancy && hasUse && <span>{`${formatTelemetryTokens(reportedTokens)} tok · ${t('vialCardUsed')}`}</span>}
             </div>
 
-            {hasOccupancy && contextView === 'ocean' && (
+            {contextView === 'ocean' && (
               <div
                 aria-hidden="true"
                 className={css.ocean}
                 data-prism-context-ocean=""
+                data-context-unavailable={hasOccupancy ? undefined : '1'}
                 data-motion={effectiveMotion}
                 data-calm={telemetry.usedFraction < 0.1 ? '1' : undefined}
                 data-critical={telemetry.critical ? '1' : undefined}
-                style={{ '--prism-depth': `${telemetry.usedFraction * 100}%` } as CSSProperties}
+                style={hasOccupancy ? { '--prism-depth': `${telemetry.usedFraction * 100}%` } as CSSProperties : undefined}
               >
                 <div className={css.oceanWater} data-prism-context-wave="">
                   <span className={css.oceanWake} />

@@ -6,7 +6,7 @@
  * Fonts (+ local font picker, clear buttons & CSS sanitizer feedback), Deepy Whale
  * Casting Stage pose selector, Thought Translator Workbench, Beta Lab, Config & About
  * (sanitized JSON Export/Download &
- * File/Paste Import/Reset, DeepSeek Whale R2 notice, upstream MIT credits, and
+ * File/Paste Import/Reset, companion attribution, upstream MIT credits, and
  * GPL-3.0 Section 7 attribution to Obsidian Prism / @RMvdesi).
  */
 
@@ -37,7 +37,7 @@ import { isScenePresetActive, type createPrismStore } from '../store.ts'
 import { resolveEffectiveMotionLevel } from '../theme-tokens.ts'
 import { AnimatedIcon } from './AnimatedIcon.tsx'
 import { PrismWhaleEmblem } from './PrismWhaleEmblem.tsx'
-import { PrismReleaseCard } from './PrismPluginTab.tsx'
+import { PrismReleaseCard, type PrismReleaseActions } from './PrismPluginTab.tsx'
 import { callPrismApi } from '../runtime/prism-api.ts'
 import type { RunPrismSettingsOperation, PrismSettingsRevisionCallbacks } from '../runtime/settings-mutation-lane.ts'
 import type { PrismServiceArea } from '../runtime/settings-window-sync.ts'
@@ -46,10 +46,10 @@ import css from './PrismSettings.module.css'
 
 /** Injected business callbacks for {@link PrismSettingsSection}. */
 export interface PrismSettingsInjected extends PrismSettingsRevisionCallbacks {
-  /** Open this external package in the owning Harness plugin manager. */
-  managePlugin?: (() => void) | undefined
   /** Distribution version supplied by an external plugin package. */
   pluginVersion?: string | undefined
+  /** Direct update operations supplied by the owning Harness package manager. */
+  pluginUpdates?: PrismReleaseActions | undefined
   /** Plugin-owned mutation lane shared across settings remounts; its signal ends only on plugin disposal. */
   runSettingsOperation: RunPrismSettingsOperation
   /** Persist a single Prism setting key. */
@@ -205,8 +205,8 @@ const PROXY_SYNTAX_RE = /^(?:https?|socks5h?):\/\/[^\s/$.?#].[^\s]*$/i
  */
 export function PrismSettingsSection({
   useStore,
-  managePlugin,
   pluginVersion,
+  pluginUpdates,
   runSettingsOperation,
   captureServiceRevision,
   beginServiceRead,
@@ -1179,7 +1179,7 @@ export function PrismSettingsSection({
         </div>
       </div>
 
-      <PrismReleaseCard locale={locale} managePlugin={managePlugin} version={pluginVersion} />
+      <PrismReleaseCard locale={locale} version={pluginVersion} releaseActions={pluginUpdates} />
 
       <div className={css.tabs} role="tablist" aria-label={t('panelTitle')}>
         {SETTINGS_TABS.map(([id, labelKey, iconName], index) => (
@@ -1951,23 +1951,24 @@ export function PrismSettingsSection({
 
             <div className={css.row}>
               <span className={css.rowTitle}>{t('mascotTitle')}</span>
-              <div className={css.segmented}>
+              <select
+                className={css.select}
+                aria-label={t('mascotTitle')}
+                data-prism-mascot-select=""
+                value={settings.mascot}
+                onChange={(event) => { setField('mascot', event.target.value as PrismSettings['mascot']) }}
+              >
                 {([
                   ['whale', 'mascotWhale'],
+                  ['clawd', 'mascotClawd'],
+                  ['cat', 'mascotCat'],
+                  ['dragon', 'mascotDragon'],
+                  ['crew', 'mascotCrew'],
                   ['off', 'mascotOff'],
-                ] as const).map(([val, key]) => (
-                  <button
-                    key={val}
-                    type="button"
-                    className={clsx(css.segBtn, settings.mascot === val && css.segBtnActive)}
-                    aria-pressed={settings.mascot === val}
-                    data-prism-mascot-opt={val}
-                    onClick={() => { setField('mascot', val) }}
-                  >
-                    {t(key)}
-                  </button>
+                ] as const).map(([value, key]) => (
+                  <option key={value} value={value}>{t(key)}</option>
                 ))}
-              </div>
+              </select>
             </div>
 
             <div className={css.row}>

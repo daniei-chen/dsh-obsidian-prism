@@ -237,6 +237,7 @@ export class WorkbenchEnhancer {
   syncAll(): void {
     /* v8 ignore next -- destroyed/SSR/disabled guard */
     if (this.destroyed || this.doc === undefined || !this.settings.enabled) return
+    this.syncHostAnchors(this.doc)
     this.syncComposer(this.doc)
     this.syncSidebarNavFold(this.doc)
     this.syncSidebarGlidePill(this.doc)
@@ -381,6 +382,54 @@ export class WorkbenchEnhancer {
       return raw
     }
     return this.settings.motionLevel
+  }
+
+  /**
+   * Adapt the shipped rc.5 slot tree to the stable marker contract used by the
+   * Prism styles and enhancements. Older Harness builds already expose these
+   * markers; the newer shell renders the same regions through `data-slot`.
+   */
+  private syncHostAnchors(doc: Document): void {
+    const rootSlot = doc.querySelector<HTMLElement>('[data-slot="sidebar"]')
+    const visibleRoot = rootSlot?.firstElementChild instanceof HTMLElement
+      ? rootSlot.firstElementChild
+      : null
+    if (doc.querySelector('[data-sidebar-root]') === null && visibleRoot !== null) {
+      this.replaceHostAnchor(doc, 'root', visibleRoot, ['data-sidebar-root'])
+      const width = visibleRoot.getBoundingClientRect().width
+      if (width > 0 && width < 140) {
+        visibleRoot.setAttribute('data-sidebar-collapsed', 'true')
+      } else {
+        visibleRoot.removeAttribute('data-sidebar-collapsed')
+      }
+    }
+
+    const workspaceSlot = doc.querySelector<HTMLElement>('[data-slot="sidebar.workspaces"]')
+    const visibleWorkspaces = workspaceSlot?.firstElementChild instanceof HTMLElement
+      ? workspaceSlot.firstElementChild
+      : null
+    if (doc.querySelector('[data-sidebar-workspaces]') === null && visibleWorkspaces !== null) {
+      this.replaceHostAnchor(doc, 'workspaces', visibleWorkspaces, ['data-sidebar-workspaces'])
+    }
+  }
+
+  private replaceHostAnchor(
+    doc: Document,
+    kind: 'root' | 'workspaces',
+    next: HTMLElement,
+    hostAttributes: readonly string[],
+  ): void {
+    for (const previous of doc.querySelectorAll<HTMLElement>(
+      `[data-ag-prism-sidebar-anchor="${kind}"]`,
+    )) {
+      if (previous === next) continue
+      for (const attribute of [...hostAttributes, 'data-sidebar-collapsed']) {
+        previous.removeAttribute(attribute)
+      }
+      previous.removeAttribute('data-ag-prism-sidebar-anchor')
+    }
+    next.setAttribute('data-ag-prism-sidebar-anchor', kind)
+    for (const attribute of hostAttributes) next.setAttribute(attribute, '')
   }
 
   private syncComposer(doc: Document): void {
@@ -747,6 +796,12 @@ export class WorkbenchEnhancer {
     if (this.doc === undefined) return
     this.doc.documentElement.removeAttribute('data-ag-cs-win-blur')
     this.doc.documentElement.removeAttribute('data-ag-cs-active-turn')
+    for (const anchor of this.doc.querySelectorAll<HTMLElement>('[data-ag-prism-sidebar-anchor]')) {
+      anchor.removeAttribute('data-sidebar-root')
+      anchor.removeAttribute('data-sidebar-workspaces')
+      anchor.removeAttribute('data-sidebar-collapsed')
+      anchor.removeAttribute('data-ag-prism-sidebar-anchor')
+    }
     for (const btn of this.doc.querySelectorAll('.ag-cs-code-fold-btn')) btn.remove()
     for (const el of this.doc.querySelectorAll('[data-ag-cs-code-actions]')) el.removeAttribute('data-ag-cs-code-actions')
     for (const block of this.doc.querySelectorAll('.md-code-block[data-ag-cs-code-folded]')) {

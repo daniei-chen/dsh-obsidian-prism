@@ -10,44 +10,53 @@ import css from './PrismPluginTab.module.css'
 
 const copy = {
   'zh-CN': {
-    description: '适配 DeepSeek Harness 的光学主题，带有像素小鲸、原生推理滑条和上下文海浪。',
+    description: '适配 DeepSeek Harness 的光学主题，带有 DeepSeek 蓝色小鲸、可选桌宠、原生推理滑条和上下文海浪。',
     version: '当前版本', channel: '升级渠道', preview: '实测版',
     releases: '发行记录', check: '检查更新', checking: '正在检查…', install: '安装更新', installing: '正在安装…',
-    verified: '已是当前渠道的最新版。', available: '可更新至', ready: '新版已安装，下次启动时生效。',
+    verified: '已是当前渠道的最新版。', available: '可更新至', ready: '新版已安装。', readyRestart: '新版已安装，重启 Harness 后生效。',
     failure: '更新操作失败，请重试。', download: '下载更新包',
   },
   'zh-TW': {
-    description: '為 DeepSeek Harness 打造的光學主題，包含像素小鯨、原生推理滑桿和上下文海浪。',
+    description: '為 DeepSeek Harness 打造的光學主題，包含 DeepSeek 藍色小鯨、可選桌寵、原生推理滑桿和上下文海浪。',
     version: '目前版本', channel: '更新管道', preview: '實測版',
     releases: '發行紀錄', check: '檢查更新', checking: '正在檢查…', install: '安裝更新', installing: '正在安裝…',
-    verified: '已是目前管道的最新版。', available: '可更新至', ready: '新版已安裝，下次啟動時生效。',
+    verified: '已是目前管道的最新版。', available: '可更新至', ready: '新版已安裝。', readyRestart: '新版已安裝，重新啟動 Harness 後生效。',
     failure: '更新操作失敗，請重試。', download: '下載更新套件',
   },
   en: {
-    description: 'An optical theme for DeepSeek Harness, with a pixel whale, native reasoning slider, and context wave.',
+    description: 'An optical theme for DeepSeek Harness, with the DeepSeek-blue whale, selectable companions, native reasoning slider, and context wave.',
     version: 'Installed version', channel: 'Update channel', preview: 'Preview',
     releases: 'Release notes', check: 'Check for updates', checking: 'Checking…', install: 'Install update', installing: 'Installing…',
-    verified: 'You have the latest version for this channel.', available: 'Update available', ready: 'Update installed. Restart the app to use it.',
+    verified: 'You have the latest version for this channel.', available: 'Update available', ready: 'Update installed.', readyRestart: 'Update installed. Restart Harness to use it.',
     failure: 'The update could not be completed. Try again.', download: 'Download update',
   },
 }
 
-type PrismPluginTabProps = PropsRuntime<'settings.plugins.tab'> & PropsStore<ReturnType<typeof createPrismStore>>
+type PrismPluginTabProps = PropsRuntime<'settings.plugins.tab'>
+  & PropsStore<ReturnType<typeof createPrismStore>>
+  & { releaseActions?: PrismReleaseActions | undefined }
 
-export function PrismPluginTab({ useStore }: PrismPluginTabProps) {
+export function PrismPluginTab({ useStore, releaseActions }: PrismPluginTabProps) {
   const locale = useStore(state => state.localeCode)
-  return <PrismReleaseCard locale={locale} />
+  return <PrismReleaseCard locale={locale} releaseActions={releaseActions} />
 }
 
-export function PrismReleaseCard({ locale, managePlugin, version = PRISM_RELEASE }: {
+/** Native profile install and update operations supplied by the Harness plugin manager. */
+export interface PrismReleaseActions {
+  check: (currentVersion: string) => Promise<PrismUpdateStatus>
+  install: (version: string) => Promise<{ version: string; restartRequired: boolean }>
+}
+
+export function PrismReleaseCard({ locale, version = PRISM_RELEASE, releaseActions }: {
   locale: PrismLocaleCode
-  managePlugin?: (() => void) | undefined
   version?: string | undefined
+  releaseActions?: PrismReleaseActions | undefined
 }) {
   const text = locale === 'zh-CN' || locale === 'zh-TW' ? copy[locale] : copy.en
   const [status, setStatus] = useState<PrismUpdateStatus>()
   const [operation, setOperation] = useState<'checking' | 'installing' | null>(null)
   const [failed, setFailed] = useState(false)
+  const [restartRequired, setRestartRequired] = useState(false)
   const pending = status?.pendingVersion
   const candidate = status?.candidate
 
@@ -55,7 +64,9 @@ export function PrismReleaseCard({ locale, managePlugin, version = PRISM_RELEASE
     setOperation('checking')
     setFailed(false)
     try {
-      setStatus(await callPrismApi<PrismUpdateStatus>('/prism-api/update/check'))
+      setStatus(releaseActions === undefined
+        ? await callPrismApi<PrismUpdateStatus>('/prism-api/update/check')
+        : await releaseActions.check(version))
     } catch {
       setFailed(true)
     } finally {
@@ -67,8 +78,15 @@ export function PrismReleaseCard({ locale, managePlugin, version = PRISM_RELEASE
     setOperation('installing')
     setFailed(false)
     try {
-      const updated = await callPrismApi<{ version: string }>('/prism-api/update/install', { body: { version } })
-      setStatus({ candidate: null, pendingVersion: updated.version, managed: true })
+      if (releaseActions === undefined) {
+        const updated = await callPrismApi<{ version: string }>('/prism-api/update/install', { body: { version } })
+        setRestartRequired(true)
+        setStatus({ candidate: null, pendingVersion: updated.version, managed: true })
+      } else {
+        const updated = await releaseActions.install(version)
+        setRestartRequired(updated.restartRequired)
+        setStatus({ candidate: null, pendingVersion: updated.version, managed: true })
+      }
     } catch {
       setFailed(true)
     } finally {
@@ -94,16 +112,15 @@ export function PrismReleaseCard({ locale, managePlugin, version = PRISM_RELEASE
         </dl>
         <div className={css.actions}>
           <div className={css.buttons}>
-            <button className={css.link} type="button" disabled={operation !== null} onClick={() => { if (managePlugin) managePlugin(); else void check() }}>
-              {managePlugin ? (locale === 'zh-CN' ? '插件详情与升级' : locale === 'zh-TW' ? '外掛詳細與更新' : 'Plugin details and updates')
-                : operation === 'checking' ? text.checking : text.check}
+            <button className={css.link} type="button" disabled={operation !== null} onClick={() => { void check() }}>
+              {operation === 'checking' ? text.checking : text.check}
             </button>
             <a className={css.link} href={PRISM_RELEASES_URL} target="_blank" rel="noopener noreferrer">
               {text.releases}<span aria-hidden="true">↗</span>
             </a>
           </div>
           {failed ? <p role="alert">{text.failure}</p>
-            : pending ? <p role="status">{pending} · {text.ready}</p>
+            : pending ? <p role="status">{pending} · {restartRequired ? text.readyRestart : text.ready}</p>
               : status?.candidate === null ? <p role="status">{text.verified}</p> : null}
           {candidate && !pending && <div className={css.buttons}>
             <span role="status">{text.available} {candidate.version}</span>

@@ -43,7 +43,7 @@ it('retains every scenery selection and the independent home glow through config
   }
 })
 
-it('decorates the resident composer without focusable controls, timers, or an external asset request', () => {
+it('uses the upstream habitat sprite without extra focus targets, timers, or external asset requests', () => {
   vi.useFakeTimers()
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
   const card = document.createElement('div')
@@ -54,21 +54,19 @@ it('decorates the resident composer without focusable controls, timers, or an ex
   try {
     controller.configure(config)
     controller.attach()
-    const prop = card.querySelector<HTMLImageElement>('.ag-v2-habitat-prop')!
-    const frame = card.querySelector('.ag-v2-habitat-frame')!
+    const prop = card.querySelector<HTMLElement>('.ag-v2-habitat-prop')!
     expect(prop.getAttribute('data-habitat-mode')).toBe('crystal')
-    expect(frame.getAttribute('data-habitat-light')).toBe('prism')
-    expect(frame.getAttribute('aria-hidden')).toBe('true')
-    expect(prop.src).toBe(DEEPY_HABITAT_ART.crystal)
-    expect(prop.alt).toBe('')
+    expect(prop.getAttribute('data-habitat-light')).toBe('prism')
+    expect(prop.getAttribute('aria-hidden')).toBe('true')
+    expect(prop.style.backgroundImage).toContain('data:image/svg+xml')
     expect(prop.tabIndex).toBe(-1)
     expect(vi.getTimerCount()).toBe(0)
     controller.syncStageState()
     expect(card.querySelectorAll('.ag-v2-habitat-prop')).toHaveLength(1)
     controller.configure({ ...config, habitat: 'off' })
-    expect(card.querySelector('.ag-v2-habitat-frame')).toBeNull()
+    expect(prop.style.display).toBe('none')
     controller.configure({ ...config, habitat: 'lamp' })
-    expect(card.querySelector('[data-habitat-light="warm"]')).not.toBeNull()
+    expect(prop.getAttribute('data-habitat-light')).toBe('warm')
   } finally {
     controller.destroy()
   }

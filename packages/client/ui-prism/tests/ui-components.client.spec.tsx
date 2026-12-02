@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { createPrismStore } from '../src/client/store.ts'
 import { PrismGeneralRow } from '../src/client/ui/PrismGeneralRow.tsx'
 import { PrismOverlay } from '../src/client/ui/PrismOverlay.tsx'
+import { PrismReleaseCard } from '../src/client/ui/PrismPluginTab.tsx'
 import { PrismSettingsSection } from '../src/client/ui/PrismSettingsSection.tsx'
 import { DEFAULT_PRISM_SETTINGS } from '../src/shared/schema.ts'
 import { translatePrism } from '../src/shared/i18n.ts'
@@ -43,6 +44,28 @@ function stubRuntimeProps() {
 }
 
 describe('ui-prism React slot components', () => {
+  it('checks and installs package updates directly from native Prism settings', async () => {
+    const candidate = { version: 'v0.0.1-rc.4', downloadUrl: 'https://example.test/prism.tgz' }
+    const check = vi.fn(async () => ({ candidate, pendingVersion: null, managed: true }))
+    const install = vi.fn(async () => ({ version: candidate.version, restartRequired: true }))
+
+    render(
+      <PrismReleaseCard
+        locale="en"
+        version="v0.0.1-rc.3"
+        releaseActions={{ check, install }}
+      />,
+    )
+
+    fireEvent.click(screen.getByText('Check for updates'))
+    expect(await screen.findByText(`Update available ${candidate.version}`)).toBeTruthy()
+    expect(check).toHaveBeenCalledWith('v0.0.1-rc.3')
+
+    fireEvent.click(screen.getByText('Install update'))
+    expect(await screen.findByText(`${candidate.version} · Update installed. Restart Harness to use it.`)).toBeTruthy()
+    expect(install).toHaveBeenCalledWith(candidate.version)
+  })
+
   it('shows rejected quick-setting saves and ignores an older failure after a newer action', async () => {
     const { instance, runtime } = stubRuntimeProps()
     instance.actions.syncEnvironment('en', 'dark')
@@ -219,8 +242,11 @@ describe('ui-prism React slot components', () => {
     expect(setField).toHaveBeenCalledWith('smoothCaret', false)
     fireEvent.click(screen.getByText('Instant'))
     expect(setField).toHaveBeenCalledWith('scrollBottomMotion', 'instant')
-    fireEvent.click(screen.getByText('Deepy Whale'))
+    fireEvent.change(screen.getByLabelText('Desktop companions'), { target: { value: 'whale' } })
     expect(setField).toHaveBeenCalledWith('mascot', 'whale')
+    fireEvent.change(screen.getByLabelText('Desktop companions'), { target: { value: 'crew' } })
+    expect(setField).toHaveBeenCalledWith('mascot', 'crew')
+    fireEvent.change(screen.getByLabelText('Desktop companions'), { target: { value: 'whale' } })
     fireEvent.change(screen.getByLabelText('Whale Habitat'), { target: { value: 'crystal' } })
     expect(setField).toHaveBeenCalledWith('mascotHabitat', 'crystal')
     fireEvent.click(screen.getByText('Spout'))

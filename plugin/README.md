@@ -11,16 +11,16 @@ The target interface is Harness `0.2.2-rc.5`. Prism is based on [RMvdesi's Obsid
 Open **Plugins** in the Harness sidebar and enter the absolute path to this plugin's `.tgz`, or its release download URL. The existing Harness CLI can also install it:
 
 ```powershell
-dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.1-rc.3.tgz"
+dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.1-rc.4.tgz"
 ```
 
 The web application uses its own `web` profile. The native manager determines whether installation needs a page refresh or application restart. Do not run `npm start`; an npm account is not required.
 
 ## Settings and updates
 
-Open **Settings → Prism Theme** to manage appearance, motion, fonts, the whale and optional modules. **Plugin details and updates** opens this package in the native sidebar plugin manager. The native manager owns installation, activation, removal and available update actions. Prism does not download or switch the entire Harness application.
+Open **Settings → Prism Theme** to manage appearance, motion, fonts, companions and optional modules. Prism also contributes a tab under **Settings → Plugins**, and its release card checks public GitHub releases and installs a newer verified `.tgz` through Harness's native package manager without leaving the settings card. Enabling, disabling and removing the package remain available in the native plugin list. Prism does not switch the entire Harness application.
 
-Local files and HTTP tarballs are fixed sources; the native manager does not turn them into npm update channels. Install the next `.tgz` to update. A Git installation from this repository's `plugin` subdirectory uses native Git updates; an npm publication can use the native version list. The plugin details page identifies the source and its available update method.
+The release card verifies the candidate tag, exact tarball URL, SHA-256 digest and size before asking the native manager to install it. npm registries can continue to use Harness's native version and Git update paths.
 
 Configuration stays in the current Harness profile's native layer. The existing application continues to manage sessions, credentials, workspaces and other plugins. Multiple enabled global themes can override one another; choose the active theme through the native interface when testing Prism.
 

@@ -4,7 +4,7 @@ Status: implemented
 
 English | [中文](2026-11-30-prism-native-catalog-habitat.zh.md)
 
-The [whale context and native menu decision](2026-12-01-prism-whale-context.md) supersedes the model-picker portion of this note.
+The [whale context and native menu decision](2026-12-01-prism-whale-context.md) supersedes the model-picker portion of this note. The [upstream companion-stage decision](2026-12-02-prism-upstream-companion-stage.md) supersedes its single-whale roster and original-companion exclusion.
 
 ## Problem
 
@@ -22,8 +22,8 @@ Illuminated props adapt the [upstream rig’s lighting](https://github.com/RMvde
 
 ## Consequences
 
-Harness remains the authority for provider metadata, selection, native permissions and session state. Original cat/crab identities are not reintroduced. Static scenery conserves resources; local-time scenery advances on a companion update rather than waking an idle or hidden page. The package README documents configuration and limitations. Unit and built-host browser scenarios cover settings persistence, both model views, focus, narrow geometry and native draft retention; these checks do not establish every platform or genuine-provider behavior.
+Harness remains the authority for provider metadata, selection, native permissions and session state. The pinned upstream rig supplies its whale, crab, cat, dragon and crew roster; Deepy's canvas painter supplies the whale. Static scenery conserves resources; local-time scenery advances on a companion update rather than waking an idle or hidden page. The package README documents configuration and limitations. Unit and built-host browser scenarios cover settings persistence, both model views, focus, narrow geometry and native draft retention; these checks do not establish every platform or genuine-provider behavior.
 
 ## Alternatives considered
 
-Replacing the native model menu would remove the user's ordinary selection path; the additional table instead shares its authoritative operation. Copying the upstream fixed catalog would invent models and capacities unavailable in Harness. Rebuilding the original multi-species scene would conflict with the requested whale identity and native composer clearances. A dedicated habitat clock would wake an idle companion only for decoration; repaint-time selection keeps the existing lifecycle owner.
+Replacing the native model menu would remove the user's ordinary selection path; the additional table instead shares its authoritative operation. Copying the upstream fixed catalog would invent models and capacities unavailable in Harness. A dedicated habitat clock would wake an idle companion only for decoration; repaint-time selection keeps the existing lifecycle owner.

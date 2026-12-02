@@ -100,8 +100,8 @@ export const PRISM_SCROLL_MOTIONS = ['smooth', 'instant'] as const
 /** Supported scroll-to-bottom motion mode. */
 export type PrismScrollMotion = typeof PRISM_SCROLL_MOTIONS[number]
 
-/** Supported mascot values (R2: zero crab; DeepSeek Whale or Off). */
-export const PRISM_MASCOT_MODES = ['whale', 'off'] as const
+/** Selectable native whale or pinned-upstream pixel companion rosters. */
+export const PRISM_MASCOT_MODES = ['whale', 'clawd', 'cat', 'dragon', 'crew', 'off'] as const
 /** Supported mascot mode. */
 export type PrismMascotMode = typeof PRISM_MASCOT_MODES[number]
 
@@ -276,7 +276,7 @@ export interface PrismSettings {
   codeFontCustom: string
   /** Enable programming font ligatures (`calt`, `liga`). */
   codeLigatures: boolean
-  /** Mascot mode (`whale`, `off`; R2 zero crab). */
+  /** Selected companion roster. */
   mascot: PrismMascotMode
   /** Scenery beside Deepy; does not occupy native composer layout space. */
   mascotHabitat: PrismHabitatMode
@@ -377,7 +377,7 @@ export const DEFAULT_PRISM_SETTINGS: Readonly<PrismSettings> = Object.freeze({
 /** Scene preset identifiers. */
 export type PrismScenePresetId = 'ultra' | 'focus' | 'eco'
 
-/** Scene preset patches (R2: `ultra` uses `mascot: 'whale'`, never `'crab'`). */
+/** Scene preset patches; `ultra` keeps the Deepy whale selected. */
 export const SCENE_PRESETS: Readonly<Record<PrismScenePresetId, Partial<PrismSettings>>> = {
   ultra: {
     motionLevel: 'ultra',
@@ -507,15 +507,15 @@ function coerceAmbient(val: unknown): PrismAmbientIntensity | undefined {
 
 function migrateMascot(val: unknown): PrismMascotMode | undefined {
   if (val === 'off' || val === false) return 'off'
-  if (val === 'whale' || val === true) return 'whale'
+  if (val === true || val === 'whale' || val === 'clawd' || val === 'cat' || val === 'dragon' || val === 'crew') {
+    return val === true ? 'whale' : val
+  }
   if (typeof val === 'string') {
     const lower = val.trim().toLowerCase()
-    if (
-      lower === 'crab' || lower === 'dual' || lower === 'minis'
-      || lower === 'quad' || lower === 'quad-minis' || lower.startsWith('r:')
-    ) {
-      return 'whale'
-    }
+    if (lower === 'crab' || lower === 'clawd' || lower === 'r:c1') return 'clawd'
+    if (lower === 'cat' || lower === 'r:k1') return 'cat'
+    if (lower === 'dragon' || lower === 'r:d1') return 'dragon'
+    if (lower === 'dual' || lower === 'minis' || lower === 'quad' || lower === 'quad-minis' || lower.startsWith('r:')) return 'crew'
   }
   return undefined
 }

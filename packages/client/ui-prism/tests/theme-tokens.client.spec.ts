@@ -53,7 +53,9 @@ describe('ui-prism theme token overrides and html[data-ag-cs-*] sync', () => {
 
     const obsidianCrystal = buildPrismTokenOverrides(DEFAULT_PRISM_SETTINGS)
     expect(obsidianCrystal['--dsw-alias-bg-base']).toEqual({ light: '#F4F7FB', dark: '#0B0B0E' })
-    expect(obsidianCrystal['--dsw-specific-sidebar-fill']).toEqual({ light: '#E8EEF6', dark: '#09090B' })
+    expect(obsidianCrystal['--dsw-specific-sidebar-fill']).toBeUndefined()
+    expect(obsidianCrystal['--dsw-specific-sidebar-nav-item-active']).toBeUndefined()
+    expect(obsidianCrystal['--dsw-specific-sidebar-nav-item-hover']).toBeUndefined()
 
     const obsidianAlabaster = buildPrismTokenOverrides({ ...DEFAULT_PRISM_SETTINGS, lightPreset: 'alabaster' })
     expect(obsidianAlabaster['--dsw-alias-bg-base']).toEqual({ light: '#F6F4EE', dark: '#0B0B0E' })
@@ -109,6 +111,7 @@ describe('ui-prism theme token overrides and html[data-ag-cs-*] sync', () => {
     expect(root.getAttribute('data-ag-cs-ligatures')).toBe('1')
     expect(root.getAttribute('data-ag-cs-telemetry')).toBe('on')
     expect(root.getAttribute('data-ag-cs-telemetry-quota')).toBe('both')
+    expect(root.getAttribute('data-ag-cs-perf-mode')).toBe('balanced')
     expect(root.getAttribute('data-ag-cs-target-fps')).toBe('120')
     expect(root.getAttribute('data-ag-cs-effort-slider')).toBe('on')
     expect(root.getAttribute('data-ag-cs-effort-memory')).toBe('off')
@@ -148,6 +151,7 @@ describe('ui-prism theme token overrides and html[data-ag-cs-*] sync', () => {
     expect(root.getAttribute('data-ag-prism-thought-view')).toBe('bilingual')
     clearPrismRootAttributes(root)
     expect(root.hasAttribute('data-ag-cs-sidebar')).toBe(false)
+    expect(root.hasAttribute('data-ag-cs-perf-mode')).toBe(false)
     expect(root.hasAttribute('data-ag-prism-thought-view')).toBe(false)
     expect(root.style.getPropertyValue('--ag-ambient-mul')).toBe('')
   })

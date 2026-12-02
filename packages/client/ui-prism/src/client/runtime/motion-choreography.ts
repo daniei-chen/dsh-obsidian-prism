@@ -2,7 +2,7 @@
  * 4-Tier Motion Choreography & Host Animated Icon Injector (Features #21b-1 & #21b-2).
  * Governs `off`/`subtle`/`standard`/`ultra` tiers, `offscreen` IntersectionObserver
  * pausing, `hero -> active` liftoff shockwave, `caustic` diff & >=6s completion sweeps,
- * `fiber-camp` model switch border pulse (R2: zero `claude`), row stagger, and
+ * `fiber-camp` model switch border pulse, sent-message sheen, row stagger, and
  * DSH host animated SVG icon injection/restoration.
  */
 
@@ -61,13 +61,16 @@ export class MotionChoreographyController {
   private observedTargets = new WeakSet<Element>()
   private seenHeaders = new WeakSet<Element>()
   private seenStaggerRows = new WeakSet<Element>()
+  private seenUserMessages = new WeakSet<Element>()
   private transientTimers = new Set<ReturnType<typeof setTimeout>>()
   private microBinding: MicroInteractionBinding | null = null
   private lastPhase: 'hero' | 'active' | '' = ''
   private lastHeroRect: DOMRect | null = null
   private wasRunning = false
   private runStartAt = 0
+  private sendEffectUntil = 0
   private lastModelKey = ''
+  private submitAnchor: HTMLButtonElement | null = null
 
   private readonly onDocClick = (ev: Event): void => {
     /* v8 ignore next -- listener active only in standard/ultra */
@@ -98,6 +101,12 @@ export class MotionChoreographyController {
     this.lastModelKey = nextKey
   }
 
+  private readonly onComposerSubmitClick = (): void => {
+    if (!this.isStdOrUltra()) return
+    this.sendEffectUntil = Date.now() + 1200
+    this.applySendTransition()
+  }
+
   /**
    * @param doc - Target Document instance.
    * @param observeDom - Shared owner subscription; standalone instances observe locally.
@@ -120,6 +129,7 @@ export class MotionChoreographyController {
       this.restoreHostIcons()
       this.clearTransientEffects()
       if (!next.enabled) {
+        this.restoreSubmitAnchor()
         this.clearOffscreenAttributes()
       }
       return
@@ -181,12 +191,54 @@ export class MotionChoreographyController {
     if (this.destroyed || this.doc === undefined || !this.config.enabled || this.config.effectiveMotion === 'off') {
       return
     }
+    this.syncComposerSubmitAnchor()
     this.syncOffscreenObservers()
     this.syncPhaseLiftoff()
     this.syncCaustics()
+    this.syncSentMessages()
     if (this.isStdOrUltra()) {
       this.syncRowStagger()
       this.syncHostAnimatedIcons()
+    }
+  }
+
+  /**
+   * The shipped rc.5 shell names its primary composer button by accessible
+   * label instead of exposing `data-composer-submit`. Preserve the native node
+   * and stamp the marker contract so CSS, icon motion, and run-state detection
+   * all observe the same control.
+   */
+  private syncComposerSubmitAnchor(): void {
+    if (this.doc === undefined) return
+    const card = this.doc.querySelector<HTMLElement>('[data-composer-card]')
+    if (card === null) return
+    const buttons = [...card.querySelectorAll<HTMLButtonElement>('button')]
+    const labeled = buttons.find((button) => {
+      const label = (button.getAttribute('aria-label') ?? button.textContent)
+        .trim()
+        .replace(/\s+/gu, ' ')
+      return /^(?:发送(?:消息)?|send(?: message)?|停止(?:生成|回复)?|stop(?: generating| response)?)$/iu.test(label)
+    })
+    const fallback = buttons.find((button) => {
+      const className = typeof button.className === 'string' ? button.className : ''
+      return /(?:^|\s)[\w-]*_primary(?:\s|$)/u.test(className)
+    })
+    const next = labeled ?? fallback
+    if (next === undefined) return
+
+    if (this.submitAnchor !== next) {
+      this.restoreSubmitAnchor()
+      this.submitAnchor = next
+      next.setAttribute('data-ag-cs-own-submit', '1')
+      next.setAttribute('data-composer-submit', '')
+      next.addEventListener('click', this.onComposerSubmitClick, true)
+    }
+
+    const label = (next.getAttribute('aria-label') ?? '').trim()
+    if (/^(?:停止(?:生成|回复)?|stop(?: generating| response)?)$/iu.test(label)) {
+      next.setAttribute('data-composer-stop', '')
+    } else {
+      next.removeAttribute('data-composer-stop')
     }
   }
 
@@ -238,6 +290,7 @@ export class MotionChoreographyController {
     this.doc?.removeEventListener('click', this.onDocClick, true)
     this.doc?.removeEventListener('dsh:prism:model-state', this.onModelState)
     this.restoreHostIcons()
+    this.restoreSubmitAnchor()
     this.clearTransientEffects()
     this.clearOffscreenAttributes()
   }
@@ -357,6 +410,8 @@ export class MotionChoreographyController {
     if (runningNow && !this.wasRunning) {
       this.wasRunning = true
       this.runStartAt = now
+      this.sendEffectUntil = now + 1200
+      this.applySendTransition()
     } else if (!runningNow && this.wasRunning) {
       this.wasRunning = false
       const elapsed = this.runStartAt > 0 ? now - this.runStartAt : 0
@@ -373,6 +428,37 @@ export class MotionChoreographyController {
     this.scheduleTransient(() => {
       if (el.isConnected) el.removeAttribute('data-ag-cs-caustic')
     }, 920)
+  }
+
+  private syncSentMessages(): void {
+    /* v8 ignore next -- SSR guard */
+    if (this.doc === undefined) return
+    const now = Date.now()
+    for (const message of this.doc.querySelectorAll<HTMLElement>('[data-user-message]')) {
+      if (this.seenUserMessages.has(message)) continue
+      this.seenUserMessages.add(message)
+      if (now <= this.sendEffectUntil) this.applySendEffect(message)
+    }
+  }
+
+  private applySendTransition(): void {
+    /* v8 ignore next -- SSR guard */
+    if (this.doc === undefined) return
+    const card = this.doc.querySelector<HTMLElement>('[data-composer-card]')
+    if (card !== null) this.applySendEffect(card)
+    const messages = this.doc.querySelectorAll<HTMLElement>('[data-user-message]')
+    const message = messages[messages.length - 1]
+    if (message !== undefined) {
+      this.seenUserMessages.add(message)
+      this.applySendEffect(message)
+    }
+  }
+
+  private applySendEffect(el: HTMLElement): void {
+    el.setAttribute('data-ag-cs-sent', '1')
+    this.scheduleTransient(() => {
+      if (el.isConnected) el.removeAttribute('data-ag-cs-sent')
+    }, 820)
   }
 
   private syncRowStagger(): void {
@@ -438,6 +524,16 @@ export class MotionChoreographyController {
     }
   }
 
+  private restoreSubmitAnchor(): void {
+    const submit = this.submitAnchor
+    if (submit === null) return
+    submit.removeEventListener('click', this.onComposerSubmitClick, true)
+    submit.removeAttribute('data-composer-submit')
+    submit.removeAttribute('data-composer-stop')
+    submit.removeAttribute('data-ag-cs-own-submit')
+    this.submitAnchor = null
+  }
+
   private clearTransientEffects(): void {
     /* v8 ignore next -- SSR guard */
     if (this.doc === undefined) return
@@ -445,6 +541,7 @@ export class MotionChoreographyController {
     for (const b of this.doc.querySelectorAll('[data-ag-cs-liftoff-bubble]')) b.removeAttribute('data-ag-cs-liftoff-bubble')
     for (const c of this.doc.querySelectorAll('[data-ag-cs-caustic]')) c.removeAttribute('data-ag-cs-caustic')
     for (const f of this.doc.querySelectorAll('[data-ag-cs-fiber-camp]')) f.removeAttribute('data-ag-cs-fiber-camp')
+    for (const m of this.doc.querySelectorAll('[data-ag-cs-sent]')) m.removeAttribute('data-ag-cs-sent')
     for (const s of this.doc.querySelectorAll('[data-ag-row-stagger]')) s.removeAttribute('data-ag-row-stagger')
   }
 

@@ -10,7 +10,7 @@ Status: implemented
 
 ## Decision
 
-[独立插件包](../../../../plugin/README.zh.md) 使用共享的 Prism 视觉模块，并为 Harness `0.2.2-rc.5` 构建 Host 和 Client 适配。配置补丁仅插入 Prism 条目。原生 Config Forms 持久化偏好，原生会话 projections 提供已知用量，设置卡片打开该插件的原生详情页。包版本决定界面显示的版本号。
+[独立插件包](../../../../plugin/README.zh.md) 使用共享的 Prism 视觉模块，并为 Harness `0.2.2-rc.5` 构建 Host 和 Client 适配。配置补丁仅插入 Prism 条目。原生 Config Forms 持久化偏好，原生会话 projections 提供已知用量，设置卡片通过原生插件管理器安装已校验的发行包，无需离开 Prism 设置。包版本决定界面显示的版本号。
 
 浏览器构建内嵌 Schemastery，共享模块表只需提供 React、React DOM 和 Harness client store。可选模块注册为包内 `client.*.js` 分块，通过 `require.async` 加载。Host 暴露现有主题服务，同时拒绝独立应用的整套运行时更新路由。
 

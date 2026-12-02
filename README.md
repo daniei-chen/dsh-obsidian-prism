@@ -19,7 +19,7 @@ This independent community project is based on **Obsidian Prism by RMvdesi** and
 | **Optical theme** | Choose from four dark and light looks. Tune typography, ambient light, motion, and optional wallpaper in **Settings → Prism**. |
 | **Native model controls** | Choose Flash, Pro, or a configured provider in the Harness menu. The reasoning slider fills from blue to violet as effort rises. |
 | **Context and usage** | Open the context meter to see used and remaining capacity, cache, and speed. A pixel whale swims gently to the right behind a crest that marks the latest sampled occupancy. |
-| **Pixel whale and Home Studio** | Add a habitat for the whale or open the optional dashboard above the composer. Close it to return to the classic home with your draft intact. |
+| **Companions and Home Studio** | Keep the DeepSeek-blue whale, switch to the crab, cat, dragon or companion crew, or open the optional dashboard above the composer. The pets retain upstream click, hold, drag, throw and stacking behavior. |
 | **Harness integration** | Keep the familiar sidebar, workspaces, conversation layout, and permission controls. Manage Prism from the native Settings screen. |
 
 | Reasoning effort | Context with the whale |
@@ -32,9 +32,9 @@ This independent community project is based on **Obsidian Prism by RMvdesi** and
 
 ## Install into an existing Harness
 
-Download `dsh-obsidian-prism-0.0.1-rc.3.tgz` from [GitHub Releases](https://github.com/daniei-chen/dsh-obsidian-prism/releases) and install it through the existing Harness plugin manager. The external plugin targets Harness `0.2.2-rc.5` and contributes **Settings → Prism Theme**. Its **Plugin details and updates** action opens the native plugin manager. [Installation and update instructions](plugin/README.md)
+Download `dsh-obsidian-prism-0.0.1-rc.4.tgz` from [GitHub Releases](https://github.com/daniei-chen/dsh-obsidian-prism/releases) and install it through the existing Harness plugin manager. The external plugin targets Harness `0.2.2-rc.5` and contributes **Settings → Prism Theme**. Its release card checks for and installs verified updates in place through the native plugin manager. [Installation and update instructions](plugin/README.md)
 
-The `rc.1` and `rc.2` ZIP files are standalone application previews. Use the `rc.3` plugin tarball for integration with your existing app. A local file or GitHub tarball installation requires installing the next tarball to update; npm version discovery is not available for that source.
+The `rc.1` and `rc.2` ZIP files are standalone application previews. Use the `rc.4` plugin tarball for integration with your existing app. A local file or GitHub tarball installation can install the next verified tarball from the release card; npm version discovery is not available for that source.
 
 ## Run from source
 

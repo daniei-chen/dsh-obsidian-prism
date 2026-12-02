@@ -10,7 +10,7 @@ A theme installed into an existing Harness must use that application's settings,
 
 ## Decision
 
-The [external package](../../../../plugin/README.md) builds the shared Prism visuals with a Host and Client adapter for Harness `0.2.2-rc.5`. Its patch inserts only the Prism row. Native Config Forms persist preferences, native session projections supply known usage, and the settings card opens the owning plugin's native details page. The package version supplies the displayed version.
+The [external package](../../../../plugin/README.md) builds the shared Prism visuals with a Host and Client adapter for Harness `0.2.2-rc.5`. Its patch inserts only the Prism row. Native Config Forms persist preferences, native session projections supply known usage, and the settings card installs verified releases through the native plugin manager without leaving Prism settings. The package version supplies the displayed version.
 
 Browser builds include Schemastery and leave only React, React DOM and the Harness client store in the shared module table. Optional modules register as package-local `client.*.js` chunks and load through `require.async`. The Host exposes the existing theme services but rejects the standalone application's whole-runtime update routes.
 

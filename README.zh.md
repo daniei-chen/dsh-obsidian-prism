@@ -21,7 +21,7 @@
 | **光学主题** | 提供四套深浅外观。在 **设置 → Prism 棱镜** 中调整字体、环境光、动效和可选壁纸。 |
 | **原生模型控件** | 在 Harness 模型菜单里选择 Flash、Pro 或已配置的服务商。推理档位升高时，滑条由蓝色渐变为紫色。 |
 | **上下文与用量** | 打开上下文浮窗即可查看已用和剩余容量、缓存与速度。小鲸在浪峰后方轻轻向右游，浪尖标记最近一次模型采样的占用位置。 |
-| **像素小鲸与 Home Studio** | 为小鲸搭配栖息地，或在输入框上方打开可选仪表盘。关闭后返回经典首页，草稿仍然保留。 |
+| **桌宠与 Home Studio** | 保留 DeepSeek 蓝色小鲸，或切换蟹、猫、龙和伙伴小队；也可在输入框上方打开可选仪表盘。桌宠沿用上游点击、长按、拖动、抛掷和叠放交互。 |
 | **Harness 原生集成** | 保留熟悉的侧栏、工作区、会话布局和权限控件，通过原生设置管理 Prism。 |
 
 | 推理强度 | 小鲸上下文视图 |
@@ -34,9 +34,9 @@
 
 ## 安装到现有 Harness
 
-在 [GitHub 发布页](https://github.com/daniei-chen/dsh-obsidian-prism/releases) 下载 `dsh-obsidian-prism-0.0.1-rc.3.tgz`，通过现有 Harness 的插件管理器安装。插件适配 Harness `0.2.2-rc.5`，提供独立的 **设置 → Prism 主题**；其中的 **插件详情与升级** 按钮打开原生插件管理页。[安装与升级说明](plugin/README.zh.md)
+在 [GitHub 发布页](https://github.com/daniei-chen/dsh-obsidian-prism/releases) 下载 `dsh-obsidian-prism-0.0.1-rc.4.tgz`，通过现有 Harness 的插件管理器安装。插件适配 Harness `0.2.2-rc.5`，提供独立的 **设置 → Prism 主题**；发行卡可在当前设置页检查并通过原生插件管理器安装已校验的更新。[安装与升级说明](plugin/README.zh.md)
 
-`rc.1` 和 `rc.2` 的 ZIP 属于独立应用实测包。接入现有应用请使用 `rc.3` 插件压缩包。从本地文件或 GitHub tarball 安装时，需要再次安装新版压缩包完成更新；该安装来源不提供 npm 版本发现。
+`rc.1` 和 `rc.2` 的 ZIP 属于独立应用实测包。接入现有应用请使用 `rc.4` 插件压缩包。从本地文件或 GitHub tarball 安装时，可直接在发行卡安装下一版已校验压缩包；该安装来源不提供 npm 版本发现。
 
 <a id="run-from-source"></a>
 

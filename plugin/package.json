@@ -1,7 +1,7 @@
 {
   "name": "dsh-obsidian-prism",
-  "version": "0.0.1-rc.3",
-  "description": "Obsidian Prism optical theme and whale companion for an existing DeepSeek Harness installation.",
+  "version": "0.0.1-rc.4",
+  "description": "Obsidian Prism optical theme and upstream companion stage for an existing DeepSeek Harness installation.",
   "type": "module",
   "license": "GPL-3.0-only",
   "main": "lib/index.js",

@@ -62,7 +62,7 @@ describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
     expect(sanitizePrismKeyVal('effortSliderMaterial', 'unknown')).toBeUndefined()
   })
 
-  it('migrates legacy palette, performanceMode, mascot (R2 zero crab), and language values', () => {
+  it('migrates legacy palette, performanceMode, mascot rosters, and language values', () => {
     const migrated = normalizePrismSettings({
       palette: 'claude',
       performanceMode: 'eco',
@@ -80,7 +80,7 @@ describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
 
     expect(migrated.palette).toBe('warm')
     expect(migrated.performanceMode).toBe('performance')
-    expect(migrated.mascot).toBe('whale')
+    expect(migrated.mascot).toBe('clawd')
     expect(migrated.language).toBe('zh-CN')
     expect(migrated.lang).toBe('zh-CN')
     expect(migrated.ambientIntensity).toBe('35')
@@ -93,11 +93,13 @@ describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
     expect(migrated.sidebarRestyle).toBe(false)
 
     expect(sanitizePrismKeyVal('performanceMode', 'auto')).toBe('balanced')
-    expect(sanitizePrismKeyVal('mascot', 'dual')).toBe('whale')
-    expect(sanitizePrismKeyVal('mascot', 'minis')).toBe('whale')
-    expect(sanitizePrismKeyVal('mascot', 'quad')).toBe('whale')
-    expect(sanitizePrismKeyVal('mascot', 'quad-minis')).toBe('whale')
-    expect(sanitizePrismKeyVal('mascot', 'r:d1')).toBe('whale')
+    expect(sanitizePrismKeyVal('mascot', 'dual')).toBe('crew')
+    expect(sanitizePrismKeyVal('mascot', 'minis')).toBe('crew')
+    expect(sanitizePrismKeyVal('mascot', 'quad')).toBe('crew')
+    expect(sanitizePrismKeyVal('mascot', 'quad-minis')).toBe('crew')
+    expect(sanitizePrismKeyVal('mascot', 'r:d1')).toBe('dragon')
+    expect(sanitizePrismKeyVal('mascot', 'r:k1')).toBe('cat')
+    expect(sanitizePrismKeyVal('mascot', 'crab')).toBe('clawd')
     expect(sanitizePrismKeyVal('mascot', false)).toBe('off')
     expect(sanitizePrismKeyVal('mascot', true)).toBe('whale')
     expect(sanitizePrismKeyVal('mascot', 42)).toBeUndefined()
@@ -141,6 +143,15 @@ describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
     expect(sanitizePrismKeyVal('telemetryQuotaMode', 'both')).toBe('both')
     expect(sanitizePrismKeyVal('linkTarget', 'external')).toBe('external')
     expect(sanitizePrismKeyVal('sidebarNavFold', 'on')).toBe('on')
+  })
+
+  it('retains each desktop companion selection through native schema and JSON import/export', () => {
+    for (const mascot of ['whale', 'clawd', 'cat', 'dragon', 'crew', 'off'] as const) {
+      expect(PrismSettingsSchema({ mascot } as never).mascot).toBe(mascot)
+      const normalized = normalizePrismSettings({ mascot })
+      const imported = validateImportedConfigJson(JSON.stringify(buildSanitizedConfigExport(normalized)))
+      expect(imported).toMatchObject({ ok: true, settings: { mascot } })
+    }
   })
 
   it('normalizes empty input and expands alias patches bidirectionally', () => {

@@ -128,10 +128,14 @@ beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (kind: string) {
     return kind === '2d' ? {
       imageSmoothingEnabled: false, font: '', textBaseline: '', fillStyle: '',
+      globalAlpha: 1, globalCompositeOperation: 'source-over',
       setTransform: vi.fn(), clearRect: vi.fn(), fillRect: vi.fn(), fillText: vi.fn(),
+      save: vi.fn(), restore: vi.fn(), translate: vi.fn(), scale: vi.fn(), rotate: vi.fn(),
+      drawImage: vi.fn(), beginPath: vi.fn(), ellipse: vi.fn(), fill: vi.fn(),
       createImageData: (width: number, height: number) => ({ width, height, data: new Uint8ClampedArray(width * height * 4) }),
       putImageData: vi.fn(),
       createLinearGradient: () => ({ addColorStop: vi.fn() }),
+      createRadialGradient: () => ({ addColorStop: vi.fn() }),
     } as unknown as CanvasRenderingContext2D : null
   } as typeof HTMLCanvasElement.prototype.getContext)
 })
@@ -144,7 +148,7 @@ afterEach(() => {
 })
 
 describe('resident controllers sharing native DOM observation', () => {
-  it('constructs lazily and drives all eight controllers through one real native observer', async () => {
+  it('constructs lazily, drives eight controllers through the shared owner and retains the upstream rig observer', async () => {
     const native = trackNativeObservers()
     const ui = nativeLayout()
     const owner = createOwner()
@@ -153,19 +157,21 @@ describe('resident controllers sharing native DOM observation', () => {
     group.attach()
     document.querySelector<HTMLButtonElement>('.ag-cs-nav-outline-trigger')!.click()
     await settle()
-    expect(native.instances).toHaveLength(1)
-    expect(native.live()).toBe(1)
-    expect(native.instances[0]!.targets.get(document.body)).toMatchObject({
+    expect(native.instances).toHaveLength(2)
+    expect(native.live()).toBe(2)
+    const sharedObserver = native.instances.find(instance => instance.targets.has(document.body))
+    expect(sharedObserver).toBeDefined()
+    expect(sharedObserver!.targets.get(document.body)).toMatchObject({
       childList: true, subtree: true, characterData: true, attributes: true,
     })
-    expect(native.instances[0]!.targets.get(document.body)!.attributeFilter).toEqual(
+    expect(sharedObserver!.targets.get(document.body)!.attributeFilter).toEqual(
       expect.arrayContaining(['data-effort-id', 'title', 'data-streaming', 'data-state']),
     )
-    expect(native.instances[0]!.targets.get(document.body)!.attributeFilter).not.toContain('style')
-    expect(native.instances[0]!.targets.get(document.documentElement)).toMatchObject({
+    expect(sharedObserver!.targets.get(document.body)!.attributeFilter).not.toContain('style')
+    expect(sharedObserver!.targets.get(document.documentElement)).toMatchObject({
       attributes: true, subtree: false, childList: false,
     })
-    expect(native.instances[0]!.targets.get(document.documentElement)!.attributeFilter).toEqual(
+    expect(sharedObserver!.targets.get(document.documentElement)!.attributeFilter).toEqual(
       expect.arrayContaining(['data-ag-cs-win-blur', 'data-ag-cs-wallpaper', 'data-ag-cs-motion']),
     )
     expect(group.home.isMounted()).toBe(true)
@@ -203,7 +209,7 @@ describe('resident controllers sharing native DOM observation', () => {
     expect(group.aura.isMounted()).toBe(true)
     expect(document.querySelector('textarea')).toBe(ui.draft)
     expect(ui.draft.value).toBe('Keep this native draft')
-    expect(native.instances).toHaveLength(1)
+    expect(native.instances).toHaveLength(2)
     expect(vi.getTimerCount()).toBe(0)
     const batches = native.batches()
     await vi.advanceTimersByTimeAsync(5000)
@@ -287,8 +293,8 @@ describe('resident controllers sharing native DOM observation', () => {
     const next = createGroup(document, owner.subscribe)
     next.attach()
     await settle()
-    expect(native.instances).toHaveLength(2)
-    expect(native.live()).toBe(1)
+    expect(native.instances).toHaveLength(4)
+    expect(native.live()).toBe(2)
     expect(document.querySelector('.ag-cs-mascot-stage')).not.toBeNull()
     ui.model.setAttribute('data-effort-id', 'low')
     await settle()
@@ -328,7 +334,7 @@ describe('resident controllers sharing native DOM observation', () => {
     expect(ui.markdown.classList.contains('ag-cs-stream-chunk')).toBe(true)
     expect(outside.classList.contains('ag-cs-stream-chunk')).toBe(false)
     expect(chrome.textContent).toBe('保存')
-    expect(native.instances).toHaveLength(1)
+    expect(native.instances).toHaveLength(2)
     group.destroy()
     expect(native.live()).toBe(0)
     expect(vi.getTimerCount()).toBe(0)
@@ -341,8 +347,8 @@ describe('resident controllers sharing native DOM observation', () => {
     expect(native.instances).toHaveLength(0)
     group.attach()
     await settle()
-    expect(native.instances).toHaveLength(8)
-    expect(native.live()).toBe(8)
+    expect(native.instances).toHaveLength(9)
+    expect(native.live()).toBe(9)
     group.destroy()
     expect(native.live()).toBe(0)
     expect(vi.getTimerCount()).toBe(0)

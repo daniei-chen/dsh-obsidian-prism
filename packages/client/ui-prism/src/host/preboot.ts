@@ -106,6 +106,7 @@ export function buildPreBootScript(
   root.setAttribute('data-ag-cs-ambient', ambientMap[cfg.ambientIntensity] || '1')
   root.setAttribute('data-ag-cs-motion', cfg.motionLevel)
   root.setAttribute('data-ag-cs-perf', cfg.performanceMode)
+  root.setAttribute('data-ag-cs-perf-mode', cfg.performanceMode)
   root.setAttribute('data-ag-cs-aura-style', cfg.darkAuraStyle)
   root.setAttribute('data-ag-cs-aura', cfg.darkAura)
   root.style.colorScheme = theme

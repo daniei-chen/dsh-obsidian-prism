@@ -97,6 +97,38 @@ describe('ui-prism workbench enhancer', () => {
     expect(clicks).toEqual(['d1', 'd2', 'd3', 'd4'])
   })
 
+  it('adapts the shipped Harness sidebar slots to stable Prism anchors', () => {
+    const sidebarHost = document.createElement('div')
+    const sidebarSlot = document.createElement('div')
+    sidebarSlot.setAttribute('data-slot', 'sidebar')
+    const sidebarRoot = document.createElement('div')
+    sidebarSlot.appendChild(sidebarRoot)
+
+    const workspaceSlot = document.createElement('div')
+    workspaceSlot.setAttribute('data-slot', 'sidebar.workspaces')
+    const workspaces = document.createElement('div')
+    const selected = document.createElement('div')
+    selected.setAttribute('data-session-row', '')
+    selected.setAttribute('data-session-selected', 'true')
+    workspaces.appendChild(selected)
+    workspaceSlot.appendChild(workspaces)
+    sidebarRoot.appendChild(workspaceSlot)
+    sidebarHost.appendChild(sidebarSlot)
+    document.body.appendChild(sidebarHost)
+
+    const enhancer = new WorkbenchEnhancer(DEFAULT_PRISM_SETTINGS, 'zh-CN', document, window)
+    enhancer.attach()
+
+    expect(sidebarRoot.hasAttribute('data-sidebar-root')).toBe(true)
+    expect(sidebarRoot.getAttribute('data-ag-prism-sidebar-anchor')).toBe('root')
+    expect(workspaces.hasAttribute('data-sidebar-workspaces')).toBe(true)
+    expect(workspaces.getAttribute('data-ag-prism-sidebar-anchor')).toBe('workspaces')
+
+    enhancer.destroy()
+    expect(sidebarRoot.hasAttribute('data-sidebar-root')).toBe(false)
+    expect(workspaces.hasAttribute('data-sidebar-workspaces')).toBe(false)
+  })
+
   it('enhances placeholder, sidebar nav fold & glide pill, code fold, outline, scroll glide, and win-blur', () => {
     // Composer DOM
     const card = document.createElement('div')

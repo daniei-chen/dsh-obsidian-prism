@@ -20,7 +20,7 @@ Any derivative work or modified redistribution MUST remain open-source under **G
 - **Repository**: <https://github.com/0DNANCY/agy-claude-style>
 - **Copyright**: `Copyright (c) 2026 0DNANCY`
 - **Original License**: MIT License
-- **Scope in Obsidian Prism / DSH Port**: Optical UI theme foundation, 4-tier spring choreography base (`src/client/runtime/motion-engine.ts`), WebGL2 horizon glow & character matrix ripple field (`src/client/runtime/ripple-core.ts`, `src/client/runtime/conv-aura.ts`), pixel mascot rig foundation (`src/client/runtime/whale-rig.ts` — clean-room adapted to Deepy pixel whale with zero legacy non-whale mascot assets), and core CSS sheets (`src/client/styles/`).
+- **Scope in Obsidian Prism / DSH Port**: Optical UI theme foundation, 4-tier spring choreography base (`src/client/runtime/motion-engine.ts`), WebGL2 horizon glow & character matrix ripple field (`src/client/runtime/ripple-core.ts`, `src/client/runtime/conv-aura.ts`), the pinned upstream mascot roster and interaction rig with Deepy's canvas painter, and core CSS sheets (`src/client/styles/`).
 
 ### 1.2 `ATtacK030130/antigrative-dashboard` (`v0.9.1`)
 - **Repository**: <https://github.com/ATtacK030130/antigrative-dashboard>
@@ -62,12 +62,17 @@ Obsidian Prism and this DeepSeek Harness port acknowledge the UI/UX concepts, si
 
 ### 2.4 `claudenoshujin/claude-web` (by `lulu`)
 - **Repository**: <https://github.com/claudenoshujin/claude-web>
-- **Contribution**: *Mascot Physics & Micro-Ecology Interaction Inspiration* (clean-room independent implementation in `src/client/runtime/whale-rig.ts` and `src/client/ui/WhaleCastingStage.tsx`; zero crab assets or source code copied).
+- **Contribution**: Upstream Obsidian Prism credits this project for mascot physics and micro-ecology interaction inspiration. DSH uses the separately licensed upstream pet stage listed below.
 
 ### 2.5 `wp3171216237/dsh-TUI` (`MIT License`)
 - **Repository**: <https://github.com/wp3171216237/dsh-TUI>
 - **Original License**: MIT License
 - **Contribution**: Deepy pixel whale silhouette, water-spout motion concept, and DeepSeek whale mascot visual inspiration adapted into `src/client/runtime/whale-rig.ts`, `src/client/runtime/whale-mark.ts`, and `src/client/ui/WhaleCastingStage.tsx`.
+
+### 2.6 Obsidian Prism upstream pet stage (`GPL-3.0-only`)
+- **Repository**: <https://github.com/RMvdesi/obsidian-prism>
+- **Pinned source**: `dual-mascot-rig.js` at commit `bf64fdc9ced2e485b60816e334601a565e1e144b`.
+- **Contribution**: The copied and Harness-adapted roster, pixel actors, click/hold/drag interactions, stacking physics and animation lifecycle live in `src/client/runtime/upstream-dual-mascot-rig.js`. The whale actor uses the existing Deepy blue artwork through the upstream renderer callback. The source file retains its license and dated modification notice; see [`NOTICE`](./NOTICE).
 
 ---
 

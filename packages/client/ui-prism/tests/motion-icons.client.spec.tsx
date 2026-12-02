@@ -731,6 +731,16 @@ describe('Feature #21b-1 & #21b-2: 4-Tier Motion Engine, Choreography & 21 Anima
       submitBtn.setAttribute('data-composer-stop', '')
       ctrl.syncPass()
       expect(diffHdr.getAttribute('data-ag-cs-caustic')).toBe('1')
+      expect(card.getAttribute('data-ag-cs-sent')).toBe('1')
+      expect(userMsg.getAttribute('data-ag-cs-sent')).toBe('1')
+      const liveUserMsg = document.createElement('div')
+      liveUserMsg.setAttribute('data-user-message', '')
+      phaseEl.appendChild(liveUserMsg)
+      ctrl.syncPass()
+      expect(liveUserMsg.getAttribute('data-ag-cs-sent')).toBe('1')
+      vi.advanceTimersByTime(900)
+      expect(card.hasAttribute('data-ag-cs-sent')).toBe(false)
+      expect(liveUserMsg.hasAttribute('data-ag-cs-sent')).toBe(false)
       vi.advanceTimersByTime(CAUSTIC_RUN_MIN_MS + 100)
       submitBtn.removeAttribute('data-composer-stop')
       ctrl.syncPass()
@@ -781,6 +791,47 @@ describe('Feature #21b-1 & #21b-2: 4-Tier Motion Engine, Choreography & 21 Anima
     } finally {
       globalThis.IntersectionObserver = origIO
     }
+  })
+
+  it('adapts the shipped composer primary button to Prism submit and stop markers', () => {
+    const card = document.createElement('div')
+    card.setAttribute('data-composer-card', 'true')
+    const submit = document.createElement('button')
+    submit.className = 'GRgSLq_primary'
+    submit.setAttribute('aria-label', '发送消息')
+    card.appendChild(submit)
+    document.body.appendChild(card)
+
+    const ctrl = new MotionChoreographyController(document)
+    ctrl.configure({
+      enabled: true,
+      effectiveMotion: 'standard',
+      performanceMode: 'balanced',
+      composerRestyle: true,
+    })
+
+    expect(submit.hasAttribute('data-composer-submit')).toBe(true)
+    expect(submit.getAttribute('data-ag-cs-own-submit')).toBe('1')
+    expect(submit.hasAttribute('data-composer-stop')).toBe(false)
+
+    submit.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    expect(card.getAttribute('data-ag-cs-sent')).toBe('1')
+    vi.advanceTimersByTime(900)
+    expect(card.hasAttribute('data-ag-cs-sent')).toBe(false)
+
+    submit.setAttribute('aria-label', '停止生成')
+    ctrl.syncPass()
+    expect(submit.hasAttribute('data-composer-stop')).toBe(true)
+
+    ctrl.configure({
+      enabled: false,
+      effectiveMotion: 'off',
+      performanceMode: 'balanced',
+      composerRestyle: true,
+    })
+    expect(submit.hasAttribute('data-composer-submit')).toBe(false)
+    expect(submit.hasAttribute('data-composer-stop')).toBe(false)
+    expect(submit.hasAttribute('data-ag-cs-own-submit')).toBe(false)
   })
 
   it('handles choreography edge cases: MutationObserver, standard mode, missing heroRect, >12 row stagger, excludeSelector, and timers', async () => {
@@ -954,6 +1005,7 @@ describe('Feature #21b-1 & #21b-2: 4-Tier Motion Engine, Choreography & 21 Anima
     expect(card2.hasAttribute('data-ag-offscreen')).toBe(false)
     expect(card2.hasAttribute('data-ag-cs-caustic')).toBe(false)
     expect(card2.hasAttribute('data-ag-cs-fiber-camp')).toBe(false)
+    expect(card2.hasAttribute('data-ag-cs-sent')).toBe(false)
     expect(card2.hasAttribute('data-ag-cs-liftoff-bubble')).toBe(false)
   })
 })

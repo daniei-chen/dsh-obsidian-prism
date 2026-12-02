@@ -10,6 +10,8 @@ Faithful reproduction applies to Prism's materials, colors, motion, and componen
 
 The user explicitly permits a closable dashboard above the home composer. It is an opt-in native slot contribution with a persistent close action and a restore control inside Harness Settings > Prism. Closing it restores the native home composition; it never replaces or remounts the resident composer.
 
+The user requests a source transplant for shared desktop-companion behavior. Copy the pinned upstream click, hold, drag, throw, stacking, physics and animation implementation, then change the whale artwork and Harness integration points. Compare rendered interaction states and resource behavior with upstream.
+
 ## Sources
 
 - Target repository: [RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism).
@@ -196,7 +198,7 @@ Local screenshots and detailed findings are indexed by [visual verification](des
 ## Outstanding implementation and evidence
 
 - Keep the native host layout invariant beyond the home state: active conversation, model/effort overlays, approvals, replay, cancellation, dashboard transitions and all supported palettes.
-- Default 2D, optional 3D, independent glow, and all eleven habitat props are implemented and pass the bounded checks above. The bounded light/dark, short-window, reduced-motion, emulated-density and repeated-close matrix passes; complete actual zoom, hidden-tab and whole-app sustained-lifetime acceptance; the target's cat/crab identities remain replaced by the requested whale.
+- Default 2D, optional 3D, independent glow, and all eleven habitat props are implemented and pass the bounded checks above. The pinned upstream companion roster is retained, while Deepy supplies the whale canvas painter. The bounded light/dark, short-window, reduced-motion, emulated-density and repeated-close matrix passes; complete actual zoom, hidden-tab and whole-app sustained-lifetime acceptance remain outstanding.
 - Compare with the currently installed Antigravity host or a verified styled `/` replica. The source-backed `/legacy` capture covers shared effects and materials. Native host states still need matched captures.
 - Keep the removed Sidebar Studio/Chat/Pure and inert update/archive paths absent, including inherited imports; source and native-layout regression checks cover this removal.
 - Complete comparisons for shared typography, materials, hover, focus, disabled states and motion. The whale context view has separate native geometry and data checks.

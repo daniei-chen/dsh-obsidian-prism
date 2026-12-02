@@ -249,6 +249,14 @@
   direction: ltr;
 }
 
+.ocean[data-context-unavailable="1"] .oceanWater {
+  width: 100%;
+}
+
+.ocean[data-context-unavailable="1"] .oceanWhale {
+  left: 12%;
+}
+
 .oceanWake,
 .oceanCrest {
   position: absolute;
@@ -345,6 +353,11 @@
   63% { transform: skewY(-4deg); }
 }
 
+@keyframes whaleSurf {
+  from { transform: translate(-50%, 2px) rotate(-2deg); }
+  to { transform: translate(140%, -5px) rotate(2deg); }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .ocean:not([data-motion="off"]) .oceanWater {
     animation: oceanArrival 640ms cubic-bezier(0.16, 0.75, 0.24, 1);
@@ -358,6 +371,10 @@
 
   .ocean:not([data-motion="off"]) .oceanWhaleTail {
     animation: whaleFinStroke 2100ms 190ms ease-in-out infinite;
+  }
+
+  .ocean[data-context-unavailable="1"]:not([data-motion="off"]) .oceanWhale {
+    animation: whaleSurf 5.6s 180ms ease-in-out infinite alternate;
   }
 }
 

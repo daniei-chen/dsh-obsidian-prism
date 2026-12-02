@@ -287,9 +287,6 @@ function buildDswMap(
     '--dsw-alias-scrollbar-hover-l1': palette.scrollHover1,
     '--dsw-alias-scrollbar-bg-l2': palette.scrollThumb2,
     '--dsw-alias-scrollbar-hover-l2': palette.scrollHover2,
-    '--dsw-specific-sidebar-fill': palette.sidebarFill,
-    '--dsw-specific-sidebar-nav-item-active': palette.sidebarActive,
-    '--dsw-specific-sidebar-nav-item-hover': palette.sidebarHover,
     '--dsw-specific-input-major': palette.inputBg,
     '--dsw-specific-bubble': palette.bubbleBg,
     '--dsw-specific-menu': palette.bgLayer1,
@@ -402,6 +399,7 @@ export function syncPrismRootAttributes(
   }
   set('data-ag-cs-motion', motion)
   set('data-ag-cs-perf', settings.performanceMode)
+  set('data-ag-cs-perf-mode', settings.performanceMode)
   set('data-ag-cs-aura-style', settings.darkAuraStyle)
   set('data-ag-cs-aura', settings.darkAura)
   set('data-ag-cs-home', settings.homeLayout)
@@ -437,6 +435,7 @@ const PRISM_ROOT_ATTRS = [
   'data-ag-cs-ambient',
   'data-ag-cs-motion',
   'data-ag-cs-perf',
+  'data-ag-cs-perf-mode',
   'data-ag-cs-aura-style',
   'data-ag-cs-aura',
   'data-ag-cs-home',

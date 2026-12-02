@@ -302,7 +302,8 @@ describe('Feature #17 PrismTelemetryBar component', () => {
     const card = view.getByRole('dialog')
     expect(card.textContent).toContain('900k tok · used')
     expect(card.textContent).not.toContain('Newly selected model')
-    expect(card.querySelector('[data-prism-context-ocean], [data-ag-pulse-compact]')).toBeNull()
+    expect(card.querySelector('[data-prism-context-ocean]')?.getAttribute('data-context-unavailable')).toBe('1')
+    expect(card.querySelector('[data-ag-pulse-compact]')).toBeNull()
     view.unmount()
     bar.collector.destroy()
   })
@@ -435,7 +436,8 @@ describe('Feature #17 PrismTelemetryBar component', () => {
     const card = view.getByRole('dialog')
     expect(card.textContent).toContain('0 tok · used')
     expect(card.textContent).toContain('sampled-without-capacity')
-    expect(card.querySelector('[data-prism-context-ocean], [data-layer-slice], [data-ag-pulse-compact]')).toBeNull()
+    expect(card.querySelector('[data-prism-context-ocean]')?.getAttribute('data-context-unavailable')).toBe('1')
+    expect(card.querySelector('[data-layer-slice], [data-ag-pulse-compact]')).toBeNull()
     expect(trigger.textContent).not.toContain('%')
 
     bar.projData['contextPressure'] = { contextWindow: 1_000_000,

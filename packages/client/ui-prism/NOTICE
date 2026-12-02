@@ -3,11 +3,19 @@ Derived from Obsidian Prism (黑曜棱镜)
 Copyright (C) 2026 RMvdesi (https://github.com/RMvdesi/obsidian-prism)
 DeepSeek Harness Port Modifications (C) 2026 DeepSeek Harness Prism Contributors (2026-11-27..2026-11-30)
 
+The upstream-dual-mascot-rig.js stage, sprites, animation and pointer physics
+are adapted from Obsidian Prism's dual-mascot-rig.js at commit
+bf64fdc9ced2e485b60816e334601a565e1e144b (1.0.9-beta.2), GPL-3.0-only.
+The file header records the 2026-12-02 DeepSeek Harness adaptation. The stage
+uses the upstream roster and interactions; the whale canvas delegates to the
+existing Deepy blue artwork.
+
 The eleven habitat-*.png sprites, embedded habitat-props.ts images and decoded
 habitat-props.source.json preserve the pixel rows and palette of dual-mascot-rig.js
 from RMvdesi/obsidian-prism commit 98eea61664169d719918ceed71491f00a58cdece
 (1.0.9-beta.1), GPL-3.0-only. The 24x30 rasterization retains upstream clipping
-and transparency. No original cat/crab companion is activated by these props.
+and transparency. Companion actors are rendered by the upstream rig; the habitat
+props remain shared foreground scenery.
 
 The habitat halo and floor reflection adapt the CSS gradients and light/dark
 intensities in dual-mascot-rig.js at upstream commit
@@ -44,7 +52,8 @@ Pursuant to Sections 4, 5, and 7 of the GNU General Public License v3.0
   (c) Prominent Modification Marking & Non-Endorsement (Sections 5(a), 7(c)-(e)):
       Modified on 2026-11-27..2026-11-28 for DeepSeek Harness (`dsh` dual-half Cordis
       architecture, `--dsw-*` / `--shiki-*` token integration, and DeepSeek
-      Whale brand adaptation with all legacy non-whale mascot assets removed).
+      DeepSeek whale artwork and painter added while retaining the pinned
+      upstream companion roster and interaction engine).
       This derivative work is NOT an official release of Obsidian Prism or
       @RMvdesi, and the names "Obsidian Prism" and "RMvdesi" are not used to
       endorse or misrepresent this port as an official upstream release.
