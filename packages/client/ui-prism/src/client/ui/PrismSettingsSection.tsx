@@ -238,6 +238,7 @@ export function PrismSettingsSection({
   const [localFonts, setLocalFonts] = useState<string[]>([])
   const [fontWarning, setFontWarning] = useState(false)
   const [chatFontDraft, setChatFontDraft] = useState(settings.chatFontCustom)
+  const chatFontEditingRef = useRef(false)
   const [thoughtProfiles, setThoughtProfiles] = useState<ThoughtProfileSummary[]>([])
   const [thoughtActiveProfileId, setThoughtActiveProfileId] = useState('')
   const [thoughtProfileName, setThoughtProfileName] = useState('')
@@ -272,6 +273,7 @@ export function PrismSettingsSection({
   const [betaWbStatus, setBetaWbStatus] = useState<string | { error: string } | null>(null)
   const [betaConflict, setBetaConflict] = useState<BetaArea | null>(null)
   const [codeFontDraft, setCodeFontDraft] = useState(settings.codeFontCustom)
+  const codeFontEditingRef = useRef(false)
   const [castingPose, setCastingPose] = useState<DeepyPose>('stand')
   const castingContainerRef = useRef<HTMLDivElement | null>(null)
   const castingStageRef = useRef<WhaleCastingStageController | null>(null)
@@ -442,12 +444,15 @@ export function PrismSettingsSection({
     }))
   }
 
+  // Re-seed the drafts when the stored value changes from outside, but never while the
+  // user is mid-edit: a blur commit updates the setting, and echoing it back into the
+  // draft during an overlapping edit would discard what was just typed.
   useEffect(() => {
-    setChatFontDraft(settings.chatFontCustom)
+    if (!chatFontEditingRef.current) setChatFontDraft(settings.chatFontCustom)
   }, [settings.chatFontCustom])
 
   useEffect(() => {
-    setCodeFontDraft(settings.codeFontCustom)
+    if (!codeFontEditingRef.current) setCodeFontDraft(settings.codeFontCustom)
   }, [settings.codeFontCustom])
 
   useEffect(() => {
@@ -1692,8 +1697,9 @@ export function PrismSettingsSection({
                       value={chatFontDraft}
                       placeholder={t('customFontPlaceholder')}
                       aria-label={`${t('chatFontTitle')} ${t('chatFontCustom')}`}
+                      onFocus={() => { chatFontEditingRef.current = true }}
                       onChange={(e) => { setChatFontDraft(e.target.value) }}
-                      onBlur={() => { commitCustomFont('chatFontCustom', chatFontDraft) }}
+                      onBlur={() => { chatFontEditingRef.current = false; commitCustomFont('chatFontCustom', chatFontDraft) }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') {
                           commitCustomFont('chatFontCustom', chatFontDraft)
@@ -1763,8 +1769,9 @@ export function PrismSettingsSection({
                       value={codeFontDraft}
                       placeholder={t('customFontPlaceholder')}
                       aria-label={`${t('codeFontTitle')} ${t('codeFontCustom')}`}
+                      onFocus={() => { codeFontEditingRef.current = true }}
                       onChange={(e) => { setCodeFontDraft(e.target.value) }}
-                      onBlur={() => { commitCustomFont('codeFontCustom', codeFontDraft) }}
+                      onBlur={() => { codeFontEditingRef.current = false; commitCustomFont('codeFontCustom', codeFontDraft) }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') {
                           commitCustomFont('codeFontCustom', codeFontDraft)
