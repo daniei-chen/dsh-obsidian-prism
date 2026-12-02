@@ -258,6 +258,20 @@ Prism 的设置不是 localStorage，也不是 `storages/*.json`。它走宿主�
 - **`window.__DSH_BOOT__.entries` 里没有 deferred 行是正常的**，那 76 行只有主行（`dsh-obsidian-prism`）；不能用它判断可选引擎是否注册。宿主侧确实有一套 `dsh.client.deferred` 机制（`packages/client/modules/src/index.ts:496` 的 `processOne` / `:513` 的 `${entryName}/deferred/${name}`），那是给走 tsdown 动态布局的包用的，Prism 不走它。给 `plugin/package.json` 补 `deferred` 和 `./deferred/*` 是照错图纸施工，已经撤销。
 - **删掉 `lib/client.<name>.js` 就是删掉引擎本体**。这些文件是 `plugin/build.mjs` 的产物，`plugin/lib` 也在 `.gitignore` 之外单独维护，所以它们丢了不会有任何构建报错，只会让七个引擎在浏览器里 404。判断是否健康，看 `/plugins/dsh-obsidian-prism/client.<name>.js` 是否 200，以及 `performance.getEntriesByType('resource')` 里有没有这些请求。
 
-**当前状态**：chunk 已经能正常加载（实测 `client.thought.js`、`client.context-menu.js`、`client.inline-diff.js`、`client.omni.js`、`client.omni-pane.js` 均被请求），但 `data-ag-prism-thought-rendered` 仍是 0，即**加载成功而接管未发生**。下一个断点在 `ThoughtTranslatorController` 的 `attach` / `scan` 一系，不在加载器。
+**当前状态**：chunk 加载正常（实测 `client.thought.js`、`client.context-menu.js`、`client.inline-diff.js`、`client.omni.js`、`client.omni-pane.js` 均被请求），思维链引擎也**能接管**——但只在节点展开之后。
 
-判断引擎是否真的起来了，唯一可靠的信号是**节点上的接管标记**（如 `data-ag-prism-thought-rendered`），不是根属性，不是包有没有装上，也不是 chunk 有没有请求。
+### 7.5 思维链接管：折叠时不接管是正确行为
+
+展开前 `[data-variant="think"]` 上没有正文，`scanNow()` 找不到可翻译的 body，跳过是对的。展开后实测立刻出现：
+
+```
+data-ag-prism-thought-rendered = "thought::machine::zh-CN::I should look at the repository layout first, …"
+data-ag-prism-thought-source   = 原文
+data-ag-prism-thought-view     = "immersive"   （写在正文节点上）
+```
+
+内部 DOM 同时被换成 Prism 自己的结构（`_root_l4nv8_9` → `_header_l4nv8_16` → `_row_l4nv8_26`），说明接管不是只打了个标记。
+
+**但译文没有产生**：`cjkRatio = 0`，且文本长度与原文严格相等。原因是 `machine` / `ai` 两档要调 `/prism-api/thought/rpc`，而 `plugin/src/host.ts` 只注册了 `/prism-api/update/`，宿主上没有这个路由，于是回退原文。所以这一项的准确说法是「接管可用、翻译后端未移植」，不是「未实现」。
+
+因此判断这一项是否健康，要分两层看：**DOM 接管**看 `data-ag-prism-thought-rendered` 有没有出现；**翻译产物**看正文的 CJK 比例。两者会分离，混在一起看就会得出错误结论。

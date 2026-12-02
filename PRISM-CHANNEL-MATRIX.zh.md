@@ -23,7 +23,7 @@
 | 10 | 侧边栏增强（fold / glide pill） | 部分 | 实测 + 待验 | 锚点已从 `data-session-row` 对齐到 `[role="treeitem"][data-row-key]`，选中行可命中；pill 是 240 ms 瞬态动画，单会话实例无法产生切换，动画未验证 |
 | 11 | 宿主图标动效 | 已实现 | 实测 | `data-ag-cs-icon-injected` 2 处，含发送按钮的 `arrow-up-launch` |
 | 12 | 发滑动效（motion choreography） | 已实现 | 实测 | `data-composer-submit` 由 Prism 依 `aria-label` 桥接写入，CSS/图标/运行态共用同一控件 |
-| 13 | 思维链翻译（thought translator） | **未实现** | 实测 | 默认 `thoughtTranslate: 'off'`（`shared/schema.ts:362`）。在 profile patch 里把 `ui-prism` 的该字段设为 `machine` 并重启后，`data-ag-prism-thought-view="immersive"` 出现，证明设置确实进入了插件；但官方思维链节点 `[data-variant="think"]`（实测 2 个）上仍没有 `data-ag-prism-thought-rendered` / `-source`，接管没有发生。另外翻译后端 `/prism-api/thought/rpc` 在宿主上没有对应路由（`plugin/src/host.ts` 只注册 `/prism-api/update/`），所以 `machine` / `ai` 两档即便接管也无后端可调用 |
+| 13 | 思维链翻译（thought translator） | 部分 | 实测 | **接管链路是通的，翻译后端缺失。** 默认 `thoughtTranslate: 'off'`（`shared/schema.ts:362`），需在 profile patch 的 `ui-prism` 行显式开启。开启后折叠状态下不接管——折叠节点没有正文，引擎跳过是正确行为；**展开后立即接管**：`data-ag-prism-thought-rendered` 出现且值为 `thought::machine::zh-CN::<原文>`，`data-ag-prism-thought-source` 写入原文，正文节点带 `data-ag-prism-thought-view="immersive"`，内部 DOM 已被替换为 Prism 的 `_root_l4nv8_9` / `_header_l4nv8_16` 结构。但实测 `cjkRatio=0`、文本长度与原文严格相等，即**没有产生译文**：`machine` / `ai` 两档需要 `/prism-api/thought/rpc`，而 `plugin/src/host.ts` 只注册了 `/prism-api/update/`，宿主上无此路由，于是回退原文 |
 | 14 | 提示词建议（prompt suggester） | 已实现 | 实测 + 代码 | 写入口经 contenteditable 修复后可用；建议内容由宿主提供，是否需要 API 未验证 |
 | 15 | @ 提及 / 斜杠命令（omni） | 已实现 | 实测 + 代码 | 写入路径同上；候选菜单由宿主渲染 |
 | 16 | 主题与调色板 token | 已实现 | 实测 | 页面存在 28 个 `data-ag-cs-*` 属性（`theme`/`palette`/`accent`/`motion`/`perf` 等）与 5 个 Prism 样式表 |
@@ -32,14 +32,14 @@
 ## 统计
 
 - **已实现**：12 项（1–6、8、11、12、14–16）
-- **部分**：2 项（10、17）
-- **未实现**：2 项（9、13）
+- **部分**：3 项（10、13、17）
+- **未实现**：1 项（9）
 - **明确不移植**：1 项（7）
 - 合计 17 项，无一项同时落入两种状态。
 
 ## 与 DoD 的关系
 
-DoD 要求「每通道恰好落入 `已实现 / 原生替代 / 明确不移植` 之一」。当前仍有 5 项不满足：第 9、13 项（未实现）与第 10、17 项（部分），加上已裁定的第 7 项（明确不移植，符合 DoD 但不算实现）：
+DoD 要求「每通道恰好落入 `已实现 / 原生替代 / 明确不移植` 之一」。当前仍有 5 项不满足：第 9 项（未实现）与第 10、13、17 项（部分），加上已裁定的第 7 项（明确不移植，符合 DoD 但不算实现）：
 
 - 第 9 项：模型菜单已可打开，缺口是锚点——`effort-slider.ts` 只认 `[data-model-selector-panel]`，官方用 `[role="menuitemradio"]` 组。
 - 第 13 项：思维链已能真实渲染，缺口同样是锚点——Prism 找 `[data-reasoning-content]`，官方用 `[data-disclosure-row][data-expandable]`。
