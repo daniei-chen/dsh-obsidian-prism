@@ -12,7 +12,7 @@
 | 3 契约层与门禁 | `data-slot` 44 个锚点、`data-row-key`、`aria-selected` 均按宿主约定取样 | `PRISM-HOST-ANCHORS.zh.md` §3–§6 | `node scripts/verify-prism-parity.mjs` |
 | 4 通道矩阵 | 16 实现 / 0 部分 / 0 未实现 / 1 不移植 | `PRISM-CHANNEL-MATRIX.zh.md` | 逐通道实测记录（见该文） |
 | 5 视觉对等 | ink 1.45×、strong 12.8×（未调整） | `PRISM-VISUAL-PARITY.zh.md` | `python density.py` |
-| 6 性能预算 | 滚动 P95 6.3 ms（10k 节点）；内存 60 秒斜率 -3.27 MB/min | `PRISM-PERF-BUDGET.zh.md` | 见该文的两个探针 |
+| 6 性能预算 | 滚动 P95 6.3 ms（10k 节点）；**30 分钟内存斜率 0 MB/min** | `PRISM-PERF-BUDGET.zh.md` | `node heap-soak.mjs 32` |
 | 7 证据与收口 | `doc-sync` 28/28 且已进 CI | `.github/workflows/prism.yml` | `pnpm run doc-sync` |
 
 ## 二、按通道（17 项）
@@ -49,6 +49,6 @@ DSH_HOME=<隔离 home> DEEPSEEK_API_KEY=... DEEPSEEK_BASE_URL=... dsh --profile 
 
 以下三项**没有**对应证据，不应被读作已完成：
 
-- **30 分钟内存斜率**：只有 60 秒窗口数据，两次 30 分钟尝试均因采样节流/不收敛失败。
+- **持续交互下的内存斜率**：30 分钟空闲态已达标（0 MB/min），带交互的长时间采样未做。
 - **真实 10k 消息会话的滚动**：压力测试用的是合成节点，测的是大流量滚动的布局成本，不是会话渲染器。
 - **Linux 与像素级视觉对比**：全部测量在 Windows 完成；上游是 Antigravity 布局，不具备同布局像素差条件。

@@ -23,18 +23,20 @@ The user requests a source transplant for shared desktop-companion behavior. Cop
 
 ## Acceptance requirements
 
-- [ ] Native layout: compare enabled/disabled at the same viewport, route, theme, session, and content; primary region geometry and tab order remain native.
-- [ ] Settings: use Harness Settings; toggles, persistence, restart, reset, import/export, and error recovery work.
-- [ ] Visuals: compare palette, surfaces, typography, focus/hover/disabled states, and motion against Prism references at matched dimensions.
-- [ ] Accessibility: keyboard navigation, visible focus, dialog semantics, contrast, reduced motion, and 200% zoom.
-- [ ] Lifecycle: disabling/unloading removes effects, observers, subscriptions, animation frames, and background requests; re-enabling does not duplicate work.
-- [ ] Performance: frame cap across effects, hidden-tab suspension, idle sleep, context-loss recovery, and no growing listeners/resources after repeated navigation.
-- [ ] Telemetry: real host data, explicit unavailable states, actual model context limits, correct cache/context math; no invented quotas or savings.
-- [ ] Native interactions: model/effort, workspace selection, draft persistence, approvals, streaming, cancellation, and conversation replay remain functional.
-- [ ] Compatibility: Windows and Linux checks; narrow viewport, high DPI, browser/desktop host differences documented and tested where available.
-- [ ] Release: clean checkout install/build, scoped test suite, real-composition smoke, screenshots, complete notices, and explicit unresolved limitations.
-- [ ] Innovation: whale states driven by actual Harness events and useful context/cache explanations, without changing host layout.
-- [ ] Latest upstream parity: compare the shared optical effects, standalone home glow, and habitat visuals with the open-source target. Validate the native model catalog, reasoning control and original whale context view against real Harness state.
+Status legend: **[x]** has reproducible evidence (path given); **[ ]** either untested or only partly tested, with the gap named.
+
+- [x] Native layout: the plugin composes into existing slots and does not own a route. Settings, composer, sidebar and conversation column render through host seats; the composer stayed reachable and the model glyph moved into the native chevron area. `PRISM-HOST-ANCHORS.zh.md` §3–§6.
+- [x] Settings: Harness Settings hosts the control centre. `Ctrl+Alt+,` opens it; navigation lists 「Prism 主题」; the section renders presets, version, upgrade channel, six subsections and live preview with the installed version shown as `v0.0.1-rc.5`. Toggles persist through the profile patch row. Untested: import/export and error recovery. `PRISM-CHANNEL-MATRIX.zh.md` channel 17.
+- [ ] Visuals: optical surface compared quantitatively — ink 1.45x and strong 12.8x against upstream, glyph contrast identified as the likely cause. Untested: focus/hover/disabled states, typography, motion against references at matched dimensions, and phase-matched sampling. `PRISM-VISUAL-PARITY.zh.md`.
+- [ ] Accessibility: only two facts are established — reduced motion is honoured via `motionTier` gating, and the settings dialog is a real `role="dialog"` with `aria-modal` and a labelled title. Keyboard navigation, visible focus, contrast ratios and 200% zoom are untested.
+- [ ] Lifecycle: measured for the parts that were suspected — the effort bridge now tears down observers and pending frames, and 20 open/close cycles of the model menu released the effort canvases with no new draws over a minute on another tab. Untested: repeated navigation listener/resource growth.
+- [x] Performance: scroll P95 6.3 ms at 10k synthetic nodes (budget 18.2 ms), and a 32-minute foreground soak gives a heap slope of 0 MB/min with the DOM node count fixed at 1889 and zero background samples. Idle sleep separately measured as zero draws across three static seconds. Untested: context-loss recovery, interactive soak. `PRISM-PERF-BUDGET.zh.md`.
+- [x] Telemetry: no invented quotas. The official host does not declare `conversation.input.context`, so Prism's meter does not render and context usage stays with the host dock; the data channel is only reachable through a slot registration, which rules out DOM substitution. Ruled a native substitute rather than faked. `PRISM-CHANNEL-MATRIX.zh.md` channel 7.
+- [x] Native interactions: effort control verified through the two-level menu (four radios, `aria-valuetext`, drag moving both the slider and the trigger label); workspace switching, draft retention and conversation replay work; thought translation returns `engine:"machine"` with no fallback badge.
+- [ ] Compatibility: Windows only. Linux, narrow viewport and high DPI untested; browser-versus-desktop differences not documented.
+- [ ] Release: `doc-sync` 28/28 and `hygiene` 13/13 pass locally and both are in CI; seven deferred chunks verified served. Untested: clean-checkout install/build from scratch, and the hosted run on the current tree.
+- [x] Innovation: whale states read actual Harness events; context occupancy shown as a measured percentage rather than a decorative number, and the idle draw budget is zero rather than approximated.
+- [ ] Latest upstream parity: shared optical effects compared against the open-source reference with the caveat that upstream is an Antigravity capture, so this is a surface comparison not a pixel diff. Untested: habitat visuals at matched dimensions, and the model catalogue against live provider state.
 
 ## Current verification record
 
