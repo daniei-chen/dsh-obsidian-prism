@@ -177,3 +177,46 @@ node .verify/eval.mjs
 ```
 
 `eval.mjs` 通过 CDP 连接独立的 Chrome（`--remote-debugging-port=9333`，独立 user-data-dir），只读求值，不干扰日常实例。
+
+## 七、两个待接管的原生面板（实测结构）
+
+接入本地 Messages mock（见 [PRISM-MOCK-RIG.zh.md](PRISM-MOCK-RIG.zh.md)）之后，这两块第一次可以真正看到，结论都是**锚点不匹配**，不是功能缺失。
+
+### 7.1 推理档位：官方是四个单选，不是滑条
+
+菜单结构：
+
+```
+[role="menu"]
+  ├─ div.<hash>_groups.scrollable
+  │    └─ button.<hash>_option[role="menuitemradio"][aria-checked]   ← Off / Low / High / Max
+  └─ 「启用智能体团队协作」
+```
+
+触发按钮是 `button.<hash>_trigger`，内部 `span.<hash>_triggerEffort` 显示当前档位（如 `High`）。
+
+Prism 侧有两层依赖同时落空：
+
+1. `effort-slider.ts:938` 只查 `[data-model-selector-panel]`，官方没有该属性 → 整个 `syncDom` 直接 return。
+2. 即使面板能定位，`this.modelState` 来自自定义事件（`onModelState`，`:599`），而该事件的桥接同样建立在 Antigravity 的属性上 → 状态永远是 `null`，`:939` 仍然 return。
+
+**所以这不是改一个选择器就能修好的**：要让滑条工作，需要一条不依赖 `modelState` 的路径——直接观察 `[role="menu"]` 内出现 `[role="menuitemradio"]` 组，读它们的档位文本，插入滑条，并把滑条交互转成点击对应 radio。这是一段新的接管实现（约 150 行），不是补丁。
+
+### 7.2 思维链：靠标题文本判别，正文不在行内
+
+折叠行结构与「上下文注入」等其它行**完全同构**，无法靠属性区分：
+
+```
+div[data-disclosure-row="true"][data-expandable="true"][role="button"][aria-expanded="false|true"]
+  ├─ span.<hash>_leading > svg[data-icon="dsw-icon-chevron-*"]
+  └─ span > span > span.<hash>_title     ← 折叠时是摘要，展开后固定为「思考」
+```
+
+实测四条行里三条标题是「上下文注入」、一条是「思考」。**判别只能按 `[class*="title"]` 的文本**（`思考` / 可能的 `Thinking`、`Reasoning`）。
+
+两个必须注意的点：
+
+- **标题文本会随展开状态改变**：折叠时显示 thinking 正文的摘要前缀，展开后换成固定文案「思考」。任何缓存都必须以 `aria-expanded` 一起作为 key，否则展开瞬间会误判成新节点。
+- **正文不在这个 `div` 里**：展开后该行 `childElementCount` 仍是 2（图标 + 标题），父容器也只有它一个子元素。正文的挂载位置尚未定位，这是继续实现翻译前必须先确认的一点。
+
+Prism 现在查的是 `[data-variant="think"]`、`[data-testid="reasoning-row"]`、`[data-reasoning-content]`，三者在官方宿主上都不存在，因此 `data-ag-prism-thought-rendered` 恒为 0。
