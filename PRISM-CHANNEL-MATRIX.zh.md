@@ -19,7 +19,7 @@
 | 6 | 桌宠（mascot） | 已实现 | 实测 | `ag-cs-mascot-stage`、`ag-v2-mini-pile`、`ag-v2-mascot-actor`、`ag-v2-mascot-canvas`、`ag-v2-chroma-fx`、`ag-v2-habitat-prop` 六个节点；截图中蓝色鲸鱼可见 |
 | 7 | 上下文遥测（512K 云瓶 + 面板） | **明确不移植** | 实测 + 代码 | 官方无 `conversation.input.context` 座位（官方 bundle 中出现 0 次），`ContextMeter` 硬编码在 composer dock、不可 slot 替换。更关键的是数据通道：云瓶所需的 `contextPressure` / `contextBreakdown` / `useUsage` 全部由 slot 注册时的 provide 与 inject 提供，没有座位就拿不到真实数据，DOM 注入只能画出假数字。详见 `PRISM-HOST-ANCHORS.zh.md` 第五节 |
 | 8 | 模型徽标（model glyph） | 已实现 | 实测 | 本轮修复：按钮内注入 `data-brand="deepseek" data-tier="medium"` 的 16×16 SVG，`aria-hidden="true"`；截图中鲸鱼图标可见 |
-| 9 | 推理档位滑条（effort slider） | **未实现** | 实测 | 用本地 Messages mock 提供模型目录后菜单可打开：含「模型 DeepSeek-V4.1-Flash」与「推理等级 High」。推理等级是四个 `role="menuitemradio"` 档位（Off / Low / High / Max），Prism 的 `data-effort-slot`、`data-effort-material` 均未出现。`effort-slider.ts:938` 只查 `[data-model-selector-panel]`，官方宿主没有该属性，整条接管逻辑因此不运行 |
+| 9 | 推理档位滑条（effort slider） | 部分 | 实测 | 官方宿主没有 `[data-model-selector-panel]`，推理等级藏在两级菜单的第二层：`[role="menuitemradio"]` × 4（Off / Low / High / Max），当前值在 `aria-checked` 上。为此新增 `runtime/effort-menu-bridge.ts`——观察 `[role="menu"]`，命中含 radio 的那一层后注入 `<input type="range">`（`data-prism-effort-menu`），滑块 `change` 时点击对应 radio，提交仍只走宿主自己的路径。实测：注入生效（`max=3`、初值同步为当前档、`aria-label` 为「推理等级」）；滑块从 3 拉到 1 后，触发器 `aria-label` 由「推理等级 Max」变为「推理等级 Low」，菜单关闭且桥接自清理。缺口只在视觉：仍是浏览器原生 range 控件，没有 Prism 的 `ces-track` / `ces-knob` 材质，故记部分 |
 | 10 | 侧边栏增强（fold / glide pill） | 部分 | 实测 + 待验 | 锚点已从 `data-session-row` 对齐到 `[role="treeitem"][data-row-key]`，选中行可命中；pill 是 240 ms 瞬态动画，单会话实例无法产生切换，动画未验证 |
 | 11 | 宿主图标动效 | 已实现 | 实测 | `data-ag-cs-icon-injected` 2 处，含发送按钮的 `arrow-up-launch` |
 | 12 | 发滑动效（motion choreography） | 已实现 | 实测 | `data-composer-submit` 由 Prism 依 `aria-label` 桥接写入，CSS/图标/运行态共用同一控件 |
@@ -32,14 +32,14 @@
 ## 统计
 
 - **已实现**：12 项（1–6、8、11、12、14–16）
-- **部分**：3 项（10、13、17）
-- **未实现**：1 项（9）
+- **部分**：4 项（9、10、13、17）
+- **未实现**：0 项
 - **明确不移植**：1 项（7）
 - 合计 17 项，无一项同时落入两种状态。
 
 ## 与 DoD 的关系
 
-DoD 要求「每通道恰好落入 `已实现 / 原生替代 / 明确不移植` 之一」。当前仍有 5 项不满足：第 9 项（未实现）与第 10、13、17 项（部分），加上已裁定的第 7 项（明确不移植，符合 DoD 但不算实现）：
+DoD 要求「每通道恰好落入 `已实现 / 原生替代 / 明确不移植` 之一」。当前仍有 5 项不满足：第 9、10、13、17 项（部分），加上已裁定的第 7 项（明确不移植，符合 DoD 但不算实现）：
 
 - 第 9 项：模型菜单已可打开，缺口是锚点——`effort-slider.ts` 只认 `[data-model-selector-panel]`，官方用 `[role="menuitemradio"]` 组。
 - 第 13 项：思维链已能真实渲染，缺口同样是锚点——Prism 找 `[data-reasoning-content]`，官方用 `[data-disclosure-row][data-expandable]`。

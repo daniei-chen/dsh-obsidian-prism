@@ -1,7 +1,7 @@
 /** Owns reversible engine lifetimes; optional controllers arrive through private native module factories. */
 import type { ISessions } from '@deepseek-ai/dsh-client-runtime/client'
 import type { PrismSettings } from '../../shared/schema.ts'
-import type { PrismLocaleCode } from '../../shared/i18n.ts'
+import { translatePrism, type PrismLocaleCode } from '../../shared/i18n.ts'
 import { InkStreamController } from './ink-stream.ts'
 import { MotionChoreographyController } from './motion-choreography.ts'
 import { SmoothCaretController } from './smooth-caret.ts'
@@ -13,6 +13,7 @@ import { HomeRippleController } from './home-ripple-controller.ts'
 import { ConvAuraController } from './conv-aura-controller.ts'
 import { ModelGlyphController } from './model-glyphs.ts'
 import { EffortSliderController } from './effort-slider.ts'
+import { EffortMenuBridge } from './effort-menu-bridge.ts'
 import type { ContextMenuBtwController, ContextMenuBtwConfig } from './context-menu-btw.ts'
 import type { InlineDiffController, InlineDiffControllerConfig } from './inline-diff-client.ts'
 import type { OmniController, OmniControllerConfig, OmniOpenDetail } from './omni-client.ts'
@@ -78,6 +79,8 @@ export class PrismEngines {
   readonly modelGlyphs: ModelGlyphController
   /** Native reasoning-effort controls and memory. */
   readonly effortSlider: EffortSliderController
+  /** Slider driven over the official model menu's effort radios. */
+  private readonly effortMenu: EffortMenuBridge
   private readonly contextMenu: ConditionalController<ContextMenuBtwConfig, ContextMenuBtwController>
   private readonly diff: ConditionalController<InlineDiffControllerConfig, InlineDiffController>
   private readonly omni: ConditionalController<OmniControllerConfig, OmniController>
@@ -106,6 +109,7 @@ export class PrismEngines {
     this.convAura = new ConvAuraController(doc, getSessions, observeDom)
     this.modelGlyphs = new ModelGlyphController(doc, observeDom)
     this.effortSlider = new EffortSliderController(doc)
+    this.effortMenu = new EffortMenuBridge({ doc, enabled: false, label: '', reduceMotion: false })
     this.contextMenu = new ConditionalController<ContextMenuBtwConfig, ContextMenuBtwController>(
       { enabled: false, localeCode, hasActiveSession, doc, win }, { load: () => this.loadFactory('context-menu') },
       { release: (controller) => { controller.configure({ enabled: false }) }, onLoadError: options.onModuleError },
@@ -158,6 +162,11 @@ export class PrismEngines {
     if (this.destroyed) return
     this.localeCode = localeCode
     const omniEnabled = settings.enabled && settings.omniModule === 'on'
+    this.effortMenu.configure({
+      enabled: settings.enabled && settings.effortSliderModule !== 'off',
+      label: translatePrism(localeCode, 'effortSliderTitle'),
+      reduceMotion: false,
+    })
     this.contextMenu.configure({ enabled: settings.contextMenu, localeCode })
     this.diff.configure({
       enabled: settings.contextMenu, localeCode,
@@ -207,6 +216,7 @@ export class PrismEngines {
     this.convAura.attach()
     this.modelGlyphs.attach()
     this.effortSlider.attach()
+    this.effortMenu.attach()
     const { doc, betaState } = this.options
     if (doc === undefined) return
     const boot = getPrismBootFlags(doc)
@@ -265,6 +275,7 @@ export class PrismEngines {
     this.convAura.destroy()
     this.modelGlyphs.destroy()
     this.effortSlider.destroy()
+    this.effortMenu.destroy()
     this.contextMenu.destroy()
     this.diff.destroy()
     this.omni.destroy()
