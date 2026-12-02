@@ -15,9 +15,25 @@ export const RIPPLE_CONFIG = {
   cellWidth: 7,
   cellHeight: 15,
   digitRatio: 0.3,
-  idleAlphaLight: 0.12,
-  idleAlphaDark: 0.07,
-  waveAlpha: 0.68,
+  /** Fractal-noise cell size of the cloud mask that shapes where idle glyphs appear. */
+  cloudScale: 100,
+  /** Cloud coverage in `[0, 1]`; `1` keeps the mask threshold at `0.5`. */
+  cloudCoverage: 1,
+  /** Softness of the cloud mask edge as a fraction of one noise cell. */
+  cloudSoftness: 0.1,
+  /** Horizontal cloud drift in px per second. */
+  cloudDrift: 8,
+  /** Breathing period in seconds; each cell's phase comes from fractal noise. */
+  breathPeriod: 10.5,
+  /** Peak-to-trough breathing depth as a fraction of the cell alpha. */
+  breathDepth: 0.24,
+  /** Spatial scale of the per-cell breathing phase in px. */
+  breathScale: 280,
+  /** Alpha multiplier inside a calm zone. */
+  calmAlpha: 0.45,
+  idleAlphaLight: 0.172,
+  idleAlphaDark: 0.13,
+  waveAlpha: 0.85,
   sourceRadius: 36,
   sourceAmplitude: 1.4,
   pointerRadius: 230,
@@ -84,6 +100,84 @@ export function hash2d(a: number, b: number): number {
   let h = (a * 374761393 + b * 668265263) | 0
   h = Math.imul(h ^ (h >>> 13), 1274126177) | 0
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296
+}
+
+/** Map the cloud coverage setting onto the noise threshold upstream uses. */
+const COVERAGE_TO_THRESHOLD = 0.39
+
+/**
+ * Smoothstep over `[0, 1]`; values outside clamp instead of extrapolating.
+ * @param value - Raw interpolation weight.
+ * @returns Eased weight in `[0, 1]`.
+ */
+function smoothStep01(value: number): number {
+  const clamped = Math.max(0, Math.min(1, value))
+  return clamped * clamped * (3 - 2 * clamped)
+}
+
+/**
+ * Bilinear value noise over the integer lattice.
+ * @param x - Sample position on the first axis.
+ * @param y - Sample position on the second axis.
+ * @returns Noise value in `[0, 1)`.
+ */
+function valueNoise(x: number, y: number): number {
+  const x0 = Math.floor(x)
+  const y0 = Math.floor(y)
+  const fx = x - x0
+  const fy = y - y0
+  const sx = fx * fx * (3 - 2 * fx)
+  const sy = fy * fy * (3 - 2 * fy)
+  const h00 = hash2d(x0, y0)
+  const h10 = hash2d(x0 + 1, y0)
+  const h01 = hash2d(x0, y0 + 1)
+  const h11 = hash2d(x0 + 1, y0 + 1)
+  const top = h00 + (h10 - h00) * sx
+  const bottom = h01 + (h11 - h01) * sx
+  return top + (bottom - top) * sy
+}
+
+/**
+ * Three-octave fractal noise; the 4:2:1 weighting matches upstream `fractalNoise`.
+ * @param x - Sample position on the first axis.
+ * @param y - Sample position on the second axis.
+ * @returns Noise value in `[0, 1)`.
+ */
+function fractalNoise(x: number, y: number): number {
+  return (
+    valueNoise(x, y) * 4
+    + valueNoise(x * 2.1 + 7, y * 2.1 + 3) * 2
+    + valueNoise(x * 4.3 + 13, y * 4.3 + 11)
+  ) / 7
+}
+
+/**
+ * Cloud mask deciding how strongly a cell at `(x, y)` shows an idle glyph.
+ * Upstream multiplies every idle alpha by this value, so the idle field reads as
+ * drifting cloud rather than a uniform wall of characters.
+ * @param x - Cell center in css px.
+ * @param y - Cell center in css px.
+ * @returns Multiplier in `[0.22, 1]`.
+ */
+export function cloudClearAt(x: number, y: number): number {
+  const noise = fractalNoise(x / RIPPLE_CONFIG.cloudScale, y / RIPPLE_CONFIG.cloudScale)
+  const threshold = 0.5 + (RIPPLE_CONFIG.cloudCoverage - 0.5) * COVERAGE_TO_THRESHOLD
+  const cloud = smoothStep01((noise - threshold + RIPPLE_CONFIG.cloudSoftness) / (2 * RIPPLE_CONFIG.cloudSoftness))
+  return 0.22 + 0.78 * cloud
+}
+
+/**
+ * Per-cell breathing multiplier with the cell phase taken from fractal noise.
+ * @param x - Cell center in css px.
+ * @param y - Cell center in css px.
+ * @param seconds - Elapsed draw time in seconds.
+ * @param still - Whether reduced motion froze the field.
+ * @returns Multiplier in `[1 - breathDepth, 1]`.
+ */
+export function breathAt(x: number, y: number, seconds: number, still: boolean): number {
+  const phase = fractalNoise(x / RIPPLE_CONFIG.breathScale + 53, y / RIPPLE_CONFIG.breathScale + 71) * TAU * 1.7
+  const omega = still ? 0 : (TAU / RIPPLE_CONFIG.breathPeriod) * seconds
+  return 1 - (RIPPLE_CONFIG.breathDepth * 0.5) * (1 + Math.sin(omega) * Math.cos(phase) + Math.cos(omega) * Math.sin(phase))
 }
 
 function atF32(arr: Float32Array, index: number): number {
@@ -369,6 +463,41 @@ export function createGlyphMatrixRenderer(canvas: HTMLCanvasElement): GlyphMatri
     return false
   }
 
+  /** Per-cell cloud mask; rebuilt only when the drift phase or the grid moves. */
+  let cloudMask: Float32Array | undefined
+  /** Per-cell breathing phase; rebuilt only when the grid dimensions change. */
+  let breathPhase: Float32Array | undefined
+  let maskColumns = 0
+  let maskRows = 0
+  let maskDrift = Number.NaN
+
+  const ensureMasks = (columns: number, rows: number, driftPx: number): void => {
+    const count = columns * rows
+    if (maskColumns !== columns || maskRows !== rows || cloudMask === undefined || breathPhase === undefined) {
+      maskColumns = columns
+      maskRows = rows
+      cloudMask = new Float32Array(count)
+      breathPhase = new Float32Array(count)
+      for (let r = 0; r < rows; r += 1) {
+        const cy = r * RIPPLE_CONFIG.cellHeight + RIPPLE_CONFIG.cellHeight / 2
+        for (let c = 0; c < columns; c += 1) {
+          const cx = c * RIPPLE_CONFIG.cellWidth + RIPPLE_CONFIG.cellWidth / 2
+          breathPhase[r * columns + c] = fractalNoise(cx / RIPPLE_CONFIG.breathScale + 53, cy / RIPPLE_CONFIG.breathScale + 71) * TAU * 1.7
+        }
+      }
+      maskDrift = Number.NaN
+    }
+    if (!(Math.abs(maskDrift - driftPx) < 0.5)) {
+      maskDrift = driftPx
+      for (let r = 0; r < rows; r += 1) {
+        const cy = r * RIPPLE_CONFIG.cellHeight + RIPPLE_CONFIG.cellHeight / 2
+        for (let c = 0; c < columns; c += 1) {
+          cloudMask[r * columns + c] = cloudClearAt(c * RIPPLE_CONFIG.cellWidth + RIPPLE_CONFIG.cellWidth / 2 + driftPx, cy)
+        }
+      }
+    }
+  }
+
   return {
     mode: '2d',
     resize: (width, height, dpr) => {
@@ -376,6 +505,10 @@ export function createGlyphMatrixRenderer(canvas: HTMLCanvasElement): GlyphMatri
       cssH = Math.max(0, height)
       curDpr = Math.max(1, dpr)
       resizeCanvasBacking(canvas, cssW * curDpr, cssH * curDpr)
+      maskColumns = 0
+      maskRows = 0
+      cloudMask = undefined
+      breathPhase = undefined
     },
     setCalmZones: (zones) => {
       calmZones = zones
@@ -389,6 +522,11 @@ export function createGlyphMatrixRenderer(canvas: HTMLCanvasElement): GlyphMatri
       ctx2d.textBaseline = 'top'
 
       computeNebulaLobes(timeSec, cssW, cssH, opts.still, lobes)
+      ensureMasks(waves.columns, waves.rows, timeSec * RIPPLE_CONFIG.cloudDrift)
+      const breathHalf = RIPPLE_CONFIG.breathDepth * 0.5
+      const omega = opts.still ? 0 : (TAU / RIPPLE_CONFIG.breathPeriod) * timeSec
+      const sinOmega = Math.sin(omega)
+      const cosOmega = Math.cos(omega)
       const tick = Math.floor(timeSec * 2)
       const amb = Math.max(0, Math.min(1, opts.ambientIntensity))
       const baseAlpha = opts.dark ? RIPPLE_CONFIG.idleAlphaDark : RIPPLE_CONFIG.idleAlphaLight
@@ -407,7 +545,11 @@ export function createGlyphMatrixRenderer(canvas: HTMLCanvasElement): GlyphMatri
         for (let c = 0; c < waves.columns; c += 1) {
           const px = c * RIPPLE_CONFIG.cellWidth
           if (px > cssW) break
-          const calmMul = isCalm(px + 3, py + 7) ? 0.35 : 1
+          const calmMul = isCalm(px + 3, py + 7) ? RIPPLE_CONFIG.calmAlpha : 1
+          const cellIndex = r * waves.columns + c
+          const cloudMul = cloudMask?.[cellIndex] ?? 1
+          const cellPhase = breathPhase?.[cellIndex] ?? 0
+          const breathMul = 1 - breathHalf * (1 + sinOmega * Math.cos(cellPhase) + cosOmega * Math.sin(cellPhase))
           const hVal = Math.abs(atF32(waves.height, r * waves.columns + c))
 
           let nebBoost = 0
@@ -442,7 +584,12 @@ export function createGlyphMatrixRenderer(canvas: HTMLCanvasElement): GlyphMatri
               lift += pointerLift * lit
             }
           }
-          const alpha = Math.min(0.88, (baseAlpha + hVal * RIPPLE_CONFIG.waveAlpha + nebBoost) * calmMul * lift)
+          /*
+           * Nebula light tints the glyph and lifts its local contrast; it must not add
+           * idle opacity. Upstream keeps alpha on the cloud/breath product and moves
+           * colour separately, which is why its idle field stays pale.
+           */
+          const alpha = Math.min(0.88, (baseAlpha + hVal * RIPPLE_CONFIG.waveAlpha) * cloudMul * breathMul * calmMul * lift)
           /* v8 ignore next -- defensive low-alpha cull for custom low-alpha configs */
           if (alpha <= 0.015) continue
           ctx2d.fillStyle = `rgba(${red},${green},${blue},${alpha.toFixed(3)})`

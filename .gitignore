@@ -4,6 +4,7 @@ node_modules/
 lib/
 *.tsbuildinfo
 pnpm-debug.log
+*.tgz
 .pnpm-store/
 .cache/
 examples/*/*.jsonl
