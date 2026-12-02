@@ -371,7 +371,12 @@ export class ConvAuraController {
   }
 
   private isAllowed(): boolean {
-    if (!this.config.enabled || this.config.convRipple === 'off' || this.config.ambientMul <= 0) return false
+    // The upstream aura is not gated by the ripple setting: `app.js` renders it with
+    // `data-dormant` set only for the home view, the settings scene and the M3 lab, and the
+    // live Antigravity page carries no `data-ag-cs-conv-ripple` attribute while its aura is
+    // mounted. Tying this to `convRipple` hid the horizon glow for every user on the default
+    // `off` ripple.
+    if (!this.config.enabled || this.config.ambientMul <= 0) return false
     if (this.config.motionLevel === 'off') return false
     /* v8 ignore next -- SSR document guard */
     if (this.doc === undefined) return false
@@ -554,7 +559,10 @@ export class ConvAuraController {
       dark,
       this.config.darkAuraStyle,
       this.config.darkAura,
-      this.config.convRipple,
+      // The ripple setting scales the character-matrix ripple, not this horizon glow. Passing
+      // it through here multiplied the aura to zero whenever ripple was `off`, which is the
+      // default, so the glow never appeared. Intensity comes from `ambientMul` and `darkAura`.
+      'medium',
       this.config.ambientMul,
     )
     const speed = this.phase === 'running' ? 1.45 : 0.72
