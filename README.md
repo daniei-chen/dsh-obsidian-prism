@@ -18,7 +18,7 @@ This independent community project is based on **Obsidian Prism by RMvdesi** and
 | --- | --- |
 | **Optical theme** | Choose from four dark and light looks. Tune typography, ambient light, motion, and optional wallpaper in **Settings → Prism**. |
 | **Native model controls** | Choose Flash, Pro, or a configured provider in the Harness menu. The reasoning slider fills from blue to violet as effort rises. |
-| **Context and usage** | Open the context meter to see used and remaining capacity, cache, and speed. A pixel whale swims gently to the right behind a crest that marks the latest sampled occupancy. |
+| **Context and usage** | Open the context meter to see used and remaining capacity, cache, and speed. A pixel whale swims gently to the right behind a crest that marks the latest sampled occupancy. Requires a host that declares the context seat; Harness `0.2.2-rc.5` does not, so there the host keeps its own dock meter. |
 | **Companions and Home Studio** | Keep the DeepSeek-blue whale, switch to the crab, cat, dragon or companion crew, or open the optional dashboard above the composer. The pets retain upstream click, hold, drag, throw and stacking behavior. |
 | **Harness integration** | Keep the familiar sidebar, workspaces, conversation layout, and permission controls. Manage Prism from the native Settings screen. |
 
