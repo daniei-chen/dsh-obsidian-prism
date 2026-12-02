@@ -23,7 +23,7 @@
 | 10 | 侧边栏增强（fold / glide pill） | 部分 | 实测 + 待验 | 锚点已从 `data-session-row` 对齐到 `[role="treeitem"][data-row-key]`，选中行可命中；pill 是 240 ms 瞬态动画，单会话实例无法产生切换，动画未验证 |
 | 11 | 宿主图标动效 | 已实现 | 实测 | `data-ag-cs-icon-injected` 2 处，含发送按钮的 `arrow-up-launch` |
 | 12 | 发滑动效（motion choreography） | 已实现 | 实测 | `data-composer-submit` 由 Prism 依 `aria-label` 桥接写入，CSS/图标/运行态共用同一控件 |
-| 13 | 思维链翻译（thought translator） | **未实现** | 实测 | 真实流式响应已验证：思维链正文渲染为折叠行 `div[role="button"][data-disclosure-row][data-expandable][aria-expanded="false"]`，摘要落在 `[data-disclosure-header]` 内。Prism 的 `data-ag-prism-thought-rendered` / `-view` / `-source` 计数均为 0，翻译未接管该面板 |
+| 13 | 思维链翻译（thought translator） | **未实现** | 实测 | 默认 `thoughtTranslate: 'off'`（`shared/schema.ts:362`）。在 profile patch 里把 `ui-prism` 的该字段设为 `machine` 并重启后，`data-ag-prism-thought-view="immersive"` 出现，证明设置确实进入了插件；但官方思维链节点 `[data-variant="think"]`（实测 2 个）上仍没有 `data-ag-prism-thought-rendered` / `-source`，接管没有发生。另外翻译后端 `/prism-api/thought/rpc` 在宿主上没有对应路由（`plugin/src/host.ts` 只注册 `/prism-api/update/`），所以 `machine` / `ai` 两档即便接管也无后端可调用 |
 | 14 | 提示词建议（prompt suggester） | 已实现 | 实测 + 代码 | 写入口经 contenteditable 修复后可用；建议内容由宿主提供，是否需要 API 未验证 |
 | 15 | @ 提及 / 斜杠命令（omni） | 已实现 | 实测 + 代码 | 写入路径同上；候选菜单由宿主渲染 |
 | 16 | 主题与调色板 token | 已实现 | 实测 | 页面存在 28 个 `data-ag-cs-*` 属性（`theme`/`palette`/`accent`/`motion`/`perf` 等）与 5 个 Prism 样式表 |

@@ -219,4 +219,20 @@ div[data-disclosure-row="true"][data-expandable="true"][role="button"][aria-expa
 - **标题文本会随展开状态改变**：折叠时显示 thinking 正文的摘要前缀，展开后换成固定文案「思考」。任何缓存都必须以 `aria-expanded` 一起作为 key，否则展开瞬间会误判成新节点。
 - **正文不在这个 `div` 里**：展开后该行 `childElementCount` 仍是 2（图标 + 标题），父容器也只有它一个子元素。正文的挂载位置尚未定位，这是继续实现翻译前必须先确认的一点。
 
-Prism 现在查的是 `[data-variant="think"]`、`[data-testid="reasoning-row"]`、`[data-reasoning-content]`，三者在官方宿主上都不存在，因此 `data-ag-prism-thought-rendered` 恒为 0。
+Prism 现在查的是 `[data-variant="think"]`、`[data-testid="reasoning-row"]`、`[data-reasoning-content]`。**其中 `[data-variant="think"]` 是命中的**——展开后的节点形如 `div.lcKema_root[data-variant="think"][data-state="ok"]`，正文在 `div.lcKema_thinkBody` 里。所以这里不是选择器写错，而是引擎根本没有接管：默认 `thoughtTranslate` 为 `'off'`，改成 `machine` 之后 `data-ag-prism-thought-view` 出现了，但 `data-ag-prism-thought-rendered` 仍然是 0。
+
+还差一层没查清：`thought` 控制器由 `engines.configureOptional()` 配置（`index.ts:337` 调用），`enabled: settings.thoughtTranslate !== 'off'` 应为真，但它的动态加载失败会走 `onModuleError` → `ctx.logger.error`，而当前隔离实例只在启动时写日志文件，抓不到运行期的这条记录。下一步要么把这条错误引到可读的地方，要么直接验证模块是否被加载。
+
+### 7.3 配置落到哪里（改设置时必须知道）
+
+Prism 的设置不是 localStorage，也不是 `storages/*.json`。它走宿主的 configuration form（`plugin/src/settings.ts` 的 `NativeForm`），落点是 profile patch 里该插件那一行的 `config`。**行 id 是 `ui-prism`，不是包名 `dsh-obsidian-prism`**——用包名写 patch 不会报错，但也不会生效：
+
+```yaml
+- id: ui-prism
+  config:
+    thoughtTranslate: machine
+    thoughtTrigger: preload
+    thoughtView: immersive
+```
+
+`theme-tokens` 把这些设置投影成 `data-ag-cs-*` / `data-ag-prism-thought-view` 一类根属性，所以**根属性出现只能证明设置到位，不能证明对应的引擎已经工作**——这两件事在本轮就分开了。
