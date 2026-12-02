@@ -240,7 +240,10 @@ export class ContextMenuBtwController {
       return
     }
     const composer = findComposerInput(this.doc)
-    const hasDraft = (composer?.value.trim().length ?? 0) > 0
+    const composerDraft = composer === null
+      ? ''
+      : composer instanceof HTMLTextAreaElement ? composer.value : composer.textContent ?? ''
+    const hasDraft = composerDraft.trim().length > 0
       || this.doc.querySelector('[data-composer-card][data-has-draft="true"], [data-composer-draft="true"]') !== null
     if (hasDraft) {
       this.showToast(translatePrism(this.localeCode, 'ctxToastDraftNotEmpty'))

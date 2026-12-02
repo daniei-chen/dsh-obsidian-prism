@@ -39,6 +39,7 @@
 | 宿主插件页可见 | 插件页「已安装插件」列出 Prism，带「启用 Prism 主题」开关（已勾选）与「查看 Prism 主题」 |
 | 更新检查有真实返回 | 点击「检查更新」→ `status "已是当前渠道的最新版。"` |
 | 安装路径可用 | `dsh plugin add <tgz>` 成功，profile 依赖与 bundle 列表同步写入 |
+| 输入框写入路径可用 | 真实页面断言：新查找命中 composer，`insertText` 返回 true 且文本落地（`afterSettled` 保留） |
 
 ## 四、本轮修复（4 项，均已构建安装并在真实浏览器中复验）
 
@@ -75,6 +76,16 @@
 **根因**：`animation: ag-cs-conic-spin 1.9s steps(38) infinite`。上游 `style.css` 中 `steps(` 出现 0 次，同款旋转使用 `linear`。
 
 **修复**：改为 `linear`。
+
+### 5. 输入框在 Harness 上不可达
+
+**现象**：提示词建议器、`@` 提及、BTW 命令都无法把草稿写进输入框。
+
+**根因**：`findComposerInput` 的五个候选选择器全部是 `<textarea>`。Harness 的输入框是 `<div contenteditable="true" role="textbox">`，查找恒返回 `null`，五个调用方全部静默失效。写入路径还依赖本仓宿主才监听的事件，即使找到元素也无效。
+
+**修复**：查找增加 contenteditable 分支（优先限制在 `[data-composer-card]` 内，避免误认页面其他可编辑区）；写入改为 `document.execCommand('insertText')`，保留宿主框架的选区、输入法与撤销状态，`textContent` 直写只作为无 `execCommand` 环境的兜底。两处无条件读取 `.value` 的调用方改为按元素类型分支。
+
+**复验**：真实页面断言——`[data-composer-card] [contenteditable="true"]` 命中且就是真实 composer；`insertText` 返回 `true` 并被框架提交（写入后 `afterSettled` 保留探针文本）。新增 6 个单元用例覆盖两条写入路径与三种查找回退。
 
 ## 五、回归防线
 

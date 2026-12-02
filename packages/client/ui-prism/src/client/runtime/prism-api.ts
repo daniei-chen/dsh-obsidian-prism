@@ -146,51 +146,95 @@ export async function callPrismApi<T>(
 }
 
 /**
- * Locate the primary conversation composer `<textarea>` element.
+ * Locate the conversation composer input.
+ *
+ * Hosts disagree on the element: older ones render a `<textarea>`, while DeepSeek
+ * Harness renders a contenteditable `div[role="textbox"]`. Both are returned so callers
+ * can branch on the element kind. The contenteditable lookup stays inside the composer
+ * card when that card exists, so an unrelated editable region is never mistaken for the
+ * conversation input.
  * @param doc - Target document to query.
- * @returns Matching `<textarea>` or `null` when absent.
+ * @returns Matching composer element or `null` when absent.
  */
-export function findComposerInput(doc: Document = document): HTMLTextAreaElement | null {
-  const el =
+export function findComposerInput(doc: Document = document): HTMLElement | null {
+  const textarea =
     doc.querySelector<HTMLTextAreaElement>('[data-composer-root] textarea')
     ?? doc.querySelector<HTMLTextAreaElement>('[data-composer-card] textarea')
     ?? doc.querySelector<HTMLTextAreaElement>('[data-testid="composer-input"]')
     ?? doc.querySelector<HTMLTextAreaElement>('textarea[data-prism-composer]')
     ?? doc.querySelector<HTMLTextAreaElement>('textarea')
-  return el
+  if (textarea !== null) return textarea
+  return doc.querySelector<HTMLElement>('[data-composer-card] [contenteditable="true"]')
+    ?? doc.querySelector<HTMLElement>('[data-composer-card] [role="textbox"]')
+    ?? doc.querySelector<HTMLElement>('[role="textbox"][contenteditable="true"]')
 }
 
 /**
- * Replace the composer input text using `dsh:prism:apply-draft` with React value-setter fallback.
+ * Replace the whole content of a contenteditable composer.
+ *
+ * `insertText` keeps the host framework's own input pipeline (selection, IME state,
+ * undo history) and is what Harness expects. Environments without `execCommand`, such as
+ * jsdom, fall back to a direct text write plus an input event.
+ * @param target - Contenteditable composer element.
+ * @param text - Replacement text.
+ * @param doc - Document owning the target.
+ */
+function replaceEditableText(target: HTMLElement, text: string, doc: Document): void {
+  const selection = doc.defaultView?.getSelection() ?? null
+  if (selection !== null) {
+    const range = doc.createRange()
+    range.selectNodeContents(target)
+    selection.removeAllRanges()
+    selection.addRange(range)
+  }
+  if (typeof doc.execCommand === 'function' && doc.execCommand('insertText', false, text)) {
+    // The framework commits the inserted text asynchronously, so the DOM read is not
+    // authoritative here; a `true` return means the pipeline accepted the edit.
+    return
+  }
+  target.textContent = text
+  target.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }))
+}
+
+/**
+ * Replace the composer draft text.
+ *
+ * The `dsh:prism:apply-draft` event remains the first attempt so a host that listens for
+ * it keeps its own state authoritative. A `<textarea>` then falls back to the native value
+ * setter; a contenteditable composer goes through `replaceEditableText`.
  * @param text - Draft text to apply.
  * @param doc - Target document containing the composer input.
  * @param focus - Whether to focus the composer after applying the draft.
- * @returns `true` if a composer `<textarea>` was found and updated.
+ * @returns `true` if a composer element was found and updated.
  */
 export function applyDraftToComposer(
   text: string,
   doc: Document = document,
   focus = true,
 ): boolean {
-  const textarea = findComposerInput(doc)
-  if (!textarea) return false
-  textarea.dispatchEvent(new CustomEvent('dsh:prism:apply-draft', {
+  const target = findComposerInput(doc)
+  if (target === null) return false
+  target.dispatchEvent(new CustomEvent('dsh:prism:apply-draft', {
     detail: { text },
     bubbles: false,
   }))
-  if (textarea.value !== text) {
-    /* v8 ignore start -- jsdom/browser always provides HTMLTextAreaElement value setter */
-    const proto = typeof HTMLTextAreaElement !== 'undefined' ? HTMLTextAreaElement.prototype : undefined
-    const descriptor = proto ? Object.getOwnPropertyDescriptor(proto, 'value') : undefined
-    if (descriptor?.set) {
-      descriptor.set.call(textarea, text)
-    } else {
-      textarea.value = text
+  if (target instanceof HTMLTextAreaElement) {
+    if (target.value !== text) {
+      /* v8 ignore start -- jsdom/browser always provides HTMLTextAreaElement value setter */
+      const proto = typeof HTMLTextAreaElement !== 'undefined' ? HTMLTextAreaElement.prototype : undefined
+      const descriptor = proto ? Object.getOwnPropertyDescriptor(proto, 'value') : undefined
+      if (descriptor?.set) {
+        descriptor.set.call(target, text)
+      } else {
+        target.value = text
+      }
+      /* v8 ignore stop */
+      target.dispatchEvent(new Event('input', { bubbles: true }))
     }
-    /* v8 ignore stop */
-    textarea.dispatchEvent(new Event('input', { bubbles: true }))
+  } else if ((target.textContent ?? '') !== text) {
+    replaceEditableText(target, text, doc)
   }
-  if (focus) textarea.focus()
+  if (focus) target.focus()
   return true
 }
 

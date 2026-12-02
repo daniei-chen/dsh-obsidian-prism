@@ -290,7 +290,9 @@ export class GhostSuggesterController {
     if (this.doc.querySelector(BLOCKING_UI_SELECTOR)) return true
     const input = findComposerInput(this.doc)
     if (!input) return true
-    if (input.value.trim().length > 0) return true
+    // A contenteditable composer reports its draft through textContent, not value.
+    const draft = input instanceof HTMLTextAreaElement ? input.value : input.textContent ?? ''
+    if (draft.trim().length > 0) return true
     return false
   }
 
@@ -379,7 +381,9 @@ export class GhostSuggesterController {
   }
 
   private isOverlayMutation(record: MutationRecord): boolean {
-    const target = record.target instanceof Element ? record.target : record.target.parentElement
+    // nodeType avoids a global `Element` lookup, which is absent in some test environments
+    // and differs across realms in embedded documents.
+    const target = record.target.nodeType === 1 ? record.target as Element : record.target.parentElement
     const overlay = target?.closest('.ag-prism-ghost-overlay')
     if (overlay && this.ownedOverlays.has(overlay)) return true
     const changed = [...record.addedNodes, ...record.removedNodes]
