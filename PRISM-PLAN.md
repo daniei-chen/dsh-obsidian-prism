@@ -36,6 +36,8 @@ The user explicitly permits a closable dashboard above the home composer. It is 
 
 ## Current verification record
 
+The Prism tab opens within native Plugins settings. The built browser replay checks the configured GitHub Releases URL, preview channel, keyboard access, fit at 390 CSS pixels, and retained composer draft. The card and its update link use the Harness theme colors. Two focused Windows and Linux suites also bring the optional controller and usage rollup to 100% in all four coverage measures, with 94 tests passing on each system.
+
 The Windows integration job at `3b354fa` passes. Independent Windows and Linux checkouts of that commit install with the frozen lockfile, build the official profile and pack 238 tarballs each. Fresh npm consumers on both systems install the complete set, report Harness package version `0.1.1-rc.2`, open native Prism settings and the Flash menu, and complete the local loopback turn. The package verification uses a mock provider. The Linux capture and log are in `.artifacts/prism-pack-3b354fa-linux/`. [Windows integration job](https://github.com/daniei-chen/dsh-obsidian-prism/actions/runs/46771401721/job/143085559739)
 
 At the same commit, the Ubuntu full repository run passes 15,308 tests, with 40 skips. The per-file 100% coverage requirement reports 136 missed measures across 51 files, including 101 measures in 38 Prism files. The Windows full repository job reports the two native ACL failures. [Ubuntu coverage job](https://github.com/daniei-chen/dsh-obsidian-prism/actions/runs/46771401721/job/143085559917) · [Windows coverage job](https://github.com/daniei-chen/dsh-obsidian-prism/actions/runs/46771401721/job/143085560096)

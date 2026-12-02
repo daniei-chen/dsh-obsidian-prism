@@ -51,12 +51,13 @@ describe('web e2e: Prism settings recovery', () => {
   })
   afterAll(async () => { await browser?.close() })
   beforeEach(async (context) => {
-    caseName = context.task.name.includes('translation conflict') ? 'thought-conflict'
-      : context.task.name.includes('Beta conflict') ? 'beta-conflict'
-        : context.task.name.includes('Host restart') ? 'restart'
-          : context.task.name.includes('peer-window') ? 'peer-window'
-            : context.task.name.includes('two windows') ? 'windows'
-              : context.task.name.includes('atomic') ? 'atomic' : context.task.name.includes('wallpaper') ? 'wallpaper' : 'suggester'
+    caseName = context.task.name.includes('release channel') ? 'plugin-release'
+      : context.task.name.includes('translation conflict') ? 'thought-conflict'
+        : context.task.name.includes('Beta conflict') ? 'beta-conflict'
+          : context.task.name.includes('Host restart') ? 'restart'
+            : context.task.name.includes('peer-window') ? 'peer-window'
+              : context.task.name.includes('two windows') ? 'windows'
+                : context.task.name.includes('atomic') ? 'atomic' : context.task.name.includes('wallpaper') ? 'wallpaper' : 'suggester'
     trace = []
     errors = []
     restartingHost = false
@@ -90,6 +91,34 @@ describe('web e2e: Prism settings recovery', () => {
     await page?.close()
     await browserContext?.close()
     await host?.stop()
+  })
+
+  it('shows the Prism release channel in the native Plugins tabs', async () => {
+    await page.locator('[data-settings-trigger]').click()
+    await page.locator('[data-settings-nav-item="plugins"]').click()
+    const tab = page.getByRole('tab', { name: 'Obsidian Prism' })
+    await tab.focus()
+    await tab.press('Enter')
+    const card = page.getByRole('tabpanel', { name: 'Obsidian Prism' }).getByRole('article')
+    const link = card.getByRole('link', { name: 'View releases' })
+    await link.waitFor()
+    const href = await link.getAttribute('href')
+    const version = await card.locator('[data-prism-release]').innerText()
+    const channel = await card.getByText('Preview', { exact: true }).innerText()
+    expect(href).toBe('https://github.com/daniei-chen/dsh-obsidian-prism/releases')
+    expect(version).toMatch(/^v\d+\.\d+\.\d+(?:-rc\.\d+)?$/)
+    expect(await link.getAttribute('rel')).toBe('noopener noreferrer')
+    expect(await tab.getAttribute('aria-selected')).toBe('true')
+    await page.screenshot({ path: join(captures, 'plugin-release-dark.png') })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect.poll(async () => {
+      const rect = await card.boundingBox()
+      return rect !== null && rect.x >= 0 && rect.x + rect.width <= 391
+    }).toBe(true)
+    await page.screenshot({ path: join(captures, 'plugin-release-narrow.png') })
+    await close()
+    expect(errors).toEqual([])
+    await golden('plugin-release', { channel, href, nativeTab: 'Obsidian Prism', draftRetained: true })
   })
 
   it('recovers an atomic committed save without invalidation and preserves a queued edit across settings remount', async () => {

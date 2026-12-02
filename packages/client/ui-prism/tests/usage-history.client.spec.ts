@@ -168,6 +168,28 @@ describe('usage history progress and complete pagination', () => {
     collector.destroy()
   })
 
+  it('keeps the last reported route when a legacy request header omits its configuration', () => {
+    const legacyHeader: UsageHistoryEntry = { event: { type: 'request/header', seq: 2, time: now,
+      data: { header: {} } } }
+    const rollup = extractUsageFromEvents('session', '', now, [
+      { event: { type: 'request/context', seq: 1, time: now, data: { model: 'deepseek-v4-flash' } } },
+      legacyHeader,
+      sample(3, 1, 1, 20),
+    ])
+    expect(aggregateUsageRollup([rollup]).models.map(model => [model.id, model.tokens]))
+      .toEqual([['deepseek-v4-flash', 20]])
+  })
+
+  it('retains reported output when a legacy usage sample has an invalid input count', () => {
+    const rollup = extractUsageFromEvents('session', '', now, [{ event: {
+      type: 'assistant/message', seq: 1, time: now,
+      data: { usage: { inputTokens: 'unavailable', outputTokens: 7 } },
+    } }])
+    const usage = aggregateUsageRollup([rollup])
+    expect(usage.tokens).toBe(7)
+    expect(usage.cacheHitRate).toBeNull()
+  })
+
   it('replaces earlier usage with zero and preserves usage when the final message omits it', () => {
     const zero = extractUsageFromEvents('session', '', now, [sample(1, 1, 1, 10), sample(2, 1, 1, 0)])
     expect(zero.calls).toBe(0)

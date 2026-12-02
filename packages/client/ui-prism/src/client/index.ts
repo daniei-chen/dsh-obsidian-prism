@@ -44,6 +44,7 @@ import { UsageCollector, type UsageCollectorSnapshot } from './runtime/usage-col
 import { PrismEngines, type PrismBetaEngineState } from './runtime/engines.ts'
 import { PrismBrandMark, type PrismBrandMarkComponentProps } from './ui/PrismBrandMark.tsx'
 import { PrismGeneralRow, type PrismGeneralRowComponentProps, type PrismGeneralRowInjected } from './ui/PrismGeneralRow.tsx'
+import { PrismPluginTab } from './ui/PrismPluginTab.tsx'
 import type { PrismOverlayComponentProps } from './ui/PrismOverlay.tsx'
 import { DeferredPrismOverlay } from './deferred-overlay.tsx'
 import { OmniPaneHandoff } from './runtime/omni-pane-handoff.ts'
@@ -576,6 +577,15 @@ export function apply(ctx: ClientContext): void {
       }
     },
   }, PrismSettingsSection))
+
+  slots.inject('settings.plugins.tab', () => slots.register({
+    name: 'settings.plugins.tab',
+    id: 'prism',
+    order: 20,
+    label: () => 'Obsidian Prism',
+    store,
+    inject: (actions) => { syncBound(actions); return {} },
+  }, PrismPluginTab))
 
   slots.inject('settings.general.item', () => slots.register({
     name: 'settings.general.item',

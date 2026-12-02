@@ -50,6 +50,8 @@ pnpm run dev:mock
 
 进入 **设置 → Prism 棱镜** 调整主题。 [设置预览](docs/assets/readme/settings.png)点击输入区的模型按钮可打开 Harness 模型目录。在 **外观与材质 → 首页布局模式** 选择 **Studio** 即可试用仪表盘，点击 **×** 可关闭。
 
+要试用打包版本，请在 [GitHub 发布页](https://github.com/daniei-chen/dsh-obsidian-prism/releases) 下载与你系统匹配的 ZIP。应用内的 **设置 → 插件 → Obsidian Prism** 会显示当前 Prism 版本，并提供同一个下载入口。升级时可按 ZIP 里的说明迁移本地数据。
+
 <a id="cloud"></a>
 
 ## 云端开发

@@ -46,6 +46,8 @@ The mock application serves at `http://127.0.0.1:3080` by default and uses simul
 
 Open **Settings → Prism** to configure the theme. [Settings preview](docs/assets/readme/settings.png) Use the composer’s model button to open the Harness catalog. Turn on **Studio** in **Appearance → Home layout** to try the dashboard, and use its **×** button to close it.
 
+For a packaged preview, download the ZIP for your operating system from [GitHub Releases](https://github.com/daniei-chen/dsh-obsidian-prism/releases). In the app, **Settings → Plugins → Obsidian Prism** shows the Prism version and opens the same download channel. Follow the instructions in the ZIP to carry your local data into an updated installation.
+
 <a id="cloud"></a>
 
 ## Develop in the cloud

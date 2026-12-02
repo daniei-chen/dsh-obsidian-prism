@@ -1,0 +1,71 @@
+.card {
+  min-width: 0;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 14px;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-layer-3);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 13px 13px 0 0;
+  background: linear-gradient(115deg, color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent), transparent 78%);
+}
+
+.whale {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 54px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 30%, var(--dsw-alias-border-l2));
+  border-radius: 12px;
+  background: radial-gradient(ellipse at 35% 82%, color-mix(in srgb, var(--dsw-alias-brand-primary) 26%, transparent), transparent 80%), var(--dsw-alias-bg-layer-2);
+}
+
+.whale img { image-rendering: pixelated; }
+.identity { min-width: 0; }
+.identity h3 { margin: 0 0 4px; font-size: 16px; font-weight: 650; line-height: 1.4; }
+.identity p, .actions p { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1.55; }
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+  padding: 15px 18px 17px;
+  border-top: 1px solid var(--dsw-alias-border-l2);
+}
+
+.meta { display: flex; flex-wrap: wrap; gap: 12px 20px; margin: 0; }
+.meta dt { margin-bottom: 4px; color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.meta dd { margin: 0; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.channel { padding: 3px 8px; border-radius: 999px; background: var(--dsw-alias-bg-layer-2); }
+.actions { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-layer-2);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.link:hover { border-color: var(--dsw-alias-brand-primary); }
+.link:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
+
+@media (max-width: 560px) {
+  .header, .footer { padding-inline: 12px; }
+  .header { gap: 10px; }
+}

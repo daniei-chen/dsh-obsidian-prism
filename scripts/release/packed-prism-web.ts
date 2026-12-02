@@ -69,6 +69,10 @@ export async function verifyPackedPrismWeb(
     await page.locator('[data-settings-trigger]').click()
     await page.locator('[data-settings-nav-item="prism"]').click()
     await page.locator('[data-prism-tab="appearance"]').waitFor()
+    await page.locator('[data-settings-nav-item="plugins"]').click()
+    await page.getByRole('tab', { name: 'Obsidian Prism' }).click()
+    const release = page.locator('[data-prism-plugin-card]').getByRole('link', { name: 'View releases' })
+    match(await release.getAttribute('href') ?? '', /^https:\/\/github\.com\/daniei-chen\/dsh-obsidian-prism\/releases$/)
     await page.keyboard.press('Escape')
     const model = page.getByTestId('model-selector-trigger')
     await model.click()
@@ -82,7 +86,7 @@ export async function verifyPackedPrismWeb(
     match(await model.getAttribute('data-model-id') ?? '', /flash/i)
     if (pageErrors.length > 0) fail(pageErrors.join('\n'))
     if (screenshot !== undefined) await page.screenshot({ path: screenshot })
-    console.log('release verify-packed-install: native Prism, Flash model menu and loopback turn passed')
+    console.log('release verify-packed-install: native Prism, release channel, Flash model menu and loopback turn passed')
   } catch (error) {
     throw new Error(`Installed Prism browser check failed. Host output:\n${logs}`, { cause: error })
   } finally {

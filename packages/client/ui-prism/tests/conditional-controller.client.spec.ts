@@ -102,4 +102,72 @@ describe('conditional controller ownership', () => {
     expect(next.create).toHaveBeenCalledOnce()
     next.owner.destroy()
   })
+
+  it('ignores a cancelled boot rejection after a live instance starts', async () => {
+    const { owner, create } = fixture()
+    const response = deferred<{ enabled: boolean; label: string }>()
+    const pending = owner.hydrate(() => response.promise)
+    owner.configure({ enabled: true, label: 'from settings' })
+    const current = owner.current
+    response.reject(new Error('cancelled read'))
+    await pending
+    expect(owner.current).toBe(current)
+    expect(create).toHaveBeenCalledExactlyOnceWith({ enabled: true, label: 'from settings' })
+    owner.destroy()
+  })
+
+  it('reports a current deferred load failure and ignores a failure from a closed lifetime', async () => {
+    const { create } = fixture()
+    const stale = deferred<typeof create>()
+    const loadError = new Error('controller module unavailable')
+    const load = vi.fn<() => Promise<typeof create>>()
+      .mockReturnValueOnce(stale.promise)
+      .mockRejectedValueOnce(loadError)
+      .mockResolvedValueOnce(create)
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const owner = new ConditionalController<{ enabled: boolean; label: string }, ReturnType<typeof create>>(
+      { enabled: false, label: 'initial' }, { load },
+    )
+    try {
+      owner.configure({ enabled: true })
+      owner.configure({ enabled: false })
+      owner.configure({ enabled: true })
+      stale.reject(new Error('closed lifetime'))
+      await vi.waitFor(() => {
+        expect(log).toHaveBeenCalledExactlyOnceWith('Prism deferred controller could not load', loadError)
+      })
+      expect(owner.current).toBeUndefined()
+
+      owner.configure({ label: 'retry' })
+      await vi.waitFor(() => {
+        expect(create).toHaveBeenCalledExactlyOnceWith({ enabled: true, label: 'retry' })
+      })
+      expect(owner.current).toBeDefined()
+    } finally {
+      owner.destroy()
+      log.mockRestore()
+    }
+  })
+
+  it('caches the deferred factory and releases each independent instance through its owner', async () => {
+    const { create } = fixture()
+    const load = vi.fn(async () => create)
+    const release = vi.fn((instance: ReturnType<typeof create>) => { instance.destroy() })
+    const owner = new ConditionalController<{ enabled: boolean; label: string }, ReturnType<typeof create>>(
+      { enabled: false, label: 'first' }, { load }, { release },
+    )
+    owner.configure({ enabled: true })
+    await vi.waitFor(() => { expect(owner.current).toBeDefined() })
+    const first = owner.current
+    owner.configure({ enabled: false })
+    expect(release).toHaveBeenCalledExactlyOnceWith(first)
+
+    owner.configure({ enabled: true, label: 'second' })
+    const second = owner.current
+    expect(create).toHaveBeenLastCalledWith({ enabled: true, label: 'second' })
+    expect(second).not.toBe(first)
+    expect(load).toHaveBeenCalledOnce()
+    owner.destroy()
+    expect(release.mock.calls.map(([instance]) => instance)).toEqual([first, second])
+  })
 })
