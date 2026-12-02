@@ -237,22 +237,27 @@ Prism 的设置不是 localStorage，也不是 `storages/*.json`。它走宿主�
 
 `theme-tokens` 把这些设置投影成 `data-ag-cs-*` / `data-ag-prism-thought-view` 一类根属性，所以**根属性出现只能证明设置到位，不能证明对应的引擎已经工作**——这两件事在本轮就分开了。
 
-### 7.4 六个可选引擎为什么全都活不起来
+### 7.4 可选引擎的加载链路（这一节曾写错，已按实测改正）
 
-`engines.ts` 的可选引擎都不是静态导入，而是按需拉取：
+`engines.ts` 的可选引擎都按需加载，涉及的七个是 `context-menu`、`inline-diff`、`omni`、`omni-pane`、`thought`、`suggester`、`wallpaper`。真实链路有三段，**和宿主 `dsh.client.deferred` 无关**：
 
-```ts
-const loadModule = (id: string): Promise<unknown> => modules.import(id, '', {})
-// loadFactory(name) →
-await this.options.loadModule(`@deepseek-ai/dsh-client-ui-prism/deferred/${name}`)
-```
+1. **构建**由 [`plugin/build.mjs`](plugin/build.mjs) 负责，不是 tsdown。它对七个名字各产出一个 `lib/client.<name>.js`，每块自己注册：
 
-涉及的引擎是 `context-menu`、`inline-diff`、`omni`、`omni-pane`、`thought`、`suggester`、`wallpaper` 七个。实际查下来有两处断链，第一处已确认并修复：
+   ```js
+   window.__ModuleLoader__.load({ id: 'dsh-obsidian-prism', chunk: 'client.thought.js', factory(__prismRequire) { … } })
+   ```
 
-1. **发布目录里没有 deferred 产物**。`plugin/lib` 不是构建输出，而是从 `packages/client/ui-prism/lib` 手工拼出来的；那边的 `lib/deferred/<name>/client.js` 从来没被复制过去，`plugin/lib` 里放的是更早的 `client.<name>.js` 命名。加载器查 `<owner>/deferred/<name>`，自然一个都找不到。现在由 [`scripts/assemble-plugin.mjs`](scripts/assemble-plugin.mjs) 装配：它复制 `client.js` / `index.js` / `invariant.js`、整棵 `deferred/` 与 `assets/`，不带 sourcemap，并在没有任何 deferred 目录时直接失败，免得再悄悄发一个残包。`plugin/package.json` 同时补上了 `"./deferred/*": "./lib/deferred/*/client.js"` 和 `dsh.client.deferred` 的七个名字。
+   同时把 `prism:deferred-assets` 这个虚拟模块填成 `{ "thought": "./client.thought.js", … }`。
 
-2. **模块 id 的 owner 与发布包名不一致**（已定位，未完成）。`packages/client/modules/src/client/manifest.ts:184` 要求 deferred 行的 id 以 `${row.owner}/deferred/` 开头，而 owner 是发布包名 `dsh-obsidian-prism`；`loadFactory` 里写死的却是源码包名 `@deepseek-ai/dsh-client-ui-prism/deferred/...`。
+2. **查找**由 [`plugin/src/deferred.ts`](plugin/src/deferred.ts) 完成：`loadDeferredFactory(id)` 取 id 末段当名字，查 `assets[name]` 得到相对路径，再 `__prismRequire.async(path)`。找不到就 `Unknown Prism optional factory`。
 
-把 `plugin/lib/client.js` 里那两处字符串换成 `dsh-obsidian-prism/deferred/` 并重装后，`data-ag-prism-thought-rendered` 仍然是 0，所以**仅改 id 还不够**，还差一层没查清（模块表如何为这个插件注册 deferred 行、以及 `modules.import` 拿到的到底是什么）。注意这条路不能停在手工改产物上：`assemble-plugin.mjs` 每次都会用构建输出覆盖 `client.js`，任何产物级打补丁都会被下一次装配抹掉。正确做法是在源码或构建期决定 owner 名字。
+3. **传输**走宿主已有的 `/plugins/<pkg>/<file>` 路由，与 `dsh.client.deferred` 无关。
 
-判断引擎是否真的起来了，唯一可靠的信号是**节点上的接管标记**（如 `data-ag-prism-thought-rendered`），不是根属性，也不是包有没有装上。
+因此有两件事必须纠正：
+
+- **`window.__DSH_BOOT__.entries` 里没有 deferred 行是正常的**，那 76 行只有主行（`dsh-obsidian-prism`）；不能用它判断可选引擎是否注册。宿主侧确实有一套 `dsh.client.deferred` 机制（`packages/client/modules/src/index.ts:496` 的 `processOne` / `:513` 的 `${entryName}/deferred/${name}`），那是给走 tsdown 动态布局的包用的，Prism 不走它。给 `plugin/package.json` 补 `deferred` 和 `./deferred/*` 是照错图纸施工，已经撤销。
+- **删掉 `lib/client.<name>.js` 就是删掉引擎本体**。这些文件是 `plugin/build.mjs` 的产物，`plugin/lib` 也在 `.gitignore` 之外单独维护，所以它们丢了不会有任何构建报错，只会让七个引擎在浏览器里 404。判断是否健康，看 `/plugins/dsh-obsidian-prism/client.<name>.js` 是否 200，以及 `performance.getEntriesByType('resource')` 里有没有这些请求。
+
+**当前状态**：chunk 已经能正常加载（实测 `client.thought.js`、`client.context-menu.js`、`client.inline-diff.js`、`client.omni.js`、`client.omni-pane.js` 均被请求），但 `data-ag-prism-thought-rendered` 仍是 0，即**加载成功而接管未发生**。下一个断点在 `ThoughtTranslatorController` 的 `attach` / `scan` 一系，不在加载器。
+
+判断引擎是否真的起来了，唯一可靠的信号是**节点上的接管标记**（如 `data-ag-prism-thought-rendered`），不是根属性，不是包有没有装上，也不是 chunk 有没有请求。
