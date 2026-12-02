@@ -122,6 +122,40 @@ check(
     : 'the runtime no longer publishes the blur attribute',
 )
 
+// 6. Host anchors must stay on the shipped `data-slot` contract. The Antigravity
+//    attributes this port inherited (`data-model-selector-root`, `data-session-row`)
+//    appear zero times in the official bundle, so losing these selectors silently
+//    disables a whole channel without any error.
+const modelGlyphs = read('packages/client/ui-prism/src/client/runtime/model-glyphs.ts')
+const usesModelSeat = /\[data-slot="conversation\.input\.model"\]/.test(modelGlyphs)
+check(
+  usesModelSeat,
+  'model-glyph-uses-host-seat',
+  usesModelSeat
+    ? 'model glyphs resolve the button through the host model seat'
+    : 'model glyphs no longer query the host model seat; the Antigravity selector is empty there',
+)
+
+const usesRowKeys = /\[role="treeitem"\]\[data-row-key\]/u.test(enhancer)
+check(
+  usesRowKeys,
+  'sidebar-rows-use-host-markers',
+  usesRowKeys
+    ? 'sidebar rows are resolved through role + data-row-key'
+    : 'sidebar rows fall back to [data-session-row], which the shipped shell never sets',
+)
+
+// Selection moves through `aria-selected`; without it in the filter the observer cannot
+// retrigger, so the glide indicator would stay stale even with correct selectors.
+const observesHostSelection = /attributeFilter:\s*\[[^\]]*'aria-selected'/u.test(enhancer)
+check(
+  observesHostSelection,
+  'selection-observer-follows-host',
+  observesHostSelection
+    ? 'the observer watches aria-selected'
+    : 'the observer ignores aria-selected, so host selection changes go unseen',
+)
+
 for (const line of passes) console.log(`ok   ${line}`)
 for (const line of failures) console.error(`FAIL ${line}`)
 console.log(`\n${passes.length} passed, ${failures.length} failed`)
