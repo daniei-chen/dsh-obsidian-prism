@@ -340,3 +340,13 @@ DSH_HOME=<隔离 home> DEEPSEEK_API_KEY=... DEEPSEEK_BASE_URL=... \
 2. **`workspace.json` 不会自动重建**。headless 只写 `sessions/<id>/` 和 `session_projcache/`，**不更新** `tables.workspaces.<id>.sessionIds`；即使重启 web 服务也不会扫盘重建。要把新会话显示出来，得手动把 id 写进 `sessionIds`。
 
 这条路径完全绕开浏览器，因此也不受 7.7 那个 CDP WebSocket 失效的影响，是目前唯一可靠的造数方式。用它把项数推到 9 以上之后，`.ag-cs-sb-more-btn` 立即出现，fold 的折叠/展开/收起三步都能观测到。
+### 7.10 设置页的入口是快捷键，不是账号菜单
+
+曾经把「设置页只能在账号菜单里打开」当成结论，于是把通道 17 判成不可达。真实机制是两条独立的路：
+
+- `settings.launcher` 这个 slot **自带 fallback**（`dsh-client-ui-settings-general`），也就是即使没人贡献入口，也会渲染一个带 Tooltip 的设置按钮；
+- 更稳的是命令 `settings.open`，web 构建的默认键位是 `{code:"Comma", modifiers:["primary","alt"]}`，即 **Windows 上 Ctrl+Alt+,**（desktop 版是单 `primary`）。按下后 `[data-shortcut-modal="settings"]` 直接打开。
+
+账号菜单只负责账号相关的两项（`data-signed-out` 时的「浏览更多插件 / 创建你的插件」），它**不是**设置页的唯一入口。把 `data-signed-out` 当成设置页的渲染门是误读——那个属性只驱动 CSS 布局（`yHnPSG_trigger[data-signed-out=true]` 的高度和内边距）。
+
+用 CDP 发键时注意 `Input.dispatchKeyEvent` 的 `modifiers` 是位掩码：Alt=1、Ctrl=2，所以 Ctrl+Alt 是 **3**；`code` 用 `Comma`、`windowsVirtualKeyCode` 用 188。
