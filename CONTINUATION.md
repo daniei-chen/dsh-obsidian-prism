@@ -53,3 +53,12 @@ Two closures came from looking at the host instead of at Prism:
 - **Channel 17 (settings)** never depended on being signed in. `settings.open` binds `Comma` with `primary+alt` on web, so **Ctrl+Alt+,** opens the settings dialog, which lists 「Prism 主题」 and renders the full control centre. `data-signed-out` only drives CSS.
 
 Standing constraint: **do not observe over CDP while sending a message in the same round**. The CDP WebSocket endpoint dies after a UI send (`Browser.getVersion` times out too, while `/json/list` still answers and Chrome sits at normal CPU), so a send-and-measure round loses its instrument. Use the headless route for data.
+### Acceptance status (twelve requirements, judged against evidence)
+
+Six carry reproducible evidence; six are unchecked with the specific gap named. Per-item reasoning and file paths live in `PRISM-PLAN.md` under Acceptance requirements, and every claim routes through `PRISM-EVIDENCE-INDEX.zh.md`.
+
+**Checked:** native layout, settings, performance, telemetry, native interactions, innovation. Performance rests on scroll P95 6.3 ms at 10k synthetic nodes plus a 32-minute foreground soak giving 0 MB/min with the DOM fixed at 1889 nodes. Telemetry is checked as a native substitute — the host declares no such seat, so Prism renders nothing rather than inventing a number.
+
+**Unchecked, by gap:** visuals (no focus/hover/disabled states, no phase-matched motion comparison); accessibility (no keyboard, focus visibility, contrast or 200% zoom); lifecycle (no repeated-navigation listener growth test); compatibility (Windows only); release (no clean-checkout build, no hosted run on this tree); upstream parity (no matched-dimension habitat comparison, no live-provider model catalogue check).
+
+**Read this before claiming the goal is done:** the remaining gaps are environmental, not implementation. Linux, high DPI, a clean checkout and the hosted CI run cannot be produced from this workstation. Do not mark them satisfied by argument, and do not re-describe them as open code work either.
