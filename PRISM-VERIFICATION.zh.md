@@ -87,6 +87,16 @@
 
 **复验**：真实页面断言——`[data-composer-card] [contenteditable="true"]` 命中且就是真实 composer；`insertText` 返回 `true` 并被框架提交（写入后 `afterSettled` 保留探针文本）。新增 6 个单元用例覆盖两条写入路径与三种查找回退。
 
+### 6. 模型徽标锚点错配
+
+**现象**：Prism 的模型品牌图标从不出现。
+
+**根因**：`model-glyphs.ts:365` 用 `[data-model-selector-root] button[data-testid="model-selector-trigger"]` 定位模型按钮。官方 Harness 既没有 `data-model-selector-root`，也不用 `data-testid`——模型按钮实际在 `[data-slot="conversation.input.model"]` 内，于是查询恒为空，整条装饰逻辑空转。
+
+**修复**：优先按 `[data-slot="conversation.input.model"] button` 取按钮，取不到再回退旧选择器，同一份构建同时适配官方与 fork。
+
+**复验**：真实页面断言——座位与按钮均命中，按钮内注入 `<span class="ag-cs-model-glyph" data-ag-owned="1" data-brand="deepseek" data-tier="medium" data-mono="0" aria-hidden="true">`，内含 16×16 SVG。品牌识别正确（`deepseek`），不需要额外的名称映射。
+
 ## 五、回归防线
 
 新增 `scripts/verify-prism-parity.mjs`，9 条断言覆盖上述 4 项修复与插件宿主声明：

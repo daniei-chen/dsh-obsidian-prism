@@ -362,9 +362,17 @@ export class ModelGlyphController {
     const isMono = this.config.accentTone === 'mono'
     const monoStr = isMono ? '1' : '0'
 
-    const triggers = this.doc.querySelectorAll<HTMLButtonElement>(
-      '[data-model-selector-root] button[data-testid="model-selector-trigger"]',
+    // Harness marks the model seat with data-slot; the Antigravity attributes below only
+    // exist on the forked host. Prefer whichever the running host actually renders so the
+    // same build decorates both.
+    const seatTriggers = this.doc.querySelectorAll<HTMLButtonElement>(
+      '[data-slot="conversation.input.model"] button',
     )
+    const triggers = seatTriggers.length > 0
+      ? seatTriggers
+      : this.doc.querySelectorAll<HTMLButtonElement>(
+        '[data-model-selector-root] button[data-testid="model-selector-trigger"]',
+      )
     for (const btn of triggers) {
       // Native catalog marks remain available when Prism is disabled.
       if (btn.querySelector('[data-model-brand-icon]') !== null) {
