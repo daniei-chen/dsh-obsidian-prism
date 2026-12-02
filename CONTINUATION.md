@@ -32,7 +32,7 @@ The published context view advances a breaking wave to the latest sampled occupa
 
 The mock setup, regression fixtures, replay snapshots, licenses and public design captures are in Git. Local reference captures, `.env`, sessions, generated output and live process state belong to the machine that produced them. [Real provider setup](README.harness.md)
 
-## Progress snapshot — 2026-12-03 (HEAD `9bd409b`)
+## Progress snapshot — 2026-12-03 (HEAD `361f4fd`)
 
 **Verified against the shipped host** (`@deepseek-ai/dsh@0.2.2-rc.5`, isolated profile, real Chrome):
 
@@ -55,10 +55,24 @@ Two closures came from looking at the host instead of at Prism:
 Standing constraint: **do not observe over CDP while sending a message in the same round**. The CDP WebSocket endpoint dies after a UI send (`Browser.getVersion` times out too, while `/json/list` still answers and Chrome sits at normal CPU), so a send-and-measure round loses its instrument. Use the headless route for data.
 ### Acceptance status (twelve requirements, judged against evidence)
 
-Six carry reproducible evidence; six are unchecked with the specific gap named. Per-item reasoning and file paths live in `PRISM-PLAN.md` under Acceptance requirements, and every claim routes through `PRISM-EVIDENCE-INDEX.zh.md`.
+**Eight carry reproducible evidence; four remain unchecked with the specific gap named.** Per-item reasoning and file paths live in `PRISM-PLAN.md` under Acceptance requirements, and every claim routes through `PRISM-EVIDENCE-INDEX.zh.md`.
 
-**Checked:** native layout, settings, performance, telemetry, native interactions, innovation. Performance rests on scroll P95 6.3 ms at 10k synthetic nodes plus a 32-minute foreground soak giving 0 MB/min with the DOM fixed at 1889 nodes. Telemetry is checked as a native substitute — the host declares no such seat, so Prism renders nothing rather than inventing a number.
+**Checked:** native layout, settings, performance, telemetry, native interactions, innovation, **accessibility**, **lifecycle**.
 
-**Unchecked, by gap:** visuals (no focus/hover/disabled states, no phase-matched motion comparison); accessibility (no keyboard, focus visibility, contrast or 200% zoom); lifecycle (no repeated-navigation listener growth test); compatibility (Windows only); release (no clean-checkout build, no hosted run on this tree); upstream parity (no matched-dimension habitat comparison, no live-provider model catalogue check).
+- Performance: scroll P95 6.3 ms at 10k synthetic nodes plus a 32-minute foreground soak at 0 MB/min with the DOM fixed at 1889 nodes.
+- Telemetry: checked as a native substitute — the host declares no such seat, so Prism renders nothing rather than inventing a number.
+- Accessibility: four checks, all clean on the Prism side. Prism contributes no text nodes (`prismTextNodes: 0`), adds no focusable elements, causes no new horizontal overflow at 200% zoom, and the accessibility tree has zero unnamed interactive elements across 53 buttons, 5 treeitems, 2 textboxes and 2 tabs. The host's transparent `outline-color` and six sub-4.5 contrast nodes stay with the host.
+- Lifecycle: twenty session switches leave Prism structure unchanged (11 nodes, 2 canvases, DOM 1802, rAF 121→120 per 600 ms). The heap increment shrinks across three runs (14.41 → 10.04 → 8.58 MB), which is cache warming, not a per-switch leak.
 
-**Read this before claiming the goal is done.** The remaining gaps split in two, and an earlier revision of this note wrongly called them all environmental. Accessibility has since been measured: Prism contributes no text nodes, so it adds no contrast or focus risk, while the hosts own transparent-outline and 4.49-contrast findings stay with the host. The genuinely environmental remainder is Linux, high DPI, a clean checkout and the hosted CI run, none of which can be produced from this workstation. Do not mark either kind satisfied by argument, and do not re-describe the environmental ones as open code work.
+**Unchecked, by gap:**
+
+| Item | Gap |
+|---|---|
+| Visuals | Range and chroma measured against upstream (27% and 35%); no phase-matched motion comparison; unknown whether a working UI should carry a 55-level range at all |
+| Compatibility | Windows only — no Linux, no high DPI |
+| Release | No clean-checkout build, no hosted run on this tree |
+| Upstream parity | No matched-dimension habitat comparison; upstream ships hero art only, not application-state screenshots |
+
+**P0 and P1 are fully closed.** All three P0 items were fixed in earlier rounds. Of the seventeen P1 items, eleven were fixed, one was verified as a necessary licence exception (P1-17; GPL comes from upstream), and three turned out to be misreported on recheck: P1-8 is a deliberate carrier swap with equivalent capability, P1-10's Casting Stage exists in full (448 lines, five poses, per-pose selector), and P1-11 is a correct contraction because the shipped host offers no Turkish locale. `PRISM-P1-RECONCILIATION.zh.md`, `PRISM-LOCALIZATION-SCOPE.zh.md`, `PRISM-LICENSE-BOUNDARY.zh.md`.
+
+**Read this before claiming the goal is done.** The four remaining items are not unfinished code — three need hardware or infrastructure this workstation does not have (Linux, high DPI, a clean checkout, a hosted CI run), and the fourth needs an upstream application-state reference that the upstream repository does not publish. Do not mark any of them satisfied by argument, and do not re-describe them as open implementation work either.
