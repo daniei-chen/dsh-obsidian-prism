@@ -43,14 +43,49 @@ Prism 的元素是装饰层（画布、覆盖层、材质壳），不含自有�
 - **焦点**：Prism 不改写宿主的 outline 规则
 - **键盘顺序**：Prism 不插入可聚焦元素（可聚焦集合里没有 Prism 节点）
 
-## 四、这一项的判定
+## 四、200% 缩放
 
-**Prism 无 a11y 回归**——这是能下的结论。
+用 CDP 把设备度量减半、`deviceScaleFactor` 设为 2，模拟用户看到 200% 缩放时的视口（CSS 像素不变，可用区域减半）。
 
-**「整体可访问性达标」不能下**：宿主的焦点可见性与两处对比度问题仍需要宿主侧决定，而 200% 缩放、屏幕阅读器语义、键盘完整走查都还没做。
+| | 视口 | scrollWidth | clientWidth | 横向溢出 | 超出视口控件 |
+|---|---|---|---|---|---|
+| 100% | 1384×765 | 1384 | 1384 | **0** | 4 |
+| 200% | 700×430 | 700 | 700 | **0** | 4 |
 
-因此 `PRISM-PLAN.md` 的 Accessibility 一项保持未勾选，但理由从「完全没测」变成「测了，Prism 侧干净，宿主侧未评估」。
+**200% 缩放没有引入横向溢出**（`zoomCausedOverflow: false`）。两次都是同样那 4 个控件超出视口（「新标签页」「分栏」「全屏/退出全屏」「收起右侧边栏」）——它们在 100% 时就已超出，属于宿主顶栏的既有布局，不是缩放导致的。
+
+## 五、无障碍树
+
+从 CDP 取完整无障碍树（不是读 HTML 属性，而是读计算后的语义）：
+
+- 节点 **490** 个，其中 **226** 个标记 `ignored`
+- **未命名交互元素：0** —— 53 个 `button`、5 个 `treeitem`、2 个 `textbox`、2 个 `tab` 全部有可访问名称
+- 语义角色分布合理：`navigation` 3、`banner` 1、`status` 5、`paragraph` 4
+
+这条回答了一个具体问题：**屏幕上那些只有图标没有可见文字的按钮，读屏用户能不能辨认。** 答案是能，它们都有 `aria-label`。
+
+仍未验证的：屏幕阅读器的实际朗读顺序、`aria-live` 区域在流式输出期间是否按预期播报。
+
+## 六、这一项的判定
+
+**Prism 无 a11y 回归**——这是能下的结论，而且现在覆盖四项：焦点、对比度、200% 缩放、无障碍树。
+
+测过的四项里，Prism 侧全部干净：
+
+| 项 | 结果 |
+|---|---|
+| 对比度 | Prism 不渲染文本（`prismTextNodes: 0`），不引入风险 |
+| 焦点 | Prism 不改写 outline 规则，也不插入可聚焦元素 |
+| 200% 缩放 | 无横向溢出（`zoomCausedOverflow: false`） |
+| 无障碍树 | 未命名交互元素 0 个 |
+
+归宿主的两处问题仍然挂着：多数焦点元素的 `outline-color` 全透明，以及 6 处文本对比度略低于 4.5（五处 4.49、一处 3.41）。
+
+还剩两项没做：屏幕阅读器的实际朗读顺序，以及流式输出期间 `aria-live` 是否按预期播报。
+
+因此 `PRISM-PLAN.md` 的 Accessibility 一项**仍不勾选**——但现在的理由只剩「朗读顺序与 aria-live 播报未验证」，不再包含任何「完全没测」的空白。
 
 ## 复放
 
-探针在 `.verify/probe.js`，经 `node eval.mjs` 执行（需要 `PRISM_EVAL_TIMEOUT` 放宽到 40 秒以上）。它逐元素 `focus()` 后读 `outline-width`/`outline-style`/`outline-color` 的 alpha，并对每处可见文本按 WCAG 相对亮度公式计算对比度。
+- `node eval.mjs`（`PRISM_EVAL_TIMEOUT=60000`）：焦点与对比度。探针在 `.verify/probe.js`，逐元素 `focus()` 后读 `outline-width`/`outline-style`/`outline-color` 的 alpha，并对每处可见文本按 WCAG 相对亮度公式计算对比度。
+- `node a11y-zoom.mjs`：200% 缩放与无障碍树。用 `Emulation.setDeviceMetricsOverride` 减半视口并设 `deviceScaleFactor: 2`，再取 `Accessibility.getFullAXTree`；结果落盘 `a11y-zoom.json`。
