@@ -32,6 +32,12 @@
 
 <a id="run"></a>
 
+## 安装到现有 Harness
+
+在 [GitHub 发布页](https://github.com/daniei-chen/dsh-obsidian-prism/releases) 下载 `dsh-obsidian-prism-0.0.1-rc.3.tgz`，通过现有 Harness 的插件管理器安装。插件适配 Harness `0.2.2-rc.5`，提供独立的 **设置 → Prism 主题**；其中的 **插件详情与升级** 按钮打开原生插件管理页。[安装与升级说明](plugin/README.zh.md)
+
+`rc.1` 和 `rc.2` 的 ZIP 属于独立应用实测包。接入现有应用请使用 `rc.3` 插件压缩包。从本地文件或 GitHub tarball 安装时，需要再次安装新版压缩包完成更新；该安装来源不提供 npm 版本发现。
+
 <a id="run-from-source"></a>
 
 ## 从源码运行
@@ -49,8 +55,6 @@ pnpm run dev:mock
 模拟应用默认运行在 `http://127.0.0.1:3080`，使用模拟回复，无需 API Key。真实服务商的配置方法见 [Harness guide](README.harness.md) / [中文](README.harness.zh.md)。
 
 进入 **设置 → Prism 棱镜** 调整主题。 [设置预览](docs/assets/readme/settings.png)点击输入区的模型按钮可打开 Harness 模型目录。在 **外观与材质 → 首页布局模式** 选择 **Studio** 即可试用仪表盘，点击 **×** 可关闭。
-
-在 [GitHub 发布页](https://github.com/daniei-chen/dsh-obsidian-prism/releases) 下载与你系统匹配的 ZIP。从 `v0.0.1-rc.2` 起，可以在 **设置 → Prism 主题** 和 **设置 → 插件 → Obsidian Prism** 查看版本、检查并安装更新。安装后，重新启动应用即可使用新版。从 `rc.1` 迁移时，请按新版 ZIP 里的说明复制本地数据。
 
 <a id="cloud"></a>
 

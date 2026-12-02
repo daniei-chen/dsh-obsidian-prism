@@ -39,7 +39,11 @@ export function PrismPluginTab({ useStore }: PrismPluginTabProps) {
   return <PrismReleaseCard locale={locale} />
 }
 
-export function PrismReleaseCard({ locale }: { locale: PrismLocaleCode }) {
+export function PrismReleaseCard({ locale, managePlugin, version = PRISM_RELEASE }: {
+  locale: PrismLocaleCode
+  managePlugin?: (() => void) | undefined
+  version?: string | undefined
+}) {
   const text = locale === 'zh-CN' || locale === 'zh-TW' ? copy[locale] : copy.en
   const [status, setStatus] = useState<PrismUpdateStatus>()
   const [operation, setOperation] = useState<'checking' | 'installing' | null>(null)
@@ -85,13 +89,14 @@ export function PrismReleaseCard({ locale }: { locale: PrismLocaleCode }) {
       </header>
       <div className={css.footer}>
         <dl className={css.meta}>
-          <div><dt>{text.version}</dt><dd data-prism-release="">{PRISM_RELEASE}</dd></div>
+          <div><dt>{text.version}</dt><dd data-prism-release="">{version}</dd></div>
           <div><dt>{text.channel}</dt><dd><span className={css.channel}>{text.preview}</span></dd></div>
         </dl>
         <div className={css.actions}>
           <div className={css.buttons}>
-            <button className={css.link} type="button" disabled={operation !== null} onClick={() => { void check() }}>
-              {operation === 'checking' ? text.checking : text.check}
+            <button className={css.link} type="button" disabled={operation !== null} onClick={() => { if (managePlugin) managePlugin(); else void check() }}>
+              {managePlugin ? (locale === 'zh-CN' ? '插件详情与升级' : locale === 'zh-TW' ? '外掛詳細與更新' : 'Plugin details and updates')
+                : operation === 'checking' ? text.checking : text.check}
             </button>
             <a className={css.link} href={PRISM_RELEASES_URL} target="_blank" rel="noopener noreferrer">
               {text.releases}<span aria-hidden="true">↗</span>

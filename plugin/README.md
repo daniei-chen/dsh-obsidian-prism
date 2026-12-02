@@ -1,0 +1,43 @@
+# Obsidian Prism — Harness plugin
+
+English | [中文](README.zh.md)
+
+This theme installs into an **existing DeepSeek Harness** and contains Host and browser entries plus a configuration patch. It contains no Harness CLI, desktop application, model provider or standalone launcher. The `v0.0.1-rc.1` / `rc.2` ZIP files are standalone application experiments and cannot be installed as plugins.
+
+The target interface is Harness `0.2.2-rc.5`. Prism is based on [RMvdesi's Obsidian Prism](https://github.com/RMvdesi/obsidian-prism); this project independently maintains its Harness adaptation.
+
+## Install into the desktop app
+
+Open **Plugins** in the Harness sidebar and enter the absolute path to this plugin's `.tgz`, or its release download URL. The existing Harness CLI can also install it:
+
+```powershell
+dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.1-rc.3.tgz"
+```
+
+The web application uses its own `web` profile. The native manager determines whether installation needs a page refresh or application restart. Do not run `npm start`; an npm account is not required.
+
+## Settings and updates
+
+Open **Settings → Prism Theme** to manage appearance, motion, fonts, the whale and optional modules. **Plugin details and updates** opens this package in the native sidebar plugin manager. The native manager owns installation, activation, removal and available update actions. Prism does not download or switch the entire Harness application.
+
+Local files and HTTP tarballs are fixed sources; the native manager does not turn them into npm update channels. Install the next `.tgz` to update. A Git installation from this repository's `plugin` subdirectory uses native Git updates; an npm publication can use the native version list. The plugin details page identifies the source and its available update method.
+
+Configuration stays in the current Harness profile's native layer. The existing application continues to manage sessions, credentials, workspaces and other plugins. Multiple enabled global themes can override one another; choose the active theme through the native interface when testing Prism.
+
+## Compatibility
+
+The theme uses native slots, theme tokens, Config Forms and package-local chunks. The context card reads sampled Harness projections and does not infer a percentage without capacity. Missing quotas remain unavailable. This adapter does not reconstruct complete daily usage from historical logs; Studio totals include only Host-published session summaries.
+
+Local services for wallpaper, thought translation, suggestions and file previews require the Web Host's `/prism-api`. Desktop environments without that HTTP service do not guarantee these optional features. Browser acceptance uses an isolated `web` profile of the installed Harness CLI; desktop IPC, genuine model replies and other platforms need separate verification.
+
+## Build
+
+Development uses the parent workspace's dependencies. From the repository root:
+
+```sh
+node plugin/build.mjs
+cd plugin
+npm pack --ignore-scripts
+```
+
+The tarball contains only this plugin and its declarations. Source dependencies and the Harness test workspace are not installation dependencies.

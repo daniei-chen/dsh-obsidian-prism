@@ -1,0 +1,225 @@
+/** External Prism entry for the native Harness 0.2 configuration, session and plugin-manager services. */
+import { createElement } from 'react'
+import { version } from '../package.json'
+import type { Context } from '@deepseek-ai/cordis'
+import { createPrismStore } from '../../packages/client/ui-prism/src/client/store.ts'
+import { PrismSettingsSection } from '../../packages/client/ui-prism/src/client/ui/PrismSettingsSection.tsx'
+import { PrismGeneralRow } from '../../packages/client/ui-prism/src/client/ui/PrismGeneralRow.tsx'
+import { PrismWhaleEmblem } from '../../packages/client/ui-prism/src/client/ui/PrismWhaleEmblem.tsx'
+import { PrismTelemetryView } from '../../packages/client/ui-prism/src/client/ui/PrismTelemetryBar.tsx'
+import { PrismHomeWidget } from '../../packages/client/ui-prism/src/client/ui/PrismHomeWidget.tsx'
+import { DeferredPrismOverlay } from '../../packages/client/ui-prism/src/client/deferred-overlay.tsx'
+import { PrismEngines } from '../../packages/client/ui-prism/src/client/runtime/engines.ts'
+import { installPrismStyles } from '../../packages/client/ui-prism/src/client/styles.ts'
+import { buildPrismTokenOverrides, clearPrismRootAttributes, resolveEffectiveMotionLevel, syncPrismRootAttributes } from '../../packages/client/ui-prism/src/client/theme-tokens.ts'
+import { clearCustomFontsStyle, queryLocalFontsSafe, syncCustomFontsStyle } from '../../packages/client/ui-prism/src/client/runtime/font-customizer.ts'
+import { clearSpringCssVars, syncSpringCssVars } from '../../packages/client/ui-prism/src/client/runtime/motion-engine.ts'
+import { createPrismSettingsMutationLane } from '../../packages/client/ui-prism/src/client/runtime/settings-mutation-lane.ts'
+import { createPrismSettingsWindowSync } from '../../packages/client/ui-prism/src/client/runtime/settings-window-sync.ts'
+import { resolvePrismLocale, translatePrism } from '../../packages/client/ui-prism/src/shared/i18n.ts'
+import { OmniPaneHandoff } from '../../packages/client/ui-prism/src/client/runtime/omni-pane-handoff.ts'
+import { buildSummaryFallbackRollup } from '../../packages/client/ui-prism/src/client/runtime/usage-core.ts'
+import { NativePrismSettings } from './settings.ts'
+import { loadDeferredFactory } from './deferred.ts'
+
+const VERSION = `v${version}`
+const PACKAGE = 'dsh-obsidian-prism'
+const NO_TRANSCRIPT_SAMPLES = Object.freeze([])
+
+/** Installed core providers; no replacement runtime or model provider is a dependency. */
+export const inject = ['slots', 'theme', 'locale', 'configForms', 'modules', 'sessions', 'uiSession']
+
+/** Read only native lifecycle, editor and sampled projection facts. */
+function NativeTelemetry(props) {
+  const running = props.useSession(state => state.running)
+  const blank = props.useSession(state => state.blank && !state.promptAttempted)
+  const emptyComposer = props.useInput(state => state.phase === 'plain' && state.draft === '' && state.attachmentIds.length === 0)
+  return createElement(PrismTelemetryView, {
+    ...props, nodes: NO_TRANSCRIPT_SAMPLES, running, composerPhase: blank ? 'blank' : 'active', emptyComposer,
+  })
+}
+
+/** The native dock is session-scoped; show the opt-in dashboard only on its blank home state. */
+function NativeHome(props) {
+  const blank = props.useSession(state => state.blank && !state.promptAttempted)
+  return blank ? createElement(PrismHomeWidget, props) : null
+}
+
+function NativeBrand({ size, className, useStore }) {
+  const settings = useStore(state => state.settings)
+  return createElement(PrismWhaleEmblem, { size, className, logoInk: settings.logoInk, accentTone: settings.accentTone })
+}
+
+/** Activate against the already-running application's services and release every contribution on unload. */
+export function apply(ctx: Context): void {
+  const { slots, theme, locale } = ctx
+  const form = ctx.configForms.get('ui-prism')
+  const settings = new NativePrismSettings(form)
+  const store = createPrismStore()
+  const telemetryStore = createPrismStore()
+  const homeStore = createPrismStore()
+  const current = ctx.uiSession.adapter.current
+  const currentId = () => current.getSnapshot().key
+  const workspace = () => ctx.sessions.list.getSnapshot().byId[currentId()]?.cwd
+  const loadModule = loadDeferredFactory
+  const reportError = error => { ctx.logger.error('Prism optional module failed'); ctx.logger.error(error) }
+  const handoff = new OmniPaneHandoff(window)
+  let windowSync
+  const mutations = createPrismSettingsMutationLane(areas => windowSync?.publish(areas))
+  const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+  let rootActions, telemetryActions, homeActions
+  let engines: PrismEngines | undefined
+  let removeTokens: (() => void) | undefined
+  let tokenKey = ''
+  let syncing = false
+  let disposed = false
+  let revision = 0
+  let usageSnapshot = { records: [], activeCwd: '', loading: true, quotaLoading: false, quotaSnapshot: null, lastUpdatedAt: 0 }
+  const usageListeners = new Set<() => void>()
+  const usage = { getSnapshot: () => usageSnapshot, subscribe: listener => { usageListeners.add(listener); return () => usageListeners.delete(listener) } }
+
+  const syncActions = actions => {
+    if (!actions || form.getSnapshot().status !== 'ready') return
+    const values = settings.getSettings()
+    actions.syncSettings(values, 'host', revision)
+    actions.syncEnvironment(resolvePrismLocale(values.language, locale.getSnapshot().active), theme.getTheme().active.colorScheme, media.matches)
+  }
+  const syncUsage = () => {
+    const list = ctx.sessions.list.getSnapshot()
+    const records = list.ids.flatMap(id => {
+      const row = list.byId[id]
+      const record = buildSummaryFallbackRollup({
+        ...row, sessionId: id, parentSessionId: row.parentId,
+        projections: { values: list.projectionsBySession[id]?.values ?? row.projectionValues },
+      })
+      return record ? [record] : []
+    })
+    usageSnapshot = { ...usageSnapshot, records, activeCwd: workspace() ?? '', loading: list.phase !== 'ready', lastUpdatedAt: Date.now() }
+    for (const listener of usageListeners) listener()
+  }
+
+  const sync = () => {
+    if (disposed || syncing || form.getSnapshot().status !== 'ready') return
+    syncing = true
+    try {
+      revision++
+      const values = settings.getSettings()
+      const hostLocale = locale.getSnapshot().active
+      const language = resolvePrismLocale(values.language, hostLocale)
+      const colorScheme = theme.getTheme().active.colorScheme
+      const motion = resolveEffectiveMotionLevel(values, media.matches)
+      const overrides = buildPrismTokenOverrides(values)
+      const nextTokens = JSON.stringify(overrides)
+      if (nextTokens !== tokenKey) {
+        tokenKey = nextTokens
+        removeTokens?.()
+        removeTokens = Object.keys(overrides).length ? theme.overrideTokens(PACKAGE, overrides) : undefined
+      }
+      syncPrismRootAttributes(document.documentElement, values, colorScheme, media.matches)
+      syncCustomFontsStyle(document, values)
+      if (values.enabled && motion !== 'off') syncSpringCssVars(document.documentElement)
+      else clearSpringCssVars(document.documentElement)
+      handoff.configure(values.enabled && values.omniModule === 'on')
+      if (!values.enabled) { engines?.destroy(); engines = undefined }
+      else {
+        const attach = engines === undefined
+        engines ??= new PrismEngines({
+          doc: document, win: window, settings: values, localeCode: language, loadModule, onModuleError: reportError,
+          onOpenOmniPane: detail => handoff.open(detail), betaState: {},
+          // Native 0.2 does not expose the retired 0.1 session/provide API. The engines' DOM signals remain available.
+          getSessions: () => undefined, getWorkspaceRoot: workspace, hasActiveSession: () => currentId() !== undefined,
+          isStreamingActive: () => ctx.sessions.list.getSnapshot().byId[currentId()]?.running === true,
+        })
+        const active = engines
+        const animated = motion === 'standard' || motion === 'ultra'
+        const ambientMul = Number(values.ambientIntensity) / 100
+        active.motionChoreography.configure({ enabled: true, effectiveMotion: motion, performanceMode: values.performanceMode, composerRestyle: values.composerRestyle })
+        active.inkStream.setEnabled(animated)
+        active.smoothCaret.setEnabled(values.composerRestyle && values.smoothCaret && motion !== 'off')
+        active.rimCanvas.configure({ enabled: values.composerRestyle && animated && values.performanceMode !== 'performance', palette: values.palette, accent: values.accentTone, colorScheme, ambientMul })
+        active.workbench.update(values, language)
+        active.hostI18n.configure(values.hostLocalization, hostLocale)
+        active.deepyMascot.configure({ enabled: true, mascot: values.mascot, habitat: values.mascotHabitat, motionLevel: motion, osReducedMotion: media.matches })
+        active.homeRipple.configure({ enabled: true, homeRipple: values.homeRipple, homeGlow: values.homeGlow, targetFps: values.targetFps, motionLevel: values.motionLevel, osReducedMotion: media.matches && !values.ignoreReducedMotion, colorScheme, palette: values.palette, accentTone: values.accentTone, ambientMul })
+        active.convAura.configure({ enabled: true, convRipple: values.convRipple, targetFps: values.targetFps, darkAuraStyle: values.darkAuraStyle, darkAura: values.darkAura, motionLevel: values.motionLevel, osReducedMotion: media.matches && !values.ignoreReducedMotion, colorScheme, ambientMul, palette: values.palette, accentTone: values.accentTone })
+        active.modelGlyphs.configure({ enabled: true, composerRestyle: values.composerRestyle, accentTone: values.accentTone, reduceMotion: motion === 'off' })
+        active.effortSlider.configure({ enabled: true, targetFps: values.targetFps, effortSliderModule: values.effortSliderModule, effortSliderMaterial: values.effortSliderMaterial, effortMemory: values.effortMemory, localeCode: language, isDark: colorScheme === 'dark', accentTone: values.accentTone, palette: values.palette, ambientIntensity: ambientMul, reduceMotion: motion === 'off' })
+        active.configureOptional(values, language, { toolSummaries: false, titles: false })
+        if (attach) active.attach()
+      }
+      syncActions(rootActions); syncActions(telemetryActions); syncActions(homeActions)
+    } finally { syncing = false }
+  }
+
+  installPrismStyles(ctx)
+  ctx.effect(() => {
+    const off = [form.subscribe(sync), locale.subscribe(sync), ctx.on('theme/change', sync), current.subscribe(syncUsage), ctx.sessions.list.subscribe(syncUsage)]
+    const invalidate = () => { rootActions?.invalidateServices() }
+    windowSync = createPrismSettingsWindowSync(window, invalidate)
+    const thought = event => { engines?.configureOptional(settings.getSettings(), resolvePrismLocale(settings.getSettings().language, locale.getSnapshot().active), { toolSummaries: event.detail?.translateToolSummaries === true, titles: event.detail?.translateTitles === true }) }
+    const suggester = event => engines?.configureSuggester(event.detail)
+    const wallpaper = event => engines?.configureWallpaper(event.detail)
+    window.addEventListener('dsh:prism:thought-config', thought)
+    window.addEventListener('dsh:prism:suggester-config', suggester)
+    window.addEventListener('dsh:prism:wallpaper-config', wallpaper)
+    media.addEventListener('change', sync)
+    sync(); syncUsage()
+    return () => {
+      disposed = true
+      for (const dispose of off) dispose()
+      media.removeEventListener('change', sync)
+      window.removeEventListener('dsh:prism:thought-config', thought)
+      window.removeEventListener('dsh:prism:suggester-config', suggester)
+      window.removeEventListener('dsh:prism:wallpaper-config', wallpaper)
+      mutations.dispose(); windowSync.dispose(); handoff.destroy(); engines?.destroy(); removeTokens?.()
+      clearPrismRootAttributes(document.documentElement); clearSpringCssVars(document.documentElement); clearCustomFontsStyle(document)
+      usageListeners.clear()
+    }
+  }, 'prism: native application lifetime')
+
+  slots.inject('settings.section', () => slots.register({
+    name: 'settings.section', id: 'prism', order: 20, store,
+    label: () => translatePrism(resolvePrismLocale(settings.getSettings().language, locale.getSnapshot().active), 'navTitle'),
+    inject: actions => {
+      rootActions = actions; syncActions(actions)
+      return {
+        runSettingsOperation: mutations.run, ...mutations.revisions,
+        setField: (key, value) => settings.setField(key, value), applyPreset: preset => settings.applyPreset(preset),
+        exportConfig: thought => settings.exportConfig(thought), importConfig: text => settings.importConfig(text),
+        resetDefaults: () => settings.resetDefaults(), loadLocalFonts: () => queryLocalFontsSafe(window), pluginVersion: VERSION,
+      }
+    },
+  }, props => createElement(PrismSettingsSection, {
+    ...props,
+    managePlugin: () => {
+      const navigation = ctx.get('pluginNavigation')
+      if (!navigation) throw new Error('The native Harness plugin manager is not available in this profile.')
+      props.close()
+      navigation.openBundle(PACKAGE)
+    },
+  })))
+  slots.inject('settings.general.item', () => slots.register({ name: 'settings.general.item', id: 'prism-quick', order: 15, store,
+    inject: actions => { rootActions = actions; syncActions(actions); return { setEnabled: enabled => settings.setField('enabled', enabled), applyPreset: preset => settings.applyPreset(preset) } },
+  }, PrismGeneralRow))
+  slots.inject('conversation.input.right', () => slots.register({ name: 'conversation.input.right', id: 'prism-context', order: 90, store: telemetryStore,
+    inject: (_sessionId, actions) => { telemetryActions = actions; syncActions(actions); return { hooks: { usage } } },
+  }, NativeTelemetry))
+  slots.inject('conversation.input.dock', () => slots.register({ name: 'conversation.input.dock', id: 'prism-home', order: 0, store: homeStore,
+    inject: (_sessionId, actions) => { homeActions = actions; syncActions(actions); return { hooks: { usage }, refreshQuotas: async () => {}, closeDashboard: () => settings.setField('homeLayout', 'classic') } },
+  }, NativeHome))
+  slots.inject('shell.overlay', () => slots.register({ name: 'shell.overlay', id: 'prism-overlay', order: 10, store,
+    inject: actions => { rootActions = actions; syncActions(actions); return { loadModule, onModuleError: reportError, onOmniReady: ready => handoff.setReady(ready) } },
+  }, DeferredPrismOverlay))
+  for (const seat of ['sidebar.brand.mark', 'conversation.hero.brand.mark']) slots.inject(seat, () => {
+    let remove
+    const reconcile = () => {
+      if (form.getSnapshot().status === 'ready' && settings.getSettings().enabled) remove ??= slots.register({ name: seat, priority: -10, store,
+        inject: actions => { rootActions = actions; syncActions(actions); return {} },
+      }, NativeBrand)
+      else { remove?.(); remove = undefined }
+    }
+    const off = form.subscribe(reconcile)
+    reconcile()
+    return () => { off(); remove?.() }
+  })
+}

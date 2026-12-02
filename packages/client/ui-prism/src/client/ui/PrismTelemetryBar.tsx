@@ -136,24 +136,36 @@ function resolveGroupWindows(
  * @param props - Session slot props, Prism store hooks, and renderer-bound usage hook.
  * @returns Telemetry trigger or `null` when disabled or context is unavailable.
  */
-export function PrismTelemetryBar({
+export function PrismTelemetryBar(props: PrismTelemetryBarProps) {
+  const nodes = props.useSession(s => s.chat.legacy.nodes)
+  const running = props.useSession(s => s.running)
+  const composerPhase = props.useSession(s => s.composerPhase)
+  const emptyComposer = props.useInput(input => input.phase === 'plain' && input.draft === '' && input.imageIds.length === 0)
+  return <PrismTelemetryView {...props} nodes={nodes} running={running} composerPhase={composerPhase} emptyComposer={emptyComposer} />
+}
+
+/** Render sampled projections with lifecycle and editor facts supplied by the owning Harness adapter. */
+export function PrismTelemetryView({
   sessionId,
-  useSession,
   useProjection,
-  useInput,
   inputActions,
   useStore,
   useUsage,
-}: PrismTelemetryBarProps) {
+  nodes,
+  running,
+  composerPhase,
+  emptyComposer,
+}: Pick<PrismTelemetryBarProps, 'sessionId' | 'useProjection' | 'inputActions' | 'useStore' | 'useUsage'> & {
+  nodes: Parameters<typeof deriveSessionTelemetry>[0]['nodes']
+  running: boolean
+  composerPhase: string
+  emptyComposer: boolean
+}) {
   const settings = useStore(s => s.settings)
   const locale = useStore(s => s.localeCode)
   const colorScheme = useStore(s => s.colorScheme)
   const osReducedMotion = useStore(s => s.osReducedMotion)
 
-  const nodes = useSession(s => s.chat.legacy.nodes)
-  const running = useSession(s => s.running)
-  const composerPhase = useSession(s => s.composerPhase)
-  const emptyComposer = useInput(input => input.phase === 'plain' && input.draft === '' && input.imageIds.length === 0)
   const canInsertCompact = emptyComposer && !running
 
   const readProjection = useProjection as (key: never) => unknown

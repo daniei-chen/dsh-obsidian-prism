@@ -29,10 +29,11 @@ function github(releaseBytes: Uint8Array, checksum = createHash('sha256').update
     assets: [{ name: file, state: 'uploaded', browser_download_url: downloadUrl, digest: `sha256:${checksum}`, size: releaseBytes.byteLength }],
   }
   const network = vi.fn(async (url: URL | string | Request) => {
-    if (String(url).startsWith('https://api.github.com/')) {
+    const requestUrl = typeof url === 'string' ? url : url instanceof URL ? url.href : url.url
+    if (requestUrl.startsWith('https://api.github.com/')) {
       return Response.json([{ ...response, draft: true }, { ...response, tag_name: 'v0.0.0' }, response])
     }
-    if (String(url) === downloadUrl) return new Response(Uint8Array.from(releaseBytes))
+    if (requestUrl === downloadUrl) return new Response(Uint8Array.from(releaseBytes))
     throw new Error('Unexpected network request')
   })
   vi.stubGlobal('fetch', network)

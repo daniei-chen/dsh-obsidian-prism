@@ -1,0 +1,28 @@
+DSH Obsidian Prism
+An independent Obsidian Prism adaptation for DeepSeek Harness.
+
+Original theme: Obsidian Prism, Copyright (C) 2026 RMvdesi.
+Source: https://github.com/RMvdesi/obsidian-prism
+Original notices are preserved verbatim in NOTICE.upstream.
+
+Initial Harness adaptation: DeepSeek Harness Prism Contributors,
+2026-11-27..2026-11-28. Its attribution and modification notices are
+preserved in packages/client/ui-prism/NOTICE and THIRD_PARTY_NOTICES.md.
+
+Modifications in this repository, 2026-11-28..2026-12-01:
+- Native-layout-preserving theme defaults and optional closable dashboard.
+- Reversible engine lifetime and cancellation of disabled background work.
+- Shared canvas frame-rate policy and wallpaper object URL lifetime repair.
+- Reproducible plugin development commands and focused integration CI.
+- Candidate-before-publication configuration writes and conditional controller lifetimes.
+- Closed keycap dish geometry, optical surface shading and exposed cross-stem travel.
+- Per-operation HTTP cancellation through translation and suggestion queues and upstream body reads.
+
+The Prism adaptation and assembled derivative are distributed under
+GPL-3.0-only; see LICENSE and the preserved notices. The included Harness
+source retains its MIT notices (LICENSE.harness and package manifests).
+Vendored dependencies retain their own license and attribution files.
+
+This is a community project, not an official release of DeepSeek AI,
+RMvdesi, Google, or Antigravity. Their names identify compatibility and
+source provenance, not sponsorship or endorsement.

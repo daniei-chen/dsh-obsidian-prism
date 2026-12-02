@@ -46,6 +46,10 @@ import css from './PrismSettings.module.css'
 
 /** Injected business callbacks for {@link PrismSettingsSection}. */
 export interface PrismSettingsInjected extends PrismSettingsRevisionCallbacks {
+  /** Open this external package in the owning Harness plugin manager. */
+  managePlugin?: (() => void) | undefined
+  /** Distribution version supplied by an external plugin package. */
+  pluginVersion?: string | undefined
   /** Plugin-owned mutation lane shared across settings remounts; its signal ends only on plugin disposal. */
   runSettingsOperation: RunPrismSettingsOperation
   /** Persist a single Prism setting key. */
@@ -201,6 +205,8 @@ const PROXY_SYNTAX_RE = /^(?:https?|socks5h?):\/\/[^\s/$.?#].[^\s]*$/i
  */
 export function PrismSettingsSection({
   useStore,
+  managePlugin,
+  pluginVersion,
   runSettingsOperation,
   captureServiceRevision,
   beginServiceRead,
@@ -1173,7 +1179,7 @@ export function PrismSettingsSection({
         </div>
       </div>
 
-      <PrismReleaseCard locale={locale} />
+      <PrismReleaseCard locale={locale} managePlugin={managePlugin} version={pluginVersion} />
 
       <div className={css.tabs} role="tablist" aria-label={t('panelTitle')}>
         {SETTINGS_TABS.map(([id, labelKey, iconName], index) => (

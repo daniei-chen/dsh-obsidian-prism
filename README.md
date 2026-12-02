@@ -30,6 +30,12 @@ This independent community project is based on **Obsidian Prism by RMvdesi** and
 
 <a id="run"></a>
 
+## Install into an existing Harness
+
+Download `dsh-obsidian-prism-0.0.1-rc.3.tgz` from [GitHub Releases](https://github.com/daniei-chen/dsh-obsidian-prism/releases) and install it through the existing Harness plugin manager. The external plugin targets Harness `0.2.2-rc.5` and contributes **Settings → Prism Theme**. Its **Plugin details and updates** action opens the native plugin manager. [Installation and update instructions](plugin/README.md)
+
+The `rc.1` and `rc.2` ZIP files are standalone application previews. Use the `rc.3` plugin tarball for integration with your existing app. A local file or GitHub tarball installation requires installing the next tarball to update; npm version discovery is not available for that source.
+
 ## Run from source
 
 Use Node.js 24 or a version supported by the workspace and pnpm 11.7.0. [Workspace requirements](package.json)
@@ -45,8 +51,6 @@ pnpm run dev:mock
 The mock application serves at `http://127.0.0.1:3080` by default and uses simulated responses without an API key. For real provider setup, see the [Harness guide](README.harness.md) / [中文](README.harness.zh.md).
 
 Open **Settings → Prism** to configure the theme. [Settings preview](docs/assets/readme/settings.png) Use the composer’s model button to open the Harness catalog. Turn on **Studio** in **Appearance → Home layout** to try the dashboard, and use its **×** button to close it.
-
-Download the ZIP for your operating system from [GitHub Releases](https://github.com/daniei-chen/dsh-obsidian-prism/releases). Starting with `v0.0.1-rc.2`, **Settings → Prism Theme** and **Settings → Plugins → Obsidian Prism** show the installed version and let you check for and install updates. Restart the app to use the installed update. If you are moving from `rc.1`, follow the instructions in the new ZIP to copy your local data.
 
 <a id="cloud"></a>
 
