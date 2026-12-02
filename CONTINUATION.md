@@ -48,3 +48,13 @@ The mock setup, regression fixtures, replay snapshots, licenses and public desig
 3. Thought translator (channel 13): needs real reasoning output.
 
 **Conclusions already settled — do not re-litigate:** Prism bridges `data-composer-submit` / `data-composer-stop` itself from the button's `aria-label`, so their absence from raw DOM is not a gap; the "深度车辆" typo does not exist.
+### Channel matrix status (as of the round that closed 17)
+
+All seventeen channels now fall into one of the three permitted verdicts: **16 implemented, 0 partial, 0 unimplemented, 1 deliberately not ported** (channel 7, the context meter, which exists in the official build only as a hard-coded composer dock and is therefore served natively rather than by Prism).
+
+Two closures came from looking at the host instead of at Prism:
+
+- **Channel 10 (fold)** needed more than eight sidebar rows. Build them with `dsh --profile headless "<task>"` **run from the target workspace directory** (the session header records the process cwd, so running elsewhere files the session under a different workspace and the sidebar never shows it), then write the resulting ids into `workspace.json`'s `sessionIds` by hand — neither headless nor a web restart rebuilds that index.
+- **Channel 17 (settings)** never depended on being signed in. `settings.open` binds `Comma` with `primary+alt` on web, so **Ctrl+Alt+,** opens the settings dialog, which lists 「Prism 主题」 and renders the full control centre. `data-signed-out` only drives CSS.
+
+Standing constraint: **do not observe over CDP while sending a message in the same round**. The CDP WebSocket endpoint dies after a UI send (`Browser.getVersion` times out too, while `/json/list` still answers and Chrome sits at normal CPU), so a send-and-measure round loses its instrument. Use the headless route for data.
