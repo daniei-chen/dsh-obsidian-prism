@@ -11,7 +11,7 @@
 在 Harness 侧栏打开「插件」，通过安装入口填写本插件 `.tgz` 文件的绝对路径，或指向该 `.tgz` 的发行链接。也可以使用现有 Harness 的 CLI：
 
 ```powershell
-dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.1-rc.4.tgz"
+dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.1-rc.6.tgz"
 ```
 
 Web 版使用自己的 `web` profile。由原生插件管理器决定安装后需要刷新页面还是重启应用。不要运行 `npm start`，也不需要注册 npm 账号。

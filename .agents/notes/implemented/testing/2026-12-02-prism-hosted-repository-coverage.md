@@ -18,7 +18,7 @@ Windows coverage places generated fixtures in a sibling of the checkout so tests
 
 ## Consequences
 
-Both platforms keep the existing coverage thresholds and heavy test suites. The [acceptance record](../../../../PRISM-PLAN.md) tracks the outcome and remaining platform checks.
+Both platforms keep the existing coverage thresholds and heavy test suites. The [Prism status](../../../../PRISM-STATUS.zh.md) records the current release and verification entry points.
 
 ## Alternatives considered
 

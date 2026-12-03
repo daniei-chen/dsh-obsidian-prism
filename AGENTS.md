@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Read [Prism acceptance](PRISM-PLAN.md) and [continuation](CONTINUATION.md); preserve native Harness layout.
+Read [Prism status](PRISM-STATUS.zh.md); preserve native Harness layout.
 
 DeepSeek Harness is a plugin-based agent harness on vendored Cordis: **everything is a plugin**. Read [docs/architecture.md](docs/architecture.md) before changing `packages/`; follow [docs/AGENTS.md](docs/AGENTS.md) for documentation.
 

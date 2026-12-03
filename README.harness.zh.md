@@ -4,7 +4,7 @@
 
 **DSH Prism** 将 [@RMvdesi](https://github.com/RMvdesi) 的 [Obsidian Prism](https://github.com/RMvdesi/obsidian-prism) 主题适配到原生 **DeepSeek Harness**（`dsh`）Web 工作区。[主题包](packages/client/ui-prism/README.zh.md) 提供光学材质、配色、动效与鲸鱼伙伴；Harness 保留侧栏、导航、设置、会话、输入框和权限控件。随附本地模拟在 `127.0.0.1` 运行，无需 API Key。
 
-> **独立开发基线**：遵循 [`BRAND_GUIDELINES.md`](BRAND_GUIDELINES.zh.md)，**DSH Prism** 是社区适配，并非 DeepSeek AI 或 `@RMvdesi` / Obsidian Prism 的官方发布版。npm 发布保持禁用（`ui-prism` 维持 `"private": true`）。当前核验结果与剩余工作记录于[验收计划](PRISM-PLAN.md)；源码不代表稳定版本声明。
+> **独立开发基线**：遵循 [`BRAND_GUIDELINES.md`](BRAND_GUIDELINES.zh.md)，**DSH Prism** 是社区适配，并非 DeepSeek AI 或 `@RMvdesi` / Obsidian Prism 的官方发布版。npm 发布保持禁用（`ui-prism` 维持 `"private": true`）。当前核验结果与宿主边界记录于 [Prism 当前状态](PRISM-STATUS.zh.md)。
 
 <a id="run"></a>
 

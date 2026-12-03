@@ -34,9 +34,9 @@
 
 ## 安装到现有 Harness
 
-在 [GitHub 发布页](https://github.com/daniei-chen/dsh-obsidian-prism/releases) 下载 `dsh-obsidian-prism-0.0.1-rc.4.tgz`，通过现有 Harness 的插件管理器安装。插件适配 Harness `0.2.2-rc.5`，提供独立的 **设置 → Prism 主题**；发行卡可在当前设置页检查并通过原生插件管理器安装已校验的更新。[安装与升级说明](plugin/README.zh.md)
+在 [GitHub 发布页](https://github.com/daniei-chen/dsh-obsidian-prism/releases) 下载 `dsh-obsidian-prism-0.0.1-rc.6.tgz`，通过现有 Harness 的插件管理器安装。插件适配 Harness `0.2.2-rc.5`，提供独立的 **设置 → Prism 主题**；发行卡可在当前设置页检查并通过原生插件管理器安装已校验的更新。[安装与升级说明](plugin/README.zh.md)
 
-`rc.1` 和 `rc.2` 的 ZIP 属于独立应用实测包。接入现有应用请使用 `rc.4` 插件压缩包。从本地文件或 GitHub tarball 安装时，可直接在发行卡安装下一版已校验压缩包；该安装来源不提供 npm 版本发现。
+`rc.1` 和 `rc.2` 的 ZIP 属于独立应用实测包。接入现有应用请使用 `rc.6` 插件压缩包。从本地文件或 GitHub tarball 安装时，可直接在发行卡安装下一版已校验压缩包；该安装来源不提供 npm 版本发现。
 
 <a id="run-from-source"></a>
 
@@ -62,7 +62,7 @@ pnpm run dev:mock
 
 在云端工作区打开本仓库的 `main` 分支。如果工作区是空的，按上面的命令克隆。然后在仓库根目录按锁文件安装依赖并构建。运行 `pnpm run dev:mock --port 3080 --no-open` 启动模拟应用，在云端工作区的浏览器访问 `http://127.0.0.1:3080`，也可以私有转发 `3080` 端口。模拟服务监听工作区的回环地址，运行状态存放在 `.dsh-mock/`。
 
-修改前先读仓库说明和验收计划。主题源码位于 `packages/client/ui-prism`，浏览器用例与回放快照位于 `apps/web/tests`。 [仓库说明](AGENTS.md) · [项目交接](CONTINUATION.md) · [验收计划](PRISM-PLAN.md)
+修改前先读仓库说明和 Prism 当前状态。主题源码位于 `packages/client/ui-prism`，浏览器用例与回放快照位于 `apps/web/tests`。 [仓库说明](AGENTS.md) · [Prism 当前状态](PRISM-STATUS.zh.md)
 
 ## 验证修改
 
@@ -87,7 +87,7 @@ pnpm run test:prism:unit --config vitest.web.config.ts apps/web/tests/prism-upst
 
 ## 开发进度
 
-当前为持续维护的源码预览。验收计划记录已验证的功能，以及浏览器与平台覆盖、上游视觉比对和真实服务商验证等后续工作。在线思考翻译使用 Google GTX。配额信息取决于服务商提供的数据。 [验收计划](PRISM-PLAN.md) · [主题包与配置](packages/client/ui-prism/README.zh.md)
+当前为持续维护的源码预览。验证命令、发行方式和宿主边界集中记录在 [Prism 当前状态](PRISM-STATUS.zh.md)。在线思考翻译使用 Google GTX。配额信息取决于服务商提供的数据。 [主题包与配置](packages/client/ui-prism/README.zh.md)
 
 <a id="attribution-and-license"></a>
 

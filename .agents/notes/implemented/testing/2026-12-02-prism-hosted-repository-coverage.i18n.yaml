@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/testing/2026-12-02-prism-hosted-repository-coverage.md
-2026-12-02-prism-hosted-repository-coverage.md: f1e9c4ac050059405a541bebb6bca45d71fe30d5
-2026-12-02-prism-hosted-repository-coverage.zh.md: 0f4bc503cb4917686278b56ea54051ce51036809
+2026-12-02-prism-hosted-repository-coverage.md: bfa48a641e2b89e0c50401225b65bc6891a022d6
+2026-12-02-prism-hosted-repository-coverage.zh.md: 1bfcd832490259b7c259d14ff1d9cc6e9ed4f057

@@ -2,6 +2,12 @@
 
 All notable milestones for the DeepSeek Harness Prism (`deepseek_harness_prism`) repository are summarized below.
 
+## DSH Prism plugin 0.0.1-rc.6 — 2026-12-03
+
+- Published the native Harness plugin tarball with the upstream ripple, conversation aura, home ripple, rim canvas and companion-stage runtime adapters.
+- Enabled the Prism settings release card to discover and install newer GitHub tarballs through the Harness plugin manager with release metadata and SHA-256 verification.
+- Completed the upstream mascot snapshot type contract and removed the stale `rc.4` release marker from the current source build.
+
 ## [0.1.1-rc.2] — 2026-11-28
 
 ### M4 — Open-Source Packaging, Documentation & Static Audits

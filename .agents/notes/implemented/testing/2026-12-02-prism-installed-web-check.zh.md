@@ -14,7 +14,7 @@ Status: implemented
 
 ## Consequences
 
-命令可以保存截图。清理临时安装目录前会关闭浏览器和宿主。服务商和公开发行的检查见[验收记录](../../../../PRISM-PLAN.md)。
+命令可以保存截图。清理临时安装目录前会关闭浏览器和宿主。服务商和公开发行的检查入口见 [Prism 当前状态](../../../../PRISM-STATUS.zh.md)。
 
 ## Alternatives considered
 

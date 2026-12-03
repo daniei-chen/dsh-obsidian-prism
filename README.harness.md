@@ -4,7 +4,7 @@ English | [中文](README.harness.zh.md)
 
 **DSH Prism** adapts the [Obsidian Prism](https://github.com/RMvdesi/obsidian-prism) theme by [@RMvdesi](https://github.com/RMvdesi) to the native **DeepSeek Harness** (`dsh`) Web workspace. The [`theme package`](packages/client/ui-prism/README.md) supplies optical materials, colors, motion and a whale companion; Harness retains its sidebar, navigation, settings, conversation, composer and permission controls. The included local simulation runs on `127.0.0.1` without an API key.
 
-> **Independent development baseline**: Following [`BRAND_GUIDELINES.md`](BRAND_GUIDELINES.md), **DSH Prism** is a community adaptation, not an official release of DeepSeek AI or `@RMvdesi` / Obsidian Prism. npm publication remains disabled (`"private": true` on `ui-prism`). Current verification and remaining work are recorded in the [acceptance plan](PRISM-PLAN.md); the source is not a stable-release claim.
+> **Independent development baseline**: Following [`BRAND_GUIDELINES.md`](BRAND_GUIDELINES.md), **DSH Prism** is a community adaptation, not an official release of DeepSeek AI or `@RMvdesi` / Obsidian Prism. npm publication remains disabled (`"private": true` on `ui-prism`). Current verification and host boundaries are recorded in [Prism status](PRISM-STATUS.zh.md).
 
 <a id="run"></a>
 

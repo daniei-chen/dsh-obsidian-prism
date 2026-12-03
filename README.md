@@ -32,9 +32,9 @@ This independent community project is based on **Obsidian Prism by RMvdesi** and
 
 ## Install into an existing Harness
 
-Download `dsh-obsidian-prism-0.0.1-rc.4.tgz` from [GitHub Releases](https://github.com/daniei-chen/dsh-obsidian-prism/releases) and install it through the existing Harness plugin manager. The external plugin targets Harness `0.2.2-rc.5` and contributes **Settings → Prism Theme**. Its release card checks for and installs verified updates in place through the native plugin manager. [Installation and update instructions](plugin/README.md)
+Download `dsh-obsidian-prism-0.0.1-rc.6.tgz` from [GitHub Releases](https://github.com/daniei-chen/dsh-obsidian-prism/releases) and install it through the existing Harness plugin manager. The external plugin targets Harness `0.2.2-rc.5` and contributes **Settings → Prism Theme**. Its release card checks for and installs verified updates in place through the native plugin manager. [Installation and update instructions](plugin/README.md)
 
-The `rc.1` and `rc.2` ZIP files are standalone application previews. Use the `rc.4` plugin tarball for integration with your existing app. A local file or GitHub tarball installation can install the next verified tarball from the release card; npm version discovery is not available for that source.
+The `rc.1` and `rc.2` ZIP files are standalone application previews. Use the `rc.6` plugin tarball for integration with your existing app. A local file or GitHub tarball installation can install the next verified tarball from the release card; npm version discovery is not available for that source.
 
 ## Run from source
 
@@ -58,7 +58,7 @@ Open **Settings → Prism** to configure the theme. [Settings preview](docs/asse
 
 Open this repository at `main` in your cloud workspace. If the workspace starts without a checkout, use the clone step above. From the repository root, run the same frozen install and build. Start the mock app with `pnpm run dev:mock --port 3080 --no-open`, then open `http://127.0.0.1:3080` in the cloud workspace’s browser or forward port `3080` privately. The mock server listens on the workspace’s loopback interface and stores its state in `.dsh-mock/`.
 
-Read the repository instructions and acceptance plan before editing. The theme code is in `packages/client/ui-prism`, and the browser scenarios and replay snapshots are in `apps/web/tests`. [Repository instructions](AGENTS.md) · [Project handoff](CONTINUATION.md) · [Acceptance plan](PRISM-PLAN.md)
+Read the repository instructions and Prism status before editing. The theme code is in `packages/client/ui-prism`, and the browser scenarios and replay snapshots are in `apps/web/tests`. [Repository instructions](AGENTS.md) · [Prism status](PRISM-STATUS.zh.md)
 
 ## Verify changes
 
@@ -81,7 +81,7 @@ To verify a packed build, follow the pack steps in the [retained Harness workflo
 
 ## Development status
 
-This is an actively maintained source preview. The acceptance plan tracks verified features and open work, including broader browser and platform coverage, comparison against the original visuals, and real provider validation. Online thought translation uses Google GTX. Quota information depends on provider data. [Acceptance plan](PRISM-PLAN.md) · [Theme package and configuration](packages/client/ui-prism/README.md)
+This is an actively maintained source preview. [Prism status](PRISM-STATUS.zh.md) records verification commands, release details and host boundaries. Online thought translation uses Google GTX. Quota information depends on provider data. [Theme package and configuration](packages/client/ui-prism/README.md)
 
 ## Attribution and license
 

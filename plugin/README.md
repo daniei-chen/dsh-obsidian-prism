@@ -11,7 +11,7 @@ The target interface is Harness `0.2.2-rc.5`. Prism is based on [RMvdesi's Obsid
 Open **Plugins** in the Harness sidebar and enter the absolute path to this plugin's `.tgz`, or its release download URL. The existing Harness CLI can also install it:
 
 ```powershell
-dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.1-rc.4.tgz"
+dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.1-rc.6.tgz"
 ```
 
 The web application uses its own `web` profile. The native manager determines whether installation needs a page refresh or application restart. Do not run `npm start`; an npm account is not required.

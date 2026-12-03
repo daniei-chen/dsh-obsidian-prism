@@ -18,7 +18,7 @@ Windows 覆盖率检查把生成的测试文件放在检出目录的同级目录
 
 ## Consequences
 
-两个平台沿用现有覆盖率阈值和耗时较长的测试套件。[验收记录](../../../../PRISM-PLAN.md)跟踪结果及剩余的平台检查。
+两个平台沿用现有覆盖率阈值和耗时较长的测试套件。[Prism 当前状态](../../../../PRISM-STATUS.zh.md)记录当前发行版和验证入口。
 
 ## Alternatives considered
 

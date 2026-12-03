@@ -8,5 +8,4 @@ Focused tests: pnpm run test:prism:unit
 Keyless preview: pnpm run dev:mock
 
 This is active development, not a finished or stable release.
-PRISM-PLAN.md records acceptance requirements and actual verification.
-CONTINUATION.md preserves the full goal and the authorized ninety-turn handoff.
+PRISM-STATUS.zh.md records the current release, verification commands and host boundaries.

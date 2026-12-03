@@ -24,4 +24,4 @@ Text and reasoning streams advance animation independently of notification frequ
 
 ## Verification
 
-Four initially failing regressions exercise text and reasoning updates every 20 milliseconds for two seconds, and Enter/Space activation after idle doze. They observe actual canvas paint calls, return to sleep and timer release. The focused native-state and mascot suites pass 21 tests. Assembled browser evidence and broader acceptance belong in the [acceptance record](../../../../PRISM-PLAN.md).
+Four initially failing regressions exercise text and reasoning updates every 20 milliseconds for two seconds, and Enter/Space activation after idle doze. They observe actual canvas paint calls, return to sleep and timer release. The focused native-state and mascot suites pass 21 tests. Current release verification uses the [Prism status](../../../../PRISM-STATUS.zh.md).

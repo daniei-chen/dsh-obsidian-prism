@@ -14,7 +14,7 @@ The [packed install verifier](../../../../scripts/release/verify-packed-install.
 
 ## Consequences
 
-The command can save a screenshot for review. The browser and Host stop before cleanup of the temporary install. Provider and publication checks have separate entries in the [acceptance record](../../../../PRISM-PLAN.md).
+The command can save a screenshot for review. The browser and Host stop before cleanup of the temporary install. Provider and publication checks use the [Prism status](../../../../PRISM-STATUS.zh.md) entry points.
 
 ## Alternatives considered
 
