@@ -134,7 +134,7 @@ describe('Deepy and the upstream companion stage', () => {
     document.body.append(host)
     const rig = mountDualMascotStage(host, { mascot: 'r:w1', reducedMotion: true })!
     try {
-      const canvas = host.querySelector('canvas.ag-v2-mascot-canvas')!
+      const canvas = host.querySelector<HTMLCanvasElement>('canvas.ag-v2-mascot-canvas')!
       expect([canvas.width, canvas.height]).toEqual([96, 84])
       Object.defineProperty(document, 'hidden', { configurable: true, value: true })
       document.dispatchEvent(new Event('visibilitychange'))

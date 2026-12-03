@@ -1,9 +1,17 @@
+/** Observable actor state from the pinned upstream companion rig. */
+export interface UpstreamMascotActorLayoutSnapshot {
+  id: string
+  pose: string
+  pokeCount: number
+  stackedOn: string | null
+}
+
 /** Observable actor and scheduler state from the pinned upstream companion rig. */
 export interface UpstreamMascotLayoutSnapshot {
   mascot: string
   dozing: boolean
   towers: readonly unknown[]
-  actors?: readonly { id: string; pose: string }[]
+  actors?: readonly UpstreamMascotActorLayoutSnapshot[]
   perf: {
     timerIntervalMs: number
     timerPaused: boolean
