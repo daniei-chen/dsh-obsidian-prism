@@ -70,6 +70,8 @@ jobs:
       - name: Lint built contracts
         if: ${{ !cancelled() && runner.os == 'Linux' && steps.build.outcome == 'success' }}
         run: pnpm run lint:contracts-ready
+      - name: Check documentation gates
+        run: pnpm run doc-sync
       - name: Verify workspace and published package hygiene
         if: ${{ !cancelled() && runner.os == 'Linux' && steps.build.outcome == 'success' }}
         run: pnpm run hygiene
@@ -111,7 +113,7 @@ jobs:
         run: |
           $fixtureRoot = Join-Path $env:RUNNER_WORKSPACE 'prism-coverage-fixtures'
           New-Item -ItemType Directory -Path $fixtureRoot -Force | Out-Null
-          @("TEMP=$fixtureRoot", "TMP=$fixtureRoot") >> $env:GITHUB_ENV
+          @( "TEMP=$fixtureRoot", "TMP=$fixtureRoot" ) >> $env:GITHUB_ENV
       - name: Prepare bubblewrap for Linux sandbox tests
         if: runner.os == 'Linux'
         run: |
