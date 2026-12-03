@@ -187,7 +187,7 @@ export class HomeRippleController {
           if (!this.destroyed) this.nativeController?.sync?.()
         })
       }
-      this.nativeController?.sync?.()
+      this.nativeController.sync?.()
       return
     }
     this.doc.addEventListener('visibilitychange', this.onVisibilityOrAttr)
@@ -225,6 +225,10 @@ export class HomeRippleController {
     }
     this.config = next
     if (this.useNative) {
+      if (previous.colorScheme !== next.colorScheme || previous.palette !== next.palette
+        || previous.accentTone !== next.accentTone || previous.ambientMul !== next.ambientMul) {
+        this.nativeController?.refreshTheme?.()
+      }
       this.nativeController?.sync?.()
       return
     }
@@ -357,7 +361,7 @@ export class HomeRippleController {
       isDestroyed: () => this.destroyed,
       isAllowed: () => {
         const next = config()
-        return next.enabled && next.motionLevel !== 'off' && next.ambientMul > 0 && isNativePrismMotionEnabled()
+        return next.homeRipple && next.enabled && next.motionLevel !== 'off' && next.ambientMul > 0 && isNativePrismMotionEnabled()
       },
       isGlowAllowed: () => {
         const next = config()

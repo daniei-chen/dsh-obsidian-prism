@@ -3,8 +3,8 @@
  * Provides 7 tabs (`appearance`, `workspace`, `thought`, `modules`, `beta`, `config`,
  * `all`) with Scene Presets + active highlighting, Live Interactive Preview Card,
  * 4 Palettes + Follow Host, 5 Accents, Corners, Ambient/Aura, Performance/Motion,
- * Fonts (+ local font picker, clear buttons & CSS sanitizer feedback), Deepy Whale
- * Casting Stage pose selector, Thought Translator Workbench, Beta Lab, Config & About
+ * Fonts (+ local font picker, clear buttons & CSS sanitizer feedback), upstream pixel
+ * companion roster and casting stage, Thought Translator Workbench, Beta Lab, Config & About
  * (sanitized JSON Export/Download &
  * File/Paste Import/Reset, companion attribution, upstream MIT credits, and
  * GPL-3.0 Section 7 attribution to Obsidian Prism / @RMvdesi).
@@ -26,13 +26,16 @@ import {
   MAX_CONFIG_IMPORT_BYTES,
   PRISM_LANGUAGES,
   PRISM_HABITAT_MODES,
+  encodePrismMascotRoster,
+  parsePrismMascotRoster,
+  sanitizePrismKeyVal,
   type ConfigImportResult,
   type ExportedThoughtConfig,
   type PrismScenePresetId,
+  type PrismMascotRoster,
   type PrismSettings,
 } from '../../shared/schema.ts'
-import { CASTING_POSES, WhaleCastingStageController } from '../runtime/whale-casting-stage.ts'
-import type { DeepyPose } from '../runtime/deepy-mascot.ts'
+import { createMascotCastingStage, type UpstreamMascotCastingStage } from '../runtime/upstream-dual-mascot-rig.js'
 import { isScenePresetActive, type createPrismStore } from '../store.ts'
 import { resolveEffectiveMotionLevel } from '../theme-tokens.ts'
 import { AnimatedIcon } from './AnimatedIcon.tsx'
@@ -46,6 +49,10 @@ import css from './PrismSettings.module.css'
 
 /** Injected business callbacks for {@link PrismSettingsSection}. */
 export interface PrismSettingsInjected extends PrismSettingsRevisionCallbacks {
+  /** Live native Harness theme preference supplied by the theme service. */
+  hostThemePreference?: string | undefined
+  /** Change the native theme preference without writing Prism settings. */
+  setHostTheme?: ((preference: 'light' | 'dark' | 'system') => void | Promise<void>) | undefined
   /** Distribution version supplied by an external plugin package. */
   pluginVersion?: string | undefined
   /** Direct update operations supplied by the owning Harness package manager. */
@@ -207,6 +214,8 @@ export function PrismSettingsSection({
   useStore,
   pluginVersion,
   pluginUpdates,
+  hostThemePreference,
+  setHostTheme,
   runSettingsOperation,
   captureServiceRevision,
   beginServiceRead,
@@ -227,6 +236,7 @@ export function PrismSettingsSection({
   const osReducedMotion = useStore(s => s.osReducedMotion)
   const serviceRevision = useStore(s => s.serviceRevision)
   const effectiveMotion = resolveEffectiveMotionLevel(settings, osReducedMotion)
+  const nativeThemePreference = hostThemePreference === 'light' || hostThemePreference === 'dark' ? hostThemePreference : 'system'
   const castingPaused = !settings.enabled || effectiveMotion === 'off'
   const [tab, setTab] = useState<TabId>('appearance')
   const tabGroupId = useId()
@@ -274,9 +284,13 @@ export function PrismSettingsSection({
   const [betaConflict, setBetaConflict] = useState<BetaArea | null>(null)
   const [codeFontDraft, setCodeFontDraft] = useState(settings.codeFontCustom)
   const codeFontEditingRef = useRef(false)
-  const [castingPose, setCastingPose] = useState<DeepyPose>('stand')
+  const mascotRoster = parsePrismMascotRoster(settings.mascot) as PrismMascotRoster
   const castingContainerRef = useRef<HTMLDivElement | null>(null)
-  const castingStageRef = useRef<WhaleCastingStageController | null>(null)
+  const castingControlsRef = useRef<HTMLDivElement | null>(null)
+  const castingStageRef = useRef<UpstreamMascotCastingStage | null>(null)
+  const castingSaveVersion = useRef(0)
+  const castingStateRef = useRef({ settings, mascot: settings.mascot, locale, colorScheme, castingPaused, persistField })
+  castingStateRef.current = { settings, mascot: settings.mascot, locale, colorScheme, castingPaused, persistField }
   const operations = useRef<SettingsOperationOwner>({
     revisions: {
       capture: captureServiceRevision, beginRead: beginServiceRead, acceptRead: acceptServiceRead,
@@ -457,28 +471,62 @@ export function PrismSettingsSection({
 
   useEffect(() => {
     const container = castingContainerRef.current
-    if ((tab !== 'workspace' && tab !== 'all') || settings.mascot !== 'whale' || container === null) {
+    if ((tab !== 'workspace' && tab !== 'all') || container === null) {
       return
     }
-    const stage = new WhaleCastingStageController(container, {
-      colorScheme,
-      paused: castingPaused,
-      onPoseChange: (nextPose) => { setCastingPose(nextPose) },
+    const stage = createMascotCastingStage({
+      doc: container.ownerDocument,
+      sec: container,
+      foldBody: container,
+      getMainBlocks: () => castingControlsRef.current === null ? [] : [castingControlsRef.current],
+      getLang: () => castingStateRef.current.locale,
+      uiText: () => {
+        const text = (key: PrismI18nKey): string => translatePrism(castingStateRef.current.locale, key)
+        return {
+          mascotSpeciesCrab: text('mascotClawd'), mascotSpeciesCat: text('mascotCat'),
+          mascotSpeciesDragon: text('mascotDragon'), mascotSpeciesWhale: text('mascotWhale'),
+          mascotStageMinisSlot: text('mascotRosterMinis'), mascotRosterCount: text('mascotRosterCount'),
+          mascotRosterMinis: text('mascotRosterMinis'), mascotStageBackBtn: text('mascotStageBack'),
+          mascotStageTitle: text('castingStageTitle'), mascotStageHint: text('castingStageHint'),
+          mascotStagePresetDual: text('mascotDual'), mascotStagePresetQuad: text('mascotQuad'),
+          optMascotQuadMinis: text('mascotQuadMinis'), mascotStagePresetOff: text('mascotStageOff'),
+          mascotStageActiveOn: text('mascotStageOn'), mascotStageActiveOff: text('mascotStageOff'),
+        }
+      },
+      getCurMascot: () => encodePrismMascotRoster(parsePrismMascotRoster(castingStateRef.current.mascot) as PrismMascotRoster),
+      setMascotValue: (raw) => {
+        const mascot = sanitizePrismKeyVal('mascot', raw)
+        if (mascot === undefined) return
+        const version = ++castingSaveVersion.current
+        castingStateRef.current.mascot = mascot
+        persistSetting(async () => {
+          try {
+            await castingStateRef.current.persistField('mascot', mascot)
+          } catch (error) {
+            if (version === castingSaveVersion.current && castingStateRef.current.mascot === mascot) {
+              castingStateRef.current.mascot = castingStateRef.current.settings.mascot
+              castingStageRef.current?.refresh()
+            }
+            throw error
+          }
+        })
+      },
+      isLightThemeNow: () => castingStateRef.current.colorScheme === 'light',
+      isReducedMotion: () => castingStateRef.current.castingPaused,
+      syncRoot: () => undefined,
+      BTN: css.actionBtn ?? '',
     })
     castingStageRef.current = stage
     return () => {
       castingStageRef.current = null
-      stage.destroy()
+      stage.dispose()
+      stage.el.remove()
     }
-  }, [tab, settings.mascot])
+  }, [tab])
 
   useEffect(() => {
-    castingStageRef.current?.setColorScheme(colorScheme)
-  }, [colorScheme])
-
-  useEffect(() => {
-    castingStageRef.current?.setPaused(castingPaused)
-  }, [castingPaused])
+    castingStageRef.current?.refresh()
+  }, [settings.mascot, locale, colorScheme, castingPaused])
 
   const applyThoughtRpcState = (res: ThoughtRpcState, updateDraft = true): void => {
     operations.current.confirmedThought = { ...operations.current.confirmedThought, ...res }
@@ -1067,13 +1115,14 @@ export function PrismSettingsSection({
 
   const previewStyle = useMemo(() => {
     const isLight = colorScheme === 'light'
-    const isWarm = settings.palette === 'warm' || (isLight && settings.lightPreset === 'alabaster')
-    const bg = isLight
+    const isHost = settings.palette === 'host'
+    const isWarm = settings.palette === 'warm' || (settings.palette === 'obsidian' && isLight && settings.lightPreset === 'alabaster')
+    const bg = isHost ? 'var(--dsw-alias-bg-base)' : isLight
       ? (isWarm ? '#F6F4EE' : '#F4F7FB')
       : (isWarm ? '#141312' : '#0B0B0E')
-    const fg = isLight ? '#0F172A' : '#F2F2F5'
-    const bubbleBg = isLight ? (isWarm ? '#EFECE2' : '#EAF1FB') : 'rgba(255, 255, 255, 0.06)'
-    const codeBg = isLight ? (isWarm ? '#EAE4D8' : '#E6EDF7') : '#0D0F14'
+    const fg = isHost ? 'var(--dsw-alias-label-primary)' : isLight ? '#0F172A' : '#F2F2F5'
+    const bubbleBg = isHost ? 'var(--dsw-alias-bg-layer-2)' : isLight ? (isWarm ? '#EFECE2' : '#EAF1FB') : 'rgba(255, 255, 255, 0.06)'
+    const codeBg = isHost ? 'var(--dsw-alias-bg-layer-2)' : isLight ? (isWarm ? '#EAE4D8' : '#E6EDF7') : '#0D0F14'
     const accent = settings.accentTone === 'cobalt'
       ? '#4D6BFE'
       : settings.accentTone === 'iris'
@@ -1082,7 +1131,7 @@ export function PrismSettingsSection({
           ? '#F2B84B'
           : settings.accentTone === 'mono'
             ? '#94A3B8'
-            : (isWarm ? '#D97757' : '#669DF6')
+            : (isHost ? 'var(--dsw-alias-brand-primary)' : isWarm ? '#D97757' : '#669DF6')
     const radius = settings.cornerStyle === 'sharp' ? 4 : settings.cornerStyle === 'soft' ? 14 : 9
     const ambientMul = Number(settings.ambientIntensity) / 100
     const glowAlpha = (ambientMul * (settings.darkAuraStyle === 'neon' ? 0.34 : 0.2)).toFixed(2)
@@ -1256,9 +1305,31 @@ export function PrismSettingsSection({
               </pre>
             </div>
 
+            {setHostTheme !== undefined && (
+              <div className={css.row} data-prism-host-theme="">
+                <span className={css.rowTitle}>{t('themeTitle')}</span>
+                <div className={css.segmented} role="group" aria-label={t('themeTitle')}>
+                  {([
+                    ['light', 'themeLight'], ['dark', 'themeDark'], ['system', 'themeSystem'],
+                  ] as const).map(([preference, key]) => (
+                    <button
+                      key={preference}
+                      type="button"
+                      className={clsx(css.segBtn, nativeThemePreference === preference && css.segBtnActive)}
+                      aria-pressed={nativeThemePreference === preference}
+                      data-prism-host-theme-opt={preference}
+                      onClick={() => { persistSetting(() => setHostTheme(preference)) }}
+                    >
+                      {t(key)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className={css.row}>
               <div className={css.rowLabel}>
-                <span className={css.rowTitle}>{t('paletteTitle')}</span>
+                <span className={css.rowTitle}>{t('paletteTitle')} · 3</span>
                 <span className={css.rowHint}>{t('paletteDesc')}</span>
               </div>
               <div className={css.segmented}>
@@ -1283,7 +1354,7 @@ export function PrismSettingsSection({
 
             <div className={clsx(css.row, lightPresetHintKey !== null && css.rowDimmed)} data-ag-cs-dimmed={lightPresetHintKey !== null ? '1' : undefined}>
               <div className={css.rowLabel}>
-                <span className={css.rowTitle}>{t('lightPresetTitle')}</span>
+                <span className={css.rowTitle}>{t('lightPresetTitle')} · 2</span>
                 {lightPresetHintKey !== null && (
                   <span className={css.rowHint}>{t(lightPresetHintKey)}</span>
                 )}
@@ -1298,6 +1369,7 @@ export function PrismSettingsSection({
                     type="button"
                     className={clsx(css.segBtn, settings.lightPreset === val && css.segBtnActive)}
                     aria-pressed={settings.lightPreset === val}
+                    data-prism-light-preset-opt={val}
                     onClick={() => { setField('lightPreset', val) }}
                   >
                     {t(key)}
@@ -1308,7 +1380,7 @@ export function PrismSettingsSection({
 
             <div className={css.row}>
               <div className={css.rowLabel}>
-                <span className={css.rowTitle}>{t('accentTitle')}</span>
+                <span className={css.rowTitle}>{t('accentTitle')} · 5</span>
                 <span className={css.rowHint}>{t('accentDesc')}</span>
               </div>
               <div className={css.segmented}>
@@ -1956,91 +2028,77 @@ export function PrismSettingsSection({
               </div>
             </div>
 
-            <div className={css.row}>
-              <span className={css.rowTitle}>{t('mascotTitle')}</span>
-              <select
-                className={css.select}
-                aria-label={t('mascotTitle')}
-                data-prism-mascot-select=""
-                value={settings.mascot}
-                onChange={(event) => { setField('mascot', event.target.value as PrismSettings['mascot']) }}
-              >
-                {([
-                  ['whale', 'mascotWhale'],
-                  ['clawd', 'mascotClawd'],
-                  ['cat', 'mascotCat'],
-                  ['dragon', 'mascotDragon'],
-                  ['crew', 'mascotCrew'],
-                  ['off', 'mascotOff'],
-                ] as const).map(([value, key]) => (
-                  <option key={value} value={value}>{t(key)}</option>
-                ))}
-              </select>
-            </div>
-
-            <div className={css.row}>
-              <span className={css.rowTitle}>{t('habitatTitle')}</span>
-              <select
-                className={css.select}
-                aria-label={t('habitatTitle')}
-                data-prism-habitat-select=""
-                value={settings.mascotHabitat}
-                disabled={settings.mascot === 'off'}
-                onChange={(event) => { setField('mascotHabitat', event.target.value as PrismSettings['mascotHabitat']) }}
-              >
-                {PRISM_HABITAT_MODES.map(mode => (
-                  <option key={mode} value={mode}>{t(`habitat_${mode}`)}</option>
-                ))}
-              </select>
-            </div>
-
-            {settings.mascot === 'whale' && (
-              <div className={css.castingBlock} data-prism-casting-block="">
+            <div className={css.mascotSettings} data-prism-mascot-block="">
+              <div ref={castingControlsRef} className={css.mascotControls}>
+                <div className={css.row}>
+                  <span className={css.rowTitle}>{t('mascotTitle')}</span>
+                  <select
+                    className={css.select}
+                    aria-label={t('mascotTitle')}
+                    data-prism-mascot-select=""
+                    value={settings.mascot}
+                    onChange={(event) => { setField('mascot', event.target.value as PrismSettings['mascot']) }}
+                  >
+                    {([
+                      ['whale', 'mascotWhale'],
+                      ['clawd', 'mascotClawd'],
+                      ['cat', 'mascotCat'],
+                      ['dragon', 'mascotDragon'],
+                      ['crew', 'mascotCrew'],
+                      ['crab', 'mascotDual'],
+                      ['minis', 'mascotDualMinis'],
+                      ['quad', 'mascotQuad'],
+                      ['quad-minis', 'mascotQuadMinis'],
+                      ['off', 'mascotOff'],
+                    ] as const).map(([value, key]) => (
+                      <option key={value} value={value}>{t(key)}</option>
+                    ))}
+                    {settings.mascot.startsWith('r:') && (
+                      <option value={settings.mascot}>{t('mascotCustom')}</option>
+                    )}
+                  </select>
+                </div>
+                <div className={css.row}>
+                  <span className={css.rowTitle}>{t('habitatTitle')}</span>
+                  <select
+                    className={css.select}
+                    aria-label={t('habitatTitle')}
+                    data-prism-habitat-select=""
+                    value={settings.mascotHabitat}
+                    disabled={settings.mascot === 'off'}
+                    onChange={(event) => { setField('mascotHabitat', event.target.value as PrismSettings['mascotHabitat']) }}
+                  >
+                    {PRISM_HABITAT_MODES.map(mode => (
+                      <option key={mode} value={mode}>{t(`habitat_${mode}`)}</option>
+                    ))}
+                  </select>
+                </div>
                 <div className={css.castingHead}>
                   <div className={css.rowLabel}>
-                    <span className={css.rowTitle}>
-                      {t('castingStageTitle')}
-                      {castingPaused && (
-                        <span className={css.previewBadge} data-prism-casting-paused="" style={{ marginLeft: '6px' }}>
-                          {t('castingStatusPaused')}
-                        </span>
-                      )}
+                    <span className={css.rowTitle} data-prism-mascot-count="">
+                      {t('mascotRosterCount').replace('{n}', String(mascotRoster.c + mascotRoster.k + mascotRoster.d + mascotRoster.w))}
                     </span>
-                    <span className={css.rowHint}>{`${t('castingStageHint')} (${castingPose})`}</span>
+                    <span className={css.rowHint}>
+                      {t('mascotRosterMinis')} · {t(mascotRoster.minis ? 'mascotStageOn' : 'mascotStageOff')}
+                    </span>
                   </div>
                   <button
                     type="button"
                     className={css.actionBtn}
-                    data-prism-casting-spout=""
-                    onClick={() => { castingStageRef.current?.cycleAndSpout() }}
+                    data-prism-mascot-stage-open=""
+                    onClick={() => { castingStageRef.current?.open() }}
                   >
-                    <AnimatedIcon name="sparkles-pen" size={13} motionLevel={effectiveMotion} />
-                    <span>{t('castingSpoutAction')}</span>
+                    {t('mascotStageOpen')}
                   </button>
                 </div>
-                <div className={css.poseChips}>
-                  {CASTING_POSES.map(pose => (
-                    <button
-                      key={pose}
-                      type="button"
-                      className={clsx(css.segBtn, castingPose === pose && css.segBtnActive)}
-                      aria-pressed={castingPose === pose}
-                      data-prism-casting-pose={pose}
-                      onClick={() => { castingStageRef.current?.setPose(pose) }}
-                    >
-                      {pose}
-                    </button>
-                  ))}
-                </div>
-                <div className={css.castingWrap}>
-                  <div
-                    ref={castingContainerRef}
-                    className="ag-cs-whale-casting-stage"
-                    data-prism-whale-casting-stage=""
-                  />
-                </div>
               </div>
-            )}
+              <div
+                ref={castingContainerRef}
+                className={css.mascotCastingHost}
+                data-prism-mascot-casting-stage=""
+                data-prism-casting-paused={castingPaused ? '' : undefined}
+              />
+            </div>
 
             <div className={css.row}>
               <span className={css.rowTitle}>{t('contextMenuTitle')}</span>

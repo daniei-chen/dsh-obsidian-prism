@@ -124,7 +124,7 @@ describe('Prism atomic save recovery without a settings invalidation', () => {
       expect(f.wire.settings.mutate).toHaveBeenCalledOnce()
       await expect(f.controller.setField('palette', 'warm')).rejects.toThrow('revision conflict')
       expect(f.controller.getSettings().accentTone).toBe('iris')
-      expect(f.controller.getSettings().palette).toBe('obsidian')
+      expect(f.controller.getSettings().palette).toBe('host')
       await f.controller.setField('palette', 'warm')
       expect(f.host().settings).toMatchObject({ accentTone: 'iris', palette: 'warm' })
       expect(f.wire.settings.mutate).toHaveBeenCalledTimes(3)

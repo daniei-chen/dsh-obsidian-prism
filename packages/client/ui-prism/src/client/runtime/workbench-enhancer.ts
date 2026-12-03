@@ -12,7 +12,7 @@ import { translatePrism, type PrismLocaleCode } from '../../shared/i18n.ts'
 import type { PrismSettings } from '../../shared/schema.ts'
 import { createAnimatedIconSvg } from './animated-icons.ts'
 import { glideIndicator } from './motion-engine.ts'
-import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
+import { createPrismDomObserver, type PrismDomInterest, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
 
 /** Minimum number of lines in a code block before showing the manual Fold button. */
 export const MIN_CODE_FOLD_LINES = 48
@@ -90,11 +90,21 @@ export class WorkbenchEnhancer {
   private settings: PrismSettings
   private localeCode: PrismLocaleCode
   private domSubscription: PrismDomSubscription | null = null
+  private observedSidebarRoot: HTMLElement | null = null
   private originalPlaceholders = new WeakMap<HTMLTextAreaElement, string>()
   private stampedPlaceholders = new WeakMap<HTMLTextAreaElement, string>()
   private navExpanded = false
   private lastSelectedSessionKey = ''
   private lastSelectedSessionRect: DOMRect | null = null
+  private readonly sidebarAnchors = new Map<'root' | 'workspaces', {
+    element: HTMLElement
+    attributes: Map<string, string | null>
+  }>()
+  private sidebarGlide: {
+    element: HTMLElement
+    animation: ReturnType<typeof glideIndicator>
+    timer: ReturnType<typeof setTimeout>
+  } | null = null
   private outlineOpen = false
   private outlineQuery = ''
   private readonly outlineTargets = new WeakMap<Element, OutlineTarget>()
@@ -208,14 +218,9 @@ export class WorkbenchEnhancer {
 
     if (this.observeDom !== undefined || typeof MutationObserver !== 'undefined') {
       this.domSubscription?.unsubscribe()
+      this.observedSidebarRoot = null
       const subscribe = this.observeDom ?? createPrismDomObserver(this.doc).subscribe
-      this.domSubscription = subscribe([{ target: this.doc.body, options: {
-        childList: true,
-        subtree: true,
-        characterData: true,
-        attributes: true,
-        attributeFilter: ['data-session-selected', 'aria-selected', 'data-streaming', 'data-phase', 'readonly', 'disabled'],
-      } }], () => {
+      this.domSubscription = subscribe(this.domInterests(this.doc, null), () => {
         if (this.destroyed || !this.settings.enabled) return
         if (this.scanTimer !== null) return
         this.scanTimer = setTimeout(() => {
@@ -384,6 +389,28 @@ export class WorkbenchEnhancer {
     return this.settings.motionLevel
   }
 
+  private domInterests(doc: Document, sidebarRoot: HTMLElement | null): PrismDomInterest[] {
+    const interests: PrismDomInterest[] = [{ target: doc.body, options: {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ['data-session-selected', 'aria-selected', 'data-row-key', 'data-session-running', 'data-sidebar-scrollport', 'data-streaming', 'data-phase', 'readonly', 'disabled'],
+    } }]
+    // Only the shell root's own class/style carry sidebar width transitions.
+    // Watching body styles would deliver every frame of canvas/pet/glyph motion.
+    if (sidebarRoot !== null) interests.push({ target: sidebarRoot, options: {
+      attributes: true, attributeFilter: ['class', 'style'],
+    } })
+    return interests
+  }
+
+  private observeSidebarRoot(doc: Document, root: HTMLElement | null): void {
+    if (this.observedSidebarRoot === root) return
+    this.observedSidebarRoot = root
+    this.domSubscription?.update(this.domInterests(doc, root))
+  }
+
   /**
    * Adapt the shipped rc.5 slot tree to the stable marker contract used by the
    * Prism styles and enhancements. Older Harness builds already expose these
@@ -394,10 +421,15 @@ export class WorkbenchEnhancer {
     const visibleRoot = rootSlot?.firstElementChild instanceof HTMLElement
       ? rootSlot.firstElementChild
       : null
-    if (doc.querySelector('[data-sidebar-root]') === null && visibleRoot !== null) {
-      this.replaceHostAnchor(doc, 'root', visibleRoot, ['data-sidebar-root'])
+    this.replaceHostAnchor('root', visibleRoot, 'data-sidebar-root')
+    if (visibleRoot !== null && this.sidebarAnchors.get('root')?.element === visibleRoot) {
       const width = visibleRoot.getBoundingClientRect().width
-      if (width > 0 && width < 140) {
+      // rc.5 publishes `wide` directly on its scrollport. Width can still be
+      // interpolating when a collapse mutation is delivered.
+      const collapsed = visibleRoot.querySelector('[data-sidebar-list-area]') !== null
+        ? visibleRoot.querySelector('[data-sidebar-scrollport]') === null
+        : width > 0 && width < 140
+      if (collapsed) {
         visibleRoot.setAttribute('data-sidebar-collapsed', 'true')
       } else {
         visibleRoot.removeAttribute('data-sidebar-collapsed')
@@ -408,28 +440,37 @@ export class WorkbenchEnhancer {
     const visibleWorkspaces = workspaceSlot?.firstElementChild instanceof HTMLElement
       ? workspaceSlot.firstElementChild
       : null
-    if (doc.querySelector('[data-sidebar-workspaces]') === null && visibleWorkspaces !== null) {
-      this.replaceHostAnchor(doc, 'workspaces', visibleWorkspaces, ['data-sidebar-workspaces'])
-    }
+    this.replaceHostAnchor('workspaces', visibleWorkspaces, 'data-sidebar-workspaces')
+    this.observeSidebarRoot(doc, doc.querySelector<HTMLElement>('[data-sidebar-root]'))
   }
 
   private replaceHostAnchor(
-    doc: Document,
     kind: 'root' | 'workspaces',
-    next: HTMLElement,
-    hostAttributes: readonly string[],
+    next: HTMLElement | null,
+    hostAttribute: string,
   ): void {
-    for (const previous of doc.querySelectorAll<HTMLElement>(
-      `[data-ag-prism-sidebar-anchor="${kind}"]`,
-    )) {
-      if (previous === next) continue
-      for (const attribute of [...hostAttributes, 'data-sidebar-collapsed']) {
-        previous.removeAttribute(attribute)
-      }
-      previous.removeAttribute('data-ag-prism-sidebar-anchor')
+    const previous = this.sidebarAnchors.get(kind)
+    if (previous?.element === next) return
+    if (previous !== undefined) {
+      this.restoreHostAnchor(previous)
+      this.sidebarAnchors.delete(kind)
     }
+    // Native markers belong to the host and must survive plugin disposal.
+    if (next === null || next.hasAttribute(hostAttribute)) return
+    const attributes = new Map<string, string | null>()
+    for (const attribute of [hostAttribute, 'data-ag-prism-sidebar-anchor', ...(kind === 'root' ? ['data-sidebar-collapsed'] : [])]) {
+      attributes.set(attribute, next.getAttribute(attribute))
+    }
+    this.sidebarAnchors.set(kind, { element: next, attributes })
     next.setAttribute('data-ag-prism-sidebar-anchor', kind)
-    for (const attribute of hostAttributes) next.setAttribute(attribute, '')
+    next.setAttribute(hostAttribute, '')
+  }
+
+  private restoreHostAnchor(anchor: { element: HTMLElement; attributes: Map<string, string | null> }): void {
+    for (const [attribute, value] of anchor.attributes) {
+      if (value === null) anchor.element.removeAttribute(attribute)
+      else anchor.element.setAttribute(attribute, value)
+    }
   }
 
   private syncComposer(doc: Document): void {
@@ -441,6 +482,16 @@ export class WorkbenchEnhancer {
       card.setAttribute('data-ag-cs-prism-box', '1')
     } else {
       card.removeAttribute('data-ag-cs-prism-box')
+    }
+
+    for (const previousFooter of card.querySelectorAll('[data-ag-cs-composer-footer]')) {
+      previousFooter.removeAttribute('data-ag-cs-composer-footer')
+    }
+    if (this.settings.enabled && this.settings.composerRestyle && isLiveMainCard) {
+      const submit = card.querySelector<HTMLElement>('[data-composer-submit]')
+      let footer = submit?.parentElement ?? null
+      while (footer !== null && footer.parentElement !== card) footer = footer.parentElement
+      footer?.setAttribute('data-ag-cs-composer-footer', '1')
     }
 
     const textarea = card.querySelector<HTMLTextAreaElement>('textarea')
@@ -470,10 +521,13 @@ export class WorkbenchEnhancer {
   private syncSidebarNavFold(doc: Document): void {
     const host = doc.querySelector<HTMLElement>('[data-sidebar-workspaces]')
     if (host === null) return
-    // Harness marks its sidebar rows with data-row-key plus aria-selected; the
-    // Antigravity attributes below only exist on the forked host.
+    // The rc.5 native tree owns its visible rows, group overflow, and keyboard
+    // traversal. Hiding individual treeitems would leave invisible focus targets.
+    for (const row of host.querySelectorAll('[role="treeitem"][data-row-key][data-ag-sb-more-hidden]')) {
+      row.removeAttribute('data-ag-sb-more-hidden')
+    }
     const items = [...host.querySelectorAll<HTMLElement>(
-      '[data-workspace-row], [data-session-row], [role="treeitem"][data-row-key]',
+      '[data-workspace-row], [data-session-row]',
     )]
     const existingBtn = host.querySelector<HTMLButtonElement>('.ag-cs-sb-more-btn')
 
@@ -516,26 +570,33 @@ export class WorkbenchEnhancer {
   }
 
   private syncSidebarGlidePill(doc: Document): void {
-    const selected = doc.querySelector<HTMLElement>(
+    const host = doc.querySelector<HTMLElement>('[data-sidebar-workspaces]')
+    const selected = host?.querySelector<HTMLElement>(
       '[data-session-row][data-session-selected="true"], [data-row-key^="session:"][aria-selected="true"]',
-    )
-    if (selected === null) return
+    ) ?? null
+    if (selected === null || !this.settings.sidebarRestyle) {
+      this.cancelSidebarGlide()
+      this.lastSelectedSessionKey = ''
+      this.lastSelectedSessionRect = null
+      return
+    }
     const key = selected.getAttribute('data-session-id')
       ?? selected.getAttribute('data-row-key')
       ?? selected.textContent
     const nextRect = selected.getBoundingClientRect()
     const motionTier = this.resolveEffectiveMotion(doc)
     const motionOk = motionTier === 'standard' || motionTier === 'ultra'
+    if (!motionOk) this.cancelSidebarGlide()
 
     if (
       motionOk
-      && this.settings.sidebarRestyle
       && this.lastSelectedSessionKey !== ''
       && this.lastSelectedSessionKey !== key
       && this.lastSelectedSessionRect !== null
       && nextRect.height > 0
       && this.lastSelectedSessionRect.height > 0
     ) {
+      this.cancelSidebarGlide()
       const pill = doc.createElement('div')
       pill.className = 'ag-cs-sidebar-glide-pill'
       pill.setAttribute('aria-hidden', 'true')
@@ -543,36 +604,40 @@ export class WorkbenchEnhancer {
         pill.setAttribute('data-ag-cs-glide-running', '1')
       }
       const prevBarRect = {
-        left: Math.round(this.lastSelectedSessionRect.left + 2),
-        top: Math.round(this.lastSelectedSessionRect.top + 4),
-        width: 3,
-        height: Math.max(8, Math.round(this.lastSelectedSessionRect.height - 8)),
+        left: this.lastSelectedSessionRect.left + 4,
+        top: this.lastSelectedSessionRect.top + 6,
+        width: 2.5,
+        height: Math.max(0, this.lastSelectedSessionRect.height - 12),
       }
       const nextBarRect = {
-        left: Math.round(nextRect.left + 2),
-        top: Math.round(nextRect.top + 4),
-        width: 3,
-        height: Math.max(8, Math.round(nextRect.height - 8)),
+        left: nextRect.left + 4,
+        top: nextRect.top + 6,
+        width: 2.5,
+        height: Math.max(0, nextRect.height - 12),
       }
-      pill.style.left = `${nextBarRect.left}px`
-      pill.style.top = `${nextBarRect.top}px`
-      pill.style.height = `${nextBarRect.height}px`
-      doc.body.appendChild(pill)
+      selected.appendChild(pill)
 
-      glideIndicator(pill, prevBarRect, nextBarRect, {
+      const animation = glideIndicator(pill, prevBarRect, nextBarRect, {
         durationMs: 240,
         stiffness: 390,
         damping: 32,
         mass: 0.9,
         motionTier,
       })
-      setTimeout(() => {
-        pill.remove()
-      }, 260)
+      const timer = setTimeout(() => { this.cancelSidebarGlide() }, 260)
+      this.sidebarGlide = { element: pill, animation, timer }
     }
 
     this.lastSelectedSessionKey = key
     this.lastSelectedSessionRect = nextRect
+  }
+
+  private cancelSidebarGlide(): void {
+    if (this.sidebarGlide === null) return
+    clearTimeout(this.sidebarGlide.timer)
+    this.sidebarGlide.animation.cancel()
+    this.sidebarGlide.element.remove()
+    this.sidebarGlide = null
   }
 
   private syncCodeBlocks(doc: Document): void {
@@ -810,14 +875,14 @@ export class WorkbenchEnhancer {
   private cleanupInjectedUi(): void {
     /* v8 ignore next -- SSR guard */
     if (this.doc === undefined) return
+    this.observeSidebarRoot(this.doc, null)
     this.doc.documentElement.removeAttribute('data-ag-cs-win-blur')
     this.doc.documentElement.removeAttribute('data-ag-cs-active-turn')
-    for (const anchor of this.doc.querySelectorAll<HTMLElement>('[data-ag-prism-sidebar-anchor]')) {
-      anchor.removeAttribute('data-sidebar-root')
-      anchor.removeAttribute('data-sidebar-workspaces')
-      anchor.removeAttribute('data-sidebar-collapsed')
-      anchor.removeAttribute('data-ag-prism-sidebar-anchor')
-    }
+    this.cancelSidebarGlide()
+    this.lastSelectedSessionKey = ''
+    this.lastSelectedSessionRect = null
+    for (const anchor of this.sidebarAnchors.values()) this.restoreHostAnchor(anchor)
+    this.sidebarAnchors.clear()
     for (const btn of this.doc.querySelectorAll('.ag-cs-code-fold-btn')) btn.remove()
     for (const el of this.doc.querySelectorAll('[data-ag-cs-code-actions]')) el.removeAttribute('data-ag-cs-code-actions')
     for (const block of this.doc.querySelectorAll('.md-code-block[data-ag-cs-code-folded]')) {
@@ -838,6 +903,9 @@ export class WorkbenchEnhancer {
     const card = this.doc.querySelector<HTMLElement>('[data-composer-card]')
     if (card !== null) {
       card.removeAttribute('data-ag-cs-placeholder')
+      for (const footer of card.querySelectorAll('[data-ag-cs-composer-footer]')) {
+        footer.removeAttribute('data-ag-cs-composer-footer')
+      }
       const ta = card.querySelector<HTMLTextAreaElement>('textarea')
       /* v8 ignore next -- ta present when composer card has textarea */
       if (ta !== null) {

@@ -9,6 +9,8 @@ export interface UpstreamMascotActorLayoutSnapshot {
 /** Observable actor and scheduler state from the pinned upstream companion rig. */
 export interface UpstreamMascotLayoutSnapshot {
   mascot: string
+  roster: { c: number; k: number; d: number; w: number; minis: boolean }
+  miniPileEnabled: boolean
   dozing: boolean
   towers: readonly unknown[]
   actors?: readonly UpstreamMascotActorLayoutSnapshot[]
@@ -57,3 +59,42 @@ export function mountDualMascotStage(
     paintWhale?: (canvas: HTMLCanvasElement, frame: { pose: string; tick: number; reducedMotion: boolean; mirror: boolean }) => void
   },
 ): UpstreamDualMascotStage | null
+
+/** On-demand upstream casting-stage controls, renderer, and lifecycle. */
+export interface UpstreamMascotCastingStage {
+  el: HTMLDivElement
+  canvas: HTMLCanvasElement
+  open(): void
+  close(): void
+  dispose(): void
+  sync(): void
+  refresh(): void
+  isOpen(): boolean
+  getActiveRafId(): number
+  getFrameCount(): number
+  getBackend(): string
+  getArtSource(): string
+  clickSlot(index: number): void
+  renderNow(): void
+}
+
+/**
+ * Create the GPL upstream settings casting stage with Harness persistence and locale adapters.
+ * @param options - Connected settings host, current roster, persistence, locale, and motion callbacks.
+ * @returns The stage, initially closed and without allocated canvas backing stores.
+ */
+export function createMascotCastingStage(options: {
+  doc: Document
+  sec: HTMLElement
+  foldBody: HTMLElement
+  getMainBlocks: () => HTMLElement[]
+  getLang: () => string
+  uiText: (language: string) => Readonly<Record<string, string>>
+  getCurMascot: () => string
+  setMascotValue: (value: string) => void
+  isLightThemeNow: () => boolean
+  isReducedMotion: () => boolean
+  syncRoot: () => void
+  handledGroupClicks?: WeakSet<Event>
+  BTN: string
+}): UpstreamMascotCastingStage

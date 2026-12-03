@@ -291,7 +291,7 @@ export class GhostSuggesterController {
     const input = findComposerInput(this.doc)
     if (!input) return true
     // A contenteditable composer reports its draft through textContent, not value.
-    const draft = input instanceof HTMLTextAreaElement ? input.value : input.textContent ?? ''
+    const draft = input instanceof HTMLTextAreaElement ? input.value : input.textContent
     if (draft.trim().length > 0) return true
     return false
   }

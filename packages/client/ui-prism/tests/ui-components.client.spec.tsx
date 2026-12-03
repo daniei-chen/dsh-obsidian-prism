@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { useSyncExternalStore } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createPrismStore } from '../src/client/store.ts'
 import { PrismGeneralRow } from '../src/client/ui/PrismGeneralRow.tsx'
@@ -14,6 +14,10 @@ import { createPrismSettingsMutationLane } from '../src/client/runtime/settings-
 const mutationIdMatcher: unknown = expect.stringMatching(/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i)
 
 const lanes: ReturnType<typeof createPrismSettingsMutationLane>[] = []
+
+beforeEach(() => {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+})
 
 afterEach(() => {
   cleanup()
@@ -249,10 +253,10 @@ describe('ui-prism React slot components', () => {
     fireEvent.change(screen.getByLabelText('Desktop companions'), { target: { value: 'whale' } })
     fireEvent.change(screen.getByLabelText('Whale Habitat'), { target: { value: 'crystal' } })
     expect(setField).toHaveBeenCalledWith('mascotHabitat', 'crystal')
-    fireEvent.click(screen.getByText('Spout'))
-    expect(document.querySelector('[data-prism-whale-casting-stage]')).not.toBeNull()
+    fireEvent.click(document.querySelector('[data-prism-mascot-stage-open]')!)
+    expect(document.querySelector('[data-ag-mascot-stage-view]')).not.toBeNull()
 
-    // Casting stage pauses when motionLevel === 'off' or osReducedMotion && !ignoreReducedMotion
+    // The upstream casting stage follows effective motion settings.
     instance.actions.syncSettings(
       { ...DEFAULT_PRISM_SETTINGS, enabled: true, mascot: 'whale', motionLevel: 'off' },
       'host',
@@ -964,7 +968,7 @@ describe('ui-prism React slot components', () => {
     dispatchSpy.mockRestore()
   })
 
-  it('supports Feature #22 all-tab, live preview variants, light hints, font clears, casting poses, thought polish, config export/import, and about details', async () => {
+  it('supports Feature #22 all-tab, live preview variants, light hints, font clears, companion rosters, thought polish, config export/import, and about details', async () => {
     const upsertCalls: Array<Record<string, unknown>> = []
     const importCalls: Array<Record<string, unknown>> = []
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
@@ -1160,14 +1164,16 @@ describe('ui-prism React slot components', () => {
     rerender(<PrismSettingsSection {...baseProps} />)
     expect(document.querySelectorAll('[data-ag-cs-dimmed="1"]').length).toBeGreaterThanOrEqual(4)
 
-    // motionLevel='off' pauses whale casting stage; pose chip switches pose
+    // The upstream roster stage remains interactive with animation disabled.
     instance.actions.syncSettings({
       ...instance.store.getSnapshot().settings,
       motionLevel: 'off',
     }, 'memory', 5)
     rerender(<PrismSettingsSection {...baseProps} />)
     expect(document.querySelector('[data-prism-casting-paused]')).toBeTruthy()
-    fireEvent.click(document.querySelector('[data-prism-casting-pose="happy"]')!)
+    fireEvent.click(document.querySelector('[data-prism-mascot-stage-open]')!)
+    fireEvent.click(document.querySelector('[data-ag-mascot-toggle="d"]')!)
+    expect(setField).toHaveBeenCalledWith('mascot', 'r:d1,w1')
 
     // Thought workbench: masked proxy preservation + clear key + clear proxy + diagnose grid + keyless badge
     await waitFor(() => {

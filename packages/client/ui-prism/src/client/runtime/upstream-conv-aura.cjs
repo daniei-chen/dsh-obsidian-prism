@@ -27,7 +27,7 @@
   const readNowMs = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
 
   const RUNNING_SEL =
-    '[data-testid="input-cancel-button"], [data-testid="stop-button"], [data-testid="cancel-button"], [data-testid="agent-loading"], [data-testid="thinking-collapsible-trigger"][data-op-thought-state="streaming"]';
+    '[data-composer-submit][data-composer-stop], [data-testid="input-cancel-button"], [data-testid="stop-button"], [data-testid="cancel-button"], [data-testid="agent-loading"], [data-testid="thinking-collapsible-trigger"][data-op-thought-state="streaming"]';
   const DECISION_SEL = '[data-testid="interaction-takeover-card"], [data-testid="side-question-panel"]';
   const SUBAGENT_SEL = '[data-testid="subagent-tab-conversation"]';
   const CV_SEL = '[data-testid="conversation-view"]';
@@ -209,6 +209,7 @@
     setAttrIfChanged,
     runGuardedMut,
     conversationViewSelector,
+    onRestingFrame,
   }) {
     const cvSel = selectorOf(conversationViewSelector);
     let convAura = null, preferredView = null, overrideAmbient = null, overrideSpectrum = null;
@@ -353,6 +354,7 @@
       preferredView = null;
       if (!convAura) return;
       const a = convAura;
+      onRestingFrame?.(null, a.seatParent);
       stopTimers(a);
       a.ro?.disconnect();
       a.uW?.();
@@ -364,6 +366,7 @@
     function park() {
       const a = convAura;
       if (!a) return;
+      onRestingFrame?.(null, a.seatParent);
       stopTimers(a);
       try { a.ro?.disconnect(); } catch {}
       a.host?.remove(); a.seatParent = a.convView = null; a.releaseBacking?.(); a.sleeping = a.parked = true;
@@ -401,6 +404,7 @@
           const canDeferRelayout = !a.backingReleased && !!(a.ro) && a.width > 0 && a.height > 0 && isF(G.requestAnimationFrame) && !docRef.hidden;
           const [reW, reH] = canDeferRelayout ? [0, 0] : readSize();
           try { a.ro?.disconnect(); } catch {}
+          onRestingFrame?.(null, a.seatParent);
           a.seatParent = seatParent; a.convView = convView; a.parked = false;
           seatParent.insertBefore(a.host, seatParent.firstChild);
           try { a.ro?.observe(seatParent); } catch {}
@@ -650,7 +654,13 @@
         }
         lastGpuDrawAt = now; layout();
         const hasBuf = state.width > 0 && state.height > 0 && hasCvBuf();
-        const paint = (o, st) => { if (!hasBuf) return; if (st) state.glow?.invalidate?.(); invokeConvGlowDraw(state.glow, now, dark, st, o, ambient, spectrum); state.drawCount += 1; drawnOnce = true; };
+        const paint = (o, st) => {
+          if (!hasBuf) return;
+          if (st) state.glow?.invalidate?.();
+          invokeConvGlowDraw(state.glow, now, dark, st, o, ambient, spectrum);
+          if (st || !drawnOnce) onRestingFrame?.(glowCanvas, state.seatParent, state.width, state.height);
+          state.drawCount += 1; drawnOnce = true;
+        };
         if (stErr) {
           state.pendingErrorClear = false; if (hasCvBuf()) try { state.glow?.clear?.(); } catch {}
           setPh(state, 'idle', now - IDLE_MS);

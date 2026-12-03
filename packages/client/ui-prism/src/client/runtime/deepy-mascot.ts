@@ -1,8 +1,7 @@
 /** Prism settings and native session state for the pinned upstream pet stage. */
 
 import type { ConversationSnapshot, ISessions, SessionFace, SessionId } from '@deepseek-ai/dsh-client-runtime/client'
-import type { PrismHabitatMode, PrismMascotMode, PrismMotionLevel } from '../../shared/schema.ts'
-import { DeepyWhaleArtwork } from './deepy-whale-art.ts'
+import { encodePrismMascotRoster, parsePrismMascotRoster, type PrismHabitatMode, type PrismMascotMode, type PrismMotionLevel } from '../../shared/schema.ts'
 import { mountDualMascotStage, type UpstreamDualMascotStage } from './upstream-dual-mascot-rig.js'
 import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
 
@@ -60,14 +59,9 @@ function nativeSignals(snapshot: ConversationSnapshot) {
 }
 
 function upstreamMascotSpec(mode: PrismMascotMode): string | null {
-  switch (mode) {
-    case 'clawd': return 'r:c1'
-    case 'cat': return 'r:k1'
-    case 'dragon': return 'r:d1'
-    case 'crew': return 'r:c1,k1,w1+m'
-    case 'whale': return 'r:w1'
-    case 'off': return null
-  }
+  const roster = parsePrismMascotRoster(mode)
+  const spec = roster === null ? 'off' : encodePrismMascotRoster(roster)
+  return spec === 'off' ? null : spec
 }
 
 function deepyPoseForUpstream(pose: string): DeepyPose {
@@ -105,9 +99,7 @@ export class DeepyMascotController {
 
   private stageEl: HTMLDivElement | null = null
   private mountedCard: HTMLElement | null = null
-  private artwork: DeepyWhaleArtwork | null = null
   private upstreamRig: UpstreamDualMascotStage | null = null
-  private mountedMascot: PrismMascotMode | null = null
   private mountedHabitat: PrismHabitatMode | null = null
   private domSubscription: PrismDomSubscription | null = null
   private sessionUnsub: (() => void) | null = null
@@ -177,12 +169,12 @@ export class DeepyMascotController {
   }
 
   /**
-   * Trigger the upstream whale's native poke reaction when the whale is selected.
+   * Trigger the upstream whale's native poke reaction when the current roster contains it.
    * @param _kind - Compatibility reaction name retained for the public controller.
    * @param _durationMs - Compatibility duration retained for the public controller.
    */
   triggerReaction(_kind: 'whaleSpout' | 'pet' = 'whaleSpout', _durationMs = 1600): void {
-    if (!this.destroyed && !this.sleeping && this.config.mascot === 'whale') this.upstreamRig?.poke('whale')
+    if (!this.destroyed && !this.sleeping && parsePrismMascotRoster(this.config.mascot)?.w) this.upstreamRig?.poke('whale')
   }
 
   /**
@@ -209,7 +201,7 @@ export class DeepyMascotController {
   /** Synchronize the upstream stage with the active composer, session, and window state. */
   syncStageState(): void {
     if (this.destroyed || this.doc === undefined) return
-    const active = this.config.enabled && this.config.mascot !== 'off'
+    const active = this.config.enabled && upstreamMascotSpec(this.config.mascot) !== null
     const card = active ? this.doc.querySelector<HTMLElement>('[data-composer-card]') : null
 
     if (!active || card === null) {
@@ -230,7 +222,7 @@ export class DeepyMascotController {
     else this.wakeUp()
   }
 
-  /** Tear down observers, the upstream animation rig, and the embedded whale image. */
+  /** Tear down observers, session subscriptions, and the upstream animation rig. */
   destroy(): void {
     this.destroyed = true
     this.domSubscription?.unsubscribe()
@@ -272,63 +264,34 @@ export class DeepyMascotController {
   private syncMascotRenderer(): void {
     const stage = this.stageEl
     if (stage === null || this.doc === undefined) return
-    if (this.mountedMascot !== this.config.mascot) {
-      this.destroyMascotRenderer()
-      this.mountedMascot = this.config.mascot
-      stage.setAttribute('data-ag-cs-mascot-species', this.config.mascot)
-      const spec = upstreamMascotSpec(this.config.mascot)
-      if (spec !== null) this.mountUpstreamRenderer(stage, spec)
-    }
+    const spec = upstreamMascotSpec(this.config.mascot)
+    stage.setAttribute('data-ag-cs-mascot-species', this.config.mascot)
+    if (this.upstreamRig === null && spec !== null) this.mountUpstreamRenderer(stage, spec)
     if (this.upstreamRig !== null) {
       if (this.mountedHabitat !== this.config.habitat) {
         this.upstreamRig.setHabitatPreview(this.config.habitat)
         this.mountedHabitat = this.config.habitat
       }
       this.upstreamRig.setState({
+        ...(spec === null ? {} : { mascot: spec }),
         streaming: this.sessionRunning,
         hasError: this.sessionError,
         yieldMode: this.peekActive ? 'peek' : 'none',
         reducedMotion: !this.isMotionEnabled(),
       })
+      for (const canvas of stage.querySelectorAll('canvas')) canvas.setAttribute('aria-hidden', 'true')
     }
   }
 
   private mountUpstreamRenderer(stage: HTMLDivElement, spec: string): void {
     if (this.doc === undefined) return
     stage.setAttribute('data-prism-upstream-mascot', '')
-    if (this.config.mascot === 'whale') {
-      this.artwork = new DeepyWhaleArtwork(this.doc, () => this.upstreamRig?.refresh())
-    }
-    const paintWhale = this.config.mascot === 'whale' ? (canvas: HTMLCanvasElement, frame: { pose: string; tick: number; reducedMotion: boolean; mirror: boolean }) => {
-      const context = canvas.getContext('2d')
-      if (context === null) return
-      const density = canvas.width / 96
-      context.setTransform(density, 0, 0, density, 0, 0)
-      context.save()
-      if (frame.mirror) {
-        context.translate(96, 0)
-        context.scale(-1, 1)
-      }
-      this.artwork?.paint(context, {
-        width: 96,
-        height: 84,
-        pose: deepyPoseForUpstream(frame.pose),
-        phase: frame.tick,
-        animated: !frame.reducedMotion,
-      })
-      context.restore()
-    } : undefined
     this.upstreamRig = mountDualMascotStage(stage, {
       mascot: spec,
       reducedMotion: !this.isMotionEnabled(),
-      miniPileEnabled: this.config.mascot === 'crew',
       keyboardAccess: true,
-      ...(paintWhale === undefined ? {} : { paintWhale }),
     })
     if (this.upstreamRig !== null) {
-      const whale = stage.querySelector<HTMLElement>('[data-mascot-id="whale"]')
-      if (whale !== null) whale.setAttribute('aria-label', 'Deepy')
-      whale?.querySelector('canvas')?.setAttribute('aria-hidden', 'true')
       this.upstreamRig.setHabitatPreview(this.config.habitat)
       this.mountedHabitat = this.config.habitat
     }
@@ -337,11 +300,8 @@ export class DeepyMascotController {
   private destroyMascotRenderer(): void {
     this.upstreamRig?.destroy()
     this.upstreamRig = null
-    this.artwork?.dispose()
-    this.artwork = null
     this.stageEl?.replaceChildren()
     this.mountedHabitat = null
-    this.mountedMascot = null
   }
 
   private unmountStage(): void {

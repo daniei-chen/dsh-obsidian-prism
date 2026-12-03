@@ -34,9 +34,9 @@
 
 ## 安装到现有 Harness
 
-在 [GitHub 发布页](https://github.com/daniei-chen/dsh-obsidian-prism/releases) 下载 `dsh-obsidian-prism-0.0.1-rc.6.tgz`，通过现有 Harness 的插件管理器安装。插件适配 Harness `0.2.2-rc.5`，提供独立的 **设置 → Prism 主题**；发行卡可在当前设置页检查并通过原生插件管理器安装已校验的更新。[安装与升级说明](plugin/README.zh.md)
+在 [GitHub 发布页](https://github.com/daniei-chen/dsh-obsidian-prism/releases) 下载 `dsh-obsidian-prism-0.0.1-rc.7.tgz`，通过现有 Harness 的插件管理器安装。插件适配 Harness `0.2.2-rc.5`，提供独立的 **设置 → Prism 主题**；发行卡可在当前设置页检查并通过原生插件管理器安装已校验的更新。[安装与升级说明](plugin/README.zh.md)
 
-`rc.1` 和 `rc.2` 的 ZIP 属于独立应用实测包。接入现有应用请使用 `rc.6` 插件压缩包。从本地文件或 GitHub tarball 安装时，可直接在发行卡安装下一版已校验压缩包；该安装来源不提供 npm 版本发现。
+`rc.1` 和 `rc.2` 的 ZIP 属于独立应用实测包。接入现有应用请使用 `rc.7` 插件压缩包。从本地文件或 GitHub tarball 安装时，可直接在发行卡安装下一版已校验压缩包；该安装来源不提供 npm 版本发现。
 
 <a id="run-from-source"></a>
 

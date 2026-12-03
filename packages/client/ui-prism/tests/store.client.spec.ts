@@ -12,7 +12,7 @@ describe('ui-prism client store and SettingsScope bridge', () => {
   it('syncs store actions and works in memory mode without a scope', async () => {
     const handle = createPrismStore()
     const instance = handle.create()
-    expect(instance.store.getSnapshot().settings.palette).toBe('obsidian')
+    expect(instance.store.getSnapshot().settings.palette).toBe('host')
     expect(instance.store.getSnapshot().settings.enabled).toBe(false)
     instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, palette: 'warm' }, 'host', 2)
     instance.actions.syncEnvironment('zh-CN', 'light', true)

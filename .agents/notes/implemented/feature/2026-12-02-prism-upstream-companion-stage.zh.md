@@ -10,15 +10,19 @@ Prism 原有的桌宠引擎只复刻了上游鲸鱼交互的一部分。点击�
 
 ## Decision
 
-Prism 在提交 `bf64fdc9ced2e485b60816e334601a565e1e144b` 上引入 [Obsidian Prism 的 `dual-mascot-rig.js`](https://github.com/RMvdesi/obsidian-prism/blob/bf64fdc9ced2e485b60816e334601a565e1e144b/dual-mascot-rig.js)。源码副本保留角色调色板、指针物理、动画节拍、键盘触发、长按反应、拖动、抛掷和叠放布局。Harness 适配只增加 ESM 导出、挂载到原生输入区舞台、鲸鱼角色的 Deepy 画布、键盘焦点恢复和栖息地显隐。
+Prism 在提交 `bf64fdc9ced2e485b60816e334601a565e1e144b` 上引入 [Obsidian Prism 的 `dual-mascot-rig.js`](https://github.com/RMvdesi/obsidian-prism/blob/bf64fdc9ced2e485b60816e334601a565e1e144b/dual-mascot-rig.js)。源码副本保留像素素材、角色调色板、指针物理、动画节拍、键盘触发、长按反应、拖动、抛掷和叠放布局，包括上游像素鲸的绘制实现。Harness 适配导出 `mountDualMascotStage` 供原生输入区使用，导出 `createMascotCastingStage` 供设置页使用，并接入键盘焦点恢复和栖息地显隐。
 
-`mascot` 设置可选择 `whale`、`clawd`、`cat`、`dragon`、`crew` 或 `off`。伙伴小队使用上游的蟹、猫和鲸鱼组合。其他角色保留上游素材；鲸鱼使用现有 DeepSeek 蓝色 Deepy 图片。原生插件列表中的启停开关与这个选择相互独立。
+`mascot` 设置表示 Claude 蟹、Gemini 猫、GPT 白龙、DeepSeek 蓝鲸四种主宠的独立开关，以及三只迷你蟹组的开关，共有 32 种组合，包括全关和仅迷你蟹。`quad` 启用四种主宠，`quad-minis` 另加三只迷你蟹。自定义选择使用上游 `r:` 编码。原生设置 schema 将这 32 种组合列为可序列化的 literal union 值，使其能够通过 schema 传输和校验。原生插件列表中的启停开关与这个选择相互独立。
+
+设置页在工作区和全部选项卡挂载上游互动选角舞台。舞台选择与阵容控件共用原生 `mascot` 持久化。保存失败时恢复最新确认的阵容。离开这两个选项卡会销毁选角舞台，其组件生命周期与输入区舞台独立。
 
 Harness 继续把原生会话状态转换为上游的生成、错误、等待和减少动效输入。舞台挂载后由上游引擎负责动画调度。Harness 控制器不会另加动画循环或逐桌宠轮询定时器。
 
 ## Verification
 
-单元测试覆盖上游渲染钩子、角色阵容、键盘戳动、指针拖动、取消和叠放操作。[原生插件 smoke](../../../../plugin/tests/native-smoke.mjs) 把压缩包安装到隔离的 Harness `0.2.2-rc.5` profile，验证六个设置选项，对比键盘触发前后的鲸鱼画布，把鲸鱼拖到猫上并检查叠放后的 transform。减少动效测试确认 Harness 自建控制器没有动画定时器。
+单元测试覆盖上游像素鲸绘制、全部 32 种阵容通过序列化原生设置 schema 和 JSON 导入导出、设置选角控件、阵容变更时保留已有角色、原生输入区替换、键盘戳动、指针拖动、取消和叠放。减少动效测试确认 Harness 控制器没有动画定时器。
+
+[原生插件 smoke](../../../../plugin/tests/native-smoke.mjs) 要求通过 `PRISM_PROBE_URL` 提供已安装插件的隔离 Harness `0.2.2-rc.5` profile。脚本检查阵容预设和选角舞台入口，选择 `quad-minis`，验证四种主宠和三张已绘制的迷你蟹画布，对比键盘触发前后的鲸鱼画布，并检查指针拖动和叠放产生的 transform。运行时验证结果归入 [Prism 当前状态](../../../../PRISM-STATUS.zh.md)。
 
 ## Alternatives considered
 
@@ -26,4 +30,4 @@ Harness 继续把原生会话状态转换为上游的生成、错误、等待和
 
 ## Consequences
 
-交互和动画现在在 Harness 舞台中执行固定版本的上游代码路径。鲸鱼画法与设置接线是当前个性化范围，视觉重设计留到后续。引入文件保持 GPL-3.0-only，并保留来源提交、版权和带日期的修改说明。实际性能仍取决于浏览器与硬件，但 Prism 与上游使用相同的角色物理和帧调度。
+原生输入区和设置选角舞台执行固定版本的上游角色及绘制代码。Harness 负责设置持久化、原生会话状态映射和舞台生命周期。引入文件保持 GPL-3.0-only，并保留来源提交、版权和带日期的修改说明。实际性能取决于浏览器与硬件，Prism 与上游使用相同的角色物理和帧调度。

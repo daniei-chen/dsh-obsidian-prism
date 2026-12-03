@@ -6,6 +6,7 @@ import { DEEPY_WHALE_ART_URL } from '../src/client/assets/deepy-whale.ts'
 import { DeepyWhaleArtwork } from '../src/client/runtime/deepy-whale-art.ts'
 import { DeepyMascotController } from '../src/client/runtime/deepy-mascot.ts'
 import { mountDualMascotStage } from '../src/client/runtime/upstream-dual-mascot-rig.js'
+import { encodePrismMascotRoster } from '../src/shared/schema.ts'
 
 function mockContext() {
   return {
@@ -52,7 +53,7 @@ describe('Deepy and the upstream companion stage', () => {
     painter.dispose()
   })
 
-  it('mounts Deepy in the upstream-sized resident stage and honors native habitat choices', () => {
+  it('mounts the upstream pixel whale in the resident stage and honors native habitat choices', () => {
     const card = document.createElement('div')
     card.setAttribute('data-composer-card', '')
     document.body.append(card)
@@ -64,7 +65,7 @@ describe('Deepy and the upstream companion stage', () => {
       const actor = stage.querySelector<HTMLElement>('[data-mascot-id="whale"]')!
       const canvas = actor.querySelector('canvas')!
       const habitat = stage.querySelector<HTMLElement>('.ag-v2-habitat-prop')!
-      expect(actor.getAttribute('aria-label')).toBe('Deepy')
+      expect(actor.getAttribute('aria-label')).toBe('DeepSeek Whale')
       expect(actor.tabIndex).toBe(0)
       expect(canvas.getAttribute('aria-hidden')).toBe('true')
       expect([canvas.width, canvas.height]).toEqual([96, 84])
@@ -85,6 +86,83 @@ describe('Deepy and the upstream companion stage', () => {
 
       controller.configure({ enabled: true, mascot: 'off', habitat: 'auto', motionLevel: 'off', osReducedMotion: true })
       expect(card.querySelector('.ag-cs-mascot-stage')).toBeNull()
+    } finally {
+      controller.destroy()
+    }
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('updates every species and miniature switch in place without replacing surviving actors', () => {
+    const card = document.createElement('div')
+    card.setAttribute('data-composer-card', '')
+    document.body.append(card)
+    const controller = new DeepyMascotController(document)
+    const config = { enabled: true, mascot: 'whale', habitat: 'off', motionLevel: 'off', osReducedMotion: true } as const
+    try {
+      controller.configure(config)
+      controller.attach()
+      const whale = card.querySelector('[data-mascot-id="whale"]')
+      controller.configure({ ...config, mascot: 'quad-minis' })
+      expect(card.querySelector('[data-mascot-id="whale"]')).toBe(whale)
+      expect(card.querySelectorAll('[data-mascot-id]')).toHaveLength(4)
+      expect(card.querySelectorAll('.ag-v2-mini-crab-canvas')).toHaveLength(3)
+
+      for (let mask = 0; mask < 32; mask++) {
+        const roster = { c: mask & 1, k: (mask >> 1) & 1, d: (mask >> 2) & 1, w: (mask >> 3) & 1, minis: Boolean(mask & 16) }
+        controller.configure({ ...config, mascot: encodePrismMascotRoster(roster) })
+        for (const [species, present] of [['clawd', roster.c], ['cat', roster.k], ['dragon', roster.d], ['whale', roster.w]] as const) {
+          expect(card.querySelector(`[data-mascot-id="${species}"]`) !== null, `mask ${mask}: ${species}`).toBe(Boolean(present))
+        }
+        expect(card.querySelectorAll('.ag-v2-mini-crab-canvas'), `mask ${mask}: minis`).toHaveLength(roster.minis ? 3 : 0)
+      }
+    } finally {
+      controller.destroy()
+    }
+    expect(vi.getTimerCount()).toBe(0)
+    expect(document.querySelector('[data-mascot-stage]')).toBeNull()
+  })
+
+  it('draws the official pixel whale from upstream palette cells without the Deepy image override', () => {
+    const context = mockContext()
+    const colors = new Set<string>()
+    vi.spyOn(context, 'fillRect').mockImplementation(() => {
+      if (typeof context.fillStyle === 'string') colors.add(context.fillStyle)
+    })
+    const drawImage = vi.spyOn(context, 'drawImage')
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context)
+    const card = document.createElement('div')
+    card.setAttribute('data-composer-card', '')
+    document.body.append(card)
+    const controller = new DeepyMascotController(document)
+    try {
+      controller.configure({ enabled: true, mascot: 'whale', habitat: 'off', motionLevel: 'off', osReducedMotion: true })
+      controller.attach()
+      expect(colors.has('#4e6fff')).toBe(true)
+      expect(colors.has('#3450cf')).toBe(true)
+      expect(colors.has('#141413')).toBe(true)
+      expect(drawImage).not.toHaveBeenCalled()
+    } finally {
+      controller.destroy()
+    }
+  })
+
+  it('remounts the persisted roster after a native composer replacement and releases detached canvases', async () => {
+    const card = document.createElement('div')
+    card.setAttribute('data-composer-card', '')
+    document.body.append(card)
+    const controller = new DeepyMascotController(document)
+    try {
+      controller.configure({ enabled: true, mascot: 'quad-minis', habitat: 'off', motionLevel: 'off', osReducedMotion: true })
+      controller.attach()
+      const oldCanvases = [...card.querySelectorAll('canvas')]
+      const replacement = document.createElement('div')
+      replacement.setAttribute('data-composer-card', '')
+      card.replaceWith(replacement)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(replacement.querySelectorAll('[data-mascot-id]')).toHaveLength(4)
+      expect(replacement.querySelectorAll('.ag-v2-mini-crab-canvas')).toHaveLength(3)
+      expect(oldCanvases.every(canvas => canvas.width === 0 && canvas.height === 0)).toBe(true)
+      expect(card.querySelector('[data-mascot-stage]')).toBeNull()
     } finally {
       controller.destroy()
     }

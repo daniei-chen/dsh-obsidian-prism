@@ -62,7 +62,7 @@ describe('ui-prism client plugin lifecycle & Cordis integration', () => {
     locale.setLocale('en')
     ctx.provide('locale', locale)
 
-    let prismConfig = { ...DEFAULT_PRISM_SETTINGS }
+    let prismConfig = { ...DEFAULT_PRISM_SETTINGS, palette: 'obsidian' as const }
     const describeRpc = vi.fn(async () => ({
       rpcId: 'desc-1' as never,
       result: {
@@ -445,7 +445,10 @@ describe('ui-prism client plugin lifecycle & Cordis integration', () => {
       }),
     }
     const scopeApi = {
-      getSnapshot: vi.fn(() => ({ mode: 'memory', revision: 0, value: undefined })),
+      getSnapshot: vi.fn(() => ({
+        mode: 'host', status: 'ready', revision: 1,
+        value: { ...DEFAULT_PRISM_SETTINGS, palette: 'obsidian' as const },
+      })),
       subscribe: vi.fn((fn: () => void) => {
         scopeChangeHandlers.push(fn)
         return () => {}

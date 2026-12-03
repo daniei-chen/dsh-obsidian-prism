@@ -187,6 +187,7 @@ function replaceEditableText(target: HTMLElement, text: string, doc: Document): 
     selection.removeAllRanges()
     selection.addRange(range)
   }
+  // oxlint-disable-next-line typescript/no-deprecated -- insertText preserves the Harness Lexical input pipeline and native undo history.
   if (typeof doc.execCommand === 'function' && doc.execCommand('insertText', false, text)) {
     // The framework commits the inserted text asynchronously, so the DOM read is not
     // authoritative here; a `true` return means the pipeline accepted the edit.
@@ -231,7 +232,7 @@ export function applyDraftToComposer(
       /* v8 ignore stop */
       target.dispatchEvent(new Event('input', { bubbles: true }))
     }
-  } else if ((target.textContent ?? '') !== text) {
+  } else if (target.textContent !== text) {
     replaceEditableText(target, text, doc)
   }
   if (focus) target.focus()

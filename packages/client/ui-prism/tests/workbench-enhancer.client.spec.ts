@@ -675,6 +675,7 @@ describe('ui-prism workbench enhancer', () => {
     // Initial mount with motionLevel='off' + sidebar running session pill + outline trigger missing svg
     document.documentElement.setAttribute('data-ag-cs-motion', 'off')
     const sbList = document.createElement('div')
+    sbList.setAttribute('data-sidebar-workspaces', '')
     const s1 = document.createElement('div')
     s1.setAttribute('data-session-row', '')
     s1.setAttribute('data-session-id', 's1')
@@ -710,5 +711,37 @@ describe('ui-prism workbench enhancer', () => {
     expect(document.querySelector('.ag-cs-sidebar-glide-pill')?.getAttribute('data-ag-cs-glide-running')).toBe('1')
     enh2.destroy()
     sbList.remove()
+  })
+
+  it('marks the native composer footer for the upstream 44px input and 30px control geometry', () => {
+    const card = document.createElement('div')
+    card.setAttribute('data-composer-card', '')
+    const scroll = document.createElement('div')
+    scroll.setAttribute('data-input-scroll', '')
+    const footer = document.createElement('div')
+    const submit = document.createElement('button')
+    submit.setAttribute('data-composer-submit', '')
+    footer.appendChild(submit)
+    card.append(scroll, footer)
+    document.body.appendChild(card)
+
+    const enhancer = new WorkbenchEnhancer(
+      { ...DEFAULT_PRISM_SETTINGS, composerRestyle: true },
+      'en',
+      document,
+      window,
+    )
+    enhancer.attach()
+    expect(footer.getAttribute('data-ag-cs-composer-footer')).toBe('1')
+
+    enhancer.update({ ...DEFAULT_PRISM_SETTINGS, composerRestyle: false }, 'en')
+    expect(footer.hasAttribute('data-ag-cs-composer-footer')).toBe(false)
+
+    enhancer.update({ ...DEFAULT_PRISM_SETTINGS, composerRestyle: true }, 'en')
+    expect(footer.getAttribute('data-ag-cs-composer-footer')).toBe('1')
+
+    enhancer.destroy()
+    expect(footer.hasAttribute('data-ag-cs-composer-footer')).toBe(false)
+    card.remove()
   })
 })

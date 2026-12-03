@@ -114,6 +114,21 @@ function nativeLayout() {
   }
 }
 
+function nativeSidebar() {
+  const slot = document.createElement('div')
+  slot.setAttribute('data-slot', 'sidebar')
+  const root = document.createElement('div')
+  root.innerHTML = `<div data-sidebar-scrollport><div data-slot="sidebar.workspaces"><div>
+    <div data-sidebar-list-area><div role="tree">
+      <div role="treeitem" data-row-key="session:first" aria-selected="true" tabindex="0">First session</div>
+      <div role="treeitem" data-row-key="session:second" aria-selected="false" tabindex="0">Second session</div>
+    </div></div>
+  </div></div></div>`
+  slot.appendChild(root)
+  document.body.prepend(slot)
+  return { slot, root, scrollport: root.firstElementChild!, row: root.querySelector<HTMLElement>('[role="treeitem"]')! }
+}
+
 async function deliverMutations() { await Promise.resolve(); await Promise.resolve() }
 async function settle() { await deliverMutations(); await vi.runAllTimersAsync(); await deliverMutations() }
 
@@ -165,9 +180,10 @@ describe('resident controllers sharing native DOM observation', () => {
       childList: true, subtree: true, characterData: true, attributes: true,
     })
     expect(sharedObserver!.targets.get(document.body)!.attributeFilter).toEqual(
-      expect.arrayContaining(['data-effort-id', 'title', 'data-streaming', 'data-state']),
+      expect.arrayContaining(['data-effort-id', 'title', 'data-streaming', 'data-state', 'data-row-key', 'aria-selected', 'data-session-running', 'data-sidebar-scrollport']),
     )
     expect(sharedObserver!.targets.get(document.body)!.attributeFilter).not.toContain('style')
+    expect(sharedObserver!.targets.get(document.body)!.attributeFilter).not.toContain('class')
     expect(sharedObserver!.targets.get(document.documentElement)).toMatchObject({
       attributes: true, subtree: false, childList: false,
     })
@@ -253,6 +269,101 @@ describe('resident controllers sharing native DOM observation', () => {
     document.body.setAttribute('data-ag-cs-style', 'body-is-not-the-root')
     await deliverMutations()
     expect(deepy).not.toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('observes only the native sidebar root styles and remains quiet during descendant and model animation', async () => {
+    const native = trackNativeObservers()
+    const ui = nativeLayout()
+    const sidebar = nativeSidebar()
+    const group = createGroup(document, createOwner().subscribe)
+    group.attach()
+    await settle()
+    const shared = native.instances.find(instance => instance.targets.has(document.body))!
+    expect(shared.targets.get(document.body)!.attributeFilter).not.toContain('style')
+    expect(shared.targets.get(document.body)!.attributeFilter).not.toContain('class')
+    expect(shared.targets.get(sidebar.root)).toMatchObject({
+      attributes: true, attributeFilter: ['class', 'style'], subtree: false, childList: false,
+    })
+    const workbench = vi.spyOn(group.workbench, 'syncAll')
+    const peers = [
+      vi.spyOn(group.ink, 'processNodes'), vi.spyOn(group.motion, 'syncPass'),
+      vi.spyOn(group.host, 'translateSubtree'), vi.spyOn(group.deepy, 'syncStageState'),
+      vi.spyOn(group.home, 'syncMount'), vi.spyOn(group.aura, 'syncState'), vi.spyOn(group.models, 'syncAll'),
+    ]
+    const batches = native.batches()
+    ui.model.style.opacity = '0.5'
+    ui.model.classList.add('native-hover')
+    ui.model.querySelector<HTMLElement>('.ag-cs-model-glyph')!.style.transform = 'scale(1.1)'
+    document.querySelector<HTMLElement>('[data-mascot-id]')!.style.transform = 'translate3d(4px, 0, 0)'
+    sidebar.row.style.opacity = '0.75'
+    sidebar.row.classList.add('native-hover')
+    await settle()
+    expect(native.batches()).toBe(batches)
+    expect(workbench).not.toHaveBeenCalled()
+    for (const peer of peers) expect(peer).not.toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(0)
+
+    sidebar.root.style.width = '52px'
+    sidebar.root.classList.add('native-collapsed')
+    await settle()
+    expect(workbench).toHaveBeenCalledOnce()
+    for (const peer of peers) expect(peer).not.toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(0)
+    workbench.mockClear()
+    sidebar.scrollport.removeAttribute('data-sidebar-scrollport')
+    await settle()
+    expect(workbench).toHaveBeenCalledOnce()
+    expect(sidebar.root.getAttribute('data-sidebar-collapsed')).toBe('true')
+    const settledBatches = native.batches()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(native.batches()).toBe(settledBatches)
+    expect(workbench).toHaveBeenCalledOnce()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('moves sidebar style ownership on remount and releases it on disable and teardown', async () => {
+    const native = trackNativeObservers()
+    nativeLayout()
+    const previous = nativeSidebar()
+    const group = createGroup(document, createOwner().subscribe)
+    group.attach()
+    await settle()
+    const shared = native.instances.find(instance => instance.targets.has(document.body))!
+    expect(shared.targets.has(previous.root)).toBe(true)
+    const next = nativeSidebar()
+    previous.slot.replaceWith(next.slot)
+    await settle()
+    expect(shared.targets.has(previous.root)).toBe(false)
+    expect(shared.targets.has(next.root)).toBe(true)
+    expect(native.instances).toHaveLength(2)
+    const batches = native.batches()
+    previous.root.style.width = '52px'
+    next.row.style.opacity = '0.5'
+    await settle()
+    expect(native.batches()).toBe(batches)
+    expect(vi.getTimerCount()).toBe(0)
+
+    group.workbench.update({ ...DEFAULT_PRISM_SETTINGS, enabled: false }, 'en')
+    await settle()
+    expect(shared.targets.has(next.root)).toBe(false)
+    const disabledBatches = native.batches()
+    next.root.style.width = '52px'
+    next.root.classList.add('native-collapsed')
+    await settle()
+    expect(native.batches()).toBe(disabledBatches)
+    expect(vi.getTimerCount()).toBe(0)
+    group.workbench.update({ ...DEFAULT_PRISM_SETTINGS, motionLevel: 'off' }, 'en')
+    await settle()
+    expect(shared.targets.has(next.root)).toBe(true)
+    expect(native.instances).toHaveLength(2)
+    const workbench = vi.spyOn(group.workbench, 'syncAll')
+    next.root.style.width = '280px'
+    group.destroy()
+    workbench.mockClear()
+    expect(native.live()).toBe(0)
+    await settle()
+    expect(workbench).not.toHaveBeenCalled()
     expect(vi.getTimerCount()).toBe(0)
   })
 

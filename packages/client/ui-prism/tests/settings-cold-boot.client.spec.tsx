@@ -12,7 +12,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { apply, inject } from '../src/client/index.ts'
 import { DeferredPrismOverlay, type DeferredOverlayProps } from '../src/client/deferred-overlay.tsx'
 import { createPrismStore } from '../src/client/store.ts'
-import { DEFAULT_PRISM_SETTINGS, PRISM_SETTINGS_NAMESPACE, PrismSettingsSchema } from '../src/shared/schema.ts'
+import {
+  DEFAULT_PRISM_SETTINGS, encodePrismMascotRoster, PRISM_SETTINGS_NAMESPACE, PrismSettingsSchema,
+  type PrismSettings,
+} from '../src/shared/schema.ts'
 
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
@@ -128,6 +131,34 @@ describe('Prism cold boot with the native asynchronous settings services', () =>
       await vi.waitFor(() => {
         expect(f.loadModule.mock.calls.map(([id]) => id.split('/').at(-1)).sort()).toEqual(['omni', 'omni-pane'])
       })
+    } finally {
+      cleanup()
+      await f.dispose()
+    }
+  })
+
+  it('keeps Prism active with the host palette while all 32 rosters round-trip through native settings', async () => {
+    const f = await boot(true)
+    try {
+      await act(async () => { f.release(true) })
+      await vi.waitFor(() => { expect(f.instance.store.getSnapshot().revision).toBeGreaterThan(0) })
+      const scope = f.ctx.settingsScope.bind<PrismSettings>({ namespace: PRISM_SETTINGS_NAMESPACE })
+      for (let mask = 0; mask < 32; mask++) {
+        const mascot = encodePrismMascotRoster({
+          c: mask & 1,
+          k: (mask >> 1) & 1,
+          d: (mask >> 2) & 1,
+          w: (mask >> 3) & 1,
+          minis: Boolean(mask & 16),
+        })
+        await act(async () => { await scope.set('mascot', mascot) })
+        expect(scope.getSnapshot()).toMatchObject({
+          status: 'ready', mode: 'host', value: { enabled: true, palette: 'host', mascot },
+        })
+        expect(f.instance.store.getSnapshot().settings).toMatchObject({ enabled: true, palette: 'host', mascot })
+        expect(document.documentElement.getAttribute('data-ag-cs-style')).toBe('1')
+        expect(document.documentElement.getAttribute('data-ag-cs-palette')).toBe('host')
+      }
     } finally {
       cleanup()
       await f.dispose()

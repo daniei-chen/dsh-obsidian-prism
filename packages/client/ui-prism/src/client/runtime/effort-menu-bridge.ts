@@ -69,7 +69,6 @@ export class EffortMenuBridge {
     const doc = this.config.doc
     if (doc === undefined) return
     const body = doc.body
-    if (body === null) return
     // The observer watches the whole body because the menu appears anywhere under it.
     // Callers therefore must not reconcile per mutation: streaming output mutates the
     // body hundreds of times a second, and a full-document query on each of those
@@ -230,7 +229,7 @@ export class EffortMenuBridge {
 
   /** @returns The index of the radio the host currently reports as checked, or -1. */
   private checkedIndex(): number {
-    return this.radios.findIndex((radio) => radio.getAttribute('aria-checked') === 'true')
+    return this.radios.findIndex(radio => radio.getAttribute('aria-checked') === 'true')
   }
 
   /** Position the fill and knob for one index and publish it to assistive tech. */

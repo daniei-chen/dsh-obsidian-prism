@@ -4,14 +4,14 @@
 
 这是安装到**现有 DeepSeek Harness** 的主题插件，包含 Host 和浏览器两侧及配置补丁。它不包含 Harness CLI、桌面程序、模型提供方或独立启动器。`v0.0.1-rc.1` / `rc.2` 的 ZIP 是此前的独立应用实验包，不适用于插件安装。
 
-目标接口为 Harness `0.2.2-rc.5`。Prism 基于 [RMvdesi 的 Obsidian Prism](https://github.com/RMvdesi/obsidian-prism)；本项目独立维护 Harness 适配。
+`0.0.1-rc.7` 包面向 Harness `0.2.2-rc.5` 接口。Prism 基于 [RMvdesi 的 Obsidian Prism](https://github.com/RMvdesi/obsidian-prism)。本项目独立维护 Harness 适配。
 
 ## 安装到已有桌面版
 
 在 Harness 侧栏打开「插件」，通过安装入口填写本插件 `.tgz` 文件的绝对路径，或指向该 `.tgz` 的发行链接。也可以使用现有 Harness 的 CLI：
 
 ```powershell
-dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.1-rc.6.tgz"
+dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.1-rc.7.tgz"
 ```
 
 Web 版使用自己的 `web` profile。由原生插件管理器决定安装后需要刷新页面还是重启应用。不要运行 `npm start`，也不需要注册 npm 账号。
@@ -19,6 +19,8 @@ Web 版使用自己的 `web` profile。由原生插件管理器决定安装后�
 ## 设置与升级
 
 打开 **设置 → Prism 主题** 管理外观、动效、字体、桌宠和可选模块。Prism 也会在 **设置 → 插件** 中提供独立标签页，设置页的发行卡可直接检查公开的 GitHub 发行包，并通过 Harness 原生包管理器安装较新的已校验 `.tgz`，无需跳转页面。包的启停和卸载仍在原生插件列表中操作。Prism 不切换整套 Harness。
+
+外观控件保存 Harness 原生的 `light`、`dark` 或 `system` 偏好，与 Prism 的 `host`（默认）、`obsidian`、`warm` 配色分别设置。工作区设置直接使用上游像素桌宠及选角舞台，四种主宠和三只迷你蟹组独立开关，共有 32 种组合。`quad-minis` 启用全部七个角色。
 
 发行卡会先核对候选标签、确切的压缩包地址、SHA-256 摘要和大小，再交给原生管理器安装。npm 来源仍可使用 Harness 自带的版本列表和 Git 更新流程。
 

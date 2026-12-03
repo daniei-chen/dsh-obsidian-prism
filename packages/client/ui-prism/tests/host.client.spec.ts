@@ -76,11 +76,11 @@ describe('ui-prism host registration and pre-boot anti-flash injection', () => {
     await fiber.await()
 
     const ns = settingsNamespace(PRISM_SETTINGS_NAMESPACE)
-    expect(readPrismSettings(ctx).palette).toBe('obsidian')
+    expect(readPrismSettings(ctx).palette).toBe('host')
 
     const rows1 = collectInjections(ctx)
     expect(rows1).toHaveLength(2)
-    expect((rows1[1] as { text: string }).text).toContain('"palette":"obsidian"')
+    expect((rows1[1] as { text: string }).text).toContain('"palette":"host"')
 
     await ctx.settings.update(ns, { palette: 'warm', accentTone: 'cobalt' })
     expect(readPrismSettings(ctx).palette).toBe('warm')

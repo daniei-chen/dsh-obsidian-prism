@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import Schema from '@deepseek-ai/schemastery'
 import { describe, expect, it } from 'vitest'
 import {
   buildSanitizedConfigExport,
@@ -7,6 +8,8 @@ import {
   expandAliasPatch,
   MAX_CONFIG_IMPORT_BYTES,
   normalizePrismSettings,
+  encodePrismMascotRoster,
+  parsePrismMascotRoster,
   PRISM_CORE_SCHEMA_KEYS,
   PRISM_SETTINGS_NAMESPACE,
   PrismSettingsSchema,
@@ -31,7 +34,7 @@ describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
     expect(DEFAULT_PRISM_SETTINGS.sidebarCompact).toBe(false)
     expect(DEFAULT_PRISM_SETTINGS.effortSliderModule).toBe('auto')
     const parsed = PrismSettingsSchema({} as never)
-    expect(parsed.palette).toBe('obsidian')
+    expect(parsed.palette).toBe('host')
     expect(parsed.mascot).toBe('whale')
     expect(parsed.effortSliderModule).toBe('auto')
   })
@@ -80,7 +83,7 @@ describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
 
     expect(migrated.palette).toBe('warm')
     expect(migrated.performanceMode).toBe('performance')
-    expect(migrated.mascot).toBe('clawd')
+    expect(migrated.mascot).toBe('crab')
     expect(migrated.language).toBe('zh-CN')
     expect(migrated.lang).toBe('zh-CN')
     expect(migrated.ambientIntensity).toBe('35')
@@ -93,13 +96,13 @@ describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
     expect(migrated.sidebarRestyle).toBe(false)
 
     expect(sanitizePrismKeyVal('performanceMode', 'auto')).toBe('balanced')
-    expect(sanitizePrismKeyVal('mascot', 'dual')).toBe('crew')
-    expect(sanitizePrismKeyVal('mascot', 'minis')).toBe('crew')
-    expect(sanitizePrismKeyVal('mascot', 'quad')).toBe('crew')
-    expect(sanitizePrismKeyVal('mascot', 'quad-minis')).toBe('crew')
-    expect(sanitizePrismKeyVal('mascot', 'r:d1')).toBe('dragon')
-    expect(sanitizePrismKeyVal('mascot', 'r:k1')).toBe('cat')
-    expect(sanitizePrismKeyVal('mascot', 'crab')).toBe('clawd')
+    expect(sanitizePrismKeyVal('mascot', 'dual')).toBe('crab')
+    expect(sanitizePrismKeyVal('mascot', 'minis')).toBe('minis')
+    expect(sanitizePrismKeyVal('mascot', 'quad')).toBe('quad')
+    expect(sanitizePrismKeyVal('mascot', 'quad-minis')).toBe('quad-minis')
+    expect(sanitizePrismKeyVal('mascot', 'r:d1')).toBe('r:d1')
+    expect(sanitizePrismKeyVal('mascot', 'r:k1')).toBe('r:k1')
+    expect(sanitizePrismKeyVal('mascot', 'crab')).toBe('crab')
     expect(sanitizePrismKeyVal('mascot', false)).toBe('off')
     expect(sanitizePrismKeyVal('mascot', true)).toBe('whale')
     expect(sanitizePrismKeyVal('mascot', 42)).toBeUndefined()
@@ -152,6 +155,57 @@ describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
       const imported = validateImportedConfigJson(JSON.stringify(buildSanitizedConfigExport(normalized)))
       expect(imported).toMatchObject({ ok: true, settings: { mascot } })
     }
+  })
+
+  it('retains all 32 independent upstream rosters through native settings validation and JSON export/import', () => {
+    for (let mask = 0; mask < 32; mask++) {
+      const roster = { c: mask & 1, k: (mask >> 1) & 1, d: (mask >> 2) & 1, w: (mask >> 3) & 1, minis: Boolean(mask & 16) }
+      const mascot = encodePrismMascotRoster(roster)
+      expect(parsePrismMascotRoster(mascot)).toEqual(roster)
+      expect(PrismSettingsSchema({ mascot } as never).mascot).toBe(mascot)
+      const normalized = normalizePrismSettings({ mascot })
+      const imported = validateImportedConfigJson(JSON.stringify(buildSanitizedConfigExport(normalized)))
+      expect(imported).toMatchObject({ ok: true, settings: { mascot } })
+    }
+    expect(parsePrismMascotRoster('crew')).toEqual({ c: 1, k: 1, d: 0, w: 1, minis: true })
+    expect(parsePrismMascotRoster('quad-minis')).toEqual({ c: 1, k: 1, d: 1, w: 1, minis: true })
+    expect(sanitizePrismKeyVal('mascot', ' r:w1,d1+m ')).toBe('r:d1,w1+m')
+    expect(sanitizePrismKeyVal('mascot', 'r:c4,k2')).toBe('crab')
+  })
+
+  it('validates defaults, all 32 rosters, and invalid selections after native schema JSON serialization and rehydration', () => {
+    const serialized: unknown = JSON.parse(JSON.stringify(PrismSettingsSchema.toJSON()))
+    const hydrated = new Schema(serialized as Schema) as typeof PrismSettingsSchema
+    expect(hydrated({} as never)).toMatchObject({ enabled: true, palette: 'host', mascot: 'whale' })
+    for (let mask = 0; mask < 32; mask++) {
+      const roster = { c: mask & 1, k: (mask >> 1) & 1, d: (mask >> 2) & 1, w: (mask >> 3) & 1, minis: Boolean(mask & 16) }
+      const mascot = encodePrismMascotRoster(roster)
+      const settings = { ...DEFAULT_PRISM_SETTINGS, enabled: false, mascot }
+      const decoded = hydrated(settings)
+      expect(decoded.enabled).toBe(false)
+      expect(decoded.mascot).toBe(mascot)
+      expect(parsePrismMascotRoster(decoded.mascot)).toEqual(roster)
+    }
+    for (const mascot of ['whale', 'clawd', 'cat', 'dragon', 'crew', 'off', 'crab', 'dual', 'minis', 'quad', 'quad-minis'] as const) {
+      expect(parsePrismMascotRoster(hydrated({ mascot } as never).mascot)).toEqual(parsePrismMascotRoster(mascot))
+    }
+    for (const mascot of ['unknown', 'r:', 'r:c1,c1', 'r:c5', 'r:c4,k4', 'r:c-1', 'r:x1', 'r:c1+m+m']) {
+      expect(() => hydrated({ ...DEFAULT_PRISM_SETTINGS, mascot } as never)).toThrow()
+    }
+  })
+
+  it('uses the host palette by default and preserves the selected palette when applying full visuals', () => {
+    expect(DEFAULT_PRISM_SETTINGS.palette).toBe('host')
+    for (const palette of ['host', 'obsidian', 'warm'] as const) {
+      expect(normalizePrismSettings({ ...DEFAULT_PRISM_SETTINGS, palette, ...SCENE_PRESETS.ultra }).palette).toBe(palette)
+    }
+    expect(SCENE_PRESETS.ultra).not.toHaveProperty('palette')
+  })
+
+  it.each(['r:', 'r:invalid', 'r:c1,c1', 'r:c5', 'r:c4,k4', 'r:c-1', 'r:x1', 'r:c1+m+m', 'r:__proto__'])('rejects malformed persisted roster %s', (mascot) => {
+    expect(parsePrismMascotRoster(mascot)).toBeNull()
+    expect(sanitizePrismKeyVal('mascot', mascot)).toBeUndefined()
+    expect(() => PrismSettingsSchema({ mascot } as never)).toThrow()
   })
 
   it('normalizes empty input and expands alias patches bidirectionally', () => {

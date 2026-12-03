@@ -122,6 +122,38 @@ afterEach(() => {
 })
 
 describe('Deepy native SessionFace state and ownership', () => {
+  it('retains all four companions and mini crabs through sending, completion, pending input, and session changes', () => {
+    const { card } = composer()
+    const first = nativeSession('a')
+    const second = nativeSession('b')
+    const host = nativeSessions({ a: first, b: second }, 'a')
+    controller(host.sessions, { ...STATIC, mascot: 'quad-minis' })
+    const actors = [...card.querySelectorAll('[data-mascot-id]')]
+    const assertRoster = () => {
+      expect([...card.querySelectorAll('[data-mascot-id]')]).toEqual(actors)
+      expect(actors).toHaveLength(4)
+      expect(card.querySelectorAll('.ag-v2-mini-crab-canvas')).toHaveLength(3)
+    }
+    assertRoster()
+    first.publish({ running: true })
+    assertRoster()
+    first.publish({ running: false, partial: null })
+    assertRoster()
+    const question = new PendingWait('question', 'request' as never, 'a' as never,
+      { questions: [{ id: 'q', question: 'Continue?' }] }, vi.fn())
+    first.publish({ pending: [question] })
+    assertRoster()
+    first.publish({ pending: [] })
+    host.select('b')
+    assertRoster()
+    second.publish({ running: true })
+    assertRoster()
+    second.publish({ running: false })
+    assertRoster()
+    expect(first.listeners.size).toBe(0)
+    expect(second.listeners.size).toBe(1)
+  })
+
   it('follows native running, reasoning, completion, and error fields without reading conversation history', () => {
     const { card } = composer()
     const source = nativeSession('a')
@@ -162,7 +194,7 @@ describe('Deepy native SessionFace state and ownership', () => {
     source.publish({ pending: [] })
     expect(stage.hasAttribute('data-ag-mascot-peek')).toBe(false)
     expect(actor.tabIndex).toBe(0)
-    expect(getByRole(card, 'button', { name: 'Deepy' })).toBe(actor)
+    expect(getByRole(card, 'button', { name: 'DeepSeek Whale' })).toBe(actor)
     actor.focus()
     actor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
     expect(ctrl.getPose()).toMatch(/^(?:happy|whaleSpout)$/u)

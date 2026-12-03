@@ -162,6 +162,10 @@ export class PrismRimCanvasController {
 
   private readonly onPointerMove = (e: PointerEvent): void => {
     if (!this.enabled || this.destroyed || this.ambientMul <= 0) return
+    if (this.useNative) {
+      this.nativeController?.onPointerMove?.(e)
+      return
+    }
     const target = e.target
     if (!(target instanceof Element)) return
     const card = target.closest<HTMLElement>('[data-composer-card]')
@@ -228,9 +232,10 @@ export class PrismRimCanvasController {
     /* v8 ignore next -- destroyed/SSR guard */
     if (this.destroyed || this.doc === undefined) return
     if (this.useNative) {
+      this.doc.addEventListener('pointermove', this.onPointerMove, { passive: true })
       this.nativeController?.rescanNow?.()
       const Observer = this.doc.defaultView?.MutationObserver
-      if (Observer !== undefined && this.doc.body !== null) {
+      if (Observer !== undefined) {
         this.nativeObserver = new Observer(() => this.nativeController?.mountNewBoxes?.())
         this.nativeObserver.observe(this.doc.body, {
           childList: true,
@@ -344,6 +349,7 @@ export class PrismRimCanvasController {
   destroy(): void {
     this.destroyed = true
     if (this.useNative) {
+      this.doc?.removeEventListener('pointermove', this.onPointerMove)
       this.nativeObserver?.disconnect()
       this.nativeObserver = null
       this.nativeController?.teardown?.()

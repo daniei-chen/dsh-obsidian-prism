@@ -4,14 +4,14 @@ English | [中文](README.zh.md)
 
 This theme installs into an **existing DeepSeek Harness** and contains Host and browser entries plus a configuration patch. It contains no Harness CLI, desktop application, model provider or standalone launcher. The `v0.0.1-rc.1` / `rc.2` ZIP files are standalone application experiments and cannot be installed as plugins.
 
-The target interface is Harness `0.2.2-rc.5`. Prism is based on [RMvdesi's Obsidian Prism](https://github.com/RMvdesi/obsidian-prism); this project independently maintains its Harness adaptation.
+The `0.0.1-rc.7` package targets Harness `0.2.2-rc.5`. Prism is based on [RMvdesi's Obsidian Prism](https://github.com/RMvdesi/obsidian-prism). This project independently maintains its Harness adaptation.
 
 ## Install into the desktop app
 
 Open **Plugins** in the Harness sidebar and enter the absolute path to this plugin's `.tgz`, or its release download URL. The existing Harness CLI can also install it:
 
 ```powershell
-dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.1-rc.6.tgz"
+dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.1-rc.7.tgz"
 ```
 
 The web application uses its own `web` profile. The native manager determines whether installation needs a page refresh or application restart. Do not run `npm start`; an npm account is not required.
@@ -19,6 +19,8 @@ The web application uses its own `web` profile. The native manager determines wh
 ## Settings and updates
 
 Open **Settings → Prism Theme** to manage appearance, motion, fonts, companions and optional modules. Prism also contributes a tab under **Settings → Plugins**, and its release card checks public GitHub releases and installs a newer verified `.tgz` through Harness's native package manager without leaving the settings card. Enabling, disabling and removing the package remain available in the native plugin list. Prism does not switch the entire Harness application.
+
+Appearance controls save Harness's native `light`, `dark` or `system` preference separately from Prism's `host` (default), `obsidian` and `warm` palettes. Workspace settings use the upstream pixel companions and casting stage, with independent switches for four main pets and a group of three miniature crabs, giving 32 combinations. `quad-minis` enables all seven actors.
 
 The release card verifies the candidate tag, exact tarball URL, SHA-256 digest and size before asking the native manager to install it. npm registries can continue to use Harness's native version and Git update paths.
 

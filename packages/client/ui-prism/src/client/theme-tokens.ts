@@ -400,8 +400,9 @@ export function syncPrismRootAttributes(
   set('data-ag-cs-motion', motion)
   set('data-ag-cs-perf', settings.performanceMode)
   set('data-ag-cs-perf-mode', settings.performanceMode)
-  set('data-ag-cs-aura-style', settings.darkAuraStyle)
-  set('data-ag-cs-aura', settings.darkAura)
+  set('data-ag-cs-dark-aura-style', settings.darkAuraStyle)
+  set('data-ag-cs-dark-aura', settings.darkAura)
+  set('data-ag-cs-ignore-rm', settings.ignoreReducedMotion ? '1' : '0')
   set('data-ag-cs-home', settings.homeLayout)
   set('data-ag-cs-home-ripple', settings.homeRipple ? 'on' : 'off')
   set('data-ag-cs-conv-ripple', settings.convRipple)
@@ -438,6 +439,9 @@ const PRISM_ROOT_ATTRS = [
   'data-ag-cs-perf-mode',
   'data-ag-cs-aura-style',
   'data-ag-cs-aura',
+  'data-ag-cs-dark-aura-style',
+  'data-ag-cs-dark-aura',
+  'data-ag-cs-ignore-rm',
   'data-ag-cs-home',
   'data-ag-cs-home-ripple',
   'data-ag-cs-conv-ripple',

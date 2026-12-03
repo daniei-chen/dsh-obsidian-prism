@@ -75,23 +75,28 @@
 }
 
 .contextRing {
-  width: 14px;
-  height: 14px;
-  border-radius: 999px;
-  flex-shrink: 0;
+  position: relative;
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex: none;
   background: conic-gradient(
-    var(--pv-ring-color, var(--dsw-alias-brand-primary, #4d6bfe)) var(--used-angle, 0deg),
-    color-mix(in srgb, var(--dsw-alias-label-tertiary, #8a8a98) 26%, transparent) 0
+    var(--pv-ring-color, var(--dsw-alias-state-business-primary, #3186ff)) var(--used-angle, 0deg),
+    rgba(148, 163, 184, 0.28) 0
   );
-  -webkit-mask: radial-gradient(circle, transparent 4px, #000 4.5px);
-  mask: radial-gradient(circle, transparent 4px, #000 4.5px);
+}
+
+.contextRing::after {
+  content: "";
+  position: absolute;
+  inset: 2.2px;
+  border-radius: 50%;
+  background: var(--card, var(--dsw-alias-bg-layer-1, #f8fafc));
 }
 
 .nativeTrigger[data-context-unavailable="1"] .contextRing {
-  box-sizing: border-box;
-  border: 2px dashed currentColor;
-  background: transparent;
-  mask: none;
+  opacity: 0.72;
 }
 
 .host[data-pv-warn="1"] .contextRing {

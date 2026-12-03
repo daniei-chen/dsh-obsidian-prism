@@ -11,6 +11,29 @@
   color: var(--dsw-alias-label-primary);
 }
 
+.mascotSettings {
+  --ag-cs-accent: var(--dsw-alias-brand-primary);
+  --ag-cs-border: var(--dsw-alias-border-l2);
+  --ag-cs-surface-2: var(--dsw-alias-bg-layer-2);
+  min-width: 0;
+}
+
+.mascotControls {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mascotCastingHost {
+  min-width: 0;
+}
+
+.mascotCastingHost button:focus-visible,
+.mascotCastingHost canvas:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
+}
+
 .headerCard {
   display: flex;
   flex-direction: column;

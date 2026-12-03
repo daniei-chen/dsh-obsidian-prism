@@ -32,9 +32,9 @@ This independent community project is based on **Obsidian Prism by RMvdesi** and
 
 ## Install into an existing Harness
 
-Download `dsh-obsidian-prism-0.0.1-rc.6.tgz` from [GitHub Releases](https://github.com/daniei-chen/dsh-obsidian-prism/releases) and install it through the existing Harness plugin manager. The external plugin targets Harness `0.2.2-rc.5` and contributes **Settings → Prism Theme**. Its release card checks for and installs verified updates in place through the native plugin manager. [Installation and update instructions](plugin/README.md)
+Download `dsh-obsidian-prism-0.0.1-rc.7.tgz` from [GitHub Releases](https://github.com/daniei-chen/dsh-obsidian-prism/releases) and install it through the existing Harness plugin manager. The external plugin targets Harness `0.2.2-rc.5` and contributes **Settings → Prism Theme**. Its release card checks for and installs verified updates in place through the native plugin manager. [Installation and update instructions](plugin/README.md)
 
-The `rc.1` and `rc.2` ZIP files are standalone application previews. Use the `rc.6` plugin tarball for integration with your existing app. A local file or GitHub tarball installation can install the next verified tarball from the release card; npm version discovery is not available for that source.
+The `rc.1` and `rc.2` ZIP files are standalone application previews. Use the `rc.7` plugin tarball for integration with your existing app. A local file or GitHub tarball installation can install the next verified tarball from the release card; npm version discovery is not available for that source.
 
 ## Run from source
 

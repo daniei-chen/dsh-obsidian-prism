@@ -2,6 +2,15 @@
 
 All notable milestones for the DeepSeek Harness Prism (`deepseek_harness_prism`) repository are summarized below.
 
+## DSH Prism plugin 0.0.1-rc.7 — 2026-12-03
+
+- Replaced the local mascot approximation with the upstream WebGL companion rig, including independent Claude, Gemini, GPT and DeepSeek main pets plus three miniature companions in a persisted casting stage.
+- Connected the upstream rim canvas and conversation aura to native pointer and send lifecycles, preserving the colored resting field after replies complete.
+- Matched the Antigravity light composer geometry, padding, radius, background, shadow, idle border, footer controls and Lexical placeholder metrics.
+- Replaced the dashed context loading ring with the upstream `11px` conic ring, `2.2px` center cutout and neutral unavailable state.
+- Restored native sidebar selection emphasis, removed the bottom sidebar shadow, and added exact native theme and palette switching.
+- Cleared the full TypeScript, lint and parity gates; the only unit-test failures are the five documented baseline assertions.
+
 ## DSH Prism plugin 0.0.1-rc.6 — 2026-12-03
 
 - Published the native Harness plugin tarball with the upstream ripple, conversation aura, home ripple, rim canvas and companion-stage runtime adapters.

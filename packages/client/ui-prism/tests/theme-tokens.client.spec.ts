@@ -51,13 +51,13 @@ describe('ui-prism theme token overrides and html[data-ag-cs-*] sync', () => {
     const hostIris = buildPrismTokenOverrides({ ...DEFAULT_PRISM_SETTINGS, palette: 'host', accentTone: 'iris' })
     expect(hostIris['--dsw-alias-brand-primary']).toEqual({ light: '#7C3AED', dark: '#A58AF8' })
 
-    const obsidianCrystal = buildPrismTokenOverrides(DEFAULT_PRISM_SETTINGS)
+    const obsidianCrystal = buildPrismTokenOverrides({ ...DEFAULT_PRISM_SETTINGS, palette: 'obsidian' })
     expect(obsidianCrystal['--dsw-alias-bg-base']).toEqual({ light: '#F4F7FB', dark: '#0B0B0E' })
     expect(obsidianCrystal['--dsw-specific-sidebar-fill']).toBeUndefined()
     expect(obsidianCrystal['--dsw-specific-sidebar-nav-item-active']).toBeUndefined()
     expect(obsidianCrystal['--dsw-specific-sidebar-nav-item-hover']).toBeUndefined()
 
-    const obsidianAlabaster = buildPrismTokenOverrides({ ...DEFAULT_PRISM_SETTINGS, lightPreset: 'alabaster' })
+    const obsidianAlabaster = buildPrismTokenOverrides({ ...DEFAULT_PRISM_SETTINGS, palette: 'obsidian', lightPreset: 'alabaster' })
     expect(obsidianAlabaster['--dsw-alias-bg-base']).toEqual({ light: '#F6F4EE', dark: '#0B0B0E' })
 
     const warm = buildPrismTokenOverrides({ ...DEFAULT_PRISM_SETTINGS, palette: 'warm' })
@@ -97,6 +97,9 @@ describe('ui-prism theme token overrides and html[data-ag-cs-*] sync', () => {
     }, 'light', false)
 
     expect(root.getAttribute('data-ag-cs-style')).toBe('1')
+    expect(root.getAttribute('data-ag-cs-dark-aura-style')).toBe('prism')
+    expect(root.getAttribute('data-ag-cs-dark-aura')).toBe('balanced')
+    expect(root.getAttribute('data-ag-cs-ignore-rm')).toBe('0')
     expect(root.getAttribute('data-ag-cs-theme')).toBe('light')
     expect(root.getAttribute('data-ag-cs-palette')).toBe('warm')
     expect(root.getAttribute('data-ag-cs-accent')).toBe('cobalt')

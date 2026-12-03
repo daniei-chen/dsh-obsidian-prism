@@ -100,14 +100,80 @@ export const PRISM_SCROLL_MOTIONS = ['smooth', 'instant'] as const
 /** Supported scroll-to-bottom motion mode. */
 export type PrismScrollMotion = typeof PRISM_SCROLL_MOTIONS[number]
 
-/** Selectable native whale or pinned-upstream pixel companion rosters. */
-export const PRISM_MASCOT_MODES = ['whale', 'clawd', 'cat', 'dragon', 'crew', 'off'] as const
-/** Supported mascot mode. */
-export type PrismMascotMode = typeof PRISM_MASCOT_MODES[number]
+/** Upstream presets and retained Harness companion names. Custom selections use the upstream `r:` encoding. */
+export const PRISM_MASCOT_MODES = ['whale', 'clawd', 'cat', 'dragon', 'crew', 'off', 'crab', 'dual', 'minis', 'quad', 'quad-minis'] as const
+/** Persisted companion selection, including independent species and miniature crabs. */
+export type PrismMascotMode = typeof PRISM_MASCOT_MODES[number] | `r:${string}`
+
+/** Upstream roster fields. Each main species is either present or absent. */
+export interface PrismMascotRoster {
+  c: number
+  k: number
+  d: number
+  w: number
+  minis: boolean
+}
+
+const MASCOT_SPECIES_ORDER = ['c', 'k', 'd', 'w'] as const
+const MASCOT_PRESET_SPECS = Object.freeze({
+  off: 'r:c0', whale: 'r:w1', clawd: 'r:c1', cat: 'r:k1', dragon: 'r:d1',
+  crew: 'r:c1,k1,w1+m', crab: 'r:c1,k1', dual: 'r:c1,k1', minis: 'r:c1,k1+m',
+  quad: 'r:c1,k1,d1,w1', 'quad-minis': 'r:c1,k1,d1,w1+m',
+})
+
+/**
+ * Parse the GPL-3.0-only Obsidian Prism roster grammar from dual-mascot-rig.js
+ * (RMvdesi, commit bf64fdc9ced2e485b60816e334601a565e1e144b), with retained Harness aliases.
+ * @param value - Untrusted persisted selection.
+ * @returns Independent species switches, or `null` for an invalid selection.
+ */
+export function parsePrismMascotRoster(value: unknown): PrismMascotRoster | null {
+  if (value === false) value = 'off'
+  if (value === true) value = 'whale'
+  if (typeof value !== 'string') return null
+  const raw = value.trim().toLowerCase()
+  const spec = Object.hasOwn(MASCOT_PRESET_SPECS, raw) ? MASCOT_PRESET_SPECS[raw as keyof typeof MASCOT_PRESET_SPECS] : raw
+  const match = /^r:(?:([ckdw][0-4](?:,[ckdw][0-4])*)?(\+m)?)$/.exec(spec)
+  if (match === null || spec.length <= 2) return null
+  const roster: PrismMascotRoster = { c: 0, k: 0, d: 0, w: 0, minis: Boolean(match[2]) }
+  const seen = new Set<string>()
+  let total = 0
+  for (const token of match[1]?.split(',') ?? []) {
+    const species = token[0] as typeof MASCOT_SPECIES_ORDER[number]
+    if (seen.has(species)) return null
+    seen.add(species)
+    const count = Number(token.slice(1))
+    total += count
+    roster[species] = count > 0 ? 1 : 0
+  }
+  return total > 6 ? null : roster
+}
+
+/**
+ * Encode the upstream roster without discarding individual species or the miniature-crab switch.
+ * @param roster - Independent main species and miniature-crab switches.
+ * @returns Upstream preset name or canonical `r:` value.
+ */
+export function encodePrismMascotRoster(roster: PrismMascotRoster): PrismMascotMode {
+  const parts = MASCOT_SPECIES_ORDER.filter(species => roster[species] > 0).map(species => `${species}1`)
+  if (parts.length === 0 && !roster.minis) return 'off'
+  if (parts.join(',') === 'c1,k1') return roster.minis ? 'minis' : 'crab'
+  if (parts.length === 4) return roster.minis ? 'quad-minis' : 'quad'
+  return `r:${parts.join(',')}${roster.minis ? '+m' : ''}`
+}
+
+// Native settings transmit schema nodes as JSON. Each roster is a literal union member on the wire.
+const MASCOT_ROSTER_VALUES = Array.from({ length: 32 }, (_, mask) => encodePrismMascotRoster({
+  c: mask & 1,
+  k: (mask >> 1) & 1,
+  d: (mask >> 2) & 1,
+  w: (mask >> 3) & 1,
+  minis: Boolean(mask & 16),
+}))
 
 /** Companion scenery; automatic mode uses local time and native pending interactions. */
 export const PRISM_HABITAT_MODES = ['auto', 'off', 'lamp', 'lantern', 'candle', 'campfire', 'crystal', 'starjar', 'cactus', 'hourglass', 'coffee', 'books', 'vinyl'] as const
-/** Supported whale habitat setting. */
+/** Supported companion habitat setting. */
 export type PrismHabitatMode = typeof PRISM_HABITAT_MODES[number]
 
 /** Generic binary string switch options. */
@@ -278,7 +344,7 @@ export interface PrismSettings {
   codeLigatures: boolean
   /** Selected companion roster. */
   mascot: PrismMascotMode
-  /** Scenery beside Deepy; does not occupy native composer layout space. */
+  /** Scenery beside the companions; does not occupy native composer layout space. */
   mascotHabitat: PrismHabitatMode
   /** Restyle sidebar rows & indicators. */
   sidebarRestyle: boolean
@@ -320,7 +386,7 @@ export interface PrismSettings {
 /** Default optical settings preserve the native Harness layout; Home Studio is explicitly opt-in. */
 export const DEFAULT_PRISM_SETTINGS: Readonly<PrismSettings> = Object.freeze({
   enabled: true,
-  palette: 'obsidian',
+  palette: 'host',
   lightPreset: 'crystal',
   darkAuraStyle: 'prism',
   accentTone: 'follow',
@@ -377,7 +443,7 @@ export const DEFAULT_PRISM_SETTINGS: Readonly<PrismSettings> = Object.freeze({
 /** Scene preset identifiers. */
 export type PrismScenePresetId = 'ultra' | 'focus' | 'eco'
 
-/** Scene preset patches; `ultra` keeps the Deepy whale selected. */
+/** Scene preset patches; `ultra` selects the upstream whale and retains the current palette. */
 export const SCENE_PRESETS: Readonly<Record<PrismScenePresetId, Partial<PrismSettings>>> = {
   ultra: {
     motionLevel: 'ultra',
@@ -452,7 +518,7 @@ export const PrismSettingsSchema: z<PrismSettings> = z.object({
   codeFont: z.union([...CODE_FONT_PRESETS]).default(DEFAULT_PRISM_SETTINGS.codeFont),
   codeFontCustom: z.string().default(DEFAULT_PRISM_SETTINGS.codeFontCustom),
   codeLigatures: z.boolean().default(DEFAULT_PRISM_SETTINGS.codeLigatures),
-  mascot: z.union([...PRISM_MASCOT_MODES]).default(DEFAULT_PRISM_SETTINGS.mascot),
+  mascot: z.union([...new Set([...PRISM_MASCOT_MODES, ...MASCOT_ROSTER_VALUES])]).default(DEFAULT_PRISM_SETTINGS.mascot),
   mascotHabitat: z.union([...PRISM_HABITAT_MODES]).default(DEFAULT_PRISM_SETTINGS.mascotHabitat),
   sidebarRestyle: z.boolean().default(DEFAULT_PRISM_SETTINGS.sidebarRestyle),
   sidebar: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.sidebar),
@@ -506,18 +572,12 @@ function coerceAmbient(val: unknown): PrismAmbientIntensity | undefined {
 }
 
 function migrateMascot(val: unknown): PrismMascotMode | undefined {
-  if (val === 'off' || val === false) return 'off'
-  if (val === true || val === 'whale' || val === 'clawd' || val === 'cat' || val === 'dragon' || val === 'crew') {
-    return val === true ? 'whale' : val
-  }
-  if (typeof val === 'string') {
-    const lower = val.trim().toLowerCase()
-    if (lower === 'crab' || lower === 'clawd' || lower === 'r:c1') return 'clawd'
-    if (lower === 'cat' || lower === 'r:k1') return 'cat'
-    if (lower === 'dragon' || lower === 'r:d1') return 'dragon'
-    if (lower === 'dual' || lower === 'minis' || lower === 'quad' || lower === 'quad-minis' || lower.startsWith('r:')) return 'crew'
-  }
-  return undefined
+  if (val === true) return 'whale'
+  const roster = parsePrismMascotRoster(val)
+  if (roster === null) return undefined
+  const lower = typeof val === 'string' ? val.trim().toLowerCase() : 'off'
+  if (lower === 'whale' || lower === 'clawd' || lower === 'cat' || lower === 'dragon' || lower === 'crew') return lower
+  return encodePrismMascotRoster(roster)
 }
 
 function migrateLanguage(val: unknown): PrismLanguage | undefined {

@@ -80,6 +80,10 @@ export function apply(ctx: Context): void {
       return { version, restartRequired: result.application === 'restart-required' }
     },
   }
+  const nativeTheme = {
+    getSnapshot: () => theme.getTheme().preference,
+    subscribe: listener => ctx.on('theme/change', () => listener()),
+  }
   const store = createPrismStore()
   const telemetryStore = createPrismStore()
   const homeStore = createPrismStore()
@@ -164,8 +168,8 @@ export function apply(ctx: Context): void {
         active.rimCanvas.configure({ enabled: values.composerRestyle && animated && values.performanceMode !== 'performance', palette: values.palette, accent: values.accentTone, colorScheme, ambientMul })
         active.workbench.update(values, language)
         active.hostI18n.configure(values.hostLocalization, hostLocale)
-        active.deepyMascot.configure({ enabled: true, mascot: values.mascot, habitat: values.mascotHabitat, motionLevel: motion, osReducedMotion: media.matches })
-        active.homeRipple.configure({ enabled: true, homeRipple: values.homeRipple, homeGlow: values.homeGlow, targetFps: values.targetFps, motionLevel: values.motionLevel, osReducedMotion: media.matches && !values.ignoreReducedMotion, colorScheme, palette: values.palette, accentTone: values.accentTone, ambientMul })
+        active.deepyMascot.configure({ enabled: true, mascot: values.mascot, habitat: values.mascotHabitat, motionLevel: motion, osReducedMotion: media.matches && !values.ignoreReducedMotion })
+        active.homeRipple.configure({ enabled: true, homeRipple: values.homeRipple, homeGlow: values.homeGlow, convRipple: values.convRipple, targetFps: values.targetFps, motionLevel: values.motionLevel, osReducedMotion: media.matches && !values.ignoreReducedMotion, colorScheme, palette: values.palette, accentTone: values.accentTone, ambientMul })
         active.convAura.configure({ enabled: true, convRipple: values.convRipple, targetFps: values.targetFps, darkAuraStyle: values.darkAuraStyle, darkAura: values.darkAura, motionLevel: values.motionLevel, osReducedMotion: media.matches && !values.ignoreReducedMotion, colorScheme, ambientMul, palette: values.palette, accentTone: values.accentTone })
         active.modelGlyphs.configure({ enabled: true, composerRestyle: values.composerRestyle, accentTone: values.accentTone, reduceMotion: motion === 'off' })
         active.effortSlider.configure({ enabled: true, targetFps: values.targetFps, effortSliderModule: values.effortSliderModule, effortSliderMaterial: values.effortSliderMaterial, effortMemory: values.effortMemory, localeCode: language, isDark: colorScheme === 'dark', accentTone: values.accentTone, palette: values.palette, ambientIntensity: ambientMul, reduceMotion: motion === 'off' })
@@ -212,10 +216,13 @@ export function apply(ctx: Context): void {
         setField: (key, value) => settings.setField(key, value), applyPreset: preset => settings.applyPreset(preset),
         exportConfig: thought => settings.exportConfig(thought), importConfig: text => settings.importConfig(text),
         resetDefaults: () => settings.resetDefaults(), loadLocalFonts: () => queryLocalFontsSafe(window), pluginVersion: VERSION,
+        hooks: { nativeTheme },
+        setHostTheme: preference => theme.setTheme(preference),
       }
     },
   }, props => createElement(PrismSettingsSection, {
     ...props,
+    hostThemePreference: props.useNativeTheme(preference => preference),
     pluginUpdates: releaseActions,
   })))
   slots.inject('settings.plugins.tab', () => slots.register({

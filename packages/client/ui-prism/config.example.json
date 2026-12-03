@@ -1,6 +1,6 @@
 {
   "enabled": true,
-  "palette": "obsidian",
+  "palette": "host",
   "lightPreset": "crystal",
   "darkAuraStyle": "prism",
   "accentTone": "follow",

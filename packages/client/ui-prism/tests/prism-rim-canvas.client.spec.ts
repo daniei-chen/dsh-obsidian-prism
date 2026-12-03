@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import upstreamRimModule from '../src/client/runtime/upstream-prism-rim-canvas.cjs'
 import {
   PrismRimCanvasController,
   resolveRimStops,
@@ -15,6 +16,24 @@ describe('ui-prism cursor-reactive prism rim canvas', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     vi.useRealTimers()
+  })
+
+  it('forwards real delegated pointer input to the upstream runtime and removes it on unload', () => {
+    const onPointerMove = vi.fn()
+    const teardown = vi.fn()
+    vi.spyOn(upstreamRimModule, 'createPrismRimCanvasController').mockReturnValue({
+      onPointerMove, teardown, rescanNow: vi.fn(), mountNewBoxes: vi.fn(),
+    })
+    const controller = new PrismRimCanvasController(document, true)
+    controller.attach()
+    const event = new MouseEvent('pointermove', { bubbles: true, clientX: 120, clientY: 80 })
+    // The upstream falloff also responds outside the card's own border.
+    document.body.dispatchEvent(event)
+    expect(onPointerMove).toHaveBeenCalledWith(event)
+    controller.destroy()
+    document.body.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }))
+    expect(onPointerMove).toHaveBeenCalledTimes(1)
+    expect(teardown).toHaveBeenCalledTimes(1)
   })
 
   it('resolves palette and accent rim stops for dark and light schemes', () => {
