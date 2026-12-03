@@ -26,6 +26,8 @@ import {
   type HorizonGlowRenderer,
 } from './ripple-engine.ts'
 import type { HorizonSpectrumCode } from './horizon-shader.ts'
+import upstreamConvAuraModule from './upstream-conv-aura.cjs'
+import upstreamRippleCoreModule from './upstream-ripple-core.cjs'
 
 /** Fraction of the active conversation pane height occupied by the bottom horizon aura. */
 export const CONV_AURA_HEIGHT_RATIO = 0.32
@@ -64,6 +66,26 @@ export interface ConvAuraConfig {
   accentTone: PrismAccentTone
   ambientMul: number
   targetFps?: PrismTargetFps | undefined
+}
+
+interface NativeConvAuraInstance {
+  host?: HTMLElement | null
+  sleeping?: boolean
+  phase?: string
+  releaseBacking?: () => void
+  isSleeping?: () => boolean
+}
+
+interface NativeConvAuraController {
+  prime?: () => void
+  sync?: () => void
+  unmount?: () => void
+  refreshTheme?: () => void
+  getInstance?: () => NativeConvAuraInstance | null
+}
+
+interface NativeConvAuraFactory {
+  createConvAuraController?: (options: Record<string, unknown>) => NativeConvAuraController
 }
 
 const CONV_RIPPLE_MUL: Readonly<Record<PrismConvRipple, number>> = {
@@ -191,6 +213,7 @@ export class ConvAuraController {
   private frameAtMs: number | null = null
   private destroyed = false
   private attached = false
+  private nativeController: NativeConvAuraController | null = null
 
   private readonly onSignalChange = (): void => {
     /* v8 ignore next -- listener detached on destroy */
@@ -207,6 +230,7 @@ export class ConvAuraController {
     private readonly doc: Document | undefined = typeof document === 'undefined' ? undefined : document,
     private readonly getSessions?: () => ISessions | undefined,
     private readonly observeDom?: PrismDomSubscribe,
+    private readonly useNative = false,
   ) {}
 
   /** Attach DOM observers and optional `ctx.sessions` subscription. */
@@ -214,6 +238,40 @@ export class ConvAuraController {
     /* v8 ignore next -- SSR/destroyed guard */
     if (this.destroyed || this.attached || this.doc === undefined) return
     this.attached = true
+    if (this.useNative) {
+      this.nativeController = this.createNativeController()
+      this.doc.addEventListener('visibilitychange', this.onSignalChange)
+
+      const sessions = this.getSessions?.()
+      if (sessions !== undefined && typeof sessions.currentProvideInfo.subscribe === 'function') {
+        this.sessionUnsub = sessions.currentProvideInfo.subscribe(() => {
+          this.nativeController?.sync?.()
+        })
+      }
+
+      if (this.observeDom !== undefined || typeof MutationObserver !== 'undefined') {
+        const subscribe = this.observeDom ?? createPrismDomObserver(this.doc).subscribe
+        this.domSubscription = subscribe([
+          { target: this.doc.body, options: {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['data-phase', 'data-content-phase', 'data-conversation-content', 'data-conversation-region', 'data-state', 'data-has-browser-hole'],
+          } },
+          { target: this.doc.documentElement, options: {
+            attributes: true,
+            attributeFilter: ['data-ag-cs-win-blur', 'data-ag-cs-wallpaper', 'data-has-browser-hole', 'data-ag-cs-motion', 'data-ag-cs-ambient', 'data-ag-cs-perf-mode'],
+          } },
+        ], () => {
+          /* v8 ignore next -- detached on destroy */
+          if (!this.destroyed) this.nativeController?.sync?.()
+        })
+      }
+
+      this.nativeController?.prime?.()
+      this.nativeController?.sync?.()
+      return
+    }
     this.doc.addEventListener('visibilitychange', this.onSignalChange)
 
     const sessions = this.getSessions?.()
@@ -251,6 +309,11 @@ export class ConvAuraController {
    */
   configure(next: ConvAuraConfig): void {
     this.config = next
+    if (this.useNative) {
+      this.nativeController?.refreshTheme?.()
+      this.nativeController?.sync?.()
+      return
+    }
     this.syncState()
   }
 
@@ -259,6 +322,14 @@ export class ConvAuraController {
    * @returns Current semantic aura phase.
    */
   getPhase(): ConvAuraPhase {
+    if (this.useNative) {
+      const phase = this.nativeController?.getInstance?.()?.phase
+      if (phase === 'running') return 'running'
+      if (phase === 'awaiting-decision') return 'awaiting-decision'
+      if (phase === 'error-halted') return 'error-halted'
+      if (phase === 'long-task-complete') return 'long-task-complete'
+      return 'idle'
+    }
     return this.phase
   }
 
@@ -267,6 +338,10 @@ export class ConvAuraController {
    * @returns `true` when sleeping at `0fps`.
    */
   isSleeping(): boolean {
+    if (this.useNative) {
+      const instance = this.nativeController?.getInstance?.()
+      return instance?.sleeping === true || instance?.isSleeping?.() === true
+    }
     return this.sleeping
   }
 
@@ -275,6 +350,7 @@ export class ConvAuraController {
    * @returns `true` when mounted in the live DOM.
    */
   isMounted(): boolean {
+    if (this.useNative) return this.nativeController?.getInstance?.()?.host?.isConnected === true
     return this.hostEl !== null && this.hostEl.isConnected
   }
 
@@ -283,6 +359,10 @@ export class ConvAuraController {
    * @param nowMs - Current timestamp in milliseconds.
    */
   syncState(nowMs = Date.now()): void {
+    if (this.useNative) {
+      this.nativeController?.sync?.()
+      return
+    }
     /* v8 ignore next -- SSR/destroyed guard */
     if (this.destroyed || this.doc === undefined) return
     if (!this.isAllowed()) {
@@ -309,6 +389,10 @@ export class ConvAuraController {
 
   /** Reclaim canvas backing at `0fps`, retaining a static horizon only while visible and enabled. */
   enterIdleSleep(): void {
+    if (this.useNative) {
+      this.nativeController?.getInstance?.()?.releaseBacking?.()
+      return
+    }
     this.stopFrames()
     if (this.hostEl === null) return
     if (this.isSuspended() || !this.isAllowed()) {
@@ -367,7 +451,46 @@ export class ConvAuraController {
     this.sessionUnsub?.()
     this.sessionUnsub = null
     this.doc?.removeEventListener('visibilitychange', this.onSignalChange)
+    if (this.useNative) {
+      this.nativeController?.unmount?.()
+      this.nativeController = null
+      return
+    }
     this.unmount()
+  }
+
+  private createNativeController(): NativeConvAuraController {
+    const factory = (upstreamConvAuraModule as NativeConvAuraFactory).createConvAuraController
+    if (factory === undefined) return {}
+    const config = () => this.config
+    const isNativePrismMotionEnabled = (): boolean => {
+      const root = this.doc?.documentElement
+      const ambient = root?.getAttribute('data-ag-cs-ambient')
+      return root?.getAttribute('data-ag-cs-style') === '1'
+        && root.getAttribute('data-ag-cs-motion') !== 'off'
+        && ambient !== '0'
+        && ambient !== '0.0'
+    }
+    return factory({
+      isDestroyed: () => this.destroyed,
+      isHomeRippleEnabled: isNativePrismMotionEnabled,
+      isMotionStandardOrUltra: () => config().motionLevel === 'standard' || config().motionLevel === 'ultra',
+      isDarkTheme: () => config().colorScheme === 'dark',
+      getMinFrameGapMs: () => 0,
+      getAmbientIntensity: () => config().ambientMul,
+      getSpectrumMode: () => {
+        const next = config()
+        if (next.accentTone !== 'follow') return next.accentTone
+        return next.palette === 'warm' ? 'warm' : 'default'
+      },
+      isWindowFocused: () => this.doc?.hasFocus?.() ?? true,
+      conversationViewSelector: '[data-conversation-content][data-content-phase="active"]',
+      rippleCore: upstreamRippleCoreModule,
+      setAttrIfChanged: (element: Element, name: string, value: string) => {
+        if (element.getAttribute(name) !== value) element.setAttribute(name, value)
+      },
+      runGuardedMut: (fn: () => void) => { try { fn() } catch {} },
+    })
   }
 
   private isAllowed(): boolean {

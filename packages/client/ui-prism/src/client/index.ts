@@ -301,6 +301,7 @@ export function apply(ctx: ClientContext): void {
         palette: settings.palette,
         accentTone: settings.accentTone,
         ambientMul,
+        convRipple: settings.convRipple,
       })
       convAura.configure({
         enabled: settings.enabled,

@@ -436,8 +436,15 @@ export class WorkbenchEnhancer {
     const card = doc.querySelector<HTMLElement>('[data-composer-card]')
     if (card === null) return
 
+    const isLiveMainCard = card.closest('[data-testid="subagent-tab-conversation"], [data-testid="side-question-tab-conversation"]') === null
+    if (this.settings.enabled && this.settings.composerRestyle && isLiveMainCard) {
+      card.setAttribute('data-ag-cs-prism-box', '1')
+    } else {
+      card.removeAttribute('data-ag-cs-prism-box')
+    }
+
     const textarea = card.querySelector<HTMLTextAreaElement>('textarea')
-    /* v8 ignore next -- composer card contains textarea in DSH */
+    /* The rc.5 composer uses a Lexical contenteditable instead of a textarea. */
     if (textarea === null) return
     if (textarea.disabled || textarea.readOnly) {
       this.restoreStampedPlaceholder(textarea)

@@ -8,7 +8,8 @@
  * or custom wallpaper (`data-ag-cs-wallpaper="true"`) is active.
  */
 
-import type { PrismAccentTone, PrismMotionLevel, PrismPalette, PrismTargetFps } from '../../shared/schema.ts'
+import type { ISessions, SessionId } from '@deepseek-ai/dsh-client-runtime/client'
+import type { PrismAccentTone, PrismConvRipple, PrismMotionLevel, PrismPalette, PrismTargetFps } from '../../shared/schema.ts'
 import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
 import { PrismFrameClock, subscribePrismFrames, type PrismFrameSubscription } from './frame-clock.ts'
 import {
@@ -23,6 +24,8 @@ import {
   type SpectrumCode,
   type WaveField,
 } from './ripple-engine.ts'
+import upstreamHomeRippleModule from './upstream-home-ripple-host.cjs'
+import upstreamRippleCoreModule from './upstream-ripple-core.cjs'
 
 /** Inactivity duration (ms) before entering `0fps` sleep & `0x0` VRAM reclamation. */
 export const HOME_RIPPLE_IDLE_SLEEP_MS = 1200
@@ -38,7 +41,25 @@ export interface HomeRippleConfig {
   palette: PrismPalette
   accentTone: PrismAccentTone
   ambientMul: number
+  convRipple?: PrismConvRipple
   targetFps?: PrismTargetFps | undefined
+}
+
+interface NativeRippleMount {
+  sleeping?: boolean
+  host?: HTMLElement | null
+}
+
+interface NativeRippleController {
+  sync?: () => void
+  park?: (on?: boolean) => void
+  unmount?: () => void
+  refreshTheme?: () => void
+  getMount?: () => NativeRippleMount | null
+}
+
+interface NativeRippleFactory {
+  createHomeRippleController?: (options: Record<string, unknown>) => NativeRippleController
 }
 
 function resolveSpectrumCode(palette: PrismPalette, accent: PrismAccentTone): SpectrumCode {
@@ -62,6 +83,7 @@ export class HomeRippleController {
     palette: 'obsidian',
     accentTone: 'follow',
     ambientMul: 1,
+    convRipple: 'off',
   }
 
   private heroRoot: HTMLElement | null = null
@@ -89,6 +111,7 @@ export class HomeRippleController {
   private lastPointerAtMs = 0
   private pointerEnteredAtMs = 0
   private hasLastPointer = false
+  private nativeController: NativeRippleController | null = null
 
   private readonly onPointerMove = (e: PointerEvent): void => {
     /* v8 ignore next -- detached on unmount/destroy */
@@ -134,6 +157,8 @@ export class HomeRippleController {
   constructor(
     private readonly doc: Document | undefined = typeof document === 'undefined' ? undefined : document,
     private readonly observeDom?: PrismDomSubscribe,
+    private readonly getSessions?: () => ISessions | undefined,
+    private readonly useNative = false,
   ) {}
 
   /** Attach DOM observers and mount if hero phase is visible. */
@@ -141,6 +166,30 @@ export class HomeRippleController {
     /* v8 ignore next -- SSR/destroyed guard */
     if (this.destroyed || this.attached || this.doc === undefined) return
     this.attached = true
+    if (this.useNative) {
+      this.nativeController = this.createNativeController()
+      this.doc.addEventListener('visibilitychange', this.onVisibilityOrAttr)
+      if (this.observeDom !== undefined || typeof MutationObserver !== 'undefined') {
+        const subscribe = this.observeDom ?? createPrismDomObserver(this.doc).subscribe
+        this.domSubscription = subscribe([
+          { target: this.doc.body, options: {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['data-phase', 'data-content-phase', 'data-conversation-content', 'data-has-browser-hole', 'data-has-drawer-browser-hole'],
+          } },
+          { target: this.doc.documentElement, options: {
+            attributes: true,
+            attributeFilter: ['data-ag-cs-win-blur', 'data-ag-cs-wallpaper', 'data-has-browser-hole', 'data-has-drawer-browser-hole', 'data-ag-cs-motion', 'data-ag-cs-ambient'],
+          } },
+        ], () => {
+          /* v8 ignore next -- detached on destroy */
+          if (!this.destroyed) this.nativeController?.sync?.()
+        })
+      }
+      this.nativeController?.sync?.()
+      return
+    }
     this.doc.addEventListener('visibilitychange', this.onVisibilityOrAttr)
     if (this.observeDom !== undefined || typeof MutationObserver !== 'undefined') {
       const subscribe = this.observeDom ?? createPrismDomObserver(this.doc).subscribe
@@ -175,6 +224,10 @@ export class HomeRippleController {
       this.restingPaint = null
     }
     this.config = next
+    if (this.useNative) {
+      this.nativeController?.sync?.()
+      return
+    }
     this.syncMount()
     if (previous.osReducedMotion && !next.osReducedMotion && this.isMounted()) this.wake()
   }
@@ -184,6 +237,7 @@ export class HomeRippleController {
    * @returns `true` when sleeping at `0fps`.
    */
   isSleeping(): boolean {
+    if (this.useNative) return this.nativeController?.getMount?.()?.sleeping === true
     return this.sleeping
   }
 
@@ -192,11 +246,19 @@ export class HomeRippleController {
    * @returns `true` when mounted in the live DOM.
    */
   isMounted(): boolean {
+    if (this.useNative) {
+      const mount = this.nativeController?.getMount?.()
+      return mount?.host?.isConnected === true
+    }
     return this.hostEl !== null && this.hostEl.isConnected
   }
 
   /** Synchronize mount, suppression checks, geometry, and animation state. */
   syncMount(): void {
+    if (this.useNative) {
+      this.nativeController?.sync?.()
+      return
+    }
     /* v8 ignore next -- SSR/destroyed guard */
     if (this.destroyed || this.doc === undefined) return
     if (!this.isAllowed()) {
@@ -225,6 +287,10 @@ export class HomeRippleController {
 
   /** Enter `0fps` idle sleep and reclaim GPU/canvas backing (`0x0`). */
   enterIdleSleep(): void {
+    if (this.useNative) {
+      this.nativeController?.park?.(true)
+      return
+    }
     this.hasLastPointer = false
     this.frameAtMs = null
     this.frameClock.reset()
@@ -253,7 +319,65 @@ export class HomeRippleController {
     this.domSubscription?.unsubscribe()
     this.domSubscription = null
     this.doc?.removeEventListener('visibilitychange', this.onVisibilityOrAttr)
+    if (this.useNative) {
+      this.nativeController?.unmount?.()
+      this.nativeController = null
+      return
+    }
     this.unmount()
+  }
+
+  private createNativeController(): NativeRippleController {
+    const factory = (upstreamHomeRippleModule as NativeRippleFactory).createHomeRippleController
+    if (factory === undefined) return {}
+    const config = () => this.config
+    const isNativePrismMotionEnabled = (): boolean => {
+      const root = this.doc?.documentElement
+      const ambient = root?.getAttribute('data-ag-cs-ambient')
+      return root?.getAttribute('data-ag-cs-style') === '1'
+        && root.getAttribute('data-ag-cs-motion') !== 'off'
+        && ambient !== '0'
+        && ambient !== '0.0'
+    }
+    const isConvRunning = (): boolean => {
+      const sessions = this.getSessions?.()
+      const info = sessions?.currentProvideInfo.getSnapshot()
+      const sessionId = info?.sessionId
+      if (sessionId !== undefined && sessions !== undefined) {
+        const scope = sessions.scope(sessionId as SessionId)
+        const face = scope !== undefined ? sessions.sessionOf(scope) : undefined
+        if (face?.getSnapshot().running === true) return true
+      }
+      return this.doc?.querySelector(
+        '[data-composer-submit][data-composer-stop], [data-testid="input-cancel-button"], [data-testid="stop-button"]',
+      ) !== null
+    }
+    return factory({
+      rippleCore: upstreamRippleCoreModule,
+      isDestroyed: () => this.destroyed,
+      isAllowed: () => {
+        const next = config()
+        return next.enabled && next.motionLevel !== 'off' && next.ambientMul > 0 && isNativePrismMotionEnabled()
+      },
+      isGlowAllowed: () => {
+        const next = config()
+        return next.homeGlow && next.enabled && next.ambientMul > 0 && isNativePrismMotionEnabled()
+      },
+      isConvAllowed: () => config().convRipple !== 'off',
+      getConvLevel: () => config().convRipple ?? 'off',
+      isConvRunning,
+      isDarkTheme: () => config().colorScheme === 'dark',
+      motionReduced: () => config().osReducedMotion || config().motionLevel === 'off',
+      getMinFrameGapMs: () => 0,
+      getAmbientIntensity: () => config().ambientMul,
+      getAccentTone: () => config().accentTone,
+      conversationViewSelector: '[data-conversation-content][data-content-phase="active"]',
+      homeRootSelector: '[data-phase="hero"]',
+      setAttrIfChanged: (element: Element, name: string, value: string) => {
+        if (element.getAttribute(name) !== value) element.setAttribute(name, value)
+      },
+      onPointerPressMascot: () => undefined,
+    })
   }
 
   private isAllowed(): boolean {

@@ -6,6 +6,7 @@
  */
 
 import type { PrismAccentTone, PrismPalette } from '../../shared/schema.ts'
+import upstreamRimModule from './upstream-prism-rim-canvas.cjs'
 
 /** Color stops per palette/accent in dark and light modes. */
 export type RimStops = readonly (readonly [number, string])[]
@@ -113,6 +114,18 @@ const RIM_PALETTES: Readonly<Record<string, { dark: RimStops; light: RimStops }>
 /** Idle delay in ms before shrinking prism rim canvases to `0x0` to reclaim VRAM. */
 export const RIM_IDLE_RECLAIM_MS = 1800
 
+interface NativeRimController {
+  onPointerMove?: (event: PointerEvent) => void
+  mountNewBoxes?: () => void
+  rescanNow?: () => void
+  invalidateMetrics?: () => void
+  teardown?: () => void
+}
+
+interface NativeRimFactory {
+  createPrismRimCanvasController?: (options: Record<string, unknown>) => NativeRimController
+}
+
 /**
  * Resolve rim gradient color stops for a given palette, accent, and color scheme.
  * @param palette - Active Prism palette.
@@ -143,6 +156,9 @@ export class PrismRimCanvasController {
   private colorScheme: 'dark' | 'light' = 'dark'
   private ambientMul = 1
   private destroyed = false
+  private readonly useNative: boolean
+  private nativeController: NativeRimController | null = null
+  private nativeObserver: MutationObserver | null = null
 
   private readonly onPointerMove = (e: PointerEvent): void => {
     if (!this.enabled || this.destroyed || this.ambientMul <= 0) return
@@ -174,7 +190,13 @@ export class PrismRimCanvasController {
    * @param doc - Target Document instance.
    */
   /* v8 ignore next -- SSR default document guard */
-  constructor(private readonly doc: Document | undefined = typeof document === 'undefined' ? undefined : document) {}
+  constructor(
+    private readonly doc: Document | undefined = typeof document === 'undefined' ? undefined : document,
+    useNative = false,
+  ) {
+    this.useNative = useNative
+    if (useNative) this.nativeController = this.createNativeController()
+  }
 
   /**
    * Update visual configuration for rim rendering.
@@ -192,6 +214,10 @@ export class PrismRimCanvasController {
     this.accent = options.accent
     this.colorScheme = options.colorScheme
     this.ambientMul = options.ambientMul
+    if (this.useNative) {
+      this.nativeController?.rescanNow?.()
+      return
+    }
     if (!options.enabled || options.ambientMul <= 0) {
       this.reclaimAll()
     }
@@ -201,6 +227,20 @@ export class PrismRimCanvasController {
   attach(): void {
     /* v8 ignore next -- destroyed/SSR guard */
     if (this.destroyed || this.doc === undefined) return
+    if (this.useNative) {
+      this.nativeController?.rescanNow?.()
+      const Observer = this.doc.defaultView?.MutationObserver
+      if (Observer !== undefined && this.doc.body !== null) {
+        this.nativeObserver = new Observer(() => this.nativeController?.mountNewBoxes?.())
+        this.nativeObserver.observe(this.doc.body, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ['data-ag-cs-prism-box', 'data-composer-card'],
+        })
+      }
+      return
+    }
     this.doc.addEventListener('pointermove', this.onPointerMove, { passive: true })
     this.doc.addEventListener('pointerleave', this.onPointerLeave, true)
     this.doc.addEventListener('visibilitychange', this.onVisibilityChange)
@@ -213,6 +253,10 @@ export class PrismRimCanvasController {
    * @param clientY - Viewport Y coordinate.
    */
   renderForCard(card: HTMLElement, clientX: number, clientY: number): void {
+    if (this.useNative) {
+      this.nativeController?.onPointerMove?.({ target: card, clientX, clientY } as unknown as PointerEvent)
+      return
+    }
     if (!this.enabled || this.destroyed || this.ambientMul <= 0 || this.doc === undefined || this.doc.hidden) return
     const rect = card.getBoundingClientRect()
     if (rect.width <= 0 || rect.height <= 0) return
@@ -299,6 +343,13 @@ export class PrismRimCanvasController {
   /** Detach listeners and remove all mounted rim canvases. */
   destroy(): void {
     this.destroyed = true
+    if (this.useNative) {
+      this.nativeObserver?.disconnect()
+      this.nativeObserver = null
+      this.nativeController?.teardown?.()
+      this.nativeController = null
+      return
+    }
     /* v8 ignore next -- SSR guard */
     if (this.doc !== undefined) {
       this.doc.removeEventListener('pointermove', this.onPointerMove)
@@ -327,6 +378,28 @@ export class PrismRimCanvasController {
     card.appendChild(canvas)
     this.canvases.set(card, canvas)
     return canvas
+  }
+
+  private createNativeController(): NativeRimController {
+    const factory = (upstreamRimModule as NativeRimFactory).createPrismRimCanvasController
+    if (factory === undefined) return {}
+    return factory({
+      isDestroyed: () => this.destroyed,
+      isDarkTheme: () => this.colorScheme === 'dark',
+      motionReduced: () => !this.enabled || this.ambientMul <= 0,
+      getMinFrameGapMs: () => 0,
+      getAmbientIntensity: () => this.ambientMul,
+      getAccentTone: () => this.accent,
+      canMountRealCanvas: () => true,
+      setAttrIfChanged: (element: Element, name: string, value: string) => {
+        if (element.getAttribute(name) !== value) element.setAttribute(name, value)
+      },
+      runGuardedMut: (fn: () => void) => { try { fn() } catch {} },
+      getActiveCrystalTrack: () => null,
+      setCrystalPointerClient: () => undefined,
+      onPointerActivity: () => undefined,
+      onComposerRimUpdate: () => undefined,
+    })
   }
 
   private armIdle(card: HTMLElement): void {
