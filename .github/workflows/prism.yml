@@ -113,7 +113,7 @@ jobs:
         run: |
           $fixtureRoot = Join-Path $env:RUNNER_WORKSPACE 'prism-coverage-fixtures'
           New-Item -ItemType Directory -Path $fixtureRoot -Force | Out-Null
-          @( "TEMP=$fixtureRoot", "TMP=$fixtureRoot" ) >> $env:GITHUB_ENV
+          @("TEMP=$fixtureRoot", "TMP=$fixtureRoot") >> $env:GITHUB_ENV
       - name: Prepare bubblewrap for Linux sandbox tests
         if: runner.os == 'Linux'
         run: |
