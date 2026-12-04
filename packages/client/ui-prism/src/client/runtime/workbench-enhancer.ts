@@ -245,7 +245,8 @@ export class WorkbenchEnhancer {
     this.syncHostAnchors(this.doc)
     this.syncComposer(this.doc)
     this.syncSidebarNavFold(this.doc)
-    this.syncSidebarGlidePill(this.doc)
+    // The native 0.2 adapter uses the upstream route controller's glide.
+    if (!this.doc.documentElement.hasAttribute('data-ag-prism-native')) this.syncSidebarGlidePill(this.doc)
     this.syncCodeBlocks(this.doc)
     this.syncOutlineTrigger(this.doc)
   }
@@ -703,7 +704,7 @@ export class WorkbenchEnhancer {
   private syncOutlineTrigger(doc: Document): void {
     const chatFlow = doc.querySelector('[data-chat-flow]')
     let trigger = doc.querySelector<HTMLButtonElement>('.ag-cs-nav-outline-trigger')
-    if (chatFlow === null) {
+    if (chatFlow === null || doc.documentElement.hasAttribute('data-ag-prism-native')) {
       trigger?.remove()
       doc.querySelector('.ag-cs-nav-outline-popover')?.remove()
       this.outlineOpen = false
@@ -728,7 +729,8 @@ export class WorkbenchEnhancer {
       })
       doc.body.appendChild(trigger)
     } else {
-      trigger.setAttribute('aria-label', translatePrism(this.localeCode, 'outlineTitle'))
+      const label = translatePrism(this.localeCode, 'outlineTitle')
+      if (trigger.getAttribute('aria-label') !== label) trigger.setAttribute('aria-label', label)
       const iconSvg = trigger.querySelector<SVGSVGElement>('svg.ag-anim-icon')
       if (iconSvg !== null) {
         if (motionOff) iconSvg.removeAttribute('data-anim-icon')

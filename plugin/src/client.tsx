@@ -5,7 +5,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-plugin-manager/remote'
 import { createPrismStore } from '../../packages/client/ui-prism/src/client/store.ts'
 import { PrismSettingsSection } from '../../packages/client/ui-prism/src/client/ui/PrismSettingsSection.tsx'
-import { PrismPluginTab } from '../../packages/client/ui-prism/src/client/ui/PrismPluginTab.tsx'
+import { PrismPluginTab, PrismReleaseCard } from '../../packages/client/ui-prism/src/client/ui/PrismPluginTab.tsx'
 import { PrismGeneralRow } from '../../packages/client/ui-prism/src/client/ui/PrismGeneralRow.tsx'
 import { PrismWhaleEmblem } from '../../packages/client/ui-prism/src/client/ui/PrismWhaleEmblem.tsx'
 import { PrismTelemetryView } from '../../packages/client/ui-prism/src/client/ui/PrismTelemetryBar.tsx'
@@ -24,22 +24,29 @@ import { OmniPaneHandoff } from '../../packages/client/ui-prism/src/client/runti
 import { buildSummaryFallbackRollup } from '../../packages/client/ui-prism/src/client/runtime/usage-core.ts'
 import { NativePrismSettings } from './settings.ts'
 import { loadDeferredFactory } from './deferred.ts'
+import { NativeHomeFrame } from './native-home.tsx'
+import { NativePrismLayout } from './native-layout.ts'
+import { NativeChromeCopy } from './native-copy.ts'
+import { NativeModelOptions } from '../../packages/client/ui-prism/src/client/ui/NativeModelOptions.tsx'
+import { NativeSessionActivity } from '../../packages/client/ui-prism/src/client/ui/NativeSessionActivity.tsx'
+import './native-layout.css'
 
 const VERSION = `v${version}`
 const PACKAGE = 'dsh-obsidian-prism'
 const NO_TRANSCRIPT_SAMPLES = Object.freeze([])
 
 /** Installed core providers; no replacement runtime or model provider is a dependency. */
-export const inject = ['slots', 'theme', 'locale', 'configForms', 'modules', 'sessions', 'uiSession']
+export const inject = ['slots', 'theme', 'locale', 'configForms', 'modules', 'sessions', 'uiSession', 'contextMenus']
 
 /** Read only native lifecycle, editor and sampled projection facts. */
 function NativeTelemetry(props) {
   const running = props.useSession(state => state.running)
   const blank = props.useSession(state => state.blank && !state.promptAttempted)
   const emptyComposer = props.useInput(state => state.phase === 'plain' && state.draft === '' && state.attachmentIds.length === 0)
-  return createElement(PrismTelemetryView, {
-    ...props, nodes: NO_TRANSCRIPT_SAMPLES, running, composerPhase: blank ? 'blank' : 'active', emptyComposer,
-  })
+  const mode = props.useChatPreference(snapshot => snapshot.value?.performanceUsage ?? 'detailed')
+  return createElement('div', { 'data-prism-usage-mode': mode }, createElement(PrismTelemetryView, {
+    ...props, nodes: NO_TRANSCRIPT_SAMPLES, running, composerPhase: blank ? 'blank' : 'active', emptyComposer, illustratedContext: false,
+  }))
 }
 
 /** The native dock is session-scoped; show the opt-in dashboard only on its blank home state. */
@@ -53,16 +60,28 @@ function NativeBrand({ size, className, useStore }) {
   return createElement(PrismWhaleEmblem, { size, className, logoInk: settings.logoInk, accentTone: settings.accentTone })
 }
 
+/** The native detail owner passes the package subject; other packages receive no contribution. */
+function NativeReleaseDetails({ subject, useStore, releaseActions }) {
+  const language = useStore(state => state.localeCode)
+  if ((subject.kind !== 'bundle' && subject.kind !== 'row') || subject.pkg.name !== PACKAGE) return null
+  const installedVersion = subject.pkg.version ? `v${subject.pkg.version}` : VERSION
+  return createElement(PrismReleaseCard, { locale: language, version: installedVersion, releaseActions, autoCheck: true })
+}
+
 /** Activate against the already-running application's services and release every contribution on unload. */
 export function apply(ctx: Context): void {
   const { slots, theme, locale } = ctx
   const form = ctx.configForms.get('ui-prism')
   const settings = new NativePrismSettings(form)
-  const releaseActions = {
-    async check(currentVersion) {
-      return { candidate: await findPrismPluginUpdate(currentVersion), pendingVersion: null, managed: true }
-    },
-    async install(version) {
+  const layout = new NativePrismLayout(document, () => {
+    ctx.get('pluginNavigation')?.openBundle('@deepseek-ai/dsh-experimental-auto-review')
+  })
+  const chromeCopy = new NativeChromeCopy(document)
+  const chatPreference = ctx.configForms.get('ui-chat')
+  let pendingReleaseInstall: ReturnType<typeof installRelease> | undefined
+  let pendingVersion: string | null = null
+  let pendingRestart = false
+  async function installRelease(version: string) {
       const candidate = await findPrismPluginUpdate(VERSION)
       if (candidate?.version !== version) throw new Error('The Prism release changed. Check for updates again.')
       const packageVersion = version.startsWith('v') ? version.slice(1) : version
@@ -77,7 +96,18 @@ export function apply(ctx: Context): void {
         || (result.application !== 'applied' && result.application !== 'restart-required')) {
         throw new Error('Harness did not confirm the Prism package update.')
       }
-      return { version, restartRequired: result.application === 'restart-required' }
+      pendingVersion = version
+      pendingRestart = result.application === 'restart-required'
+      return { version, restartRequired: pendingRestart }
+  }
+  const releaseActions = {
+    async check(currentVersion) {
+      return { candidate: pendingVersion ? null : await findPrismPluginUpdate(currentVersion), pendingVersion, restartRequired: pendingRestart, managed: true }
+    },
+    async install(version) {
+      if (pendingReleaseInstall) throw new Error('A Prism update is already installing.')
+      pendingReleaseInstall = installRelease(version)
+      try { return await pendingReleaseInstall } finally { pendingReleaseInstall = undefined }
     },
   }
   const nativeTheme = {
@@ -87,6 +117,7 @@ export function apply(ctx: Context): void {
   const store = createPrismStore()
   const telemetryStore = createPrismStore()
   const homeStore = createPrismStore()
+  const modelStore = createPrismStore()
   const current = ctx.uiSession.adapter.current
   const currentId = () => current.getSnapshot().key
   const workspace = () => ctx.sessions.list.getSnapshot().byId[currentId()]?.cwd
@@ -96,7 +127,7 @@ export function apply(ctx: Context): void {
   let windowSync
   const mutations = createPrismSettingsMutationLane(areas => windowSync?.publish(areas))
   const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-  let rootActions, telemetryActions, homeActions
+  let rootActions, telemetryActions, homeActions, modelActions
   let engines: PrismEngines | undefined
   let removeTokens: (() => void) | undefined
   let tokenKey = ''
@@ -145,6 +176,8 @@ export function apply(ctx: Context): void {
         removeTokens = Object.keys(overrides).length ? theme.overrideTokens(PACKAGE, overrides) : undefined
       }
       syncPrismRootAttributes(document.documentElement, values, colorScheme, media.matches)
+      layout.configure(values.enabled, [...slots.entries('conversation.view')].length, hostLocale)
+      chromeCopy.configure(values.enabled && hostLocale.toLowerCase().startsWith('zh'))
       syncCustomFontsStyle(document, values)
       if (values.enabled && motion !== 'off') syncSpringCssVars(document.documentElement)
       else clearSpringCssVars(document.documentElement)
@@ -157,6 +190,8 @@ export function apply(ctx: Context): void {
           onOpenOmniPane: detail => handoff.open(detail), betaState: {},
           // Native 0.2 does not expose the retired 0.1 session/provide API. The engines' DOM signals remain available.
           getSessions: () => undefined, getWorkspaceRoot: workspace, hasActiveSession: () => currentId() !== undefined,
+          getActiveSessionId: currentId,
+          nativeHost: true,
           isStreamingActive: () => ctx.sessions.list.getSnapshot().byId[currentId()]?.running === true,
         })
         const active = engines
@@ -176,13 +211,14 @@ export function apply(ctx: Context): void {
         active.configureOptional(values, language, { toolSummaries: false, titles: false })
         if (attach) active.attach()
       }
-      syncActions(rootActions); syncActions(telemetryActions); syncActions(homeActions)
+      syncActions(rootActions); syncActions(telemetryActions); syncActions(homeActions); syncActions(modelActions)
     } finally { syncing = false }
   }
 
   installPrismStyles(ctx)
   ctx.effect(() => {
-    const off = [form.subscribe(sync), locale.subscribe(sync), ctx.on('theme/change', sync), current.subscribe(syncUsage), ctx.sessions.list.subscribe(syncUsage)]
+    const off = [form.subscribe(sync), locale.subscribe(sync), ctx.on('theme/change', sync), current.subscribe(syncUsage), ctx.sessions.list.subscribe(syncUsage),
+      ctx.on('slots/changed', key => { if (key === 'conversation.view') sync() })]
     const invalidate = () => { rootActions?.invalidateServices() }
     windowSync = createPrismSettingsWindowSync(window, invalidate)
     const thought = event => { engines?.configureOptional(settings.getSettings(), resolvePrismLocale(settings.getSettings().language, locale.getSnapshot().active), { toolSummaries: event.detail?.translateToolSummaries === true, titles: event.detail?.translateTitles === true }) }
@@ -233,12 +269,52 @@ export function apply(ctx: Context): void {
     store,
     inject: actions => { rootActions = actions; syncActions(actions); return { releaseActions } },
   }, PrismPluginTab))
+  slots.inject('plugins.bundle.config', () => slots.register({
+    name: 'plugins.bundle.config', key: PACKAGE, store,
+    inject: actions => { rootActions = actions; syncActions(actions); return { releaseActions } },
+  }, props => createElement(PrismReleaseCard, {
+    locale: props.useStore(state => state.localeCode), version: VERSION, releaseActions: props.releaseActions, autoCheck: true,
+  })))
+  slots.inject('plugins.detail.section', () => slots.register({
+    name: 'plugins.detail.section', id: 'prism-row-updates', store,
+    inject: actions => { rootActions = actions; syncActions(actions); return { releaseActions } },
+  }, props => props.subject.kind === 'row' ? createElement(NativeReleaseDetails, props) : null))
   slots.inject('settings.general.item', () => slots.register({ name: 'settings.general.item', id: 'prism-quick', order: 15, store,
     inject: actions => { rootActions = actions; syncActions(actions); return { setEnabled: enabled => settings.setField('enabled', enabled), applyPreset: preset => settings.applyPreset(preset) } },
   }, PrismGeneralRow))
   slots.inject('conversation.input.right', () => slots.register({ name: 'conversation.input.right', id: 'prism-context', order: 90, store: telemetryStore,
-    inject: (_sessionId, actions) => { telemetryActions = actions; syncActions(actions); return { hooks: { usage } } },
+    inject: (_sessionId, actions) => { telemetryActions = actions; syncActions(actions); return { hooks: { usage, chatPreference } } },
   }, NativeTelemetry))
+  slots.inject('sidebar.session.row.trailing', () => slots.register({ name: 'sidebar.session.row.trailing', id: 'prism-session-activity', order: 90, store,
+    inject: actions => { rootActions = actions; syncActions(actions); return { hooks: { sessionList: ctx.sessions.list } } },
+  }, NativeSessionActivity))
+  slots.inject('conversation.hero.frame', () => slots.register({ name: 'conversation.hero.frame', id: 'prism-home-layout', order: 20, store,
+    inject: actions => { rootActions = actions; syncActions(actions); return {} },
+  }, NativeHomeFrame))
+  ctx.effect(() => () => layout.destroy(), 'Prism native layout markers')
+  ctx.effect(() => () => chromeCopy.destroy(), 'Prism project terminology')
+  ctx.inject(['modelDirectories'], scope => scope.slots.inject('conversation.input.model.options', () => scope.slots.register({
+    name: 'conversation.input.model.options', id: 'prism-model-catalog', order: -100, store: modelStore,
+    inject: (sessionId, actions) => {
+      modelActions = actions; syncActions(actions)
+      const directory = scope.modelDirectories.directoryFor(sessionId)
+      return {
+        hooks: { directory: directory.store },
+        load: () => directory.load().catch(error => reportError(error)),
+          select: selection => directory.select(selection),
+      }
+    },
+  }, NativeModelOptions)))
+  ctx.effect(() => ctx.contextMenus.register({
+    id: 'prism.native-views', target: 'sessionHeader', order: 10,
+    resolve: ({ sessionId }) => {
+      if (!settings.getSettings().enabled || currentId() !== sessionId) return []
+      return [...document.querySelectorAll('header [data-conversation-tabs] [role="tab"]')].map((tab, index) => ({
+        id: `prism-view-${index}`, label: tab.textContent.trim(), separatorBefore: index === 0,
+        run: () => { if (tab.isConnected && currentId() === sessionId) tab.click() },
+      }))
+    },
+  }), 'Prism views in native session menu')
   slots.inject('conversation.input.dock', () => slots.register({ name: 'conversation.input.dock', id: 'prism-home', order: 0, store: homeStore,
     inject: (_sessionId, actions) => { homeActions = actions; syncActions(actions); return { hooks: { usage }, refreshQuotas: async () => {}, closeDashboard: () => settings.setField('homeLayout', 'classic') } },
   }, NativeHome))

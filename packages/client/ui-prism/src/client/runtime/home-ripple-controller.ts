@@ -56,6 +56,8 @@ interface NativeRippleController {
   unmount?: () => void
   refreshTheme?: () => void
   getMount?: () => NativeRippleMount | null
+  triggerLiftoffBurst?: (rect: DOMRect | null) => void
+  triggerTideSwell?: () => void
 }
 
 interface NativeRippleFactory {
@@ -255,6 +257,20 @@ export class HomeRippleController {
       return mount?.host?.isConnected === true
     }
     return this.hostEl !== null && this.hostEl.isConnected
+  }
+
+  /**
+   * Forward the upstream home-send ripple using the sampled input geometry.
+   * @param rect - Input card bounds.
+   */
+  triggerLiftoffBurst(rect: DOMRect | null): void {
+    this.nativeController?.triggerLiftoffBurst?.(rect)
+  }
+
+  /** Forward the upstream new-conversation tide without substituting its timing. */
+  triggerTideSwell(): void {
+    this.nativeController?.sync?.()
+    this.nativeController?.triggerTideSwell?.()
   }
 
   /** Synchronize mount, suppression checks, geometry, and animation state. */

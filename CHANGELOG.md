@@ -2,6 +2,15 @@
 
 All notable milestones for the DeepSeek Harness Prism (`deepseek_harness_prism`) repository are summarized below.
 
+## DSH Obsidian Prism 0.0.1 — 2026-12-04
+
+- First stable external plugin for DeepSeek Harness `0.2.2-rc.5`, with pure white conversation surfaces, a near-white sidebar, faint separators, compact navigation, and a bottom composer with breathing room.
+- Preserve the exact horizon frame, canvas, and companion actors across existing conversations and loading gaps. New-chat and first-send effects retain the pinned upstream choreography. Pet towers and interaction state survive navigation.
+- Open current-provider models and reasoning controls together, retain native selection, and align reasoning label typography. Keep native permissions and official Auto review enablement reachable.
+- Provide separate speed, cache, and context cards with recorded values and explicit missing capacity. Format turn durations and token counts compactly, and hide context injection only in the conversation display.
+- Automatically check for GitHub updates from plugin details and theme settings, then install through the native plugin manager with shared operation state and preserved settings.
+- Refresh bilingual documentation, real native screenshots, upstream attribution, and installed-package acceptance coverage.
+
 ## DSH Prism plugin 0.0.1-rc.7 — 2026-12-03
 
 - Replaced the local mascot approximation with the upstream WebGL companion rig, including independent Claude, Gemini, GPT and DeepSeek main pets plus three miniature companions in a persisted casting stage.

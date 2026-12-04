@@ -16,11 +16,13 @@
  * to the model-state event this host does not emit.
  */
 import { knobOffsetOf } from './effort-slider.ts'
+import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
 
 /** Settings the bridge needs; mirrors the fields the effort slider already receives. */
 export interface EffortMenuBridgeConfig {
   /** Owner document; the menu is a portal appended to `body`. */
   doc: Document | undefined
+  observeDom?: PrismDomSubscribe | undefined
   /** Whether the Prism effort control is enabled at all. */
   enabled: boolean
   /** Localized accessible label for the slider. */
@@ -48,7 +50,7 @@ const EDGE = 0
  * cause inside the mutation callback.
  */
 export class EffortMenuBridge {
-  private observer: MutationObserver | null = null
+  private observer: PrismDomSubscription | null = null
   private section: HTMLElement | null = null
   private menu: HTMLElement | null = null
   private track: HTMLElement | null = null
@@ -73,8 +75,8 @@ export class EffortMenuBridge {
     // Callers therefore must not reconcile per mutation: streaming output mutates the
     // body hundreds of times a second, and a full-document query on each of those
     // would stall the renderer. Collapse a burst into one pass on the next frame.
-    this.observer = new MutationObserver(() => { this.scheduleSync() })
-    this.observer.observe(body, { childList: true, subtree: true })
+    const subscribe = this.config.observeDom ?? createPrismDomObserver(doc).subscribe
+    this.observer = subscribe([{ target: body, options: { childList: true, subtree: true } }], () => { this.scheduleSync() })
     this.sync()
   }
 
@@ -98,14 +100,18 @@ export class EffortMenuBridge {
    */
   configure(config: Partial<EffortMenuBridgeConfig>): void {
     Object.assign(this.config, config)
-    if (!this.config.enabled) this.teardown()
+    if (!this.config.enabled) this.detach()
     else this.attach()
   }
 
   /** Stop observing and remove any injected control. */
   destroy(): void {
     this.destroyed = true
-    this.observer?.disconnect()
+    this.detach()
+  }
+
+  private detach(): void {
+    this.observer?.unsubscribe()
     this.observer = null
     this.cancelScheduled()
     this.teardown()
@@ -162,6 +168,12 @@ export class EffortMenuBridge {
     /* v8 ignore next -- SSR guard */
     if (root === undefined) return null
     for (const menu of root.querySelectorAll<HTMLElement>('[role="menu"]')) {
+      // Model/provider radios are not reasoning levels. The native menu owns
+      // an explicit accessible effort caption; Prism's catalog has its own controller.
+      if (menu.querySelector('[data-prism-native-model]') !== null) continue
+      if (menu.querySelector('[data-model-selector-panel]') !== null) continue
+      if (menu.closest('[data-model-selector-panel], [data-prism-native-model]') !== null) continue
+      if (!/推理等级|思考强度|Reasoning|Effort/i.test(menu.getAttribute('aria-label') ?? '')) continue
       if (menu.querySelector(RADIO_ROLE) !== null) return menu
     }
     return null

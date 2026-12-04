@@ -10,11 +10,13 @@ An installed Prism user needs a place to identify their version and find the nex
 
 ## Decision
 
-Prism contributes a Prism Theme tab to the Harness Plugins section through its existing settings slot. The card uses Harness colors and the DeepSeek whale artwork. It shows the Prism release tag alongside the preview channel and provides a direct link to GitHub Releases. The card remains available when the optical theme is disabled. A composition without the Plugins section has nowhere to mount the contribution and can still use the theme.
+Prism contributes a Prism Theme tab to the Harness Plugins section through its existing settings slot. The card uses Harness colors and the DeepSeek whale artwork. It shows the Prism release tag alongside its stable or preview channel and provides a direct link to GitHub Releases. The card remains available when the optical theme is disabled. A composition without the Plugins section has nowhere to mount the contribution and can still use the theme.
 
-Prism Theme settings and the Plugins tab share the same card. The displayed tag identifies the Prism release separately from the Harness CLI version. Use [prism-release.ts](../../../../packages/client/ui-prism/src/shared/prism-release.ts) to set the distribution tag. The card requests compatible tarball releases from GitHub on an explicit check and verifies the exact asset name, URL, SHA-256 digest and size.
+Prism Theme settings, the Plugins settings tab and the native plugin bundle detail share the same card. The displayed tag identifies the Prism release separately from the Harness CLI version. Use [prism-release.ts](../../../../packages/client/ui-prism/src/shared/prism-release.ts) to set the distribution tag. Native cards automatically check on entry and offer a manual refresh. Discovery verifies the exact asset name, URL, SHA-256 digest and size. Stable versions compare numerically; prereleases remain below their matching stable version.
 
 The Install update action stays on the current card and calls Harness's native `pluginManager.installBundle` with the verified URL, exact package name and version. Harness reports whether the package was applied immediately or needs a restart. The native plugin list continues to own enable, disable and uninstall operations.
+
+All entry points share one install guard and pending-version state. Reopening a card retains the refresh or restart requirement instead of offering a duplicate install. Profile settings keep their native keys across upgrades.
 
 ## Verification
 
@@ -22,7 +24,7 @@ The [native plugin smoke](../../../../plugin/tests/native-smoke.mjs) installs a 
 
 ## Alternatives considered
 
-**Open the native plugin details page to update.** That interrupts theme configuration and leaves the user to install the package manually. The native package manager API can perform the same verified installation while the card remains visible.
+**Require users to install every tarball manually.** The native manager supports URL installation; Prism can discover a verified release and provide the same action from settings and plugin details.
 
 ## Consequences
 

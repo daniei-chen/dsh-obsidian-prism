@@ -9,7 +9,7 @@ Initial Harness adaptation: DeepSeek Harness Prism Contributors,
 2026-11-27..2026-11-28. Its attribution and modification notices are
 preserved in packages/client/ui-prism/NOTICE and THIRD_PARTY_NOTICES.md.
 
-Modifications in this repository, 2026-11-28..2026-12-01:
+Modifications in this repository, 2026-11-28..2026-12-04:
 - Native-layout-preserving theme defaults and optional closable dashboard.
 - Reversible engine lifetime and cancellation of disabled background work.
 - Shared canvas frame-rate policy and wallpaper object URL lifetime repair.
@@ -17,6 +17,13 @@ Modifications in this repository, 2026-11-28..2026-12-01:
 - Candidate-before-publication configuration writes and conditional controller lifetimes.
 - Closed keycap dish geometry, optical surface shading and exposed cross-stem travel.
 - Per-operation HTTP cancellation through translation and suggestion queues and upstream body reads.
+- Persistent native conversation glow and companion state, white conversation surfaces,
+  compact native menus, session telemetry, and in-place GitHub release updates.
+- Upstream stream-choreography.js from Obsidian Prism commit
+  f471395670f04e3ac123f00592048c05bfe40035 (file revision 408eb32),
+  adapted for Harness selectors and first-send-only entrance motion.
+  Source: https://github.com/RMvdesi/obsidian-prism
+  Copyright (C) 2026 RMvdesi; GPL-3.0-only.
 
 The Prism adaptation and assembled derivative are distributed under
 GPL-3.0-only; see LICENSE and the preserved notices. The included Harness

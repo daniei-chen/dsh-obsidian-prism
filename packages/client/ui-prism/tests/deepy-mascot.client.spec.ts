@@ -146,7 +146,7 @@ describe('Deepy and the upstream companion stage', () => {
     }
   })
 
-  it('remounts the persisted roster after a native composer replacement and releases detached canvases', async () => {
+  it('moves the same actors and canvases to a replacement composer, releasing them only on unload', async () => {
     const card = document.createElement('div')
     card.setAttribute('data-composer-card', '')
     document.body.append(card)
@@ -161,8 +161,11 @@ describe('Deepy and the upstream companion stage', () => {
       await vi.advanceTimersByTimeAsync(0)
       expect(replacement.querySelectorAll('[data-mascot-id]')).toHaveLength(4)
       expect(replacement.querySelectorAll('.ag-v2-mini-crab-canvas')).toHaveLength(3)
-      expect(oldCanvases.every(canvas => canvas.width === 0 && canvas.height === 0)).toBe(true)
+      expect([...replacement.querySelectorAll('canvas')]).toEqual(oldCanvases)
+      expect(oldCanvases.some(canvas => canvas.width > 0 && canvas.height > 0)).toBe(true)
       expect(card.querySelector('[data-mascot-stage]')).toBeNull()
+      controller.destroy()
+      expect(oldCanvases.every(canvas => canvas.width === 0 && canvas.height === 0)).toBe(true)
     } finally {
       controller.destroy()
     }

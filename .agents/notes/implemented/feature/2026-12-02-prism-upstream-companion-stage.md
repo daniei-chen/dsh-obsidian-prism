@@ -18,6 +18,8 @@ Settings mounts the upstream interactive casting stage on the Workspace and All 
 
 Harness continues to translate native session state into upstream streaming, error, waiting and reduced-motion inputs. The rig owns animation scheduling after it is mounted. The Harness controller does not add a second animation loop or per-companion polling timer.
 
+One composer rig survives conversation replacement and temporary route gaps. The adapter reparents the existing stage, preserving selected companions, positions, towers and poke counters. It writes `aria-hidden` only when its value changes so its own observer cannot repeatedly trigger itself.
+
 ## Verification
 
 Unit tests cover the upstream pixel whale renderer, all 32 roster combinations through serialized native settings schemas and JSON import/export, settings casting controls, actor preservation during roster changes, native composer replacement, keyboard poke, pointer drag, cancellation and stacking. Reduced-motion tests assert that the Harness controller owns no animation timers.

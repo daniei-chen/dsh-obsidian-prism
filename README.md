@@ -1,40 +1,45 @@
+<div align="center">
+
 # DSH Obsidian Prism
 
 English | [中文](README.zh.md)
 
-**A native optical theme for DeepSeek Harness.** Prism adds light, materials, motion, and a pixel whale to the workspace you already use.
+**Horizon light, pixel companions, and a native conversation layout for DeepSeek Harness.**
 
-[Quick start](#run) · [Cloud development](#cloud) · [What’s inside](#highlights) · [Development status](#development-status) · [Credits](#attribution-and-license)
+[Download v0.0.1](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.1) · [Install](#run) · [Highlights](#highlights) · [Run from source](#run-from-source)
 
-This independent community project is based on **Obsidian Prism by RMvdesi** and the supplied DeepSeek Harness port. It continues to evolve in this repository, with a focus on the native Harness experience. [Original Obsidian Prism](https://github.com/RMvdesi/obsidian-prism)
+**v0.0.1 · Harness plugin · GPL-3.0-only**
 
-![Prism home with the native Harness workspace, composer, horizon glow, and pixel whale](docs/assets/readme/home.png)
+</div>
 
-*Home preview captured from the local mock application.*
+![Prism home showing the centered title, pixel companions, and bottom horizon light](docs/assets/readme/prism-home.jpg)
+
+*Captured in DeepSeek Harness with an isolated local demo profile.*
 
 ## Highlights
 
-| Feature | What you can do |
+| | In Harness |
 | --- | --- |
-| **Optical theme** | Choose from four dark and light looks. Tune typography, ambient light, motion, and optional wallpaper in **Settings → Prism**. |
-| **Native model controls** | Choose Flash, Pro, or a configured provider in the Harness menu. The reasoning slider fills from blue to violet as effort rises. |
-| **Context and usage** | Open the context meter to see used and remaining capacity, cache, and speed. A pixel whale swims gently to the right behind a crest that marks the latest sampled occupancy. Requires a host that declares the context seat; Harness `0.2.2-rc.5` does not, so there the host keeps its own dock meter. |
-| **Companions and Home Studio** | Keep the DeepSeek-blue whale, switch to the crab, cat, dragon or companion crew, or open the optional dashboard above the composer. The pets retain upstream click, hold, drag, throw and stacking behavior. |
-| **Harness integration** | Keep the familiar sidebar, workspaces, conversation layout, and permission controls. Manage Prism from the native Settings screen. |
+| **Light and companions** | New conversations have a glyph ripple and horizon glow. Sent messages use a softer glow. Companions keep their positions and stacks when you switch conversations. |
+| **Conversation layout** | Read on white beside a neutral project sidebar. Use the round markers to jump between turns and the top-right menu to open the trace or statistics. |
+| **Models and usage** | Open model selection to see the current provider’s models and reasoning level. Inspect generation speed, cache hits, and context usage from the composer. |
+| **Native tools** | Harness manages projects, access modes, and the right-side tools. Select Auto review from the composer when the native reviewer is enabled. |
 
-| Reasoning effort | Context with the whale |
-| --- | --- |
-| ![Reasoning effort slider in the native model menu](docs/assets/readme/effort-slider.png) | ![Pixel whale marking 43.6% context occupancy](docs/assets/readme/context-whale.png) |
+![Prism conversation showing project navigation, turn markers, and inline usage](docs/assets/readme/prism-chat.jpg)
 
-[Watch the whale swim in the mock application](docs/assets/readme/context-whale-motion.gif)
+| Models and reasoning | Clear usage details | Compact native actions |
+| :---: | :---: | :---: |
+| ![Current-provider model list and reasoning slider](docs/assets/readme/prism-models.jpg) | ![Cache hit rate with recorded token counts](docs/assets/readme/prism-cache.jpg) | ![White, localized add menu](docs/assets/readme/prism-add.jpg) |
 
 <a id="run"></a>
 
-## Install into an existing Harness
+## Install and update
 
-Download `dsh-obsidian-prism-0.0.1-rc.7.tgz` from [GitHub Releases](https://github.com/daniei-chen/dsh-obsidian-prism/releases) and install it through the existing Harness plugin manager. The external plugin targets Harness `0.2.2-rc.5` and contributes **Settings → Prism Theme**. Its release card checks for and installs verified updates in place through the native plugin manager. [Installation and update instructions](plugin/README.md)
+1. In **Plugins → Add Plugin**, enter the release `.tgz` URL or choose a downloaded copy. The verified host version is Harness `0.2.2-rc.5`. [Download the plugin](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.1/dsh-obsidian-prism-0.0.1.tgz)
+2. Enable **Prism Theme** and open **Settings → Prism Theme** to adjust color, motion, and companions.
+3. Open **Plugins → Prism Theme** or **Settings → Prism Theme** to check for updates. When a release is available, choose **Install update** to upgrade in place. [Installation and compatibility](plugin/README.md)
 
-The `rc.1` and `rc.2` ZIP files are standalone application previews. Use the `rc.7` plugin tarball for integration with your existing app. A local file or GitHub tarball installation can install the next verified tarball from the release card; npm version discovery is not available for that source.
+<a id="run-from-source"></a>
 
 ## Run from source
 
@@ -81,10 +86,16 @@ To verify a packed build, follow the pack steps in the [retained Harness workflo
 
 ## Development status
 
-This is an actively maintained source preview. [Prism status](PRISM-STATUS.zh.md) records verification commands, release details and host boundaries. Online thought translation uses Google GTX. Quota information depends on provider data. [Theme package and configuration](packages/client/ui-prism/README.md)
+GitHub Releases distributes the plugin, and this checkout contains the development workspace. [Prism status](PRISM-STATUS.zh.md) records verification commands, release details and host boundaries. Online thought translation uses Google GTX. Quota information depends on provider data. [Theme package and configuration](packages/client/ui-prism/README.md)
 
 ## Attribution and license
 
-Original design and implementation by RMvdesi, Copyright © 2026. This edition adapts the original theme for DeepSeek Harness and continues independent development here. [Obsidian Prism upstream](https://github.com/RMvdesi/obsidian-prism) · [Original notices](NOTICE.upstream)
+This is an independently maintained adaptation of **RMvdesi’s Obsidian Prism** for **DeepSeek Harness**. It is not an official release of either upstream project.
 
-The Prism adaptation and assembled derivative are GPL-3.0-only. The included Harness source retains its MIT notice, and vendored components retain their individual licenses. [GPL-3.0-only](LICENSE) · [Project notice](NOTICE) · [Theme notices](packages/client/ui-prism/NOTICE) · [Harness MIT notice](LICENSE.harness)
+| Project | Relationship |
+| --- | --- |
+| [Obsidian Prism](https://github.com/RMvdesi/obsidian-prism) | Original design, optical effects, pixel artwork, and companion rig. Copyright © 2026 RMvdesi, GPL-3.0-only. Pinned upstream revisions and adaptation notices are recorded in [NOTICE](NOTICE). |
+| DeepSeek Harness | Native application, plugin APIs, models, projects, permissions, and tools. The retained development workspace follows its [MIT notice](LICENSE.harness) and [upstream guide](README.harness.md). The downloadable Prism plugin runs inside an existing Harness installation. |
+| DSH Obsidian Prism | Harness adapters, conversation layout, persistent effects and companions, native statistics, and the GitHub update channel maintained in this repository. |
+
+The Prism adaptation and assembled derivative are GPL-3.0-only. Individual upstream components retain their notices. [License](LICENSE) · [Original notices](NOTICE.upstream) · [Theme notices](packages/client/ui-prism/NOTICE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

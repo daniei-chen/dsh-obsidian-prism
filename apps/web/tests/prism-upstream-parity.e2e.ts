@@ -189,9 +189,9 @@ describe('web e2e: Prism native model catalog and whale habitat', () => {
     const scenery = page.locator('[data-prism-habitat-select]')
     for (const mode of ['lamp', 'lantern', 'candle', 'campfire', 'crystal', 'starjar', 'cactus', 'hourglass', 'coffee', 'books', 'vinyl', 'off', 'auto']) {
       await saveSetting('mascotHabitat', mode, () => scenery.selectOption(mode))
-      if (mode === 'off') expect(await page.locator('.ag-v2-habitat-prop').count()).toBe(0)
-      else if (mode === 'auto') expect(await page.locator('.ag-v2-habitat-prop').getAttribute('data-habitat-mode')).not.toBe('auto')
-      else await expect.poll(() => page.locator('.ag-v2-habitat-prop').getAttribute('data-habitat-mode')).toBe(mode)
+      if (mode === 'off') await expect.poll(() => page.locator('[data-composer-card] .ag-v2-habitat-prop').isVisible()).toBe(false)
+      else if (mode === 'auto') expect(await page.locator('[data-composer-card] .ag-v2-habitat-prop').getAttribute('data-habitat-mode')).not.toBe('auto')
+      else await expect.poll(() => page.locator('[data-composer-card] .ag-v2-habitat-prop').getAttribute('data-habitat-mode')).toBe(mode)
     }
     await saveSetting('mascotHabitat', 'crystal', () => scenery.selectOption('crystal'))
     await closeSettings()
@@ -199,13 +199,18 @@ describe('web e2e: Prism native model catalog and whale habitat', () => {
       await page.setViewportSize(viewport)
       if (viewport.width <= 600) await expect.poll(() => page.locator('[data-sidebar-root]').getAttribute('data-sidebar-collapsed')).toBe('true')
       await expect.poll(() => page.locator('[data-app-frame]').evaluate(el => el.getAnimations().some(animation => animation.playState === 'running'))).toBe(false)
-      await expect.poll(() => page.locator('.ag-v2-habitat-prop').evaluate(el => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth === 24)).toBe(true)
+      await expect.poll(() => page.locator('[data-composer-card] .ag-v2-habitat-prop').evaluate(async (el) => {
+        const image = new Image()
+        image.src = getComputedStyle(el).backgroundImage.slice(5, -2)
+        await image.decode()
+        return image.naturalWidth === 24 && image.naturalHeight === 30
+      })).toBe(true)
       expect(await page.locator('[data-composer-workspace-row] button').evaluateAll(buttons => buttons.every((button) => {
         const box = button.getBoundingClientRect()
         const target = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
         return target === button || button.contains(target)
       }))).toBe(true)
-      const prop = await page.locator('.ag-v2-habitat-prop').boundingBox()
+      const prop = await page.locator('[data-composer-card] .ag-v2-habitat-prop').boundingBox()
       expect(prop).not.toBeNull()
       expect(prop!.x).toBeGreaterThanOrEqual(0)
       expect(prop!.x + prop!.width).toBeLessThanOrEqual(viewport.width)
@@ -213,7 +218,7 @@ describe('web e2e: Prism native model catalog and whale habitat', () => {
     }
     await page.reload()
     await page.locator('[data-composer-root]').waitFor()
-    await expect.poll(() => page.locator('.ag-v2-habitat-prop').getAttribute('data-habitat-mode')).toBe('crystal')
+    await expect.poll(() => page.locator('[data-composer-card] .ag-v2-habitat-prop').getAttribute('data-habitat-mode')).toBe('crystal')
     expect(await page.locator('.ag-cs-ripple-canvas').count()).toBe(0)
     expect(errors).toEqual([])
   })
@@ -225,8 +230,8 @@ describe('web e2e: Prism native model catalog and whale habitat', () => {
     const scenery = page.locator('[data-prism-habitat-select]')
     await saveSetting('mascotHabitat', 'lamp', () => scenery.selectOption('lamp'))
     await closeSettings()
-    const lamp = page.locator('.ag-v2-habitat-frame[data-habitat-light="warm"]')
-    await lamp.locator('[data-habitat-mode="lamp"]').waitFor()
+    const lamp = page.locator('[data-composer-card] .ag-v2-habitat-prop[data-habitat-light="warm"][data-habitat-mode="lamp"]')
+    await lamp.waitFor()
     const readLight = () => lamp.evaluate((node) => {
       const readLayer = (pseudo: string) => {
         const css = getComputedStyle(node, pseudo)
@@ -237,7 +242,7 @@ describe('web e2e: Prism native model catalog and whale habitat', () => {
         }
       }
       return {
-        haloStrength: getComputedStyle(node).getPropertyValue('--ag-habitat-halo-core').trim(),
+        haloStrength: getComputedStyle(node).getPropertyValue('--ag-prism-ha0').trim(),
         glow: readLayer('::before'), floor: readLayer('::after'),
       }
     })
@@ -266,7 +271,7 @@ describe('web e2e: Prism native model catalog and whale habitat', () => {
     await openSettings('workspace')
     await saveSetting('mascotHabitat', 'cactus', () => scenery.selectOption('cactus'))
     await closeSettings()
-    const cactus = page.locator('.ag-v2-habitat-frame:has([data-habitat-mode="cactus"])')
+    const cactus = page.locator('[data-composer-card] .ag-v2-habitat-prop[data-habitat-mode="cactus"]')
     expect(await cactus.evaluate(node => getComputedStyle(node, '::before').content)).toBe('none')
     await compareOrRefreshGolden(join(REPO_ROOT, 'apps/web/tests/snapshots/prism-context-details/habitat-light.expected.json'),
       JSON.stringify({ dark, light }, null, 2), webSnapshotMode())
@@ -288,7 +293,9 @@ describe('web e2e: Prism native model catalog and whale habitat', () => {
     const wave = ocean.locator('[data-prism-context-wave]')
     const whale = ocean.locator('[data-prism-context-whale]')
     const summary = card.locator('strong').first()
-    const depth = await ocean.evaluate(el => Number.parseFloat((el as HTMLElement).style.getPropertyValue('--prism-depth')))
+    const readDepth = () => ocean.evaluate(el => Number.parseFloat((el as HTMLElement).style.getPropertyValue('--prism-depth')))
+    await expect.poll(readDepth).toBeGreaterThanOrEqual(43.6)
+    const depth = await readDepth()
     expect(depth).toBeGreaterThanOrEqual(43.6)
     expect(depth).toBeLessThan(44)
     const text = await summary.innerText()

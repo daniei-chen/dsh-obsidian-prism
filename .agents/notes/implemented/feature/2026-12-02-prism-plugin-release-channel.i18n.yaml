@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-02-prism-plugin-release-channel.md
-2026-12-02-prism-plugin-release-channel.md: 6d3c29939bc7ef7d99444516157d10aafa4a5d16
-2026-12-02-prism-plugin-release-channel.zh.md: e56b9355a1d4a4974f224d599f670f418b98fe3e
+2026-12-02-prism-plugin-release-channel.md: 883d4c4090358dc06b6eee9ac1dcb793042c75e4
+2026-12-02-prism-plugin-release-channel.zh.md: 622b0638e0984958438208a543f40017a9dd5233

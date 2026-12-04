@@ -1,0 +1,30 @@
+/* The host still owns the portal, anchoring, dismissal and extension options. */
+html[data-ag-prism-native] [data-prism-model-menu] { min-width: min(316px, calc(100vw - 24px)); max-height: min(560px, calc(100dvh - 110px)); overflow-y: auto; border-radius: 14px; }
+html[data-ag-prism-native] [data-prism-model-menu] > button[role="menuitem"] { display: none; }
+[data-prism-native-model] { color: var(--dsw-alias-label-secondary); min-width: 0; font-size: 12px; }
+.prism-model-provider { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.prism-model-provider > strong { margin-left: auto; font-weight: 500; color: var(--dsw-alias-label-primary); }
+.prism-model-provider:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.prism-model-panel { padding-bottom: 4px; }
+.prism-model-section-label { display: block; padding: 5px 8px 3px; color: var(--dsw-alias-label-tertiary); font-size: 11px; }
+.prism-model-list { display: flex; flex-direction: column; max-height: min(268px, 38vh); overflow-y: auto; padding: 1px; gap: 1px; }
+.prism-model-list > button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 6px 8px; border: 0; border-radius: 8px; background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.prism-model-list > button:hover, .prism-model-list > button[aria-checked="true"] { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-interactive-bg-hover); }
+.prism-model-list > button:disabled { cursor: default; opacity: .5; }
+.prism-model-list svg { flex: none; opacity: .55; }
+.prism-model-list svg[data-selected="true"] { color: var(--ag-cs-accent, #669df6); opacity: 1; }
+.prism-model-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prism-model-list small { margin-left: auto; font-size: 11px; white-space: nowrap; }
+.prism-model-effort { color: var(--dsw-alias-label-secondary); font-size: 12px; font-weight: 500; }
+.prism-model-list [data-model-indicator] { flex: none; margin-left: auto; width: 16px; text-align: center; }
+.prism-model-list .prism-model-effort + [data-model-indicator] { margin-left: 0; }
+.prism-model-search { box-sizing: border-box; width: calc(100% - 12px); margin: 3px 6px 6px; padding: 6px 8px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 7px; background: transparent; color: inherit; font: inherit; }
+.prism-model-efforts { display: flex; gap: 4px; padding: 4px 8px; }
+.prism-model-efforts button, .prism-model-status button { border: 0; border-radius: 6px; padding: 4px 7px; background: var(--dsw-alias-interactive-bg-hover); color: inherit; font: inherit; cursor: pointer; }
+.prism-model-efforts button[aria-pressed="true"] { color: #9460ff; }
+.prism-model-status { display: flex; justify-content: space-between; gap: 8px; padding: 8px; font-size: 11px; color: var(--dsw-alias-label-tertiary); }
+[data-prism-native-model] .ces-ag-section { margin: 5px 1px 0; border: 1px solid #ab85ff55; border-radius: 7px; padding-top: 0; background: color-mix(in srgb, #a477ff 5%, transparent); }
+[data-prism-native-model] .ces-ag-effort-head { font-size: 13px; line-height: 18px; }
+html[data-ag-prism-native] [data-prism-native-model] .ces-ag-effort-row .ces-ag-effort-value { color: inherit; font: inherit; font-weight: 500; letter-spacing: normal; }
+[data-prism-native-model] :is(button, input):focus-visible { outline: 2px solid var(--dsw-focus-ring-color, #669df6); outline-offset: -2px; }
+[data-prism-native-model] .prism-model-provider:focus-visible { outline: 1px solid color-mix(in srgb, var(--dsw-focus-ring-color, #669df6) 35%, transparent); outline-offset: -1px; }

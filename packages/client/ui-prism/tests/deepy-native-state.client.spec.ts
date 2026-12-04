@@ -4,6 +4,7 @@ import { getByRole } from '@testing-library/dom'
 import { PendingWait, type ConversationSnapshot, type ISessions, type SessionFace, type SessionId } from '@deepseek-ai/dsh-client-runtime/client'
 import { conversationSnapshot } from '@deepseek-ai/dsh-client-test-runtime'
 import { DeepyMascotController, type DeepyMascotConfig } from '../src/client/runtime/deepy-mascot.ts'
+import type { UpstreamDualMascotStage } from '../src/client/runtime/upstream-dual-mascot-rig.js'
 
 const controllers: DeepyMascotController[] = []
 const ANIMATED: DeepyMascotConfig = { enabled: true, mascot: 'whale', habitat: 'auto', motionLevel: 'ultra', osReducedMotion: false }
@@ -122,6 +123,52 @@ afterEach(() => {
 })
 
 describe('Deepy native SessionFace state and ownership', () => {
+  it('forwards completed-run activity to the mounted actors without rebuilding the stage', () => {
+    const { card } = composer()
+    const ctrl = controller(undefined, { ...STATIC, mascot: 'quad-minis' })
+    const rig = (ctrl as unknown as { upstreamRig: UpstreamDualMascotStage }).upstreamRig
+    const notify = vi.spyOn(rig, 'notify')
+    const stage = card.querySelector('[data-mascot-stage]')
+    ctrl.notify('complete', { durationMs: 1200 })
+    expect(notify).toHaveBeenCalledWith('complete', { durationMs: 1200 })
+    expect(card.querySelector('[data-mascot-stage]')).toBe(stage)
+  })
+
+  it('does not emit owned aria-hidden mutations during repeated steady-state synchronization', () => {
+    const { card } = composer()
+    const ctrl = controller(undefined, { ...STATIC, mascot: 'quad-minis' })
+    const observer = new MutationObserver(() => {})
+    observer.observe(card, { attributes: true, subtree: true, attributeFilter: ['aria-hidden'] })
+    for (let index = 0; index < 10; index++) ctrl.syncStageState()
+    expect(observer.takeRecords()).toEqual([])
+    observer.disconnect()
+  })
+
+  it('preserves a user-built tower, positions and poke state across replacement cards and a route gap', () => {
+    const first = composer()
+    const ctrl = controller(undefined, { ...STATIC, mascot: 'quad-minis' })
+    const rig = (ctrl as unknown as { upstreamRig: UpstreamDualMascotStage }).upstreamRig
+    expect(rig.stackOnto('whale', 'clawd')).toBe(true)
+    expect(rig.stackOnto('cat', 'whale')).toBe(true)
+    rig.poke('dragon')
+    const stage = first.card.querySelector('[data-mascot-stage]')
+    const actors = [...first.card.querySelectorAll('[data-mascot-id]')]
+    const before = rig.getLayoutSnapshot()
+    first.seat.remove()
+    ctrl.syncStageState()
+    expect(ctrl.isSleeping()).toBe(true)
+    const next = composer()
+    ctrl.syncStageState()
+    expect(next.card.querySelector('[data-mascot-stage]')).toBe(stage)
+    expect([...next.card.querySelectorAll('[data-mascot-id]')]).toEqual(actors)
+    expect((ctrl as unknown as { upstreamRig: UpstreamDualMascotStage }).upstreamRig).toBe(rig)
+    const after = rig.getLayoutSnapshot()
+    expect(after.towers).toEqual(before.towers)
+    expect(after.actors?.map(({ id, stackedOn, pokeCount }) => ({ id, stackedOn, pokeCount })))
+      .toEqual(before.actors?.map(({ id, stackedOn, pokeCount }) => ({ id, stackedOn, pokeCount })))
+    expect(ctrl.isSleeping()).toBe(false)
+  })
+
   it('retains all four companions and mini crabs through sending, completion, pending input, and session changes', () => {
     const { card } = composer()
     const first = nativeSession('a')

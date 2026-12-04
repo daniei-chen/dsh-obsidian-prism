@@ -35,7 +35,7 @@ vi.mock('../src/client/runtime/conv-aura-controller.ts', () => ({ ConvAuraContro
 vi.mock('../src/client/runtime/model-glyphs.ts', () => ({ ModelGlyphController: Base }))
 vi.mock('../src/client/runtime/effort-slider.ts', () => ({ EffortSliderController: Base }))
 
-const offSettings: PrismSettings = { ...DEFAULT_PRISM_SETTINGS, contextMenu: false, omniModule: 'off', thoughtTranslate: 'off' }
+const offSettings: PrismSettings = { ...DEFAULT_PRISM_SETTINGS, contextMenu: false, omniModule: 'off', thoughtTranslate: 'off', effortSliderModule: 'off' }
 const active = new Set<PrismEngines>()
 const modules: Record<string, unknown> = {
   'context-menu': contextMenuFactory, 'inline-diff': diffFactory, omni: omniFactory,

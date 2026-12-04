@@ -25,6 +25,7 @@ export interface UpstreamMascotLayoutSnapshot {
 
 /** Mounted upstream companion stage controlled by the Harness adapter. */
 export interface UpstreamDualMascotStage {
+  notify(event: string, payload?: Record<string, unknown>): void
   setState(next: {
     mascot?: string
     streaming?: boolean

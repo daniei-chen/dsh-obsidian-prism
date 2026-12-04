@@ -51,6 +51,9 @@ export interface PrismEngineOptions {
   getSessions: () => ISessions | undefined
   getWorkspaceRoot: () => string | undefined
   hasActiveSession: () => boolean
+  getActiveSessionId?: () => string | undefined
+  /** External Harness adapter; embedded hosts retain their own DOM and animation lifecycle. */
+  nativeHost?: boolean
   isStreamingActive: () => boolean
   betaState: PrismBetaEngineState
 }
@@ -99,17 +102,25 @@ export class PrismEngines {
     const observeDom = this.domObservation?.subscribe
     this.localeCode = localeCode
     this.inkStream = new InkStreamController(doc, observeDom)
-    this.motionChoreography = new MotionChoreographyController(doc, observeDom)
+    const nativeHost = options.nativeHost === true
+    this.motionChoreography = new MotionChoreographyController(doc, observeDom, nativeHost ? {
+      homeBurst: (rect) => { this.homeRipple.triggerLiftoffBurst(rect) },
+      homeReturn: () => { this.homeRipple.triggerTideSwell() },
+      conversationEbb: (now) => { this.convAura.triggerLiftoffEbb(now) },
+      conversationStart: () => { this.convAura.triggerStart() },
+      notifyMascot: (event, payload) => { this.deepyMascot.notify(event, payload) },
+    } : undefined)
     this.smoothCaret = new SmoothCaretController(doc)
-    this.rimCanvas = new PrismRimCanvasController(doc, true)
+    this.rimCanvas = new PrismRimCanvasController(doc, true, observeDom)
     this.workbench = new WorkbenchEnhancer(settings, localeCode, doc, win, observeDom)
     this.hostI18n = new HostI18nRuntime(doc, observeDom)
-    this.deepyMascot = new DeepyMascotController(doc, getSessions, observeDom)
-    this.homeRipple = new HomeRippleController(doc, observeDom, getSessions, true)
-    this.convAura = new ConvAuraController(doc, getSessions, observeDom, true)
+    const getActiveSessionId = options.getActiveSessionId
+    this.deepyMascot = new DeepyMascotController(doc, getSessions, observeDom, getActiveSessionId)
+    this.homeRipple = new HomeRippleController(doc, observeDom, getSessions, nativeHost)
+    this.convAura = new ConvAuraController(doc, getSessions, observeDom, nativeHost, getActiveSessionId)
     this.modelGlyphs = new ModelGlyphController(doc, observeDom)
     this.effortSlider = new EffortSliderController(doc)
-    this.effortMenu = new EffortMenuBridge({ doc, enabled: false, label: '', reduceMotion: false, material: 'starfield' })
+    this.effortMenu = new EffortMenuBridge({ doc, observeDom, enabled: false, label: '', reduceMotion: false, material: 'starfield' })
     this.contextMenu = new ConditionalController<ContextMenuBtwConfig, ContextMenuBtwController>(
       { enabled: false, localeCode, hasActiveSession, doc, win }, { load: () => this.loadFactory('context-menu') },
       { release: (controller) => { controller.configure({ enabled: false }) }, onLoadError: options.onModuleError },

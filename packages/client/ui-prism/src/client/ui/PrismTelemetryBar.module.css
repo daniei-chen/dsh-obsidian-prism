@@ -12,7 +12,7 @@
 .inlineTelemetry {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 5px;
   height: 28px;
   padding: 0 3px;
   border: 0;
@@ -22,7 +22,17 @@
   font-size: 11px;
   white-space: nowrap;
   cursor: pointer;
+  border-radius: 6px;
+  transition: background-color 140ms ease, color 140ms ease;
 }
+
+.inlineTelemetry:hover, .inlineTelemetry[aria-expanded="true"] { background: var(--dsw-alias-interactive-bg-hover); }
+.inlineRate { display: inline-flex; align-items: baseline; gap: 3px; }
+.inlineRate strong { font-weight: 600; }
+.inlineRate small, .metaValue small { font-size: 9px; font-weight: 400; color: var(--dsw-alias-label-tertiary); }
+.cacheTrigger { gap: 4px; }
+.cacheTrigger > span:not(.inlineDivider) { color: var(--dsw-alias-label-tertiary); font-size: 10px; }
+.cacheTrigger strong { font-weight: 600; }
 
 .inlineTelemetry:focus-visible,
 .nativeTrigger:focus-visible {
@@ -38,6 +48,23 @@
 .inlineDivider {
   color: var(--dsw-alias-label-tertiary);
 }
+
+.metricHero { display: flex; align-items: baseline; gap: 6px; padding: 6px 0 8px; }
+.metricHero strong { font-size: 30px; font-weight: 550; letter-spacing: -.055em; line-height: 1.1; }
+.metricHero > span { font-size: 11px; color: var(--dsw-alias-label-tertiary); }
+.cacheTrack { height: 5px; margin-bottom: 8px; border-radius: 6px; background: var(--dsw-alias-interactive-bg-hover); overflow: hidden; }
+.cacheTrack > span { display: block; height: 100%; border-radius: inherit; background: #8b73ea; }
+.speedCard[data-prism-metrics-only], .popoverCard[data-prism-metrics-only] { width: 308px; padding: 16px; border-color: color-mix(in srgb, var(--dsw-alias-label-primary) 10%, transparent); border-radius: 14px; gap: 8px; }
+:is(.speedCard, .popoverCard)[data-prism-metrics-only] .headingTitle { font-size: 14px; font-weight: 600; }
+:is(.speedCard, .popoverCard)[data-prism-metrics-only] .metaRow { min-height: 29px; font-size: 13px; color: var(--dsw-alias-label-secondary); }
+:is(.speedCard, .popoverCard)[data-prism-metrics-only] .metaValue { color: var(--dsw-alias-label-primary); font-weight: 550; }
+.speedCard[data-prism-metrics-only] .metaRow + .metaRow { border-top: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent); }
+.popoverCard[data-prism-metrics-only] .pvMain { gap: 12px; }
+.popoverCard[data-prism-metrics-only] .summary { padding: 10px 12px; border-radius: 9px; gap: 5px; background: var(--dsw-alias-interactive-bg-hover); }
+.popoverCard[data-prism-metrics-only] .summary .metricHero { padding: 0; }
+.popoverCard[data-prism-metrics-only] .contextDetails { gap: 3px; border-top: 1px solid var(--dsw-alias-border-l1); padding-top: 8px; }
+:global(html[data-ag-cs-theme="light"]) .speedCard[data-prism-metrics-only],
+:global(html[data-ag-cs-theme="light"]) .popoverCard[data-prism-metrics-only] { background: #fff; box-shadow: 0 8px 32px #0000000f, 0 2px 8px #00000005; }
 
 @container (max-width: 600px) {
   .inlineCache,

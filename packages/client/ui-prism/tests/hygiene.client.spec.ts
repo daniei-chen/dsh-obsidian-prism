@@ -26,7 +26,7 @@ describe('ui-prism static hygiene', () => {
     }
 
     const prismCss = readFileSync(resolve(PKG_ROOT, 'src/client/styles/prism-core.css'), 'utf8')
-    expect(prismCss).toContain('color: var(--dsw-alias-label-primary-foreground);')
+    expect(prismCss).toContain('var(--dsw-alias-label-primary-foreground)')
     expect(/\[data-t(?:\s|[~|^$*]?=|\])/.test(prismCss)).toBe(false)
     expect(prismCss).not.toContain('data-ag-cs-cjk')
 

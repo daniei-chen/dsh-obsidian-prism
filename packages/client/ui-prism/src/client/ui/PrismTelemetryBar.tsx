@@ -45,7 +45,7 @@ export type PrismTelemetryBarProps =
   & InjectFace<PrismTelemetryInjected>
 
 type ContextView = 'ocean' | 'bar'
-type OpenCardKind = 'none' | 'speed' | 'context'
+type OpenCardKind = 'none' | 'speed' | 'context' | 'cache'
 
 const SLICE_PALETTES = {
   cobaltDark: ['#1b49b2', '#3186ff', '#5cc6fc'],
@@ -155,11 +155,14 @@ export function PrismTelemetryView({
   running,
   composerPhase,
   emptyComposer,
+  illustratedContext = true,
 }: Pick<PrismTelemetryBarProps, 'sessionId' | 'useProjection' | 'inputActions' | 'useStore' | 'useUsage'> & {
   nodes: Parameters<typeof deriveSessionTelemetry>[0]['nodes']
   running: boolean
   composerPhase: string
   emptyComposer: boolean
+  /** Older embedded hosts may retain the optional ocean; the native plugin uses metrics only. */
+  illustratedContext?: boolean
 }) {
   const settings = useStore(s => s.settings)
   const locale = useStore(s => s.localeCode)
@@ -176,7 +179,8 @@ export function PrismTelemetryView({
 
   const usage = useUsage(snapshot => snapshot)
 
-  const [contextView, setContextView] = useState<ContextView>(() => readStoredContextView())
+  const [storedContextView, setContextView] = useState<ContextView>(() => readStoredContextView())
+  const contextView = illustratedContext ? storedContextView : 'bar'
   const [openCard, setOpenCard] = useState<OpenCardKind>('none')
   const [hoveredSlice, setHoveredSlice] = useState<number>(-1)
   const [selectedQuotaGroupId, setSelectedQuotaGroupId] = useState<string>('')
@@ -337,6 +341,9 @@ export function PrismTelemetryView({
 
   const showQuotaSection = quotaGroups.length > 0 || telemetry.subagents > 0
   const cachePctText = formatCacheHitRate(telemetry.cacheHitRate)
+  const rate = formatTpsRate(telemetry.latestTps ?? telemetry.tps)
+  const inputTokens = tokenUsage === undefined ? null
+    : tokenUsage.uncachedInputTokens + tokenUsage.cacheReadTokens + tokenUsage.cacheWriteTokens
 
   return (
     <div
@@ -347,6 +354,7 @@ export function PrismTelemetryView({
       data-ag-prism-fallback="1"
       data-ag-prism-owned="1"
       data-prism-context-view={contextView}
+      data-prism-metrics-only={illustratedContext ? undefined : ''}
       data-pv-warn={hasOccupancy && telemetry.warning ? '1' : undefined}
       data-pv-crit={hasOccupancy && telemetry.critical ? '1' : undefined}
       onKeyDown={(event) => {
@@ -368,10 +376,15 @@ export function PrismTelemetryView({
         aria-expanded={openCard === 'speed'}
         onClick={(event) => { openerRef.current = event.currentTarget; toggleCard('speed') }}
       >
-        <span className={css.inlineRate}>{formatTpsRate(telemetry.latestTps ?? telemetry.tps)}</span>
-        <span className={css.inlineDivider} aria-hidden="true">·</span>
-        <span className={css.inlineCache}>{t('vialChipCache')} <strong>{cachePctText}</strong></span>
+        <span className={css.inlineRate}>{illustratedContext ? rate : <><strong>{rate.replace(' tok/s', '')}</strong>{rate.includes('tok/s') && <small>tok/s</small>}</>}</span>
+        {illustratedContext && <><span className={css.inlineDivider} aria-hidden="true">·</span>
+          <span className={css.inlineCache}>{t('vialChipCache')} <strong>{cachePctText}</strong></span></>}
       </button>
+      {!illustratedContext && <button type="button" className={clsx(css.inlineTelemetry, css.cacheTrigger)} data-ag-prism-inline-telemetry=""
+        aria-label={`${t('homeKpiCacheRate')} ${cachePctText}`} aria-haspopup="dialog" aria-expanded={openCard === 'cache'}
+        onClick={(event) => { openerRef.current = event.currentTarget; toggleCard('cache') }}>
+        <span className={css.inlineDivider} aria-hidden="true">·</span><span>{t('vialChipCache')}</span><strong>{cachePctText}</strong>
+      </button>}
       <button
         ref={triggerRef}
         type="button"
@@ -389,25 +402,26 @@ export function PrismTelemetryView({
           style={hasOccupancy ? { ['--used-angle' as string]: usedAngle } : undefined}
           aria-hidden="true"
         />
-        {hasOccupancy && <span className={css.inlinePercent}>{usedPercent}</span>}
+        <span className={css.inlinePercent}>{hasOccupancy ? usedPercent : illustratedContext ? null : '—'}</span>
       </button>
 
       {openCard === 'speed' && createPortal(
-        <div ref={panelRef} tabIndex={-1} id="speed-card" className={css.speedCard} style={panelPosition ?? { visibility: 'hidden' }} role="dialog" aria-label={t('vialCardSpeedTitle')}>
+        <div ref={panelRef} tabIndex={-1} id="speed-card" data-prism-metrics-only={illustratedContext ? undefined : ''} className={css.speedCard} style={panelPosition ?? { visibility: 'hidden' }} role="dialog" aria-label={t('vialCardSpeedTitle')}>
           <div className={css.heading}>
             <h2 className={css.headingTitle}>{t('vialCardSpeedTitle')}</h2>
             <button type="button" className={css.pvBtn} onClick={() => { toggleCard('context') }}>
               {t('vialCardContextWindow')}
             </button>
           </div>
+          {!illustratedContext && <div className={css.metricHero}><strong>{rate.replace(' tok/s', '')}</strong>{rate.includes('tok/s') && <span>tok/s</span>}</div>}
           <div className={css.metaRow}>
             <span>{t('vialCardTtft')}</span>
             <span className={css.metaValue}>{formatTtftSeconds(telemetry.ttftSeconds)}</span>
           </div>
-          <div className={css.metaRow}>
+          {illustratedContext && <div className={css.metaRow}>
             <span>{t('vialCardLatestRate')}</span>
             <span className={css.metaValue}>{formatTpsRate(telemetry.latestTps ?? telemetry.tps)}</span>
-          </div>
+          </div>}
           <div className={css.metaRow}>
             <span>{t('homeKpiTokens')}</span>
             <span className={css.metaValue}>{formatTelemetryTokens(telemetry.totalTokens)}</span>
@@ -416,6 +430,18 @@ export function PrismTelemetryView({
             <span>{t('vialChipCache')}</span>
             <span className={css.metaValue}>{cachePctText}</span>
           </div>
+        </div>, document.body,
+      )}
+
+      {openCard === 'cache' && createPortal(
+        <div ref={panelRef} tabIndex={-1} id="cache-card" data-prism-metrics-only="" className={css.speedCard}
+          style={panelPosition ?? { visibility: 'hidden' }} role="dialog" aria-label={t('homeKpiCacheRate')}>
+          <div className={css.heading}><h2 className={css.headingTitle}>{t('homeKpiCacheRate')}</h2></div>
+          <div className={css.metricHero}><strong>{cachePctText}</strong></div>
+          {telemetry.cacheHitRate !== null && <div className={css.cacheTrack} aria-hidden="true"><span style={{ width: `${telemetry.cacheHitRate * 100}%` }} /></div>}
+          <div className={css.metaRow}><span>{t('homeModelColCache')}</span><span className={css.metaValue}>{formatTelemetryTokens(tokenUsage?.cacheReadTokens)} <small>tok</small></span></div>
+          <div className={css.metaRow}><span>{t('homeModelColInput')}</span><span className={css.metaValue}>{formatTelemetryTokens(inputTokens)} <small>tok</small></span></div>
+          <div className={css.metaRow}><span>{t('homeModelColOutput')}</span><span className={css.metaValue}>{formatTelemetryTokens(tokenUsage?.outputTokens)} <small>tok</small></span></div>
         </div>, document.body,
       )}
 
@@ -429,6 +455,7 @@ export function PrismTelemetryView({
           role="dialog"
           aria-label={t('vialCardContextWindow')}
           data-prism-context-view={contextView}
+          data-prism-metrics-only={illustratedContext ? undefined : ''}
         >
           <div className={css.pvMain}>
             <div className={css.heading}>
@@ -446,7 +473,7 @@ export function PrismTelemetryView({
                 >
                   /compact
                 </button>}
-                <button
+                {illustratedContext && <button
                   type="button"
                   className={css.pvBtn}
                   data-mode={contextView}
@@ -454,26 +481,33 @@ export function PrismTelemetryView({
                   onClick={toggleContextView}
                 >
                   {t('contextOceanView')}
-                </button>
+                </button>}
               </span>
             </div>
 
-            <div className={css.summary}>
+            {illustratedContext ? <div className={css.summary}>
               <strong>{hasOccupancy ? `${usedPercent} ${t('vialCardUsed')} · ${freePercent} ${t('vialCardFree')}` : missingContext}</strong>
               {hasOccupancy && <span>{`${rightReadout} tok`}</span>}
               {!hasOccupancy && hasUse && <span>{`${formatTelemetryTokens(reportedTokens)} tok · ${t('vialCardUsed')}`}</span>}
-            </div>
+            </div> : <div className={css.summary}>
+              {hasOccupancy ? <>
+                <div className={css.metricHero}><strong>{usedPercent}</strong><span>{t('vialCardUsed')}</span></div>
+                <span>{`${rightReadout} tok · ${freePercent} ${t('vialCardFree')}`}</span>
+              </> : <>
+                {hasUse && <div className={css.metricHero}><strong>{formatTelemetryTokens(reportedTokens)}</strong><span>{`tok · ${t('vialCardUsed')}`}</span></div>}
+                <strong>{missingContext}</strong>
+              </>}
+            </div>}
 
-            {contextView === 'ocean' && (
+            {illustratedContext && hasOccupancy && contextView === 'ocean' && (
               <div
                 aria-hidden="true"
                 className={css.ocean}
                 data-prism-context-ocean=""
-                data-context-unavailable={hasOccupancy ? undefined : '1'}
                 data-motion={effectiveMotion}
                 data-calm={telemetry.usedFraction < 0.1 ? '1' : undefined}
                 data-critical={telemetry.critical ? '1' : undefined}
-                style={hasOccupancy ? { '--prism-depth': `${telemetry.usedFraction * 100}%` } as CSSProperties : undefined}
+                style={{ '--prism-depth': `${telemetry.usedFraction * 100}%` } as CSSProperties}
               >
                 <div className={css.oceanWater} data-prism-context-wave="">
                   <span className={css.oceanWake} />
@@ -518,10 +552,10 @@ export function PrismTelemetryView({
                 })}
                 <i className={css.pvTh} data-ag-pulse-threshold="85" aria-hidden="true" />
               </div>
-              <div className={css.pvTl}>
+              {illustratedContext && <div className={css.pvTl}>
                 <span data-ag-pulse-telemetry-left="">{leftReadout}</span>
                 <span>{rightReadout}</span>
-              </div>
+              </div>}
             </div>}
 
             <div className={css.contextDetails}>
@@ -533,7 +567,7 @@ export function PrismTelemetryView({
                 <span>{t('vialCardSpeedTitle')}</span>
                 <span className={css.metaValue}>{formatTpsRate(telemetry.tps)}</span>
               </button>
-              <button type="button" className={clsx(css.metaRow, css.detailButton)} data-card="cache" onClick={() => { toggleCard('speed') }}>
+              <button type="button" className={clsx(css.metaRow, css.detailButton)} data-card="cache" onClick={() => { toggleCard(illustratedContext ? 'speed' : 'cache') }}>
                 <span>{t('vialChipCache')}</span>
                 <span className={css.metaValue}>{cachePctText}</span>
               </button>

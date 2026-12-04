@@ -82,6 +82,8 @@ interface NativeConvAuraController {
   unmount?: () => void
   refreshTheme?: () => void
   getInstance?: () => NativeConvAuraInstance | null
+  triggerStart?: () => void
+  triggerLiftoffEbb?: (now: number) => void
 }
 
 interface NativeConvAuraFactory {
@@ -224,6 +226,8 @@ export class ConvAuraController {
    * @param doc - Target Document instance.
    * @param getSessions - Optional getter for DSH `ctx.sessions`.
    * @param observeDom - Shared owner subscription; standalone instances observe locally.
+   * @param useNative - Use the upstream renderer and the native conversation seat.
+   * @param getActiveSessionId - Native route selection while the host keeps outgoing views mounted.
    */
   /* v8 ignore next -- SSR default document guard */
   constructor(
@@ -231,6 +235,7 @@ export class ConvAuraController {
     private readonly getSessions?: () => ISessions | undefined,
     private readonly observeDom?: PrismDomSubscribe,
     private readonly useNative = false,
+    private readonly getActiveSessionId?: () => string | undefined,
   ) {}
 
   /** Attach DOM observers and optional `ctx.sessions` subscription. */
@@ -256,7 +261,7 @@ export class ConvAuraController {
             childList: true,
             subtree: true,
             attributes: true,
-            attributeFilter: ['data-phase', 'data-content-phase', 'data-conversation-content', 'data-conversation-region', 'data-composer-stop', 'aria-busy', 'data-state', 'data-has-browser-hole'],
+            attributeFilter: ['data-phase', 'data-content-phase', 'data-conversation-session', 'data-conversation-content', 'data-conversation-region', 'data-composer-stop', 'aria-busy', 'aria-hidden', 'hidden', 'data-state', 'data-has-browser-hole'],
           } },
           { target: this.doc.documentElement, options: {
             attributes: true,
@@ -331,6 +336,21 @@ export class ConvAuraController {
       return 'idle'
     }
     return this.phase
+  }
+
+  /** Forward the upstream start pulse after native input submission. */
+  triggerStart(): void {
+    this.nativeController?.sync?.()
+    this.nativeController?.triggerStart?.()
+  }
+
+  /**
+   * Forward the upstream home-to-conversation ebb.
+   * @param now - Monotonic animation time.
+   */
+  triggerLiftoffEbb(now: number): void {
+    this.nativeController?.sync?.()
+    this.nativeController?.triggerLiftoffEbb?.(now)
   }
 
   /**
@@ -485,6 +505,8 @@ export class ConvAuraController {
       },
       isWindowFocused: () => this.doc?.hasFocus() ?? true,
       conversationViewSelector: '[data-conversation-content][data-content-phase="active"]',
+      getActiveSessionId: this.getActiveSessionId,
+      getSeatParent: (view: HTMLElement) => view.closest('[data-prism-conversation-surface]') ?? view.parentElement,
       rippleCore: upstreamRippleCoreModule,
       onRestingFrame: (canvas: HTMLCanvasElement | null, parent: HTMLElement | null, width: number, height: number) => {
         if (parent === null) return

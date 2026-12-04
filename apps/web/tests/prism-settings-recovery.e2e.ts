@@ -104,7 +104,7 @@ describe('web e2e: Prism settings recovery', () => {
     await link.waitFor()
     const href = await link.getAttribute('href')
     const version = await card.locator('[data-prism-release]').innerText()
-    const channel = await card.getByText('Preview', { exact: true }).innerText()
+    const channel = await card.getByText('Stable', { exact: true }).innerText()
     expect(href).toBe('https://github.com/daniei-chen/dsh-obsidian-prism/releases')
     expect(version).toMatch(/^v\d+\.\d+\.\d+(?:-rc\.\d+)?$/)
     expect(await link.getAttribute('rel')).toBe('noopener noreferrer')
@@ -116,7 +116,7 @@ describe('web e2e: Prism settings recovery', () => {
       return rect !== null && rect.x >= 0 && rect.x + rect.width <= 391
     }).toBe(true)
     await page.screenshot({ path: join(captures, 'plugin-release-narrow.png') })
-    const candidate = 'v0.0.1-rc.3'
+    const candidate = 'v0.0.2'
     await page.route('**/prism-api/update/check', async (route) => {
       await route.fulfill({ json: { candidate: { version: candidate, downloadUrl: `${href}/download/${candidate}/test.zip` },
         pendingVersion: null, managed: true } })
@@ -133,7 +133,7 @@ describe('web e2e: Prism settings recovery', () => {
     await themeCard.getByRole('status').filter({ hasText: candidate }).waitFor()
     expect(installRequests).toEqual([])
     await themeCard.getByRole('button', { name: 'Install update' }).click()
-    await themeCard.getByRole('status').filter({ hasText: 'Restart the app' }).waitFor()
+    await themeCard.getByRole('status').filter({ hasText: 'Restart Harness' }).waitFor()
     expect(installRequests).toEqual([candidate])
     await close()
     expect(errors).toEqual([])
@@ -369,7 +369,7 @@ describe('web e2e: Prism settings recovery', () => {
       release.resolve(undefined)
       await page.getByRole('alert').waitFor()
       await expect.poll(() => page.locator('[data-prism-accent-opt="iris"]').getAttribute('aria-pressed')).toBe('true')
-      await expect.poll(() => page.locator('[data-prism-palette-opt="obsidian"]').getAttribute('aria-pressed')).toBe('true')
+      await expect.poll(() => page.locator('[data-prism-palette-opt="host"]').getAttribute('aria-pressed')).toBe('true')
       expect(writes).toBe(1)
       await page.locator('[data-prism-palette-opt="warm"]').click()
       await expect.poll(() => peer.locator('[data-prism-palette-opt="warm"]').getAttribute('aria-pressed')).toBe('true')

@@ -1,0 +1,120 @@
+/* The native shell owns both sidebars and their browser/file/terminal entries. */
+.prism-native-frame { position: relative; display: flex; flex: 1; width: 100%; min-width: 0; min-height: 0; }
+.prism-native-greeting { position: absolute; inset: 45% 20px auto; display: flex; align-items: center; justify-content: center; gap: 10px; pointer-events: none; transform: translateY(-50%); z-index: 2; color: var(--dsw-alias-label-primary); }
+.prism-native-greeting h1 { margin: 0; font-size: clamp(20px, 2.2vw, 28px); line-height: 1.35; font-weight: 550; letter-spacing: -.035em; white-space: nowrap; }
+.prism-native-preview { align-self: center; padding: 2px 6px; border-radius: 999px; font-size: 11px; white-space: nowrap; background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-secondary); }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-original-greeting] { display: none; }
+html[data-ag-cs-style][data-ag-prism-native] [data-phase="hero"] [data-conversation-scroll] { display: flex; flex-direction: column; justify-content: flex-end; min-height: 100%; box-sizing: border-box; }
+html[data-ag-cs-style][data-ag-prism-native] [data-composer-seat] { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+html[data-ag-cs-style][data-ag-prism-native] [data-phase="hero"] [data-composer-seat] { margin-top: auto; padding-top: 64px; flex: 0 0 auto; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-home-stack] { width: 100%; max-width: 760px; min-width: 0; margin: 0 auto; padding: 0; transform: none; }
+html[data-ag-cs-style][data-ag-prism-native] [data-slot="conversation.composer.bar"] > div { min-width: 0; }
+html[data-ag-cs-style][data-ag-prism-native] [data-composer-dock] { display: none; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-tab-row] { position: absolute; width: calc(var(--prism-native-view-count, 12) * 120px + 48px); height: 1px; overflow: hidden; clip-path: inset(100%); opacity: 0; pointer-events: none; padding: 0; margin: 0; }
+html[data-ag-cs-style][data-ag-prism-native] header[data-prism-compact-header] { min-height: 46px; padding-bottom: 6px; border-bottom-color: color-mix(in srgb, var(--dsw-alias-label-primary) 4%, transparent); }
+html[data-ag-cs-style][data-ag-prism-native] [data-conversation-content] { min-width: 0; min-height: 0; }
+html[data-ag-cs-style][data-ag-prism-native] [data-composer-card] { container-type: inline-size; }
+html[data-ag-cs-style][data-ag-prism-native] [data-composer-card] > [data-ag-cs-composer-footer] { height: auto; min-height: 30px; flex-wrap: wrap; row-gap: 4px; }
+html[data-ag-cs-style][data-ag-prism-native] [data-ag-cs-composer-footer] > div { min-width: 0; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-turn-mark]::before { width: 5px; height: 5px; border-radius: 50%; transform: translateY(-50%); background: var(--dsw-alias-label-tertiary); opacity: .55; transition: opacity .18s ease, background-color .18s ease, box-shadow .18s ease; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-turn-mark][aria-current="true"]::before,
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-turn-mark]:hover::before { background: var(--ag-cs-accent, #669df6); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ag-cs-accent, #669df6) 14%, transparent); opacity: 1; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-turn-rail] { display: block; left: 8px; right: auto; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-turn-rail] [role="tooltip"] { left: calc(100% + 10px); right: auto; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-turn-mark]::before { left: 4px; right: auto; }
+.prism-round-rail { position: absolute; top: 42%; width: 28px; height: 20px; z-index: 7; }
+.prism-round-rail button { position: relative; width: 28px; height: 20px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.prism-round-rail button::before { content: ''; position: absolute; top: 50%; right: 0; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-usage-mode="compact"] [data-ag-prism-inline-telemetry] { display: none; }
+/* Neutral light chrome: only a small luminance difference separates project navigation. */
+html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] { --ag-cs-sidebar-surface: #fcfcfc; --dsw-alias-bg-base: #fff; --dsw-specific-sidebar-fill: var(--ag-cs-sidebar-surface); --prism-native-divider: #f5f5f5; }
+html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] :is([data-phase="active"], [data-phase="hero"]) { background-color: #fff; }
+html[data-ag-cs-style][data-ag-prism-native] :is([data-phase="active"], [data-phase="hero"]) [data-conversation-content] { background-color: transparent; }
+html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] header[data-prism-compact-header] { background-color: #fff; border-bottom-color: var(--prism-native-divider); }
+html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] :is([data-sidebar-root], [data-prism-sidebar-column]) { background-color: var(--ag-cs-sidebar-surface); border-right-color: var(--prism-native-divider); }
+html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] [data-prism-center-column] { border-left-color: var(--prism-native-divider); }
+html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] [data-message-bubble] { background: #fff; box-shadow: 0 2px 8px #00000003; border: 1px solid #eaeaea; }
+/* Dim only the glyphs in an existing conversation. The co-mounted horizon
+   and the upstream liftoff burst keep their own opacity. */
+html[data-ag-cs-style][data-ag-prism-native] .ag-cs-ripple-host[data-ripple-mode="conv"] .ag-cs-ripple-canvas { opacity: .18; filter: blur(.5px); }
+html[data-ag-cs-style][data-ag-prism-native] [data-turn-process] { width: fit-content; height: 28px; padding-bottom: 0; border-bottom: 0; font-family: inherit; font-size: 14px; font-weight: 400; color: var(--dsw-alias-label-tertiary); }
+html[data-ag-cs-style][data-ag-prism-native] [data-turn-process] span { font-family: inherit; font-size: inherit; font-weight: inherit; line-height: inherit; }
+html[data-ag-cs-style][data-ag-prism-native] [data-turn-process] svg { transform: rotate(-90deg); margin-left: 5px; width: 12px; height: 12px; }
+html[data-ag-cs-style][data-ag-prism-native] [data-turn-process][data-open] svg { transform: rotate(0); }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-session-ring] { position: relative; display: inline-block; flex: none; width: 14px; height: 14px; margin-left: 5px; border-radius: 50%; background: conic-gradient(#4d8dff, #9466ff, #ffad4d, #4d8dff); box-shadow: 0 0 6px #856bff44; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-session-running] { animation: prism-session-orbit 1.4s linear infinite; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-session-ring]::after { content: ''; position: absolute; inset: 2px; border-radius: inherit; background: var(--ag-cs-sidebar-surface, var(--dsw-specific-sidebar-fill)); }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-session-ring]::before { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: #669df6; z-index: 1; }
+html[data-ag-cs-style][data-ag-prism-native] [data-row-key^="session:"]:has([data-prism-session-ring]) > span:nth-child(3) > span:first-child { display: none; }
+/* Chat context stays in the native request/trace; the transcript only shows human-facing work. */
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-conversation-surface] { position: relative; isolation: isolate; }
+html[data-ag-cs-style][data-ag-prism-native] [data-phase="active"] { background-color: transparent !important; }
+html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] [data-prism-conversation-surface] { background-color: #fff; }
+html[data-ag-cs-style][data-ag-prism-native] [data-slot="main.conversation"] { --ag-cs-conv-resting-image: inherit; --ag-cs-conv-resting-size: inherit; }
+html[data-ag-cs-style][data-ag-prism-native] [data-chat-flow-kind="context"],
+html[data-ag-cs-style][data-ag-prism-native] [data-process-activity="context"],
+html[data-ag-cs-style][data-ag-prism-native] [data-chat-running] > span[aria-hidden="true"] { display: none; }
+html[data-ag-cs-style][data-ag-prism-native] [data-variant="think"] [data-disclosure-row] { box-shadow: none; border-left: 0; }
+html[data-ag-cs-style][data-ag-prism-native] [data-turn-tail] [data-clock="end"] { gap: 2px; }
+html[data-ag-cs-style][data-ag-prism-native] [data-turn-tail] [data-clock="end"] > button { width: 26px; height: 26px; padding: 5px; }
+html[data-ag-cs-style][data-ag-prism-native] [data-turn-tail] [data-clock="end"] > button svg { width: 15px; height: 15px; }
+html[data-ag-cs-style][data-ag-prism-native] [data-turn-tail] [data-clock="end"] > span { margin-left: 3px; gap: 5px; }
+html[data-ag-cs-style][data-ag-prism-native] [data-turn-tail] button[aria-haspopup="dialog"] { padding: 4px; }
+/* Flat project navigation retains the host's tree, sort, search, drag and menu owners. */
+html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-new-session] { justify-content: flex-start; min-height: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent; box-shadow: none; padding-inline: 10px; }
+html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-new-session] > span:first-child { justify-content: flex-start; gap: 9px; flex: 1; text-align: left; }
+html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-new-session] > span:first-child > span { justify-content: flex-start; width: 100%; }
+html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-new-session][data-ag-cs-icon-injected] svg[data-icon] { display: none; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-nav-scrollport] { margin-top: 0; padding-top: 0; }
+html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-new-session]:hover { background: var(--dsw-alias-interactive-bg-hover); }
+html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-root] [data-row-key^="session:"] { border-radius: 9px; min-height: 30px; }
+html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"][data-ag-cs-sidebar] [data-sidebar-root] [data-row-key^="session:"][aria-selected="true"] { background: #fff; background-color: #fff !important; background-image: none !important; box-shadow: 0 1px 5px #00000008 !important; border-color: #efefef; }
+/* The expanded native tools guide uses the same white, flat navigation language. */
+html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] [data-prism-guide-surface] { background: #fff; }
+html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-right-guide] { align-items: stretch; justify-content: flex-start; gap: 4px; width: min(480px, calc(100% - 48px)); margin: 64px auto 24px; padding: 0; }
+html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-right-guide] > span[aria-hidden="true"] { display: none; }
+html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-right-guide] > div { width: 100%; min-width: 0; }
+html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-right-guide] button { border: 0; box-shadow: none; background: transparent; border-radius: 9px; min-height: 38px; padding-block: 7px; }
+html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-right-guide] button:hover { background: var(--dsw-alias-interactive-bg-hover); }
+html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-right-guide-entry] { width: 100%; }
+html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-right-guide-entry="terminal"] { min-height: 54px; border: 0; border-radius: 9px; box-shadow: none; background: transparent; padding-block: 7px; }
+html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-right-guide-entry="terminal"] > span[aria-hidden="true"] svg { width: 18px; height: 18px; }
+html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-right-guide-entry] > span:first-child svg { width: 18px; height: 18px; }
+html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-right-guide-entry] > span:nth-child(2) { gap: 1px; }
+html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-right-guide-entry] > span:nth-child(2) > span:first-child { font-size: 13px; font-weight: 450; }
+html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-right-guide-entry] > span:nth-child(2) > span:nth-child(2) { font-size: 11px; }
+/* Opaque composer menus stay below the pet playground's upper edge. Native anchors still own placement. */
+html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] :is([data-prism-trigger-menu], [role="menu"]:has([data-prism-native-model])) { background: #fff; border: 1px solid #eaeaea; box-shadow: 0 6px 24px #0000000d, 0 1px 4px #00000005; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-trigger-menu] > [aria-hidden="true"],
+html[data-ag-cs-style][data-ag-prism-native] [role="menu"]:has([data-prism-native-model]) > [aria-hidden="true"] { display: none; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-trigger-menu] { width: min(380px, calc(100vw - 48px)); max-height: min(312px, calc(100dvh - 180px)); border-radius: 14px; translate: 0 8px; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-trigger-list] { max-height: inherit; padding: 5px; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-trigger-list] [role="option"] { min-height: 31px; padding: 6px 9px; gap: 8px; border-radius: 8px; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-trigger-list] [role="option"] > span:last-child:not([data-prism-command-name]):not([data-prism-command-alias]) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-command-name] { font-size: 13px; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-command-alias] { display: none; }
+html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] [data-prism-permission-menu] { background: #fff; border: 1px solid #eaeaea; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-permission-menu] { min-width: 168px; border-radius: 12px; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-permission-menu] > [aria-hidden="true"] { display: none; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-permission-menu] [role="menuitem"] { min-height: 32px; font-size: 13px; padding-block: 6px; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-permission-unavailable] button { justify-content: space-between; gap: 10px; padding-inline: 32px 10px; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-permission-unavailable] small { font-size: 10px; color: var(--dsw-alias-label-tertiary); }
+html[data-ag-cs-style][data-ag-prism-native] .ag-cs-mascot-stage { z-index: 1000; }
+/* Raise the existing playground's stacking context only for composer popups.
+   Pet transforms and physics stay untouched; transparent stage space passes clicks through. */
+html[data-ag-cs-style][data-ag-prism-native]:has([data-prism-trigger-menu]) [data-composer-seat] .ag-cs-mascot-stage[data-ag-mascot-peek="1"] { z-index: 1000 !important; opacity: 1; }
+/* Preserve readable native statistics columns when the browser sidebar narrows the conversation. */
+html[data-ag-cs-style][data-ag-prism-native] [data-conversation-content] [role="region"]:has(> table[aria-label]) { min-width: 0; overflow: auto; }
+html[data-ag-cs-style][data-ag-prism-native] [data-conversation-content] [role="region"] > table[aria-label] { min-width: 960px; }
+html[data-ag-cs-style][data-ag-prism-native] [data-conversation-content] [role="region"] > table[aria-label] th { white-space: nowrap; }
+html[data-ag-cs-style][data-ag-prism-native] [data-conversation-content] [role="region"] > table[aria-label] td:first-child > button { white-space: nowrap; }
+html[data-ag-cs-style][data-ag-prism-native] [data-conversation-content] [role="region"]:has(> table[aria-label]) + div { flex-wrap: wrap; align-items: center; gap: 8px; }
+html[data-ag-cs-style][data-ag-prism-native] [data-conversation-content] [role="region"]:has(> table[aria-label]) + div > span,
+html[data-ag-cs-style][data-ag-prism-native] [data-conversation-content] [role="region"]:has(> table[aria-label]) + div > button { flex: none; white-space: nowrap; }
+@keyframes prism-session-orbit { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { [data-prism-session-running] { animation: none !important; } }
+@container (max-width: 430px) {
+  html[data-ag-cs-style][data-ag-prism-native] [data-ag-cs-composer-footer] [data-slot="conversation.input.model"] button { max-width: 156px; }
+}
+@media (max-height: 560px) { .prism-native-greeting { top: 29%; } }
+@media (prefers-reduced-motion: reduce) { .prism-native-greeting { transition: none; animation: none; } }

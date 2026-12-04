@@ -7,6 +7,7 @@
 
 import type { PrismAccentTone, PrismPalette } from '../../shared/schema.ts'
 import upstreamRimModule from './upstream-prism-rim-canvas.cjs'
+import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
 
 /** Color stops per palette/accent in dark and light modes. */
 export type RimStops = readonly (readonly [number, string])[]
@@ -158,7 +159,7 @@ export class PrismRimCanvasController {
   private destroyed = false
   private readonly useNative: boolean
   private nativeController: NativeRimController | null = null
-  private nativeObserver: MutationObserver | null = null
+  private nativeObserver: PrismDomSubscription | null = null
 
   private readonly onPointerMove = (e: PointerEvent): void => {
     if (!this.enabled || this.destroyed || this.ambientMul <= 0) return
@@ -197,6 +198,7 @@ export class PrismRimCanvasController {
   constructor(
     private readonly doc: Document | undefined = typeof document === 'undefined' ? undefined : document,
     useNative = false,
+    private readonly observeDom?: PrismDomSubscribe,
   ) {
     this.useNative = useNative
     if (useNative) this.nativeController = this.createNativeController()
@@ -234,15 +236,14 @@ export class PrismRimCanvasController {
     if (this.useNative) {
       this.doc.addEventListener('pointermove', this.onPointerMove, { passive: true })
       this.nativeController?.rescanNow?.()
-      const Observer = this.doc.defaultView?.MutationObserver
-      if (Observer !== undefined) {
-        this.nativeObserver = new Observer(() => this.nativeController?.mountNewBoxes?.())
-        this.nativeObserver.observe(this.doc.body, {
+      if (this.nativeObserver === null) {
+        const subscribe = this.observeDom ?? createPrismDomObserver(this.doc).subscribe
+        this.nativeObserver = subscribe([{ target: this.doc.body, options: {
           childList: true,
           subtree: true,
           attributes: true,
           attributeFilter: ['data-ag-cs-prism-box', 'data-composer-card'],
-        })
+        } }], () => { this.nativeController?.mountNewBoxes?.() })
       }
       return
     }
@@ -350,7 +351,7 @@ export class PrismRimCanvasController {
     this.destroyed = true
     if (this.useNative) {
       this.doc?.removeEventListener('pointermove', this.onPointerMove)
-      this.nativeObserver?.disconnect()
+      this.nativeObserver?.unsubscribe()
       this.nativeObserver = null
       this.nativeController?.teardown?.()
       this.nativeController = null

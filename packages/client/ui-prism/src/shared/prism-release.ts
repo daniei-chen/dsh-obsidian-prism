@@ -1,5 +1,5 @@
 /** GitHub distribution version, independent of the bundled Harness CLI version. */
-export const PRISM_RELEASE = 'v0.0.1-rc.7'
+export const PRISM_RELEASE = 'v0.0.1'
 /** Project release listing, including preview builds. */
 export const PRISM_RELEASES_URL = 'https://github.com/daniei-chen/dsh-obsidian-prism/releases'
 
@@ -32,7 +32,7 @@ function compareReleaseVersion(left: string, right: string): number {
   }
   const leftRc = a[4] === undefined ? Number.POSITIVE_INFINITY : Number(a[4])
   const rightRc = b[4] === undefined ? Number.POSITIVE_INFINITY : Number(b[4])
-  return leftRc - rightRc
+  return leftRc === rightRc ? 0 : leftRc > rightRc ? 1 : -1
 }
 
 /**
@@ -102,4 +102,5 @@ export interface PrismUpdateStatus {
   candidate: PrismUpdateCandidate | null
   pendingVersion: string | null
   managed: boolean
+  restartRequired?: boolean | undefined
 }

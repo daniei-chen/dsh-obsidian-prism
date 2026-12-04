@@ -75,7 +75,7 @@ it.each([
 ])('preserves native regions and the current draft at $locale $theme', async ({ locale, theme, viewport, draft }) => {
   const host = await startDshProcess({
     useMock: true, useMockGtxProxy: false, themePreference: theme,
-    uiPrismSeed: { enabled: true, homeLayout: 'classic', hostLocalization: 'off' },
+    uiPrismSeed: { enabled: true, homeLayout: 'classic', composerRestyle: false, hostLocalization: 'off' },
   })
   try {
     const browser = await launchPrismBrowser()
@@ -110,7 +110,7 @@ it.each([
 ])('preserves the active conversation and native Tab order at $locale $theme', async ({ locale, theme, viewport, draft }) => {
   const host = await startDshProcess({
     useMock: true, useMockGtxProxy: false, themePreference: theme, chunkDelayMs: 0,
-    uiPrismSeed: { enabled: true, homeLayout: 'classic', hostLocalization: 'off' },
+    uiPrismSeed: { enabled: true, homeLayout: 'classic', composerRestyle: false, hostLocalization: 'off' },
   })
   try {
     const browser = await launchPrismBrowser()

@@ -1,42 +1,45 @@
+<div align="center">
+
 # DSH Obsidian Prism
 
 [English](README.md) | 中文
 
-**为 DeepSeek Harness 打造的原生光学主题。** 在熟悉的工作台上加入光影、材质、动效和一只像素小鲸。
+**地平线光效、像素伙伴与原生对话体验。**
 
-[快速开始](#run) · [云端开发](#cloud) · [功能一览](#highlights) · [开发进度](#development-status) · [致谢与许可](#attribution-and-license)
+[下载 v0.0.1](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.1) · [安装](#run) · [功能](#highlights) · [源码运行](#run-from-source)
 
-这是一个独立社区项目，基于 **RMvdesi 的 Obsidian Prism** 和已有的 DeepSeek Harness 移植版本。本仓库围绕 Harness 原生体验继续迭代。 [Obsidian Prism 上游](https://github.com/RMvdesi/obsidian-prism)
+**v0.0.1 · Harness 插件 · GPL-3.0-only**
 
-![Prism 首页，展示 Harness 原生工作区、输入框、地平线光效和像素小鲸](docs/assets/readme/home.png)
+</div>
 
-*首页预览来自本地模拟应用的实际运行截图。*
+![Prism 新会话，居中标题、像素伙伴和底部光效](docs/assets/readme/prism-home.jpg)
+
+*DeepSeek Harness 实际界面，使用隔离的本地演示配置。*
 
 <a id="highlights"></a>
 
 ## 功能一览
 
-| 功能 | 使用体验 |
+| | 在 Harness 中体验 |
 | --- | --- |
-| **光学主题** | 提供四套深浅外观。在 **设置 → Prism 棱镜** 中调整字体、环境光、动效和可选壁纸。 |
-| **原生模型控件** | 在 Harness 模型菜单里选择 Flash、Pro 或已配置的服务商。推理档位升高时，滑条由蓝色渐变为紫色。 |
-| **上下文与用量** | 打开上下文浮窗即可查看已用和剩余容量、缓存与速度。小鲸在浪峰后方轻轻向右游，浪尖标记最近一次模型采样的占用位置。需要宿主声明该上下文插槽；Harness `0.2.2-rc.5` 未声明，因此在官方宿主上由宿主自带的 dock 控件承担。 |
-| **桌宠与 Home Studio** | 保留 DeepSeek 蓝色小鲸，或切换蟹、猫、龙和伙伴小队；也可在输入框上方打开可选仪表盘。桌宠沿用上游点击、长按、拖动、抛掷和叠放交互。 |
-| **Harness 原生集成** | 保留熟悉的侧栏、工作区、会话布局和权限控件，通过原生设置管理 Prism。 |
+| **光效与伙伴** | 新会话保留字符波纹和地平线光效。发送后用柔和的光衬托对话。切换会话时，伙伴保留位置和叠放状态。 |
+| **专注对话** | 浅灰项目栏、白色阅读区和留有底边距的输入框。用左侧圆点跳转轮次，从右上角菜单查看轨迹和统计。 |
+| **模型和用量** | 打开模型菜单即显示当前服务商的模型和推理档位。输入框内可分别查看生成速度、缓存命中率和上下文用量。 |
+| **原生工具** | Harness 管理项目、访问模式和右侧工具。已启用的自动授权审查可以从输入框选择。 |
 
-| 推理强度 | 小鲸上下文视图 |
-| --- | --- |
-| ![原生模型菜单里的推理强度滑条](docs/assets/readme/effort-slider.png) | ![像素鲸鱼标记 43.6% 的上下文占用](docs/assets/readme/context-whale.png) |
+![Prism 对话界面，项目导航、轮次圆点和行内用量](docs/assets/readme/prism-chat.jpg)
 
-[查看模拟应用中的小鲸游动](docs/assets/readme/context-whale-motion.gif)
+| 模型与推理 | 清晰的数据卡片 | 紧凑的原生操作 |
+| :---: | :---: | :---: |
+| ![当前服务商模型与推理滑块](docs/assets/readme/prism-models.jpg) | ![缓存命中率与实际 Token 统计](docs/assets/readme/prism-cache.jpg) | ![纯白、跟随语言的添加菜单](docs/assets/readme/prism-add.jpg) |
 
 <a id="run"></a>
 
-## 安装到现有 Harness
+## 安装与升级
 
-在 [GitHub 发布页](https://github.com/daniei-chen/dsh-obsidian-prism/releases) 下载 `dsh-obsidian-prism-0.0.1-rc.7.tgz`，通过现有 Harness 的插件管理器安装。插件适配 Harness `0.2.2-rc.5`，提供独立的 **设置 → Prism 主题**；发行卡可在当前设置页检查并通过原生插件管理器安装已校验的更新。[安装与升级说明](plugin/README.zh.md)
-
-`rc.1` 和 `rc.2` 的 ZIP 属于独立应用实测包。接入现有应用请使用 `rc.7` 插件压缩包。从本地文件或 GitHub tarball 安装时，可直接在发行卡安装下一版已校验压缩包；该安装来源不提供 npm 版本发现。
+1. 在 Harness 的 **插件 → 添加插件** 中输入 `v0.0.1` 的 `.tgz` 下载地址，或选取已下载的本地文件。目标宿主为 Harness `0.2.2-rc.5`。 [下载插件](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.1/dsh-obsidian-prism-0.0.1.tgz)
+2. 启用 **Prism 主题**，进入 **设置 → Prism 主题** 调整配色、动效和伙伴。
+3. 在 **插件 → Prism 主题** 或 **设置 → Prism 主题** 查看更新。页面会检查公开发布包，发现新版后可点击 **安装更新** 原地升级。 [安装与兼容性](plugin/README.zh.md)
 
 <a id="run-from-source"></a>
 
@@ -87,12 +90,18 @@ pnpm run test:prism:unit --config vitest.web.config.ts apps/web/tests/prism-upst
 
 ## 开发进度
 
-当前为持续维护的源码预览。验证命令、发行方式和宿主边界集中记录在 [Prism 当前状态](PRISM-STATUS.zh.md)。在线思考翻译使用 Google GTX。配额信息取决于服务商提供的数据。 [主题包与配置](packages/client/ui-prism/README.zh.md)
+插件按 GitHub Releases 发布，源码工作区用于开发和验证。验证命令、发行方式和宿主边界集中记录在 [Prism 当前状态](PRISM-STATUS.zh.md)。在线思考翻译使用 Google GTX。配额信息取决于服务商提供的数据。 [主题包与配置](packages/client/ui-prism/README.zh.md)
 
 <a id="attribution-and-license"></a>
 
 ## 致谢与许可
 
-原始设计与实现由 RMvdesi 创作，Copyright © 2026。本版本将原主题适配到 DeepSeek Harness，并在这里持续进行独立开发。 [Obsidian Prism 上游](https://github.com/RMvdesi/obsidian-prism) · [上游声明](NOTICE.upstream)
+本项目是将 **RMvdesi 的 Obsidian Prism** 适配到 **DeepSeek Harness** 的独立维护版本，不属于任一上游项目的官方发行版。
 
-Prism 适配及组合衍生版本采用 GPL-3.0-only。随附的 Harness 源码保留 MIT 声明，第三方组件保留各自许可证。 [GPL-3.0-only](LICENSE) · [项目声明](NOTICE) · [主题声明](packages/client/ui-prism/NOTICE) · [Harness MIT 声明](LICENSE.harness)
+| 项目 | 与本仓库的关系 |
+| --- | --- |
+| [Obsidian Prism](https://github.com/RMvdesi/obsidian-prism) | 原始设计、光学效果、像素美术与宠物舞台。Copyright © 2026 RMvdesi，采用 GPL-3.0-only。固定上游版本与适配修改记录见 [NOTICE](NOTICE)。 |
+| DeepSeek Harness | 提供原生应用、插件接口、模型、项目、权限与工具。保留的开发工作区遵循其 [MIT 声明](LICENSE.harness) 和 [上游指南](README.harness.md)。下载的 Prism 插件安装到现有 Harness 中运行。 |
+| DSH Obsidian Prism | 本仓库维护 Harness 适配、对话布局、持续光效与宠物状态、原生统计及 GitHub 更新渠道。 |
+
+Prism 适配及组合衍生版本采用 GPL-3.0-only。各上游组件保留各自声明。 [许可证](LICENSE) · [上游声明](NOTICE.upstream) · [主题声明](packages/client/ui-prism/NOTICE) · [第三方声明](THIRD_PARTY_NOTICES.md)

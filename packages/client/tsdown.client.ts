@@ -505,6 +505,16 @@ function clientConfig(id: string, entry: string, companion?: string): UserConfig
         )
       },
     }, {
+      name: 'dsh-client-source-javascript',
+      resolveId(source: string, importer: string | undefined) {
+        // tsc emits TS modules, while pinned upstream JavaScript stays in src.
+        if (importer === undefined || !source.startsWith('.') || !/\.(?:cjs|js)$/.test(source)) return null
+        const emitted = resolvePath(dirname(importer), source)
+        if (existsSync(emitted) || !emitted.includes(TYPES_MARKER)) return null
+        const asset = sourceAssetPath(source, importer)
+        return existsSync(asset) ? asset : null
+      },
+    }, {
       name: 'dsh-css-modules-inline',
       resolveId(source: string, importer: string | undefined) {
         if (!source.endsWith('.module.css')) return null

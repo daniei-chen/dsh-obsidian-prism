@@ -42,6 +42,17 @@ html[data-ag-cs-style] {
   --ag-cs-antigravity-wash: rgba(139, 92, 246, 0.12);
   --ag-cs-send-highlight: rgba(255, 255, 255, 0.78);
   --ag-cs-send-accent: rgba(139, 92, 246, 0.28);
+  --ag-cs-send-bg: #F2F3F7;
+  --ag-cs-send-fg: #0E0F14;
+  --ag-cs-send-sheen: #FFFFFFAD;
+  --ag-cs-send-shadow: inset 0 1px 0 #FFF, 0 2px 8px #0000006B, 0 0 0 1px #FFFFFF1F;
+  --ag-cs-send-disabled-bg: #FFFFFF12;
+  --ag-cs-send-disabled-fg: #F2F3F747;
+  --ag-cs-stop-bg: #121319;
+  --ag-cs-stop-core: radial-gradient(120% 120% at 50% 0, #1C1E28, #101117);
+  --ag-cs-stop-fg: #F4F5F8;
+  --ag-cs-stop-shadow: 0 0 12px -2px #4285F46B, 0 2px 6px #00000066;
+  --ag-cs-stop-orbit: conic-gradient(#4285F4, #9B72CB 95deg, #EA4335 185deg, #FBBC04 275deg, #34A853 325deg, #4285F4);
   --ag-cs-thought-rule: rgba(92, 198, 252, 0.28);
   --ag-cs-bubble-bg: rgba(255, 255, 255, 0.052);
   --ag-cs-bubble-border: rgba(255, 255, 255, 0.068);
@@ -88,6 +99,16 @@ html[data-ag-cs-style][data-ag-cs-theme="light"] {
   --ag-cs-antigravity-wash: rgba(124, 58, 237, 0.075);
   --ag-cs-send-highlight: rgba(255, 255, 255, 0.96);
   --ag-cs-send-accent: rgba(124, 58, 237, 0.22);
+  --ag-cs-send-bg: #0F172A;
+  --ag-cs-send-fg: #F8FAFC;
+  --ag-cs-send-sheen: #FFFFFF2E;
+  --ag-cs-send-shadow: inset 0 1px 0 #FFFFFF2E, 0 2px 8px #0F172A38, 0 0 0 1px #0F172A1F;
+  --ag-cs-send-disabled-bg: #0F172A11;
+  --ag-cs-send-disabled-fg: #0F172A4D;
+  --ag-cs-stop-bg: #FFF;
+  --ag-cs-stop-core: radial-gradient(120% 120% at 50% 0, #FFF, #EEF3FA);
+  --ag-cs-stop-fg: #0F172A;
+  --ag-cs-stop-shadow: 0 0 12px -2px #2563EB57, 0 2px 6px #0F172A2E;
   --ag-cs-thought-rule: rgba(37, 99, 235, 0.45);
   --ag-cs-bubble-bg: #EAF1FB;
   --ag-cs-bubble-border: rgba(15, 23, 42, 0.085);
@@ -586,9 +607,30 @@ html[data-ag-cs-style][data-ag-cs-composer="on"] button[data-composer-submit] {
   height: 28px;
   min-height: 28px;
   border-radius: var(--ag-cs-r-pill);
-  color: var(--dsw-alias-label-primary-foreground);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 2px 8px rgba(0, 0, 0, 0.28);
-  transition: transform 120ms var(--ag-ease-spring), filter 120ms ease;
+  min-width: 28px;
+  padding: 0;
+  border: 0;
+  flex-shrink: 0;
+  color: var(--ag-cs-send-fg, var(--dsw-alias-label-primary-foreground));
+  background-color: var(--ag-cs-send-bg);
+  background-image: linear-gradient(var(--ag-cs-send-sheen), transparent 58%);
+  box-shadow: var(--ag-cs-send-shadow);
+  transition: transform .14s var(--ag-ease-spring), background-color .16s ease, box-shadow .16s ease, opacity .12s ease;
+}
+
+html[data-ag-cs-style][data-ag-cs-composer="on"] button[data-composer-submit]:disabled {
+  background: var(--ag-cs-send-disabled-bg);
+  color: var(--ag-cs-send-disabled-fg);
+  box-shadow: none;
+  opacity: 1;
+}
+
+html[data-ag-cs-style][data-ag-cs-composer="on"] button[data-composer-submit]:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+html[data-ag-cs-style][data-ag-cs-composer="on"] button[data-composer-submit]:not(:disabled):active {
+  transform: scale(.92);
 }
 
 @keyframes ag-cs-conic-spin {
@@ -599,18 +641,43 @@ html[data-ag-cs-style][data-ag-cs-composer="on"] button[data-composer-submit] {
 
 html[data-ag-cs-style][data-ag-cs-composer="on"] [data-composer-submit][data-composer-stop] {
   position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--ag-cs-stop-bg);
+  box-shadow: var(--ag-cs-stop-shadow);
+  color: var(--ag-cs-stop-fg);
+}
+
+html[data-ag-cs-style][data-ag-cs-composer="on"] [data-composer-submit][data-composer-stop]::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: inherit;
+  background: var(--ag-cs-stop-core);
+  pointer-events: none;
+  z-index: 1;
+}
+
+html[data-ag-cs-style][data-ag-cs-composer="on"] [data-composer-submit][data-composer-stop] > svg {
+  position: relative;
+  z-index: 2;
+  width: 8.5px;
+  height: 8.5px;
+  border-radius: 2.2px;
+  background: currentColor;
+  box-shadow: 0 0 6px #FFFFFF52;
+}
+
+html[data-ag-cs-style][data-ag-cs-composer="on"] [data-composer-submit][data-composer-stop] > svg > * {
+  visibility: hidden;
 }
 
 html[data-ag-cs-style][data-ag-cs-composer="on"]:not([data-ag-cs-motion="off"]) [data-composer-submit][data-composer-stop]::before {
   content: "";
   position: absolute;
-  inset: -2px;
+  inset: -38%;
   border-radius: var(--ag-cs-r-pill);
-  background: var(--ag-cs-rr);
-  padding: 2px;
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
+  background: var(--ag-cs-stop-orbit);
   animation: ag-cs-conic-spin 1.9s linear infinite;
   pointer-events: none;
 }
@@ -1225,6 +1292,11 @@ html[data-ag-cs-style] [data-composer-variant="hero"] .ag-cs-mascot-stage {
   box-sizing: border-box;
   justify-content: flex-end;
   padding-right: 15%;
+}
+
+html[data-ag-cs-style]:not([data-ag-prism-native]) [data-composer-variant="hero"] .ag-cs-mascot-stage {
+  left: min(45%, 240px);
+  padding-right: 0;
 }
 
 @media (max-width: 600px) {

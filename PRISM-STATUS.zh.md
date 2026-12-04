@@ -1,73 +1,35 @@
 # DSH Prism 当前状态
 
-## 当前发行版
+## 正式版 v0.0.1
 
-当前可安装版本为 `dsh-obsidian-prism` `0.0.1-rc.7`，目标宿主为 `@deepseek-ai/dsh` `>=0.2.2-rc.5 <0.3.0`。[GitHub Releases](https://github.com/daniei-chen/dsh-obsidian-prism/releases) 提供 Harness 插件 tarball。
+发行包为 `dsh-obsidian-prism-0.0.1.tgz`，目标宿主为 Harness `>=0.2.2-rc.5 <0.3.0`，实际安装验收使用 `0.2.2-rc.5`。[安装与兼容性](plugin/README.zh.md) · [GitHub Releases](https://github.com/daniei-chen/dsh-obsidian-prism/releases)
 
-在 Harness 的设置页打开 Prism 发行卡即可检查更新。发行卡会核对公开 Release、精确的 `.tgz` 文件名、下载地址、SHA-256 摘要和大小，再交给 Harness 原生插件管理器安装。安装后的刷新或重启行为由宿主决定。
+插件详情、Prism 主题设置与插件设置标签页共用发行卡，进入时自动检查 GitHub 公开发行版。新版通过原生插件管理器安装，保留 profile 设置；卡片核对准确包名、版本、资源名、下载地址、SHA-256 摘要字段和大小，并保留待刷新或重启状态。各入口共用安装锁，避免重复安装。
 
-从 GitHub 手动安装时使用 `dsh-obsidian-prism-0.0.1-rc.7.tgz`。通过本地文件或 GitHub tarball 安装后，后续版本仍可从 Prism 发行卡直接升级。
+## 对话界面
 
-## 适配内容
+浅色主区为纯白，侧栏为 `#fcfcfc`，分隔线为 `#f5f5f5`。项目树、搜索、排序、原生右侧工具与浏览器仍由 Harness 管理。新会话只显示一个图标，插件和自动化导航向上收紧。侧栏时间使用 `M/H/D/W`，旋转指示仅由会话真实运行状态驱动。
 
-Prism 使用 Harness 原生设置、主题 token、slots、会话状态和插件管理器，保留宿主的侧栏、导航、会话、输入区和权限控件。上游 `ripple-core`、`home-ripple-host`、`conv-aura`、`prism-rim-canvas` 与 companion stage 已接入现有宿主生命周期。
+新会话保留上游字符波纹和地平线效果，输入框从空白状态固定在底部，保留约 `24px` 底边距。已有会话共用持续存在的光效容器，切换和加载空档保留画布、像素与阶段时钟，不重新播放进入动画；打开新会话和首次发送保留上游编排。桌宠共用一个舞台，跨会话保留阵容、位置、叠放和互动状态。
 
-输入区边缘光效、首页波纹、会话光晕、桌宠、模型徽标、推理档位材质、Home Studio 和可选本地服务均随 Prism 设置管理。隐藏页面、窗口失焦、减少动效、导航移除和插件销毁路径会释放对应画布、观察器、请求和定时器。
+模型菜单默认展开当前供应商的模型和推理滑块，强度文字与推理等级标签同色同字号。添加菜单为紧凑纯白列表，跟随宿主语言，不重复显示英文别名。四种访问模式保留原生权限行为，自动审查需要官方可选插件时提供直达启用入口。
 
-## 输入卡片实测
+对话隐藏上下文注入展示，保留真实请求与轨迹。完成时间显示 `用时 4m 39s`，无分隔横线；底部动作与 `2.6k toks` 紧凑排列。速度、缓存与上下文分别使用清晰的卡片，轨迹和统计从右上角原生菜单进入。
 
-以下读数来自 Antigravity 与隔离 Harness 的同尺寸 `1278 × 940`、`host`、light、crystal、ultra、soft corners 环境。Antigravity 当前打开了右侧浏览器面板，因此两侧卡片宽度不同，但高度和内部盒模型一致。
+## 宿主与数据
 
-| 属性 | Antigravity | Harness |
-| --- | --- | --- |
-| 卡片高度 | `99px` | `99px` |
-| 卡片 padding | `10px 8px 7px` | `10px 8px 7px` |
-| 卡片 gap | `6px` | `6px` |
-| 圆角 | `14px` | `14px` |
-| 背景色 | `color(srgb 1 1 1 / 0.97)` | `color(srgb 1 1 1 / 0.97)` |
-| 背景渐变和阴影 | 上游值 | 相同 |
-| 失焦边框 | `rgba(10, 10, 12, 0.06)` | `rgba(10, 10, 12, 0.06)` |
-| 输入层高度 | `40px` | `40px` |
-| 输入层 padding | `8px 6px` | `8px 6px` |
-| 输入层圆角 | `6px` | `6px` |
-| footer 高度 | `30px` | `30px` |
-| footer padding / gap | `0 2px` / `4px` | `0 2px` / `4px` |
-| 发送按钮 | `28px` | `28px` |
-| 上下文环 | `11 × 11px`，内孔 `2.2px` | `11 × 11px`，内孔 `2.2px` |
-| 上下文环轨道 | `rgba(148, 163, 184, 0.28)` | `rgba(148, 163, 184, 0.28)` |
+随附宿主通过 `conversation.input.context` 提供完整上下文；外部插件通过原生 `input.right` 和会话采样提供统计。宿主缺失上下文容量时明确显示未提供，不虚构百分比。原生详细/紧凑偏好控制行内信息，外部卡片不显示鱼插画。
 
-卡片宽度不在同一宿主布局列中：当前 Antigravity 的右侧面板占据额外空间，实测为 `300px`；Harness 为 `712px`。两侧控件文字由各自宿主生成，不能作为样式差异；输入文字、图标、服务商和模型状态保持原生语义。
+壁纸、在线思维翻译、建议和文件预览等可选服务依赖插件 Host 暴露的 `/prism-api`。插件不会替换宿主 CLI、会话日志、凭据或权限执行器。上游来源、GPL 许可与修改声明见 [NOTICE](NOTICE)。
 
-## 宿主边界
+## 验证记录
 
-官方 `@deepseek-ai/dsh@0.2.2-rc.5` 没有声明 `conversation.input.context` slot，因此上下文入口在该宿主上继续由 Harness 自带控件负责。其他 Prism 适配依赖随附宿主提供的原生扩展点。
+全量 Prism 单元回归通过 `114` 个测试文件、`1169` 项测试，包含预览版升正式版、正式版升下一正式版和跨入口待重启状态。构建后的浏览器回归通过 `9` 个文件、`34` 个场景。最终安装包在 Harness `0.2.2-rc.5` 中通过 `15` 项验收，连续六次切换保持同一光效画布、静态图像和宠物节点，控制台错误为零。
 
-上游桌宠和光学运行时保留 GPL-3.0-only 许可及来源声明。适配代码和组合衍生版本遵循仓库中的许可证、NOTICE 与第三方声明。
+工作区完整构建、客户端类型检查与代码检查通过，包完整性检查 `13` 项、文档检查 `28` 项、Prism 适配静态检查 `12` 项全部通过。安装后验收覆盖原生设置、模型和访问菜单、桌宠、光效、数据卡、分栏和更新入口；界面对照与限制见 [视觉验收](design-qa.md)。
 
-## 本地验证
+所有对话演示和流式验收使用隔离 profile 与本地确定性服务，不调用真实模型。真实服务商速度取决于其响应；macOS 与 Linux 桌面运行结果不由 Windows 验收代替。
 
-```powershell
-pnpm run typecheck
-node plugin/build.mjs
-pnpm run doc-sync
-pnpm run hygiene
-node scripts/verify-prism-parity.mjs
-pnpm run test:prism:unit
-```
+## 维护
 
-rc.7 验证结果：
-
-- `pnpm run typecheck`：通过
-- `pnpm run lint:contracts-ready`：0 项诊断
-- `pnpm run doc-sync`：`28 passed / 0 failed`
-- `pnpm run hygiene`：`13 passed / 0 failed`
-- `node scripts/verify-prism-parity.mjs`：`12 passed / 0 failed`
-- `pnpm run test:prism:unit`：`1145 passed / 5 failed`
-- 原生 smoke：`12 passed`
-- 运行时交互：`5 passed`
-
-5 个单元失败来自 `engines-conditional.client.spec.ts` 的 3 条和 `engines-observation.client.spec.ts` 的 2 条既有断言，与 rc.6 之前的基线一致。
-
-## 维护入口
-
-源码位于 `packages/client/ui-prism`，外部 Harness 插件位于 `plugin`。发布前运行 `node plugin/build.mjs`，在 `plugin` 目录执行 `npm pack --ignore-scripts`，将生成的 tarball 作为 GitHub Release asset 上传，并保留文件名 `dsh-obsidian-prism-<version>.tgz`。
+共享主题源码位于 `packages/client/ui-prism`，外部适配与发行包位于 `plugin`。使用 `node plugin/build.mjs` 构建，使用 `npm pack ./plugin --ignore-scripts` 生成包；每次发布保留 `dsh-obsidian-prism-<version>.tgz` 文件名并附 SHA-256 校验文件。[发行机制](.agents/notes/implemented/feature/2026-12-02-prism-plugin-release-channel.zh.md)

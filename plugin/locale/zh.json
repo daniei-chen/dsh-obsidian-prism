@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "Prism 主题",
-    "description": "直接安装进现有 Harness 的光学主题，提供独立主题设置、多种桌宠、上下文海浪和原地升级。"
+    "description": "为现有 Harness 带来地平线光效、像素伙伴、原生模型选择与原地升级。",
+    "detail": "README.zh.md"
   }
 }

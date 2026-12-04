@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PrismReleaseUpdate } from '../src/host/prism-release-update.ts'
 import { findPrismPluginUpdate, PRISM_RELEASES_URL } from '../src/shared/prism-release.ts'
 
-const release = 'v0.0.1-rc.300'
+const release = 'v0.0.2-rc.300'
 const target = process.platform === 'win32' ? 'windows-x64' : 'linux-x64'
 const supported = process.arch === 'x64' && (process.platform === 'win32' || process.platform === 'linux')
 const file = `dsh-obsidian-prism-${release}-${target}.zip`
@@ -75,6 +75,24 @@ async function packFixture(root: string): Promise<Uint8Array> {
 }
 
 describe('Prism plugin release discovery', () => {
+  it('upgrades an installed rc to stable without downgrading a stable install to an rc', async () => {
+    const release = (version: string) => ({
+      draft: false, tag_name: version,
+      assets: [{
+        name: `dsh-obsidian-prism-${version.slice(1)}.tgz`, state: 'uploaded',
+        browser_download_url: `${PRISM_RELEASES_URL}/download/${version}/dsh-obsidian-prism-${version.slice(1)}.tgz`,
+        digest: `sha256:${'a'.repeat(64)}`, size: 1024,
+      }],
+    })
+    const fetchRelease = vi.fn(async () => Response.json([release('v0.0.1-rc.9'), release('v0.0.1')]))
+    await expect(findPrismPluginUpdate('v0.0.1-rc.7', fetchRelease as unknown as typeof fetch))
+      .resolves.toMatchObject({ version: 'v0.0.1' })
+    await expect(findPrismPluginUpdate('v0.0.1', fetchRelease as unknown as typeof fetch)).resolves.toBeNull()
+    const nextStable = vi.fn(async () => Response.json([release('v0.0.1'), release('v0.0.2')]))
+    await expect(findPrismPluginUpdate('v0.0.1', nextStable as unknown as typeof fetch))
+      .resolves.toMatchObject({ version: 'v0.0.2' })
+  })
+
   it('selects the newest public GitHub tarball with a valid digest', async () => {
     const assetName = 'dsh-obsidian-prism-0.0.1-rc.5.tgz'
     const downloadUrl = `${PRISM_RELEASES_URL}/download/v0.0.1-rc.5/${assetName}`

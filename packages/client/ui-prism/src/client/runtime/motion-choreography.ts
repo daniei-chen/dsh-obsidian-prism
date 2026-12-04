@@ -10,10 +10,13 @@ import type { PrismMotionLevel, PrismPerformanceMode } from '../../shared/schema
 import { createAnimatedIconSvg, type AnimatedIconName } from './animated-icons.ts'
 import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
 import { parseModelBrandAndTier, type ModelBrand } from './model-glyphs.ts'
+import upstreamStream from './upstream-stream-choreography.cjs'
 import {
   bindMicroInteractions,
   spring,
   triggerIcon,
+  stagger,
+  glideIndicator,
   type MicroInteractionBinding,
 } from './motion-engine.ts'
 
@@ -46,6 +49,14 @@ const OFFSCREEN_SEL = '.ag-cs-home-panel, [data-ag-cs-home-seat], .ag-cs-ripple-
 const CAUSTIC_HEADER_SEL = '.ag-cs-inline-diff-card, [data-diff-header], [data-testid="changed-files-card-header"]'
 const STAGGER_ROW_SEL = '[role="option"], [role="menuitem"], .ag-cs-nav-outline-item'
 
+interface UpstreamMotionSignals {
+  homeBurst: (rect: DOMRect | null) => void
+  homeReturn: () => void
+  conversationEbb: (now: number) => void
+  conversationStart: () => void
+  notifyMascot: (event: string, payload?: Record<string, unknown>) => void
+}
+
 /** Controller orchestrating 4-tier motion choreography and DSH host animated icons. */
 export class MotionChoreographyController {
   private config: MotionChoreographyConfig = {
@@ -73,12 +84,30 @@ export class MotionChoreographyController {
   private sendEffectUntil = 0
   private lastModelKey = ''
   private submitAnchor: HTMLButtonElement | null = null
+  private upstream: ReturnType<typeof upstreamStream.createStreamChoreographyController> | null = null
+  private firstSendPending = false
+
+  private readonly onInputKey = (ev: KeyboardEvent): void => {
+    if (ev.key !== 'Enter' || ev.repeat || ev.shiftKey || ev.ctrlKey || ev.metaKey || ev.altKey || ev.isComposing) return
+    if (!(ev.target instanceof Element) || !ev.target.matches('textarea, [data-composer-input], [contenteditable="true"]') || ev.target.closest('[data-composer-card]') === null) return
+    if (this.submitAnchor?.disabled === false) this.onComposerSubmitClick()
+  }
+
+  private readonly onPointerDown = (ev: PointerEvent): void => {
+    if (!(ev.target instanceof Element) || !this.isStdOrUltra()) return
+    const row = ev.target.closest('[role="treeitem"][data-row-key^="session:"]')
+    if (row !== null) this.upstream?.prepareConvPressDip(row)
+  }
+
+  private readonly onPointerUp = (): void => { this.upstream?.prepareConvPressDip(null) }
 
   private readonly onDocClick = (ev: Event): void => {
     /* v8 ignore next -- listener active only in standard/ultra */
     if (!this.isStdOrUltra()) return
     const target = ev.target
     if (!(target instanceof Element)) return
+    const row = target.closest('[role="treeitem"][data-row-key^="session:"]')
+    if (row !== null && !this.doc?.documentElement.hasAttribute('data-ag-prism-native')) this.upstream?.prepareConvSwitchExit(row)
     const hostBtn = target.closest<HTMLElement>('[data-ag-cs-icon-injected]')
     if (hostBtn === null) return
     const iconName = hostBtn.getAttribute('data-ag-cs-icon-injected')
@@ -105,6 +134,14 @@ export class MotionChoreographyController {
 
   private readonly onComposerSubmitClick = (): void => {
     if (!this.isStdOrUltra()) return
+    if (this.submitAnchor?.disabled || this.submitAnchor?.hasAttribute('data-composer-stop')) return
+    if (this.upstream !== null && this.submitAnchor !== null) {
+      this.firstSendPending = this.doc?.querySelector('[data-phase="hero"]') !== null
+      this.upstream.triggerHomeLiftoffRippleBurst()
+      this.upstream.triggerSendLaunch(this.submitAnchor, this.submitAnchor)
+      if (this.firstSendPending) this.signals?.conversationStart()
+      return
+    }
     this.sendEffectUntil = Date.now() + 1200
     this.applySendTransition()
   }
@@ -117,6 +154,7 @@ export class MotionChoreographyController {
   constructor(
     private readonly doc: Document | undefined = typeof document === 'undefined' ? undefined : document,
     private readonly observeDom?: PrismDomSubscribe,
+    private readonly signals?: UpstreamMotionSignals,
   ) {}
 
   /**
@@ -126,6 +164,7 @@ export class MotionChoreographyController {
   configure(next: MotionChoreographyConfig): void {
     this.config = next
     if (!next.enabled || next.effectiveMotion === 'off') {
+      this.releaseUpstream()
       this.microBinding?.unbind()
       this.microBinding = null
       this.restoreHostIcons()
@@ -135,6 +174,22 @@ export class MotionChoreographyController {
         this.clearOffscreenAttributes()
       }
       return
+    }
+    if (this.signals !== undefined && this.upstream === null) {
+      this.upstream = upstreamStream.createStreamChoreographyController({
+        motionEngine: { spring, stagger, glideIndicator },
+        isDestroyed: () => this.destroyed,
+        isMotionStandardOrUltra: () => this.isStdOrUltra(),
+        isMotionUltra: () => this.isUltra(),
+        isConvRunning: () => this.doc?.querySelector('[data-composer-stop]') != null,
+        setAttrIfChanged: (el: Element, key: string, value: string) => {
+          if (el.getAttribute(key) !== value) el.setAttribute(key, value)
+        },
+        runGuardedMut: (fn: () => void) =>{  fn() },
+        rippleCtl: { triggerLiftoffBurst: this.signals.homeBurst, triggerTideSwell: this.signals.homeReturn },
+        convAuraCtl: { triggerLiftoffEbb: this.signals.conversationEbb },
+        notifyMascot: this.signals.notifyMascot,
+      })
     }
     if (this.isStdOrUltra() && this.doc !== undefined) {
       this.microBinding?.unbind()
@@ -154,6 +209,9 @@ export class MotionChoreographyController {
     this.attached = true
     this.doc.addEventListener('click', this.onDocClick, true)
     this.doc.addEventListener('dsh:prism:model-state', this.onModelState)
+    this.doc.addEventListener('keydown', this.onInputKey, true)
+    this.doc.addEventListener('pointerdown', this.onPointerDown, true)
+    this.doc.addEventListener('pointerup', this.onPointerUp, true)
 
     /* v8 ignore next -- SSR guard */
     if (this.observeDom !== undefined || typeof MutationObserver !== 'undefined') {
@@ -162,8 +220,12 @@ export class MotionChoreographyController {
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ['data-phase', 'data-state', 'data-composer-stop'],
-      } }], () => {
+        attributeFilter: ['data-phase', 'data-content-phase', 'data-state', 'data-composer-stop', 'data-user-message', 'aria-label', 'aria-selected'],
+      } }], (mutations) => {
+        if (mutations.every((record) => {
+          const target = record.target.nodeType === 1 ? record.target as Element : record.target.parentElement
+          return target?.closest('[data-sidebar-root]') != null && record.attributeName !== 'aria-selected'
+        })) return
         /* v8 ignore next -- detached/disabled guard */
         if (!this.destroyed && this.config.enabled && this.config.effectiveMotion !== 'off') {
           this.schedulePass()
@@ -215,9 +277,22 @@ export class MotionChoreographyController {
     }
     this.syncComposerSubmitAnchor()
     this.syncOffscreenObservers()
-    this.syncPhaseLiftoff()
-    this.syncCaustics()
-    this.syncSentMessages()
+    if (this.upstream !== null) {
+      const inHome = this.doc.querySelector('[data-phase="hero"]') !== null
+      const formalConv = this.doc.querySelector('[data-conversation-content][data-content-phase="active"]')
+      this.upstream.syncHeroRouteChoreography({
+        inHome,
+        formalConv,
+        allowLiftoff: this.firstSendPending,
+        sidebarSnap: this.upstream.measureSidebarSelectionSnapshot(),
+        checkCaustics: true,
+      })
+      if (!inHome && formalConv !== null) this.firstSendPending = false
+    } else {
+      this.syncPhaseLiftoff()
+      this.syncCaustics()
+      this.syncSentMessages()
+    }
     if (this.isStdOrUltra()) {
       this.syncRowStagger()
       this.syncHostAnimatedIcons()
@@ -259,6 +334,9 @@ export class MotionChoreographyController {
     const label = (next.getAttribute('aria-label') ?? '').trim()
     if (/^(?:停止(?:生成|回复)?|stop(?: generating| response)?)$/iu.test(label)) {
       next.setAttribute('data-composer-stop', '')
+      next.querySelector('[data-ag-cs-injected-icon="1"]')?.remove()
+      next.querySelector('[data-ag-cs-orig-svg]')?.removeAttribute('data-ag-cs-orig-svg')
+      next.removeAttribute('data-ag-cs-icon-injected')
     } else {
       next.removeAttribute('data-composer-stop')
     }
@@ -316,6 +394,10 @@ export class MotionChoreographyController {
     this.transientTimers.clear()
     this.doc?.removeEventListener('click', this.onDocClick, true)
     this.doc?.removeEventListener('dsh:prism:model-state', this.onModelState)
+    this.doc?.removeEventListener('keydown', this.onInputKey, true)
+    this.doc?.removeEventListener('pointerdown', this.onPointerDown, true)
+    this.doc?.removeEventListener('pointerup', this.onPointerUp, true)
+    this.releaseUpstream()
     this.restoreHostIcons()
     this.restoreSubmitAnchor()
     this.clearTransientEffects()
@@ -325,6 +407,19 @@ export class MotionChoreographyController {
   private isStdOrUltra(): boolean {
     return this.config.enabled
       && (this.config.effectiveMotion === 'standard' || this.config.effectiveMotion === 'ultra')
+  }
+
+  private releaseUpstream(): void {
+    this.upstream?.suppressEntryMotion(0)
+    this.upstream?.disconnectStreamObserver()
+    this.upstream?.cancelDeferredHydration()
+    this.upstream?.clearTransientTimers()
+    this.upstream = null
+    this.doc?.getElementById('ag-prism-overlay-portal')?.remove()
+    for (const node of this.doc?.querySelectorAll('[data-ag-cs-conv-seat], [data-ag-cs-vp-wrap]') ?? []) {
+      node.removeAttribute('data-ag-cs-conv-seat')
+      node.removeAttribute('data-ag-cs-vp-wrap')
+    }
   }
 
   private isUltra(): boolean {

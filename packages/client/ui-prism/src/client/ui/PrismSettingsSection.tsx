@@ -1233,7 +1233,7 @@ export function PrismSettingsSection({
         </div>
       </div>
 
-      <PrismReleaseCard locale={locale} version={pluginVersion} releaseActions={pluginUpdates} />
+      <PrismReleaseCard locale={locale} version={pluginVersion} releaseActions={pluginUpdates} autoCheck={pluginUpdates !== undefined} />
 
       <div className={css.tabs} role="tablist" aria-label={t('panelTitle')}>
         {SETTINGS_TABS.map(([id, labelKey, iconName], index) => (

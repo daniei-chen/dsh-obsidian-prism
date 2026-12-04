@@ -121,11 +121,13 @@ export class DeepyMascotController {
    * @param doc - Target Document instance.
    * @param getSessions - Optional getter for DSH `ctx.sessions`.
    * @param observeDom - Shared owner subscription; standalone instances observe locally.
+   * @param getActiveSessionId - Native route selection when the host can keep two composers mounted.
    */
   constructor(
     private readonly doc: Document | undefined = typeof document === 'undefined' ? undefined : document,
     private readonly getSessions?: () => ISessions | undefined,
     private readonly observeDom?: PrismDomSubscribe,
+    private readonly getActiveSessionId?: () => string | undefined,
   ) {}
 
   /** Attach DOM observers and current-selection tracking once; bind the visible active SessionFace. */
@@ -147,7 +149,7 @@ export class DeepyMascotController {
           childList: true,
           subtree: true,
           attributes: true,
-          attributeFilter: ['data-composer-stop', 'data-state', 'aria-expanded', 'data-ag-cs-win-blur', 'data-phase'],
+          attributeFilter: ['data-composer-stop', 'data-state', 'aria-expanded', 'data-ag-cs-win-blur', 'data-phase', 'data-content-phase', 'data-conversation-session', 'hidden', 'aria-hidden'],
         } },
         { target: this.doc.documentElement, options: {
           attributes: true,
@@ -202,10 +204,24 @@ export class DeepyMascotController {
   syncStageState(): void {
     if (this.destroyed || this.doc === undefined) return
     const active = this.config.enabled && upstreamMascotSpec(this.config.mascot) !== null
-    const card = active ? this.doc.querySelector<HTMLElement>('[data-composer-card]') : null
+    const route = this.getActiveSessionId?.()
+    const cards = active ? [...this.doc.querySelectorAll<HTMLElement>('[data-composer-card]')]
+      .filter(card => !card.closest('[hidden], [aria-hidden="true"]')) : []
+    const card = (route === undefined ? undefined : cards.find(candidate =>
+      candidate.closest('[data-conversation-content]')?.getAttribute('data-conversation-session') === route)) ?? cards[0] ?? null
 
-    if (!active || card === null) {
+    if (!active) {
       this.unmountStage()
+      return
+    }
+    // A session route can briefly have no editor. Keep the same rig (and its
+    // towers, positions and interactions) parked until its new card mounts.
+    if (card === null) {
+      this.stageEl?.remove()
+      this.mountedCard?.removeAttribute('data-ag-cs-mascot-anchor')
+      this.mountedCard = null
+      this.releaseActiveSession()
+      this.enterSleep()
       return
     }
 
@@ -248,17 +264,28 @@ export class DeepyMascotController {
     if (this.doc === undefined) return card as HTMLDivElement
     if (this.mountedCard === card && this.stageEl !== null && this.stageEl.isConnected) return this.stageEl
 
-    this.unmountStage()
+    this.mountedCard?.removeAttribute('data-ag-cs-mascot-anchor')
     this.mountedCard = card
     card.setAttribute('data-ag-cs-mascot-anchor', 'composer')
     this.doc.documentElement.setAttribute('data-ag-cs-has-mascot', '1')
 
-    const stage = this.doc.createElement('div')
-    stage.className = 'ag-cs-mascot-stage'
-    stage.setAttribute('data-mascot-stage', 'true')
+    const stage = this.stageEl ?? this.doc.createElement('div')
+    if (this.stageEl === null) {
+      stage.className = 'ag-cs-mascot-stage'
+      stage.setAttribute('data-mascot-stage', 'true')
+    }
     card.appendChild(stage)
     this.stageEl = stage
     return stage
+  }
+
+  /**
+   * Forward choreography activity to the mounted upstream actors.
+   * @param event - Upstream activity name.
+   * @param payload - Activity details.
+   */
+  notify(event: string, payload?: Record<string, unknown>): void {
+    this.upstreamRig?.notify(event, payload)
   }
 
   private syncMascotRenderer(): void {
@@ -279,7 +306,9 @@ export class DeepyMascotController {
         yieldMode: this.peekActive ? 'peek' : 'none',
         reducedMotion: !this.isMotionEnabled(),
       })
-      for (const canvas of stage.querySelectorAll('canvas')) canvas.setAttribute('aria-hidden', 'true')
+      for (const canvas of stage.querySelectorAll('canvas')) {
+        if (canvas.getAttribute('aria-hidden') !== 'true') canvas.setAttribute('aria-hidden', 'true')
+      }
     }
   }
 
@@ -360,18 +389,19 @@ export class DeepyMascotController {
   private readRuntimeSignals(card: HTMLElement): void {
     if (this.doc === undefined) return
     const snapshot = this.activeSession?.getSnapshot()
+    const triggerOpen = this.doc.querySelector('[data-trigger-menu]') !== null
     const signals = snapshot !== undefined
       ? nativeSignals(snapshot)
       : {
         running: this.doc.querySelector('[data-composer-submit][data-composer-stop]') !== null,
         thinking: this.doc.querySelector('[data-variant="think"][data-state="running"]') !== null,
-        waiting: this.doc.querySelector('[role="menu"], [role="listbox"], [data-composer-seat] [data-approval-panel]') !== null,
+        waiting: this.doc.querySelector('[role="menu"], [role="listbox"]:not([data-trigger-menu] *), [data-composer-seat] [data-approval-panel]') !== null,
         error: this.doc.querySelector('[data-state="error"]') !== null,
       }
     this.sessionRunning = signals.running
     this.sessionThinking = signals.thinking
     this.sessionError = signals.error
-    this.peekActive = signals.waiting || card.querySelector('[aria-expanded="true"]') !== null
+    this.peekActive = signals.waiting || (!triggerOpen && card.querySelector('[aria-expanded="true"]') !== null)
   }
 
   private enterSleep(): void {

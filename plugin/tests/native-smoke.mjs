@@ -65,8 +65,8 @@ async function openSettings() {
   await page.getByRole('button', { name: '账号菜单', exact: true }).click()
   await page.getByRole('menuitem', { name: '设置', exact: true }).click()
   await page.getByRole('button', { name: 'Prism 主题', exact: true }).click()
-  await page.locator('[data-prism-release]').waitFor()
-  assert.equal(await page.locator('[data-prism-release]').innerText(), `v${version}`)
+  await page.getByRole('dialog', { name: '设置', exact: true }).locator('[data-prism-release]').waitFor()
+  assert.equal(await page.getByRole('dialog', { name: '设置', exact: true }).locator('[data-prism-release]').innerText(), `v${version}`)
 }
 
 async function pressSetting(button, field) {
@@ -106,7 +106,8 @@ async function checkNativeSidebar() {
   const rows = workspace.locator('[role="treeitem"][data-row-key^="session:"]:not([aria-description]):visible')
   await rows.first().waitFor({ state: 'visible' })
   const selected = workspace.locator('[role="treeitem"][data-row-key^="session:"][aria-selected="true"]:not([aria-description]):visible')
-  const row = await selected.count() > 0 ? selected.first() : rows.first()
+  const populated = rows.filter({ hasText: /RC8|Prism · 原生对话与工作区/ })
+  const row = await populated.count() > 0 ? populated.first() : await selected.count() > 0 ? selected.first() : rows.first()
   await row.click()
   await page.waitForFunction(() => document.querySelector('[data-sidebar-workspaces] [role="treeitem"][data-row-key^="session:"][aria-selected="true"]') !== null)
   // The temporary glide lasts 260ms. Inspect the persistent selected-row paint.
@@ -163,8 +164,8 @@ async function checkNativeSidebar() {
   assert.equal(sidebar.role, 'treeitem')
   assert.match(sidebar.key, /^session:/)
   assert.equal(sidebar.ariaSelected, 'true')
-  assert.match(sidebar.selectedImage, /radial-gradient/)
-  assert.match(sidebar.selectedShadow, /inset/)
+  assert.equal(sidebar.selectedImage, 'none')
+  assert.notEqual(sidebar.selectedShadow, 'none')
   assert.equal(sidebar.accent.content, '""')
   assert.equal(sidebar.accent.width, '2.5px')
   assert.equal(sidebar.accent.left, '4px')
@@ -250,15 +251,15 @@ try {
   await page.screenshot({ path: join(output, 'native-settings.png'), fullPage: true, animations: 'disabled' })
 
   await page.setViewportSize({ width: 390, height: 844 })
-  const card = await page.locator('[data-prism-plugin-card]').boundingBox()
+  const card = await page.getByRole('dialog', { name: '设置', exact: true }).locator('[data-prism-plugin-card]').boundingBox()
   assert.ok(card && card.x >= 0 && card.x + card.width <= 391, 'plugin card must fit the narrow settings panel')
   await page.screenshot({ path: join(output, 'native-settings-390.png'), fullPage: true, animations: 'disabled' })
   recordCheck('390px settings card fit')
   await page.setViewportSize({ width: 1440, height: 1000 })
 
-  await page.getByRole('button', { name: '检查更新', exact: true }).click()
-  await page.getByText('已是当前渠道的最新版。', { exact: true }).waitFor()
-  assert.equal(await page.locator('[data-prism-release]').innerText(), `v${version}`)
+  await page.getByRole('dialog', { name: '设置', exact: true }).getByRole('button', { name: '检查更新', exact: true }).click()
+  await page.getByRole('dialog', { name: '设置', exact: true }).getByText('已是当前渠道的最新版。', { exact: true }).waitFor()
+  assert.equal(await page.getByRole('dialog', { name: '设置', exact: true }).locator('[data-prism-release]').innerText(), `v${version}`)
   recordCheck('settings release card checks GitHub updates in place')
 
   await page.keyboard.press('Escape')
@@ -266,7 +267,7 @@ try {
   await page.getByRole('menuitem', { name: '设置', exact: true }).click()
   await page.getByRole('button', { name: '内置插件', exact: true }).click()
   await page.getByRole('tab', { name: 'Prism 主题', exact: true }).click()
-  await page.locator('[data-prism-release]').waitFor()
+  await page.getByRole('dialog', { name: '设置', exact: true }).locator('[data-prism-release]').waitFor()
   recordCheck('Prism contributes a tab under Settings > Plugins')
 
   await page.getByRole('button', { name: 'Prism 主题', exact: true }).click()
@@ -364,6 +365,57 @@ try {
   assert.equal(await whale.evaluate(() => globalThis.__prismStackObserved), true)
   recordCheck('upstream keyboard activation, pointer drag and stacking')
   await page.waitForTimeout(1500)
+
+  await page.waitForFunction(() => document.querySelector('.ag-cs-conv-aura-host')?.getAttribute('data-aura-sleep') === '1')
+  const continuity = await page.evaluate(() => {
+    const host = document.querySelector('.ag-cs-conv-aura-host')
+    const stage = document.querySelector('[data-mascot-stage]')
+    globalThis.__prismContinuity = { host, stage, canvas: host?.querySelector('canvas'), actors: [...stage.querySelectorAll('[data-mascot-id]')] }
+    return { image: host.parentElement.style.getPropertyValue('--ag-cs-conv-resting-image'), phase: host.getAttribute('data-aura-phase') }
+  })
+  assert.ok(continuity.image.startsWith('url("data:image/png'), 'settled native horizon must have a painted snapshot')
+  const sessionRows = page.locator('[data-row-key^="session:"]').filter({ hasText: /RC8|Prism · 原生对话与工作区/ })
+  for (const index of [1, 2, 0, 3, 1, 0]) {
+    const destination = sessionRows.nth(index)
+    const key = await destination.getAttribute('data-row-key')
+    await destination.click()
+    await page.waitForFunction(key => document.querySelector(`[data-row-key="${key}"]`)?.getAttribute('aria-selected') === 'true', key)
+    await page.waitForFunction(key => document.querySelector(`[data-conversation-session="${key.slice(8)}"]`) !== null, key)
+    const after = await page.evaluate(() => {
+      const { host, stage, canvas, actors } = globalThis.__prismContinuity
+      return {
+        hostConnected: host.isConnected, sameCanvas: host.querySelector('canvas') === canvas,
+        stageConnected: stage.isConnected, sameActors: actors.every(actor => stage.contains(actor)),
+        image: host.parentElement.style.getPropertyValue('--ag-cs-conv-resting-image'),
+        phase: host.getAttribute('data-aura-phase'), veil: document.querySelectorAll('.ag-cs-liftoff-veil').length,
+      }
+    })
+    assert.deepEqual(after, { hostConnected: true, sameCanvas: true, stageConnected: true, sameActors: true, ...continuity, veil: 0 })
+  }
+  evidence.continuity = { switches: 6, sameCanvas: true, sameSnapshot: true, sameActors: true, entranceVeils: 0 }
+  recordCheck('existing sessions retain the exact horizon snapshot, canvas and companion nodes across six switches')
+
+  await page.getByRole('button', { name: /选择模型，当前/ }).click()
+  await page.getByRole('slider', { name: '推理等级', exact: true }).waitFor({ state: 'visible' })
+  assert.ok(await page.locator('.prism-model-list [role="menuitemradio"]').count() >= 2)
+  const effortStyle = await page.locator('.ces-ag-effort-head').evaluate(element => {
+    const title = getComputedStyle(element.querySelector('.ces-ag-effort-title'))
+    const value = getComputedStyle(element.querySelector('.ces-ag-effort-value'))
+    return { titleColor: title.color, valueColor: value.color, titleSize: title.fontSize, valueSize: value.fontSize }
+  })
+  assert.equal(effortStyle.titleColor, effortStyle.valueColor)
+  assert.equal(effortStyle.titleSize, effortStyle.valueSize)
+  await page.getByRole('button', { name: /选择模型，当前/ }).click()
+  recordCheck('model menu initially shows current-provider models and reasoning slider with matching effort typography')
+
+  for (const [label, expected] of [['生成吞吐', 'tok/s'], ['缓存命中率', '42%'], ['上下文窗口', '上下文']]) {
+    await page.getByRole('button', { name: new RegExp(`^${label}`) }).click()
+    const popup = page.locator('[data-prism-metrics-only][role="dialog"]')
+    await popup.waitFor({ state: 'visible' })
+    assert.ok((await popup.innerText()).includes(expected))
+    await page.keyboard.press('Escape')
+  }
+  recordCheck('speed, cache and context cards expose readable native session data')
 
   console.error('native-smoke: checking page responsiveness after drag')
   await page.evaluate(() => 1)

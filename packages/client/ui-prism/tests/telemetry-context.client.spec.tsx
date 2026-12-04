@@ -16,7 +16,7 @@ import {
   formatTtftSeconds,
 } from '../src/client/runtime/telemetry-core.ts'
 import { deriveUsageSubagentSplit, UsageCollector } from '../src/client/runtime/usage-collector.ts'
-import { PrismTelemetryBar, CONTEXT_VIEW_STORAGE_KEY } from '../src/client/ui/PrismTelemetryBar.tsx'
+import { PrismTelemetryBar, PrismTelemetryView, CONTEXT_VIEW_STORAGE_KEY } from '../src/client/ui/PrismTelemetryBar.tsx'
 
 afterEach(() => {
   cleanup()
@@ -291,6 +291,27 @@ describe('Feature #17 PrismTelemetryBar component', () => {
     }
   }
 
+  it('shows native cache details independently and keeps the context illustration and toggle removed', () => {
+    localStorage.setItem(CONTEXT_VIEW_STORAGE_KEY, 'ocean')
+    const bar = makeBarProps()
+    const view = render(<PrismTelemetryView {...bar.props} nodes={[]} running={false} composerPhase="active" emptyComposer illustratedContext={false} />)
+    try {
+      fireEvent.click(view.getByRole('button', { name: 'Cache Hit 80%' }))
+      const cache = view.getByRole('dialog')
+      expect(cache.textContent).toContain('80%')
+      expect(cache.textContent).toContain('80k')
+      expect(cache.textContent).toContain('100k')
+      expect(cache.textContent).toContain('5k')
+      fireEvent.keyDown(document, { key: 'Escape' })
+      fireEvent.click(view.getByRole('button', { name: 'Context Window 86%' }))
+      const context = view.getByRole('dialog')
+      expect(context.querySelector('[data-prism-context-ocean]')).toBeNull()
+      expect(context.querySelector('[data-prism-context-whale]')).toBeNull()
+      expect(context.querySelector('[data-mode]')).toBeNull()
+      expect(context.getAttribute('data-prism-context-view')).toBe('bar')
+    } finally { view.unmount(); bar.collector.destroy() }
+  })
+
   it('does not apply a later route’s capacity or selected model to an unattributed sample', () => {
     const bar = makeBarProps()
     bar.projData['contextPressure'] = { projectedTokens: 900_000, contextWindow: 1_000_000 }
@@ -302,7 +323,7 @@ describe('Feature #17 PrismTelemetryBar component', () => {
     const card = view.getByRole('dialog')
     expect(card.textContent).toContain('900k tok · used')
     expect(card.textContent).not.toContain('Newly selected model')
-    expect(card.querySelector('[data-prism-context-ocean]')?.getAttribute('data-context-unavailable')).toBe('1')
+    expect(card.querySelector('[data-prism-context-ocean]')).toBeNull()
     expect(card.querySelector('[data-ag-pulse-compact]')).toBeNull()
     view.unmount()
     bar.collector.destroy()
@@ -436,7 +457,7 @@ describe('Feature #17 PrismTelemetryBar component', () => {
     const card = view.getByRole('dialog')
     expect(card.textContent).toContain('0 tok · used')
     expect(card.textContent).toContain('sampled-without-capacity')
-    expect(card.querySelector('[data-prism-context-ocean]')?.getAttribute('data-context-unavailable')).toBe('1')
+    expect(card.querySelector('[data-prism-context-ocean]')).toBeNull()
     expect(card.querySelector('[data-layer-slice], [data-ag-pulse-compact]')).toBeNull()
     expect(trigger.textContent).not.toContain('%')
 

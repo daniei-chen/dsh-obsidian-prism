@@ -209,6 +209,8 @@
     setAttrIfChanged,
     runGuardedMut,
     conversationViewSelector,
+    getActiveSessionId,
+    getSeatParent,
     onRestingFrame,
   }) {
     const cvSel = selectorOf(conversationViewSelector);
@@ -253,7 +255,7 @@
     }
 
     function isValidConvView(cv) {
-      return !!(cv && cv.isConnected !== false && !cv.closest?.('.agy-home') && !cv.closest?.(SUBAGENT_SEL) && !cv.querySelector?.('.agy-home'));
+      return !!(cv && cv.isConnected !== false && cv.matches?.(cvSel) && !cv.closest?.('.agy-home, [hidden], [aria-hidden="true"]') && !cv.closest?.(SUBAGENT_SEL) && !cv.querySelector?.('.agy-home'));
     }
 
     function resolveConvViewTarget(target) {
@@ -265,6 +267,12 @@
     function findConvAuraView() {
       const d = getD();
       if (!d || !isHomeRippleEnabled() || d.querySelector('.agy-home')) return null;
+      const session = getActiveSessionId?.();
+      if (session !== undefined) {
+        for (const view of d.querySelectorAll(cvSel)) {
+          if (view.getAttribute('data-conversation-session') === session && isValidConvView(view)) return view;
+        }
+      }
       if (isValidConvView(preferredView)) return preferredView;
       preferredView = null;
       const actCv = resolveConvViewTarget(d.activeElement);
@@ -307,6 +315,7 @@
     function advancePhase(now = readNowMs()) {
       const a = convAura;
       if (!a || !a.host || !a.host.isConnected) return 'off';
+      if (a.routeHeld) return a.phase;
       const scope = a.convView || null, rNow = isConvRunning(false, scope, cvSel);
       const aNow = externalAwaiting !== null ? !!(externalAwaiting) : isAwaitingDecision(false, scope, cvSel);
       const fErr = externalErrorPending || (!rNow && consumeFreshDomError(scope));
@@ -366,10 +375,12 @@
     function park() {
       const a = convAura;
       if (!a) return;
-      onRestingFrame?.(null, a.seatParent);
+      if (getD()?.querySelector('[data-phase="hero"], .agy-home')) { unmount(); return; }
       stopTimers(a);
       try { a.ro?.disconnect(); } catch {}
-      a.host?.remove(); a.seatParent = a.convView = null; a.releaseBacking?.(); a.sleeping = a.parked = true;
+      // Route gaps retain the painted horizon in the persistent native seat.
+      if (!a.seatParent?.isConnected) a.host?.remove();
+      a.convView = null; a.parked = true;
     }
 
     function prime() {
@@ -385,7 +396,7 @@
       if (!preserveCache) { cacheEpoch += 1; cachedErrorAt = -1; }
       if (isDestroyed() || !isHomeRippleEnabled()) { unmount(); return; }
       const convView = findConvAuraView(), docRef = getD();
-      const seatParent = convView ? convView.parentElement || convView : null;
+      const seatParent = convView ? getSeatParent?.(convView) || convView.parentElement || convView : null;
       if (!convView || !seatParent || !docRef) {
         if (convAura) park();
         return;
@@ -401,24 +412,36 @@
         const a = convAura;
         if (a.seatParent !== seatParent || a.convView !== convView || !a.host.isConnected || !a.canvas.isConnected) {
           const nowRe = readNowMs(), [runRe, phaseRe] = readPhase();
-          const canDeferRelayout = !a.backingReleased && !!(a.ro) && a.width > 0 && a.height > 0 && isF(G.requestAnimationFrame) && !docRef.hidden;
-          const [reW, reH] = canDeferRelayout ? [0, 0] : readSize();
+          const [reW, reH] = readSize();
           try { a.ro?.disconnect(); } catch {}
-          onRestingFrame?.(null, a.seatParent);
+          const previousSeat = a.seatParent, previousPhase = a.phase;
           a.seatParent = seatParent; a.convView = convView; a.parked = false;
-          seatParent.insertBefore(a.host, seatParent.firstChild);
+          if (a.host.parentElement !== seatParent) seatParent.insertBefore(a.host, seatParent.firstChild);
           try { a.ro?.observe(seatParent); } catch {}
-          if (!canDeferRelayout) { if (reW > 0 && reH > 0 && a.applySize) a.applySize(reW, reH); else a.relayout?.(); }
-          a.wasRunning = runRe; a.runStartedAt = runRe ? nowRe : 0; a.decisionHolding = a.unfocusedHold = false;
-          a.sleepReason = ''; a.phase = phaseRe; a.phaseAt = nowRe;
-          setAttrIfChanged(a.host, 'data-aura-phase', phaseRe); a.wake(!canDeferRelayout);
+          const previousW = a.width, previousH = a.height, backingReleased = a.backingReleased;
+          if (reW > 0 && reH > 0 && a.applySize) a.applySize(reW, reH); else a.relayout?.();
+          const resized = backingReleased || previousW !== a.width || previousH !== a.height;
+          // Session selection is not a new run: preserve pixels and phase clock.
+          if (getSeatParent) {
+            a.routeHeld = true; a.holdFrame?.();
+          } else if (previousPhase !== phaseRe) {
+            a.wasRunning = runRe; a.runStartedAt = runRe ? nowRe : 0;
+            a.decisionHolding = a.unfocusedHold = false; a.sleepReason = '';
+            a.phase = phaseRe; a.phaseAt = phaseRe === 'idle' ? nowRe - IDLE_MS : nowRe;
+          }
+          if (resized || (!a.routeHeld && (previousPhase !== phaseRe || !a.sleeping))) a.wake(true);
+          if (previousSeat !== seatParent) {
+            if (!a.backingReleased) onRestingFrame?.(a.canvas, seatParent, a.width, a.height);
+            onRestingFrame?.(null, previousSeat);
+          }
+          setAttrIfChanged(a.host, 'data-aura-phase', a.phase);
           return;
         }
         const prevPhase = a.phase, nextPhase = advancePhase(readNowMs());
         if (!isAB()) wb = false;
         if (isH()) { a.releaseBacking?.(); return; }
         if (!a.sleeping && (!isMotionStandardOrUltra() || isP())) { a.wake(true); return; }
-        const shouldResume = isMotionStandardOrUltra() && !isP() && a.sleeping && a.sleepReason !== 'settled' && a.sleepReason !== 'ambient-zero';
+        const shouldResume = isMotionStandardOrUltra() && !isP() && a.sleeping && !a.routeHeld && a.sleepReason !== 'settled' && a.sleepReason !== 'ambient-zero';
         if (nextPhase !== prevPhase || shouldResume || (!isH() && a.backingReleased)) {
           if (shouldResume && nextPhase === 'idle') a.phaseAt = readNowMs();
           a.sleepReason = ''; a.wake(true);
@@ -449,6 +472,7 @@
         width: -1, height: -1, dpr: 0, phase: initPhase, phaseAt: initNow,
         runStartedAt: initRunning ? initNow : 0, liftoffAt: 0,
         sleeping: false, sleepReason: '', backingReleased: false,
+        routeHeld: false, heldAt: 0,
         decisionHolding: false, unfocusedHold: false, pendingErrorClear: false,
         onUserReturn: null, drawCount: 0, lastOptics: null, wasRunning: initRunning,
         glow: NOOP_GLOW, timer: 0, resizeTimer: 0, recTimer: 0, rafId: 0,
@@ -611,6 +635,9 @@
         frameWanted = false;
         if (isDestroyed() || convAura !== state) return;
         if (isH()) { releaseBacking(); return; }
+        if (state.routeHeld && drawnOnce) return enterAuraSleep('route-held');
+        if (state.routeHeld && state.heldAt) now = state.heldAt;
+        else state.heldAt = now;
         if (rippleCore?.mountBrandHorizonGlow && state.glow?.mode === 'none') { enterAuraSleep('settled'); return; }
 
         const ambient = resolveAmbient();
@@ -719,6 +746,7 @@
       }
 
       state.wake = wake;
+      state.holdFrame = () => { stopTimers(state); enterAuraSleep('route-held'); };
       state.releaseBacking = releaseBacking;
       state.relayout = () => { if (!bkRel) state.width = state.height = -1; drawnOnce = false; layout(true); };
       state.refreshTheme = () => {
@@ -811,6 +839,7 @@
       if (target) { const cv = resolveConvViewTarget(target); if (cv) preferredView = cv; }
       if (!convAura || (preferredView && convAura.convView !== preferredView)) sync();
       if (!convAura) return;
+      convAura.routeHeld = false;
       const now = readNowMs();
       detFW(convAura);
       convAura.decisionHolding = convAura.unfocusedHold = false; convAura.sleepReason = '';
