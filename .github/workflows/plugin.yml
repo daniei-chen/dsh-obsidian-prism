@@ -18,8 +18,6 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-    env:
-      PRISM_TEST_TMP: ${{ runner.temp }}/prism-plugin-tests
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -31,4 +29,6 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm run check
+        env:
+          PRISM_TEST_TMP: ${{ runner.temp }}/prism-plugin-tests
       - run: pnpm pack
