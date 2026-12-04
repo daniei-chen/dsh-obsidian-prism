@@ -11,7 +11,7 @@ const { version } = JSON.parse(await readFile(new URL('../package.json', import.
 const url = process.env.PRISM_PROBE_URL
 assert.ok(url, 'PRISM_PROBE_URL must point at an isolated Harness profile with the plugin installed')
 assert.equal(new URL(url).hostname, '127.0.0.1')
-assert.notEqual(new URL(url).port, '51451', 'PRISM_PROBE_URL must not target the desktop profile')
+assert.ok(['5189', '5193'].includes(new URL(url).port), 'Only isolated QA ports 5189/5193 are accepted')
 const output = process.env.PRISM_PROBE_OUTPUT ?? fileURLToPath(new URL(`../.artifacts/native/v${version}/`, import.meta.url))
 await mkdir(output, { recursive: true })
 const browser = await chromium.launch({ headless: true })

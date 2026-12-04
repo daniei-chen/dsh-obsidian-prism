@@ -35,7 +35,7 @@ Install the generated tarball into an isolated Harness `web` profile and run tha
 pnpm exec playwright install chromium
 ```
 
-Set `PRISM_PROBE_URL` to that fixture's authenticated loopback URL, optionally set `PRISM_PROBE_OUTPUT` to a screenshot directory, then run `pnpm run test:native`. Do not point this test at your everyday desktop profile. The test explicitly refuses the desktop service port.
+Set `PRISM_PROBE_URL` to that fixture's authenticated loopback URL, optionally set `PRISM_PROBE_OUTPUT` to a screenshot directory, then run `pnpm run test:native`. All native runners accept only isolated ports 5189/5193. Do not use an everyday desktop profile on those ports.
 
 Seasonal acceptance fixes the browser's date inside the original official
 holiday window, leaving animation time and the Host clock unchanged. It also
@@ -49,6 +49,22 @@ both saved link destinations, title-row colors and the 390px layout. It accepts
 only isolated 5189/5193 ports. Enable the shipped `ui-sidebar-browser` row in
 this fixture; Web leaves it off by default, while Desktop supplies the browser.
 The test starts its own local website and makes no model requests.
+
+`pnpm run test:native:resilience` checks first paint against an opposing OS
+theme with client modules blocked, snow/card/pet layering with composer
+restyling off, long model labels, stable effort-menu width and three complete
+theme enable/disable cycles. `pnpm run test:browser:caret` independently checks
+real Chromium reference-chip and whitespace geometry at 100/125/150/200% DPI.
+
+`pnpm run test:native:soak` runs settled route, telemetry-menu, model-menu and
+theme-lifetime cycles in a separate populated synthetic profile. Its default
+duration is one minute. Set `PRISM_SOAK_DURATION_MS` for a longer real-time run
+and `PRISM_SOAK_INTERVAL_MS` (100–30000ms) for pacing. It writes a live state
+file and sampled DOM/listener/collected-heap counts under the output directory.
+The fixture must have conversation glow and the quad-minis roster enabled.
+Long runs also check painted companions after 50 seconds of simulated visible
+window blur. These controlled browser checks do not establish native OS window
+focus behavior or a cross-device performance guarantee.
 
 ## Release
 

@@ -35,7 +35,7 @@ pnpm pack
 pnpm exec playwright install chromium
 ```
 
-把 `PRISM_PROBE_URL` 设为该测试环境带认证信息的回环地址，可通过 `PRISM_PROBE_OUTPUT` 指定截图目录，然后运行 `pnpm run test:native`。不要指向日常使用的桌面 profile；测试也会明确拒绝桌面服务端口。
+把 `PRISM_PROBE_URL` 设为该测试环境带认证信息的回环地址，可通过 `PRISM_PROBE_OUTPUT` 指定截图目录，然后运行 `pnpm run test:native`。所有原生验收只接受隔离的 5189/5193 端口；也不要把日常桌面 profile 放到这两个端口上用于测试。
 
 季节效果验收将浏览器日期固定在官方原始假期内，动画时钟和宿主时钟保持正常。
 同时检查窗口失焦后宠物画布仍有像素，并只在隔离环境拦截模型目录响应，
@@ -46,6 +46,17 @@ pnpm exec playwright install chromium
 标题栏颜色及 390px 布局。它只接受隔离的 5189/5193 端口。需要在测试 profile 中
 启用宿主自带的 `ui-sidebar-browser`；Web 默认关闭它，Desktop 提供原生浏览器。
 测试自行启动本地网页，不发送真实模型请求。
+
+`pnpm run test:native:resilience` 在禁用客户端模块、系统与应用明暗相反时检查首屏，
+并验证关闭输入框卡片化后的雪效/卡片/宠物层级、长模型名称、强度菜单宽度和三次完整主题启停。
+`pnpm run test:browser:caret` 独立检查真实 Chromium 在 100/125/150/200% DPI 下的引用芯片与空格光标定位。
+
+`pnpm run test:native:soak` 在另一个含合成对话的 profile 中循环检查会话、统计菜单、
+模型菜单与主题生命周期，默认持续一分钟。可通过 `PRISM_SOAK_DURATION_MS` 设置更长的真实运行时间，
+并用 `PRISM_SOAK_INTERVAL_MS`（100–30000ms）控制间隔。输出目录保留实时状态、DOM/监听器数量和
+垃圾回收后的堆采样。测试 profile 需要启用会话光效和 quad-minis 宠物组合。
+长时间运行还会在模拟可见窗口失焦 50 秒后检查宠物画布。该受控浏览器测试不能证明原生系统窗口焦点行为，
+也不能作为不同设备上的性能保证。
 
 ## 发版
 

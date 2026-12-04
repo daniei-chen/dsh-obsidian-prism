@@ -75,6 +75,9 @@
     "verify": "node scripts/verify-package.mjs",
     "test:native": "node tests/native-smoke.mjs",
     "test:native:browser": "node tests/native-browser.mjs",
+    "test:native:resilience": "node tests/native-resilience.mjs",
+    "test:native:soak": "node tests/native-soak.mjs",
+    "test:browser:caret": "node tests/smooth-caret.browser.mjs",
     "pack:plugin": "pnpm run build && npm pack --ignore-scripts",
     "typecheck:core": "tsc --noEmit"
   },
