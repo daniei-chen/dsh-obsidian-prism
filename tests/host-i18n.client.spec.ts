@@ -5,6 +5,7 @@ import {
   HostI18nRuntime,
   NODE_CONFLICT_THRESHOLD,
 } from '../src/theme/client/runtime/host-i18n.ts'
+const lifetimeFixtures: HostI18nRuntime[] = []
 
 describe('ui-prism non-invasive host UI zh-CN localization', () => {
   beforeEach(() => {
@@ -15,9 +16,66 @@ describe('ui-prism non-invasive host UI zh-CN localization', () => {
   })
 
   afterEach(() => {
+    for (const runtime of lifetimeFixtures.splice(0)) runtime.destroy()
+    vi.restoreAllMocks()
     vi.useRealTimers()
     delete (globalThis as Record<string, unknown>).__agHostI18nExternal
     delete (globalThis as Record<string, unknown>).__antigravityChineseLoaded
+  })
+
+  it('prunes a large code subtree from its chrome translation pass', () => {
+    const code = document.createElement('pre')
+    for (let line = 0; line < 1200; line++) {
+      const span = document.createElement('span'); span.textContent = 'Settings'; code.append(span)
+    }
+    const button = document.createElement('button'); button.textContent = 'Settings'
+    document.body.append(code, button)
+    const closest = vi.spyOn(Element.prototype, 'closest')
+    const runtime = new HostI18nRuntime(document)
+    lifetimeFixtures.push(runtime)
+    runtime.configure('on', 'en')
+    expect(button.textContent).toBe('设置')
+    expect(closest.mock.calls.length).toBeLessThan(100)
+    expect(code.firstElementChild?.textContent).toBe('Settings')
+    runtime.destroy()
+  })
+
+  it('preserves a newer native label and title when localization is disabled', async () => {
+    const button = document.createElement('button'); button.textContent = 'Settings'; button.title = 'Open Settings'
+    document.body.append(button)
+    const runtime = new HostI18nRuntime(document); runtime.configure('on', 'en')
+    lifetimeFixtures.push(runtime)
+    const text = button.firstChild as Text
+    text.data = 'A newer native label'; button.title = 'A newer native title'
+    await Promise.resolve()
+    runtime.destroy()
+    expect(text.data).toBe('A newer native label')
+    expect(button.title).toBe('A newer native title')
+  })
+
+  it('leaves native message bubbles and file content untouched even with forced localization', () => {
+    document.body.innerHTML = '<div data-message-bubble title="Settings">Settings</div><article data-testid="commentable-content" title="Close"><span>Cancel</span></article><button>Save</button>'
+    const runtime = new HostI18nRuntime(document); lifetimeFixtures.push(runtime)
+    runtime.configure('on', 'en')
+    expect(document.querySelector('[data-message-bubble]')?.textContent).toBe('Settings')
+    expect(document.querySelector('[data-message-bubble]')?.getAttribute('title')).toBe('Settings')
+    expect(document.querySelector('article')?.textContent).toBe('Cancel')
+    expect(document.querySelector('article')?.getAttribute('title')).toBe('Close')
+    expect(document.querySelector('button')?.textContent).toBe('保存')
+  })
+
+  it('releases detached chrome and restores the latest native snapshot after a cached node returns', async () => {
+    const button = document.createElement('button'); button.textContent = 'Settings'; button.title = 'Open Settings'
+    document.body.append(button)
+    const runtime = new HostI18nRuntime(document); runtime.configure('on', 'en')
+    lifetimeFixtures.push(runtime)
+    button.remove(); await Promise.resolve(); await Promise.resolve()
+    expect(button.textContent).toBe('Settings'); expect(button.title).toBe('Open Settings')
+    button.textContent = 'Retry'; button.title = 'Close'; document.body.append(button)
+    await Promise.resolve(); await Promise.resolve()
+    expect(button.textContent).toBe('重试'); expect(button.title).toBe('关闭')
+    runtime.destroy()
+    expect(button.textContent).toBe('Retry'); expect(button.title).toBe('Close')
   })
 
   it('translates chrome text/attrs, skips prose/code/prism subtrees, and restores losslessly via WeakMap', () => {

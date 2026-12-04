@@ -147,7 +147,9 @@ export class HostI18nRuntime {
     let count = 0
     this.selfMutating = true
     try {
-      const walker = this.doc.createTreeWalker(container, 5 /* SHOW_ELEMENT | SHOW_TEXT */)
+      const walker = this.doc.createTreeWalker(container, 5 /* SHOW_ELEMENT | SHOW_TEXT */, {
+        acceptNode: node => node.nodeType === 1 && this.isIgnoredContainer(node as Element) ? 2 : 1,
+      })
       let node: Node | null = walker.currentNode
       while (node !== null) {
         if (node.nodeType === 1) {
@@ -219,8 +221,10 @@ export class HostI18nRuntime {
     } }], (records) => {
       /* v8 ignore next -- observer disconnects synchronously on deactivate() */
       if (!this.active || this.destroyed || this.selfMutating) return
+      if (records.some(record => record.type === 'childList' && record.removedNodes.length > 0)) this.releaseDetached()
       const now = Date.now()
       for (const rec of records) {
+        if (!rec.target.isConnected) continue
         if (rec.type === 'characterData') {
           const tn = rec.target as Text
           const applied = this.appliedTextValues.get(tn)
@@ -246,8 +250,14 @@ export class HostI18nRuntime {
             /* v8 ignore next -- single-attr exempt check vs multi-node breaker */
             if (this.recordConflict(el, now)) return
           }
+          if (!this.isIgnoredContainer(el) && !this.exemptNodes.has(el)) {
+            this.selfMutating = true
+            try { this.translateElementAttrs(el) }
+            finally { this.selfMutating = false }
+          }
         } else {
           for (const added of rec.addedNodes) {
+            if (!added.isConnected) continue
             if (added.nodeType === 1) {
               this.translateSubtree(added as Element)
             } else {
@@ -316,7 +326,7 @@ export class HostI18nRuntime {
     const translated = HOST_ZH_DICT[trimmed]
     if (translated === undefined || translated === trimmed) return false
 
-    if (!this.textSnapshots.has(node)) {
+    if (!this.textSnapshots.has(node) || raw !== this.appliedTextValues.get(node)) {
       this.textSnapshots.set(node, raw)
       this.trackedTextNodes.add(node)
     }
@@ -348,7 +358,7 @@ export class HostI18nRuntime {
         this.trackedElements.add(el)
       }
       /* v8 ignore next -- preserves first snapshot across subsequent passes */
-      if (!snapMap.has(attr)) {
+      if (!snapMap.has(attr) || val !== this.appliedAttrValues.get(el)?.get(attr)) {
         snapMap.set(attr, val)
       }
 
@@ -369,25 +379,12 @@ export class HostI18nRuntime {
     this.selfMutating = true
     try {
       for (const tn of this.trackedTextNodes) {
-        const orig = this.textSnapshots.get(tn)
-        if (orig !== undefined && tn.data !== orig) {
-          tn.data = orig
-        }
-        this.textSnapshots.delete(tn)
-        this.appliedTextValues.delete(tn)
+        this.releaseText(tn)
       }
       this.trackedTextNodes.clear()
 
       for (const el of this.trackedElements) {
-        const origAttrs = this.attrSnapshots.get(el)
-        /* v8 ignore next -- trackedElements only populated alongside attrSnapshots */
-        if (origAttrs !== undefined) {
-          for (const [attr, orig] of origAttrs) {
-            el.setAttribute(attr, orig)
-          }
-        }
-        this.attrSnapshots.delete(el)
-        this.appliedAttrValues.delete(el)
+        this.releaseElement(el)
       }
       this.trackedElements.clear()
     } finally {
@@ -395,10 +392,33 @@ export class HostI18nRuntime {
     }
   }
 
+  /** Retire removed chrome so repeated menus/routes do not retain detached trees. */
+  private releaseDetached(): void {
+    for (const node of this.trackedTextNodes) if (!node.isConnected) this.releaseText(node)
+    for (const node of this.trackedElements) if (!node.isConnected) this.releaseElement(node)
+  }
+
+  private releaseText(node: Text): void {
+    const original = this.textSnapshots.get(node)
+    if (original !== undefined && node.data === this.appliedTextValues.get(node)) node.data = original
+    this.trackedTextNodes.delete(node)
+    this.textSnapshots.delete(node); this.appliedTextValues.delete(node)
+    this.globalConflictNodes.delete(node); this.conflictMap.delete(node); this.exemptNodes.delete(node)
+  }
+
+  private releaseElement(node: Element): void {
+    for (const [attr, original] of this.attrSnapshots.get(node) ?? []) {
+      if (node.getAttribute(attr) === this.appliedAttrValues.get(node)?.get(attr)) node.setAttribute(attr, original)
+    }
+    this.trackedElements.delete(node)
+    this.attrSnapshots.delete(node); this.appliedAttrValues.delete(node)
+    this.globalConflictNodes.delete(node); this.conflictMap.delete(node); this.exemptNodes.delete(node)
+  }
+
   private isIgnoredContainer(el: Element): boolean {
     if (IGNORED_TAGS.has(el.tagName)) return true
     if (el.closest(
-      '[data-assistant-markdown], [data-user-bubble], [data-file-path], [data-ag-prism-root], pre, code, svg',
+      '[data-assistant-markdown], [data-user-bubble], [data-message-bubble], [data-user-message], [data-testid="commentable-content"], [data-file-path], [data-ag-prism-root], pre, code, svg',
     ) !== null) {
       return true
     }

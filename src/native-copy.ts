@@ -1,6 +1,7 @@
 /** Reversible Chinese product wording, restricted to native controls rather than conversation prose. */
 const CHROME = '[data-sidebar-root], [role="menu"], [role="dialog"], [data-settings-panel], [data-sidebar-right-guide], [data-composer-card], [data-phase="hero"] [data-prism-home-stack], [data-turn-process], [data-chat-running], [data-turn-tail] button[aria-haspopup="dialog"]'
 const IGNORE = 'input, textarea, pre, code, svg, [data-file-path], [data-row-key^="session:"], [data-assistant-markdown], [data-message-bubble], [data-user-message], [data-chat-flow]'
+const SKIP_SUBTREE = 'input, textarea, pre, code, svg, [data-file-path], [data-assistant-markdown], [data-message-bubble], [data-user-message]'
 const ATTRS = ['title', 'aria-label', 'placeholder'] as const
 
 function projectCopy(raw: string): string {
@@ -52,7 +53,9 @@ export class NativeChromeCopy {
   private sync(): void {
     for (const node of this.texts.keys()) if (!node.isConnected) this.texts.delete(node)
     for (const node of this.attributes.keys()) if (!node.isConnected) this.attributes.delete(node)
-    const walker = this.doc.createTreeWalker(this.doc.body, 5)
+    const walker = this.doc.createTreeWalker(this.doc.body, 5, {
+      acceptNode: node => node.nodeType === 1 && (node as Element).matches(SKIP_SUBTREE) ? 2 : 1,
+    })
     let node: Node | null = walker.nextNode()
     while (node) {
       const element = node.nodeType === 1 ? node as Element : node.parentElement

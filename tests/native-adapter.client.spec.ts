@@ -6,6 +6,23 @@ import { NativeChromeCopy } from '../src/native-copy.ts'
 afterEach(() => { document.body.replaceChildren(); vi.restoreAllMocks() })
 
 describe('native shell adapter', () => {
+  it('does not walk each line of a large code preview when updating chrome copy', () => {
+    const preview = document.createElement('pre')
+    for (let line = 0; line < 1200; line++) {
+      const span = document.createElement('span'); span.textContent = `工作区 line ${line}`; preview.append(span)
+    }
+    document.body.append(preview)
+    const aside = document.createElement('aside'); aside.setAttribute('data-sidebar-root', ''); aside.textContent = '工作区'
+    document.body.append(aside)
+    const closest = vi.spyOn(Element.prototype, 'closest')
+    const copy = new NativeChromeCopy(document)
+    copy.configure(true)
+    try {
+      expect(aside.textContent).toBe('项目')
+      expect(closest.mock.calls.length).toBeLessThan(100)
+      expect(preview.firstElementChild?.textContent).toBe('工作区 line 0')
+    } finally { copy.destroy() }
+  })
   it('removes the duplicate leading activity seat without changing native title/trailing owners, and restores it on unload', () => {
     document.body.innerHTML = '<aside data-sidebar-root><div data-row-key="session:a"><span><i data-native-spinner></i></span><span>Native title</span><span data-slot="sidebar.session.row.trailing"><span data-prism-session-ring></span></span></div></aside>'
     const title = document.querySelector('[data-row-key] > span:nth-child(2)')!
