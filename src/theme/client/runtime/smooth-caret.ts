@@ -213,8 +213,8 @@ export class SmoothCaretController {
     const scrollContainer = editor.closest('[data-input-scroll]') ?? editor
     const boundsRect = scrollContainer.getBoundingClientRect()
     const cs = typeof getComputedStyle === 'function' ? getComputedStyle(editor) : null
-    const padL = Number.parseFloat(cs?.paddingLeft || '16') || 16
-    const padT = Number.parseFloat(cs?.paddingTop || '4') || 4
+    const padL = Number.parseFloat(cs?.paddingLeft || '16')
+    const padT = Number.parseFloat(cs?.paddingTop || '4')
     const fontSize = Number.parseFloat(cs?.fontSize || '14') || 14
     const lineHeight = Number.parseFloat(cs?.lineHeight || '22') || 22
 
@@ -226,6 +226,11 @@ export class SmoothCaretController {
         if (box.top < boundsRect.top - 4 || box.top + box.height > boundsRect.bottom + 6) {
           return { visible: false, left: 0, top: 0, height: box.height }
         }
+      }
+      // A collapsed Range after trailing spaces may extend beyond the editor's
+      // visible inline area. Keep the 2px stroke inside the input at any DPI.
+      if (boundsRect.width > 0) {
+        return { ...box, left: Math.max(boundsRect.left, Math.min(box.left, boundsRect.right - 2)) }
       }
       return box
     }
@@ -283,6 +288,11 @@ export class SmoothCaretController {
         if (rect.height > 0) {
           return checkBounds({ visible: true, left: rect.left, top: rect.top, height: rect.height })
         }
+        // Chromium can return an empty collapsed rectangle beside a native
+        // reference chip. Measure a neighbouring fragment without inserting
+        // marker nodes into the editor or changing the user's live selection.
+        const edge = this.measureSelectionEdge(range, cs?.direction === 'rtl')
+        if (edge) return checkBounds(edge)
       }
     }
 
@@ -293,6 +303,33 @@ export class SmoothCaretController {
       top: edRect.top + padT,
       height: Math.max(16, Math.min(26, lineHeight)),
     })
+  }
+
+  private measureSelectionEdge(range: Range, rtl: boolean): CaretBox | null {
+    if (typeof range.cloneRange !== 'function') return null
+    const fragment = range.cloneRange()
+    const node = range.startContainer
+    const offset = range.startOffset
+    const after = offset > 0
+    let elementRects: DOMRect[] | undefined
+    if (node.nodeType === 3) {
+      const length = node.textContent?.length ?? 0
+      if (length === 0) return null
+      fragment.setStart(node, after ? offset - 1 : 0)
+      fragment.setEnd(node, after ? offset : 1)
+    } else {
+      const adjacent = node.childNodes[after ? offset - 1 : offset]
+      if (!adjacent) return null
+      fragment.selectNode(adjacent)
+      // Range rects include descendants after an inline atom's own box. The
+      // insertion point belongs outside its padding, not at its final glyph.
+      if (adjacent.nodeType === 1) elementRects = Array.from((adjacent as Element).getClientRects()).filter(rect => rect.height > 0)
+    }
+    if (typeof fragment.getClientRects !== 'function') return null
+    const rects = elementRects?.length ? elementRects : Array.from(fragment.getClientRects()).filter(rect => rect.height > 0)
+    const rect = after ? rects.at(-1) : rects[0]
+    if (!rect) return null
+    return { visible: true, left: after !== rtl ? rect.right : rect.left, top: rect.top, height: Math.min(28, rect.height) }
   }
 
   private applyAll(measurements: readonly CaretMeasurement[], isTyping: boolean, doc: Document): void {

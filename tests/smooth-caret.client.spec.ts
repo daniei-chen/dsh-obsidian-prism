@@ -9,7 +9,67 @@ describe('ui-prism FastDOM smooth typing caret', () => {
   })
 
   afterEach(() => {
+    vi.restoreAllMocks()
+    if (Object.hasOwn(document, 'activeElement')) Reflect.deleteProperty(document, 'activeElement')
     vi.useRealTimers()
+  })
+
+  it('keeps a measured trailing-space caret inside the visible input at fractional DPI', () => {
+    const card = document.createElement('div')
+    card.setAttribute('data-composer-card', '')
+    const host = document.createElement('div')
+    const editor = document.createElement('div')
+    editor.setAttribute('contenteditable', 'true')
+    editor.style.padding = '0'
+    editor.textContent = ' '.repeat(300)
+    host.append(editor); card.append(host); document.body.append(card)
+    const bounds = { left: 20, top: 30, right: 220, bottom: 70, width: 200, height: 40, x: 20, y: 30, toJSON: () => ({}) }
+    vi.spyOn(host, 'getBoundingClientRect').mockReturnValue(bounds)
+    vi.spyOn(editor, 'getBoundingClientRect').mockReturnValue(bounds)
+    const range = document.createRange()
+    range.setStart(editor.firstChild!, 300); range.collapse(true)
+    Object.assign(range, { getBoundingClientRect: () => ({ ...bounds, left: 420.25, right: 420.25, width: 0, height: 20, bottom: 50 }) })
+    vi.spyOn(document, 'getSelection').mockReturnValue({ rangeCount: 1, getRangeAt: () => range } as never)
+    editor.focus()
+    const controller = new SmoothCaretController(document)
+    controller.syncNow()
+    const caret = host.querySelector<HTMLElement>('.ag-cs-smooth-caret')!
+    expect(caret.getAttribute('data-ag-cs-caret-visible')).toBe('1')
+    expect(caret.style.transform).toBe('translate3d(198px, 0px, 0)')
+    controller.destroy()
+  })
+
+  it('measures the insertion edge after an inline reference without mutating its editor', () => {
+    const card = document.createElement('div')
+    card.setAttribute('data-composer-card', '')
+    const host = document.createElement('div')
+    const editor = document.createElement('div')
+    editor.setAttribute('contenteditable', 'true')
+    editor.style.padding = '0'
+    const reference = document.createElement('span')
+    reference.setAttribute('contenteditable', 'false')
+    reference.textContent = 'quoted message'
+    editor.append(reference); host.append(editor); card.append(host); document.body.append(card)
+    const bounds = { left: 20, top: 30, right: 320, bottom: 70, width: 300, height: 40, x: 20, y: 30, toJSON: () => ({}) }
+    vi.spyOn(host, 'getBoundingClientRect').mockReturnValue(bounds)
+    vi.spyOn(editor, 'getBoundingClientRect').mockReturnValue(bounds)
+    const range = document.createRange()
+    range.setStart(editor, 1); range.collapse(true)
+    Object.assign(range, { getBoundingClientRect: () => ({ ...bounds, width: 0, height: 0 }) })
+    const adjacent = range.cloneRange()
+    const chipRect = { ...bounds, left: 20, right: 148.5, top: 32, bottom: 52, height: 20, width: 128.5 }
+    Object.assign(adjacent, { getClientRects: () => [chipRect, { ...chipRect, right: 140.5, width: 120.5 }] })
+    vi.spyOn(reference, 'getClientRects').mockReturnValue([chipRect] as unknown as DOMRectList)
+    vi.spyOn(range, 'cloneRange').mockReturnValue(adjacent)
+    vi.spyOn(document, 'getSelection').mockReturnValue({ rangeCount: 1, getRangeAt: () => range } as never)
+    const unchanged = editor.innerHTML
+    editor.focus()
+    const controller = new SmoothCaretController(document)
+    controller.syncNow()
+    const caret = host.querySelector<HTMLElement>('.ag-cs-smooth-caret')!
+    expect(caret.style.transform).toBe('translate3d(129px, 2px, 0)')
+    expect(editor.innerHTML).toBe(unchanged)
+    controller.destroy()
   })
 
   it('snaps coordinates to device pixels with DPR capped at 4', () => {
