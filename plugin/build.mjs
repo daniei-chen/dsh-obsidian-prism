@@ -55,5 +55,5 @@ for (const name of optional) {
 await writeFile(join(plugin, 'lib/client.js'), await clientBuild(join(plugin, 'src/client.tsx'), false))
 await build({ entryPoints: [join(plugin, 'src/host.ts')], outfile: join(plugin, 'lib/index.js'), bundle: true, format: 'esm', platform: 'node', target: 'node24', external: ['@deepseek-ai/*', 'fflate'], sourcemap: false })
 for (const notice of ['LICENSE', 'NOTICE', 'NOTICE.upstream', 'THIRD_PARTY_NOTICES.md']) await copyFile(join(root, notice), join(plugin, notice))
-await writeFile(join(plugin, 'lib/icon.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48"><rect width="64" height="48" rx="12" fill="#141418"/><path d="M9 25c3-9 15-12 24-7l7 6 8-3 7-7v12l-9 9H25L12 31z" fill="#669df6"/><path d="M14 28h24v6H24z" fill="#c9e3ff"/><circle cx="20" cy="24" r="2" fill="#0b0b0e"/><path d="m34 6 5 5-5 5-5-5z" fill="#b49aff"/></svg>\n')
+await copyFile(join(plugin, 'assets/icon.svg'), join(plugin, 'lib/icon.svg'))
 console.log(`Built ${packageName}: one native plugin, seven optional chunks, no Harness runtime or CLI.`)

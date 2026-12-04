@@ -1,4 +1,6 @@
 /* The native shell owns both sidebars and their browser/file/terminal entries. */
+[data-prism-release-sections] > [data-prism-release-first] { order: -1; }
+[data-prism-native-release] [data-prism-plugin-card] { box-shadow: 0 2px 12px #00000003; }
 .prism-native-frame { position: relative; display: flex; flex: 1; width: 100%; min-width: 0; min-height: 0; }
 .prism-native-greeting { position: absolute; inset: 45% 20px auto; display: flex; align-items: center; justify-content: center; gap: 10px; pointer-events: none; transform: translateY(-50%); z-index: 2; color: var(--dsw-alias-label-primary); }
 .prism-native-greeting h1 { margin: 0; font-size: clamp(20px, 2.2vw, 28px); line-height: 1.35; font-weight: 550; letter-spacing: -.035em; white-space: nowrap; }

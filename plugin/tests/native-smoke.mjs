@@ -232,6 +232,33 @@ try {
   await page.goto(url, { waitUntil: 'domcontentloaded' })
   await dismissWelcome()
   await ensurePluginEnabled()
+  await page.locator('[data-prism-native-release]').waitFor()
+  const detail = await page.locator('[data-prism-release-sections]').evaluate(sections => {
+    const release = sections.querySelector('[data-prism-release-first]')
+    const readme = [...sections.children].find(section => section !== release)
+    return {
+      releaseBottom: release.getBoundingClientRect().bottom,
+      readmeTop: readme.getBoundingClientRect().top,
+      emblem: release.querySelector('[data-ag-prism-whale-emblem]') !== null,
+    }
+  })
+  assert.ok(detail.releaseBottom <= detail.readmeTop, 'the update card must precede the introduction visually')
+  assert.ok(detail.emblem, 'the update card must use the shared whale mark')
+  const icon = page.locator('[data-plugin-detail="dsh-obsidian-prism"] img').first()
+  const iconUrl = await icon.getAttribute('src')
+  const iconResponse = iconUrl.startsWith('data:') ? null : await page.request.get(new URL(iconUrl, url).href)
+  if (iconResponse) assert.equal(iconResponse.status(), 200)
+  const iconText = iconResponse ? await iconResponse.text() : iconUrl.slice(0, iconUrl.indexOf(',')).endsWith(';base64')
+    ? Buffer.from(iconUrl.slice(iconUrl.indexOf(',') + 1), 'base64').toString('utf8')
+    : decodeURIComponent(iconUrl.slice(iconUrl.indexOf(',') + 1))
+  assert.equal(iconText, await readFile(new URL('../assets/icon.svg', import.meta.url), 'utf8'))
+  await page.screenshot({ path: join(output, 'native-plugin-details.png'), fullPage: true, animations: 'disabled' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  const detailCard = await page.locator('[data-prism-native-release]').boundingBox()
+  assert.ok(detailCard && detailCard.x >= 0 && detailCard.x + detailCard.width <= 391, 'the top update card must fit narrow details')
+  await page.screenshot({ path: join(output, 'native-plugin-details-390.png'), fullPage: true, animations: 'disabled' })
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  recordCheck('native details shows the shared transparent whale icon and puts updates above the introduction')
   await openSettings()
   recordCheck('native settings section and package version')
 

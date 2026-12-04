@@ -16,7 +16,7 @@ No unresolved P0, P1, or P2 visual issues remain in the inspected native flows. 
 | Models | Current-provider models and reasoning controls appear together. The reasoning caption and High/Max value both use 13px and `rgb(51, 65, 85)` in the inspected light theme. |
 | Transcript | Duration is one consistent text treatment, with no completion divider or thought rail. Actions and token counts use compact spacing. Context injection is hidden in the reading view. |
 | Statistics | Speed, cache, and context open separate opaque cards. Cache shows a headline percentage and recorded token counts. Missing context capacity is stated explicitly. |
-| Upgrade entry | Native plugin details displays v0.0.1, the Stable channel, automatic update checking, and release history. Theme settings shares installation state with this entry. |
+| Upgrade entry | Native plugin details displays the transparent whale mark and places the v0.0.1 Stable update card above the introduction. It checks automatically and links release history. Theme settings shares installation state with this entry. The card fits at 390px. |
 
 ## Comparison evidence
 
@@ -40,7 +40,7 @@ Published implementation captures: [home](docs/assets/readme/prism-home.jpg), [c
 
 Installed-package acceptance covers native settings persistence, disabling and enabling, the model menu, all seven optional chunks, painted companions and stacking, six conversation switches with an identical horizon snapshot, metrics, and a 390px viewport. Separate browser replays cover native approval, recovery, keyboard navigation, settings conflicts, and canvas restoration. Test results are recorded in [Prism status](PRISM-STATUS.zh.md).
 
-The final plugin tarball passes 15 installed-package checks with no console errors. The full Prism suite passes 1,169 tests in 114 files, and the built browser replay passes 34 scenarios in nine files. Update-card regression includes stable-to-stable discovery, explicit installation, and pending-restart feedback after opening another update entry.
+The final plugin tarball passes 16 installed-package checks with no console errors. The full Prism suite passes 1,169 tests in 114 files, and the built browser replay passes 34 scenarios in nine files. Update-card regression includes stable-to-stable discovery, explicit installation, and pending-restart feedback after opening another update entry. Native detail acceptance also checks the shipped whale icon, update-card position, and narrow layout.
 
 The inspected native preview reported no console errors. Auto review was selected through the official review plugin and its confirmation in the isolated profile. No real provider requests were made. Windows browser acceptance does not substitute for macOS or Linux desktop testing; missing host context capacity remains an explicit data limitation.
 

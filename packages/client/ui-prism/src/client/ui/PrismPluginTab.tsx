@@ -3,28 +3,28 @@ import type { PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type { PrismLocaleCode } from '../../shared/i18n.ts'
 import { PRISM_RELEASE, PRISM_RELEASES_URL, type PrismUpdateStatus } from '../../shared/prism-release.ts'
-import { DEEPY_WHALE_ART_URL } from '../assets/deepy-whale.ts'
+import { PrismWhaleEmblem } from './PrismWhaleEmblem.tsx'
 import { callPrismApi } from '../runtime/prism-api.ts'
 import type { createPrismStore } from '../store.ts'
 import css from './PrismPluginTab.module.css'
 
 const copy = {
   'zh-CN': {
-    description: '适配 DeepSeek Harness 的光学主题，带有地平线光效、像素伙伴、原生模型选择和行内使用信息。',
+    description: '柔和光效、像素伙伴与专注的原生对话体验。',
     version: '当前版本', channel: '升级渠道', preview: '预览版', stable: '正式版',
     releases: '发行记录', check: '检查更新', checking: '正在检查…', install: '安装更新', installing: '正在安装…',
     verified: '已是当前渠道的最新版。', available: '可更新至', ready: '新版已安装。', readyRestart: '新版已安装，重启 Harness 后生效。',
     failure: '更新操作失败，请重试。', download: '下载更新包',
   },
   'zh-TW': {
-    description: '為 DeepSeek Harness 打造的光學主題，包含 DeepSeek 藍色小鯨、可選桌寵、原生推理滑桿和上下文海浪。',
+    description: '柔和光效、像素夥伴與專注的原生對話體驗。',
     version: '目前版本', channel: '更新管道', preview: '預覽版', stable: '正式版',
     releases: '發行紀錄', check: '檢查更新', checking: '正在檢查…', install: '安裝更新', installing: '正在安裝…',
     verified: '已是目前管道的最新版。', available: '可更新至', ready: '新版已安裝。', readyRestart: '新版已安裝，重新啟動 Harness 後生效。',
     failure: '更新操作失敗，請重試。', download: '下載更新套件',
   },
   en: {
-    description: 'An optical theme for DeepSeek Harness, with the DeepSeek-blue whale, selectable companions, native reasoning slider, and context wave.',
+    description: 'Soft light, pixel companions, and a focused native conversation experience.',
     version: 'Installed version', channel: 'Update channel', preview: 'Preview', stable: 'Stable',
     releases: 'Release notes', check: 'Check for updates', checking: 'Checking…', install: 'Install update', installing: 'Installing…',
     verified: 'You have the latest version for this channel.', available: 'Update available', ready: 'Update installed.', readyRestart: 'Update installed. Restart Harness to use it.',
@@ -119,7 +119,7 @@ export function PrismReleaseCard({ locale, version = PRISM_RELEASE, releaseActio
     <article className={css.card} data-prism-plugin-card="" aria-label="DSH Obsidian Prism">
       <header className={css.header}>
         <div className={css.whale} aria-hidden="true">
-          <img src={DEEPY_WHALE_ART_URL} alt="" width={64} height={32} />
+          <PrismWhaleEmblem size={36} />
         </div>
         <div className={css.identity}>
           <h3>DSH Obsidian Prism</h3>

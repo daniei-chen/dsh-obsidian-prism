@@ -3,30 +3,26 @@
   border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 14px;
   color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-bg-layer-3);
+  background: var(--dsw-specific-input-major, var(--dsw-alias-bg-layer-3));
 }
 
 .header {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   padding: 18px;
   border-radius: 13px 13px 0 0;
-  background: linear-gradient(115deg, color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent), transparent 78%);
 }
 
 .whale {
   flex: none;
   display: grid;
   place-items: center;
-  width: 72px;
-  height: 54px;
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 30%, var(--dsw-alias-border-l2));
-  border-radius: 12px;
-  background: radial-gradient(ellipse at 35% 82%, color-mix(in srgb, var(--dsw-alias-brand-primary) 26%, transparent), transparent 80%), var(--dsw-alias-bg-layer-2);
+  width: 40px;
+  height: 40px;
 }
 
-.whale img { image-rendering: pixelated; }
+.whale svg { display: block; }
 .identity { min-width: 0; }
 .identity h3 { margin: 0 0 4px; font-size: 16px; font-weight: 650; line-height: 1.4; }
 .identity p, .actions p { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1.55; }

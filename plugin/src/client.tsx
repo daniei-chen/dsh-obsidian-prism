@@ -1,5 +1,5 @@
 /** External Prism entry for the native Harness 0.2 configuration, session and plugin-manager services. */
-import { createElement } from 'react'
+import { createElement, useLayoutEffect, useRef } from 'react'
 import { version } from '../package.json'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-plugin-manager/remote'
@@ -66,6 +66,30 @@ function NativeReleaseDetails({ subject, useStore, releaseActions }) {
   if ((subject.kind !== 'bundle' && subject.kind !== 'row') || subject.pkg.name !== PACKAGE) return null
   const installedVersion = subject.pkg.version ? `v${subject.pkg.version}` : VERSION
   return createElement(PrismReleaseCard, { locale: language, version: installedVersion, releaseActions, autoCheck: true })
+}
+
+/** Keep the native configuration section above the README without moving its React-owned nodes. */
+function NativeBundleRelease({ useStore, releaseActions }) {
+  const root = useRef<HTMLDivElement>(null)
+  const language = useStore(state => state.localeCode)
+  useLayoutEffect(() => {
+    const section = root.current?.closest('[data-plugin-config]')
+    const sections = section?.parentElement
+    if (!section || !sections) return
+    const originalSection = section.getAttribute('data-prism-release-first')
+    const originalSections = sections.getAttribute('data-prism-release-sections')
+    section.setAttribute('data-prism-release-first', '')
+    sections.setAttribute('data-prism-release-sections', '')
+    return () => {
+      if (originalSection === null) section.removeAttribute('data-prism-release-first')
+      else section.setAttribute('data-prism-release-first', originalSection)
+      if (originalSections === null) sections.removeAttribute('data-prism-release-sections')
+      else sections.setAttribute('data-prism-release-sections', originalSections)
+    }
+  }, [])
+  return createElement('div', { ref: root, 'data-prism-native-release': '' }, createElement(PrismReleaseCard, {
+    locale: language, version: VERSION, releaseActions, autoCheck: true,
+  }))
 }
 
 /** Activate against the already-running application's services and release every contribution on unload. */
@@ -272,9 +296,7 @@ export function apply(ctx: Context): void {
   slots.inject('plugins.bundle.config', () => slots.register({
     name: 'plugins.bundle.config', key: PACKAGE, store,
     inject: actions => { rootActions = actions; syncActions(actions); return { releaseActions } },
-  }, props => createElement(PrismReleaseCard, {
-    locale: props.useStore(state => state.localeCode), version: VERSION, releaseActions: props.releaseActions, autoCheck: true,
-  })))
+  }, NativeBundleRelease))
   slots.inject('plugins.detail.section', () => slots.register({
     name: 'plugins.detail.section', id: 'prism-row-updates', store,
     inject: actions => { rootActions = actions; syncActions(actions); return { releaseActions } },

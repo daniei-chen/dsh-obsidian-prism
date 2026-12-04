@@ -18,6 +18,8 @@ The Install update action stays on the current card and calls Harness's native `
 
 All entry points share one install guard and pending-version state. Reopening a card retains the refresh or restart requirement instead of offering a duplicate install. Profile settings keep their native keys across upgrades.
 
+The package icon and release card reuse the native whale emblem on a transparent background. The bundle detail presents its update section above the README with a local CSS order; native React owners, activation controls, and installation callbacks remain in place. The introduction separates workspace features, installation, updates, and upstream attribution.
+
 ## Verification
 
 The [native plugin smoke](../../../../plugin/tests/native-smoke.mjs) installs a tarball into an isolated Harness profile, checks the release card in Prism Theme, opens the Prism Theme tab under native Plugins settings and verifies the compact narrow layout. The [release discovery test](../../../../packages/client/ui-prism/tests/prism-release-update.client.spec.ts) selects the newest valid public tarball and rejects drafts, non-exact URLs and missing digests.
