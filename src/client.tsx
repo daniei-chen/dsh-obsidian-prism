@@ -206,7 +206,7 @@ export function apply(ctx: Context): void {
         active.workbench.update(values, language)
         active.hostI18n.configure(values.hostLocalization, hostLocale)
         active.deepyMascot.configure({ enabled: true, mascot: values.mascot, habitat: values.mascotHabitat, motionLevel: motion, osReducedMotion: media.matches && !values.ignoreReducedMotion })
-        active.seasonalSnow.configure({ enabled: values.seasonalTouches && values.composerRestyle, reducedMotion: motion === 'off' || motion === 'subtle', dark: colorScheme === 'dark' })
+        active.seasonalSnow.configure({ enabled: values.seasonalTouches, reducedMotion: motion === 'off' || motion === 'subtle', dark: colorScheme === 'dark' })
         active.homeRipple.configure({ enabled: true, homeRipple: values.homeRipple, homeGlow: values.homeGlow, convRipple: values.convRipple, targetFps: values.targetFps, motionLevel: values.motionLevel, osReducedMotion: media.matches && !values.ignoreReducedMotion, colorScheme, palette: values.palette, accentTone: values.accentTone, ambientMul })
         active.convAura.configure({ enabled: true, convRipple: values.convRipple, targetFps: values.targetFps, darkAuraStyle: values.darkAuraStyle, darkAura: values.darkAura, motionLevel: values.motionLevel, osReducedMotion: media.matches && !values.ignoreReducedMotion, colorScheme, ambientMul, palette: values.palette, accentTone: values.accentTone })
         active.modelGlyphs.configure({ enabled: true, composerRestyle: values.composerRestyle, accentTone: values.accentTone, reduceMotion: motion === 'off' })

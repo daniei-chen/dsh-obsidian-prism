@@ -49,7 +49,8 @@ async function addWebsite() {
   }, target)
 }
 try {
-  await page.goto(url, { waitUntil: 'networkidle' })
+  await page.goto(url, { waitUntil: 'domcontentloaded' })
+  await page.locator('[data-sidebar-root]').waitFor()
   await page.locator('[data-sidebar-workspaces] [data-row-key^="session:"]').filter({ hasText: /RC8/ }).first().click()
   await page.locator('[data-sidebar-right-expand]').click()
   const guide = page.locator('[data-prism-native-guide]')
@@ -109,7 +110,7 @@ try {
 
   await page.getByRole('button', { name: '新标签页', exact: true }).click()
   await guide.waitFor()
-  assert.ok((await guide.innerText()).includes('最近打开'))
+  await guide.getByRole('heading', { name: '最近打开', exact: true }).waitFor()
   await page.getByRole('button', { name: '全屏', exact: true }).click()
   await page.setViewportSize({ width: 832, height: 1317 })
   await page.screenshot({ path: join(output, 'native-browser-guide-reference-size.png') })

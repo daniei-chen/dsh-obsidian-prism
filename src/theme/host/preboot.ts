@@ -48,8 +48,8 @@ export function buildPreBootCss(settings: PrismSettings): string {
   return [
     'html[data-ag-cs-style][data-ag-cs-palette="obsidian"][data-ag-cs-theme="dark"],html[data-ag-cs-style][data-ag-cs-palette="obsidian"][data-ag-cs-theme="dark"] body{color-scheme:dark;background:#0B0B0E;color:#F2F2F5;--dsw-alias-bg-base:#0B0B0E;--dsw-specific-sidebar-fill:#09090B;--dsw-alias-label-primary:#F2F2F5;--dsw-alias-brand-primary:#669DF6;--ag-cs-tonal-0:#08090C;--ag-cs-tonal-1:#0D0F14;--ag-cs-tonal-2:#13161E;--ag-cs-tonal-3:#1A1E29;--ag-cs-tonal-4:#202534;}',
     'html[data-ag-cs-style][data-ag-cs-palette="warm"][data-ag-cs-theme="dark"],html[data-ag-cs-style][data-ag-cs-palette="warm"][data-ag-cs-theme="dark"] body{color-scheme:dark;background:#141413;color:#F2EFE9;--dsw-alias-bg-base:#141413;--dsw-specific-sidebar-fill:#10100F;--dsw-alias-label-primary:#F2EFE9;--dsw-alias-brand-primary:#D97757;--ag-cs-tonal-0:#0E0D0C;--ag-cs-tonal-1:#141312;--ag-cs-tonal-2:#1B1917;--ag-cs-tonal-3:#23201D;--ag-cs-tonal-4:#2B2723;}',
-    'html[data-ag-cs-style][data-ag-cs-palette="obsidian"]:not([data-ag-cs-light-preset="alabaster"])[data-ag-cs-theme="light"],html[data-ag-cs-style][data-ag-cs-palette="obsidian"]:not([data-ag-cs-light-preset="alabaster"])[data-ag-cs-theme="light"] body{color-scheme:light;background:#F4F7FB;color:#0F172A;--dsw-alias-bg-base:#F4F7FB;--dsw-specific-sidebar-fill:#E8EEF6;--dsw-alias-label-primary:#0F172A;--dsw-alias-brand-primary:#2563EB;--ag-cs-tonal-0:#E6EDF7;--ag-cs-tonal-1:#F4F7FB;--ag-cs-tonal-2:#FFFFFF;--ag-cs-tonal-3:#EDF3FB;--ag-cs-tonal-4:#FFFFFF;}',
-    'html[data-ag-cs-style]:is([data-ag-cs-palette="warm"],[data-ag-cs-palette="obsidian"][data-ag-cs-light-preset="alabaster"])[data-ag-cs-theme="light"],html[data-ag-cs-style]:is([data-ag-cs-palette="warm"],[data-ag-cs-palette="obsidian"][data-ag-cs-light-preset="alabaster"])[data-ag-cs-theme="light"] body{color-scheme:light;background:#F6F4EE;color:#1C1814;--dsw-alias-bg-base:#F6F4EE;--dsw-specific-sidebar-fill:#EBE6DC;--dsw-alias-label-primary:#1C1814;--dsw-alias-brand-primary:#C25934;--ag-cs-tonal-0:#EAE4D8;--ag-cs-tonal-1:#F6F4EE;--ag-cs-tonal-2:#FFFFFF;--ag-cs-tonal-3:#F1ECE2;--ag-cs-tonal-4:#FFFFFF;}',
+    'html[data-ag-cs-style][data-ag-cs-palette="obsidian"]:not([data-ag-cs-light-preset="alabaster"])[data-ag-cs-theme="light"],html[data-ag-cs-style][data-ag-cs-palette="obsidian"]:not([data-ag-cs-light-preset="alabaster"])[data-ag-cs-theme="light"] body{color-scheme:light;background:#fff;color:#0F172A;--dsw-alias-bg-base:#fff;--dsw-specific-sidebar-fill:#fff;--ag-cs-sidebar-surface:#fcfcfc;--dsw-alias-label-primary:#0F172A;--dsw-alias-brand-primary:#2563EB;--ag-cs-tonal-0:#E6EDF7;--ag-cs-tonal-1:#F4F7FB;--ag-cs-tonal-2:#FFFFFF;--ag-cs-tonal-3:#EDF3FB;--ag-cs-tonal-4:#FFFFFF;}',
+    'html[data-ag-cs-style]:is([data-ag-cs-palette="warm"],[data-ag-cs-palette="obsidian"][data-ag-cs-light-preset="alabaster"])[data-ag-cs-theme="light"],html[data-ag-cs-style]:is([data-ag-cs-palette="warm"],[data-ag-cs-palette="obsidian"][data-ag-cs-light-preset="alabaster"])[data-ag-cs-theme="light"] body{color-scheme:light;background:#fff;color:#1C1814;--dsw-alias-bg-base:#fff;--dsw-specific-sidebar-fill:#fff;--ag-cs-sidebar-surface:#fcfcfc;--dsw-alias-label-primary:#1C1814;--dsw-alias-brand-primary:#C25934;--ag-cs-tonal-0:#EAE4D8;--ag-cs-tonal-1:#F6F4EE;--ag-cs-tonal-2:#FFFFFF;--ag-cs-tonal-3:#F1ECE2;--ag-cs-tonal-4:#FFFFFF;}',
   ].join('\n')
 }
 
@@ -93,10 +93,18 @@ export function buildPreBootScript(
   }
   return `(() => {
   const cfg = ${escapeInlineScriptJson(payload)}
-  const systemDark = typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches
-  const theme = cfg.hostPref === 'dark' ? 'dark' : cfg.hostPref === 'light' ? 'light' : (systemDark ? 'dark' : 'light')
-  const ambientMap = { '0': '0', '35': '0.35', '70': '0.7', '100': '1' }
   const root = document.documentElement
+  // Harness prepends its saved preference as head CSS before this script.
+  // Read that published scheme before Prism stamps its own attributes, so a
+  // fixed app preference wins even when the operating system uses the opposite.
+  const declared = root.style.colorScheme || (typeof getComputedStyle === 'function' ? getComputedStyle(root).colorScheme : '')
+  let systemDark = false
+  if (declared !== 'light' && declared !== 'dark') {
+    try { systemDark = typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches } catch {}
+  }
+  const inherited = declared === 'dark' || (declared !== 'light' && systemDark) ? 'dark' : 'light'
+  const theme = cfg.hostPref === 'dark' ? 'dark' : cfg.hostPref === 'light' ? 'light' : inherited
+  const ambientMap = { '0': '0', '35': '0.35', '70': '0.7', '100': '1' }
   root.setAttribute('data-ag-cs-style', '1')
   root.setAttribute('data-ag-cs-theme', theme)
   root.setAttribute('data-ag-cs-palette', cfg.palette)

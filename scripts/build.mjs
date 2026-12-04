@@ -28,7 +28,7 @@ function cssPlugin() {
       builder.onLoad({ filter: /.*/, namespace: 'inline-css' }, async args => ({ contents: `export default ${JSON.stringify((await readFile(args.path, 'utf8')))};`, loader: 'js' }))
       builder.onLoad({ filter: /.*/, namespace: 'prism-css' }, async args => {
         const result = transform({ filename: styleId(args.path), code: await readFile(args.path), cssModules: args.path.endsWith('.module.css'), minify: true })
-        const names = Object.fromEntries(Object.entries(result.exports ?? {}).map(([key, value]) => [key, value.name]))
+        const names = Object.fromEntries(Object.entries(result.exports ?? {}).sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0).map(([key, value]) => [key, value.name]))
         return { contents: `__prismStyles.push([${JSON.stringify(styleId(args.path))},${JSON.stringify(result.code.toString())}]);export default ${JSON.stringify(names)};`, loader: 'js' }
       })
       builder.onResolve({ filter: /^prism:deferred-assets$/ }, () => ({ path: 'manifest', namespace: 'prism-manifest' }))
