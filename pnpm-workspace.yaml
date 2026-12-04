@@ -1,0 +1,6 @@
+# pnpm 11 keeps install policy here, including for a single-package project.
+packages:
+  - '.'
+allowBuilds:
+  esbuild: false
+  lefthook: false
