@@ -42,6 +42,11 @@
 .meta dd { margin: 0; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .channel { padding: 3px 8px; border-radius: 999px; background: var(--dsw-alias-bg-layer-2); }
 .actions { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.failure { max-width: 440px; font-size: 12px; line-height: 1.6; }
+.failure strong { color: var(--dsw-alias-state-error-primary); font-weight: 600; }
+.failure p { overflow-wrap: anywhere; }
+.failure summary { cursor: pointer; color: var(--dsw-alias-label-secondary); }
+.failure code { font-size: 11px; }
 .buttons { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
 
 .link {

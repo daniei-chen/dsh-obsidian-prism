@@ -17,6 +17,8 @@
   "include": [
     "src/native-layout.ts",
     "src/native-copy.ts",
+    "src/native-links.ts",
+    "src/native-release.ts",
     "src/settings.ts",
     "src/theme/shared/**/*.ts"
   ]

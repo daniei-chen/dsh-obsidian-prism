@@ -1,5 +1,7 @@
+import { PrismUpdateError } from './prism-update-error.ts'
+
 /** GitHub distribution version for the standalone Harness plugin. */
-export const PRISM_RELEASE = 'v0.0.2'
+export const PRISM_RELEASE = 'v0.0.4'
 /** Project release listing, including preview builds. */
 export const PRISM_RELEASES_URL = 'https://github.com/daniei-chen/dsh-obsidian-prism/releases'
 
@@ -22,7 +24,7 @@ interface PublicRelease {
   assets?: unknown
 }
 
-function compareReleaseVersion(left: string, right: string): number {
+export function comparePrismReleaseVersion(left: string, right: string): number {
   const a = releaseTag.exec(left)
   const b = releaseTag.exec(right)
   if (a === null || b === null) return 0
@@ -45,15 +47,18 @@ export async function findPrismPluginUpdate(
   currentVersion: string,
   fetchRelease: typeof fetch = fetch,
 ): Promise<PrismUpdateCandidate | null> {
-  const response = await fetchRelease(releaseCatalog, {
+  let response: Response
+  try { response = await fetchRelease(releaseCatalog, {
     redirect: 'error',
     cache: 'no-store',
     headers: { Accept: 'application/vnd.github+json' },
     signal: AbortSignal.timeout(12_000),
-  })
+  }) } catch (error) {
+    throw new PrismUpdateError(error instanceof Error && /timeout/i.test(error.name) ? 'timeout' : 'network', 'check', 'The GitHub release catalog could not be reached.')
+  }
   if (!response.ok || Number(response.headers.get('content-length')) > 2 * 1024 * 1024) {
     await response.body?.cancel()
-    throw new Error('Could not check Prism releases')
+    throw new PrismUpdateError(response.status === 403 || response.status === 429 ? 'rate-limit' : 'network', 'check', `GitHub returned HTTP ${response.status}.`)
   }
   const text = await response.text()
   if (text.length > 2 * 1024 * 1024) throw new Error('Prism release list is too large')
@@ -66,8 +71,9 @@ export async function findPrismPluginUpdate(
     const release = value as PublicRelease
     const version = release.tag_name
     if (release.draft !== false || typeof version !== 'string' || releaseTag.exec(version) === null
-      || compareReleaseVersion(version, currentVersion) <= 0
-      || (selected !== null && compareReleaseVersion(version, selected.version) <= 0)
+      || comparePrismReleaseVersion(version, currentVersion) <= 0
+      || (!currentVersion.includes('-rc.') && version.includes('-rc.'))
+      || (selected !== null && comparePrismReleaseVersion(version, selected.version) <= 0)
       || !Array.isArray(release.assets)) continue
 
     const assetName = `dsh-obsidian-prism-${version.slice(1)}.tgz`

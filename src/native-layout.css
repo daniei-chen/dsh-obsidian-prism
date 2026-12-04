@@ -29,11 +29,22 @@ html[data-ag-cs-style][data-ag-prism-native] [data-prism-turn-mark]::before { le
 .prism-round-rail button::before { content: ''; position: absolute; top: 50%; right: 0; }
 html[data-ag-cs-style][data-ag-prism-native] [data-prism-usage-mode="compact"] [data-ag-prism-inline-telemetry] { display: none; }
 /* Neutral light chrome: only a small luminance difference separates project navigation. */
-html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] { --ag-cs-sidebar-surface: #fcfcfc; --dsw-alias-bg-base: #fff; --dsw-specific-sidebar-fill: var(--ag-cs-sidebar-surface); --prism-native-divider: #f5f5f5; }
+html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] { --ag-cs-sidebar-surface: #fcfcfc; --dsw-alias-bg-base: #fff; --dsw-specific-sidebar-fill: #fff; --prism-native-divider: #f5f5f5; }
 html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] :is([data-phase="active"], [data-phase="hero"]) { background-color: #fff; }
 html[data-ag-cs-style][data-ag-prism-native] :is([data-phase="active"], [data-phase="hero"]) [data-conversation-content] { background-color: transparent; }
 html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] header[data-prism-compact-header] { background-color: #fff; border-bottom-color: var(--prism-native-divider); }
-html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] :is([data-sidebar-root], [data-prism-sidebar-column]) { background-color: var(--ag-cs-sidebar-surface); border-right-color: var(--prism-native-divider); }
+html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] :is([data-sidebar-root], [data-prism-sidebar-column]) { --dsw-specific-sidebar-fill: var(--ag-cs-sidebar-surface); background-color: var(--ag-cs-sidebar-surface); border-right-color: var(--prism-native-divider); }
+/* The Windows preload samples the ROOT sidebar-fill for native caption buttons.
+   Keeping the slight gray scoped to the sidebar also makes the native menu/title row white. */
+html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"][data-windows-titlebar] body { background-color: #fff; }
+html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] body { --dsw-specific-sidebar-fill: #fff !important; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-right-chrome] { background: var(--dsw-alias-bg-base); }
+html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] :is([data-prism-right-chrome], [data-prism-native-guide]) { --dsw-alias-bg-base: #fff; --dsw-alias-label-primary: #202123; --dsw-alias-label-secondary: #737678; --dsw-alias-label-tertiary: #94969a; --dsw-alias-border-l3: #eee; background: #fff; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-right-chrome] [role="tablist"] { background: var(--dsw-alias-bg-base); border-bottom: 1px solid var(--prism-native-divider, var(--dsw-alias-border-l3)); padding: 5px 6px; gap: 4px; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-right-chrome] [role="tab"] { min-height: 30px; border: 0; border-radius: 9px; background: transparent; box-shadow: none; font-size: 12px; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-right-chrome] [role="tab"][aria-selected="true"] { background: color-mix(in srgb, var(--dsw-alias-label-primary) 4%, var(--dsw-alias-bg-base)); }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-browser-toolbar] { height: 44px; gap: 4px; padding: 6px 8px; border-bottom: 1px solid var(--prism-native-divider, var(--dsw-alias-border-l3)); background: var(--dsw-alias-bg-base); }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-browser-toolbar] input { height: 30px; border-radius: 999px; background: color-mix(in srgb, var(--dsw-alias-label-primary) 3%, var(--dsw-alias-bg-base)); border: 1px solid var(--dsw-alias-border-l3); font-size: 12px; }
 html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] [data-prism-center-column] { border-left-color: var(--prism-native-divider); }
 html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] [data-message-bubble] { background: #fff; box-shadow: 0 2px 8px #00000003; border: 1px solid #eaeaea; }
 /* Dim only the glyphs in an existing conversation. The co-mounted horizon

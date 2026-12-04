@@ -45,6 +45,7 @@ export interface PrismEngineOptions {
   loadModule: (id: string) => Promise<unknown>
   onModuleError: (error: unknown) => void
   onOpenOmniPane: (detail: OmniOpenDetail) => void
+  onOpenWeb?: OmniControllerConfig['onOpenWeb']
   doc: Document | undefined
   win: Window | undefined
   settings: PrismSettings
@@ -136,7 +137,7 @@ export class PrismEngines {
     this.omni = new ConditionalController<OmniControllerConfig, OmniController>(
       {
         enabled: false, linkTarget: settings.linkTarget, localeCode, getWorkspaceRoot,
-        doc, win, observeDom, onOpenPane: options.onOpenOmniPane,
+        doc, win, observeDom, onOpenPane: options.onOpenOmniPane, onOpenWeb: options.onOpenWeb,
       },
       { load: () => this.loadFactory('omni') },
       { release: (controller) => { controller.configure({ enabled: false }) }, onLoadError: options.onModuleError },

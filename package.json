@@ -1,6 +1,6 @@
 {
   "name": "dsh-obsidian-prism",
-  "version": "0.0.2",
+  "version": "0.0.4",
   "description": "Obsidian Prism optical theme and upstream companion stage for an existing DeepSeek Harness installation.",
   "type": "module",
   "license": "GPL-3.0-only",
@@ -24,6 +24,7 @@
     "client": {
       "platform": "web",
       "inject": [
+        "@deepseek-ai/dsh-api-remotes",
         "@deepseek-ai/dsh-client-ui-renderer",
         "@deepseek-ai/dsh-client-ui-settings",
         "@deepseek-ai/dsh-client-ui-theme",
@@ -73,6 +74,7 @@
     "check": "pnpm run typecheck:core && pnpm test && pnpm run build && pnpm run verify",
     "verify": "node scripts/verify-package.mjs",
     "test:native": "node tests/native-smoke.mjs",
+    "test:native:browser": "node tests/native-browser.mjs",
     "pack:plugin": "pnpm run build && npm pack --ignore-scripts",
     "typecheck:core": "tsc --noEmit"
   },

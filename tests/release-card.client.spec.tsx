@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { PrismReleaseCard } from '../src/theme/client/ui/PrismPluginTab.tsx'
+import { PrismUpdateError } from '../src/theme/shared/prism-update-error.ts'
 
 afterEach(cleanup)
 
@@ -36,5 +37,18 @@ describe('Prism release card on settings and native detail pages', () => {
     const view = render(<PrismReleaseCard locale="zh-CN" version="v0.0.1" releaseActions={{ check, install: vi.fn() }} autoCheck />)
     await waitFor(() => { expect(view.getByRole('status').textContent).toContain('重启 Harness') })
     expect(view.queryByRole('button', { name: '安装更新' })).toBeNull()
+  })
+
+  it('shows the actual failed installation stage and native log without automatically reinstalling', async () => {
+    const check = vi.fn(async () => ({ candidate: { version: 'v0.0.4', downloadUrl: 'https://example.test/plugin.tgz' }, pendingVersion: null, managed: true }))
+    const install = vi.fn(async () => { throw new PrismUpdateError('profile-moved', 'install', 'ERR_PNPM_UNEXPECTED_VIRTUAL_STORE', 'D:/profile/logs/pnpm.log') })
+    const view = render(<PrismReleaseCard locale="zh-CN" version="v0.0.2" releaseActions={{ check, install }} autoCheck />)
+    await waitFor(() => { expect(view.getByRole('button', { name: '安装更新' })).toBeTruthy() })
+    fireEvent.click(view.getByRole('button', { name: '安装更新' }))
+    await waitFor(() => { expect(view.getByRole('alert').textContent).toContain('数据目录已迁移') })
+    expect(view.getByRole('alert').textContent).toContain('安装更新失败')
+    expect(view.getByRole('alert').textContent).toContain('D:/profile/logs/pnpm.log')
+    expect(install).toHaveBeenCalledOnce()
+    expect(view.getByRole('button', { name: '安装更新' }).hasAttribute('disabled')).toBe(false)
   })
 })

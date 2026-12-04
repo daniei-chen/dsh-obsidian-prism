@@ -27,6 +27,8 @@ export interface OmniControllerConfig {
   localeCode: PrismLocaleCode
   getWorkspaceRoot: () => string | undefined
   onOpenPane?: ((detail: OmniOpenDetail) => void) | undefined
+  /** Native hosts route websites through their live browser preference, separate from file previews. */
+  onOpenWeb?: ((url: string, destination?: 'builtin' | 'external') => void) | undefined
   /** Construction-only owner subscription; omission creates a standalone observation owner. */
   observeDom?: PrismDomSubscribe | undefined
   doc?: Document | undefined
@@ -40,6 +42,7 @@ export class OmniController {
   private localeCode: PrismLocaleCode = 'en'
   private getWorkspaceRoot: () => string | undefined
   private onOpenPane?: ((detail: OmniOpenDetail) => void) | undefined
+  private onOpenWeb?: OmniControllerConfig['onOpenWeb']
   private readonly doc: Document
   private readonly win: Window
   private attached = false
@@ -55,10 +58,20 @@ export class OmniController {
     if (!this.enabled) return
     const targetNode = ev.target
     if (!(targetNode instanceof Element)) return
-    if (targetNode.closest('.ag-omni-menu')) return
+    if (targetNode.closest('.ag-omni-menu, a[download]') || isEditableTarget(targetNode)) return
 
     const resolved = this.resolveTargetAtEvent(ev, targetNode)
     if (!resolved) return
+
+    if (this.onOpenWeb && this.isWebsite(resolved)) {
+      // Modified anchors retain the host/browser's normal new-tab and download gestures.
+      if (ev.button !== 0 || ev.shiftKey || ev.altKey
+        || ((ev.ctrlKey || ev.metaKey) && targetNode.closest('a[href]'))) return
+      ev.preventDefault()
+      ev.stopPropagation()
+      this.onOpenWeb(this.resolveActivationTarget(resolved), ev.ctrlKey || ev.metaKey ? 'external' : undefined)
+      return
+    }
 
     ev.preventDefault()
     ev.stopPropagation()
@@ -106,7 +119,10 @@ export class OmniController {
   }
 
   private readonly onKeyDown = (ev: KeyboardEvent): void => {
-    if (ev.key === 'Escape') {
+    if (ev.key === 'Enter' && ev.target instanceof HTMLElement && ev.target.matches('.ag-omni-autolink')) {
+      ev.preventDefault()
+      ev.target.click()
+    } else if (ev.key === 'Escape') {
       this.closeMenu()
     }
   }
@@ -117,6 +133,7 @@ export class OmniController {
     this.observeDom = config.observeDom ?? createPrismDomObserver(this.doc).subscribe
     this.getWorkspaceRoot = config.getWorkspaceRoot
     this.onOpenPane = config.onOpenPane
+    this.onOpenWeb = config.onOpenWeb
     this.configure(config)
   }
 
@@ -129,6 +146,7 @@ export class OmniController {
     if (config.localeCode) this.localeCode = config.localeCode
     if (config.getWorkspaceRoot) this.getWorkspaceRoot = config.getWorkspaceRoot
     if (config.onOpenPane) this.onOpenPane = config.onOpenPane
+    if ('onOpenWeb' in config) this.onOpenWeb = config.onOpenWeb
     if (typeof config.enabled === 'boolean') {
       this.enabled = config.enabled
       if (this.enabled) {
@@ -274,9 +292,10 @@ export class OmniController {
     const anchor = targetEl.closest<HTMLAnchorElement>('a[href]')
     if (anchor) {
       const href = anchor.getAttribute('href')
-      if (href && /^(https?:|file:|\/|[a-z]:\\)/i.test(href)) {
+      if (href && /^(https?:|file:|[a-z]:\\)/i.test(href)) {
         return href
       }
+      if (href?.startsWith('/') && !href.startsWith('//') && anchor.closest(OMNI_PROSE)) return href
     }
 
     if (!this.highlights) return null
@@ -319,8 +338,16 @@ export class OmniController {
     return `${root}${sep}${normalizedRel}`
   }
 
+  private isWebsite(target: string): boolean {
+    return /^(https?:\/\/|localhost:\d{1,5}(?:\/|$))/i.test(target.trim())
+  }
+
   private openBuiltin(target: string): void {
     const resolvedTarget = this.resolveActivationTarget(target)
+    if (this.onOpenWeb && this.isWebsite(resolvedTarget)) {
+      this.onOpenWeb(resolvedTarget, 'builtin')
+      return
+    }
     const detail: OmniOpenDetail = {
       target: resolvedTarget,
       workspaceRoot: this.getWorkspaceRoot(),
@@ -334,6 +361,10 @@ export class OmniController {
 
   private async openExternal(target: string): Promise<void> {
     const resolvedTarget = this.resolveActivationTarget(target)
+    if (this.onOpenWeb && this.isWebsite(resolvedTarget)) {
+      this.onOpenWeb(resolvedTarget, 'external')
+      return
+    }
     try {
       await callPrismApi('/prism-api/omni/rpc', {
         method: 'POST',

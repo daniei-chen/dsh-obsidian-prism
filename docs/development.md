@@ -44,6 +44,12 @@ model-catalog response to test browsing a second provider without a selection.
 The actual renderer's source and original algorithms are recorded in
 [seasonal source](seasonal-source.md).
 
+`pnpm run test:native:browser` checks the right-hand guide, a real local website,
+both saved link destinations, title-row colors and the 390px layout. It accepts
+only isolated 5189/5193 ports. Enable the shipped `ui-sidebar-browser` row in
+this fixture; Web leaves it off by default, while Desktop supplies the browser.
+The test starts its own local website and makes no model requests.
+
 ## Release
 
 Keep `package.json`, `src/theme/shared/prism-release.ts` and the locale descriptions aligned. Build and test before creating `dsh-obsidian-prism-<version>.tgz`; include its SHA-256 checksum in the GitHub Release. The package name, asset filename and release URL pattern are the persistent upgrade channel. A published release and its tag are immutable; later source maintenance stays on `main` until the next version.

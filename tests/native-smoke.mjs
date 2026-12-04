@@ -526,10 +526,9 @@ try {
     assert.ok(bounds && bounds.width <= 234 && bounds.height <= 186, `${label} must remain a compact, readable card`)
     assert.equal(await popup.getByRole('navigation').count(), 0, 'native cards have one heading without repeated tab navigation')
     const composerTop = await page.locator('[data-composer-card]:visible').last().evaluate(card => {
-      const stage = card.querySelector('[data-mascot-stage]')
-      return Math.min(card.getBoundingClientRect().top, stage?.getBoundingClientRect().top ?? Infinity)
+      return card.getBoundingClientRect().top
     })
-    assert.ok(bounds.y + bounds.height <= composerTop - 8, `${label} leaves the composer and pet stage clear`)
+    assert.ok(Math.abs(bounds.y + bounds.height - (composerTop - 8)) < 2, `${label} must sit 8px above the input without pet avoidance`)
     await popup.screenshot({ path: join(output, `native-metric-${label}-card.png`), animations: 'disabled' })
     await page.screenshot({ path: join(output, `native-metric-${label}.png`), animations: 'disabled' })
     await page.keyboard.press('Escape')

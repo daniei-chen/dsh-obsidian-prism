@@ -42,6 +42,11 @@ pnpm exec playwright install chromium
 验证浏览第二供应商时显示强度且不提交选择。
 [雪效来源](seasonal-source.md)记录原始算法、提取位置和校验值。
 
+`pnpm run test:native:browser` 检查右侧起始页、本地真实网页、两种链接打开方式、
+标题栏颜色及 390px 布局。它只接受隔离的 5189/5193 端口。需要在测试 profile 中
+启用宿主自带的 `ui-sidebar-browser`；Web 默认关闭它，Desktop 提供原生浏览器。
+测试自行启动本地网页，不发送真实模型请求。
+
 ## 发版
 
 保持 `package.json`、`src/theme/shared/prism-release.ts` 和语言描述中的版本一致。构建和验证通过后，生成 `dsh-obsidian-prism-<version>.tgz` 并在 GitHub Release 附上 SHA-256 校验文件。包名、资源文件名与下载地址格式共同构成持续升级渠道。已发布的发行版和标签保持不变，后续源码维护先进入 `main`，随下一版本发布。

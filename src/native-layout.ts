@@ -64,9 +64,17 @@ export class NativePrismLayout {
         if (navigation) this.stamp(navigation, 'data-prism-nav-scrollport', '')
       }
     }
-    for (const guide of this.doc.querySelectorAll('[data-sidebar-right-guide]')) {
+    for (const guide of this.doc.querySelectorAll('[data-sidebar-right-guide], [data-prism-native-guide]')) {
       const surface = guide.closest('[data-dockkit-pane]')
       if (surface) this.stamp(surface, 'data-prism-guide-surface', '')
+    }
+    for (const tab of this.doc.querySelectorAll('[data-sidebar-right-tab]')) {
+      const pane = tab.closest('[data-dockkit-pane]')
+      if (pane) this.stamp(pane, 'data-prism-right-chrome', '')
+    }
+    for (const form of this.doc.querySelectorAll('[data-sidebar-right-tab] form')) {
+      // The native browser has back/forward/reload controls followed by one address input.
+      if (form.querySelector('input[spellcheck="false"]') && form.querySelectorAll('button').length >= 5) this.stamp(form, 'data-prism-browser-toolbar', '')
     }
     for (const menu of this.doc.querySelectorAll('[role="menu"][data-anchor-side="top"]')) {
       const labels = [...menu.querySelectorAll('[role="menuitem"]:not([data-prism-permission-unavailable] *)')].map(item => item.textContent?.trim() ?? '')

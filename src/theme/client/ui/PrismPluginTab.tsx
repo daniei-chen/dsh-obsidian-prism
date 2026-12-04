@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type { PrismLocaleCode } from '../../shared/i18n.ts'
 import { PRISM_RELEASE, PRISM_RELEASES_URL, type PrismUpdateStatus } from '../../shared/prism-release.ts'
+import { describePrismUpdateError } from '../../shared/prism-update-error.ts'
 import { PrismWhaleEmblem } from './PrismWhaleEmblem.tsx'
 import { callPrismApi } from '../runtime/prism-api.ts'
 import type { createPrismStore } from '../store.ts'
@@ -14,21 +15,21 @@ const copy = {
     version: '当前版本', channel: '升级渠道', preview: '预览版', stable: '正式版',
     releases: '发行记录', check: '检查更新', checking: '正在检查…', install: '安装更新', installing: '正在安装…',
     verified: '已是当前渠道的最新版。', available: '可更新至', ready: '新版已安装。', readyRestart: '新版已安装，重启 Harness 后生效。',
-    failure: '更新操作失败，请重试。', download: '下载更新包',
+    details: '诊断信息', log: '安装日志', download: '下载更新包',
   },
   'zh-TW': {
     description: '柔和光效、像素夥伴與專注的原生對話體驗。',
     version: '目前版本', channel: '更新管道', preview: '預覽版', stable: '正式版',
     releases: '發行紀錄', check: '檢查更新', checking: '正在檢查…', install: '安裝更新', installing: '正在安裝…',
     verified: '已是目前管道的最新版。', available: '可更新至', ready: '新版已安裝。', readyRestart: '新版已安裝，重新啟動 Harness 後生效。',
-    failure: '更新操作失敗，請重試。', download: '下載更新套件',
+    details: '診斷資訊', log: '安裝記錄', download: '下載更新套件',
   },
   en: {
     description: 'Soft light, pixel companions, and a focused native conversation experience.',
     version: 'Installed version', channel: 'Update channel', preview: 'Preview', stable: 'Stable',
     releases: 'Release notes', check: 'Check for updates', checking: 'Checking…', install: 'Install update', installing: 'Installing…',
     verified: 'You have the latest version for this channel.', available: 'Update available', ready: 'Update installed.', readyRestart: 'Update installed. Restart Harness to use it.',
-    failure: 'The update could not be completed. Try again.', download: 'Download update',
+    details: 'Diagnostic details', log: 'Installation log', download: 'Download update',
   },
 }
 
@@ -43,9 +44,16 @@ export function PrismPluginTab({ useStore, releaseActions }: PrismPluginTabProps
 
 /** Native profile install and update operations supplied by the Harness plugin manager. */
 export interface PrismReleaseActions {
-  check: (currentVersion: string) => Promise<PrismUpdateStatus>
+  check: (currentVersion: string, force?: boolean) => Promise<PrismUpdateStatus>
   install: (version: string) => Promise<{ version: string; restartRequired: boolean }>
+  subscribe?: (listener: () => void) => () => void
+  getOperation?: () => 'checking' | 'installing' | null
+  getStatus?: () => PrismUpdateStatus | undefined
 }
+
+const noSubscription = () => () => {}
+const noOperation = () => null
+const noStatus = () => undefined
 
 /**
  * Show the installed release and native in-place update actions.
@@ -59,9 +67,13 @@ export function PrismReleaseCard({ locale, version = PRISM_RELEASE, releaseActio
   autoCheck?: boolean | undefined
 }) {
   const text = locale === 'zh-CN' || locale === 'zh-TW' ? copy[locale] : copy.en
-  const [status, setStatus] = useState<PrismUpdateStatus>()
-  const [operation, setOperation] = useState<'checking' | 'installing' | null>(null)
-  const [failed, setFailed] = useState(false)
+  const [localStatus, setStatus] = useState<PrismUpdateStatus>()
+  const sharedStatus = useSyncExternalStore(releaseActions?.subscribe ?? noSubscription, releaseActions?.getStatus ?? noStatus)
+  const sharedOperation = useSyncExternalStore(releaseActions?.subscribe ?? noSubscription, releaseActions?.getOperation ?? noOperation)
+  const status = sharedStatus ?? localStatus
+  const [localOperation, setOperation] = useState<'checking' | 'installing' | null>(null)
+  const operation = sharedOperation ?? localOperation
+  const [failed, setFailed] = useState<ReturnType<typeof describePrismUpdateError> | null>(null)
   const [restartRequired, setRestartRequired] = useState(false)
   const pending = status?.pendingVersion
   const candidate = status?.candidate
@@ -75,21 +87,21 @@ export function PrismReleaseCard({ locale, version = PRISM_RELEASE, releaseActio
       ? callPrismApi<PrismUpdateStatus>('/prism-api/update/check')
       : releaseActions.check(version)
     void read.then((value) => { if (!cancelled) setStatus(value) })
-      .catch(() => { if (!cancelled) setFailed(true) })
+      .catch(error => { if (!cancelled) setFailed(describePrismUpdateError(error, locale, 'check')) })
       .finally(() => { if (!cancelled) setOperation(null) })
     return () => { cancelled = true }
-  }, [autoCheck, releaseActions, version])
+  }, [autoCheck, releaseActions, version, locale])
 
   async function check() {
     setOperation('checking')
-    setFailed(false)
+    setFailed(null)
     try {
       const result = releaseActions === undefined
         ? await callPrismApi<PrismUpdateStatus>('/prism-api/update/check')
-        : await releaseActions.check(version)
+        : await releaseActions.check(version, true)
       if (mounted.current) setStatus(result)
-    } catch {
-      if (mounted.current) setFailed(true)
+    } catch (error) {
+      if (mounted.current) setFailed(describePrismUpdateError(error, locale, 'check'))
     } finally {
       if (mounted.current) setOperation(null)
     }
@@ -97,21 +109,23 @@ export function PrismReleaseCard({ locale, version = PRISM_RELEASE, releaseActio
 
   async function install(version: string) {
     setOperation('installing')
-    setFailed(false)
+    setFailed(null)
     try {
       if (releaseActions === undefined) {
         const updated = await callPrismApi<{ version: string }>('/prism-api/update/install', { body: { version } })
+        if (!mounted.current) return
         setRestartRequired(true)
         setStatus({ candidate: null, pendingVersion: updated.version, managed: true })
       } else {
         const updated = await releaseActions.install(version)
+        if (!mounted.current) return
         setRestartRequired(updated.restartRequired)
         setStatus({ candidate: null, pendingVersion: updated.version, managed: true })
       }
-    } catch {
-      setFailed(true)
+    } catch (error) {
+      if (mounted.current) setFailed(describePrismUpdateError(error, locale, 'install'))
     } finally {
-      setOperation(null)
+      if (mounted.current) setOperation(null)
     }
   }
 
@@ -140,7 +154,11 @@ export function PrismReleaseCard({ locale, version = PRISM_RELEASE, releaseActio
               {text.releases}<span aria-hidden="true">↗</span>
             </a>
           </div>
-          {failed ? <p role="alert">{text.failure}</p>
+          {failed ? <div className={css.failure} role="alert"><strong>{failed.title}</strong><p>{failed.reason}</p>
+            <details><summary>{text.details}</summary><p>{failed.code}</p>{failed.diagnostic && <p>{failed.diagnostic}</p>}
+              {failed.logPath && <p>{text.log} <code>{failed.logPath}</code></p>}
+            </details>
+          </div>
             : pending ? <p role="status">{pending} · {restartRequired || status.restartRequired ? text.readyRestart : text.ready}</p>
               : status?.candidate === null ? <p role="status">{text.verified}</p> : null}
           {candidate && !pending && <div className={css.buttons}>

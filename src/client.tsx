@@ -19,7 +19,7 @@ import { clearSpringCssVars, syncSpringCssVars } from './theme/client/runtime/mo
 import { createPrismSettingsMutationLane } from './theme/client/runtime/settings-mutation-lane.ts'
 import { createPrismSettingsWindowSync } from './theme/client/runtime/settings-window-sync.ts'
 import { resolvePrismLocale, translatePrism } from './theme/shared/i18n.ts'
-import { findPrismPluginUpdate } from './theme/shared/prism-release.ts'
+import { createNativeReleaseActions } from './native-release.ts'
 import { OmniPaneHandoff } from './theme/client/runtime/omni-pane-handoff.ts'
 import { buildSummaryFallbackRollup } from './theme/client/runtime/usage-core.ts'
 import { NativePrismSettings } from './settings.ts'
@@ -27,6 +27,8 @@ import { loadDeferredFactory } from './deferred.ts'
 import { NativeHomeFrame } from './native-home.tsx'
 import { NativePrismLayout } from './native-layout.ts'
 import { NativeChromeCopy } from './native-copy.ts'
+import { openNativeWebLink } from './native-links.ts'
+import { NativeGuide, createNativeWebHistory } from './native-guide.tsx'
 import { NativeModelOptions } from './theme/client/ui/NativeModelOptions.tsx'
 import { NativeSessionActivity } from './theme/client/ui/NativeSessionActivity.tsx'
 import './native-layout.css'
@@ -36,7 +38,7 @@ const PACKAGE = 'dsh-obsidian-prism'
 const NO_TRANSCRIPT_SAMPLES = Object.freeze([])
 
 /** Installed core providers; no replacement runtime or model provider is a dependency. */
-export const inject = ['slots', 'theme', 'locale', 'configForms', 'modules', 'sessions', 'uiSession', 'contextMenus']
+export const inject = ['slots', 'theme', 'locale', 'configForms', 'modules', 'sessions', 'uiSession', 'contextMenus', 'remote', 'remote.pluginManager']
 
 /** Read only native lifecycle, editor and sampled projection facts. */
 function NativeTelemetry(props) {
@@ -102,38 +104,8 @@ export function apply(ctx: Context): void {
   })
   const chromeCopy = new NativeChromeCopy(document)
   const chatPreference = ctx.configForms.get('ui-chat')
-  let pendingReleaseInstall: ReturnType<typeof installRelease> | undefined
-  let pendingVersion: string | null = null
-  let pendingRestart = false
-  async function installRelease(version: string) {
-      const candidate = await findPrismPluginUpdate(VERSION)
-      if (candidate?.version !== version) throw new Error('The Prism release changed. Check for updates again.')
-      const packageVersion = version.startsWith('v') ? version.slice(1) : version
-      const answer = await ctx.remote.pluginManager.installBundle(candidate.downloadUrl, {
-        enabled: true,
-        saveExact: true,
-        expected: { name: PACKAGE, version: packageVersion },
-      })
-      if (!answer.ok) throw new Error(answer.error.message)
-      const result = answer.value
-      if (!result.changed || result.bundle !== PACKAGE || result.version !== packageVersion
-        || (result.application !== 'applied' && result.application !== 'restart-required')) {
-        throw new Error('Harness did not confirm the Prism package update.')
-      }
-      pendingVersion = version
-      pendingRestart = result.application === 'restart-required'
-      return { version, restartRequired: pendingRestart }
-  }
-  const releaseActions = {
-    async check(currentVersion) {
-      return { candidate: pendingVersion ? null : await findPrismPluginUpdate(currentVersion), pendingVersion, restartRequired: pendingRestart, managed: true }
-    },
-    async install(version) {
-      if (pendingReleaseInstall) throw new Error('A Prism update is already installing.')
-      pendingReleaseInstall = installRelease(version)
-      try { return await pendingReleaseInstall } finally { pendingReleaseInstall = undefined }
-    },
-  }
+  const webHistory = createNativeWebHistory()
+  const releaseActions = createNativeReleaseActions({ currentVersion: VERSION, manager: ctx.remote.pluginManager })
   const nativeTheme = {
     getSnapshot: () => theme.getTheme().preference,
     subscribe: listener => ctx.on('theme/change', () => listener()),
@@ -212,6 +184,12 @@ export function apply(ctx: Context): void {
         engines ??= new PrismEngines({
           doc: document, win: window, settings: values, localeCode: language, loadModule, onModuleError: reportError,
           onOpenOmniPane: detail => handoff.open(detail), betaState: {},
+          onOpenWeb: (url, destination) => openNativeWebLink(url, {
+            preference: () => chatPreference.getSnapshot().value?.linkOpening,
+            browserAvailable: () => ctx.get('sidebarRightTabs')?.get('browser') !== undefined && ctx.get('sidebarRight')?.mounted.getSnapshot() !== undefined,
+            openSidebar: url => { webHistory.record(url); ctx.get('sidebarRight').openTab('browser', { params: { url } }) },
+            openExternal: url => window.open(url, '_blank', 'noopener,noreferrer'),
+          }, destination),
           // Native 0.2 does not expose the retired 0.1 session/provide API. The engines' DOM signals remain available.
           getSessions: () => undefined, getWorkspaceRoot: workspace, hasActiveSession: () => currentId() !== undefined,
           getActiveSessionId: currentId,
@@ -316,6 +294,27 @@ export function apply(ctx: Context): void {
   }, NativeHomeFrame))
   ctx.effect(() => () => layout.destroy(), 'Prism native layout markers')
   ctx.effect(() => () => chromeCopy.destroy(), 'Prism project terminology')
+  ctx.inject(['sidebarRight', 'sidebarRightTabs'], scope => scope.slots.inject('sidebar.right.tab.guide', () => {
+    let remove
+    const reconcile = () => {
+      if (form.getSnapshot().status === 'ready' && settings.getSettings().enabled) remove ??= scope.slots.register({
+        name: 'sidebar.right.tab.guide', id: 'prism-browser-start', select: () => ({}),
+        inject: () => ({
+          hooks: {
+            guideEntries: { getSnapshot: () => scope.sidebarRightTabs.guide(), subscribe: listener => scope.sidebarRightTabs.subscribe(listener) },
+            language: { getSnapshot: () => locale.getSnapshot().active, subscribe: listener => locale.subscribe(listener) },
+          },
+          history: webHistory, onVisit: url => webHistory.record(url),
+          canBrowse: () => scope.sidebarRightTabs.get('browser') !== undefined,
+          openExternal: url => window.open(url, '_blank', 'noopener,noreferrer'),
+        }),
+      }, NativeGuide)
+      else { remove?.(); remove = undefined }
+    }
+    const off = form.subscribe(reconcile)
+    reconcile()
+    return () => { off(); remove?.() }
+  }))
   ctx.inject(['modelDirectories'], scope => scope.slots.inject('conversation.input.model.options', () => scope.slots.register({
     name: 'conversation.input.model.options', id: 'prism-model-catalog', order: -100, store: modelStore,
     inject: (sessionId, actions) => {

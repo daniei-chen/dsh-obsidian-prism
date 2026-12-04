@@ -78,4 +78,18 @@ describe('Prism plugin release discovery', () => {
     await expect(findPrismPluginUpdate('v0.0.1-rc.3', fetchRelease as unknown as typeof fetch))
       .resolves.toBeNull()
   })
+
+  it('keeps stable installations on the stable channel even when a newer preview exists', async () => {
+    const version = 'v0.0.5-rc.1'
+    const fetchRelease = vi.fn(async () => Response.json([{ draft: false, tag_name: version, assets: [{
+      name: 'dsh-obsidian-prism-0.0.5-rc.1.tgz', state: 'uploaded', size: 1024, digest: `sha256:${'a'.repeat(64)}`,
+      browser_download_url: `${PRISM_RELEASES_URL}/download/${version}/dsh-obsidian-prism-0.0.5-rc.1.tgz`,
+    }] }]))
+    await expect(findPrismPluginUpdate('v0.0.4', fetchRelease as typeof fetch)).resolves.toBeNull()
+  })
+
+  it('distinguishes a network failure from a GitHub rate limit', async () => {
+    await expect(findPrismPluginUpdate('v0.0.2', vi.fn(async () => { throw new TypeError('fetch failed') }) as typeof fetch)).rejects.toMatchObject({ stage: 'check', code: 'network' })
+    await expect(findPrismPluginUpdate('v0.0.2', vi.fn(async () => new Response('', { status: 403 })) as typeof fetch)).rejects.toMatchObject({ stage: 'check', code: 'rate-limit' })
+  })
 })
