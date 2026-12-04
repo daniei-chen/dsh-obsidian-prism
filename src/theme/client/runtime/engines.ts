@@ -14,6 +14,7 @@ import { ConvAuraController } from './conv-aura-controller.ts'
 import { ModelGlyphController } from './model-glyphs.ts'
 import { EffortSliderController } from './effort-slider.ts'
 import { EffortMenuBridge } from './effort-menu-bridge.ts'
+import { SeasonalSnowController } from './seasonal-snow.ts'
 import type { ContextMenuBtwController, ContextMenuBtwConfig } from './context-menu-btw.ts'
 import type { InlineDiffController, InlineDiffControllerConfig } from './inline-diff-client.ts'
 import type { OmniController, OmniControllerConfig, OmniOpenDetail } from './omni-client.ts'
@@ -82,6 +83,8 @@ export class PrismEngines {
   readonly modelGlyphs: ModelGlyphController
   /** Native reasoning-effort controls and memory. */
   readonly effortSlider: EffortSliderController
+  /** Lightweight winter detail sharing the document observer and frame scheduler. */
+  readonly seasonalSnow: SeasonalSnowController
   /** Slider driven over the official model menu's effort radios. */
   private readonly effortMenu: EffortMenuBridge
   private readonly contextMenu: ConditionalController<ContextMenuBtwConfig, ContextMenuBtwController>
@@ -115,6 +118,7 @@ export class PrismEngines {
     this.workbench = new WorkbenchEnhancer(settings, localeCode, doc, win, observeDom)
     this.hostI18n = new HostI18nRuntime(doc, observeDom)
     const getActiveSessionId = options.getActiveSessionId
+    this.seasonalSnow = new SeasonalSnowController(doc, observeDom, getActiveSessionId)
     this.deepyMascot = new DeepyMascotController(doc, getSessions, observeDom, getActiveSessionId)
     this.homeRipple = new HomeRippleController(doc, observeDom, getSessions, nativeHost)
     this.convAura = new ConvAuraController(doc, getSessions, observeDom, nativeHost, getActiveSessionId)
@@ -229,6 +233,7 @@ export class PrismEngines {
     this.modelGlyphs.attach()
     this.effortSlider.attach()
     this.effortMenu.attach()
+    this.seasonalSnow.attach()
     const { doc, betaState } = this.options
     if (doc === undefined) return
     const boot = getPrismBootFlags(doc)
@@ -288,6 +293,7 @@ export class PrismEngines {
     this.modelGlyphs.destroy()
     this.effortSlider.destroy()
     this.effortMenu.destroy()
+    this.seasonalSnow.destroy()
     this.contextMenu.destroy()
     this.diff.destroy()
     this.omni.destroy()

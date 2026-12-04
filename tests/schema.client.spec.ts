@@ -22,8 +22,8 @@ import {
 describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
   it('declares the supported visual settings plus enabled', () => {
     expect(PRISM_SETTINGS_NAMESPACE).toBe('ui-prism')
-    expect(PRISM_CORE_SCHEMA_KEYS).toHaveLength(52)
-    expect(new Set(PRISM_CORE_SCHEMA_KEYS).size).toBe(52)
+    expect(PRISM_CORE_SCHEMA_KEYS).toHaveLength(53)
+    expect(new Set(PRISM_CORE_SCHEMA_KEYS).size).toBe(53)
     for (const key of PRISM_CORE_SCHEMA_KEYS) {
       expect(Object.hasOwn(DEFAULT_PRISM_SETTINGS, key)).toBe(true)
     }

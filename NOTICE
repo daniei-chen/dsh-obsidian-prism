@@ -20,6 +20,13 @@ Retained Harness-derived interface material keeps the MIT notice in
 LICENSE.harness. Third-party attribution appears in THIRD_PARTY_NOTICES.md.
 This is not an official release of DeepSeek AI, RMvdesi, Google or Antigravity.
 
+Seasonal snowfall renderer, added 2026-12-04:
+Original Google Antigravity 2.38.0 canvas routines are retained verbatim in
+src/theme/client/runtime/antigravity-seasonal.js. They were extracted from
+resources/bin/language_server.exe's embedded main.js. This is separate from
+the GPL Obsidian Prism source above; its provenance is recorded in
+docs/seasonal-source.md. The native Harness adapter is maintained here.
+
 Preserved initial adaptation notice (source paths refer to the theme modules
 now located under src/theme):
 

@@ -193,7 +193,7 @@ export class DeepyMascotController {
   }
 
   /**
-   * Read whether the mounted stage is parked while the page is hidden or blurred.
+   * Read whether the mounted stage is parked while the page is hidden.
    * @returns `true` while the stage is parked.
    */
   isSleeping(): boolean {
@@ -255,9 +255,9 @@ export class DeepyMascotController {
   }
 
   private shouldSleep(): boolean {
-    if (this.doc === undefined) return true
-    if (this.doc.hidden) return true
-    return this.doc.documentElement.getAttribute('data-ag-cs-win-blur') === '1'
+    // An unfocused window can still be fully visible on another monitor.
+    // Only real document invisibility may reclaim the companion canvases.
+    return this.doc === undefined || this.doc.hidden
   }
 
   private ensureMounted(card: HTMLElement): HTMLDivElement {
@@ -319,6 +319,7 @@ export class DeepyMascotController {
       mascot: spec,
       reducedMotion: !this.isMotionEnabled(),
       keyboardAccess: true,
+      pauseOnBlur: false,
     })
     if (this.upstreamRig !== null) {
       this.upstreamRig.setHabitatPreview(this.config.habitat)

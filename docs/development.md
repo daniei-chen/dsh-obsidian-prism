@@ -37,6 +37,13 @@ pnpm exec playwright install chromium
 
 Set `PRISM_PROBE_URL` to that fixture's authenticated loopback URL, optionally set `PRISM_PROBE_OUTPUT` to a screenshot directory, then run `pnpm run test:native`. Do not point this test at your everyday desktop profile. The test explicitly refuses the desktop service port.
 
+Seasonal acceptance fixes the browser's date inside the original official
+holiday window, leaving animation time and the Host clock unchanged. It also
+checks painted pet canvases after window blur and intercepts only the isolated
+model-catalog response to test browsing a second provider without a selection.
+The actual renderer's source and original algorithms are recorded in
+[seasonal source](seasonal-source.md).
+
 ## Release
 
 Keep `package.json`, `src/theme/shared/prism-release.ts` and the locale descriptions aligned. Build and test before creating `dsh-obsidian-prism-<version>.tgz`; include its SHA-256 checksum in the GitHub Release. The package name, asset filename and release URL pattern are the persistent upgrade channel. A published release and its tag are immutable; later source maintenance stays on `main` until the next version.

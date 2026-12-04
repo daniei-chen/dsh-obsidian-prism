@@ -37,6 +37,11 @@ pnpm exec playwright install chromium
 
 把 `PRISM_PROBE_URL` 设为该测试环境带认证信息的回环地址，可通过 `PRISM_PROBE_OUTPUT` 指定截图目录，然后运行 `pnpm run test:native`。不要指向日常使用的桌面 profile；测试也会明确拒绝桌面服务端口。
 
+季节效果验收将浏览器日期固定在官方原始假期内，动画时钟和宿主时钟保持正常。
+同时检查窗口失焦后宠物画布仍有像素，并只在隔离环境拦截模型目录响应，
+验证浏览第二供应商时显示强度且不提交选择。
+[雪效来源](seasonal-source.md)记录原始算法、提取位置和校验值。
+
 ## 发版
 
 保持 `package.json`、`src/theme/shared/prism-release.ts` 和语言描述中的版本一致。构建和验证通过后，生成 `dsh-obsidian-prism-<version>.tgz` 并在 GitHub Release 附上 SHA-256 校验文件。包名、资源文件名与下载地址格式共同构成持续升级渠道。已发布的发行版和标签保持不变，后续源码维护先进入 `main`，随下一版本发布。

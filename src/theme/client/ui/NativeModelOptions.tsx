@@ -55,6 +55,10 @@ export function NativeModelOptions(props: NativeModelProps) {
   const effort = current?.reasoningEffort ?? activeModel?.reasoning?.defaultEffort
   const effortName = activeModel?.reasoning?.efforts.find(item => item.id === effort)?.name ?? effort
   const busy = props.locked || state.pending !== null
+  const browsingCurrent = group?.id === current?.provider
+  const displayedModel = browsingCurrent ? activeModel : group?.models.find(model => model.reasoning?.efforts.length)
+  const preview = !browsingCurrent && group && displayedModel ? { provider: group.id, model: displayedModel.id } : undefined
+  const displayedEffort = preview ? displayedModel?.reasoning?.defaultEffort : effort
 
   const commit = async (selection: ModelSelection, dismiss: boolean) => {
     if (live.current.props.locked || live.current.state.pending !== null) return
@@ -93,12 +97,12 @@ export function NativeModelOptions(props: NativeModelProps) {
   useEffect(() => {
     if (!enabled) return
     const snapshot: ModelBridgeSnapshot = {
-      current, groups: state.groups, effectiveEffort: effort, locked: busy,
+      current, groups: state.groups, effectiveEffort: effort, locked: busy || preview !== undefined,
       selecting: state.pending !== null, open: true, pane: providersOpen ? 'model' : 'root',
-      browsingProvider: group?.id, providerDefaultLabel: zh ? '供应商默认' : 'Provider default',
+      browsingProvider: group?.id, preview, providerDefaultLabel: zh ? '供应商默认' : 'Provider default',
     }
     rootRef.current?.dispatchEvent(new CustomEvent('dsh:prism:model-state', { bubbles: true, detail: snapshot }))
-  }, [enabled, current, state.groups, state.pending, effort, busy, providersOpen, group?.id, zh])
+  }, [enabled, current, state.groups, state.pending, effort, busy, providersOpen, group?.id, displayedModel?.id, zh])
 
   // Native MenuSurface publishes its forwarded ref in its layout effect.
   // Focus after that ref exists so the host's blur handler recognizes this portal.
@@ -161,12 +165,15 @@ export function NativeModelOptions(props: NativeModelProps) {
         })}
       </div>
       {visibleModels.length === 0 && <p className="prism-model-status">{state.status === 'loading' ? (zh ? '正在加载…' : 'Loading…') : (zh ? '暂无可用模型' : 'No models available')}</p>}
-      {current !== null && group?.id === current.provider && activeModel?.reasoning && <div data-model-native-effort="" className="prism-model-fallback">
+      {displayedModel?.reasoning && <div data-model-native-effort="" className="prism-model-fallback">
         <span className="prism-model-section-label">{zh ? '思考强度' : 'Reasoning effort'}</span>
-        <div className="prism-model-efforts">{activeModel.reasoning.efforts.map(level => <button type="button" key={level.id}
-          aria-pressed={level.id === effort} disabled={busy}
-          onClick={() => { void commit({ ...current, reasoningEffort: level.id }, false) }}>{level.name}</button>)}</div>
+        <div className="prism-model-efforts">{displayedModel.reasoning.efforts.map(level => <button type="button" key={level.id}
+          aria-pressed={level.id === displayedEffort} disabled={busy || !browsingCurrent}
+          onClick={() => { if (current && browsingCurrent) void commit({ ...current, reasoningEffort: level.id }, false) }}>{level.name}</button>)}</div>
       </div>}
+      {!browsingCurrent && <p className="prism-model-preview-note" role="note">{displayedModel?.reasoning
+        ? (zh ? '选择模型后可调整思考强度' : 'Select a model to adjust reasoning effort')
+        : (zh ? '该供应商未提供可调思考强度' : 'This provider does not advertise reasoning controls')}</p>}
     </div>}
     {(state.error || state.failures.length > 0) && <div className="prism-model-status" role="status">
       <span>{state.error ?? state.failures.map(item => `${item.name}: ${item.message}`).join(' · ')}</span>

@@ -14,14 +14,15 @@ function rect(left: number, top: number, width: number, height: number): DOMRect
   return { left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) }
 }
 
-function Host({ open = true, layoutKey = 'context:bar', missing }: {
+function Host({ open = true, layoutKey = 'context:bar', missing, avoidComposer = false }: {
   open?: boolean
   layoutKey?: string
   missing?: 'anchor' | 'panel'
+  avoidComposer?: boolean
 }) {
   const anchorRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
-  const position = useTelemetryPopoverPosition({ open, layoutKey, anchorRef, panelRef })
+  const position = useTelemetryPopoverPosition({ open, layoutKey, anchorRef, panelRef, avoidComposer })
   return (
     <div>
       {missing !== 'anchor' && <button ref={anchorRef} type="button" data-testid="anchor">context</button>}
@@ -107,6 +108,23 @@ describe('telemetry popover viewport positioning', () => {
     expect(panel.style.top).toBe('12px')
     expect(observers[0]?.disconnect).toHaveBeenCalledOnce()
     expect(raf).not.toHaveBeenCalled()
+  })
+
+  it('leaves the native composer and its pet stage unobstructed and releases their size observers', () => {
+    viewport(1280, 900)
+    const observers = observeSizes()
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.hasAttribute('data-composer-card')) return rect(400, 760, 760, 110)
+      if (this.hasAttribute('data-mascot-stage')) return rect(400, 685, 760, 84)
+      return this.dataset['testid'] === 'anchor' ? rect(820, 830, 60, 28) : rect(0, 0, 232, 152)
+    })
+    const ui = render(<div data-composer-card=""><div data-mascot-stage="" /><Host avoidComposer /></div>)
+    const panel = ui.getByTestId('panel')
+    expect(panel.style.left).toBe('648px')
+    expect(panel.style.top).toBe('523px')
+    expect(observers[0]?.observed).toHaveLength(4)
+    ui.unmount()
+    expect(observers[0]?.disconnect).toHaveBeenCalledOnce()
   })
 
   it('uses the visible viewport offsets and releases viewport listeners, observers and capture scroll on close/unmount', () => {

@@ -13,12 +13,12 @@
 | 原生控制 | 当前供应商的模型、推理等级、项目访问模式，以及原有的文件、终端和浏览器工具。 |
 | 清晰的统计 | 速度、缓存和上下文各有独立卡片，使用真实会话采样；缺少容量时明确说明。 |
 
-## 安装 v0.0.1
+## 安装 v0.0.2
 
-在 **插件 → 添加插件** 中选择已下载的 `.tgz` 或粘贴发布包地址，然后启用 **Prism 主题**。验证使用的宿主为 Harness `0.2.2-rc.5`。 [下载 v0.0.1](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.1)
+在 **插件 → 添加插件** 中选择已下载的 `.tgz` 或粘贴发布包地址，然后启用 **Prism 主题**。验证使用的宿主为 Harness `0.2.2-rc.5`。 [下载 v0.0.2](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.2)
 
 ```powershell
-dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.1.tgz"
+dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.2.tgz"
 ```
 
 Web 版使用 `web` profile。激活方式和重启提示由 Harness 决定。

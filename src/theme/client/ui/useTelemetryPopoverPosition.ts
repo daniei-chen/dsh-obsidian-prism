@@ -7,6 +7,8 @@ interface TelemetryPopoverOptions {
   panelRef: RefObject<HTMLElement | null>
   /** Changes when the card or its display mode replaces the measured content. */
   layoutKey: string
+  /** Native popovers leave the input and its companion stage unobstructed. */
+  avoidComposer?: boolean
 }
 
 /**
@@ -15,7 +17,7 @@ interface TelemetryPopoverOptions {
  * @returns Fixed coordinates and size limits, or null until the mounted card is measured.
  */
 export function useTelemetryPopoverPosition(options: TelemetryPopoverOptions): CSSProperties | null {
-  const { open, anchorRef, panelRef, layoutKey } = options
+  const { open, anchorRef, panelRef, layoutKey, avoidComposer = false } = options
   const [position, setPosition] = useState<CSSProperties | null>(null)
 
   useLayoutEffect(() => {
@@ -27,6 +29,8 @@ export function useTelemetryPopoverPosition(options: TelemetryPopoverOptions): C
     }
 
     const viewport = window.visualViewport
+    const composer = avoidComposer ? anchor.closest('[data-composer-card]') : null
+    const companionStage = composer?.querySelector<HTMLElement>('[data-mascot-stage]')
     let lastPlacement: CSSProperties | undefined
     const place = (): void => {
       const margin = 12
@@ -42,7 +46,10 @@ export function useTelemetryPopoverPosition(options: TelemetryPopoverOptions): C
       const width = Math.min(card.width, maxWidth)
       const height = Math.min(card.height, maxHeight)
       const left = Math.max(minLeft, Math.min(trigger.right - width, minLeft + maxWidth - width))
-      const top = Math.max(minTop, Math.min(trigger.top - height - 10, minTop + maxHeight - height))
+      const composerTop = composer?.getBoundingClientRect().top ?? trigger.top
+      const stageBounds = companionStage?.getBoundingClientRect()
+      const stageTop = stageBounds && stageBounds.height > 0 ? stageBounds.top : composerTop
+      const top = Math.max(minTop, Math.min(Math.min(composerTop, stageTop) - height - 10, minTop + maxHeight - height))
       if (lastPlacement?.left === left && lastPlacement.top === top
         && lastPlacement.maxWidth === maxWidth && lastPlacement.maxHeight === maxHeight) return
 
@@ -58,6 +65,8 @@ export function useTelemetryPopoverPosition(options: TelemetryPopoverOptions): C
     const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(place)
     observer?.observe(panel)
     observer?.observe(anchor)
+    if (composer) observer?.observe(composer)
+    if (companionStage) observer?.observe(companionStage)
 
     return () => {
       observer?.disconnect()
@@ -66,7 +75,7 @@ export function useTelemetryPopoverPosition(options: TelemetryPopoverOptions): C
       viewport?.removeEventListener('resize', place)
       viewport?.removeEventListener('scroll', place)
     }
-  }, [open, anchorRef, panelRef, layoutKey])
+  }, [open, anchorRef, panelRef, layoutKey, avoidComposer])
 
   return position
 }

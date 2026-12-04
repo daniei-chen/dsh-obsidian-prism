@@ -233,6 +233,7 @@ export const PRISM_CORE_SCHEMA_KEYS = [
   'homeMode',
   'homeRipple',
   'homeGlow',
+  'seasonalTouches',
   'ripple',
   'convRipple',
   'logoInk',
@@ -306,6 +307,8 @@ export interface PrismSettings {
   homeRipple: boolean
   /** Enable the home horizon glow independently of the matrix ripple. */
   homeGlow: boolean
+  /** Light snowfall and a composer snowcap during December through January 1. */
+  seasonalTouches: boolean
   /** Alias of `homeRipple` (`'on' | 'off'`). */
   ripple: PrismOnOff
   /** Conversation ripple intensity (`off`, `subtle`, `medium`, `full`). */
@@ -401,6 +404,7 @@ export const DEFAULT_PRISM_SETTINGS: Readonly<PrismSettings> = Object.freeze({
   homeMode: 'classic',
   homeRipple: true,
   homeGlow: true,
+  seasonalTouches: true,
   ripple: 'on',
   convRipple: 'off',
   logoInk: 'accent',
@@ -500,6 +504,7 @@ export const PrismSettingsSchema: z<PrismSettings> = z.object({
   homeMode: z.union([...PRISM_HOME_LAYOUTS]).default(DEFAULT_PRISM_SETTINGS.homeMode),
   homeRipple: z.boolean().default(DEFAULT_PRISM_SETTINGS.homeRipple),
   homeGlow: z.boolean().default(DEFAULT_PRISM_SETTINGS.homeGlow),
+  seasonalTouches: z.boolean().default(DEFAULT_PRISM_SETTINGS.seasonalTouches),
   ripple: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.ripple),
   convRipple: z.union([...PRISM_CONV_RIPPLES]).default(DEFAULT_PRISM_SETTINGS.convRipple),
   logoInk: z.union([...PRISM_LOGO_INKS]).default(DEFAULT_PRISM_SETTINGS.logoInk),
@@ -605,6 +610,7 @@ export function sanitizePrismKeyVal<K extends keyof PrismSettings>(
     case 'ignoreReducedMotion':
     case 'homeRipple':
     case 'homeGlow':
+    case 'seasonalTouches':
     case 'composerRestyle':
     case 'smoothCaret':
     case 'contextMenu':

@@ -23,6 +23,9 @@ html[data-ag-prism-native] [data-prism-model-menu] > button[role="menuitem"] { d
 .prism-model-efforts button, .prism-model-status button { border: 0; border-radius: 6px; padding: 4px 7px; background: var(--dsw-alias-interactive-bg-hover); color: inherit; font: inherit; cursor: pointer; }
 .prism-model-efforts button[aria-pressed="true"] { color: #9460ff; }
 .prism-model-status { display: flex; justify-content: space-between; gap: 8px; padding: 8px; font-size: 11px; color: var(--dsw-alias-label-tertiary); }
+.prism-model-preview-note { margin: 7px 8px 3px; font-size: 11px; line-height: 1.5; color: var(--dsw-alias-label-tertiary); }
+[data-prism-native-model] [data-effort-preview] .ces-track { cursor: default; opacity: .78; }
+.prism-model-efforts button:disabled { cursor: default; opacity: .65; }
 [data-prism-native-model] .ces-ag-section { margin: 5px 1px 0; border: 1px solid #ab85ff55; border-radius: 7px; padding-top: 0; background: color-mix(in srgb, #a477ff 5%, transparent); }
 [data-prism-native-model] .ces-ag-effort-head { font-size: 13px; line-height: 18px; }
 html[data-ag-prism-native] [data-prism-native-model] .ces-ag-effort-row .ces-ag-effort-value { color: inherit; font: inherit; font-weight: 500; letter-spacing: normal; }

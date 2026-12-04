@@ -1671,6 +1671,18 @@ export function PrismSettingsSection({
 
             <div className={css.row}>
               <div className={css.rowLabel}>
+                <span className={css.rowTitle}>{t('seasonalTouchesTitle')}</span>
+                <span className={css.rowHint}>{t('seasonalTouchesDesc')}</span>
+              </div>
+              <button type="button" role="switch" aria-label={t('seasonalTouchesTitle')} aria-checked={settings.seasonalTouches}
+                className={css.seasonalSwitch} data-prism-seasonal-toggle=""
+                onClick={() => { setField('seasonalTouches', !settings.seasonalTouches) }}>
+                <span aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className={css.row}>
+              <div className={css.rowLabel}>
                 <span className={css.rowTitle}>{t('convRippleTitle')}</span>
               </div>
               <div className={css.segmented}>

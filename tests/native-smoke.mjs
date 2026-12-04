@@ -16,6 +16,8 @@ const output = process.env.PRISM_PROBE_OUTPUT ?? fileURLToPath(new URL(`../.arti
 await mkdir(output, { recursive: true })
 const browser = await chromium.launch({ headless: true })
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'no-preference' })
+// Keep the visual seasonal acceptance reproducible after the official holiday expires.
+await page.clock.setFixedTime(new Date('2026-12-04T12:00:00+08:00'))
 page.setDefaultTimeout(15000)
 const errors = []
 const checks = []
@@ -141,6 +143,7 @@ async function checkNativeSidebar() {
       key: element.getAttribute('data-row-key'),
       role: element.getAttribute('role'),
       ariaSelected: element.getAttribute('aria-selected'),
+      leadingDisplay: getComputedStyle(element.querySelector('[data-prism-session-leading]')).display,
       background: rootStyle.backgroundColor,
       backgroundRgba: color(rootStyle.backgroundColor),
       nativeFill: fill,
@@ -164,6 +167,7 @@ async function checkNativeSidebar() {
   assert.equal(sidebar.role, 'treeitem')
   assert.match(sidebar.key, /^session:/)
   assert.equal(sidebar.ariaSelected, 'true')
+  assert.equal(sidebar.leadingDisplay, 'none', 'the native leading spinner seat must not reserve title space')
   assert.equal(sidebar.selectedImage, 'none')
   assert.notEqual(sidebar.selectedShadow, 'none')
   assert.equal(sidebar.accent.content, '""')
@@ -226,6 +230,79 @@ async function checkPointerRim() {
   assert.ok(evidence.rim.coloredPixels > 0, 'pointer movement must paint nontransparent, chromatic rim pixels')
   await card.screenshot({ path: join(output, 'native-composer-rim.png'), animations: 'disabled' })
   recordCheck('real mouse movement near the native input paints colored pixels on a visible nonzero prism rim canvas')
+}
+
+async function checkSeasonalAndBlur() {
+  const snow = page.locator('[data-prism-seasonal-snow] canvas')
+  await snow.waitFor({ state: 'visible' })
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('[data-prism-seasonal-snow] canvas')
+    if (!canvas || canvas.width <= 0) return false
+    return canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height).data.some((v, i) => i % 4 === 3 && v > 0)
+  })
+  const geometry = await snow.evaluate(canvas => ({ height: canvas.style.height, top: getComputedStyle(canvas).top, left: getComputedStyle(canvas).left,
+    pointerEvents: getComputedStyle(canvas.parentElement).pointerEvents, width: canvas.style.width,
+    overlayWidth: canvas.parentElement.clientWidth,
+    cardWidth: canvas.closest('[data-composer-card]').getBoundingClientRect().width }))
+  assert.equal(geometry.height, '124px')
+  assert.equal(geometry.top, '-101px')
+  assert.equal(geometry.left, '-16px')
+  assert.equal(geometry.pointerEvents, 'none')
+  assert.equal(parseFloat(geometry.width), geometry.overlayWidth + 32)
+  await page.evaluate(() => {
+    globalThis.__prismVisiblePets = [...document.querySelectorAll('[data-mascot-id] canvas, canvas[data-mini-crab]')]
+    window.dispatchEvent(new Event('blur'))
+  })
+  await page.waitForTimeout(350)
+  assert.equal(await page.evaluate(() => globalThis.__prismVisiblePets.length === 7 && globalThis.__prismVisiblePets.every(canvas => {
+    if (!canvas.isConnected || canvas.width <= 0 || canvas.height <= 0) return false
+    return canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height).data.some((v, i) => i % 4 === 3 && v > 0)
+  })), true, 'visible unfocused window must retain all seven painted companion canvases')
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await page.screenshot({ path: join(output, 'native-seasonal-conversation.png'), animations: 'disabled' })
+  evidence.seasonal = { ...geometry, originalRenderer: true, visiblePetsAfterBlur: 7 }
+  recordCheck('original Antigravity snow geometry and painted companions persist when the visible window loses focus')
+}
+
+async function checkProviderPreview() {
+  let unintendedSelections = 0
+  const inspect = request => {
+    if (request.url().includes('/api/session/') && !request.url().endsWith('/modelCatalog') && request.postData()?.includes('prism-preview-fixture')) unintendedSelections++
+  }
+  page.on('request', inspect)
+  const catalogRoute = async route => {
+    const response = await route.fetch()
+    const body = await response.json()
+    assert.equal(body.result.ok, true)
+    const value = body.result.value
+    value.routableProviders.push('prism-preview-fixture')
+    value.groups.push({ id: 'prism-preview-fixture', name: 'Preview provider', models: [
+      { id: 'plain', name: 'Plain model' },
+      { id: 'reasoner', name: 'Reasoning model', reasoning: { defaultEffort: 'low', efforts: [{ id: 'low', name: 'Low' }, { id: 'high', name: 'High' }, { id: 'max', name: 'Max' }] } },
+    ] })
+    await route.fulfill({ response, json: body })
+  }
+  await page.route('**/api/session/modelCatalog', catalogRoute)
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  const trigger = page.getByRole('button', { name: /选择模型，当前/ })
+  await trigger.waitFor()
+  const original = await trigger.innerText()
+  await trigger.click()
+  await page.locator('.prism-model-provider').click()
+  await page.getByRole('menuitemradio', { name: /Preview provider/ }).click()
+  const slider = page.getByRole('slider', { name: '推理等级', exact: true })
+  await slider.waitFor({ state: 'visible' })
+  assert.equal(await slider.getAttribute('aria-disabled'), 'true')
+  assert.equal(await slider.getAttribute('aria-valuetext'), 'Low')
+  await slider.focus(); await slider.press('End')
+  assert.equal(await slider.getAttribute('aria-valuetext'), 'Low')
+  assert.equal(unintendedSelections, 0)
+  assert.equal(await trigger.innerText(), original)
+  await page.screenshot({ path: join(output, 'native-provider-preview.png'), animations: 'disabled' })
+  await page.keyboard.press('Escape')
+  await page.unroute('**/api/session/modelCatalog', catalogRoute)
+  page.off('request', inspect)
+  recordCheck('browsing a second provider shows its real reasoning ladder without selecting a model or changing effort')
 }
 
 try {
@@ -299,6 +376,10 @@ try {
 
   await page.getByRole('button', { name: 'Prism 主题', exact: true }).click()
   await configureOpticalChecks()
+  await page.locator('[data-prism-tab="appearance"]').click()
+  const seasonalSwitch = page.getByRole('switch', { name: '季节特效', exact: true })
+  if (await seasonalSwitch.getAttribute('aria-checked') !== 'true') await seasonalSwitch.click()
+  await page.locator('[data-prism-tab="workspace"]').click()
   const mascotSelect = page.locator('[data-prism-mascot-select]')
   assert.deepEqual(
     await mascotSelect.locator('option').evaluateAll(options => options.map(option => option.value).filter(value => !value.startsWith('r:'))),
@@ -421,6 +502,7 @@ try {
   }
   evidence.continuity = { switches: 6, sameCanvas: true, sameSnapshot: true, sameActors: true, entranceVeils: 0 }
   recordCheck('existing sessions retain the exact horizon snapshot, canvas and companion nodes across six switches')
+  await checkSeasonalAndBlur()
 
   await page.getByRole('button', { name: /选择模型，当前/ }).click()
   await page.getByRole('slider', { name: '推理等级', exact: true }).waitFor({ state: 'visible' })
@@ -440,6 +522,16 @@ try {
     const popup = page.locator('[data-prism-metrics-only][role="dialog"]')
     await popup.waitFor({ state: 'visible' })
     assert.ok((await popup.innerText()).includes(expected))
+    const bounds = await popup.boundingBox()
+    assert.ok(bounds && bounds.width <= 234 && bounds.height <= 186, `${label} must remain a compact, readable card`)
+    assert.equal(await popup.getByRole('navigation').count(), 0, 'native cards have one heading without repeated tab navigation')
+    const composerTop = await page.locator('[data-composer-card]:visible').last().evaluate(card => {
+      const stage = card.querySelector('[data-mascot-stage]')
+      return Math.min(card.getBoundingClientRect().top, stage?.getBoundingClientRect().top ?? Infinity)
+    })
+    assert.ok(bounds.y + bounds.height <= composerTop - 8, `${label} leaves the composer and pet stage clear`)
+    await popup.screenshot({ path: join(output, `native-metric-${label}-card.png`), animations: 'disabled' })
+    await page.screenshot({ path: join(output, `native-metric-${label}.png`), animations: 'disabled' })
     await page.keyboard.press('Escape')
   }
   recordCheck('speed, cache and context cards expose readable native session data')
@@ -455,6 +547,7 @@ try {
     assert.ok((await chunk.text()).includes(`chunk:"client.${name}.js"`), `${name} must register as a package-local chunk`)
   }
   recordCheck('all seven native optional chunk routes')
+  await checkProviderPreview()
   assert.deepEqual(errors, [])
   const result = { harness: '0.2.2-rc.5', plugin: version, checks, evidence, errors }
   await writeFile(join(output, 'native-smoke.json'), `${JSON.stringify(result, null, 2)}\n`)

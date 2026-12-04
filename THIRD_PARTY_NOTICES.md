@@ -4,6 +4,18 @@
 
 ---
 
+## Google Antigravity seasonal canvas
+
+`src/theme/client/runtime/antigravity-seasonal.js` contains the original snow
+particle, drift, deterministic generator, palette, canvas-size and date-gate
+routines extracted from Google Antigravity 2.38.0. Their statements are
+retained verbatim; this provenance does not classify the routines as an MIT
+or GPL upstream component. [Source record](docs/seasonal-source.md) documents
+the exact packaged member and checksums. `seasonal-snow.ts` contains the
+separate Harness mounting, settings and cleanup adapter.
+
+---
+
 ## 0. Project License & Downstream Attribution Summary
 
 **Obsidian Prism** (`https://github.com/RMvdesi/obsidian-prism`, Copyright (C) 2026 RMvdesi) and its DeepSeek Harness port **`@deepseek-ai/dsh-client-ui-prism`** (DeepSeek Harness Prism Contributors, 2026-11-27..2026-11-28) as a combined work are licensed under the **GNU General Public License v3.0 (`GPL-3.0-only`)**, subject to the attribution preservation, modification marking, and non-endorsement conditions in [`LICENSE`](./LICENSE) and [`NOTICE`](./NOTICE).

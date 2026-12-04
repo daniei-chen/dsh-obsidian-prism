@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 RMvdesi and Obsidian Prism contributors.
 // Adapted from Obsidian Prism commit bf64fdc9ced2e485b60816e334601a565e1e144b.
-// Modified on 2026-12-03 for the native DeepSeek Harness pet stage and settings casting stage.
+// Modified on 2026-12-04 for the native DeepSeek Harness pet stage, visible-window persistence and settings casting stage.
 const upstreamDualMascotRig = (() => {
   'use strict';
   const G = typeof globalThis !== 'undefined' ? globalThis : window;
@@ -1281,7 +1281,7 @@ const upstreamDualMascotRig = (() => {
       if (val === '0') return false;
       return Boolean(isFn(root.hasAttribute) && root.hasAttribute(WB));
     };
-    const isWindowBlurred = () => Boolean(isDocHidden() || isAttrB() || wb);
+    const isWindowBlurred = () => Boolean(isDocHidden() || (options.pauseOnBlur !== false && (isAttrB() || wb)));
     const isHostSleeping = () => {
       if (hostSleep) return true;
       const root = doc?.documentElement;

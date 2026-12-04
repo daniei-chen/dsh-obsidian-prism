@@ -51,6 +51,12 @@ export class NativePrismLayout {
     }
     const input = this.doc.querySelector('[data-composer-card]')
     const sidebar = this.doc.querySelector('[data-sidebar-root]')
+    // The trailing slot owns Prism's running status. Hide the native leading
+    // status seat for every session so titles stay aligned as activity changes.
+    for (const row of sidebar?.querySelectorAll('[data-row-key^="session:"]') ?? []) {
+      const leading = row.firstElementChild
+      if (leading?.tagName === 'SPAN') this.stamp(leading, 'data-prism-session-leading', '')
+    }
     for (const button of sidebar?.querySelectorAll('button[aria-keyshortcuts]') ?? []) {
       if (button.getAttribute('aria-keyshortcuts') === 'Control+Alt+N' && !button.querySelector('[data-slot="sidebar.brand.mark"]')) {
         this.stamp(button, 'data-sidebar-new-session', '')

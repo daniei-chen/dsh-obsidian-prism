@@ -70,6 +70,8 @@ html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-new-session][data-ag-
 html[data-ag-cs-style][data-ag-prism-native] [data-prism-nav-scrollport] { margin-top: 0; padding-top: 0; }
 html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-new-session]:hover { background: var(--dsw-alias-interactive-bg-hover); }
 html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-root] [data-row-key^="session:"] { border-radius: 9px; min-height: 30px; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-session-leading] { display: none; }
+html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-root] [data-row-key^="session:"] { padding-inline-start: calc(12px + var(--dsh-workspace-indent, 0px)); gap: 6px; }
 html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"][data-ag-cs-sidebar] [data-sidebar-root] [data-row-key^="session:"][aria-selected="true"] { background: #fff; background-color: #fff !important; background-image: none !important; box-shadow: 0 1px 5px #00000008 !important; border-color: #efefef; }
 /* The expanded native tools guide uses the same white, flat navigation language. */
 html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] [data-prism-guide-surface] { background: #fff; }
@@ -102,6 +104,8 @@ html[data-ag-cs-style][data-ag-prism-native] [data-prism-permission-menu] [role=
 html[data-ag-cs-style][data-ag-prism-native] [data-prism-permission-unavailable] button { justify-content: space-between; gap: 10px; padding-inline: 32px 10px; }
 html[data-ag-cs-style][data-ag-prism-native] [data-prism-permission-unavailable] small { font-size: 10px; color: var(--dsw-alias-label-tertiary); }
 html[data-ag-cs-style][data-ag-prism-native] .ag-cs-mascot-stage { z-index: 1000; }
+.prism-seasonal-overlay { position: absolute; inset: 0; z-index: 2; pointer-events: none !important; contain: layout; }
+.prism-seasonal-overlay > canvas { position: absolute; left: -16px; top: -101px; display: block; pointer-events: none !important; }
 /* Raise the existing playground's stacking context only for composer popups.
    Pet transforms and physics stay untouched; transparent stage space passes clicks through. */
 html[data-ag-cs-style][data-ag-prism-native]:has([data-prism-trigger-menu]) [data-composer-seat] .ag-cs-mascot-stage[data-ag-mascot-peek="1"] { z-index: 1000 !important; opacity: 1; }

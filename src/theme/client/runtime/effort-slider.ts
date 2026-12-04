@@ -105,6 +105,8 @@ export interface ModelBridgeSnapshot {
   readonly pane: 'root' | 'model' | 'effort'
   /** Provider being browsed; browsing alone never changes the selected route. */
   readonly browsingProvider?: string | undefined
+  /** Read-only catalog preview; browsing never mutates the actual selection or effort memory. */
+  readonly preview?: { readonly provider: string; readonly model: string } | undefined
 }
 
 /** Configuration passed to {@link EffortSliderController.configure}. */
@@ -714,7 +716,7 @@ export class EffortSliderController {
     provider: string
     model: string
   } | null {
-    const cur = this.modelState?.current
+    const cur = this.modelState?.preview ?? this.modelState?.current
     if (cur === null || cur === undefined) return null
     const group = this.modelState?.groups.find(g => g.id === cur.provider)
     const model = group?.models.find(m => m.id === cur.model)
@@ -734,12 +736,13 @@ export class EffortSliderController {
     if (model?.reasoning?.defaultEffort === undefined) {
       efforts.unshift({ id: undefined, name: this.modelState?.providerDefaultLabel ?? translatePrism(this.config.localeCode, 'effortProviderDefault') })
     }
-    const effId = this.modelState?.effectiveEffort
+    const effId = this.modelState?.preview ? model?.reasoning?.defaultEffort : this.modelState?.effectiveEffort
     const idx = Math.max(0, efforts.findIndex(e => e.id === effId))
     return { efforts, currentIdx: idx, provider: cur.provider, model: cur.model }
   }
 
   private dispatchSelectEffort(provider: string, model: string, effortId: string | undefined): void {
+    if (this.modelState?.preview) return
     /* v8 ignore next -- SSR document guard */
     if (this.doc === undefined) return
     if (this.config.effortMemory === 'on') {
@@ -759,6 +762,7 @@ export class EffortSliderController {
   }
 
   private handleEffortMemoryOnSwitch(): void {
+    if (this.modelState?.preview) return
     if (!this.config.enabled || this.config.effortMemory !== 'on') return
     if (this.modelState?.selecting === true || this.mountedControls?.dragging === true) return
     const info = this.getActiveModelEfforts()
@@ -938,7 +942,8 @@ export class EffortSliderController {
     const panel = this.doc.querySelector<HTMLElement>('[data-model-selector-panel]')
     if (panel === null || this.modelState === null || !this.modelState.open
       || this.modelState.pane === 'model'
-      || (this.modelState.browsingProvider !== undefined && this.modelState.browsingProvider !== this.modelState.current?.provider)) {
+      || (this.modelState.browsingProvider !== undefined && this.modelState.browsingProvider !== this.modelState.current?.provider
+        && this.modelState.preview?.provider !== this.modelState.browsingProvider)) {
       this.unmountSection()
       return
     }
@@ -955,7 +960,7 @@ export class EffortSliderController {
     const targetPct = pctFromIndex(info.currentIdx, count)
     const t = (k: Parameters<typeof translatePrism>[1]): string => translatePrism(this.config.localeCode, k)
     const hideLock = count > 1
-    const structSig = `${info.provider}/${info.model}:${JSON.stringify(info.efforts)}|${sliderSettings.motion}|${sliderSettings.ticks}|${this.config.reduceMotion ? 1 : 0}|${this.config.localeCode}|${this.config.effortSliderMaterial}`
+    const structSig = `${info.provider}/${info.model}:${JSON.stringify(info.efforts)}|${sliderSettings.motion}|${sliderSettings.ticks}|${this.config.reduceMotion ? 1 : 0}|${this.config.localeCode}|${this.config.effortSliderMaterial}|${this.modelState.preview ? 'preview' : 'active'}`
 
     if (
       this.mountedSection !== null
@@ -987,6 +992,7 @@ export class EffortSliderController {
     }
 
     const sec = this.mountedSection
+    sec.toggleAttribute('data-effort-preview', this.modelState.preview !== undefined)
     this.mountedSig = structSig
     sec.setAttribute('data-effort-suspended', String(this.doc.hidden))
 
@@ -1058,7 +1064,7 @@ export class EffortSliderController {
         if (starsEl !== null) this.renderStars(doc, starsEl, position)
         return
       }
-      const locked = this.modelState?.locked === true || ladder.length < 2
+      const locked = (this.modelState?.locked === true && !this.modelState.preview) || ladder.length < 2
       const offIndex = ladder[0]?.id === undefined ? 1 : 0
       const offId = ladder[offIndex]?.id
       const hasOff = offId === 'off' || offId === 'none'

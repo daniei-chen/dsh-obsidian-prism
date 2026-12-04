@@ -57,6 +57,8 @@ export function mountDualMascotStage(
     reducedMotion: boolean
     miniPileEnabled?: boolean
     keyboardAccess?: boolean
+    /** Keep visible native-window companions active when another window has focus. */
+    pauseOnBlur?: boolean
     paintWhale?: (canvas: HTMLCanvasElement, frame: { pose: string; tick: number; reducedMotion: boolean; mirror: boolean }) => void
   },
 ): UpstreamDualMascotStage | null

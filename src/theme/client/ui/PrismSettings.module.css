@@ -179,6 +179,13 @@
   color: var(--dsw-alias-label-tertiary);
 }
 
+.seasonalSwitch { display: inline-flex; flex: 0 0 38px; align-items: center; width: 38px; height: 22px; padding: 3px; border: 0; border-radius: 999px; background: var(--dsw-alias-interactive-bg-hover); cursor: pointer; }
+.seasonalSwitch > span { width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0002; transition: transform 140ms ease; }
+.seasonalSwitch[aria-checked="true"] { background: var(--dsw-alias-brand-primary); }
+.seasonalSwitch[aria-checked="true"] > span { transform: translateX(16px); }
+.seasonalSwitch:focus-visible { outline: 2px solid var(--dsw-focus-ring-color); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .seasonalSwitch > span { transition: none; } }
+
 .segmented {
   display: inline-flex;
   align-items: center;

@@ -6,6 +6,20 @@ import { NativeChromeCopy } from '../src/native-copy.ts'
 afterEach(() => { document.body.replaceChildren(); vi.restoreAllMocks() })
 
 describe('native shell adapter', () => {
+  it('removes the duplicate leading activity seat without changing native title/trailing owners, and restores it on unload', () => {
+    document.body.innerHTML = '<aside data-sidebar-root><div data-row-key="session:a"><span><i data-native-spinner></i></span><span>Native title</span><span data-slot="sidebar.session.row.trailing"><span data-prism-session-ring></span></span></div></aside>'
+    const title = document.querySelector('[data-row-key] > span:nth-child(2)')!
+    const trailing = document.querySelector('[data-slot]')!
+    const layout = new NativePrismLayout(document)
+    layout.configure(true)
+    expect(document.querySelector('[data-prism-session-leading]')?.querySelector('[data-native-spinner]')).not.toBeNull()
+    expect(document.querySelector('[data-row-key] > span:nth-child(2)')).toBe(title)
+    expect(document.querySelector('[data-slot]')).toBe(trailing)
+    layout.destroy()
+    expect(document.querySelector('[data-prism-session-leading]')).toBeNull()
+    expect(document.querySelector('[data-native-spinner]')).not.toBeNull()
+  })
+
   it('marks the original new-chat control and command menu without replacing their native events', () => {
     document.body.innerHTML = '<aside data-sidebar-root><button aria-keyshortcuts="Control+Alt+N"><span data-slot="sidebar.brand.mark"></span></button><button aria-keyshortcuts="Control+Alt+N">新会话</button></aside><div data-trigger-menu><div role="listbox"><button role="option" id="dsh-slash-option-command-0"><span></span><span>文件</span><span>file</span></button></div></div>'
     const layout = new NativePrismLayout(document)

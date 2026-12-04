@@ -212,7 +212,7 @@ describe('resident controllers sharing native DOM observation', () => {
 
     document.documentElement.setAttribute('data-ag-cs-win-blur', '1')
     await deliverMutations()
-    expect(group.deepy.isSleeping()).toBe(true)
+    expect(group.deepy.isSleeping()).toBe(false)
     document.documentElement.removeAttribute('data-ag-cs-win-blur')
     document.documentElement.setAttribute('data-ag-cs-wallpaper', 'true')
     await settle()
