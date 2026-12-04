@@ -1,6 +1,0 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
-#   pnpm run verify-translation-pairing --write docs/event-producer-consumer.md
-event-producer-consumer.md: d9a0c82685731031af6d39bd5a9c43754de44eb5
-event-producer-consumer.zh.md: 69447f94c90ee19d2f1656beb9320b0039cd1f69

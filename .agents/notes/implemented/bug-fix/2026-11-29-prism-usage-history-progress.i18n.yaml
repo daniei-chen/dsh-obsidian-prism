@@ -1,6 +1,0 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
-#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-11-29-prism-usage-history-progress.md
-2026-11-29-prism-usage-history-progress.md: c6934e31b157a1125dcd7eaab6c1c914c4c94c41
-2026-11-29-prism-usage-history-progress.zh.md: 8072f63fe9f1abd229ef8d0f3d7775b26a7471ec

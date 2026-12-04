@@ -1,0 +1,88 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { NativePrismLayout } from '../src/native-layout.ts'
+import { NativeChromeCopy } from '../src/native-copy.ts'
+
+afterEach(() => { document.body.replaceChildren(); vi.restoreAllMocks() })
+
+describe('native shell adapter', () => {
+  it('marks the original new-chat control and command menu without replacing their native events', () => {
+    document.body.innerHTML = '<aside data-sidebar-root><button aria-keyshortcuts="Control+Alt+N"><span data-slot="sidebar.brand.mark"></span></button><button aria-keyshortcuts="Control+Alt+N">新会话</button></aside><div data-trigger-menu><div role="listbox"><button role="option" id="dsh-slash-option-command-0"><span></span><span>文件</span><span>file</span></button></div></div>'
+    const layout = new NativePrismLayout(document)
+    const nativeClick = vi.fn()
+    const button = document.querySelectorAll('aside button')[1]!
+    button.addEventListener('click', nativeClick)
+    layout.configure(true)
+    expect(document.querySelectorAll('[data-sidebar-new-session]')).toHaveLength(1)
+    expect(document.querySelector('[data-prism-command-alias]')?.textContent).toBe('file')
+    button.dispatchEvent(new MouseEvent('click'))
+    expect(nativeClick).toHaveBeenCalledOnce()
+    layout.destroy()
+    expect(document.querySelector('[data-prism-trigger-menu]')).toBeNull()
+    expect(document.querySelectorAll('aside button')).toHaveLength(2)
+    expect(document.querySelector('[role="option"]')?.textContent).toBe('文件file')
+  })
+
+  it('retains clickable native view owners and right sidebar controls and restores their attributes on disable', () => {
+    document.body.innerHTML = '<header><div><div data-conversation-tabs><button role="tab" tabindex="0">对话</button><button role="tab">轨迹</button></div></div><button data-sidebar-right-expand>浏览器</button></header><main data-conversation-content><div data-chat-flow-kind="user" data-chat-turn="1"></div></main>'
+    const layout = new NativePrismLayout(document)
+    const trace = document.querySelectorAll<HTMLButtonElement>('[role="tab"]')[1]!
+    const navigate = vi.fn()
+    trace.addEventListener('click', navigate)
+    layout.configure(true, 2)
+    trace.click()
+    expect(navigate).toHaveBeenCalledOnce()
+    expect(document.querySelector('[data-sidebar-right-expand]')?.textContent).toBe('浏览器')
+    expect(document.querySelector('[data-prism-turn-mark]')?.getAttribute('aria-label')).toBe('跳转到第 1 轮')
+    expect(trace.getAttribute('aria-hidden')).toBe('true')
+    layout.configure(false)
+    expect(trace.hasAttribute('aria-hidden')).toBe(false)
+    expect(trace.hasAttribute('tabindex')).toBe(false)
+    expect(document.querySelector('[role="tab"]')?.getAttribute('tabindex')).toBe('0')
+    expect(document.querySelector('[data-prism-turn-mark]')).toBeNull()
+    expect(document.documentElement.hasAttribute('data-ag-prism-native')).toBe(false)
+    layout.destroy()
+  })
+
+  it('uses native marks for multiple rounds and reverts every marker on teardown', () => {
+    document.body.innerHTML = '<main data-conversation-content><div data-chat-flow-kind="user" data-chat-turn="1"></div><nav><button data-index="0" aria-label="跳转到第 1 轮"></button><button data-index="1" aria-label="跳转到第 2 轮"></button></nav></main>'
+    const layout = new NativePrismLayout(document)
+    layout.configure(true)
+    expect(document.querySelectorAll('[data-prism-turn-mark]')).toHaveLength(2)
+    expect(document.querySelector('.prism-round-rail')).toBeNull()
+    layout.destroy()
+    expect(document.querySelectorAll('button[data-index]')).toHaveLength(2)
+    expect(document.querySelector('[data-prism-turn-rail]')).toBeNull()
+  })
+
+  it('renames Chinese chrome while preserving messages, session titles, paths, drafts, and native rollback', () => {
+    document.body.innerHTML = '<aside data-sidebar-root><span>工作区</span><button title="添加工作区">默认工作区</button><button>自动化任务</button><span data-file-path>D:\\工作区</span><div data-row-key="session:a">我的工作区笔记</div></aside><div role="dialog">按工作区数<input value="工作区"></div><main data-chat-flow>工作区</main>'
+    const copy = new NativeChromeCopy(document)
+    copy.configure(true)
+    expect(document.querySelector('aside > span')?.textContent).toBe('项目')
+    expect(document.querySelector('button')?.textContent).toBe('默认项目')
+    expect(document.querySelector('button')?.title).toBe('添加项目')
+    expect(document.querySelector('[role="dialog"]')?.textContent).toBe('按项目数')
+    expect(document.querySelector('[data-file-path]')?.textContent).toBe('D:\\工作区')
+    expect(document.querySelector('[data-row-key]')?.textContent).toBe('我的工作区笔记')
+    expect(document.querySelector('[data-chat-flow]')?.textContent).toBe('工作区')
+    expect(document.querySelector('input')?.value).toBe('工作区')
+    copy.destroy()
+    expect(document.querySelector('button')?.textContent).toBe('默认工作区')
+    expect(document.querySelector('button')?.title).toBe('添加工作区')
+  })
+
+  it('formats process duration, turn tokens and sidebar ages without changing reply text or session titles', () => {
+    document.body.innerHTML = '<aside data-sidebar-root><div data-row-key="session:a"><span></span><span>工作区 5分钟</span><span><span>5分钟</span></span></div></aside><main data-chat-flow><button data-turn-process="1"><span>已完成，用时 <span>4</span>分<span>39</span>秒</span></button><div data-turn-tail="1"><button aria-haspopup="dialog"><span>用量 2.4K tok</span></button></div><p data-assistant-markdown>已完成，用时 4分39秒，用量 2.4K tok</p></main>'
+    const copy = new NativeChromeCopy(document)
+    copy.configure(true)
+    expect(document.querySelector('[data-turn-process]')?.textContent).toBe('用时 4m 39s')
+    expect(document.querySelector('[data-turn-tail] button')?.textContent).toBe('2.4k toks')
+    expect(document.querySelector('[data-row-key] > span:nth-child(3)')?.textContent).toBe('5M')
+    expect(document.querySelector('[data-row-key] > span:nth-child(2)')?.textContent).toBe('工作区 5分钟')
+    expect(document.querySelector('p')?.textContent).toBe('已完成，用时 4分39秒，用量 2.4K tok')
+    copy.destroy()
+    expect(document.querySelector('[data-turn-process]')?.textContent).toBe('已完成，用时 4分39秒')
+    expect(document.querySelector('[data-turn-tail] button')?.textContent).toBe('用量 2.4K tok')
+  })
+})

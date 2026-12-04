@@ -1,6 +1,0 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
-#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-07-23-portable-required-pull-request-ci.md
-2026-07-23-portable-required-pull-request-ci.md: 99df01f1efff41d911775192107a7b2a3a4b6c3d
-2026-07-23-portable-required-pull-request-ci.zh.md: 5d2ea28bd44161ff4d37324e238d4e5d8952e7f8

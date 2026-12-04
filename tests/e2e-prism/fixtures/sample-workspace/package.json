@@ -1,9 +1,0 @@
-{
-  "name": "prism-sample-workspace",
-  "version": "1.0.0",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "demo": "node --experimental-strip-types src/demo.ts"
-  }
-}

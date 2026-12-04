@@ -1,6 +1,0 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
-#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-01-prism-composer-native-effort-and-dictation.md
-2026-12-01-prism-composer-native-effort-and-dictation.md: 3550def98d007a9e404f27239fc58d2948d907c2
-2026-12-01-prism-composer-native-effort-and-dictation.zh.md: e54702eefeff0fa5e2ce65efc5697728d39c9a9d

@@ -1,0 +1,444 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as crystal from '../src/theme/client/runtime/crystal-prism-bar.ts'
+import { EffortSliderController, knobOffsetOf, writeEffortSliderSettings, type EffortSliderConfig, type ModelBridgeSnapshot } from '../src/theme/client/runtime/effort-slider.ts'
+
+const config: EffortSliderConfig = {
+  enabled: true, effortSliderMaterial: 'crystal', effortSliderModule: 'on', effortMemory: 'off', localeCode: 'en',
+  isDark: true, accentTone: 'follow', palette: 'obsidian', ambientIntensity: 1, reduceMotion: false,
+}
+
+function snapshot(singleEffort = false): ModelBridgeSnapshot {
+  return {
+    current: { provider: 'deepseek', model: 'deepseek-v4-pro', reasoningEffort: 'high' },
+    effectiveEffort: 'high', locked: false, open: true, pane: 'effort',
+    groups: [{ id: 'deepseek', name: 'DeepSeek', models: [{
+      id: 'deepseek-v4-pro', name: 'DeepSeek V4 Pro',
+      reasoning: { defaultEffort: 'high', efforts: singleEffort ? [{ id: 'high', name: 'High' }] : [{ id: 'low', name: 'Low' }, { id: 'high', name: 'High' }] },
+    }] }],
+  }
+}
+
+function mock2D(): CanvasRenderingContext2D {
+  const gradient = { addColorStop: vi.fn() }
+  return {
+    save: vi.fn(), restore: vi.fn(), beginPath: vi.fn(), closePath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(),
+    arc: vi.fn(), roundRect: vi.fn(), clip: vi.fn(), fill: vi.fn(), stroke: vi.fn(), fillRect: vi.fn(), clearRect: vi.fn(),
+    setTransform: vi.fn(), createLinearGradient: vi.fn(() => gradient), createRadialGradient: vi.fn(() => gradient),
+  } as unknown as CanvasRenderingContext2D
+}
+
+const frames = new Map<number, FrameRequestCallback>()
+let clock = 0
+let nextFrame = 0
+let hidden = false
+const controllers: EffortSliderController[] = []
+
+beforeEach(() => {
+  clock = nextFrame = 0
+  hidden = false
+  frames.clear()
+  localStorage.clear()
+  vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden)
+  vi.spyOn(performance, 'now').mockImplementation(() => clock)
+  vi.stubGlobal('devicePixelRatio', 1)
+  vi.stubGlobal('ResizeObserver', undefined)
+  vi.stubGlobal('requestAnimationFrame', vi.fn((callback: FrameRequestCallback) => {
+    frames.set(++nextFrame, callback)
+    return nextFrame
+  }))
+  vi.stubGlobal('cancelAnimationFrame', vi.fn((id: number) => { frames.delete(id) }))
+  const rect = { left: 0, top: 0, width: 220, height: 28, right: 220, bottom: 28, x: 0, y: 0, toJSON: () => ({}) }
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(rect)
+  const context = mock2D()
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(((kind: string) => kind === '2d' ? context : null) as never)
+})
+
+afterEach(() => {
+  for (const controller of controllers.splice(0)) controller.destroy()
+  document.body.replaceChildren()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+function mount(singleEffort = false, overrides: Partial<EffortSliderConfig> = {}) {
+  const mountSpy = vi.spyOn(crystal, 'mountCrystalPrismBar')
+  document.body.replaceChildren()
+  const root = document.createElement('div')
+  root.setAttribute('data-model-selector-root', '')
+  const panel = document.createElement('div')
+  panel.setAttribute('data-model-selector-panel', '')
+  document.body.append(root, panel)
+  const controller = new EffortSliderController(document, localStorage)
+  controllers.push(controller)
+  controller.configure({ ...config, ...overrides })
+  controller.attach()
+  document.dispatchEvent(new CustomEvent('dsh:prism:model-state', { detail: snapshot(singleEffort) }))
+  const track = panel.querySelector<HTMLElement>('.ces-track')!
+  const handle = mountSpy.mock.results.at(-1)?.value as crystal.CrystalPrismHandle | null | undefined
+  if (handle == null) throw new Error('Expected a real crystal renderer')
+  return { controller, panel, track, handle, mountSpy }
+}
+
+function pointer(track: HTMLElement, type: string, clientX = 205): void {
+  track.dispatchEvent(new MouseEvent(type, { button: 0, clientX, clientY: 14, bubbles: true }))
+}
+
+function tick(): void {
+  clock += 16
+  const pending = [...frames.values()]
+  frames.clear()
+  for (const callback of pending) callback(clock)
+}
+
+function settle(): void {
+  for (let count = 0; frames.size > 0 && count < 4000; count++) tick()
+  expect(frames.size).toBe(0)
+}
+
+describe('real effort crystal pointer wake and lifetime', () => {
+  it.each(['60', '120', 'native'] as const)('admits %s FPS crystal work on a 144 Hz display, including pointer bursts', (targetFps) => {
+    const capConfig = { ...config, targetFps }
+    const { track, handle } = mount(false, capConfig)
+    track.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }))
+    const step = vi.spyOn(handle, 'step')
+    const start = clock
+    for (let frame = 1; frame <= 144; frame++) {
+      clock = start + frame * 1000 / 144
+      const pending = [...frames.values()]
+      frames.clear()
+      for (const callback of pending) callback(clock)
+      pointer(track, 'pointermove', 100 + frame % 4)
+    }
+    const cap = targetFps === 'native' ? 144 : Number(targetFps)
+    expect(step.mock.calls.length).toBeGreaterThanOrEqual(cap - 1)
+    expect(step.mock.calls.length).toBeLessThanOrEqual(cap + 1)
+    expect(frames.size).toBe(1)
+  })
+
+  it('uses one native frame for concurrent knob and crystal animation', () => {
+    const { track } = mount()
+    settle()
+    pointer(track, 'pointerenter', 110)
+    track.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }))
+    expect(frames.size).toBe(1)
+  })
+
+  it.each(['crystal', 'starfield'] as const)('leaves composing and already handled keys untouched with %s', (effortSliderMaterial) => {
+    const { controller } = mount()
+    controller.configure({ ...config, effortSliderMaterial })
+    const track = document.querySelector<HTMLElement>('.ces-track')!
+    const before = track.getAttribute('aria-valuenow')
+    const select = vi.fn()
+    const root = document.querySelector('[data-model-selector-root]')!
+    root.addEventListener('dsh:prism:select-model', select)
+    track.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true, isComposing: true }))
+    const handled = new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true })
+    handled.preventDefault()
+    track.dispatchEvent(handled)
+    expect(track.getAttribute('aria-valuenow')).toBe(before)
+    expect(select).not.toHaveBeenCalled()
+  })
+  it.each(['fast', 'quick', 'full'] as const)('accelerates starflow with native strength independently of %s knob motion', (motion) => {
+    const { controller } = mount()
+    writeEffortSliderSettings({ motion })
+    controller.configure({ ...config, effortSliderMaterial: 'starfield' })
+    const base = snapshot()
+    const levels = ['off', 'low', 'medium', 'high', 'max']
+    const groups = [{ id: 'deepseek', name: 'DeepSeek', models: [{
+      id: 'deepseek-v4-pro', name: 'DeepSeek Pro',
+      reasoning: { defaultEffort: 'high', efforts: levels.map(id => ({ id, name: id })) },
+    }] }]
+    const durations: number[] = []
+    const densities: number[] = []
+    let firstStar: Element | null = null
+    for (const effort of levels) {
+      document.dispatchEvent(new CustomEvent('dsh:prism:model-state', { detail: {
+        ...base, groups, current: { ...base.current!, reasoningEffort: effort }, effectiveEffort: effort,
+      } }))
+      const stars = document.querySelector<HTMLElement>('.ces-stars')!
+      expect(stars.getAttribute('data-star-motion')).toBe('full')
+      durations.push(Number.parseFloat(stars.style.getPropertyValue('--ces-star-duration')))
+      densities.push(stars.querySelectorAll('.ces-star:not([hidden])').length)
+      if (firstStar === null) firstStar = stars.firstElementChild
+      else expect(stars.firstElementChild).toBe(firstStar)
+    }
+    for (let index = 1; index < levels.length; index++) {
+      expect(durations[index]).toBeLessThan(durations[index - 1]!)
+    }
+    expect(densities.slice(0, 2)).toEqual([0, 0])
+    for (let index = 2; index < levels.length; index++) {
+      expect(densities[index]).toBeGreaterThan(densities[index - 1]!)
+    }
+    expect(durations[0]! / durations.at(-1)!).toBe(8)
+  })
+
+  it('removes the current-model effort control while browsing another provider and restores it on return', () => {
+    mount()
+    const base = snapshot()
+    document.dispatchEvent(new CustomEvent('dsh:prism:model-state', { detail: { ...base, browsingProvider: 'other' } }))
+    expect(document.querySelector('.ces-track')).toBeNull()
+    document.dispatchEvent(new CustomEvent('dsh:prism:model-state', { detail: { ...base, browsingProvider: 'deepseek' } }))
+    expect(document.querySelector('.ces-track')).not.toBeNull()
+  })
+
+  it('suspends full starfield motion while hidden and retains a static field under reduced motion', () => {
+    const { controller, handle } = mount()
+    const dispose = vi.spyOn(handle, 'dispose')
+    writeEffortSliderSettings({ motion: 'full' })
+    controller.configure({ ...config, effortSliderMaterial: 'starfield' })
+    const section = document.querySelector<HTMLElement>('.ces-ag-section')!
+    expect(section.querySelector('.ces-stars')?.getAttribute('data-star-motion')).toBe('full')
+    const track = section.querySelector<HTMLElement>('.ces-track')!
+    track.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }))
+    expect(frames.size).toBe(1)
+    hidden = true
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(section.getAttribute('data-effort-suspended')).toBe('true')
+    expect(frames.size).toBe(0)
+    hidden = false
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(section.getAttribute('data-effort-suspended')).toBe('false')
+    controller.configure({ ...config, effortSliderMaterial: 'starfield', reduceMotion: true })
+    expect(section.querySelector('.ces-stars')?.getAttribute('data-star-motion')).toBe('static')
+    expect(section.querySelectorAll('.ces-star')).toHaveLength(22)
+    expect(section.querySelector('canvas')).toBeNull()
+    expect(frames.size).toBe(0)
+    expect(dispose).toHaveBeenCalledOnce()
+  })
+
+  it('switches to a static starfield without a canvas, preserves focus and native keyboard selection, and restores crystal', () => {
+    const { controller, track, handle, mountSpy } = mount()
+    settle()
+    track.focus()
+    const dispose = vi.spyOn(handle, 'dispose')
+    const select = vi.fn()
+    document.querySelector('[data-model-selector-root]')!.addEventListener('dsh:prism:select-model', select)
+    controller.configure({ ...config, effortSliderMaterial: 'starfield', reduceMotion: true })
+    const stars = document.querySelector<HTMLElement>('[data-effort-material="starfield"] .ces-track')!
+    expect(stars).not.toBeNull()
+    expect(stars.querySelectorAll('.ces-star')).toHaveLength(22)
+    expect(stars.querySelector('canvas')).toBeNull()
+    expect(dispose).toHaveBeenCalledOnce()
+    expect(document.activeElement).toBe(stars)
+    expect(frames.size).toBe(0)
+    stars.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }))
+    expect(select).toHaveBeenCalledOnce()
+    expect((select.mock.calls[0]![0] as CustomEvent).detail).toMatchObject({ reasoningEffort: 'low' })
+    controller.configure({ ...config, effortSliderMaterial: 'starfield', reduceMotion: true })
+    stars.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }))
+    expect(select).toHaveBeenCalledTimes(2)
+    expect((select.mock.calls[1]![0] as CustomEvent).detail).toMatchObject({ reasoningEffort: 'high' })
+    controller.configure(config)
+    expect(document.querySelector('[data-effort-material="crystal"] canvas')).not.toBeNull()
+    expect(mountSpy).toHaveBeenCalledTimes(2)
+    controller.destroy()
+    expect(document.querySelector('.ces-ag-section')).toBeNull()
+    expect(frames.size).toBe(0)
+  })
+
+  it.each([false, true])('resizes an idle crystal on density changes without leaving a frame loop with reduced motion %s', (reduceMotion) => {
+    const { controller, track, handle } = mount(false, { reduceMotion })
+    settle()
+    const canvas = track.querySelector('canvas')!
+    expect([canvas.width, canvas.height]).toEqual([220, 28])
+    const drawCount = handle.getDebugState().drawCount
+
+    vi.stubGlobal('devicePixelRatio', 2)
+    window.dispatchEvent(new Event('resize'))
+    expect([canvas.width, canvas.height]).toEqual([440, 56])
+    expect(handle.getDebugState().drawCount).toBe(drawCount + 1)
+    settle()
+
+    hidden = true
+    document.dispatchEvent(new Event('visibilitychange'))
+    vi.stubGlobal('devicePixelRatio', 1)
+    window.dispatchEvent(new Event('resize'))
+    expect([canvas.width, canvas.height]).toEqual([440, 56])
+    expect(frames.size).toBe(0)
+    hidden = false
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect([canvas.width, canvas.height]).toEqual([220, 28])
+    settle()
+
+    const step = vi.spyOn(handle, 'step')
+    controller.destroy()
+    vi.stubGlobal('devicePixelRatio', 2)
+    window.dispatchEvent(new Event('resize'))
+    expect(step).not.toHaveBeenCalled()
+    expect([canvas.width, canvas.height]).toEqual([0, 0])
+    expect(frames.size).toBe(0)
+  })
+
+  it.each([false, true])('redraws an idle crystal after context loss and restoration with reduced motion %s', (reduceMotion) => {
+    const { controller, track, handle } = mount(false, { reduceMotion })
+    settle()
+    const canvas = track.querySelector('canvas')!
+    const step = vi.spyOn(handle, 'step')
+    canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }))
+    expect(step).toHaveBeenCalledOnce()
+    canvas.dispatchEvent(new Event('webglcontextrestored'))
+    expect(step).toHaveBeenCalledTimes(2)
+    settle()
+    controller.configure({ ...config, enabled: false })
+    step.mockClear()
+    canvas.dispatchEvent(new Event('webglcontextrestored'))
+    expect(step).not.toHaveBeenCalled()
+    expect(frames.size).toBe(0)
+  })
+
+  it('suspends both motion loops while hidden and resumes the current native effort without replaying retired frames', () => {
+    const { track, handle } = mount()
+    settle()
+    pointer(track, 'pointerenter', 110)
+    track.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }))
+    expect(frames.size).toBe(1)
+    const retiredFrames = [...frames.values()]
+    hidden = true
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(frames.size).toBe(0)
+    const step = vi.spyOn(handle, 'step')
+    const selected = snapshot()
+    document.dispatchEvent(new CustomEvent('dsh:prism:model-state', { detail: {
+      ...selected, current: { ...selected.current, reasoningEffort: 'low' }, effectiveEffort: 'low',
+    } }))
+    expect(track.getAttribute('aria-valuenow')).toBe('0')
+    expect(frames.size).toBe(0)
+    expect(step).not.toHaveBeenCalled()
+    hidden = false
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(frames.size).toBe(1)
+    step.mockClear()
+    for (const callback of retiredFrames) callback(clock + 16)
+    expect(step).not.toHaveBeenCalled()
+    expect(frames.size).toBe(1)
+    for (let count = 0; count < 120; count++) tick()
+    expect(track.style.getPropertyValue('--ces-fill')).toBe(knobOffsetOf(0))
+    expect(handle.getDebugState().proximityFactor).toBe(0)
+    // Partial-fill liquid motion remains active; returning to the full tier can sleep.
+    expect(frames.size).toBe(1)
+    document.dispatchEvent(new CustomEvent('dsh:prism:model-state', { detail: snapshot() }))
+    settle()
+    expect(track.style.getPropertyValue('--ces-fill')).toBe(knobOffsetOf(1))
+    expect(handle.isIdle()).toBe(true)
+  })
+
+  it.each([false, true])('wakes an idle %s single-effort track on hover, then releases proximity and sleeps on leave', (singleEffort) => {
+    const { track, handle } = mount(singleEffort)
+    settle()
+    const before = handle.getDebugState().drawCount
+    expect(handle.isIdle()).toBe(true)
+    pointer(track, 'pointerenter', 110)
+    tick()
+    expect(handle.getDebugState().drawCount).toBeGreaterThan(before)
+    expect(handle.getDebugState().proximityFactor).toBeGreaterThan(0)
+    expect(frames.size).toBe(1)
+    pointer(track, 'pointermove', 120)
+    expect(frames.size).toBe(1)
+    pointer(track, 'pointerleave')
+    settle()
+    expect(handle.getDebugState().proximityFactor).toBe(0)
+    expect(handle.isIdle()).toBe(true)
+  })
+
+  it('renders and schedules a wake when pressing the already-selected effort without selecting it again', () => {
+    const { track, handle } = mount()
+    settle()
+    const select = vi.fn()
+    document.addEventListener('dsh:prism:select-model', select)
+    try {
+      const before = handle.getDebugState().drawCount
+      pointer(track, 'pointerdown')
+      expect(handle.getDebugState().waking).toBe(true)
+      tick()
+      expect(handle.getDebugState().drawCount).toBeGreaterThan(before)
+      expect(frames.size).toBe(1)
+      expect(select).not.toHaveBeenCalled()
+      pointer(track, 'pointercancel')
+      pointer(track, 'pointerleave')
+      settle()
+    } finally {
+      document.removeEventListener('dsh:prism:select-model', select)
+    }
+  })
+
+  it('keeps reduced motion static through hover, press, leave and keyboard selection', () => {
+    const { track, handle } = mount(false, { reduceMotion: true })
+    for (const event of ['pointerenter', 'pointermove', 'pointerdown', 'pointerup', 'pointerleave']) {
+      pointer(track, event)
+      expect(frames.size).toBe(0)
+    }
+    track.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }))
+    expect(track.getAttribute('aria-valuenow')).toBe('0')
+    expect(frames.size).toBe(0)
+    expect(handle.getDebugState().reduceMotion).toBe(true)
+    expect(handle.getDebugState().proximityFactor).toBe(0)
+  })
+
+  it('paints each reduced-motion effort change immediately within the same frame interval', () => {
+    const { track, handle } = mount(false, { reduceMotion: true, targetFps: '60' })
+    for (const [key, index] of [['Home', '0'], ['End', '1'], ['Home', '0']] as const) {
+      const before = handle.getDebugState().drawCount
+      track.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+      expect(track.getAttribute('aria-valuenow')).toBe(index)
+      expect(handle.getDebugState().drawCount).toBeGreaterThan(before)
+      expect(frames.size).toBe(0)
+    }
+  })
+
+  it('cancels old work when motion changes and rejects events from the retired track', () => {
+    const { controller, track, handle, mountSpy } = mount()
+    pointer(track, 'pointermove')
+    expect(frames.size).toBe(1)
+    const dispose = vi.spyOn(handle, 'dispose')
+    controller.configure({ ...config, reduceMotion: true })
+    const current = mountSpy.mock.results.at(-1)?.value as crystal.CrystalPrismHandle
+    const step = vi.spyOn(current, 'step')
+    expect(dispose).toHaveBeenCalledTimes(1)
+    expect(frames.size).toBe(0)
+    for (const event of ['pointerenter', 'pointermove', 'pointerdown', 'pointerup', 'pointerleave']) pointer(track, event)
+    track.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }))
+    expect(step).not.toHaveBeenCalled()
+    expect(frames.size).toBe(0)
+    controller.destroy()
+    expect(dispose).toHaveBeenCalledTimes(1)
+    expect(document.querySelector('canvas')).toBeNull()
+  })
+
+  it.each(['disabled', 'closed', 'destroyed'])('disposes an active renderer once when %s and cannot wake it through detached events', (ending) => {
+    const { controller, track, handle } = mount()
+    pointer(track, 'pointermove')
+    expect(frames.size).toBe(1)
+    const dispose = vi.spyOn(handle, 'dispose')
+    if (ending === 'disabled') controller.configure({ ...config, enabled: false })
+    if (ending === 'closed') document.dispatchEvent(new CustomEvent('dsh:prism:model-state', { detail: { ...snapshot(), open: false } }))
+    if (ending === 'destroyed') controller.destroy()
+    expect(dispose).toHaveBeenCalledTimes(1)
+    expect(frames.size).toBe(0)
+    for (const event of ['pointerenter', 'pointermove', 'pointerdown', 'pointerleave']) pointer(track, event)
+    expect(frames.size).toBe(0)
+    expect(document.querySelector('canvas')).toBeNull()
+    controller.destroy()
+    expect(dispose).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps a retired frame from consuming the new renderer frame owner after disable/re-enable', () => {
+    const { controller, track, mountSpy } = mount()
+    pointer(track, 'pointermove')
+    const retiredFrame = [...frames.values()][0]!
+    controller.configure({ ...config, enabled: false })
+    controller.configure(config)
+    const newTrack = document.querySelector<HTMLElement>('.ces-track')!
+    const current = mountSpy.mock.results.at(-1)?.value as crystal.CrystalPrismHandle
+    pointer(newTrack, 'pointermove')
+    const step = vi.spyOn(current, 'step')
+    const dispose = vi.spyOn(current, 'dispose')
+    expect(frames.size).toBe(1)
+    retiredFrame(clock + 16)
+    expect(step).not.toHaveBeenCalled()
+    expect(frames.size).toBe(1)
+    controller.destroy()
+    expect(frames.size).toBe(0)
+    expect(dispose).toHaveBeenCalledTimes(1)
+  })
+})

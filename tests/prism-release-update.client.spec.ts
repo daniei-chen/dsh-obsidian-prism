@@ -1,0 +1,81 @@
+import { describe, expect, it, vi } from 'vitest'
+import { findPrismPluginUpdate, PRISM_RELEASES_URL } from '../src/theme/shared/prism-release.ts'
+
+describe('Prism plugin release discovery', () => {
+  it('upgrades an installed rc to stable without downgrading a stable install to an rc', async () => {
+    const release = (version: string) => ({
+      draft: false, tag_name: version,
+      assets: [{
+        name: `dsh-obsidian-prism-${version.slice(1)}.tgz`, state: 'uploaded',
+        browser_download_url: `${PRISM_RELEASES_URL}/download/${version}/dsh-obsidian-prism-${version.slice(1)}.tgz`,
+        digest: `sha256:${'a'.repeat(64)}`, size: 1024,
+      }],
+    })
+    const fetchRelease = vi.fn(async () => Response.json([release('v0.0.1-rc.9'), release('v0.0.1')]))
+    await expect(findPrismPluginUpdate('v0.0.1-rc.7', fetchRelease as unknown as typeof fetch))
+      .resolves.toMatchObject({ version: 'v0.0.1' })
+    await expect(findPrismPluginUpdate('v0.0.1', fetchRelease as unknown as typeof fetch)).resolves.toBeNull()
+    const nextStable = vi.fn(async () => Response.json([release('v0.0.1'), release('v0.0.2')]))
+    await expect(findPrismPluginUpdate('v0.0.1', nextStable as unknown as typeof fetch))
+      .resolves.toMatchObject({ version: 'v0.0.2' })
+  })
+
+  it('selects the newest public GitHub tarball with a valid digest', async () => {
+    const assetName = 'dsh-obsidian-prism-0.0.1-rc.5.tgz'
+    const downloadUrl = `${PRISM_RELEASES_URL}/download/v0.0.1-rc.5/${assetName}`
+    const fetchRelease = vi.fn(async () => Response.json([
+      {
+        draft: false,
+        tag_name: 'v0.0.1-rc.5',
+        assets: [{
+          name: assetName,
+          state: 'uploaded',
+          browser_download_url: downloadUrl,
+          digest: `sha256:${'a'.repeat(64)}`,
+          size: 1024,
+        }],
+      },
+      {
+        draft: false,
+        tag_name: 'v0.0.1-rc.4',
+        assets: [],
+      },
+    ]))
+
+    await expect(findPrismPluginUpdate('v0.0.1-rc.3', fetchRelease as unknown as typeof fetch))
+      .resolves.toEqual({ version: 'v0.0.1-rc.5', downloadUrl })
+    expect(fetchRelease).toHaveBeenCalledOnce()
+  })
+
+  it('skips draft releases and assets without a usable SHA-256 digest', async () => {
+    const assetName = 'dsh-obsidian-prism-0.0.1-rc.5.tgz'
+    const downloadUrl = `${PRISM_RELEASES_URL}/download/v0.0.1-rc.5/${assetName}`
+    const fetchRelease = vi.fn(async () => Response.json([
+      {
+        draft: true,
+        tag_name: 'v0.0.1-rc.6',
+        assets: [{
+          name: 'dsh-obsidian-prism-0.0.1-rc.6.tgz',
+          state: 'uploaded',
+          browser_download_url: `${PRISM_RELEASES_URL}/download/v0.0.1-rc.6/dsh-obsidian-prism-0.0.1-rc.6.tgz`,
+          digest: `sha256:${'b'.repeat(64)}`,
+          size: 1024,
+        }],
+      },
+      {
+        draft: false,
+        tag_name: 'v0.0.1-rc.5',
+        assets: [{
+          name: assetName,
+          state: 'uploaded',
+          browser_download_url: downloadUrl,
+          digest: 'sha256:missing',
+          size: 1024,
+        }],
+      },
+    ]))
+
+    await expect(findPrismPluginUpdate('v0.0.1-rc.3', fetchRelease as unknown as typeof fetch))
+      .resolves.toBeNull()
+  })
+})

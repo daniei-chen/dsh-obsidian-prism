@@ -1,0 +1,276 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  CONFLICT_WINDOW_MS,
+  HostI18nRuntime,
+  NODE_CONFLICT_THRESHOLD,
+} from '../src/theme/client/runtime/host-i18n.ts'
+
+describe('ui-prism non-invasive host UI zh-CN localization', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    document.body.replaceChildren()
+    delete (globalThis as Record<string, unknown>).__agHostI18nExternal
+    delete (globalThis as Record<string, unknown>).__antigravityChineseLoaded
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    delete (globalThis as Record<string, unknown>).__agHostI18nExternal
+    delete (globalThis as Record<string, unknown>).__antigravityChineseLoaded
+  })
+
+  it('translates chrome text/attrs, skips prose/code/prism subtrees, and restores losslessly via WeakMap', () => {
+    const btn = document.createElement('button')
+    btn.textContent = 'New Session'
+    btn.setAttribute('title', 'Open Settings')
+
+    const prose = document.createElement('div')
+    prose.setAttribute('data-assistant-markdown', '')
+    prose.textContent = 'Settings'
+
+    const code = document.createElement('pre')
+    code.textContent = 'Cancel'
+
+    const prismOwn = document.createElement('div')
+    prismOwn.setAttribute('data-ag-prism-root', 'settings')
+    prismOwn.textContent = 'Save'
+
+    document.body.append(btn, prose, code, prismOwn)
+
+    const rt = new HostI18nRuntime(document)
+    rt.configure('on', 'en')
+    expect(rt.isActive()).toBe(true)
+    expect(btn.textContent).toBe('新建会话')
+    expect(btn.getAttribute('title')).toBe('打开设置')
+    expect(prose.textContent).toBe('Settings')
+    expect(code.textContent).toBe('Cancel')
+    expect(prismOwn.textContent).toBe('Save')
+
+    // Dynamically added chrome node is translated via MutationObserver
+    const dynamicBtn = document.createElement('button')
+    dynamicBtn.textContent = 'Retry'
+    document.body.appendChild(dynamicBtn)
+    // Flush MutationObserver microtasks
+    return Promise.resolve().then(() => {
+      expect(dynamicBtn.textContent).toBe('重试')
+
+      // destroy() restores exact original strings
+      rt.destroy()
+      expect(rt.isActive()).toBe(false)
+      expect(btn.textContent).toBe('New Session')
+      expect(btn.getAttribute('title')).toBe('Open Settings')
+      expect(dynamicBtn.textContent).toBe('Retry')
+    })
+  })
+
+  it('yields via Layer 1 external markers, Layer 2a existing zh anchors, and Layer 2b delayed checks', () => {
+    // Layer 1 external global marker
+    ;(globalThis as Record<string, unknown>).__agHostI18nExternal = true
+    const rt1 = new HostI18nRuntime(document)
+    rt1.configure('auto', 'zh-CN')
+    expect(rt1.isActive()).toBe(false)
+    expect(rt1.getYieldReason()).toBe('external-plugin-marker')
+    rt1.destroy()
+    delete (globalThis as Record<string, unknown>).__agHostI18nExternal
+
+    // Layer 2a existing zh anchor in auto mode
+    const trigger = document.createElement('button')
+    trigger.setAttribute('data-settings-trigger', '')
+    trigger.textContent = '设置'
+    document.body.appendChild(trigger)
+
+    const rt2 = new HostI18nRuntime(document)
+    rt2.configure('auto', 'zh-CN')
+    expect(rt2.isActive()).toBe(false)
+    expect(rt2.getYieldReason()).toBe('host-already-localized')
+    rt2.destroy()
+    trigger.remove()
+
+    // Layer 2b delayed external plugin marker at 450ms
+    const btn = document.createElement('button')
+    btn.textContent = 'Settings'
+    document.body.appendChild(btn)
+    const rt3 = new HostI18nRuntime(document)
+    rt3.configure('on', 'en')
+    expect(btn.textContent).toBe('设置')
+    ;(globalThis as Record<string, unknown>).__antigravityChineseLoaded = true
+    vi.advanceTimersByTime(500)
+    expect(rt3.isActive()).toBe(false)
+    expect(rt3.getYieldReason()).toBe('delayed-external-450ms')
+    expect(btn.textContent).toBe('Settings')
+    rt3.destroy()
+    delete (globalThis as Record<string, unknown>).__antigravityChineseLoaded
+
+    // Layer 2b delayed external plugin marker at 1150ms + navigator fallback
+    const rt4 = new HostI18nRuntime(document)
+    Object.defineProperty(navigator, 'language', { value: 'zh-CN', configurable: true })
+    rt4.configure('auto')
+    expect(rt4.isActive()).toBe(true)
+    vi.advanceTimersByTime(500)
+    ;(globalThis as Record<string, unknown>).__antigravityChineseLoaded = true
+    vi.advanceTimersByTime(700)
+    expect(rt4.isActive()).toBe(false)
+    expect(rt4.getYieldReason()).toBe('delayed-external-1150ms')
+    rt4.destroy()
+    Object.defineProperty(navigator, 'language', { value: 'en-US', configurable: true })
+  })
+
+  it('handles attribute conflicts, off mode, and ignored subtrees', async () => {
+    const btn = document.createElement('button')
+    btn.textContent = 'Close'
+    btn.setAttribute('aria-label', 'Close')
+    document.body.appendChild(btn)
+
+    const rt = new HostI18nRuntime(document)
+    rt.configure('on', 'en')
+    expect(btn.getAttribute('aria-label')).toBe('关闭')
+
+    // External attribute overwrite triggers recordConflict
+    btn.setAttribute('aria-label', 'Close')
+    await Promise.resolve()
+
+    // Dynamic text node appended directly
+    const span = document.createElement('span')
+    document.body.appendChild(span)
+    const tn = document.createTextNode('Copy')
+    span.appendChild(tn)
+    await Promise.resolve()
+    expect(tn.data).toBe('复制')
+
+    // Ignored subtree returns 0
+    const pre = document.createElement('pre')
+    pre.textContent = 'Save'
+    document.body.appendChild(pre)
+    expect(rt.translateSubtree(pre)).toBe(0)
+
+    rt.configure('off', 'en')
+    expect(rt.isActive()).toBe(false)
+    expect(btn.getAttribute('aria-label')).toBe('Close')
+    rt.destroy()
+  })
+
+  it('trips the 3000ms ping-pong circuit breaker on repeated external mutations', async () => {
+    const nodes: HTMLButtonElement[] = []
+    for (let i = 0; i < 6; i += 1) {
+      const b = document.createElement('button')
+      b.textContent = 'Save'
+      document.body.appendChild(b)
+      nodes.push(b)
+    }
+
+    const rt = new HostI18nRuntime(document)
+    rt.configure('on', 'en')
+    expect(nodes[0]?.textContent).toBe('保存')
+
+    // Trigger >= NODE_CONFLICT_THRESHOLD on node 0 first, then conflicts across 5 nodes
+    for (let round = 0; round < NODE_CONFLICT_THRESHOLD; round += 1) {
+      for (let i = 0; i < 5; i += 1) {
+        const tn = nodes[i]?.firstChild as Text | null
+        if (tn !== null) tn.data = 'Save'
+      }
+      await Promise.resolve()
+    }
+
+    expect(rt.isActive()).toBe(false)
+    expect(rt.getYieldReason()).toBe('conflict-breaker')
+    vi.advanceTimersByTime(CONFLICT_WINDOW_MS + 10)
+    rt.destroy()
+  })
+
+  it('covers DOM external markers, whitespace text, exempt/non-matching nodes, and missing-DOM guards', async () => {
+    // Missing document / destroyed guards
+    const headless = new HostI18nRuntime(undefined)
+    headless.configure('on', 'en')
+    expect(headless.translateSubtree()).toBe(0)
+    headless.destroy()
+
+    // DOM [data-host-i18n-external] yields immediately
+    const ext = document.createElement('div')
+    ext.setAttribute('data-host-i18n-external', '1')
+    document.body.appendChild(ext)
+    const rtExt = new HostI18nRuntime(document)
+    rtExt.configure('on', 'en')
+    expect(rtExt.getYieldReason()).toBe('external-plugin-marker')
+    rtExt.destroy()
+    ext.remove()
+
+    // Whitespace-padded text, unmatched text, already-translated text, exempt attribute & childList mutations
+    const div = document.createElement('div')
+    const padded = document.createTextNode('  Settings  ')
+    const plain = document.createTextNode('UnchangedPhrase')
+    const empty = document.createTextNode('   ')
+    const btn = document.createElement('button')
+    btn.setAttribute('title', 'Copy')
+    btn.setAttribute('aria-label', 'UnchangedAttr')
+    div.append(padded, plain, empty, btn)
+    document.body.appendChild(div)
+
+    const rt = new HostI18nRuntime(document)
+    rt.configure('on', 'en')
+    expect(padded.data).toBe('  设置  ')
+    expect(btn.getAttribute('title')).toBe('复制')
+    expect(rt.translateSubtree(div)).toBe(0)
+
+    // Already-active configure() is idempotent
+    rt.configure('on', 'en')
+
+    // Conflict threshold on a single attribute node exempts it without tripping global breaker
+    for (let i = 0; i < NODE_CONFLICT_THRESHOLD + 1; i += 1) {
+      btn.setAttribute('title', 'Copy')
+      await Promise.resolve()
+    }
+    expect(rt.isActive()).toBe(true)
+
+    // Expiring globalConflictNodes entries after CONFLICT_WINDOW_MS
+    const btn2 = document.createElement('button')
+    btn2.textContent = 'Save'
+    document.body.appendChild(btn2)
+    await Promise.resolve()
+    const tnBtn2 = btn2.firstChild as Text
+    tnBtn2.data = 'Save'
+    await Promise.resolve()
+    tnBtn2.data = 'Save'
+    await Promise.resolve()
+    vi.advanceTimersByTime(CONFLICT_WINDOW_MS + 50)
+    const btn3 = document.createElement('button')
+    btn3.textContent = 'Close'
+    document.body.appendChild(btn3)
+    await Promise.resolve()
+    const tnBtn3 = btn3.firstChild as Text
+    tnBtn3.data = 'Close'
+    await Promise.resolve()
+    tnBtn3.data = 'Close'
+    await Promise.resolve()
+
+    // Dynamic element childList + text node inside ignored <pre> + characterData unchanged
+    const dynBox = document.createElement('div')
+    dynBox.textContent = 'Close'
+    document.body.appendChild(dynBox)
+    const pre = document.createElement('pre')
+    document.body.appendChild(pre)
+    const preTxt = document.createTextNode('Copy')
+    pre.appendChild(preTxt)
+    padded.data = '  设置  '
+    await Promise.resolve()
+    expect(dynBox.textContent).toBe('关闭')
+    expect(preTxt.data).toBe('Copy')
+
+    // Missing MutationObserver / navigator graceful fallback
+    const origMO = globalThis.MutationObserver
+    const origNav = globalThis.navigator
+    ;(globalThis as Record<string, unknown>).MutationObserver = undefined
+    Object.defineProperty(globalThis, 'navigator', { value: undefined, configurable: true })
+    const rtNoMo = new HostI18nRuntime(document)
+    rtNoMo.configure('auto')
+    rtNoMo.configure('on', 'en')
+    expect(rtNoMo.isActive()).toBe(true)
+    rtNoMo.destroy()
+    globalThis.MutationObserver = origMO
+    Object.defineProperty(globalThis, 'navigator', { value: origNav, configurable: true })
+
+    rt.destroy()
+    rt.configure('on', 'en')
+    expect(rt.translateSubtree()).toBe(0)
+  })
+})

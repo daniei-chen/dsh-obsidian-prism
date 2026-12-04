@@ -1,7 +1,0 @@
-- name: '@deepseek-ai/dsh-session'
-- name: '@deepseek-ai/dsh-agent'
-- name: '@deepseek-ai/dsh-user-questions'
-- name: '@deepseek-ai/dsh-session-projection'
-- name: '@deepseek-ai/dsh-token-meter'
-- name: '@deepseek-ai/dsh-session-stats'
-- name: 'usage-history-gateway'

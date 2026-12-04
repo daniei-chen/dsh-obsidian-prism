@@ -1,9 +1,0 @@
-{
-  "draft": "在当前会话中保留这条草稿",
-  "nativeTabOrder": [
-    "permission",
-    "model",
-    "send"
-  ],
-  "transcriptRetained": true
-}

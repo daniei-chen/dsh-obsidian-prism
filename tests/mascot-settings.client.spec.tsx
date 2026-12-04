@@ -1,0 +1,222 @@
+// @vitest-environment jsdom
+import { useSyncExternalStore } from 'react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPrismStore } from '../src/theme/client/store.ts'
+import { NativePrismSettings } from '../src/settings.ts'
+import { createPrismSettingsMutationLane } from '../src/theme/client/runtime/settings-mutation-lane.ts'
+import { createMascotCastingStage } from '../src/theme/client/runtime/upstream-dual-mascot-rig.js'
+import { PrismSettingsSection } from '../src/theme/client/ui/PrismSettingsSection.tsx'
+import { DEFAULT_PRISM_SETTINGS, parsePrismMascotRoster, type PrismSettings } from '../src/theme/shared/schema.ts'
+import { translatePrism } from '../src/theme/shared/i18n.ts'
+
+const disposers: Array<() => void> = []
+
+function drawingContext(): CanvasRenderingContext2D {
+  return {
+    setTransform: vi.fn(), clearRect: vi.fn(), fillRect: vi.fn(), strokeRect: vi.fn(),
+    drawImage: vi.fn(), save: vi.fn(), restore: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(),
+    lineTo: vi.fn(), quadraticCurveTo: vi.fn(), arc: vi.fn(), rect: vi.fn(), closePath: vi.fn(),
+    fill: vi.fn(), stroke: vi.fn(), translate: vi.fn(), rotate: vi.fn(), scale: vi.fn(),
+    ellipse: vi.fn(), clip: vi.fn(), fillText: vi.fn(),
+    createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
+    createRadialGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
+  } as unknown as CanvasRenderingContext2D
+}
+
+function settingsPanel(initial: Partial<PrismSettings> = {}) {
+  const lane = createPrismSettingsMutationLane()
+  let stored = { ...DEFAULT_PRISM_SETTINGS, ...initial }
+  const listeners = new Set<(value: PrismSettings) => void>()
+  const controller = new NativePrismSettings({
+    getSnapshot: () => ({ status: 'ready', value: stored, writable: true }),
+    subscribe: listener => { const handler = () => listener(); listeners.add(handler); return () => listeners.delete(handler) },
+    mutate: async ops => {
+      stored = { ...stored, ...Object.fromEntries(ops.map(op => [op.path[0], op.value])) }
+      for (const listener of listeners) listener(stored)
+      return true
+    },
+  })
+  const instance = createPrismStore().create()
+  let revision = 0
+  instance.actions.syncEnvironment('en', 'light')
+  instance.actions.syncSettings(controller.getSettings(), 'memory', revision)
+  listeners.add(settings => { instance.actions.syncSettings(settings, 'memory', ++revision) })
+  disposers.push(lane.dispose, () => listeners.clear())
+  const setField = vi.fn(<K extends keyof PrismSettings>(key: K, value: PrismSettings[K]) => controller.setField(key, value))
+  return {
+    controller,
+    instance,
+    props: {
+      runSettingsOperation: lane.run,
+      ...lane.revisions,
+      useStore: (<T,>(select: (state: ReturnType<typeof instance.store.getSnapshot>) => T) =>
+        select(useSyncExternalStore(callback => instance.store.subscribe(callback), () => instance.store.getSnapshot()))) as never,
+      actions: instance.actions as never,
+      useSessions: (() => undefined) as never,
+      useWorkspaces: (() => undefined) as never,
+      close: vi.fn(),
+      setField,
+      applyPreset: vi.fn(),
+      exportConfig: vi.fn(() => '{}'),
+      importConfig: vi.fn(async () => ({ ok: true as const, settings: {} })),
+      resetDefaults: vi.fn(async () => {}),
+      loadLocalFonts: vi.fn(async () => []),
+    },
+  }
+}
+
+function openCastingStage() {
+  fireEvent.click(document.querySelector('[data-prism-tab="workspace"]')!)
+  fireEvent.click(document.querySelector('[data-prism-mascot-stage-open]')!)
+  return document.querySelector<HTMLElement>('[data-ag-mascot-stage-view]')!
+}
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  Object.defineProperty(document, 'hidden', { configurable: true, value: false })
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((kind: string) =>
+    kind === '2d' ? drawingContext() : null)
+})
+
+afterEach(() => {
+  cleanup()
+  for (const dispose of disposers.splice(0)) dispose()
+  vi.restoreAllMocks()
+  vi.useRealTimers()
+  delete (document as unknown as { hidden?: boolean }).hidden
+})
+
+describe('upstream mascot settings and native theme integration', () => {
+  it('persists individual species and miniature switches through the real settings controller and panel remount', async () => {
+    const panel = settingsPanel({ mascot: 'quad-minis', motionLevel: 'off' })
+    const view = render(<PrismSettingsSection {...panel.props} />)
+    let stage = openCastingStage()
+    expect(stage.hidden).toBe(false)
+    expect(stage.querySelector('[data-ag-mascot-count]')?.textContent).toBe('Main 4/4')
+    expect(stage.querySelectorAll('[data-ag-mascot-toggle]')).toHaveLength(5)
+    expect(stage.querySelector('[data-ag-mascot-toggle="d"]')?.textContent).toContain('GPT Dragon')
+    await act(async () => {
+      fireEvent.click(stage.querySelector('[data-ag-mascot-toggle="k"]')!)
+    })
+    expect(parsePrismMascotRoster(panel.controller.getSettings().mascot)).toEqual({ c: 1, k: 0, d: 1, w: 1, minis: true })
+    await act(async () => {
+      fireEvent.click(stage.querySelector('[data-ag-mascot-toggle="minis"]')!)
+    })
+    expect(panel.controller.getSettings().mascot).toBe('r:c1,d1,w1')
+    expect(stage.querySelector('[data-ag-mascot-toggle="minis"]')?.getAttribute('aria-pressed')).toBe('false')
+    expect(stage.querySelector('[data-ag-mascot-toggle="k"]')?.getAttribute('aria-pressed')).toBe('false')
+
+    const canvas = stage.querySelector('canvas')!
+    view.unmount()
+    expect([canvas.width, canvas.height]).toEqual([0, 0])
+    render(<PrismSettingsSection {...panel.props} />)
+    stage = openCastingStage()
+    expect(stage.querySelector('[data-ag-mascot-count]')?.textContent).toBe('Main 3/4')
+    expect(stage.querySelector('[data-ag-mascot-toggle="d"]')?.getAttribute('aria-pressed')).toBe('true')
+    expect(stage.querySelector('[data-ag-mascot-toggle="k"]')?.getAttribute('aria-pressed')).toBe('false')
+    expect(stage.querySelector('[data-ag-mascot-toggle="minis"]')?.getAttribute('aria-pressed')).toBe('false')
+
+    await act(async () => {
+      fireEvent.click(stage.querySelector('[data-ag-stage-preset="quad-minis"]')!)
+    })
+    expect(panel.controller.getSettings().mascot).toBe('quad-minis')
+    await act(async () => {
+      fireEvent.click(stage.querySelector('[data-ag-stage-preset="off"]')!)
+    })
+    expect(panel.controller.getSettings().mascot).toBe('off')
+    expect(stage.hidden).toBe(false)
+    fireEvent.click(stage.querySelector('[data-ag-mascot-stage-back]')!)
+    expect(stage.hidden).toBe(true)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('rolls failed roster saves back to the authoritative selection and reports the native settings error', async () => {
+    const panel = settingsPanel({ mascot: 'quad', motionLevel: 'off' })
+    panel.props.setField.mockRejectedValueOnce(new Error('native persistence rejected'))
+    render(<PrismSettingsSection {...panel.props} />)
+    const stage = openCastingStage()
+    await act(async () => {
+      fireEvent.click(stage.querySelector('[data-ag-mascot-toggle="d"]')!)
+    })
+    expect(panel.controller.getSettings().mascot).toBe('quad')
+    expect(stage.querySelector('[data-ag-mascot-toggle="d"]')?.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('alert').textContent).toBe(translatePrism('en', 'operationError'))
+  })
+
+  it('keeps a newer repeated selection when an older save of the same roster fails', async () => {
+    const panel = settingsPanel({ mascot: 'quad', motionLevel: 'off' })
+    let rejectFirst: (error: Error) => void = () => undefined
+    const first = new Promise<void>((_resolve, reject) => { rejectFirst = reject })
+    const pending: Array<() => void> = []
+    panel.props.setField.mockReturnValueOnce(first).mockImplementation(() => new Promise<void>((resolve) => { pending.push(resolve) }))
+    render(<PrismSettingsSection {...panel.props} />)
+    const stage = openCastingStage()
+    const dragon = stage.querySelector('[data-ag-mascot-toggle="d"]')!
+    fireEvent.click(dragon)
+    fireEvent.click(dragon)
+    fireEvent.click(dragon)
+    expect(panel.props.setField.mock.calls.map(([, value]) => value)).toEqual(['r:c1,k1,w1', 'quad', 'r:c1,k1,w1'])
+    await act(async () => { rejectFirst(new Error('older save failed')) })
+    expect(dragon.getAttribute('aria-pressed')).toBe('false')
+    expect(screen.queryByRole('alert')).toBeNull()
+    await act(async () => { for (const resolve of pending) resolve() })
+  })
+
+  it('uses the upstream art and canvas fallback, resumes motion after a setting change, and reclaims frames on close', () => {
+    const host = document.createElement('div')
+    document.body.append(host)
+    let reduced = true
+    let mascot = 'quad-minis'
+    const stage = createMascotCastingStage({
+      doc: document, sec: host, foldBody: host, getMainBlocks: () => [], getLang: () => 'en',
+      uiText: () => ({}), getCurMascot: () => mascot, setMascotValue: (value) => { mascot = value },
+      isLightThemeNow: () => true, isReducedMotion: () => reduced, syncRoot: () => undefined, BTN: '',
+    })
+    try {
+      expect([stage.canvas.width, stage.canvas.height]).toEqual([0, 0])
+      stage.open()
+      expect(stage.getBackend()).toBe('canvas2d')
+      expect(stage.getArtSource()).toBe('ch10-rig')
+      expect(stage.canvas.width).toBeGreaterThan(0)
+      expect(stage.getActiveRafId()).toBe(0)
+      reduced = false
+      stage.refresh()
+      expect(stage.getActiveRafId()).not.toBe(0)
+      vi.advanceTimersByTime(100)
+      expect(stage.getFrameCount()).toBeGreaterThan(1)
+      reduced = true
+      stage.refresh()
+      expect(stage.getActiveRafId()).toBe(0)
+      expect(vi.getTimerCount()).toBe(0)
+      stage.close()
+      expect([stage.canvas.width, stage.canvas.height]).toEqual([0, 0])
+    } finally {
+      stage.dispose()
+      host.remove()
+    }
+    expect(vi.getTimerCount()).toBe(0)
+    expect((globalThis as { __agOctopathStageWebGL?: unknown }).__agOctopathStageWebGL).toBeUndefined()
+    expect((globalThis as { __agOctopathTavernAtlas?: unknown }).__agOctopathTavernAtlas).toBeUndefined()
+  })
+
+  it('delegates light, dark, and system preferences to the host without writing Prism settings', async () => {
+    const panel = settingsPanel()
+    const setHostTheme = vi.fn()
+    const view = render(<PrismSettingsSection {...panel.props} hostThemePreference="system" setHostTheme={setHostTheme} />)
+    for (const preference of ['light', 'dark', 'system'] as const) {
+      await act(async () => {
+        fireEvent.click(document.querySelector(`[data-prism-host-theme-opt="${preference}"]`)!)
+      })
+      expect(setHostTheme).toHaveBeenLastCalledWith(preference)
+      view.rerender(<PrismSettingsSection {...panel.props} hostThemePreference={preference} setHostTheme={setHostTheme} />)
+      expect(document.querySelector(`[data-prism-host-theme-opt="${preference}"]`)?.getAttribute('aria-pressed')).toBe('true')
+    }
+    expect(panel.props.setField).not.toHaveBeenCalled()
+    expect(document.querySelectorAll('[data-prism-palette-opt]')).toHaveLength(3)
+    expect(document.querySelectorAll('[data-prism-light-preset-opt]')).toHaveLength(2)
+    expect(document.querySelectorAll('[data-prism-accent-opt]')).toHaveLength(5)
+    expect(panel.controller.getSettings().palette).toBe('host')
+    expect(document.querySelector<HTMLElement>('[data-prism-live-preview]')?.style.background).toBe('var(--dsw-alias-bg-base)')
+  })
+})

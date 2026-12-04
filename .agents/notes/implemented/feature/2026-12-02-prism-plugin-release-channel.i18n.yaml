@@ -1,6 +1,0 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
-#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-02-prism-plugin-release-channel.md
-2026-12-02-prism-plugin-release-channel.md: cf4f4a8dc6f124fb6dee63df610fc0ccb8c043b1
-2026-12-02-prism-plugin-release-channel.zh.md: b6c1add97e0b85f45b4bb9adfacf00a659d4ae79

@@ -1,6 +1,0 @@
-# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
-# side as of the last confirmed-consistent state. Both languages carry equal authority;
-# after editing either side, bring the other along and re-record with:
-#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-11-30-prism-native-catalog-habitat.md
-2026-11-30-prism-native-catalog-habitat.md: 04fd20c59cd35edc2a589ffa9bec63641a5e066e
-2026-11-30-prism-native-catalog-habitat.zh.md: be1f7ae0e0298cbf46c3ffd37719cf8be8f2aaa8

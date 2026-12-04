@@ -1,5 +1,0 @@
-{
-  "beforeSelection": "deepseek-v4-flash",
-  "afterSelection": "deepseek-v4-flash",
-  "afterUsage": "deepseek-v4-pro"
-}
