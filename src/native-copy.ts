@@ -51,8 +51,14 @@ export class NativeChromeCopy {
   }
 
   private sync(): void {
-    for (const node of this.texts.keys()) if (!node.isConnected) this.texts.delete(node)
-    for (const node of this.attributes.keys()) if (!node.isConnected) this.attributes.delete(node)
+    for (const [node, value] of this.texts) if (!node.isConnected) {
+      if (node.data === value.applied) node.data = value.original
+      this.texts.delete(node)
+    }
+    for (const [node, values] of this.attributes) if (!node.isConnected) {
+      for (const [attr, value] of values) if (node.getAttribute(attr) === value.applied) node.setAttribute(attr, value.original)
+      this.attributes.delete(node)
+    }
     const walker = this.doc.createTreeWalker(this.doc.body, 5, {
       acceptNode: node => node.nodeType === 1 && (node as Element).matches(SKIP_SUBTREE) ? 2 : 1,
     })

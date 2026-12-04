@@ -36,7 +36,13 @@ export class NativePrismLayout {
 
   private sync(): void {
     if (!this.enabled) return
-    for (const element of this.originals.keys()) if (!element.isConnected) this.originals.delete(element)
+    for (const [element, attributes] of this.originals) if (!element.isConnected) {
+      for (const [key, value] of attributes) {
+        if (value === null) element.removeAttribute(key)
+        else element.setAttribute(key, value)
+      }
+      this.originals.delete(element)
+    }
     for (const slot of this.doc.querySelectorAll('[data-slot="main.conversation"]')) {
       // Slot wrappers use display:contents; the main panel survives session routes.
       const surface = slot.parentElement?.parentElement

@@ -54,6 +54,43 @@ describe('native shell adapter', () => {
     expect(document.querySelector('[role="option"]')?.textContent).toBe('文件file')
   })
 
+  it('restores markers before a cached native tab leaves the document so it can return without Prism', () => {
+    const header = document.createElement('header')
+    header.innerHTML = '<div><div data-conversation-tabs><button role="tab" tabindex="0">对话</button></div></div>'
+    document.body.append(header)
+    const tab = header.querySelector('[role="tab"]')!
+    const layout = new NativePrismLayout(document)
+    try {
+      layout.configure(true)
+      expect(tab.getAttribute('aria-hidden')).toBe('true')
+      header.remove()
+      layout.configure(true)
+      expect(tab.hasAttribute('aria-hidden')).toBe(false)
+      expect(tab.getAttribute('tabindex')).toBe('0')
+      layout.configure(false)
+      document.body.append(header)
+      expect(tab.hasAttribute('aria-hidden')).toBe(false)
+    } finally { layout.destroy() }
+  })
+
+  it('returns cached detached chrome to the latest native copy before dropping its snapshots', async () => {
+    const aside = document.createElement('aside'); aside.setAttribute('data-sidebar-root', '')
+    aside.innerHTML = '<button title="添加工作区">工作区</button>'
+    document.body.append(aside)
+    const copy = new NativeChromeCopy(document)
+    copy.configure(true)
+    expect(aside.textContent).toBe('项目')
+    aside.remove()
+    // Configure alone keeps its observer, so drain the queued native change.
+    try {
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => { resolve() })))
+      expect(aside.textContent).toBe('工作区')
+      expect(aside.querySelector('button')?.title).toBe('添加工作区')
+      copy.destroy(); document.body.append(aside)
+      expect(aside.textContent).toBe('工作区')
+    } finally { copy.destroy() }
+  })
+
   it('retains clickable native view owners and right sidebar controls and restores their attributes on disable', () => {
     document.body.innerHTML = '<header><div><div data-conversation-tabs><button role="tab" tabindex="0">对话</button><button role="tab">轨迹</button></div></div><button data-sidebar-right-expand>浏览器</button></header><main data-conversation-content><div data-chat-flow-kind="user" data-chat-turn="1"></div></main>'
     const layout = new NativePrismLayout(document)
