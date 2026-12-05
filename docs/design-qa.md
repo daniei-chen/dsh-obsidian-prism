@@ -3,7 +3,7 @@
 Reviewed on December 5, 2026, against the supplied screenshots and
 [Obsidian Prism at f9294d6](https://github.com/RMvdesi/obsidian-prism/tree/f9294d6bb617ed45a1830b441ac5e1ca2795d6b7).
 The recorded states pass visual and browser acceptance in the isolated Harness
-`0.2.2-rc.5` profiles. This records source maintenance after v0.0.4; published
+`0.2.2-rc.5` profiles. This records the adaptation shipped in v0.0.5; previous
 release assets are unchanged.
 
 ## Context bottle

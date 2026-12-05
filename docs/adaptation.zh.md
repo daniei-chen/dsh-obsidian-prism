@@ -2,8 +2,8 @@
 
 [English](adaptation.md) · 简体中文
 
-本文记录 **v0.0.4 发布之后的源码维护**。已发布的 v0.0.4 安装包和标签保持不变；
-这里区分已经核验的行为与仍需在 Harness 中适配的上游能力。
+本文记录 **v0.0.5 的上游适配**。历史安装包和标签保持不变；
+这里区分已经核验的行为与需要不同宿主接口的上游能力。
 
 对照来源为 [RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism) 的
 [`f9294d6`](https://github.com/RMvdesi/obsidian-prism/tree/f9294d6bb617ed45a1830b441ac5e1ca2795d6b7)

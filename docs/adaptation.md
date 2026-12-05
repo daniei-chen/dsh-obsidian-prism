@@ -2,9 +2,9 @@
 
 English · [简体中文](adaptation.zh.md)
 
-This record describes source work **after v0.0.4**. The published v0.0.4
-archive and tag are unchanged. It distinguishes verified behavior from upstream
-capabilities that still need a Harness implementation.
+This record describes the **v0.0.5** adaptation. Previous release archives and
+tags are unchanged. It distinguishes verified behavior from upstream
+capabilities that need a different host interface.
 
 The comparison uses [RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism)
 at [`f9294d6`](https://github.com/RMvdesi/obsidian-prism/tree/f9294d6bb617ed45a1830b441ac5e1ca2795d6b7)

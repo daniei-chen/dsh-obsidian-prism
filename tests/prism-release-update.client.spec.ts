@@ -26,9 +26,9 @@ describe('Prism plugin release discovery', () => {
     await expect(findPrismPluginUpdate('v0.0.1-rc.7', fetchRelease as unknown as typeof fetch))
       .resolves.toMatchObject({ version: 'v0.0.1' })
     await expect(findPrismPluginUpdate('v0.0.1', fetchRelease as unknown as typeof fetch)).resolves.toBeNull()
-    const nextStable = vi.fn(async () => Response.json([release('v0.0.1'), release('v0.0.2')]))
-    await expect(findPrismPluginUpdate('v0.0.1', nextStable as unknown as typeof fetch))
-      .resolves.toMatchObject({ version: 'v0.0.2' })
+    const nextStable = vi.fn(async () => Response.json([release('v0.0.5'), release('v0.0.6')]))
+    await expect(findPrismPluginUpdate('v0.0.5', nextStable as unknown as typeof fetch))
+      .resolves.toMatchObject({ version: 'v0.0.6' })
   })
 
   it('selects the newest public GitHub tarball with a valid digest', async () => {

@@ -13,12 +13,12 @@ English | [中文](installation.zh.md)
 | Native controls | Current-provider models, reasoning levels, project access modes, and the original file, terminal, and browser tools. |
 | Clear statistics | Separate speed, cache, and context cards using recorded session values. Missing capacity is stated explicitly. |
 
-## Install v0.0.4
+## Install v0.0.5
 
-In **Plugins → Add Plugin**, select the downloaded `.tgz` or paste its release URL, then enable **Prism Theme**. The verified host version is Harness `0.2.2-rc.5`. [Download v0.0.4](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.4)
+In **Plugins → Add Plugin**, select the downloaded `.tgz` or paste its release URL, then enable **Prism Theme**. The verified host version is Harness `0.2.2-rc.5`. [Download v0.0.5](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.5)
 
 ```powershell
-dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.4.tgz"
+dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.5.tgz"
 ```
 
 The web app uses the `web` profile. Harness reports whether activation needs a restart.
@@ -35,8 +35,12 @@ Add Plugin** with the new release URL once. This replaces the package in the
 same profile and keeps the settings. Subsequent updates use the theme's card.
 
 Automatic checks are shared for one minute; **Check for updates** requests a
-fresh check. Only public stable releases are offered to stable installations.
-Installing is an explicit action and uses one shared installation lane. The
+fresh check. The Stable channel offers public stable releases; Beta also offers
+public beta/rc builds. Automatic installation is off by default. If enabled in
+Prism settings, it installs only while all sessions are idle and the application
+is visible, checking those conditions again immediately before installation.
+It never restarts Harness automatically. Manual and automatic installs use one
+shared installation lane. The
 card compares the native result and installed manifest with the requested
 package/version. A newer package on disk is shown as awaiting restart even if
 the old client module was reloaded. Restart Harness only after saving active work.
@@ -52,10 +56,16 @@ Web links follow **General Settings → Default website opening**. If the built-
 browser is unavailable, Harness opens the system browser. The start page lists
 only tools registered by the current host; its search filters these tools or
 opens a URL. It does not invent a global file-search service.
+It neither lists nor records recent website visits.
+
+The optional periodic keyboard is available from the model menu or a long press
+on the model trigger after enabling it in Prism settings. It uses native models
+and efforts; selecting them does not grant extra permissions. Optional project
+partitions and the separate Chat organization also use native sessions.
 
 ## Compatibility
 
-Speed, cache, and context readouts use Harness session samples. When capacity is unavailable, Prism shows the known values. Optional local services for wallpaper, thought translation, suggestions, and file previews require the host’s `/prism-api`.
+Speed, cache, and context readouts use Harness session samples. When capacity is unavailable, Prism shows the known values and an empty context bottle. DS Bot 0.4.7 retains its own composer and voice controls without extra Prism metric buttons. Wallpaper, thought translation, suggestions, and file previews use this plugin's local services through the native Harness HTTP interface. See the [adaptation matrix](adaptation.md) for platform differences and verified settings.
 
 ## Upstream and license
 

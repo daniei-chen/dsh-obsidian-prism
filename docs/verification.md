@@ -2,9 +2,29 @@
 
 ## Standalone plugin repository
 
-The v0.0.4 checkout passes **690 tests in 76 files**, the core typecheck, the build and package verification. Installed acceptance covers 18 theme checks, five native browser/guide checks, four resilience checks and four native content checks, with zero page errors. The plugin is built from this repository without a Harness source checkout. The local regression suite covers the schema, settings operations, native layout adapter, release discovery, release cards, optical controllers, companion controls, telemetry, optional modules and local HTTP services. The build verifies eight native client factories and one Host entry, with no app runtime or CLI in the package. Previous published tags and assets remain unchanged.
+The v0.0.5 release is built from this standalone plugin repository without a
+Harness source checkout. The suite covers settings, schema, release discovery,
+native layout, optical controllers, companions, telemetry, optional modules and
+local services. The build verifies nine client factories and one Host entry,
+with no application runtime or CLI in the package. Previous published tags and
+assets remain unchanged.
 
 The core typecheck covers shared settings/release/schema code and native settings, copy and layout. Host-provided browser interfaces are validated through bundle compilation and installed-host smoke tests.
+
+## v0.0.5 release validation
+
+After the version update, **724 tests in 82 files**, the core typecheck, build
+and package/documentation checks pass. Release-card regressions
+exercise both **v0.0.4 → v0.0.5** and **v0.0.5 → a synthetic v0.0.6**; the latter
+is a fixture, not a published version. The discovery test also verifies that a
+v0.0.5 install can find a subsequent stable release.
+
+The release retains the full implementation acceptance below. Its exact
+versioned tarball passes **32 replayed checks** in isolated profiles: 19 native
+smoke, six controls/configuration export/import, four original keyboard and
+organization, and three DS Bot composer checks, with zero page errors.
+SHA-256 is distributed with the release
+asset rather than embedded in a document inside that same archive.
 
 ## Post-v0.0.4 adaptation source
 
