@@ -62,6 +62,9 @@ controls 和 scroll 脚本需要下方长代码样本生成的合成会话，标
 这些会修改设置的脚本在**同一个 profile 中顺序执行**；独立 profile 可并行。
 修改范围限定在合成测试 profile。
 
+`pnpm run test:native:sidebar-scroll` 只在浏览器 DOM 中临时添加合成会话行，
+滚动原生项目树，并断言应用导航、项目标题和外层侧栏保持固定；不修改 profile 中的数据。
+
 [适配状态](adaptation.zh.md)记录上游对照，并区分保存选项、观察运行效果和未移植功能。
 
 `pnpm run test:native:resilience` 在禁用客户端模块、系统与应用明暗相反时检查首屏，

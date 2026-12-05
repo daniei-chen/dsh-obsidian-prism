@@ -13,12 +13,12 @@
 | 原生控制 | 当前供应商的模型、推理等级、项目访问模式，以及原有的文件、终端和浏览器工具。 |
 | 清晰的统计 | 速度、缓存和上下文各有独立卡片，使用真实会话采样；缺少容量时明确说明。 |
 
-## 安装 v0.0.5
+## 安装 v0.0.6
 
-在 **插件 → 添加插件** 中选择已下载的 `.tgz` 或粘贴发布包地址，然后启用 **Prism 主题**。验证使用的宿主为 Harness `0.2.2-rc.5`。 [下载 v0.0.5](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.5)
+在 **插件 → 添加插件** 中选择已下载的 `.tgz` 或粘贴发布包地址，然后启用 **Prism 主题**。验证使用的宿主为 Harness `0.2.2-rc.5`。 [下载 v0.0.6](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.6)
 
 ```powershell
-dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.5.tgz"
+dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.6.tgz"
 ```
 
 Web 版使用 `web` profile。激活方式和重启提示由 Harness 决定。
@@ -32,6 +32,8 @@ Web 版使用 `web` profile。激活方式和重启提示由 Harness 决定。
 0.0.4 已显式声明原生 Remote 安装服务。已发布旧版的按钮无法事后修改；若旧版按钮
 失败，请在 **插件 → 添加插件** 中粘贴新版发行包地址覆盖安装一次。安装沿用当前
 profile 和配置，不必卸载。之后的更新可以直接使用主题升级卡。
+如果 Harness 已安装目标版本，但无法热启用已加载的客户端，升级卡会显示“已安装，等待重启”，
+不会把成功写入的升级误报为失败。
 
 两个入口共享一分钟内的自动检查结果；点击 **检查更新** 会重新检查。正式版只提供
 后续正式版，Beta 渠道还提供公开的 beta/rc 版本。自动安装默认关闭，可在 Prism

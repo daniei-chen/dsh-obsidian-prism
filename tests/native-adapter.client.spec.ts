@@ -71,6 +71,22 @@ describe('native shell adapter', () => {
     expect(document.querySelector('[role="option"]')?.textContent).toBe('文件file')
   })
 
+  it('keeps app navigation pinned and gives scrolling exclusively to the native project tree', () => {
+    document.body.innerHTML = '<aside data-sidebar-root><button aria-keyshortcuts="Control+Alt+N">新会话</button><div data-sidebar-scrollport><nav><button>插件</button><button>自动化任务</button></nav><div><div data-slot="sidebar.workspaces"><div data-sidebar-workspaces><header data-sidebar-workspace-header>项目</header><div data-sidebar-list-area></div></div></div></div></div></aside>'
+    const layout = new NativePrismLayout(document)
+    layout.configure(true)
+    expect(document.querySelector('[data-prism-sidebar-pane-layout]')).toBe(document.querySelector('[data-sidebar-scrollport]'))
+    expect(document.querySelector('[data-prism-sidebar-fixed-navigation]')?.textContent).toContain('插件')
+    expect(document.querySelector('[data-prism-sidebar-project-pane]')).not.toBeNull()
+    expect(document.querySelector('[data-prism-sidebar-project-root] [data-sidebar-list-area]')).not.toBeNull()
+    layout.configure(false)
+    expect(document.querySelector('[data-prism-sidebar-pane-layout]')).toBeNull()
+    expect(document.querySelector('[data-prism-sidebar-fixed-navigation]')).toBeNull()
+    expect(document.querySelector('[data-prism-sidebar-project-pane]')).toBeNull()
+    expect(document.querySelector('[data-prism-sidebar-project-root]')).toBeNull()
+    layout.destroy()
+  })
+
   it('restores markers before a cached native tab leaves the document so it can return without Prism', () => {
     const header = document.createElement('header')
     header.innerHTML = '<div><div data-conversation-tabs><button role="tab" tabindex="0">对话</button></div></div>'

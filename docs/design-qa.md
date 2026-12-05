@@ -3,7 +3,7 @@
 Reviewed on December 5, 2026, against the supplied screenshots and
 [Obsidian Prism at f9294d6](https://github.com/RMvdesi/obsidian-prism/tree/f9294d6bb617ed45a1830b441ac5e1ca2795d6b7).
 The recorded states pass visual and browser acceptance in the isolated Harness
-`0.2.2-rc.5` profiles. This records the adaptation shipped in v0.0.5; previous
+`0.2.2-rc.5` profiles. This records the adaptation shipped in v0.0.6; previous
 release assets are unchanged.
 
 ## Context bottle
@@ -92,3 +92,16 @@ review does not establish macOS/Linux desktop behavior or native OS focus
 behavior. Unavailable Antigravity quota/process data and the application-exit
 archive hook remain explicitly documented; no nonfunctional setting is exposed
 for them.
+
+## Sidebar and update completion
+
+The v0.0.6 installed-browser test temporarily expands a project tree with
+synthetic rows, scrolls over the list and verifies that app navigation, the
+project heading and outer sidebar grid retain their original screen positions.
+The DOM-only rows disappear when its isolated browser closes.
+
+The v0.0.4-to-v0.0.5 replay installed the exact package and changed the profile
+dependency, but the already-running Harness reported a hot-enable failure until
+restart. v0.0.6 handles that native outcome as a confirmed pending restart only
+when the exact bundle, version, changed flag and `enable` stage match. A failed
+package transaction keeps its original diagnostic.

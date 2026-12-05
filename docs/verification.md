@@ -2,7 +2,7 @@
 
 ## Standalone plugin repository
 
-The v0.0.5 release is built from this standalone plugin repository without a
+The v0.0.6 release is built from this standalone plugin repository without a
 Harness source checkout. The suite covers settings, schema, release discovery,
 native layout, optical controllers, companions, telemetry, optional modules and
 local services. The build verifies nine client factories and one Host entry,
@@ -11,11 +11,42 @@ assets remain unchanged.
 
 The core typecheck covers shared settings/release/schema code and native settings, copy and layout. Host-provided browser interfaces are validated through bundle compilation and installed-host smoke tests.
 
+## v0.0.6 release validation
+
+The v0.0.6 source passes **726 tests in 82 files**, the core typecheck, build
+and standalone package/documentation checks. The final install archive contains
+the native Host entry, nine client factories, eight deferred modules, locales,
+licenses and upstream notices; it excludes the Harness runtime and CLI.
+
+The v0.0.6 installed-browser review covers fixed app navigation and project
+heading during project-tree scrolling, update completion after a confirmed
+package write, compact telemetry placement, 40 real settings groups, native
+provider controls, companion continuity, snow, the original periodic keyboard,
+project partitions, a local website and both link destinations, and DS Bot
+0.4.7 coexistence. The exact final archive was installed in an isolated DS Bot
+profile; its composer passed new-Bot, draft, empty-draft, 390px, voice/addition
+and visible-blur checks with no page errors.
+
+Independent Chromium checks passed the upstream water renderer (five cases,
+including animation, dark appearance, reduced motion, context loss/recovery and
+390px fit) and caret positioning at **100/125/150/200% DPI**. Native streaming
+checks passed with a deterministic local model: a 20-column by 24-row table,
+split-view reachability, unchanged 1,800-line code and native menu hit testing.
+A separate **60-second** session/menu endurance run completed **11 settled
+cycles** with zero page errors. All profile mutations and model traffic stayed
+within isolated local fixtures.
+
+The release contains the native sidebar-scroll correction: only the project and
+session list scrolls, while app navigation, the project heading and outer
+sidebar remain fixed. The update controller also distinguishes a confirmed
+on-disk package whose already-loaded client cannot hot-enable from a failed
+package transaction; only the former is shown as awaiting restart.
+
 ## v0.0.5 release validation
 
 After the version update, **724 tests in 82 files**, the core typecheck, build
 and package/documentation checks pass. Release-card regressions
-exercise both **v0.0.4 → v0.0.5** and **v0.0.5 → a synthetic v0.0.6**; the latter
+exercise **v0.0.4 → v0.0.5** and **v0.0.5 → a synthetic subsequent stable version**; the latter
 is a fixture, not a published version. The discovery test also verifies that a
 v0.0.5 install can find a subsequent stable release.
 

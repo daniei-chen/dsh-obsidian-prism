@@ -30,6 +30,7 @@ export function createNativeReleaseActions({ currentVersion, manager, discover =
   let cached: PrismUpdateStatus | undefined
   let checkedAt = 0
   let appliedVersion: string | undefined
+  let pendingRestartVersion: string | undefined
   let channel: PrismUpdateChannel = 'stable'
   let generation = 0
   let failure: unknown
@@ -59,6 +60,11 @@ export function createNativeReleaseActions({ currentVersion, manager, discover =
         return installing.then(update => ({ candidate: null, pendingVersion: update.version, restartRequired: update.restartRequired, managed: true }))
       }
       if (read) return read
+      if (pendingRestartVersion && comparePrismReleaseVersion(`v${pendingRestartVersion}`, currentVersion) > 0) {
+        const status = { candidate: null, pendingVersion: `v${pendingRestartVersion}`, restartRequired: true, managed: true }
+        cached = status
+        return Promise.resolve(status)
+      }
       if (!force && cached && Date.now() - checkedAt < 60_000) return Promise.resolve(cached)
       operation = 'checking'
       failure = undefined
@@ -111,8 +117,27 @@ export function createNativeReleaseActions({ currentVersion, manager, discover =
         if (!answer.ok) throw new PrismUpdateError(answer.error.code ?? 'unknown', 'install', answer.error.message)
         const result = answer.value
         if (result.application === 'cancelled') throw new PrismUpdateError('cancelled', 'install', 'Installation was cancelled.')
-        if (!['applied', 'restart-required'].includes(result.application)) throw nativeUpdateFailure(result)
+        // On Harness hosts that cannot hot-swap an already loaded client bundle,
+        // the package transaction can finish successfully before its enable step
+        // reports failure. If the host confirms the exact changed bundle/version
+        // and names the failed stage as enable, report the installed release as
+        // pending restart. Do not tell the user to retry an update already on disk.
+        const activationNeedsRestart = result.changed
+          && result.application === 'failed'
+          && result.stage === 'enable'
+          && result.bundle === PACKAGE
+          && result.version === packageVersion
+        if (!['applied', 'restart-required'].includes(result.application) && !activationNeedsRestart) {
+          throw nativeUpdateFailure(result)
+        }
         if (result.bundle !== PACKAGE || result.version !== packageVersion) throw new PrismUpdateError('verification', 'install', 'The target package was not confirmed.')
+        if (activationNeedsRestart) {
+          pendingRestartVersion = packageVersion
+          appliedVersion = undefined
+          cached = { candidate: null, pendingVersion: version, restartRequired: true, managed: true }
+          checkedAt = Date.now()
+          return { version, restartRequired: true }
+        }
         const bundle = await installed()
         if (bundle?.version !== packageVersion || bundle.error) throw new PrismUpdateError('verification', 'install', 'The installed manifest did not match the target release.')
         const restartRequired = result.application === 'restart-required'

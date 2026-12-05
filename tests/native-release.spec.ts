@@ -102,16 +102,32 @@ describe('persistent native upgrade channel', () => {
     await expect(f.actions.check()).resolves.toHaveProperty('candidate.version', 'v0.0.5')
   })
 
-  it('recovers an installed version after enablement failed, bypassing the pre-install cache', async () => {
+  it('reports a confirmed on-disk install with a hot-enable failure as pending restart, not a failed update', async () => {
     const f = fixture()
-    await f.actions.check()
     f.manager.installBundle.mockImplementationOnce(async () => {
       f.setDisk('0.0.4')
-      return { ok: true, value: { changed: true, application: 'failed', stage: 'enable', bundle: name, version: '0.0.4', error: { code: 'operation-error' } } } as never
+      return { ok: true, value: {
+        changed: true, application: 'failed', stage: 'enable', bundle: name, version: '0.0.4',
+        error: { code: 'operation-error' },
+      } } as never
     })
-    await expect(f.actions.install('v0.0.4')).rejects.toMatchObject({ stage: 'enable' })
-    await expect(f.actions.check()).resolves.toMatchObject({ candidate: null, pendingVersion: 'v0.0.4', restartRequired: true })
+    await expect(f.actions.install('v0.0.4')).resolves.toEqual({ version: 'v0.0.4', restartRequired: true })
+    await expect(f.actions.check(undefined, true)).resolves.toMatchObject({
+      candidate: null, pendingVersion: 'v0.0.4', restartRequired: true,
+    })
+    expect(f.actions.getFailure()).toBeUndefined()
     expect(f.manager.installBundle).toHaveBeenCalledOnce()
+    expect(f.discover).toHaveBeenCalledOnce()
+  })
+
+  it('keeps a real failed activation when the native transaction did not change the package', async () => {
+    const f = fixture()
+    f.manager.installBundle.mockResolvedValueOnce({ ok: true, value: {
+      changed: false, application: 'failed', stage: 'enable', bundle: name, version: '0.0.4',
+      error: { code: 'operation-error' },
+    } } as never)
+    await expect(f.actions.install('v0.0.4')).rejects.toMatchObject({ stage: 'enable' })
+    expect(f.actions.getFailure()).toBeDefined()
   })
 
   it.each(['0.0.4', '0.0.5'])('does not reinstall or downgrade a version installed by another entry (%s)', async (diskVersion) => {

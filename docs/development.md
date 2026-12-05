@@ -75,6 +75,10 @@ tail navigation, wheel interruption, native follow ownership and Studio focus
 return. Run these settings-mutating suites **sequentially per profile**; independent
 profiles may run in parallel. Their changes are confined to the synthetic profile.
 
+`pnpm run test:native:sidebar-scroll` temporarily adds synthetic session rows in
+the browser DOM, scrolls the native project tree and asserts that app navigation,
+the project heading and outer sidebar stay pinned. It changes no stored profile data.
+
 See [adaptation status](adaptation.md) for the upstream comparison and the
 difference between a saved choice, an observed runtime effect and an unported feature.
 

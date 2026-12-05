@@ -2,7 +2,7 @@
 
 English · [简体中文](adaptation.zh.md)
 
-This record describes the **v0.0.5** adaptation. Previous release archives and
+This record describes the **v0.0.6** adaptation. Previous release archives and
 tags are unchanged. It distinguishes verified behavior from upstream
 capabilities that need a different host interface.
 
@@ -31,6 +31,7 @@ Optical and companion source pins are retained separately in [NOTICE](../NOTICE)
 | Project partitions and Chat/Code | Optional three-level native project grouping and a separate Chat organization. Chat projects create distinct native sessions with their selected read-only/project-write permission, without changing Code sessions. | Installed create/assign/reload, distinct session/permission, mode switching and feature-off restoration; normalized bounded JSON storage. |
 | DS Bot coexistence | Keep DS Bot's horizontal native input and voice controls, with snow, background and companions. Prism does not add metrics inside the DS Bot input. | Installed DS Bot 0.4.7: new Bot, draft, empty draft, 390px geometry and painted pets after visible blur. |
 | Updates | Stable/Beta discovery, explicit native installation and optional automatic installation while all sessions are idle. Shared retry, channel fences and pending-restart state; no automatic application restart. | Controller/scheduler tests, installed channel persistence and live GitHub checks. Automatic installation is opt-in and checks visibility/activity again immediately before writing. |
+| Sidebar scrolling | Brand, new-chat action, registered app navigation, project heading and footer stay fixed. Only the native project/session tree scrolls. | Installed browser test adds temporary synthetic rows, wheels inside the list and asserts that only its native list scrollport changes; no session or project data is written. |
 
 ## Settings fixes in this adaptation
 
@@ -50,6 +51,12 @@ The fixes include native body-level font variables, an early-save revision
 race, synchronization of every mounted settings store, local media layer
 placement, decoder preservation and service refresh in windows that never open
 settings. Native quota controls without a data source are not shown.
+
+Upgrade completion distinguishes a failed package transaction from an exact
+package that Harness installed but could not hot-enable over its already-loaded
+client. The native result must confirm the target bundle and version, a changed
+package and an `enable` failure; that case is shown as awaiting restart. A
+non-changing activation failure retains its native error.
 
 ## Remaining upstream differences
 

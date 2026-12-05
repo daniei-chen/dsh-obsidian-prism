@@ -13,12 +13,12 @@ English | [中文](installation.zh.md)
 | Native controls | Current-provider models, reasoning levels, project access modes, and the original file, terminal, and browser tools. |
 | Clear statistics | Separate speed, cache, and context cards using recorded session values. Missing capacity is stated explicitly. |
 
-## Install v0.0.5
+## Install v0.0.6
 
-In **Plugins → Add Plugin**, select the downloaded `.tgz` or paste its release URL, then enable **Prism Theme**. The verified host version is Harness `0.2.2-rc.5`. [Download v0.0.5](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.5)
+In **Plugins → Add Plugin**, select the downloaded `.tgz` or paste its release URL, then enable **Prism Theme**. The verified host version is Harness `0.2.2-rc.5`. [Download v0.0.6](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.6)
 
 ```powershell
-dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.5.tgz"
+dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.6.tgz"
 ```
 
 The web app uses the `web` profile. Harness reports whether activation needs a restart.
@@ -33,6 +33,9 @@ Version 0.0.4 declares the native Remote installation service explicitly. Older
 release buttons cannot be changed retroactively: if one fails, use **Plugins →
 Add Plugin** with the new release URL once. This replaces the package in the
 same profile and keeps the settings. Subsequent updates use the theme's card.
+If Harness installs the exact package but cannot hot-enable a client bundle that
+is already loaded, the card reports the installed version as awaiting restart.
+It does not treat that successful package write as a failed update.
 
 Automatic checks are shared for one minute; **Check for updates** requests a
 fresh check. The Stable channel offers public stable releases; Beta also offers

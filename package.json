@@ -1,6 +1,6 @@
 {
   "name": "dsh-obsidian-prism",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "description": "Obsidian Prism optical theme and upstream companion stage for an existing DeepSeek Harness installation.",
   "type": "module",
   "license": "GPL-3.0-only",
@@ -79,6 +79,7 @@
     "test:native:settings": "node tests/native-settings.mjs",
     "test:native:services": "node tests/native-services.mjs",
     "test:native:scroll": "node tests/native-scroll.mjs",
+    "test:native:sidebar-scroll": "node tests/native-sidebar-scroll.mjs",
     "test:native:controls": "node tests/native-controls.mjs",
     "test:native:adaptation": "node tests/native-adaptation.mjs",
     "test:native:dsbot": "node tests/native-dsbot.mjs",

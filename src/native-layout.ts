@@ -81,6 +81,19 @@ export class NativePrismLayout {
         if (navigation) this.stamp(navigation, 'data-prism-nav-scrollport', '')
       }
     }
+    // The native shell lets its combined app-nav/project region become a second
+    // scrollport when the tree grows. Keep the native app links and project
+    // heading in that region, but constrain scrolling to the project list itself.
+    const directory = sidebar?.querySelector('[data-sidebar-scrollport]')
+    const projectRoot = sidebar?.querySelector('[data-sidebar-workspaces]')
+    const projectPane = projectRoot?.parentElement?.parentElement
+    const appNavigation = directory?.querySelector(':scope > nav')
+    if (directory && appNavigation && projectRoot && projectPane?.parentElement === directory) {
+      this.stamp(directory, 'data-prism-sidebar-pane-layout', '')
+      this.stamp(appNavigation, 'data-prism-sidebar-fixed-navigation', '')
+      this.stamp(projectPane, 'data-prism-sidebar-project-pane', '')
+      this.stamp(projectRoot, 'data-prism-sidebar-project-root', '')
+    }
     for (const guide of this.doc.querySelectorAll('[data-sidebar-right-guide], [data-prism-native-guide]')) {
       const surface = guide.closest('[data-dockkit-pane]')
       if (surface) this.stamp(surface, 'data-prism-guide-surface', '')
