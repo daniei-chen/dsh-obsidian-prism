@@ -2,7 +2,7 @@
 
 ## Standalone plugin repository
 
-The v0.0.4 checkout passes 657 tests in 75 files, the core typecheck, the build and package verification. Installed acceptance covers 18 theme checks and five native browser/guide checks, with zero page errors. The plugin is built from this repository without a Harness source checkout. The local regression suite covers the schema, settings operations, native layout adapter, release discovery, release cards, optical controllers, companion controls, telemetry, optional modules and local HTTP services. The build verifies eight native client factories and one Host entry, with no app runtime or CLI in the package. Previous published tags and assets remain unchanged.
+The v0.0.4 checkout passes **690 tests in 76 files**, the core typecheck, the build and package verification. Installed acceptance covers 18 theme checks, five native browser/guide checks, four resilience checks and four native content checks, with zero page errors. The plugin is built from this repository without a Harness source checkout. The local regression suite covers the schema, settings operations, native layout adapter, release discovery, release cards, optical controllers, companion controls, telemetry, optional modules and local HTTP services. The build verifies eight native client factories and one Host entry, with no app runtime or CLI in the package. Previous published tags and assets remain unchanged.
 
 The core typecheck covers shared settings/release/schema code and native settings, copy and layout. Host-provided browser interfaces are validated through bundle compilation and installed-host smoke tests.
 
@@ -50,6 +50,24 @@ Generated packages, private authentication URLs, source investigation, compariso
   entries share one installation lane. Unit regressions verify stable-only
   discovery, actionable diagnostics/log paths, manifest confirmation, and
   recovery of a pending restart after module recreation.
+- In-flight promises are established before subscribers are notified. Failed
+  checks and installs invalidate older candidates; a pre-install manifest read
+  refuses a stale reinstallation or downgrade. Later checks preserve the native
+  hot-application result. GitHub prerelease metadata is respected even when a
+  preview tag resembles a stable version.
+- Blocked-client first-paint tests verify the saved native light/dark preference
+  against an opposing OS scheme. Composer styling can be disabled while the
+  original snow, painted companions and clickable metrics remain available.
+  Long provider/model labels and effort changes keep a bounded 316px model menu,
+  including a 390px viewport. Three theme disable/enable cycles leave one rig
+  and one seasonal layer.
+- Actual native streaming renders a 20-column, 24-row Markdown table. The native
+  focusable wrapper scrolls inside the message column, including the final cell
+  in split view, without widening the transcript scrollport. A 1,800-line code
+  block (164,492 characters) stays unchanged by localization, and the native top
+  menu retains pointer ownership above the split content.
+- A separate Chromium caret runner verifies whitespace and reference-chip
+  geometry at 100/125/150/200% device density, without inserting editor markers.
 
 Native upgrade acceptance uses a separate profile and a controlled 0.0.3 test
 baseline containing the production controller. Its local deterministic catalog
@@ -58,6 +76,26 @@ real Harness Remote, package manager, installed manifest and settings. This
 baseline is not a public release. Published 0.0.1/0.0.2 client buttons cannot
 acquire a missing service declaration retroactively; the native Add Plugin
 dialog is the documented one-time bootstrap path.
+
+## Six-hour lifecycle endurance
+
+From **2026-12-05 01:20 to 07:20 Asia/Shanghai**, a separate installed synthetic
+profile completed **3,416 settled cycles and 56 theme resets in 21,600 seconds**,
+with zero page errors. The run checks exact horizon canvas/snapshot and companion
+identity during route switches, metric/model menus, theme teardown and recreation,
+and painted pets after 50 seconds of simulated visible-window blur.
+
+Collected DOM/listener samples returned to stable bands: settled post-reset
+samples remained approximately 3,338–3,344 nodes and 685 listeners. Heap usage
+rose during warm-up and then stayed around 43–45 MiB in the latter part of the
+run; this is one controlled browser fixture, not a cross-device memory bound.
+The final sample was taken in a different UI state and is retained separately.
+
+The endurance run used the iteration-04 rendering package. Subsequent detached
+cache cleanup, update-controller edge cases and table scrolling were checked
+with the final unit and installed acceptance above; they were not subjected
+to another six-hour run. Two consecutive builds produced identical payload
+digests after CSS-module export keys were sorted.
 
 Browser layout was compared against the supplied 832 × 1317 screenshot at CSS
 density 1, including the search field, cards and recent items. The guide keeps

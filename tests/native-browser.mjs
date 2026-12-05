@@ -4,6 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
+import { revealDemonstrationChats } from './fixtures/native-navigation.mjs'
 
 const url = process.env.PRISM_PROBE_URL
 assert.ok(url)
@@ -51,6 +52,7 @@ async function addWebsite() {
 try {
   await page.goto(url, { waitUntil: 'domcontentloaded' })
   await page.locator('[data-sidebar-root]').waitFor()
+  await revealDemonstrationChats(page)
   await page.locator('[data-sidebar-workspaces] [data-row-key^="session:"]').filter({ hasText: /RC8/ }).first().click()
   await page.locator('[data-sidebar-right-expand]').click()
   const guide = page.locator('[data-prism-native-guide]')

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createNativeReleaseActions } from '../src/native-release.ts'
-import { describePrismUpdateError, PrismUpdateError } from '../src/theme/shared/prism-update-error.ts'
+import { describePrismUpdateError, nativeUpdateFailure, PrismUpdateError } from '../src/theme/shared/prism-update-error.ts'
 
 const name = 'dsh-obsidian-prism'
 function fixture() {
@@ -67,6 +67,135 @@ describe('persistent native upgrade channel', () => {
     await expect(f.actions.check()).resolves.toHaveProperty('candidate.version', 'v0.0.4')
     f.manager.installBundle.mockResolvedValueOnce({ ok: true, value: { changed: true, application: 'applied', bundle: name, version: '0.0.1' } })
     await expect(f.actions.install('v0.0.4')).rejects.toMatchObject({ code: 'verification' })
-    expect(f.actions.getStatus()?.pendingVersion).toBeNull()
+    expect(f.actions.getStatus()).toBeUndefined()
+    await expect(f.actions.check()).resolves.toHaveProperty('candidate.version', 'v0.0.4')
+  })
+
+  it('rechecks after an installation rejects a stale release instead of reusing the old candidate', async () => {
+    const f = fixture()
+    await f.actions.check()
+    f.discover.mockResolvedValue({ version: 'v0.0.5', downloadUrl: 'https://example.test/0.0.5.tgz' })
+    await expect(f.actions.install('v0.0.4')).rejects.toMatchObject({ code: 'release-changed' })
+    await expect(f.actions.check()).resolves.toHaveProperty('candidate.version', 'v0.0.5')
+    expect(f.manager.installBundle).not.toHaveBeenCalled()
+  })
+
+  it('does not serve a successful cached result after a forced check failed', async () => {
+    const f = fixture()
+    await f.actions.check()
+    f.discover.mockRejectedValueOnce(new PrismUpdateError('network', 'check', 'offline'))
+    await expect(f.actions.check(undefined, true)).rejects.toMatchObject({ code: 'network' })
+    f.discover.mockResolvedValueOnce({ version: 'v0.0.5', downloadUrl: 'https://example.test/0.0.5.tgz' })
+    await expect(f.actions.check()).resolves.toHaveProperty('candidate.version', 'v0.0.5')
+  })
+
+  it('recovers an installed version after enablement failed, bypassing the pre-install cache', async () => {
+    const f = fixture()
+    await f.actions.check()
+    f.manager.installBundle.mockImplementationOnce(async () => {
+      f.setDisk('0.0.4')
+      return { ok: true, value: { changed: true, application: 'failed', stage: 'enable', bundle: name, version: '0.0.4', error: { code: 'operation-error' } } } as never
+    })
+    await expect(f.actions.install('v0.0.4')).rejects.toMatchObject({ stage: 'enable' })
+    await expect(f.actions.check()).resolves.toMatchObject({ candidate: null, pendingVersion: 'v0.0.4', restartRequired: true })
+    expect(f.manager.installBundle).toHaveBeenCalledOnce()
+  })
+
+  it.each(['0.0.4', '0.0.5'])('does not reinstall or downgrade a version installed by another entry (%s)', async (diskVersion) => {
+    const f = fixture()
+    await f.actions.check()
+    f.setDisk(diskVersion)
+    await expect(f.actions.install('v0.0.4')).rejects.toMatchObject({ code: 'release-changed' })
+    expect(f.manager.installBundle).not.toHaveBeenCalled()
+    await expect(f.actions.check()).resolves.toMatchObject({ pendingVersion: `v${diskVersion}`, restartRequired: true })
+  })
+
+  it('preserves the native applied outcome when a later manual check reads the same newer manifest', async () => {
+    const f = fixture()
+    f.manager.installBundle.mockImplementationOnce(async () => {
+      f.setDisk('0.0.4')
+      return { ok: true, value: { changed: true, application: 'applied', bundle: name, version: '0.0.4' } }
+    })
+    await expect(f.actions.install('v0.0.4')).resolves.toEqual({ version: 'v0.0.4', restartRequired: false })
+    await expect(f.actions.check(undefined, true)).resolves.toMatchObject({ pendingVersion: 'v0.0.4', restartRequired: false })
+  })
+
+  it('does not report latest when the installed native bundle cannot load', async () => {
+    const f = fixture()
+    f.discover.mockResolvedValueOnce(null as never)
+    f.manager.listBundles.mockResolvedValueOnce({ ok: true, value: [{ name, version: '0.0.4', installed: true,
+      error: { code: 'incompatible-version', diagnostic: 'Host engine requirement is unmet.' },
+    }] } as never)
+    await expect(f.actions.check()).rejects.toMatchObject({ stage: 'check', code: 'incompatible-version' })
+  })
+
+  it('still offers a newer release that can repair an older broken installation', async () => {
+    const f = fixture()
+    f.manager.listBundles.mockResolvedValueOnce({ ok: true, value: [{ name, version: '0.0.2', installed: true,
+      error: { code: 'operation-error', diagnostic: 'The old bundle could not load.' },
+    }] } as never)
+    await expect(f.actions.check()).resolves.toHaveProperty('candidate.version', 'v0.0.4')
+  })
+
+  it('joins an in-flight check and keeps concurrent callers on the final installation outcome', async () => {
+    const f = fixture()
+    const discovery = Promise.withResolvers<Awaited<ReturnType<typeof f.discover>>>()
+    f.discover.mockReturnValueOnce(discovery.promise)
+    const check = f.actions.check()
+    await vi.waitFor(() => { expect(f.discover).toHaveBeenCalledOnce() })
+    const install = f.actions.install('v0.0.4')
+    const secondCheck = f.actions.check(undefined, true)
+    expect(f.actions.getOperation()).toBe('installing')
+    discovery.resolve({ version: 'v0.0.4', downloadUrl: 'https://example.test/0.0.4.tgz' })
+    await check
+    await expect(install).resolves.toMatchObject({ version: 'v0.0.4', restartRequired: true })
+    await expect(secondCheck).resolves.toEqual(f.actions.getStatus())
+    expect(f.manager.installBundle).toHaveBeenCalledOnce()
+    expect(f.actions.getOperation()).toBeNull()
+  })
+
+  it('sets the shared install lock before notifying subscribers', async () => {
+    const f = fixture()
+    let requested = false
+    let joined: ReturnType<typeof f.actions.install> | undefined
+    f.actions.subscribe(() => {
+      if (f.actions.getOperation() !== 'installing' || requested) return
+      requested = true
+      joined = f.actions.install('v0.0.4')
+    })
+    const install = f.actions.install('v0.0.4')
+    await Promise.all([install, joined])
+    expect(joined).toBe(install)
+    expect(f.manager.installBundle).toHaveBeenCalledOnce()
+  })
+
+  it('deduplicates checks initiated by an operation subscriber', async () => {
+    const f = fixture()
+    let requested = false
+    let joined: ReturnType<typeof f.actions.check> | undefined
+    f.actions.subscribe(() => {
+      if (f.actions.getOperation() !== 'checking' || requested) return
+      requested = true
+      joined = f.actions.check()
+    })
+    const check = f.actions.check()
+    await Promise.all([check, joined])
+    expect(joined).toBe(check)
+    expect(f.manager.listBundles).toHaveBeenCalledOnce()
+    expect(f.discover).toHaveBeenCalledOnce()
+  })
+
+  it.each(['unexpected-package', 'not-bundle'])('gives verification guidance for a native %s refusal', (unmet) => {
+    const error = nativeUpdateFailure({ stage: 'install', error: { code: unmet }, packageResult: { unmet, kind: 'unknown', logPath: 'D:/profile/install.log' } })
+    expect(describePrismUpdateError(error, 'zh-CN', 'install')).toMatchObject({
+      code: 'verification', logPath: 'D:/profile/install.log', reason: expect.stringContaining('核实安装结果'),
+    })
+  })
+
+  it('keeps a native activation compatibility failure ahead of an unknown package classification', () => {
+    const error = nativeUpdateFailure({ stage: 'enable', error: { code: 'incompatible-version' }, packageResult: { kind: 'unknown' } })
+    expect(describePrismUpdateError(error, 'zh-CN', 'install')).toMatchObject({
+      title: '启用新版失败', code: 'incompatible-version', reason: expect.stringContaining('不兼容'),
+    })
   })
 })

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
 import { chromium } from 'playwright'
+import { revealDemonstrationChats } from './fixtures/native-navigation.mjs'
 
 const url = process.env.PRISM_PROBE_URL
 assert.ok(url && new URL(url).hostname === '127.0.0.1' && ['5189', '5193'].includes(new URL(url).port), 'Only isolated native QA ports are accepted')
@@ -32,6 +33,7 @@ async function pressSetting(button, field, pressed = 'true') {
   await response.finished()
 }
 async function selectChat() {
+  await revealDemonstrationChats(page)
   await page.locator('[data-sidebar-workspaces] [data-row-key^="session:"]').filter({ hasText: /RC8/ }).first().click()
   await page.locator('[data-composer-card]:visible').waitFor()
 }

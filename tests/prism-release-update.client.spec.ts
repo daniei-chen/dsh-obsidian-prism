@@ -92,4 +92,24 @@ describe('Prism plugin release discovery', () => {
     await expect(findPrismPluginUpdate('v0.0.2', vi.fn(async () => { throw new TypeError('fetch failed') }) as typeof fetch)).rejects.toMatchObject({ stage: 'check', code: 'network' })
     await expect(findPrismPluginUpdate('v0.0.2', vi.fn(async () => new Response('', { status: 403 })) as typeof fetch)).rejects.toMatchObject({ stage: 'check', code: 'rate-limit' })
   })
+
+  it('honors GitHub prerelease metadata even when the preview tag looks like a stable version', async () => {
+    const version = 'v0.0.5'
+    const fetchRelease = vi.fn(async () => Response.json([{ draft: false, prerelease: true, tag_name: version, assets: [{
+      name: 'dsh-obsidian-prism-0.0.5.tgz', state: 'uploaded', size: 1024, digest: `sha256:${'a'.repeat(64)}`,
+      browser_download_url: `${PRISM_RELEASES_URL}/download/${version}/dsh-obsidian-prism-0.0.5.tgz`,
+    }] }]))
+    await expect(findPrismPluginUpdate('v0.0.4', fetchRelease as typeof fetch)).resolves.toBeNull()
+    await expect(findPrismPluginUpdate('v0.0.4-rc.1', fetchRelease as typeof fetch)).resolves.toHaveProperty('version', 'v0.0.5')
+  })
+
+  it.each([
+    { failure: new TypeError('terminated'), code: 'network' },
+    { failure: new DOMException('The operation timed out.', 'TimeoutError'), code: 'timeout' },
+  ])('classifies a $code failure while reading the catalog body', async ({ failure, code }) => {
+    const response = new Response()
+    vi.spyOn(response, 'text').mockRejectedValueOnce(failure)
+    const fetchRelease = vi.fn(async () => response)
+    await expect(findPrismPluginUpdate('v0.0.4', fetchRelease as typeof fetch)).rejects.toMatchObject({ stage: 'check', code })
+  })
 })

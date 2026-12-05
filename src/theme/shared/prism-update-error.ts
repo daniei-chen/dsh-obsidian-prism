@@ -17,8 +17,10 @@ export function nativeUpdateFailure(result: {
   const output = `${diagnostic}\n${pkg?.output ?? ''}`
   const code = /ERR_PNPM_UNEXPECTED_VIRTUAL_STORE|ERR_PNPM_UNEXPECTED_STORE/.test(output) ? 'profile-moved'
     : pkg?.incompatible?.length ? 'incompatible-version'
-      : pkg?.unmet ?? pkg?.kind ?? result.error?.code ?? 'unknown'
-  return new PrismUpdateError(code, result.stage === 'enable' ? 'enable' : 'install', diagnostic || code, pkg?.logPath)
+      : pkg?.unmet ?? (pkg?.kind && pkg.kind !== 'unknown' ? pkg.kind : result.error?.code) ?? 'unknown'
+  const failure = code === 'unexpected-package' || code === 'not-bundle' ? 'verification' : code
+  const stage = result.stage === 'check' ? 'check' : result.stage === 'enable' ? 'enable' : 'install'
+  return new PrismUpdateError(failure, stage, diagnostic || code, pkg?.logPath)
 }
 
 /** Localized recovery guidance; raw command output stays in the native manager's own log. */

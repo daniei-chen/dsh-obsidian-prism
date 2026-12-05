@@ -13,7 +13,7 @@ interface NativeChange {
   packageResult?: { output?: string; kind?: string; logPath?: string; incompatible?: unknown[]; unmet?: string }
 }
 interface NativeManager {
-  listBundles(): Promise<NativeAnswer<{ name: string; version?: string; installed: boolean; error?: unknown }[]>>
+  listBundles(): Promise<NativeAnswer<{ name: string; version?: string; installed: boolean; error?: { code?: string; diagnostic?: string } }[]>>
   installBundle(url: string, options: { enabled: boolean; saveExact: boolean; expected: { name: string; version: string } }): Promise<NativeAnswer<NativeChange>>
 }
 const PACKAGE = 'dsh-obsidian-prism'
@@ -29,7 +29,9 @@ export function createNativeReleaseActions({ currentVersion, manager, discover =
   let installing: Promise<{ version: string; restartRequired: boolean }> | undefined
   let cached: PrismUpdateStatus | undefined
   let checkedAt = 0
+  let appliedVersion: string | undefined
   const emit = () => { for (const listener of listeners) listener() }
+  const invalidate = () => { cached = undefined; checkedAt = 0 }
   async function installed() {
     const answer = await manager.listBundles()
     if (!answer.ok) throw new PrismUpdateError(answer.error.code ?? 'unknown', 'check', answer.error.message)
@@ -39,33 +41,45 @@ export function createNativeReleaseActions({ currentVersion, manager, discover =
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener) } },
     getOperation: () => operation,
     getStatus: () => cached,
-    async check(_version = currentVersion, force = false): Promise<PrismUpdateStatus> {
+    check(_version = currentVersion, force = false): Promise<PrismUpdateStatus> {
       if (installing) {
-        const update = await installing
-        return { candidate: null, pendingVersion: update.version, restartRequired: update.restartRequired, managed: true }
+        return installing.then(update => ({ candidate: null, pendingVersion: update.version, restartRequired: update.restartRequired, managed: true }))
       }
       if (read) return read
-      if (!force && cached && Date.now() - checkedAt < 60_000) return cached
-      operation = 'checking'; emit()
-      read = (async () => {
+      if (!force && cached && Date.now() - checkedAt < 60_000) return Promise.resolve(cached)
+      operation = 'checking'
+      read = Promise.resolve().then(async (): Promise<PrismUpdateStatus> => {
         const bundle = await installed()
         // The manifest on disk is authoritative even after this plugin's own module is reloaded.
         if (bundle?.version && !bundle.error && comparePrismReleaseVersion(`v${bundle.version}`, currentVersion) > 0) {
-          return { candidate: null, pendingVersion: `v${bundle.version}`, restartRequired: true, managed: true }
+          return { candidate: null, pendingVersion: `v${bundle.version}`, restartRequired: appliedVersion !== bundle.version, managed: true }
         }
-        return { candidate: await discover(currentVersion), pendingVersion: null, managed: true }
-      })()
-      try { cached = await read; checkedAt = Date.now(); return cached }
-      finally { read = undefined; if (!installing) operation = null; emit() }
+        const candidate = await discover(currentVersion)
+        // A newer release may repair a broken bundle; its existing load error is not a successful "latest" check.
+        if (bundle?.error && (!candidate || !bundle.version || comparePrismReleaseVersion(candidate.version, `v${bundle.version}`) <= 0)) {
+          throw nativeUpdateFailure({ stage: 'check', error: bundle.error })
+        }
+        return { candidate, pendingVersion: null, managed: true }
+      }).then(status => { cached = status; checkedAt = Date.now(); return status })
+        .catch(error => { invalidate(); throw error })
+        .finally(() => { read = undefined; if (!installing) operation = null; emit() })
+      emit()
+      return read
     },
     install(version: string) {
       if (installing) return installing
-      operation = 'installing'; emit()
-      installing = (async () => {
+      operation = 'installing'
+      invalidate()
+      installing = Promise.resolve().then(async () => {
         // A read already in progress may finish, but must not replace the installation's final status.
         await read?.catch(() => undefined)
         const candidate = await discover(currentVersion)
         if (candidate?.version !== version) throw new PrismUpdateError('release-changed', 'check', 'The available release changed.')
+        const before = await installed()
+        // Another entry may have installed this release (or a newer one) since the card was checked.
+        if (before?.version && comparePrismReleaseVersion(`v${before.version}`, version) >= 0) {
+          throw new PrismUpdateError('release-changed', 'check', 'The installed release changed. Check for updates again.')
+        }
         const packageVersion = version.slice(1)
         const answer = await manager.installBundle(candidate.downloadUrl, {
           enabled: true, saveExact: true, expected: { name: PACKAGE, version: packageVersion },
@@ -78,10 +92,13 @@ export function createNativeReleaseActions({ currentVersion, manager, discover =
         const bundle = await installed()
         if (bundle?.version !== packageVersion || bundle.error) throw new PrismUpdateError('verification', 'install', 'The installed manifest did not match the target release.')
         const restartRequired = result.application === 'restart-required'
+        appliedVersion = restartRequired ? undefined : packageVersion
         cached = { candidate: null, pendingVersion: version, restartRequired, managed: true }
         checkedAt = Date.now()
         return { version, restartRequired }
-      })().finally(() => { installing = undefined; operation = null; emit() })
+      }).catch(error => { invalidate(); throw error })
+        .finally(() => { installing = undefined; operation = null; emit() })
+      emit()
       return installing
     },
   }

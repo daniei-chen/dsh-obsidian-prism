@@ -21,6 +21,7 @@ interface PublicReleaseAsset {
 interface PublicRelease {
   tag_name?: unknown
   draft?: unknown
+  prerelease?: unknown
   assets?: unknown
 }
 
@@ -60,7 +61,10 @@ export async function findPrismPluginUpdate(
     await response.body?.cancel()
     throw new PrismUpdateError(response.status === 403 || response.status === 429 ? 'rate-limit' : 'network', 'check', `GitHub returned HTTP ${response.status}.`)
   }
-  const text = await response.text()
+  let text: string
+  try { text = await response.text() } catch (error) {
+    throw new PrismUpdateError(error instanceof Error && /timeout/i.test(error.name) ? 'timeout' : 'network', 'check', 'The GitHub release catalog could not be downloaded.')
+  }
   if (text.length > 2 * 1024 * 1024) throw new Error('Prism release list is too large')
   const parsed: unknown = JSON.parse(text)
   if (!Array.isArray(parsed)) throw new Error('Invalid Prism release list')
@@ -72,7 +76,7 @@ export async function findPrismPluginUpdate(
     const version = release.tag_name
     if (release.draft !== false || typeof version !== 'string' || releaseTag.exec(version) === null
       || comparePrismReleaseVersion(version, currentVersion) <= 0
-      || (!currentVersion.includes('-rc.') && version.includes('-rc.'))
+      || (!currentVersion.includes('-rc.') && (version.includes('-rc.') || release.prerelease === true))
       || (selected !== null && comparePrismReleaseVersion(version, selected.version) <= 0)
       || !Array.isArray(release.assets)) continue
 

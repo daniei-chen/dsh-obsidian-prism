@@ -44,7 +44,15 @@ function files(dir) {
 }
 const docs = [join(root, 'README.md'), join(root, 'README.zh.md'), ...files(join(root, 'docs')).filter(path => path.endsWith('.md'))]
 for (const file of docs) {
-  for (const match of readFileSync(file, 'utf8').matchAll(/\]\(([^)]+)\)/g)) {
+  const content = readFileSync(file, 'utf8')
+  // Version-pinned README images are distributed through the tag, not inside the tarball.
+  // Check their source now so a missing screenshot cannot ship as a broken remote image.
+  for (const match of content.matchAll(/https:\/\/raw\.githubusercontent\.com\/daniei-chen\/dsh-obsidian-prism\/v[\d.]+\/([^\s"<>\)]+)/g)) {
+    const image = resolve(root, decodeURIComponent(match[1]))
+    assert.equal(relative(root, image).startsWith('..'), false)
+    assert.ok(existsSync(image), `${file}: missing tagged image ${match[1]}`)
+  }
+  for (const match of content.matchAll(/\]\(([^)]+)\)/g)) {
     const target = match[1].split('#')[0]
     if (!target || /^[a-z]+:/i.test(target)) continue
     const local = resolve(file, '..', target)

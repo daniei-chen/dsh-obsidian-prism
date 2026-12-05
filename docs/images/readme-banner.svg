@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">DSH Obsidian Prism — a little light, a little company</title>
+  <desc id="desc">A white crystal surface with the theme's violet, cyan and rose horizon, and four softly outlined feature cards.</desc>
+  <defs>
+    <linearGradient id="sky" x1="30" y1="10" x2="1135" y2="370" gradientUnits="userSpaceOnUse"><stop stop-color="#FEFEFF"/><stop offset=".48" stop-color="#FAFBFE"/><stop offset="1" stop-color="#F3F5FC"/></linearGradient>
+    <linearGradient id="glass" x1="842" y1="48" x2="1050" y2="318" gradientUnits="userSpaceOnUse"><stop stop-color="white" stop-opacity=".92"/><stop offset="1" stop-color="white" stop-opacity=".65"/></linearGradient>
+    <linearGradient id="horizon" x1="0" y1="264" x2="1000" y2="358" gradientUnits="userSpaceOnUse"><stop stop-color="#A8E1ED" stop-opacity=".52"/><stop offset=".38" stop-color="#B8AFF0" stop-opacity=".5"/><stop offset=".7" stop-color="#EBC7DF" stop-opacity=".45"/><stop offset="1" stop-color="#99D4EC" stop-opacity=".52"/></linearGradient>
+    <linearGradient id="edge" x1="62" y1="0" x2="600" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#6FBFD7"/><stop offset=".35" stop-color="#8583E9"/><stop offset=".68" stop-color="#D49ACB"/><stop offset="1" stop-color="#E8C48B"/></linearGradient>
+    <radialGradient id="violet"><stop stop-color="#C4BEF5" stop-opacity=".57"/><stop offset="1" stop-color="#C4BEF5" stop-opacity="0"/></radialGradient>
+    <radialGradient id="cyan"><stop stop-color="#A0DEEA" stop-opacity=".56"/><stop offset="1" stop-color="#A0DEEA" stop-opacity="0"/></radialGradient>
+    <clipPath id="frame"><rect width="1200" height="360" rx="28"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="360" fill="url(#sky)"/>
+    <ellipse cx="452" cy="385" rx="390" ry="190" fill="url(#violet)"/>
+    <ellipse cx="1120" cy="380" rx="380" ry="185" fill="url(#cyan)"/>
+    <path d="M0 292C190 231 318 335 512 290S891 246 1200 275V360H0Z" fill="url(#horizon)"/>
+    <path d="M0 321C214 272 322 339 556 312S957 267 1200 299V360H0Z" fill="white" fill-opacity=".2"/>
+    <path d="M0 320C214 271 322 338 556 311S957 266 1200 298" stroke="#B9C7E8" stroke-opacity=".38"/>
+    <rect x=".5" y=".5" width="1199" height="359" rx="27.5" stroke="#E5E9F2"/>
+    <g font-family="Segoe UI,Inter,Arial,sans-serif">
+      <rect x="62" y="46" width="242" height="29" rx="14.5" fill="#F0F1FB" stroke="#E2E5F4"/>
+      <circle cx="79" cy="60.5" r="3.5" fill="#53B7A7"/>
+      <text x="93" y="65" fill="#657497" font-size="11" font-weight="600" letter-spacing="1.1">DSH EDITION · v0.0.4</text>
+      <text x="60" y="150" fill="#172139" font-size="58" font-weight="700" letter-spacing="-2.3">Obsidian Prism</text>
+      <text x="63" y="193" fill="#4D5875" font-size="25" font-weight="500" letter-spacing="-.4">A little light. A little company.</text>
+      <text x="63" y="230" fill="#76809A" font-size="14">Optical effects and pixel companions for DeepSeek Harness.</text>
+      <g font-size="11" font-weight="600" fill="#65718C">
+        <rect x="63" y="262" width="125" height="29" rx="14.5" fill="white" fill-opacity=".58" stroke="#DDE3F2"/>
+        <text x="80" y="280.5">Native integration</text>
+        <rect x="197" y="262" width="121" height="29" rx="14.5" fill="white" fill-opacity=".58" stroke="#DDE3F2"/>
+        <text x="214" y="280.5">Seasonal touches</text>
+        <rect x="327" y="262" width="121" height="29" rx="14.5" fill="white" fill-opacity=".58" stroke="#DDE3F2"/>
+        <text x="344" y="280.5">Open source · GPL</text>
+      </g>
+      <rect x="790" y="44" width="349" height="268" rx="24" fill="url(#glass)" stroke="#DFE4F1"/>
+      <text x="813" y="78" fill="#7A859E" font-size="10" font-weight="600" letter-spacing="1.8">YOUR WORKSPACE, IN A SOFTER LIGHT</text>
+      <g fill="#FAFBFE" stroke="#E7EAF4">
+        <rect x="811" y="96" width="147" height="91" rx="15"/>
+        <rect x="971" y="96" width="147" height="91" rx="15"/>
+        <rect x="811" y="200" width="147" height="91" rx="15"/>
+        <rect x="971" y="200" width="147" height="91" rx="15"/>
+      </g>
+      <g font-size="21" font-weight="650" letter-spacing="-.4">
+        <text x="828" y="132" fill="#6D82B7">Soft light</text>
+        <text x="988" y="132" fill="#8A77BC">Little friends</text>
+        <text x="828" y="236" fill="#AB9068">Native tools</text>
+        <text x="988" y="236" fill="#5B9C9B">Stay current</text>
+      </g>
+      <g font-size="11" fill="#7D87A0">
+        <text x="828" y="158">A continuous horizon</text>
+        <text x="988" y="158">Same stage, every chat</text>
+        <text x="828" y="262">Your familiar workflow</text>
+        <text x="988" y="262">Updates in place</text>
+      </g>
+    </g>
+    <g fill="#9BB9DF" fill-opacity=".62"><circle cx="729" cy="86" r="2"/><circle cx="753" cy="220" r="1.5"/><circle cx="1165" cy="207" r="1.5"/><circle cx="695" cy="281" r="1"/></g>
+    <path d="M749 129L751 136L758 138L751 140L749 147L747 140L740 138L747 136Z" fill="#B2A3DF" fill-opacity=".75"/>
+    <path d="M1161 69L1162.4 74.6L1168 76L1162.4 77.4L1161 83L1159.6 77.4L1154 76L1159.6 74.6Z" fill="#DDBE91" fill-opacity=".8"/>
+    <rect x="63" y="323" width="385" height="1.5" rx=".75" fill="url(#edge)"/>
+  </g>
+</svg>

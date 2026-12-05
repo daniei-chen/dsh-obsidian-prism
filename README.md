@@ -1,18 +1,40 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.4/docs/images/readme-banner.svg" width="100%" alt="Obsidian Prism — a little light, a little company">
+</p>
+
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.4/assets/icon.svg" width="56" alt="Prism whale">
+<img src="https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.4/assets/icon.svg" width="88" alt="Prism whale">
 
-# DSH Obsidian Prism
+# DSH · Obsidian Prism
 
-English · [简体中文](README.zh.md)
+**Soft light, pixel companions, and room to focus.**
 
-**Soft light. Pixel companions. Your native Harness workspace.**
+An optical theme for **DeepSeek Harness**: a continuous horizon, a small companion stage,<br>and carefully adapted native controls, with updates inside your workspace.
 
-[Download v0.0.4](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.4) · [Install](#install) · [Development](docs/development.md) · [Upstream & license](#credits)
+[English](README.md) · [简体中文](README.zh.md)
 
-`v0.0.4` · `Harness plugin` · `GPL-3.0-only`
+<p>
+  <a href="https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.4"><img src="https://img.shields.io/badge/release-v0.0.4-526EF0?style=flat-square" alt="Release v0.0.4"></a>
+  <a href="docs/installation.md"><img src="https://img.shields.io/badge/Harness-0.2.2--rc.5-1688BC?style=flat-square" alt="Verified Harness 0.2.2-rc.5"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-667085?style=flat-square" alt="GPL-3.0-only"></a>
+  <a href="https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/plugin.yml"><img src="https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/plugin.yml/badge.svg" alt="Plugin checks"></a>
+</p>
+<p>
+  <a href="#experience"><img src="https://img.shields.io/badge/appearance-light%20%26%20dark-7570C9?style=flat-square" alt="Light and dark appearance"></a>
+  <a href="#install"><img src="https://img.shields.io/badge/updates-native%20installer-249C80?style=flat-square" alt="Native in-place updates"></a>
+  <a href="https://github.com/RMvdesi/obsidian-prism"><img src="https://img.shields.io/badge/built%20upon-RMvdesi%2Fobsidian--prism-3D78C4?style=flat-square" alt="Built upon RMvdesi/obsidian-prism"></a>
+</p>
+
+[Download](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.4) · [Install & update](#install) · [What's new](#v004) · [Credits](#credits)
 
 </div>
+
+> Built upon [Obsidian Prism](https://github.com/RMvdesi/obsidian-prism) by [@RMvdesi](https://github.com/RMvdesi), licensed under [GPL-3.0](LICENSE). This independently maintained Harness adaptation preserves the upstream attribution chain in [NOTICE](NOTICE), [NOTICE.upstream](NOTICE.upstream), and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+---
+
+<a id="experience"></a>
 
 ![Prism home with its horizon and pixel companions](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.4/docs/images/prism-home.jpg)
 
@@ -26,19 +48,31 @@ English · [简体中文](README.zh.md)
 | **Native controls** | Projects, permissions, tools, provider models, and reasoning levels stay under Harness control. |
 | **Clear telemetry** | Separate speed, cache-hit, and context cards show recorded values, with missing capacity stated explicitly. |
 
-**v0.0.4** follows your default browser choice, adds a clean native browser
-start page, and keeps the Windows title row white. Compact 232px metric cards
-open just above the input, without pet avoidance. Update entries now share
-checks and installation status, retain native diagnostics, and recover a
-pending restart from the installed manifest. The [seasonal source record](docs/seasonal-source.md)
-documents the original Antigravity renderer and its December 2026–January 1,
-2027 date window. Seasonal touches can be switched off in theme settings.
-
 ![Prism conversation in DeepSeek Harness](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.4/docs/images/prism-chat.jpg)
+
+<details>
+<summary><strong>A closer look · models, telemetry, commands, and the browser</strong></summary>
 
 | Models & reasoning | Cache details | Compact commands |
 | :---: | :---: | :---: |
 | ![Expanded models and effort slider](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.4/docs/images/prism-models.jpg) | ![Compact cache readout](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.4/docs/images/prism-cache.jpg) | ![White localized add menu](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.4/docs/images/prism-add.jpg) |
+
+![Native browser start page](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.4/docs/images/prism-browser.jpg)
+
+</details>
+
+<a id="v004"></a>
+
+## What's new in v0.0.4
+
+- **A brighter shell.** Pure-white light reading surfaces and Windows title-row colors, with a near-white project sidebar. Saved appearance takes effect on the first paint.
+- **Stable effects and controls.** Continuous conversation glow, persistent companions, snow independent of composer styling, and a fixed-width model menu with reasoning previews for other providers.
+- **Smaller, closer telemetry.** Cards are 232px wide and open 8px above the composer, without pet avoidance.
+- **Working link destinations.** Transcript links follow Harness preferences; the native side browser keeps its actual tools and tab controls.
+- **A more resilient update lane.** Both entry points share checks, installation status, retry recovery, and native diagnostics. An installed newer version restores its pending-restart status; concurrent requests share one installation.
+- **Careful lifecycle fixes.** Whitespace and reference-chip carets stay inside the input. Large content is excluded from chrome translation scans, and cached native nodes restore cleanly when the theme is disabled.
+
+[Verification and its limits](docs/verification.md) · [Original seasonal source and date window](docs/seasonal-source.md)
 
 <a id="install"></a>
 
@@ -46,7 +80,9 @@ documents the original Antigravity renderer and its December 2026–January 1,
 
 1. Download [dsh-obsidian-prism-0.0.4.tgz](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.4/dsh-obsidian-prism-0.0.4.tgz).
 2. In **Harness → Plugins → Add Plugin**, choose the file or paste its download URL, then enable **Prism Theme**.
-3. Open **Settings → Prism Theme** for appearance and companions. Update cards in both plugin details and theme settings check GitHub automatically; select **Install update** to upgrade in place. If an older release's button fails, paste this release's download URL into the native **Add Plugin** dialog once; keep your existing installation and settings.
+3. Open **Settings → Prism Theme** for appearance and companions. Update cards at the top of plugin details and theme settings check GitHub automatically; select **Install update** to upgrade in place.
+
+**Coming from v0.0.1 or v0.0.2?** If the old update button fails, paste the v0.0.4 download URL into **Add Plugin** once. Keep the existing installation and profile settings. Version 0.0.4 explicitly declares the Remote service needed by its update card; published older clients cannot acquire that declaration retroactively.
 
 Verified with **Harness 0.2.2-rc.5**. Declared compatibility: `>=0.2.2-rc.5 <0.3.0`. Harness owns profile settings and reports whether a refresh or restart is required. [Installation details](docs/installation.md) · [SHA-256 checksums](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.4/SHA256SUMS.txt)
 
@@ -64,15 +100,26 @@ Node.js 24+ and pnpm 11.7.0 are required. [Development and testing](docs/develop
 
 <a id="credits"></a>
 
-## Upstream and license
+## Upstream, credits, and license
 
-**DSH Obsidian Prism is an independently maintained adaptation**, not an official release of either upstream project.
+**Obsidian Prism · Copyright © 2026 RMvdesi** is the original theme, optical design, pixel artwork, and companion stage. Thank you to [@RMvdesi](https://github.com/RMvdesi) and the [upstream contributors](https://github.com/RMvdesi/obsidian-prism/blob/main/docs/CONTRIBUTORS.md). This repository maintains its native Harness adaptation, persistence, layout, telemetry presentation, and update channel; it is an independent derivative, distributed under **GPL-3.0-only** with corresponding source.
 
-| Project | Relationship |
+The following credits are carried forward from upstream's README and notices. Descriptions identify their upstream contributions; the features actually provided by this port are listed above.
+
+| Credited repository | Upstream contribution / reference |
 | --- | --- |
-| [RMvdesi / Obsidian Prism](https://github.com/RMvdesi/obsidian-prism) | Original visual design, optical effects, pixel artwork, and companion stage. Retained code and artwork keep their GPL-3.0-only attribution. |
-| [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) | Host application and native plugin interfaces. Harness is installed separately; its application source is not part of this plugin repository. |
-| Google Antigravity | The original seasonal snow routines, identified separately in the [source record](docs/seasonal-source.md) and [notices](THIRD_PARTY_NOTICES.md). |
-| **This repository** | Harness integration, persistent effects and companions, native layout and telemetry, and the GitHub update channel. |
+| [0DNANCY / agy-claude-style](https://github.com/0DNANCY/agy-claude-style) | Palette, spring motion, WebGL horizon and glyph field, pixel companion foundation, and initial bundling. MIT. |
+| [ATtacK030130 / antigrative-dashboard](https://github.com/ATtacK030130/antigrative-dashboard) | Upstream throughput, cache, quota, and process-attribution telemetry. MIT; upstream pins v0.9.1. |
+| [LLYSH-HANNARI / antigravity-Codex-Claude-effort-slider](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider) | Reasoning effort slider and coexistence behavior. MIT; 月上寒 / LLYSH-HANNARI. |
+| [yiheng8023 / antigravity-chinese](https://github.com/yiheng8023/antigravity-chinese) | Chinese dictionary and runtime UI localization reference. MIT; upstream pins v3.3.63. |
+| [Nwflower / dsh-claude-style](https://github.com/Nwflower/dsh-claude-style) | Minimalist layout, composer framing, and warm daylight palette inspiration. |
+| [Microqian2th / dsh-codex-effort-slider](https://github.com/Microqian2th/dsh-codex-effort-slider) | Detents, hysteresis, and damped effort-slider motion. |
+| [mobius / dsh-performance-slider](https://github.com/mobius/dsh-performance-slider) | Performance-tier interaction and visual feedback. |
+| [claudenoshujin / claude-web](https://github.com/claudenoshujin/claude-web) · lulu | Mascot stacking and micro-ecology interaction inspiration. |
+| [wp3171216237 / dsh-TUI](https://github.com/wp3171216237/dsh-TUI) · chimney | Deepy blue-whale silhouette, palette, and water-spout animation inspiration. MIT. |
+
+Upstream also identifies [RMvdesi / prism-periodic-console](https://github.com/RMvdesi/prism-periodic-console) as the design study behind its periodic model picker. This port uses the native Harness model menu; the separate study's source license remains its own.
+
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) provides the application and native plugin interfaces; retained interface material keeps its [MIT notice](LICENSE.harness). Google Antigravity's seasonal routines are identified separately in the [source record](docs/seasonal-source.md). This adaptation is not an official release of RMvdesi, DeepSeek AI, or Google.
 
 [GPL-3.0-only](LICENSE) · [Modification and source notices](NOTICE) · [Original upstream notice](NOTICE.upstream) · [Third-party credits](THIRD_PARTY_NOTICES.md) · [Retained Harness MIT notice](LICENSE.harness)

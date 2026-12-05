@@ -51,6 +51,11 @@ pnpm exec playwright install chromium
 并验证关闭输入框卡片化后的雪效/卡片/宠物层级、长模型名称、强度菜单宽度和三次完整主题启停。
 `pnpm run test:browser:caret` 独立检查真实 Chromium 在 100/125/150/200% DPI 下的引用芯片与空格光标定位。
 
+`pnpm run test:native:content` 向保留的本地模型端口 5192 上的
+`tests/fixtures/native-messages.mjs` 发起一次真实原生流式请求。
+将 `PRISM_CONTENT_HOME` 指向本仓库 `.artifacts/` 中的测试 home；脚本先核实使用本地服务，
+再检查宽表格的 20 列、24 行与分栏后的键盘/横向可达性、未被翻译改写的 1,800 行代码和原生菜单点击层级。
+
 `pnpm run test:native:soak` 在另一个含合成对话的 profile 中循环检查会话、统计菜单、
 模型菜单与主题生命周期，默认持续一分钟。可通过 `PRISM_SOAK_DURATION_MS` 设置更长的真实运行时间，
 并用 `PRISM_SOAK_INTERVAL_MS`（100–30000ms）控制间隔。输出目录保留实时状态、DOM/监听器数量和

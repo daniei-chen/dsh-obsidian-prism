@@ -9,11 +9,20 @@ Pinned optical source: f471395670f04e3ac123f00592048c05bfe40035.
 stream-choreography.js file revision: 408eb32.
 Pinned companion rig: bf64fdc9ced2e485b60816e334601a565e1e144b.
 
-Harness adaptation and standalone source maintenance, 2026-11-27..2026-12-04:
+Harness adaptation and standalone source maintenance, 2026-11-27..2026-12-05:
 - Native Host/Client integration, reversible layout and localized controls.
 - Persistent conversation glow and companion state across session switches.
 - Model and reasoning controls, native telemetry and GitHub plugin upgrades.
 - Standalone plugin build and tests; the Harness application is not included.
+
+2026-12-05 v0.0.4 modifications:
+- Native link destinations, browser start page, white Windows caption tokens.
+- Shared native update controller with explicit Remote dependency, failure
+  recovery, concurrent-request protection and installed-manifest verification.
+- First-paint theme preference, bounded model/card layouts, reference caret
+  geometry, isolated Markdown table scrolling and reversible cached chrome.
+- Lifecycle/localization cleanup and deterministic CSS-module exports.
+- README layout and complete upstream repository credit chain.
 
 The Prism adaptation is distributed under GPL-3.0-only; see LICENSE.
 Retained Harness-derived interface material keeps the MIT notice in

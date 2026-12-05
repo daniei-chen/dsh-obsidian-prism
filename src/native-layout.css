@@ -120,6 +120,10 @@ html[data-ag-cs-style][data-ag-prism-native] .ag-cs-mascot-stage { z-index: 1000
 /* Raise the existing playground's stacking context only for composer popups.
    Pet transforms and physics stay untouched; transparent stage space passes clicks through. */
 html[data-ag-cs-style][data-ag-prism-native]:has([data-prism-trigger-menu]) [data-composer-seat] .ag-cs-mascot-stage[data-ag-mascot-peek="1"] { z-index: 1000 !important; opacity: 1; }
+/* 2026-12-05: keep native Markdown tables within the message column. The host's
+   full-transcript breakout otherwise clips columns under split panels. Retain
+   the native focusable scroll owner and let the browser scroll horizontally. */
+html[data-ag-cs-style][data-ag-prism-native] [data-conversation-content] .md-table-wide { width: 100%; max-width: 100%; min-width: 0; margin-inline: 0; padding-inline: 0; overflow-x: auto; overscroll-behavior-x: contain; }
 /* Preserve readable native statistics columns when the browser sidebar narrows the conversation. */
 html[data-ag-cs-style][data-ag-prism-native] [data-conversation-content] [role="region"]:has(> table[aria-label]) { min-width: 0; overflow: auto; }
 html[data-ag-cs-style][data-ag-prism-native] [data-conversation-content] [role="region"] > table[aria-label] { min-width: 960px; }

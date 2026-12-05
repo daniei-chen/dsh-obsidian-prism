@@ -56,6 +56,13 @@ restyling off, long model labels, stable effort-menu width and three complete
 theme enable/disable cycles. `pnpm run test:browser:caret` independently checks
 real Chromium reference-chip and whitespace geometry at 100/125/150/200% DPI.
 
+`pnpm run test:native:content` submits one actual streamed response to
+`tests/fixtures/native-messages.mjs` on the reserved local model port 5192.
+Set `PRISM_CONTENT_HOME` to the fixture home inside this checkout's `.artifacts/`;
+the runner verifies the local provider before sending. It checks all 20 columns
+and 24 rows of a wide table, keyboard/horizontal reachability in split view,
+an unchanged 1,800-line code block, and native menu hit testing.
+
 `pnpm run test:native:soak` runs settled route, telemetry-menu, model-menu and
 theme-lifetime cycles in a separate populated synthetic profile. Its default
 duration is one minute. Set `PRISM_SOAK_DURATION_MS` for a longer real-time run

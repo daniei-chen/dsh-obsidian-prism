@@ -5,6 +5,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { revealDemonstrationChats } from './fixtures/native-navigation.mjs'
 
 const { chromium } = createRequire(import.meta.url)('playwright')
 const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
@@ -103,6 +104,7 @@ async function configureOpticalChecks() {
 }
 
 async function checkNativeSidebar() {
+  await revealDemonstrationChats(page, 4)
   const workspace = page.locator('[data-slot="sidebar"] > [data-sidebar-root] [data-slot="sidebar.workspaces"] > [data-sidebar-workspaces]')
   await workspace.waitFor({ state: 'visible' })
   const rows = workspace.locator('[role="treeitem"][data-row-key^="session:"]:not([aria-description]):visible')
