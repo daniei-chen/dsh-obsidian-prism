@@ -6,6 +6,58 @@ The v0.0.4 checkout passes **690 tests in 76 files**, the core typecheck, the bu
 
 The core typecheck covers shared settings/release/schema code and native settings, copy and layout. Host-provided browser interfaces are validated through bundle compilation and installed-host smoke tests.
 
+## Post-v0.0.4 adaptation source
+
+On December 5, 2026, the source maintenance revision passed **722 tests in
+82 files**, the core typecheck, native bundle build and package/link verification.
+This is a source checkpoint after v0.0.4; it does not change that release's
+published package. [Adaptation status](adaptation.md) identifies the remaining
+upstream differences.
+
+| Installed check | Result |
+| --- | --- |
+| Native smoke | 19 checks: settings/plugin entries, effects, model focus, effort, telemetry, companions, six exact-snapshot chat switches and deferred chunks. |
+| Settings | 8 checks, including 40 segmented groups, measured row heights, real placeholders, home layouts, original whale pixels, translation, nine locales and font presets. |
+| Additional controls | 6 checks: ten rosters, eleven scenery sprites plus Auto/Off, three presets, seasonal teardown, actual custom fonts and versioned JSON download/import/reload. |
+| Local services | 4 checks: real PNG/WebM wallpaper, decoder retention, reload/off-on, peer-window refresh and native prediction acceptance without overwriting an open JSON draft. |
+| Reading motion | 4 checks: visible glide, wheel interruption, immediate/reduced-motion return, native follow ownership and Studio focus return. |
+| Browser/guide | 6 checks: white caption, no blue search glow, native terminal/browser, both link destinations, no recent history and 390px fit. |
+| Resilience | 4 checks: opposing OS scheme first paint, composer-style independence, bounded model menu and three theme lifetimes. |
+| Streamed content | 4 checks: actual local streaming, 20-column/24-row table, unmodified 1,800-line code and native menu hit testing. |
+| Original keyboard and organization | 4 checks: original WebGL keyboard, actual native model then effort selection without closing, Stable/Beta persistence, project partitions, separate Chat permissions and feature-off restoration. |
+| DS Bot 0.4.7 | 3 checks: new/draft/empty horizontal input, 390px native voice/addition controls and painted pets after visible blur. Prism adds no telemetry to this composer. |
+| Upstream context renderer | 5 real Chromium checks: original WebGL liquid, moving whale/spout, dark appearance, exact motion-off pixels, zero/unknown/critical context, loss/recovery to 2D, 390px fit and disposal. |
+| Chromium caret | 4 density cases: 100/125/150/200%, without editor marker mutations. |
+
+The ten installed runners total **62 checks**, with zero page errors. The five
+context-renderer checks and four caret density cases run independently in real
+Chromium. Installed checks use Harness `0.2.2-rc.5` and isolated synthetic
+profiles. Settings-mutating suites run sequentially within each profile; the
+long-content suite uses a separate local profile and model service, with no
+production requests.
+
+The installed source candidate used for the final smoke, keyboard/effort and
+DS Bot checks has SHA-256
+`9468e0fb142dc57dbd1d2d48d49bdab21059d96be18d167c2da4b1f162c06964`.
+The six settings/services/reading/browser/resilience runners passed before the
+final isolated keyboard lock fix; content passed on the immediately preceding
+candidate. No release asset was replaced. Documentation and public screenshots
+were updated after this candidate was packed.
+
+The final installed source candidate also completed a three-minute loop with
+**104 settled cycles and one theme reset**, with zero page errors. Exact glow
+and actor checks passed. The final collected sample contained 2,728 nodes,
+655 listeners and about 37.7 MiB of JS heap. The early adaptation package's
+separate three-minute loop had 188 cycles and three resets, including a
+50-second visible-window blur. Neither that early run nor the historical
+six-hour v0.0.4 record below is presented as a six-hour run of this revision.
+
+The model button's blue focus shadow and the search's duplicate inner outline
+are removed. The current guide neither renders nor records recent visits;
+the history behavior in the historical v0.0.4 section below describes that
+published version only. [Visual acceptance](design-qa.md) records the updated
+detail card and the supplied screenshot comparisons.
+
 ## v0.0.1 installed acceptance
 
 The original stable package was accepted in Harness `0.2.2-rc.5` on Windows. The same installed-host acceptance is retained as `tests/native-smoke.mjs` for validating independently built packages.

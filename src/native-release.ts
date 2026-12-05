@@ -1,5 +1,5 @@
 /** One native update lane shared by settings and plugin details. The Host owns all package writes. */
-import { comparePrismReleaseVersion, findPrismPluginUpdate, type PrismUpdateStatus } from './theme/shared/prism-release.ts'
+import { comparePrismReleaseVersion, findPrismPluginUpdate, type PrismUpdateStatus, type PrismUpdateChannel } from './theme/shared/prism-release.ts'
 import { nativeUpdateFailure, PrismUpdateError } from './theme/shared/prism-update-error.ts'
 
 type NativeAnswer<T> = { ok: true; value: T } | { ok: false; error: { message: string; code?: string } }
@@ -30,6 +30,9 @@ export function createNativeReleaseActions({ currentVersion, manager, discover =
   let cached: PrismUpdateStatus | undefined
   let checkedAt = 0
   let appliedVersion: string | undefined
+  let channel: PrismUpdateChannel = 'stable'
+  let generation = 0
+  let failure: unknown
   const emit = () => { for (const listener of listeners) listener() }
   const invalidate = () => { cached = undefined; checkedAt = 0 }
   async function installed() {
@@ -38,6 +41,16 @@ export function createNativeReleaseActions({ currentVersion, manager, discover =
     return answer.value.find(bundle => bundle.name === PACKAGE && bundle.installed)
   }
   const actions = {
+    getChannel: () => channel,
+    getFailure: () => failure,
+    configure(next: { channel: PrismUpdateChannel }) {
+      if (next.channel === channel) return
+      channel = next.channel
+      generation++
+      invalidate()
+      failure = undefined
+      emit()
+    },
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener) } },
     getOperation: () => operation,
     getStatus: () => cached,
@@ -48,38 +61,49 @@ export function createNativeReleaseActions({ currentVersion, manager, discover =
       if (read) return read
       if (!force && cached && Date.now() - checkedAt < 60_000) return Promise.resolve(cached)
       operation = 'checking'
+      failure = undefined
+      const stamp = generation
+      const requestedChannel = channel
       read = Promise.resolve().then(async (): Promise<PrismUpdateStatus> => {
         const bundle = await installed()
         // The manifest on disk is authoritative even after this plugin's own module is reloaded.
         if (bundle?.version && !bundle.error && comparePrismReleaseVersion(`v${bundle.version}`, currentVersion) > 0) {
           return { candidate: null, pendingVersion: `v${bundle.version}`, restartRequired: appliedVersion !== bundle.version, managed: true }
         }
-        const candidate = await discover(currentVersion)
+        const candidate = await discover(currentVersion, undefined, requestedChannel)
         // A newer release may repair a broken bundle; its existing load error is not a successful "latest" check.
         if (bundle?.error && (!candidate || !bundle.version || comparePrismReleaseVersion(candidate.version, `v${bundle.version}`) <= 0)) {
           throw nativeUpdateFailure({ stage: 'check', error: bundle.error })
         }
         return { candidate, pendingVersion: null, managed: true }
-      }).then(status => { cached = status; checkedAt = Date.now(); return status })
-        .catch(error => { invalidate(); throw error })
+      }).then(status => {
+        if (stamp !== generation) throw new PrismUpdateError('release-changed', 'check', 'The update channel changed. Check again.')
+        cached = status; checkedAt = Date.now(); return status
+      })
+        .catch(error => { invalidate(); failure = error; throw error })
         .finally(() => { read = undefined; if (!installing) operation = null; emit() })
       emit()
       return read
     },
-    install(version: string) {
+    install(version: string, permit?: () => boolean) {
       if (installing) return installing
       operation = 'installing'
+      failure = undefined
+      const stamp = generation
+      const requestedChannel = channel
       invalidate()
       installing = Promise.resolve().then(async () => {
         // A read already in progress may finish, but must not replace the installation's final status.
         await read?.catch(() => undefined)
-        const candidate = await discover(currentVersion)
+        const candidate = await discover(currentVersion, undefined, requestedChannel)
         if (candidate?.version !== version) throw new PrismUpdateError('release-changed', 'check', 'The available release changed.')
         const before = await installed()
+        if (stamp !== generation) throw new PrismUpdateError('release-changed', 'check', 'The update channel changed. Check again.')
         // Another entry may have installed this release (or a newer one) since the card was checked.
         if (before?.version && comparePrismReleaseVersion(`v${before.version}`, version) >= 0) {
           throw new PrismUpdateError('release-changed', 'check', 'The installed release changed. Check for updates again.')
         }
+        if (permit && !permit()) throw new PrismUpdateError('cancelled', 'install', 'The application became busy. The automatic update will retry while idle.')
         const packageVersion = version.slice(1)
         const answer = await manager.installBundle(candidate.downloadUrl, {
           enabled: true, saveExact: true, expected: { name: PACKAGE, version: packageVersion },
@@ -96,7 +120,7 @@ export function createNativeReleaseActions({ currentVersion, manager, discover =
         cached = { candidate: null, pendingVersion: version, restartRequired, managed: true }
         checkedAt = Date.now()
         return { version, restartRequired }
-      }).catch(error => { invalidate(); throw error })
+      }).catch(error => { invalidate(); failure = error; throw error })
         .finally(() => { installing = undefined; operation = null; emit() })
       emit()
       return installing

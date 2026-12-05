@@ -40,6 +40,7 @@ function Brand({ name, selected = false }: { name: string; selected?: boolean })
  */
 export function NativeModelOptions(props: NativeModelProps) {
   const enabled = props.useStore(state => state.settings.enabled)
+  const periodicEnabled = props.useStore(state => state.settings.periodicModelPicker === 'on')
   const locale = props.useStore(state => state.localeCode)
   const state = props.useDirectory(snapshot => snapshot)
   const zh = locale.startsWith('zh')
@@ -135,6 +136,12 @@ export function NativeModelOptions(props: NativeModelProps) {
   const providerName = (item: ModelBridgeGroup) => item.id === 'deepseek-account' ? (zh ? 'DeepSeek 账号' : 'DeepSeek Account') : item.name
   const visibleModels = group?.models.filter(model => model.name.toLowerCase().includes(query.toLowerCase())) ?? []
   return <div ref={rootRef} data-prism-native-model="" data-model-selector-root="" onKeyDown={onKeyDown}>
+    {periodicEnabled && <button type="button" className="prism-model-periodic" disabled={busy || state.groups.length === 0}
+      onClick={() => {
+        const doc = rootRef.current?.ownerDocument
+        props.dismiss()
+        doc?.dispatchEvent(new CustomEvent('dsh:prism:open-periodic'))
+      }}>{zh ? '元素周期表 · 3D 模型键盘' : 'Periodic table · 3D model keyboard'}</button>}
     <button type="button" className="prism-model-provider" aria-expanded={providersOpen} disabled={busy}
       onClick={() => { setProvidersOpen(value => !value); setQuery('') }}>
       <span>{zh ? '供应商' : 'Provider'}</span>

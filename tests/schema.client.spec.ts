@@ -22,8 +22,8 @@ import {
 describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
   it('declares the supported visual settings plus enabled', () => {
     expect(PRISM_SETTINGS_NAMESPACE).toBe('ui-prism')
-    expect(PRISM_CORE_SCHEMA_KEYS).toHaveLength(53)
-    expect(new Set(PRISM_CORE_SCHEMA_KEYS).size).toBe(53)
+    expect(PRISM_CORE_SCHEMA_KEYS).toHaveLength(59)
+    expect(new Set(PRISM_CORE_SCHEMA_KEYS).size).toBe(59)
     for (const key of PRISM_CORE_SCHEMA_KEYS) {
       expect(Object.hasOwn(DEFAULT_PRISM_SETTINGS, key)).toBe(true)
     }
@@ -229,17 +229,15 @@ describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
     expect(expandAliasPatch({ palette: 'invalid' as never })).toEqual({})
   })
 
-  it('ignores retired layout and unimplemented lifecycle flags in persisted settings and imports', () => {
-    const retired = { sidebarStudio: 'on', autoUpdate: 'on', updateChannel: 'beta', autoArchiveOnExit: true }
-    expect(normalizePrismSettings(retired)).toEqual(DEFAULT_PRISM_SETTINGS)
-    const imported = validateImportedConfigJson(JSON.stringify({ ...retired, palette: 'warm' }))
-    expect(imported).toMatchObject({ ok: true, settings: { palette: 'warm' } })
+  it('round-trips adapted organization/update controls and rejects the host-specific database archive flag', () => {
+    const supported = { sidebarStudio: 'on', projectPartitions: 'on', periodicModelPicker: 'on', autoUpdate: 'on', updateChannel: 'beta' }
+    expect(normalizePrismSettings(supported)).toMatchObject(supported)
+    const imported = validateImportedConfigJson(JSON.stringify({ ...supported, autoArchiveOnExit: true, palette: 'warm' }))
+    expect(imported).toMatchObject({ ok: true, settings: { ...supported, palette: 'warm' } })
     if (!imported.ok) throw new Error('Expected supported palette to import')
-    for (const key of Object.keys(retired)) {
-      expect(imported.settings).not.toHaveProperty(key)
-      expect(buildSanitizedConfigExport(normalizePrismSettings(retired))).not.toHaveProperty(`settings.${key}`)
-    }
-    expect(validateImportedConfigJson(JSON.stringify(retired)).ok).toBe(false)
+    expect(imported.settings).not.toHaveProperty('autoArchiveOnExit')
+    expect(buildSanitizedConfigExport(normalizePrismSettings(supported))).toHaveProperty('settings.updateChannel', 'beta')
+    expect(validateImportedConfigJson(JSON.stringify({ autoArchiveOnExit: true })).ok).toBe(false)
   })
 
   it('defines R2-compliant scene presets with whale mascot in ultra', () => {
@@ -262,7 +260,7 @@ describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
     expect(redactSecrets('Bearer tok_12345678+sig/end=')).toBe('Bearer [REDACTED]')
 
     const exported = buildSanitizedConfigExport(DEFAULT_PRISM_SETTINGS, {
-      version: '0.1.1-rc.2',
+      version: '0.0.4',
       thought: {
         activeProfile: 'work sk-1234567890abcdef',
         profiles: [

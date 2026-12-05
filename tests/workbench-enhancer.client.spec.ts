@@ -12,6 +12,66 @@ import {
 } from '../src/theme/client/runtime/workbench-enhancer.ts'
 
 describe('ui-prism workbench enhancer', () => {
+  it('glides the clicked native conversation, forwards tail ownership once, and respects instant/reduced motion and interruption', () => {
+    document.body.innerHTML = '<div data-conversation-scroll></div><main data-conversation-scroll><button data-scroll-to-bottom data-prism-scroll-native>Bottom</button></main>'
+    const port = document.querySelector<HTMLElement>('main')!
+    const button = port.querySelector<HTMLButtonElement>('button')!
+    Object.defineProperty(port, 'scrollHeight', { configurable: true, value: 1400 })
+    Object.defineProperty(port, 'clientHeight', { configurable: true, value: 400 })
+    const native = vi.fn()
+    button.addEventListener('click', native)
+    const enhancer = new WorkbenchEnhancer(DEFAULT_PRISM_SETTINGS, 'en', document, window)
+    enhancer.attach()
+    try {
+      button.click()
+      vi.advanceTimersByTime(100)
+      expect(port.scrollTop).toBeGreaterThan(0)
+      expect(port.scrollTop).toBeLessThan(1000)
+      expect(native).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(600)
+      expect(port.scrollTop).toBe(1000)
+      expect(native).toHaveBeenCalledOnce()
+      expect(document.querySelector<HTMLElement>('div')!.scrollTop).toBe(0)
+      port.scrollTop = 0
+      button.click()
+      vi.advanceTimersByTime(100)
+      port.dispatchEvent(new Event('wheel'))
+      const stopped = port.scrollTop
+      vi.advanceTimersByTime(600)
+      expect(port.scrollTop).toBe(stopped)
+      expect(native).toHaveBeenCalledOnce()
+      document.documentElement.setAttribute('data-ag-cs-motion', 'off')
+      button.click()
+      expect(native).toHaveBeenCalledTimes(2)
+      document.documentElement.removeAttribute('data-ag-cs-motion')
+      enhancer.update({ ...DEFAULT_PRISM_SETTINGS, scrollBottomMotion: 'instant' }, 'en')
+      button.click()
+      expect(native).toHaveBeenCalledTimes(3)
+    } finally { enhancer.destroy(); document.documentElement.removeAttribute('data-ag-cs-motion') }
+  })
+  it('updates the actual native Lexical placeholder without touching draft nodes and restores newer host values', () => {
+    document.body.innerHTML = '<div data-composer-card><div contenteditable="true" data-composer-input data-placeholder="Host hint" aria-label="Host hint"><p>Keep my draft</p></div><div data-composer-placeholder>Host hint</div></div>'
+    const input = document.querySelector<HTMLElement>('[data-composer-input]')!
+    const paragraph = input.firstElementChild
+    const placeholder = document.querySelector<HTMLElement>('[data-composer-placeholder]')!
+    const enhancer = new WorkbenchEnhancer({ ...DEFAULT_PRISM_SETTINGS, placeholderStyle: 'studio' }, 'en', document, window)
+    try {
+      enhancer.attach()
+      expect(placeholder.textContent).not.toBe('Host hint')
+      expect(input.getAttribute('data-placeholder')).toBe(placeholder.textContent)
+      expect(input.firstElementChild).toBe(paragraph)
+      expect(input.textContent).toBe('Keep my draft')
+      enhancer.update(DEFAULT_PRISM_SETTINGS, 'en')
+      expect(placeholder.textContent).toBe('Host hint')
+      expect(input.getAttribute('aria-label')).toBe('Host hint')
+      enhancer.update({ ...DEFAULT_PRISM_SETTINGS, placeholderStyle: 'studio' }, 'en')
+      placeholder.textContent = 'New host hint'
+      input.setAttribute('aria-label', 'New host hint')
+      enhancer.destroy()
+      expect(placeholder.textContent).toBe('New host hint')
+      expect(input.getAttribute('aria-label')).toBe('New host hint')
+    } finally { enhancer.destroy() }
+  })
   beforeEach(() => {
     vi.useFakeTimers()
     document.body.replaceChildren()

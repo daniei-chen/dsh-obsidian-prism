@@ -1,6 +1,12 @@
 /* The native shell owns both sidebars and their browser/file/terminal entries. */
 [data-prism-release-sections] > [data-prism-release-first] { order: -1; }
 [data-prism-native-release] [data-prism-plugin-card] { box-shadow: 0 2px 12px #00000003; }
+html[data-ag-cs-style] [data-plugin-detail="dsh-obsidian-prism"] { font-family: var(--dsw-font-family, 'Segoe UI', 'Microsoft YaHei UI', system-ui, sans-serif); }
+html[data-ag-cs-style] [data-plugin-detail="dsh-obsidian-prism"] h1,
+html[data-ag-cs-style] [data-plugin-detail="dsh-obsidian-prism"] h2 { letter-spacing: -.025em; line-height: 1.5; }
+html[data-ag-cs-style] [data-plugin-detail="dsh-obsidian-prism"] [data-plugin-rows],
+html[data-ag-cs-style] [data-plugin-detail="dsh-obsidian-prism"] [data-plugin-source] { border: 1px solid var(--dsw-alias-border-l2); border-radius: 14px; padding: 18px; }
+html[data-ag-cs-style] [data-plugin-detail="dsh-obsidian-prism"] [data-plugin-source] code { display: inline-block; max-width: 100%; overflow-wrap: anywhere; white-space: normal; vertical-align: middle; }
 .prism-native-frame { position: relative; display: flex; flex: 1; width: 100%; min-width: 0; min-height: 0; }
 .prism-native-greeting { position: absolute; inset: 45% 20px auto; display: flex; align-items: center; justify-content: center; gap: 10px; pointer-events: none; transform: translateY(-50%); z-index: 2; color: var(--dsw-alias-label-primary); }
 .prism-native-greeting h1 { margin: 0; font-size: clamp(20px, 2.2vw, 28px); line-height: 1.35; font-weight: 550; letter-spacing: -.035em; white-space: nowrap; }
@@ -11,13 +17,24 @@ html[data-ag-cs-style][data-ag-prism-native] [data-composer-seat] { padding-bott
 html[data-ag-cs-style][data-ag-prism-native] [data-phase="hero"] [data-composer-seat] { margin-top: auto; padding-top: 64px; flex: 0 0 auto; }
 html[data-ag-cs-style][data-ag-prism-native] [data-prism-home-stack] { width: 100%; max-width: 760px; min-width: 0; margin: 0 auto; padding: 0; transform: none; }
 html[data-ag-cs-style][data-ag-prism-native] [data-slot="conversation.composer.bar"] > div { min-width: 0; }
-html[data-ag-cs-style][data-ag-prism-native] [data-composer-dock] { display: none; }
+html[data-ag-cs-style][data-ag-prism-native] [data-composer-dock]:not(:has([data-ag-cs-home-seat])) { display: none; }
+html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-home="off"] [data-prism-home-heading] { display: none; }
 html[data-ag-cs-style][data-ag-prism-native] [data-prism-tab-row] { position: absolute; width: calc(var(--prism-native-view-count, 12) * 120px + 48px); height: 1px; overflow: hidden; clip-path: inset(100%); opacity: 0; pointer-events: none; padding: 0; margin: 0; }
 html[data-ag-cs-style][data-ag-prism-native] header[data-prism-compact-header] { min-height: 46px; padding-bottom: 6px; border-bottom-color: color-mix(in srgb, var(--dsw-alias-label-primary) 4%, transparent); }
 html[data-ag-cs-style][data-ag-prism-native] [data-conversation-content] { min-width: 0; min-height: 0; }
 html[data-ag-cs-style][data-ag-prism-native] [data-composer-card] { container-type: inline-size; }
+/* DS Bot changes the hero stack to width:auto!important. Size containment then
+   removes the empty editor's intrinsic width and its auto margins collapse it.
+   Keep its own row/voice layout, with a width supplied by the native seat. */
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-home-stack]:has([data-bt-composer]) { width: 100% !important; max-width: 1024px; box-sizing: border-box; }
+html[data-ag-cs-style][data-ag-prism-native] [data-bt-slot="conversation.composer.bar"] > div { width: 100%; box-sizing: border-box; }
+html[data-ag-cs-style][data-ag-prism-native] [data-composer-card][data-bt-composer] { width: 100%; min-width: 0; }
+/* DS Bot owns model/voice controls and intentionally omits native run metrics. */
+html[data-ag-cs-style][data-ag-prism-native] [data-bt-composer] [data-prism-usage-mode] { display: none; }
 html[data-ag-cs-style][data-ag-prism-native] [data-composer-card] > [data-ag-cs-composer-footer] { height: auto; min-height: 30px; flex-wrap: wrap; row-gap: 4px; }
 html[data-ag-cs-style][data-ag-prism-native] [data-ag-cs-composer-footer] > div { min-width: 0; }
+/* Native model/access triggers carry their own high-specificity focus shadow. */
+html[data-ag-cs-style][data-ag-prism-native] [data-composer-card] button[aria-haspopup="menu"]:focus-visible { box-shadow: none !important; outline: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 32%, transparent); outline-offset: 2px; }
 html[data-ag-cs-style][data-ag-prism-native] [data-prism-turn-mark]::before { width: 5px; height: 5px; border-radius: 50%; transform: translateY(-50%); background: var(--dsw-alias-label-tertiary); opacity: .55; transition: opacity .18s ease, background-color .18s ease, box-shadow .18s ease; }
 html[data-ag-cs-style][data-ag-prism-native] [data-prism-turn-mark][aria-current="true"]::before,
 html[data-ag-cs-style][data-ag-prism-native] [data-prism-turn-mark]:hover::before { background: var(--ag-cs-accent, #669df6); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ag-cs-accent, #669df6) 14%, transparent); opacity: 1; }
@@ -29,8 +46,10 @@ html[data-ag-cs-style][data-ag-prism-native] [data-prism-turn-mark]::before { le
 .prism-round-rail button::before { content: ''; position: absolute; top: 50%; right: 0; }
 html[data-ag-cs-style][data-ag-prism-native] [data-prism-usage-mode="compact"] [data-ag-prism-inline-telemetry] { display: none; }
 /* Neutral light chrome: only a small luminance difference separates project navigation. */
-html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] { --ag-cs-sidebar-surface: #fcfcfc; --dsw-alias-bg-base: #fff; --dsw-specific-sidebar-fill: #fff; --prism-native-divider: #f5f5f5; }
-html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] :is([data-phase="active"], [data-phase="hero"]) { background-color: #fff; }
+html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] { --prism-native-main-surface: #fff; --ag-cs-sidebar-surface: #fcfcfc; --dsw-alias-bg-base: #fff; --dsw-specific-sidebar-fill: #fff; --prism-native-divider: #f5f5f5; }
+html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"][data-ag-cs-palette="warm"],
+html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"][data-ag-cs-palette="obsidian"][data-ag-cs-light-preset="alabaster"] { --prism-native-main-surface: #fcfbf7; --ag-cs-sidebar-surface: #f8f7f3; }
+html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] :is([data-phase="active"], [data-phase="hero"]) { background-color: var(--prism-native-main-surface); }
 html[data-ag-cs-style][data-ag-prism-native] :is([data-phase="active"], [data-phase="hero"]) [data-conversation-content] { background-color: transparent; }
 html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] header[data-prism-compact-header] { background-color: #fff; border-bottom-color: var(--prism-native-divider); }
 html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] :is([data-sidebar-root], [data-prism-sidebar-column]) { --dsw-specific-sidebar-fill: var(--ag-cs-sidebar-surface); background-color: var(--ag-cs-sidebar-surface); border-right-color: var(--prism-native-divider); }
@@ -50,6 +69,13 @@ html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] [data-mes
 /* Dim only the glyphs in an existing conversation. The co-mounted horizon
    and the upstream liftoff burst keep their own opacity. */
 html[data-ag-cs-style][data-ag-prism-native] .ag-cs-ripple-host[data-ripple-mode="conv"] .ag-cs-ripple-canvas { opacity: .18; filter: blur(.5px); }
+/* The official renderer reads these two inks for its alternating dot/code fills.
+   Keep its atlas, timing and click-to-play behavior; lift only the canvas above
+   the opaque native surface so the animation can actually be seen. */
+html[data-ag-cs-style][data-ag-prism-native] canvas[data-home-whale] { z-index: 0; opacity: .38; color: var(--dsw-alias-brand-primary); --home-whale-code-ink: var(--dsw-alias-brand-primary); filter: none; }
+html[data-ag-cs-style][data-ag-prism-native] .prism-native-frame { z-index: 1; }
+html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="dark"] canvas[data-home-whale] { opacity: .3; }
+html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-motion="off"] canvas[data-home-whale] { display: none; }
 html[data-ag-cs-style][data-ag-prism-native] [data-turn-process] { width: fit-content; height: 28px; padding-bottom: 0; border-bottom: 0; font-family: inherit; font-size: 14px; font-weight: 400; color: var(--dsw-alias-label-tertiary); }
 html[data-ag-cs-style][data-ag-prism-native] [data-turn-process] span { font-family: inherit; font-size: inherit; font-weight: inherit; line-height: inherit; }
 html[data-ag-cs-style][data-ag-prism-native] [data-turn-process] svg { transform: rotate(-90deg); margin-left: 5px; width: 12px; height: 12px; }
@@ -62,8 +88,14 @@ html[data-ag-cs-style][data-ag-prism-native] [data-row-key^="session:"]:has([dat
 /* Chat context stays in the native request/trace; the transcript only shows human-facing work. */
 html[data-ag-cs-style][data-ag-prism-native] [data-prism-conversation-surface] { position: relative; isolation: isolate; }
 html[data-ag-cs-style][data-ag-prism-native] [data-phase="active"] { background-color: transparent !important; }
-html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] [data-prism-conversation-surface] { background-color: #fff; }
+html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] [data-prism-conversation-surface] { background-color: var(--prism-native-main-surface); }
 html[data-ag-cs-style][data-ag-prism-native] [data-slot="main.conversation"] { --ag-cs-conv-resting-image: inherit; --ag-cs-conv-resting-size: inherit; }
+html[data-ag-cs-style][data-ag-prism-native][data-ag-prism-wallpaper="on"] [data-prism-conversation-surface] { background-color: transparent; }
+html[data-ag-cs-style][data-ag-prism-native][data-ag-prism-wallpaper="on"] [data-phase="hero"] { background-color: transparent; }
+html[data-ag-cs-style][data-ag-prism-native][data-ag-prism-wallpaper="on"] [data-conversation-content] {
+  background-color: color-mix(in srgb, var(--prism-native-main-surface, var(--dsw-alias-bg-base)) var(--ag-prism-wp-conv-scrim, 0%), transparent);
+}
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-conversation-surface] > .ag-prism-wallpaper-root { position: absolute; }
 html[data-ag-cs-style][data-ag-prism-native] [data-chat-flow-kind="context"],
 html[data-ag-cs-style][data-ag-prism-native] [data-process-activity="context"],
 html[data-ag-cs-style][data-ag-prism-native] [data-chat-running] > span[aria-hidden="true"] { display: none; }
@@ -81,9 +113,12 @@ html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-new-session][data-ag-
 html[data-ag-cs-style][data-ag-prism-native] [data-prism-nav-scrollport] { margin-top: 0; padding-top: 0; }
 html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-new-session]:hover { background: var(--dsw-alias-interactive-bg-hover); }
 html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-root] [data-row-key^="session:"] { border-radius: 9px; min-height: 30px; }
+html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-sidebar="on"][data-ag-cs-sidebar-compact="on"] [data-sidebar-root] [data-row-key^="session:"] { min-height: 24px; padding-block: 2px; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-nav-scrollport] nav > [hidden][inert] { display: none !important; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-nav-scrollport] nav > .ag-cs-sb-more-btn { margin: 2px 10px; min-height: 30px; background: transparent; border: 0; border-radius: 8px; color: var(--dsw-alias-label-secondary); text-align: start; font: inherit; font-size: 12px; cursor: pointer; }
 html[data-ag-cs-style][data-ag-prism-native] [data-prism-session-leading] { display: none; }
 html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-root] [data-row-key^="session:"] { padding-inline-start: calc(12px + var(--dsh-workspace-indent, 0px)); gap: 6px; }
-html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"][data-ag-cs-sidebar] [data-sidebar-root] [data-row-key^="session:"][aria-selected="true"] { background: #fff; background-color: #fff !important; background-image: none !important; box-shadow: 0 1px 5px #00000008 !important; border-color: #efefef; }
+html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"][data-ag-cs-sidebar="on"] [data-sidebar-root] [data-row-key^="session:"][aria-selected="true"] { background: #fff; background-color: #fff !important; background-image: none !important; box-shadow: 0 1px 5px #00000008 !important; border-color: #efefef; }
 /* The expanded native tools guide uses the same white, flat navigation language. */
 html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] [data-prism-guide-surface] { background: #fff; }
 html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-right-guide] { align-items: stretch; justify-content: flex-start; gap: 4px; width: min(480px, calc(100% - 48px)); margin: 64px auto 24px; padding: 0; }
@@ -115,6 +150,9 @@ html[data-ag-cs-style][data-ag-prism-native] [data-prism-permission-menu] [role=
 html[data-ag-cs-style][data-ag-prism-native] [data-prism-permission-unavailable] button { justify-content: space-between; gap: 10px; padding-inline: 32px 10px; }
 html[data-ag-cs-style][data-ag-prism-native] [data-prism-permission-unavailable] small { font-size: 10px; color: var(--dsw-alias-label-tertiary); }
 html[data-ag-cs-style][data-ag-prism-native] .ag-cs-mascot-stage { z-index: 1000; }
+/* Keep the native return control clickable above resting companion hit boxes.
+   Composer menus are portal-owned and retain their higher shell layer. */
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-tail-slot] { z-index: 10; }
 .prism-seasonal-overlay { position: absolute; inset: 0; z-index: 2; pointer-events: none !important; contain: layout; }
 .prism-seasonal-overlay > canvas { position: absolute; left: -16px; top: -101px; display: block; pointer-events: none !important; }
 /* Raise the existing playground's stacking context only for composer popups.

@@ -24,7 +24,7 @@ const savedSuggester = { ok: true, profiles: [profileA, profileB], activeProfile
 const savedWallpaper = { ok: true, enabled: false, mediaPath: 'D:/saved.png', mediaType: 'image', opacity: 0.28, blurPx: 4, dimOverlay: 0.45, fit: 'cover', pauseOnBlur: true }
 const t = (key: Parameters<typeof translatePrism>[1]): string => translatePrism('en', key)
 
-function mountSettings(manualHydration = false, withImport = false, telemetryModule: 'auto' | 'on' | 'off' = 'auto') {
+function mountSettings(manualHydration = false, withImport = false, telemetryModule: 'auto' | 'on' | 'off' = 'auto', nativeHost = false) {
   const lane = createPrismSettingsMutationLane()
   lanes.push(lane)
   const instance = createPrismStore().create()
@@ -49,6 +49,7 @@ function mountSettings(manualHydration = false, withImport = false, telemetryMod
   vi.stubGlobal('fetch', fetchMock)
   const resetDefaults = vi.fn(async () => {})
   const props = {
+    nativeHost,
     runSettingsOperation: lane.run,
     ...lane.revisions,
     useStore: (<T,>(select: (state: ReturnType<typeof instance.store.getSnapshot>) => T) => select(instance.store.getSnapshot())) as never,
@@ -96,6 +97,25 @@ afterEach(() => {
 })
 
 describe('Prism settings response ordering', () => {
+  it('reads the native revision before an immediate wallpaper save when initial settings hydration is still pending', async () => {
+    const fixture = mountSettings(true, false, 'auto', true)
+    betaTab()
+    await waitFor(() => { expect(fixture.requests.some(request => request.route.includes('/wallpaper/'))).toBe(true) })
+    const before = fixture.requests.filter(request => request.route.includes('/wallpaper/')).length
+    fireEvent.change(wallpaperPath(), { target: { value: 'D:/new-native.png' } })
+    applyWallpaper()
+    await waitFor(() => { expect(fixture.requests.filter(request => request.route.includes('/wallpaper/'))).toHaveLength(before + 1) })
+    const fresh = fixture.requests.filter(request => request.route.includes('/wallpaper/')).at(-1)!
+    expect(fresh.action).toBe('get-config')
+    expect(fixture.mutations()).toHaveLength(0)
+    await settle(fresh, { ...savedWallpaper, revision: 'native-first' })
+    await waitFor(() => { expect(fixture.mutations()).toHaveLength(1) })
+    expect(fixture.mutations()[0]!.params.expectedRevision).toBe('native-first')
+    expect(fixture.mutations()[0]!.params.mediaPath).toBe('D:/new-native.png')
+    await settle(fixture.mutations()[0]!, { ...savedWallpaper, mediaPath: 'D:/new-native.png', revision: 'native-saved' })
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
   it('rejects a stale translation draft after peer hydration, preserves it and retries only on a new Save', async () => {
     const fixture = mountSettings(true)
     thoughtTab()

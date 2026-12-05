@@ -3,6 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ThoughtTranslatorController } from '../src/theme/client/runtime/thought-translator.ts'
 
 describe('ThoughtTranslatorController', () => {
+  it('translates native titles and respects a newer host title when disabled', async () => {
+    document.body.innerHTML = '<div data-row-key="session:a"><span></span><span>Native title</span><span>1H</span></div>'
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ ok: true, translatedText: '译文标题' })))
+    ctrl = new ThoughtTranslatorController({ mode: 'machine', trigger: 'expand', view: 'immersive', translateToolSummaries: false, translateTitles: true, localeCode: 'zh-CN' })
+    const title = document.querySelector<HTMLElement>('[data-row-key] > span:nth-child(2)')!
+    await vi.waitFor(() => { expect(title.textContent).toBe('译文标题') })
+    title.textContent = 'New native title'
+    ctrl.configure({ translateTitles: false })
+    expect(title.textContent).toBe('New native title')
+  })
   let ctrl: ThoughtTranslatorController | null = null
 
   beforeEach(() => {

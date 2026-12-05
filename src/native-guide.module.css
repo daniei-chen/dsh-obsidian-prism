@@ -1,9 +1,12 @@
 .root { container-type: inline-size; display: flex; min-height: 100%; width: 100%; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font-family: var(--dsw-font-family, 'Segoe UI', 'Microsoft YaHei UI', system-ui, sans-serif); overflow: auto; }
 .content { box-sizing: border-box; width: min(100%, 640px); margin: clamp(60px, 23vh, 320px) auto auto; padding: 0 32px 48px; }
 .search { display: flex; align-items: center; gap: 10px; height: 50px; border: 1px solid var(--dsw-alias-border-l3, #eee); border-radius: 999px; padding: 0 17px; margin: 0 0 32px; box-shadow: 0 3px 16px #00000005; color: var(--dsw-alias-label-tertiary); background: var(--dsw-alias-bg-base); }
-.search:focus-within { outline: 2px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 40%, transparent); outline-offset: 1px; }
+.root .search:focus-within { outline: none; border-color: var(--dsw-alias-border-l2); }
 .search input { min-width: 0; width: 100%; border: 0; outline: 0; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; }
 .search input::placeholder { color: var(--dsw-alias-label-tertiary); }
+/* Native focus resets otherwise add a second rectangular ring inside the pill. */
+.root .search input:focus, .root .search input:focus-visible { outline: none !important; box-shadow: none !important; }
+.root .search:has(input:focus-visible) { outline: 1px solid var(--dsw-alias-label-tertiary); outline-offset: 3px; }
 .search svg { flex: none; }
 .heading { display: flex; align-items: center; justify-content: space-between; margin: 0 0 14px; color: var(--dsw-alias-label-secondary); }
 .heading h2 { margin: 0; font-size: 13px; font-weight: 500; }

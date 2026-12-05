@@ -107,10 +107,11 @@ try {
     await card.waitFor({ state: 'visible' })
     const geometry = await card.evaluate(element => {
       const rect = element.getBoundingClientRect()
-      return { width: rect.width, height: rect.height, left: rect.left, right: rect.right,
+      return { metric: element.getAttribute('data-prism-metric'), width: rect.width, height: rect.height, left: rect.left, right: rect.right,
         gap: document.querySelector('[data-composer-card]').getBoundingClientRect().top - rect.bottom }
     })
-    assert.ok(geometry.width <= 234 && geometry.height <= 186)
+    const context = geometry.metric === 'context'
+    assert.ok(geometry.width <= (context ? 286 : 234) && geometry.height <= (context ? 218 : 186))
     assert.ok(geometry.left >= 0 && geometry.right <= 1441 && Math.abs(geometry.gap - 8) <= 1)
     await page.keyboard.press('Escape'); await card.waitFor({ state: 'detached' })
     if (cycles % 12 === 0) {

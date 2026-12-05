@@ -5,6 +5,7 @@
  */
 
 import z from '@deepseek-ai/schemastery'
+import { PRISM_RELEASE } from './prism-release.ts'
 import {
   CHAT_FONT_PRESETS, CODE_FONT_PRESETS, sanitizeCustomFontInput,
   type ChatFontPreset, type CodeFontPreset,
@@ -266,6 +267,12 @@ export const PRISM_CORE_SCHEMA_KEYS = [
   'effortSliderModule',
   'effortSliderMaterial',
   'effortMemory',
+  'periodicModelPicker',
+  'projectPartitions',
+  'sidebarStudio',
+  'organizationJson',
+  'autoUpdate',
+  'updateChannel',
   'omniModule',
   'linkTarget',
   'pollIntervalMs',
@@ -373,7 +380,15 @@ export interface PrismSettings {
   effortSliderMaterial: PrismEffortSliderMaterial
   /** Persist per-model reasoning effort memory. */
   effortMemory: PrismOnOff
-  /** Renderer used by the live model-catalog picker. */
+  /** Opt-in background installation through the native manager, while idle. */
+  autoUpdate: PrismOnOff
+  updateChannel: 'stable' | 'beta'
+  /** On-demand upstream periodic model keyboard. */
+  periodicModelPicker: PrismOnOff
+  projectPartitions: PrismOnOff
+  sidebarStudio: PrismOnOff
+  /** Native profile-owned partition and Chat organization, validated again by its controller. */
+  organizationJson: string
   /** Omni bare URL / file side-pane viewer. */
   omniModule: PrismOnOff
   /** Omni link target (`builtin`, `external`). */
@@ -437,6 +452,12 @@ export const DEFAULT_PRISM_SETTINGS: Readonly<PrismSettings> = Object.freeze({
   effortSliderModule: 'auto',
   effortSliderMaterial: 'starfield',
   effortMemory: 'on',
+  periodicModelPicker: 'off',
+  projectPartitions: 'off',
+  sidebarStudio: 'off',
+  organizationJson: '{}',
+  autoUpdate: 'off',
+  updateChannel: 'stable',
   omniModule: 'on',
   linkTarget: 'builtin',
   pollIntervalMs: 2500,
@@ -537,6 +558,12 @@ export const PrismSettingsSchema: z<PrismSettings> = z.object({
   effortSliderModule: z.union([...PRISM_AUTO_MODES]).default(DEFAULT_PRISM_SETTINGS.effortSliderModule),
   effortSliderMaterial: z.union([...PRISM_EFFORT_SLIDER_MATERIALS]).default(DEFAULT_PRISM_SETTINGS.effortSliderMaterial),
   effortMemory: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.effortMemory),
+  periodicModelPicker: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.periodicModelPicker),
+  projectPartitions: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.projectPartitions),
+  sidebarStudio: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.sidebarStudio),
+  organizationJson: z.string().default(DEFAULT_PRISM_SETTINGS.organizationJson),
+  autoUpdate: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.autoUpdate),
+  updateChannel: z.union(['stable', 'beta']).default(DEFAULT_PRISM_SETTINGS.updateChannel),
   omniModule: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.omniModule),
   linkTarget: z.union([...PRISM_LINK_TARGETS]).default(DEFAULT_PRISM_SETTINGS.linkTarget),
   pollIntervalMs: z.number().min(500).max(60000).default(DEFAULT_PRISM_SETTINGS.pollIntervalMs),
@@ -655,6 +682,10 @@ export function sanitizePrismKeyVal<K extends keyof PrismSettings>(
     case 'composer':
     case 'sidebar':
     case 'sidebarNavFold':
+    case 'autoUpdate':
+    case 'projectPartitions':
+    case 'sidebarStudio':
+    case 'periodicModelPicker':
     case 'effortMemory':
     case 'omniModule':
       return coerceOnOff(val) as PrismSettings[K] | undefined
@@ -698,6 +729,11 @@ export function sanitizePrismKeyVal<K extends keyof PrismSettings>(
       return oneOf(val, PRISM_EFFORT_SLIDER_MATERIALS) as PrismSettings[K] | undefined
     case 'telemetryQuotaMode':
       return oneOf(val, PRISM_TELEMETRY_QUOTA_MODES) as PrismSettings[K] | undefined
+    case 'organizationJson':
+      if (typeof val !== 'string' || val.length > 262144) return undefined
+      try { const parsed = JSON.parse(val); return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? val as PrismSettings[K] : undefined } catch { return undefined }
+    case 'updateChannel':
+      return oneOf(val, ['stable', 'beta']) as PrismSettings[K] | undefined
     case 'linkTarget':
       return oneOf(val, PRISM_LINK_TARGETS) as PrismSettings[K] | undefined
     case 'pollIntervalMs': {
@@ -873,7 +909,7 @@ export function buildSanitizedConfigExport(
   const cleanSettings = normalizePrismSettings(settings)
   const payload: PrismConfigExport = {
     schema: 'obsidian-prism-config-v1',
-    version: options?.version ?? '0.1.1-rc.2',
+    version: options?.version ?? PRISM_RELEASE.slice(1),
     exportedAt: new Date().toISOString(),
     settings: cleanSettings,
   }

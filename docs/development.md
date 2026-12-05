@@ -12,7 +12,7 @@ pnpm run check
 pnpm pack
 ```
 
-`check` validates the core settings, schema, release and layout types, runs the plugin tests, builds both entries and seven deferred chunks, and checks package registrations and documentation links. Browser adapters are compiled by esbuild and verified with the installed-host acceptance below. The generated `lib/` and `.tgz` files remain ignored by Git.
+`check` validates the core settings, schema, release and layout types, runs the plugin tests, builds both entries and eight deferred chunks, and checks package registrations and documentation links. Browser adapters are compiled by esbuild and verified with the installed-host acceptance below. The generated `lib/` and `.tgz` files remain ignored by Git.
 
 ## Source layout
 
@@ -35,7 +35,7 @@ Install the generated tarball into an isolated Harness `web` profile and run tha
 pnpm exec playwright install chromium
 ```
 
-Set `PRISM_PROBE_URL` to that fixture's authenticated loopback URL, optionally set `PRISM_PROBE_OUTPUT` to a screenshot directory, then run `pnpm run test:native`. All native runners accept only isolated ports 5189/5193. Do not use an everyday desktop profile on those ports.
+Set `PRISM_PROBE_URL` to that fixture's authenticated loopback URL, optionally set `PRISM_PROBE_OUTPUT` to a screenshot directory, then run `pnpm run test:native`. Ordinary native runners accept only isolated ports 5189/5193. The separate DS Bot runner accepts only 5194. Do not use an everyday desktop profile on those ports.
 
 Seasonal acceptance fixes the browser's date inside the original official
 holiday window, leaving animation time and the Host clock unchanged. It also
@@ -49,6 +49,34 @@ both saved link destinations, title-row colors and the 390px layout. It accepts
 only isolated 5189/5193 ports. Enable the shipped `ui-sidebar-browser` row in
 this fixture; Web leaves it off by default, while Desktop supplies the browser.
 The test starts its own local website and makes no model requests.
+
+`pnpm run test:native:settings` exercises the native settings form, all segmented
+choices, real compact-row and placeholder changes, home layouts, the original
+whale's painted pixels, translation, nine locales and native font presets.
+`pnpm run test:native:controls` supplements it with all companion and habitat
+choices, scene presets, seasonal teardown, custom fonts and JSON download/import.
+The controls and scroll runners need a synthetic chat titled
+`Prism local content acceptance.` with the long-code fixture below.
+
+`pnpm run test:native:adaptation` checks the original periodic keyboard against
+the native catalog, actual keyboard selection, channel persistence, project
+partitions and isolated Chat permissions. `pnpm run test:native:dsbot` requires
+DS Bot 0.4.7 in a separate synthetic profile; it creates a test Bot and checks
+new/draft/empty/narrow input geometry, native voice controls and visible pets.
+`pnpm run test:browser:context` bundles the real telemetry component with explicit
+synthetic samples, then checks upstream WebGL water, moving whale/spout, dark
+appearance, exact motion-off pixels, zero/unknown/critical capacity and disposal.
+
+`pnpm run test:native:services` creates real local PNG/WebM fixtures outside
+the checkout and verifies wallpaper placement, media controls, reload/re-enable,
+peer-window configuration and Lexical prediction acceptance. Only prediction
+output is intercepted. `pnpm run test:native:scroll` checks actual smooth/instant
+tail navigation, wheel interruption, native follow ownership and Studio focus
+return. Run these settings-mutating suites **sequentially per profile**; independent
+profiles may run in parallel. Their changes are confined to the synthetic profile.
+
+See [adaptation status](adaptation.md) for the upstream comparison and the
+difference between a saved choice, an observed runtime effect and an unported feature.
 
 `pnpm run test:native:resilience` checks first paint against an opposing OS
 theme with client modules blocked, snow/card/pet layering with composer

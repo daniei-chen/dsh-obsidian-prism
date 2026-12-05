@@ -22,6 +22,7 @@ import {
   sanitizeCustomFontInput,
 } from '../../shared/fonts.ts'
 import { translatePrism, type PrismI18nKey } from '../../shared/i18n.ts'
+import { PRISM_RELEASE } from '../../shared/prism-release.ts'
 import {
   MAX_CONFIG_IMPORT_BYTES,
   PRISM_LANGUAGES,
@@ -49,6 +50,8 @@ import css from './PrismSettings.module.css'
 
 /** Injected business callbacks for {@link PrismSettingsSection}. */
 export interface PrismSettingsInjected extends PrismSettingsRevisionCallbacks {
+  /** The native catalog does not provide Antigravity quota data. */
+  nativeHost?: boolean | undefined
   /** Live native Harness theme preference supplied by the theme service. */
   hostThemePreference?: string | undefined
   /** Change the native theme preference without writing Prism settings. */
@@ -151,13 +154,14 @@ interface WallpaperRpcState {
   opacity?: number
   blurPx?: number
   dimOverlay?: number
+  convOverlay?: number | null
   fit?: 'cover' | 'contain'
   pauseOnBlur?: boolean
   error?: string
 }
 
 type SuggesterConfigPatch = Pick<SuggesterRpcState, 'enabled' | 'ttlMinutes' | 'activeProfileId'> & { profileId?: string; model?: string }
-type WallpaperConfigPatch = Pick<WallpaperRpcState, 'enabled' | 'mediaPath' | 'opacity' | 'blurPx' | 'dimOverlay' | 'fit' | 'pauseOnBlur'>
+type WallpaperConfigPatch = Pick<WallpaperRpcState, 'enabled' | 'mediaPath' | 'opacity' | 'blurPx' | 'dimOverlay' | 'convOverlay' | 'fit' | 'pauseOnBlur'>
 type SettingsArea = 'thought' | 'suggester' | 'wallpaper' | 'config' | 'beta'
 type SettingsTicket = Partial<Record<SettingsArea, { version: number; operation: number }>>
 type BetaArea = 'suggester' | 'wallpaper'
@@ -212,6 +216,7 @@ const PROXY_SYNTAX_RE = /^(?:https?|socks5h?):\/\/[^\s/$.?#].[^\s]*$/i
  */
 export function PrismSettingsSection({
   useStore,
+  nativeHost = false,
   pluginVersion,
   pluginUpdates,
   hostThemePreference,
@@ -278,6 +283,7 @@ export function PrismSettingsSection({
   const [wallpaperOpacity, setWallpaperOpacity] = useState(0.28)
   const [wallpaperBlur, setWallpaperBlur] = useState(4)
   const [wallpaperDim, setWallpaperDim] = useState(0.45)
+  const [wallpaperConvOverlay, setWallpaperConvOverlay] = useState<number | null>(null)
   const [wallpaperFit, setWallpaperFit] = useState<'cover' | 'contain'>('cover')
   const [wallpaperPauseOnBlur, setWallpaperPauseOnBlur] = useState(true)
   const [betaWbStatus, setBetaWbStatus] = useState<string | { error: string } | null>(null)
@@ -311,6 +317,21 @@ export function PrismSettingsSection({
 
   const show = (id: Exclude<TabId, 'all'>): boolean => tab === id || tab === 'all'
   const t = (key: PrismI18nKey): string => translatePrism(locale, key)
+
+  const revisionForWrite = async (area: PrismServiceArea, baseline: PrismServiceRevisionBaseline, signal: AbortSignal): Promise<string> => {
+    const revisions = operations.current.revisions
+    // The native gateway always supplies revisions; retained embedded hosts can
+    // still use the older unversioned service contract.
+    if (nativeHost && revisions.capture(area).revision === '') {
+      const generation = revisions.beginRead(area)
+      const state = await callPrismApi<{ ok?: boolean; revision?: string }>(`/prism-api/${area}/rpc`, {
+        body: { action: 'get-config' }, signal,
+      })
+      signal.throwIfAborted()
+      if (state.ok !== true || !state.revision || !revisions.acceptRead(area, generation, state.revision)) throw new Error(t('operationError'))
+    }
+    return revisions.beginWrite(area, baseline)
+  }
 
   const persistSetting = (persist: () => void | Promise<void>): void => {
     const version = ++saveFeedbackVersion.current
@@ -452,6 +473,7 @@ export function PrismSettingsSection({
     if (typeof res.translateToolSummaries !== 'boolean' && typeof res.translateTitles !== 'boolean') return
     window.dispatchEvent(new CustomEvent('dsh:prism:thought-config', {
       detail: {
+        revision: res.revision,
         ...(typeof res.translateToolSummaries === 'boolean' ? { translateToolSummaries: res.translateToolSummaries } : {}),
         ...(typeof res.translateTitles === 'boolean' ? { translateTitles: res.translateTitles } : {}),
       },
@@ -593,7 +615,7 @@ export function PrismSettingsSection({
       if (isCurrent(ticket, 'thought')) setThoughtWbStatus({ error, conflict })
     }
     enqueueOperation(['thought'], async (ticket, signal) => {
-      const expectedRevision = revisions.beginWrite('thought', baseline)
+      const expectedRevision = await revisionForWrite('thought', baseline, signal)
       const upsert = params.upsertProfile as Record<string, unknown> | undefined
       const payload = upsert !== undefined && options.profile?.id
         ? { ...params, upsertProfile: { ...upsert, id: options.profile.id } }
@@ -695,7 +717,7 @@ export function PrismSettingsSection({
 
   const applyWallpaperRpcState = (res: WallpaperRpcState, snapshot?: BetaSnapshot): void => {
     const confirmed = { ...operations.current.confirmedWallpaper }
-    for (const key of ['enabled', 'mediaPath', 'path', 'mediaType', 'opacity', 'blurPx', 'dimOverlay', 'fit', 'pauseOnBlur'] as const) {
+    for (const key of ['enabled', 'mediaPath', 'path', 'mediaType', 'opacity', 'blurPx', 'dimOverlay', 'convOverlay', 'fit', 'pauseOnBlur'] as const) {
       const field = key === 'path' || key === 'mediaType' ? 'mediaPath' : key
       if (res[key] !== undefined && isFreshBetaField('wallpaper', field, snapshot)) Object.assign(confirmed, { [key]: res[key] })
     }
@@ -706,6 +728,7 @@ export function PrismSettingsSection({
     if (typeof res.opacity === 'number' && Number.isFinite(res.opacity) && canApplyBetaField('wallpaper', 'opacity', snapshot)) setWallpaperOpacity(res.opacity)
     if (typeof res.blurPx === 'number' && Number.isFinite(res.blurPx) && canApplyBetaField('wallpaper', 'blurPx', snapshot)) setWallpaperBlur(res.blurPx)
     if (typeof res.dimOverlay === 'number' && Number.isFinite(res.dimOverlay) && canApplyBetaField('wallpaper', 'dimOverlay', snapshot)) setWallpaperDim(res.dimOverlay)
+    if ((res.convOverlay === null || typeof res.convOverlay === 'number' && Number.isFinite(res.convOverlay)) && canApplyBetaField('wallpaper', 'convOverlay', snapshot)) setWallpaperConvOverlay(res.convOverlay)
     if ((res.fit === 'cover' || res.fit === 'contain') && canApplyBetaField('wallpaper', 'fit', snapshot)) setWallpaperFit(res.fit)
     if (typeof res.pauseOnBlur === 'boolean' && canApplyBetaField('wallpaper', 'pauseOnBlur', snapshot)) setWallpaperPauseOnBlur(res.pauseOnBlur)
   }
@@ -720,6 +743,7 @@ export function PrismSettingsSection({
     if (res.enabled === undefined && res.ttlMinutes === undefined) return
     window.dispatchEvent(new CustomEvent('dsh:prism:suggester-config', {
       detail: {
+        revision: res.revision,
         ...(res.enabled !== undefined ? { enabled: res.enabled } : {}),
         ...(res.ttlMinutes !== undefined ? { ttlMinutes: res.ttlMinutes } : {}),
       },
@@ -729,12 +753,14 @@ export function PrismSettingsSection({
   const publishWallpaperState = (res: WallpaperRpcState): void => {
     window.dispatchEvent(new CustomEvent('dsh:prism:wallpaper-config', {
       detail: {
+        revision: res.revision,
         enabled: res.enabled,
         mediaPath: res.mediaPath ?? res.path,
         mediaKind: res.mediaType === '' ? undefined : res.mediaType,
         opacity: res.opacity,
         blurPx: res.blurPx,
         dimOpacity: res.dimOverlay,
+        convOverlay: res.convOverlay,
         fit: res.fit,
         pauseOnBlur: res.pauseOnBlur,
       },
@@ -786,7 +812,7 @@ export function PrismSettingsSection({
     if (params.profileId !== undefined && params.model !== undefined) keys.push(`model:${params.profileId}`)
     const submission = beginBetaSubmission('suggester', keys)
     enqueueOperation(['suggester', 'beta'], async (ticket, signal) => {
-      const expectedRevision = revisions.beginWrite('suggester', baseline)
+      const expectedRevision = await revisionForWrite('suggester', baseline, signal)
       const res = await callPrismApi<SuggesterRpcState>('/prism-api/suggester/rpc', {
         method: 'POST', body: { action: 'save-config', params: { ...params, expectedRevision, mutationId } }, signal,
       })
@@ -866,7 +892,7 @@ export function PrismSettingsSection({
       : revisions.capture('wallpaper')
     const submission = beginBetaSubmission('wallpaper', action === 'set-config' ? Object.keys(params) : ['enabled', 'mediaPath'], action === 'set-config')
     enqueueOperation(['wallpaper', 'beta'], async (ticket, signal) => {
-      const expectedRevision = revisions.beginWrite('wallpaper', baseline)
+      const expectedRevision = await revisionForWrite('wallpaper', baseline, signal)
       const res = await callPrismApi<WallpaperRpcState>('/prism-api/wallpaper/rpc', {
         method: 'POST', body: { action, params: { ...params, expectedRevision, mutationId } }, signal,
       })
@@ -906,7 +932,7 @@ export function PrismSettingsSection({
   const applyWallpaperDraft = (): void => {
     const values: WallpaperConfigPatch = {
       enabled: wallpaperEnabled, mediaPath: wallpaperPath, opacity: wallpaperOpacity,
-      blurPx: wallpaperBlur, dimOverlay: wallpaperDim, fit: wallpaperFit, pauseOnBlur: wallpaperPauseOnBlur,
+      blurPx: wallpaperBlur, dimOverlay: wallpaperDim, convOverlay: wallpaperConvOverlay, fit: wallpaperFit, pauseOnBlur: wallpaperPauseOnBlur,
     }
     const patch: WallpaperConfigPatch = {}
     for (const key of Object.keys(values) as (keyof WallpaperConfigPatch)[]) {
@@ -1037,7 +1063,7 @@ export function PrismSettingsSection({
       url = URL.createObjectURL(blob)
       const anchor = document.createElement('a')
       anchor.href = url
-      anchor.download = 'obsidian-prism-settings-v0.1.1-rc.2.json'
+      anchor.download = `obsidian-prism-settings-v${(pluginVersion ?? PRISM_RELEASE).replace(/^v/, '')}.json`
       anchor.click()
       setStatusNote(t('exportSuccess'))
     } catch {
@@ -1063,7 +1089,7 @@ export function PrismSettingsSection({
       }
       if (res.thought !== undefined) {
         try {
-          const expectedRevision = revisions.beginWrite('thought', baseline)
+          const expectedRevision = await revisionForWrite('thought', baseline, signal)
           const saved = await callPrismApi<ThoughtRpcState>('/prism-api/thought/rpc', {
             method: 'POST',
             body: { action: 'import-config', params: { ...res.thought, expectedRevision, mutationId } },
@@ -1234,6 +1260,26 @@ export function PrismSettingsSection({
       </div>
 
       <PrismReleaseCard locale={locale} version={pluginVersion} releaseActions={pluginUpdates} autoCheck={pluginUpdates !== undefined} />
+      {pluginUpdates && <div className={css.wbCard} data-prism-update-preferences="">
+        <div className={css.row}>
+          <span className={css.rowTitle}>{t('updateChannelTitle')}</span>
+          <div className={css.segmented}>
+            {(['stable', 'beta'] as const).map(value => <button key={value} type="button"
+              className={clsx(css.segBtn, settings.updateChannel === value && css.segBtnActive)} aria-pressed={settings.updateChannel === value}
+              data-prism-setting="updateChannel" data-prism-setting-value={value}
+              onClick={() => { setField('updateChannel', value) }}>{t(value === 'stable' ? 'updateStable' : 'updateBeta')}</button>)}
+          </div>
+        </div>
+        <div className={css.row}>
+          <div className={css.rowLabel}><span className={css.rowTitle}>{t('autoUpdateTitle')}</span><span className={css.rowHint}>{t('autoUpdateDesc')}</span></div>
+          <div className={css.segmented}>
+            {(['off', 'on'] as const).map(value => <button key={value} type="button"
+              className={clsx(css.segBtn, settings.autoUpdate === value && css.segBtnActive)} aria-pressed={settings.autoUpdate === value}
+              data-prism-setting="autoUpdate" data-prism-setting-value={value}
+              onClick={() => { setField('autoUpdate', value) }}>{t(value === 'on' ? 'onLabel' : 'offLabel')}</button>)}
+          </div>
+        </div>
+      </div>}
 
       <div className={css.tabs} role="tablist" aria-label={t('panelTitle')}>
         {SETTINGS_TABS.map(([id, labelKey, iconName], index) => (
@@ -1344,6 +1390,8 @@ export function PrismSettingsSection({
                     className={clsx(css.segBtn, settings.palette === val && css.segBtnActive)}
                     aria-pressed={settings.palette === val}
                     data-prism-palette-opt={val}
+                    data-prism-setting="palette" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('palette', val) }}
                   >
                     {t(key)}
@@ -1370,6 +1418,8 @@ export function PrismSettingsSection({
                     className={clsx(css.segBtn, settings.lightPreset === val && css.segBtnActive)}
                     aria-pressed={settings.lightPreset === val}
                     data-prism-light-preset-opt={val}
+                    data-prism-setting="lightPreset" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('lightPreset', val) }}
                   >
                     {t(key)}
@@ -1397,6 +1447,8 @@ export function PrismSettingsSection({
                     className={clsx(css.segBtn, settings.accentTone === val && css.segBtnActive)}
                     aria-pressed={settings.accentTone === val}
                     data-prism-accent-opt={val}
+                    data-prism-setting="accentTone" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('accentTone', val) }}
                   >
                     <span className={css.accentDot} style={{ background: ACCENT_DOT_COLORS[val] }} />
@@ -1422,6 +1474,8 @@ export function PrismSettingsSection({
                     type="button"
                     className={clsx(css.segBtn, settings.cornerStyle === val && css.segBtnActive)}
                     aria-pressed={settings.cornerStyle === val}
+                    data-prism-setting="cornerStyle" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('cornerStyle', val) }}
                   >
                     {t(key)}
@@ -1442,6 +1496,8 @@ export function PrismSettingsSection({
                     type="button"
                     className={clsx(css.segBtn, settings.ambientIntensity === val && css.segBtnActive)}
                     aria-pressed={settings.ambientIntensity === val}
+                    data-prism-setting="ambientIntensity" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('ambientIntensity', val) }}
                   >
                     {`${val}%`}
@@ -1464,6 +1520,8 @@ export function PrismSettingsSection({
                     type="button"
                     className={clsx(css.segBtn, settings.darkAuraStyle === val && css.segBtnActive)}
                     aria-pressed={settings.darkAuraStyle === val}
+                    data-prism-setting="darkAuraStyle" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('darkAuraStyle', val) }}
                   >
                     {t(key)}
@@ -1487,6 +1545,8 @@ export function PrismSettingsSection({
                     type="button"
                     className={clsx(css.segBtn, settings.darkAura === val && css.segBtnActive)}
                     aria-pressed={settings.darkAura === val}
+                    data-prism-setting="darkAura" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('darkAura', val) }}
                   >
                     {t(key)}
@@ -1510,6 +1570,8 @@ export function PrismSettingsSection({
                     type="button"
                     className={clsx(css.segBtn, settings.performanceMode === val && css.segBtnActive)}
                     aria-pressed={settings.performanceMode === val}
+                    data-prism-setting="performanceMode" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('performanceMode', val) }}
                   >
                     {t(key)}
@@ -1535,6 +1597,8 @@ export function PrismSettingsSection({
                     type="button"
                     className={clsx(css.segBtn, settings.motionLevel === val && css.segBtnActive)}
                     aria-pressed={settings.motionLevel === val}
+                    data-prism-setting="motionLevel" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('motionLevel', val) }}
                   >
                     {t(key)}
@@ -1554,6 +1618,8 @@ export function PrismSettingsSection({
                     type="button"
                     className={clsx(css.segBtn, settings.ignoreReducedMotion === val && css.segBtnActive)}
                     aria-pressed={settings.ignoreReducedMotion === val}
+                    data-prism-setting="ignoreReducedMotion" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('ignoreReducedMotion', val) }}
                   >
                     {val ? t('onLabel') : t('offLabel')}
@@ -1574,6 +1640,8 @@ export function PrismSettingsSection({
                     className={clsx(css.segBtn, settings.targetFps === val && css.segBtnActive)}
                     aria-pressed={settings.targetFps === val}
                     data-prism-target-fps-opt={val}
+                    data-prism-setting="targetFps" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('targetFps', val) }}
                   >
                     {val === 'native' ? t('targetFpsNative') : `${val} FPS`}
@@ -1597,6 +1665,8 @@ export function PrismSettingsSection({
                     className={clsx(css.segBtn, settings.logoInk === val && css.segBtnActive)}
                     aria-pressed={settings.logoInk === val}
                     data-prism-logo-ink-opt={val}
+                    data-prism-setting="logoInk" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('logoInk', val) }}
                   >
                     {t(key)}
@@ -1621,6 +1691,8 @@ export function PrismSettingsSection({
                     className={clsx(css.segBtn, settings.homeLayout === val && css.segBtnActive)}
                     aria-pressed={settings.homeLayout === val}
                     data-prism-home-layout-opt={val}
+                    data-prism-setting="homeLayout" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('homeLayout', val) }}
                   >
                     {t(key)}
@@ -1641,6 +1713,8 @@ export function PrismSettingsSection({
                     className={clsx(css.segBtn, settings.homeRipple === val && css.segBtnActive)}
                     aria-pressed={settings.homeRipple === val}
                     data-prism-home-ripple-opt={String(val)}
+                    data-prism-setting="homeRipple" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('homeRipple', val) }}
                   >
                     {val ? t('onLabel') : t('offLabel')}
@@ -1661,6 +1735,8 @@ export function PrismSettingsSection({
                     className={clsx(css.segBtn, settings.homeGlow === val && css.segBtnActive)}
                     aria-pressed={settings.homeGlow === val}
                     data-prism-home-glow-opt={String(val)}
+                    data-prism-setting="homeGlow" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('homeGlow', val) }}
                   >
                     {val ? t('onLabel') : t('offLabel')}
@@ -1698,6 +1774,8 @@ export function PrismSettingsSection({
                     className={clsx(css.segBtn, settings.convRipple === val && css.segBtnActive)}
                     aria-pressed={settings.convRipple === val}
                     data-prism-conv-ripple-opt={val}
+                    data-prism-setting="convRipple" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('convRipple', val) }}
                   >
                     {t(key)}
@@ -1741,6 +1819,8 @@ export function PrismSettingsSection({
                     type="button"
                     className={clsx(css.segBtn, settings.hostLocalization === val && css.segBtnActive)}
                     aria-pressed={settings.hostLocalization === val}
+                    data-prism-setting="hostLocalization" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('hostLocalization', val) }}
                   >
                     {t(key)}
@@ -1753,6 +1833,15 @@ export function PrismSettingsSection({
 
         {show('workspace') && (
           <div className={css.tabBody}>
+            {nativeHost && (['projectPartitions', 'sidebarStudio'] as const).map(field => <div className={css.row} key={field}>
+              <span className={css.rowTitle}>{t(field === 'projectPartitions' ? 'partitionsSettingTitle' : 'studioSettingTitle')}</span>
+              <div className={css.segmented}>
+                {(['off', 'on'] as const).map(value => <button key={value} type="button"
+                  className={clsx(css.segBtn, settings[field] === value && css.segBtnActive)} aria-pressed={settings[field] === value}
+                  data-prism-setting={field} data-prism-setting-value={value}
+                  onClick={() => { setField(field, value) }}>{t(value === 'on' ? 'onLabel' : 'offLabel')}</button>)}
+              </div>
+            </div>)}
             <div className={css.row}>
               <div className={css.rowLabel}>
                 <span className={css.rowTitle}>{t('chatFontTitle')}</span>
@@ -1907,6 +1996,8 @@ export function PrismSettingsSection({
                     type="button"
                     className={clsx(css.segBtn, settings.codeLigatures === val && css.segBtnActive)}
                     aria-pressed={settings.codeLigatures === val}
+                    data-prism-setting="codeLigatures" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('codeLigatures', val) }}
                   >
                     {val ? t('onLabel') : t('offLabel')}
@@ -1924,6 +2015,8 @@ export function PrismSettingsSection({
                     type="button"
                     className={clsx(css.segBtn, settings.sidebarRestyle === val && css.segBtnActive)}
                     aria-pressed={settings.sidebarRestyle === val}
+                    data-prism-setting="sidebarRestyle" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('sidebarRestyle', val) }}
                   >
                     {val ? t('onLabel') : t('offLabel')}
@@ -1941,6 +2034,8 @@ export function PrismSettingsSection({
                     type="button"
                     className={clsx(css.segBtn, settings.sidebarCompact === val && css.segBtnActive)}
                     aria-pressed={settings.sidebarCompact === val}
+                    data-prism-setting="sidebarCompact" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('sidebarCompact', val) }}
                   >
                     {val ? t('onLabel') : t('offLabel')}
@@ -1958,6 +2053,8 @@ export function PrismSettingsSection({
                     type="button"
                     className={clsx(css.segBtn, settings.sidebarNavFold === val && css.segBtnActive)}
                     aria-pressed={settings.sidebarNavFold === val}
+                    data-prism-setting="sidebarNavFold" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('sidebarNavFold', val) }}
                   >
                     {val === 'on' ? t('onLabel') : t('offLabel')}
@@ -1975,6 +2072,8 @@ export function PrismSettingsSection({
                     type="button"
                     className={clsx(css.segBtn, settings.composerRestyle === val && css.segBtnActive)}
                     aria-pressed={settings.composerRestyle === val}
+                    data-prism-setting="composerRestyle" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('composerRestyle', val) }}
                   >
                     {val ? t('onLabel') : t('offLabel')}
@@ -1995,6 +2094,8 @@ export function PrismSettingsSection({
                     type="button"
                     className={clsx(css.segBtn, settings.placeholderStyle === val && css.segBtnActive)}
                     aria-pressed={settings.placeholderStyle === val}
+                    data-prism-setting="placeholderStyle" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('placeholderStyle', val) }}
                   >
                     {t(key)}
@@ -2012,6 +2113,8 @@ export function PrismSettingsSection({
                     type="button"
                     className={clsx(css.segBtn, settings.smoothCaret === val && css.segBtnActive)}
                     aria-pressed={settings.smoothCaret === val}
+                    data-prism-setting="smoothCaret" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('smoothCaret', val) }}
                   >
                     {val ? t('onLabel') : t('offLabel')}
@@ -2032,6 +2135,8 @@ export function PrismSettingsSection({
                     type="button"
                     className={clsx(css.segBtn, settings.scrollBottomMotion === val && css.segBtnActive)}
                     aria-pressed={settings.scrollBottomMotion === val}
+                    data-prism-setting="scrollBottomMotion" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('scrollBottomMotion', val) }}
                   >
                     {t(key)}
@@ -2125,6 +2230,8 @@ export function PrismSettingsSection({
                     className={clsx(css.segBtn, settings.contextMenu === val && css.segBtnActive)}
                     aria-pressed={settings.contextMenu === val}
                     data-prism-context-menu-opt={String(val)}
+                    data-prism-setting="contextMenu" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('contextMenu', val) }}
                   >
                     {t(key)}
@@ -2150,6 +2257,8 @@ export function PrismSettingsSection({
                     className={clsx(css.segBtn, (val === 'on' ? settings.telemetryModule !== 'off' : settings.telemetryModule === 'off') && css.segBtnActive)}
                     aria-pressed={val === 'on' ? settings.telemetryModule !== 'off' : settings.telemetryModule === 'off'}
                     data-prism-telemetry-opt={val}
+                    data-prism-setting="telemetryModule" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('telemetryModule', val) }}
                   >
                     {t(key)}
@@ -2158,7 +2267,7 @@ export function PrismSettingsSection({
               </div>
             </div>
 
-            <div className={css.row}>
+            {!nativeHost && <div className={css.row}>
               <span className={css.rowTitle}>{t('telemetryQuotaModeTitle')}</span>
               <div className={css.segmented}>
                 {([
@@ -2171,13 +2280,15 @@ export function PrismSettingsSection({
                     className={clsx(css.segBtn, settings.telemetryQuotaMode === val && css.segBtnActive)}
                     aria-pressed={settings.telemetryQuotaMode === val}
                     data-prism-telemetry-quota-opt={val}
+                    data-prism-setting="telemetryQuotaMode" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('telemetryQuotaMode', val) }}
                   >
                     {t(key)}
                   </button>
                 ))}
               </div>
-            </div>
+            </div>}
 
             <div className={css.row}>
               <span className={css.rowTitle}>{t('effortSliderModuleTitle')}</span>
@@ -2193,6 +2304,8 @@ export function PrismSettingsSection({
                     className={clsx(css.segBtn, settings.effortSliderModule === val && css.segBtnActive)}
                     aria-pressed={settings.effortSliderModule === val}
                     data-prism-effort-slider-opt={val}
+                    data-prism-setting="effortSliderModule" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('effortSliderModule', val) }}
                   >
                     {t(key)}
@@ -2214,6 +2327,8 @@ export function PrismSettingsSection({
                     className={clsx(css.segBtn, settings.effortSliderMaterial === value && css.segBtnActive)}
                     aria-pressed={settings.effortSliderMaterial === value}
                     data-prism-effort-material-opt={value}
+                    data-prism-setting="effortSliderMaterial" data-prism-setting-value={String(value)}
+
                     onClick={() => { setField('effortSliderMaterial', value) }}
                   >
                     {t(label)}
@@ -2232,6 +2347,8 @@ export function PrismSettingsSection({
                     className={clsx(css.segBtn, settings.effortMemory === val && css.segBtnActive)}
                     aria-pressed={settings.effortMemory === val}
                     data-prism-effort-memory-opt={val}
+                    data-prism-setting="effortMemory" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('effortMemory', val) }}
                   >
                     {val === 'on' ? t('onLabel') : t('offLabel')}
@@ -2250,6 +2367,8 @@ export function PrismSettingsSection({
                     className={clsx(css.segBtn, settings.omniModule === val && css.segBtnActive)}
                     aria-pressed={settings.omniModule === val}
                     data-prism-omni-module-opt={val}
+                    data-prism-setting="omniModule" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('omniModule', val) }}
                   >
                     {val === 'on' ? t('onLabel') : t('offLabel')}
@@ -2257,6 +2376,16 @@ export function PrismSettingsSection({
                 ))}
               </div>
             </div>
+
+            {nativeHost && <div className={css.row}>
+              <div className={css.rowLabel}><span className={css.rowTitle}>{t('periodicPickerTitle')}</span><span className={css.rowHint}>{t('periodicPickerDesc')}</span></div>
+              <div className={css.segmented}>
+                {(['off', 'on'] as const).map(value => <button key={value} type="button"
+                  className={clsx(css.segBtn, settings.periodicModelPicker === value && css.segBtnActive)} aria-pressed={settings.periodicModelPicker === value}
+                  data-prism-setting="periodicModelPicker" data-prism-setting-value={value}
+                  onClick={() => { setField('periodicModelPicker', value) }}>{t(value === 'on' ? 'onLabel' : 'offLabel')}</button>)}
+              </div>
+            </div>}
 
             <div className={clsx(css.row, settings.omniModule === 'off' && css.rowDimmed)} data-ag-cs-dimmed={settings.omniModule === 'off' ? '1' : undefined}>
               <span className={css.rowTitle}>{t('linkTargetTitle')}</span>
@@ -2271,6 +2400,8 @@ export function PrismSettingsSection({
                     className={clsx(css.segBtn, settings.linkTarget === val && css.segBtnActive)}
                     aria-pressed={settings.linkTarget === val}
                     data-prism-link-target-opt={val}
+                    data-prism-setting="linkTarget" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('linkTarget', val) }}
                   >
                     {t(key)}
@@ -2299,6 +2430,8 @@ export function PrismSettingsSection({
                     className={clsx(css.segBtn, settings.thoughtTranslate === val && css.segBtnActive)}
                     aria-pressed={settings.thoughtTranslate === val}
                     data-prism-thought-mode-opt={val}
+                    data-prism-setting="thoughtTranslate" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('thoughtTranslate', val) }}
                   >
                     {t(key)}
@@ -2320,6 +2453,8 @@ export function PrismSettingsSection({
                     className={clsx(css.segBtn, settings.thoughtTrigger === val && css.segBtnActive)}
                     aria-pressed={settings.thoughtTrigger === val}
                     data-prism-thought-trigger-opt={val}
+                    data-prism-setting="thoughtTrigger" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('thoughtTrigger', val) }}
                   >
                     {t(key)}
@@ -2341,6 +2476,8 @@ export function PrismSettingsSection({
                     className={clsx(css.segBtn, settings.thoughtView === val && css.segBtnActive)}
                     aria-pressed={settings.thoughtView === val}
                     data-prism-thought-view-opt={val}
+                    data-prism-setting="thoughtView" data-prism-setting-value={String(val)}
+
                     onClick={() => { setField('thoughtView', val) }}
                   >
                     {t(key)}
@@ -2984,6 +3121,14 @@ export function PrismSettingsSection({
                       mutateWallpaper('set-config', { dimOverlay: next })
                     }}
                   />
+                </label>
+                <label className={css.wbStatus}>
+                  {t('wallpaperConversationOverlay')}: {wallpaperConvOverlay === null ? t('wallpaperOverlayAuto') : `${Math.round(wallpaperConvOverlay * 100)}%`}
+                  <input type="range" min={0} max={1} step={0.05} value={wallpaperConvOverlay ?? 0.52}
+                    aria-label={t('wallpaperConversationOverlay')} data-prism-wallpaper-conv-overlay=""
+                    onChange={event => { const value = Number(event.target.value); setWallpaperConvOverlay(value); mutateWallpaper('set-config', { convOverlay: value }) }} />
+                  <button type="button" className={css.actionBtn} disabled={wallpaperConvOverlay === null}
+                    onClick={() => { setWallpaperConvOverlay(null); mutateWallpaper('set-config', { convOverlay: null }) }}>{t('wallpaperOverlayAuto')}</button>
                 </label>
                 <select
                   className={css.wbSelect}

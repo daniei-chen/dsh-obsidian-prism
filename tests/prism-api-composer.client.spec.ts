@@ -42,6 +42,17 @@ describe('composer draft application', () => {
     expect(editable.textContent).toBe('draft text')
   })
 
+  it('keeps the native composer ahead of an open configuration textarea when applying a draft', () => {
+    document.body.innerHTML = '<div role="dialog"><textarea>Keep my JSON draft</textarea></div><div data-composer-card><div contenteditable="true" role="textbox"></div></div>'
+    const config = document.querySelector('textarea')!
+    const editor = document.querySelector<HTMLElement>('[data-composer-card] [contenteditable]')!
+    expect(findComposerInput(document)).toBe(editor)
+    expect(applyDraftToComposer('Native conversation draft', document, true)).toBe(true)
+    expect(editor.textContent).toBe('Native conversation draft')
+    expect(config.value).toBe('Keep my JSON draft')
+    expect(document.activeElement).toBe(editor)
+  })
+
   it('leaves the host framework to commit when insertText is accepted', () => {
     const card = document.createElement('div')
     card.setAttribute('data-composer-card', '')

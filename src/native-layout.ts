@@ -57,6 +57,17 @@ export class NativePrismLayout {
     }
     const input = this.doc.querySelector('[data-composer-card]')
     const sidebar = this.doc.querySelector('[data-sidebar-root]')
+    for (const flow of this.doc.querySelectorAll('[data-conversation-scroll] [data-chat-flow]')) {
+      // rc.5's tail control is an unmarked sibling of the native reading root.
+      // Match its structure and icon rather than its translated accessible label.
+      const tailSlot = flow.parentElement?.parentElement?.nextElementSibling
+      const tail = tailSlot?.querySelector(':scope > button[aria-label]')
+      if (tail?.querySelector('[data-icon="dsw-icon-chevron-down-outline-regular"]')) {
+        this.stamp(tailSlot!, 'data-prism-tail-slot', '')
+        this.stamp(tail, 'data-scroll-to-bottom', '')
+        this.stamp(tail, 'data-prism-scroll-native', '')
+      }
+    }
     // The trailing slot owns Prism's running status. Hide the native leading
     // status seat for every session so titles stay aligned as activity changes.
     for (const row of sidebar?.querySelectorAll('[data-row-key^="session:"]') ?? []) {
@@ -64,7 +75,7 @@ export class NativePrismLayout {
       if (leading?.tagName === 'SPAN') this.stamp(leading, 'data-prism-session-leading', '')
     }
     for (const button of sidebar?.querySelectorAll('button[aria-keyshortcuts]') ?? []) {
-      if (button.getAttribute('aria-keyshortcuts') === 'Control+Alt+N' && !button.querySelector('[data-slot="sidebar.brand.mark"]')) {
+      if (button.getAttribute('aria-keyshortcuts') === 'Control+Alt+N' && !button.closest('[data-row-key]') && !button.querySelector('[data-slot="sidebar.brand.mark"]')) {
         this.stamp(button, 'data-sidebar-new-session', '')
         const navigation = button.closest('[data-slot="sidebar.session.action"]')?.parentElement?.nextElementSibling
         if (navigation) this.stamp(navigation, 'data-prism-nav-scrollport', '')

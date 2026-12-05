@@ -235,6 +235,10 @@ export class EffortMenuBridge {
   /** Track the host's own choice (keyboard, or a click on a radio). */
   private refresh(radios: HTMLElement[]): void {
     this.radios = radios
+    const row = this.section?.querySelector('.ces-ag-effort-row')
+    row?.setAttribute('data-effort-material', this.config.material)
+    row?.toggleAttribute('data-ces-static', this.config.reduceMotion)
+    this.track?.setAttribute('aria-label', this.config.label)
     if (this.track !== null && !this.dragging) this.track.setAttribute('aria-valuemax', String(radios.length - 1))
     if (!this.dragging) this.paint(this.checkedIndex())
   }

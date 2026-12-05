@@ -6,6 +6,23 @@ import { NativeChromeCopy } from '../src/native-copy.ts'
 afterEach(() => { document.body.replaceChildren(); vi.restoreAllMocks() })
 
 describe('native shell adapter', () => {
+  it('marks the native return-to-tail control without changing its event owner or matching message arrows', () => {
+    document.body.innerHTML = '<main data-conversation-scroll><div><div><div><div data-chat-flow><button aria-label="Other"><svg data-icon="dsw-icon-chevron-down-outline-regular"></svg></button></div></div></div><div><button aria-label="Retour en bas"><svg data-icon="dsw-icon-chevron-down-outline-regular"></svg></button></div></div></main>'
+    const native = document.querySelector<HTMLButtonElement>('button[aria-label="Retour en bas"]')!
+    const clicked = vi.fn()
+    native.addEventListener('click', clicked)
+    const layout = new NativePrismLayout(document)
+    try {
+      layout.configure(true)
+      expect(document.querySelectorAll('[data-scroll-to-bottom]')).toHaveLength(1)
+      expect(native.hasAttribute('data-prism-scroll-native')).toBe(true)
+      native.click()
+      expect(clicked).toHaveBeenCalledOnce()
+      layout.configure(false)
+      expect(document.querySelector('[data-scroll-to-bottom]')).toBeNull()
+      expect(native.querySelector('svg')).not.toBeNull()
+    } finally { layout.destroy() }
+  })
   it('does not walk each line of a large code preview when updating chrome copy', () => {
     const preview = document.createElement('pre')
     for (let line = 0; line < 1200; line++) {

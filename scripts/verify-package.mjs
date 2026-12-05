@@ -19,7 +19,7 @@ for (const obsolete of ['packages', 'apps', 'vendor', 'python', 'native', 'websi
   assert.equal(existsSync(join(root, obsolete)), false, `${obsolete} is outside the standalone plugin`)
 }
 
-const expected = ['index.js', 'client.js', 'icon.svg', ...['context-menu', 'inline-diff', 'omni', 'thought', 'suggester', 'wallpaper', 'omni-pane'].map(name => `client.${name}.js`)]
+const expected = ['index.js', 'client.js', 'icon.svg', ...['context-menu', 'inline-diff', 'omni', 'thought', 'suggester', 'wallpaper', 'omni-pane', 'periodic'].map(name => `client.${name}.js`)]
 assert.deepEqual(readdirSync(join(root, 'lib')).sort(), expected.sort())
 for (const name of expected.filter(name => name.startsWith('client.'))) {
   const registrations = []
@@ -60,4 +60,4 @@ for (const file of docs) {
     assert.ok(existsSync(local), `${file}: missing ${target}`)
   }
 }
-console.log('Verified standalone plugin layout, 8 client factories, host entry, notices, and documentation links.')
+console.log('Verified standalone plugin layout, 9 client factories, host entry, notices, and documentation links.')

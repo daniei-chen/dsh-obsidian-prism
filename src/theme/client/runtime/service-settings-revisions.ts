@@ -53,8 +53,9 @@ export class PrismServiceSettingsRevisions {
     const service = this.services[area]
     if (generation !== service.generation) return false
     if (revision !== undefined && revision !== service.current) {
+      const initialized = service.current !== ''
       service.current = revision
-      if (!owned) service.source++
+      if (!owned && initialized) service.source++
     }
     return true
   }

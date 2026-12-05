@@ -62,7 +62,9 @@ function makeEngines(betaState: PrismBetaEngineState = {}, options: Partial<Pris
     ...options,
   })
   active.add(engines)
-  engines.configureOptional(offSettings, 'en', { toolSummaries: false, titles: false })
+  engines.configureOptional(offSettings, 'en', {
+    toolSummaries: betaState.thought?.toolSummaries ?? false, titles: betaState.thought?.titles ?? false,
+  })
   return engines
 }
 
@@ -83,6 +85,52 @@ function pendingFetch() {
 }
 
 describe('Prism optional engine allocation', () => {
+  it('passes the live native session identity to suggestions when the retired session service is absent', async () => {
+    const configure = vi.spyOn(GhostSuggesterController.prototype, 'configure')
+    let session = 'native-a'
+    const engines = makeEngines({}, { getActiveSessionId: () => session })
+    engines.configureSuggester({ enabled: true })
+    await vi.waitFor(() => { expect(configure).toHaveBeenCalled() })
+    const callback = configure.mock.calls[0]?.[0].getSessionId
+    expect(callback?.()).toBe('native-a')
+    session = 'native-b'
+    expect(callback?.()).toBe('native-b')
+  })
+
+  it('keeps confirmed translation flags across visual changes and native theme recreation', async () => {
+    const configure = vi.spyOn(ThoughtTranslatorController.prototype, 'configure')
+    const shared: PrismBetaEngineState = { thought: { toolSummaries: true, titles: true } }
+    const engines = makeEngines(shared)
+    const settings = { ...offSettings, thoughtTranslate: 'machine' as const }
+    engines.configureOptional(settings, 'en', { toolSummaries: true, titles: true })
+    await vi.waitFor(() => { expect(configure).toHaveBeenCalled() })
+    engines.configureOptional({ ...settings, accentTone: 'iris' }, 'en')
+    expect(configure.mock.lastCall?.[0]).toMatchObject({ translateToolSummaries: true, translateTitles: true })
+    engines.destroy()
+    const next = makeEngines(shared)
+    next.configureOptional(settings, 'en')
+    await vi.waitFor(() => { expect(new Set(configure.mock.contexts).size).toBe(2) })
+    expect(configure.mock.lastCall?.[0]).toMatchObject({ translateToolSummaries: true, translateTitles: true })
+  })
+
+  it('reads persisted translation flags without opening settings and rejects an older read after a live change', async () => {
+    const { pending } = pendingFetch()
+    const configure = vi.spyOn(ThoughtTranslatorController.prototype, 'configure')
+    const engines = makeEngines()
+    const settings = { ...offSettings, thoughtTranslate: 'machine' as const }
+    // makeEngines establishes explicit false flags for legacy-fixture tests.
+    const shared: PrismBetaEngineState = {}
+    const native = makeEngines(shared)
+    delete shared.thought
+    native.configureOptional(settings, 'en')
+    expect(pending).toHaveLength(1)
+    native.configureOptional(settings, 'en', { toolSummaries: true, titles: false })
+    pending[0]?.resolve({ ok: true, translateToolSummaries: false, translateTitles: true })
+    await vi.waitFor(() => { expect(configure).toHaveBeenCalled() })
+    await Promise.resolve()
+    expect(shared.thought).toEqual({ toolSummaries: true, titles: false })
+    engines.destroy()
+  })
   it('creates no optional controller, observer or request when all opt-ins are off', () => {
     const constructors = [ContextMenuBtwController, InlineDiffController, OmniController,
       ThoughtTranslatorController, GhostSuggesterController, WallpaperController]

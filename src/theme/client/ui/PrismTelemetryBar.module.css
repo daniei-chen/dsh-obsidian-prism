@@ -166,8 +166,8 @@
   padding: 10px 12px;
   border-radius: 10px;
   gap: 0;
-  border-color: color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
-  box-shadow: 0 4px 20px #182b4610, 0 1px 3px #182b4608;
+  border-color: color-mix(in srgb, var(--metric-accent) 18%, var(--dsw-alias-border-l1));
+  box-shadow: 0 5px 22px #182b4610, 0 1px 3px #182b4608, inset 0 1px 0 #ffffff66;
   font-size: 11.5px;
   line-height: 17px;
 }
@@ -233,7 +233,7 @@
   overflow: hidden;
 }
 
-.cacheTrack > span { display: block; height: 100%; border-radius: inherit; background: var(--metric-accent); }
+.cacheTrack > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--metric-accent) 62%, #81cad8), var(--metric-accent)); }
 
 :is(.speedCard, .popoverCard)[data-prism-metrics-only] .metaRow {
   min-height: 21px;
@@ -250,14 +250,19 @@
   font-weight: 500;
 }
 
-.popoverCard[data-prism-metrics-only] .pvMain { gap: 0; }
+.popoverCard[data-prism-metrics-only] { width: 284px; }
+.popoverCard[data-prism-metrics-only] .pvMain { display: grid; grid-template-columns: 76px minmax(0, 1fr); column-gap: 10px; row-gap: 0; }
+.popoverCard[data-prism-metrics-only] .heading { grid-column: 1 / 3; margin-bottom: 7px; }
+.bottleSummary { grid-column: 2; grid-row: 2; display: flex; align-items: center; gap: 2px; border-bottom: 1px solid color-mix(in srgb, var(--metric-accent) 10%, transparent); margin-bottom: 4px; }
+.bottleSummary > .summary { flex: 1; min-width: 0; }
+.bottleSummary .capacityDetail { flex-direction: column; gap: 1px; }
 .popoverCard[data-prism-metrics-only] .summary { padding: 0 0 6px; gap: 3px; border-radius: 0; background: transparent; }
 .popoverCard[data-prism-metrics-only] .summary .metricHero { padding-bottom: 0; }
 .popoverCard[data-prism-metrics-only] .summary > strong { font-size: 11px; line-height: 16px; font-weight: 400; color: var(--dsw-alias-label-secondary); }
-.popoverCard[data-prism-metrics-only] .summary[data-context-known="false"] { border-bottom: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent); margin-bottom: 4px; }
+.popoverCard[data-prism-metrics-only] .summary[data-context-known="false"] { gap: 4px; }
 .popoverCard[data-prism-metrics-only] .summary .cacheTrack { margin: 3px 0 0; }
 .capacityDetail { display: flex; justify-content: space-between; gap: 6px; font-size: 10px; line-height: 16px; color: var(--dsw-alias-label-secondary); }
-.popoverCard[data-prism-metrics-only] .contextDetails { gap: 0; }
+.popoverCard[data-prism-metrics-only] .contextDetails { grid-column: 2; grid-row: 3; justify-content: center; gap: 0; }
 .popoverCard[data-prism-metrics-only] .contextDetails .metaRow:first-child .metaValue { max-width: 58%; }
 .popoverCard[data-prism-metrics-only] .detailButton { min-height: 21px; font-family: inherit; }
 

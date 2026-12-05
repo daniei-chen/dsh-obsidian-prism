@@ -1,7 +1,18 @@
 import { describe, expect, it, vi } from 'vitest'
-import { findPrismPluginUpdate, PRISM_RELEASES_URL } from '../src/theme/shared/prism-release.ts'
+import { comparePrismReleaseVersion, findPrismPluginUpdate, PRISM_RELEASES_URL } from '../src/theme/shared/prism-release.ts'
 
 describe('Prism plugin release discovery', () => {
+  it('offers beta/rc packages only on the selected preview channel, ordered before stable', async () => {
+    const release = (tag: string) => ({ draft: false, prerelease: tag.includes('-'), tag_name: tag, assets: [{
+      name: `dsh-obsidian-prism-${tag.slice(1)}.tgz`, state: 'uploaded', size: 1024, digest: `sha256:${'a'.repeat(64)}`,
+      browser_download_url: `${PRISM_RELEASES_URL}/download/${tag}/dsh-obsidian-prism-${tag.slice(1)}.tgz`,
+    }] })
+    const fetcher = vi.fn(async () => Response.json([release('v0.0.5-beta.2'), release('v0.0.5-rc.1')])) as typeof fetch
+    await expect(findPrismPluginUpdate('v0.0.4', fetcher, 'stable')).resolves.toBeNull()
+    await expect(findPrismPluginUpdate('v0.0.4', fetcher, 'beta')).resolves.toHaveProperty('version', 'v0.0.5-rc.1')
+    expect(comparePrismReleaseVersion('v0.0.5-rc.1', 'v0.0.5-beta.20')).toBeGreaterThan(0)
+    expect(comparePrismReleaseVersion('v0.0.5', 'v0.0.5-rc.1')).toBeGreaterThan(0)
+  })
   it('upgrades an installed rc to stable without downgrading a stable install to an rc', async () => {
     const release = (version: string) => ({
       draft: false, tag_name: version,

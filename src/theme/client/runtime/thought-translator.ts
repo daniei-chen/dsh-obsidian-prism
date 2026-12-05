@@ -76,6 +76,7 @@ export class ThoughtTranslatorController {
   private readonly cache = new Map<string, ThoughtRpcTranslateResult>()
   private readonly thoughtBodies = new WeakMap<Element, string>()
   private readonly originalLabels = new Map<HTMLElement, string>()
+  private readonly renderedLabels = new Map<HTMLElement, string>()
 
   private readonly onClickExpand = (): void => {
     /* v8 ignore next -- listener bound only when mode !== off */
@@ -240,7 +241,7 @@ export class ThoughtTranslatorController {
   }
 
   private findSessionTitleNodes(): HTMLElement[] {
-    const out: HTMLElement[] = []
+    const out: HTMLElement[] = [...this.doc.querySelectorAll<HTMLElement>('[data-row-key^="session:"] > span:nth-child(2)')]
     const rows = Array.from(this.doc.querySelectorAll<HTMLElement>('[data-session-row]'))
     for (const row of rows) {
       const explicit = row.querySelector<HTMLElement>('[data-testid="session-title"], span[class*="title"]')
@@ -271,7 +272,7 @@ export class ThoughtTranslatorController {
 
   private findThoughtBody(block: HTMLElement): HTMLElement | null {
     const explicit = block.querySelector<HTMLElement>(
-      '[data-reasoning-content], [class*="thinkBody"], [data-testid="reasoning-body"]',
+      '[data-reasoning-content], [class*="thinkBody"], [data-testid="reasoning-body"], [data-markdown-variant="compact"]',
     )
     if (explicit) return explicit
     if (block.matches('[data-reasoning-content]')) return block
@@ -423,10 +424,14 @@ export class ThoughtTranslatorController {
     el: HTMLElement,
     kind: 'toolSummary' | 'title',
   ): void {
-    const original = this.originalLabels.get(el) ?? el.textContent.trim()
+    const current = el.textContent.trim()
+    const previous = this.originalLabels.get(el)
+    const original = previous !== undefined && (current === previous || current === this.renderedLabels.get(el)) ? previous : current
     if (!original) return
-    if (!this.originalLabels.has(el)) {
+    if (previous !== original) {
       this.originalLabels.set(el, original)
+      this.renderedLabels.delete(el)
+      el.removeAttribute('data-ag-prism-label-key')
       el.setAttribute('data-ag-prism-label-kind', kind)
     }
     const cacheKey = `${kind}::${this.mode}::${this.localeCode}::${original}`
@@ -436,6 +441,7 @@ export class ThoughtTranslatorController {
     if (cached && cached.translatedText) {
       el.setAttribute('data-ag-prism-label-key', cacheKey)
       el.textContent = cached.translatedText
+      this.renderedLabels.set(el, cached.translatedText)
       return
     }
 
@@ -449,9 +455,11 @@ export class ThoughtTranslatorController {
         if (kind === 'toolSummary' && !this.translateToolSummaries) return
         if (kind === 'title' && !this.translateTitles) return
         this.cache.set(cacheKey, res)
-        if (res.translatedText && el.isConnected) {
+        if (res.translatedText && el.isConnected && this.originalLabels.get(el) === original
+          && [original, this.renderedLabels.get(el)].includes(el.textContent.trim())) {
           el.setAttribute('data-ag-prism-label-key', cacheKey)
           el.textContent = res.translatedText
+          this.renderedLabels.set(el, res.translatedText)
         }
       },
     })
@@ -533,10 +541,11 @@ export class ThoughtTranslatorController {
   private restoreLabelsByKind(kind: 'toolSummary' | 'title'): void {
     for (const [el, original] of this.originalLabels.entries()) {
       if (el.getAttribute('data-ag-prism-label-kind') === kind) {
-        el.textContent = original
+        if (el.textContent.trim() === this.renderedLabels.get(el)) el.textContent = original
         el.removeAttribute('data-ag-prism-label-key')
         el.removeAttribute('data-ag-prism-label-kind')
         this.originalLabels.delete(el)
+        this.renderedLabels.delete(el)
       }
     }
   }
@@ -551,10 +560,11 @@ export class ThoughtTranslatorController {
       el.removeAttribute('data-ag-prism-thought-view')
     })
     for (const [el, original] of this.originalLabels.entries()) {
-      el.textContent = original
+      if (el.textContent.trim() === this.renderedLabels.get(el)) el.textContent = original
       el.removeAttribute('data-ag-prism-label-key')
       el.removeAttribute('data-ag-prism-label-kind')
     }
+    this.renderedLabels.clear()
     this.originalLabels.clear()
     this.syncViewAttribute()
   }

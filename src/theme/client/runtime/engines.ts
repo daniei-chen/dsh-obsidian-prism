@@ -36,6 +36,7 @@ type DeferredFactories = {
 
 /** Retained host settings prevent stale boot flags from reviving a feature after the theme is re-enabled. */
 export interface PrismBetaEngineState {
+  thought?: { toolSummaries?: boolean; titles?: boolean }
   suggester?: Partial<GhostSuggesterConfig>
   wallpaper?: Partial<WallpaperControllerConfig>
 }
@@ -98,6 +99,7 @@ export class PrismEngines {
   private localeCode: PrismLocaleCode
   private attached = false
   private destroyed = false
+  private thoughtRead: AbortController | undefined
 
   /** @param options - Current settings and native host access for one enabled lifetime. */
   constructor(private readonly options: PrismEngineOptions) {
@@ -149,7 +151,7 @@ export class PrismEngines {
       release: (controller) => { controller.configure({ mode: 'off' }) }, onLoadError: options.onModuleError,
     })
     this.suggester = new ConditionalController<GhostSuggesterConfig, GhostSuggesterController>({
-      enabled: false, localeCode, getSessionId: () => getSessions()?.list.getSnapshot().current,
+      enabled: false, localeCode, getSessionId: () => options.getActiveSessionId?.() ?? getSessions()?.list.getSnapshot().current,
       isStreaming: options.isStreamingActive, doc, win, observeDom,
     }, { load: () => this.loadFactory('suggester') }, {
       onLoadError: options.onModuleError,
@@ -174,14 +176,17 @@ export class PrismEngines {
    * @param localeCode - Current resolved locale.
    * @param flags - Confirmed host translation flags.
    */
-  configureOptional(settings: PrismSettings, localeCode: PrismLocaleCode, flags: { toolSummaries: boolean; titles: boolean }): void {
+  configureOptional(settings: PrismSettings, localeCode: PrismLocaleCode, flags?: { toolSummaries: boolean; titles: boolean }): void {
     if (this.destroyed) return
     this.localeCode = localeCode
+    if (flags) this.options.betaState.thought = { ...flags }
+    const thoughtFlags = this.options.betaState.thought
     const omniEnabled = settings.enabled && settings.omniModule === 'on'
     this.effortMenu.configure({
       enabled: settings.enabled && settings.effortSliderModule !== 'off',
       label: translatePrism(localeCode, 'effortSliderTitle'),
-      reduceMotion: false,
+      reduceMotion: settings.motionLevel === 'off' || settings.motionLevel === 'subtle'
+        || Boolean(this.options.win?.matchMedia?.('(prefers-reduced-motion: reduce)').matches && !settings.ignoreReducedMotion),
       material: settings.effortSliderMaterial,
     })
     this.contextMenu.configure({ enabled: settings.contextMenu, localeCode })
@@ -195,10 +200,25 @@ export class PrismEngines {
     this.thought.configure({
       enabled: settings.thoughtTranslate !== 'off', mode: settings.thoughtTranslate,
       trigger: settings.thoughtTrigger, view: settings.thoughtView,
-      translateToolSummaries: flags.toolSummaries, translateTitles: flags.titles, localeCode,
+      translateToolSummaries: thoughtFlags?.toolSummaries ?? false, translateTitles: thoughtFlags?.titles ?? false, localeCode,
       onOpenOmni: omniEnabled ? (target) => { this.options.onOpenOmniPane({ target }) } : undefined,
     })
     this.suggester.configure({ localeCode })
+    if (settings.thoughtTranslate === 'off') {
+      this.thoughtRead?.abort()
+      this.thoughtRead = undefined
+    } else if (!thoughtFlags && !this.thoughtRead) {
+      const read = new AbortController()
+      this.thoughtRead = read
+      void callPrismApi<{ translateToolSummaries?: boolean; translateTitles?: boolean }>('/prism-api/thought/rpc', {
+        body: { action: 'get-config' }, signal: read.signal, doc: this.options.doc,
+      }).then(state => {
+        if (read.signal.aborted || this.destroyed || this.options.betaState.thought) return
+        this.options.betaState.thought = { toolSummaries: state.translateToolSummaries === true, titles: state.translateTitles === true }
+        this.thought.configure({ translateToolSummaries: state.translateToolSummaries === true, translateTitles: state.translateTitles === true })
+      }).catch(() => { /* The normal settings panel can retry an unavailable optional service. */ })
+        .finally(() => { if (this.thoughtRead === read) this.thoughtRead = undefined })
+    }
   }
 
   /**
@@ -281,6 +301,7 @@ export class PrismEngines {
   destroy(): void {
     if (this.destroyed) return
     this.destroyed = true
+    this.thoughtRead?.abort()
     this.domObservation?.dispose()
     this.inkStream.destroy()
     this.motionChoreography.destroy()

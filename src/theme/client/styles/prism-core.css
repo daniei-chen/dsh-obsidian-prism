@@ -2550,7 +2550,7 @@ html[data-ag-prism-wallpaper-hole="true"] .ag-prism-wallpaper-root {
   background: #090C12;
 }
 
-/* Optical Keyboard Focus-Visible Halos */
+/* A quiet keyboard cue; pointer clicks must not leave colored focus halos. */
 html[data-ag-cs-style] :is(
   button,
   [role="button"],
@@ -2565,11 +2565,9 @@ html[data-ag-cs-style] :is(
   summary,
   [tabindex]:not([tabindex="-1"])
 ):focus-visible {
-  outline: 2px solid transparent;
+  outline: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 32%, transparent);
   outline-offset: 2px;
-  box-shadow:
-    0 0 0 2px color-mix(in srgb, var(--dsw-alias-brand-primary, #669DF6) 72%, transparent),
-    0 0 0 4px color-mix(in srgb, var(--dsw-alias-brand-primary, #669DF6) 18%, transparent);
+  box-shadow: none;
 }
 
 html[data-ag-cs-style] textarea:focus-visible {
@@ -2588,11 +2586,8 @@ html[data-ag-cs-style][data-ag-cs-composer="on"] [data-composer-card]:focus-with
 }
 
 html[data-ag-cs-style][data-ag-cs-composer="on"] button[data-composer-submit]:focus-visible {
-  outline: 2px solid transparent;
-  box-shadow:
-    0 0 0 2px var(--dsw-alias-bg-base, #0B0B0E),
-    0 0 0 4px color-mix(in srgb, var(--dsw-alias-brand-primary, #669DF6) 80%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  outline: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 32%, transparent);
+  box-shadow: none;
 }
 
 

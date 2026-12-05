@@ -26,6 +26,7 @@ import type { UsageQuotaBucket, UsageQuotaGroup } from '../runtime/usage-core.ts
 import { deriveUsageSubagentSplit, type UsageCollectorSnapshot } from '../runtime/usage-collector.ts'
 import { useTelemetryPopoverPosition } from './useTelemetryPopoverPosition.ts'
 import { AnimatedIcon } from './AnimatedIcon.tsx'
+import { ContextBottle } from './ContextBottle.tsx'
 import css from './PrismTelemetryBar.module.css'
 
 /** `localStorage` key persisting `'ocean' | 'bar'` popover mode. */
@@ -162,7 +163,7 @@ export function PrismTelemetryView({
   running: boolean
   composerPhase: string
   emptyComposer: boolean
-  /** Older embedded hosts may retain the optional ocean; the native plugin uses metrics only. */
+  /** Older embedded hosts retain the wide ocean; native cards use a compact bottle. */
   illustratedContext?: boolean
 }) {
   const settings = useStore(s => s.settings)
@@ -503,16 +504,21 @@ export function PrismTelemetryView({
               <strong>{hasOccupancy ? `${usedPercent} ${t('vialCardUsed')} · ${freePercent} ${t('vialCardFree')}` : missingContext}</strong>
               {hasOccupancy && <span>{`${rightReadout} tok`}</span>}
               {!hasOccupancy && hasUse && <span>{`${formatTelemetryTokens(reportedTokens)} tok · ${t('vialCardUsed')}`}</span>}
-            </div> : <div className={css.summary} data-context-known={hasOccupancy ? 'true' : 'false'}>
+            </div> : <div className={css.bottleSummary}>
+              <div className={css.summary} data-context-known={hasOccupancy ? 'true' : 'false'}>
               {hasOccupancy ? <>
                 <div className={css.metricHero}><strong>{usedPercent}</strong><span>{t('vialCardUsed')}</span></div>
                 <div className={css.capacityDetail}><span>{`${rightReadout} tok`}</span><span>{`${freePercent} ${t('vialCardFree')}`}</span></div>
-                <div className={css.cacheTrack} aria-hidden="true"><span style={{ width: `${telemetry.usedFraction * 100}%` }} /></div>
               </> : <>
                 {hasUse && <div className={css.metricHero}><strong>{formatTelemetryTokens(reportedTokens)}</strong><span>{`tok · ${t('vialCardUsed')}`}</span></div>}
                 <strong>{missingContext}</strong>
               </>}
+              </div>
             </div>}
+            {!illustratedContext && <ContextBottle fraction={hasOccupancy ? telemetry.usedFraction : null}
+              maxTokens={hasOccupancy ? capacity ?? 0 : 0} motion={effectiveMotion} critical={telemetry.critical}
+              isDark={isDark} accentTone={settings.accentTone} palette={settings.palette} lightPreset={settings.lightPreset}
+              targetFps={settings.targetFps} running={running} />}
 
             {illustratedContext && hasOccupancy && contextView === 'ocean' && (
               <div

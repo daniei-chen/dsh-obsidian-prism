@@ -50,6 +50,8 @@ export interface WallpaperConfig {
   opacity: number
   blurPx: number
   dimOverlay: number
+  /** Independent conversation surface opacity; null follows the theme default. */
+  convOverlay: number | null
   fit: WallpaperFit
   pauseOnBlur: boolean
 }
@@ -63,6 +65,7 @@ export const DEFAULT_WALLPAPER_CONFIG: Readonly<WallpaperConfig> = Object.freeze
   opacity: 0.28,
   blurPx: 4,
   dimOverlay: 0.45,
+  convOverlay: null,
   fit: 'cover',
   pauseOnBlur: true,
 })
@@ -389,6 +392,8 @@ export class WallpaperService {
         opacity: clampNumber(raw.opacity, 0.05, 0.85, DEFAULT_WALLPAPER_CONFIG.opacity, 2),
         blurPx: clampNumber(raw.blurPx, 0, 24, DEFAULT_WALLPAPER_CONFIG.blurPx, 0),
         dimOverlay: clampNumber(raw.dimOverlay, 0, 0.85, DEFAULT_WALLPAPER_CONFIG.dimOverlay, 2),
+        convOverlay: raw.convOverlay === null || raw.convOverlay === undefined || raw.convOverlay === ''
+          ? null : clampNumber(raw.convOverlay, 0, 1, 0.52, 2),
         fit: raw.fit === 'contain' ? 'contain' : 'cover',
         pauseOnBlur: raw.pauseOnBlur !== false,
       }
@@ -447,6 +452,10 @@ export class WallpaperService {
     }
     if (payload.dimOverlay !== undefined) {
       next.dimOverlay = clampNumber(payload.dimOverlay, 0, 0.85, next.dimOverlay, 2)
+    }
+    if (payload.convOverlay !== undefined) {
+      next.convOverlay = payload.convOverlay === null || payload.convOverlay === ''
+        ? null : clampNumber(payload.convOverlay, 0, 1, next.convOverlay ?? 0.52, 2)
     }
     if (payload.fit === 'cover' || payload.fit === 'contain') {
       next.fit = payload.fit

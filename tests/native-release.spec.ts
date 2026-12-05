@@ -17,6 +17,19 @@ function fixture() {
 }
 
 describe('persistent native upgrade channel', () => {
+  it('invalidates discovery when the chosen channel changes and refuses a stale install', async () => {
+    const f = fixture()
+    await f.actions.check()
+    expect(f.actions.getChannel()).toBe('stable')
+    f.actions.configure({ channel: 'beta' })
+    expect(f.actions.getStatus()).toBeUndefined()
+    await f.actions.check()
+    expect(f.discover).toHaveBeenLastCalledWith('v0.0.2', undefined, 'beta')
+    f.discover.mockImplementationOnce(async () => { f.actions.configure({ channel: 'stable' }); return { version: 'v0.0.4', downloadUrl: '' } })
+    await expect(f.actions.install('v0.0.4')).rejects.toMatchObject({ code: 'release-changed' })
+    expect(f.manager.installBundle).not.toHaveBeenCalled()
+    expect(f.actions.getFailure()).toBeDefined()
+  })
   it('deduplicates automatic reads and concurrent installs from both pages, retaining expected package validation', async () => {
     const f = fixture()
     await Promise.all([f.actions.check(), f.actions.check()])

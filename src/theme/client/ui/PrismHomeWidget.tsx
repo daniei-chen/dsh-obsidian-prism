@@ -6,6 +6,7 @@ import type { UsageCollectorSnapshot } from '../runtime/usage-collector.ts'
 import type { createPrismStore } from '../store.ts'
 import { translatePrism } from '../../shared/i18n.ts'
 import { resolveEffectiveMotionLevel } from '../theme-tokens.ts'
+import { findComposerInput } from '../runtime/prism-api.ts'
 import { HomeStudioPanel } from './HomeStudioPanel.tsx'
 import css from './HomeStudio.module.css'
 
@@ -32,7 +33,7 @@ export type PrismHomeWidgetProps = PropsRuntime<'conversation.hero.widget'>
 export function PrismHomeWidget({ useStore, useUsage, refreshQuotas, closeDashboard }: PrismHomeWidgetProps) {
   const [closeError, setCloseError] = useState(false)
   const seat = useRef<HTMLDivElement>(null)
-  const [closedFrom, setClosedFrom] = useState<{ opener: Element; composer: HTMLTextAreaElement } | null>(null)
+  const [closedFrom, setClosedFrom] = useState<{ opener: Element; composer: HTMLElement } | null>(null)
   const { settings, localeCode, osReducedMotion } = useStore(state => state)
   const snapshot = useUsage(state => state)
   const visible = settings.enabled && settings.homeLayout === 'studio'
@@ -50,8 +51,9 @@ export function PrismHomeWidget({ useStore, useUsage, refreshQuotas, closeDashbo
     setClosedFrom(null)
     const panel = seat.current
     const opener = panel?.ownerDocument.activeElement
-    const composer = panel?.ownerDocument.querySelector<HTMLTextAreaElement>('[data-composer-root] textarea:not(:disabled)')
+    const composer = panel ? findComposerInput(panel.ownerDocument) : null
     const returnTarget = opener != null && panel?.contains(opener) === true && composer != null
+      && !composer.matches(':disabled')
       ? { opener, composer }
       : null
     try {

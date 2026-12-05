@@ -1,10 +1,32 @@
 .card {
+  font-family: var(--dsw-font-family, 'Segoe UI', 'Microsoft YaHei UI', system-ui, sans-serif);
   min-width: 0;
   border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 14px;
   color: var(--dsw-alias-label-primary);
   background: var(--dsw-specific-input-major, var(--dsw-alias-bg-layer-3));
 }
+
+.card[data-prism-plugin-detailed] {
+  --prism-detail-bg: var(--dsw-alias-bg-base);
+  border-color: color-mix(in srgb, var(--dsw-alias-label-primary) 12%, var(--dsw-alias-bg-base));
+  border-radius: 18px;
+  background: var(--prism-detail-bg);
+  overflow: hidden;
+}
+.card[data-prism-plugin-detailed] .header { padding: 26px 24px 22px; align-items: center; }
+.card[data-prism-plugin-detailed] .whale { width: 48px; height: 48px; }
+.card[data-prism-plugin-detailed] .whale svg { width: 44px; height: 44px; }
+.card[data-prism-plugin-detailed] .identity h3 { font-size: clamp(18px, 2vw, 24px); font-weight: 650; letter-spacing: -.035em; margin: 5px 0 6px; }
+.edition { color: var(--dsw-alias-label-secondary); font-size: 10px; font-weight: 600; letter-spacing: .09em; }
+.features { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0 24px 24px; }
+.features > div { min-width: 0; padding: 13px 12px; border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent); border-radius: 11px; background: color-mix(in srgb, #8e84f5 4%, var(--prism-detail-bg)); }
+.features dt { font-size: 13px; font-weight: 600; line-height: 1.6; }
+.features dd { margin: 5px 0 0; color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 1.6; }
+.credit { margin: 0; padding: 12px 24px; border-top: 1px solid var(--dsw-alias-border-l2); color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 1.7; overflow-wrap: anywhere; }
+.credit a { color: inherit; text-underline-offset: 3px; }
+.card[data-prism-plugin-detailed] .footer { padding: 18px 24px; background: color-mix(in srgb, #8e84f5 2%, var(--prism-detail-bg)); }
+html[data-ag-cs-theme="light"] .card[data-prism-plugin-detailed] { --prism-detail-bg: #fff; }
 
 .header {
   display: flex;
@@ -72,4 +94,8 @@
 @media (max-width: 560px) {
   .header, .footer { padding-inline: 12px; }
   .header { gap: 10px; }
+  .card[data-prism-plugin-detailed] .header { padding: 18px 16px; gap: 10px; }
+  .card[data-prism-plugin-detailed] .footer, .credit { padding: 14px 16px; }
+  .features { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 16px 18px; gap: 8px; }
+  .features > div { padding: 10px; }
 }

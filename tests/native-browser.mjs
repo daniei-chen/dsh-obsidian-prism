@@ -77,6 +77,17 @@ try {
   checks.push('white native caption sampler and start page, with the near-white sidebar kept separate')
 
   const input = guide.getByRole('textbox')
+  await input.click()
+  const focus = await input.evaluate(element => {
+    const field = getComputedStyle(element), pill = getComputedStyle(element.closest('form'))
+    return { innerOutline: field.outlineStyle, innerShadow: field.boxShadow, outerColor: pill.outlineColor, outerShadow: pill.boxShadow }
+  })
+  assert.equal(focus.innerOutline, 'none', 'native input must not regain a rectangular focus ring')
+  assert.equal(focus.innerShadow, 'none')
+  assert.ok(!/rgb\(\d+, \d+, 2[0-5]\d\)/.test(focus.outerColor), 'the search pill must not show a blue focus glow')
+  await guide.screenshot({ path: join(output, 'native-browser-search-focused.png') })
+  evidence.focus = focus
+  checks.push('search focus has no blue outer glow or duplicate rectangular inner outline')
   await input.fill('终端')
   await input.press('Enter')
   await page.getByRole('tab', { name: /终端/ }).waitFor()
@@ -112,7 +123,7 @@ try {
 
   await page.getByRole('button', { name: '新标签页', exact: true }).click()
   await guide.waitFor()
-  await guide.getByRole('heading', { name: '最近打开', exact: true }).waitFor()
+  assert.equal(await guide.getByRole('heading', { name: '最近打开', exact: true }).count(), 0, 'visited websites must not reintroduce recent items')
   await page.getByRole('button', { name: '全屏', exact: true }).click()
   await page.setViewportSize({ width: 832, height: 1317 })
   await page.screenshot({ path: join(output, 'native-browser-guide-reference-size.png') })
@@ -125,7 +136,7 @@ try {
   assert.ok(narrow.left >= 0 && narrow.right <= narrow.viewport + 1)
   assert.ok(narrow.scroll <= narrow.width + 1)
   await page.screenshot({ path: join(output, 'native-browser-guide-390.png') })
-  checks.push('native tab actions and recents remain functional; 390px guide has no horizontal overflow')
+  checks.push('visited websites do not create recent history; native tools fit a 390px guide without horizontal overflow')
   evidence.narrow = narrow
   assert.deepEqual(errors, [])
   await writeFile(join(output, 'browser-smoke.json'), JSON.stringify({ checks, evidence, errors }, null, 2))

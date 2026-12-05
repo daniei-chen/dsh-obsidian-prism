@@ -74,6 +74,14 @@ An optical theme for **DeepSeek Harness**: a continuous horizon, a small compani
 
 [Verification and its limits](docs/verification.md) · [Original seasonal source and date window](docs/seasonal-source.md)
 
+Source maintenance after this release is tracked in the [upstream adaptation and settings matrix](docs/adaptation.md), including confirmed runtime fixes and remaining upstream differences. The v0.0.4 download remains the published release artifact.
+
+Current source also adapts the original physical context vial into an upright
+whale bottle, retains the optional periodic model keyboard, adds native project
+partitions and a separate Chat organization, and supports opt-in idle updates
+with Stable/Beta channels. DS Bot 0.4.7 keeps its own horizontal composer and voice
+controls. [Settings and compatibility coverage](docs/adaptation.md) · [Visual review](docs/design-qa.md)
+
 <a id="install"></a>
 
 ## Install and keep up to date
@@ -118,7 +126,7 @@ The following credits are carried forward from upstream's README and notices. De
 | [claudenoshujin / claude-web](https://github.com/claudenoshujin/claude-web) · lulu | Mascot stacking and micro-ecology interaction inspiration. |
 | [wp3171216237 / dsh-TUI](https://github.com/wp3171216237/dsh-TUI) · chimney | Deepy blue-whale silhouette, palette, and water-spout animation inspiration. MIT. |
 
-Upstream also identifies [RMvdesi / prism-periodic-console](https://github.com/RMvdesi/prism-periodic-console) as the design study behind its periodic model picker. This port uses the native Harness model menu; the separate study's source license remains its own.
+Upstream also identifies [RMvdesi / prism-periodic-console](https://github.com/RMvdesi/prism-periodic-console) as the design study behind its periodic model picker. Current source retains the GPL keyboard from **obsidian-prism**, with a native Harness catalog bridge; the separate study's source license remains its own. The context bottle directly adapts upstream's `vial-core.js` solver, optical shader and scale renderer; source pins and modifications are recorded in [NOTICE](NOTICE).
 
 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) provides the application and native plugin interfaces; retained interface material keeps its [MIT notice](LICENSE.harness). Google Antigravity's seasonal routines are identified separately in the [source record](docs/seasonal-source.md). This adaptation is not an official release of RMvdesi, DeepSeek AI, or Google.
 

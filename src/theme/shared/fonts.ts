@@ -215,11 +215,13 @@ export function buildCustomFontsCss(
   if (chatStack !== undefined) {
     rules.push(
       `html[data-ag-cs-style]{--font-sans:${chatStack};--dsw-font-family:${chatStack};}`,
+      `html[data-ag-cs-style][data-ag-prism-native] body{--dsh-font-family-text:${chatStack}!important;--dsw-font-family:${chatStack}!important;}`,
     )
   }
   if (codeFont !== 'default' || codeLigatures) {
     rules.push(
       `html[data-ag-cs-style]{--ag-cs-mono-stack:${codeStack};--font-mono:${codeStack};--ds-font-family-code:${codeStack};--editor-font-family:${codeStack};}`,
+      `html[data-ag-cs-style][data-ag-prism-native] body{--dsh-font-family-code:${codeStack}!important;--ds-font-family-code:${codeStack}!important;}`,
     )
   }
   return rules.join('\n')

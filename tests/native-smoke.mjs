@@ -290,6 +290,16 @@ async function checkProviderPreview() {
   await trigger.waitFor()
   const original = await trigger.innerText()
   await trigger.click()
+  await page.keyboard.press('Escape')
+  await trigger.focus()
+  const focus = await trigger.evaluate(element => {
+    const style = getComputedStyle(element)
+    return { shadow: style.boxShadow, outline: style.outlineColor }
+  })
+  assert.equal(focus.shadow, 'none', 'returning focus to the native model trigger must not restore its blue halo')
+  await trigger.screenshot({ path: join(output, 'native-model-focus.png') })
+  recordCheck('model trigger keeps a quiet keyboard cue without a blue focus shadow')
+  await trigger.click()
   await page.locator('.prism-model-provider').click()
   await page.getByRole('menuitemradio', { name: /Preview provider/ }).click()
   const slider = page.getByRole('slider', { name: '推理等级', exact: true })
@@ -332,11 +342,16 @@ try {
     : decodeURIComponent(iconUrl.slice(iconUrl.indexOf(',') + 1))
   assert.equal(iconText, await readFile(new URL('../assets/icon.svg', import.meta.url), 'utf8'))
   await page.screenshot({ path: join(output, 'native-plugin-details.png'), fullPage: true, animations: 'disabled' })
+  await page.getByRole('button', { name: '收起侧边栏', exact: true }).click()
   await page.setViewportSize({ width: 390, height: 844 })
   const detailCard = await page.locator('[data-prism-native-release]').boundingBox()
-  assert.ok(detailCard && detailCard.x >= 0 && detailCard.x + detailCard.width <= 391, 'the top update card must fit narrow details')
+  assert.ok(detailCard && detailCard.width >= 260 && detailCard.x >= 0 && detailCard.x + detailCard.width <= 391, 'with the native sidebar collapsed, narrow details must retain a readable card width')
+  const releaseButton = page.locator('[data-prism-native-release]').getByRole('button', { name: '检查更新', exact: true })
+  await releaseButton.waitFor()
+  assert.equal(await releaseButton.evaluate(element => { const box = element.getBoundingClientRect(); return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)) }), true)
   await page.screenshot({ path: join(output, 'native-plugin-details-390.png'), fullPage: true, animations: 'disabled' })
   await page.setViewportSize({ width: 1440, height: 1000 })
+  if (await page.getByRole('button', { name: '展开侧边栏', exact: true }).isVisible()) await page.getByRole('button', { name: '展开侧边栏', exact: true }).click()
   recordCheck('native details shows the shared transparent whale icon and puts updates above the introduction')
   await openSettings()
   recordCheck('native settings section and package version')
@@ -525,7 +540,12 @@ try {
     await popup.waitFor({ state: 'visible' })
     assert.ok((await popup.innerText()).includes(expected))
     const bounds = await popup.boundingBox()
-    assert.ok(bounds && bounds.width <= 234 && bounds.height <= 186, `${label} must remain a compact, readable card`)
+    const bottleCard = label === '上下文窗口'
+    assert.ok(bounds && bounds.width <= (bottleCard ? 286 : 234) && bounds.height <= (bottleCard ? 218 : 186), `${label} must remain a compact, readable card`)
+    if (bottleCard) {
+      assert.equal(await popup.locator('[data-prism-upstream-water]').count(), 1, 'context uses the retained upstream physical renderer')
+      await popup.locator('[data-prism-upstream-water][data-renderer]').waitFor()
+    }
     assert.equal(await popup.getByRole('navigation').count(), 0, 'native cards have one heading without repeated tab navigation')
     const composerTop = await page.locator('[data-composer-card]:visible').last().evaluate(card => {
       return card.getBoundingClientRect().top

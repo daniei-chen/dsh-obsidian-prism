@@ -3,6 +3,15 @@ import { describe, expect, it } from 'vitest'
 import { PrismServiceSettingsRevisions } from '../src/theme/client/runtime/service-settings-revisions.ts'
 
 describe('service settings revision ordering', () => {
+  it('lets an early field edit use the first authoritative read without treating initialization as a peer conflict', () => {
+    const revisions = new PrismServiceSettingsRevisions()
+    const earlyPathEdit = revisions.capture('wallpaper')
+    revisions.acceptRead('wallpaper', revisions.beginRead('wallpaper'), 'first-read')
+    expect(revisions.beginWrite('wallpaper', earlyPathEdit)).toBe('first-read')
+    const draft = revisions.capture('wallpaper')
+    revisions.acceptRead('wallpaper', revisions.beginRead('wallpaper'), 'actual-peer-edit')
+    expect(revisions.beginWrite('wallpaper', draft)).toBe('first-read')
+  })
   it('advances queued local successors and remains finite when values return to an earlier revision', () => {
     const revisions = new PrismServiceSettingsRevisions()
     expect(revisions.capture('thought').revision).toBe('')

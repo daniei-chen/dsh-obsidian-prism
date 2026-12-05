@@ -6,7 +6,8 @@ export const PRISM_RELEASE = 'v0.0.4'
 export const PRISM_RELEASES_URL = 'https://github.com/daniei-chen/dsh-obsidian-prism/releases'
 
 const releaseCatalog = 'https://api.github.com/repos/daniei-chen/dsh-obsidian-prism/releases?per_page=30'
-const releaseTag = /^v(\d{1,6})\.(\d{1,6})\.(\d{1,6})(?:-rc\.(\d{1,6}))?$/u
+const releaseTag = /^v(\d{1,6})\.(\d{1,6})\.(\d{1,6})(?:-(beta|rc)\.(\d{1,6}))?$/u
+export type PrismUpdateChannel = 'stable' | 'beta'
 const releaseDigest = /^sha256:[a-f0-9]{64}$/u
 const releaseSizeLimit = 48 * 1024 * 1024
 
@@ -33,8 +34,10 @@ export function comparePrismReleaseVersion(left: string, right: string): number 
     const difference = Number(a[index]) - Number(b[index])
     if (difference !== 0) return difference
   }
-  const leftRc = a[4] === undefined ? Number.POSITIVE_INFINITY : Number(a[4])
-  const rightRc = b[4] === undefined ? Number.POSITIVE_INFINITY : Number(b[4])
+  const stage = (match: RegExpExecArray) => match[4] === undefined ? 2 : match[4] === 'rc' ? 1 : 0
+  if (stage(a) !== stage(b)) return stage(a) - stage(b)
+  const leftRc = a[5] === undefined ? Number.POSITIVE_INFINITY : Number(a[5])
+  const rightRc = b[5] === undefined ? Number.POSITIVE_INFINITY : Number(b[5])
   return leftRc === rightRc ? 0 : leftRc > rightRc ? 1 : -1
 }
 
@@ -47,6 +50,7 @@ export function comparePrismReleaseVersion(left: string, right: string): number 
 export async function findPrismPluginUpdate(
   currentVersion: string,
   fetchRelease: typeof fetch = fetch,
+  channel: PrismUpdateChannel = currentVersion.includes('-') ? 'beta' : 'stable',
 ): Promise<PrismUpdateCandidate | null> {
   let response: Response
   try { response = await fetchRelease(releaseCatalog, {
@@ -76,7 +80,7 @@ export async function findPrismPluginUpdate(
     const version = release.tag_name
     if (release.draft !== false || typeof version !== 'string' || releaseTag.exec(version) === null
       || comparePrismReleaseVersion(version, currentVersion) <= 0
-      || (!currentVersion.includes('-rc.') && (version.includes('-rc.') || release.prerelease === true))
+      || (channel === 'stable' && (version.includes('-') || release.prerelease === true))
       || (selected !== null && comparePrismReleaseVersion(version, selected.version) <= 0)
       || !Array.isArray(release.assets)) continue
 

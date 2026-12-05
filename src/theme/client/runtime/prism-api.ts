@@ -162,11 +162,11 @@ export function findComposerInput(doc: Document = document): HTMLElement | null 
     ?? doc.querySelector<HTMLTextAreaElement>('[data-composer-card] textarea')
     ?? doc.querySelector<HTMLTextAreaElement>('[data-testid="composer-input"]')
     ?? doc.querySelector<HTMLTextAreaElement>('textarea[data-prism-composer]')
-    ?? doc.querySelector<HTMLTextAreaElement>('textarea')
   if (textarea !== null) return textarea
   return doc.querySelector<HTMLElement>('[data-composer-card] [contenteditable="true"]')
     ?? doc.querySelector<HTMLElement>('[data-composer-card] [role="textbox"]')
     ?? doc.querySelector<HTMLElement>('[role="textbox"][contenteditable="true"]')
+    ?? doc.querySelector<HTMLTextAreaElement>('textarea')
 }
 
 /**

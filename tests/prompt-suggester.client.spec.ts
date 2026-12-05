@@ -3,6 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GhostSuggesterController } from '../src/theme/client/runtime/prompt-suggester.ts'
 
 describe('GhostSuggesterController', () => {
+  it('collects actual native user and response content, excluding cached chats and user action labels', async () => {
+    vi.useFakeTimers()
+    document.body.innerHTML = '<div data-phase="active"><main data-conversation-content><div data-user-message><div data-message-bubble>Native question</div><button>Copy</button></div><div data-chat-group-part="response"><p>Native answer</p></div></main></div><aside hidden><div data-message-id="cached">Wrong chat</div></aside><textarea data-testid="composer-input"></textarea>'
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ suggestion: 'Next step' })))
+    ctrl = new GhostSuggesterController({ enabled: true, localeCode: 'en', getSessionId: () => 'native', isStreaming: () => false })
+    await vi.advanceTimersByTimeAsync(800)
+    expect(JSON.parse(fetch.mock.calls[0]?.[1]?.body as string).turns).toEqual([
+      { role: 'user', text: 'Native question' }, { role: 'assistant', text: 'Native answer' },
+    ])
+  })
   let ctrl: GhostSuggesterController | null = null
   let streaming = false
 

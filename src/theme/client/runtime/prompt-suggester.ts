@@ -364,8 +364,9 @@ export class GhostSuggesterController {
   }
 
   private readDomTurns(): Array<{ role: 'user' | 'assistant'; text: string }> {
-    const rawNodes = Array.from(this.doc.querySelectorAll<HTMLElement>(
-      '[data-user-message], [data-assistant-markdown], [data-message-id]',
+    const scope = this.doc.querySelector('[data-phase="active"] [data-conversation-content]') ?? this.doc
+    const rawNodes = Array.from(scope.querySelectorAll<HTMLElement>(
+      '[data-user-message], [data-assistant-markdown], [data-message-id], [data-chat-group-part="response"]',
     ))
     const nodes = rawNodes.filter(el => !rawNodes.some(other => other !== el && other.contains(el)))
     return nodes.slice(-4).map((el) => {
@@ -374,7 +375,7 @@ export class GhostSuggesterController {
           ? 'user'
           : 'assistant'
       const textHost = el.hasAttribute('data-user-message')
-        ? (el.querySelector<HTMLElement>('[data-user-bubble]') ?? el)
+        ? (el.querySelector<HTMLElement>('[data-user-bubble], [data-message-bubble]') ?? el)
         : el
       return { role, text: textHost.textContent.trim().slice(0, 600) }
     }).filter(t => t.text.length > 0)

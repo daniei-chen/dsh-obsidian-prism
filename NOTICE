@@ -24,6 +24,15 @@ Harness adaptation and standalone source maintenance, 2026-11-27..2026-12-05:
 - Lifecycle/localization cleanup and deterministic CSS-module exports.
 - README layout and complete upstream repository credit chain.
 
+2026-12-05 post-v0.0.4 source modifications:
+- Neutral model/search focus treatment and removal of start-page recent history.
+- Theme-tinted native Harness whale; its original renderer and timing remain owned
+  by the existing application. No native whale renderer is copied into this package.
+- Native typography, placeholders, navigation folding, reading motion and Studio
+  focus; synchronized service settings, revision fencing and media decoder lifetime.
+- Refined native detail introduction, versioned settings backups and explicit
+  upstream adaptation/verification records. Published v0.0.4 assets are unchanged.
+
 The Prism adaptation is distributed under GPL-3.0-only; see LICENSE.
 Retained Harness-derived interface material keeps the MIT notice in
 LICENSE.harness. Third-party attribution appears in THIRD_PARTY_NOTICES.md.
@@ -68,6 +77,23 @@ adapter and canvas snapshot/lifetime integration are Harness modifications.
 The Canvas 2D horizon rasterizer and color sampling in ripple-engine.ts are
 adapted from the same source. Frame-buffer ownership and terminal disposal
 are Harness modifications; source-generated frame digests record provenance.
+
+The nine modules in src/theme/client/runtime/periodic-upstream/ retain the
+periodic-picker, model-catalog, keyboard-3d-gl, OLED, audio, bento and shared
+rendering code from RMvdesi/obsidian-prism commit
+f9294d6bb617ed45a1830b441ac5e1ca2795d6b7, GPL-3.0-only.
+Harness modifications on 2026-12-05 inject the native catalog bridge, preserve
+opaque provider/model identities, avoid fabricated benchmark classifications,
+and use local .cjs imports. The separate prism-periodic-console repository is
+credited as upstream's design study; its code is not imported from that repository.
+
+upstream-context-vial.cjs retains vial-core.js from the same f9294d6 commit,
+including its 24-node shallow-water solver, optical WebGL shader, scale renderer,
+droplets, fallback and context recovery. Harness modifications on 2026-12-05
+change the test tube into an upright bottle, supply real capacity/occupancy,
+allow exact zero/full levels without a 512k fallback, scale pointer coordinates
+and add a clipped painter for the existing Deepy whale artwork and water spout.
+The native adapter owns animation scheduling, visibility and terminal disposal.
 
 ================================================================================
 1. PRIMARY LICENSE & DOWNSTREAM DERIVATIVE OBLIGATIONS (GPL-3.0 + Section 7)

@@ -74,6 +74,13 @@
 
 [验证记录与适用范围](docs/verification.md) · [原始雪效来源与日期](docs/seasonal-source.md)
 
+发行后的源码维护见[上游适配与设置核对表](docs/adaptation.zh.md)，其中记录已确认的运行修复和仍存在的上游差异。v0.0.4 下载仍对应已发布的安装包。
+
+当前源码还将上游原版物理试管改为瓶口朝上的鲸鱼漂流瓶，保留可选周期模型键盘，
+加入原生项目分区与独立 Chat 组织，并支持可选的空闲自动安装和 Stable/Beta 渠道。
+DS Bot 0.4.7 保留自己的横向输入栏与语音控件。
+[设置与兼容范围](docs/adaptation.zh.md) · [视觉核对](docs/design-qa.md)
+
 <a id="install"></a>
 
 ## 安装与持续升级
@@ -118,7 +125,7 @@ pnpm pack
 | [claudenoshujin / claude-web](https://github.com/claudenoshujin/claude-web) · lulu | 宠物堆叠与微生态互动设计参考。 |
 | [wp3171216237 / dsh-TUI](https://github.com/wp3171216237/dsh-TUI) · chimney | Deepy 蓝鲸轮廓、配色和喷水动画概念参考。MIT。 |
 
-上游还将 [RMvdesi / prism-periodic-console](https://github.com/RMvdesi/prism-periodic-console) 标为周期表模型选择器的设计研究来源。本适配版采用 Harness 原生模型菜单；该独立研究仓库的源码许可仍以其自身声明为准。
+上游还将 [RMvdesi / prism-periodic-console](https://github.com/RMvdesi/prism-periodic-console) 标为周期表模型选择器的设计研究来源。当前源码保留的是 **obsidian-prism** 中的 GPL 键盘，并接入 Harness 原生目录；独立研究仓库的源码许可仍以其自身声明为准。上下文漂流瓶直接改自上游 `vial-core.js` 的求解器、光学 Shader 和刻度渲染，来源版本与修改记录见 [NOTICE](NOTICE)。
 
 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 提供宿主与原生插件接口，保留的接口材料沿用其 [MIT 声明](LICENSE.harness)。Google Antigravity 季节算法在[来源记录](docs/seasonal-source.md)中单独标明。本适配版不是 RMvdesi、DeepSeek AI 或 Google 的官方发行版。
 

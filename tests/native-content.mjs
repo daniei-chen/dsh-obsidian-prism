@@ -5,7 +5,7 @@ import { resolve, relative, join } from 'node:path'
 import { chromium } from 'playwright'
 
 const url = process.env.PRISM_PROBE_URL, fixtureHome = process.env.PRISM_CONTENT_HOME
-assert.ok(url && new URL(url).hostname === '127.0.0.1' && new URL(url).port === '5189')
+assert.ok(url && new URL(url).hostname === '127.0.0.1' && ['5189', '5193'].includes(new URL(url).port))
 assert.ok(fixtureHome, 'PRISM_CONTENT_HOME must identify the isolated profile used by this browser')
 const fixture = resolve(fixtureHome), artifacts = resolve('.artifacts')
 assert.ok(relative(artifacts, fixture) && !relative(artifacts, fixture).startsWith('..'), 'Do not send QA content in a daily profile')

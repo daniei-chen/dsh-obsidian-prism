@@ -49,6 +49,23 @@ function mountSidebar(count = 2) {
 }
 
 describe('workbench sidebar rc.5 adaptation', () => {
+  it('folds extra native navigation tools accessibly and restores them without hiding session treeitems', () => {
+    document.documentElement.setAttribute('data-ag-prism-native', '1')
+    document.body.innerHTML = '<div data-prism-nav-scrollport><nav><div><button>Plugins</button></div><div><button>Automation</button></div><div><button>Other tool</button></div><span><button aria-haspopup="menu">More</button></span></nav></div><div data-row-key="session:a" role="treeitem" tabindex="0">Keep visible</div>'
+    try {
+      enhancer.update({ ...DEFAULT_PRISM_SETTINGS, sidebarNavFold: 'on' }, 'en')
+      const extra = document.querySelector<HTMLElement>('nav > div:nth-child(3)')!
+      expect(extra.hidden).toBe(true)
+      expect(extra.inert).toBe(true)
+      expect(document.querySelector('[role="treeitem"]')?.hasAttribute('hidden')).toBe(false)
+      document.querySelector<HTMLButtonElement>('.ag-cs-sb-more-btn')!.click()
+      expect(extra.hidden).toBe(false)
+      enhancer.update({ ...DEFAULT_PRISM_SETTINGS, sidebarNavFold: 'off' }, 'en')
+      expect(document.querySelector('.ag-cs-sb-more-btn')).toBeNull()
+      expect(extra.hidden).toBe(false)
+      expect(Boolean(extra.inert)).toBe(false)
+    } finally { document.documentElement.removeAttribute('data-ag-prism-native') }
+  })
   let enhancer: WorkbenchEnhancer
   let style: HTMLStyleElement
   let rules: CSSStyleRule[]

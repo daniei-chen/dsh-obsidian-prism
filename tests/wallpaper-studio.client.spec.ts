@@ -3,6 +3,29 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WallpaperController } from '../src/theme/client/runtime/wallpaper-controller.ts'
 
 describe('WallpaperController', () => {
+  it('mounts within the real native conversation layer and changes presentation without recreating the decoder', async () => {
+    document.body.innerHTML = '<main data-prism-conversation-surface></main>'
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+    vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {})
+    ctrl = new WallpaperController({ enabled: true, mediaPath: '/media/loop.mp4', mediaKind: 'video' })
+    const video = document.querySelector('video')!
+    const root = document.querySelector('#ag-prism-wallpaper-root')!
+    expect(root.parentElement?.hasAttribute('data-prism-conversation-surface')).toBe(true)
+    ctrl.configure({ opacity: 0.6, blurPx: 8, dimOpacity: 0.2, fit: 'contain' })
+    expect(document.querySelector('video')).toBe(video)
+    expect(video.style.opacity).toBe('0.6')
+    expect(video.style.filter).toBe('blur(8px)')
+    expect(video.style.objectFit).toBe('contain')
+    ctrl.configure({ convOverlay: 0.65 })
+    expect(document.documentElement.style.getPropertyValue('--ag-prism-wp-conv-scrim')).toBe('65%')
+    expect(document.querySelector('video')).toBe(video)
+    ctrl.configure({ convOverlay: null })
+    expect(document.documentElement.style.getPropertyValue('--ag-prism-wp-conv-scrim')).toBe('')
+    ctrl.configure({ convOverlay: 0.35 })
+    ctrl.destroy()
+    expect(document.documentElement.style.getPropertyValue('--ag-prism-wp-conv-scrim')).toBe('')
+  })
   let ctrl: WallpaperController | null = null
 
   beforeEach(() => {

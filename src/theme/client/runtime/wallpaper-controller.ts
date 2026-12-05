@@ -20,6 +20,7 @@ export interface WallpaperControllerConfig {
   opacity?: number | undefined
   blurPx?: number | undefined
   dimOpacity?: number | undefined
+  convOverlay?: number | null | undefined
   fit?: WallpaperFit | undefined
   pauseOnBlur?: boolean | undefined
   /** Construction-only owner subscription; omission creates a standalone observation owner. */
@@ -39,6 +40,7 @@ export class WallpaperController {
   private opacity = 0.42
   private blurPx = 0
   private dimOpacity = 0.28
+  private convOverlay: number | null = null
   private fit: WallpaperFit = 'cover'
   private pauseOnBlur = true
   private readonly doc: Document
@@ -65,7 +67,9 @@ export class WallpaperController {
   private readonly onFocusOrVisible = (): void => {
     /* v8 ignore next -- listener bound only while enabled */
     if (!this.enabled) return
-    if (this.doc.visibilityState !== 'hidden') {
+    if (this.pauseOnBlur && (this.doc.visibilityState === 'hidden' || !this.doc.hasFocus())) {
+      this.pauseVideo()
+    } else if (this.doc.visibilityState !== 'hidden' || !this.pauseOnBlur) {
       this.resumeVideo()
     }
   }
@@ -82,6 +86,7 @@ export class WallpaperController {
    * @param config - Partial configuration update.
    */
   configure(config: Partial<WallpaperControllerConfig>): void {
+    const source = `${this.mediaKind}:${this.mediaPath}`
     this.bootRequest?.abort()
     this.bootRequest = null
     if (typeof config.mediaPath === 'string') {
@@ -99,6 +104,10 @@ export class WallpaperController {
     if (typeof config.dimOpacity === 'number') {
       this.dimOpacity = Math.max(0, Math.min(0.85, config.dimOpacity))
     }
+    if (config.convOverlay === null) this.convOverlay = null
+    else if (typeof config.convOverlay === 'number' && Number.isFinite(config.convOverlay)) {
+      this.convOverlay = Math.max(0, Math.min(1, config.convOverlay))
+    }
     if (config.fit === 'cover' || config.fit === 'contain') {
       this.fit = config.fit
     }
@@ -115,7 +124,30 @@ export class WallpaperController {
     }
 
     this.attach()
-    void this.renderWallpaper()
+    if (`${this.mediaKind}:${this.mediaPath}` === source && (this.imageEl || this.videoEl || this.mediaRequest)) {
+      this.syncPresentation()
+      if (!this.pauseOnBlur || (this.doc.visibilityState !== 'hidden' && this.doc.hasFocus())) this.resumeVideo()
+      else this.onBlurOrHidden()
+    } else void this.renderWallpaper()
+  }
+
+  private syncPresentation(): void {
+    const root = this.rootEl
+    if (!root) return
+    if (this.convOverlay === null) this.doc.documentElement.style.removeProperty('--ag-prism-wp-conv-scrim')
+    else this.doc.documentElement.style.setProperty('--ag-prism-wp-conv-scrim', `${Math.round(this.convOverlay * 100)}%`)
+    root.style.setProperty('--ag-wp-opacity', String(this.opacity))
+    root.style.setProperty('--ag-wp-blur', `${this.blurPx}px`)
+    root.style.setProperty('--ag-wp-dim', String(this.dimOpacity))
+    root.style.setProperty('--ag-wp-fit', this.fit)
+    const media = this.imageEl ?? this.videoEl
+    if (media) {
+      media.style.opacity = String(this.opacity)
+      media.style.filter = this.blurPx > 0 ? `blur(${this.blurPx}px)` : 'none'
+      media.style.objectFit = this.fit
+    }
+    const scrim = root.querySelector<HTMLElement>('.ag-prism-wallpaper-scrim')
+    if (scrim) scrim.style.opacity = String(this.dimOpacity)
   }
 
   /** Pull wallpaper settings from host RPC when enabled in boot metadata. */
@@ -134,6 +166,7 @@ export class WallpaperController {
         blurPx?: number
         dimOverlay?: number
         dimOpacity?: number
+        convOverlay?: number | null
         fit?: WallpaperFit
         pauseOnBlur?: boolean
       }>('/prism-api/wallpaper/rpc', {
@@ -154,6 +187,7 @@ export class WallpaperController {
         if (typeof state.blurPx === 'number') cfg.blurPx = state.blurPx
         if (typeof state.dimOverlay === 'number') cfg.dimOpacity = state.dimOverlay
         else if (typeof state.dimOpacity === 'number') cfg.dimOpacity = state.dimOpacity
+        if (state.convOverlay === null || typeof state.convOverlay === 'number') cfg.convOverlay = state.convOverlay
         if (state.fit === 'cover' || state.fit === 'contain') cfg.fit = state.fit
         if (typeof state.pauseOnBlur === 'boolean') cfg.pauseOnBlur = state.pauseOnBlur
         this.configure(cfg)
@@ -201,6 +235,7 @@ export class WallpaperController {
     html.removeAttribute('data-ag-cs-wallpaper')
     html.removeAttribute('data-ag-prism-wallpaper')
     html.removeAttribute('data-ag-prism-wallpaper-hole')
+    html.style.removeProperty('--ag-prism-wp-conv-scrim')
 
     if (!this.attached) return
     this.win.removeEventListener('blur', this.onBlurOrHidden)
@@ -281,7 +316,8 @@ export class WallpaperController {
     root.className = 'ag-prism-wallpaper-root'
     root.setAttribute('aria-hidden', 'true')
     root.setAttribute('data-testid', 'prism-wallpaper-root')
-    this.doc.body.prepend(root)
+    const surface = this.doc.querySelector('[data-prism-conversation-surface]') ?? this.doc.body
+    surface.prepend(root)
     this.rootEl = root
     return root
   }
@@ -303,6 +339,7 @@ export class WallpaperController {
 
     root.replaceChildren(img, scrim)
     this.imageEl = img
+    this.syncPresentation()
   }
 
   private mountVideo(root: HTMLDivElement, src: string): void {
@@ -325,6 +362,7 @@ export class WallpaperController {
 
     root.replaceChildren(video, scrim)
     this.videoEl = video
+    this.syncPresentation()
 
     if (this.pauseOnBlur && (this.doc.visibilityState === 'hidden' || !this.doc.hasFocus())) {
       this.pauseVideo()
@@ -348,6 +386,8 @@ export class WallpaperController {
   }
 
   private syncBrowserHoleState(): void {
+    const surface = this.doc.querySelector('[data-prism-conversation-surface]')
+    if (surface && this.rootEl && this.rootEl.parentElement !== surface) surface.prepend(this.rootEl)
     const hole = this.doc.querySelector('[data-has-browser-hole="true"], [data-browser-hole="true"]')
     const html = this.doc.documentElement
     if (hole) {

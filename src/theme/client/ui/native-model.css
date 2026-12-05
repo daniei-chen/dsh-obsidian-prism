@@ -31,3 +31,5 @@ html[data-ag-prism-native] [data-prism-model-menu] > button[role="menuitem"] { d
 html[data-ag-prism-native] [data-prism-native-model] .ces-ag-effort-row .ces-ag-effort-value { color: inherit; font: inherit; font-weight: 500; letter-spacing: normal; }
 [data-prism-native-model] :is(button, input):focus-visible { outline: 2px solid var(--dsw-focus-ring-color, #669df6); outline-offset: -2px; }
 [data-prism-native-model] .prism-model-provider:focus-visible { outline: 1px solid color-mix(in srgb, var(--dsw-focus-ring-color, #669df6) 35%, transparent); outline-offset: -1px; }
+.prism-model-periodic { width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: var(--dsw-alias-bg-l1); color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; cursor: pointer; text-align: start; }
+.prism-model-periodic:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-l2); }

@@ -93,7 +93,10 @@ export class WorkbenchEnhancer {
   private observedSidebarRoot: HTMLElement | null = null
   private originalPlaceholders = new WeakMap<HTMLTextAreaElement, string>()
   private stampedPlaceholders = new WeakMap<HTMLTextAreaElement, string>()
+  private nativePlaceholders = new Map<HTMLElement, { original: string; stamped: string }>()
+  private nativePlaceholderAttributes = new Map<HTMLElement, Map<string, { original: string | null; stamped: string }>>()
   private navExpanded = false
+  private nativeFolded = new Map<HTMLElement, { hidden: boolean; inert: boolean }>()
   private lastSelectedSessionKey = ''
   private lastSelectedSessionRect: DOMRect | null = null
   private readonly sidebarAnchors = new Map<'root' | 'workspaces', {
@@ -112,6 +115,7 @@ export class WorkbenchEnhancer {
   private scanTimer: ReturnType<typeof setTimeout> | null = null
   private scrollRaf = 0
   private activeScrollCleanup: (() => void) | null = null
+  private forwardingTailClick = false
   private sonarTimers = new Set<ReturnType<typeof setTimeout>>()
   private destroyed = false
 
@@ -161,16 +165,23 @@ export class WorkbenchEnhancer {
 
   private readonly onScrollToBottomClick = (e: MouseEvent): void => {
     /* v8 ignore next -- detached on destroy; ignores non-button clicks */
-    if (this.destroyed || !this.settings.enabled || this.settings.scrollBottomMotion !== 'smooth') return
+    if (this.destroyed || !this.settings.enabled || this.forwardingTailClick || this.settings.scrollBottomMotion !== 'smooth') return
     const target = (e.target as Element | null)?.closest('[data-scroll-to-bottom]')
     /* v8 ignore next -- click outside button or missing scrollport */
-    if (target === null || this.doc === undefined) return
-    const scrollport = this.doc.querySelector<HTMLElement>('[data-conversation-scroll]')
+    if (target == null || this.doc === undefined || this.resolveEffectiveMotion(this.doc) === 'off') return
+    const scrollport = target.closest<HTMLElement>('[data-conversation-scroll]')
+      ?? this.doc.querySelector<HTMLElement>('[data-conversation-scroll]')
     /* v8 ignore next -- missing scrollport */
     if (scrollport === null) return
     e.preventDefault()
     e.stopPropagation()
-    this.smoothScrollToBottom(scrollport)
+    this.smoothScrollToBottom(scrollport, () => {
+      // Let Harness clear navigation and resume tail following after the glide.
+      // Interrupted motion never commits that native return-to-tail action.
+      if (!(target instanceof HTMLElement) || !target.isConnected || !target.hasAttribute('data-prism-scroll-native')) return
+      this.forwardingTailClick = true
+      try { target.click() } finally { this.forwardingTailClick = false }
+    })
   }
 
   /**
@@ -197,6 +208,7 @@ export class WorkbenchEnhancer {
    * @param localeCode - Updated resolved locale code.
    */
   update(settings: PrismSettings, localeCode: PrismLocaleCode): void {
+    this.cancelSmoothScroll()
     this.settings = settings
     this.localeCode = localeCode
     if (!settings.enabled) {
@@ -285,13 +297,14 @@ export class WorkbenchEnhancer {
    * Smoothly scroll a scrollport to its bottom with immediate user-gesture cancellation.
    * @param scrollport - Scrollable conversation container.
    */
-  smoothScrollToBottom(scrollport: HTMLElement): void {
+  smoothScrollToBottom(scrollport: HTMLElement, onComplete?: () => void): void {
     this.cancelSmoothScroll()
     const startTop = scrollport.scrollTop
     const targetTop = Math.max(0, scrollport.scrollHeight - scrollport.clientHeight)
     const dist = Math.abs(targetTop - startTop)
     if (dist <= 1) {
       scrollport.scrollTop = targetTop
+      onComplete?.()
       return
     }
 
@@ -326,6 +339,7 @@ export class WorkbenchEnhancer {
       } else {
         scrollport.scrollTop = targetTop
         this.cancelSmoothScroll()
+        onComplete?.()
       }
     }
 
@@ -334,6 +348,7 @@ export class WorkbenchEnhancer {
     } else {
       scrollport.scrollTop = targetTop
       this.cancelSmoothScroll()
+      onComplete?.()
     }
   }
 
@@ -475,6 +490,7 @@ export class WorkbenchEnhancer {
   }
 
   private syncComposer(doc: Document): void {
+    this.restoreNativePlaceholders(false)
     const card = doc.querySelector<HTMLElement>('[data-composer-card]')
     if (card === null) return
 
@@ -496,8 +512,30 @@ export class WorkbenchEnhancer {
     }
 
     const textarea = card.querySelector<HTMLTextAreaElement>('textarea')
-    /* The rc.5 composer uses a Lexical contenteditable instead of a textarea. */
-    if (textarea === null) return
+    /* Only touch the native placeholder surface and accessibility attributes, never Lexical draft nodes. */
+    if (textarea === null) {
+      const input = card.querySelector<HTMLElement>('[data-composer-input][contenteditable="true"]')
+      const placeholder = card.querySelector<HTMLElement>('[data-composer-placeholder]')
+      const studio = Boolean(input && this.settings.composerRestyle && this.settings.placeholderStyle === 'studio')
+      if (!studio || !input) { this.restoreNativePlaceholders(true); card.removeAttribute('data-ag-cs-placeholder'); return }
+      const text = translatePrism(this.localeCode, 'studioPlaceholder')
+      if (placeholder) {
+        const previous = this.nativePlaceholders.get(placeholder)
+        const original = previous && placeholder.textContent === previous.stamped ? previous.original : placeholder.textContent
+        if (placeholder.textContent !== text) placeholder.textContent = text
+        this.nativePlaceholders.set(placeholder, { original, stamped: text })
+      }
+      let attributes = this.nativePlaceholderAttributes.get(input)
+      if (!attributes) { attributes = new Map(); this.nativePlaceholderAttributes.set(input, attributes) }
+      for (const key of ['data-placeholder', 'aria-label']) {
+        const previous = attributes.get(key)
+        const original = previous && input.getAttribute(key) === previous.stamped ? previous.original : input.getAttribute(key)
+        attributes.set(key, { original, stamped: text })
+        if (input.getAttribute(key) !== text) input.setAttribute(key, text)
+      }
+      card.setAttribute('data-ag-cs-placeholder', 'studio')
+      return
+    }
     if (textarea.disabled || textarea.readOnly) {
       this.restoreStampedPlaceholder(textarea)
       card.removeAttribute('data-ag-cs-placeholder')
@@ -519,7 +557,22 @@ export class WorkbenchEnhancer {
     }
   }
 
+  private restoreNativePlaceholders(all: boolean): void {
+    for (const [element, state] of this.nativePlaceholders) if (all || !element.isConnected) {
+      if (element.textContent === state.stamped) element.textContent = state.original
+      this.nativePlaceholders.delete(element)
+    }
+    for (const [element, attributes] of this.nativePlaceholderAttributes) if (all || !element.isConnected) {
+      for (const [key, state] of attributes) if (element.getAttribute(key) === state.stamped) {
+        if (state.original === null) element.removeAttribute(key)
+        else element.setAttribute(key, state.original)
+      }
+      this.nativePlaceholderAttributes.delete(element)
+    }
+  }
+
   private syncSidebarNavFold(doc: Document): void {
+    if (doc.documentElement.hasAttribute('data-ag-prism-native')) { this.syncNativeNavFold(doc); return }
     const host = doc.querySelector<HTMLElement>('[data-sidebar-workspaces]')
     if (host === null) return
     // The rc.5 native tree owns its visible rows, group overflow, and keyboard
@@ -567,6 +620,32 @@ export class WorkbenchEnhancer {
         this.syncSidebarNavFold(doc)
       })
       host.appendChild(btn)
+    }
+  }
+
+  private syncNativeNavFold(doc: Document): void {
+    const navigation = doc.querySelector<HTMLElement>('[data-prism-nav-scrollport] nav')
+    const entries = [...navigation?.children ?? []].filter((element): element is HTMLElement => element instanceof HTMLElement
+      && !element.matches('.ag-cs-sb-more-btn') && element.querySelector('button:not([aria-haspopup])') !== null)
+    const extra = entries.slice(2)
+    const fold = this.settings.sidebarRestyle && this.settings.sidebarNavFold === 'on' && extra.length > 0
+    for (const [element, previous] of this.nativeFolded) if (!fold || !extra.includes(element) || this.navExpanded) {
+      element.hidden = previous.hidden; element.inert = previous.inert
+      this.nativeFolded.delete(element)
+    }
+    const existing = navigation?.querySelector<HTMLButtonElement>(':scope > .ag-cs-sb-more-btn')
+    if (!fold || !navigation) { existing?.remove(); return }
+    if (!this.navExpanded) for (const element of extra) {
+      if (!this.nativeFolded.has(element)) this.nativeFolded.set(element, { hidden: element.hidden, inert: element.inert })
+      element.hidden = true; element.inert = true
+    }
+    const toggle = existing ?? doc.createElement('button')
+    toggle.type = 'button'; toggle.className = 'ag-cs-sb-more-btn'
+    toggle.setAttribute('aria-expanded', String(this.navExpanded))
+    toggle.textContent = this.navExpanded ? translatePrism(this.localeCode, 'navLessBtn') : `${translatePrism(this.localeCode, 'navMoreBtn')} (${extra.length})`
+    if (!existing) {
+      toggle.addEventListener('click', () => { this.navExpanded = !this.navExpanded; this.syncNativeNavFold(doc) })
+      navigation.insertBefore(toggle, navigation.lastElementChild)
     }
   }
 
@@ -875,6 +954,9 @@ export class WorkbenchEnhancer {
   }
 
   private cleanupInjectedUi(): void {
+    this.restoreNativePlaceholders(true)
+    for (const [element, previous] of this.nativeFolded) { element.hidden = previous.hidden; element.inert = previous.inert }
+    this.nativeFolded.clear()
     /* v8 ignore next -- SSR guard */
     if (this.doc === undefined) return
     this.observeSidebarRoot(this.doc, null)

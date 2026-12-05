@@ -1,5 +1,5 @@
 /** A compact start page over native registered tools; resource owners keep their tabs and lifetimes. */
-import { useState, useSyncExternalStore, type ComponentType, type CSSProperties } from 'react'
+import { useState, type ComponentType, type CSSProperties } from 'react'
 import { AnimatedIcon } from './theme/client/ui/AnimatedIcon.tsx'
 import css from './native-guide.module.css'
 
@@ -9,26 +9,6 @@ export interface NativeGuideEntry {
   kind: string
   title: () => string
   icon?: ComponentType<{ size?: number }>
-}
-
-export interface NativeRecentWebsite { url: string; title: string }
-
-/** In-window recents contain only visited website origins/paths, never authentication queries. */
-export function createNativeWebHistory() {
-  let snapshot: readonly NativeRecentWebsite[] = []
-  const listeners = new Set<() => void>()
-  return {
-    getSnapshot: () => snapshot,
-    subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener) } },
-    record(url: string) {
-      let parsed: URL
-      try { parsed = new URL(url) } catch { return }
-      if (!['https:', 'http:'].includes(parsed.protocol)) return
-      const safe = `${parsed.origin}${parsed.pathname}`
-      snapshot = [{ url: safe, title: `${parsed.host}${parsed.pathname === '/' ? '' : parsed.pathname}` }, ...snapshot.filter(item => item.url !== safe)].slice(0, 5)
-      for (const listener of listeners) listener()
-    },
-  }
 }
 
 /** Accept only website addresses; a search query never becomes a guessed external request. */
@@ -46,19 +26,16 @@ export function guideWebsite(value: string): string | undefined {
 }
 
 /** Registered through the native guide replacement seam; no browser or terminal implementation is replaced. */
-export function NativeGuide({ useTabInfo, useGuideEntries, useLanguage, history, onVisit, canBrowse = () => true, openExternal }: {
+export function NativeGuide({ useTabInfo, useGuideEntries, useLanguage, canBrowse = () => true, openExternal }: {
   useTabInfo: () => { tab: { actions: { openTab: (kind: string, options?: object) => void } } }
   useGuideEntries: <T>(select: (entries: readonly NativeGuideEntry[]) => T) => T
   useLanguage: <T>(select: (language: string) => T) => T
-  history: ReturnType<typeof createNativeWebHistory>
-  onVisit: (url: string) => void
   canBrowse?: () => boolean
   openExternal?: (url: string) => void
 }) {
   const { tab } = useTabInfo()
   const entries = useGuideEntries(value => value)
   const language = useLanguage(value => value)
-  const recent = useSyncExternalStore(history.subscribe, history.getSnapshot)
   const zh = language.toLowerCase().startsWith('zh')
   const [query, setQuery] = useState('')
   const [more, setMore] = useState(false)
@@ -66,7 +43,6 @@ export function NativeGuide({ useTabInfo, useGuideEntries, useLanguage, history,
   const visible = more || query ? filtered : filtered.slice(0, 4)
   const website = guideWebsite(query)
   function openWebsite(url: string) {
-    onVisit(url)
     if (canBrowse()) tab.actions.openTab('browser', { params: { url }, replaceTab: true })
     else openExternal?.(url)
   }
@@ -87,7 +63,9 @@ export function NativeGuide({ useTabInfo, useGuideEntries, useLanguage, history,
         </button>}
       </div>
       {website ? <button className={css.website} type="button" onClick={() => { openWebsite(website) }}>
-        <AnimatedIcon name="arrow-up" size={17} motionLevel="off" /><span>{website}<small>{zh ? '在内置浏览器打开' : 'Open in the built-in browser'}</small></span>
+        <AnimatedIcon name="arrow-up" size={17} motionLevel="off" /><span>{website}<small>{canBrowse()
+          ? zh ? '在内置浏览器打开' : 'Open in the built-in browser'
+          : zh ? '在默认浏览器打开' : 'Open in the default browser'}</small></span>
       </button> : visible.length ? <div className={css.entries} style={{ '--prism-guide-columns': Math.min(4, visible.length) } as CSSProperties}>
         {visible.map(entry => {
           const Icon = entry.icon
@@ -96,11 +74,6 @@ export function NativeGuide({ useTabInfo, useGuideEntries, useLanguage, history,
           </button>
         })}
       </div> : <p className={css.empty} role="status">{zh ? '没有匹配的工具。输入完整网址以打开网页。' : 'No matching tools. Enter a full URL to open a website.'}</p>}
-      {recent.length > 0 && !query && <><div className={css.heading}><h2>{zh ? '最近打开' : 'Recently opened'}</h2></div>
-        <div className={css.recents}>{recent.map(item => <button className={css.website} key={item.url} type="button" onClick={() => { openWebsite(item.url) }}>
-          <AnimatedIcon name="clock" size={17} motionLevel="off" /><span>{item.title}<small>{zh ? '网站' : 'Website'}</small></span>
-        </button>)}</div>
-      </>}
     </div>
   </section>
 }

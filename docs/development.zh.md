@@ -12,7 +12,7 @@ pnpm run check
 pnpm pack
 ```
 
-`check` 检查核心配置、schema、发行与布局的类型，运行插件测试，构建两个入口及七个延迟模块，并检查包注册与文档链接。浏览器适配器由 esbuild 编译，再通过下方的宿主安装验收验证。生成的 `lib/` 和 `.tgz` 文件不进入 Git。
+`check` 检查核心配置、schema、发行与布局的类型，运行插件测试，构建两个入口及八个延迟模块，并检查包注册与文档链接。浏览器适配器由 esbuild 编译，再通过下方的宿主安装验收验证。生成的 `lib/` 和 `.tgz` 文件不进入 Git。
 
 ## 源码目录
 
@@ -35,7 +35,7 @@ pnpm pack
 pnpm exec playwright install chromium
 ```
 
-把 `PRISM_PROBE_URL` 设为该测试环境带认证信息的回环地址，可通过 `PRISM_PROBE_OUTPUT` 指定截图目录，然后运行 `pnpm run test:native`。所有原生验收只接受隔离的 5189/5193 端口；也不要把日常桌面 profile 放到这两个端口上用于测试。
+把 `PRISM_PROBE_URL` 设为该测试环境带认证信息的回环地址，可通过 `PRISM_PROBE_OUTPUT` 指定截图目录，然后运行 `pnpm run test:native`。普通原生验收只接受隔离的 5189/5193 端口，单独的 DS Bot 脚本只接受 5194；也不要把日常桌面 profile 放到这些端口上用于测试。
 
 季节效果验收将浏览器日期固定在官方原始假期内，动画时钟和宿主时钟保持正常。
 同时检查窗口失焦后宠物画布仍有像素，并只在隔离环境拦截模型目录响应，
@@ -46,6 +46,23 @@ pnpm exec playwright install chromium
 标题栏颜色及 390px 布局。它只接受隔离的 5189/5193 端口。需要在测试 profile 中
 启用宿主自带的 `ui-sidebar-browser`；Web 默认关闭它，Desktop 提供原生浏览器。
 测试自行启动本地网页，不发送真实模型请求。
+
+`pnpm run test:native:settings` 检查原生设置表单、全部分段选项、真实侧栏行高和提示变化、
+首页布局、原生鲸鱼绘制像素、翻译、九种语言与原生字体预设。
+`pnpm run test:native:controls` 补充全部宠物/场景选择、预设、季节效果卸载、自定义字体与 JSON 下载/导入。
+controls 和 scroll 脚本需要下方长代码样本生成的合成会话，标题为 `Prism local content acceptance.`。
+
+`pnpm run test:native:adaptation` 检查原版周期键盘与原生目录、实际键盘选择、渠道保存、项目分区与独立 Chat 权限。
+`pnpm run test:native:dsbot` 需要另一个安装 DS Bot 0.4.7 的合成 profile，创建测试 Bot 后检查新建/草稿/清空/窄窗口输入尺寸、原生语音控件与可见宠物。
+`pnpm run test:browser:context` 将真实统计组件与明确的合成样本一起构建，检查上游 WebGL 液体、鲸鱼/喷水运动、深色、关闭动效后精确稳定的像素、零用量/未知容量/临界用量及卸载。
+
+`pnpm run test:native:services` 在仓库外生成真实本地 PNG/WebM，检查壁纸层位置、媒体参数、
+刷新/重新开启、跨窗口配置与 Lexical 接受预测；仅预测输出使用替身响应。
+`pnpm run test:native:scroll` 检查真实平滑/即时回到底部、滚轮中断、宿主跟随状态和 Studio 焦点返回。
+这些会修改设置的脚本在**同一个 profile 中顺序执行**；独立 profile 可并行。
+修改范围限定在合成测试 profile。
+
+[适配状态](adaptation.zh.md)记录上游对照，并区分保存选项、观察运行效果和未移植功能。
 
 `pnpm run test:native:resilience` 在禁用客户端模块、系统与应用明暗相反时检查首屏，
 并验证关闭输入框卡片化后的雪效/卡片/宠物层级、长模型名称、强度菜单宽度和三次完整主题启停。

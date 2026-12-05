@@ -14,7 +14,7 @@ const source = join(root, 'src/theme/client')
 const assets = {}
 // Preserve the released CSS identifiers when sources move out of the Harness workspace.
 const styleId = path => relative(root, path).replaceAll('\\', '/').replace(/^src\/theme\//, 'packages/client/ui-prism/src/').replace(/^src\//, 'plugin/src/')
-const optional = ['context-menu', 'inline-diff', 'omni', 'thought', 'suggester', 'wallpaper', 'omni-pane']
+const optional = ['context-menu', 'inline-diff', 'omni', 'thought', 'suggester', 'wallpaper', 'omni-pane', 'periodic']
 const output = resolve(root, 'lib')
 if (relative(root, output) !== 'lib') throw new Error('Build output must remain within this plugin checkout')
 await rm(output, { recursive: true, force: true })
@@ -59,4 +59,4 @@ for (const name of optional) {
 await writeFile(join(plugin, 'lib/client.js'), await clientBuild(join(root, 'src/client.tsx'), false))
 await build({ entryPoints: [join(plugin, 'src/host.ts')], outfile: join(plugin, 'lib/index.js'), bundle: true, format: 'esm', platform: 'node', target: 'node24', external: ['@deepseek-ai/*', 'fflate'], sourcemap: false })
 await copyFile(join(plugin, 'assets/icon.svg'), join(plugin, 'lib/icon.svg'))
-console.log(`Built ${packageName}: one native plugin, seven optional chunks, no Harness runtime or CLI.`)
+console.log(`Built ${packageName}: one native plugin, eight optional chunks, no Harness runtime or CLI.`)

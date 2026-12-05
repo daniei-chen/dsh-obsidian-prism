@@ -11,13 +11,16 @@ import { PrismWhaleEmblem } from './theme/client/ui/PrismWhaleEmblem.tsx'
 import { PrismTelemetryView } from './theme/client/ui/PrismTelemetryBar.tsx'
 import { PrismHomeWidget } from './theme/client/ui/PrismHomeWidget.tsx'
 import { DeferredPrismOverlay } from './theme/client/deferred-overlay.tsx'
-import { PrismEngines } from './theme/client/runtime/engines.ts'
+import { PrismEngines, type PrismBetaEngineState } from './theme/client/runtime/engines.ts'
 import { installPrismStyles } from './theme/client/styles.ts'
 import { buildPrismTokenOverrides, clearPrismRootAttributes, resolveEffectiveMotionLevel, syncPrismRootAttributes } from './theme/client/theme-tokens.ts'
 import { clearCustomFontsStyle, queryLocalFontsSafe, syncCustomFontsStyle } from './theme/client/runtime/font-customizer.ts'
 import { clearSpringCssVars, syncSpringCssVars } from './theme/client/runtime/motion-engine.ts'
 import { createPrismSettingsMutationLane } from './theme/client/runtime/settings-mutation-lane.ts'
 import { createPrismSettingsWindowSync } from './theme/client/runtime/settings-window-sync.ts'
+import { createPrismServiceRuntimeSync } from './theme/client/runtime/service-runtime-sync.ts'
+import { createPrismAutoUpdater } from './theme/client/runtime/auto-updater.ts'
+import { callPrismApi } from './theme/client/runtime/prism-api.ts'
 import { resolvePrismLocale, translatePrism } from './theme/shared/i18n.ts'
 import { createNativeReleaseActions } from './native-release.ts'
 import { OmniPaneHandoff } from './theme/client/runtime/omni-pane-handoff.ts'
@@ -28,9 +31,10 @@ import { NativeHomeFrame } from './native-home.tsx'
 import { NativePrismLayout } from './native-layout.ts'
 import { NativeChromeCopy } from './native-copy.ts'
 import { openNativeWebLink } from './native-links.ts'
-import { NativeGuide, createNativeWebHistory } from './native-guide.tsx'
+import { NativeGuide } from './native-guide.tsx'
 import { NativeModelOptions } from './theme/client/ui/NativeModelOptions.tsx'
 import { NativeSessionActivity } from './theme/client/ui/NativeSessionActivity.tsx'
+import { NativeOrganization, createNativeOrganizationStore } from './native-organization.tsx'
 import './native-layout.css'
 
 const VERSION = `v${version}`
@@ -90,7 +94,7 @@ function NativeBundleRelease({ useStore, releaseActions }) {
     }
   }, [])
   return createElement('div', { ref: root, 'data-prism-native-release': '' }, createElement(PrismReleaseCard, {
-    locale: language, version: VERSION, releaseActions, autoCheck: true,
+    locale: language, version: VERSION, releaseActions, autoCheck: true, detailed: true,
   }))
 }
 
@@ -104,7 +108,6 @@ export function apply(ctx: Context): void {
   })
   const chromeCopy = new NativeChromeCopy(document)
   const chatPreference = ctx.configForms.get('ui-chat')
-  const webHistory = createNativeWebHistory()
   const releaseActions = createNativeReleaseActions({ currentVersion: VERSION, manager: ctx.remote.pluginManager })
   const nativeTheme = {
     getSnapshot: () => theme.getTheme().preference,
@@ -116,15 +119,50 @@ export function apply(ctx: Context): void {
   const modelStore = createPrismStore()
   const current = ctx.uiSession.adapter.current
   const currentId = () => current.getSnapshot().key
+  const autoUpdater = createPrismAutoUpdater({ actions: releaseActions,
+    canInstall: () => !Object.values(ctx.sessions.list.getSnapshot().byId).some(row => row.running),
+    onError: error => ctx.logger.warn('Prism automatic update failed; diagnostic details are available in the update card.', error),
+  })
+  ctx.effect(() => () => autoUpdater.dispose(), 'Prism opt-in idle updates')
   const workspace = () => ctx.sessions.list.getSnapshot().byId[currentId()]?.cwd
   const loadModule = loadDeferredFactory
   const reportError = error => { ctx.logger.error('Prism optional module failed'); ctx.logger.error(error) }
   const handoff = new OmniPaneHandoff(window)
+  const betaState: PrismBetaEngineState = {}
+  let engines: PrismEngines | undefined
+  const serviceRuntime = createPrismServiceRuntimeSync<Record<string, unknown>>({
+    read: (area, signal) => callPrismApi(`/prism-api/${area}/rpc`, { body: { action: 'get-config' }, signal }),
+    version: state => state.ok === true ? state.revision : undefined,
+    apply: (area, state) => {
+      if (state.ok !== true) return
+      if (area === 'thought') {
+        betaState.thought = { toolSummaries: state.translateToolSummaries === true, titles: state.translateTitles === true }
+        engines?.clearThoughtCache()
+        engines?.configureOptional(settings.getSettings(), resolvePrismLocale(settings.getSettings().language, locale.getSnapshot().active))
+      } else if (area === 'suggester') {
+        const next = { enabled: state.enabled === true,
+          ...(typeof state.ttlMinutes === 'number' && Number.isFinite(state.ttlMinutes) ? { ttlMinutes: state.ttlMinutes } : {}) }
+        betaState.suggester = next
+        engines?.clearSuggesterCache()
+        engines?.configureSuggester(next)
+      } else {
+        const next: NonNullable<PrismBetaEngineState['wallpaper']> = { enabled: state.enabled === true,
+          mediaPath: typeof state.mediaPath === 'string' ? state.mediaPath : '' }
+        for (const key of ['opacity', 'blurPx'] as const) if (typeof state[key] === 'number' && Number.isFinite(state[key])) next[key] = state[key]
+        if (typeof state.dimOverlay === 'number' && Number.isFinite(state.dimOverlay)) next.dimOpacity = state.dimOverlay
+        if (state.convOverlay === null || typeof state.convOverlay === 'number' && Number.isFinite(state.convOverlay)) next.convOverlay = state.convOverlay
+        if (state.fit === 'cover' || state.fit === 'contain') next.fit = state.fit
+        if (typeof state.pauseOnBlur === 'boolean') next.pauseOnBlur = state.pauseOnBlur
+        betaState.wallpaper = next
+        engines?.configureWallpaper(next)
+      }
+    },
+  })
   let windowSync
   const mutations = createPrismSettingsMutationLane(areas => windowSync?.publish(areas))
   const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-  let rootActions, telemetryActions, homeActions, modelActions
-  let engines: PrismEngines | undefined
+  const actionRefs = new Set<WeakRef<{ syncSettings: Function; syncEnvironment: Function; invalidateServices?: Function }>>()
+  const knownActions = new WeakSet<object>()
   let removeTokens: (() => void) | undefined
   let tokenKey = ''
   let syncing = false
@@ -135,6 +173,10 @@ export function apply(ctx: Context): void {
   const usage = { getSnapshot: () => usageSnapshot, subscribe: listener => { usageListeners.add(listener); return () => usageListeners.delete(listener) } }
 
   const syncActions = actions => {
+    if (actions && !knownActions.has(actions)) {
+      knownActions.add(actions)
+      actionRefs.add(new WeakRef(actions))
+    }
     if (!actions || form.getSnapshot().status !== 'ready') return
     const values = settings.getSettings()
     actions.syncSettings(values, 'host', revision)
@@ -160,6 +202,9 @@ export function apply(ctx: Context): void {
     try {
       revision++
       const values = settings.getSettings()
+      if (releaseActions.getChannel() !== values.updateChannel) autoUpdater.configure(false)
+      releaseActions.configure({ channel: values.updateChannel })
+      autoUpdater.configure(values.enabled && values.autoUpdate === 'on')
       const hostLocale = locale.getSnapshot().active
       const language = resolvePrismLocale(values.language, hostLocale)
       const colorScheme = theme.getTheme().active.colorScheme
@@ -183,11 +228,11 @@ export function apply(ctx: Context): void {
         const attach = engines === undefined
         engines ??= new PrismEngines({
           doc: document, win: window, settings: values, localeCode: language, loadModule, onModuleError: reportError,
-          onOpenOmniPane: detail => handoff.open(detail), betaState: {},
+          onOpenOmniPane: detail => handoff.open(detail), betaState,
           onOpenWeb: (url, destination) => openNativeWebLink(url, {
             preference: () => chatPreference.getSnapshot().value?.linkOpening,
             browserAvailable: () => ctx.get('sidebarRightTabs')?.get('browser') !== undefined && ctx.get('sidebarRight')?.mounted.getSnapshot() !== undefined,
-            openSidebar: url => { webHistory.record(url); ctx.get('sidebarRight').openTab('browser', { params: { url } }) },
+            openSidebar: url => { ctx.get('sidebarRight').openTab('browser', { params: { url } }) },
             openExternal: url => window.open(url, '_blank', 'noopener,noreferrer'),
           }, destination),
           // Native 0.2 does not expose the retired 0.1 session/provide API. The engines' DOM signals remain available.
@@ -211,10 +256,14 @@ export function apply(ctx: Context): void {
         active.convAura.configure({ enabled: true, convRipple: values.convRipple, targetFps: values.targetFps, darkAuraStyle: values.darkAuraStyle, darkAura: values.darkAura, motionLevel: values.motionLevel, osReducedMotion: media.matches && !values.ignoreReducedMotion, colorScheme, ambientMul, palette: values.palette, accentTone: values.accentTone })
         active.modelGlyphs.configure({ enabled: true, composerRestyle: values.composerRestyle, accentTone: values.accentTone, reduceMotion: motion === 'off' })
         active.effortSlider.configure({ enabled: true, targetFps: values.targetFps, effortSliderModule: values.effortSliderModule, effortSliderMaterial: values.effortSliderMaterial, effortMemory: values.effortMemory, localeCode: language, isDark: colorScheme === 'dark', accentTone: values.accentTone, palette: values.palette, ambientIntensity: ambientMul, reduceMotion: motion === 'off' })
-        active.configureOptional(values, language, { toolSummaries: false, titles: false })
+        active.configureOptional(values, language)
         if (attach) active.attach()
       }
-      syncActions(rootActions); syncActions(telemetryActions); syncActions(homeActions); syncActions(modelActions)
+      for (const reference of actionRefs) {
+        const actions = reference.deref()
+        if (actions) syncActions(actions)
+        else actionRefs.delete(reference)
+      }
     } finally { syncing = false }
   }
 
@@ -222,11 +271,36 @@ export function apply(ctx: Context): void {
   ctx.effect(() => {
     const off = [form.subscribe(sync), locale.subscribe(sync), ctx.on('theme/change', sync), current.subscribe(syncUsage), ctx.sessions.list.subscribe(syncUsage),
       ctx.on('slots/changed', key => { if (key === 'conversation.view') sync() })]
-    const invalidate = () => { rootActions?.invalidateServices() }
+    const invalidate = areas => {
+      for (const reference of actionRefs) reference.deref()?.invalidateServices?.()
+      serviceRuntime.refresh(areas)
+    }
     windowSync = createPrismSettingsWindowSync(window, invalidate)
-    const thought = event => { engines?.configureOptional(settings.getSettings(), resolvePrismLocale(settings.getSettings().language, locale.getSnapshot().active), { toolSummaries: event.detail?.translateToolSummaries === true, titles: event.detail?.translateTitles === true }) }
-    const suggester = event => engines?.configureSuggester(event.detail)
-    const wallpaper = event => engines?.configureWallpaper(event.detail)
+    const thought = event => {
+      const changed = serviceRuntime.confirmed('thought', event.detail?.revision)
+      if (event.detail?.clearCache) { engines?.clearThoughtCache(); return }
+      if (changed) engines?.clearThoughtCache()
+      const update = event.detail ?? {}
+      betaState.thought = { ...betaState.thought,
+        ...(typeof update.translateToolSummaries === 'boolean' ? { toolSummaries: update.translateToolSummaries } : {}),
+        ...(typeof update.translateTitles === 'boolean' ? { titles: update.translateTitles } : {}),
+      }
+      engines?.configureOptional(settings.getSettings(), resolvePrismLocale(settings.getSettings().language, locale.getSnapshot().active))
+    }
+    const suggester = event => {
+      const changed = serviceRuntime.confirmed('suggester', event.detail?.revision)
+      if (event.detail?.clearCache) { engines?.clearSuggesterCache(); return }
+      if (changed) engines?.clearSuggesterCache()
+      const { revision: _revision, ...update } = event.detail ?? {}
+      Object.assign(betaState.suggester ??= {}, update)
+      engines?.configureSuggester(update)
+    }
+    const wallpaper = event => {
+      serviceRuntime.confirmed('wallpaper', event.detail?.revision)
+      const { revision: _revision, ...update } = event.detail ?? {}
+      Object.assign(betaState.wallpaper ??= {}, update)
+      engines?.configureWallpaper(update)
+    }
     window.addEventListener('dsh:prism:thought-config', thought)
     window.addEventListener('dsh:prism:suggester-config', suggester)
     window.addEventListener('dsh:prism:wallpaper-config', wallpaper)
@@ -239,9 +313,10 @@ export function apply(ctx: Context): void {
       window.removeEventListener('dsh:prism:thought-config', thought)
       window.removeEventListener('dsh:prism:suggester-config', suggester)
       window.removeEventListener('dsh:prism:wallpaper-config', wallpaper)
-      mutations.dispose(); windowSync.dispose(); handoff.destroy(); engines?.destroy(); removeTokens?.()
+      mutations.dispose(); windowSync.dispose(); serviceRuntime.dispose(); handoff.destroy(); engines?.destroy(); removeTokens?.()
       clearPrismRootAttributes(document.documentElement); clearSpringCssVars(document.documentElement); clearCustomFontsStyle(document)
       usageListeners.clear()
+      actionRefs.clear()
     }
   }, 'prism: native application lifetime')
 
@@ -249,12 +324,13 @@ export function apply(ctx: Context): void {
     name: 'settings.section', id: 'prism', order: 20, store,
     label: () => translatePrism(resolvePrismLocale(settings.getSettings().language, locale.getSnapshot().active), 'navTitle'),
     inject: actions => {
-      rootActions = actions; syncActions(actions)
+      syncActions(actions)
       return {
         runSettingsOperation: mutations.run, ...mutations.revisions,
         setField: (key, value) => settings.setField(key, value), applyPreset: preset => settings.applyPreset(preset),
         exportConfig: thought => settings.exportConfig(thought), importConfig: text => settings.importConfig(text),
         resetDefaults: () => settings.resetDefaults(), loadLocalFonts: () => queryLocalFontsSafe(window), pluginVersion: VERSION,
+        nativeHost: true,
         hooks: { nativeTheme },
         setHostTheme: preference => theme.setTheme(preference),
       }
@@ -270,30 +346,55 @@ export function apply(ctx: Context): void {
     order: 20,
     label: () => translatePrism(resolvePrismLocale(settings.getSettings().language, locale.getSnapshot().active), 'navTitle'),
     store,
-    inject: actions => { rootActions = actions; syncActions(actions); return { releaseActions } },
+    inject: actions => { syncActions(actions); return { releaseActions } },
   }, PrismPluginTab))
   slots.inject('plugins.bundle.config', () => slots.register({
     name: 'plugins.bundle.config', key: PACKAGE, store,
-    inject: actions => { rootActions = actions; syncActions(actions); return { releaseActions } },
+    inject: actions => { syncActions(actions); return { releaseActions } },
   }, NativeBundleRelease))
   slots.inject('plugins.detail.section', () => slots.register({
     name: 'plugins.detail.section', id: 'prism-row-updates', store,
-    inject: actions => { rootActions = actions; syncActions(actions); return { releaseActions } },
+    inject: actions => { syncActions(actions); return { releaseActions } },
   }, props => props.subject.kind === 'row' ? createElement(NativeReleaseDetails, props) : null))
   slots.inject('settings.general.item', () => slots.register({ name: 'settings.general.item', id: 'prism-quick', order: 15, store,
-    inject: actions => { rootActions = actions; syncActions(actions); return { setEnabled: enabled => settings.setField('enabled', enabled), applyPreset: preset => settings.applyPreset(preset) } },
+    inject: actions => { syncActions(actions); return { setEnabled: enabled => settings.setField('enabled', enabled), applyPreset: preset => settings.applyPreset(preset) } },
   }, PrismGeneralRow))
   slots.inject('conversation.input.right', () => slots.register({ name: 'conversation.input.right', id: 'prism-context', order: 90, store: telemetryStore,
-    inject: (_sessionId, actions) => { telemetryActions = actions; syncActions(actions); return { hooks: { usage, chatPreference } } },
+    inject: (_sessionId, actions) => { syncActions(actions); return { hooks: { usage, chatPreference } } },
   }, NativeTelemetry))
   slots.inject('sidebar.session.row.trailing', () => slots.register({ name: 'sidebar.session.row.trailing', id: 'prism-session-activity', order: 90, store,
-    inject: actions => { rootActions = actions; syncActions(actions); return { hooks: { sessionList: ctx.sessions.list } } },
+    inject: actions => { syncActions(actions); return { hooks: { sessionList: ctx.sessions.list } } },
   }, NativeSessionActivity))
   slots.inject('conversation.hero.frame', () => slots.register({ name: 'conversation.hero.frame', id: 'prism-home-layout', order: 20, store,
-    inject: actions => { rootActions = actions; syncActions(actions); return {} },
+    inject: actions => { syncActions(actions); return {} },
   }, NativeHomeFrame))
   ctx.effect(() => () => layout.destroy(), 'Prism native layout markers')
   ctx.effect(() => () => chromeCopy.destroy(), 'Prism project terminology')
+  ctx.inject(['workspaces', 'uiWorkspace'], scope => {
+    const organization = createNativeOrganizationStore(settings)
+    const observe = source => ({ getSnapshot: () => source.getSnapshot(), subscribe: listener => source.subscribe(listener) })
+    const organizationActions = {
+      workspaces: observe(scope.workspaces.list), sessions: observe(ctx.sessions.list), current: observe(current),
+      open: id => scope.uiWorkspace.openSession(id), start: id => scope.uiWorkspace.startSession(id),
+      menu: (target, event) => ctx.contextMenus.open(target, { x: event.clientX, y: event.clientY }),
+      async create(workspaceId, permission) {
+        if (!['read-only', 'workspace-write'].includes(permission)) throw new Error('Unsupported Chat project permission.')
+        const sessionId = await ctx.sessions.create({ workspaceId })
+        await ctx.sessions.using(sessionId, { source: 'prism-chat' }, async reference => {
+          const binding = await reference.ready
+          const result = await binding.session.command(`/permission ${permission}`)
+          if (!result.ok) throw new Error(result.error.message)
+          if (!result.value.matched) throw new Error('The host does not provide session permission control.')
+        })
+        return sessionId
+      },
+    }
+    scope.effect(() => () => organization.dispose(), 'Prism native organization settings')
+    scope.slots.inject('sidebar.session.action', () => scope.slots.register({
+      name: 'sidebar.session.action', id: 'prism-chat-and-partitions', order: 50, store,
+      inject: actions => { syncActions(actions); return { actions: organizationActions, organization } },
+    }, NativeOrganization))
+  })
   ctx.inject(['sidebarRight', 'sidebarRightTabs'], scope => scope.slots.inject('sidebar.right.tab.guide', () => {
     let remove
     const reconcile = () => {
@@ -304,7 +405,6 @@ export function apply(ctx: Context): void {
             guideEntries: { getSnapshot: () => scope.sidebarRightTabs.guide(), subscribe: listener => scope.sidebarRightTabs.subscribe(listener) },
             language: { getSnapshot: () => locale.getSnapshot().active, subscribe: listener => locale.subscribe(listener) },
           },
-          history: webHistory, onVisit: url => webHistory.record(url),
           canBrowse: () => scope.sidebarRightTabs.get('browser') !== undefined,
           openExternal: url => window.open(url, '_blank', 'noopener,noreferrer'),
         }),
@@ -318,7 +418,7 @@ export function apply(ctx: Context): void {
   ctx.inject(['modelDirectories'], scope => scope.slots.inject('conversation.input.model.options', () => scope.slots.register({
     name: 'conversation.input.model.options', id: 'prism-model-catalog', order: -100, store: modelStore,
     inject: (sessionId, actions) => {
-      modelActions = actions; syncActions(actions)
+      syncActions(actions)
       const directory = scope.modelDirectories.directoryFor(sessionId)
       return {
         hooks: { directory: directory.store },
@@ -327,6 +427,74 @@ export function apply(ctx: Context): void {
       }
     },
   }, NativeModelOptions)))
+  ctx.inject(['modelDirectories'], scope => {
+    let picker: { open(): unknown; destroy(): void } | undefined
+    let loading: Promise<void> | undefined
+    let epoch = 0
+    let pointerTimer: ReturnType<typeof setTimeout> | undefined
+    let pointer: { x: number; y: number; target: HTMLElement } | undefined
+    let suppressed: HTMLElement | undefined
+    let alive = true
+    const stop = () => { epoch++; picker?.destroy(); picker = undefined; clearTimeout(pointerTimer); pointer = undefined }
+    const open = () => {
+      const values = settings.getSettings()
+      const sessionId = currentId()
+      if (!alive || !values.enabled || values.periodicModelPicker !== 'on' || !sessionId || ctx.sessions.subagentAddress(sessionId)) return
+      if (picker) { picker.open(); return }
+      if (loading) return
+      const ticket = epoch
+      const directory = scope.modelDirectories.directoryFor(sessionId)
+      loading = Promise.all([directory.load(), loadModule('@deepseek-ai/dsh-client-ui-prism/deferred/periodic')]).then(([, module]) => {
+        if (!alive || epoch !== ticket || currentId() !== sessionId || !settings.getSettings().enabled || settings.getSettings().periodicModelPicker !== 'on') return
+        picker = module.create({ doc: document, win: window, getState: () => directory.store.getSnapshot(),
+          select: selection => currentId() === sessionId ? directory.select(selection) : Promise.resolve({ ok: false, error: { message: 'The active session changed.' } }),
+          onError: error => { reportError(error); ctx.contextMenus.notify(error instanceof Error ? error.message : String(error)) },
+        })
+        picker.open()
+      }).catch(reportError).finally(() => { loading = undefined })
+    }
+    const cancelPointer = () => { clearTimeout(pointerTimer); pointer = undefined }
+    const onPointerDown = event => {
+      if (event.button !== 0 || settings.getSettings().periodicModelPicker !== 'on') return
+      const button = event.target.closest?.('[data-composer-card] button[aria-haspopup="menu"]')
+      if (!button || button.disabled || !/选择模型|Select model/i.test(button.getAttribute('aria-label') ?? '')) return
+      pointer = { x: event.clientX, y: event.clientY, target: button }
+      pointerTimer = setTimeout(() => {
+        if (!pointer || !pointer.target.isConnected) return
+        suppressed = pointer.target
+        pointer.target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+        open(); cancelPointer()
+      }, 420)
+    }
+    const move = event => { if (pointer && Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y) > 12) cancelPointer() }
+    const click = event => {
+      if (suppressed && (event.target === suppressed || suppressed.contains(event.target))) { event.preventDefault(); event.stopImmediatePropagation() }
+      suppressed = undefined
+    }
+    const reconcile = () => { if (!settings.getSettings().enabled || settings.getSettings().periodicModelPicker !== 'on') stop() }
+    let routeSession = currentId()
+    const offForm = form.subscribe(reconcile), offRoute = current.subscribe(() => {
+      const next = currentId()
+      // The native current store also emits model/effort changes within this chat.
+      // Only navigation should tear down the open keyboard and its effort controls.
+      if (next !== routeSession) { routeSession = next; stop() }
+    })
+    document.addEventListener('dsh:prism:open-periodic', open)
+    document.addEventListener('pointerdown', onPointerDown, true)
+    document.addEventListener('pointermove', move, true)
+    document.addEventListener('pointerup', cancelPointer, true)
+    document.addEventListener('pointercancel', cancelPointer, true)
+    document.addEventListener('click', click, true)
+    scope.effect(() => () => {
+      alive = false; stop(); offForm(); offRoute()
+      document.removeEventListener('dsh:prism:open-periodic', open)
+      document.removeEventListener('pointerdown', onPointerDown, true)
+      document.removeEventListener('pointermove', move, true)
+      document.removeEventListener('pointerup', cancelPointer, true)
+      document.removeEventListener('pointercancel', cancelPointer, true)
+      document.removeEventListener('click', click, true)
+    }, 'Prism on-demand upstream model keyboard')
+  })
   ctx.effect(() => ctx.contextMenus.register({
     id: 'prism.native-views', target: 'sessionHeader', order: 10,
     resolve: ({ sessionId }) => {
@@ -338,16 +506,16 @@ export function apply(ctx: Context): void {
     },
   }), 'Prism views in native session menu')
   slots.inject('conversation.input.dock', () => slots.register({ name: 'conversation.input.dock', id: 'prism-home', order: 0, store: homeStore,
-    inject: (_sessionId, actions) => { homeActions = actions; syncActions(actions); return { hooks: { usage }, refreshQuotas: async () => {}, closeDashboard: () => settings.setField('homeLayout', 'classic') } },
+    inject: (_sessionId, actions) => { syncActions(actions); return { hooks: { usage }, refreshQuotas: async () => {}, closeDashboard: () => settings.setField('homeLayout', 'classic') } },
   }, NativeHome))
   slots.inject('shell.overlay', () => slots.register({ name: 'shell.overlay', id: 'prism-overlay', order: 10, store,
-    inject: actions => { rootActions = actions; syncActions(actions); return { loadModule, onModuleError: reportError, onOmniReady: ready => handoff.setReady(ready) } },
+    inject: actions => { syncActions(actions); return { loadModule, onModuleError: reportError, onOmniReady: ready => handoff.setReady(ready) } },
   }, DeferredPrismOverlay))
   for (const seat of ['sidebar.brand.mark', 'conversation.hero.brand.mark']) slots.inject(seat, () => {
     let remove
     const reconcile = () => {
       if (form.getSnapshot().status === 'ready' && settings.getSettings().enabled) remove ??= slots.register({ name: seat, priority: -10, store,
-        inject: actions => { rootActions = actions; syncActions(actions); return {} },
+        inject: actions => { syncActions(actions); return {} },
       }, NativeBrand)
       else { remove?.(); remove = undefined }
     }
