@@ -1,0 +1,4 @@
+# Extends the existing profile; no application, model, workspace or session rows are replaced.
+- insert:
+    - id: ui-prism
+      name: dsh-obsidian-prism

@@ -1,0 +1,178 @@
+DSH Obsidian Prism
+An independent Obsidian Prism plugin for an existing DeepSeek Harness.
+
+Original theme: Obsidian Prism, Copyright (C) 2026 RMvdesi.
+Source: https://github.com/RMvdesi/obsidian-prism
+Original notices are preserved verbatim in NOTICE.upstream.
+
+Pinned optical source: f471395670f04e3ac123f00592048c05bfe40035.
+stream-choreography.js file revision: 408eb32.
+Pinned companion rig: bf64fdc9ced2e485b60816e334601a565e1e144b.
+
+Harness adaptation and standalone source maintenance, 2026-11-27..2026-12-05:
+- Native Host/Client integration, reversible layout and localized controls.
+- Persistent conversation glow and companion state across session switches.
+- Model and reasoning controls, native telemetry and GitHub plugin upgrades.
+- Standalone plugin build and tests; the Harness application is not included.
+
+2026-12-05 v0.0.4 modifications:
+- Native link destinations, browser start page, white Windows caption tokens.
+- Shared native update controller with explicit Remote dependency, failure
+  recovery, concurrent-request protection and installed-manifest verification.
+- First-paint theme preference, bounded model/card layouts, reference caret
+  geometry, isolated Markdown table scrolling and reversible cached chrome.
+- Lifecycle/localization cleanup and deterministic CSS-module exports.
+- README layout and complete upstream repository credit chain.
+
+2026-12-05 post-v0.0.4 source modifications:
+- Neutral model/search focus treatment and removal of start-page recent history.
+- Theme-tinted native Harness whale; its original renderer and timing remain owned
+  by the existing application. No native whale renderer is copied into this package.
+- Native typography, placeholders, navigation folding, reading motion and Studio
+  focus; synchronized service settings, revision fencing and media decoder lifetime.
+- Refined native detail introduction, versioned settings backups and explicit
+  upstream adaptation/verification records. Published v0.0.4 assets are unchanged.
+
+The Prism adaptation is distributed under GPL-3.0-only; see LICENSE.
+2026-12-06 post-v0.0.6 source modifications:
+- Adapted upstream telemetry-speed-card metric selection and block-order
+  semantics from f9294d6bb617ed45a1830b441ac5e1ca2795d6b7 to native React controls.
+- Mapped the same upstream UI/terminal font presets and panel font-size
+  preference to Harness's native appearance service and plugin settings.
+- Native appearance export/import, independent conversation typography and
+  installed-host behavior validation. Published release archives are unchanged.
+
+Retained Harness-derived interface material keeps the MIT notice in
+LICENSE.harness. Third-party attribution appears in THIRD_PARTY_NOTICES.md.
+This is not an official release of DeepSeek AI, RMvdesi, Google or Antigravity.
+
+Seasonal snowfall renderer, added 2026-12-04:
+Original Google Antigravity 2.38.0 canvas routines are retained verbatim in
+src/theme/client/runtime/antigravity-seasonal.js. They were extracted from
+resources/bin/language_server.exe's embedded main.js. This is separate from
+the GPL Obsidian Prism source above; its provenance is recorded in
+docs/seasonal-source.md. The native Harness adapter is maintained here.
+
+Preserved initial adaptation notice (source paths refer to the theme modules
+now located under src/theme):
+
+Obsidian Prism Port for DeepSeek Harness (`@deepseek-ai/dsh-client-ui-prism`)
+Derived from Obsidian Prism (黑曜棱镜)
+Copyright (C) 2026 RMvdesi (https://github.com/RMvdesi/obsidian-prism)
+DeepSeek Harness Port Modifications (C) 2026 DeepSeek Harness Prism Contributors (2026-11-27..2026-11-30)
+
+The upstream-dual-mascot-rig.js stage, sprites, animation and pointer physics
+are adapted from Obsidian Prism's dual-mascot-rig.js at commit
+bf64fdc9ced2e485b60816e334601a565e1e144b (1.0.9-beta.2), GPL-3.0-only.
+The file header records the 2026-12-02 DeepSeek Harness adaptation. The stage
+uses the upstream roster and interactions; the whale canvas delegates to the
+existing Deepy blue artwork.
+
+The eleven habitat-*.png sprites, embedded habitat-props.ts images and decoded
+habitat-props.source.json preserve the pixel rows and palette of dual-mascot-rig.js
+from RMvdesi/obsidian-prism commit 98eea61664169d719918ceed71491f00a58cdece
+(1.0.9-beta.1), GPL-3.0-only. The 24x30 rasterization retains upstream clipping
+and transparency. Companion actors are rendered by the upstream rig; the habitat
+props remain shared foreground scenery.
+
+The habitat halo and floor reflection adapt the CSS gradients and light/dark
+intensities in dual-mascot-rig.js at upstream commit
+bf64fdc9ced2e485b60816e334601a565e1e144b (1.0.9-beta.2), GPL-3.0-only.
+
+The horizon-shader.ts WebGL fragment shader and palette banks are copied from
+ripple-core.js at the same upstream commit (GPL-3.0-only). The typed uniform
+adapter and canvas snapshot/lifetime integration are Harness modifications.
+The Canvas 2D horizon rasterizer and color sampling in ripple-engine.ts are
+adapted from the same source. Frame-buffer ownership and terminal disposal
+are Harness modifications; source-generated frame digests record provenance.
+
+The nine modules in src/theme/client/runtime/periodic-upstream/ retain the
+periodic-picker, model-catalog, keyboard-3d-gl, OLED, audio, bento and shared
+rendering code from RMvdesi/obsidian-prism commit
+f9294d6bb617ed45a1830b441ac5e1ca2795d6b7, GPL-3.0-only.
+Harness modifications on 2026-12-05 inject the native catalog bridge, preserve
+opaque provider/model identities, avoid fabricated benchmark classifications,
+and use local .cjs imports. The separate prism-periodic-console repository is
+credited as upstream's design study; its code is not imported from that repository.
+
+upstream-context-vial.cjs retains vial-core.js from the same f9294d6 commit,
+including its 24-node shallow-water solver, optical WebGL shader, scale renderer,
+droplets, fallback and context recovery. Harness modifications on 2026-12-05
+change the test tube into an upright bottle, supply real capacity/occupancy,
+allow exact zero/full levels without a 512k fallback, scale pointer coordinates
+and add a clipped painter for the existing Deepy whale artwork and water spout.
+The native adapter owns animation scheduling, visibility and terminal disposal.
+
+prism-user-bubbles.css adapts the Prism/Aura visual-accents rules and theme-token
+matrices from src/runtime/visual-accents.js at the same pinned commit. The
+Harness adapter retains the upstream gradients, borders, sheen and reduced-motion
+rules, scopes them to the native plugin and maps its native message-bubble marker.
+
+The 2026-12-06 follow-up retains the same source's pure SVG factory and permission
+palette in upstream-permission-artwork.ts and prism-permission-icons.css. Native
+permission detection is implemented separately; Harness keeps its selection and
+confirmation handlers. Theme disable restores native icon nodes and attributes.
+
+================================================================================
+1. PRIMARY LICENSE & DOWNSTREAM DERIVATIVE OBLIGATIONS (GPL-3.0 + Section 7)
+================================================================================
+
+This package is a port and adaptation of Obsidian Prism for DeepSeek Harness.
+Pursuant to Sections 4, 5, and 7 of the GNU General Public License v3.0
+(`GPL-3.0-only`), this work as a whole is licensed under `GPL-3.0-only` (see
+`LICENSE`), and preserves all required legal and attribution notices:
+
+  (a) Copyleft / Open-Source Reciprocity (Sections 5 & 6):
+      Any modified or derivative work distributed in source or bundled form
+      MUST be licensed as a whole at no charge under the GNU General Public
+      License v3.0, with complete corresponding source code made accessible.
+
+  (b) Preservation of Legal & Attribution Notices (Section 7(b)):
+      - Original Project: Obsidian Prism
+      - Original Author:  @RMvdesi (RMvdesi)
+      - Original Source:  https://github.com/RMvdesi/obsidian-prism
+      Equivalent attribution is also preserved in `README.md` and inside the
+      interactive Settings -> Prism -> About UI.
+
+  (c) Prominent Modification Marking & Non-Endorsement (Sections 5(a), 7(c)-(e)):
+      Modified on 2026-11-27..2026-11-28 for DeepSeek Harness (`dsh` dual-half Cordis
+      architecture, `--dsw-*` / `--shiki-*` token integration, and DeepSeek
+      DeepSeek whale artwork and painter added while retaining the pinned
+      upstream companion roster and interaction engine).
+      This derivative work is NOT an official release of Obsidian Prism or
+      @RMvdesi, and the names "Obsidian Prism" and "RMvdesi" are not used to
+      endorse or misrepresent this port as an official upstream release.
+
+================================================================================
+2. ABSORBED UPSTREAM OPEN-SOURCE COMPONENTS (MIT LICENSE — GPL-3.0 COMPATIBLE)
+================================================================================
+
+Preserved from upstream Obsidian Prism `NOTICE`:
+  - 0DNANCY/agy-claude-style (https://github.com/0DNANCY/agy-claude-style)
+    Copyright (c) 2026 0DNANCY — MIT License
+  - ATtacK030130/antigrative-dashboard v0.9.1 (https://github.com/ATtacK030130/antigrative-dashboard)
+    Copyright (c) 2026 AG Pulse contributors — MIT License
+  - LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider (https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider)
+    Copyright (c) 2026 月上寒 / LLYSH-HANNARI — MIT License
+  - yiheng8023/antigravity-chinese v3.3.63 (https://github.com/yiheng8023/antigravity-chinese)
+    Copyright (c) 2026 Antigravity Chinese Localization Contributors — MIT License
+  - Design & interaction inspirations: Nwflower/dsh-claude-style,
+    Microqian2th/dsh-codex-effort-slider, mobius/dsh-performance-slider,
+    claudenoshujin/claude-web, wp3171216237/dsh-TUI.
+
+2026-12-06 beta.5 adaptation (Obsidian Prism 1.0.9-beta.5):
+Source pin: 264a4d1fbe5298734c4f0ed73a3944fe7a606d24, RMvdesi/obsidian-prism.
+- Retained original 2D periodic picker/controller/view/style/sync; native catalog bridge,
+  on-demand loading and unknown-capacity dash replace host-specific wiring.
+- Retained original battery-power-guard.js charging/runtime-baseline behavior.
+- Retained strict-input-focus.js and host-perf-accelerator.js; native selectors,
+  trusted-drop focus permission, public input/inbox facts and reversible lifecycle.
+- Retained context-guard client/shield/i18n; original countdown/cancel/snooze/cooldown
+  and scroll shield use native session/input actions; unknown capacity is authoritative.
+- Retained prompt-enhancer client/panel/i18n and pure enhancer-helpers prompt/output
+  functions. Native draft actions, shared guarded endpoint transport, independent
+  persisted model/context configuration and request cancellation replace CDP bindings.
+- Retained custom-css-io lexical sanitizer and bounded safe-file logic; ESM imports,
+  local revision hashes and authenticated native editor/polling are adapter additions.
+All retained files preserve GPL-3.0-only attribution; the complete Antigravity runtime,
+DLC/Dock/archive infrastructure is not included. Published v0.0.6 assets are unchanged.
