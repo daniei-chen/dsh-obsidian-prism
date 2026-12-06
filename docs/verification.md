@@ -2,18 +2,18 @@
 
 ## Standalone plugin repository
 
-The v0.0.6 release is built from this standalone plugin repository without a
+The v0.0.7 release is built from this standalone plugin repository without a
 Harness source checkout. The suite covers settings, schema, release discovery,
 native layout, optical controllers, companions, telemetry, optional modules and
-local services. The build verifies nine client factories and one Host entry,
+local services. The build verifies eleven client factories and one Host entry,
 with no application runtime or CLI in the package. Previous published tags and
 assets remain unchanged.
 
 The core typecheck covers shared settings/release/schema code and native settings, copy and layout. Host-provided browser interfaces are validated through bundle compilation and installed-host smoke tests.
 
-## Unreleased follow-up — December 6, 2026
+## v0.0.7 release validation — December 6, 2026
 
-The current source passes **766 tests in 91 files**, the core typecheck, build and standalone package/documentation verification. It builds **11 client factories** (main plus **10 deferred modules**) and the native Host entry. No application runtime or CLI is packaged. The upstream audit pins **1.0.9-beta.5 / 264a4d1**, reviews all four later commits through **fb2484d**, and classifies all **81 config.example keys** exactly once; seven host-specific keys are documented in [host boundaries](host-capabilities.md).
+The current source passes **768 tests in 91 files**, the core typecheck, build and standalone package/documentation verification. It builds **11 client factories** (main plus **10 deferred modules**) and the native Host entry. No application runtime or CLI is packaged. The upstream audit pins **1.0.9-beta.5 / 264a4d1**, reviews all four later commits through **fb2484d**, and classifies all **81 config.example keys** exactly once; seven host-specific keys are documented in [host boundaries](host-capabilities.md).
 
 | Installed behavior check | Result |
 | --- | --- |
@@ -38,11 +38,13 @@ The current source passes **766 tests in 91 files**, the core typecheck, build a
 
 All successful installed runs above ended with **zero page errors**. Profiles and files are synthetic/isolated; the daily application and installed application files were not modified. The actual Windows Explorer OLE matrix now has direct cross-process evidence, not only Chromium drag simulation. Text-reference persistence and image staging follow native Harness semantics.
 
+The exact v0.0.7 release archive was installed through the native Harness CLI into a new isolated profile. Its **19 smoke and 9 runtime checks** pass. The same archive's 24 package files match the isolated DS Bot installation byte for byte, whose **3 composer checks** also pass. Release regressions cover **v0.0.6 → v0.0.7** and discovery/explicit installation of a synthetic subsequent stable version, preserving the continuing upgrade path.
+
 The latest three-minute lifecycle replay completed **142 settled cycles and 2 theme resets in 181 seconds**, including painted companions after 50 seconds of simulated visible-window blur, with zero page errors. This run exercises the follow-up optical/interaction build; the final input-subscription optimization was subsequently checked by full unit/build verification and affected installed smoke/runtime replay. The older six-hour record below remains historical and is not attributed to this new build.
 
 The update scheduler, channel fencing, pending-restart recognition, service revision conflicts, battery restoration, original 2D/3D model bridges, focus prototype restoration and disable/disposal behavior are covered by unit and installed checks. Input publication is separated from telemetry rendering and structural scans are coalesced so ordinary typing does not redraw the whole statistics view.
 
-The published v0.0.6 tag and assets are unchanged. Current source is a tested follow-up, with [feature coverage](adaptation.md) and explicit native-host limits. All model output in acceptance is local/deterministic; no real model compaction or paid model request is performed.
+Earlier published tags and assets remain unchanged. The v0.0.7 release includes these adaptations, with [feature coverage](adaptation.md) and explicit native-host limits. All model output in acceptance is local/deterministic; no real model compaction or paid model request is performed.
 
 ## v0.0.6 release validation
 

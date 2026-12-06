@@ -7,7 +7,7 @@ All **81 upstream configuration keys** are classified exactly once in the [machi
 
 The final comparison also reviews the four subsequent upstream commits through [fb2484d](https://github.com/RMvdesi/obsidian-prism/commit/fb2484d6556ddea1c5e876f673efd28c319046fd). They change compiler serialization, Antigravity Dock bridges/property parsing, tests and documentation; the configuration and retained runtime modules are unchanged.
 
-These changes follow the published **v0.0.6** and are not retroactively included in its immutable tag/download. The integration target is Harness **0.2.2-rc.5**; this repository contains only the standalone plugin.
+These adaptations are included in **v0.0.7**. Earlier release tags/downloads remain unchanged. The integration target is Harness **0.2.2-rc.5**; this repository contains only the standalone plugin.
 
 ## Feature coverage
 

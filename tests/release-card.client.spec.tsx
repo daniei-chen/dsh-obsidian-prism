@@ -12,6 +12,8 @@ describe('Prism release card on settings and native detail pages', () => {
     { current: 'v0.0.1', next: 'v0.0.2' },
     { current: 'v0.0.4', next: 'v0.0.5' },
     { current: 'v0.0.5', next: 'v0.0.6' },
+    { current: 'v0.0.6', next: 'v0.0.7' },
+    { current: 'v0.0.7', next: 'v0.0.8' },
   ])('checks $current on entry and installs $next only on explicit selection', async ({ current, next }) => {
     const check = vi.fn(async () => ({ candidate: { version: next, downloadUrl: 'https://example.test/release.tgz' }, pendingVersion: null, managed: true }))
     const install = vi.fn(async () => ({ version: next, restartRequired: true }))

@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.6/docs/images/readme-banner.svg" width="100%" alt="Obsidian Prism：柔和光效，伙伴相伴">
+  <img src="https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.7/docs/images/readme-banner.svg" width="100%" alt="Obsidian Prism：柔和光效，伙伴相伴">
 </p>
 
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.6/assets/icon.svg" width="88" alt="Prism 小鲸">
+<img src="https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.7/assets/icon.svg" width="88" alt="Prism 小鲸">
 
 # DSH · Obsidian Prism
 
@@ -15,7 +15,7 @@
 [English](README.md) · [简体中文](README.zh.md)
 
 <p>
-  <a href="https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.6"><img src="https://img.shields.io/badge/release-v0.0.6-526EF0?style=flat-square" alt="正式版 v0.0.6"></a>
+  <a href="https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.7"><img src="https://img.shields.io/badge/release-v0.0.7-526EF0?style=flat-square" alt="正式版 v0.0.7"></a>
   <a href="docs/installation.zh.md"><img src="https://img.shields.io/badge/Harness-0.2.2--rc.5-1688BC?style=flat-square" alt="已验证 Harness 0.2.2-rc.5"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-667085?style=flat-square" alt="GPL-3.0-only"></a>
   <a href="https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/plugin.yml"><img src="https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/plugin.yml/badge.svg" alt="插件检查"></a>
@@ -26,7 +26,7 @@
   <a href="https://github.com/RMvdesi/obsidian-prism"><img src="https://img.shields.io/badge/built%20upon-RMvdesi%2Fobsidian--prism-3D78C4?style=flat-square" alt="基于 RMvdesi/obsidian-prism"></a>
 </p>
 
-[下载正式版](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.6) · [安装与升级](#install) · [本版更新](#v006) · [上游致谢](#credits)
+[下载正式版](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.7) · [安装与升级](#install) · [本版更新](#v007) · [上游致谢](#credits)
 
 </div>
 
@@ -36,7 +36,7 @@
 
 <a id="experience"></a>
 
-![Prism 新会话：地平线光效与像素伙伴](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.6/docs/images/prism-home.jpg)
+![Prism 新会话：地平线光效与像素伙伴](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.7/docs/images/prism-home.jpg)
 
 ## 更舒服的工作界面
 
@@ -48,36 +48,36 @@
 | **原生操作** | 项目、权限、工具、供应商模型与推理档位仍由 Harness 管理。 |
 | **清楚的数据** | 速度、缓存命中率和上下文分别显示真实读数；宿主未提供容量时明确说明。 |
 
-![Prism 在 DeepSeek Harness 中的对话界面](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.6/docs/images/prism-chat.jpg)
+![Prism 在 DeepSeek Harness 中的对话界面](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.7/docs/images/prism-chat.jpg)
 
 <details>
 <summary><strong>细节预览 · 模型、统计、指令与浏览器</strong></summary>
 
 | 模型与推理 | 缓存详情 | 紧凑指令 |
 | :---: | :---: | :---: |
-| ![默认展开模型与推理滑块](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.6/docs/images/prism-models.jpg) | ![紧凑的真实缓存读数](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.6/docs/images/prism-cache.jpg) | ![纯白、跟随语言的添加菜单](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.6/docs/images/prism-add.jpg) |
+| ![默认展开模型与推理滑块](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.7/docs/images/prism-models.jpg) | ![紧凑的真实缓存读数](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.7/docs/images/prism-cache.jpg) | ![纯白、跟随语言的添加菜单](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.7/docs/images/prism-add.jpg) |
 
-![原生浏览器起始页](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.6/docs/images/prism-browser.jpg)
+![原生浏览器起始页](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.7/docs/images/prism-browser.jpg)
 
 </details>
 
-<a id="v006"></a>
+<a id="v007"></a>
 
-## v0.0.6 更新
+## v0.0.7 更新
 
-发行后的源码维护已加入指标偏好、原生字体、原版 2D/3D 周期表、提示词增强、上下文/焦点/动效保护、离电省电和本地 CSS。上游 81 键审计、真实 Windows 拖拽及含引用草稿的整次重启恢复，均见[当前适配记录](docs/adaptation.zh.md)。这些源码变更不回写既有 v0.0.6 安装包。
+本版将已完成的原生适配和 Windows 验收正式打包。上游 81 个配置键逐项对照，并核查最新后续提交。[查看完整适配记录](docs/adaptation.zh.md)。
 
-- **固定侧栏导航。** 品牌、新会话、插件等应用导航和项目标题保持在原位，长项目/会话列表独立滚动。
-- **准确的升级状态。** Harness 已安装目标包但无法热启用当前已加载的客户端时，显示“已安装，重启生效”，不再误报安装失败或要求重复下载。
-- **紧凑稳定的数据卡。** 速度、缓存、上下文卡贴近输入栏上方，在短视口内保持边界，不为像素伙伴改变位置。
-- **完整上游适配审计。** 对每项受支持设置和保留的渲染器记录实际行为验收；宿主未提供的数据与接口明确列出。
-- **完整保留 v0.0.5 功能。** 鲸鱼漂流瓶、DS Bot 兼容、原版周期键盘、项目分区、原生 Stable/Beta 升级、季节飘雪与对话连续光效均继续提供。
+- **设置真正生效。** 原生界面/终端字体、独立对话与面板字号、统计指标和卡片顺序、本地 CSS、离电省电均有实际运行验证。
+- **保留上游原版交互。** 2D/3D 模型周期表、提示词增强/预览/还原、防抢焦点和上下文保护接入原生模型与草稿。
+- **真实 Windows 拖拽验收。** 开启焦点保护后，8 种资源管理器拖拽组合通过；文件引用草稿在切换会话和完整隔离应用重启后仍恢复。
+- **持续光效与紧凑布局。** 现有会话切换保留光效与伙伴，固定导航、悬停项目操作、紧凑统计卡、季节飘雪和 DS Bot 兼容继续保留。
+- **持续升级。** 正式/Beta 发现、手动安装、可选空闲自动升级和准确的待重启状态沿用当前 profile 设置。
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.6/docs/images/prism-context-bottle.png" width="284" alt="实际上下文漂流瓶，图中为明确提供容量的半满测试样本">
+  <img src="https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.7/docs/images/prism-context-bottle.png" width="284" alt="实际上下文漂流瓶，图中为明确提供容量的半满测试样本">
 </p>
 
-[v0.0.6 更新说明](docs/releases/v0.0.6.md) · [设置与兼容范围](docs/adaptation.zh.md) · [视觉核对](docs/design-qa.md) · [验证记录](docs/verification.md)
+[v0.0.7 更新说明](docs/releases/v0.0.7.md) · [设置与兼容范围](docs/adaptation.zh.md) · [视觉核对](docs/design-qa.md) · [验证记录](docs/verification.md)
 
 图中明确提供了测试容量，用于展示水位；实际读数以原生采样为准。
 已验证的 Harness 接口未提供 Antigravity 配额/进程数据和退出归档钩子，
@@ -87,16 +87,16 @@
 
 ## 安装与持续升级
 
-1. 下载 [dsh-obsidian-prism-0.0.6.tgz](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.6/dsh-obsidian-prism-0.0.6.tgz)。
+1. 下载 [dsh-obsidian-prism-0.0.7.tgz](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.7/dsh-obsidian-prism-0.0.7.tgz)。
 2. 在 **Harness → 插件 → 添加插件** 中选择文件或粘贴下载地址，然后启用 **Prism 主题**。
 3. 进入 **设置 → Prism 主题** 调整外观与伙伴。插件详情和主题设置顶部的升级卡会自动检查 GitHub，发现后续正式版后点击 **安装更新**，通过原生管理器原地升级。
 
 自动安装默认关闭，可在 Prism 设置中开启，等待所有会话空闲时安装，
 并选择 Stable 或 Beta 渠道。刷新或重启要求由 Harness 提示。
 
-**从 v0.0.1 或 v0.0.2 升级？** 如果旧版按钮失败，在 **添加插件** 中粘贴 v0.0.6 下载地址覆盖安装一次即可，保留现有主题和 profile 配置。自 v0.0.4 起已显式声明升级卡所需的 Remote 服务；已发布的旧版客户端无法事后获得该声明。是否需要刷新或重启，由 Harness 提示。
+**从 v0.0.1 或 v0.0.2 升级？** 如果旧版按钮失败，在 **添加插件** 中粘贴 v0.0.7 下载地址覆盖安装一次即可，保留现有主题和 profile 配置。自 v0.0.4 起已显式声明升级卡所需的 Remote 服务；已发布的旧版客户端无法事后获得该声明。是否需要刷新或重启，由 Harness 提示。
 
-实际验收宿主为 **Harness 0.2.2-rc.5**，声明兼容范围为 `>=0.2.2-rc.5 <0.3.0`。配置仍由 Harness 的 profile 管理，需要刷新或重启时会提示。[安装详情](docs/installation.zh.md) · [SHA-256 校验文件](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.6/SHA256SUMS.txt)
+实际验收宿主为 **Harness 0.2.2-rc.5**，声明兼容范围为 `>=0.2.2-rc.5 <0.3.0`。配置仍由 Harness 的 profile 管理，需要刷新或重启时会提示。[安装详情](docs/installation.zh.md) · [SHA-256 校验文件](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.7/SHA256SUMS.txt)
 
 ## 开发插件
 
