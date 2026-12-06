@@ -6,6 +6,8 @@
 
 import z from '@deepseek-ai/schemastery'
 import { PRISM_RELEASE } from './prism-release.ts'
+import { sanitizeTelemetryMetrics, sanitizeTelemetryBlockOrder } from './telemetry-presentation.ts'
+import { importUpstreamAppearance, sanitizeNativeAppearance, type NativeAppearance } from './native-appearance.ts'
 import {
   CHAT_FONT_PRESETS, CODE_FONT_PRESETS, sanitizeCustomFontInput,
   type ChatFontPreset, type CodeFontPreset,
@@ -255,7 +257,16 @@ export const PRISM_CORE_SCHEMA_KEYS = [
   'smoothCaret',
   'scrollBottomMotion',
   'contextMenu',
+  'inlineDiff',
+  'batterySaver',
+  'customCss',
+  'promptEnhancer',
+  'contextGuard',
+  'compactThreshold',
+  'strictInputFocus',
+  'hostPerf',
   'chatFont',
+  'uiFontSize',
   'chatFontCustom',
   'codeFont',
   'codeFontCustom',
@@ -271,6 +282,9 @@ export const PRISM_CORE_SCHEMA_KEYS = [
   'thoughtView',
   'telemetryModule',
   'telemetryQuotaMode',
+  'telemetryMetrics',
+  'telemetrySpeedCard',
+  'telemetryCardOrder',
   'effortSliderModule',
   'effortSliderMaterial',
   'effortMemory',
@@ -353,8 +367,17 @@ export interface PrismSettings {
   scrollBottomMotion: PrismScrollMotion
   /** Enable conversation right-click `/btw` context menu. */
   contextMenu: boolean
+  inlineDiff: PrismOnOff
+  batterySaver: PrismOnOff
+  customCss: PrismOnOff
+  promptEnhancer: PrismOnOff
+  contextGuard: PrismOnOff
+  compactThreshold: 'off' | '75' | '80' | '85' | '90'
+  strictInputFocus: PrismOnOff
+  hostPerf: PrismOnOff
   /** Chat prose font preset. */
   chatFont: ChatFontPreset
+  uiFontSize: 'default' | '12px' | '14px' | '16px'
   /** Custom chat prose font stack (sanitized, max 160 chars). */
   chatFontCustom: string
   /** Monospace code font preset. */
@@ -385,6 +408,12 @@ export interface PrismSettings {
   telemetryModule: PrismAutoMode
   /** Telemetry quota display mode (`compact`, `both`). */
   telemetryQuotaMode: PrismTelemetryQuotaMode
+  /** Upstream metric names as a comma-separated list; empty restores defaults. */
+  telemetryMetrics: string
+  /** Open performance chips in their own compact panel. */
+  telemetrySpeedCard: boolean
+  /** Upstream context/performance/quota block order; empty restores defaults. */
+  telemetryCardOrder: string
   /** Reasoning effort slider module mode. */
   effortSliderModule: PrismAutoMode
   /** Standard-model starfield by default; crystal is an explicit material choice. */
@@ -395,7 +424,7 @@ export interface PrismSettings {
   autoUpdate: PrismOnOff
   updateChannel: 'stable' | 'beta'
   /** On-demand upstream periodic model keyboard. */
-  periodicModelPicker: PrismOnOff
+  periodicModelPicker: 'standard' | 'keyboard3d' | 'off'
   projectPartitions: PrismOnOff
   sidebarStudio: PrismOnOff
   /** Native profile-owned partition and Chat organization, validated again by its controller. */
@@ -446,7 +475,16 @@ export const DEFAULT_PRISM_SETTINGS: Readonly<PrismSettings> = Object.freeze({
   smoothCaret: true,
   scrollBottomMotion: 'smooth',
   contextMenu: true,
+  inlineDiff: 'on',
+  batterySaver: 'off',
+  customCss: 'off',
+  promptEnhancer: 'off',
+  contextGuard: 'off',
+  compactThreshold: '80',
+  strictInputFocus: 'off',
+  hostPerf: 'off',
   chatFont: 'default',
+  uiFontSize: 'default',
   chatFontCustom: '',
   codeFont: 'default',
   codeFontCustom: '',
@@ -462,6 +500,9 @@ export const DEFAULT_PRISM_SETTINGS: Readonly<PrismSettings> = Object.freeze({
   thoughtView: 'immersive',
   telemetryModule: 'auto',
   telemetryQuotaMode: 'compact',
+  telemetryMetrics: '',
+  telemetrySpeedCard: true,
+  telemetryCardOrder: '',
   effortSliderModule: 'auto',
   effortSliderMaterial: 'starfield',
   effortMemory: 'on',
@@ -554,7 +595,16 @@ export const PrismSettingsSchema: z<PrismSettings> = z.object({
   smoothCaret: z.boolean().default(DEFAULT_PRISM_SETTINGS.smoothCaret),
   scrollBottomMotion: z.union([...PRISM_SCROLL_MOTIONS]).default(DEFAULT_PRISM_SETTINGS.scrollBottomMotion),
   contextMenu: z.boolean().default(DEFAULT_PRISM_SETTINGS.contextMenu),
+  inlineDiff: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.inlineDiff),
+  batterySaver: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.batterySaver),
+  promptEnhancer: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.promptEnhancer),
+  contextGuard: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.contextGuard),
+  compactThreshold: z.union(['off', '75', '80', '85', '90']).default(DEFAULT_PRISM_SETTINGS.compactThreshold),
+  strictInputFocus: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.strictInputFocus),
+  hostPerf: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.hostPerf),
+  customCss: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.customCss),
   chatFont: z.union([...CHAT_FONT_PRESETS]).default(DEFAULT_PRISM_SETTINGS.chatFont),
+  uiFontSize: z.union(['default', '12px', '14px', '16px']).default(DEFAULT_PRISM_SETTINGS.uiFontSize),
   chatFontCustom: z.string().default(DEFAULT_PRISM_SETTINGS.chatFontCustom),
   codeFont: z.union([...CODE_FONT_PRESETS]).default(DEFAULT_PRISM_SETTINGS.codeFont),
   codeFontCustom: z.string().default(DEFAULT_PRISM_SETTINGS.codeFontCustom),
@@ -570,10 +620,13 @@ export const PrismSettingsSchema: z<PrismSettings> = z.object({
   thoughtView: z.union([...PRISM_THOUGHT_VIEWS]).default(DEFAULT_PRISM_SETTINGS.thoughtView),
   telemetryModule: z.union([...PRISM_AUTO_MODES]).default(DEFAULT_PRISM_SETTINGS.telemetryModule),
   telemetryQuotaMode: z.union([...PRISM_TELEMETRY_QUOTA_MODES]).default(DEFAULT_PRISM_SETTINGS.telemetryQuotaMode),
+  telemetryMetrics: z.string().default(DEFAULT_PRISM_SETTINGS.telemetryMetrics),
+  telemetrySpeedCard: z.boolean().default(DEFAULT_PRISM_SETTINGS.telemetrySpeedCard),
+  telemetryCardOrder: z.string().default(DEFAULT_PRISM_SETTINGS.telemetryCardOrder),
   effortSliderModule: z.union([...PRISM_AUTO_MODES]).default(DEFAULT_PRISM_SETTINGS.effortSliderModule),
   effortSliderMaterial: z.union([...PRISM_EFFORT_SLIDER_MATERIALS]).default(DEFAULT_PRISM_SETTINGS.effortSliderMaterial),
   effortMemory: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.effortMemory),
-  periodicModelPicker: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.periodicModelPicker),
+  periodicModelPicker: z.union(['standard', 'keyboard3d', 'off']).default(DEFAULT_PRISM_SETTINGS.periodicModelPicker),
   projectPartitions: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.projectPartitions),
   sidebarStudio: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.sidebarStudio),
   organizationJson: z.string().default(DEFAULT_PRISM_SETTINGS.organizationJson),
@@ -659,7 +712,12 @@ export function sanitizePrismKeyVal<K extends keyof PrismSettings>(
     case 'codeLigatures':
     case 'sidebarRestyle':
     case 'sidebarCompact':
+    case 'telemetrySpeedCard':
       return coerceBool(val) as PrismSettings[K] | undefined
+    case 'telemetryMetrics':
+      return sanitizeTelemetryMetrics(val) as PrismSettings[K] | undefined
+    case 'telemetryCardOrder':
+      return sanitizeTelemetryBlockOrder(val) as PrismSettings[K] | undefined
     case 'autoPromptCdpRelaunch':
     case 'autoRelaunchOnBareLaunch':
       return val === undefined ? undefined : (coerceBool(val) as PrismSettings[K] | undefined)
@@ -697,15 +755,27 @@ export function sanitizePrismKeyVal<K extends keyof PrismSettings>(
     case 'composer':
     case 'sidebar':
     case 'sidebarNavFold':
+    case 'inlineDiff':
+    case 'batterySaver':
+    case 'customCss':
+    case 'promptEnhancer':
+    case 'contextGuard':
+    case 'strictInputFocus':
+    case 'hostPerf':
     case 'autoUpdate':
     case 'projectPartitions':
     case 'sidebarStudio':
-    case 'periodicModelPicker':
     case 'effortMemory':
     case 'omniModule':
       return coerceOnOff(val) as PrismSettings[K] | undefined
+    case 'compactThreshold':
+      return oneOf(String(val), ['off', '75', '80', '85', '90']) as PrismSettings[K] | undefined
     case 'convRipple':
       return oneOf(val, PRISM_CONV_RIPPLES) as PrismSettings[K] | undefined
+    case 'periodicModelPicker':
+      return (val === 'on' || val === true || val === '3d' ? 'keyboard3d'
+        : val === '2d' || val === 'lowpower' ? 'standard'
+        : val === false ? 'off' : oneOf(val, ['standard', 'keyboard3d', 'off'])) as PrismSettings[K] | undefined
     case 'logoInk':
       return oneOf(val, PRISM_LOGO_INKS) as PrismSettings[K] | undefined
     case 'userBubbleStyle':
@@ -724,6 +794,8 @@ export function sanitizePrismKeyVal<K extends keyof PrismSettings>(
       return oneOf(val, PRISM_SCROLL_MOTIONS) as PrismSettings[K] | undefined
     case 'chatFont':
       return oneOf(val, CHAT_FONT_PRESETS) as PrismSettings[K] | undefined
+    case 'uiFontSize':
+      return oneOf(val, ['default', '12px', '14px', '16px']) as PrismSettings[K] | undefined
     case 'codeFont':
       return oneOf(val, CODE_FONT_PRESETS) as PrismSettings[K] | undefined
     case 'chatFontCustom':
@@ -912,6 +984,7 @@ export interface PrismConfigExport {
   settings: PrismSettings
   /** Optional sanitized thought profiles (API keys omitted). */
   thought?: ExportedThoughtConfig | undefined
+  nativeAppearance?: NativeAppearance | undefined
 }
 
 /**
@@ -969,7 +1042,7 @@ export type ConfigImportErrorCode =
 
 /** Discriminated result returned by {@link validateImportedConfigJson}. */
 export type ConfigImportResult =
-  | { ok: true; settings: Partial<PrismSettings>; thought?: ExportedThoughtConfig | undefined }
+  | { ok: true; settings: Partial<PrismSettings>; thought?: ExportedThoughtConfig | undefined; nativeAppearance?: NativeAppearance | undefined }
   | { ok: false; error: ConfigImportErrorCode }
 
 const FORBIDDEN_IMPORT_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
@@ -1061,7 +1134,8 @@ export function validateImportedConfigJson(jsonText: string): ConfigImportResult
     }
   }
 
-  if (validCount === 0 && thought === undefined) {
+  const nativeAppearance = sanitizeNativeAppearance(parsed.nativeAppearance) ?? importUpstreamAppearance(rawSettings)
+  if (validCount === 0 && thought === undefined && nativeAppearance === undefined) {
     return { ok: false, error: 'no-valid-keys' }
   }
 
@@ -1069,5 +1143,6 @@ export function validateImportedConfigJson(jsonText: string): ConfigImportResult
     ok: true,
     settings: expandAliasPatch(patch),
     ...(thought !== undefined ? { thought } : {}),
+    ...(nativeAppearance !== undefined ? { nativeAppearance } : {}),
   }
 }

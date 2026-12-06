@@ -21,6 +21,8 @@ import {
 import { PromptSuggesterService } from './suggester-service.ts'
 import { ThoughtProxyService, type ThoughtProxyServiceOptions } from './thought-proxy.ts'
 import { WallpaperService, type WallpaperServiceOptions } from './wallpaper-service.ts'
+import { CustomCssService } from './custom-css-service.ts'
+import { PromptEnhancerService } from './enhancer-service.ts'
 
 /** Configuration options accepted by {@link PrismHostGateway}. */
 export interface PrismHostGatewayOptions {
@@ -30,6 +32,8 @@ export interface PrismHostGatewayOptions {
   wallpaper?: WallpaperServiceOptions
   suggesterConfigPath?: string
   inlineDiffOptions?: ReadSafeInlineDiffOptions
+  customCssRoot?: string
+  enhancerConfigPath?: string
 }
 
 function escapeMetaAttr(val: string): string {
@@ -52,6 +56,8 @@ export class PrismHostGateway {
   readonly suggester: PromptSuggesterService
   /** Custom background wallpaper persistence and streaming service. */
   readonly wallpaper: WallpaperService
+  readonly customCss: CustomCssService
+  readonly enhancer: PromptEnhancerService
   private readonly inlineDiffOpts: ReadSafeInlineDiffOptions | undefined
 
   constructor(options: PrismHostGatewayOptions = {}) {
@@ -66,6 +72,8 @@ export class PrismHostGateway {
     if (options.suggesterConfigPath !== undefined) sugOpts.configPath = options.suggesterConfigPath
     this.suggester = new PromptSuggesterService(sugOpts)
     this.wallpaper = new WallpaperService(options.wallpaper)
+    this.customCss = new CustomCssService(options.customCssRoot)
+    this.enhancer = new PromptEnhancerService(this.thought, options.enhancerConfigPath)
     this.inlineDiffOpts = options.inlineDiffOptions
   }
 
@@ -134,6 +142,18 @@ export class PrismHostGateway {
         return
       }
 
+      if (pathname === '/prism-api/custom-css') {
+        if (req.method === 'GET') {
+          sendPrismJson(res, 200, this.customCss.read())
+        } else if (req.method === 'POST') {
+          const body = await readJsonBody(req, 1572864)
+          if (!body.ok) { sendPrismJson(res, body.status, { ok: false, error: body.error }); return }
+          const result = this.customCss.save(body.value)
+          sendPrismJson(res, result.ok ? 200 : result.code === 'settings-conflict' ? 409 : 400, result)
+        } else sendPrismJson(res, 405, { ok: false, error: 'Method not allowed' })
+        return
+      }
+
       if (pathname === '/prism-api/inline-diff') {
         if (req.method !== 'POST') {
           sendPrismJson(res, 405, { ok: false, error: 'Method not allowed' })
@@ -165,6 +185,7 @@ export class PrismHostGateway {
         pathname === '/prism-api/thought/rpc'
         || pathname === '/prism-api/suggester/rpc'
         || pathname === '/prism-api/wallpaper/rpc'
+        || pathname === '/prism-api/enhancer/rpc'
       ) {
         if (req.method !== 'POST') {
           sendPrismJson(res, 405, { ok: false, error: 'Method not allowed' })
@@ -188,7 +209,9 @@ export class PrismHostGateway {
             : body.value
 
           let result: Record<string, unknown>
-          if (pathname === '/prism-api/thought/rpc') {
+          if (pathname === '/prism-api/enhancer/rpc') {
+            result = await this.enhancer.handleAction(action, params, operation.signal)
+          } else if (pathname === '/prism-api/thought/rpc') {
             result = await this.thought.handleAction(action, params, operation.signal)
           } else if (pathname === '/prism-api/suggester/rpc') {
             result = await this.suggester.handleAction(action, params, operation.signal)

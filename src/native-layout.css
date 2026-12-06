@@ -193,3 +193,11 @@ html[data-ag-cs-style][data-ag-prism-native] [data-conversation-content] [role="
 }
 @media (max-height: 560px) { .prism-native-greeting { top: 29%; } }
 @media (prefers-reduced-motion: reduce) { .prism-native-greeting { transition: none; animation: none; } }
+/* Original optional Prism safety UI inherits native light/dark material. */
+html[data-ag-cs-style="1"] :is(.ag-pe-dlg, .ag-pcg-cd) {
+  --background: var(--dsw-alias-bg-layer-1);
+  --foreground: var(--dsw-alias-label-primary);
+  --muted-foreground: var(--dsw-alias-label-tertiary);
+  --ag-cs-menu-bg: var(--dsw-alias-bg-layer-1);
+  --ag-cs-border-2: var(--dsw-alias-border-l2);
+}

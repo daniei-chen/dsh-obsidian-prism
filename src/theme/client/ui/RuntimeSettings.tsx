@@ -1,0 +1,130 @@
+import clsx from 'clsx'
+import { translatePrism, type PrismLocaleCode } from '../../shared/i18n.ts'
+import type { PrismSettings } from '../../shared/schema.ts'
+import css from './PrismSettings.module.css'
+
+const COPY: Record<PrismLocaleCode, readonly string[]> = {
+  'zh-CN': ['差异预览', '独立控制对话内的文件差异展开，不受右键菜单开关影响。', '离电省电', '使用电池供电时暂停主题动效，接通电源后恢复原有设置。'],
+  'zh-TW': ['差異預覽', '獨立控制對話內的檔案差異展開，不受右鍵選單開關影響。', '離電省電', '使用電池供電時暫停主題動效，接通電源後恢復原有設定。'],
+  en: ['Inline diff', 'Control in-conversation file diffs independently of the context menu.', 'Battery saver', 'Pause theme motion on battery power and restore your preferences when charging.'],
+  ja: ['差分プレビュー', 'コンテキストメニューとは独立して会話内の差分を制御します。', 'バッテリー節約', 'バッテリー使用中は動きを停止し、充電時に元の設定に戻します。'],
+  ko: ['인라인 차이', '상황에 맞는 메뉴와 별도로 대화의 파일 차이를 제어합니다.', '배터리 절약', '배터리 사용 시 테마 동작을 멈추고 충전 시 원래 설정으로 돌아갑니다.'],
+  es: ['Diferencias integradas', 'Controla las diferencias de archivos sin depender del menú contextual.', 'Ahorro de batería', 'Pausa las animaciones al usar batería y restaura tus ajustes al cargar.'],
+  fr: ['Diff intégré', 'Contrôlez les différences de fichiers indépendamment du menu contextuel.', 'Économie de batterie', 'Suspendez les animations sur batterie et restaurez vos préférences en charge.'],
+  de: ['Inline-Diff', 'Dateiunterschiede unabhängig vom Kontextmenü steuern.', 'Akkusparmodus', 'Bewegung im Akkubetrieb anhalten und beim Laden die Einstellungen wiederherstellen.'],
+  tr: ['Satır içi fark', 'Dosya farklarını bağlam menüsünden bağımsız olarak denetleyin.', 'Pil tasarrufu', 'Pilde tema hareketini duraklatın, şarj sırasında tercihlerinizi geri yükleyin.'],
+}
+
+const EXTRA = {
+  "zh-CN": [
+    "提示词增强",
+    "使用上游原版增强、预览和还原流程；端点和模型在下方配置。",
+    "上下文保护",
+    "使用实际采样容量触发可取消的八秒压缩倒计时；草稿、生成和待审批时暂停。",
+    "禁止输入框抢焦点",
+    "保留点击、Tab 和输入法，只阻止非主动的输入框自动聚焦。",
+    "宿主动效优化",
+    "沿用上游可视区观察器，暂停屏外的非运行指示动画。"
+  ],
+  "zh-TW": [
+    "提示詞增強",
+    "使用原版增強、預覽及還原流程。",
+    "上下文保護",
+    "依實際容量啟動可取消的八秒壓縮倒數。",
+    "禁止輸入框搶焦點",
+    "保留點擊、Tab 及輸入法。",
+    "宿主動效最佳化",
+    "暫停畫面外非執行中的動畫。"
+  ],
+  "en": [
+    "Prompt enhancer",
+    "Original enhance, preview and restore workflow; configure the endpoint and model below.",
+    "Context guard",
+    "Cancellable eight-second compact countdown using real capacity; pauses for drafts, generation and approvals.",
+    "Strict input focus",
+    "Preserve clicks, Tab and IME while blocking unsolicited composer focus.",
+    "Host animation optimization",
+    "Original viewport observer pauses offscreen animations while retaining active indicators."
+  ],
+  "ja": [
+    "プロンプト改善",
+    "元の改善・プレビュー・復元フローです。",
+    "コンテキスト保護",
+    "実容量によるキャンセル可能な8秒カウントダウンです。",
+    "入力フォーカス保護",
+    "クリック、Tab、IMEは維持します。",
+    "ホスト動作最適化",
+    "画面外の非アクティブなアニメーションを停止します。"
+  ],
+  "ko": [
+    "프롬프트 개선",
+    "원본 개선, 미리 보기, 복원 흐름입니다.",
+    "컨텍스트 보호",
+    "실제 용량을 기준으로 취소 가능한 8초 카운트다운입니다.",
+    "입력 포커스 보호",
+    "클릭, Tab, IME를 유지합니다.",
+    "호스트 애니메이션 최적화",
+    "화면 밖 비활성 애니메이션을 일시 중지합니다."
+  ],
+  "es": [
+    "Mejorar prompt",
+    "Flujo original con vista previa y restauración.",
+    "Protección del contexto",
+    "Cuenta atrás cancelable de ocho segundos basada en capacidad real.",
+    "Proteger foco",
+    "Conserva clics, Tab e IME.",
+    "Optimizar animaciones",
+    "Pausa las animaciones inactivas fuera de pantalla."
+  ],
+  "fr": [
+    "Améliorer le prompt",
+    "Flux original avec aperçu et restauration.",
+    "Protection du contexte",
+    "Compte à rebours annulable de huit secondes avec capacité réelle.",
+    "Protéger le focus",
+    "Conserve les clics, Tab et IME.",
+    "Optimiser les animations",
+    "Suspend les animations inactives hors écran."
+  ],
+  "de": [
+    "Prompt verbessern",
+    "Originalablauf mit Vorschau und Wiederherstellung.",
+    "Kontextschutz",
+    "Abbrechbarer Acht-Sekunden-Countdown mit echter Kapazität.",
+    "Fokus schützen",
+    "Klicks, Tab und IME bleiben erhalten.",
+    "Animationen optimieren",
+    "Inaktive Animationen außerhalb des Bilds pausieren."
+  ],
+  "tr": [
+    "İstemi geliştir",
+    "Önizleme ve geri yükleme içeren özgün akış.",
+    "Bağlam koruması",
+    "Gerçek kapasiteyle iptal edilebilir sekiz saniyelik geri sayım.",
+    "Odağı koru",
+    "Tıklama, Tab ve IME korunur.",
+    "Animasyonları iyileştir",
+    "Ekran dışındaki etkin olmayan animasyonları duraklatır."
+  ]
+} as const
+
+export function RuntimeSettings({ settings, locale, setField }: {
+  settings: PrismSettings
+  locale: PrismLocaleCode
+  setField: <Key extends keyof PrismSettings>(key: Key, value: PrismSettings[Key]) => void
+}) {
+  const copy = [...COPY[locale], ...EXTRA[locale]]
+  return <>{(['inlineDiff', 'batterySaver', 'promptEnhancer', 'contextGuard', 'strictInputFocus', 'hostPerf'] as const).map((key, index) => <div className={css.row} key={key}>
+    <div className={css.rowLabel}><span className={css.rowTitle}>{copy[index * 2]}</span><span className={css.rowHint}>{copy[index * 2 + 1]}</span></div>
+    <div className={css.segmented}>{(['off', 'on'] as const).map(value => <button key={value} type="button"
+      className={clsx(css.segBtn, settings[key] === value && css.segBtnActive)} aria-pressed={settings[key] === value}
+      data-prism-setting={key} data-prism-setting-value={value} onClick={() => { setField(key, value) }}>
+      {translatePrism(locale, value === 'on' ? 'onLabel' : 'offLabel')}
+    </button>)}</div>
+  </div>)}{settings.contextGuard === 'on' && <div className={css.row}>
+    <label className={css.rowTitle} htmlFor="prism-compact-threshold">{locale.startsWith('zh') ? '自动压缩阈值' : 'Auto-compact threshold'}</label>
+    <select id="prism-compact-threshold" className={css.select} data-prism-compact-threshold="" value={settings.compactThreshold}
+      onChange={event => setField('compactThreshold', event.target.value as PrismSettings['compactThreshold'])}>
+      {(['off','75','80','85','90'] as const).map(value => <option key={value} value={value}>{value === 'off' ? translatePrism(locale, 'offLabel') : value + '%'}</option>)}
+    </select></div>}</>
+}

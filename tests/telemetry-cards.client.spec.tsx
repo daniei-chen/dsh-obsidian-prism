@@ -2,13 +2,13 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PrismTelemetryView } from '../src/theme/client/ui/PrismTelemetryBar.tsx'
-import { DEFAULT_PRISM_SETTINGS } from '../src/theme/shared/schema.ts'
+import { DEFAULT_PRISM_SETTINGS, type PrismSettings } from '../src/theme/shared/schema.ts'
 
 vi.mock('../src/theme/client/runtime/context-bottle.ts', () => ({ mountContextBottle: () => ({ wake: vi.fn(), dispose: vi.fn() }) }))
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
-function fixture(contextWindow?: number, motionLevel: 'off' | 'standard' = 'standard', draft = '', emptyComposer = true) {
+function fixture(contextWindow?: number, motionLevel: 'off' | 'standard' = 'standard', draft = '', emptyComposer = true, settings: Partial<PrismSettings> = {}) {
   const projections = {
     contextPressure: { projectedTokens: 99100, sampledContext: { provider: 'deepseek', model: 'flash', contextWindow } },
     tokenUsage: { uncachedInputTokens: 80000, outputTokens: 13200, cacheReadTokens: 1520000, cacheWriteTokens: 0 },
@@ -18,11 +18,32 @@ function fixture(contextWindow?: number, motionLevel: 'off' | 'standard' = 'stan
     composerPhase: 'active', emptyComposer, illustratedContext: false,
     useProjection: (name: keyof typeof projections) => projections[name],
     useUsage: (selector: (value: unknown) => unknown) => selector({ records: [], quotaSnapshot: null }),
-    useStore: (selector: (value: unknown) => unknown) => selector({ settings: { ...DEFAULT_PRISM_SETTINGS, motionLevel }, localeCode: 'zh-CN', colorScheme: 'light', osReducedMotion: false }) }
+    useStore: (selector: (value: unknown) => unknown) => selector({ settings: { ...DEFAULT_PRISM_SETTINGS, motionLevel, ...settings }, localeCode: 'zh-CN', colorScheme: 'light', osReducedMotion: false }) }
   return { ...render(<div data-composer-card><div data-composer-input contentEditable suppressContentEditableWarning>{draft}</div><PrismTelemetryView {...props as never} /></div>), actions: props.inputActions }
 }
 
 describe('native metric cards', () => {
+  it('renders only selected metrics and directs performance chips into the combined context card when requested', () => {
+    fixture(200000, 'off', '', true, { telemetryMetrics: 'ttft,tokens', telemetrySpeedCard: false, telemetryCardOrder: 'perf,ctx,quota' })
+    expect([...document.querySelectorAll('[data-prism-metric-chip]')].map(element => element.getAttribute('data-prism-metric-chip'))).toEqual(['ttft', 'tokens'])
+    expect(screen.queryByRole('button', { name: /^缓存命中率/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /^首字延迟/ }))
+    const context = screen.getByRole('dialog', { name: '上下文窗口' })
+    expect(context.textContent).toContain('200.0')
+    expect(context.textContent).toContain('1.48s')
+    expect([...context.querySelectorAll('[data-prism-telemetry-block]')].map(element => element.getAttribute('data-prism-telemetry-block'))).toEqual(['perf', 'ctx'])
+    expect(within(context).queryByRole('button', { name: /^生成吞吐/ })).toBeNull()
+    fireEvent.click(within(context).getByRole('button', { name: '关闭数据面板' }))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /^首字延迟/ }))
+  })
+
+  it('keeps a selected cache-only trigger independent of speed and does not fabricate unavailable quotas', () => {
+    fixture(200000, 'off', '', true, { telemetryMetrics: 'cache,five,week' })
+    expect(document.querySelectorAll('[data-prism-metric-chip]').length).toBe(1)
+    fireEvent.click(screen.getByRole('button', { name: /^缓存命中率/ }))
+    expect(screen.getByRole('dialog', { name: '缓存命中率' }).textContent).toContain('95%')
+  })
+
   it('fills the native Lexical composer with compact without submitting or overwriting a draft', () => {
     const view = fixture(100000)
     fireEvent.click(screen.getByRole('button', { name: /^上下文窗口/ }))

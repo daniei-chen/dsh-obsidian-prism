@@ -344,6 +344,12 @@ try {
   await page.screenshot({ path: join(output, 'native-plugin-details.png'), fullPage: true, animations: 'disabled' })
   await page.getByRole('button', { name: '收起侧边栏', exact: true }).click()
   await page.setViewportSize({ width: 390, height: 844 })
+  // Native sidebar collapse and Chromium viewport resize settle independently.
+  // Measure the resulting narrow layout after both have reached the requested size.
+  await page.waitForFunction(() => {
+    const box = document.querySelector('[data-prism-native-release]')?.getBoundingClientRect()
+    return innerWidth === 390 && box && box.width >= 260 && box.x >= 0 && box.right <= 391
+  })
   const detailCard = await page.locator('[data-prism-native-release]').boundingBox()
   assert.ok(detailCard && detailCard.width >= 260 && detailCard.x >= 0 && detailCard.x + detailCard.width <= 391, 'with the native sidebar collapsed, narrow details must retain a readable card width')
   const releaseButton = page.locator('[data-prism-native-release]').getByRole('button', { name: '检查更新', exact: true })

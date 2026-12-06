@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { mkdir, writeFile, appendFile } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
 import { chromium } from 'playwright'
+import { revealDemonstrationChats } from './fixtures/native-navigation.mjs'
 
 const url = process.env.PRISM_PROBE_URL
 assert.ok(url && new URL(url).hostname === '127.0.0.1' && ['5189', '5193'].includes(new URL(url).port), 'Use an isolated native fixture')
@@ -85,6 +86,7 @@ async function resetTheme() {
 
 try {
   await page.goto(url, { waitUntil: 'domcontentloaded' })
+  await revealDemonstrationChats(page, 3)
   const rows = page.locator('[data-sidebar-workspaces] [data-row-key^="session:"]').filter({ hasText: /RC8|Prism · 原生对话与工作区/ })
   await rows.first().waitFor()
   const count = Math.min(await rows.count(), 4)

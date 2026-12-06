@@ -41,8 +41,9 @@ export function DeferredPrismOverlay({ useStore, loadModule, onModuleError, onOm
   const settings = useStore(state => state.settings)
   const localeCode = useStore(state => state.localeCode)
   const osReducedMotion = useStore(state => state.osReducedMotion)
+  const batterySaving = useStore(state => state.batterySaving)
   const omniEnabled = settings.enabled && settings.omniModule === 'on'
-  const effectiveMotion = resolveEffectiveMotionLevel(settings, osReducedMotion)
+  const effectiveMotion = resolveEffectiveMotionLevel(settings, osReducedMotion, batterySaving)
   const Omni = useDeferredLayer<DeferredOmniPaneProps>(omniEnabled, 'omni-pane', loadModule, onModuleError)
   if (!settings.enabled) return null
   return <>

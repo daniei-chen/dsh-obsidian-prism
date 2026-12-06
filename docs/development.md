@@ -12,7 +12,7 @@ pnpm run check
 pnpm pack
 ```
 
-`check` validates the core settings, schema, release and layout types, runs the plugin tests, builds both entries and eight deferred chunks, and checks package registrations and documentation links. Browser adapters are compiled by esbuild and verified with the installed-host acceptance below. The generated `lib/` and `.tgz` files remain ignored by Git.
+`check` validates the core settings, schema, release and layout types, runs the plugin tests, builds both entries and ten deferred chunks, and checks package registrations and documentation links. Browser adapters are compiled by esbuild and verified with the installed-host acceptance below. The generated `lib/` and `.tgz` files remain ignored by Git.
 
 ## Source layout
 
@@ -55,6 +55,11 @@ choices, real compact-row and placeholder changes, home layouts, the original
 whale's painted pixels, translation, nine locales and native font presets.
 `pnpm run test:native:controls` supplements it with all companion and habitat
 choices, scene presets, seasonal teardown, custom fonts and JSON download/import.
+`pnpm run test:native:telemetry` verifies real metric selection, speed-card
+routing, all saved preference fields and ordered panels at desktop/390px widths.
+`pnpm run test:native:typography` changes native UI/terminal fonts and sizes,
+opens a real xterm view, checks independent panel/prose sizing, and restores
+the original native appearance after upstream-config and JSON round trips.
 The controls and scroll runners need a synthetic chat titled
 `Prism local content acceptance.` with the long-code fixture below.
 
@@ -114,3 +119,5 @@ focus behavior or a cross-device performance guarantee.
 ## Release
 
 Keep `package.json`, `src/theme/shared/prism-release.ts` and the locale descriptions aligned. Build and test before creating `dsh-obsidian-prism-<version>.tgz`; include its SHA-256 checksum in the GitHub Release. The package name, asset filename and release URL pattern are the persistent upgrade channel. A published release and its tag are immutable; later source maintenance stays on `main` until the next version.
+
+Additional acceptance: `test:native:runtime` exercises original enhancement/restore/conflict, focus, context safeguards and editable clean-restart briefs without model requests; `test:native:power` uses deterministic battery signals; `test:native:custom-css` checks actual styling, hot reload and conflicts. `test:native:desktop-attachments` enables strict input focus and performs eight real Explorer OLE drops plus route/restart reference-draft recovery in an isolated Windows desktop profile. Never share its profile with the daily application.

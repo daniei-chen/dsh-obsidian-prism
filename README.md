@@ -65,6 +65,8 @@ An optical theme for **DeepSeek Harness**: a continuous horizon, a small compani
 
 ## What's new in v0.0.6
 
+Source maintenance after this release adds telemetry preferences, native typography, original 2D/3D model pickers, prompt enhancement, context protection, focus/performance guards, battery saving and local CSS. The 81-key audit, real Windows file-drop matrix and restart-safe reference drafts are documented in the [current adaptation record](docs/adaptation.md). These changes are not in the immutable v0.0.6 archive.
+
 - **A fixed navigation rail.** The brand, new-chat action, app links and project heading stay in place while long project and session lists scroll independently.
 - **Accurate update completion.** If Harness installs the exact new package but cannot hot-enable the already-loaded client, Prism marks it as installed and awaiting restart instead of asking you to repeat the download.
 - **Compact, steady telemetry.** Speed, cache and context cards remain aligned above the composer, stay within short viewports and do not move to make room for pixel companions.

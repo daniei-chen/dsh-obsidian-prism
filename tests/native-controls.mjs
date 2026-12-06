@@ -98,7 +98,7 @@ try {
     ['codeFont', 'jetbrains', '代码等宽字体 自定义栈', 'Courier New'],
   ]) {
     if (field === 'codeFont') assert.ok(await page.locator('[data-chat-flow] code').count(), 'font acceptance requires a real native code sample')
-    await settings(); await select(`select:has(option[value="${option}"])`, 'custom')
+    await settings(); await select(`select:not([data-prism-native-font]):has(option[value="${option}"])`, 'custom')
     const custom = dialog.getByRole('textbox', { name: input, exact: true })
     await custom.fill(family); await saved(() => custom.press('Enter')); await close()
     await page.waitForFunction(({ field, family }) => {

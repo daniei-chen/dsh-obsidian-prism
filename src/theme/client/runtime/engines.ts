@@ -191,7 +191,7 @@ export class PrismEngines {
     })
     this.contextMenu.configure({ enabled: settings.contextMenu, localeCode })
     this.diff.configure({
-      enabled: settings.contextMenu, localeCode,
+      enabled: settings.inlineDiff === 'on', localeCode,
       onOpenInSidebar: omniEnabled ? (target) => {
         this.options.onOpenOmniPane({ target, workspaceRoot: this.options.getWorkspaceRoot() })
       } : undefined,

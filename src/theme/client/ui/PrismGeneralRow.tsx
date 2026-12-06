@@ -38,7 +38,8 @@ export function PrismGeneralRow({ useStore, setEnabled, applyPreset }: PrismGene
   const settings = useStore(s => s.settings)
   const locale = useStore(s => s.localeCode)
   const osReducedMotion = useStore(s => s.osReducedMotion)
-  const effectiveMotion = resolveEffectiveMotionLevel(settings, osReducedMotion)
+  const batterySaving = useStore(s => s.batterySaving)
+  const effectiveMotion = resolveEffectiveMotionLevel(settings, osReducedMotion, batterySaving)
   const t = (key: Parameters<typeof translatePrism>[1]): string => translatePrism(locale, key)
 
   const save = async (operation: () => void | Promise<void>): Promise<void> => {

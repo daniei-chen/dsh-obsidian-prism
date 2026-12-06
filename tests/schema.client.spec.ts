@@ -22,8 +22,8 @@ import {
 describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
   it('declares the supported visual settings plus enabled', () => {
     expect(PRISM_SETTINGS_NAMESPACE).toBe('ui-prism')
-    expect(PRISM_CORE_SCHEMA_KEYS).toHaveLength(61)
-    expect(new Set(PRISM_CORE_SCHEMA_KEYS).size).toBe(61)
+    expect(PRISM_CORE_SCHEMA_KEYS).toHaveLength(73)
+    expect(new Set(PRISM_CORE_SCHEMA_KEYS).size).toBe(73)
     expect(sanitizePrismKeyVal('permissionIconTone', 'duotone')).toBe('duotone')
     expect(sanitizePrismKeyVal('permissionIconTone', 'unsafe')).toBeUndefined()
     for (const key of PRISM_CORE_SCHEMA_KEYS) {
@@ -55,6 +55,18 @@ describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
     for (const preset of Object.values(SCENE_PRESETS)) {
       expect(normalizePrismSettings({ ...DEFAULT_PRISM_SETTINGS, ...preset }).effortSliderModule).toBe('auto')
     }
+  })
+
+  it('round-trips canonical upstream metric choices and card order, rejecting malformed imports', () => {
+    const settings = normalizePrismSettings({ telemetryMetrics: ' TTFT, tokens, SPEED, speed ', telemetrySpeedCard: false, telemetryCardOrder: 'perf,ctx' })
+    expect(settings).toMatchObject({ telemetryMetrics: 'speed,ttft,tokens', telemetrySpeedCard: false, telemetryCardOrder: 'perf,ctx,quota' })
+    const imported = validateImportedConfigJson(JSON.stringify(buildSanitizedConfigExport(settings)))
+    expect(imported.ok).toBe(true)
+    if (imported.ok) expect(normalizePrismSettings(imported.settings)).toEqual(settings)
+    expect(sanitizePrismKeyVal('telemetryMetrics', 'made-up')).toBeUndefined()
+    expect(sanitizePrismKeyVal('telemetryMetrics', 'speed,'.repeat(30))).toBeUndefined()
+    expect(sanitizePrismKeyVal('telemetryCardOrder', {})).toBeUndefined()
+    expect(sanitizePrismKeyVal('telemetrySpeedCard', 'off')).toBe(false)
   })
 
   it('uses the upstream standard starfield default and round-trips either selected effort material', () => {
@@ -236,7 +248,7 @@ describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
   })
 
   it('round-trips adapted organization/update controls and rejects the host-specific database archive flag', () => {
-    const supported = { sidebarStudio: 'on', projectPartitions: 'on', periodicModelPicker: 'on', autoUpdate: 'on', updateChannel: 'beta' }
+    const supported = { sidebarStudio: 'on', projectPartitions: 'on', periodicModelPicker: 'keyboard3d', autoUpdate: 'on', updateChannel: 'beta' }
     expect(normalizePrismSettings(supported)).toMatchObject(supported)
     const imported = validateImportedConfigJson(JSON.stringify({ ...supported, autoArchiveOnExit: true, palette: 'warm' }))
     expect(imported).toMatchObject({ ok: true, settings: { ...supported, palette: 'warm' } })
@@ -244,6 +256,16 @@ describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
     expect(imported.settings).not.toHaveProperty('autoArchiveOnExit')
     expect(buildSanitizedConfigExport(normalizePrismSettings(supported))).toHaveProperty('settings.updateChannel', 'beta')
     expect(validateImportedConfigJson(JSON.stringify({ autoArchiveOnExit: true })).ok).toBe(false)
+  })
+
+  it('retains both periodic renderers and migrates the earlier enabled-only 3D preference', () => {
+    for (const mode of ['standard', 'keyboard3d', 'off'] as const) {
+      expect(normalizePrismSettings({ periodicModelPicker: mode }).periodicModelPicker).toBe(mode)
+    }
+    expect(normalizePrismSettings({ periodicModelPicker: 'on' }).periodicModelPicker).toBe('keyboard3d')
+    expect(normalizePrismSettings({ periodicModelPicker: '2d' }).periodicModelPicker).toBe('standard')
+    expect(normalizePrismSettings({ periodicModelPicker: '3d' }).periodicModelPicker).toBe('keyboard3d')
+    expect(sanitizePrismKeyVal('periodicModelPicker', 'invalid')).toBeUndefined()
   })
 
   it('defines R2-compliant scene presets with whale mascot in ultra', () => {

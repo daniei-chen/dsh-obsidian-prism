@@ -11,6 +11,7 @@ const engines = new Set<PrismEngines>()
 const settings = {
   ...DEFAULT_PRISM_SETTINGS,
   contextMenu: false,
+  inlineDiff: 'off' as const,
   omniModule: 'off' as const,
   thoughtTranslate: 'off' as const,
   mascot: 'off' as const,

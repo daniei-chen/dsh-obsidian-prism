@@ -215,7 +215,7 @@ export function buildCustomFontsCss(
   if (chatStack !== undefined) {
     rules.push(
       `html[data-ag-cs-style]{--font-sans:${chatStack};--dsw-font-family:${chatStack};}`,
-      `html[data-ag-cs-style][data-ag-prism-native] body{--dsh-font-family-text:${chatStack}!important;--dsw-font-family:${chatStack}!important;}`,
+      `html[data-ag-cs-style][data-ag-prism-native] :is([data-conversation-content],[data-composer-root],[data-chat-flow]){--dsh-font-family-text:${chatStack}!important;--dsw-font-family:${chatStack}!important;font-family:${chatStack};}`,
     )
   }
   if (codeFont !== 'default' || codeLigatures) {

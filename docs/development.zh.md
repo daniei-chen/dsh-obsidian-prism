@@ -12,7 +12,7 @@ pnpm run check
 pnpm pack
 ```
 
-`check` 检查核心配置、schema、发行与布局的类型，运行插件测试，构建两个入口及八个延迟模块，并检查包注册与文档链接。浏览器适配器由 esbuild 编译，再通过下方的宿主安装验收验证。生成的 `lib/` 和 `.tgz` 文件不进入 Git。
+`check` 检查核心配置、schema、发行与布局的类型，运行插件测试，构建两个入口及十个延迟模块，并检查包注册与文档链接。浏览器适配器由 esbuild 编译，再通过下方的宿主安装验收验证。生成的 `lib/` 和 `.tgz` 文件不进入 Git。
 
 ## 源码目录
 
@@ -50,6 +50,9 @@ pnpm exec playwright install chromium
 `pnpm run test:native:settings` 检查原生设置表单、全部分段选项、真实侧栏行高和提示变化、
 首页布局、原生鲸鱼绘制像素、翻译、九种语言与原生字体预设。
 `pnpm run test:native:controls` 补充全部宠物/场景选择、预设、季节效果卸载、自定义字体与 JSON 下载/导入。
+`pnpm run test:native:telemetry` 验证真实指标选择、独立/合并速率卡、保存字段、内容顺序与 390px 布局。
+`pnpm run test:native:typography` 修改原生界面/终端字体和字号，打开真实 xterm，检查面板/正文独立字号，
+并在上游字体配置导入和 JSON 往返后还原原生外观。
 controls 和 scroll 脚本需要下方长代码样本生成的合成会话，标题为 `Prism local content acceptance.`。
 
 `pnpm run test:native:adaptation` 检查原版周期键盘与原生目录、实际键盘选择、渠道保存、项目分区与独立 Chat 权限。
@@ -90,3 +93,5 @@ controls 和 scroll 脚本需要下方长代码样本生成的合成会话，标
 ## 发版
 
 保持 `package.json`、`src/theme/shared/prism-release.ts` 和语言描述中的版本一致。构建和验证通过后，生成 `dsh-obsidian-prism-<version>.tgz` 并在 GitHub Release 附上 SHA-256 校验文件。包名、资源文件名与下载地址格式共同构成持续升级渠道。已发布的发行版和标签保持不变，后续源码维护先进入 `main`，随下一版本发布。
+
+新增验收：`test:native:runtime` 验证原版增强/还原/冲突、焦点、上下文保护及不发送模型请求的可编辑重开摘要；`test:native:power` 验证模拟电池状态；`test:native:custom-css` 验证实际样式、热更新和冲突。`test:native:desktop-attachments` 在 Windows 独立桌面配置开启防抢焦点功能后运行真实资源管理器拖拽，覆盖八种组合及引用草稿的切换和整次重启恢复。不要与日常应用共用配置。

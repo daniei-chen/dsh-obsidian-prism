@@ -13,37 +13,36 @@ The core typecheck covers shared settings/release/schema code and native setting
 
 ## Unreleased follow-up — December 6, 2026
 
-The follow-up source passes **733 tests in 84 files**, core typecheck, build
-and package/documentation verification. It retains the pinned upstream
-Prism/Aura bubble finishes and pure duotone permission SVG factory, fixes
-native selector mappings and compact-command insertion, and adds project
-action reveal without replacing native buttons.
+The current source passes **766 tests in 91 files**, the core typecheck, build and standalone package/documentation verification. It builds **11 client factories** (main plus **10 deferred modules**) and the native Host entry. No application runtime or CLI is packaged. The upstream audit pins **1.0.9-beta.5 / 264a4d1**, reviews all four later commits through **fb2484d**, and classifies all **81 config.example keys** exactly once; seven host-specific keys are documented in [host boundaries](host-capabilities.md).
 
-| Replayed check | Result |
+| Installed behavior check | Result |
 | --- | --- |
-| Settings | 11 checks, including 42 real segmented groups, bubble hover/reload, permission artwork and native full-access confirmation, dependent-control disabling, actual placeholder restoration, home/whale/translation/locales/fonts. |
-| Sidebar | 7 checks: measured compact left-aligned new chat, actions hidden at rest, hover/focus reveal with unchanged geometry, native keyboard search and only project/session-list scrolling. |
-| File drops | 8 trusted Chromium input cases: text/PNG, conversation/composer, new/existing chat. Each uses the actual upload endpoint, previews and removes the attachment, with one upload per drop. |
-| Controls and resilience | 6 controls checks and 4 resilience checks passed, including JSON round trips, real font effects and theme disable/re-enable. |
-| Native smoke | 19 checks passed, including six exact-snapshot conversation switches, painted companions after visible blur, provider browsing and deferred modules. |
-| Context renderer | 6 real Chromium checks passed: original WebGL liquid/whale, motion-off pixels, zero/unknown/critical capacity, context recovery, compact insertion with draft preservation and narrow layout/disposal. |
+| Settings | 11 checks, including **48 segmented groups**, actual bubble/permission styling, native confirmation, placeholder/home/whale/translation/locales/fonts and dependent-control behavior. |
+| Runtime safety and enhancement | **9 checks**: real editor enhance/restore, 390px composer, late-response conflict preview, native focus, unknown-capacity protection, an editable clean-restart brief without a model request, threshold/model reload and complete disable cleanup. Host regressions separately cover actual countdown deadlines, cancellation/snooze, draft/reference/image/running/inbox/session blockers, bounded output and protected tokens. |
+| Telemetry preferences | 5 checks: metric selection, independent speed card, block order, focus, reload and 390px fit. |
+| Typography | 6 checks: actual native UI/terminal fonts, real xterm, independent prose and panel sizes, backup/import. |
+| Sidebar | 7 checks: left-aligned compact new chat; hidden/revealed project actions without shift; native search; fixed navigation/heading and list-only scrolling. |
+| Model/organization adaptation | 5 checks: original 3D and DOM-only 2D pickers, actual model/effort commits, no selection on browsing, reload, native partitions and distinct Chat permissions. |
+| Controls | 6 checks: all species/scenery, scene presets, seasonal teardown, custom font effects and JSON import/export. |
+| Custom CSS | 5 checks in the dedicated file-path fixture: real native editor save/sanitization, computed composer style, reload, external-file hot reload, stale conflict and complete disable cleanup. Final general-profile replay repeats the four checks not requiring an external test path. |
+| Battery | 3 checks using a deterministic charging signal with real saved preferences and actual installed optical controllers. |
+| Resilience | 4 checks: first paint, layering, long model labels, menu width and repeated theme lifetime. |
+| Native smoke | 19 checks: installation/details/update UI, narrow settings, native controls, rim pixels, painted pets, exact six-switch horizon/actor continuity, snow, models/effort, telemetry and optional routes. |
+| Browser | 6 checks: pure-white caption/guide, quiet search focus, native terminal, working local website, both link destinations and no recent history. |
+| Reading and services | 4 scroll/focus checks and 4 wallpaper/prediction/peer-window service checks. |
+| File intake | 8 trusted Chromium upload cases and **8 real Windows Explorer OLE drops with strict input focus enabled** across new/existing chat and composer/conversation, text/PNG. Native desktop images are verified by painted previews and one newly persisted normalized Host attachment object; native text uses reference chips without duplicate upload. |
+| Native draft persistence | **2 additional desktop checks**: a real file-reference draft survives route return and a complete isolated Electron application restart. No duplicate Prism store is introduced. |
+| DS Bot 0.4.7 | 3 checks: new/draft/empty horizontal geometry, 390px addition/voice controls and painted pets after visible blur, with no added Prism metrics. |
+| Context renderer | 6 real Chromium checks: original WebGL water/whale/spout, dark appearance, motion-off pixels, zero/unknown/critical capacity, context loss/recovery, compact insertion and narrow disposal. |
+| Caret | 4 Chromium device-density cases, without editor mutation. |
 
-Every listed browser run ended with zero page errors. These tests used an
-isolated Harness `0.2.2-rc.5` installation, not the everyday desktop profile.
-The context-command change has dedicated unit and Chromium component coverage;
-it does not initiate a model request.
+All successful installed runs above ended with **zero page errors**. Profiles and files are synthetic/isolated; the daily application and installed application files were not modified. The actual Windows Explorer OLE matrix now has direct cross-process evidence, not only Chromium drag simulation. Text-reference persistence and image staging follow native Harness semantics.
 
-**The user's Explorer-to-desktop file-drop failure remains unresolved.** The
-eight trusted browser drops prove native upload intake, not cross-process
-Windows OLE delivery. A read-only OS check found the then-visible Harness
-window and Explorer were both unelevated; the window advertised an enabled
-OLE drop target. This rules out neither an intermittent application condition
-nor a runtime integration defect. No user application restart, privilege
-change, real draft write or installed-application patch was performed.
+The latest three-minute lifecycle replay completed **142 settled cycles and 2 theme resets in 181 seconds**, including painted companions after 50 seconds of simulated visible-window blur, with zero page errors. This run exercises the follow-up optical/interaction build; the final input-subscription optimization was subsequently checked by full unit/build verification and affected installed smoke/runtime replay. The older six-hour record below remains historical and is not attributed to this new build.
 
-The previously published v0.0.6 tag and package are unchanged. Remaining
-upstream gaps are recorded in [adaptation status](adaptation.md); this source
-checkpoint is not a declaration of complete upstream parity.
+The update scheduler, channel fencing, pending-restart recognition, service revision conflicts, battery restoration, original 2D/3D model bridges, focus prototype restoration and disable/disposal behavior are covered by unit and installed checks. Input publication is separated from telemetry rendering and structural scans are coalesced so ordinary typing does not redraw the whole statistics view.
+
+The published v0.0.6 tag and assets are unchanged. Current source is a tested follow-up, with [feature coverage](adaptation.md) and explicit native-host limits. All model output in acceptance is local/deterministic; no real model compaction or paid model request is performed.
 
 ## v0.0.6 release validation
 

@@ -41,6 +41,12 @@ import { isScenePresetActive, type createPrismStore } from '../store.ts'
 import { resolveEffectiveMotionLevel } from '../theme-tokens.ts'
 import { AnimatedIcon } from './AnimatedIcon.tsx'
 import { PrismWhaleEmblem } from './PrismWhaleEmblem.tsx'
+import { TelemetrySettings } from './TelemetrySettings.tsx'
+import { EnhancerSettings } from './EnhancerSettings.tsx'
+import { RuntimeSettings } from './RuntimeSettings.tsx'
+import { CustomCssSettings } from './CustomCssSettings.tsx'
+import { NativeTypographySettings, type NativeTypographyActions } from './NativeTypographySettings.tsx'
+import type { NativeAppearance } from '../../shared/native-appearance.ts'
 import { PrismReleaseCard, type PrismReleaseActions } from './PrismPluginTab.tsx'
 import { callPrismApi } from '../runtime/prism-api.ts'
 import type { RunPrismSettingsOperation, PrismSettingsRevisionCallbacks } from '../runtime/settings-mutation-lane.ts'
@@ -56,6 +62,8 @@ export interface PrismSettingsInjected extends PrismSettingsRevisionCallbacks {
   hostThemePreference?: string | undefined
   /** Change the native theme preference without writing Prism settings. */
   setHostTheme?: ((preference: 'light' | 'dark' | 'system') => void | Promise<void>) | undefined
+  nativeAppearance?: NativeAppearance | undefined
+  nativeTypography?: NativeTypographyActions | undefined
   /** Distribution version supplied by an external plugin package. */
   pluginVersion?: string | undefined
   /** Direct update operations supplied by the owning Harness package manager. */
@@ -221,6 +229,8 @@ export function PrismSettingsSection({
   pluginUpdates,
   hostThemePreference,
   setHostTheme,
+  nativeAppearance,
+  nativeTypography,
   runSettingsOperation,
   captureServiceRevision,
   beginServiceRead,
@@ -239,8 +249,9 @@ export function PrismSettingsSection({
   const locale = useStore(s => s.localeCode)
   const colorScheme = useStore(s => s.colorScheme)
   const osReducedMotion = useStore(s => s.osReducedMotion)
+  const batterySaving = useStore(s => s.batterySaving)
   const serviceRevision = useStore(s => s.serviceRevision)
-  const effectiveMotion = resolveEffectiveMotionLevel(settings, osReducedMotion)
+  const effectiveMotion = resolveEffectiveMotionLevel(settings, osReducedMotion, batterySaving)
   const nativeThemePreference = hostThemePreference === 'light' || hostThemePreference === 'dark' ? hostThemePreference : 'system'
   const castingPaused = !settings.enabled || effectiveMotion === 'off'
   const [tab, setTab] = useState<TabId>('appearance')
@@ -1875,6 +1886,9 @@ export function PrismSettingsSection({
 
         {show('workspace') && (
           <div className={css.tabBody}>
+            <RuntimeSettings settings={settings} locale={locale} setField={setField} />
+            {nativeHost && settings.promptEnhancer === 'on' && <EnhancerSettings locale={locale} />}
+            {nativeHost && <CustomCssSettings settings={settings} locale={locale} setField={setField} />}
             {nativeHost && (['projectPartitions', 'sidebarStudio'] as const).map(field => <div className={css.row} key={field}>
               <span className={css.rowTitle}>{t(field === 'projectPartitions' ? 'partitionsSettingTitle' : 'studioSettingTitle')}</span>
               <div className={css.segmented}>
@@ -1884,6 +1898,16 @@ export function PrismSettingsSection({
                   onClick={() => { setField(field, value) }}>{t(value === 'on' ? 'onLabel' : 'offLabel')}</button>)}
               </div>
             </div>)}
+            {nativeAppearance && nativeTypography && <NativeTypographySettings appearance={nativeAppearance} actions={{
+              setFamily: (role, family) => persistSetting(() => nativeTypography.setFamily(role, family)),
+              setSize: (role, size) => persistSetting(() => nativeTypography.setSize(role, size)),
+            }} locale={locale} />}
+            <label className={css.row}>
+              <span className={css.rowTitle}>{t('prismPanelSizeTitle')}</span>
+              <select className={css.select} data-prism-panel-font-size="" value={settings.uiFontSize} onChange={event => setField('uiFontSize', event.target.value as PrismSettings['uiFontSize'])}>
+                {(['default', '12px', '14px', '16px'] as const).map(size => <option key={size} value={size}>{size === 'default' ? t('chatFontDefault') : size}</option>)}
+              </select>
+            </label>
             <div className={css.row}>
               <div className={css.rowLabel}>
                 <span className={css.rowTitle}>{t('chatFontTitle')}</span>
@@ -2312,6 +2336,8 @@ export function PrismSettingsSection({
               </div>
             </div>
 
+            <TelemetrySettings settings={settings} locale={locale} nativeHost={nativeHost} setField={setField} />
+
             {!nativeHost && <div className={css.row}>
               <span className={css.rowTitle}>{t('telemetryQuotaModeTitle')}</span>
               <div className={css.segmented}>
@@ -2425,10 +2451,10 @@ export function PrismSettingsSection({
             {nativeHost && <div className={css.row}>
               <div className={css.rowLabel}><span className={css.rowTitle}>{t('periodicPickerTitle')}</span><span className={css.rowHint}>{t('periodicPickerDesc')}</span></div>
               <div className={css.segmented}>
-                {(['off', 'on'] as const).map(value => <button key={value} type="button"
+                {(['off', 'standard', 'keyboard3d'] as const).map(value => <button key={value} type="button"
                   className={clsx(css.segBtn, settings.periodicModelPicker === value && css.segBtnActive)} aria-pressed={settings.periodicModelPicker === value}
                   data-prism-setting="periodicModelPicker" data-prism-setting-value={value}
-                  onClick={() => { setField('periodicModelPicker', value) }}>{t(value === 'on' ? 'onLabel' : 'offLabel')}</button>)}
+                  onClick={() => { setField('periodicModelPicker', value) }}>{value === 'off' ? t('offLabel') : value === 'standard' ? '2D' : '3D'}</button>)}
               </div>
             </div>}
 

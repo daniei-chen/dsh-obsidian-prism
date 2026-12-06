@@ -1,5 +1,5 @@
 /** External Prism entry for the native Harness 0.2 configuration, session and plugin-manager services. */
-import { createElement, useLayoutEffect, useRef } from 'react'
+import { createElement, Fragment, useLayoutEffect, useRef } from 'react'
 import { version } from '../package.json'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-plugin-manager/remote'
@@ -15,6 +15,7 @@ import { PrismEngines, type PrismBetaEngineState } from './theme/client/runtime/
 import { installPrismStyles } from './theme/client/styles.ts'
 import { buildPrismTokenOverrides, clearPrismRootAttributes, resolveEffectiveMotionLevel, syncPrismRootAttributes } from './theme/client/theme-tokens.ts'
 import { clearCustomFontsStyle, queryLocalFontsSafe, syncCustomFontsStyle } from './theme/client/runtime/font-customizer.ts'
+import { applyNativeAppearance, sanitizeNativeAppearance } from './theme/shared/native-appearance.ts'
 import { clearSpringCssVars, syncSpringCssVars } from './theme/client/runtime/motion-engine.ts'
 import { createPrismSettingsMutationLane } from './theme/client/runtime/settings-mutation-lane.ts'
 import { createPrismSettingsWindowSync } from './theme/client/runtime/settings-window-sync.ts'
@@ -35,6 +36,9 @@ import { NativeGuide } from './native-guide.tsx'
 import { NativeModelOptions } from './theme/client/ui/NativeModelOptions.tsx'
 import { NativeSessionActivity } from './theme/client/ui/NativeSessionActivity.tsx'
 import { NativeOrganization, createNativeOrganizationStore } from './native-organization.tsx'
+import upstreamBattery from './theme/client/runtime/upstream-battery-power.cjs'
+import { CustomCssController } from './theme/client/runtime/custom-css.ts'
+import type { NativeAdaptation, NativeDraftContext } from './theme/client/runtime/native-adaptation.ts'
 import './native-layout.css'
 
 const VERSION = `v${version}`
@@ -44,15 +48,30 @@ const NO_TRANSCRIPT_SAMPLES = Object.freeze([])
 /** Installed core providers; no replacement runtime or model provider is a dependency. */
 export const inject = ['slots', 'theme', 'locale', 'configForms', 'modules', 'sessions', 'uiSession', 'contextMenus', 'remote', 'remote.pluginManager']
 
+/** Keep changing draft text out of the telemetry render subscription. */
+function NativeDraftPublisher(props) {
+  const running = props.useSession(state => state.running)
+  const input = props.useInput(state => state)
+  const pressure = props.useProjection('contextPressure')
+  const inbox = props.useProjection('inbox')
+  const awaitingInput = Boolean(inbox?.['next-step']?.some(message => message?.source?.kind === 'user'))
+  const release = useRef<(() => void) | undefined>()
+  useLayoutEffect(() => {
+    release.current = props.publishDraftContext({ sessionId: props.sessionId, running, input, inputActions: props.inputActions, pressure, awaitingInput })
+  }, [props.sessionId, running, input, pressure, awaitingInput, props.inputActions, props.publishDraftContext])
+  useLayoutEffect(() => () => release.current?.(), [props.sessionId, props.publishDraftContext])
+  return null
+}
+
 /** Read only native lifecycle, editor and sampled projection facts. */
 function NativeTelemetry(props) {
   const running = props.useSession(state => state.running)
   const blank = props.useSession(state => state.blank && !state.promptAttempted)
   const emptyComposer = props.useInput(state => state.phase === 'plain' && state.draft === '' && state.attachmentIds.length === 0)
   const mode = props.useChatPreference(snapshot => snapshot.value?.performanceUsage ?? 'detailed')
-  return createElement('div', { 'data-prism-usage-mode': mode }, createElement(PrismTelemetryView, {
+  return createElement(Fragment, null, createElement(NativeDraftPublisher, props), createElement('div', { 'data-prism-usage-mode': mode }, createElement(PrismTelemetryView, {
     ...props, nodes: NO_TRANSCRIPT_SAMPLES, running, composerPhase: blank ? 'blank' : 'active', emptyComposer, illustratedContext: false,
-  }))
+  })))
 }
 
 /** The native dock is session-scoped; show the opt-in dashboard only on its blank home state. */
@@ -103,6 +122,7 @@ export function apply(ctx: Context): void {
   const { slots, theme, locale } = ctx
   const form = ctx.configForms.get('ui-prism')
   const settings = new NativePrismSettings(form)
+  const customCss = new CustomCssController(document)
   const layout = new NativePrismLayout(document, () => {
     ctx.get('pluginNavigation')?.openBundle('@deepseek-ai/dsh-experimental-auto-review')
   })
@@ -110,7 +130,7 @@ export function apply(ctx: Context): void {
   const chatPreference = ctx.configForms.get('ui-chat')
   const releaseActions = createNativeReleaseActions({ currentVersion: VERSION, manager: ctx.remote.pluginManager })
   const nativeTheme = {
-    getSnapshot: () => theme.getTheme().preference,
+    getSnapshot: () => theme.getTheme(),
     subscribe: listener => ctx.on('theme/change', () => listener()),
   }
   const store = createPrismStore()
@@ -167,7 +187,17 @@ export function apply(ctx: Context): void {
   let tokenKey = ''
   let syncing = false
   let disposed = false
+  let nativeDraft: NativeDraftContext | undefined
+  let nativeAdaptation: NativeAdaptation | undefined
+  let adaptationLoading = false
+  const publishDraftContext = (value: NativeDraftContext) => {
+    const structural = !nativeDraft || nativeDraft.sessionId !== value.sessionId || nativeDraft.running !== value.running
+    nativeDraft = value; nativeAdaptation?.refresh(structural)
+    return () => { if (nativeDraft === value) nativeDraft = undefined }
+  }
+  const readDraftContext = () => nativeDraft?.sessionId === currentId() ? nativeDraft : undefined
   let revision = 0
+  const battery = upstreamBattery.mountBatteryPowerGuard({ doc: document, win: window, enabled: false, onStateChange: () => sync() })
   let usageSnapshot = { records: [], activeCwd: '', loading: true, quotaLoading: false, quotaSnapshot: null, lastUpdatedAt: 0 }
   const usageListeners = new Set<() => void>()
   const usage = { getSnapshot: () => usageSnapshot, subscribe: listener => { usageListeners.add(listener); return () => usageListeners.delete(listener) } }
@@ -180,7 +210,7 @@ export function apply(ctx: Context): void {
     if (!actions || form.getSnapshot().status !== 'ready') return
     const values = settings.getSettings()
     actions.syncSettings(values, 'host', revision)
-    actions.syncEnvironment(resolvePrismLocale(values.language, locale.getSnapshot().active), theme.getTheme().active.colorScheme, media.matches)
+    actions.syncEnvironment(resolvePrismLocale(values.language, locale.getSnapshot().active), theme.getTheme().active.colorScheme, media.matches, battery.isSaving())
   }
   const syncUsage = () => {
     const list = ctx.sessions.list.getSnapshot()
@@ -201,12 +231,31 @@ export function apply(ctx: Context): void {
     syncing = true
     try {
       revision++
-      const values = settings.getSettings()
+      const preferences = settings.getSettings()
+      customCss.configure(preferences.enabled && preferences.customCss === 'on', preferences.pollIntervalMs)
+      battery.updateBaseline(preferences)
+      battery.setEnabled(preferences.enabled && preferences.batterySaver === 'on')
+      const values = battery.isSaving() ? { ...preferences, motionLevel: 'off', performanceMode: 'performance' } : preferences
       if (releaseActions.getChannel() !== values.updateChannel) autoUpdater.configure(false)
       releaseActions.configure({ channel: values.updateChannel })
       autoUpdater.configure(values.enabled && values.autoUpdate === 'on')
       const hostLocale = locale.getSnapshot().active
       const language = resolvePrismLocale(values.language, hostLocale)
+      const needsAdaptation = values.enabled && [values.promptEnhancer, values.contextGuard, values.strictInputFocus, values.hostPerf].includes('on')
+      if (!needsAdaptation) { nativeAdaptation?.destroy(); nativeAdaptation = undefined }
+      else if (nativeAdaptation) nativeAdaptation.configure(values, language)
+      else if (!adaptationLoading) {
+        adaptationLoading = true
+        void loadDeferredFactory('adaptation').then((factory: { create: (options: unknown) => NativeAdaptation }) => {
+          if (disposed) return
+          const latest = settings.getSettings()
+          if (!latest.enabled || ![latest.promptEnhancer, latest.contextGuard, latest.strictInputFocus, latest.hostPerf].includes('on')) return
+          nativeAdaptation = factory.create({ doc: document, win: window, read: readDraftContext, settings: latest,
+            locale: resolvePrismLocale(latest.language, locale.getSnapshot().active),
+            restart: (prompt: string) => ctx.get('uiWorkspace')?.startSession(undefined, { prompt, whenDraftExists: 'keep' }),
+          })
+        }).catch(reportError).finally(() => { adaptationLoading = false })
+      }
       const colorScheme = theme.getTheme().active.colorScheme
       const motion = resolveEffectiveMotionLevel(values, media.matches)
       const overrides = buildPrismTokenOverrides(values)
@@ -314,6 +363,9 @@ export function apply(ctx: Context): void {
       window.removeEventListener('dsh:prism:suggester-config', suggester)
       window.removeEventListener('dsh:prism:wallpaper-config', wallpaper)
       mutations.dispose(); windowSync.dispose(); serviceRuntime.dispose(); handoff.destroy(); engines?.destroy(); removeTokens?.()
+      battery.destroy()
+      customCss.destroy()
+      nativeAdaptation?.destroy()
       clearPrismRootAttributes(document.documentElement); clearSpringCssVars(document.documentElement); clearCustomFontsStyle(document)
       usageListeners.clear()
       actionRefs.clear()
@@ -328,16 +380,23 @@ export function apply(ctx: Context): void {
       return {
         runSettingsOperation: mutations.run, ...mutations.revisions,
         setField: (key, value) => settings.setField(key, value), applyPreset: preset => settings.applyPreset(preset),
-        exportConfig: thought => settings.exportConfig(thought), importConfig: text => settings.importConfig(text),
+        exportConfig: thought => JSON.stringify({ ...JSON.parse(settings.exportConfig(thought)), nativeAppearance: sanitizeNativeAppearance(theme.getTheme()) }, null, 2),
+        importConfig: async text => {
+          const result = await settings.importConfig(text)
+          if (result.ok && result.nativeAppearance) applyNativeAppearance(theme, result.nativeAppearance)
+          return result
+        },
         resetDefaults: () => settings.resetDefaults(), loadLocalFonts: () => queryLocalFontsSafe(window), pluginVersion: VERSION,
         nativeHost: true,
         hooks: { nativeTheme },
         setHostTheme: preference => theme.setTheme(preference),
+        nativeTypography: { setFamily: (role, family) => theme.setFontFamily(role, family), setSize: (role, size) => theme.setFontSize(role, size) },
       }
     },
   }, props => createElement(PrismSettingsSection, {
     ...props,
-    hostThemePreference: props.useNativeTheme(preference => preference),
+    hostThemePreference: props.useNativeTheme(snapshot => snapshot.preference),
+    nativeAppearance: props.useNativeTheme(snapshot => snapshot),
     pluginUpdates: releaseActions,
   })))
   slots.inject('settings.plugins.tab', () => slots.register({
@@ -360,7 +419,7 @@ export function apply(ctx: Context): void {
     inject: actions => { syncActions(actions); return { setEnabled: enabled => settings.setField('enabled', enabled), applyPreset: preset => settings.applyPreset(preset) } },
   }, PrismGeneralRow))
   slots.inject('conversation.input.right', () => slots.register({ name: 'conversation.input.right', id: 'prism-context', order: 90, store: telemetryStore,
-    inject: (_sessionId, actions) => { syncActions(actions); return { hooks: { usage, chatPreference } } },
+    inject: (_sessionId, actions) => { syncActions(actions); return { hooks: { usage, chatPreference }, publishDraftContext } },
   }, NativeTelemetry))
   slots.inject('sidebar.session.row.trailing', () => slots.register({ name: 'sidebar.session.row.trailing', id: 'prism-session-activity', order: 90, store,
     inject: actions => { syncActions(actions); return { hooks: { sessionList: ctx.sessions.list } } },
@@ -439,13 +498,14 @@ export function apply(ctx: Context): void {
     const open = () => {
       const values = settings.getSettings()
       const sessionId = currentId()
-      if (!alive || !values.enabled || values.periodicModelPicker !== 'on' || !sessionId || ctx.sessions.subagentAddress(sessionId)) return
+      if (!alive || !values.enabled || values.periodicModelPicker === 'off' || !sessionId || ctx.sessions.subagentAddress(sessionId)) return
       if (picker) { picker.open(); return }
       if (loading) return
       const ticket = epoch
+      const mode = values.periodicModelPicker
       const directory = scope.modelDirectories.directoryFor(sessionId)
-      loading = Promise.all([directory.load(), loadModule('@deepseek-ai/dsh-client-ui-prism/deferred/periodic')]).then(([, module]) => {
-        if (!alive || epoch !== ticket || currentId() !== sessionId || !settings.getSettings().enabled || settings.getSettings().periodicModelPicker !== 'on') return
+      loading = Promise.all([directory.load(), loadModule(`@deepseek-ai/dsh-client-ui-prism/deferred/${mode === 'standard' ? 'periodic-2d' : 'periodic'}`)]).then(([, module]) => {
+        if (!alive || epoch !== ticket || currentId() !== sessionId || !settings.getSettings().enabled || settings.getSettings().periodicModelPicker !== mode) return
         picker = module.create({ doc: document, win: window, getState: () => directory.store.getSnapshot(),
           select: selection => currentId() === sessionId ? directory.select(selection) : Promise.resolve({ ok: false, error: { message: 'The active session changed.' } }),
           onError: error => { reportError(error); ctx.contextMenus.notify(error instanceof Error ? error.message : String(error)) },
@@ -455,7 +515,7 @@ export function apply(ctx: Context): void {
     }
     const cancelPointer = () => { clearTimeout(pointerTimer); pointer = undefined }
     const onPointerDown = event => {
-      if (event.button !== 0 || settings.getSettings().periodicModelPicker !== 'on') return
+      if (event.button !== 0 || settings.getSettings().periodicModelPicker === 'off') return
       const button = event.target.closest?.('[data-composer-card] button[aria-haspopup="menu"]')
       if (!button || button.disabled || !/选择模型|Select model/i.test(button.getAttribute('aria-label') ?? '')) return
       pointer = { x: event.clientX, y: event.clientY, target: button }
@@ -471,7 +531,12 @@ export function apply(ctx: Context): void {
       if (suppressed && (event.target === suppressed || suppressed.contains(event.target))) { event.preventDefault(); event.stopImmediatePropagation() }
       suppressed = undefined
     }
-    const reconcile = () => { if (!settings.getSettings().enabled || settings.getSettings().periodicModelPicker !== 'on') stop() }
+    let pickerMode = settings.getSettings().periodicModelPicker
+    const reconcile = () => {
+      const values = settings.getSettings()
+      if (!values.enabled || values.periodicModelPicker === 'off' || values.periodicModelPicker !== pickerMode) stop()
+      pickerMode = values.periodicModelPicker
+    }
     let routeSession = currentId()
     const offForm = form.subscribe(reconcile), offRoute = current.subscribe(() => {
       const next = currentId()

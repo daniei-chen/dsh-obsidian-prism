@@ -26,8 +26,9 @@ export function PrismOverlay({ useStore }: PrismOverlayComponentProps) {
   const enabled = settings.enabled
   const localeCode = useStore(s => s.localeCode)
   const osReducedMotion = useStore(s => s.osReducedMotion)
+  const batterySaving = useStore(s => s.batterySaving)
 
-  const effectiveMotion = resolveEffectiveMotionLevel(settings, osReducedMotion)
+  const effectiveMotion = resolveEffectiveMotionLevel(settings, osReducedMotion, batterySaving)
 
   if (!enabled) return null
 

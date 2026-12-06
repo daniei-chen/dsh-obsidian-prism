@@ -22,6 +22,7 @@ export interface PrismStoreState {
   colorScheme: 'light' | 'dark'
   /** Whether OS `prefers-reduced-motion: reduce` is active. */
   osReducedMotion: boolean
+  batterySaving: boolean
   /** Persistence mode (`'host'` or `'memory'`). */
   mode: 'host' | 'memory'
   /** Monotonic sync revision. */
@@ -38,6 +39,7 @@ type PrismStoreActions = {
     localeCode: PrismLocaleCode,
     colorScheme: 'light' | 'dark',
     osReducedMotion?: boolean,
+    batterySaving?: boolean,
   ) => void
 }
 
@@ -69,6 +71,7 @@ export function createPrismStore(): EngineStoreHandle<PrismStoreState, PrismStor
       localeCode: 'en',
       colorScheme: 'dark',
       osReducedMotion: false,
+      batterySaving: false,
       mode: 'memory',
       revision: 0,
       serviceRevision: 0,
@@ -80,10 +83,11 @@ export function createPrismStore(): EngineStoreHandle<PrismStoreState, PrismStor
         d.mode = mode
         d.revision = revision
       },
-      syncEnvironment: (d, localeCode: PrismLocaleCode, colorScheme: 'light' | 'dark', osReducedMotion = false) => {
+      syncEnvironment: (d, localeCode: PrismLocaleCode, colorScheme: 'light' | 'dark', osReducedMotion = false, batterySaving = false) => {
         d.localeCode = localeCode
         d.colorScheme = colorScheme
         d.osReducedMotion = osReducedMotion
+        d.batterySaving = batterySaving
       },
     },
   })

@@ -1,0 +1,464 @@
+{
+  "repository": "https://github.com/RMvdesi/obsidian-prism",
+  "version": "1.0.9-beta.5",
+  "commit": "264a4d1fbe5298734c4f0ed73a3944fe7a606d24",
+  "configBlob": "2d83408a29980f121407ff3b7b559b6e37503ff2",
+  "fixture": "tests/fixtures/upstream-config-beta5.json",
+  "completeParity": false,
+  "groups": [
+    {
+      "keys": [
+        "palette",
+        "lightPreset",
+        "darkAuraStyle",
+        "accentTone",
+        "cornerStyle",
+        "ambientIntensity",
+        "darkAura",
+        "logoInk"
+      ],
+      "status": "adapted",
+      "implementation": [
+        "src/theme/client/theme-tokens.ts"
+      ],
+      "evidence": [
+        "tests/schema.client.spec.ts",
+        "tests/native-settings.mjs"
+      ],
+      "note": "Crystal retains the requested white canvas and near-white sidebar rather than upstream blue-gray surfaces."
+    },
+    {
+      "keys": [
+        "language",
+        "lang",
+        "hostLocalization"
+      ],
+      "status": "adapted",
+      "implementation": [
+        "src/theme/shared/i18n.ts",
+        "src/theme/client/runtime/host-i18n.ts"
+      ],
+      "evidence": [
+        "tests/native-settings.mjs"
+      ],
+      "note": "Nine Prism locales and alias migration; native business copy remains host-owned."
+    },
+    {
+      "keys": [
+        "motionLevel",
+        "performanceMode",
+        "targetFps",
+        "ignoreReducedMotion"
+      ],
+      "status": "adapted",
+      "implementation": [
+        "src/theme/client/runtime/frame-clock.ts",
+        "src/theme/client/theme-tokens.ts"
+      ],
+      "evidence": [
+        "tests/native-settings.mjs",
+        "tests/native-resilience.mjs"
+      ],
+      "note": "Shared optical budgets and reduced-motion behavior; no claim of upstream's measured frame rate."
+    },
+    {
+      "keys": [
+        "homeLayout",
+        "homeMode",
+        "homeRipple",
+        "homeGlow",
+        "ripple",
+        "convRipple"
+      ],
+      "status": "adapted",
+      "implementation": [
+        "src/native-home.tsx",
+        "src/theme/client/runtime/home-ripple-controller.ts",
+        "src/theme/client/runtime/conv-aura-controller.ts"
+      ],
+      "evidence": [
+        "tests/native-smoke.mjs",
+        "tests/native-settings.mjs"
+      ],
+      "note": "Original optical choreography; exact resting canvas persists across existing-chat routes."
+    },
+    {
+      "keys": [
+        "composerRestyle",
+        "composer",
+        "placeholderStyle",
+        "promptStyle",
+        "smoothCaret"
+      ],
+      "status": "adapted",
+      "implementation": [
+        "src/theme/client/runtime/workbench-enhancer.ts",
+        "src/theme/client/runtime/smooth-caret.ts"
+      ],
+      "evidence": [
+        "tests/native-settings.mjs",
+        "tests/native-resilience.mjs",
+        "tests/smooth-caret.browser.mjs"
+      ],
+      "note": "Native Lexical editing, attachments and DS Bot controls remain host-owned."
+    },
+    {
+      "keys": [
+        "sidebarRestyle",
+        "sidebar",
+        "sidebarCompact",
+        "sidebarNavFold"
+      ],
+      "status": "adapted",
+      "implementation": [
+        "src/native-layout.ts",
+        "src/native-layout.css",
+        "src/theme/client/runtime/workbench-enhancer.ts"
+      ],
+      "evidence": [
+        "tests/native-sidebar-scroll.mjs",
+        "tests/native-settings.mjs"
+      ],
+      "note": "Fixed app navigation and project heading; only the project/session list scrolls."
+    },
+    {
+      "keys": [
+        "userBubbleStyle",
+        "permissionIconTone"
+      ],
+      "status": "adapted",
+      "implementation": [
+        "src/theme/client/styles/prism-user-bubbles.css",
+        "src/native-permission-icons.ts"
+      ],
+      "evidence": [
+        "tests/native-settings.mjs"
+      ],
+      "note": "Retained upstream finish matrices and two-tone artwork with reversible native markers."
+    },
+    {
+      "keys": [
+        "themeOverride",
+        "uiFont",
+        "uiFontCustom",
+        "terminalFont",
+        "terminalFontCustom"
+      ],
+      "status": "native-owned",
+      "implementation": [
+        "src/theme/shared/native-appearance.ts",
+        "src/theme/client/ui/NativeTypographySettings.tsx"
+      ],
+      "evidence": [
+        "tests/native-typography.mjs",
+        "tests/native-appearance.client.spec.tsx"
+      ],
+      "note": "Real native theme/font preferences and backups replace duplicate Prism persistence."
+    },
+    {
+      "keys": [
+        "chatFont",
+        "chatFontCustom",
+        "codeFont",
+        "codeFontCustom",
+        "codeLigatures",
+        "uiFontSize"
+      ],
+      "status": "adapted",
+      "implementation": [
+        "src/theme/shared/fonts.ts",
+        "src/theme/client/theme-tokens.ts"
+      ],
+      "evidence": [
+        "tests/native-typography.mjs",
+        "tests/native-controls.mjs"
+      ],
+      "note": "Separate native UI, conversation prose, code, terminal and Prism-panel typography."
+    },
+    {
+      "keys": [
+        "telemetryModule",
+        "telemetryQuotaMode",
+        "telemetryMetrics",
+        "telemetrySpeedCard",
+        "telemetryCardOrder"
+      ],
+      "status": "adapted",
+      "implementation": [
+        "src/theme/client/ui/PrismTelemetryBar.tsx",
+        "src/theme/shared/telemetry-presentation.ts"
+      ],
+      "evidence": [
+        "tests/native-telemetry-preferences.mjs",
+        "tests/context-bottle.browser.mjs"
+      ],
+      "note": "Real native samples only; no invented quota, context capacity or process attribution. Provider quota projections remain unavailable."
+    },
+    {
+      "keys": [
+        "effortSliderModule",
+        "effortMemory",
+        "periodicModelPicker"
+      ],
+      "status": "adapted",
+      "implementation": [
+        "src/theme/client/runtime/native-periodic.ts",
+        "src/theme/client/runtime/native-periodic-2d.ts",
+        "src/theme/client/runtime/effort-menu-bridge.ts"
+      ],
+      "evidence": [
+        "tests/native-adaptation.mjs",
+        "tests/native-periodic.client.spec.ts"
+      ],
+      "note": "Original 2D/3D views over the native catalog. Legacy on migrates to 3D; unsupported Antigravity orchestrator routing is not fabricated."
+    },
+    {
+      "keys": [
+        "thoughtTranslate",
+        "thoughtTrigger",
+        "thoughtView"
+      ],
+      "status": "adapted",
+      "implementation": [
+        "src/theme/host/thought-proxy.ts",
+        "src/theme/client/runtime/thought-translator.ts"
+      ],
+      "evidence": [
+        "tests/native-settings.mjs",
+        "tests/native-services.mjs"
+      ],
+      "note": "Machine and configured AI translation, proxy, profiles and title/tool flags; external providers are not called by acceptance."
+    },
+    {
+      "keys": [
+        "mascot"
+      ],
+      "status": "adapted",
+      "implementation": [
+        "src/theme/client/runtime/upstream-dual-mascot-rig.js",
+        "src/theme/client/runtime/deepy-mascot.ts"
+      ],
+      "evidence": [
+        "tests/native-controls.mjs",
+        "tests/native-smoke.mjs",
+        "tests/native-dsbot.mjs"
+      ],
+      "note": "Original roster, interactions and habitats plus Deepy artwork; visible-blur painted canvases are covered."
+    },
+    {
+      "keys": [
+        "projectPartitions",
+        "sidebarStudio"
+      ],
+      "status": "adapted",
+      "implementation": [
+        "src/native-organization.tsx",
+        "src/theme/shared/organization.ts"
+      ],
+      "evidence": [
+        "tests/native-adaptation.mjs"
+      ],
+      "note": "Native projects and distinct Chat sessions with scoped permissions and durable grouping."
+    },
+    {
+      "keys": [
+        "scrollBottomMotion",
+        "contextMenu",
+        "omniModule",
+        "linkTarget"
+      ],
+      "status": "adapted",
+      "implementation": [
+        "src/theme/client/runtime/workbench-enhancer.ts",
+        "src/theme/client/runtime/context-menu-btw.ts",
+        "src/native-links.ts"
+      ],
+      "evidence": [
+        "tests/native-scroll.mjs",
+        "tests/native-browser.mjs",
+        "tests/native-content.mjs"
+      ],
+      "note": "Native commands, browser destinations and reading tools; no start-page recent-history feature."
+    },
+    {
+      "keys": [
+        "autoUpdate",
+        "updateChannel"
+      ],
+      "status": "adapted",
+      "implementation": [
+        "src/native-release.ts",
+        "src/theme/client/runtime/auto-updater.ts"
+      ],
+      "evidence": [
+        "tests/native-adaptation.mjs"
+      ],
+      "note": "Stable/Beta discovery, explicit native install, opt-in idle install and shared pending-restart state."
+    },
+    {
+      "keys": [
+        "inlineDiff"
+      ],
+      "status": "adapted",
+      "implementation": [
+        "src/theme/client/runtime/engines.ts",
+        "src/theme/client/runtime/inline-diff-client.ts"
+      ],
+      "evidence": [
+        "tests/engines-conditional.client.spec.ts"
+      ],
+      "note": "Independent on-demand control, with context-menu disabled coverage and native file ownership."
+    },
+    {
+      "keys": [
+        "batterySaver"
+      ],
+      "status": "adapted",
+      "implementation": [
+        "src/theme/client/runtime/upstream-battery-power.cjs",
+        "src/client.tsx"
+      ],
+      "evidence": [
+        "tests/battery-power.client.spec.ts",
+        "tests/native-power.mjs"
+      ],
+      "note": "Retained upstream charging guard; runtime-only pause never overwrites saved motion preferences. Deterministic battery signal, not a physical unplug test."
+    },
+    {
+      "keys": [
+        "customCss",
+        "pollIntervalMs"
+      ],
+      "status": "adapted",
+      "implementation": [
+        "src/theme/host/upstream-custom-css.js",
+        "src/theme/host/custom-css-service.ts",
+        "src/theme/client/runtime/custom-css.ts"
+      ],
+      "evidence": [
+        "tests/custom-css.spec.ts",
+        "tests/native-custom-css.mjs"
+      ],
+      "note": "Original lexical sanitizer, 256 KiB file, authenticated editor, revision-fenced saves and polling only while enabled/visible. Antigravity CDP polling is not present in the native plugin."
+    },
+    {
+      "keys": [
+        "composerDrafts"
+      ],
+      "status": "native-owned",
+      "implementation": [
+        "src/client.tsx"
+      ],
+      "evidence": [
+        "tests/native-desktop-attachments.mjs"
+      ],
+      "note": "Harness owns semantic dsh.conversation draft persistence, including native file-reference chips. Real Explorer drops, route return and complete isolated Electron application restart are verified. Prism adds no duplicate store and no nonfunctional off toggle."
+    },
+    {
+      "keys": [
+        "promptEnhancer"
+      ],
+      "status": "adapted",
+      "implementation": [
+        "src/theme/client/runtime/native-adaptation.ts",
+        "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs",
+        "src/theme/host/enhancer-service.ts"
+      ],
+      "evidence": [
+        "tests/native-runtime-adaptation.mjs",
+        "tests/enhancer-service.spec.ts"
+      ],
+      "note": "Original enhance/preview/restore runtime and prompt/output validators over native input actions and shared endpoint profiles. Independent model/recent-context configuration, draft/route conflicts, explicit requests, cancellation and bounded output."
+    },
+    {
+      "keys": [
+        "contextGuard",
+        "compactThreshold"
+      ],
+      "status": "adapted",
+      "implementation": [
+        "src/theme/client/runtime/native-adaptation.ts",
+        "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs"
+      ],
+      "evidence": [
+        "tests/native-safety.client.spec.ts",
+        "tests/native-runtime-adaptation.mjs"
+      ],
+      "note": "Original eight-second countdown, cancel/snooze, cooldown, scroll shield and redacted clean restart. Native capacity, input, running and inbox facts guard the native /compact submit plane; unknown capacity never falls back to a DOM percentage. Real model compression is outside deterministic acceptance."
+    },
+    {
+      "keys": [
+        "hostPerf",
+        "strictInputFocus"
+      ],
+      "status": "adapted",
+      "implementation": [
+        "src/theme/client/runtime/native-adaptation.ts",
+        "src/theme/client/runtime/adaptation-upstream/strict-input-focus.cjs",
+        "src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs"
+      ],
+      "evidence": [
+        "tests/native-safety.client.spec.ts",
+        "tests/native-runtime-adaptation.mjs"
+      ],
+      "note": "Original reversible focus prototype guard and offscreen animation observer with native selectors. Active session indicators stay live; trusted file drops permit native focus. Coalesced updates and teardown are covered; no cross-device FPS claim."
+    },
+    {
+      "keys": [
+        "themeId",
+        "showDownloadableContent",
+        "hiddenDockTabs",
+        "prismDockPinned",
+        "sidePanelVerticalTabs"
+      ],
+      "status": "host-specific",
+      "implementation": [
+        "src/client.tsx",
+        "src/native-guide.tsx"
+      ],
+      "evidence": [
+        "docs/host-capabilities.md",
+        "tests/native-browser.mjs"
+      ],
+      "note": "Reviewed native settings/plugin and right-pane registration contracts. Antigravity DLC theme packs, Prism iframe Dock pinning/visibility and Fiber/Redux vertical conversation tabs are not compatible native plugin formats. Harness owns its native settings, installed plugins and pane tabs; these incompatible controls are not exposed."
+    },
+    {
+      "keys": [
+        "storageGuard",
+        "autoArchiveOnExit"
+      ],
+      "status": "host-specific",
+      "implementation": [
+        "src/host.ts"
+      ],
+      "evidence": [
+        "docs/host-capabilities.md"
+      ],
+      "note": "Original archiver requires Antigravity cascade RPC/catalog/storage and an application-exit transaction. Native Harness JSONL/session/archive ownership is different, and its published plugin API supplies no compatible exit-archive transaction. Normal native archiving remains available; unloading the theme never archives or edits session files."
+    },
+    {
+      "keys": [
+        "configVersion"
+      ],
+      "status": "metadata",
+      "implementation": [
+        "src/theme/shared/schema.ts",
+        "src/settings.ts"
+      ],
+      "evidence": [
+        "tests/schema.client.spec.ts"
+      ],
+      "note": "Upstream migration marker maps to native versioned config/import normalization rather than an editable user setting."
+    }
+  ],
+  "audit": {
+    "date": "2026-12-06",
+    "reviewedThroughCommit": "fb2484d6556ddea1c5e876f673efd28c319046fd",
+    "subsequentCommitsReviewed": 4,
+    "subsequentChanges": "Compiler serialization, Antigravity Dock bridges/property parser, test hardening and documentation only; neither the 81-key configuration nor the retained plugin runtime modules changed.",
+    "nativeTarget": "DeepSeek Harness 0.2.2-rc.5",
+    "upstreamKeys": 81,
+    "unresolvedPortableKeys": [],
+    "note": "All portable keys have implementation and behavior evidence; seven Antigravity-specific keys are explicit host boundaries. completeParity remains false because the complete Antigravity runtime and its unavailable data are not replicated."
+  }
+}

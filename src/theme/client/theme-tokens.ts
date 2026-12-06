@@ -357,7 +357,9 @@ const AMBIENT_ATTR_MAP: Readonly<Record<PrismSettings['ambientIntensity'], strin
 export function resolveEffectiveMotionLevel(
   settings: PrismSettings,
   osReducedMotion: boolean,
+  batterySaving = false,
 ): PrismSettings['motionLevel'] {
+  if (batterySaving) return 'off'
   if (settings.motionLevel === 'off') return 'off'
   if (osReducedMotion && !settings.ignoreReducedMotion) return 'off'
   return settings.motionLevel
@@ -415,6 +417,7 @@ export function syncPrismRootAttributes(
   set('data-ag-cs-sidebar-fold', settings.sidebarNavFold)
   set('data-ag-cs-composer', settings.composerRestyle ? 'on' : 'off')
   set('data-ag-cs-code-font', settings.codeFont)
+  set('data-ag-cs-ui-font-size', settings.uiFontSize)
   set('data-ag-cs-ligatures', settings.codeLigatures ? '1' : '0')
   set('data-ag-cs-telemetry', settings.telemetryModule)
   set('data-ag-cs-telemetry-quota', settings.telemetryQuotaMode)
@@ -457,6 +460,7 @@ const PRISM_ROOT_ATTRS = [
   'data-ag-cs-sidebar-fold',
   'data-ag-cs-composer',
   'data-ag-cs-code-font',
+  'data-ag-cs-ui-font-size',
   'data-ag-cs-ligatures',
   'data-ag-cs-telemetry',
   'data-ag-cs-telemetry-quota',

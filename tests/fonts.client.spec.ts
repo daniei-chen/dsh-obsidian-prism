@@ -53,7 +53,8 @@ describe('ui-prism font sanitizer and customizer', () => {
     const css = buildCustomFontsCss('noto-sans', '', 'jetbrains', '', true)
     expect(css).toContain('--dsw-font-family:')
     expect(css).toContain('--ds-font-family-code:')
-    expect(css).toContain('[data-ag-prism-native] body{--dsh-font-family-text:')
+    expect(css).toContain('[data-conversation-content],[data-composer-root],[data-chat-flow]){--dsh-font-family-text:')
+    expect(css).not.toContain('[data-ag-prism-native] body{--dsh-font-family-text:')
     expect(css).toContain('[data-ag-prism-native] body{--dsh-font-family-code:')
   })
 

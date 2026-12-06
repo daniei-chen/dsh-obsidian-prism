@@ -34,6 +34,14 @@ Harness adaptation and standalone source maintenance, 2026-11-27..2026-12-05:
   upstream adaptation/verification records. Published v0.0.4 assets are unchanged.
 
 The Prism adaptation is distributed under GPL-3.0-only; see LICENSE.
+2026-12-06 post-v0.0.6 source modifications:
+- Adapted upstream telemetry-speed-card metric selection and block-order
+  semantics from f9294d6bb617ed45a1830b441ac5e1ca2795d6b7 to native React controls.
+- Mapped the same upstream UI/terminal font presets and panel font-size
+  preference to Harness's native appearance service and plugin settings.
+- Native appearance export/import, independent conversation typography and
+  installed-host behavior validation. Published release archives are unchanged.
+
 Retained Harness-derived interface material keeps the MIT notice in
 LICENSE.harness. Third-party attribution appears in THIRD_PARTY_NOTICES.md.
 This is not an official release of DeepSeek AI, RMvdesi, Google or Antigravity.
@@ -151,3 +159,20 @@ Preserved from upstream Obsidian Prism `NOTICE`:
   - Design & interaction inspirations: Nwflower/dsh-claude-style,
     Microqian2th/dsh-codex-effort-slider, mobius/dsh-performance-slider,
     claudenoshujin/claude-web, wp3171216237/dsh-TUI.
+
+2026-12-06 beta.5 adaptation (Obsidian Prism 1.0.9-beta.5):
+Source pin: 264a4d1fbe5298734c4f0ed73a3944fe7a606d24, RMvdesi/obsidian-prism.
+- Retained original 2D periodic picker/controller/view/style/sync; native catalog bridge,
+  on-demand loading and unknown-capacity dash replace host-specific wiring.
+- Retained original battery-power-guard.js charging/runtime-baseline behavior.
+- Retained strict-input-focus.js and host-perf-accelerator.js; native selectors,
+  trusted-drop focus permission, public input/inbox facts and reversible lifecycle.
+- Retained context-guard client/shield/i18n; original countdown/cancel/snooze/cooldown
+  and scroll shield use native session/input actions; unknown capacity is authoritative.
+- Retained prompt-enhancer client/panel/i18n and pure enhancer-helpers prompt/output
+  functions. Native draft actions, shared guarded endpoint transport, independent
+  persisted model/context configuration and request cancellation replace CDP bindings.
+- Retained custom-css-io lexical sanitizer and bounded safe-file logic; ESM imports,
+  local revision hashes and authenticated native editor/polling are adapter additions.
+All retained files preserve GPL-3.0-only attribution; the complete Antigravity runtime,
+DLC/Dock/archive infrastructure is not included. Published v0.0.6 assets are unchanged.

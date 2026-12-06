@@ -35,7 +35,7 @@ vi.mock('../src/theme/client/runtime/conv-aura-controller.ts', () => ({ ConvAura
 vi.mock('../src/theme/client/runtime/model-glyphs.ts', () => ({ ModelGlyphController: Base }))
 vi.mock('../src/theme/client/runtime/effort-slider.ts', () => ({ EffortSliderController: Base }))
 
-const offSettings: PrismSettings = { ...DEFAULT_PRISM_SETTINGS, contextMenu: false, omniModule: 'off', thoughtTranslate: 'off', effortSliderModule: 'off' }
+const offSettings: PrismSettings = { ...DEFAULT_PRISM_SETTINGS, contextMenu: false, inlineDiff: 'off', omniModule: 'off', thoughtTranslate: 'off', effortSliderModule: 'off' }
 const active = new Set<PrismEngines>()
 const modules: Record<string, unknown> = {
   'context-menu': contextMenuFactory, 'inline-diff': diffFactory, omni: omniFactory,
@@ -152,7 +152,7 @@ describe('Prism optional engine allocation', () => {
 
   it.each([
     { settings: { contextMenu: true }, controller: ContextMenuBtwController },
-    { settings: { contextMenu: true }, controller: InlineDiffController },
+    { settings: { inlineDiff: 'on' }, controller: InlineDiffController },
     { settings: { omniModule: 'on' }, controller: OmniController },
     { settings: { thoughtTranslate: 'ai' }, controller: ThoughtTranslatorController },
   ] as const)('allocates and disposes $controller.name once per setting lifetime', async ({ settings, controller }) => {
@@ -352,7 +352,7 @@ describe.each(['diff', 'thought'] as const)('%s button opens through the deferre
     const store = createPrismStore().create()
     let settings: PrismSettings = {
       ...offSettings, omniModule: eligibility === 'off' ? 'off' : 'on',
-      contextMenu: feature === 'diff', thoughtTranslate: feature === 'thought' ? 'machine' : 'off',
+      contextMenu: false, inlineDiff: feature === 'diff' ? 'on' : 'off', thoughtTranslate: feature === 'thought' ? 'machine' : 'off',
       thoughtTrigger: 'preload',
     }
     const sync = (): void => {

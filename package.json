@@ -77,10 +77,15 @@
     "test:native:browser": "node tests/native-browser.mjs",
     "test:native:resilience": "node tests/native-resilience.mjs",
     "test:native:settings": "node tests/native-settings.mjs",
+    "test:native:telemetry": "node tests/native-telemetry-preferences.mjs",
+    "test:native:typography": "node tests/native-typography.mjs",
+    "test:native:power": "node tests/native-power.mjs",
+    "test:native:custom-css": "node tests/native-custom-css.mjs",
     "test:native:services": "node tests/native-services.mjs",
     "test:native:scroll": "node tests/native-scroll.mjs",
     "test:native:sidebar-scroll": "node tests/native-sidebar-scroll.mjs",
     "test:native:attachments": "node tests/native-attachments.mjs",
+    "test:native:desktop-attachments": "node tests/native-desktop-attachments.mjs",
     "test:native:controls": "node tests/native-controls.mjs",
     "test:native:adaptation": "node tests/native-adaptation.mjs",
     "test:native:dsbot": "node tests/native-dsbot.mjs",
@@ -89,7 +94,8 @@
     "test:browser:caret": "node tests/smooth-caret.browser.mjs",
     "test:browser:context": "node tests/context-bottle.browser.mjs",
     "pack:plugin": "pnpm run build && npm pack --ignore-scripts",
-    "typecheck:core": "tsc --noEmit"
+    "typecheck:core": "tsc --noEmit",
+    "test:native:runtime": "node tests/native-runtime-adaptation.mjs"
   },
   "devDependencies": {
     "@deepseek-ai/dsh-client-store": "0.1.2-alpha.2",

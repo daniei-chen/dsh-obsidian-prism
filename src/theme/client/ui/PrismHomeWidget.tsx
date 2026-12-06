@@ -34,7 +34,7 @@ export function PrismHomeWidget({ useStore, useUsage, refreshQuotas, closeDashbo
   const [closeError, setCloseError] = useState(false)
   const seat = useRef<HTMLDivElement>(null)
   const [closedFrom, setClosedFrom] = useState<{ opener: Element; composer: HTMLElement } | null>(null)
-  const { settings, localeCode, osReducedMotion } = useStore(state => state)
+  const { settings, localeCode, osReducedMotion, batterySaving } = useStore(state => state)
   const snapshot = useUsage(state => state)
   const visible = settings.enabled && settings.homeLayout === 'studio'
   useLayoutEffect(() => {
@@ -72,7 +72,7 @@ export function PrismHomeWidget({ useStore, useUsage, refreshQuotas, closeDashbo
           snapshot={snapshot}
           refreshQuotas={refreshQuotas}
           localeCode={localeCode}
-          motionLevel={resolveEffectiveMotionLevel(settings, osReducedMotion)}
+          motionLevel={resolveEffectiveMotionLevel(settings, osReducedMotion, batterySaving)}
           onClose={() => { void close() }}
         />
       </div>

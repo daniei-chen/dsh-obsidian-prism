@@ -231,7 +231,7 @@ try {
     ['对话正文字体', 'chatFont', ['system-sans', 'noto-sans', 'inter', 'harmony', 'default']],
     ['代码等宽字体', 'codeFont', ['jetbrains', 'cascadia', 'sfmono', 'default']],
   ]) {
-    const select = dialog.locator(`select:has(option[value="${field === 'language' ? 'zh-CN' : field === 'chatFont' ? 'system-sans' : 'jetbrains'}"])`)
+    const select = dialog.locator(`select:not([data-prism-native-font]):has(option[value="${field === 'language' ? 'zh-CN' : field === 'chatFont' ? 'system-sans' : 'jetbrains'}"])`)
     // Locale changes rename the label, so retain the native setting's DOM node identity.
     const element = await select.elementHandle()
     for (const value of values) {

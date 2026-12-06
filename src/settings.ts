@@ -27,6 +27,7 @@ export class NativePrismSettings {
     const snapshot = this.form.getSnapshot()
     if (snapshot.status !== 'ready' || !snapshot.writable) throw new Error('Prism settings are not writable in this Harness profile.')
     const ops = Object.entries(expandAliasPatch(patch)).map(([key, value]) => ({ op: 'set' as const, path: [key], value }))
+    if (!ops.length) return
     if (!await this.form.mutate(ops)) throw new Error('Harness did not accept the Prism settings change. Reload and retry.')
   }
 
