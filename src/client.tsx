@@ -217,7 +217,7 @@ export function apply(ctx: Context): void {
         removeTokens = Object.keys(overrides).length ? theme.overrideTokens(PACKAGE, overrides) : undefined
       }
       syncPrismRootAttributes(document.documentElement, values, colorScheme, media.matches)
-      layout.configure(values.enabled, [...slots.entries('conversation.view')].length, hostLocale)
+      layout.configure(values.enabled, [...slots.entries('conversation.view')].length, hostLocale, values.permissionIconTone)
       chromeCopy.configure(values.enabled && hostLocale.toLowerCase().startsWith('zh'))
       syncCustomFontsStyle(document, values)
       if (values.enabled && motion !== 'off') syncSpringCssVars(document.documentElement)

@@ -80,6 +80,7 @@
     "test:native:services": "node tests/native-services.mjs",
     "test:native:scroll": "node tests/native-scroll.mjs",
     "test:native:sidebar-scroll": "node tests/native-sidebar-scroll.mjs",
+    "test:native:attachments": "node tests/native-attachments.mjs",
     "test:native:controls": "node tests/native-controls.mjs",
     "test:native:adaptation": "node tests/native-adaptation.mjs",
     "test:native:dsbot": "node tests/native-dsbot.mjs",

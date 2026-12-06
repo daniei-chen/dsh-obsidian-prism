@@ -28,6 +28,41 @@ try {
   const appLink = root.getByText('插件', { exact: true }).first()
   const workspaceHeader = root.locator('[data-sidebar-workspace-header]')
   const firstRow = rows.first()
+  const projectControls = workspaceHeader.locator(':scope > [data-prism-project-controls]')
+  assert.equal(await projectControls.count(), 2, 'native search and action groups keep their original seats')
+  await page.mouse.move(1000, 100)
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-prism-project-controls]')].every(e => getComputedStyle(e).opacity === '0'))
+  const newChat = await root.locator('[data-sidebar-new-session]').evaluate(button => {
+    const style = getComputedStyle(button), r = button.getBoundingClientRect()
+    const icon = [...button.querySelectorAll('svg')].find(e => getComputedStyle(e).display !== 'none')?.getBoundingClientRect()
+    const label = [...button.querySelectorAll('span')].find(e => !e.children.length && e.textContent?.trim() === '新会话')?.getBoundingClientRect()
+    return { background: style.backgroundColor, border: style.borderTopWidth, height: r.height, iconOffset: icon ? icon.left - r.left : null, labelGap: label && icon ? label.left - icon.right : null, labelOffset: label ? label.left - r.left : null, width: r.width }
+  })
+  assert.equal(newChat.background, 'rgba(0, 0, 0, 0)')
+  assert.equal(newChat.border, '0px')
+  assert.ok(newChat.height <= 34 && newChat.iconOffset >= 0 && newChat.iconOffset <= 14, 'new chat is a compact left-aligned native row')
+  assert.ok(newChat.labelGap >= 6 && newChat.labelGap <= 12 && newChat.labelOffset < newChat.width / 3)
+  const actionBounds = await projectControls.evaluateAll(elements => elements.map(e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width } }))
+  await page.screenshot({ path: output + '/01-sidebar-actions-resting.png' })
+  await workspaceHeader.hover()
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-prism-project-controls]')].every(e => getComputedStyle(e).opacity === '1'))
+  assert.deepEqual(await projectControls.evaluateAll(elements => elements.map(e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width } })), actionBounds, 'revealing actions never shifts the heading or tree')
+  await page.screenshot({ path: output + '/02-sidebar-actions-hover.png' })
+  await page.mouse.move(1000, 100)
+  const search = workspaceHeader.getByRole('button', { name: '搜索会话', exact: true })
+  await search.focus()
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-prism-project-controls]')].every(e => getComputedStyle(e).opacity === '1'))
+  await page.keyboard.press('Enter')
+  const searchInput = workspaceHeader.getByRole('textbox')
+  await searchInput.fill('RC8')
+  await page.waitForFunction(() => {
+    const rows = [...document.querySelectorAll('[data-sidebar-list-area] [role="treeitem"]')]
+    return rows.length > 0 && rows.every(e => e.textContent?.includes('RC8'))
+  })
+  await searchInput.press('Escape')
+  await search.blur()
+  await page.mouse.move(1000, 100)
+  await rows.first().waitFor()
   const before = await page.evaluate(() => {
     const box = (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } }
     const app = [...document.querySelectorAll('[data-sidebar-root] *')].find(e => e.children.length === 0 && e.textContent?.trim() === '插件')
@@ -66,7 +101,7 @@ try {
   assert.deepEqual(after.header, before.header, 'project heading remains pinned above its scrolling tree')
   await page.screenshot({ path: output + '/02-project-tree-scrolled.png' })
   assert.deepEqual(errors, [])
-  const result = { before, after, checks: ['native app navigation fixed', 'project heading fixed', 'only the project/session tree scrolls'], errors }
+  const result = { before, after, newChat, checks: ['compact left-aligned new chat', 'project actions hidden at rest', 'hover/focus reveal without layout shift', 'native keyboard search still works', 'native app navigation fixed', 'project heading fixed', 'only the project/session tree scrolls'], errors }
   await writeFile(output + '/native-sidebar-scroll.json', JSON.stringify(result, null, 2))
   console.log(JSON.stringify(result, null, 2))
 } catch (error) {

@@ -407,6 +407,8 @@ export function syncPrismRootAttributes(
   set('data-ag-cs-home-ripple', settings.homeRipple ? 'on' : 'off')
   set('data-ag-cs-conv-ripple', settings.convRipple)
   set('data-ag-cs-logo-ink', settings.logoInk)
+  set('data-ag-prism-bubble-style', settings.userBubbleStyle)
+  set('data-ag-prism-perm-tone', settings.permissionIconTone)
   set('data-ag-cs-mascot', settings.mascot)
   set('data-ag-cs-sidebar', settings.sidebarRestyle ? 'on' : 'off')
   set('data-ag-cs-sidebar-compact', settings.sidebarCompact ? 'on' : 'off')
@@ -446,6 +448,8 @@ const PRISM_ROOT_ATTRS = [
   'data-ag-cs-home-ripple',
   'data-ag-cs-conv-ripple',
   'data-ag-cs-logo-ink',
+  'data-ag-prism-bubble-style',
+  'data-ag-prism-perm-tone',
   'data-ag-cs-mascot',
   'data-ag-cs-has-mascot',
   'data-ag-cs-sidebar',

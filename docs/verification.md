@@ -11,6 +11,40 @@ assets remain unchanged.
 
 The core typecheck covers shared settings/release/schema code and native settings, copy and layout. Host-provided browser interfaces are validated through bundle compilation and installed-host smoke tests.
 
+## Unreleased follow-up — December 6, 2026
+
+The follow-up source passes **733 tests in 84 files**, core typecheck, build
+and package/documentation verification. It retains the pinned upstream
+Prism/Aura bubble finishes and pure duotone permission SVG factory, fixes
+native selector mappings and compact-command insertion, and adds project
+action reveal without replacing native buttons.
+
+| Replayed check | Result |
+| --- | --- |
+| Settings | 11 checks, including 42 real segmented groups, bubble hover/reload, permission artwork and native full-access confirmation, dependent-control disabling, actual placeholder restoration, home/whale/translation/locales/fonts. |
+| Sidebar | 7 checks: measured compact left-aligned new chat, actions hidden at rest, hover/focus reveal with unchanged geometry, native keyboard search and only project/session-list scrolling. |
+| File drops | 8 trusted Chromium input cases: text/PNG, conversation/composer, new/existing chat. Each uses the actual upload endpoint, previews and removes the attachment, with one upload per drop. |
+| Controls and resilience | 6 controls checks and 4 resilience checks passed, including JSON round trips, real font effects and theme disable/re-enable. |
+| Native smoke | 19 checks passed, including six exact-snapshot conversation switches, painted companions after visible blur, provider browsing and deferred modules. |
+| Context renderer | 6 real Chromium checks passed: original WebGL liquid/whale, motion-off pixels, zero/unknown/critical capacity, context recovery, compact insertion with draft preservation and narrow layout/disposal. |
+
+Every listed browser run ended with zero page errors. These tests used an
+isolated Harness `0.2.2-rc.5` installation, not the everyday desktop profile.
+The context-command change has dedicated unit and Chromium component coverage;
+it does not initiate a model request.
+
+**The user's Explorer-to-desktop file-drop failure remains unresolved.** The
+eight trusted browser drops prove native upload intake, not cross-process
+Windows OLE delivery. A read-only OS check found the then-visible Harness
+window and Explorer were both unelevated; the window advertised an enabled
+OLE drop target. This rules out neither an intermittent application condition
+nor a runtime integration defect. No user application restart, privilege
+change, real draft write or installed-application patch was performed.
+
+The previously published v0.0.6 tag and package are unchanged. Remaining
+upstream gaps are recorded in [adaptation status](adaptation.md); this source
+checkpoint is not a declaration of complete upstream parity.
+
 ## v0.0.6 release validation
 
 The v0.0.6 source passes **726 tests in 82 files**, the core typecheck, build

@@ -95,6 +95,16 @@ allow exact zero/full levels without a 512k fallback, scale pointer coordinates
 and add a clipped painter for the existing Deepy whale artwork and water spout.
 The native adapter owns animation scheduling, visibility and terminal disposal.
 
+prism-user-bubbles.css adapts the Prism/Aura visual-accents rules and theme-token
+matrices from src/runtime/visual-accents.js at the same pinned commit. The
+Harness adapter retains the upstream gradients, borders, sheen and reduced-motion
+rules, scopes them to the native plugin and maps its native message-bubble marker.
+
+The 2026-12-06 follow-up retains the same source's pure SVG factory and permission
+palette in upstream-permission-artwork.ts and prism-permission-icons.css. Native
+permission detection is implemented separately; Harness keeps its selection and
+confirmation handlers. Theme disable restores native icon nodes and attributes.
+
 ================================================================================
 1. PRIMARY LICENSE & DOWNSTREAM DERIVATIVE OBLIGATIONS (GPL-3.0 + Section 7)
 ================================================================================

@@ -86,6 +86,11 @@ Obsidian Prism and this DeepSeek Harness port acknowledge the UI/UX concepts, si
 - **Pinned source**: `dual-mascot-rig.js` at commit `bf64fdc9ced2e485b60816e334601a565e1e144b`.
 - **Contribution**: The copied and Harness-adapted roster, pixel actors, click/hold/drag interactions, stacking physics and animation lifecycle live in `src/theme/client/runtime/upstream-dual-mascot-rig.js`. The whale actor uses the existing Deepy blue artwork through the upstream renderer callback. The source file retains its license and dated modification notice; see [`NOTICE`](./NOTICE).
 
+### 2.7 Obsidian Prism visual accents (`GPL-3.0-only`)
+- **Repository**: <https://github.com/RMvdesi/obsidian-prism>
+- **Pinned source**: `src/runtime/visual-accents.js` at commit `f9294d6bb617ed45a1830b441ac5e1ca2795d6b7`.
+- **Contribution**: `src/theme/client/styles/prism-user-bubbles.css` retains the upstream Prism and Aura bubble finishes and theme/accent token matrices. `src/theme/client/runtime/upstream-permission-artwork.ts` retains the original SVG factory and path data; `prism-permission-icons.css` retains its permission tokens and interaction rules. The native adapters scope these rules to Harness, keep original React-owned nodes, and restore them on disable. Antigravity-specific permission detection and React-internal inspection are not included.
+
 ---
 
 ## 3. Preserved Upstream MIT License Text

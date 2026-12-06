@@ -87,6 +87,27 @@ describe('native shell adapter', () => {
     layout.destroy()
   })
 
+  it('marks only native project action seats and restores their attributes without replacing events or slot contributions', () => {
+    document.body.innerHTML = '<aside data-sidebar-root><div data-sidebar-workspaces><header data-sidebar-workspace-header><span>项目</span><div data-search-seat><button aria-expanded="false">搜索会话</button><input></div><div data-actions-seat><span><button>视图选项</button></span><button>添加项目</button></div><span data-native-picker></span><div data-slot="sidebar.workspaces.directoryFlow"><button>插件项目工具</button></div></header></div></aside>'
+    const search = document.querySelector('[data-search-seat]')!
+    const actions = document.querySelector('[data-actions-seat]')!
+    const nativeClick = vi.fn()
+    const searchButton = search.querySelector('button')!
+    searchButton.addEventListener('click', nativeClick)
+    const layout = new NativePrismLayout(document)
+    try {
+      layout.configure(true)
+      expect([...document.querySelectorAll('[data-prism-project-controls]')]).toEqual([search, actions])
+      expect(document.querySelector('[data-slot]')?.hasAttribute('data-prism-project-controls')).toBe(false)
+      expect(document.querySelector('[data-native-picker]')?.hasAttribute('data-prism-project-controls')).toBe(false)
+      searchButton.click()
+      expect(nativeClick).toHaveBeenCalledOnce()
+      layout.configure(false)
+      expect(document.querySelector('[data-prism-project-controls]')).toBeNull()
+      expect(document.querySelector('[data-search-seat] button')).toBe(searchButton)
+    } finally { layout.destroy() }
+  })
+
   it('restores markers before a cached native tab leaves the document so it can return without Prism', () => {
     const header = document.createElement('header')
     header.innerHTML = '<div><div data-conversation-tabs><button role="tab" tabindex="0">对话</button></div></div>'
@@ -154,6 +175,21 @@ describe('native shell adapter', () => {
     layout.destroy()
     expect(document.querySelectorAll('button[data-index]')).toHaveLength(2)
     expect(document.querySelector('[data-prism-turn-rail]')).toBeNull()
+  })
+
+  it('maps Harness message bubbles to the upstream user-bubble marker and restores native attributes', () => {
+    document.body.innerHTML = '<main data-conversation-content><div data-chat-flow-kind="user" data-chat-turn="1"><div data-message-bubble>Local fixture</div></div></main>'
+    const user = document.querySelector<HTMLElement>('[data-chat-flow-kind="user"]')!
+    const bubble = user.querySelector<HTMLElement>('[data-message-bubble]')!
+    const layout = new NativePrismLayout(document)
+    try {
+      layout.configure(true)
+      expect(user.hasAttribute('data-user-message')).toBe(true)
+      expect(bubble.hasAttribute('data-user-bubble')).toBe(true)
+      layout.configure(false)
+      expect(user.hasAttribute('data-user-message')).toBe(false)
+      expect(bubble.hasAttribute('data-user-bubble')).toBe(false)
+    } finally { layout.destroy() }
   })
 
   it('renames Chinese chrome while preserving messages, session titles, paths, drafts, and native rollback', () => {

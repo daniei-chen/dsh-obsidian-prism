@@ -65,6 +65,10 @@ controls 和 scroll 脚本需要下方长代码样本生成的合成会话，标
 `pnpm run test:native:sidebar-scroll` 只在浏览器 DOM 中临时添加合成会话行，
 滚动原生项目树，并断言应用导航、项目标题和外层侧栏保持固定；不修改 profile 中的数据。
 
+`pnpm run test:native:attachments` 通过 Chromium 可信输入拖入真实文本/PNG 文件，
+覆盖新建/已有会话、对话区/输入栏，检查原生上传响应、每次只上传一次、预览与移除。
+文件保存在仓库之外，不发送模型请求。该浏览器验收不等同资源管理器到 Electron 的 OLE 拖拽。
+
 [适配状态](adaptation.zh.md)记录上游对照，并区分保存选项、观察运行效果和未移植功能。
 
 `pnpm run test:native:resilience` 在禁用客户端模块、系统与应用明暗相反时检查首屏，

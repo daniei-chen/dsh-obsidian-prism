@@ -110,6 +110,17 @@ html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-new-session] { justif
 html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-new-session] > span:first-child { justify-content: flex-start; gap: 9px; flex: 1; text-align: left; }
 html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-new-session] > span:first-child > span { justify-content: flex-start; width: 100%; }
 html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-new-session][data-ag-cs-icon-injected] svg[data-icon] { display: none; }
+/* Preserve the native search/action seats and keyboard order. Open controls
+   stay visible even when the pointer leaves for a portalled menu or picker. */
+@media (hover: hover) and (pointer: fine) {
+  html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-root]:not([data-sidebar-collapsed="true"]) [data-sidebar-workspace-header] > [data-prism-project-controls] { opacity: 0; transition: opacity 120ms ease; }
+  html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-root]:not([data-sidebar-collapsed="true"]) [data-sidebar-workspace-header]:is(:hover, :focus-within) > [data-prism-project-controls],
+  html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-workspace-header]:has([aria-expanded="true"], button[aria-haspopup][data-state="open"]) > [data-prism-project-controls] { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-ag-cs-style][data-ag-prism-native] [data-prism-project-controls] { transition: none; }
+}
+html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-motion="off"] [data-prism-project-controls] { transition: none; }
 html[data-ag-cs-style][data-ag-prism-native] [data-prism-nav-scrollport] { margin-top: 0; padding-top: 0; }
 html[data-ag-cs-style][data-ag-prism-native] [data-prism-sidebar-pane-layout] { display: flex !important; flex-direction: column; min-height: 0; overflow: hidden !important; }
 html[data-ag-cs-style][data-ag-prism-native] [data-prism-sidebar-fixed-navigation] { flex: 0 0 auto; }

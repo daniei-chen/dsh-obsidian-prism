@@ -26,6 +26,8 @@ async function openSettings() {
   await dialog.locator('[data-prism-tab="all"]').click()
 }
 async function set(field, value) {
+  if (field === 'placeholderStyle') await set('composerRestyle', true)
+  if (field === 'sidebarCompact' || field === 'sidebarNavFold') await set('sidebarRestyle', true)
   const control = dialog.locator(`[data-prism-setting="${field}"][data-prism-setting-value="${String(value)}"]`)
   assert.equal(await control.count(), 1, `one real ${field} control`)
   if (await control.getAttribute('aria-pressed') === 'true') return
@@ -35,10 +37,24 @@ async function set(field, value) {
   await page.waitForFunction(({ field, value }) => document.querySelector(`[data-prism-setting="${field}"][data-prism-setting-value="${value}"]`)?.getAttribute('aria-pressed') === 'true', { field, value: String(value) })
   const attributes = { palette: 'palette', lightPreset: 'light-preset', accentTone: 'accent', cornerStyle: 'corners', darkAuraStyle: 'dark-aura-style', darkAura: 'dark-aura', performanceMode: 'perf', motionLevel: 'motion', targetFps: 'target-fps', logoInk: 'logo-ink', homeLayout: 'home', telemetryModule: 'telemetry', effortSliderModule: 'effort-slider', effortMemory: 'effort-memory' }
   const binary = { homeRipple: 'home-ripple', sidebarRestyle: 'sidebar', sidebarCompact: 'sidebar-compact', sidebarNavFold: 'sidebar-fold', composerRestyle: 'composer' }
-  if (attributes[field]) assert.equal(await page.locator('html').getAttribute(`data-ag-cs-${attributes[field]}`), String(value))
-  if (binary[field]) assert.equal(await page.locator('html').getAttribute(`data-ag-cs-${binary[field]}`), value === true || value === 'true' || value === 'on' ? 'on' : 'off')
+  const attribute = field === 'userBubbleStyle' ? 'data-ag-prism-bubble-style'
+    : field === 'permissionIconTone' ? 'data-ag-prism-perm-tone'
+    : attributes[field] ? `data-ag-cs-${attributes[field]}`
+      : binary[field] ? `data-ag-cs-${binary[field]}` : undefined
+  if (attribute) {
+    const expected = binary[field] ? (value === true || value === 'true' || value === 'on' ? 'on' : 'off') : String(value)
+    await page.waitForFunction(({ attribute, expected }) => document.documentElement.getAttribute(attribute) === expected, { attribute, expected })
+  }
 }
 async function closeSettings() { await dialog.getByRole('button', { name: '关闭', exact: true }).first().click() }
+async function dismissWelcome() {
+  const proceed = page.getByRole('button', { name: '继续', exact: true })
+  await proceed.waitFor({ timeout: 5000 }).catch(() => {})
+  if (await proceed.isVisible()) await proceed.click()
+  const title = page.getByText('开始使用', { exact: true })
+  await title.waitFor({ timeout: 5000 }).catch(() => {})
+  if (await title.isVisible()) await page.getByRole('button', { name: '关闭', exact: true }).click()
+}
 try {
   await page.route('**/prism-api/thought/rpc', async route => {
     const body = route.request().postDataJSON()
@@ -46,6 +62,7 @@ try {
     await route.fulfill({ json: { ok: true, translatedText: `本地译文：${body.text}`, engine: 'machine' } })
   })
   await page.goto(url, { waitUntil: 'domcontentloaded' })
+  await dismissWelcome()
   await page.locator('[data-sidebar-root]').waitFor()
   await revealDemonstrationChats(page)
   await page.locator('[data-row-key^="session:"]').filter({ hasText: /RC8/ }).first().click()
@@ -63,6 +80,79 @@ try {
   }
   checks.push(`${settings.length} segmented settings save through the native form and synchronize their selected state`)
 
+  const bubble = page.locator('[data-user-message] [data-message-bubble]').first()
+  await bubble.waitFor({ state: 'visible' })
+  const originalBubbleStyle = await page.locator('html').getAttribute('data-ag-prism-bubble-style')
+  await set('userBubbleStyle', 'prism')
+  await closeSettings()
+  evidence.bubblePrism = await bubble.evaluate(element => ({
+    backgroundImage: getComputedStyle(element).backgroundImage,
+    borderStyle: getComputedStyle(element).borderStyle,
+    rootStyle: document.documentElement.getAttribute('data-ag-prism-bubble-style'),
+  }))
+  assert.match(evidence.bubblePrism.backgroundImage, /linear-gradient/)
+  assert.equal(evidence.bubblePrism.rootStyle, 'prism')
+  await bubble.hover()
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-user-message] [data-message-bubble]'), '::after').opacity === '1')
+  await bubble.screenshot({ path: join(output, 'native-bubble-prism.png') })
+  await openSettings()
+  await set('userBubbleStyle', 'aura')
+  await closeSettings()
+  evidence.bubbleAura = await bubble.evaluate(element => ({
+    glow: getComputedStyle(element).boxShadow,
+    background: getComputedStyle(element).backgroundImage,
+    tint: getComputedStyle(element, '::after').backgroundImage,
+    rootStyle: document.documentElement.getAttribute('data-ag-prism-bubble-style'),
+  }))
+  assert.equal(evidence.bubbleAura.glow, 'none')
+  assert.match(evidence.bubbleAura.background, /radial-gradient/)
+  assert.match(evidence.bubbleAura.tint, /radial-gradient/)
+  assert.equal(evidence.bubbleAura.rootStyle, 'aura')
+  await bubble.hover()
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-user-message] [data-message-bubble]'), '::after').opacity === '1')
+  await bubble.screenshot({ path: join(output, 'native-bubble-aura.png') })
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-ag-prism-bubble-style') === 'aura')
+  await openSettings()
+  await set('userBubbleStyle', 'classic')
+  await closeSettings()
+  assert.equal(await bubble.evaluate(element => getComputedStyle(element).backgroundImage), 'none')
+  await openSettings()
+  await set('userBubbleStyle', originalBubbleStyle ?? 'classic')
+  checks.push('upstream classic, prism and aura message finishes style the actual Harness data-message-bubble node and restore the classic default')
+
+  const originalPermissionTone = await page.locator('html').getAttribute('data-ag-prism-perm-tone')
+  await set('permissionIconTone', 'duotone'); await closeSettings()
+  const permission = page.locator('[data-slot="conversation.input.permission"] button').first()
+  await permission.locator('[data-ag-prism-va-icon]').waitFor()
+  assert.equal(await permission.locator('[data-ag-prism-va-orig-svg]').count(), 1)
+  await permission.click()
+  const permissionMenu = page.locator('[role="menu"][data-anchor-side="top"]').filter({ has: page.locator('[data-prism-permission-option]') })
+  await permissionMenu.waitFor()
+  const decoratedPermissions = await permissionMenu.locator('[data-ag-prism-va-icon]').count()
+  assert.ok(decoratedPermissions >= 3, 'all advertised native permission modes retain upstream decorations')
+  const fullAccess = permissionMenu.getByRole('menuitem', { name: /完全权限|完全访问|Full access/ })
+  await fullAccess.click()
+  const risk = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: '取消', exact: true }) })
+  await risk.waitFor()
+  await risk.getByRole('button', { name: '取消', exact: true }).click()
+  await page.screenshot({ path: join(output, 'native-permission-duotone.png') })
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await permission.locator('[data-ag-prism-va-icon]').waitFor()
+  await openSettings(); await set('permissionIconTone', 'off'); await closeSettings()
+  await page.waitForFunction(() => !document.querySelector('[data-ag-prism-va-icon], [data-ag-prism-va-orig-svg]'))
+  assert.equal(await permission.locator('svg').count(), 2, 'native permission and chevron drawings remain intact')
+  await openSettings(); await set('permissionIconTone', originalPermissionTone ?? 'off')
+  checks.push('original upstream permission artwork persists after reload; native full-access confirmation remains required and native icons restore when off')
+
+  await set('composerRestyle', false)
+  assert.equal(await dialog.locator('[data-prism-setting="placeholderStyle"][data-prism-setting-value="studio"]').isDisabled(), true)
+  await set('sidebarRestyle', false)
+  assert.equal(await dialog.locator('[data-prism-setting="sidebarCompact"][data-prism-setting-value="true"]').isDisabled(), true)
+  assert.equal(await dialog.locator('[data-prism-setting="sidebarNavFold"][data-prism-setting-value="on"]').isDisabled(), true)
+  await set('composerRestyle', true); await set('sidebarRestyle', true)
+  checks.push('dependent placeholder and sidebar controls are disabled when their parent styling is off, matching upstream')
+
   await set('palette', 'obsidian'); await set('lightPreset', 'crystal'); await set('motionLevel', 'standard')
   await set('sidebarCompact', true); await closeSettings()
   const compact = await page.locator('[data-row-key^="session:"]').first().evaluate(element => element.getBoundingClientRect().height)
@@ -72,14 +162,20 @@ try {
   evidence.rows = { compact, ordinary }
   checks.push('compact sidebar changes the measured native row height')
 
-  await openSettings(); await set('placeholderStyle', 'studio'); await closeSettings()
   const composer = page.locator('[data-composer-input][contenteditable="true"]')
-  const studio = await composer.getAttribute('data-placeholder')
+  await openSettings(); await set('placeholderStyle', 'host'); await closeSettings()
+  await page.waitForFunction(() => !document.querySelector('[data-composer-card]')?.hasAttribute('data-ag-cs-placeholder'))
+  const hostPlaceholder = await composer.getAttribute('data-placeholder')
+  await openSettings(); await set('placeholderStyle', 'studio'); await closeSettings()
+  const studio = translatePrism('zh-CN', 'studioPlaceholder')
+  await page.waitForFunction(text => document.querySelector('[data-composer-input]')?.getAttribute('data-placeholder') === text, studio)
   assert.equal(await page.locator('[data-composer-placeholder]').innerText(), studio)
   await page.reload({ waitUntil: 'domcontentloaded' })
   await page.waitForFunction(text => document.querySelector('[data-composer-input]')?.getAttribute('data-placeholder') === text, studio)
   await openSettings(); await set('placeholderStyle', 'host'); await closeSettings()
-  assert.notEqual(await composer.getAttribute('data-placeholder'), studio)
+  await page.waitForFunction(text => document.querySelector('[data-composer-input]')?.getAttribute('data-placeholder') === text, hostPlaceholder)
+  assert.equal(await composer.getAttribute('data-placeholder'), hostPlaceholder)
+  evidence.placeholder = { studio, host: hostPlaceholder }
   checks.push('native Lexical placeholder changes, persists after reload and restores the host placeholder')
 
   await page.locator('[data-sidebar-new-session]').first().click()

@@ -1677,6 +1677,48 @@ export function PrismSettingsSection({
 
             <div className={css.row}>
               <div className={css.rowLabel}>
+                <span className={css.rowTitle}>{t('userBubbleStyleTitle')}</span>
+              </div>
+              <div className={css.segmented}>
+                {([
+                  ['classic', 'userBubbleClassic'],
+                  ['prism', 'userBubblePrism'],
+                  ['aura', 'userBubbleAura'],
+                ] as const).map(([value, key]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={clsx(css.segBtn, settings.userBubbleStyle === value && css.segBtnActive)}
+                    aria-pressed={settings.userBubbleStyle === value}
+                    data-prism-setting="userBubbleStyle" data-prism-setting-value={value}
+                    onClick={() => { setField('userBubbleStyle', value) }}
+                  >
+                    {t(key)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.row}>
+              <span className={css.rowTitle}>{t('permissionIconToneTitle')}</span>
+              <div className={css.segmented}>
+                {(['off', 'duotone'] as const).map(value => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={clsx(css.segBtn, settings.permissionIconTone === value && css.segBtnActive)}
+                    aria-pressed={settings.permissionIconTone === value}
+                    data-prism-setting="permissionIconTone" data-prism-setting-value={value}
+                    onClick={() => { setField('permissionIconTone', value) }}
+                  >
+                    {t(value === 'duotone' ? 'permissionIconDuotone' : 'permissionIconNative')}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={css.row}>
+              <div className={css.rowLabel}>
                 <span className={css.rowTitle}>{t('homeLayoutTitle')}</span>
               </div>
               <div className={css.segmented}>
@@ -2035,6 +2077,7 @@ export function PrismSettingsSection({
                     className={clsx(css.segBtn, settings.sidebarCompact === val && css.segBtnActive)}
                     aria-pressed={settings.sidebarCompact === val}
                     data-prism-setting="sidebarCompact" data-prism-setting-value={String(val)}
+                    disabled={!settings.sidebarRestyle}
 
                     onClick={() => { setField('sidebarCompact', val) }}
                   >
@@ -2054,6 +2097,7 @@ export function PrismSettingsSection({
                     className={clsx(css.segBtn, settings.sidebarNavFold === val && css.segBtnActive)}
                     aria-pressed={settings.sidebarNavFold === val}
                     data-prism-setting="sidebarNavFold" data-prism-setting-value={String(val)}
+                    disabled={!settings.sidebarRestyle}
 
                     onClick={() => { setField('sidebarNavFold', val) }}
                   >
@@ -2095,6 +2139,7 @@ export function PrismSettingsSection({
                     className={clsx(css.segBtn, settings.placeholderStyle === val && css.segBtnActive)}
                     aria-pressed={settings.placeholderStyle === val}
                     data-prism-setting="placeholderStyle" data-prism-setting-value={String(val)}
+                    disabled={!settings.composerRestyle}
 
                     onClick={() => { setField('placeholderStyle', val) }}
                   >

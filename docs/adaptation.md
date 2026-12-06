@@ -6,6 +6,27 @@ This record describes the **v0.0.6** adaptation. Previous release archives and
 tags are unchanged. It distinguishes verified behavior from upstream
 capabilities that need a different host interface.
 
+The unreleased follow-up retains upstream `userBubbleStyle` and
+`permissionIconTone`, including the original Prism/Aura token matrices and
+two-tone SVG factory. Native message and permission nodes are decorated
+reversibly; selection, confirmation and editing remain owned by Harness.
+Installed-host acceptance has passed. This source also adds hover/focus project
+actions, disables dependent settings while their parent is off, and repairs
+the context card's `/compact` action for the native contenteditable editor.
+These changes are not in the published v0.0.6 package.
+
+Seven sidebar checks verify the compact left-aligned new-chat row, project
+actions hidden at rest, hover/keyboard reveal without geometry changes, native
+search and fixed navigation while only the project/session tree scrolls. Touch
+devices retain visible project controls. Bubble and permission acceptance
+checks actual hover/reload effects, native full-access confirmation and cleanup.
+
+Eight trusted Chromium drops use real disk text/PNG files over conversation and
+composer areas in new and existing chats. All eight native upload responses
+return 200, exactly once per drop, followed by preview and removal. This proves
+the browser-to-upload path; **the reported Explorer-to-Electron OLE failure is
+still under investigation** and is not recorded as resolved.
+
 The comparison uses [RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism)
 at [`f9294d6`](https://github.com/RMvdesi/obsidian-prism/tree/f9294d6bb617ed45a1830b441ac5e1ca2795d6b7)
 (upstream README: 1.0.9-beta.4), inspected on December 5, 2026.
@@ -35,7 +56,7 @@ Optical and companion source pins are retained separately in [NOTICE](../NOTICE)
 
 ## Settings fixes in this adaptation
 
-The installed settings runner exercises **40 segmented groups** through the
+The follow-up installed settings runner exercises **42 segmented groups** through the
 actual native form. Selection/save checks are supplemented by behavior checks
 for compact row geometry, Lexical placeholders, the three home layouts, native
 whale pixels, reasoning translation, all nine locales and font presets.
@@ -60,15 +81,27 @@ non-changing activation failure retains its native error.
 
 ## Remaining upstream differences
 
-These host differences remain explicit; unavailable actions are not exposed as working settings:
+The pinned upstream `config.example.json` has 76 top-level keys. The current
+Harness core schema has 61. An absent key does not automatically mean a missing
+user feature: some are internal or owned by Harness. The rows below classify
+the remaining keys and keep unported behavior visible instead of presenting it
+as supported.
 
 | Capability | Current state |
 | --- | --- |
 | Antigravity model menus | The original periodic keyboard and its fallback are retained. The ordinary two-dimensional selector remains the native Harness provider/model menu. Reserved upstream keycaps are not advertised as installed providers. |
-| Provider quota forecasts and process attribution | Harness does not expose the required Antigravity quota/process data through the verified interfaces. Usage and context report only available native facts. |
-| Archive on application exit | The verified native API has no application-exit archive hook. The upstream database-moving workflow is not copied; use Harness's native archive action. Disabling a theme does not archive sessions. |
+| Antigravity quota forecasts and process attribution | The required provider quota/process samples are not present in the verified Harness projection. The cards report available native facts only. |
+| Prism Dock: `themeId`, `showDownloadableContent`, `hiddenDockTabs`, `prismDockPinned`, `sidePanelVerticalTabs` | The upstream Dock uses an Antigravity sidecar and extension-panel hooks. This adapter uses the native Harness plugin manager and right panel; equivalent Dock ownership/layout APIs have not been verified. These settings are not exposed. |
+| Prompt enhancer: `promptEnhancer` | The local adapter provides native session-aware suggestions, not the upstream profile/model rewrite workflow. An equivalent native model invocation and control have not been implemented. |
+| Context guard: `contextGuard`, `compactThreshold` | No guard control is exposed. Capacity can be absent from native model samples, so the context view reports that absence and does not invent a threshold. |
+| Telemetry presentation: `telemetryMetrics`, `telemetrySpeedCard`, `telemetryCardOrder` | Native speed, cache and context cards use a fixed compact layout. User-selected metrics and card ordering are not yet ported. |
+| UI and terminal typography: `themeOverride`, `uiFontSize`, `uiFont`, `uiFontCustom`, `terminalFont`, `terminalFontCustom` | Native Harness appearance settings own the app-wide theme/font surface; Prism controls conversation and code fonts. The native theme service exposes `setFontFamily` and `setFontSize`, and its terminal observes theme snapshots; equivalent interfaces exist, but the upstream per-Dock controls have not yet been mapped to them in Prism settings. |
+| Custom CSS: `customCss` | Arbitrary user CSS editing is not exposed by this adapter. |
+| Storage guard: `storageGuard` | The upstream guard operates on Antigravity storage and archive state. Harness owns its profile/session storage; no equivalent guard is implemented here. |
+| Archive on application exit: `autoArchiveOnExit` | The verified native API has no application-exit archive hook. Use Harness's native archive action; disabling the theme does not archive sessions. |
+| Internal theme metadata: `configVersion` | Upstream migration metadata has no user-facing feature equivalent; Harness owns plugin-config persistence and migration. |
 | Antigravity CDP injection and extension iframe propagation | Host-specific infrastructure is replaced by native Harness plugin slots/tokens. It is not copied into the plugin or represented by nonfunctional controls. |
 
 See [verification](verification.md) and [development](development.md) for exact
 test coverage, reproducible checks and platform limits. These differences are
-not a claim of complete Antigravity runtime or process-data compatibility.
+not a claim of complete Antigravity runtime, Dock, or process-data compatibility.

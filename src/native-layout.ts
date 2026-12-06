@@ -1,3 +1,5 @@
+import { NativePermissionIcons } from './native-permission-icons.ts'
+
 /** Reversible DOM markers for the shipped Harness shell. Native buttons and React owners remain in place. */
 export class NativePrismLayout {
   private observer: MutationObserver | undefined
@@ -7,14 +9,19 @@ export class NativePrismLayout {
   private singleTurnTarget: HTMLElement | undefined
   private permissionHint: HTMLElement | undefined
   private locale = 'zh-CN'
+  private permissionTone = 'off'
+  private readonly permissionIcons: NativePermissionIcons
   private readonly originals = new Map<Element, Map<string, string | null>>()
 
-  constructor(private readonly doc: Document, private readonly openAutoReview?: () => void) {}
+  constructor(private readonly doc: Document, private readonly openAutoReview?: () => void) {
+    this.permissionIcons = new NativePermissionIcons(doc)
+  }
 
   /** Activate layout markers only while Prism is enabled. @param enabled - Confirmed plugin preference. */
-  configure(enabled: boolean, viewCount = 12, locale = 'zh-CN'): void {
+  configure(enabled: boolean, viewCount = 12, locale = 'zh-CN', permissionTone = 'off'): void {
     this.enabled = enabled
     this.locale = locale
+    this.permissionTone = permissionTone
     if (!enabled) { this.clear(); return }
     this.stamp(this.doc.documentElement, 'data-ag-prism-native', '1')
     this.doc.documentElement.style.setProperty('--prism-native-view-count', String(viewCount))
@@ -23,7 +30,7 @@ export class NativePrismLayout {
       this.frame = this.doc.defaultView!.requestAnimationFrame(() => { this.frame = 0; this.sync() })
     })
     this.observer.observe(this.doc.body, { childList: true, subtree: true, attributes: true,
-      attributeFilter: ['data-phase', 'data-content-phase', 'aria-selected'] })
+      attributeFilter: ['data-phase', 'data-content-phase', 'aria-selected', 'd'] })
     this.sync()
   }
 
@@ -36,6 +43,7 @@ export class NativePrismLayout {
 
   private sync(): void {
     if (!this.enabled) return
+    this.permissionIcons.sync(this.permissionTone === 'duotone')
     for (const [element, attributes] of this.originals) if (!element.isConnected) {
       for (const [key, value] of attributes) {
         if (value === null) element.removeAttribute(key)
@@ -86,6 +94,14 @@ export class NativePrismLayout {
     // heading in that region, but constrain scrolling to the project list itself.
     const directory = sidebar?.querySelector('[data-sidebar-scrollport]')
     const projectRoot = sidebar?.querySelector('[data-sidebar-workspaces]')
+    const projectHeader = projectRoot?.querySelector('[data-sidebar-workspace-header]')
+    for (const group of projectHeader?.children ?? []) {
+      // Fade the native search/action seats, not their layout or handlers. Slot
+      // contributions (including open project pickers) remain host-owned.
+      if (!group.hasAttribute('data-slot') && group.querySelector('button')) {
+        this.stamp(group, 'data-prism-project-controls', '')
+      }
+    }
     const projectPane = projectRoot?.parentElement?.parentElement
     const appNavigation = directory?.querySelector(':scope > nav')
     if (directory && appNavigation && projectRoot && projectPane?.parentElement === directory) {
@@ -168,7 +184,13 @@ export class NativePrismLayout {
       }
     }
     const users = [...this.doc.querySelectorAll<HTMLElement>('[data-chat-flow-kind="user"][data-chat-turn]')]
-    for (const user of users) this.stamp(user, 'data-user-message', '')
+    for (const user of users) {
+      this.stamp(user, 'data-user-message', '')
+      // Upstream Prism styles and workbench modules use this semantic marker;
+      // Harness exposes the same user bubble as data-message-bubble.
+      const bubble = user.querySelector('[data-message-bubble]')
+      if (bubble) this.stamp(bubble, 'data-user-bubble', '')
+    }
     const nativeMarks = this.doc.querySelectorAll<HTMLElement>('[data-conversation-content] button[data-index][aria-label]')
     for (const mark of nativeMarks) {
       this.stamp(mark, 'data-prism-turn-mark', '')
@@ -202,6 +224,7 @@ export class NativePrismLayout {
 
   private clear(): void {
     this.observer?.disconnect(); this.observer = undefined
+    this.permissionIcons.destroy()
     if (this.frame !== 0) this.doc.defaultView?.cancelAnimationFrame(this.frame)
     this.frame = 0
     this.singleTurnRail?.remove(); this.singleTurnRail = undefined; this.singleTurnTarget = undefined

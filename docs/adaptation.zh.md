@@ -5,6 +5,12 @@
 本文记录 **v0.0.6 的上游适配**。历史安装包和标签保持不变；
 这里区分已经核验的行为与需要不同宿主接口的上游能力。
 
+尚未发布的后续修复已接入上游 `userBubbleStyle` 和 `permissionIconTone`，
+保留原始 Prism/Aura 配色矩阵和双色 SVG 绘制函数，通过可回滚适配修饰原生节点。
+消息编辑、权限选择与确认仍归 Harness 管理，实装验收已通过。
+本轮还加入项目按钮悬停/键盘聚焦显示、父功能关闭时禁用依赖设置，
+并修复上下文卡 `/compact` 操作对原生编辑器的适配。这些变更尚未进入已发布的 v0.0.6。
+
 对照来源为 [RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism) 的
 [`f9294d6`](https://github.com/RMvdesi/obsidian-prism/tree/f9294d6bb617ed45a1830b441ac5e1ca2795d6b7)
 （上游 README 标注 1.0.9-beta.4），核对日期为 2026 年 12 月 5 日。
@@ -33,7 +39,7 @@
 
 ## 本轮设置修复
 
-实装设置脚本通过真实原生表单检查 **40 组分段选项**。除了保存和选中状态，
+后续修复的实装设置脚本通过真实原生表单检查 **42 组分段选项**。除了保存和选中状态，
 还测量侧栏行高，验证 Lexical 提示、三个首页布局、原生鲸鱼像素、思考翻译、
 全部九种语言和预置字体的实际效果。
 
@@ -53,16 +59,35 @@
 实装浏览器测试临时加入合成行后滚动列表，验证滚动容器没有传递到应用导航或外层栅格，
 不修改真实项目或会话数据。
 
+本轮侧栏七项验收还覆盖紧凑左对齐的新聊天、项目操作默认隐藏、悬停/键盘聚焦显示、
+显示前后布局不偏移和原生快捷键搜索。触屏继续显示操作按钮。
+气泡与双色权限图标另有真实页面验收，包含刷新持久化、悬停、原生完全访问确认和关闭后还原。
+
+原生拖拽验收使用真实磁盘文件和 Chromium 可信输入，在新建/已有会话、对话区/输入栏分别
+拖入文本和 PNG，八次上传均返回 200，每次只上传一次并能预览、移除。
+这证明浏览器到原生上传服务的链路可用，**没有证明 Windows 资源管理器到 Electron 窗口的
+OLE 拖拽正常**；用户报告的桌面拖入失败仍待定位，不记作已修复。
+
 ## 尚存的上游差异
 
-以下宿主差异保持明确；没有可用接口的操作不会作为有效设置展示：
+锁定版本上游的 `config.example.json` 有 76 个顶层键；当前 Harness 核心配置
+模式有 61 个。缺少键不一定代表缺少用户功能，因为有些属于内部迁移项，
+有些由 Harness 原生设置接管。下表逐项记录剩余键，避免把未适配功能写成已支持：
 
 | 能力 | 当前状态 |
 | --- | --- |
 | Antigravity 模型菜单 | 保留原版周期键盘与其降级渲染，普通二维选择器沿用 Harness 原生供应商/模型菜单。上游预留键帽不代表已安装供应商。 |
-| 配额预测与进程归因 | 已验证接口没有提供所需的 Antigravity 配额/进程数据；用量与上下文仅展示宿主已有事实。 |
-| 退出应用自动归档 | 已验证的原生接口没有应用退出归档钩子。不复制上游搬移数据库流程，使用 Harness 原生归档操作；关闭主题不会归档会话。 |
+| Antigravity 配额预测与进程归因 | 已验证的 Harness 投影没有所需的供应商配额/进程样本；卡片只展示可用的原生事实。 |
+| Prism Dock：`themeId`、`showDownloadableContent`、`hiddenDockTabs`、`prismDockPinned`、`sidePanelVerticalTabs` | 上游 Dock 使用 Antigravity 侧车和扩展面板钩子。本适配使用 Harness 原生插件管理器和右侧面板；尚未验证等价的 Dock 所有权/布局 API，因此不展示这些设置。 |
+| 提示增强：`promptEnhancer` | 本适配提供基于原生会话上下文的提示建议，不等同上游的配置档/模型改写流程；尚未实现对应的原生模型调用和控制。 |
+| 上下文保护：`contextGuard`、`compactThreshold` | 当前没有保护阈值设置。部分原生模型样本没有容量信息，因此上下文卡明确显示容量缺失，不虚构阈值。 |
+| 遥测呈现：`telemetryMetrics`、`telemetrySpeedCard`、`telemetryCardOrder` | 原生速度、缓存和上下文卡使用固定紧凑布局；用户自选指标和卡片排序尚未移植。 |
+| UI 与终端字体：`themeOverride`、`uiFontSize`、`uiFont`、`uiFontCustom`、`terminalFont`、`terminalFontCustom` | 应用整体主题/字体由 Harness 外观设置管理；Prism 控制对话正文和代码字体。已核实宿主主题服务有 `setFontFamily`、`setFontSize`，原生终端会读取主题快照；等价接口存在，但上游 Dock 的控件尚未映射到 Prism 设置。 |
+| 自定义 CSS：`customCss` | 本适配没有开放任意用户 CSS 编辑器。 |
+| 存储保护：`storageGuard` | 上游保护逻辑针对 Antigravity 存储与归档状态。Harness 管理自己的 profile/会话存储，本适配没有实现等价保护。 |
+| 退出应用自动归档：`autoArchiveOnExit` | 已验证的原生接口没有应用退出归档钩子；使用 Harness 原生归档操作，关闭主题不会归档会话。 |
+| 内部主题元数据：`configVersion` | 上游迁移元数据没有独立用户功能；插件配置持久化与迁移由 Harness 管理。 |
 | Antigravity CDP 注入及扩展 iframe 传色 | 使用 Harness 原生插件槽位/token 替代宿主专属基础设施；不把注入器放入插件，也不提供无效控件。 |
 
 精确测试覆盖、可复现检查和平台限制见[验证记录](verification.md)与[开发文档](development.zh.md)。
-这些适配不代表支持完整 Antigravity 运行时或其进程数据。
+这些适配不代表支持完整 Antigravity 运行时、Dock 或进程数据。

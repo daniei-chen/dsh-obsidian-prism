@@ -901,7 +901,7 @@ export class WorkbenchEnhancer {
       const turn = turns[i]
       /* v8 ignore next -- dense array loop */
       if (turn === undefined) continue
-      const bubble = turn.querySelector('[data-user-bubble]')
+      const bubble = turn.querySelector('[data-user-bubble], [data-message-bubble]')
       const label = (bubble?.textContent ?? turn.textContent).trim().replace(/\s+/g, ' ')
       if (q.length > 0 && !label.toLowerCase().includes(q)) continue
 

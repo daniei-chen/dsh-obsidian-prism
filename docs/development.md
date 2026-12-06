@@ -79,6 +79,12 @@ profiles may run in parallel. Their changes are confined to the synthetic profil
 the browser DOM, scrolls the native project tree and asserts that app navigation,
 the project heading and outer sidebar stay pinned. It changes no stored profile data.
 
+`pnpm run test:native:attachments` drops real text/PNG disk fixtures using
+Chromium's trusted input. It checks the native upload response, exactly one
+upload per drop, previews and removal over both conversation and composer, on
+new and existing chats. Files stay outside the checkout and no model request
+is sent. This browser check does not reproduce Explorer-to-Electron OLE transfer.
+
 See [adaptation status](adaptation.md) for the upstream comparison and the
 difference between a saved choice, an observed runtime effect and an unported feature.
 

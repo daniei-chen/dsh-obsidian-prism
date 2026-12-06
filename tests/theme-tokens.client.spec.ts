@@ -86,6 +86,7 @@ describe('ui-prism theme token overrides and html[data-ag-cs-*] sync', () => {
       sidebarCompact: true,
       codeLigatures: true,
       logoInk: 'foreground',
+      userBubbleStyle: 'prism',
       homeRipple: false,
       convRipple: 'medium',
       mascot: 'off',
@@ -107,6 +108,7 @@ describe('ui-prism theme token overrides and html[data-ag-cs-*] sync', () => {
     expect(root.getAttribute('data-ag-cs-ambient')).toBe('0.35')
     expect(root.style.getPropertyValue('--ag-ambient-mul')).toBe('0.35')
     expect(root.getAttribute('data-ag-cs-logo-ink')).toBe('foreground')
+    expect(root.getAttribute('data-ag-prism-bubble-style')).toBe('prism')
     expect(root.getAttribute('data-ag-cs-home-ripple')).toBe('off')
     expect(root.getAttribute('data-ag-cs-conv-ripple')).toBe('medium')
     expect(root.getAttribute('data-ag-cs-mascot')).toBe('off')
@@ -129,6 +131,7 @@ describe('ui-prism theme token overrides and html[data-ag-cs-*] sync', () => {
       sidebarCompact: true,
       codeLigatures: true,
       logoInk: 'foreground',
+      userBubbleStyle: 'prism',
       homeRipple: false,
       convRipple: 'medium',
       mascot: 'off',
@@ -156,6 +159,7 @@ describe('ui-prism theme token overrides and html[data-ag-cs-*] sync', () => {
     expect(root.hasAttribute('data-ag-cs-sidebar')).toBe(false)
     expect(root.hasAttribute('data-ag-cs-perf-mode')).toBe(false)
     expect(root.hasAttribute('data-ag-prism-thought-view')).toBe(false)
+    expect(root.hasAttribute('data-ag-prism-bubble-style')).toBe(false)
     expect(root.style.getPropertyValue('--ag-ambient-mul')).toBe('')
   })
 })

@@ -303,8 +303,10 @@ export function PrismTelemetryView({
 
   const handleInsertCompact = (): void => {
     if (!canInsertCompact) return
-    const editor = hostRef.current?.closest('[data-composer-root]')?.querySelector<HTMLTextAreaElement>('textarea')
-    if (!editor || editor.disabled || editor.readOnly || editor.value !== '') return
+    const card = hostRef.current?.closest('[data-composer-card], [data-composer-root]')
+    const editor = card?.querySelector<HTMLElement>('[data-composer-input][contenteditable="true"], textarea')
+    if (!editor || editor.hasAttribute('disabled') || editor.hasAttribute('readonly') || editor.getAttribute('aria-disabled') === 'true') return
+    if (editor instanceof HTMLTextAreaElement ? editor.value !== '' : (editor.textContent ?? '').trim() !== '') return
     inputActions.setDraft('/compact')
     setOpenCard('none')
     editor.focus()
@@ -480,6 +482,7 @@ export function PrismTelemetryView({
                   className={css.pvCmp}
                   data-ag-pulse-compact="1"
                   hidden={telemetry.usedFraction < 0.8}
+                  disabled={!canInsertCompact}
                   aria-disabled={!canInsertCompact}
                   aria-label={t(canInsertCompact ? 'vialCompactTooltip' : 'vialCompactUnavailable')}
                   title={t(canInsertCompact ? 'vialCompactTooltip' : 'vialCompactUnavailable')}

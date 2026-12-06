@@ -8,21 +8,37 @@ vi.mock('../src/theme/client/runtime/context-bottle.ts', () => ({ mountContextBo
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
-function fixture(contextWindow?: number, motionLevel: 'off' | 'standard' = 'standard') {
+function fixture(contextWindow?: number, motionLevel: 'off' | 'standard' = 'standard', draft = '', emptyComposer = true) {
   const projections = {
     contextPressure: { projectedTokens: 99100, sampledContext: { provider: 'deepseek', model: 'flash', contextWindow } },
     tokenUsage: { uncachedInputTokens: 80000, outputTokens: 13200, cacheReadTokens: 1520000, cacheWriteTokens: 0 },
     sessionStats: { turns: 2, steps: 2, llmMs: 18000, toolMs: 0, ttftMs: 2960, ttftSteps: 2, decodeMs: 16000, decodeTokens: 3200 },
   }
   const props = { sessionId: 'fixture', inputActions: { setDraft: vi.fn() }, nodes: [], running: false,
-    composerPhase: 'active', emptyComposer: true, illustratedContext: false,
+    composerPhase: 'active', emptyComposer, illustratedContext: false,
     useProjection: (name: keyof typeof projections) => projections[name],
     useUsage: (selector: (value: unknown) => unknown) => selector({ records: [], quotaSnapshot: null }),
     useStore: (selector: (value: unknown) => unknown) => selector({ settings: { ...DEFAULT_PRISM_SETTINGS, motionLevel }, localeCode: 'zh-CN', colorScheme: 'light', osReducedMotion: false }) }
-  return render(<PrismTelemetryView {...props as never} />)
+  return { ...render(<div data-composer-card><div data-composer-input contentEditable suppressContentEditableWarning>{draft}</div><PrismTelemetryView {...props as never} /></div>), actions: props.inputActions }
 }
 
 describe('native metric cards', () => {
+  it('fills the native Lexical composer with compact without submitting or overwriting a draft', () => {
+    const view = fixture(100000)
+    fireEvent.click(screen.getByRole('button', { name: /^上下文窗口/ }))
+    const compact = document.querySelector<HTMLButtonElement>('[data-ag-pulse-compact]')!
+    expect(compact.hidden).toBe(false)
+    fireEvent.click(compact)
+    expect(view.actions.setDraft).toHaveBeenCalledExactlyOnceWith('/compact')
+    expect(document.activeElement).toBe(document.querySelector('[data-composer-input]'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    cleanup()
+    const drafted = fixture(100000, 'standard', 'Keep my draft', false)
+    fireEvent.click(screen.getByRole('button', { name: /^上下文窗口/ }))
+    fireEvent.click(document.querySelector('[data-ag-pulse-compact]')!)
+    expect(drafted.actions.setDraft).not.toHaveBeenCalled()
+    expect(document.querySelector('[data-composer-input]')?.textContent).toBe('Keep my draft')
+  })
   it('opens each compact card at its own trigger and returns keyboard focus on close', () => {
     const rectangles = { speed: 750, cache: 850, context: 940 }
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {

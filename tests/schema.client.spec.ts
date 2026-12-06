@@ -22,8 +22,10 @@ import {
 describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
   it('declares the supported visual settings plus enabled', () => {
     expect(PRISM_SETTINGS_NAMESPACE).toBe('ui-prism')
-    expect(PRISM_CORE_SCHEMA_KEYS).toHaveLength(59)
-    expect(new Set(PRISM_CORE_SCHEMA_KEYS).size).toBe(59)
+    expect(PRISM_CORE_SCHEMA_KEYS).toHaveLength(61)
+    expect(new Set(PRISM_CORE_SCHEMA_KEYS).size).toBe(61)
+    expect(sanitizePrismKeyVal('permissionIconTone', 'duotone')).toBe('duotone')
+    expect(sanitizePrismKeyVal('permissionIconTone', 'unsafe')).toBeUndefined()
     for (const key of PRISM_CORE_SCHEMA_KEYS) {
       expect(Object.hasOwn(DEFAULT_PRISM_SETTINGS, key)).toBe(true)
     }
@@ -32,6 +34,7 @@ describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
     expect(DEFAULT_PRISM_SETTINGS.homeLayout).toBe('classic')
     expect(DEFAULT_PRISM_SETTINGS.placeholderStyle).toBe('host')
     expect(DEFAULT_PRISM_SETTINGS.sidebarCompact).toBe(false)
+    expect(DEFAULT_PRISM_SETTINGS.userBubbleStyle).toBe('classic')
     expect(DEFAULT_PRISM_SETTINGS.effortSliderModule).toBe('auto')
     const parsed = PrismSettingsSchema({} as never)
     expect(parsed.palette).toBe('host')
@@ -136,6 +139,9 @@ describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
     expect(sanitizePrismKeyVal('motionLevel', 'standard')).toBe('standard')
     expect(sanitizePrismKeyVal('convRipple', 'full')).toBe('full')
     expect(sanitizePrismKeyVal('logoInk', 'foreground')).toBe('foreground')
+    expect(sanitizePrismKeyVal('userBubbleStyle', 'prism')).toBe('prism')
+    expect(sanitizePrismKeyVal('userBubbleStyle', 'aura')).toBe('aura')
+    expect(sanitizePrismKeyVal('userBubbleStyle', 'unknown')).toBeUndefined()
     expect(sanitizePrismKeyVal('hostLocalization', 'on')).toBe('on')
     expect(sanitizePrismKeyVal('scrollBottomMotion', 'instant')).toBe('instant')
     expect(sanitizePrismKeyVal('chatFont', 'inter')).toBe('inter')

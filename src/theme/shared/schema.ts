@@ -79,6 +79,11 @@ export const PRISM_LOGO_INKS = ['accent', 'foreground'] as const
 /** Supported logo ink mode identifier. */
 export type PrismLogoInk = typeof PRISM_LOGO_INKS[number]
 
+/** Upstream user-bubble visual accents. */
+export const PRISM_USER_BUBBLE_STYLES = ['classic', 'prism', 'aura'] as const
+/** Supported user-bubble style identifier. */
+export type PrismUserBubbleStyle = typeof PRISM_USER_BUBBLE_STYLES[number]
+
 /** Supported Prism UI language preferences (`'yue'` normalizes to `'zh-CN'`). */
 export const PRISM_LANGUAGES = [
   'auto', 'zh-CN', 'zh-TW', 'en', 'ja', 'ko', 'es', 'fr', 'de', 'tr',
@@ -238,6 +243,8 @@ export const PRISM_CORE_SCHEMA_KEYS = [
   'ripple',
   'convRipple',
   'logoInk',
+  'userBubbleStyle',
+  'permissionIconTone',
   'language',
   'lang',
   'hostLocalization',
@@ -322,6 +329,10 @@ export interface PrismSettings {
   convRipple: PrismConvRipple
   /** Brand emblem ink mode (`accent`, `foreground`). */
   logoInk: PrismLogoInk
+  /** Upstream optional user-bubble finish (`classic`, `prism`, `aura`). */
+  userBubbleStyle: PrismUserBubbleStyle
+  /** Upstream two-tone permission artwork; native access modes remain host-owned. */
+  permissionIconTone: 'off' | 'duotone'
   /** Prism UI language preference. */
   language: PrismLanguage
   /** Alias of `language`. */
@@ -423,6 +434,8 @@ export const DEFAULT_PRISM_SETTINGS: Readonly<PrismSettings> = Object.freeze({
   ripple: 'on',
   convRipple: 'off',
   logoInk: 'accent',
+  userBubbleStyle: 'classic',
+  permissionIconTone: 'off',
   language: 'auto',
   lang: 'auto',
   hostLocalization: 'auto',
@@ -529,6 +542,8 @@ export const PrismSettingsSchema: z<PrismSettings> = z.object({
   ripple: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.ripple),
   convRipple: z.union([...PRISM_CONV_RIPPLES]).default(DEFAULT_PRISM_SETTINGS.convRipple),
   logoInk: z.union([...PRISM_LOGO_INKS]).default(DEFAULT_PRISM_SETTINGS.logoInk),
+  userBubbleStyle: z.union([...PRISM_USER_BUBBLE_STYLES]).default(DEFAULT_PRISM_SETTINGS.userBubbleStyle),
+  permissionIconTone: z.union(['off', 'duotone']).default(DEFAULT_PRISM_SETTINGS.permissionIconTone),
   language: z.union([...PRISM_LANGUAGES]).default(DEFAULT_PRISM_SETTINGS.language),
   lang: z.union([...PRISM_LANGUAGES]).default(DEFAULT_PRISM_SETTINGS.lang),
   hostLocalization: z.union([...PRISM_HOST_LOCALIZATIONS]).default(DEFAULT_PRISM_SETTINGS.hostLocalization),
@@ -693,6 +708,10 @@ export function sanitizePrismKeyVal<K extends keyof PrismSettings>(
       return oneOf(val, PRISM_CONV_RIPPLES) as PrismSettings[K] | undefined
     case 'logoInk':
       return oneOf(val, PRISM_LOGO_INKS) as PrismSettings[K] | undefined
+    case 'userBubbleStyle':
+      return oneOf(val, PRISM_USER_BUBBLE_STYLES) as PrismSettings[K] | undefined
+    case 'permissionIconTone':
+      return oneOf(val, ['off', 'duotone']) as PrismSettings[K] | undefined
     case 'language':
     case 'lang':
       return migrateLanguage(val) as PrismSettings[K] | undefined
