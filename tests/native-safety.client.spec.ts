@@ -12,7 +12,7 @@ function setup(patch = {}) {
   const draft = { draft: '', phase: 'plain', attachmentIds: [], occurrences: [] }
   const setDraft = vi.fn((text: string) => { state.input = { ...state.input, draft: text }; document.querySelector('[data-composer-input]')!.textContent = text })
   const state: NativeDraftContext = { sessionId: 'native-one', running: false, input: draft,
-    inputActions: { setDraft, submit: vi.fn() }, pressure: { projectedTokens: 90, sampledContext: { contextWindow: 100 } } }
+    inputActions: { setDraft, submit: vi.fn() }, pressure: { projectedTokens: 90, contextWindow: 100 } }
   const settings = normalizePrismSettings(patch)
   runtime = new NativeAdaptation({ doc: document, win: window, read: () => state, restart: vi.fn(), settings, locale: 'en' })
   return { state, settings, setDraft, editor: document.querySelector<HTMLElement>('[data-composer-input]')!, other: document.querySelector<HTMLButtonElement>('#elsewhere')! }

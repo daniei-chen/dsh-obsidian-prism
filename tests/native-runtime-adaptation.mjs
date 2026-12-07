@@ -94,8 +94,11 @@ try {
   await editor.click(); await page.keyboard.type('native focus check')
   assert.equal(await editor.textContent(), 'native focus check')
   checks.push('strict focus blocks unsolicited composer focus while actual pointer focus and keyboard editing remain functional')
+  const occupancy = await page.locator('[data-prism-metric-chip="context"]').innerText()
+  assert.match(occupancy, /\d+(?:\.\d+)?%/)
+  assert.ok(parseFloat(occupancy) < 85, 'This seeded native session must be below the configured compact threshold')
   await editor.fill(''); assert.equal(await page.locator('.ag-pcg-cd').count(), 0)
-  checks.push('the installed context guard leaves missing native capacity untouched and never starts an invented countdown')
+  checks.push('the installed context guard reads real native capacity and stays idle below its configured threshold')
   const conversationGoal = (await page.locator('[data-user-message] [data-message-bubble]').first().textContent()).replace(/\s+/g, ' ').trim().slice(0, 120)
   let promptRequests = 0
   await page.route('**/api/session/prompt', route => { promptRequests++; return route.abort() })

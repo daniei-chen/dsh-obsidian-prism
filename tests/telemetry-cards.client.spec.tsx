@@ -3,14 +3,16 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PrismTelemetryView } from '../src/theme/client/ui/PrismTelemetryBar.tsx'
 import { DEFAULT_PRISM_SETTINGS, type PrismSettings } from '../src/theme/shared/schema.ts'
+import type { TelemetryContextPressure } from '../src/theme/client/runtime/telemetry-core.ts'
 
 vi.mock('../src/theme/client/runtime/context-bottle.ts', () => ({ mountContextBottle: () => ({ wake: vi.fn(), dispose: vi.fn() }) }))
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
-function fixture(contextWindow?: number, motionLevel: 'off' | 'standard' = 'standard', draft = '', emptyComposer = true, settings: Partial<PrismSettings> = {}) {
+function fixture(contextWindow?: number, motionLevel: 'off' | 'standard' = 'standard', draft = '', emptyComposer = true, settings: Partial<PrismSettings> = {}, pressure?: TelemetryContextPressure) {
   const projections = {
-    contextPressure: { projectedTokens: 99100, sampledContext: { provider: 'deepseek', model: 'flash', contextWindow } },
+    contextPressure: pressure ?? { projectedTokens: 99100, contextWindow },
+    modelSelection: { lastUsed: { provider: 'deepseek-official', model: 'deepseek-flash' } },
     tokenUsage: { uncachedInputTokens: 80000, outputTokens: 13200, cacheReadTokens: 1520000, cacheWriteTokens: 0 },
     sessionStats: { turns: 2, steps: 2, llmMs: 18000, toolMs: 0, ttftMs: 2960, ttftSteps: 2, decodeMs: 16000, decodeTokens: 3200 },
   }
@@ -19,10 +21,45 @@ function fixture(contextWindow?: number, motionLevel: 'off' | 'standard' = 'stan
     useProjection: (name: keyof typeof projections) => projections[name],
     useUsage: (selector: (value: unknown) => unknown) => selector({ records: [], quotaSnapshot: null }),
     useStore: (selector: (value: unknown) => unknown) => selector({ settings: { ...DEFAULT_PRISM_SETTINGS, motionLevel, ...settings }, localeCode: 'zh-CN', colorScheme: 'light', osReducedMotion: false }) }
-  return { ...render(<div data-composer-card><div data-composer-input contentEditable suppressContentEditableWarning>{draft}</div><PrismTelemetryView {...props as never} /></div>), actions: props.inputActions }
+  const tree = () => <div data-composer-card><div data-composer-input contentEditable suppressContentEditableWarning>{draft}</div><PrismTelemetryView {...props as never} /></div>
+  const view = render(tree())
+  return { ...view, actions: props.inputActions, projections, refresh: () => view.rerender(tree()) }
 }
 
 describe('native metric cards', () => {
+  it('shows the real native occupancy in both the ring and the bottle without legacy sampled metadata', () => {
+    fixture(1048576, 'off', '', true, {}, { contextWindow: 1048576, projectedTokens: 174300 })
+    const trigger = screen.getByRole('button', { name: '上下文窗口 16.6%' })
+    expect(trigger.hasAttribute('data-context-unavailable')).toBe(false)
+    expect(trigger.querySelector('[style]')?.getAttribute('style')).toContain('--used-angle: 59.8deg')
+    fireEvent.click(trigger)
+    const context = screen.getByRole('dialog', { name: '上下文窗口' })
+    expect(context.textContent).not.toContain('未提供上下文容量')
+    expect(context.textContent).toContain('deepseek-flash')
+    expect(context.querySelector('[data-prism-context-bottle]')?.getAttribute('data-level')).toBe(String(174300 / 1048576))
+  })
+
+  it('retains the older embedded-host capacity format', () => {
+    fixture(undefined, 'off', '', true, {}, { pressureTokens: 50000,
+      sampledContext: { provider: 'legacy', model: 'flash', contextWindow: 200000 } })
+    expect(screen.getByRole('button', { name: '上下文窗口 25%' }).hasAttribute('data-context-unavailable')).toBe(false)
+  })
+
+  it('updates an open ring and bottle when native capacity disappears and returns', () => {
+    const view = fixture(200000, 'off')
+    fireEvent.click(screen.getByRole('button', { name: '上下文窗口 49.6%' }))
+    view.projections.contextPressure = { projectedTokens: 174300 }
+    view.refresh()
+    expect(screen.getByRole('button', { name: /^上下文窗口/ }).getAttribute('data-context-unavailable')).toBe('1')
+    expect(document.querySelector('[data-prism-context-bottle]')?.getAttribute('data-level')).toBe('unknown')
+    expect(screen.getByRole('dialog').textContent).toContain('未提供上下文容量')
+    view.projections.contextPressure = { contextWindow: 1048576, projectedTokens: 174300 }
+    view.refresh()
+    expect(screen.getByRole('button', { name: '上下文窗口 16.6%' }).hasAttribute('data-context-unavailable')).toBe(false)
+    expect(document.querySelector('[data-prism-context-bottle]')?.getAttribute('data-level')).toBe(String(174300 / 1048576))
+    expect(screen.getByRole('dialog').textContent).not.toContain('未提供上下文容量')
+  })
+
   it('renders only selected metrics and directs performance chips into the combined context card when requested', () => {
     fixture(200000, 'off', '', true, { telemetryMetrics: 'ttft,tokens', telemetrySpeedCard: false, telemetryCardOrder: 'perf,ctx,quota' })
     expect([...document.querySelectorAll('[data-prism-metric-chip]')].map(element => element.getAttribute('data-prism-metric-chip'))).toEqual(['ttft', 'tokens'])

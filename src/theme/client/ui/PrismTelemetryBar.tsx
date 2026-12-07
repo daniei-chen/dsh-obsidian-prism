@@ -20,6 +20,7 @@ import {
   formatTtftSeconds,
   type TelemetryContextBreakdown,
   type TelemetryContextPressure,
+  type TelemetryModelSelection,
   type TelemetrySessionStats,
   type TelemetryTokenUsage,
 } from '../runtime/telemetry-core.ts'
@@ -182,6 +183,7 @@ export function PrismTelemetryView({
 
   const readProjection = useProjection as (key: never) => unknown
   const contextPressure = readProjection('contextPressure' as never) as TelemetryContextPressure | undefined
+  const modelSelection = readProjection('modelSelection' as never) as TelemetryModelSelection | undefined
   const contextBreakdown = readProjection('contextBreakdown' as never) as TelemetryContextBreakdown | undefined
   const tokenUsage = readProjection('tokenUsage' as never) as TelemetryTokenUsage | undefined
   const sessionStats = readProjection('sessionStats' as never) as TelemetrySessionStats | undefined
@@ -204,17 +206,28 @@ export function PrismTelemetryView({
   const metrics = resolveTelemetryMetrics(settings.telemetryMetrics, settings.telemetryQuotaMode)
   const blockOrder = resolveTelemetryBlockOrder(settings.telemetryCardOrder)
   const performanceTarget = settings.telemetrySpeedCard ? 'speed' : 'context'
-  const sampledContext = contextPressure?.sampledContext
-  const capacity = sampledContext?.contextWindow
-  const reportedTokens = contextPressure?.projectedTokens ?? contextPressure?.pressureTokens
-  const hasUse = reportedTokens !== undefined && Number.isFinite(reportedTokens) && reportedTokens >= 0
-  const hasCapacity = capacity !== undefined && Number.isFinite(capacity) && capacity > 0
+  const subagentSplit = useMemo(
+    () => deriveUsageSubagentSplit(usage.records, sessionId),
+    [usage.records, sessionId],
+  )
+  const telemetry = useMemo(() => {
+    const next = deriveSessionTelemetry({
+      nodes, running, contextPressure, modelSelection, contextBreakdown,
+      tokenUsage, sessionStats, subagentSplit, previousWarning: prevWarnRef.current,
+    })
+    prevWarnRef.current = next.usedTokens !== null && next.maxTokens !== null && next.warning
+    return next
+  }, [nodes, running, contextPressure, modelSelection, contextBreakdown, tokenUsage, sessionStats, subagentSplit])
+  const capacity = telemetry.maxTokens
+  const reportedTokens = telemetry.usedTokens
+  const hasUse = reportedTokens !== null
+  const hasCapacity = capacity !== null
   const hasOccupancy = hasUse && hasCapacity
   const hiddenByState =
     !settings.enabled
     || settings.telemetryModule === 'off'
     || composerPhase === 'blank'
-    || (!hasUse && sampledContext === undefined)
+    || (!hasUse && !hasCapacity)
 
   const panelPosition = useTelemetryPopoverPosition({
     open: !hiddenByState && openCard !== 'none',
@@ -236,35 +249,6 @@ export function PrismTelemetryView({
   useLayoutEffect(() => {
     if (openCard !== 'none' && isPanelPositioned) panelRef.current?.focus({ preventScroll: true })
   }, [openCard, isPanelPositioned])
-
-  const subagentSplit = useMemo(
-    () => deriveUsageSubagentSplit(usage.records, sessionId),
-    [usage.records, sessionId],
-  )
-
-  const telemetry = useMemo(() => {
-    const next = deriveSessionTelemetry({
-      nodes,
-      running,
-      contextPressure,
-      contextBreakdown,
-      tokenUsage,
-      sessionStats,
-      subagentSplit,
-      previousWarning: prevWarnRef.current,
-    })
-    prevWarnRef.current = hasOccupancy && next.warning
-    return next
-  }, [
-    nodes,
-    running,
-    contextPressure,
-    contextBreakdown,
-    tokenUsage,
-    sessionStats,
-    subagentSplit,
-    hasOccupancy,
-  ])
 
   useEffect(() => {
     /* v8 ignore next -- SSR document guard */

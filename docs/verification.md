@@ -1,5 +1,36 @@
 # Verification record
 
+## Context projection correction — December 7, 2026
+
+The installed Harness `0.2.2-rc.5` publishes capacity at
+`contextPressure.contextWindow`, while the plugin previously read only the
+older embedded `sampledContext.contextWindow` shape. That mismatch incorrectly
+marked known capacity as unavailable, leaving the occupancy ring and bottle
+empty. The display and opt-in context guard now share the same validated native
+pressure reader; the model label reads the last recorded `modelSelection`.
+Older embedded samples remain supported. No model-name capacity guesses or
+default window size are introduced.
+
+Regression covers actual top-level projections, precedence over legacy samples,
+zero/missing/invalid capacity or usage, model identity and live capacity removal
+and restoration. The actual installed plugin also paints a nonempty ring and
+bottle from a seeded native session without stubbing its projections. Chromium
+checks cover the colored ring, original animated water/whale, dark and still
+rendering, unknown/zero/critical samples, WebGL recovery and narrow layout.
+Evidence stays under `.artifacts/context-ring-fix-20261207/`; the daily profile
+and existing published release assets are not modified.
+
+Validation passes **793 tests in 93 files**, core typecheck, build and package
+verification, **7 Chromium rendering checks**, and **6 installed telemetry +
+9 installed runtime checks**, with zero page errors. The installed main,
+adaptation and Host entries match the tested build byte for byte.
+
+### 中文说明
+
+已修正原生容量字段读取错误：宿主提供了容量时，圆环百分比和鲸鱼瓶水位按真实用量
+显示，采样模型也从原生模型记录读取。保留旧结构兼容；容量确实缺失时继续明确提示，
+不填入默认容量。隔离安装验收覆盖真实宿主数据，浏览器回归覆盖动效、边界值及窄屏。
+
 ## Desktop performance follow-up
 
 The source performance fix passes **778 tests in 92 files**, typecheck, build

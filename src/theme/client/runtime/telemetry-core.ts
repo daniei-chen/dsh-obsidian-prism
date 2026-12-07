@@ -24,6 +24,21 @@ export interface TelemetryContextPressure {
   } | undefined
 }
 
+/** The last model which actually ran; a pending selection has not sampled usage yet. */
+export interface TelemetryModelSelection {
+  readonly lastUsed?: { readonly provider: string; readonly model: string } | null | undefined
+}
+
+/** Prefer the current native projection while retaining older embedded-host samples. */
+export function readContextPressure(pressure?: TelemetryContextPressure) {
+  const capacity = pressure?.contextWindow ?? pressure?.sampledContext?.contextWindow
+  const used = pressure?.projectedTokens ?? pressure?.pressureTokens
+  return {
+    maxTokens: typeof capacity === 'number' && Number.isFinite(capacity) && capacity > 0 ? capacity : null,
+    usedTokens: typeof used === 'number' && Number.isFinite(used) && used >= 0 ? used : null,
+  }
+}
+
 /** Structural context-breakdown projection read from `useProjection('contextBreakdown')`. */
 export interface TelemetryContextBreakdown {
   readonly systemTokens: number
@@ -64,6 +79,7 @@ export interface DeriveTelemetryInput {
   readonly nodes: readonly ConversationNode[]
   readonly running: boolean
   readonly contextPressure?: TelemetryContextPressure | undefined
+  readonly modelSelection?: TelemetryModelSelection | undefined
   readonly contextBreakdown?: TelemetryContextBreakdown | undefined
   readonly tokenUsage?: TelemetryTokenUsage | undefined
   readonly sessionStats?: TelemetrySessionStats | undefined
@@ -212,6 +228,7 @@ export function deriveSessionTelemetry(input: DeriveTelemetryInput): DerivedSess
     nodes,
     running,
     contextPressure,
+    modelSelection,
     contextBreakdown,
     tokenUsage,
     sessionStats,
@@ -220,13 +237,7 @@ export function deriveSessionTelemetry(input: DeriveTelemetryInput): DerivedSess
   } = input
 
   const sampledContext = contextPressure?.sampledContext
-  const rawWin = sampledContext?.contextWindow
-  const maxTokens =
-    typeof rawWin === 'number' && Number.isFinite(rawWin) && rawWin > 0
-      ? rawWin
-      : null
-  const rawUsed = contextPressure?.projectedTokens ?? contextPressure?.pressureTokens
-  const usedTokens = typeof rawUsed === 'number' && Number.isFinite(rawUsed) && rawUsed >= 0 ? rawUsed : null
+  const { maxTokens, usedTokens } = readContextPressure(contextPressure)
   const usedFraction = usedTokens !== null && maxTokens !== null ? clamp01(usedTokens / maxTokens) : 0
 
   const turns = new Set<number>()
@@ -300,7 +311,7 @@ export function deriveSessionTelemetry(input: DeriveTelemetryInput): DerivedSess
     rounds,
     totalTokens,
     cacheHitRate,
-    model: sampledContext?.model ?? '',
+    model: modelSelection?.lastUsed?.model ?? sampledContext?.model ?? '',
     streaming: running,
     warning,
     critical,

@@ -10,6 +10,7 @@ import './adaptation-upstream/prompt-enhancer-i18n.cjs'
 import type { PrismSettings } from '../../shared/schema.ts'
 import type { PrismLocaleCode } from '../../shared/i18n.ts'
 import { callPrismApi, findComposerInput } from './prism-api.ts'
+import { readContextPressure, type TelemetryContextPressure } from './telemetry-core.ts'
 
 export interface NativeDraftContext {
   sessionId: string
@@ -17,7 +18,7 @@ export interface NativeDraftContext {
   awaitingInput?: boolean
   input: { draft: string; phase: string; attachmentIds: readonly unknown[]; occurrences: readonly unknown[] }
   inputActions: { setDraft(text: string): void; submit(): void }
-  pressure?: { projectedTokens?: number; pressureTokens?: number; sampledContext?: { contextWindow?: number } }
+  pressure?: TelemetryContextPressure
 }
 export interface NativeAdaptationOptions {
   doc: Document
@@ -55,10 +56,8 @@ export class NativeAdaptation {
     return ''
   }
   private fraction = () => {
-    const pressure = this.options.read()?.pressure
-    const used = pressure?.projectedTokens ?? pressure?.pressureTokens
-    const max = pressure?.sampledContext?.contextWindow
-    return typeof used === 'number' && Number.isFinite(used) && used >= 0 && typeof max === 'number' && Number.isFinite(max) && max > 0 ? used / max : undefined
+    const { usedTokens, maxTokens } = readContextPressure(this.options.read()?.pressure)
+    return usedTokens !== null && maxTokens !== null ? usedTokens / maxTokens : undefined
   }
   configure(settings: PrismSettings, locale: PrismLocaleCode): void {
     if (this.destroyed) return

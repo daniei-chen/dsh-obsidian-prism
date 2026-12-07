@@ -15,7 +15,7 @@ import {DEFAULT_PRISM_SETTINGS} from './src/theme/shared/schema.ts';
 function Fixture(){const [sample,setSample]=useState('half'),[dark,setDark]=useState(false),[off,setOff]=useState(false),[draft,setDraft]=useState('');
 const fraction=sample==='unknown'?null:sample==='empty'?0:sample==='critical'?.92:.5;
 document.documentElement.setAttribute('data-ag-cs-theme',dark?'dark':'light');
-const projections={contextPressure:{projectedTokens:fraction===null?99100:fraction*200000,sampledContext:{provider:'fixture',model:'DeepSeek fixture',contextWindow:fraction===null?undefined:200000}},
+const projections={contextPressure:{projectedTokens:fraction===null?99100:fraction*200000,contextWindow:fraction===null?undefined:200000},modelSelection:{lastUsed:{provider:'fixture',model:'DeepSeek fixture'}},
 tokenUsage:{uncachedInputTokens:80000,outputTokens:13200,cacheReadTokens:1520000,cacheWriteTokens:0},sessionStats:{turns:2,steps:2,llmMs:18000,toolMs:0,ttftMs:2960,ttftSteps:2,decodeMs:16000,decodeTokens:3200}};
 return <><nav>{['half','empty','unknown','critical'].map(value=><button key={value} onClick={()=>setSample(value)}>{value}</button>)}<button onClick={()=>setDark(!dark)}>theme</button><button onClick={()=>setOff(!off)}>motion</button></nav><div data-composer-card style={{position:'fixed',bottom:24,right:24,padding:12,display:'flex'}}><div data-composer-input contentEditable suppressContentEditableWarning tabIndex={0} role="textbox" aria-label="Draft" style={{position:'absolute',bottom:64,right:0,width:260,height:28}} onInput={e=>setDraft(e.currentTarget.textContent??'')}>{draft}</div><PrismTelemetryView sessionId="fixture" illustratedContext={false} nodes={[]} running={false} composerPhase="active" emptyComposer={draft===''} inputActions={{setDraft(value){setDraft(value)}}} useProjection={name=>projections[name]} useUsage={select=>select({records:[],quotaSnapshot:null})} useStore={select=>select({settings:{...DEFAULT_PRISM_SETTINGS,motionLevel:off?'off':'standard',targetFps:'60'},localeCode:'zh-CN',colorScheme:dark?'dark':'light',osReducedMotion:false})}/></div></>};createRoot(document.getElementById('root')).render(<Fixture/>);`, loader: 'tsx', resolveDir: process.cwd() }, bundle: true, write: false, outdir: 'browser', jsx: 'automatic', format: 'iife', platform: 'browser', define: { 'process.env.NODE_ENV': '"production"' } })
 const js = compiled.outputFiles.find(file => file.path.endsWith('.js')).text
@@ -32,6 +32,17 @@ const errors = [], checks = [], evidence = {}
 page.on('pageerror', error => errors.push(error.message))
 try {
   await page.goto(`http://127.0.0.1:${server.address().port}`)
+  const ring = page.locator('[data-prism-metric-chip="context"]')
+  assert.equal(await ring.getAttribute('data-context-unavailable'), null)
+  assert.ok((await ring.innerText()).includes('50%'))
+  const ringPaint = await ring.locator('[aria-hidden="true"]').evaluate(element => ({
+    angle: element.style.getPropertyValue('--used-angle'), background: getComputedStyle(element).backgroundImage,
+    width: element.getBoundingClientRect().width, height: element.getBoundingClientRect().height,
+  }))
+  assert.equal(ringPaint.angle, '180.0deg')
+  assert.ok(ringPaint.background.includes('conic-gradient') && ringPaint.width >= 11 && ringPaint.height >= 11)
+  await ring.screenshot({ path: join(output, 'context-ring.png') })
+  checks.push('current Harness top-level capacity paints a visible 50% context ring without sampledContext metadata')
   await page.getByRole('button', { name: /^上下文窗口/ }).click()
   const panel = page.getByRole('dialog', { name: '上下文窗口', exact: true })
   const water = panel.locator('[data-prism-upstream-water]')
@@ -61,6 +72,8 @@ try {
     await page.getByRole('button', { name: /^上下文窗口/ }).click()
     assert.equal(await panel.locator('[data-prism-context-bottle]').getAttribute('data-level'), name === 'unknown' ? 'unknown' : name === 'empty' ? '0' : '0.92')
     if (name === 'unknown') assert.ok((await panel.innerText()).includes('未提供上下文容量'))
+    assert.equal(await ring.getAttribute('data-context-unavailable'), name === 'unknown' ? '1' : null)
+    assert.ok((await ring.innerText()).includes(name === 'unknown' ? '—' : name === 'empty' ? '0%' : '92%'))
     await panel.screenshot({ path: join(output, `context-${name}.png`) })
   }
   checks.push('zero, unknown and critical context retain truthful labels and never substitute an upstream 512k default')
