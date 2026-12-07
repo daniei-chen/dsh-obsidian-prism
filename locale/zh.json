@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Prism 主题",
-    "description": "为 DeepSeek Harness 增添柔和光效、像素伙伴与鲸鱼上下文漂流瓶，兼容 DS Bot，支持原生升级。",
+    "description": "柔和光效、像素伙伴与鲸鱼上下文漂流瓶；优化输入与流式发送，兼容 DS Bot，支持原生升级。",
     "detail": "README.zh.md"
   }
 }

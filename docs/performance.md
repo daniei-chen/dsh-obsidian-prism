@@ -59,7 +59,7 @@ diagnostic reported software canvas/compositing, so hardware acceleration is not
 assumed. Frame intervals are browser scheduling measurements, not proof of every
 composited frame or a guarantee for other hardware or background windows.
 
-The same source passes **778 tests in 92 files**, core typecheck, build and
+The performance source passes **778 tests in 92 files**, core typecheck, build and
 package/documentation verification. Installed-host regression passes 19 smoke
 checks, 11 settings checks including 48 segmented groups, 8 trusted Chromium
 file-drop cases and 4 content checks including the unchanged 1,800-line code
@@ -70,5 +70,6 @@ repeat the historical Windows Explorer OLE, macOS or Linux matrices.
 
 Diagnostic outputs remain under `.artifacts/performance-v008/`, outside Git.
 Web/headless rendering is recorded separately and is not used as a desktop FPS
-claim. The installed daily profile and published v0.0.7 tag/assets are unchanged;
-these results describe the source performance fix pending a subsequent release.
+claim. These fixes ship in [v0.0.8](releases/v0.0.8.md). The installed daily profile
+and previously published v0.0.7 tag/assets are unchanged. The release also adds
+the next-stable upgrade-card case, bringing its unit suite to 779 tests.
