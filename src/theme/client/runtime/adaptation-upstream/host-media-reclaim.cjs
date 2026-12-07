@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// RMvdesi/obsidian-prism d6c4d93f2dfc1dbb1ece0c7f18869b495389a1d5; native conversation selector only.
+// RMvdesi/obsidian-prism d6c4d93f2dfc1dbb1ece0c7f18869b495389a1d5; native conversation selector and injected private DOM bus.
 // Ch26 Host Media Reclaim Engine (non-destructive static large image decoding='async' guardian, off = 0 B)
 (function (root, factory) {
 const api = factory();
@@ -167,7 +167,7 @@ if (needRescan) scanNow();
 function attachObservers() {
 if (state.status !== 'active' || !doc) return;
 if (!loadBound) { loadBound = true; safe(() => { doc.addEventListener?.('load', onImgLoad, true); }); }
-const bus = win && win.__agPrismDomBus;
+const bus = o.domBus || (win && win.__agPrismDomBus);
 if (!domBusUnsub && bus && isFn(bus.subscribe)) {
 safe(() => { domBusUnsub = bus.subscribe('host-media-reclaim', handleMutations, { doc, win, priority: 'low', throttleMs: 80, observeOptions: { childList: true, subtree: true, attributes: true, attributeFilter: ATTR_FILTER } }); });
 } else if (!domBusUnsub && !fallbackMo) {

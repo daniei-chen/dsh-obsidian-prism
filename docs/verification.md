@@ -1,5 +1,42 @@
 # Verification record
 
+## Post-v0.0.10 upstream implementation follow-up
+
+The [implementation audit](upstream-audit.md) reviews upstream beta.9 through
+`e9c528f54a6511e625d9781b1ab0a2849725ab94`. It corrects the former blanket
+portable-parity wording: Home Studio expansion and Sidebar Studio instruction
+semantics remain partial, covering three configuration keys.
+
+Validation passes **831 tests in 99 files**, core typecheck, build and package
+verification. Eight new native performance regressions cover late insertion,
+class/attribute changes, detached nodes, native streaming with optical motion
+off, pure text/editor scan avoidance, disable/re-enable, code containment and
+blur lifecycle. Two Home Studio tests cover provider-dependent quota actions.
+
+The current candidate is installed through the native manager into a fresh
+synthetic profile, then cold-started with the existing Harness **0.2.2-rc.5**
+web host on 5195. The three installed client/adaptation/Host entries match the
+tested build byte for byte. **Five native browser checks pass with zero page
+errors**: automatic animation discovery and actual CSS pause/resume, blur
+exemptions for running/input indicators, real editor input, disable cleanup
+and the absence of a dummy quota refresh button. The runner and sanitized
+evidence are under `tests/native-host-perf.mjs` and
+`.artifacts/upstream-audit/native/` respectively.
+
+Blur uses deterministic browser events. This pass does not rerun native OS
+focus, Windows Explorer OLE, a full installed settings matrix, long endurance,
+desktop FPS benchmarks or macOS/Linux desktop checks. Historical evidence
+below retains its original scope. No published release asset is replaced.
+
+### 中文说明
+
+复核确认 3 个配置键的上游功能仍为部分完成，已经修正此前过宽的完成表述。
+源码检查通过 831 项测试、类型、构建和包校验；新增 8 项性能行为回归及 2 项配额
+操作能力回归。通过原生管理器把候选包安装到全新合成配置，并冷启动真实宿主，三个
+入口与测试构建逐字节一致；5 项原生页面检查通过、页面错误为 0。覆盖真实 CSS 暂停
+恢复、运行/输入指示豁免、编辑器输入、关闭清理和配额空操作移除。没有把模拟失焦当成
+操作系统焦点验收，也没有把这次检查当成完整桌面帧率、OLE、耐久或跨平台验证。
+
 ## v0.0.10 release validation — December 7, 2026
 
 The v0.0.10 candidate passes **821 tests in 97 files**, core typecheck, build,

@@ -24,6 +24,7 @@
     "src/theme/client/runtime/auto-updater.ts",
     "src/theme/client/runtime/settings-window-sync.ts",
     "src/theme/client/runtime/service-settings-revisions.ts",
+    "src/theme/client/runtime/native-performance-dom.ts",
     "src/theme/shared/**/*.ts"
   ]
 }

@@ -81,6 +81,11 @@ Upgrade through the native update card; profile settings are retained. Optional 
 
 [v0.0.10 release notes](docs/releases/v0.0.10.md) · [Settings and compatibility coverage](docs/adaptation.md) · [Visual review](docs/design-qa.md) · [Verification](docs/verification.md)
 
+The [source follow-up audit](docs/upstream-audit.md) records performance fixes
+after v0.0.10 and remaining gaps: Sidebar Studio mode instructions and Home
+Studio expansion are partially implemented. These source changes are not yet
+in the published v0.0.10 archive.
+
 The bottle image uses a declared test capacity to show the water level. Real
 readouts depend on native samples. Antigravity quota/process data and an
 application-exit archive hook are unavailable through the verified Harness API;

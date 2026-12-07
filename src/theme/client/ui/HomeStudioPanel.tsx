@@ -33,8 +33,8 @@ import css from './HomeStudio.module.css'
 export interface HomeStudioPanelProps {
   /** Published usage and quota data supplied by the parent entry. */
   snapshot: UsageCollectorSnapshot
-  /** Request a live quota refresh through the entry's injected callback. */
-  refreshQuotas: () => Promise<void>
+  /** Only supplied when the host has a live quota provider. */
+  refreshQuotas?: (() => Promise<void>) | undefined
   localeCode: PrismLocaleCode
   motionLevel?: PrismMotionLevel | undefined
   /** Persistently hide the dashboard; it can be restored in Harness Settings > Prism. */
@@ -520,13 +520,13 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
                   <div className={css.emptyState} data-prism-home-empty="quotas">
                     <span>{t('homeEmptyQuotas')}</span>
                     <span className={css.emptySub}>{t('homeQuotaHint')}</span>
-                    <button
+                    {refreshQuotas !== undefined && <button
                       type="button"
                       className={css.refreshBtn}
                       onClick={() => { void refreshQuotas() }}
                     >
                       {t('homeQuotaRefresh')}
-                    </button>
+                    </button>}
                   </div>
                 ) : (
                   <div className={css.quotaGrid}>

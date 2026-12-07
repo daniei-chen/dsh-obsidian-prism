@@ -37,6 +37,16 @@ pnpm exec playwright install chromium
 
 Set `PRISM_PROBE_URL` to that fixture's authenticated loopback URL, optionally set `PRISM_PROBE_OUTPUT` to a screenshot directory, then run `pnpm run test:native`. Ordinary native runners accept only isolated ports 5189/5193. The separate DS Bot runner accepts only 5194. Do not use an everyday desktop profile on those ports.
 
+`pnpm run test:native:host-perf` starts and stops its own isolated native web host
+on reserved port **5195**. Set `PRISM_PERF_TEST_HOME` to a populated Chinese-language
+synthetic profile inside `.artifacts/`, with the current package installed. It
+verifies the three installed entry files against the current build, then checks
+late/class-changed animations, actual CSS pause/resume, performance-mode blur
+exemptions, real editor input, disable cleanup and unavailable quota controls.
+The blur signal is synthetic; this does not measure OS desktop focus or frame
+rate. The runner blocks model submissions and keeps authentication URLs out of
+its output. Do not share this profile with a running application.
+
 Seasonal acceptance fixes the browser's date inside the original official
 holiday window, leaving animation time and the Host clock unchanged. It also
 checks painted pet canvases after window blur and intercepts only the isolated

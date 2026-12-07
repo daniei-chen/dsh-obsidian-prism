@@ -571,7 +571,7 @@ export function apply(ctx: Context): void {
     },
   }), 'Prism views in native session menu')
   slots.inject('conversation.input.dock', () => slots.register({ name: 'conversation.input.dock', id: 'prism-home', order: 0, store: homeStore,
-    inject: (_sessionId, actions) => { syncActions(actions); return { hooks: { usage }, refreshQuotas: async () => {}, closeDashboard: () => settings.setField('homeLayout', 'classic') } },
+    inject: (_sessionId, actions) => { syncActions(actions); return { hooks: { usage }, closeDashboard: () => settings.setField('homeLayout', 'classic') } },
   }, NativeHome))
   slots.inject('shell.overlay', () => slots.register({ name: 'shell.overlay', id: 'prism-overlay', order: 10, store,
     inject: actions => { syncActions(actions); return { loadModule, onModuleError: reportError, onOmniReady: ready => handoff.setReady(ready) } },

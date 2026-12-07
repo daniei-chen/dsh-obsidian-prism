@@ -184,3 +184,15 @@ DLC/Dock/archive infrastructure is not included. Published v0.0.6 assets are unc
 - Read the last recorded model from native modelSelection.lastUsed.
 - Extend native-projection, live capacity transition and installed-host checks.
 The retained upstream liquid solver, whale artwork and optical algorithms are unchanged.
+
+Post-v0.0.10 source audit (upstream reviewed through e9c528f54a6511e625d9781b1ab0a2849725ab94):
+- host-perf-accelerator.cjs retains the 264a4d1 controller and ports the performance-mode
+  blur rule and focus/visibility lifecycle from upstream beta.9. Native running/input
+  exemptions replace incompatible Antigravity runtime pause/resume calls.
+- The private native-performance-dom.ts bridge injects owner-scoped, batched DOM
+  observation into the retained performance and media controllers. Native streaming
+  facts, dynamic class/attribute tracking, text/editor filtering and disposal are
+  Harness adaptation changes; no shared Antigravity DOM global is installed.
+- Home Studio quota refresh follows real provider availability. The adaptation
+  ledger now records incomplete Studio layout and mode-instruction behavior.
+All original GPL attribution remains applicable. Published v0.0.10 assets are unchanged.

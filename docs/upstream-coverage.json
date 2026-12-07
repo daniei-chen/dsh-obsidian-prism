@@ -63,8 +63,6 @@
     },
     {
       "keys": [
-        "homeLayout",
-        "homeMode",
         "homeRipple",
         "homeGlow",
         "ripple",
@@ -81,6 +79,14 @@
         "tests/native-settings.mjs"
       ],
       "note": "Original optical choreography; exact resting canvas persists across existing-chat routes."
+    },
+    {
+      "keys": ["homeLayout", "homeMode"],
+      "status": "partial",
+      "implementation": ["src/theme/client/ui/HomeStudioPanel.tsx", "src/theme/client/ui/PrismHomeWidget.tsx"],
+      "evidence": ["tests/native-settings.mjs", "tests/home-quota-capability.client.spec.tsx", "docs/upstream-audit.md"],
+      "missing": ["Upstream compact/expanded two-column Studio layout and remembered expansion state."],
+      "note": "Native overview/model statistics and honest unavailable quotas work. The upstream expansion interaction is not ported. A quota refresh action is exposed only when a real provider callback exists."
     },
     {
       "keys": [
@@ -251,8 +257,7 @@
     },
     {
       "keys": [
-        "projectPartitions",
-        "sidebarStudio"
+        "projectPartitions"
       ],
       "status": "adapted",
       "implementation": [
@@ -262,7 +267,15 @@
       "evidence": [
         "tests/native-adaptation.mjs"
       ],
-      "note": "Native projects and distinct Chat sessions with scoped permissions and durable grouping."
+      "note": "Native project partitions with durable grouping and native session ownership."
+    },
+    {
+      "keys": ["sidebarStudio"],
+      "status": "partial",
+      "implementation": ["src/native-organization.tsx", "src/theme/shared/organization.ts"],
+      "evidence": ["tests/native-adaptation.mjs", "docs/upstream-audit.md"],
+      "missing": ["Upstream Pure/Spark modes with separate enabled custom instructions and immutable per-session instruction snapshots."],
+      "note": "Code/Chat organization, project assignment and distinct native permission-scoped sessions work. These do not implement upstream per-mode instruction semantics; the host's system-instruction lifecycle still needs an explicit integration design."
     },
     {
       "keys": [
@@ -398,14 +411,17 @@
       "status": "adapted",
       "implementation": [
         "src/theme/client/runtime/native-adaptation.ts",
+        "src/theme/client/runtime/native-performance-dom.ts",
         "src/theme/client/runtime/adaptation-upstream/strict-input-focus.cjs",
         "src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs"
       ],
       "evidence": [
         "tests/native-safety.client.spec.ts",
+        "tests/native-host-perf.client.spec.ts",
+        "tests/native-host-perf.mjs",
         "tests/native-runtime-adaptation.mjs"
       ],
-      "note": "Original reversible focus prototype guard and offscreen animation observer with native selectors. Active session indicators stay live; trusted file drops permit native focus. Coalesced updates and teardown are covered; no cross-device FPS claim."
+      "note": "Original reversible focus guard and offscreen animation controller with a private native DOM bridge. Late/class-changed nodes, native running indicators, motion-independent streaming, performance-mode blur and teardown are covered. Pure text/editor mutations do not trigger animation/media scans. No cross-device FPS claim."
     },
     {
       "keys": [
@@ -457,12 +473,12 @@
   ],
   "audit": {
     "date": "2026-12-07",
-    "reviewedThroughCommit": "73d442944d011e66c1d38f310cf443240d78f92c",
-    "subsequentCommitsReviewed": 21,
+    "reviewedThroughCommit": "e9c528f54a6511e625d9781b1ab0a2849725ab94",
+    "subsequentCommitsReviewed": 22,
     "subsequentChanges": "The beta.5 81-key configuration blob remains unchanged. Compared through beta.9, portable changes preserve custom translation API paths and add a bare-origin /v1/models fallback only after /models returns 404, prioritize explicit/browser locale before the HTML lang fallback, invalidate optical geometry when native sidebar or side-pane containers move, and calibrate the seasonal ridge to a four-pixel composer offset. Prior session-switch cancellation, bounded caches, detached-node cleanup, viewport animation scheduling, safe async image decoding and idle backing-store release remain covered. Native session/draft/archive/pane ownership is preserved; Antigravity process, archive and Dock contracts remain host-specific.",
     "nativeTarget": "DeepSeek Harness 0.2.2-rc.5",
     "upstreamKeys": 81,
-    "unresolvedPortableKeys": [],
-    "note": "All portable keys have implementation and behavior evidence; seven Antigravity-specific keys are explicit host boundaries. completeParity remains false because the complete Antigravity runtime and its unavailable data are not replicated."
+    "unresolvedPortableKeys": ["homeLayout", "homeMode", "sidebarStudio"],
+    "note": "Configuration-key inventory is not feature parity. Home Studio expansion and Sidebar Studio instruction semantics are partial portable implementations. Seven Antigravity-specific keys remain explicit host boundaries. The latest upstream commit only reorders the changelog; this audit also corrects older incomplete behavior and records verification limits in docs/upstream-audit.md."
   }
 }

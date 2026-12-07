@@ -11,14 +11,18 @@ describe('pinned upstream adaptation ledger', () => {
     expect(new Set(keys).size).toBe(keys.length)
     expect(keys.sort()).toEqual(Object.keys(baseline).sort())
     expect(ledger.completeParity).toBe(false)
-    expect(ledger.audit.unresolvedPortableKeys).toEqual([])
+    const partialKeys = ledger.groups.filter(group => group.status === 'partial').flatMap(group => group.keys)
+    expect([...ledger.audit.unresolvedPortableKeys].sort()).toEqual(partialKeys.sort())
     expect(ledger.groups.filter(group => group.status === 'host-specific').flatMap(group => group.keys)).toHaveLength(7)
-    expect(ledger.groups.every(group => ['adapted', 'native-owned', 'host-specific', 'metadata'].includes(group.status))).toBe(true)
+    expect(ledger.groups.every(group => ['adapted', 'partial', 'native-owned', 'host-specific', 'metadata'].includes(group.status))).toBe(true)
     for (const group of ledger.groups) {
       expect(group.note.length).toBeGreaterThan(25)
-      if (['adapted', 'native-owned', 'metadata'].includes(group.status)) {
+      if (['adapted', 'partial', 'native-owned', 'metadata'].includes(group.status)) {
         expect(group.implementation.length).toBeGreaterThan(0)
         expect(group.evidence.length).toBeGreaterThan(0)
+      }
+      if (group.status === 'partial') {
+        expect('missing' in group && group.missing.length > 0).toBe(true)
       }
       for (const file of [...group.implementation, ...group.evidence]) {
         const target = path.resolve(file)

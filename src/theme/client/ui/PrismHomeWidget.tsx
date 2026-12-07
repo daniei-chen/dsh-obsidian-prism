@@ -16,8 +16,8 @@ export interface PrismHomeInjected {
     /** Live usage snapshot bound by the slot renderer as useUsage. */
     usage: HostObservable<UsageCollectorSnapshot>
   }
-  /** Request a real quota snapshot, retaining the unavailable state without a provider. */
-  refreshQuotas: () => Promise<void>
+  /** Absent when the host cannot supply a real quota refresh. */
+  refreshQuotas?: (() => Promise<void>) | undefined
   closeDashboard: () => void | Promise<void>
 }
 

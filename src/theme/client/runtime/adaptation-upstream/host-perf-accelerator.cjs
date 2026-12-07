@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// RMvdesi/obsidian-prism 264a4d1fbe5298734c4f0ed73a3944fe7a606d24; native adapters recorded in NOTICE.
+// RMvdesi/obsidian-prism 264a4d1fbe5298734c4f0ed73a3944fe7a606d24; native observation/streaming amendments recorded in NOTICE.
 // Ch26 Antigravity Host Performance Accelerator (runtime-only, off = 0 B)
 (function (root, factory) {
   const api = factory();
@@ -15,6 +15,9 @@
   const ATTR_HIST = 'data-ag-hp-hist';
   const ATTR_STREAMING = 'data-ag-hp-streaming';
   const ATTR_STREAM_ACTIVE = 'data-ag-cs-stream-active';
+  // Performance-mode blur guard follows upstream beta.9; native optical owners
+  // retain their own pause/resume lifecycle instead of calling Antigravity globals.
+  const ATTR_BLUR = 'data-ag-hp-blur', ATTR_WIN_BLUR = 'data-ag-cs-win-blur', ATTR_PERF_MODE = 'data-ag-cs-perf-mode';
   const NATIVE = {'conversation-view':'[data-conversation-content]', 'autoscroll-viewport':'[data-chat-flow]', 'conversation-row-sidebar':'[data-row-key^="session:"]'};
   const dt = (id) => NATIVE[id] || `[data-testid="${id}"]`;
 
@@ -31,12 +34,14 @@
   const EXEMPT_RUN_TIDS = new Set(['status-task-running', 'status-loading-spinner', 'input-cancel-button']);
   const COMPOSER_TIDS = new Set(['composer-input', 'chat-input-box', 'agent-input-box']);
   const RUNNING_INDICATOR_SELECTORS = [
+    '[data-prism-session-running]',
     ...EXEMPT_ATTR_ONE.slice(0, 4).map((attr) => `[${attr}="1"]`),
     ...[...EXEMPT_RUN_TIDS].map(dt),
   ];
   const RUNNING_INDICATOR_SEL = RUNNING_INDICATOR_SELECTORS.join(',');
   const NOT_RUNNING_OR_ACTIVE = [...RUNNING_INDICATOR_SELECTORS, '[data-ag-hp-active-turn="1"]', '[data-ag-cs-streaming-turn="1"]']
     .map((sel) => `:not(${sel})`).join('');
+  const BLUR_EXEMPT_SEL = `${RUNNING_INDICATOR_SEL},[data-ag-hp-active-turn="1"],[data-ag-cs-streaming-turn="1"],[data-composer-card],textarea,input,[contenteditable="true"],[role="textbox"]`;
 
   const TURN_TID_SET = new Set([
     'assistant-message', 'user-message', 'conversation-turn', 'planner-response',
@@ -46,14 +51,16 @@
   const COMPOSER_SEL = `[data-composer-card],${[...COMPOSER_TIDS].map(dt).join(',')},.surface-composer-card`;
   const BUS_ATTR_FILTER = [
     ...EXEMPT_ATTR_ONE, 'data-ag-cs-glide-running', 'contenteditable', 'role', 'data-testid', 'aria-expanded',
+    'class', 'data-prism-session-ring', 'data-prism-session-running', 'data-icon-spin', 'data-agent-state-dot',
   ];
-  const STREAM_RESYNC_ATTRS = new Set([...EXEMPT_ATTR_ONE, 'data-testid']);
+  const STREAM_RESYNC_ATTRS = new Set([...EXEMPT_ATTR_ONE, 'data-testid', 'data-prism-session-running']);
 
   // Safe containment & animation pause CSS (0 contain:paint, 0 contain:strict, 0 content-visibility:auto)
   const HOST_PERF_CSS = [
     'html[data-ag-cs-host-perf="1"] :is([data-row-key^="session:"],[data-testid="conversation-row-history"]){contain:layout style}',
     'html[data-ag-cs-host-perf="1"] [data-ag-hp-offscreen="1"]{animation-play-state:paused!important}',
     'html[data-ag-cs-host-perf="1"] [data-ag-hp-offscreen="1"][aria-expanded="false"]{contain:layout style}',
+    `html[data-ag-cs-host-perf="1"][data-ag-hp-blur="1"] :is(${ANIM_SELECTOR}):not(:is(${BLUR_EXEMPT_SEL})):not(:is(${BLUR_EXEMPT_SEL}) *){animation-play-state:paused!important}`,
     'html[data-ag-cs-host-perf="1"][data-ag-hp-streaming="1"] [data-conversation-content] [data-ag-hp-hist="1"]{pointer-events:auto}',
     `html[data-ag-cs-host-perf="1"][data-ag-hp-streaming="1"] [data-conversation-content] [data-ag-hp-hist="1"]${NOT_RUNNING_OR_ACTIVE} :is(${ANIM_SELECTOR})${NOT_RUNNING_OR_ACTIVE}{animation-play-state:paused!important}`,
   ].join('\n');
@@ -150,9 +157,9 @@
     return Boolean(qs(turn, `${RUNNING_INDICATOR_SEL},[data-ag-hp-active-turn="1"],[data-ag-cs-streaming-turn="1"]`));
   }
 
-  function isElementExempt(el, doc, cachedTurnCtx = null) {
+  function isElementExempt(el, doc, cachedTurnCtx = null, streaming = null) {
     if (!el) return true;
-    const streamActive = ga(doc?.documentElement, ATTR_STREAM_ACTIVE) === '1';
+    const streamActive = streaming === null ? ga(doc?.documentElement, ATTR_STREAMING) === '1' || ga(doc?.documentElement, ATTR_STREAM_ACTIVE) === '1' : streaming;
     const turnCtx = streamActive ? (cachedTurnCtx || resolveTurnContainerAndTurns(doc)) : null;
     for (let cur = el, steps = 0; cur && steps < 64; steps++, cur = cur.parentElement || null) {
       if (ga(cur, 'data-prism-session-running') !== null || ga(cur, 'data-composer-card') !== null || hasAnyAttrOne(cur)) return true;
@@ -174,13 +181,32 @@
       status: 'active',
       motionLevel: String(o.config?.motionLevel || 'ultra'),
       performanceMode: String(o.config?.performanceMode || 'balanced'),
-      observedCount: 0, offscreenCount: 0, histTurnsCount: 0, streamingActive: false,
+      observedCount: 0, offscreenCount: 0, histTurnsCount: 0, streamingActive: false, winBlurred: false,
     };
 
     let io = null, rootMo = null, viewMo = null, observedView = null, domBusUnsub = null, viewRaf = 0, viewTimer = 0;
     let hasInitialScan = false, lastTurnContainer = null;
+    let isWinBlurred = false, blurBound = false;
     let observedSet = new WeakSet(), lastIntersectingMap = new WeakMap();
     const trackedNodes = new Set(), offscreenNodes = new Set(), histNodes = new Set();
+    const readStreaming = () => isFn(o.isStreaming) ? o.isStreaming() : ga(doc?.documentElement, ATTR_STREAM_ACTIVE) === '1';
+
+    function syncBlurState() {
+      const rootEl = doc?.documentElement;
+      if (!rootEl || state.status !== 'active') return;
+      state.winBlurred = Boolean(doc.hidden || ga(rootEl, ATTR_WIN_BLUR) === '1' || isWinBlurred);
+      const paused = state.winBlurred && (state.performanceMode === 'performance' || ga(rootEl, ATTR_PERF_MODE) === 'performance');
+      if (paused) { if (ga(rootEl, ATTR_BLUR) !== '1') sa(rootEl, ATTR_BLUR, '1'); }
+      else if (ga(rootEl, ATTR_BLUR) !== null) ra(rootEl, ATTR_BLUR);
+    }
+    const onWinBlur = () => { isWinBlurred = true; syncBlurState(); };
+    const onWinFocus = () => { isWinBlurred = false; syncBlurState(); };
+    const onDocVis = () => { syncBlurState(); };
+    function toggleBlurListeners(on) {
+      const method = on ? 'addEventListener' : 'removeEventListener';
+      win?.[method]?.('blur', onWinBlur); win?.[method]?.('focus', onWinFocus);
+      doc?.[method]?.('visibilitychange', onDocVis);
+    }
 
     function ensureStyleTag() {
       if (!doc || !isFn(doc.getElementById)) return null;
@@ -213,7 +239,7 @@
       let exempt = false;
       if (isOffscreen) {
         if (exemptMemo && exemptMemo.has(el)) exempt = exemptMemo.get(el);
-        else { exempt = isElementExempt(el, doc, turnCtx); if (exemptMemo) exemptMemo.set(el, exempt); }
+        else { exempt = isElementExempt(el, doc, turnCtx, state.streamingActive); if (exemptMemo) exemptMemo.set(el, exempt); }
       }
       if (isOffscreen && !exempt) {
         if (ga(el, ATTR_OFFSCREEN) !== '1') sa(el, ATTR_OFFSCREEN, '1');
@@ -277,7 +303,7 @@
     function syncStreamingState(turnCtxArg = null) {
       if (state.status !== 'active' || !doc) return null;
       const rootEl = doc.documentElement;
-      if (ga(rootEl, ATTR_STREAM_ACTIVE) !== '1') { clearHistMarks(); return null; }
+      if (!readStreaming()) { clearHistMarks(); return null; }
       state.streamingActive = true;
       if (rootEl && ga(rootEl, ATTR_STREAMING) !== '1') sa(rootEl, ATTR_STREAMING, '1');
       const turnCtx = turnCtxArg || resolveTurnContainerAndTurns(doc);
@@ -324,6 +350,7 @@
     function scanNow() {
       if (state.status !== 'active') return getStatus();
       ensureStyleTag();
+      syncBlurState();
       if (doc?.documentElement && ga(doc.documentElement, ATTR_HOST_PERF) !== '1') sa(doc.documentElement, ATTR_HOST_PERF, '1');
       const turnCtx = resolveTurnContainerAndTurns(doc);
       syncStreamingState(turnCtx);
@@ -368,7 +395,7 @@
       const turnCtx = resolveTurnContainerAndTurns(doc);
       const nextContainer = turnCtx.container || turnCtx.convView || null;
       const containerChanged = nextContainer !== lastTurnContainer;
-      if (state.streamingActive || ga(doc.documentElement, ATTR_STREAM_ACTIVE) === '1') syncStreamingState(turnCtx);
+      if (state.streamingActive || readStreaming()) syncStreamingState(turnCtx);
       if (containerChanged) { lastTurnContainer = nextContainer; scanAnimations(turnCtx); return; }
       const obs = ensureIo(), toAdd = new Set(), toRemove = new Set(), toReconcile = new Set();
       let needsStreamResync = false;
@@ -376,6 +403,8 @@
         const m = list[i];
         if (!m) continue;
         if (m.type === 'childList') {
+          // A collapsed control can gain message/code content after its initial render.
+          for (const node of trackedNodes) if (ga(node, 'aria-expanded') === 'false' && node.contains?.(m.target) && !matchesTrackSelector(node)) toRemove.add(node);
           const rem = m.removedNodes, add = m.addedNodes;
           for (let j = 0; rem && j < rem.length; j++) {
             collectAnimInSubtree(rem[j], toRemove);
@@ -390,16 +419,12 @@
           if (state.streamingActive && m.target && (m.target === nextContainer || m.target === turnCtx.convView)) needsStreamResync = true;
         } else if (m.type === 'attributes' && m.target) {
           const tgt = m.target;
-          if (m.attributeName === 'aria-expanded') {
-            if (matchesTrackSelector(tgt)) toAdd.add(tgt);
-            else if (trackedNodes.has(tgt)) toRemove.add(tgt);
-          }
+          if (matchesTrackSelector(tgt)) toAdd.add(tgt);
+          else if (trackedNodes.has(tgt)) toRemove.add(tgt);
           if (trackedNodes.has(tgt)) toReconcile.add(tgt);
-          const desc = qsa(tgt, TRACK_SELECTOR).filter(matchesTrackSelector);
-          for (let j = 0; j < desc.length; j++) {
-            if (trackedNodes.has(desc[j])) toReconcile.add(desc[j]);
-            else if (desc[j] && desc[j].isConnected !== false) toAdd.add(desc[j]);
-          }
+          // Class/role changes often affect large message containers. Reconcile
+          // the small tracked set rather than querying their entire subtree.
+          for (const node of trackedNodes) if (tgt.contains?.(node)) toReconcile.add(node);
           if (state.streamingActive && STREAM_RESYNC_ATTRS.has(m.attributeName)) needsStreamResync = true;
         }
       }
@@ -425,16 +450,18 @@
         try {
           rootMo = new MO(() => {
             if (state.status !== 'active') return;
+            syncBlurState();
             const turnCtx = resolveTurnContainerAndTurns(doc);
             syncStreamingState(turnCtx);
             const nextContainer = turnCtx.container || turnCtx.convView || null;
             if (nextContainer !== lastTurnContainer || !hasInitialScan) { scanAnimations(turnCtx); return; }
             reconcileAllTracked(turnCtx);
           });
-          rootMo.observe(doc.documentElement, { attributes: true, attributeFilter: [ATTR_STREAM_ACTIVE] });
+          rootMo.observe(doc.documentElement, { attributes: true, attributeFilter: [ATTR_STREAM_ACTIVE, ATTR_WIN_BLUR, ATTR_PERF_MODE] });
         } catch { rootMo = null; }
       }
-      const bus = win && win.__agPrismDomBus;
+      if (!blurBound) { blurBound = true; toggleBlurListeners(true); }
+      const bus = o.domBus || (win && win.__agPrismDomBus);
       if (!domBusUnsub && bus && isFn(bus.subscribe)) {
         try {
           domBusUnsub = bus.subscribe('host-perf-accelerator', handleDomBusRecords, {
@@ -451,11 +478,13 @@
       if (rootMo) { try { rootMo.disconnect?.(); } catch {} rootMo = null; }
       detachViewObserver();
       if (domBusUnsub) { try { domBusUnsub(); } catch {} domBusUnsub = null; }
+      if (blurBound) { blurBound = false; toggleBlurListeners(false); }
     }
 
     function destroy() {
       if (state.status === 'destroyed') return getStatus();
       state.status = 'destroyed';
+      isWinBlurred = false; state.winBlurred = false;
       detachObservers();
       for (const node of offscreenNodes) ra(node, ATTR_OFFSCREEN);
       for (const node of trackedNodes) ra(node, ATTR_OFFSCREEN);
@@ -467,7 +496,7 @@
       clearHistMarks();
       for (const node of qsa(doc, `[${ATTR_OFFSCREEN}]`)) ra(node, ATTR_OFFSCREEN);
       try { doc?.getElementById?.(STYLE_ID)?.remove?.(); } catch {}
-      if (doc?.documentElement) { ra(doc.documentElement, ATTR_STREAMING); ra(doc.documentElement, ATTR_HOST_PERF); }
+      if (doc?.documentElement) { ra(doc.documentElement, ATTR_STREAMING); ra(doc.documentElement, ATTR_HOST_PERF); ra(doc.documentElement, ATTR_BLUR); }
       state.observedCount = 0; state.offscreenCount = 0; state.histTurnsCount = 0; state.streamingActive = false;
       return getStatus();
     }
@@ -487,6 +516,7 @@
         status: state.status, motionLevel: state.motionLevel, performanceMode: state.performanceMode,
         observedCount: state.observedCount, offscreenCount: state.offscreenCount,
         histTurnsCount: state.histTurnsCount, streamingActive: state.streamingActive,
+        winBlurred: state.winBlurred,
       };
     }
 

@@ -12,6 +12,7 @@ import type { PrismSettings } from '../../shared/schema.ts'
 import type { PrismLocaleCode } from '../../shared/i18n.ts'
 import { callPrismApi, findComposerInput } from './prism-api.ts'
 import { readContextPressure, type TelemetryContextPressure } from './telemetry-core.ts'
+import { createNativePerformanceDomBus } from './native-performance-dom.ts'
 
 export interface NativeDraftContext {
   sessionId: string
@@ -36,6 +37,7 @@ export class NativeAdaptation {
   private focus: ReturnType<typeof strict.mountStrictInputFocus> | undefined
   private performance: ReturnType<typeof perf.mountHostPerfAccelerator> | undefined
   private media: ReturnType<typeof media.mountHostMediaReclaim> | undefined
+  private performanceDom: ReturnType<typeof createNativePerformanceDomBus> | undefined
   private context: ReturnType<typeof guard.createContextGuardController> | undefined
   private prompt: ReturnType<typeof enhancer.createRuntime> | undefined
   private readonly pending = new Set<AbortController>()
@@ -68,10 +70,15 @@ export class NativeAdaptation {
     if (settings.enabled && settings.strictInputFocus === 'on') this.focus ??= strict.mountStrictInputFocus({ doc, win })
     else { this.focus?.destroy(); this.focus = undefined }
     if (settings.enabled && settings.hostPerf === 'on') {
-      this.performance ??= perf.mountHostPerfAccelerator({ doc, root: win, config: settings })
-      this.performance.sync(settings)
-      this.media ??= media.mountHostMediaReclaim({ doc, root: win, config: settings })
-    } else { this.performance?.destroy(); this.performance = undefined; this.media?.destroy(); this.media = undefined }
+      const domBus = this.performanceDom ??= createNativePerformanceDomBus(doc, win)
+      if (this.performance) this.performance.sync(settings)
+      else this.performance = perf.mountHostPerfAccelerator({ doc, root: win, config: settings, domBus,
+        isStreaming: () => this.options.read()?.running === true })
+      this.media ??= media.mountHostMediaReclaim({ doc, root: win, config: settings, domBus })
+    } else {
+      this.performance?.destroy(); this.performance = undefined; this.media?.destroy(); this.media = undefined
+      this.performanceDom?.dispose(); this.performanceDom = undefined
+    }
     if (settings.enabled && settings.contextGuard === 'on') {
       this.context ??= guard.createContextGuardController({ doc, win, lang: locale, compactThreshold: settings.compactThreshold,
         getSessionId: () => this.options.read()?.sessionId || 'native-unavailable', authoritativeSnapshot: true,
@@ -147,6 +154,7 @@ export class NativeAdaptation {
   }
   destroy(): void {
     this.destroyed = true; this.focus?.destroy(); this.performance?.destroy(); this.media?.destroy(); this.context?.destroy(); this.prompt?.destroy()
+    this.performanceDom?.dispose(); this.performanceDom = undefined
     clearTimeout(this.refreshTimer)
     for (const request of this.pending) request.abort(); this.pending.clear()
     this.options.win.removeEventListener('dsh:prism:enhancer-changed', this.refreshPrompt)
