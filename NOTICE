@@ -176,3 +176,11 @@ Source pin: 264a4d1fbe5298734c4f0ed73a3944fe7a606d24, RMvdesi/obsidian-prism.
   local revision hashes and authenticated native editor/polling are adapter additions.
 All retained files preserve GPL-3.0-only attribution; the complete Antigravity runtime,
 DLC/Dock/archive infrastructure is not included. Published v0.0.6 assets are unchanged.
+
+2026-12-07 v0.0.9 native telemetry correction:
+- Read the installed Harness top-level contextPressure.contextWindow before the
+  legacy sampledContext shape; share validated capacity/usage between the ring,
+  physical whale bottle and optional context guard. No default capacity is added.
+- Read the last recorded model from native modelSelection.lastUsed.
+- Extend native-projection, live capacity transition and installed-host checks.
+The retained upstream liquid solver, whale artwork and optical algorithms are unchanged.

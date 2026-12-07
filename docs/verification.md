@@ -1,5 +1,27 @@
 # Verification record
 
+## v0.0.9 release validation — December 7, 2026
+
+The release passes **794 tests in 93 files**, core typecheck, build and package /
+documentation verification. The accepted tarball is **1,773,412 bytes**, SHA-256
+`37e98c21bec6b88dd2338b0370c78abd40d414f71b1943328eed4ec7e0c2a5f9`.
+The native manager upgrades an isolated profile from v0.0.8 to v0.0.9 without
+changing its configuration file. All **24 installed files** match the accepted
+archive byte for byte. The final package passes **19 native smoke**, **6 native
+telemetry** and **9 native runtime** checks with zero page errors; **7 Chromium
+rendering checks** also pass. Exact existing-chat canvas/snapshot continuity,
+visible blurred-window pets and the original seasonal renderer remain verified.
+
+Evidence is retained under `.artifacts/release-v009/`. The target is Windows /
+Harness `0.2.2-rc.5`; this release does not repeat the historical Explorer OLE
+or macOS/Linux native desktop matrices. See [release notes](releases/v0.0.9.md).
+
+### 中文说明
+
+v0.0.9 发布包通过 794 项测试、7 项浏览器渲染及 34 项原生安装检查。原生管理器从
+v0.0.8 升级后配置文件保持一致，24 个安装文件与发布包逐字节相同。真实会话投影下
+圆环、水位和采样模型正常显示，旧会话光效连续性、可见失焦宠物及原版飘雪继续通过。
+
 ## Context projection correction — December 7, 2026
 
 The installed Harness `0.2.2-rc.5` publishes capacity at

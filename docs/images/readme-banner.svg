@@ -21,7 +21,7 @@
     <g font-family="Segoe UI,Inter,Arial,sans-serif">
       <rect x="62" y="46" width="242" height="29" rx="14.5" fill="#F0F1FB" stroke="#E2E5F4"/>
       <circle cx="79" cy="60.5" r="3.5" fill="#53B7A7"/>
-      <text x="93" y="65" fill="#657497" font-size="11" font-weight="600" letter-spacing="1.1">DSH EDITION · v0.0.8</text>
+      <text x="93" y="65" fill="#657497" font-size="11" font-weight="600" letter-spacing="1.1">DSH EDITION · v0.0.9</text>
       <text x="60" y="150" fill="#172139" font-size="58" font-weight="700" letter-spacing="-2.3">Obsidian Prism</text>
       <text x="63" y="193" fill="#4D5875" font-size="25" font-weight="500" letter-spacing="-.4">A little light. A little company.</text>
       <text x="63" y="230" fill="#76809A" font-size="14">Optical effects and pixel companions for DeepSeek Harness.</text>
