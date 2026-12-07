@@ -1,5 +1,18 @@
 # Verification record
 
+## v0.0.10 release validation — December 7, 2026
+
+The v0.0.10 candidate passes **821 tests in 97 files**, core typecheck, build,
+package verification and archive verification. The 24-file archive includes
+both entries, ten deferred chunks, locales and required notices. SHA-256:
+`271017013bb91b63931ac56afbc2f5732521bca5bd950bb8ff6c1b497a244b37`.
+
+This release includes regression coverage for translation endpoint fallback,
+automatic locale selection, optical geometry invalidation and seasonal snow
+alignment. It does not repeat the installed-host, native desktop, Explorer OLE,
+macOS/Linux or endurance suites during this release pass. Verified compatibility
+target remains Windows / Harness `0.2.2-rc.5`. See [v0.0.10 release notes](releases/v0.0.10.md).
+
 ## v0.0.9 release validation — December 7, 2026
 
 The release passes **794 tests in 93 files**, core typecheck, build and package /

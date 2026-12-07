@@ -13,12 +13,12 @@
 | 原生控制 | 当前供应商的模型、推理等级、项目访问模式，以及原有的文件、终端和浏览器工具。 |
 | 清晰的统计 | 速度、缓存和上下文各有独立卡片，使用真实会话采样；缺少容量时明确说明。 |
 
-## 安装 v0.0.9
+## 安装 v0.0.10
 
-在 **插件 → 添加插件** 中选择已下载的 `.tgz` 或粘贴发布包地址，然后启用 **Prism 主题**。验证使用的宿主为 Harness `0.2.2-rc.5`。 [下载 v0.0.9](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.9)
+在 **插件 → 添加插件** 中选择已下载的 `.tgz` 或粘贴发布包地址，然后启用 **Prism 主题**。验证使用的宿主为 Harness `0.2.2-rc.5`。 [下载 v0.0.10](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.10)
 
 ```powershell
-dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.9.tgz"
+dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.10.tgz"
 ```
 
 Web 版使用 `web` profile。激活方式和重启提示由 Harness 决定。
@@ -29,7 +29,7 @@ Web 版使用 `web` profile。激活方式和重启提示由 Harness 决定。
 
 `failed to import ... lib/index.js` 或 `scandir ... locale` 表示 Harness 正在读取的安装目录缺少这些文件。
 例如报错指向 `Desktop\prism-install\package\package` 时，需要检查实际依赖来源；目录名本身不是损坏证据。
-公开 v0.0.9 包内包含入口、图标、十个延迟模块和两份语言文件，SHA-256 为
+公开 v0.0.9 修复包内包含入口、图标、十个延迟模块和两份语言文件，SHA-256 为
 `37e98c21bec6b88dd2338b0370c78abd40d414f71b1943328eed4ec7e0c2a5f9`。
 
 1. 保留当前 profile、会话、设置及其他插件，在 **插件 → 添加插件** 中直接粘贴下方 `.tgz` 地址。
