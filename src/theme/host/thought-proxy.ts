@@ -1316,9 +1316,35 @@ export class ThoughtProxyService {
     try {
       const headers: Record<string, string> = { Accept: 'application/json' }
       if (apiKey !== '') headers.Authorization = `Bearer ${apiKey}`
-      const res = await this.requestOutbound(`${baseCheck.url}/models`, { method: 'GET', headers, signal: signal ?? null })
+      const modelsUrl = `${baseCheck.url}/models`
+      let res = await this.requestOutbound(modelsUrl, { method: 'GET', headers, signal: signal ?? null })
+      let originalNotFoundSnippet: string | undefined
+      const hasBareOrigin = (() => {
+        try { return new URL(baseCheck.url).pathname.replace(/\/+$/, '') === '' }
+        catch { return false }
+      })()
+      if (res.status === 404 && hasBareOrigin) {
+        try { originalNotFoundSnippet = await readResponseTextBounded(res, 4096, signal) }
+        catch (error) {
+          if (isCancelled(error, signal)) throw error
+          originalNotFoundSnippet = ''
+        }
+        signal?.throwIfAborted()
+        const versionedModelsUrl = `${baseCheck.url}/v1/models`
+        try {
+          const fallback = await this.requestOutbound(versionedModelsUrl, { method: 'GET', headers, signal: signal ?? null })
+          if (fallback.ok) { res = fallback; originalNotFoundSnippet = undefined }
+          else {
+            try { await readResponseTextBounded(fallback, 4096, signal) }
+            catch (error) { if (isCancelled(error, signal)) throw error }
+          }
+        } catch (error) {
+          if (isCancelled(error, signal)) throw error
+          // Keep the original 404 response as the most useful diagnostic when the optional probe fails.
+        }
+      }
       if (!res.ok) {
-        const snippet = await readResponseTextBounded(res, 4096, signal)
+        const snippet = originalNotFoundSnippet ?? await readResponseTextBounded(res, 4096, signal)
         return { ok: false, error: redactWithKeys(`HTTP ${String(res.status)}: ${snippet}`, [apiKey]) }
       }
       const text = await readResponseTextBounded(res, 512 * 1024, signal)

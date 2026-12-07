@@ -170,7 +170,7 @@ html[data-ag-cs-style][data-ag-prism-native] .ag-cs-mascot-stage { z-index: 1000
    Composer menus are portal-owned and retain their higher shell layer. */
 html[data-ag-cs-style][data-ag-prism-native] [data-prism-tail-slot] { z-index: 10; }
 .prism-seasonal-overlay { position: absolute; inset: 0; z-index: 2; pointer-events: none !important; contain: layout; }
-.prism-seasonal-overlay > canvas { position: absolute; left: -16px; top: -101px; display: block; pointer-events: none !important; }
+.prism-seasonal-overlay > canvas { position: absolute; left: -16px; top: -100px; display: block; pointer-events: none !important; }
 /* Raise the existing playground's stacking context only for composer popups.
    Pet transforms and physics stay untouched; transparent stage space passes clicks through. */
 html[data-ag-cs-style][data-ag-prism-native]:has([data-prism-trigger-menu]) [data-composer-seat] .ag-cs-mascot-stage[data-ag-mascot-peek="1"] { z-index: 1000 !important; opacity: 1; }

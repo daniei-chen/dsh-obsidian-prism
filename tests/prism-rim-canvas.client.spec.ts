@@ -36,6 +36,66 @@ describe('ui-prism cursor-reactive prism rim canvas', () => {
     expect(teardown).toHaveBeenCalledTimes(1)
   })
 
+  it('re-measures the composer after a sibling sidebar layout transition', () => {
+    const observed = new Set<Element>()
+    const frameQueue: FrameRequestCallback[] = []
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(_callback: ResizeObserverCallback) {}
+      observe(element: Element) { observed.add(element) }
+      unobserve(element: Element) { observed.delete(element) }
+      disconnect() { observed.clear() }
+    })
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => { frameQueue.push(callback); return frameQueue.length })
+    vi.stubGlobal('cancelAnimationFrame', () => undefined)
+    document.documentElement.setAttribute('data-ag-cs-motion', 'ultra')
+    document.documentElement.setAttribute('data-ag-cs-perf-mode', 'balanced')
+    document.body.innerHTML = '<aside data-sidebar-root></aside><main data-prism-center-column><section data-conversation-content><div class="surface-composer-card" data-ag-cs-prism-box="1"></div></section></main>'
+    const sidebar = document.querySelector('[data-sidebar-root]')!
+    const center = document.querySelector('[data-prism-center-column]')!
+    const card = document.querySelector<HTMLElement>('[data-ag-cs-prism-box]')!
+    let left = 200
+    const readRect = vi.fn(() => new DOMRect(left, 20, 300, 80))
+    card.getBoundingClientRect = readRect
+
+    const controller = upstreamRimModule.createPrismRimCanvasController({
+      isDestroyed: () => false,
+      isDarkTheme: () => false,
+      motionReduced: () => false,
+      getMinFrameGapMs: () => 0,
+      getAmbientIntensity: () => 1,
+      getAccentTone: () => 'follow',
+      canMountRealCanvas: () => false,
+      setAttrIfChanged: (element: Element, name: string, value: string) => element.setAttribute(name, value),
+      runGuardedMut: (callback: () => void) => callback(),
+      getActiveCrystalTrack: () => null,
+      setCrystalPointerClient: () => undefined,
+      onPointerActivity: () => undefined,
+      onComposerRimUpdate: () => undefined,
+    })
+    const flushFrame = () => frameQueue.shift()?.(performance.now())
+    try {
+      controller.rescanNow()
+      expect(observed.has(sidebar)).toBe(true)
+      expect(observed.has(center)).toBe(true)
+
+      controller.onPointerMove(new MouseEvent('pointermove', { bubbles: true, clientX: 250, clientY: 40 }))
+      flushFrame()
+      readRect.mockClear()
+      left = 500
+      const transition = new Event('transitionend', { bubbles: true })
+      Object.defineProperty(transition, 'propertyName', { value: 'transform' })
+      sidebar.dispatchEvent(transition)
+      flushFrame()
+
+      expect(readRect).toHaveBeenCalled()
+    } finally {
+      controller.teardown()
+      document.body.replaceChildren()
+      document.documentElement.removeAttribute('data-ag-cs-motion')
+      document.documentElement.removeAttribute('data-ag-cs-perf-mode')
+    }
+  })
+
   it('resolves palette and accent rim stops for dark and light schemes', () => {
     expect(resolveRimStops('obsidian', 'follow', 'dark').length).toBeGreaterThan(2)
     expect(resolveRimStops('warm', 'follow', 'light')[0]?.[1]).toBe('#9A3412')

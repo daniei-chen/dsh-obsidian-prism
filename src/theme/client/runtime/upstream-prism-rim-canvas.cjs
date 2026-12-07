@@ -339,10 +339,15 @@
     };
 
     const busOf = () => { const w = winOf(); return G.__agDomBus || G.__agPrismDomBus || w?.__agDomBus || w?.__agPrismDomBus || null; };
-    const szOffs = new Map(), visOffs = new Map();
+    const szOffs = new Map(), layoutOffs = new Map(), visOffs = new Map();
+    const layoutObserved = new Set();
+    const LAYOUT_SEL = [
+      '[data-testid="sidebar-split"] > div:first-child', '[data-testid="aux-pane-split"]', '.agy-sheet',
+      '[data-sidebar-root]', '[data-prism-center-column]', '[data-prism-right-chrome]',
+    ].join(',');
     const onResize = () => {
       pDirty = true; rectAt = 0; rstBr();
-      if (!isDestroyed() && !prismRaf && isFn(G.requestAnimationFrame) && hasLitRim()) wake();
+      if (!isDestroyed() && !prismRaf && isFn(G.requestAnimationFrame) && (hasLitRim() || ptrIn())) wake();
     };
     const ensureRo = () => {
       if (busOf()?.observeSize) return null;
@@ -469,6 +474,31 @@
         if (trk) nextO = mkEntry(trk, oRect, orchE?.box === trk ? orchE : null, 0, 999, false, false);
         for (const [oldEl, off] of [...szOffs]) if (!nextObs.has(oldEl)) { T(off); szOffs.delete(oldEl); }
         if (ro) for (const oldEl of [...obsSet]) if (!nextObs.has(oldEl)) unobs(ro, obsSet, oldEl);
+
+        // Upstream layout-container invalidation covers panels that translate a
+        // centered composer without changing the composer node's own size.
+        const nextLayout = new Set();
+        const addLayout = (el) => {
+          if (el && el.isConnected !== false && !nextObs.has(el)) nextLayout.add(el);
+        };
+        try { qsa(LAYOUT_SEL).forEach(addLayout); } catch {}
+        for (const box of nextObs) {
+          try {
+            addLayout(box.parentElement);
+            addLayout(box.closest?.('[data-tiling-pane]'));
+            addLayout(box.closest?.('[data-testid="conversation-view"], [data-conversation-content], [data-prism-conversation-surface]'));
+          } catch {}
+        }
+        const layoutBus = busOf();
+        for (const el of nextLayout) {
+          if (layoutBus?.observeSize) {
+            if (!layoutOffs.has(el)) T(() => layoutOffs.set(el, layoutBus.observeSize(el, onResize)));
+          } else if (ro && !layoutObserved.has(el)) {
+            T(() => { ro.observe(el); layoutObserved.add(el); });
+          }
+        }
+        for (const [oldEl, off] of [...layoutOffs]) if (!nextLayout.has(oldEl)) { T(off); layoutOffs.delete(oldEl); }
+        if (ro) for (const oldEl of [...layoutObserved]) if (!nextLayout.has(oldEl)) unobs(ro, layoutObserved, oldEl);
         prOrp();
       });
       pBoxes = next; orchE = nextO; pDirty = false; cacheAt = now;
@@ -587,7 +617,9 @@
       const t = !isDestroyed() && ev?.target, d = getDoc();
       if (isRootT(t, d, null) || (t.nodeType !== undefined && t.nodeType !== 1)) return;
       const hit = (b) => !!(b && (b === t || ancOf(t, b) || ancOf(b, t)));
-      if (!pBoxes.some((e) => hit(e?.box)) && !hit(orchE?.box)) return;
+      const layoutHit = [...layoutOffs.keys(), ...layoutObserved].some((el) =>
+        !dis(el) && (el === t || ancOf(t, el) || ancOf(el, t)))
+      if (!pBoxes.some((e) => hit(e?.box)) && !hit(orchE?.box) && !layoutHit) return;
       rectAt = 0; pDirty = true; wake();
     };
     const bindEv = (m) => {
@@ -646,8 +678,9 @@
       clrRaf(); emitComp(null); bindEv('removeEventListener'); shrinkRims(1); trkCvs.clear();
       sbT = null; sbAt = 0; rectAt = 0;
       clrOffs(szOffs);
+      clrOffs(layoutOffs);
       if (boxRo) { T(() => boxRo.disconnect()); boxRo = null; }
-      obsSet.clear();
+      obsSet.clear(); layoutObserved.clear();
       clrOffs(visOffs);
       if (spIoI) { T(() => spIoI.disconnect()); spIoI = null; }
       spObs.clear(); spVis.clear();

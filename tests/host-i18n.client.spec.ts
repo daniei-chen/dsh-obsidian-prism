@@ -174,6 +174,48 @@ describe('ui-prism non-invasive host UI zh-CN localization', () => {
     Object.defineProperty(navigator, 'language', { value: 'en-US', configurable: true })
   })
 
+  it('follows the upstream automatic locale priority and ignores auto-valued hints', () => {
+    const previousLanguage = Object.getOwnPropertyDescriptor(navigator, 'language')
+    const previousLanguages = Object.getOwnPropertyDescriptor(navigator, 'languages')
+    const previousHtmlLang = document.documentElement.lang
+    const previousDataLang = document.documentElement.getAttribute('data-ag-cs-lang')
+    try {
+      Object.defineProperty(navigator, 'language', { value: 'en-US', configurable: true })
+      Object.defineProperty(navigator, 'languages', { value: ['fr-FR'], configurable: true })
+      document.documentElement.lang = 'en-US'
+      document.documentElement.setAttribute('data-ag-cs-lang', 'zh-CN')
+
+      const selected = new HostI18nRuntime(document)
+      lifetimeFixtures.push(selected)
+      selected.configure('auto', 'auto')
+      expect(selected.isActive()).toBe(true)
+
+      document.documentElement.setAttribute('data-ag-cs-lang', 'auto')
+      const browserFirst = new HostI18nRuntime(document)
+      lifetimeFixtures.push(browserFirst)
+      browserFirst.configure('auto')
+      expect(browserFirst.isActive()).toBe(false)
+
+      Object.defineProperty(navigator, 'language', { value: '', configurable: true })
+      Object.defineProperty(navigator, 'languages', { value: ['zh-TW'], configurable: true })
+      const preferred = new HostI18nRuntime(document)
+      lifetimeFixtures.push(preferred)
+      preferred.configure('auto')
+      expect(preferred.isActive()).toBe(true)
+
+      const explicitHostLocale = new HostI18nRuntime(document)
+      lifetimeFixtures.push(explicitHostLocale)
+      explicitHostLocale.configure('auto', 'en-US')
+      expect(explicitHostLocale.isActive()).toBe(false)
+    } finally {
+      if (previousLanguage) Object.defineProperty(navigator, 'language', previousLanguage)
+      if (previousLanguages) Object.defineProperty(navigator, 'languages', previousLanguages)
+      document.documentElement.lang = previousHtmlLang
+      if (previousDataLang === null) document.documentElement.removeAttribute('data-ag-cs-lang')
+      else document.documentElement.setAttribute('data-ag-cs-lang', previousDataLang)
+    }
+  })
+
   it('handles attribute conflicts, off mode, and ignored subtrees', async () => {
     const btn = document.createElement('button')
     btn.textContent = 'Close'

@@ -428,11 +428,15 @@ export class HostI18nRuntime {
   }
 
   private isZhHost(hostLocale?: string): boolean {
-    if (hostLocale !== undefined) {
-      return hostLocale.toLowerCase().startsWith('zh')
+    const docLocale = this.doc?.documentElement?.getAttribute('data-ag-cs-lang') ?? ''
+    const navLanguage = typeof navigator !== 'undefined' ? navigator.language : ''
+    const navPreferredLanguage = typeof navigator !== 'undefined' ? navigator.languages?.[0] ?? '' : ''
+    const htmlLocale = this.doc?.documentElement?.lang ?? ''
+    for (const candidate of [hostLocale, docLocale, navLanguage, navPreferredLanguage, htmlLocale]) {
+      const normalized = candidate?.trim().toLowerCase().replace(/_/g, '-')
+      if (normalized && normalized !== 'auto') return normalized === 'zh' || normalized.startsWith('zh-')
     }
-    const navLang = typeof navigator !== 'undefined' ? navigator.language : ''
-    return navLang.toLowerCase().startsWith('zh')
+    return false
   }
 
   private hasExternalMarker(): boolean {

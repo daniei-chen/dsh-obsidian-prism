@@ -457,9 +457,9 @@
   ],
   "audit": {
     "date": "2026-12-07",
-    "reviewedThroughCommit": "d6c4d93f2dfc1dbb1ece0c7f18869b495389a1d5",
-    "subsequentCommitsReviewed": 23,
-    "subsequentChanges": "The beta.5 configuration blob remains unchanged. Portable changes cover native history-navigation cancellation, bounded translation and usage caches, detached-node cleanup, viewport animation scheduling, non-destructive async decode hints for large static images and idle optical backing-store release. Native session/draft/archive/pane ownership is preserved; Antigravity process, archive and Dock contracts remain host-specific.",
+    "reviewedThroughCommit": "73d442944d011e66c1d38f310cf443240d78f92c",
+    "subsequentCommitsReviewed": 21,
+    "subsequentChanges": "The beta.5 81-key configuration blob remains unchanged. Compared through beta.9, portable changes preserve custom translation API paths and add a bare-origin /v1/models fallback only after /models returns 404, prioritize explicit/browser locale before the HTML lang fallback, invalidate optical geometry when native sidebar or side-pane containers move, and calibrate the seasonal ridge to a four-pixel composer offset. Prior session-switch cancellation, bounded caches, detached-node cleanup, viewport animation scheduling, safe async image decoding and idle backing-store release remain covered. Native session/draft/archive/pane ownership is preserved; Antigravity process, archive and Dock contracts remain host-specific.",
     "nativeTarget": "DeepSeek Harness 0.2.2-rc.5",
     "upstreamKeys": 81,
     "unresolvedPortableKeys": [],

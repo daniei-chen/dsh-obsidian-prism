@@ -75,6 +75,11 @@ describe('original Antigravity seasonal renderer and Harness lifetime', () => {
     expect(createHash('sha256').update(renderer).digest('hex')).toBe('2d1a59abcd57a9c58b6ee734d474d543efdc27b437d55ac66aa3f5094f5a7356')
   })
 
+  it('uses the upstream-calibrated four-pixel snow ridge offset at the composer edge', () => {
+    const css = readFileSync(resolve(import.meta.dirname, '../src/native-layout.css'), 'utf8')
+    expect(css).toContain('.prism-seasonal-overlay > canvas { position: absolute; left: -16px; top: -100px;')
+  })
+
   it.each([
     [new Date(2026, 10, 30), false], [new Date(2026, 11, 1), true], [new Date(2026, 11, 31), true],
     [new Date(2027, 0, 1, 23, 59), true], [new Date(2027, 0, 2), false], [new Date(2027, 11, 1), false],
