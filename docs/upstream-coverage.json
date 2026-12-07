@@ -204,11 +204,14 @@
       "implementation": [
         "src/theme/client/runtime/native-periodic.ts",
         "src/theme/client/runtime/native-periodic-2d.ts",
-        "src/theme/client/runtime/effort-menu-bridge.ts"
+        "src/theme/client/runtime/effort-menu-bridge.ts",
+        "src/theme/client/runtime/model-glyphs.ts",
+        "src/theme/client/ui/native-model.css"
       ],
       "evidence": [
         "tests/native-adaptation.mjs",
-        "tests/native-periodic.client.spec.ts"
+        "tests/native-periodic.client.spec.ts",
+        "tests/native-effort-color.client.spec.ts"
       ],
       "note": "Original 2D/3D views over the native catalog. Legacy on migrates to 3D; unsupported Antigravity orchestrator routing is not fabricated."
     },
@@ -240,6 +243,7 @@
       ],
       "evidence": [
         "tests/native-controls.mjs",
+        "tests/companion-baseline.browser.mjs",
         "tests/native-smoke.mjs",
         "tests/native-dsbot.mjs"
       ],
@@ -452,10 +456,10 @@
     }
   ],
   "audit": {
-    "date": "2026-12-06",
-    "reviewedThroughCommit": "fb2484d6556ddea1c5e876f673efd28c319046fd",
-    "subsequentCommitsReviewed": 4,
-    "subsequentChanges": "Compiler serialization, Antigravity Dock bridges/property parser, test hardening and documentation only; neither the 81-key configuration nor the retained plugin runtime modules changed.",
+    "date": "2026-12-07",
+    "reviewedThroughCommit": "d6c4d93f2dfc1dbb1ece0c7f18869b495389a1d5",
+    "subsequentCommitsReviewed": 23,
+    "subsequentChanges": "The beta.5 configuration blob remains unchanged. Portable changes cover native history-navigation cancellation, bounded translation and usage caches, detached-node cleanup, viewport animation scheduling, non-destructive async decode hints for large static images and idle optical backing-store release. Native session/draft/archive/pane ownership is preserved; Antigravity process, archive and Dock contracts remain host-specific.",
     "nativeTarget": "DeepSeek Harness 0.2.2-rc.5",
     "upstreamKeys": 81,
     "unresolvedPortableKeys": [],

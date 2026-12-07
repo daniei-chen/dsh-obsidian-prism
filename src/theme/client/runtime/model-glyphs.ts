@@ -297,6 +297,7 @@ export class ModelGlyphController {
   private domSubscription: PrismDomSubscription | null = null
   private destroyed = false
   private modelState: ModelBridgeSnapshot | null = null
+  private effortLabels = new Set<HTMLElement>()
 
   private readonly onEvent = (event: Event): void => {
     const detail = (event as CustomEvent<ModelBridgeSnapshot | null | undefined>).detail
@@ -325,6 +326,7 @@ export class ModelGlyphController {
       const subscribe = this.observeDom ?? createPrismDomObserver(this.doc).subscribe
       this.domSubscription = subscribe([{ target: this.doc.body, options: {
         childList: true,
+        characterData: true,
         subtree: true,
         attributes: true,
         attributeFilter: ['data-model-id', 'data-provider-id', 'data-effort-id', 'data-selected', 'data-model-selector-pane'],
@@ -383,6 +385,16 @@ export class ModelGlyphController {
         '[data-model-selector-root] button[data-testid="model-selector-trigger"]',
       )
     for (const btn of triggers) {
+      // Harness keeps effort in a separate, React-owned caption. Decorate that
+      // existing node; never replace its text, selection behavior or focus owner.
+      const nativeLabel = btn.querySelector('[data-provider-id][data-model-id]')?.parentElement
+      const effortLabel = btn.querySelector('[data-model-effort]') ?? nativeLabel?.nextElementSibling
+      const effortText = effortLabel?.textContent?.trim() ?? ''
+      if (effortLabel instanceof HTMLElement && effortLabel.tagName === 'SPAN' && effortText) {
+        const tier = parseModelBrandAndTier('', effortText).tier
+        if (effortLabel.getAttribute('data-prism-effort-tier') !== tier) effortLabel.setAttribute('data-prism-effort-tier', tier)
+        this.effortLabels.add(effortLabel)
+      }
       // Native catalog marks remain available when Prism is disabled.
       if (btn.querySelector('[data-model-brand-icon]') !== null) {
         btn.querySelector(':scope > .ag-cs-model-glyph')?.remove()
@@ -431,6 +443,10 @@ export class ModelGlyphController {
           }
         }
       }
+    }
+
+    for (const label of this.effortLabels) {
+      if (!label.isConnected) { label.removeAttribute('data-prism-effort-tier'); this.effortLabels.delete(label) }
     }
 
     const rows = this.doc.querySelectorAll<HTMLElement>(
@@ -516,5 +532,7 @@ export class ModelGlyphController {
     for (const el of this.doc.querySelectorAll('.ag-cs-model-glyph')) {
       el.remove()
     }
+    for (const label of this.effortLabels) label.removeAttribute('data-prism-effort-tier')
+    this.effortLabels.clear()
   }
 }

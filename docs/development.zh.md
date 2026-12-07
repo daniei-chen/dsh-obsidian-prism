@@ -101,6 +101,10 @@ controls 和 scroll 脚本需要下方长代码样本生成的合成会话，标
 
 ## 发版
 
+`pnpm run test:browser:pets` 按实际脚底像素检查四只主宠和三只迷你宠物，覆盖
+100/125/150/200% 缩放、桌面与 390px 宽度，以及静止、趴下、睡眠、叠放、抛起和落地。
+截图与坐标证据保存在 `.artifacts/companion-baseline`。
+
 保持 `package.json`、`src/theme/shared/prism-release.ts` 和语言描述中的版本一致。构建和验证通过后，生成 `dsh-obsidian-prism-<version>.tgz` 并在 GitHub Release 附上 SHA-256 校验文件。包名、资源文件名与下载地址格式共同构成持续升级渠道。已发布的发行版和标签保持不变，后续源码维护先进入 `main`，随下一版本发布。
 
 新增验收：`test:native:runtime` 验证原版增强/还原/冲突、焦点、上下文保护及不发送模型请求的可编辑重开摘要；`test:native:power` 验证模拟电池状态；`test:native:custom-css` 验证实际样式、热更新和冲突。`test:native:desktop-attachments` 在 Windows 独立桌面配置开启防抢焦点功能后运行真实资源管理器拖拽，覆盖八种组合及引用草稿的切换和整次重启恢复。不要与日常应用共用配置。

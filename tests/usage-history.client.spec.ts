@@ -47,6 +47,22 @@ function setup(options: {
 afterEach(() => { localStorage.clear(); vi.restoreAllMocks() })
 
 describe('usage history progress and complete pagination', () => {
+  it('keeps main-chat usage in the bounded persistent cache when newer subagent sessions overflow it', async () => {
+    const items = Array.from({ length: 603 }, (_, index) => ({ ...summary(0),
+      sessionId: index === 0 ? 'main-chat' : `subagent-${index}`, updatedAt: now + index,
+      ...index === 0 ? {} : { origin: 'subagent' as const, parentSessionId: 'main-chat' },
+    }))
+    const { collector } = setup({ list: async () => ok({ items }), history: async () => ok({ events: [], hasMore: false }) })
+    try {
+      await collector.refresh()
+      const saved = JSON.parse(localStorage.getItem(USAGE_CACHE_STORAGE_KEY)!)
+      expect(Object.keys(saved)).toHaveLength(600)
+      expect(saved['main-chat']).toMatchObject({ subagent: false })
+      expect(saved['subagent-1']).toBeUndefined()
+      expect(saved['subagent-602']).toMatchObject({ subagent: true })
+      expect(collector.getSnapshot().records).toHaveLength(603)
+    } finally { collector.destroy() }
+  })
   it.each(['lagging', 'missing'] as const)('rotates %s list-watermark probes behind sessions not yet attempted', async (watermark) => {
     const items = Array.from({ length: 31 }, (_, index) => ({ ...summary(0),
       sessionId: `session-${index}`, updatedAt: now - index,

@@ -129,6 +129,11 @@ focus behavior or a cross-device performance guarantee.
 
 ## Release
 
+`pnpm run test:browser:pets` measures the painted feet of all four main and three
+miniature companions at 100/125/150/200% device scale and desktop/390px widths,
+including resting poses, original stacking, toss and landing. Screenshots and
+coordinate evidence stay in `.artifacts/companion-baseline`.
+
 Keep `package.json`, `src/theme/shared/prism-release.ts` and the locale descriptions aligned. Build and test before creating `dsh-obsidian-prism-<version>.tgz`; include its SHA-256 checksum in the GitHub Release. The package name, asset filename and release URL pattern are the persistent upgrade channel. A published release and its tag are immutable; later source maintenance stays on `main` until the next version.
 
 Additional acceptance: `test:native:runtime` exercises original enhancement/restore/conflict, focus, context safeguards and editable clean-restart briefs without model requests; `test:native:power` uses deterministic battery signals; `test:native:custom-css` checks actual styling, hot reload and conflicts. `test:native:desktop-attachments` enables strict input focus and performs eight real Explorer OLE drops plus route/restart reference-draft recovery in an isolated Windows desktop profile. Never share its profile with the daily application.

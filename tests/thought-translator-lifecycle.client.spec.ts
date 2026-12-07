@@ -42,6 +42,29 @@ function translated(block: HTMLElement): string | null {
 }
 
 describe('ThoughtTranslatorController request lifetimes', () => {
+  it('releases detached title nodes and cancels queued translations for removed conversations', async () => {
+    const requests = deferredTranslations()
+    const row = document.createElement('div')
+    row.setAttribute('data-row-key', 'session:old')
+    row.innerHTML = '<span></span><span>Original title</span><span>1H</span>'
+    document.body.appendChild(row)
+    const ctrl = start({ translateTitles: true })
+    requests[0]!.succeed('Translated title')
+    await vi.advanceTimersByTimeAsync(0)
+    const title = row.children[1]!
+    expect(title.textContent).toBe('Translated title')
+    row.remove(); ctrl.scanNow()
+    expect(title.textContent).toBe('Original title')
+    expect(title.hasAttribute('data-ag-prism-label-key')).toBe(false)
+
+    const blocks = ['first', 'second', 'third', 'removed-while-queued'].map(text => thought(text))
+    ctrl.scanNow()
+    expect(requests).toHaveLength(4)
+    blocks[3]!.remove(); ctrl.scanNow()
+    for (const request of requests.slice(1)) request.succeed(`Translated ${request.body.text}`)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(requests.some(request => request.body.text === 'removed-while-queued')).toBe(false)
+  })
   let controller: ThoughtTranslatorController | undefined
 
   function start(config: Partial<ThoughtTranslatorConfig> = {}): ThoughtTranslatorController {

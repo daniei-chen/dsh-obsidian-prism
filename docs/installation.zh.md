@@ -23,6 +23,33 @@ dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.9.tgz"
 
 Web 版使用 `web` profile。激活方式和重启提示由 Harness 决定。
 
+<a id="missing-package-files"></a>
+
+## `ENOENT` / 缺少入口或语言文件
+
+`failed to import ... lib/index.js` 或 `scandir ... locale` 表示 Harness 正在读取的安装目录缺少这些文件。
+例如报错指向 `Desktop\prism-install\package\package` 时，需要检查实际依赖来源；目录名本身不是损坏证据。
+公开 v0.0.9 包内包含入口、图标、十个延迟模块和两份语言文件，SHA-256 为
+`37e98c21bec6b88dd2338b0370c78abd40d414f71b1943328eed4ec7e0c2a5f9`。
+
+1. 保留当前 profile、会话、设置及其他插件，在 **插件 → 添加插件** 中直接粘贴下方 `.tgz` 地址。
+2. 安装完成后启用 **Prism 主题**。如果启动失败或仍显示旧路径，**完全退出 Harness（包括托盘进程）再重新打开**；只刷新网页不能保证清除宿主模块缓存。
+3. 确认插件页显示 **Prism 主题 / 0.0.9**，原来的缺文件诊断消失。不要继续从不完整的解压目录加载。
+
+```text
+https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.9/dsh-obsidian-prism-0.0.9.tgz
+```
+
+也可通过 Harness 自带的 CLI 修复同一桌面 profile 的依赖来源：
+
+```powershell
+dsh plugin --profile desktop add "https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.9/dsh-obsidian-prism-0.0.9.tgz"
+```
+
+随后完整重启。以上流程已覆盖全新安装、缺少文件的本地目录覆盖修复和冷重启，24 个安装文件与公开包逐字节一致。
+这证明该恢复方法可用；第三方机器为何最初指向那个目录，仍需其 profile 依赖清单和安装日志确认。
+反馈时提供 Harness 版本、安装步骤、报错全文及原生安装日志即可；不要提供 API Key 或整个凭证文件。
+
 ## 设置与升级
 
 **设置 → Prism 主题** 提供配色、动效、字体和伙伴选项。升级卡位于此详情页顶部，也可在主题设置中打开。两个入口在进入时自动检查 GitHub 新版。发现新版后点击 **安装更新**，Harness 在当前 profile 原地安装，沿用已有设置。本地 `.tgz` 和 GitHub 发行包使用相同的升级路径。

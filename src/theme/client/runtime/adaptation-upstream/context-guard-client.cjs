@@ -83,10 +83,11 @@
 
     let cfg = { enabled: options.enabled !== undefined ? Boolean(options.enabled) : true, threshold: normTh(options.compactThreshold ?? '80'), lang: String(options.lang || 'auto') };
     let destroyed = false, blurred = false, pollTimer = null, clearFillTimer = null;
-    let cdTimer = null, cdTickTimer = null, cdState = null, sampleSeq = 0, compactTxSeq = 0, activeCompactTx = null, clearTxSeq = 0;
+    let cdTimer = null, cdTickTimer = null, cdState = null, sampleSeq = 0, compactTxSeq = 0, activeCompactTx = null, clearTxSeq = 0, navEpoch = 0;
     const slashTimers = new Set(), listeners = [], sessionState = new Map(), canceledSessions = new Set(), snoozedSessions = new Map();
     let activeShield = null, lastUserScrollAtMs = 0, lastSnapshot = null, blockedReason = '';
     let domBusUnsub = null;
+    let lastRouteUrl = String(win?.location?.href || ''), lastObservedCid = '';
     const uiState = { cardSectionEl: null, cardStyleEl: null, activeCardRoot: null, bannerEl: null, bannerMsgEl: null, bannerStyleEl: null };
 
     const getSess = (cid) => {
@@ -289,8 +290,9 @@
       if (activeCompactTx === tx) activeCompactTx = null;
     };
 
-    const triggerSilentCompact = (expectedCid = '') => {
+    const triggerSilentCompact = (expectedCid = '', expectedEpoch = navEpoch) => {
       if (destroyed || !cfg.enabled) return { ok: false, reason: 'disabled' };
+      if (expectedEpoch !== navEpoch) return { ok: false, reason: 'nav-epoch-changed' };
       const startCid = detectCascadeId();
       if (options.canCompact && !options.canCompact()) return {ok:false,reason:'unavailable-context'};
       if (expectedCid && startCid !== expectedCid) return { ok: false, reason: 'session-changed' };
@@ -402,13 +404,14 @@
       return { ok: true, snoozed: true, cascadeId: cid, untilMs: nowFn() + snoozeDurationMs };
     };
 
-    const fireCountdownCompact = (expectedCid) => {
+    const fireCountdownCompact = (expectedCid, expectedEpoch = cdState?.navEpoch ?? navEpoch) => {
       const targetCid = expectedCid || cdState?.cascadeId || '';
       stopCountdown();
       if (destroyed || !cfg.enabled || isHibernated()) return { ok: false, reason: 'disabled' };
+      if (expectedEpoch !== navEpoch) return { ok: false, reason: 'nav-epoch-changed' };
       const curCid = detectCascadeId();
       if (targetCid && curCid !== targetCid) return { ok: false, reason: 'session-changed' };
-      return triggerSilentCompact(targetCid);
+      return triggerSilentCompact(targetCid, expectedEpoch);
     };
 
     const renderCountdownBanner = () => {
@@ -426,13 +429,13 @@
       const blocker = getSafetyBlocker(snap);
       if (blocker) { blockedReason = blocker; stopCountdown(); return; }
       blockedReason = '';
-      if (cdState && cdState.cascadeId === snap.cascadeId) {
+      if (cdState && cdState.cascadeId === snap.cascadeId && cdState.navEpoch === navEpoch) {
         cdState.usedPct = snap.usedPct;
         renderCountdownBanner();
         return;
       }
       stopCountdown();
-      const targetCid = snap.cascadeId;
+      const targetCid = snap.cascadeId, targetEpoch = navEpoch, targetView = findConvView();
       const settleMs = numOpt(options.scrollSettleMs, 0, countdownDurationMs === 0 ? 0 : 800);
       const fire = () => {
         cdTimer = null;
@@ -441,6 +444,7 @@
         cdState = null;
         removeBanner();
         if (destroyed || !cfg.enabled || isHibernated()) return;
+        if (targetEpoch !== navEpoch || targetView !== findConvView()) return;
         const b = getSafetyBlocker();
         if (b) { blockedReason = b; return; }
         const curCid = detectCascadeId();
@@ -449,25 +453,26 @@
           const since = nowFn() - lastUserScrollAtMs;
           if (since >= 0 && since < settleMs) {
             const wait = Math.max(25, settleMs - since + 40);
-            cdState = stSnap ? { ...stSnap, dueAtMs: nowFn() + wait } : { cascadeId: targetCid, usedPct: snap.usedPct, dueAtMs: nowFn() + wait };
+            cdState = stSnap ? { ...stSnap, dueAtMs: nowFn() + wait } : { cascadeId: targetCid, usedPct: snap.usedPct, dueAtMs: nowFn() + wait, navEpoch: targetEpoch };
             renderCountdownBanner();
             cdTimer = setTimeout(fire, wait);
             cdTimer?.unref?.();
             return;
           }
         }
-        fireCountdownCompact(targetCid);
+        fireCountdownCompact(targetCid, targetEpoch);
       };
       if (countdownDurationMs === 0) {
         fire();
         return;
       }
-      cdState = { cascadeId: targetCid, usedPct: snap.usedPct, dueAtMs: nowFn() + countdownDurationMs };
+      cdState = { cascadeId: targetCid, usedPct: snap.usedPct, dueAtMs: nowFn() + countdownDurationMs, navEpoch: targetEpoch };
       renderCountdownBanner();
       cdTimer = setTimeout(fire, countdownDurationMs);
       cdTimer?.unref?.();
       cdTickTimer = setInterval(() => {
         if (destroyed || !cfg.enabled || !cdState) { stopCountdown(); return; }
+        if (targetEpoch !== navEpoch || targetCid !== detectCascadeId() || targetView !== findConvView()) { stopCountdown(); return; }
         const b = getSafetyBlocker();
         if (b) { blockedReason = b; stopCountdown(); return; }
         renderCountdownBanner();
@@ -611,12 +616,29 @@
       return pm ? { cascadeId: cid, usedPct: Math.round(Number(pm[1])), compactedCount: 0, streaming, draft, pendingApproval } : null;
     };
 
+    // Scope fencing follows upstream beta.7. Native projections remain authoritative;
+    // navigating away and back must never revive an older countdown or pending sample.
+    const invalidateNavigation = () => {
+      navEpoch++; sampleSeq++; lastSnapshot = null; blockedReason = '';
+      stopCountdown(); releaseShield(); cancelActiveCompactTx(false);
+    };
+    const syncNavigation = () => {
+      const route = String(win?.location?.href || ''), cid = detectCascadeId();
+      if (route !== lastRouteUrl || lastObservedCid && cid !== lastObservedCid) invalidateNavigation();
+      lastRouteUrl = route; lastObservedCid = cid;
+    };
     const evaluateNow = async () => {
       if (destroyed || !cfg.enabled || isHibernated()) return lastSnapshot;
+      syncNavigation();
       renderCardSection(); consumePendingBrief();
+      const cid = detectCascadeId(), epoch = navEpoch, view = findConvView();
       const mySeq = ++sampleSeq;
       const snap = await sampleSnapshot();
       if (mySeq !== sampleSeq || destroyed || !cfg.enabled || isHibernated()) return lastSnapshot;
+      syncNavigation();
+      if (epoch !== navEpoch || cid !== detectCascadeId() || view !== findConvView() || snap?.cascadeId && snap.cascadeId !== cid) {
+        lastSnapshot = null; stopCountdown(); return null;
+      }
       const prevCid = lastSnapshot?.cascadeId || '';
       lastSnapshot = snap;
       if (prevCid && snap?.cascadeId && snap.cascadeId !== prevCid) { releaseShield(); stopCountdown(); }
@@ -671,6 +693,13 @@
     const onWinBlur = () => { blurred = true; stopPoll(); stopCountdown(); };
     const onWinFocus = () => { blurred = false; void evaluateNow(); startPoll(); };
     const onVisChange = () => { if (doc?.hidden) { stopPoll(); stopCountdown(); } else { blurred = false; void evaluateNow(); startPoll(); } };
+    const onRouteChange = () => {
+      if (destroyed) return;
+      syncNavigation();
+      if (cfg.enabled && !isHibernated()) void evaluateNow();
+    };
+    const navigation = require('./history-navigation.cjs').hookHistoryNav(win, onRouteChange);
+    if (navigation) listeners.push(navigation);
 
     addL(doc, 'wheel', onScrollAct, { passive: true, capture: true });
     addL(doc, 'touchmove', onScrollAct, { passive: true, capture: true });
@@ -678,6 +707,8 @@
     addL(doc, 'input', onDocInput, true);
     addL(win, 'blur', onWinBlur);
     addL(win, 'focus', onWinFocus);
+    addL(win, 'popstate', onRouteChange);
+    addL(win, 'hashchange', onRouteChange);
     addL(doc, 'visibilitychange', onVisChange);
 
     const unsubDomBus = () => { if (domBusUnsub) { safe(domBusUnsub); domBusUnsub = null; } };

@@ -166,7 +166,7 @@ export function NativeModelOptions(props: NativeModelProps) {
               ...(selected ? effort === undefined ? {} : { reasoningEffort: effort }
                 : model.reasoning?.defaultEffort === undefined ? {} : { reasoningEffort: model.reasoning.defaultEffort }) }, true) }}>
             <Brand name={model.name} selected={selected} /><span className="prism-model-name">{model.name}</span>
-            {selected && effortName && <small className="prism-model-effort">{effortName}</small>}
+            {selected && effortName && <small className="prism-model-effort" data-prism-effort-tier={parseModelBrandAndTier('', effort ?? '').tier}>{effortName}</small>}
             <span data-model-indicator="">{selected ? '✓' : ''}</span>
           </button>
         })}

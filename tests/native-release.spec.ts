@@ -17,6 +17,25 @@ function fixture() {
 }
 
 describe('persistent native upgrade channel', () => {
+  it.each(['lib/index.js', 'locale', 'lib/client.adaptation.js'])('identifies missing %s without masking it as pending restart', async file => {
+    const f = fixture()
+    f.manager.installBundle.mockResolvedValueOnce({ ok: true, value: {
+      changed: true, application: 'failed', stage: 'enable', bundle: name, version: '0.0.4',
+      error: { code: 'operation-error', diagnostic: `ENOENT: no such file or directory, open 'C:\\prism-install\\package\\package\\${file.replaceAll('/', '\\')}'` },
+    } } as never)
+    const failure = await f.actions.install('v0.0.4').catch(error => error)
+    expect(failure).toMatchObject({ code: 'package-files-missing', stage: 'enable' })
+    expect(describePrismUpdateError(failure, 'zh-CN', 'install').reason).toContain('完全退出并重新打开')
+    expect(describePrismUpdateError(failure, 'en', 'install').reason).toContain('official Release .tgz URL')
+    expect(f.actions.getStatus()).toBeUndefined()
+  })
+
+  it('retains the package log when it is the only missing-file diagnostic, without confusing arbitrary local files', () => {
+    const failure = nativeUpdateFailure({ packageResult: { output: "ENOENT: no such file, scandir 'C:\\prism-install\\package\\package\\locale'", logPath: 'C:/logs/install.log' } })
+    expect(failure).toMatchObject({ code: 'package-files-missing', logPath: 'C:/logs/install.log' })
+    expect(failure.message).toContain('scandir')
+    expect(nativeUpdateFailure({ error: { code: 'operation-error', diagnostic: "ENOENT: open 'C:\\notes\\notes.txt'" } }).code).toBe('operation-error')
+  })
   it('invalidates discovery when the chosen channel changes and refuses a stale install', async () => {
     const f = fixture()
     await f.actions.check()

@@ -2,12 +2,12 @@
 
 [English](adaptation.md) · 简体中文
 
-本轮源码审计日期为 **2026-12-06**，对照 [Obsidian Prism 1.0.9-beta.5](https://github.com/RMvdesi/obsidian-prism/tree/264a4d1fbe5298734c4f0ed73a3944fe7a606d24)。
+本轮源码审计日期为 **2026-12-07**，对照 [Obsidian Prism 1.0.9-beta.7](https://github.com/RMvdesi/obsidian-prism/tree/d6c4d93f2dfc1dbb1ece0c7f18869b495389a1d5)。
 上游 **81 个配置键**已在[机器可读清单](upstream-coverage.json)中逐项对应实现及验证文件，无遗漏或重复。可由 Harness 原生接口承接的功能已实现；七项 Antigravity 专属配置在[宿主边界](host-capabilities.md)说明，不以无效开关展示，不宣称复制了整个 Antigravity 运行时。
 
-最终对照还核查了上游后续四个提交，直到 [fb2484d](https://github.com/RMvdesi/obsidian-prism/commit/fb2484d6556ddea1c5e876f673efd28c319046fd)。变化仅涉及编译序列化、Antigravity Dock 桥接/属性解析、测试和文档；配置清单及本插件保留的运行模块未变化。
+本轮在原 `fb2484d` 核查边界之后继续审查了 **23 个提交**。81 键配置与 beta.5 的 blob 完全一致；可移植变化已落实到换会话取消、翻译和用量缓存上限、失效节点回收、屏外动画跟踪、大型静态图片的非破坏性异步解码提示和空闲光效显存释放。会话、草稿、归档和页签继续由 Harness 承接；依赖 Antigravity 私有进程、归档或 Dock 接口的变化按宿主边界记录。
 
-本轮适配已纳入 **v0.0.7**，既有版本标签和安装包保持不变。验收目标是已安装的 Harness **0.2.2-rc.5**，仓库保持独立插件范围。
+本页记录最新源码适配审计；既有版本标签和安装包保持不变。验收目标是已安装的 Harness **0.2.2-rc.5**，仓库保持独立插件范围。
 
 ## 功能与实际效果
 

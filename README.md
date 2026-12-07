@@ -94,6 +94,8 @@ these differences are documented rather than exposed as working settings.
 2. In **Harness → Plugins → Add Plugin**, choose the file or paste its download URL, then enable **Prism Theme**.
 3. Open **Settings → Prism Theme** for appearance and companions. Update cards at the top of plugin details and theme settings check GitHub automatically; select **Install update** to upgrade in place.
 
+**Install the `.tgz` directly; do not select a manually extracted directory.** For `ENOENT`, missing `lib/index.js` or `locale`, reinstall from the release URL in **Add Plugin**, then **fully quit and reopen Harness**. Keep your chats and profile settings. The [missing-file recovery steps](docs/installation.md#missing-package-files) have been verified in an isolated environment.
+
 Automatic installation is optional and off by default. Enable it in Prism
 settings to install while all sessions are idle; select Stable or Beta there.
 Harness reports whether the installed update needs a refresh or restart.

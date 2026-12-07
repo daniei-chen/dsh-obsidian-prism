@@ -1,4 +1,8 @@
 /* The host still owns the portal, anchoring, dismissal and extension options. */
+html[data-ag-prism-native] { --prism-effort-max-ink: #7c3aed; }
+html[data-ag-prism-native][data-ag-cs-theme="dark"] { --prism-effort-max-ink: #c4a8ff; }
+html[data-ag-prism-native] [data-prism-effort-tier="xhigh"],
+html[data-ag-prism-native] [data-prism-native-model] .ces-ag-effort-row[data-ces-max] .ces-ag-effort-value { color: var(--prism-effort-max-ink); }
 html[data-ag-prism-native] [data-prism-model-menu] { box-sizing: border-box; width: min(316px, calc(100vw - 24px)); min-width: min(316px, calc(100vw - 24px)); max-width: calc(100vw - 24px); max-height: min(560px, calc(100dvh - 110px)); overflow-y: auto; border-radius: 14px; }
 html[data-ag-prism-native] [data-prism-model-menu] > button[role="menuitem"] { display: none; }
 [data-prism-native-model] { color: var(--dsw-alias-label-secondary); min-width: 0; font-size: 12px; }

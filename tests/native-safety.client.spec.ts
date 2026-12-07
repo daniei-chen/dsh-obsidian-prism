@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NativeAdaptation, type NativeDraftContext } from '../src/theme/client/runtime/native-adaptation.ts'
 import { normalizePrismSettings } from '../src/theme/shared/schema.ts'
 import perf from '../src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs'
+import guard from '../src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs'
+import media from '../src/theme/client/runtime/adaptation-upstream/host-media-reclaim.cjs'
 
 let runtime: NativeAdaptation | undefined
 afterEach(() => { runtime?.destroy(); runtime = undefined; vi.useRealTimers(); vi.restoreAllMocks(); document.body.innerHTML = '' })
@@ -19,6 +21,65 @@ function setup(patch = {}) {
 }
 
 describe('original upstream controllers on native input ownership', () => {
+  it('resets a countdown when leaving and returning to the same chat before the delayed native refresh', async () => {
+    vi.useFakeTimers()
+    const originalPush = window.history.pushState
+    const { state } = setup({ contextGuard: 'on' })
+    await vi.advanceTimersByTimeAsync(7000)
+    state.sessionId = 'native-two'
+    window.history.pushState(null, '', '#native-two')
+    expect(document.querySelector('.ag-pcg-cd')).toBeNull()
+    state.sessionId = 'native-one'
+    window.history.replaceState(null, '', '#native-one')
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(state.inputActions.submit).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(7000)
+    expect(state.inputActions.submit).toHaveBeenCalledOnce()
+    runtime!.destroy()
+    expect(window.history.pushState).toBe(originalPush)
+    expect(window[Symbol.for('agPrism.historyHook') as never]).toBeUndefined()
+  })
+
+  it('discards a pending snapshot after navigation, even when it returns for the same session', async () => {
+    setup()
+    const samples: ReturnType<typeof Promise.withResolvers>[] = []
+    const controller = guard.createContextGuardController({ doc: document, win: window, autoPoll: false,
+      authoritativeSnapshot: true, getSessionId: () => 'native-one',
+      getContextSnapshot: () => { const pending = Promise.withResolvers(); samples.push(pending); return pending.promise },
+    })
+    try {
+      const first = controller.evaluateNow()
+      window.history.pushState(null, '', '#different-route')
+      expect(samples).toHaveLength(2)
+      samples[0]!.resolve({ cascadeId: 'native-one', usedFraction: 0.95 })
+      await first
+      expect(controller.getDebugState().countdownActive).toBe(false)
+      samples[1]!.resolve(null)
+      await Promise.resolve(); await Promise.resolve()
+      expect(controller.getDebugState().lastSnapshot).toBeNull()
+    } finally { controller.destroy() }
+  })
+
+  it('hints large static image decoding without changing image sources, restores ownership on disable', () => {
+    const { settings } = setup()
+    const image = document.createElement('img')
+    image.src = 'http://127.0.0.1/synthetic.png'
+    image.setAttribute('decoding', 'sync')
+    Object.defineProperties(image, { complete: { value: true }, naturalWidth: { value: 900 }, naturalHeight: { value: 700 } })
+    document.querySelector('[data-conversation-content]')!.append(image)
+    const controller = media.mountHostMediaReclaim({ doc: document, root: window, config: { ...settings, hostPerf: 'on' } })
+    expect(image.getAttribute('decoding')).toBe('async')
+    expect(image.src).toBe('http://127.0.0.1/synthetic.png')
+    image.setAttribute('srcset', 'http://127.0.0.1/responsive.png 2x')
+    controller.scanNow()
+    expect(image.getAttribute('decoding')).toBe('sync')
+    image.removeAttribute('srcset'); controller.scanNow()
+    expect(image.getAttribute('decoding')).toBe('async')
+    controller.destroy()
+    expect(image.getAttribute('decoding')).toBe('sync')
+    expect(image.src).toBe('http://127.0.0.1/synthetic.png')
+    expect(controller.getStatus()).toMatchObject({ observedCount: 0, hintedCount: 0 })
+  })
   it('strict focus blocks unsolicited focus, permits pointer/Tab/IME intent and restores the exact prototype', () => {
     const original = HTMLElement.prototype.focus
     const { editor, other } = setup({ strictInputFocus: 'on' })
@@ -89,5 +150,17 @@ describe('original upstream controllers on native input ownership', () => {
     observer.destroy()
     expect(document.querySelector('[data-ag-hp-offscreen]')).toBeNull()
     expect(document.getElementById('ag-prism-host-perf-css')).toBeNull()
+  })
+
+  it('tracks safe collapsed controls without containing message or code layout', () => {
+    const { settings } = setup()
+    document.body.insertAdjacentHTML('beforeend', '<button id="fold" aria-expanded="false">Details</button><pre id="code" aria-expanded="false">full code</pre><section id="history" aria-expanded="false"><div data-chat-flow-kind="assistant">message</div></section>')
+    const controller = perf.mountHostPerfAccelerator({ doc: document, root: window, config: { ...settings, hostPerf: 'on' } })
+    const nodes = ['fold', 'code', 'history'].map(id => document.getElementById(id)!)
+    controller._onIntersect(nodes.map(target => ({ target, isIntersecting: false })))
+    expect(nodes[0]!.getAttribute('data-ag-hp-offscreen')).toBe('1')
+    expect(nodes.slice(1).some(node => node.hasAttribute('data-ag-hp-offscreen'))).toBe(false)
+    controller.destroy()
+    expect(nodes[0]!.hasAttribute('data-ag-hp-offscreen')).toBe(false)
   })
 })

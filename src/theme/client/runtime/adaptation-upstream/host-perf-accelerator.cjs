@@ -23,6 +23,7 @@
     'skeleton-shimmer', 'animate-spin', 'animate-pulse', 'animate-bounce',
   ];
   const ANIM_SELECTOR = `${ANIM_CLASSES.map((cls) => '.' + cls).join(',')},[data-agent-state-dot],[data-prism-session-ring],[data-icon-spin]`;
+  const TRACK_SELECTOR = `${ANIM_SELECTOR},[aria-expanded="false"]`;
   const EXEMPT_ATTR_ONE = [
     'data-ag-cs-row-running', 'data-ag-sub-running', 'data-ag-overview-running',
     'data-ag-sp-running', 'data-ag-cs-streaming-turn', 'data-ag-hp-active-turn',
@@ -44,7 +45,7 @@
   const TURN_HINT_SEL = '[data-chat-flow-kind="user"],[data-chat-flow-kind="assistant"],'+[...TURN_TID_SET].map(dt).join(',');
   const COMPOSER_SEL = `[data-composer-card],${[...COMPOSER_TIDS].map(dt).join(',')},.surface-composer-card`;
   const BUS_ATTR_FILTER = [
-    ...EXEMPT_ATTR_ONE, 'data-ag-cs-glide-running', 'contenteditable', 'role', 'data-testid',
+    ...EXEMPT_ATTR_ONE, 'data-ag-cs-glide-running', 'contenteditable', 'role', 'data-testid', 'aria-expanded',
   ];
   const STREAM_RESYNC_ATTRS = new Set([...EXEMPT_ATTR_ONE, 'data-testid']);
 
@@ -52,6 +53,7 @@
   const HOST_PERF_CSS = [
     'html[data-ag-cs-host-perf="1"] :is([data-row-key^="session:"],[data-testid="conversation-row-history"]){contain:layout style}',
     'html[data-ag-cs-host-perf="1"] [data-ag-hp-offscreen="1"]{animation-play-state:paused!important}',
+    'html[data-ag-cs-host-perf="1"] [data-ag-hp-offscreen="1"][aria-expanded="false"]{contain:layout style}',
     'html[data-ag-cs-host-perf="1"][data-ag-hp-streaming="1"] [data-conversation-content] [data-ag-hp-hist="1"]{pointer-events:auto}',
     `html[data-ag-cs-host-perf="1"][data-ag-hp-streaming="1"] [data-conversation-content] [data-ag-hp-hist="1"]${NOT_RUNNING_OR_ACTIVE} :is(${ANIM_SELECTOR})${NOT_RUNNING_OR_ACTIVE}{animation-play-state:paused!important}`,
   ].join('\n');
@@ -59,6 +61,7 @@
   const isFn = (v) => typeof v === 'function';
   const isEnabledCfg = (cfg) => !cfg || (cfg.hostPerf !== 'off' && cfg.hostPerf !== false);
   const ga = (n, k) => (n && isFn(n.getAttribute) ? n.getAttribute(k) : null);
+  const getTid = (el) => ga(el, 'data-testid') || '';
   const sa = (n, k, v) => { if (n && isFn(n.setAttribute)) try { n.setAttribute(k, v); } catch {} };
   const ra = (n, k) => { if (n && isFn(n.removeAttribute)) try { n.removeAttribute(k); } catch {} };
   const qsa = (n, s) => { try { const l = n && isFn(n.querySelectorAll) ? n.querySelectorAll(s) : null; return l ? Array.from(l) : []; } catch { return []; } };
@@ -81,6 +84,10 @@
     for (let i = 0; i < ANIM_CLASSES.length; i++) if (hasClassToken(el, ANIM_CLASSES[i])) return true;
     return false;
   };
+  const matchesTrackSelector = (el) => matchesAnimSelector(el) || Boolean(el && ga(el, 'aria-expanded') === 'false'
+    && !el.matches?.('pre,code,[data-composer-card],[data-conversation-content],[data-chat-flow],[data-chat-flow-kind],[data-conversation-turn]')
+    && !getTid(el).includes('turn') && !getTid(el).includes('message')
+    && !qs(el, `pre,code,${TURN_HINT_SEL}`));
   const isComposerElement = (el) => {
     if (!el) return false;
     const tid = ga(el, 'data-testid') || '';
@@ -170,7 +177,7 @@
       observedCount: 0, offscreenCount: 0, histTurnsCount: 0, streamingActive: false,
     };
 
-    let io = null, rootMo = null, viewMo = null, observedView = null, domBusUnsub = null;
+    let io = null, rootMo = null, viewMo = null, observedView = null, domBusUnsub = null, viewRaf = 0, viewTimer = 0;
     let hasInitialScan = false, lastTurnContainer = null;
     let observedSet = new WeakSet(), lastIntersectingMap = new WeakMap();
     const trackedNodes = new Set(), offscreenNodes = new Set(), histNodes = new Set();
@@ -251,6 +258,8 @@
     }
 
     function detachViewObserver() {
+      if (viewRaf) { win?.cancelAnimationFrame?.(viewRaf); viewRaf = 0; }
+      if (viewTimer) { (win?.clearTimeout || clearTimeout)(viewTimer); viewTimer = 0; }
       if (viewMo) { try { viewMo.disconnect?.(); } catch {} viewMo = null; }
       observedView = null;
     }
@@ -299,7 +308,7 @@
       const turnCtx = turnCtxArg || resolveTurnContainerAndTurns(doc);
       lastTurnContainer = turnCtx.container || turnCtx.convView || null;
       hasInitialScan = true;
-      const matched = qsa(doc, ANIM_SELECTOR), liveSet = new Set(matched), exemptMemo = new WeakMap();
+      const matched = qsa(doc, TRACK_SELECTOR).filter(matchesTrackSelector), liveSet = new Set(matched), exemptMemo = new WeakMap();
       for (const prev of [...trackedNodes]) if (!liveSet.has(prev) || prev.isConnected === false) untrackNode(prev, obs);
       for (let i = 0; i < matched.length; i++) {
         const el = matched[i];
@@ -330,10 +339,15 @@
       if (!isFn(MO)) return;
       try {
         viewMo = new MO(() => {
-          if (state.status !== 'active') return;
-          const turnCtx = resolveTurnContainerAndTurns(doc);
-          syncStreamingState(turnCtx);
-          reconcileAllTracked(turnCtx);
+          if (state.status !== 'active' || viewRaf || viewTimer) return;
+          const flush = () => {
+            viewRaf = viewTimer = 0;
+            if (state.status !== 'active') return;
+            const turnCtx = resolveTurnContainerAndTurns(doc);
+            syncStreamingState(turnCtx); reconcileAllTracked(turnCtx);
+          };
+          if (isFn(win?.requestAnimationFrame)) viewRaf = win.requestAnimationFrame(flush);
+          else viewTimer = (win?.setTimeout || setTimeout)(flush, 16);
         });
         viewMo.observe(targetContainer, { childList: true });
         observedView = targetContainer;
@@ -342,9 +356,9 @@
 
     function collectAnimInSubtree(node, outSet) {
       if (!node || (node.nodeType && node.nodeType !== 1)) return;
-      if (matchesAnimSelector(node)) outSet.add(node);
-      const desc = qsa(node, ANIM_SELECTOR);
-      for (let i = 0; i < desc.length; i++) if (desc[i]) outSet.add(desc[i]);
+      if (matchesTrackSelector(node)) outSet.add(node);
+      const desc = qsa(node, TRACK_SELECTOR);
+      for (let i = 0; i < desc.length; i++) if (matchesTrackSelector(desc[i])) outSet.add(desc[i]);
     }
 
     function handleDomBusRecords(recs) {
@@ -376,8 +390,12 @@
           if (state.streamingActive && m.target && (m.target === nextContainer || m.target === turnCtx.convView)) needsStreamResync = true;
         } else if (m.type === 'attributes' && m.target) {
           const tgt = m.target;
+          if (m.attributeName === 'aria-expanded') {
+            if (matchesTrackSelector(tgt)) toAdd.add(tgt);
+            else if (trackedNodes.has(tgt)) toRemove.add(tgt);
+          }
           if (trackedNodes.has(tgt)) toReconcile.add(tgt);
-          const desc = qsa(tgt, ANIM_SELECTOR);
+          const desc = qsa(tgt, TRACK_SELECTOR).filter(matchesTrackSelector);
           for (let j = 0; j < desc.length; j++) {
             if (trackedNodes.has(desc[j])) toReconcile.add(desc[j]);
             else if (desc[j] && desc[j].isConnected !== false) toAdd.add(desc[j]);

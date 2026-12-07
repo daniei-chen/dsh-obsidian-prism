@@ -440,7 +440,10 @@
         const prevPhase = a.phase, nextPhase = advancePhase(readNowMs());
         if (!isAB()) wb = false;
         if (isH()) { a.releaseBacking?.(); return; }
-        if (!a.sleeping && (!isMotionStandardOrUltra() || isP())) { a.wake(true); return; }
+        if (!isMotionStandardOrUltra() || isP()) {
+          if (!a.sleeping || (!isMotionStandardOrUltra() && !a.backingReleased)) a.wake(true);
+          return;
+        }
         const shouldResume = isMotionStandardOrUltra() && !isP() && a.sleeping && !a.routeHeld && a.sleepReason !== 'settled' && a.sleepReason !== 'ambient-zero';
         if (nextPhase !== prevPhase || shouldResume || (!isH() && a.backingReleased)) {
           if (shouldResume && nextPhase === 'idle') a.phaseAt = readNowMs();
@@ -572,10 +575,10 @@
         if (state.width !== prevW || state.height !== prevH) wake(true);
       }
 
-      function releaseBacking() {
+      function releaseBacking(reason = 'hidden') {
         clearResizeTimer();
         clrPend();
-        enterAuraSleep('hidden');
+        enterAuraSleep(reason);
         if (bkRel && !hasCvBuf()) return;
         try { state.glow?.releaseBackingStore?.(); } catch {}
         if (!isWorkerGlow()) glowCanvas.width = glowCanvas.height = 0;
@@ -644,7 +647,7 @@
         if (ambient <= 0) {
           if (hasCvBuf()) { try { state.glow?.clear?.(); } catch {} }
           state.lastOptics = fillOptics(OPTICS_BUF, 0, 0.08, 0, 0, 0, 'none', 0);
-          enterAuraSleep('ambient-zero');
+          releaseBacking('ambient-zero');
           return;
         }
 
@@ -712,7 +715,12 @@
         }
         const still = !flow || stIdl;
         state.lastOptics = opt; paint(opt, still);
-        if (isDestroyed() || !flow || stIdl) { enterAuraSleep(!flow ? (isP() ? 'hidden' : 'motion-still') : 'settled'); return; }
+        if (isDestroyed() || !flow || stIdl) {
+          const reason = !flow ? (isP() ? 'hidden' : 'motion-still') : 'settled';
+          if ((!flow && !isP()) || ambient * (opt?.strength || 0) <= 0) releaseBacking(reason);
+          else enterAuraSleep(reason);
+          return;
+        }
         state.sleeping = false; state.sleepReason = '';
         if (host.hasAttribute('data-aura-sleep')) host.removeAttribute('data-aura-sleep');
         const PD = { start: START_MS, complete: COMP_MS, 'awaiting-decision': DEC_MS, 'error-halted': ERR_MS, 'long-task-complete': LONG_C_MS, idle: IDLE_MS };

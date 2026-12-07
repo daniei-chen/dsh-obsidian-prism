@@ -127,6 +127,7 @@ export function createNativeReleaseActions({ currentVersion, manager, discover =
           && result.stage === 'enable'
           && result.bundle === PACKAGE
           && result.version === packageVersion
+          && nativeUpdateFailure(result).code !== 'package-files-missing'
         if (!['applied', 'restart-required'].includes(result.application) && !activationNeedsRestart) {
           throw nativeUpdateFailure(result)
         }

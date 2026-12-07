@@ -2,12 +2,12 @@
 
 English · [简体中文](adaptation.zh.md)
 
-The December 6, 2026 source audit is pinned to [Obsidian Prism 1.0.9-beta.5](https://github.com/RMvdesi/obsidian-prism/tree/264a4d1fbe5298734c4f0ed73a3944fe7a606d24).
+The December 7, 2026 source audit is pinned to [Obsidian Prism 1.0.9-beta.7](https://github.com/RMvdesi/obsidian-prism/tree/d6c4d93f2dfc1dbb1ece0c7f18869b495389a1d5).
 All **81 upstream configuration keys** are classified exactly once in the [machine-readable ledger](upstream-coverage.json), with implementation and evidence paths. Portable features are implemented; seven Antigravity-specific keys have explicit [native host boundaries](host-capabilities.md). Complete Antigravity runtime parity is not claimed.
 
-The final comparison also reviews the four subsequent upstream commits through [fb2484d](https://github.com/RMvdesi/obsidian-prism/commit/fb2484d6556ddea1c5e876f673efd28c319046fd). They change compiler serialization, Antigravity Dock bridges/property parsing, tests and documentation; the configuration and retained runtime modules are unchanged.
+This pass reviews 23 additional commits after the previous `fb2484d` audit. The 81-key configuration blob is unchanged from beta.5. Portable changes are carried into native session-switch cancellation, bounded translation and usage caches, detached-node cleanup, viewport animation tracking, non-destructive asynchronous decoding hints for large static images, and idle optical backing-store release. Native sessions, drafts, archives and pane tabs retain Harness ownership; Antigravity-specific archive/process/Dock changes are recorded against the host boundaries.
 
-These adaptations are included in **v0.0.7**. Earlier release tags/downloads remain unchanged. The integration target is Harness **0.2.2-rc.5**; this repository contains only the standalone plugin.
+This is an updated source audit; existing release tags and downloads remain unchanged. The integration target is Harness **0.2.2-rc.5**; this repository contains only the standalone plugin.
 
 ## Feature coverage
 

@@ -13,6 +13,7 @@ import type {
 } from '../../shared/schema.ts'
 import { callPrismApi } from './prism-api.ts'
 import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
+import { BoundedTextCache } from './text-cache.ts'
 
 /** Configuration options for {@link ThoughtTranslatorController}. */
 export interface ThoughtTranslatorConfig {
@@ -42,6 +43,7 @@ interface ThoughtRpcTranslateResult {
 interface QueueJob {
   key: string
   priority: number
+  isRelevant: () => boolean
   run: (signal: AbortSignal) => Promise<void>
 }
 
@@ -73,7 +75,7 @@ export class ThoughtTranslatorController {
   private observation: PrismDomSubscription | null = null
   private scanTimer: number | null = null
   private work: TranslationWork = { queue: [], queuedKeys: new Set(), requests: new Set() }
-  private readonly cache = new Map<string, ThoughtRpcTranslateResult>()
+  private readonly cache = new BoundedTextCache<ThoughtRpcTranslateResult>(result => JSON.stringify(result).length)
   private readonly thoughtBodies = new WeakMap<Element, string>()
   private readonly originalLabels = new Map<HTMLElement, string>()
   private readonly renderedLabels = new Map<HTMLElement, string>()
@@ -196,6 +198,12 @@ export class ThoughtTranslatorController {
   /** Scan visible thought blocks, tool summaries, and session titles for translation. */
   scanNow(): void {
     if (this.mode === 'off') return
+    for (const el of this.originalLabels.keys()) if (!el.isConnected) this.restoreLabel(el)
+    this.work.queue = this.work.queue.filter(job => {
+      if (job.isRelevant()) return true
+      this.work.queuedKeys.delete(job.key)
+      return false
+    })
     this.syncViewAttribute()
 
     const thoughts = Array.from(this.doc.querySelectorAll<HTMLElement>(THOUGHT_SELECTOR))
@@ -310,6 +318,7 @@ export class ThoughtTranslatorController {
     this.enqueue({
       key: cacheKey,
       priority,
+      isRelevant: () => block.isConnected && bodyEl.isConnected,
       run: async (signal) => {
         const result = await this.requestTranslation(rawText, 'thought', signal)
         if (!result || signal.aborted || this.work !== work) return
@@ -448,6 +457,7 @@ export class ThoughtTranslatorController {
     const work = this.work
     this.enqueue({
       key: cacheKey,
+      isRelevant: () => el.isConnected,
       priority: this.computeViewportPriority(el),
       run: async (signal) => {
         const res = await this.requestTranslation(original, kind, signal)
@@ -521,6 +531,7 @@ export class ThoughtTranslatorController {
       const next = work.queue.shift()
       /* v8 ignore next -- queue.length > 0 checked above */
       if (!next) break
+      if (!next.isRelevant()) { work.queuedKeys.delete(next.key); continue }
       const request = new AbortController()
       work.requests.add(request)
       void next.run(request.signal).finally(() => {
@@ -539,15 +550,19 @@ export class ThoughtTranslatorController {
   }
 
   private restoreLabelsByKind(kind: 'toolSummary' | 'title'): void {
-    for (const [el, original] of this.originalLabels.entries()) {
+    for (const el of this.originalLabels.keys()) {
       if (el.getAttribute('data-ag-prism-label-kind') === kind) {
-        if (el.textContent.trim() === this.renderedLabels.get(el)) el.textContent = original
-        el.removeAttribute('data-ag-prism-label-key')
-        el.removeAttribute('data-ag-prism-label-kind')
-        this.originalLabels.delete(el)
-        this.renderedLabels.delete(el)
+        this.restoreLabel(el)
       }
     }
+  }
+
+  private restoreLabel(el: HTMLElement): void {
+    const original = this.originalLabels.get(el)
+    if (original !== undefined && el.textContent.trim() === this.renderedLabels.get(el)) el.textContent = original
+    el.removeAttribute('data-ag-prism-label-key')
+    el.removeAttribute('data-ag-prism-label-kind')
+    this.originalLabels.delete(el); this.renderedLabels.delete(el)
   }
 
   private restoreAllRenderedDom(): void {

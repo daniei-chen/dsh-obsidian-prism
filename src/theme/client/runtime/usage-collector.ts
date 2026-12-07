@@ -571,8 +571,10 @@ export class UsageCollector {
     if (this.storage === undefined) return
     try {
       const entries = [...this.records.entries()]
-        .sort((a, b) => b[1].updatedAt - a[1].updatedAt)
-        .slice(0, 600)
+      // beta.7 keeps main-chat history when a burst of subagent work fills the cache.
+      if (entries.length > 600) entries.sort((a, b) => Number(a[1].subagent) - Number(b[1].subagent) || b[1].updatedAt - a[1].updatedAt)
+      entries.splice(600)
+      entries.sort((a, b) => b[1].updatedAt - a[1].updatedAt)
       this.storage.setItem(USAGE_CACHE_STORAGE_KEY, JSON.stringify(Object.fromEntries(entries)))
     } catch {
       // Ignore storage quota restrictions.

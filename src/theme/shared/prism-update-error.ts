@@ -16,11 +16,12 @@ export function nativeUpdateFailure(result: {
   const diagnostic = result.error?.diagnostic ?? ''
   const output = `${diagnostic}\n${pkg?.output ?? ''}`
   const code = /ERR_PNPM_UNEXPECTED_VIRTUAL_STORE|ERR_PNPM_UNEXPECTED_STORE/.test(output) ? 'profile-moved'
+    : /ENOENT[\s\S]*(?:[\\/]lib(?:[\\/](?:index|client(?:\.[\w-]+)?)\.js)?|[\\/]locale(?:[\\/][\w-]+\.json)?)(?:['"\s]|$)/i.test(output) ? 'package-files-missing'
     : pkg?.incompatible?.length ? 'incompatible-version'
       : pkg?.unmet ?? (pkg?.kind && pkg.kind !== 'unknown' ? pkg.kind : result.error?.code) ?? 'unknown'
   const failure = code === 'unexpected-package' || code === 'not-bundle' ? 'verification' : code
   const stage = result.stage === 'check' ? 'check' : result.stage === 'enable' ? 'enable' : 'install'
-  return new PrismUpdateError(failure, stage, diagnostic || code, pkg?.logPath)
+  return new PrismUpdateError(failure, stage, diagnostic || output.trim() || code, pkg?.logPath)
 }
 
 /** Localized recovery guidance; raw command output stays in the native manager's own log. */
@@ -30,6 +31,7 @@ export function describePrismUpdateError(error: unknown, locale: string, stage: 
   const phase = error instanceof PrismUpdateError ? error.stage : stage
   const reasons: Record<string, [string, string]> = {
     'profile-moved': ['DSH 数据目录已迁移，依赖仍指向旧路径。请先修复该 profile 的依赖路径，再安装更新；无需卸载主题或删除设置。', 'The DSH data directory moved, but its dependencies still reference the old path. Repair this profile’s dependency paths, then retry. Keep the theme and settings installed.'],
+    'package-files-missing': ['安装目录缺少插件入口或语言文件。请在“插件 → 添加插件”粘贴官方 Release 的 .tgz 下载链接覆盖安装，然后完全退出并重新打开 Harness。保留原 profile、会话和设置；不要选择不完整的解压目录。', 'The installed directory is missing an entry or locale file. In Plugins → Add Plugin, reinstall from the official Release .tgz URL, then fully quit and reopen Harness. Keep the profile, chats and settings; do not select an incomplete extracted directory.'],
     network: ['无法连接更新服务器。检查网络或代理后重试。', 'The update server could not be reached. Check the network or proxy and retry.'],
     timeout: ['下载超时。检查网络后重试，设置会保留。', 'The download timed out. Check the connection and retry; settings are retained.'],
     'disk-full': ['磁盘空间不足。释放空间后重试。', 'There is not enough disk space. Free space and retry.'],

@@ -53,6 +53,18 @@ adaptation and Host entries match the tested build byte for byte.
 显示，采样模型也从原生模型记录读取。保留旧结构兼容；容量确实缺失时继续明确提示，
 不填入默认容量。隔离安装验收覆盖真实宿主数据，浏览器回归覆盖动效、边界值及窄屏。
 
+## Pet baseline and Max-effort color — December 7, 2026
+
+Pixel sampling found that the three mini companions' canvas footer differed from the main actors and that the main stage sat too high against the composer rim. The stage and mini-pile offsets now share the actual painted-foot baseline. The upstream poses and physics are unchanged. At 100/125/150/200% device scale, Chromium verified all seven companions in idle, sleep and loaf poses at desktop and 390px widths; the retained stack, toss and gravity choreography also landed back on the shared line. Evidence is under `.artifacts/companion-baseline/`.
+
+The native `Max` reasoning caption now uses the same light/dark purple ink as the maximum effort value, while its Host-owned text and selection button remain unchanged. DOM lifecycle tests cover `Max` to `Low` changes, native rerenders and Prism teardown. The focused client suite passes **32 tests in four files**.
+
+### 中文说明
+
+像素检查确认三只迷你宠物的画布底部留白与主宠不同，且整层宠物需要向下贴合输入栏。现已按实际绘制脚底统一偏移，保留上游角色姿势和物理动画；在 100/125/150/200% 缩放、桌面及 390px 宽度下检查了七只宠物的静止、睡眠和趴卧姿态，并验证叠放、抛起、重力落地会回到同一水平线。截图证据保存在 `.artifacts/companion-baseline/`。
+
+模型栏 `Max` 现在跟随最高思考强度使用相同的明暗紫色，原生文字和选择按钮保持完整。生命周期回归覆盖 `Max` / `Low` 切换、宿主重绘和关闭主题；四个客户端测试文件共 **32 项通过**。
+
 ## Desktop performance follow-up
 
 The source performance fix passes **778 tests in 92 files**, typecheck, build

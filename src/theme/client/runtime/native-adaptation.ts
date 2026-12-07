@@ -1,6 +1,7 @@
 /** Retained upstream safety/interaction controllers with native session and input ownership. */
 import strict from './adaptation-upstream/strict-input-focus.cjs'
 import perf from './adaptation-upstream/host-perf-accelerator.cjs'
+import media from './adaptation-upstream/host-media-reclaim.cjs'
 import guard from './adaptation-upstream/context-guard-client.cjs'
 import './adaptation-upstream/context-guard-i18n.cjs'
 import './adaptation-upstream/context-guard-shield.cjs'
@@ -34,6 +35,7 @@ export class NativeAdaptation {
   private locale: PrismLocaleCode
   private focus: ReturnType<typeof strict.mountStrictInputFocus> | undefined
   private performance: ReturnType<typeof perf.mountHostPerfAccelerator> | undefined
+  private media: ReturnType<typeof media.mountHostMediaReclaim> | undefined
   private context: ReturnType<typeof guard.createContextGuardController> | undefined
   private prompt: ReturnType<typeof enhancer.createRuntime> | undefined
   private readonly pending = new Set<AbortController>()
@@ -68,7 +70,8 @@ export class NativeAdaptation {
     if (settings.enabled && settings.hostPerf === 'on') {
       this.performance ??= perf.mountHostPerfAccelerator({ doc, root: win, config: settings })
       this.performance.sync(settings)
-    } else { this.performance?.destroy(); this.performance = undefined }
+      this.media ??= media.mountHostMediaReclaim({ doc, root: win, config: settings })
+    } else { this.performance?.destroy(); this.performance = undefined; this.media?.destroy(); this.media = undefined }
     if (settings.enabled && settings.contextGuard === 'on') {
       this.context ??= guard.createContextGuardController({ doc, win, lang: locale, compactThreshold: settings.compactThreshold,
         getSessionId: () => this.options.read()?.sessionId || 'native-unavailable', authoritativeSnapshot: true,
@@ -136,14 +139,14 @@ export class NativeAdaptation {
     this.refreshTimer = setTimeout(() => {
       this.refreshTimer = undefined
       if (!this.destroyed) {
-        if (this.refreshStructure) { this.prompt?.sync(); this.performance?.scanNow() }
+        if (this.refreshStructure) { this.prompt?.sync(); this.performance?.scanNow(); this.media?.scanNow() }
         this.refreshStructure = false
         void this.context?.evaluateNow()
       }
     }, 80)
   }
   destroy(): void {
-    this.destroyed = true; this.focus?.destroy(); this.performance?.destroy(); this.context?.destroy(); this.prompt?.destroy()
+    this.destroyed = true; this.focus?.destroy(); this.performance?.destroy(); this.media?.destroy(); this.context?.destroy(); this.prompt?.destroy()
     clearTimeout(this.refreshTimer)
     for (const request of this.pending) request.abort(); this.pending.clear()
     this.options.win.removeEventListener('dsh:prism:enhancer-changed', this.refreshPrompt)
