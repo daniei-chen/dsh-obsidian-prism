@@ -13,6 +13,7 @@ import type { PrismSettings } from '../../shared/schema.ts'
 import { createAnimatedIconSvg } from './animated-icons.ts'
 import { glideIndicator } from './motion-engine.ts'
 import { createPrismDomObserver, type PrismDomInterest, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
+import { isTranscriptTextChurn, isEditorTextChurn, mutationElement } from './mutation-scope.ts'
 
 /** Minimum number of lines in a code block before showing the manual Fold button. */
 export const MIN_CODE_FOLD_LINES = 48
@@ -113,6 +114,9 @@ export class WorkbenchEnhancer {
   private readonly outlineTargets = new WeakMap<Element, OutlineTarget>()
   private blurTimer: ReturnType<typeof setTimeout> | null = null
   private scanTimer: ReturnType<typeof setTimeout> | null = null
+  private fullScanPending = false
+  private outlineDirty = false
+  private readonly dirtyCode = new Set<HTMLElement>()
   private scrollRaf = 0
   private activeScrollCleanup: (() => void) | null = null
   private forwardingTailClick = false
@@ -232,14 +236,34 @@ export class WorkbenchEnhancer {
       this.domSubscription?.unsubscribe()
       this.observedSidebarRoot = null
       const subscribe = this.observeDom ?? createPrismDomObserver(this.doc).subscribe
-      this.domSubscription = subscribe(this.domInterests(this.doc, null), () => {
+      this.domSubscription = subscribe(this.domInterests(this.doc, null), (records) => {
         if (this.destroyed || !this.settings.enabled) return
+        for (const record of records) {
+          if (isEditorTextChurn(record)) continue
+          if (!isTranscriptTextChurn(record)) { this.fullScanPending = true; continue }
+          const target = mutationElement(record)
+          const block = target?.closest<HTMLElement>('.md-code-block')
+          if (block) this.dirtyCode.add(block)
+          if (target?.closest('[data-user-message], [data-user-bubble]')) this.outlineDirty = true
+          for (const node of record.addedNodes) if (node.nodeType === 1) {
+            const element = node as HTMLElement
+            if (element.matches('.md-code-block')) this.dirtyCode.add(element)
+            for (const added of element.querySelectorAll<HTMLElement>('.md-code-block')) this.dirtyCode.add(added)
+          }
+        }
+        if (!this.fullScanPending && !this.outlineDirty && this.dirtyCode.size === 0) return
         if (this.scanTimer !== null) return
         this.scanTimer = setTimeout(() => {
           this.scanTimer = null
           if (!this.destroyed && this.settings.enabled) {
-            this.syncAll()
+            if (this.fullScanPending) this.syncAll()
+            else {
+              this.syncCodeBlocks(this.doc!, [...this.dirtyCode].filter(block => block.isConnected))
+              if (this.outlineDirty) this.syncOutlineTrigger(this.doc!)
+            }
           }
+          this.fullScanPending = this.outlineDirty = false
+          this.dirtyCode.clear()
         }, 60)
       })
     }
@@ -720,8 +744,7 @@ export class WorkbenchEnhancer {
     this.sidebarGlide = null
   }
 
-  private syncCodeBlocks(doc: Document): void {
-    const blocks = doc.querySelectorAll<HTMLElement>('.md-code-block')
+  private syncCodeBlocks(doc: Document, blocks: Iterable<HTMLElement> = doc.querySelectorAll<HTMLElement>('.md-code-block')): void {
     for (const block of blocks) {
       const bannerWrap = block.firstElementChild as HTMLElement | null
       if (bannerWrap !== null && bannerWrap.getAttribute('data-ag-cs-code-sticky') !== '1') {
@@ -954,6 +977,8 @@ export class WorkbenchEnhancer {
   }
 
   private cleanupInjectedUi(): void {
+    this.fullScanPending = this.outlineDirty = false
+    this.dirtyCode.clear()
     this.restoreNativePlaceholders(true)
     for (const [element, previous] of this.nativeFolded) { element.hidden = previous.hidden; element.inert = previous.inert }
     this.nativeFolded.clear()

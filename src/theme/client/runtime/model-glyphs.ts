@@ -7,6 +7,7 @@
 
 import { WHALE_BODY_PATH } from '../ui/PrismWhaleEmblem.tsx'
 import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
+import { isTranscriptBodyChurn } from './mutation-scope.ts'
 import type { ModelBridgeSnapshot } from './effort-slider.ts'
 
 /** Supported model brand identifiers (R2: zero `claude` / crab brand). */
@@ -328,12 +329,20 @@ export class ModelGlyphController {
         attributes: true,
         attributeFilter: ['data-model-id', 'data-provider-id', 'data-effort-id', 'data-selected', 'data-model-selector-pane'],
       } }], (mutations) => {
-        for (const m of mutations) {
-          const target = m.target as Element | null
-          if (target !== null && target.closest('.ag-cs-model-glyph') !== null) continue
-          this.syncAll()
-          break
-        }
+        const relevant = mutations.some((mutation) => {
+          const target = mutation.target.nodeType === 1
+            ? mutation.target as Element
+            : mutation.target.parentElement
+          if (target !== null && target.closest('.ag-cs-model-glyph, .ag-cs-panel-row-glyph') !== null) return false
+          if (mutation.type === 'childList' && [...mutation.addedNodes, ...mutation.removedNodes].every(node =>
+            node.nodeType === 1 && (node as Element).matches('.ag-cs-model-glyph, .ag-cs-panel-row-glyph'))) return false
+          if (isTranscriptBodyChurn(mutation)) return false
+          if (mutation.type === 'attributes') {
+            return target?.closest('[data-model-selector-root], [data-model-selector-panel], [data-model-selector-pane], [data-model-option], [data-slot="conversation.input.model"]') != null
+          }
+          return true
+        })
+        if (relevant) this.syncAll()
       })
     }
     this.doc.querySelector('[data-model-selector-root]')?.dispatchEvent(new CustomEvent('dsh:prism:query-model-state'))

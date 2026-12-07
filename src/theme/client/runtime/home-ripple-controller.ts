@@ -11,6 +11,7 @@
 import type { ISessions, SessionId } from '@deepseek-ai/dsh-client-runtime/client'
 import type { PrismAccentTone, PrismConvRipple, PrismMotionLevel, PrismPalette, PrismTargetFps } from '../../shared/schema.ts'
 import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
+import { isTranscriptBodyChurn } from './mutation-scope.ts'
 import { PrismFrameClock, subscribePrismFrames, type PrismFrameSubscription } from './frame-clock.ts'
 import {
   createGlyphMatrixRenderer,
@@ -184,9 +185,9 @@ export class HomeRippleController {
             attributes: true,
             attributeFilter: ['data-ag-cs-win-blur', 'data-ag-cs-wallpaper', 'data-has-browser-hole', 'data-has-drawer-browser-hole', 'data-ag-cs-motion', 'data-ag-cs-ambient'],
           } },
-        ], () => {
+        ], (records) => {
           /* v8 ignore next -- detached on destroy */
-          if (!this.destroyed) this.nativeController?.sync?.()
+          if (!this.destroyed && !records.every(isTranscriptBodyChurn)) this.nativeController?.sync?.()
         })
       }
       this.nativeController.sync?.()
@@ -206,9 +207,9 @@ export class HomeRippleController {
           attributes: true,
           attributeFilter: ['data-ag-cs-win-blur', 'data-ag-cs-wallpaper', 'data-has-browser-hole', 'data-has-drawer-browser-hole'],
         } },
-      ], () => {
+      ], (records) => {
         /* v8 ignore next -- detached on destroy */
-        if (!this.destroyed) this.syncMount()
+        if (!this.destroyed && !records.every(isTranscriptBodyChurn)) this.syncMount()
       })
     }
     this.syncMount()
@@ -388,7 +389,10 @@ export class HomeRippleController {
       isConvRunning,
       isDarkTheme: () => config().colorScheme === 'dark',
       motionReduced: () => config().osReducedMotion || config().motionLevel === 'off',
-      getMinFrameGapMs: () => 0,
+      getMinFrameGapMs: () => {
+        const targetFps = config().targetFps
+        return targetFps === undefined || targetFps === 'native' ? 0 : 1000 / Number(targetFps)
+      },
       getAmbientIntensity: () => config().ambientMul,
       getAccentTone: () => config().accentTone,
       conversationViewSelector: '[data-conversation-content][data-content-phase="active"]',

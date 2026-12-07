@@ -9,6 +9,7 @@
 import type { PrismMotionLevel, PrismPerformanceMode } from '../../shared/schema.ts'
 import { createAnimatedIconSvg, type AnimatedIconName } from './animated-icons.ts'
 import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
+import { isAssistantTranscriptChurn } from './mutation-scope.ts'
 import { parseModelBrandAndTier, type ModelBrand } from './model-glyphs.ts'
 import upstreamStream from './upstream-stream-choreography.cjs'
 import {
@@ -223,6 +224,7 @@ export class MotionChoreographyController {
         attributeFilter: ['data-phase', 'data-content-phase', 'data-state', 'data-composer-stop', 'data-user-message', 'aria-label', 'aria-selected'],
       } }], (mutations) => {
         if (mutations.every((record) => {
+          if (isAssistantTranscriptChurn(record)) return true
           const target = record.target.nodeType === 1 ? record.target as Element : record.target.parentElement
           return target?.closest('[data-sidebar-root]') != null && record.attributeName !== 'aria-selected'
         })) return
@@ -333,7 +335,9 @@ export class MotionChoreographyController {
 
     const label = (next.getAttribute('aria-label') ?? '').trim()
     if (/^(?:停止(?:生成|回复)?|stop(?: generating| response)?)$/iu.test(label)) {
-      next.setAttribute('data-composer-stop', '')
+      // This marker is observed by this controller and the optical/session
+      // adapters. Rewriting an unchanged value schedules the same pass again.
+      if (!next.hasAttribute('data-composer-stop')) next.setAttribute('data-composer-stop', '')
       next.querySelector('[data-ag-cs-injected-icon="1"]')?.remove()
       next.querySelector('[data-ag-cs-orig-svg]')?.removeAttribute('data-ag-cs-orig-svg')
       next.removeAttribute('data-ag-cs-icon-injected')

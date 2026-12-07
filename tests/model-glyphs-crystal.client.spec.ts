@@ -269,6 +269,34 @@ describe('crystal renderer lifetime', () => {
   })
 })
 
+describe('model glyph observer hot path', () => {
+  it('does not run a full model scan for incremental conversation-body updates', async () => {
+    document.body.innerHTML = '<main data-conversation-content><div data-assistant-markdown><p>Existing response</p></div></main><div data-model-selector-root><button data-testid="model-selector-trigger" data-model-id="deepseek-v4-flash"></button></div>'
+    const controller = new ModelGlyphController(document)
+    controller.attach()
+    const sync = vi.spyOn(controller, 'syncAll')
+    const transcript = document.querySelector('[data-assistant-markdown]')!
+    for (let index = 0; index < 40; index += 1) {
+      const chunk = document.createElement('span')
+      chunk.textContent = ` streamed ${index}`
+      transcript.append(chunk)
+    }
+    await Promise.resolve()
+    expect(sync).not.toHaveBeenCalled()
+
+    const composer = document.createElement('div')
+    composer.setAttribute('data-composer-card', '')
+    const model = document.createElement('button')
+    model.setAttribute('data-slot', 'conversation.input.model')
+    model.setAttribute('data-model-id', 'deepseek-v4-flash')
+    composer.append(model)
+    document.body.append(composer)
+    await Promise.resolve()
+    expect(sync).toHaveBeenCalledOnce()
+    controller.destroy()
+  })
+})
+
 function createMock2D() {
   const grad = { addColorStop: vi.fn() }
   return {

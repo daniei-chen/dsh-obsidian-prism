@@ -86,6 +86,7 @@
     "test:native:sidebar-scroll": "node tests/native-sidebar-scroll.mjs",
     "test:native:attachments": "node tests/native-attachments.mjs",
     "test:native:desktop-attachments": "node tests/native-desktop-attachments.mjs",
+    "test:native:performance": "node tests/native-performance.mjs",
     "test:native:controls": "node tests/native-controls.mjs",
     "test:native:adaptation": "node tests/native-adaptation.mjs",
     "test:native:dsbot": "node tests/native-dsbot.mjs",

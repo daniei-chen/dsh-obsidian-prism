@@ -20,6 +20,7 @@ import type {
 } from '../../shared/schema.ts'
 import { PrismFrameClock, subscribePrismFrames, type PrismFrameSubscription } from './frame-clock.ts'
 import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
+import { isTranscriptBodyChurn } from './mutation-scope.ts'
 import {
   createHorizonGlowRenderer,
   type HorizonDrawParams,
@@ -267,9 +268,9 @@ export class ConvAuraController {
             attributes: true,
             attributeFilter: ['data-ag-cs-win-blur', 'data-ag-cs-wallpaper', 'data-has-browser-hole', 'data-ag-cs-motion', 'data-ag-cs-ambient', 'data-ag-cs-perf-mode'],
           } },
-        ], () => {
+        ], (records) => {
           /* v8 ignore next -- detached on destroy */
-          if (!this.destroyed) this.nativeController?.sync?.()
+          if (!this.destroyed && !records.every(isTranscriptBodyChurn)) this.nativeController?.sync?.()
         })
       }
 
@@ -299,9 +300,9 @@ export class ConvAuraController {
           attributes: true,
           attributeFilter: ['data-ag-cs-win-blur', 'data-ag-cs-wallpaper', 'data-has-browser-hole'],
         } },
-      ], () => {
+      ], (records) => {
         /* v8 ignore next -- detached on destroy */
-        if (!this.destroyed) this.syncState()
+        if (!this.destroyed && !records.every(isTranscriptBodyChurn)) this.syncState()
       })
     }
 
@@ -496,7 +497,10 @@ export class ConvAuraController {
       isHomeRippleEnabled: isNativePrismMotionEnabled,
       isMotionStandardOrUltra: () => config().motionLevel === 'standard' || config().motionLevel === 'ultra',
       isDarkTheme: () => config().colorScheme === 'dark',
-      getMinFrameGapMs: () => 0,
+      getMinFrameGapMs: () => {
+        const targetFps = config().targetFps
+        return targetFps === undefined || targetFps === 'native' ? 0 : 1000 / Number(targetFps)
+      },
       getAmbientIntensity: () => config().ambientMul,
       getSpectrumMode: () => {
         const next = config()

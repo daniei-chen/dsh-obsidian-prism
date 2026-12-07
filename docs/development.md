@@ -93,6 +93,17 @@ is sent. This browser check does not reproduce Explorer-to-Electron OLE transfer
 See [adaptation status](adaptation.md) for the upstream comparison and the
 difference between a saved choice, an observed runtime effect and an unported feature.
 
+`pnpm run test:native:performance` profiles the installed Windows desktop in six
+scenes: home idle/pointer, conversation idle/switching, typing and local streaming.
+Set `PRISM_DESKTOP_TEST_HOME` to a populated synthetic profile inside `.artifacts/`
+and start `tests/fixtures/native-messages.mjs` on 5192. The runner requires that
+local provider, records JS/layout time, frame intervals, long tasks and CPU profiles,
+and rejects a recurring stop-button mutation loop. Compare builds with identical
+settings, density and display size. Background throttling is disabled only for this
+isolated test window so focus changes during automation do not corrupt the sample;
+these results are not a hardware-independent FPS or background-window guarantee.
+All diagnostics remain ignored by Git. See [performance verification](performance.md).
+
 `pnpm run test:native:resilience` checks first paint against an opposing OS
 theme with client modules blocked, snow/card/pet layering with composer
 restyling off, long model labels, stable effort-menu width and three complete

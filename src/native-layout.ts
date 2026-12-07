@@ -1,4 +1,5 @@
 import { NativePermissionIcons } from './native-permission-icons.ts'
+import { isAssistantTranscriptChurn, mutationElement } from './theme/client/runtime/mutation-scope.ts'
 
 /** Reversible DOM markers for the shipped Harness shell. Native buttons and React owners remain in place. */
 export class NativePrismLayout {
@@ -25,7 +26,9 @@ export class NativePrismLayout {
     if (!enabled) { this.clear(); return }
     this.stamp(this.doc.documentElement, 'data-ag-prism-native', '1')
     this.doc.documentElement.style.setProperty('--prism-native-view-count', String(viewCount))
-    this.observer ??= new MutationObserver(() => {
+    this.observer ??= new MutationObserver(records => {
+      if (records.every(record => isAssistantTranscriptChurn(record)
+        || record.attributeName === 'd' && !mutationElement(record)?.closest('[data-slot="conversation.input.permission"], [role="menu"]'))) return
       if (this.frame !== 0) return
       this.frame = this.doc.defaultView!.requestAnimationFrame(() => { this.frame = 0; this.sync() })
     })

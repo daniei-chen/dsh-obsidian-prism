@@ -10,6 +10,7 @@
 
 import type { PrismHostLocalization } from '../../shared/schema.ts'
 import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
+import { isTranscriptTextChurn, NATIVE_ASSISTANT_PROSE } from './mutation-scope.ts'
 
 /** Ping-pong conflict observation window in milliseconds. */
 export const CONFLICT_WINDOW_MS = 3000
@@ -224,6 +225,7 @@ export class HostI18nRuntime {
       if (records.some(record => record.type === 'childList' && record.removedNodes.length > 0)) this.releaseDetached()
       const now = Date.now()
       for (const rec of records) {
+        if (isTranscriptTextChurn(rec)) continue
         if (!rec.target.isConnected) continue
         if (rec.type === 'characterData') {
           const tn = rec.target as Text
@@ -418,7 +420,7 @@ export class HostI18nRuntime {
   private isIgnoredContainer(el: Element): boolean {
     if (IGNORED_TAGS.has(el.tagName)) return true
     if (el.closest(
-      '[data-assistant-markdown], [data-user-bubble], [data-message-bubble], [data-user-message], [data-testid="commentable-content"], [data-file-path], [data-ag-prism-root], pre, code, svg',
+      `[data-assistant-markdown], [data-user-bubble], [data-message-bubble], [data-user-message], [data-testid="commentable-content"], [data-file-path], [data-ag-prism-root], pre, code, svg, ${NATIVE_ASSISTANT_PROSE}`,
     ) !== null) {
       return true
     }

@@ -17,6 +17,7 @@
  */
 import { knobOffsetOf } from './effort-slider.ts'
 import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
+import { isTranscriptBodyChurn } from './mutation-scope.ts'
 
 /** Settings the bridge needs; mirrors the fields the effort slider already receives. */
 export interface EffortMenuBridgeConfig {
@@ -76,7 +77,9 @@ export class EffortMenuBridge {
     // body hundreds of times a second, and a full-document query on each of those
     // would stall the renderer. Collapse a burst into one pass on the next frame.
     const subscribe = this.config.observeDom ?? createPrismDomObserver(doc).subscribe
-    this.observer = subscribe([{ target: body, options: { childList: true, subtree: true } }], () => { this.scheduleSync() })
+    this.observer = subscribe([{ target: body, options: { childList: true, subtree: true } }], records => {
+      if (!records.every(isTranscriptBodyChurn)) this.scheduleSync()
+    })
     this.sync()
   }
 

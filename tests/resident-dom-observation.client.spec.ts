@@ -163,6 +163,33 @@ afterEach(() => {
 })
 
 describe('resident controllers sharing native DOM observation', () => {
+  it('keeps streamed assistant chunks away from document-wide layout and localization passes', async () => {
+    const native = trackNativeObservers()
+    const ui = nativeLayout()
+    const conversation = ui.markdown.closest<HTMLElement>('[data-phase="active"]')!
+    conversation.setAttribute('data-conversation-content', '')
+    conversation.setAttribute('data-conversation-session', 'stream-fixture')
+    const group = createGroup(document, createOwner().subscribe)
+    group.attach()
+    await settle()
+    const expensive = [
+      vi.spyOn(group.motion, 'syncPass'), vi.spyOn(group.host, 'translateSubtree'),
+      vi.spyOn(group.deepy, 'syncStageState'), vi.spyOn(group.home, 'syncMount'),
+      vi.spyOn(group.aura, 'syncState'), vi.spyOn(group.models, 'syncAll'), vi.spyOn(group.workbench, 'syncAll'),
+    ]
+    const before = native.batches()
+    for (let index = 0; index < 80; index += 1) {
+      const chunk = document.createElement('span')
+      chunk.textContent = ` reply chunk ${index}`
+      ui.markdown.append(chunk)
+    }
+    await deliverMutations()
+    expect(native.batches()).toBeGreaterThan(before)
+    for (const sync of expensive) expect(sync).not.toHaveBeenCalled()
+    await settle()
+    for (const sync of expensive) expect(sync).not.toHaveBeenCalled()
+  })
+
   it('constructs lazily, drives eight controllers through the shared owner and retains the upstream rig observer', async () => {
     const native = trackNativeObservers()
     const ui = nativeLayout()

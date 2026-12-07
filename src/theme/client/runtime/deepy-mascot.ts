@@ -4,6 +4,7 @@ import type { ConversationSnapshot, ISessions, SessionFace, SessionId } from '@d
 import { encodePrismMascotRoster, parsePrismMascotRoster, type PrismHabitatMode, type PrismMascotMode, type PrismMotionLevel } from '../../shared/schema.ts'
 import { mountDualMascotStage, type UpstreamDualMascotStage } from './upstream-dual-mascot-rig.js'
 import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
+import { isTranscriptBodyChurn } from './mutation-scope.ts'
 
 /** Composer artwork width in logical CSS pixels. */
 export const DEEPY_CANVAS_W = 80
@@ -111,7 +112,10 @@ export class DeepyMascotController {
   private sessionRunning = false
   private sessionThinking = false
   private sessionError = false
+  private sessionWaiting = false
+  private menuWaiting = false
   private peekActive = false
+  private renderedRigState = ''
 
   private readonly onVisibilityOrAttr = (): void => {
     if (!this.destroyed) this.syncStageState()
@@ -155,7 +159,9 @@ export class DeepyMascotController {
           attributes: true,
           attributeFilter: ['data-ag-cs-win-blur', 'data-ag-cs-motion', 'data-ag-cs-style'],
         } },
-      ], () => { if (!this.destroyed) this.syncStageState() })
+      ], (records) => {
+        if (!this.destroyed && !records.every(isTranscriptBodyChurn)) this.syncStageState()
+      })
     }
 
     this.syncStageState()
@@ -299,15 +305,20 @@ export class DeepyMascotController {
         this.upstreamRig.setHabitatPreview(this.config.habitat)
         this.mountedHabitat = this.config.habitat
       }
-      this.upstreamRig.setState({
-        ...(spec === null ? {} : { mascot: spec }),
-        streaming: this.sessionRunning,
-        hasError: this.sessionError,
-        yieldMode: this.peekActive ? 'peek' : 'none',
-        reducedMotion: !this.isMotionEnabled(),
-      })
-      for (const canvas of stage.querySelectorAll('canvas')) {
-        if (canvas.getAttribute('aria-hidden') !== 'true') canvas.setAttribute('aria-hidden', 'true')
+      const reducedMotion = !this.isMotionEnabled()
+      const stateKey = JSON.stringify([spec, this.sessionRunning, this.sessionError, this.peekActive, reducedMotion])
+      if (stateKey !== this.renderedRigState) {
+        this.upstreamRig.setState({
+          ...(spec === null ? {} : { mascot: spec }),
+          streaming: this.sessionRunning,
+          hasError: this.sessionError,
+          yieldMode: this.peekActive ? 'peek' : 'none',
+          reducedMotion,
+        })
+        this.renderedRigState = stateKey
+        for (const canvas of stage.querySelectorAll('canvas')) {
+          if (canvas.getAttribute('aria-hidden') !== 'true') canvas.setAttribute('aria-hidden', 'true')
+        }
       }
     }
   }
@@ -330,6 +341,7 @@ export class DeepyMascotController {
   private destroyMascotRenderer(): void {
     this.upstreamRig?.destroy()
     this.upstreamRig = null
+    this.renderedRigState = ''
     this.stageEl?.replaceChildren()
     this.mountedHabitat = null
   }
@@ -376,9 +388,31 @@ export class DeepyMascotController {
     this.activeSession = next
     if (next !== undefined) {
       this.activeSessionUnsub = next.subscribe(() => {
-        if (!this.destroyed && this.activeSession === next) this.syncStageState()
+        if (!this.destroyed && this.activeSession === next) this.syncSessionSignals()
       })
     }
+  }
+
+  /** Apply only meaningful session-state changes; streaming deltas must not rescan the DOM. */
+  private syncSessionSignals(): void {
+    const snapshot = this.activeSession?.getSnapshot()
+    if (snapshot === undefined) return
+    const signals = nativeSignals(snapshot)
+    const renderChanged = this.sessionRunning !== signals.running
+      || this.sessionError !== signals.error
+      || this.sessionWaiting !== signals.waiting
+    this.sessionRunning = signals.running
+    this.sessionThinking = signals.thinking
+    this.sessionError = signals.error
+    this.sessionWaiting = signals.waiting
+    const nextPeek = signals.waiting || this.menuWaiting
+    const peekChanged = nextPeek !== this.peekActive
+    this.peekActive = nextPeek
+    if (peekChanged) {
+      if (this.peekActive) this.stageEl?.setAttribute('data-ag-mascot-peek', '1')
+      else this.stageEl?.removeAttribute('data-ag-mascot-peek')
+    }
+    if (renderChanged || peekChanged) this.syncMascotRenderer()
   }
 
   private releaseActiveSession(): void {
@@ -402,7 +436,9 @@ export class DeepyMascotController {
     this.sessionRunning = signals.running
     this.sessionThinking = signals.thinking
     this.sessionError = signals.error
-    this.peekActive = signals.waiting || (!triggerOpen && card.querySelector('[aria-expanded="true"]') !== null)
+    this.sessionWaiting = signals.waiting
+    this.menuWaiting = !triggerOpen && card.querySelector('[aria-expanded="true"]') !== null
+    this.peekActive = this.sessionWaiting || this.menuWaiting
   }
 
   private enterSleep(): void {

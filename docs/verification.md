@@ -1,5 +1,21 @@
 # Verification record
 
+## Desktop performance follow-up
+
+The source performance fix passes **778 tests in 92 files**, typecheck, build
+and package validation. Windows Electron CPU/frame sampling covers six scenes,
+including actual local streaming and nine conversation switches. The self-triggered
+stop-marker loop is removed; typing and streaming require substantially less JS
+work in the controlled comparison. [Performance verification](performance.md)
+records the exact setup, measured ranges and remaining limits.
+
+The final installed-host replay passes **19 smoke**, **11 settings** (48 segmented
+groups), **8 trusted Chromium drop** and **4 content** checks, followed by **24
+settled lifecycle cycles over 65 seconds**, all with zero page errors. The original
+snow geometry, painted pets after visible blur, exact horizon/canvas/actor continuity,
+native model controls and unchanged long code content remain verified. The daily
+profile and already published release assets are untouched.
+
 ## Standalone plugin repository
 
 The v0.0.7 release is built from this standalone plugin repository without a

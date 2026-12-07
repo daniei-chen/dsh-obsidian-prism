@@ -6,6 +6,33 @@ import { NativeChromeCopy } from '../src/native-copy.ts'
 afterEach(() => { document.body.replaceChildren(); vi.restoreAllMocks() })
 
 describe('native shell adapter', () => {
+  it('localizes only changed native controls, ignores draft/response churn and restores the latest host wording', async () => {
+    document.body.innerHTML = '<aside data-sidebar-root><button title="添加工作区">工作区</button></aside><main data-conversation-content><div data-chat-group-part="response"><div data-streaming="true"><p>工作区</p></div></div><div data-composer-card><div data-composer-input contenteditable="true">工作区</div></div></main>'
+    const copy = new NativeChromeCopy(document)
+    const settle = () => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    try {
+      copy.configure(true)
+      await settle()
+      const walk = vi.spyOn(document, 'createTreeWalker')
+      document.querySelector('p')!.firstChild!.textContent = 'streamed 工作区'
+      document.querySelector('[data-composer-input]')!.firstChild!.textContent = 'draft 工作区'
+      await settle()
+      // jsdom's selector engine may walk its own index; the adapter uses mask 5.
+      expect(walk.mock.calls.filter(([, mask]) => mask === 5)).toEqual([])
+      const button = document.querySelector('button')!
+      button.firstChild!.textContent = '默认工作区'
+      button.setAttribute('title', '新建工作区')
+      await settle()
+      expect(button.textContent).toBe('默认项目')
+      expect(button.title).toBe('新建项目')
+      copy.destroy()
+      expect(button.textContent).toBe('默认工作区')
+      expect(button.title).toBe('新建工作区')
+      expect(document.querySelector('p')!.textContent).toBe('streamed 工作区')
+      expect(document.querySelector('[data-composer-input]')!.textContent).toBe('draft 工作区')
+    } finally { copy.destroy() }
+  })
+
   it('marks the native return-to-tail control without changing its event owner or matching message arrows', () => {
     document.body.innerHTML = '<main data-conversation-scroll><div><div><div><div data-chat-flow><button aria-label="Other"><svg data-icon="dsw-icon-chevron-down-outline-regular"></svg></button></div></div></div><div><button aria-label="Retour en bas"><svg data-icon="dsw-icon-chevron-down-outline-regular"></svg></button></div></div></main>'
     const native = document.querySelector<HTMLButtonElement>('button[aria-label="Retour en bas"]')!

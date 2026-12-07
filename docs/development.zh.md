@@ -42,6 +42,15 @@ pnpm exec playwright install chromium
 验证浏览第二供应商时显示强度且不提交选择。
 [雪效来源](seasonal-source.md)记录原始算法、提取位置和校验值。
 
+`pnpm run test:native:performance` 在实际 Windows 桌面中采样首页静止/指针、
+对话静止/切换、输入和本地流式发送六个场景。把 `PRISM_DESKTOP_TEST_HOME`
+设为 `.artifacts/` 中已准备好的合成 profile，并在 5192 启动
+`tests/fixtures/native-messages.mjs`。脚本强制验证本地模型服务，记录 JS/布局耗时、
+帧间隔、长任务和 CPU profile，并检查停止按钮不会形成属性变更循环。
+对照时必须使用相同设置、像素密度和窗口尺寸。只为这个隔离测试窗口关闭后台限速，
+避免自动化期间焦点变化污染前台采样；结果不代表所有硬件或后台窗口的帧率保证。
+诊断文件均不进入 Git，详见[性能验收](performance.md)。
+
 `pnpm run test:native:browser` 检查右侧起始页、本地真实网页、两种链接打开方式、
 标题栏颜色及 390px 布局。它只接受隔离的 5189/5193 端口。需要在测试 profile 中
 启用宿主自带的 `ui-sidebar-browser`；Web 默认关闭它，Desktop 提供原生浏览器。

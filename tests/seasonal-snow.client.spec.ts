@@ -42,6 +42,33 @@ function mount(reducedMotion = false) {
 }
 
 describe('original Antigravity seasonal renderer and Harness lifetime', () => {
+  it('uses delivered layout sizes, suspends zero-width scenes and refreshes density without forcing layout', () => {
+    let resize: ResizeObserverCallback | undefined
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: ResizeObserverCallback) { resize = callback }
+      observe() {}
+      disconnect() {}
+    })
+    const bounds = vi.mocked(HTMLElement.prototype.getBoundingClientRect)
+    bounds.mockClear()
+    mount()
+    const root = document.querySelector<HTMLElement>('[data-prism-seasonal-snow]')!
+    const canvas = root.querySelector('canvas')!
+    const deliver = (width: number) => resize!([{ target: root, contentRect: { width } } as ResizeObserverEntry], {} as ResizeObserver)
+    expect(frames.size).toBe(0)
+    deliver(680.39)
+    expect(canvas.width).toBe(712)
+    expect(frames.size).toBe(1)
+    deliver(0)
+    expect(frames.size).toBe(0)
+    deliver(680)
+    expect(frames.size).toBe(1)
+    vi.stubGlobal('devicePixelRatio', 2)
+    window.dispatchEvent(new Event('resize'))
+    expect(canvas.width).toBe(1424)
+    expect(bounds).not.toHaveBeenCalled()
+  })
+
   it('retains the extracted official renderer statements byte for byte', () => {
     const source = readFileSync(resolve(import.meta.dirname, '../src/theme/client/runtime/antigravity-seasonal.js'), 'utf8')
     const renderer = source.slice(source.indexOf('function JDd('), source.lastIndexOf('\nexport '))
@@ -87,6 +114,20 @@ describe('original Antigravity seasonal renderer and Harness lifetime', () => {
 
   it('retains static original snow with reduced motion and starts no animation', () => {
     mount(true); expect(document.querySelector('[data-prism-seasonal-snow] canvas')).not.toBeNull(); expect(frames.size).toBe(0)
+  })
+
+  it('does not rescan composer routes for every streamed transcript text update', async () => {
+    const { controller } = mount()
+    const sync = vi.spyOn(controller as unknown as { syncCanvas: () => void }, 'syncCanvas')
+    const text = document.createTextNode('one')
+    const paragraph = document.createElement('p')
+    paragraph.append(text)
+    document.querySelector('[data-conversation-content]')!.prepend(paragraph)
+    await Promise.resolve()
+    sync.mockClear()
+    text.data = 'two'
+    await Promise.resolve()
+    expect(sync).not.toHaveBeenCalled()
   })
 
   it('activates across midnight and retires after the official holiday window', async () => {

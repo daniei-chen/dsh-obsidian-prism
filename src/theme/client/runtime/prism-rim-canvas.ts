@@ -8,6 +8,7 @@
 import type { PrismAccentTone, PrismPalette } from '../../shared/schema.ts'
 import upstreamRimModule from './upstream-prism-rim-canvas.cjs'
 import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
+import { isTranscriptBodyChurn } from './mutation-scope.ts'
 
 /** Color stops per palette/accent in dark and light modes. */
 export type RimStops = readonly (readonly [number, string])[]
@@ -243,7 +244,7 @@ export class PrismRimCanvasController {
           subtree: true,
           attributes: true,
           attributeFilter: ['data-ag-cs-prism-box', 'data-composer-card'],
-        } }], () => { this.nativeController?.mountNewBoxes?.() })
+        } }], records => { if (!records.every(isTranscriptBodyChurn)) this.nativeController?.mountNewBoxes?.() })
       }
       return
     }

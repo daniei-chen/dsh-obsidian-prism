@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { ISessions, SessionFace } from '@deepseek-ai/dsh-client-runtime/client'
 import { DeepyMascotController } from '../src/theme/client/runtime/deepy-mascot.ts'
 import { mountDualMascotStage } from '../src/theme/client/runtime/upstream-dual-mascot-rig.js'
+import type { UpstreamDualMascotStage } from '../src/theme/client/runtime/upstream-dual-mascot-rig.js'
 
 const release: Array<() => void> = []
 afterEach(() => {
@@ -55,5 +57,43 @@ describe('visible-window companion persistence', () => {
     expect(controller.isSleeping()).toBe(false)
     hide(true); expect(controller.isSleeping()).toBe(true)
     hide(false); expect(controller.isSleeping()).toBe(false)
+  })
+
+  it('does not reconfigure the upstream pet renderer for each unchanged streaming delta', () => {
+    vi.useFakeTimers()
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: 760, height: 100, left: 0, top: 500, right: 760, bottom: 600 } as DOMRect)
+    document.body.innerHTML = '<main data-conversation-content data-conversation-session="conversation-a"><div data-composer-card></div></main>'
+
+    let notifySession = () => {}
+    let snapshot = {
+      running: true,
+      partial: { blocks: [{ kind: 'text', text: 'first token' }] },
+      runningCalls: [], pending: [], promptError: null, openError: null, lastAgentError: null,
+    }
+    const face = {
+      getSnapshot: () => snapshot,
+      subscribe: (callback: () => void) => { notifySession = callback; return () => {} },
+    } as unknown as SessionFace
+    const sessions = {
+      currentProvideInfo: { getSnapshot: () => ({ sessionId: 'conversation-a' }), subscribe: () => () => {} },
+      scope: () => ({}), sessionOf: () => face,
+    } as unknown as ISessions
+
+    const controller = new DeepyMascotController(document, () => sessions, undefined, () => 'conversation-a')
+    release.push(() => controller.destroy())
+    controller.configure({ enabled: true, mascot: 'whale', habitat: 'off', motionLevel: 'off', osReducedMotion: true })
+    controller.attach()
+    const rig = (controller as unknown as { upstreamRig: UpstreamDualMascotStage }).upstreamRig
+    const setState = vi.spyOn(rig, 'setState')
+
+    snapshot = { ...snapshot, partial: { blocks: [{ kind: 'text', text: 'many streamed tokens' }] } }
+    notifySession()
+    expect(setState).not.toHaveBeenCalled()
+
+    snapshot = { ...snapshot, running: false }
+    notifySession()
+    expect(setState).toHaveBeenCalledOnce()
   })
 })

@@ -45,6 +45,33 @@ describe('Feature #21b-1 & #21b-2: 4-Tier Motion Engine, Choreography & 21 Anima
     vi.restoreAllMocks()
   })
 
+  it('settles while the native stop button is present and still observes real stop/send transitions', async () => {
+    document.body.innerHTML = '<div data-composer-card><button aria-label="停止"><svg></svg></button></div>'
+    const controller = new MotionChoreographyController(document)
+    const config = { enabled: true, effectiveMotion: 'standard', performanceMode: 'balanced', composerRestyle: true } as const
+    try {
+      controller.configure(config)
+      controller.attach()
+      const button = document.querySelector('button')!
+      expect(button.hasAttribute('data-composer-stop')).toBe(true)
+      const pass = vi.spyOn(controller, 'syncPass')
+      await vi.advanceTimersByTimeAsync(100)
+      pass.mockClear()
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(pass).not.toHaveBeenCalled()
+
+      button.setAttribute('aria-label', '发送')
+      await vi.advanceTimersByTimeAsync(100)
+      expect(button.hasAttribute('data-composer-stop')).toBe(false)
+      button.setAttribute('aria-label', '停止')
+      await vi.advanceTimersByTimeAsync(100)
+      expect(button.hasAttribute('data-composer-stop')).toBe(true)
+      pass.mockClear()
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(pass).not.toHaveBeenCalled()
+    } finally { controller.destroy() }
+  })
+
   it('solves analytical damped spring curves across underdamped, overdamped, critically damped, and LRU eviction', () => {
     expect(Object.keys(SPRING_PRESETS)).toEqual([
       'snappy',
