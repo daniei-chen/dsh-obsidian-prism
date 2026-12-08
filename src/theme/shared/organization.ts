@@ -1,6 +1,10 @@
 /** Native state equivalent of Prism project partitions and its separate Chat workspace. */
 export interface PrismPartition { id: string; name: string; collapsed: boolean }
-export interface PrismChatProject { id: string; name: string; folder: string; workspace: string; permission: 'read-only' | 'workspace-write' }
+export type PrismChatMode = 'pure' | 'spark'
+export const PRISM_CHAT_INSTRUCTION_LIMIT = 8000
+export interface PrismChatInstructions { instructionsEnabled: boolean; instructions: string }
+export interface PrismChatSnapshot { mode: PrismChatMode; instructions: string }
+export interface PrismChatProject { id: string; name: string; folder: string; workspace: string; permission: 'read-only' | 'workspace-write'; kind: PrismChatMode }
 export interface PrismOrganization {
   version: 1
   mode: 'code' | 'chat'
@@ -11,6 +15,18 @@ export interface PrismOrganization {
   chatProjects: PrismChatProject[]
   chatSessions: Record<string, string>
   selectedChatProject: string
+  chatPolicy: Record<PrismChatMode, PrismChatInstructions>
+  /** Independent of project membership: deleting a group must not rewrite an existing session. */
+  sessionInstructions: Record<string, PrismChatSnapshot>
+}
+/** Upstream sidebar-studio instruction sanitizer; preserve newlines and literal template braces. */
+export function sanitizeChatInstructions(text: unknown): string {
+  return typeof text === 'string' ? text.replace(/\r\n?/g, '\n').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '').slice(0, PRISM_CHAT_INSTRUCTION_LIMIT) : ''
+}
+export function snapshotChatInstructions(state: PrismOrganization, mode: PrismChatMode): PrismChatSnapshot {
+  const policy = state.chatPolicy[mode]
+  const instructions = policy.instructionsEnabled ? sanitizeChatInstructions(policy.instructions) : ''
+  return { mode, instructions: instructions.trim() ? instructions : '' }
 }
 const safe = (value: unknown, max = 128): string => typeof value === 'string' && !['__proto__', 'constructor', 'prototype'].includes(value)
   ? value.trim().replace(/[\u0000-\u001f\u007f]/g, '').slice(0, max) : ''
@@ -43,13 +59,26 @@ export function normalizePrismOrganization(value: unknown): PrismOrganization {
     if (!id || !name || !workspace || ids.has(id) || ids.size >= 64) return []
     ids.add(id)
     return [{ id, name, workspace, folder: folderIds.has(safe(item.folder)) ? safe(item.folder) : '',
-      permission: item.permission === 'workspace-write' ? 'workspace-write' as const : 'read-only' as const }]
+      permission: item.permission === 'workspace-write' ? 'workspace-write' as const : 'read-only' as const,
+      kind: item.kind === 'spark' ? 'spark' as const : 'pure' as const }]
   })
   const expandedProjects = Object.create(null) as Record<string, boolean>
   if (raw.expandedProjects && typeof raw.expandedProjects === 'object' && !Array.isArray(raw.expandedProjects)) {
     for (const [key, value] of Object.entries(raw.expandedProjects).slice(0, 500)) if (safe(key) && typeof value === 'boolean') expandedProjects[safe(key)] = value
   }
-  return { version: 1, mode: raw.mode === 'chat' ? 'chat' : 'code', partitions, folders, chatProjects, expandedProjects,
+  const chatPolicy = Object.fromEntries((['pure', 'spark'] as const).map(mode => {
+    const policy = (raw.chatPolicy as Record<string, PrismChatInstructions> | undefined)?.[mode]
+    return [mode, { instructionsEnabled: policy?.instructionsEnabled === true, instructions: sanitizeChatInstructions(policy?.instructions) }]
+  })) as PrismOrganization['chatPolicy']
+  const sessionInstructions = Object.create(null) as PrismOrganization['sessionInstructions']
+  if (raw.sessionInstructions && typeof raw.sessionInstructions === 'object' && !Array.isArray(raw.sessionInstructions)) {
+    for (const [key, value] of Object.entries(raw.sessionInstructions).slice(0, 2000)) {
+      if (!safe(key) || !value || typeof value !== 'object') continue
+      const snapshot = value as PrismChatSnapshot
+      sessionInstructions[safe(key)] = { mode: snapshot.mode === 'spark' ? 'spark' : 'pure', instructions: sanitizeChatInstructions(snapshot.instructions) }
+    }
+  }
+  return { version: 1, mode: raw.mode === 'chat' ? 'chat' : 'code', partitions, folders, chatProjects, expandedProjects, chatPolicy, sessionInstructions,
     projectToPartition: mapping(raw.projectToPartition, new Set(partitions.map(item => item.id)), 500),
     chatSessions: mapping(raw.chatSessions, ids, 2000), selectedChatProject: ids.has(safe(raw.selectedChatProject)) ? safe(raw.selectedChatProject) : '',
   }

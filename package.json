@@ -91,6 +91,7 @@
     "test:native:desktop-attachments": "node tests/native-desktop-attachments.mjs",
     "test:native:performance": "node tests/native-performance.mjs",
     "test:native:host-perf": "node tests/native-host-perf.mjs",
+    "test:native:studio": "node tests/native-studio.mjs",
     "test:native:controls": "node tests/native-controls.mjs",
     "test:native:adaptation": "node tests/native-adaptation.mjs",
     "test:native:dsbot": "node tests/native-dsbot.mjs",

@@ -16,7 +16,8 @@ const home = await realpath(confined(process.env.PRISM_PERF_TEST_HOME)); confine
 const output = confined(process.env.PRISM_PROBE_OUTPUT ?? '.artifacts/native-host-perf')
 await mkdir(output, { recursive: true }); confined(await realpath(output))
 const installed = join(home, 'profiles/web/node_modules/dsh-obsidian-prism')
-for (const file of ['lib/client.js', 'lib/client.adaptation.js', 'lib/index.js']) {
+for (const file of ['lib/client.js', 'lib/client.adaptation.js', 'lib/index.js',
+  ...['focus', 'performance', 'context', 'prompt'].map(name => `lib/client.adaptation-${name}.js`)]) {
   assert.deepEqual(await readFile(join(installed, file)), await readFile(file), `Install the current build before testing: ${file}`)
 }
 const executable = process.env.PRISM_DESKTOP_EXECUTABLE ?? 'D:/应用/DeepSeek harness/DeepSeek Harness.exe'

@@ -5,6 +5,9 @@ import { normalizePrismSettings } from '../src/theme/shared/schema.ts'
 import perf from '../src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs'
 import guard from '../src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs'
 import media from '../src/theme/client/runtime/adaptation-upstream/host-media-reclaim.cjs'
+import { create as focus } from '../src/theme/client/deferred/adaptation-focus.ts'
+import { create as performance } from '../src/theme/client/deferred/adaptation-performance.ts'
+import { create as context } from '../src/theme/client/deferred/adaptation-context.ts'
 
 let runtime: NativeAdaptation | undefined
 afterEach(() => { runtime?.destroy(); runtime = undefined; vi.useRealTimers(); vi.restoreAllMocks(); document.body.innerHTML = '' })
@@ -16,7 +19,7 @@ function setup(patch = {}) {
   const state: NativeDraftContext = { sessionId: 'native-one', running: false, input: draft,
     inputActions: { setDraft, submit: vi.fn() }, pressure: { projectedTokens: 90, contextWindow: 100 } }
   const settings = normalizePrismSettings(patch)
-  runtime = new NativeAdaptation({ doc: document, win: window, read: () => state, restart: vi.fn(), settings, locale: 'en' })
+  runtime = new NativeAdaptation({ doc: document, win: window, read: () => state, restart: vi.fn(), settings, locale: 'en', factories: { focus, performance, context } })
   return { state, settings, setDraft, editor: document.querySelector<HTMLElement>('[data-composer-input]')!, other: document.querySelector<HTMLButtonElement>('#elsewhere')! }
 }
 

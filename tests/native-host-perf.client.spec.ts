@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NativeAdaptation, type NativeDraftContext } from '../src/theme/client/runtime/native-adaptation.ts'
 import { normalizePrismSettings } from '../src/theme/shared/schema.ts'
+import { create as performance } from '../src/theme/client/deferred/adaptation-performance.ts'
 
 let runtime: NativeAdaptation | undefined
 const observers: TestIntersectionObserver[] = []
@@ -20,7 +21,7 @@ function setup() {
   document.body.innerHTML = '<main data-conversation-content><div data-chat-flow><div data-chat-flow-kind="user">Hello</div><div data-chat-flow-kind="assistant">History</div><div data-chat-flow-kind="user">Latest</div></div></main><div data-composer-card><div contenteditable="true" data-composer-input></div></div>'
   const state: NativeDraftContext = { sessionId: 'native-test', running: false, input: { draft: '', phase: 'plain', attachmentIds: [], occurrences: [] }, inputActions: { setDraft: vi.fn(), submit: vi.fn() } }
   const settings = normalizePrismSettings({ hostPerf: 'on' })
-  runtime = new NativeAdaptation({ doc: document, win: window, read: () => state, restart: vi.fn(), settings, locale: 'en' })
+  runtime = new NativeAdaptation({ doc: document, win: window, read: () => state, restart: vi.fn(), settings, locale: 'en', factories: { performance } })
   return { state, settings, io: observers.at(-1)!, flow: document.querySelector('[data-chat-flow]')! }
 }
 afterEach(() => {

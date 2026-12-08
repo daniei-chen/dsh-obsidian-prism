@@ -19,6 +19,8 @@ html[data-ag-cs-style][data-ag-prism-native] [data-prism-home-stack] { width: 10
 html[data-ag-cs-style][data-ag-prism-native] [data-slot="conversation.composer.bar"] > div { min-width: 0; }
 html[data-ag-cs-style][data-ag-prism-native] [data-composer-dock]:not(:has([data-ag-cs-home-seat])) { display: none; }
 html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-home="off"] [data-prism-home-heading] { display: none; }
+/* The Studio card supplies its own heading and occupies the former greeting area. */
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-home-frame]:has([data-ag-cs-home-seat]) > [data-prism-home-heading] { display: none; }
 html[data-ag-cs-style][data-ag-prism-native] [data-prism-tab-row] { position: absolute; width: calc(var(--prism-native-view-count, 12) * 120px + 48px); height: 1px; overflow: hidden; clip-path: inset(100%); opacity: 0; pointer-events: none; padding: 0; margin: 0; }
 html[data-ag-cs-style][data-ag-prism-native] header[data-prism-compact-header] { min-height: 46px; padding-bottom: 6px; border-bottom-color: color-mix(in srgb, var(--dsw-alias-label-primary) 4%, transparent); }
 html[data-ag-cs-style][data-ag-prism-native] [data-conversation-content] { min-width: 0; min-height: 0; }

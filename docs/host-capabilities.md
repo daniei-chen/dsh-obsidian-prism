@@ -5,7 +5,8 @@ The December 6, 2026 audit compares Obsidian Prism **1.0.9-beta.5**, commit
 **0.2.2-rc.5**. The complete 81-key inventory is
 [upstream-coverage.json](upstream-coverage.json).
 The follow-up [implementation audit](upstream-audit.md) distinguishes these host
-boundaries from portable Studio features that remain partially implemented.
+boundaries from the remaining Sidebar Studio tool-policy work. Studio expansion
+and session instruction snapshots have since been verified in the native host.
 
 | Upstream keys | Source reviewed | Native decision |
 | --- | --- | --- |
@@ -30,7 +31,8 @@ are never invented.
 
 ## 中文说明
 
-上游 81 个配置键均有逐项记录，仍有 3 个 Studio 配置键的行为没有完整移植，见
+上游 81 个配置键均有逐项记录，Studio 展开和会话指令快照已补齐；Sidebar Studio
+的独立工具/插件/MCP 策略仍未完整移植，见
 [实现复核](upstream-audit.zh.md)。上表七项
 依赖 Antigravity 专属 DLC、iframe Dock、Fiber/Redux 辅助会话或退出归档事务，不作为
 无效开关展示。原生项目、会话、归档、模型、权限与安装仍由 Harness 管理，不修改宿主

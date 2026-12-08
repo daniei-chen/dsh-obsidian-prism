@@ -23,6 +23,10 @@
 .prism-org-editor { display: grid; gap: 7px; padding: 10px 5px; border-top: 1px solid var(--dsw-alias-border-l2); }
 .prism-org-editor p, .prism-organization > p { font-size: 11px; line-height: 1.6; color: var(--dsw-alias-label-secondary); }
 .prism-org-editor > div { display: flex; gap: 4px; flex-wrap: wrap; }
+.prism-org-policies { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; color: var(--dsw-alias-label-secondary); }
+.prism-org-editor textarea { box-sizing: border-box; width: 100%; min-width: 0; resize: vertical; border: 1px solid var(--dsw-alias-border-l2); border-radius: 6px; padding: 7px; font: inherit; line-height: 1.5; color: inherit; background: var(--dsw-alias-bg-l1); }
+.prism-org-editor label { display: flex; align-items: center; gap: 6px; }
+.prism-org-editor input[type="checkbox"] { width: auto; }
 .prism-org-running { width: 10px; height: 10px; border: 2px solid var(--dsw-alias-border-l2); border-top-color: var(--ag-cs-accent, #7475b9); border-radius: 50%; animation: prism-org-spin 1s linear infinite; }
 @keyframes prism-org-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .prism-org-running { animation: none; } }

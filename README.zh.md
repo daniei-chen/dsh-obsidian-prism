@@ -81,9 +81,9 @@
 
 [v0.0.10 更新说明](docs/releases/v0.0.10.md) · [设置与兼容范围](docs/adaptation.zh.md) · [视觉核对](docs/design-qa.md) · [验证记录](docs/verification.md)
 
-[后续源码复核](docs/upstream-audit.zh.md)记录 v0.0.10 之后的性能修正和待补功能：
-Sidebar Studio 模式指令、Home Studio 展开仍为部分完成。这些源码修改尚未进入
-已发布的 v0.0.10 安装包。
+[后续源码复核](docs/upstream-audit.zh.md)记录 v0.0.10 之后的性能修正、独立运行时分块、
+Home Studio 展开和 Pure/Spark 会话指令快照；Sidebar Studio 的独立工具/插件/MCP
+策略仍为部分完成。这些源码修改尚未进入已发布的 v0.0.10 安装包。
 
 图中明确提供了测试容量，用于展示水位；实际读数以原生采样为准。
 已验证的 Harness 接口未提供 Antigravity 配额/进程数据和退出归档钩子，

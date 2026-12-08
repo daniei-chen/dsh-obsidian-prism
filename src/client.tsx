@@ -251,6 +251,7 @@ export function apply(ctx: Context): void {
           const latest = settings.getSettings()
           if (!latest.enabled || ![latest.promptEnhancer, latest.contextGuard, latest.strictInputFocus, latest.hostPerf].includes('on')) return
           nativeAdaptation = factory.create({ doc: document, win: window, read: readDraftContext, settings: latest,
+            onError: reportError,
             locale: resolvePrismLocale(latest.language, locale.getSnapshot().active),
             restart: (prompt: string) => ctx.get('uiWorkspace')?.startSession(undefined, { prompt, whenDraftExists: 'keep' }),
           })
@@ -436,9 +437,10 @@ export function apply(ctx: Context): void {
       workspaces: observe(scope.workspaces.list), sessions: observe(ctx.sessions.list), current: observe(current),
       open: id => scope.uiWorkspace.openSession(id), start: id => scope.uiWorkspace.startSession(id),
       menu: (target, event) => ctx.contextMenus.open(target, { x: event.clientX, y: event.clientY }),
-      async create(workspaceId, permission) {
+      async create(workspaceId, permission, requestedId) {
         if (!['read-only', 'workspace-write'].includes(permission)) throw new Error('Unsupported Chat project permission.')
-        const sessionId = await ctx.sessions.create({ workspaceId })
+        const sessionId = await ctx.sessions.create({ workspaceId, ...(requestedId ? { sessionId: requestedId } : {}) })
+        if (requestedId && sessionId !== requestedId) throw new Error('The host returned a different Chat session identity.')
         await ctx.sessions.using(sessionId, { source: 'prism-chat' }, async reference => {
           const binding = await reference.ready
           const result = await binding.session.command(`/permission ${permission}`)

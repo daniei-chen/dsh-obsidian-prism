@@ -1,5 +1,61 @@
 # Verification record
 
+## Studio and independent loading — December 8, 2026
+
+This source revision passes **837 tests in 102 files**, core typecheck, build
+and package verification. The archive contains **28 files**, including the main
+client, Host entry and **14 deferred chunks**. Published v0.0.10 assets are not
+replaced. Home expansion and session instructions are now implemented; the
+ledger retains Sidebar Studio as partial for separate tool/plugin/MCP policies.
+
+The current build is copied only into an already manager-installed synthetic
+profile under `.artifacts/`. The Studio runner compares the main client, Host,
+coordinator and all four feature chunks byte for byte before starting the real
+Harness **0.2.2-rc.5** web host. **Seven native Studio checks** and **five native
+performance checks** pass with **zero page errors**:
+
+- A cold page with only performance enabled requests the coordinator and
+  performance chunk. Focus, context and enhancer chunks appear after activation;
+  native enhance/restore and full disable cleanup remain functional.
+- Actual upstream expansion motion runs, desktop columns measure about
+  414/262px, and expansion survives reload. At 390px the panel is 349px wide,
+  scroll width is also 349px and the quota column becomes a reachable lower
+  section. The classic greeting no longer overlaps Studio controls; the expand
+  button retains pointer ownership. Collapse is remembered.
+- Seven real local model requests establish Pure/Spark separation, literal
+  `{{model}}` preservation, immutable instructions after a policy edit and a
+  complete host restart, subsequent-session updates, disabled-policy behavior
+  and no instruction leakage into an ordinary Code session.
+- Dynamic animation/class discovery, actual CSS pause/resume, running/input
+  blur exemptions, real editor input and disable cleanup retain their behavior.
+
+Compared with the previous source candidate, the uncompressed combined native
+adaptation chunk was **255,206 bytes**. Its coordinator is now **8,314 bytes**,
+and the performance chunk is **56,820 bytes**: performance-only activation
+requests **65,134 bytes**, about **74% less** optional JavaScript. The main
+client grows from **2,448,147** to **2,497,481 bytes** with the new UI and
+instruction support. These are code-size measurements, not startup-time or FPS
+results. Settings/Home remain in the main client and loaded modules stay cached.
+
+Reproduction: `tests/native-studio.mjs` and `tests/native-host-perf.mjs`.
+Sanitized local evidence stays in `.artifacts/studio-20261208-acceptance/` and
+`.artifacts/studio-20261208-performance/`. The local model is a deterministic
+fixture; no external model service or daily profile is used. Native OS focus,
+Explorer OLE, long endurance, desktop FPS and macOS/Linux desktop suites were
+not rerun in this pass. Complete-prompt agent presets can override additional
+system sections according to the host's own contract.
+
+### 中文说明
+
+本轮通过 **102 个文件、837 项测试**及核心类型、构建、包校验；归档为 28 个文件，
+含 14 个延迟分块。7 项原生 Studio 与 5 项原生性能检查通过，页面错误为 0。
+7 次真实本地模型请求验证 Pure/Spark 指令、修改后冻结、完整宿主重启、关闭策略及
+Code 隔离；桌面双栏、390px 单栏、真实展开动画、重载记忆与标题不重叠均有证据。
+只开性能时的附加代码由 255,206 降至 65,134 字节，主客户端则增加 49,334 字节；
+这些不作为启动速度或帧率保证。Sidebar Studio 的独立工具/插件/MCP 策略仍待映射。
+没有重跑完整桌面帧率、资源管理器 OLE、长时间耐久或 macOS/Linux 桌面验收，
+既有 v0.0.10 发行标签和安装包不变。
+
 ## Post-v0.0.10 upstream implementation follow-up
 
 The [implementation audit](upstream-audit.md) reviews upstream beta.9 through

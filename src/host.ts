@@ -4,6 +4,7 @@ import z from '@deepseek-ai/schemastery'
 import { PrismSettingsSchema, normalizePrismSettings, type PrismSettings } from './theme/shared/schema.ts'
 import { PrismHostGateway } from './theme/host/prism-gateway.ts'
 import { buildPreBootInjections } from './theme/host/preboot.ts'
+import { createChatInstructionSection } from './theme/host/chat-instructions.ts'
 
 /** Configuration fields remain live while the Host keeps the plugin and its requests mounted. */
 export const Config = z.object(Object.fromEntries(
@@ -13,6 +14,9 @@ export const Config = z.object(Object.fromEntries(
 /** Extend the existing application without composing a CLI, model, workspace, or persistence replacement. */
 export function apply(ctx: Context, config: { [K in keyof PrismSettings]: Volatile<PrismSettings[K]> }): void {
   let gateway: PrismHostGateway | undefined
+  ctx.inject(['systemPrompt'], child => {
+    child.effect(() => child.systemPrompt.section(createChatInstructionSection(() => config.organizationJson.get())), 'prism: Chat instruction snapshots')
+  })
   ctx.inject(['settings'], child => {
     child.effect(() => child.settings.configure({ auto: false }, ctx.fiber), 'prism: custom settings page')
   })

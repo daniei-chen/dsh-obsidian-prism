@@ -3,7 +3,7 @@ import { gzipSync } from 'node:zlib'
 import { inspectPrismArchive } from '../scripts/verify-archive.mjs'
 
 function archive(change: (files: Map<string, string>) => void = () => {}) {
-  const chunks = ['adaptation', 'context-menu', 'inline-diff', 'omni', 'omni-pane', 'periodic', 'periodic-2d', 'suggester', 'thought', 'wallpaper']
+  const chunks = ['adaptation', 'adaptation-focus', 'adaptation-performance', 'adaptation-context', 'adaptation-prompt', 'context-menu', 'inline-diff', 'omni', 'omni-pane', 'periodic', 'periodic-2d', 'suggester', 'thought', 'wallpaper']
   const manifest = { name: 'dsh-obsidian-prism', version: '0.0.9', main: 'lib/index.js', icon: 'lib/icon.svg',
     exports: { '.': './lib/index.js', './client': './lib/client.js' }, dsh: { bundle: { patch: './cordis.patch.yml' } } }
   const files = new Map(['package.json', 'cordis.patch.yml', 'lib/index.js', 'lib/icon.svg', 'README.md', 'README.zh.md',
@@ -30,7 +30,7 @@ function archive(change: (files: Map<string, string>) => void = () => {}) {
 describe('published npm archive integrity', () => {
   it('accepts a complete single-root package without extracting or executing its factory', () => {
     const result = inspectPrismArchive(archive(), '0.0.9')
-    expect(result.files.size).toBe(24)
+    expect(result.files.size).toBe(28)
     expect(result.manifest.version).toBe('0.0.9')
   })
   it.each(['lib/index.js', 'locale/zh.json', 'lib/client.adaptation.js'])('rejects the shipped missing-file failure for %s', file => {

@@ -82,11 +82,10 @@
     },
     {
       "keys": ["homeLayout", "homeMode"],
-      "status": "partial",
-      "implementation": ["src/theme/client/ui/HomeStudioPanel.tsx", "src/theme/client/ui/PrismHomeWidget.tsx"],
-      "evidence": ["tests/native-settings.mjs", "tests/home-quota-capability.client.spec.tsx", "docs/upstream-audit.md"],
-      "missing": ["Upstream compact/expanded two-column Studio layout and remembered expansion state."],
-      "note": "Native overview/model statistics and honest unavailable quotas work. The upstream expansion interaction is not ported. A quota refresh action is exposed only when a real provider callback exists."
+      "status": "adapted",
+      "implementation": ["src/theme/client/ui/HomeStudioPanel.tsx", "src/theme/client/ui/PrismHomeWidget.tsx", "src/theme/client/runtime/upstream-home-expand.cjs", "src/native-layout.css"],
+      "evidence": ["tests/native-settings.mjs", "tests/home-expansion.client.spec.tsx", "tests/home-quota-capability.client.spec.tsx", "tests/native-studio.mjs"],
+      "note": "Native usage/model statistics with retained upstream compact/expanded motion, remembered preference and responsive columns. Studio owns its heading so the native greeting cannot overlap controls. Unknown provider quotas stay explicit; refresh needs a real callback."
     },
     {
       "keys": [
@@ -272,10 +271,10 @@
     {
       "keys": ["sidebarStudio"],
       "status": "partial",
-      "implementation": ["src/native-organization.tsx", "src/theme/shared/organization.ts"],
-      "evidence": ["tests/native-adaptation.mjs", "docs/upstream-audit.md"],
-      "missing": ["Upstream Pure/Spark modes with separate enabled custom instructions and immutable per-session instruction snapshots."],
-      "note": "Code/Chat organization, project assignment and distinct native permission-scoped sessions work. These do not implement upstream per-mode instruction semantics; the host's system-instruction lifecycle still needs an explicit integration design."
+      "implementation": ["src/native-organization.tsx", "src/theme/shared/organization.ts", "src/theme/host/chat-instructions.ts", "src/host.ts"],
+      "evidence": ["tests/native-adaptation.mjs", "tests/chat-instructions.spec.ts", "tests/native-studio.mjs", "docs/upstream-audit.md"],
+      "missing": ["Upstream per-mode web/file/schedule switches, keep-user-rules policy, and independent plugin/MCP allowlists are not mapped to native agent/tool scopes. Native project permissions alone do not reproduce these policies."],
+      "note": "Code/Chat grouping and separate native permission-scoped sessions work. Pure/Spark have independent enabled instructions capped at 8000 characters; each new session freezes a native system-prompt snapshot before creation, surviving edits and host restart without leaking into Code. Full mode/tool policy parity remains partial."
     },
     {
       "keys": [
@@ -472,13 +471,13 @@
     }
   ],
   "audit": {
-    "date": "2026-12-07",
+    "date": "2026-12-08",
     "reviewedThroughCommit": "e9c528f54a6511e625d9781b1ab0a2849725ab94",
     "subsequentCommitsReviewed": 22,
     "subsequentChanges": "The beta.5 81-key configuration blob remains unchanged. Compared through beta.9, portable changes preserve custom translation API paths and add a bare-origin /v1/models fallback only after /models returns 404, prioritize explicit/browser locale before the HTML lang fallback, invalidate optical geometry when native sidebar or side-pane containers move, and calibrate the seasonal ridge to a four-pixel composer offset. Prior session-switch cancellation, bounded caches, detached-node cleanup, viewport animation scheduling, safe async image decoding and idle backing-store release remain covered. Native session/draft/archive/pane ownership is preserved; Antigravity process, archive and Dock contracts remain host-specific.",
     "nativeTarget": "DeepSeek Harness 0.2.2-rc.5",
     "upstreamKeys": 81,
-    "unresolvedPortableKeys": ["homeLayout", "homeMode", "sidebarStudio"],
-    "note": "Configuration-key inventory is not feature parity. Home Studio expansion and Sidebar Studio instruction semantics are partial portable implementations. Seven Antigravity-specific keys remain explicit host boundaries. The latest upstream commit only reorders the changelog; this audit also corrects older incomplete behavior and records verification limits in docs/upstream-audit.md."
+    "unresolvedPortableKeys": ["sidebarStudio"],
+    "note": "Home Studio expansion and Sidebar Studio instruction snapshots now have native runtime evidence. Sidebar Studio stays partial for the separate mode/tool/plugin/MCP policy surface found on deeper inspection. Safety/performance/enhancer modules load independently and cancel stale activation. Seven Antigravity-specific keys remain host boundaries; completeParity remains false."
   }
 }

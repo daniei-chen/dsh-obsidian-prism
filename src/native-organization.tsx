@@ -1,7 +1,7 @@
 /** Optional three-level project navigation and independent Chat organization over native sessions. */
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
-import { normalizePrismOrganization, removePrismGroup, type PrismOrganization } from './theme/shared/organization.ts'
+import { normalizePrismOrganization, removePrismGroup, snapshotChatInstructions, PRISM_CHAT_INSTRUCTION_LIMIT, type PrismChatMode, type PrismOrganization } from './theme/shared/organization.ts'
 import { translatePrism, type PrismI18nKey } from './theme/shared/i18n.ts'
 import type { NativePrismSettings } from './settings.ts'
 import './native-organization.css'
@@ -27,7 +27,9 @@ export function createNativeOrganizationStore(settings: NativePrismSettings) {
         if (disposed) return
         const fresh = normalizePrismOrganization(settings.getSettings().organizationJson)
         const result = change(fresh) ?? fresh
-        await settings.setField('organizationJson', JSON.stringify(normalizePrismOrganization(result)))
+        const json = JSON.stringify(normalizePrismOrganization(result))
+        if (json.length > 262144) throw new Error('Chat organization storage is full. Export a backup before adding more sessions.')
+        await settings.setField('organizationJson', json)
       })
       lane = operation.catch(() => {})
       return operation
@@ -56,6 +58,10 @@ export function NativeOrganization(props) {
   const [name, setName] = useState('')
   const [destination, setDestination] = useState('')
   const [permission, setPermission] = useState<'read-only' | 'workspace-write'>('read-only')
+  const [kind, setKind] = useState<PrismChatMode>('pure')
+  const [policyMode, setPolicyMode] = useState<PrismChatMode | null>(null)
+  const [instructions, setInstructions] = useState('')
+  const [instructionsEnabled, setInstructionsEnabled] = useState(false)
   const live = useRef(true)
   useEffect(() => { live.current = true; return () => { live.current = false } }, [])
   const chat = studio && state.mode === 'chat'
@@ -86,6 +92,7 @@ export function NativeOrganization(props) {
   const chooseEditor = (kind, item?) => {
     setEditor({ kind, id: item?.id }); setName(item?.name ?? ''); setDestination(item?.workspace ?? workspaces.items[0]?.workspaceId ?? '')
     setPermission(item?.permission ?? 'read-only')
+    setKind(item?.kind ?? 'pure')
   }
   const save = () => { void perform(async () => {
     const clean = name.trim()
@@ -97,21 +104,27 @@ export function NativeOrganization(props) {
       if (draft.id && !existing) throw new Error(t('organizationStale'))
       if (!existing && next[key].length >= (key === 'partitions' ? 100 : 64)) throw new Error(t('organizationLimit'))
       if (draft.kind === 'chatProject' && !workspaces.items.some(item => item.workspaceId === destination)) throw new Error(t('organizationWorkspaceMissing'))
-      if (existing) Object.assign(existing, { name: clean, ...(draft.kind === 'chatProject' ? { workspace: destination, permission } : {}) })
-      else if (draft.kind === 'chatProject') next.chatProjects.push({ id: crypto.randomUUID(), name: clean, folder: '', workspace: destination, permission })
+      if (existing) Object.assign(existing, { name: clean, ...(draft.kind === 'chatProject' ? { workspace: destination, permission, kind } : {}) })
+      else if (draft.kind === 'chatProject') next.chatProjects.push({ id: crypto.randomUUID(), name: clean, folder: '', workspace: destination, permission, kind })
       else next[draft.kind === 'partition' ? 'partitions' : 'folders'].push({ id: crypto.randomUUID(), name: clean, collapsed: false })
     })
     if (live.current) setEditor(null)
   }) }
   const createChat = async projectId => {
-    const project = organization.getSnapshot().chatProjects.find(item => item.id === projectId)
-    if (!project || !workspaces.items.some(item => item.workspaceId === project.workspace)) throw new Error(t('organizationWorkspaceMissing'))
-    // Always create a fresh Session. Never mutate the permissions of an existing Code conversation.
-    const id = await actions.create(project.workspace, project.permission)
+    let project: PrismOrganization['chatProjects'][number] | undefined
+    // Persist the frozen policy before native creation can admit the first model request.
+    const id = `session-${crypto.randomUUID()}`
     await organization.mutate(next => {
-      if (!next.chatProjects.some(item => item.id === project.id)) throw new Error(t('organizationStale'))
+      project = next.chatProjects.find(item => item.id === projectId)
+      if (!project) throw new Error(t('organizationStale'))
+      if (!workspaces.items.some(item => item.workspaceId === project!.workspace)) throw new Error(t('organizationWorkspaceMissing'))
+      if (Object.keys(next.sessionInstructions).length >= 2000) throw new Error(t('organizationLimit'))
+      next.sessionInstructions[id] = snapshotChatInstructions(next, project.kind)
       next.chatSessions[id] = project.id; next.selectedChatProject = project.id
     })
+    // Always create a fresh Session. Never mutate the permissions of an existing Code conversation.
+    if (!project) return
+    await actions.create(project.workspace, project.permission, id)
     if (live.current) actions.open(id)
   }
   const allSessions = sessions.ids.map(id => ({ ...sessions.byId[id], id })).filter(row => !row.blank && !row.parentId && !workspaces.archivedSessionIds.includes(row.id))
@@ -172,6 +185,23 @@ export function NativeOrganization(props) {
         <button type="button" onClick={() => chooseEditor(chat ? 'folder' : 'partition')}>{t('organizationAddGroup')}</button>
         {chat && <button type="button" onClick={() => chooseEditor('chatProject')}>{t('organizationAddProject')}</button>}
       </div>
+      {chat && <div className="prism-org-policies" role="group" aria-label={t('organizationInstructions')}>
+        {(['pure', 'spark'] as const).map(mode => <button key={mode} type="button" data-prism-chat-policy={mode} onClick={() => {
+          setPolicyMode(mode); setInstructions(state.chatPolicy[mode].instructions); setInstructionsEnabled(state.chatPolicy[mode].instructionsEnabled)
+        }}>{mode === 'pure' ? 'Pure' : 'Spark'} · {t('organizationInstructions')}</button>)}
+      </div>}
+      {policyMode && <form className="prism-org-editor" data-prism-instruction-editor={policyMode} onSubmit={event => {
+        event.preventDefault(); void perform(async () => {
+          await organization.mutate(next => { next.chatPolicy[policyMode] = { instructions, instructionsEnabled } })
+          if (live.current) setPolicyMode(null)
+        })
+      }}>
+        <strong>{policyMode === 'pure' ? 'Pure' : 'Spark'} · {t('organizationInstructions')}</strong>
+        <label><input type="checkbox" checked={instructionsEnabled} onChange={event => setInstructionsEnabled(event.target.checked)} />{t('organizationInstructionsEnabled')}</label>
+        <textarea aria-label={t('organizationInstructions')} maxLength={PRISM_CHAT_INSTRUCTION_LIMIT} rows={6} value={instructions} onChange={event => setInstructions(event.target.value)} />
+        <span>{instructions.length} / {PRISM_CHAT_INSTRUCTION_LIMIT}</span><p>{t('organizationInstructionsHint')}</p>
+        <div><button type="submit" disabled={busy}>{t('organizationSave')}</button><button type="button" onClick={() => setPolicyMode(null)}>{t('organizationCancel')}</button></div>
+      </form>}
       {error && <p role="alert">{error}</p>}
       {(chat ? state.folders : state.partitions).map(renderGroup)}{renderGroup(null)}
       {!chat && allSessions.filter(row => (!studio || !state.chatSessions[row.id]) && !workspaces.items.some(project => project.sessionIds.includes(row.id))).map(renderSession)}
@@ -179,6 +209,9 @@ export function NativeOrganization(props) {
       {editor && <form className="prism-org-editor" aria-label={t('organizationEdit')} onSubmit={event => { event.preventDefault(); save() }}>
         <input autoFocus maxLength={60} aria-label={t('organizationName')} value={name} onChange={event => setName(event.target.value)} />
         {editor.kind === 'chatProject' && <>
+          <select aria-label={t('organizationChatKind')} value={kind} onChange={event => setKind(event.target.value as PrismChatMode)}>
+            <option value="pure">Pure</option><option value="spark">Spark</option>
+          </select>
           <select aria-label={t('organizationWorkspace')} value={destination} onChange={event => setDestination(event.target.value)}>
             <option value="">{t('organizationWorkspace')}</option>{workspaces.items.map(item => <option key={item.workspaceId} value={item.workspaceId}>{item.title || item.path}</option>)}
           </select>

@@ -12,7 +12,7 @@ pnpm run check
 pnpm pack
 ```
 
-`check` validates the core settings, schema, release and layout types, runs the plugin tests, builds both entries and ten deferred chunks, and checks package registrations and documentation links. Browser adapters are compiled by esbuild and verified with the installed-host acceptance below. The generated `lib/` and `.tgz` files remain ignored by Git.
+`check` validates the core settings, schema, release and layout types, runs the plugin tests, builds both entries and fourteen deferred chunks, and checks package registrations and documentation links. Browser adapters are compiled by esbuild and verified with the installed-host acceptance below. The generated `lib/` and `.tgz` files remain ignored by Git.
 
 ## Source layout
 
@@ -40,12 +40,22 @@ Set `PRISM_PROBE_URL` to that fixture's authenticated loopback URL, optionally s
 `pnpm run test:native:host-perf` starts and stops its own isolated native web host
 on reserved port **5195**. Set `PRISM_PERF_TEST_HOME` to a populated Chinese-language
 synthetic profile inside `.artifacts/`, with the current package installed. It
-verifies the three installed entry files against the current build, then checks
+verifies the three installed entry files and four feature chunks against the current build, then checks
 late/class-changed animations, actual CSS pause/resume, performance-mode blur
 exemptions, real editor input, disable cleanup and unavailable quota controls.
 The blur signal is synthetic; this does not measure OS desktop focus or frame
 rate. The runner blocks model submissions and keeps authentication URLs out of
 its output. Do not share this profile with a running application.
+
+`pnpm run test:native:studio` also owns the isolated host on **5195**. Set
+`PRISM_STUDIO_TEST_HOME` to a synthetic profile under `.artifacts/` whose only
+test provider points to `http://127.0.0.1:5192`. The runner owns that local model
+port, so do not start the separate Messages fixture at the same time. It checks
+installed bytes, actual chunk requests, desktop/390px expansion, saved mode
+instructions, seven actual local system-prompt requests, a complete host restart,
+Code isolation and the independently loaded enhancer/focus/context lifecycle.
+It adds synthetic sessions and retains their instruction snapshots in this test
+profile; it never submits to an external provider. Run sequentially with host-perf.
 
 Seasonal acceptance fixes the browser's date inside the original official
 holiday window, leaving animation time and the Host clock unchanged. It also

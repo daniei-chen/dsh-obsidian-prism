@@ -5,7 +5,9 @@
  * 5h/weekly quota cards, skeleton shimmer, and honest empty states).
  */
 
-import { useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import homeExpand from '../runtime/upstream-home-expand.cjs'
 import clsx from 'clsx'
 import { translatePrism, type PrismI18nKey, type PrismLocaleCode } from '../../shared/i18n.ts'
 import type { PrismMotionLevel } from '../../shared/schema.ts'
@@ -89,6 +91,35 @@ interface HoveredHeat {
  */
 export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLevel = 'ultra', onClose }: HomeStudioPanelProps) {
   const tabsId = useId()
+  const panel = useRef<HTMLElement>(null)
+  const [expanded, setExpanded] = useState(() => {
+    try { return homeExpand.readExpandedPref(window.localStorage) } catch { return false }
+  })
+  useEffect(() => {
+    const node = panel.current
+    const win = node?.ownerDocument.defaultView
+    if (!win) return
+    const syncPreference = (event: StorageEvent) => {
+      if (event.key !== homeExpand.EXPAND_STORAGE_KEY && event.key !== null) return
+      homeExpand.cancelPanelAnim(node, win)
+      try { setExpanded(homeExpand.readExpandedPref(win.localStorage)) } catch { /* private storage */ }
+    }
+    win.addEventListener('storage', syncPreference)
+    return () => { win.removeEventListener('storage', syncPreference); homeExpand.cancelPanelAnim(node, win) }
+  }, [])
+  const toggleExpanded = () => {
+    const node = panel.current
+    if (!node) return
+    const next = !expanded
+    const commit = () => {
+      flushSync(() => setExpanded(next))
+      try { homeExpand.writeExpandedPref(node.ownerDocument.defaultView?.localStorage, next) } catch { /* keep the current view usable */ }
+    }
+    if (motionLevel === 'off') {
+      homeExpand.cancelPanelAnim(node, node.ownerDocument.defaultView)
+      commit()
+    } else homeExpand.animatePanelToggle(node, next, commit, node.ownerDocument, node.ownerDocument.defaultView)
+  }
   const tabRefs = useRef<Record<StudioTab, HTMLButtonElement | null>>({ overview: null, models: null, quotas: null })
   const [tab, setTab] = useState<StudioTab>('overview')
   const [scope, setScope] = useState<'all' | 'current'>('all')
@@ -173,9 +204,11 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
 
   return (
     <section
+      ref={panel}
       className={clsx(css.panel, 'ag-cs-home-panel')}
       data-ag-cs-home-panel=""
       data-motion={motionLevel}
+      data-expanded={expanded ? '1' : undefined}
       aria-label={t('homeStudioLabel')}
     >
       <div className={css.panelIntro}>
@@ -229,6 +262,13 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
         </div>
 
         <div className={css.controls}>
+          <button type="button" className={css.closeBtn} data-prism-home-expand="" data-ag-hs-expand=""
+            aria-expanded={expanded} aria-controls={`${tabsId}-body`} title={t(expanded ? 'homeCollapseView' : 'homeExpandView')}
+            aria-label={t(expanded ? 'homeCollapseView' : 'homeExpandView')} onClick={toggleExpanded}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <path d={expanded ? 'M9 4v5H4m16 6h-5v5M4 9l5-5m6 16 5-5' : 'M8 3H3v5m13 13h5v-5M3 3l6 6m6 6 6 6'} />
+            </svg>
+          </button>
           <div className={css.pillGroup} role="group" aria-label={t('homeScopeLabel')}>
             <button
               type="button"
@@ -285,6 +325,7 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
         </div>
       </div>
 
+      <div id={`${tabsId}-body`} className={clsx(css.studioBody, expanded && tab === 'overview' && css.expandedBody)} data-prism-home-body="">
       {STUDIO_TABS.map(([id]) => (
         <div
           key={id}
@@ -515,56 +556,63 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
                 )
               )}
 
-              {!showSkeleton && tab === 'quotas' && (
-                snapshot.quotaSnapshot === null || snapshot.quotaSnapshot.groups.length === 0 ? (
-                  <div className={css.emptyState} data-prism-home-empty="quotas">
-                    <span>{t('homeEmptyQuotas')}</span>
-                    <span className={css.emptySub}>{t('homeQuotaHint')}</span>
-                    {refreshQuotas !== undefined && <button
-                      type="button"
-                      className={css.refreshBtn}
-                      onClick={() => { void refreshQuotas() }}
-                    >
-                      {t('homeQuotaRefresh')}
-                    </button>}
-                  </div>
-                ) : (
-                  <div className={css.quotaGrid}>
-                    {snapshot.quotaSnapshot.groups.map((group) => {
-                      const pace = groupQuotaPace(group)
-                      const wins = quotaWindows(group)
-                      return (
-                        <div key={group.id} className={css.quotaCard} data-prism-quota-card={group.id}>
-                          <div className={css.quotaCardHead}>
-                            <span className={css.quotaName}>{group.name}</span>
-                            <span className={css.quotaPace} data-pace={pace.status}>{pace.status}</span>
-                          </div>
-                          {wins.map(([wk, bucket]) => {
-                            /* v8 ignore next -- quotaWindows pre-filters non-null remaining */
-                            const rem = quotaRemaining(bucket) ?? 0
-                            const pct = Math.round(rem * 100)
-                            return (
-                              <div key={wk}>
-                                <div className={css.quotaWinRow}>
-                                  <span>{wk === '5h' ? t('homeQuota5h') : t('homeQuotaWeekly')}</span>
-                                  <span>{`${t('homeQuotaRemaining')} ${pct}%`}</span>
-                                </div>
-                                <div className={css.quotaTrack}>
-                                  <div className={css.quotaFill} style={{ width: `${pct}%` }} />
-                                </div>
-                              </div>
-                            )
-                          })}
-                        </div>
-                      )
-                    })}
-                  </div>
-                )
-              )}
+              {!showSkeleton && tab === 'quotas' && <HomeStudioQuotas snapshot={snapshot} refreshQuotas={refreshQuotas} localeCode={localeCode} />}
             </>
           )}
         </div>
       ))}
+      {expanded && tab === 'overview' && <aside className={clsx(css.expandedSide, 'ag-cs-hs-side')} data-prism-home-quota-side="" aria-label={t('homeTabQuotas')}>
+        <div className={css.heatHeader}><strong>{t('homeTabQuotas')}</strong></div>
+        <HomeStudioQuotas snapshot={snapshot} refreshQuotas={refreshQuotas} localeCode={localeCode} />
+      </aside>}
+      </div>
     </section>
   )
+}
+
+/** Shared live quota surface for the compact tab and expanded side column. */
+function HomeStudioQuotas({ snapshot, refreshQuotas, localeCode }: Pick<HomeStudioPanelProps, 'snapshot' | 'refreshQuotas' | 'localeCode'>) {
+  const t = (key: PrismI18nKey) => translatePrism(localeCode, key)
+  const [refreshing, setRefreshing] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const refresh = async () => {
+    setRefreshing(true); setFailed(false)
+    try { await refreshQuotas?.() } catch { setFailed(true) } finally { setRefreshing(false) }
+  }
+  return <>
+    {failed && <p role="alert">{t('operationError')}</p>}
+    {snapshot.quotaSnapshot === null || snapshot.quotaSnapshot.groups.length === 0 ? (
+      <div className={css.emptyState} data-prism-home-empty="quotas">
+        <span>{t('homeEmptyQuotas')}</span>
+        <span className={css.emptySub}>{t('homeQuotaHint')}</span>
+        {refreshQuotas !== undefined && <button type="button" className={css.refreshBtn}
+          disabled={refreshing || snapshot.quotaLoading} onClick={() => { void refresh() }}>
+          {t('homeQuotaRefresh')}
+        </button>}
+      </div>
+    ) : (
+      <div className={css.quotaGrid}>
+        {snapshot.quotaSnapshot.groups.map(group => {
+          const pace = groupQuotaPace(group)
+          return <div key={group.id} className={css.quotaCard} data-prism-quota-card={group.id}>
+            <div className={css.quotaCardHead}>
+              <span className={css.quotaName}>{group.name}</span>
+              <span className={css.quotaPace} data-pace={pace.status}>{pace.status}</span>
+            </div>
+            {quotaWindows(group).map(([window, bucket]) => {
+              /* v8 ignore next -- quotaWindows pre-filters non-null remaining */
+              const pct = Math.round((quotaRemaining(bucket) ?? 0) * 100)
+              return <div key={window}>
+                <div className={css.quotaWinRow}>
+                  <span>{window === '5h' ? t('homeQuota5h') : t('homeQuotaWeekly')}</span>
+                  <span>{`${t('homeQuotaRemaining')} ${pct}%`}</span>
+                </div>
+                <div className={css.quotaTrack}><div className={css.quotaFill} style={{ width: `${pct}%` }} /></div>
+              </div>
+            })}
+          </div>
+        })}
+      </div>
+    )}
+  </>
 }

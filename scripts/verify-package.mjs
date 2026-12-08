@@ -19,7 +19,7 @@ for (const obsolete of ['packages', 'apps', 'vendor', 'python', 'native', 'websi
   assert.equal(existsSync(join(root, obsolete)), false, `${obsolete} is outside the standalone plugin`)
 }
 
-const expected = ['index.js', 'client.js', 'icon.svg', ...['context-menu', 'inline-diff', 'omni', 'thought', 'suggester', 'wallpaper', 'omni-pane', 'periodic', 'periodic-2d', 'adaptation'].map(name => `client.${name}.js`)]
+const expected = ['index.js', 'client.js', 'icon.svg', ...['context-menu', 'inline-diff', 'omni', 'thought', 'suggester', 'wallpaper', 'omni-pane', 'periodic', 'periodic-2d', 'adaptation', 'adaptation-focus', 'adaptation-performance', 'adaptation-context', 'adaptation-prompt'].map(name => `client.${name}.js`)]
 assert.deepEqual(readdirSync(join(root, 'lib')).sort(), expected.sort())
 for (const name of expected.filter(name => name.startsWith('client.'))) {
   const registrations = []

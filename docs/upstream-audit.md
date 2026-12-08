@@ -16,26 +16,37 @@ beta.5; counting those keys did not establish complete behavior parity.
 | The retained older performance controller lacked the current upstream performance-mode blur rule. | Port that rule with native running/input exemptions and reversible focus/visibility listeners. Native optical owners retain their own lifecycle. | Blur, focus, visibility, mode change and teardown regressions; actual browser paint-state checks. |
 | Home Studio showed a quota refresh button wired to a no-op native callback. | Remove the placeholder callback. Render refresh only when an adapter supplies a real provider action; retain the unavailable-data explanation. | `tests/home-quota-capability.client.spec.tsx`: unavailable host and actual callback paths. |
 
-## Portable features still incomplete
+## December 8 Studio and loading follow-up
 
-| Area | Working native behavior | Remaining upstream behavior |
+| Area | Source change | Runtime evidence |
 | --- | --- | --- |
-| Sidebar Studio (`sidebarStudio`) | Code/Chat grouping, project membership, separate native sessions and scoped permissions. | Pure/Spark mode-specific enabled custom instructions, bounded editing and the immutable instruction snapshot for each session. See upstream `vendor/sidebar-studio/sidebar-client.js` and `state-machine.mjs`. The native system-instruction lifecycle needs to be integrated explicitly before exposing these controls. |
-| Home Studio (`homeLayout`, alias `homeMode`) | Overview/model statistics, workspace scope, ranges, honest unavailable quota state and persistent close. | The upstream compact/expanded two-column layout and remembered expansion state. Host-unavailable quota pools remain a separate data boundary. |
+| Sidebar Studio instructions | Independent enabled Pure/Spark editors, upstream 8,000-character sanitizer and a persisted immutable snapshot before each fresh native session. A native `systemPrompt.section` selects only that session's snapshot and preserves literal template braces. Existing projects migrate to Pure with instructions disabled. | Seven actual model requests to a local Messages fixture verify first-use instructions, policy edits, complete host restart, new Pure/Spark sessions, disabled instructions and an ordinary Code session. |
+| Home Studio (`homeLayout`, alias `homeMode`) | Retain upstream `home-studio-expand.js` animation via a private CommonJS export. Remember compact/expanded state, use real responsive columns and honor motion-off. Suppress the separate classic greeting while the Studio card is mounted; screenshot inspection caught it overlapping the controls. | Native desktop and 390px layout/overflow, reload/collapse persistence, pointer ownership and quota reachability, plus component storage/tab checks. Unknown quota pools remain explicit. |
+| Native adaptation loading | Replace the combined safety payload with a small coordinator and independent focus, performance/media, context-guard and prompt-enhancer chunks. Cancel activation on disable/unload and retain latest settings during loading. | A cold installed page with only performance enabled requests only the coordinator and performance chunk. The other three appear after activation; real editor enhance/restore and full disable cleanup still work. Unit tests cover late loads, failure/retry and destruction. |
 
-The [coverage ledger](upstream-coverage.json) now marks these **three keys as
-partial**, and its test checks that the unresolved list matches the partial
-groups. Prior wording saying every portable feature was complete was too broad.
-Each existing adapted group describes tested behavior, not a claim that all
-Antigravity interactions are reproduced.
+## Remaining Sidebar Studio policies
+
+Deeper inspection of upstream `vendor/sidebar-studio/state-machine.mjs` and
+`sidebar-client.js` also finds per-mode web/file/schedule controls, user-rule
+retention and plugin/MCP allowlists. Those controls are not reproduced by a
+native read-only/workspace-write project permission. They still need an explicit
+mapping to native agent/tool scopes and runtime validation; this pass does not
+expose placeholder switches for them.
+
+The [coverage ledger](upstream-coverage.json) therefore keeps **sidebarStudio
+partial**; Home Studio's two keys now have adapted status. The unresolved list
+continues to match the partial groups, and `completeParity` remains false.
+The instruction snapshot work closes the previously recorded instruction gap,
+not the entire upstream policy surface. Native complete-prompt presets remain
+authoritative and can suppress additional prompt sections by host design.
 
 ## Verification and architecture limits
 
-The native adapter defers feature groups, but it does not reproduce upstream's
-per-switch **zero compiled/injected bytes** architecture. Enabling one safety
-controller can load a chunk that contains its disabled siblings. Those siblings
-remain unmounted; further chunk splitting is a performance opportunity that
-requires bundle-size and installed-loading measurements.
+The package now has fourteen deferred chunks. The four native safety/runtime
+switches load independently. This does not establish upstream's universal
+**zero compiled/injected bytes** architecture: the main client still includes
+settings and Home UI, and a previously loaded module stays cached after disable.
+Download size is not a measured startup-time or frame-rate result.
 
 The seven [host-specific keys](host-capabilities.md) require Antigravity-only
 DLC, Dock, Fiber/Redux or exit-archive contracts. The native plugin also cannot
