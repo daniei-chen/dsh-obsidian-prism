@@ -1,5 +1,44 @@
 # Verification record
 
+## v0.0.11 release validation — December 8, 2026
+
+The **0.0.11** release source passes `pnpm run check`: **1,057 tests in 114
+files**, core typecheck, build and package verification. The archive passes
+standalone inspection with **28 files**, **14 deferred chunks**, size
+**1,930,859 bytes** and SHA-256
+`139499006b2132edb7f5d49733f4ec368dcc38721395a2c27869624f2addc053`.
+Package/runtime versions, both README files, locale descriptions, the banner and
+both installation guides are aligned. [Release notes](releases/v0.0.11.md) record
+the full change since v0.0.10.
+
+The installed Harness **0.2.2-rc.5** native CLI installs this exact `.tgz` into
+the stopped synthetic profile. All **28 installed files match the archive byte
+for byte**, and `cordis.patch.yml` remains byte-identical. Starting that installed
+package in a fresh owned web Host then passes the **12-check** boundary suite
+with **zero page errors**. This rechecks actual terminal keyboard/input behavior,
+guide management, storage sizes/auth/cache, delayed and failed refresh recovery,
+two 31.5-second no-polling intervals, reload persistence and 390px layout. Every
+installed JS file matches the build before launch. Settings are restored and only
+runner-created native tabs are closed.
+
+Ignored release evidence is under `.artifacts/release-v0011/`: `check.log`, the
+archive and `SHA256SUMS.txt`, `native-install.json`, `native-install.log` and
+`native-boundaries/result.json`. The other four beta.10 acceptance suites retain
+their separately recorded results below; this release does not claim to rerun
+them or to extend desktop OS/OLE/endurance/macOS/Linux acceptance. Native title,
+full-screen, sandbox and archive limits remain recorded in
+[host boundaries](host-capabilities.md). No daily profile or installed application
+source is edited, and existing published tags/assets are preserved.
+
+### 中文说明
+
+0.0.11 发布检查通过 **114 个文件、1,057 项测试**，核心类型、构建、包和归档校验
+全部通过。最终包为 **1,930,859 字节、28 个文件、14 个延迟分块**，校验值见上方。
+原生 CLI 实际安装最终包后，28 个文件逐字节一致，设置文件原样保留；冷启动该包后
+通过 **12 项原生 Web 检查，零页面错误**，覆盖真实终端输入、入口管理、文件大小比对、
+延迟/失败刷新恢复、超过缓存期无轮询、重载和 390px 布局。其余四套 beta.10 验收
+沿用下方各自记录，不将其误写为本次重跑。原生接口及跨平台桌面验收限制保持明确。
+
 ## Native navigation and refresh usability — December 8, 2026
 
 The follow-up preserves the beta.10 baseline below and fixes focus continuity,
