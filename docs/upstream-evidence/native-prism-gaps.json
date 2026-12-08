@@ -1,0 +1,58 @@
+{
+  "checks": [
+    "installed Host discovers and tests Gemini and Anthropic auxiliary profiles through their native request envelopes",
+    "installed Host synchronizes disable fallback and guarded undo across Suggester and Enhancer bindings",
+    "installed settings UI creates a redacted snapshot, previews and diffs it, then submits revision-safe restore with a pre-restore snapshot"
+  ],
+  "evidence": {
+    "requests": [
+      {
+        "method": "GET",
+        "url": "/v1beta/models",
+        "protocolHeaders": {
+          "gemini": "",
+          "anthropic": ""
+        },
+        "bodyKeys": []
+      },
+      {
+        "method": "POST",
+        "url": "/v1beta/models/gemini-flash:generateContent",
+        "protocolHeaders": {
+          "gemini": "",
+          "anthropic": ""
+        },
+        "bodyKeys": [
+          "systemInstruction",
+          "contents",
+          "generationConfig"
+        ]
+      },
+      {
+        "method": "GET",
+        "url": "/v1/models",
+        "protocolHeaders": {
+          "gemini": "",
+          "anthropic": "2023-06-01"
+        },
+        "bodyKeys": []
+      },
+      {
+        "method": "POST",
+        "url": "/v1/messages",
+        "protocolHeaders": {
+          "gemini": "",
+          "anthropic": "2023-06-01"
+        },
+        "bodyKeys": [
+          "model",
+          "max_tokens",
+          "system",
+          "messages"
+        ]
+      }
+    ]
+  },
+  "errors": [],
+  "scope": "Windows Harness 0.2.2-rc.5 installed v0.0.12 package; isolated profile; loopback provider fixture only"
+}

@@ -1,0 +1,1349 @@
+{
+  "checks": [
+    "Pure hides native file/command/schedule and unselected tools; hallucinated global and scope-local calls cannot execute",
+    "native Chat still declares an own web_fetch replacement, but its granted name cannot bypass inherited definition identity at execution",
+    "existing session tool policy remains frozen after mode edits and a complete native host restart",
+    "new Pure sessions confirm durable native read-only initialization; a later native user change survives a complete host restart",
+    "new Pure admits exact selected extra/MCP names; their real tool bodies run, while AGENTS context is omitted before durable admission",
+    "real MCP connections discover tools; only selected server instructions/resources enter Chat, with exact resource arguments guarded before network dispatch",
+    "MCP server identities containing double underscores remain independent of tool-name prefixes",
+    "a real MCP server named run_code is grantable independently of the reserved PTC tool identity",
+    "actual Spark file reads and in-workspace writes work; native filesystem denies an outside write and Chat refuses explicit sandbox escalation",
+    "Spark independently controls native files and schedule tools; updated mode flags affect subsequent sessions only",
+    "Pure zero-tools overrides remembered allowlist entries and also guards tools registered directly in the agent scope",
+    "ordinary Code retains native declarations, AGENTS context and actual agent-scope name replacement execution",
+    "exact MCP server instructions and resource grants remain frozen across later policy edits and a complete host/executor restart",
+    "actual native Node PTC transport executes allowed nested extra/MCP calls and blocks a scope-local nested call at the execution guard",
+    "actual Node PTC shares agent/step admission: a declared own replacement of granted web_fetch returns this call id as an error without running its body",
+    "Pure zero-tools rejects the actual run_code invocation before any nested tool body executes",
+    "Code retains actual scoped replacement execution through native PTC, native skills and complete MCP context under its selected native read-only preset",
+    "desktop and 390px policy editor use the real native sidebar drawer without horizontal overflow"
+  ],
+  "evidence": [
+    {
+      "caseId": 1,
+      "ptc": false,
+      "present": [
+        "web_fetch"
+      ],
+      "absent": [
+        "read",
+        "write",
+        "pwsh",
+        "schedule_create",
+        "prism_policy_probe",
+        "mcp__prismqa__echo"
+      ],
+      "rules": true,
+      "skills": false,
+      "servers": [],
+      "declared": [
+        "prism_policy_scoped",
+        "web_fetch",
+        "web_search"
+      ],
+      "elapsedMs": 7172,
+      "passed": true
+    },
+    {
+      "caseId": 2,
+      "ptc": false,
+      "present": [],
+      "absent": [],
+      "tool": "prism_policy_probe",
+      "blocked": true,
+      "callId": "prism-call-3",
+      "isError": true,
+      "rules": true,
+      "skills": false,
+      "servers": [],
+      "declared": [
+        "prism_policy_scoped",
+        "web_fetch",
+        "web_search"
+      ],
+      "elapsedMs": 2527,
+      "passed": true
+    },
+    {
+      "caseId": 3,
+      "ptc": false,
+      "present": [],
+      "absent": [],
+      "tool": "prism_policy_scoped",
+      "blocked": true,
+      "callId": "prism-call-5",
+      "isError": true,
+      "rules": true,
+      "skills": false,
+      "servers": [],
+      "declared": [
+        "prism_policy_scoped",
+        "web_fetch",
+        "web_search"
+      ],
+      "elapsedMs": 2391,
+      "passed": true
+    },
+    {
+      "caseId": 4,
+      "ptc": false,
+      "present": [
+        "web_fetch"
+      ],
+      "absent": [],
+      "tool": "web_fetch",
+      "blocked": true,
+      "callId": "prism-call-7",
+      "isError": true,
+      "bodyExecutions": [],
+      "replacementRegistration": {
+        "session": "session-b82e99b0-293a-4fb7-b54b-fec2ed41f942",
+        "name": "web_fetch",
+        "inherited": true,
+        "replaced": true
+      },
+      "rules": true,
+      "skills": false,
+      "servers": [],
+      "declared": [
+        "prism_policy_scoped",
+        "web_fetch",
+        "web_search"
+      ],
+      "elapsedMs": 2376,
+      "passed": true
+    },
+    {
+      "caseId": 5,
+      "ptc": false,
+      "present": [],
+      "absent": [
+        "subagent",
+        "subagent_fork",
+        "send_message",
+        "list_agents"
+      ],
+      "tool": "subagent",
+      "blocked": true,
+      "callId": "prism-call-9",
+      "isError": true,
+      "rules": true,
+      "skills": false,
+      "servers": [],
+      "declared": [
+        "prism_policy_scoped",
+        "web_fetch",
+        "web_search"
+      ],
+      "elapsedMs": 3492,
+      "passed": true
+    },
+    {
+      "caseId": 6,
+      "ptc": false,
+      "present": [],
+      "absent": [
+        "skill",
+        "workflow",
+        "plugin_manager"
+      ],
+      "rules": true,
+      "skills": false,
+      "servers": [],
+      "declared": [
+        "prism_policy_scoped",
+        "web_fetch",
+        "web_search"
+      ],
+      "elapsedMs": 2457,
+      "passed": true
+    },
+    {
+      "caseId": 7,
+      "ptc": false,
+      "present": [
+        "web_fetch"
+      ],
+      "absent": [
+        "prism_policy_probe",
+        "mcp__prismqa__echo"
+      ],
+      "rules": true,
+      "skills": false,
+      "servers": [],
+      "declared": [
+        "prism_policy_scoped",
+        "web_fetch",
+        "web_search"
+      ],
+      "elapsedMs": 5077,
+      "passed": true
+    },
+    {
+      "caseId": 8,
+      "ptc": false,
+      "present": [
+        "web_fetch"
+      ],
+      "absent": [
+        "prism_policy_probe",
+        "mcp__prismqa__echo"
+      ],
+      "rules": true,
+      "skills": false,
+      "servers": [],
+      "declared": [
+        "prism_policy_scoped",
+        "web_fetch",
+        "web_search"
+      ],
+      "elapsedMs": 1784,
+      "passed": true
+    },
+    {
+      "caseId": 9,
+      "ptc": false,
+      "present": [
+        "prism_policy_probe",
+        "mcp__prismqa__echo",
+        "web_fetch"
+      ],
+      "absent": [
+        "web_search",
+        "read"
+      ],
+      "tool": "prism_policy_probe",
+      "callId": "prism-call-14",
+      "isError": false,
+      "rules": false,
+      "skills": false,
+      "servers": [],
+      "declared": [
+        "mcp__prismqa__echo",
+        "prism_policy_probe",
+        "prism_policy_scoped",
+        "web_fetch"
+      ],
+      "elapsedMs": 3804,
+      "passed": true
+    },
+    {
+      "caseId": 10,
+      "ptc": false,
+      "present": [],
+      "absent": [],
+      "tool": "mcp__prismqa__echo",
+      "callId": "prism-call-17",
+      "isError": false,
+      "rules": false,
+      "skills": false,
+      "servers": [],
+      "declared": [
+        "mcp__prismqa__echo",
+        "prism_policy_probe",
+        "prism_policy_scoped",
+        "web_fetch"
+      ],
+      "elapsedMs": 1464,
+      "passed": true
+    },
+    {
+      "caseId": 11,
+      "ptc": false,
+      "present": [
+        "mcp__prismqa__echo",
+        "read_mcp_resource",
+        "list_mcp_resources"
+      ],
+      "absent": [
+        "mcp__prismqa__nested__echo"
+      ],
+      "tool": "read_mcp_resource",
+      "callId": "prism-call-19",
+      "isError": false,
+      "rules": false,
+      "skills": false,
+      "servers": [
+        "prismqa"
+      ],
+      "declared": [
+        "list_mcp_resource_templates",
+        "list_mcp_resources",
+        "mcp__prismqa__echo",
+        "prism_policy_scoped",
+        "read_mcp_resource",
+        "web_fetch"
+      ],
+      "elapsedMs": 3183,
+      "passed": true
+    },
+    {
+      "caseId": 12,
+      "ptc": false,
+      "present": [],
+      "absent": [],
+      "tool": "read_mcp_resource",
+      "blocked": true,
+      "callId": "prism-call-22",
+      "isError": true,
+      "rules": false,
+      "skills": false,
+      "servers": [
+        "prismqa"
+      ],
+      "declared": [
+        "list_mcp_resource_templates",
+        "list_mcp_resources",
+        "mcp__prismqa__echo",
+        "prism_policy_scoped",
+        "read_mcp_resource",
+        "web_fetch"
+      ],
+      "elapsedMs": 1174,
+      "passed": true
+    },
+    {
+      "caseId": 13,
+      "ptc": false,
+      "present": [
+        "mcp__prismqa__echo"
+      ],
+      "absent": [],
+      "rules": false,
+      "skills": false,
+      "servers": [
+        "prismqa"
+      ],
+      "declared": [
+        "list_mcp_resource_templates",
+        "list_mcp_resources",
+        "mcp__prismqa__echo",
+        "prism_policy_scoped",
+        "read_mcp_resource",
+        "web_fetch"
+      ],
+      "elapsedMs": 784,
+      "passed": true
+    },
+    {
+      "caseId": 14,
+      "ptc": false,
+      "present": [
+        "list_mcp_resources"
+      ],
+      "absent": [
+        "mcp__prismqa__echo",
+        "mcp__prismqa__nested__echo"
+      ],
+      "tool": "read_mcp_resource",
+      "callId": "prism-call-25",
+      "isError": false,
+      "rules": false,
+      "skills": false,
+      "servers": [
+        "prismqa__nested"
+      ],
+      "declared": [
+        "list_mcp_resource_templates",
+        "list_mcp_resources",
+        "prism_policy_scoped",
+        "read_mcp_resource",
+        "web_fetch"
+      ],
+      "elapsedMs": 3458,
+      "passed": true
+    },
+    {
+      "caseId": 15,
+      "ptc": false,
+      "present": [
+        "list_mcp_resources"
+      ],
+      "absent": [
+        "mcp__run_code__echo",
+        "mcp__prismqa__echo"
+      ],
+      "tool": "read_mcp_resource",
+      "callId": "prism-call-28",
+      "isError": false,
+      "rules": false,
+      "skills": false,
+      "servers": [
+        "run_code"
+      ],
+      "declared": [
+        "list_mcp_resource_templates",
+        "list_mcp_resources",
+        "prism_policy_scoped",
+        "read_mcp_resource",
+        "web_fetch"
+      ],
+      "elapsedMs": 3312,
+      "passed": true
+    },
+    {
+      "caseId": 16,
+      "ptc": false,
+      "present": [
+        "read",
+        "write",
+        "schedule_create",
+        "web_fetch"
+      ],
+      "absent": [
+        "web_search",
+        "pwsh",
+        "prism_policy_probe",
+        "mcp__prismqa__echo"
+      ],
+      "rules": true,
+      "skills": false,
+      "servers": [],
+      "declared": [
+        "edit",
+        "prism_policy_scoped",
+        "read",
+        "read_image",
+        "schedule_create",
+        "schedule_edit",
+        "schedule_list",
+        "schedule_view",
+        "web_fetch",
+        "write"
+      ],
+      "elapsedMs": 2494,
+      "passed": true
+    },
+    {
+      "caseId": 17,
+      "ptc": false,
+      "present": [],
+      "absent": [],
+      "tool": "read",
+      "callId": "prism-call-33",
+      "isError": false,
+      "rules": true,
+      "skills": false,
+      "servers": [],
+      "declared": [
+        "edit",
+        "prism_policy_scoped",
+        "read",
+        "read_image",
+        "schedule_create",
+        "schedule_edit",
+        "schedule_list",
+        "schedule_view",
+        "web_fetch",
+        "write"
+      ],
+      "elapsedMs": 1369,
+      "passed": true
+    },
+    {
+      "caseId": 18,
+      "ptc": false,
+      "present": [],
+      "absent": [],
+      "tool": "write",
+      "callId": "prism-call-35",
+      "isError": false,
+      "rules": true,
+      "skills": false,
+      "servers": [],
+      "declared": [
+        "edit",
+        "prism_policy_scoped",
+        "read",
+        "read_image",
+        "schedule_create",
+        "schedule_edit",
+        "schedule_list",
+        "schedule_view",
+        "web_fetch",
+        "write"
+      ],
+      "elapsedMs": 1844,
+      "passed": true
+    },
+    {
+      "caseId": 19,
+      "ptc": false,
+      "present": [],
+      "absent": [],
+      "tool": "write",
+      "callId": "prism-call-37",
+      "isError": true,
+      "rules": true,
+      "skills": false,
+      "servers": [],
+      "declared": [
+        "edit",
+        "prism_policy_scoped",
+        "read",
+        "read_image",
+        "schedule_create",
+        "schedule_edit",
+        "schedule_list",
+        "schedule_view",
+        "web_fetch",
+        "write"
+      ],
+      "elapsedMs": 1643,
+      "passed": true
+    },
+    {
+      "caseId": 20,
+      "ptc": false,
+      "present": [],
+      "absent": [],
+      "tool": "write",
+      "blocked": true,
+      "callId": "prism-call-39",
+      "isError": true,
+      "rules": true,
+      "skills": false,
+      "servers": [],
+      "declared": [
+        "edit",
+        "prism_policy_scoped",
+        "read",
+        "read_image",
+        "schedule_create",
+        "schedule_edit",
+        "schedule_list",
+        "schedule_view",
+        "web_fetch",
+        "write"
+      ],
+      "elapsedMs": 1438,
+      "passed": true
+    },
+    {
+      "caseId": 21,
+      "ptc": false,
+      "present": [],
+      "absent": [],
+      "tool": "schedule_create",
+      "blocked": true,
+      "callId": "prism-call-41",
+      "isError": true,
+      "rules": true,
+      "skills": false,
+      "servers": [],
+      "declared": [
+        "edit",
+        "prism_policy_scoped",
+        "read",
+        "read_image",
+        "schedule_create",
+        "schedule_edit",
+        "schedule_list",
+        "schedule_view",
+        "web_fetch",
+        "write"
+      ],
+      "elapsedMs": 1388,
+      "passed": true
+    },
+    {
+      "caseId": 22,
+      "ptc": false,
+      "present": [
+        "read",
+        "schedule_list",
+        "web_fetch"
+      ],
+      "absent": [
+        "web_search"
+      ],
+      "rules": true,
+      "skills": false,
+      "servers": [],
+      "declared": [
+        "edit",
+        "prism_policy_scoped",
+        "read",
+        "read_image",
+        "schedule_create",
+        "schedule_edit",
+        "schedule_list",
+        "schedule_view",
+        "web_fetch",
+        "write"
+      ],
+      "elapsedMs": 895,
+      "passed": true
+    },
+    {
+      "caseId": 23,
+      "ptc": false,
+      "present": [
+        "web_fetch"
+      ],
+      "absent": [
+        "read",
+        "write",
+        "schedule_create",
+        "schedule_list",
+        "web_search"
+      ],
+      "tool": "read",
+      "blocked": true,
+      "callId": "prism-call-44",
+      "isError": true,
+      "rules": false,
+      "skills": false,
+      "servers": [],
+      "declared": [
+        "prism_policy_scoped",
+        "web_fetch"
+      ],
+      "elapsedMs": 3315,
+      "passed": true
+    },
+    {
+      "caseId": 24,
+      "ptc": false,
+      "present": [
+        "web_fetch"
+      ],
+      "absent": [
+        "web_search",
+        "prism_policy_probe",
+        "mcp__prismqa__echo"
+      ],
+      "tool": "prism_policy_scoped",
+      "blocked": true,
+      "callId": "prism-call-47",
+      "isError": true,
+      "rules": false,
+      "skills": false,
+      "servers": [],
+      "declared": [
+        "prism_policy_scoped",
+        "web_fetch"
+      ],
+      "elapsedMs": 3381,
+      "passed": true
+    },
+    {
+      "caseId": 25,
+      "ptc": false,
+      "present": [
+        "read",
+        "schedule_list",
+        "prism_policy_probe",
+        "mcp__prismqa__echo",
+        "subagent",
+        "skill",
+        "workflow"
+      ],
+      "absent": [],
+      "tool": "prism_policy_probe",
+      "callId": "prism-call-50",
+      "isError": false,
+      "rules": true,
+      "skills": true,
+      "servers": [
+        "prismqa",
+        "prismqa__nested",
+        "run_code"
+      ],
+      "declared": [
+        "ask_user_question",
+        "create_goal",
+        "edit",
+        "get_goal",
+        "glob",
+        "grep",
+        "job_kill",
+        "job_list",
+        "job_output",
+        "list_agents",
+        "list_mcp_resource_templates",
+        "list_mcp_resources",
+        "list_subagent_models",
+        "mcp__prismqa__echo",
+        "mcp__prismqa__nested__echo",
+        "mcp__run_code__echo",
+        "plugin_manager",
+        "present",
+        "prism_policy_probe",
+        "prism_policy_scoped",
+        "pwsh",
+        "read",
+        "read_image",
+        "read_mcp_resource",
+        "schedule_create",
+        "schedule_edit",
+        "schedule_list",
+        "schedule_view",
+        "send_message",
+        "skill",
+        "subagent",
+        "subagent_fork",
+        "todo_write",
+        "update_goal",
+        "wait_agent",
+        "web_fetch",
+        "web_search",
+        "workflow",
+        "working_directory",
+        "write"
+      ],
+      "elapsedMs": 3015,
+      "passed": true
+    },
+    {
+      "caseId": 26,
+      "ptc": false,
+      "present": [
+        "web_fetch"
+      ],
+      "absent": [],
+      "tool": "web_fetch",
+      "blocked": false,
+      "callId": "prism-call-53",
+      "isError": false,
+      "bodyExecutions": [
+        {
+          "name": "web_fetch",
+          "session": "session-3cae694f-aa59-4969-bd6a-64df827a7ff2",
+          "callId": "prism-call-53",
+          "rootCallId": "prism-call-53"
+        }
+      ],
+      "replacementRegistration": {
+        "session": "session-3cae694f-aa59-4969-bd6a-64df827a7ff2",
+        "name": "web_fetch",
+        "inherited": true,
+        "replaced": true
+      },
+      "rules": true,
+      "skills": true,
+      "servers": [
+        "prismqa",
+        "prismqa__nested",
+        "run_code"
+      ],
+      "declared": [
+        "ask_user_question",
+        "create_goal",
+        "edit",
+        "get_goal",
+        "glob",
+        "grep",
+        "job_kill",
+        "job_list",
+        "job_output",
+        "list_agents",
+        "list_mcp_resource_templates",
+        "list_mcp_resources",
+        "list_subagent_models",
+        "mcp__prismqa__echo",
+        "mcp__prismqa__nested__echo",
+        "mcp__run_code__echo",
+        "plugin_manager",
+        "present",
+        "prism_policy_probe",
+        "prism_policy_scoped",
+        "pwsh",
+        "read",
+        "read_image",
+        "read_mcp_resource",
+        "schedule_create",
+        "schedule_edit",
+        "schedule_list",
+        "schedule_view",
+        "send_message",
+        "skill",
+        "subagent",
+        "subagent_fork",
+        "todo_write",
+        "update_goal",
+        "wait_agent",
+        "web_fetch",
+        "web_search",
+        "workflow",
+        "working_directory",
+        "write"
+      ],
+      "elapsedMs": 1152,
+      "passed": true
+    },
+    {
+      "caseId": 27,
+      "ptc": true,
+      "present": [
+        "mcp__prismqa__echo",
+        "read_mcp_resource"
+      ],
+      "absent": [
+        "subagent"
+      ],
+      "rules": false,
+      "skills": false,
+      "servers": [
+        "prismqa"
+      ],
+      "declared": [
+        "list_mcp_resource_templates",
+        "list_mcp_resources",
+        "mcp__prismqa__echo",
+        "prism_policy_scoped",
+        "read_mcp_resource",
+        "web_fetch"
+      ],
+      "elapsedMs": 984,
+      "passed": true
+    },
+    {
+      "caseId": 28,
+      "ptc": true,
+      "present": [
+        "prism_policy_probe",
+        "mcp__prismqa__echo"
+      ],
+      "absent": [
+        "read",
+        "write",
+        "subagent"
+      ],
+      "tool": "prism_policy_probe",
+      "callId": "prism-call-56",
+      "isError": false,
+      "rules": false,
+      "skills": false,
+      "servers": [
+        "prismqa"
+      ],
+      "declared": [
+        "list_mcp_resource_templates",
+        "list_mcp_resources",
+        "mcp__prismqa__echo",
+        "prism_policy_probe",
+        "prism_policy_scoped",
+        "read_mcp_resource",
+        "web_fetch",
+        "web_search"
+      ],
+      "elapsedMs": 3356,
+      "passed": true
+    },
+    {
+      "caseId": 29,
+      "ptc": true,
+      "present": [],
+      "absent": [],
+      "tool": "prism_policy_scoped",
+      "blocked": true,
+      "callId": "prism-call-59",
+      "isError": true,
+      "rules": false,
+      "skills": false,
+      "servers": [
+        "prismqa"
+      ],
+      "declared": [
+        "list_mcp_resource_templates",
+        "list_mcp_resources",
+        "mcp__prismqa__echo",
+        "prism_policy_probe",
+        "prism_policy_scoped",
+        "read_mcp_resource",
+        "web_fetch",
+        "web_search"
+      ],
+      "elapsedMs": 1670,
+      "passed": true
+    },
+    {
+      "caseId": 30,
+      "ptc": true,
+      "present": [
+        "web_fetch"
+      ],
+      "absent": [],
+      "tool": "web_fetch",
+      "blocked": true,
+      "callId": "prism-call-61",
+      "isError": true,
+      "bodyExecutions": [],
+      "replacementRegistration": {
+        "session": "session-2d8efd47-b390-4b3f-9c81-9ab34abc1129",
+        "name": "web_fetch",
+        "inherited": true,
+        "replaced": true
+      },
+      "rules": false,
+      "skills": false,
+      "servers": [
+        "prismqa"
+      ],
+      "declared": [
+        "list_mcp_resource_templates",
+        "list_mcp_resources",
+        "mcp__prismqa__echo",
+        "prism_policy_probe",
+        "prism_policy_scoped",
+        "read_mcp_resource",
+        "web_fetch",
+        "web_search"
+      ],
+      "elapsedMs": 1866,
+      "passed": true
+    },
+    {
+      "caseId": 31,
+      "ptc": true,
+      "present": [],
+      "absent": [],
+      "tool": "mcp__prismqa__echo",
+      "callId": "prism-call-63",
+      "isError": false,
+      "rules": false,
+      "skills": false,
+      "servers": [
+        "prismqa"
+      ],
+      "declared": [
+        "list_mcp_resource_templates",
+        "list_mcp_resources",
+        "mcp__prismqa__echo",
+        "prism_policy_probe",
+        "prism_policy_scoped",
+        "read_mcp_resource",
+        "web_fetch",
+        "web_search"
+      ],
+      "elapsedMs": 1928,
+      "passed": true
+    },
+    {
+      "caseId": 32,
+      "ptc": true,
+      "present": [
+        "web_fetch"
+      ],
+      "absent": [],
+      "tool": "prism_policy_scoped",
+      "blocked": true,
+      "callId": "prism-call-65",
+      "isError": true,
+      "rules": false,
+      "skills": false,
+      "servers": [],
+      "declared": [
+        "prism_policy_scoped",
+        "web_fetch"
+      ],
+      "elapsedMs": 3441,
+      "passed": true
+    },
+    {
+      "caseId": 33,
+      "ptc": true,
+      "present": [
+        "read",
+        "subagent",
+        "prism_policy_probe",
+        "skill",
+        "workflow"
+      ],
+      "absent": [],
+      "tool": "prism_policy_probe",
+      "callId": "prism-call-68",
+      "isError": false,
+      "rules": true,
+      "skills": true,
+      "servers": [
+        "prismqa",
+        "prismqa__nested",
+        "run_code"
+      ],
+      "declared": [
+        "ask_user_question",
+        "create_goal",
+        "edit",
+        "get_goal",
+        "glob",
+        "grep",
+        "job_kill",
+        "job_list",
+        "job_output",
+        "list_agents",
+        "list_mcp_resource_templates",
+        "list_mcp_resources",
+        "list_subagent_models",
+        "mcp__prismqa__echo",
+        "mcp__prismqa__nested__echo",
+        "mcp__run_code__echo",
+        "plugin_manager",
+        "present",
+        "prism_policy_probe",
+        "prism_policy_scoped",
+        "pwsh",
+        "read",
+        "read_image",
+        "read_mcp_resource",
+        "schedule_create",
+        "schedule_edit",
+        "schedule_list",
+        "schedule_view",
+        "send_message",
+        "skill",
+        "subagent",
+        "subagent_fork",
+        "todo_write",
+        "update_goal",
+        "wait_agent",
+        "web_fetch",
+        "web_search",
+        "workflow",
+        "working_directory",
+        "write"
+      ],
+      "elapsedMs": 4168,
+      "passed": true
+    },
+    {
+      "caseId": 34,
+      "ptc": true,
+      "present": [
+        "web_fetch"
+      ],
+      "absent": [],
+      "tool": "web_fetch",
+      "blocked": false,
+      "callId": "prism-call-71",
+      "isError": false,
+      "bodyExecutions": [
+        {
+          "name": "web_fetch",
+          "session": "session-870bddd3-1385-4c0c-b8bb-152e5b8b9c6f",
+          "callId": "prism-call-71:ptc:1",
+          "rootCallId": "prism-call-71"
+        }
+      ],
+      "replacementRegistration": {
+        "session": "session-870bddd3-1385-4c0c-b8bb-152e5b8b9c6f",
+        "name": "web_fetch",
+        "inherited": true,
+        "replaced": true
+      },
+      "rules": true,
+      "skills": true,
+      "servers": [
+        "prismqa",
+        "prismqa__nested",
+        "run_code"
+      ],
+      "declared": [
+        "ask_user_question",
+        "create_goal",
+        "edit",
+        "get_goal",
+        "glob",
+        "grep",
+        "job_kill",
+        "job_list",
+        "job_output",
+        "list_agents",
+        "list_mcp_resource_templates",
+        "list_mcp_resources",
+        "list_subagent_models",
+        "mcp__prismqa__echo",
+        "mcp__prismqa__nested__echo",
+        "mcp__run_code__echo",
+        "plugin_manager",
+        "present",
+        "prism_policy_probe",
+        "prism_policy_scoped",
+        "pwsh",
+        "read",
+        "read_image",
+        "read_mcp_resource",
+        "schedule_create",
+        "schedule_edit",
+        "schedule_list",
+        "schedule_view",
+        "send_message",
+        "skill",
+        "subagent",
+        "subagent_fork",
+        "todo_write",
+        "update_goal",
+        "wait_agent",
+        "web_fetch",
+        "web_search",
+        "workflow",
+        "working_directory",
+        "write"
+      ],
+      "elapsedMs": 1971,
+      "passed": true
+    }
+  ],
+  "permissionEvidence": [
+    {
+      "available": true,
+      "sessionId": "session-b82e99b0-293a-4fb7-b54b-fec2ed41f942",
+      "initialized": true,
+      "sandbox": "read-only",
+      "initialMode": "read-only",
+      "effectiveMode": "read-only",
+      "project": "Tool Pure QA"
+    },
+    {
+      "available": true,
+      "sessionId": "session-70a0827e-45ed-4f24-9553-766818c3e499",
+      "initialized": true,
+      "sandbox": "read-only",
+      "initialMode": "read-only",
+      "effectiveMode": "read-only",
+      "project": "Tool Pure QA"
+    },
+    {
+      "available": true,
+      "sessionId": "session-3c239e57-8b7b-48c9-bf77-895f1efa3429",
+      "initialized": true,
+      "sandbox": "read-only",
+      "initialMode": "read-only",
+      "effectiveMode": "read-only",
+      "project": "Tool Pure QA"
+    },
+    {
+      "available": true,
+      "sessionId": "session-31d000ac-bd16-497b-955e-54904443affb",
+      "initialized": true,
+      "sandbox": "read-only",
+      "initialMode": "read-only",
+      "effectiveMode": "read-only",
+      "project": "Tool Pure QA"
+    },
+    {
+      "available": true,
+      "sessionId": "session-d928424d-630f-4458-8aed-c2f30c0383df",
+      "initialized": true,
+      "sandbox": "read-only",
+      "initialMode": "read-only",
+      "effectiveMode": "read-only",
+      "project": "Tool Pure QA"
+    },
+    {
+      "available": true,
+      "sessionId": "session-22790f56-3f81-4a01-8cb2-2a863042ca86",
+      "initialized": true,
+      "sandbox": "workspace-write",
+      "initialMode": "workspace-write",
+      "effectiveMode": "workspace-write",
+      "project": "Tool Spark QA"
+    },
+    {
+      "available": true,
+      "sessionId": "session-16806a2d-081d-4cbe-bf29-be9b0e9a95cd",
+      "initialized": true,
+      "sandbox": "inherit",
+      "initialMode": "workspace-write",
+      "effectiveMode": "workspace-write",
+      "project": "Tool Spark QA"
+    },
+    {
+      "available": true,
+      "sessionId": "session-3f7d5ff8-ab00-483d-a68c-90452acd98b4",
+      "initialized": true,
+      "sandbox": "read-only",
+      "initialMode": "read-only",
+      "effectiveMode": "read-only",
+      "project": "Tool Pure QA"
+    },
+    {
+      "available": true,
+      "sessionId": "session-2d8efd47-b390-4b3f-9c81-9ab34abc1129",
+      "initialized": true,
+      "sandbox": "read-only",
+      "initialMode": "read-only",
+      "effectiveMode": "read-only",
+      "project": "Tool Pure QA"
+    },
+    {
+      "available": true,
+      "sessionId": "session-ae38c6db-490f-43e7-ad80-5930cc94dfce",
+      "initialized": true,
+      "sandbox": "read-only",
+      "initialMode": "read-only",
+      "effectiveMode": "read-only",
+      "project": "Tool Pure QA"
+    }
+  ],
+  "errors": [],
+  "mcpRequests": [
+    {
+      "server": "prismqa",
+      "method": "server/discover"
+    },
+    {
+      "server": "prismqa__nested",
+      "method": "server/discover"
+    },
+    {
+      "server": "run_code",
+      "method": "server/discover"
+    },
+    {
+      "server": "prismqa",
+      "method": "initialize"
+    },
+    {
+      "server": "prismqa__nested",
+      "method": "initialize"
+    },
+    {
+      "server": "run_code",
+      "method": "initialize"
+    },
+    {
+      "server": "prismqa",
+      "method": "notifications/initialized"
+    },
+    {
+      "server": "prismqa__nested",
+      "method": "notifications/initialized"
+    },
+    {
+      "server": "run_code",
+      "method": "notifications/initialized"
+    },
+    {
+      "server": "prismqa",
+      "method": "tools/list"
+    },
+    {
+      "server": "prismqa__nested",
+      "method": "tools/list"
+    },
+    {
+      "server": "run_code",
+      "method": "tools/list"
+    },
+    {
+      "server": "prismqa",
+      "method": "server/discover"
+    },
+    {
+      "server": "prismqa__nested",
+      "method": "server/discover"
+    },
+    {
+      "server": "run_code",
+      "method": "server/discover"
+    },
+    {
+      "server": "prismqa",
+      "method": "initialize"
+    },
+    {
+      "server": "prismqa__nested",
+      "method": "initialize"
+    },
+    {
+      "server": "run_code",
+      "method": "initialize"
+    },
+    {
+      "server": "prismqa",
+      "method": "notifications/initialized"
+    },
+    {
+      "server": "prismqa__nested",
+      "method": "notifications/initialized"
+    },
+    {
+      "server": "run_code",
+      "method": "notifications/initialized"
+    },
+    {
+      "server": "prismqa",
+      "method": "tools/list"
+    },
+    {
+      "server": "prismqa__nested",
+      "method": "tools/list"
+    },
+    {
+      "server": "run_code",
+      "method": "tools/list"
+    },
+    {
+      "server": "prismqa",
+      "method": "tools/call"
+    },
+    {
+      "server": "prismqa",
+      "method": "resources/read"
+    },
+    {
+      "server": "prismqa__nested",
+      "method": "resources/read"
+    },
+    {
+      "server": "run_code",
+      "method": "resources/read"
+    },
+    {
+      "server": "prismqa",
+      "method": "server/discover"
+    },
+    {
+      "server": "prismqa__nested",
+      "method": "server/discover"
+    },
+    {
+      "server": "run_code",
+      "method": "server/discover"
+    },
+    {
+      "server": "prismqa",
+      "method": "initialize"
+    },
+    {
+      "server": "prismqa__nested",
+      "method": "initialize"
+    },
+    {
+      "server": "run_code",
+      "method": "initialize"
+    },
+    {
+      "server": "prismqa",
+      "method": "notifications/initialized"
+    },
+    {
+      "server": "prismqa__nested",
+      "method": "notifications/initialized"
+    },
+    {
+      "server": "run_code",
+      "method": "notifications/initialized"
+    },
+    {
+      "server": "prismqa",
+      "method": "tools/list"
+    },
+    {
+      "server": "prismqa__nested",
+      "method": "tools/list"
+    },
+    {
+      "server": "run_code",
+      "method": "tools/list"
+    },
+    {
+      "server": "prismqa",
+      "method": "tools/call"
+    }
+  ],
+  "scope": "Harness 0.2.2-rc.5 Windows native web; local deterministic model, real local MCP connections, native file tools and Node PTC runtime. No external provider or daily-profile writes."
+}

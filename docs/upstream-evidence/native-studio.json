@@ -1,0 +1,113 @@
+{
+  "checks": [
+    "a cold native load with only hostPerf enabled requests the coordinator and performance chunk, without focus/context/prompt chunks",
+    "Home Studio expands into actual desktop columns, persists after reload, fits 390px as one column and remembers collapse without fictional quotas",
+    "Pure instructions reach the actual native system prompt with literal template braces; editing the mode policy leaves an existing session frozen",
+    "a complete native host restart preserves the same session instruction snapshot",
+    "new Pure/Spark sessions receive independent current policies, and disabling a policy only affects subsequent sessions",
+    "an ordinary Code session receives no Chat custom instructions",
+    "the other three chunks load only after activation; native enhancer/restore, idle context guard and focus/performance cleanup remain functional"
+  ],
+  "evidence": {
+    "moduleRequests": [
+      "adaptation",
+      "adaptation-performance",
+      "adaptation",
+      "adaptation-performance",
+      "adaptation",
+      "adaptation-performance",
+      "adaptation",
+      "adaptation-performance",
+      "adaptation-focus",
+      "adaptation-context",
+      "adaptation-prompt"
+    ],
+    "home": {
+      "desktop": {
+        "width": 726,
+        "scroll": 726,
+        "columns": "413.984px 262.016px",
+        "side": true
+      },
+      "animationStates": [
+        "expand"
+      ],
+      "narrow": {
+        "width": 349,
+        "scroll": 349,
+        "columns": "317px",
+        "window": 390,
+        "right": 367
+      }
+    },
+    "instructionChecks": [
+      {
+        "turn": 1,
+        "expected": "PRISM_POLICY_PURE_A {{model}}",
+        "absent": [
+          "PRISM_POLICY_PURE_B",
+          "PRISM_POLICY_SPARK"
+        ],
+        "passed": true
+      },
+      {
+        "turn": 2,
+        "expected": "PRISM_POLICY_PURE_A {{model}}",
+        "absent": [
+          "PRISM_POLICY_PURE_B",
+          "PRISM_POLICY_SPARK"
+        ],
+        "passed": true
+      },
+      {
+        "turn": 3,
+        "expected": "PRISM_POLICY_PURE_A {{model}}",
+        "absent": [
+          "PRISM_POLICY_PURE_B",
+          "PRISM_POLICY_SPARK"
+        ],
+        "passed": true
+      },
+      {
+        "turn": 4,
+        "expected": "PRISM_POLICY_PURE_B",
+        "absent": [
+          "PRISM_POLICY_PURE_A {{model}}",
+          "PRISM_POLICY_SPARK"
+        ],
+        "passed": true
+      },
+      {
+        "turn": 5,
+        "expected": "PRISM_POLICY_SPARK",
+        "absent": [
+          "PRISM_POLICY_PURE_A {{model}}",
+          "PRISM_POLICY_PURE_B"
+        ],
+        "passed": true
+      },
+      {
+        "turn": 6,
+        "expected": null,
+        "absent": [
+          "PRISM_POLICY_PURE_A {{model}}",
+          "PRISM_POLICY_PURE_B",
+          "PRISM_POLICY_SPARK"
+        ],
+        "passed": true
+      },
+      {
+        "turn": 7,
+        "expected": null,
+        "absent": [
+          "PRISM_POLICY_PURE_A {{model}}",
+          "PRISM_POLICY_PURE_B",
+          "PRISM_POLICY_SPARK"
+        ],
+        "passed": true
+      }
+    ]
+  },
+  "errors": [],
+  "scope": "Windows Harness 0.2.2-rc.5 native web profile; real local model/system requests, no external provider or daily profile"
+}

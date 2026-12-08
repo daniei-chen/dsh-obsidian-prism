@@ -257,7 +257,7 @@
     "native-chat": {
       "kind": "historical-native-record",
       "files": [
-        ".artifacts/beta10-native-chat-tools-r5/result.json"
+        "docs/upstream-evidence/native-chat.json"
       ],
       "sha256": "92ffaf05f7dd9d6dc6df02fea64e92dad3b2e8632a03a65670cdafb87d9783bc",
       "checks": [
@@ -271,7 +271,7 @@
     "native-studio": {
       "kind": "historical-native-record",
       "files": [
-        ".artifacts/beta10-native-studio-r1/result.json"
+        "docs/upstream-evidence/native-studio.json"
       ],
       "sha256": "7d4a469b475694c6526e01b425936369e4237ad070200e49e779d9b5b6d25772",
       "checks": [
@@ -285,7 +285,7 @@
     "native-middle": {
       "kind": "historical-native-record",
       "files": [
-        ".artifacts/beta10-native-optics-r3/result.json"
+        "docs/upstream-evidence/native-middle.json"
       ],
       "sha256": "277b5b092f533943f86526c2655b9e76add3879c06c42a305c2b1a100dce18f8",
       "checks": [
@@ -299,7 +299,7 @@
     "native-boundaries": {
       "kind": "historical-native-record",
       "files": [
-        ".artifacts/beta10-native-boundaries-r6/result.json"
+        "docs/upstream-evidence/native-boundaries.json"
       ],
       "sha256": "4adefee2b8e0dbdd4d56153fec13c50678e50771fe770093da428336b7012a8d",
       "checks": [
@@ -313,7 +313,7 @@
     "native-thought": {
       "kind": "historical-native-record",
       "files": [
-        ".artifacts/beta10-native-translation-r1/result.json"
+        "docs/upstream-evidence/native-thought.json"
       ],
       "sha256": "ed1aaab5982419a0a37b694d89dfb5314d17f1a0c4c1df677ff16a804d34823c",
       "checks": [
@@ -435,7 +435,7 @@
     "native-prism-gaps": {
       "kind": "native-runtime",
       "files": [
-        ".artifacts/v0012/native-prism-gaps/result.json",
+        "docs/upstream-evidence/native-prism-gaps.json",
         "tests/native-prism-gaps.mjs"
       ],
       "scope": "Windows Harness 0.2.2-rc.5 installed v0.0.12 package in an isolated profile; loopback provider fixture and real settings UI.",

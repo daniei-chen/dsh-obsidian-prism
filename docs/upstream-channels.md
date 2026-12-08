@@ -286,7 +286,7 @@
 
 ## Verification scope
 
-`tests/upstream-channels.spec.ts` 独立硬编码 beta.10 的 26 个 ID、编号（含 4.5/10.5 且无 21）、order、tier、injectMode 和 120 条声明路径，不从 JSON 自举预期值。测试固定来源 spec/registry/source digest，验证 builder 发现的额外模块、0 个便携缺口、Host boundary、并行 pending 状态，以及 JSON 中每个 native/evidence 路径确实存在；v0.0.12 还通过 `.artifacts/v0012/native-prism-gaps/result.json` 的安装后验收。Fixture 存在时还会校验 Git HEAD、spec/registry 与全部 120 个源文件的字节摘要，并加载真实 `CHANNEL_STATIC_SPECS` 和 registry binding；fixture 缺失时默认只跳过这些 byte/metadata checks，可用 `PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1` 强制要求。
+`tests/upstream-channels.spec.ts` 独立硬编码 beta.10 的 26 个 ID、编号（含 4.5/10.5 且无 21）、order、tier、injectMode 和 120 条声明路径，不从 JSON 自举预期值。测试固定来源 spec/registry/source digest，验证 builder 发现的额外模块、0 个便携缺口、Host boundary、并行 pending 状态，以及 JSON 中每个 native/evidence 路径确实存在；历史 native 运行记录和 v0.0.12 安装后验收的摘要存放在 `docs/upstream-evidence/`，完整原始记录仍保留在本地 `.artifacts/` 供复核。Fixture 存在时还会校验 Git HEAD、spec/registry 与全部 120 个源文件的字节摘要，并加载真实 `CHANNEL_STATIC_SPECS` 和 registry binding；fixture 缺失时默认只跳过这些 byte/metadata checks，可用 `PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1` 强制要求。
 
 本次清单覆盖固定 beta.10 来源；v0.0.12 当前实现修改已运行对应命令菜单与 HostI18n 定向单测。其余 JSON runtime records 的历史边界仍按记录说明，不能外推为本版 acceptance。完整 suite 和当前隔离 Harness 安装验收结果记录在验证文档；测试不提交模型 prompt。
 

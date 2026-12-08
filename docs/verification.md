@@ -122,10 +122,12 @@ is exclusive on 5195, with deterministic local model/MCP ports only where needed
 | Translation warm cache | **6 checks** against the saved RC8 native thinking disclosure. One deterministic browser translation response warms the cache; disclosure reopen and a real route remount add **no translation RPC**. The remounted overlay is ready in the observed microtask and **before the first animation frame**. Native original markdown/text nodes, disclosure labels, SVG identities and trusted click behavior remain intact. Disable restores the same source nodes; re-enable makes exactly one fresh translation request. |
 | Studio regression | **7 checks**, including **seven actual local model requests**, a full Host restart, independent Pure/Spark instruction snapshots, Code isolation, Home expansion/persistence at desktop and 390px, independent runtime-chunk requests, and real enhancer/restore and cleanup. Creation now also waits for the admitted empty Chat and its actual native permission state. |
 
-Ignored evidence directories are `.artifacts/beta10-native-chat-tools-r5/`,
-`.artifacts/beta10-native-optics-r3/`, `.artifacts/beta10-native-boundaries-r6/`,
-`.artifacts/beta10-native-translation-r1/` and
-`.artifacts/beta10-native-studio-r1/`. Full check output is retained in
+Auditable result summaries are committed under `docs/upstream-evidence/`, so a
+clean checkout and CI can verify the ledger without depending on ignored local
+artifacts. The complete native result files remain in the ignored directories
+`.artifacts/beta10-native-chat-tools-r5/`, `.artifacts/beta10-native-optics-r3/`,
+`.artifacts/beta10-native-boundaries-r6/`, `.artifacts/beta10-native-translation-r1/`
+and `.artifacts/beta10-native-studio-r1/`. Full check output is retained in
 `.artifacts/beta10-final-check.log`; the local archive is under
 `.artifacts/beta10-final-package/`. Boundary/translation/optics settings are
 restored through the native form; boundary cleanup closes only its created tabs.
