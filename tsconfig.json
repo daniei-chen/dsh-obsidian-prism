@@ -20,6 +20,8 @@
     "src/native-links.ts",
     "src/native-release.ts",
     "src/settings.ts",
+    "src/theme/host/chat-tools.ts",
+    "src/theme/host/chat-instructions.ts",
     "src/theme/client/runtime/service-runtime-sync.ts",
     "src/theme/client/runtime/auto-updater.ts",
     "src/theme/client/runtime/settings-window-sync.ts",

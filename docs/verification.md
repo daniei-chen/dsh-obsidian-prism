@@ -1,5 +1,61 @@
 # Verification record
 
+## Native Chat tool policies — December 8, 2026
+
+This revision passes **844 tests in 103 files**, core typecheck, build and
+package verification. The locally packed candidate passes archive verification:
+**28 files**, including **14 deferred chunks**. It remains an unpublished source
+candidate; accepted v0.0.10 release assets are unchanged.
+
+The real Harness **0.2.2-rc.5** web host runs against a manager-installed
+synthetic profile under `.artifacts/`. Installed main client and Host bytes are
+checked before launch. `tests/native-chat-tools.mjs` passes **13 actual native
+model/tool scenarios, grouped into seven checks**, with **zero page errors**:
+
+- Pure exposes the enabled native web tools and masks file, command, schedule
+  and unselected extra/MCP tools. Model-emitted global and directly registered
+  scope-local calls are denied; neither fixture tool body executes.
+- Existing tools and rule retention remain frozen after mode changes and a
+  complete native Host restart. New Pure sessions execute the specifically
+  selected extra and MCP-named fixture tools, with the disabled AGENTS marker
+  absent from the actual request.
+- Spark file and schedule declarations follow independent flags. A request to
+  schedule into a new Session is refused. Editing the mode leaves the existing
+  Session unchanged, while subsequent Sessions receive the updated flags.
+- Pure zero-tools overrides remembered names and rejects scope-local execution.
+  Ordinary Code retains native file/schedule and fixture declarations, AGENTS
+  context and working tool execution. Mode saving blocks overlapping new-chat
+  clicks; tests wait for the native blank conversation before submitting.
+- The policy editor fits the desktop sidebar and real 390px native drawer
+  without horizontal overflow; screenshots are inspected.
+
+The seven native Studio checks also pass again with zero page errors: seven
+local system-prompt requests, complete restart, Home desktop/390px expansion,
+independent chunk requests, real enhancer/restore and disable cleanup.
+Evidence stays in `.artifacts/chat-policy-20261208-native-r2/` and
+`.artifacts/chat-policy-20261208-studio-final/`.
+
+All model responses and extra tools are deterministic local fixtures. The
+MCP-named tool checks native namespace dispatch, not an external server.
+The native PTC transport path, external providers, OS sandbox behavior,
+Explorer OLE, desktop FPS, long endurance and macOS/Linux desktop acceptance
+were not rerun. Direct agent-scope names can remain in the model declaration
+list under the native mask contract; the execution guard still refuses them.
+Plugin/server-wide customization isolation, delegation, image generation and
+the separate sandbox policy remain partial. See [Chat policies](chat-policies.md)
+and the [implementation audit](upstream-audit.md).
+
+### 中文说明
+
+本轮通过 **103 个文件、844 项测试**及类型、构建、包与归档校验；归档含 28 个文件、
+14 个延迟分块。工具策略验收为 **13 组真实原生模型/工具场景、7 项检查**，Studio
+另有 **7 项检查**，均无页面错误。已验证网页/文件/当前会话计划任务、规则保留、
+逐项额外/MCP 名称、零工具、真实执行/拒绝、完整重启、旧会话冻结、Code 隔离及
+390px 原生侧栏编辑器。MCP 为本地命名测试工具，没有连接外部服务；没有测原生
+PTC 实际传输、OS 沙箱、OLE、桌面帧率、耐久或跨平台桌面。直接注册工具可能仍向
+模型显示，执行守卫会拒绝未允许调用。插件/服务整体隔离等剩余策略继续标为部分完成，
+既有 v0.0.10 安装包不变。
+
 ## Studio and independent loading — December 8, 2026
 
 This source revision passes **837 tests in 102 files**, core typecheck, build

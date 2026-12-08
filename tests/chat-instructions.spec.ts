@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { createChatInstructionSection } from '../src/theme/host/chat-instructions.ts'
 import { normalizePrismOrganization, removePrismGroup, sanitizeChatInstructions, snapshotChatInstructions } from '../src/theme/shared/organization.ts'
+import { defaultChatTools } from '../src/theme/shared/chat-tools.ts'
 
 describe('native immutable Chat instructions', () => {
   it('migrates old projects without enabling a policy or retrofitting existing sessions', () => {
     const state = normalizePrismOrganization({ chatProjects: [{ id: 'c1', name: 'Old project', workspace: 'w1' }], chatSessions: { s1: 'c1' } })
     expect(state.chatProjects[0]!.kind).toBe('pure')
-    expect(state.chatPolicy).toEqual({ pure: { instructionsEnabled: false, instructions: '' }, spark: { instructionsEnabled: false, instructions: '' } })
+    expect(state.chatPolicy).toEqual({ pure: { instructionsEnabled: false, instructions: '', tools: defaultChatTools('pure') }, spark: { instructionsEnabled: false, instructions: '', tools: defaultChatTools('spark') } })
     expect(state.sessionInstructions).toEqual({})
   })
   it('preserves line breaks and literal variables, strips control bytes and caps at the upstream 8000 characters', () => {

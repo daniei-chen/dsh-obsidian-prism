@@ -83,8 +83,9 @@ Upgrade through the native update card; profile settings are retained. Optional 
 
 The [source follow-up audit](docs/upstream-audit.md) records performance fixes,
 independent runtime chunks, Home Studio expansion and frozen Pure/Spark session
-instructions after v0.0.10. Sidebar Studio's separate tool/plugin/MCP policies
-remain partial. These source changes are not yet in the published v0.0.10 archive.
+instructions and [native tool policies](docs/chat-policies.md) after v0.0.10.
+Sidebar Studio's plugin/server-wide isolation, delegation, image generation and
+separate sandbox policy remain partial. These source changes are not yet in the published v0.0.10 archive.
 
 The bottle image uses a declared test capacity to show the water level. Real
 readouts depend on native samples. Antigravity quota/process data and an

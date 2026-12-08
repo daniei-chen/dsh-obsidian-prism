@@ -5,6 +5,7 @@ import { PrismSettingsSchema, normalizePrismSettings, type PrismSettings } from 
 import { PrismHostGateway } from './theme/host/prism-gateway.ts'
 import { buildPreBootInjections } from './theme/host/preboot.ts'
 import { createChatInstructionSection } from './theme/host/chat-instructions.ts'
+import { installChatTools } from './theme/host/chat-tools.ts'
 
 /** Configuration fields remain live while the Host keeps the plugin and its requests mounted. */
 export const Config = z.object(Object.fromEntries(
@@ -14,6 +15,15 @@ export const Config = z.object(Object.fromEntries(
 /** Extend the existing application without composing a CLI, model, workspace, or persistence replacement. */
 export function apply(ctx: Context, config: { [K in keyof PrismSettings]: Volatile<PrismSettings[K]> }): void {
   let gateway: PrismHostGateway | undefined
+  let chatTools: ReturnType<typeof installChatTools> | undefined
+  ctx.inject(['agents', 'tools'], async child => {
+    const { scopeParentOf } = await import('@deepseek-ai/dsh-scope')
+    child.effect(() => {
+      const active = installChatTools(child, () => config.organizationJson.get(), scopeParentOf)
+      chatTools = active
+      return () => { active.dispose(); if (chatTools === active) chatTools = undefined }
+    }, 'prism: session Chat tool policies')
+  })
   ctx.inject(['systemPrompt'], child => {
     child.effect(() => child.systemPrompt.section(createChatInstructionSection(() => config.organizationJson.get())), 'prism: Chat instruction snapshots')
   })
@@ -21,7 +31,7 @@ export function apply(ctx: Context, config: { [K in keyof PrismSettings]: Volati
     child.effect(() => child.settings.configure({ auto: false }, ctx.fiber), 'prism: custom settings page')
   })
   ctx.inject(['webServer'], child => {
-    const active = new PrismHostGateway()
+    const active = new PrismHostGateway({ chatTools: () => chatTools?.catalog() ?? { available: false, tools: [] } })
     gateway = active
     child.effect(() => {
       const dispose = child.webServer.register({

@@ -1,7 +1,9 @@
 /** Optional three-level project navigation and independent Chat organization over native sessions. */
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
-import { normalizePrismOrganization, removePrismGroup, snapshotChatInstructions, PRISM_CHAT_INSTRUCTION_LIMIT, type PrismChatMode, type PrismOrganization } from './theme/shared/organization.ts'
+import { normalizePrismOrganization, removePrismGroup, snapshotChatInstructions, PRISM_CHAT_INSTRUCTION_LIMIT, type PrismChatMode, type PrismChatPolicy, type PrismOrganization } from './theme/shared/organization.ts'
+import type { PrismChatToolCatalog } from './theme/shared/chat-tools.ts'
+import { callPrismApi } from './theme/client/runtime/prism-api.ts'
 import { translatePrism, type PrismI18nKey } from './theme/shared/i18n.ts'
 import type { NativePrismSettings } from './settings.ts'
 import './native-organization.css'
@@ -60,12 +62,23 @@ export function NativeOrganization(props) {
   const [permission, setPermission] = useState<'read-only' | 'workspace-write'>('read-only')
   const [kind, setKind] = useState<PrismChatMode>('pure')
   const [policyMode, setPolicyMode] = useState<PrismChatMode | null>(null)
-  const [instructions, setInstructions] = useState('')
-  const [instructionsEnabled, setInstructionsEnabled] = useState(false)
+  const [policyDraft, setPolicyDraft] = useState<PrismChatPolicy | null>(null)
+  const [catalog, setCatalog] = useState<PrismChatToolCatalog | null>(null)
+  const [catalogError, setCatalogError] = useState('')
+  const [catalogRevision, setCatalogRevision] = useState(0)
   const live = useRef(true)
   useEffect(() => { live.current = true; return () => { live.current = false } }, [])
   const chat = studio && state.mode === 'chat'
   const active = enabled && (partitions || chat)
+  useEffect(() => {
+    if (!policyMode || !enabled || !chat) { setPolicyMode(null); return }
+    const request = new AbortController()
+    setCatalog(null); setCatalogError('')
+    void callPrismApi<PrismChatToolCatalog>('/prism-api/chat-tools', { signal: request.signal }).then(value => {
+      if (!request.signal.aborted) setCatalog(value)
+    }, error => { if (!request.signal.aborted) setCatalogError(error instanceof Error ? error.message : String(error)) })
+    return () => { request.abort() }
+  }, [policyMode, enabled, chat, catalogRevision])
   const perform = async (operation: () => Promise<unknown>) => {
     if (busyRef.current) return
     busyRef.current = true; setBusy(true); setError('')
@@ -111,6 +124,8 @@ export function NativeOrganization(props) {
     if (live.current) setEditor(null)
   }) }
   const createChat = async projectId => {
+    const capability = await callPrismApi<PrismChatToolCatalog>('/prism-api/chat-tools')
+    if (!capability.available) throw new Error(t('organizationToolsUnavailable'))
     let project: PrismOrganization['chatProjects'][number] | undefined
     // Persist the frozen policy before native creation can admit the first model request.
     const id = `session-${crypto.randomUUID()}`
@@ -169,14 +184,17 @@ export function NativeOrganization(props) {
   }
   return <>
     <div style={{ display: 'contents' }} onClickCapture={event => {
-      if (!enabled || !chat || !(event.target as Element).closest('[data-sidebar-new-session]')) return
+      if (!enabled || !(event.target as Element).closest('[data-sidebar-new-session]')) return
+      // Wait for the authoritative mode/save acknowledgement before admitting another session action.
+      if (busyRef.current) { event.preventDefault(); event.stopPropagation(); return }
+      if (!chat) return
       event.preventDefault(); event.stopPropagation()
       if (state.selectedChatProject) void perform(() => createChat(state.selectedChatProject))
       else if (state.chatProjects[0]) void perform(() => createChat(state.chatProjects[0].id))
       else chooseEditor('chatProject')
     }}>{children}</div>
-    {enabled && studio && <div className="prism-org-modes" role="group" aria-label={t('organizationMode')}>
-      {(['code', 'chat'] as const).map(mode => <button key={mode} type="button" aria-pressed={(chat ? 'chat' : 'code') === mode}
+    {enabled && studio && <div className="prism-org-modes" role="group" aria-busy={busy} aria-label={t('organizationMode')}>
+      {(['code', 'chat'] as const).map(mode => <button key={mode} type="button" disabled={busy} aria-pressed={(chat ? 'chat' : 'code') === mode}
         data-prism-org-mode={mode} onClick={() => mutate(next => { next.mode = mode })}>{mode === 'chat' ? 'Chat' : 'Code'}</button>)}
     </div>}
     {active && mount && createPortal(<div className="prism-organization" aria-busy={busy}>
@@ -187,19 +205,43 @@ export function NativeOrganization(props) {
       </div>
       {chat && <div className="prism-org-policies" role="group" aria-label={t('organizationInstructions')}>
         {(['pure', 'spark'] as const).map(mode => <button key={mode} type="button" data-prism-chat-policy={mode} onClick={() => {
-          setPolicyMode(mode); setInstructions(state.chatPolicy[mode].instructions); setInstructionsEnabled(state.chatPolicy[mode].instructionsEnabled)
-        }}>{mode === 'pure' ? 'Pure' : 'Spark'} · {t('organizationInstructions')}</button>)}
+          setPolicyMode(mode); setPolicyDraft(state.chatPolicy[mode])
+        }}>{mode === 'pure' ? 'Pure' : 'Spark'} · {t('organizationPolicy')}</button>)}
       </div>}
-      {policyMode && <form className="prism-org-editor" data-prism-instruction-editor={policyMode} onSubmit={event => {
+      {policyMode && policyDraft && <form className="prism-org-editor" data-prism-instruction-editor={policyMode} onSubmit={event => {
         event.preventDefault(); void perform(async () => {
-          await organization.mutate(next => { next.chatPolicy[policyMode] = { instructions, instructionsEnabled } })
+          await organization.mutate(next => { next.chatPolicy[policyMode] = policyDraft })
           if (live.current) setPolicyMode(null)
         })
       }}>
-        <strong>{policyMode === 'pure' ? 'Pure' : 'Spark'} · {t('organizationInstructions')}</strong>
-        <label><input type="checkbox" checked={instructionsEnabled} onChange={event => setInstructionsEnabled(event.target.checked)} />{t('organizationInstructionsEnabled')}</label>
-        <textarea aria-label={t('organizationInstructions')} maxLength={PRISM_CHAT_INSTRUCTION_LIMIT} rows={6} value={instructions} onChange={event => setInstructions(event.target.value)} />
-        <span>{instructions.length} / {PRISM_CHAT_INSTRUCTION_LIMIT}</span><p>{t('organizationInstructionsHint')}</p>
+        <strong>{policyMode === 'pure' ? 'Pure' : 'Spark'} · {t('organizationPolicy')}</strong>
+        <p>{t('organizationPolicyHint')}</p>
+        <fieldset className="prism-org-policy-flags"><legend>{t('organizationToolSwitches')}</legend>
+          {(policyMode === 'pure' ? ['zeroTools', 'webSearch', 'keepUserRules'] : ['webSearch', 'fileAccess', 'schedule', 'keepUserRules']).map(key =>
+            <label key={key}><input type="checkbox" data-prism-policy-switch={key} checked={policyDraft.tools[key]}
+              disabled={key !== 'zeroTools' && key !== 'keepUserRules' && policyDraft.tools.zeroTools}
+              onChange={event => setPolicyDraft({ ...policyDraft, tools: { ...policyDraft.tools, [key]: event.target.checked } })} />
+              {t(({ zeroTools: 'organizationZeroTools', webSearch: 'organizationWebTools', fileAccess: 'organizationFileTools',
+                schedule: 'organizationScheduleTools', keepUserRules: 'organizationKeepUserRules' } as const)[key])}</label>)}
+        </fieldset>
+        <p role="status">{catalogError || (catalog ? catalog.available ? t('organizationToolsHint') : t('organizationToolsUnavailable') : t('organizationToolsLoading'))}</p>
+        <button type="button" disabled={busy} onClick={() => setCatalogRevision(value => value + 1)}>{t('organizationToolsRefresh')}</button>
+        {(['allowedTools', 'allowedMcpTools'] as const).map(key => {
+          const available = (catalog?.tools ?? []).filter(tool => tool.kind === (key === 'allowedTools' ? 'other' : 'mcp')).map(tool => tool.name)
+          const names = [...new Set([...available, ...policyDraft.tools[key]])]
+          return <fieldset key={key} className="prism-org-tool-list" disabled={policyDraft.tools.zeroTools}>
+            <legend>{t(key === 'allowedTools' ? 'organizationAllowedTools' : 'organizationAllowedMcpTools')}</legend>
+            {names.length === 0 && <p>{t('organizationNoTools')}</p>}
+            {names.map(name => <label key={name}><input type="checkbox" data-prism-allowed-tool={name} checked={policyDraft.tools[key].includes(name)}
+              disabled={!policyDraft.tools[key].includes(name) && policyDraft.tools[key].length >= 64}
+              onChange={event => setPolicyDraft({ ...policyDraft, tools: { ...policyDraft.tools, [key]: event.target.checked
+                ? [...policyDraft.tools[key], name] : policyDraft.tools[key].filter(item => item !== name) } })} />
+              <span>{name}{!available.includes(name) && <small> · {t('organizationToolOffline')}</small>}</span></label>)}
+          </fieldset>
+        })}
+        <label><input type="checkbox" data-prism-policy-switch="instructionsEnabled" checked={policyDraft.instructionsEnabled} onChange={event => setPolicyDraft({ ...policyDraft, instructionsEnabled: event.target.checked })} />{t('organizationInstructionsEnabled')}</label>
+        <textarea aria-label={t('organizationInstructions')} maxLength={PRISM_CHAT_INSTRUCTION_LIMIT} rows={6} value={policyDraft.instructions} onChange={event => setPolicyDraft({ ...policyDraft, instructions: event.target.value })} />
+        <span>{policyDraft.instructions.length} / {PRISM_CHAT_INSTRUCTION_LIMIT}</span><p>{t('organizationInstructionsHint')}</p>
         <div><button type="submit" disabled={busy}>{t('organizationSave')}</button><button type="button" onClick={() => setPolicyMode(null)}>{t('organizationCancel')}</button></div>
       </form>}
       {error && <p role="alert">{error}</p>}

@@ -161,6 +161,28 @@ afterEach(() => {
   }
 })
 
+describe('native Chat tool catalog authentication', () => {
+  it('requires the per-boot token and same-origin loopback before reading a live preset; rejects writes', async () => {
+    const catalog = vi.fn(async () => ({ available: true, tools: [{ name: 'read', kind: 'file' as const }] }))
+    const gateway = new PrismHostGateway({ token: 'c'.repeat(64), chatTools: catalog })
+    for (const [headers, status] of [[{}, 401], [{ 'x-prism-token': gateway.token, origin: 'https://other.example' }, 403]] as const) {
+      const response = createMockRes()
+      await gateway.handleHttpRequest(createMockReq({ url: '/prism-api/chat-tools', headers }), response.res)
+      expect(response.status()).toBe(status)
+    }
+    expect(catalog).not.toHaveBeenCalled()
+    const response = createMockRes()
+    await gateway.handleHttpRequest(createMockReq({ url: '/prism-api/chat-tools', headers: { 'x-prism-token': gateway.token } }), response.res)
+    expect(response.status()).toBe(200)
+    expect(response.bodyJson()).toEqual({ available: true, tools: [{ name: 'read', kind: 'file' }] })
+    expect(catalog).toHaveBeenCalledOnce()
+    const write = createMockRes()
+    await gateway.handleHttpRequest(createMockReq({ url: '/prism-api/chat-tools', method: 'POST', headers: { 'x-prism-token': gateway.token } }), write.res)
+    expect(write.status()).toBe(405)
+    expect(catalog).toHaveBeenCalledOnce()
+  })
+})
+
 describe('M3C host security path-guard', () => {
   it('blocks UNC/SMB/NT device prefixes, ADS, 8.3 short names, reserved names, and sensitive files', () => {
     expect(hasBlockedUncOrDevicePath('\\\\evil-server\\share\\file.txt')).toBe(true)

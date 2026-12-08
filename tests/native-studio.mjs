@@ -175,7 +175,7 @@ try {
     await org.locator(`[data-prism-chat-policy="${mode}"]`).click()
     const editor = org.locator(`[data-prism-instruction-editor="${mode}"]`)
     await editor.locator('textarea').fill(text)
-    await editor.locator('input[type="checkbox"]').setChecked(enabled)
+    await editor.locator('[data-prism-policy-switch="instructionsEnabled"]').setChecked(enabled)
     assert.equal(await editor.locator('textarea').getAttribute('maxlength'), '8000')
     await editor.getByRole('button', { name: '保存', exact: true }).click()
     await editor.waitFor({ state: 'detached' })
@@ -243,7 +243,10 @@ try {
   checks.push('new Pure/Spark sessions receive independent current policies, and disabling a policy only affects subsequent sessions')
 
   await page.locator('[data-prism-org-mode="code"]').click()
+  await page.waitForFunction(() => document.querySelector('[data-prism-org-mode="code"]')?.getAttribute('aria-pressed') === 'true'
+    && document.querySelector('.prism-org-modes')?.getAttribute('aria-busy') === 'false')
   await page.locator('[data-sidebar-new-session]').click()
+  await page.locator('[data-ag-cs-home-panel]').waitFor()
   await send(null, [pureA, pureB, spark])
   checks.push('an ordinary Code session receives no Chat custom instructions')
   await settings('workspace')

@@ -12,7 +12,7 @@ pnpm run check
 pnpm pack
 ```
 
-`check` validates the core settings, schema, release and layout types, runs the plugin tests, builds both entries and fourteen deferred chunks, and checks package registrations and documentation links. Browser adapters are compiled by esbuild and verified with the installed-host acceptance below. The generated `lib/` and `.tgz` files remain ignored by Git.
+`check` validates the core settings, schema, release, layout and Chat policy types, runs the plugin tests, builds both entries and fourteen deferred chunks, and checks package registrations and documentation links. Browser adapters are compiled by esbuild and verified with the installed-host acceptance below. The generated `lib/` and `.tgz` files remain ignored by Git.
 
 ## Source layout
 
@@ -56,6 +56,16 @@ instructions, seven actual local system-prompt requests, a complete host restart
 Code isolation and the independently loaded enhancer/focus/context lifecycle.
 It adds synthetic sessions and retains their instruction snapshots in this test
 profile; it never submits to an external provider. Run sequentially with host-perf.
+
+`pnpm run test:native:chat-tools` uses the same isolated profile requirement and
+owns **5195/5192** sequentially with Studio and host-perf. It adds a native tool
+fixture through a test-only patch under the output folder. It checks actual
+declarations, denied global/scope-local tool calls, executed exact extra/MCP
+names, rule-context admission, per-session policy freezing after edits/restart,
+current-session schedule enforcement, zero-tools, Code and desktop/390px editor
+geometry. Its MCP-named fixture tests registry dispatch, not an external server;
+native PTC runtime is not exercised. Byte checks require the current main client
+and Host entry in the manager-installed package. See [Chat policies](chat-policies.md).
 
 Seasonal acceptance fixes the browser's date inside the original official
 holiday window, leaving animation time and the Host clock unchanged. It also

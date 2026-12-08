@@ -209,3 +209,16 @@ All original GPL attribution remains applicable. Published v0.0.10 assets are un
   independently requested native package chunks with cancellable activation.
 - Corrected native greeting overlap while the Studio dashboard is mounted.
 Original artwork/optical algorithms and all applicable upstream notices remain.
+
+2026-12-08 native Chat tool-policy follow-up (same upstream beta.9 source pin):
+- Adapted sidebar-studio per-mode web/file/schedule, zero-tools, user-rule retention
+  and allowlist semantics to native registry names, retained preset scopes,
+  tools.restrict and monotonic tools.guard execution checks.
+- Freeze tool policies alongside instructions before native Session creation.
+  Admit schedule creation/updates only into this_session; older unsnapshotted
+  Sessions and ordinary Code keep their native capabilities.
+- The authenticated catalog exposes names/categories, with exact-name additional
+  and MCP selections. Plugin/server-wide discovery and configuration isolation,
+  delegation, image generation and the separate sandbox policy remain partial.
+These native adapters do not replace the Antigravity customization runtime or
+claim operating-system sandboxing. Original GPL attribution remains applicable.

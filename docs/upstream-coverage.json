@@ -271,10 +271,10 @@
     {
       "keys": ["sidebarStudio"],
       "status": "partial",
-      "implementation": ["src/native-organization.tsx", "src/theme/shared/organization.ts", "src/theme/host/chat-instructions.ts", "src/host.ts"],
-      "evidence": ["tests/native-adaptation.mjs", "tests/chat-instructions.spec.ts", "tests/native-studio.mjs", "docs/upstream-audit.md"],
-      "missing": ["Upstream per-mode web/file/schedule switches, keep-user-rules policy, and independent plugin/MCP allowlists are not mapped to native agent/tool scopes. Native project permissions alone do not reproduce these policies."],
-      "note": "Code/Chat grouping and separate native permission-scoped sessions work. Pure/Spark have independent enabled instructions capped at 8000 characters; each new session freezes a native system-prompt snapshot before creation, surviving edits and host restart without leaking into Code. Full mode/tool policy parity remains partial."
+      "implementation": ["src/native-organization.tsx", "src/theme/shared/organization.ts", "src/theme/shared/chat-tools.ts", "src/theme/host/chat-instructions.ts", "src/theme/host/chat-tools.ts", "src/host.ts"],
+      "evidence": ["tests/native-adaptation.mjs", "tests/chat-instructions.spec.ts", "tests/chat-tools.spec.ts", "tests/m3c-host.client.spec.ts", "tests/native-studio.mjs", "tests/native-chat-tools.mjs", "docs/chat-policies.md", "docs/upstream-audit.md"],
+      "missing": ["Upstream plugin-wide hook/skill/workflow discovery, MCP server configuration/instruction isolation, delegation policy, image generation and the separate Spark sandbox switch remain incomplete. Direct agent-scope tool registrations remain model-visible under the native restriction contract, although the execution guard denies unselected calls. Native PTC transport is host-owned; its runtime path is not covered by the local acceptance fixture."],
+      "note": "Pure/Spark freeze instructions, web/file/current-session schedule flags, AGENTS retention and exact additional/MCP tool names before native creation. Native inherited declaration masks and execution guards enforce selected names, including hallucinated and scope-local calls; new scheduled Sessions are denied to retain the policy. Edits and Host restart preserve existing snapshots. Code and legacy unsnapshotted sessions stay native. Native tool-body and desktop/390px editor evidence is recorded; full upstream mode/customization isolation remains partial."
     },
     {
       "keys": [
@@ -478,6 +478,6 @@
     "nativeTarget": "DeepSeek Harness 0.2.2-rc.5",
     "upstreamKeys": 81,
     "unresolvedPortableKeys": ["sidebarStudio"],
-    "note": "Home Studio expansion and Sidebar Studio instruction snapshots now have native runtime evidence. Sidebar Studio stays partial for the separate mode/tool/plugin/MCP policy surface found on deeper inspection. Safety/performance/enhancer modules load independently and cancel stale activation. Seven Antigravity-specific keys remain host boundaries; completeParity remains false."
+    "note": "Home Studio expansion and Sidebar Studio instruction/tool snapshots have native runtime evidence. Web/file/current-session schedules, rule retention, Pure zero-tools and exact extra/MCP names use native masks and execution guards. Sidebar Studio stays partial for plugin/server customization isolation, delegation, image generation and sandbox policy; direct scope declarations and native PTC acceptance retain explicit limits. Safety/performance/enhancer modules load independently and cancel stale activation. Seven Antigravity-specific keys remain host boundaries; completeParity remains false."
   }
 }

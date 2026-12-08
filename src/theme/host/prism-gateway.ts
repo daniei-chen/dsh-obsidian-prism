@@ -23,6 +23,7 @@ import { ThoughtProxyService, type ThoughtProxyServiceOptions } from './thought-
 import { WallpaperService, type WallpaperServiceOptions } from './wallpaper-service.ts'
 import { CustomCssService } from './custom-css-service.ts'
 import { PromptEnhancerService } from './enhancer-service.ts'
+import type { PrismChatToolCatalog } from '../shared/chat-tools.ts'
 
 /** Configuration options accepted by {@link PrismHostGateway}. */
 export interface PrismHostGatewayOptions {
@@ -34,6 +35,7 @@ export interface PrismHostGatewayOptions {
   inlineDiffOptions?: ReadSafeInlineDiffOptions
   customCssRoot?: string
   enhancerConfigPath?: string
+  chatTools?: () => PrismChatToolCatalog | Promise<PrismChatToolCatalog>
 }
 
 function escapeMetaAttr(val: string): string {
@@ -59,6 +61,7 @@ export class PrismHostGateway {
   readonly customCss: CustomCssService
   readonly enhancer: PromptEnhancerService
   private readonly inlineDiffOpts: ReadSafeInlineDiffOptions | undefined
+  private readonly chatTools: () => PrismChatToolCatalog | Promise<PrismChatToolCatalog>
 
   constructor(options: PrismHostGatewayOptions = {}) {
     const resolvedToken = options.token ?? options.omni?.token
@@ -75,6 +78,7 @@ export class PrismHostGateway {
     this.customCss = new CustomCssService(options.customCssRoot)
     this.enhancer = new PromptEnhancerService(this.thought, options.enhancerConfigPath)
     this.inlineDiffOpts = options.inlineDiffOptions
+    this.chatTools = options.chatTools ?? (() => ({ available: false, tools: [] }))
   }
 
   /** Per-boot 64-hex API token. */
@@ -139,6 +143,12 @@ export class PrismHostGateway {
       }
 
       if (!this.authenticateMasterRequest(req, res, url)) {
+        return
+      }
+
+      if (pathname === '/prism-api/chat-tools') {
+        sendPrismJson(res, req.method === 'GET' ? 200 : 405, req.method === 'GET'
+          ? await this.chatTools() : { ok: false, error: 'Method not allowed' })
         return
       }
 

@@ -21,24 +21,28 @@ beta.5; counting those keys did not establish complete behavior parity.
 | Area | Source change | Runtime evidence |
 | --- | --- | --- |
 | Sidebar Studio instructions | Independent enabled Pure/Spark editors, upstream 8,000-character sanitizer and a persisted immutable snapshot before each fresh native session. A native `systemPrompt.section` selects only that session's snapshot and preserves literal template braces. Existing projects migrate to Pure with instructions disabled. | Seven actual model requests to a local Messages fixture verify first-use instructions, policy edits, complete host restart, new Pure/Spark sessions, disabled instructions and an ordinary Code session. |
+| Sidebar Studio tools | Independent web, Spark file/current-session schedule and rule-retention switches, Pure zero-tools and exact-name extra/MCP selections. Freeze these alongside instructions before native creation; mask inherited declarations and guard execution, including direct scope registrations. Block scheduled destinations that would create an unsnapshotted Session. | Actual native model declarations and tool-result continuations, allowed body logs, refused hallucinated/scope-local calls, rule-context admission, policy edits, complete Host restart and Code isolation. See [Chat policies](chat-policies.md) for the exact mappings and limits. |
 | Home Studio (`homeLayout`, alias `homeMode`) | Retain upstream `home-studio-expand.js` animation via a private CommonJS export. Remember compact/expanded state, use real responsive columns and honor motion-off. Suppress the separate classic greeting while the Studio card is mounted; screenshot inspection caught it overlapping the controls. | Native desktop and 390px layout/overflow, reload/collapse persistence, pointer ownership and quota reachability, plus component storage/tab checks. Unknown quota pools remain explicit. |
 | Native adaptation loading | Replace the combined safety payload with a small coordinator and independent focus, performance/media, context-guard and prompt-enhancer chunks. Cancel activation on disable/unload and retain latest settings during loading. | A cold installed page with only performance enabled requests only the coordinator and performance chunk. The other three appear after activation; real editor enhance/restore and full disable cleanup still work. Unit tests cover late loads, failure/retry and destruction. |
 
 ## Remaining Sidebar Studio policies
 
-Deeper inspection of upstream `vendor/sidebar-studio/state-machine.mjs` and
-`sidebar-client.js` also finds per-mode web/file/schedule controls, user-rule
-retention and plugin/MCP allowlists. Those controls are not reproduced by a
-native read-only/workspace-write project permission. They still need an explicit
-mapping to native agent/tool scopes and runtime validation; this pass does not
-expose placeholder switches for them.
+The native tool mapping now covers the portable switches above. It is narrower
+than upstream's full `customizationDiscoveryConfig`: native exact tool names do
+not reproduce plugin-wide hook/skill/workflow discovery or MCP server
+configuration and instruction isolation. Delegation policy, image generation
+and a separate Spark sandbox switch also remain incomplete. Explicitly selected
+extra tools retain their native behavior; tool-name filtering is not an OS
+sandbox. Native PTC transport remains host-owned, with nested calls checked by
+the execution guard. Its runtime path is not covered by the deterministic native
+fixture.
 
+Harness intentionally exempts direct agent-scope tools from declaration masks.
+Such names can remain model-visible even when the execution guard rejects them.
 The [coverage ledger](upstream-coverage.json) therefore keeps **sidebarStudio
-partial**; Home Studio's two keys now have adapted status. The unresolved list
-continues to match the partial groups, and `completeParity` remains false.
-The instruction snapshot work closes the previously recorded instruction gap,
-not the entire upstream policy surface. Native complete-prompt presets remain
-authoritative and can suppress additional prompt sections by host design.
+partial**, with `completeParity: false`. Native complete-prompt presets remain
+authoritative and can suppress additional prompt sections by host design. See
+[Chat policies](chat-policies.md) for exact defaults and migration behavior.
 
 ## Verification and architecture limits
 
