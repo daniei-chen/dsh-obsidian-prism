@@ -84,8 +84,11 @@ Upgrade through the native update card; profile settings are retained. Optional 
 The [source follow-up audit](docs/upstream-audit.md) records performance fixes,
 independent runtime chunks, Home Studio expansion and frozen Pure/Spark session
 instructions and [native tool policies](docs/chat-policies.md) after v0.0.10.
-Sidebar Studio's plugin/server-wide isolation, delegation, image generation and
-separate sandbox policy remain partial. These source changes are not yet in the published v0.0.10 archive.
+Chat now isolates attributed MCP instructions/resources, disables standard native
+delegation and customization tools, and rejects sandbox escalation. Actual local
+MCP and native PTC paths are covered. Plugin-wide lifecycle isolation, custom
+delegation aliases, built-in image generation and the separate sandbox switch
+remain partial. These source changes are not yet in the published v0.0.10 archive.
 
 The bottle image uses a declared test capacity to show the water level. Real
 readouts depend on native samples. Antigravity quota/process data and an

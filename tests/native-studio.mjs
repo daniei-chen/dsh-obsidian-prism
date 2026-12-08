@@ -174,9 +174,10 @@ try {
   async function policy(mode, text, enabled = true) {
     await org.locator(`[data-prism-chat-policy="${mode}"]`).click()
     const editor = org.locator(`[data-prism-instruction-editor="${mode}"]`)
-    await editor.locator('textarea').fill(text)
+    const instructions = editor.getByRole('textbox', { name: '自定义指令', exact: true })
+    await instructions.fill(text)
     await editor.locator('[data-prism-policy-switch="instructionsEnabled"]').setChecked(enabled)
-    assert.equal(await editor.locator('textarea').getAttribute('maxlength'), '8000')
+    assert.equal(await instructions.getAttribute('maxlength'), '8000')
     await editor.getByRole('button', { name: '保存', exact: true }).click()
     await editor.waitFor({ state: 'detached' })
   }

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { normalizePrismOrganization, removePrismGroup, snapshotChatInstructions, PRISM_CHAT_INSTRUCTION_LIMIT, type PrismChatMode, type PrismChatPolicy, type PrismOrganization } from './theme/shared/organization.ts'
-import type { PrismChatToolCatalog } from './theme/shared/chat-tools.ts'
+import { MCP_SERVER_NAME, type PrismChatToolCatalog } from './theme/shared/chat-tools.ts'
 import { callPrismApi } from './theme/client/runtime/prism-api.ts'
 import { translatePrism, type PrismI18nKey } from './theme/shared/i18n.ts'
 import type { NativePrismSettings } from './settings.ts'
@@ -63,6 +63,7 @@ export function NativeOrganization(props) {
   const [kind, setKind] = useState<PrismChatMode>('pure')
   const [policyMode, setPolicyMode] = useState<PrismChatMode | null>(null)
   const [policyDraft, setPolicyDraft] = useState<PrismChatPolicy | null>(null)
+  const [mcpServersDraft, setMcpServersDraft] = useState('')
   const [catalog, setCatalog] = useState<PrismChatToolCatalog | null>(null)
   const [catalogError, setCatalogError] = useState('')
   const [catalogRevision, setCatalogRevision] = useState(0)
@@ -205,12 +206,14 @@ export function NativeOrganization(props) {
       </div>
       {chat && <div className="prism-org-policies" role="group" aria-label={t('organizationInstructions')}>
         {(['pure', 'spark'] as const).map(mode => <button key={mode} type="button" data-prism-chat-policy={mode} onClick={() => {
-          setPolicyMode(mode); setPolicyDraft(state.chatPolicy[mode])
+          setPolicyMode(mode); setPolicyDraft(state.chatPolicy[mode]); setMcpServersDraft(state.chatPolicy[mode].tools.allowedMcpServers.join('\n'))
         }}>{mode === 'pure' ? 'Pure' : 'Spark'} · {t('organizationPolicy')}</button>)}
       </div>}
       {policyMode && policyDraft && <form className="prism-org-editor" data-prism-instruction-editor={policyMode} onSubmit={event => {
         event.preventDefault(); void perform(async () => {
-          await organization.mutate(next => { next.chatPolicy[policyMode] = policyDraft })
+          const servers = [...new Set(mcpServersDraft.split(/[\s,]+/).filter(Boolean))]
+          if (servers.length > 64 || servers.some(name => !MCP_SERVER_NAME.test(name) || ['__proto__', 'constructor', 'prototype'].includes(name))) throw new Error(t('organizationMcpServersInvalid'))
+          await organization.mutate(next => { next.chatPolicy[policyMode] = { ...policyDraft, tools: { ...policyDraft.tools, allowedMcpServers: servers } } })
           if (live.current) setPolicyMode(null)
         })
       }}>
@@ -227,7 +230,8 @@ export function NativeOrganization(props) {
         <p role="status">{catalogError || (catalog ? catalog.available ? t('organizationToolsHint') : t('organizationToolsUnavailable') : t('organizationToolsLoading'))}</p>
         <button type="button" disabled={busy} onClick={() => setCatalogRevision(value => value + 1)}>{t('organizationToolsRefresh')}</button>
         {(['allowedTools', 'allowedMcpTools'] as const).map(key => {
-          const available = (catalog?.tools ?? []).filter(tool => tool.kind === (key === 'allowedTools' ? 'other' : 'mcp')).map(tool => tool.name)
+          const available = (catalog?.tools ?? []).filter(tool => key === 'allowedMcpTools' ? tool.kind === 'mcp'
+            : tool.kind === 'other' || policyMode === 'spark' && tool.kind === 'command').map(tool => tool.name)
           const names = [...new Set([...available, ...policyDraft.tools[key]])]
           return <fieldset key={key} className="prism-org-tool-list" disabled={policyDraft.tools.zeroTools}>
             <legend>{t(key === 'allowedTools' ? 'organizationAllowedTools' : 'organizationAllowedMcpTools')}</legend>
@@ -239,6 +243,9 @@ export function NativeOrganization(props) {
               <span>{name}{!available.includes(name) && <small> · {t('organizationToolOffline')}</small>}</span></label>)}
           </fieldset>
         })}
+        <label>{t('organizationMcpServers')}<textarea data-prism-mcp-servers aria-label={t('organizationMcpServers')} rows={3} maxLength={2111}
+          disabled={policyDraft.tools.zeroTools} value={mcpServersDraft} onChange={event => setMcpServersDraft(event.target.value)} /></label>
+        <p>{t('organizationMcpServersHint')}</p>
         <label><input type="checkbox" data-prism-policy-switch="instructionsEnabled" checked={policyDraft.instructionsEnabled} onChange={event => setPolicyDraft({ ...policyDraft, instructionsEnabled: event.target.checked })} />{t('organizationInstructionsEnabled')}</label>
         <textarea aria-label={t('organizationInstructions')} maxLength={PRISM_CHAT_INSTRUCTION_LIMIT} rows={6} value={policyDraft.instructions} onChange={event => setPolicyDraft({ ...policyDraft, instructions: event.target.value })} />
         <span>{policyDraft.instructions.length} / {PRISM_CHAT_INSTRUCTION_LIMIT}</span><p>{t('organizationInstructionsHint')}</p>

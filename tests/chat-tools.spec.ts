@@ -19,15 +19,17 @@ describe('native Chat capability snapshots', () => {
   })
   it('does not accept wildcard, truncated, prototype, reserved transport or misclassified names', () => {
     const policy = normalizeChatTools({ webSearch: 'true', fileAccess: true, schedule: true,
-      allowedTools: ['bash', 'bash', '*', 'read', 'mcp__qa__probe', '__proto__', 'run_code', 'x'.repeat(129)],
+      allowedTools: ['bash', 'bash', '*', 'read', 'mcp__qa__probe', '__proto__', 'run_code', 'x'.repeat(129), 'subagent', 'send_message', 'list_mcp_resources'],
       allowedMcpTools: ['mcp__qa__probe', 'mcp__qa__probe_other', 'bash'],
+      allowedMcpServers: ['qa', 'qa', 'qa__other', '*', 'x'.repeat(33), '__proto__'],
     }, 'pure')
     expect(policy).toEqual({ webSearch: false, fileAccess: false, schedule: false, keepUserRules: false, zeroTools: false,
-      allowedTools: ['bash'], allowedMcpTools: ['mcp__qa__probe', 'mcp__qa__probe_other'] })
+      allowedTools: [], allowedMcpTools: ['mcp__qa__probe', 'mcp__qa__probe_other'], allowedMcpServers: ['qa', 'qa__other'] })
     expect(chatToolAllowed(policy, 'mcp__qa__probe')).toBe(true)
     expect(chatToolAllowed(policy, 'mcp__qa__probe_extra')).toBe(false)
     expect(chatToolAllowed(policy, 'web_search')).toBe(false)
-    expect(chatToolAllowed(policy, 'bash')).toBe(true)
+    expect(chatToolAllowed(policy, 'bash')).toBe(false)
+    expect(chatToolAllowed(normalizeChatTools({ allowedTools: ['bash', 'pwsh'] }, 'spark'), 'pwsh')).toBe(true)
     expect(chatToolAllowed({ ...policy, zeroTools: true }, 'bash')).toBe(false)
     expect(chatToolAllowed({ ...policy, zeroTools: true }, 'run_code')).toBe(false)
     expect(normalizeChatTools(null, 'spark').allowedTools).toEqual([])
@@ -36,8 +38,21 @@ describe('native Chat capability snapshots', () => {
   it('does not turn a damaged new session snapshot into the more permissive mode defaults', () => {
     const state = normalizePrismOrganization({ sessionInstructions: { s1: { mode: 'spark', tools: null } } })
     expect(state.sessionInstructions.s1.tools).toEqual({ webSearch: false, fileAccess: false, schedule: false,
-      keepUserRules: false, zeroTools: false, allowedTools: [], allowedMcpTools: [] })
+      keepUserRules: false, zeroTools: false, allowedTools: [], allowedMcpTools: [], allowedMcpServers: [] })
     expect(state.chatPolicy.spark.tools).toEqual(defaultChatTools('spark'))
+  })
+  it('always denies built-in delegation, including forged allowlists, while server grants never allow MCP tool prefixes', () => {
+    const tools = { ...defaultChatTools('spark'), allowedTools: ['subagent', 'subagent_fork', 'send_message', 'team_task_create', 'skill', 'workflow', 'plugin_manager'], allowedMcpServers: ['qa'] }
+    for (const name of ['subagent', 'subagent_fork', 'send_message', 'wait_agent', 'list_agents', 'interrupt_agent', 'list_subagent_models', 'team_task_create', 'team_task_list', 'team_task_get', 'team_task_update', 'skill', 'workflow', 'plugin_manager']) {
+      expect(chatToolAllowed(tools, name)).toBe(false)
+    }
+    expect(chatToolAllowed(tools, 'list_mcp_resources')).toBe(true)
+    expect(chatToolAllowed(tools, 'mcp__qa__read')).toBe(false)
+    expect(chatToolAllowed({ ...tools, zeroTools: true }, 'list_mcp_resources')).toBe(false)
+    expect(normalizeChatTools({}, 'spark').allowedMcpServers).toEqual([])
+    // A server identity is independent of the reserved PTC transport tool name.
+    expect(normalizeChatTools({ allowedMcpServers: ['run_code'], allowedTools: ['run_code'] }, 'spark'))
+      .toMatchObject({ allowedMcpServers: ['run_code'], allowedTools: [] })
   })
 })
 
@@ -105,9 +120,13 @@ describe('native tool policy lifecycle and admission', () => {
     const user = { source: { kind: 'user' }, content: ['prompt'] }
     const rules = { source: { kind: 'agent-instructions' }, content: ['AGENTS'] }
     const runtime = { source: { kind: 'runtime-context' }, content: ['native sandbox + approval'] }
-    const next = async () => ({ kind: 'enter', messages: [user, rules, runtime], startsRequestSeries: true })
+    const catalog = { source: { kind: 'skill-catalog' }, content: ['Native skills'] }
+    const invocation = { source: { kind: 'skill-invocation' }, content: ['Native explicit /skill load'] }
+    const next = async () => ({ kind: 'enter', messages: [user, rules, runtime, catalog, invocation], startsRequestSeries: true })
     expect(await hook({ agent: chat }, next)).toEqual({ kind: 'enter', messages: [user, runtime], startsRequestSeries: true })
     expect(await hook({ agent: code }, next)).toEqual(await next())
+    state.sessionInstructions.chat.tools!.keepUserRules = true
+    expect(await hook({ agent: chat }, next)).toEqual({ kind: 'enter', messages: [user, rules, runtime], startsRequestSeries: true })
     expect(await hook({ agent: chat }, async () => ({ kind: 'reject' }))).toEqual({ kind: 'reject' })
     expect(f.blocked('schedule_create', chat, { target: 'this_session' })).toBeUndefined()
     expect(f.blocked('schedule_create', chat, { target: 'new_once' })).toContain('this_session')
@@ -115,6 +134,10 @@ describe('native tool policy lifecycle and admission', () => {
     expect(f.blocked('schedule_edit', chat, { action: 'update', active: true })).toContain('this_session')
     expect(f.blocked('schedule_edit', chat, { action: 'delete' })).toBeUndefined()
     expect(f.blocked('schedule_create', code, { target: 'new' })).toBeUndefined()
+    expect(f.blocked('read', chat, { sandbox_permissions: 'danger-full-access' })).toContain('blocks tool')
+    expect(f.blocked('run_code', chat, { sandbox_permissions: 'workspace-write' })).toContain('blocks tool')
+    expect(f.blocked('read', chat, { sandbox_permissions: 'use_default' })).toBeUndefined()
+    expect(f.blocked('read', code, { sandbox_permissions: 'danger-full-access' })).toBeUndefined()
     policy.dispose(); expect(f.masks.size).toBe(0)
   })
   it('reads a retained preset above the current agent mask and leases a cold default catalog without creating an Agent', async () => {
@@ -140,5 +163,39 @@ describe('native tool policy lifecycle and admission', () => {
     expect(f.agents).toHaveLength(1)
     policy.dispose()
     expect(await policy.catalog()).toEqual({ available: false, tools: [] })
+  })
+  it('isolates exact attributed MCP instructions and resource arguments without parsing ambiguous tool prefixes', async () => {
+    const f = fixture(), state = normalizePrismOrganization({})
+    state.chatPolicy.pure.tools.allowedMcpTools = ['mcp__qa__nested__read']
+    state.chatPolicy.pure.tools.allowedMcpServers = ['qa__nested']
+    state.sessionInstructions.chat = snapshotChatInstructions(state, 'pure')
+    const chat = f.add('chat'), code = f.add('code')
+    const policy = installChatTools(f.ctx, () => JSON.stringify(state))
+    const hook = f.listeners.get('system-prompt/assemble')![0]
+    const runtime = { name: 'sandbox:policy', text: 'Native facts' }
+    const guidance = { name: 'tool:web', text: 'Native provider guidance whose name is not a tool identity' }
+    const allowed = { name: 'mcp:qa__nested', text: 'Allowed {{literal}}', interpolate: false }
+    const assembly = { sections: [runtime, { name: 'mcp:qa', text: 'Unselected server' }, allowed,
+      { name: 'mcp-resource-servers', text: 'qa and qa__nested and hidden' }, { name: 'tool:workflow', text: 'Start subagents' },
+      { name: 'tool:subagent:depth', text: 'Delegate' }, { name: 'team:policy', text: 'Delegate' }, guidance],
+      contexts: [runtime, { name: 'subagent:identity', text: 'Use send_message' }], variables: { key: 'value' } }
+    const result = await hook(assembly, { agent: chat }, async () => assembly)
+    expect(result.sections.slice(0, 2)).toEqual([runtime, allowed])
+    expect(result.sections[2].text).toContain('["qa__nested"]')
+    expect(result.sections[2].text).not.toContain('hidden')
+    expect(result.sections[3]).toBe(guidance)
+    expect(result.contexts).toEqual([runtime]); expect(result.variables).toBe(assembly.variables)
+    expect(await hook(assembly, { agent: code }, async () => assembly)).toBe(assembly)
+    expect(f.blocked('list_mcp_resources', chat, { server: 'qa__nested' })).toBeUndefined()
+    expect(f.blocked('read_mcp_resource', chat, { server: 'qa' })).toContain('blocks tool')
+    expect(f.blocked('list_mcp_resource_templates', chat, {})).toContain('blocks tool')
+    expect(f.blocked('read_mcp_resource', code, { server: 'qa' })).toBeUndefined()
+    expect(f.blocked('mcp__qa__nested__read', chat)).toBeUndefined()
+    expect(f.blocked('mcp__qa__other', chat)).toContain('blocks tool')
+    state.sessionInstructions.chat.tools!.zeroTools = true
+    const empty = await hook(assembly, { agent: chat }, async () => assembly)
+    expect(empty.sections).toEqual([runtime, guidance])
+    expect(f.blocked('read_mcp_resource', chat, { server: 'qa__nested' })).toContain('blocks tool')
+    policy.dispose()
   })
 })

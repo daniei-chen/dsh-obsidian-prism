@@ -1,5 +1,85 @@
 # Verification record
 
+## Chat discovery, MCP resources and native PTC — December 8, 2026
+
+This source candidate passes **846 tests in 103 files**, core typecheck, build
+and standalone package verification. Its local archive passes verification with
+**28 files**, including **14 deferred chunks**. Published v0.0.10 assets and
+tags are unchanged.
+
+The real Windows Harness **0.2.2-rc.5** web host uses a manager-installed
+synthetic profile under `.artifacts/`, with installed entry bytes checked before
+launch. **30 actual native model/tool scenarios, grouped into 15 checks**, pass
+with **zero page errors**:
+
+- Standard delegation, subagent control, team-task, skill, workflow and plugin
+  manager tools cannot be enabled by a Chat allowlist. Pure also excludes native
+  command/job tools. New native skill catalogs and explicit `/skill-name`
+  instruction injections are omitted; Code retains its native skill context.
+- Three real local Streamable HTTP MCP connections exercise native initialization,
+  tool discovery, calls and resources. Exact server grants control attributed
+  instructions and resource requests independently from exact tool grants. A
+  denied cross-server request never reaches that server. Server names containing
+  `__` do not acquire another server's instructions or tool prefix. A real server
+  named `run_code` remains grantable without granting the reserved PTC tool name.
+- Spark reads a real fixture file and writes inside the native workspace. The
+  native file layer denies an outside write; an explicit escalation is refused
+  before execution. Both denied paths leave the outside file absent. Current-
+  session schedules and existing policy/rule snapshots retain their behavior.
+- A complete executor restart activates the native Node PTC runtime. Allowed
+  extra/MCP calls execute; a scope-local nested call and Pure zero-tools are
+  refused. Actual continuation results distinguish successful calls from policy
+  errors. Ordinary Code retains working tools, native skills and full MCP
+  context. Exact server grants remain frozen across mode edits and restart.
+- Desktop and 390px policy editors fit the actual native sidebar drawer. The
+  server editor and saved policy remain part of the native organization flow.
+
+The **seven native Studio checks** also pass again with zero page errors:
+seven actual local model requests, instruction freezing across a full Host
+restart, Home expansion and persistence at desktop/390px, independent chunk
+requests, real enhancer/restore and disable cleanup. The Studio runner now
+locates the instruction textbox by its accessible name because the policy editor
+also contains a separate MCP server textbox.
+
+Evidence is private and ignored under
+`.artifacts/chat-isolation-20261208-final-native/` and
+`.artifacts/chat-isolation-20261208-studio-r2/`. The first directory also records
+each PTC invocation's exact continuation error status. The earlier
+`.artifacts/chat-isolation-20261208-acceptance-r2/` additionally contains an
+independent check of all five durable PTC results: three successes and two
+expected policy errors. All model responses and MCP services are deterministic
+local fixtures; no external provider or daily profile is used. The tool runner
+temporarily redirects only this synthetic profile's workspace and restores that
+configuration on exit.
+
+The native Windows Node PTC runtime reports **partial sandbox enforcement**.
+Code PTC explicitly selects the native read-only preset because this machine's
+inherited ACL rejects the host's writable process grant. No OS ACL is changed.
+Native process cleanup can take over two minutes on this machine; these are
+functional checks, not latency or performance acceptance. Native file-tool
+confinement is tested separately. Explorer OLE, desktop FPS, long endurance and
+macOS/Linux desktop acceptance were not rerun. Global plugin/hook lifecycle
+isolation, custom delegation aliases, built-in image generation and an independent
+Spark sandbox switch remain partial, as documented in [Chat policies](chat-policies.md)
+and the [implementation audit](upstream-audit.md).
+
+### 中文说明
+
+本轮通过 **103 个文件、846 项测试**及核心类型、构建、包与归档校验；归档含
+28 个文件、14 个延迟分块。**30 组真实原生模型/工具场景、15 项检查**及
+**7 项 Studio 回归**通过，均无页面错误。覆盖标准委派/定制排除、显式技能注入、
+三个真实本地 MCP 的工具和资源、有归属的服务指令、`__` 身份隔离、合法服务名
+`run_code` 与 PTC 工具身份独立、文件读取/项目内
+写入/越界拒绝、提权拒绝、完整重启、策略冻结、实际 Node PTC 嵌套调用、零工具及
+Code 原生工具/技能隔离。另从持久化结果独立核对 5 次 PTC 调用，3 次成功、2 次
+按策略拒绝。Studio 回归同时复核首页动效、窄窗、独立加载、增强/还原与关闭清理。
+
+Windows PTC 报告沙箱约束部分生效；Code PTC 明确选择原生只读权限，本机继承 ACL
+仍不允许宿主可写进程授权。没有修改 OS ACL；进程收尾可能超过两分钟，这些验证
+不作为响应速度或性能保证。原生文件工具的越界限制另有实际测试。未重跑 OLE、
+桌面帧率、耐久或 macOS/Linux 桌面验收；全局插件/hook、自定义委派别名、内置图片
+生成和独立 Spark 沙箱策略继续明确标为部分完成。既有 v0.0.10 标签和安装包不变。
+
 ## Native Chat tool policies — December 8, 2026
 
 This revision passes **844 tests in 103 files**, core typecheck, build and

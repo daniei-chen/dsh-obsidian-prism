@@ -22,20 +22,35 @@ beta.5; counting those keys did not establish complete behavior parity.
 | --- | --- | --- |
 | Sidebar Studio instructions | Independent enabled Pure/Spark editors, upstream 8,000-character sanitizer and a persisted immutable snapshot before each fresh native session. A native `systemPrompt.section` selects only that session's snapshot and preserves literal template braces. Existing projects migrate to Pure with instructions disabled. | Seven actual model requests to a local Messages fixture verify first-use instructions, policy edits, complete host restart, new Pure/Spark sessions, disabled instructions and an ordinary Code session. |
 | Sidebar Studio tools | Independent web, Spark file/current-session schedule and rule-retention switches, Pure zero-tools and exact-name extra/MCP selections. Freeze these alongside instructions before native creation; mask inherited declarations and guard execution, including direct scope registrations. Block scheduled destinations that would create an unsnapshotted Session. | Actual native model declarations and tool-result continuations, allowed body logs, refused hallucinated/scope-local calls, rule-context admission, policy edits, complete Host restart and Code isolation. See [Chat policies](chat-policies.md) for the exact mappings and limits. |
+| Chat discovery and MCP boundary | Exclude standard native delegation/team/skill/workflow/plugin-manager tools, Pure commands, new skill catalogs and explicit skill injections. Persist exact MCP instruction/resource server grants, filter attributed server sections, and guard resource `server` arguments. Reject explicit sandbox escalation without changing native permissions. | Three real local Streamable HTTP MCP connections, allowed tool/resource results and denied cross-server network dispatch; ambiguous `__` names and a legal `run_code` server identity, policy freezing/restart, native file operations and actual Node PTC nested calls. Code retains native skills, tools and server context. |
 | Home Studio (`homeLayout`, alias `homeMode`) | Retain upstream `home-studio-expand.js` animation via a private CommonJS export. Remember compact/expanded state, use real responsive columns and honor motion-off. Suppress the separate classic greeting while the Studio card is mounted; screenshot inspection caught it overlapping the controls. | Native desktop and 390px layout/overflow, reload/collapse persistence, pointer ownership and quota reachability, plus component storage/tab checks. Unknown quota pools remain explicit. |
 | Native adaptation loading | Replace the combined safety payload with a small coordinator and independent focus, performance/media, context-guard and prompt-enhancer chunks. Cancel activation on disable/unload and retain latest settings during loading. | A cold installed page with only performance enabled requests only the coordinator and performance chunk. The other three appear after activation; real editor enhance/restore and full disable cleanup still work. Unit tests cover late loads, failure/retry and destruction. |
 
 ## Remaining Sidebar Studio policies
 
-The native tool mapping now covers the portable switches above. It is narrower
-than upstream's full `customizationDiscoveryConfig`: native exact tool names do
-not reproduce plugin-wide hook/skill/workflow discovery or MCP server
-configuration and instruction isolation. Delegation policy, image generation
-and a separate Spark sandbox switch also remain incomplete. Explicitly selected
-extra tools retain their native behavior; tool-name filtering is not an OS
-sandbox. Native PTC transport remains host-owned, with nested calls checked by
-the execution guard. Its runtime path is not covered by the deterministic native
-fixture.
+The native mapping now covers standard delegation/customization exclusions,
+attributed MCP instruction/resource isolation and actual PTC nested execution.
+The remaining gaps have concrete native boundaries:
+
+- Global plugin/hook activation cannot be disabled for one Chat through the
+  reviewed registry and presentation APIs. Standard skill/workflow entry points
+  and new skill injections are blocked, but this does not unload arbitrary
+  plugin callbacks or infer custom delegation aliases from tool names.
+- MCP transport configuration stays with the native manager; the theme never
+  clones server credentials. Chat limits exact native tool and resource identities.
+- The installed registry has no built-in image-generation provider. A theme
+  cannot supply that missing service by saving a switch.
+- Native sandbox enforcement follows the Session permission policy. Chat
+  refuses explicit escalation, but there is no reviewed independent Spark
+  sandbox toggle that preserves native permission ownership.
+
+Explicitly selected Spark commands and third-party tools retain native behavior.
+Tool filtering is not an OS sandbox. Local Node PTC execution uses the native
+read-only preset; the Windows runtime reports partial sandbox enforcement.
+This machine's inherited workspace ACL rejects the host's writable process grant.
+Native file-tool reads, in-workspace writes
+and denied outside writes are separately covered. No OS ACL is changed by the
+test harness to bypass that limitation.
 
 Harness intentionally exempts direct agent-scope tools from declaration masks.
 Such names can remain model-visible even when the execution guard rejects them.

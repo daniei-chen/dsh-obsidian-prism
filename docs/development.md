@@ -63,8 +63,18 @@ fixture through a test-only patch under the output folder. It checks actual
 declarations, denied global/scope-local tool calls, executed exact extra/MCP
 names, rule-context admission, per-session policy freezing after edits/restart,
 current-session schedule enforcement, zero-tools, Code and desktop/390px editor
-geometry. Its MCP-named fixture tests registry dispatch, not an external server;
-native PTC runtime is not exercised. Byte checks require the current main client
+geometry. Three real local Streamable HTTP MCP servers on **5196** exercise discovery,
+instructions, tool calls and resource requests. A complete executor restart adds
+the native Node PTC runtime and checks actual nested calls and zero-tools. Standard
+delegation/customization exclusions, explicit skill injection, native file reads,
+in-workspace writes, denied outside writes and denied sandbox escalation are covered.
+The runner temporarily points only the synthetic profile's workspace at its output
+directory and restores that workspace file on exit. Code PTC selects the native
+read-only preset because this machine's inherited workspace ACL rejects a writable
+process grant; the Windows PTC runtime reports partial enforcement. Tests never
+change OS ACLs or weaken the sandbox. The PTC completion wait allows the native
+120-second execution deadline plus Windows process drainage, and checks the exact
+invocation's error status in the model continuation. Byte checks require the current main client
 and Host entry in the manager-installed package. See [Chat policies](chat-policies.md).
 
 Seasonal acceptance fixes the browser's date inside the original official

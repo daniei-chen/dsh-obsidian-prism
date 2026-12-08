@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises'
+import { appendFile, mkdir, readFile, realpath, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { isAbsolute, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -37,13 +37,42 @@ export function apply(ctx) {
     output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
     async execute(_args, exec) { appendFileSync(${JSON.stringify(bodyLog)}, JSON.stringify({ name, session: exec.agent?.session.id }) + '\\n'); return 'PRISM_TOOL_BODY_EXECUTED'; } });
   ctx.tools.register(tool('prism_policy_probe'));
-  ctx.tools.register(tool('mcp__prismqa__echo'));
   ctx.on('agent/created', ({ agent }) => { agent.ctx.tools.register(tool('prism_policy_scoped')); });
 }
 `)
-await writeFile(overlay, `- insert:\n    - id: prism-policy-test-fixture\n      name: ${JSON.stringify(pathToFileURL(fixtureFile).href)}\n`)
+const fixtureOverlay = `- insert:\n    - id: prism-policy-test-fixture\n      name: ${JSON.stringify(pathToFileURL(fixtureFile).href)}\n`
+  + ['prismqa', 'prismqa__nested', 'run_code'].map(name => `    - id: prism-mcp-${name}\n      name: '@deepseek-ai/dsh-mcp-client'\n      config:\n        transport: streamable-http\n        serverName: ${name}\n        url: http://127.0.0.1:5196/${name}\n        failOnStartupError: true\n        reconnect:\n          enabled: false\n`).join('')
+await writeFile(overlay, fixtureOverlay)
+
+// A real local Streamable HTTP MCP connection: native discovery, instructions, calls and resources.
+const mcpMarkers = { prismqa: 'PRISM_MCP_ALLOWED_INSTRUCTIONS', prismqa__nested: 'PRISM_MCP_OTHER_INSTRUCTIONS', run_code: 'PRISM_MCP_TRANSPORT_NAME_INSTRUCTIONS' }
+const mcpRequests = []
+const mcp = createServer(async (req, res) => {
+  if (req.method !== 'POST') { res.writeHead(405); res.end(); return }
+  let raw = ''; for await (const chunk of req) raw += chunk
+  const request = JSON.parse(raw), server = req.url.slice(1)
+  if (!Object.hasOwn(mcpMarkers, server)) { res.writeHead(404); res.end(); return }
+  mcpRequests.push({ server, method: request.method })
+  if (request.id === undefined) { res.writeHead(202); res.end(); return }
+  let result
+  switch (request.method) {
+    case 'initialize': result = { protocolVersion: request.params.protocolVersion, capabilities: { tools: {}, resources: {} }, serverInfo: { name: server, version: '1.0.0' }, instructions: mcpMarkers[server] }; break
+    case 'ping': result = {}; break
+    case 'tools/list': result = { tools: [{ name: 'echo', description: 'Local deterministic MCP fixture', inputSchema: { type: 'object', properties: {}, additionalProperties: false } }] }; break
+    case 'tools/call':
+      await appendFile(bodyLog, JSON.stringify({ name: `mcp__${server}__${request.params.name}` }) + '\n')
+      result = { content: [{ type: 'text', text: 'PRISM_TOOL_BODY_EXECUTED' }] }; break
+    case 'resources/list': result = { resources: [{ uri: `prismqa://${server}/probe`, name: 'Prism MCP resource fixture' }] }; break
+    case 'resources/templates/list': result = { resourceTemplates: [] }; break
+    case 'resources/read': result = { contents: [{ uri: request.params.uri, mimeType: 'text/plain', text: 'PRISM_MCP_RESOURCE_EXECUTED' }] }; break
+    default: res.writeHead(400); res.end(); return
+  }
+  res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ jsonrpc: '2.0', id: request.id, result }))
+})
+mcp.listen(5196, '127.0.0.1'); await once(mcp, 'listening')
 
 const requests = [], plans = new Map(), checks = [], evidence = [], errors = []
+let ptc = false
 const service = createServer(async (req, res) => {
   if (!req.url?.includes('messages')) { res.writeHead(404); res.end(); return }
   let raw = ''
@@ -55,20 +84,24 @@ const service = createServer(async (req, res) => {
   const tool = plan?.tool && !plan.sent
   if (tool) plan.sent = true
   const id = requests.length
+  if (tool) plan.callId = `prism-call-${id}`
   res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' })
   const send = (type, value) => res.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...value })}\n\n`)
   send('message_start', { message: { id: `prism-tools-${id}`, type: 'message', role: 'assistant', model: 'deepseek-v4-pro', content: [],
     stop_reason: null, stop_sequence: null, usage: { input_tokens: 1500, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } })
-  send('content_block_start', { index: 0, content_block: tool ? { type: 'tool_use', id: `prism-call-${id}`, name: plan.tool, input: {} } : { type: 'text', text: '' } })
-  send('content_block_delta', { index: 0, delta: tool ? { type: 'input_json_delta', partial_json: JSON.stringify(plan.args ?? {}) }
+  const invocation = ptc ? { code: `console.log(await tools[${JSON.stringify(plan?.tool)}](${JSON.stringify(plan?.args ?? {})}));`, description: 'Verify native nested Chat tool policy' } : plan?.args ?? {}
+  send('content_block_start', { index: 0, content_block: tool ? { type: 'tool_use', id: `prism-call-${id}`, name: ptc ? 'run_code' : plan.tool, input: {} } : { type: 'text', text: '' } })
+  send('content_block_delta', { index: 0, delta: tool ? { type: 'input_json_delta', partial_json: JSON.stringify(invocation) }
     : { type: 'text_delta', text: `Prism tools fixture complete ${caseId}.` } })
   send('content_block_stop', { index: 0 })
   send('message_delta', { delta: { stop_reason: tool ? 'tool_use' : 'end_turn', stop_sequence: null }, usage: { output_tokens: 10 } })
   send('message_stop', {}); res.end()
+  if (plan && !tool) plan.completed.resolve()
 })
 service.listen(5192, '127.0.0.1'); await once(service, 'listening')
 const sanitize = value => value.replace(/([?&]token=)[^&\s"'<>]+/g, '$1[redacted]')
-let host, logs = '', startupTimer, browser, page, original
+let host, logs = '', startupTimer, browser, page, original, workspaceOriginal
+const workspaceStore = join(home, 'storages/workspace.json')
 async function startHost() {
   host = spawn(process.env.PRISM_DESKTOP_EXECUTABLE ?? 'D:/应用/DeepSeek harness/DeepSeek Harness.exe', [
     '--expose-internals', process.env.PRISM_DESKTOP_CLI ?? 'D:/应用/DeepSeek harness/resources/app/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js',
@@ -92,6 +125,11 @@ async function stopHost() {
   const exited = once(host, 'exit'); host.kill(); await exited
 }
 try {
+  // Pin only the isolated profile's existing workspace to this run's synthetic directory.
+  workspaceOriginal = await readFile(workspaceStore, 'utf8')
+  const workspaceData = JSON.parse(workspaceOriginal)
+  for (const item of Object.values(workspaceData.tables.workspaces)) item.path = workspace
+  await writeFile(workspaceStore, JSON.stringify(workspaceData, null, 2))
   const url = await startHost()
   browser = await chromium.launch({ headless: true })
   page = await browser.newPage({ viewport: { width: 1440, height: 1100 } }); page.setDefaultTimeout(15000)
@@ -128,7 +166,7 @@ try {
       && document.querySelector('.prism-org-modes')?.getAttribute('aria-busy') === 'false', value)
   }
   await mode('chat')
-  async function policy(mode, flags = {}, extra = [], mcp = []) {
+  async function policy(mode, flags = {}, extra = [], mcp = [], servers = []) {
     await org.locator(`[data-prism-chat-policy="${mode}"]`).click()
     const editor = org.locator(`[data-prism-instruction-editor="${mode}"]`)
     await editor.getByRole('button', { name: '刷新工具', exact: true }).waitFor()
@@ -138,13 +176,18 @@ try {
       const checkbox = editor.locator(`[data-prism-allowed-tool="${name}"]`)
       if (!await checkbox.isDisabled()) await checkbox.setChecked((name.startsWith('mcp__') ? mcp : extra).includes(name))
     }
+    for (const name of ['subagent', 'workflow', 'skill', 'plugin_manager', ...(mode === 'pure' ? ['pwsh', 'bash'] : [])])
+      assert.equal(await editor.locator(`[data-prism-allowed-tool="${name}"]`).count(), 0, `${name} cannot be opted into in this mode`)
+    const serverInput = editor.locator('[data-prism-mcp-servers]')
+    if (!await serverInput.isDisabled()) await serverInput.fill(servers.join('\n'))
     await editor.getByRole('button', { name: '保存', exact: true }).click(); await editor.waitFor({ state: 'detached' })
   }
-  async function project(name, mode) {
+  async function project(name, mode, permission = 'read-only') {
     await org.getByRole('button', { name: '新建项目', exact: true }).click()
     const editor = org.locator('form[aria-label]')
     await editor.getByRole('textbox', { name: '名称', exact: true }).fill(name)
     await editor.getByRole('combobox', { name: 'Chat 模式', exact: true }).selectOption(mode)
+    await editor.getByRole('combobox', { name: '项目权限', exact: true }).selectOption(permission)
     await editor.getByRole('button', { name: '保存', exact: true }).click(); await editor.waitFor({ state: 'detached' })
   }
   async function create(name) {
@@ -152,10 +195,11 @@ try {
     await page.waitForFunction(() => document.querySelector('.prism-organization')?.getAttribute('aria-busy') === 'false')
     assert.equal(await org.locator('[role="alert"]').count(), 0)
   }
-  async function send({ present = [], absent = [], tool, args, blocked, rules = true } = {}) {
-    const caseId = plans.size + 1; plans.set(caseId, { tool, args })
+  async function send({ present = [], absent = [], tool, args, blocked, rules = true, servers = [], skills = false, resultPattern, prefix = '' } = {}) {
+    const caseId = plans.size + 1, completed = Promise.withResolvers(); plans.set(caseId, { tool, args, completed })
+    const started = Date.now()
     const editor = page.locator('[data-composer-input][contenteditable="true"]').first()
-    await editor.fill(`PRISM_TOOL_CASE_${caseId}`)
+    await editor.fill(`${prefix}PRISM_TOOL_CASE_${caseId}`)
     const model = page.getByRole('button', { name: /选择模型/ })
     if ((await model.getAttribute('aria-label'))?.includes('未选择')) { await model.click(); await page.locator('[data-model-option]').first().click() }
     const [admitted] = await Promise.all([
@@ -163,30 +207,51 @@ try {
       page.locator('[data-composer-submit]:visible').click(),
     ])
     assert.equal(admitted.status(), 200)
-    await page.getByText(`Prism tools fixture complete ${caseId}.`, { exact: true }).last().waitFor({ timeout: 30000 })
-    await page.waitForFunction(() => !document.querySelector('[data-composer-stop]'))
+    // Auto-titles can have the same text as a response: require the actual model continuation first.
+    // Native Node PTC has a 120s execution deadline plus process drainage on Windows.
+    const completionTimeout = ptc ? 180000 : 45000
+    let timer
+    try { await Promise.race([completed.promise, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`Model case ${caseId} did not finish within ${completionTimeout}ms`)), completionTimeout) })]) }
+    finally { clearTimeout(timer) }
+    await page.waitForFunction(() => !document.querySelector('[data-composer-stop]'), undefined, { timeout: 45000 })
+    await page.getByText(`Prism tools fixture complete ${caseId}.`, { exact: true }).last().waitFor()
     const captured = requests.filter(request => request.caseId === caseId && !request.auxiliary), first = captured[0]?.body
     assert.ok(first, 'actual native model request must arrive')
-    const declared = first.tools?.map(tool => tool.name) ?? []
+    const directTools = first.tools?.map(tool => tool.name) ?? []
+    const systemText = typeof first.system === 'string' ? first.system : (first.system ?? []).map(block => block.text ?? '').join('\n')
+    const declared = ptc ? [...new Set([...systemText.matchAll(/^\s{2}([A-Za-z0-9_-]+):/gm)].map(match => match[1]))] : directTools
+    if (ptc) assert.deepEqual(directTools, ['run_code'], 'actual native PTC executor must own the model transport')
+    for (const [server, marker] of Object.entries(mcpMarkers)) assert.equal(JSON.stringify(first.system).includes(marker), servers.includes(server), `case ${caseId}: exact MCP instruction visibility for ${server}`)
     for (const name of present) assert.ok(declared.includes(name), `case ${caseId} must declare ${name}: ${declared.join(',')}`)
     for (const name of absent) assert.ok(!declared.includes(name), `case ${caseId} must hide ${name}`)
     assert.equal(JSON.stringify(first.messages).includes(rulesMarker), rules, `case ${caseId}: workspace AGENTS admission`)
+    assert.equal(JSON.stringify(first.messages).includes('<available_skills>'), skills, `case ${caseId}: native skill catalog admission`)
+    if (!skills) assert.ok(!JSON.stringify(first.messages).includes('<skill_content'), 'Chat must not inject explicit native /skill instructions')
     if (tool) {
       assert.equal(captured.length, 2, 'a real tool result must enter the continuation')
       const continuation = JSON.stringify(captured[1].body.messages)
       if (blocked) assert.match(continuation, /Prism Chat policy blocks tool|unknown tool/i)
-      else assert.match(continuation, /PRISM_TOOL_BODY_EXECUTED|PRISM_SAFE_READ_FIXTURE/)
+      else assert.match(continuation, resultPattern ?? /PRISM_TOOL_BODY_EXECUTED|PRISM_SAFE_READ_FIXTURE|PRISM_MCP_RESOURCE_EXECUTED/)
+      if (ptc) {
+        const results = captured[1].body.messages.flatMap(message => Array.isArray(message.content) ? message.content : [])
+          .filter(block => block.type === 'tool_result' && block.tool_use_id === plans.get(caseId).callId)
+        assert.equal(results.length, 1, 'the continuation must contain this exact PTC invocation result')
+        assert.equal(results[0].is_error === true, Boolean(blocked), 'PTC must succeed or fail according to this invocation, not an earlier turn')
+      }
     }
-    evidence.push({ caseId, present, absent, tool, blocked, rules, declared, passed: true })
-    console.log(`Passed native tool-policy case ${caseId}.`)
+    const elapsedMs = Date.now() - started
+    evidence.push({ caseId, ptc, present, absent, tool, blocked, rules, skills, servers, declared, elapsedMs, passed: true })
+    console.log(`Passed native tool-policy case ${caseId} (${elapsedMs}ms).`)
     return first
   }
-  await project('Tool Pure QA', 'pure'); await project('Tool Spark QA', 'spark')
+  await project('Tool Pure QA', 'pure'); await project('Tool Spark QA', 'spark', 'workspace-write')
   await policy('pure', { webSearch: true, zeroTools: false, keepUserRules: true })
   await create('Tool Pure QA')
   await send({ present: ['web_fetch'], absent: ['read', 'write', 'pwsh', 'schedule_create', 'prism_policy_probe', 'mcp__prismqa__echo'] })
   await send({ tool: 'prism_policy_probe', blocked: true })
   await send({ tool: 'prism_policy_scoped', blocked: true })
+  await send({ absent: ['subagent', 'subagent_fork', 'send_message', 'list_agents'], tool: 'subagent', args: { prompt: 'Do not create a child', description: 'Policy fixture' }, blocked: true })
+  await send({ absent: ['skill', 'workflow', 'plugin_manager'], prefix: '/dsh-doc\n' })
   assert.equal(await readFile(bodyLog, 'utf8'), '', 'neither a restricted global tool nor a scope-local tool body may run')
   checks.push('Pure hides native file/command/schedule and unselected tools; hallucinated global and scope-local calls cannot execute')
 
@@ -209,9 +274,43 @@ try {
   assert.equal((await readFile(bodyLog, 'utf8')).trim().split('\n').length, 2)
   checks.push('new Pure admits exact selected extra/MCP names; their real tool bodies run, while AGENTS context is omitted before durable admission')
 
+  await policy('pure', { zeroTools: false }, [], ['mcp__prismqa__echo'], ['prismqa'])
+  await create('Tool Pure QA')
+  await send({ present: ['mcp__prismqa__echo', 'read_mcp_resource', 'list_mcp_resources'], absent: ['mcp__prismqa__nested__echo'], servers: ['prismqa'], rules: false,
+    tool: 'read_mcp_resource', args: { server: 'prismqa', uri: 'prismqa://prismqa/probe' } })
+  const frozenMcpId = await org.locator('[data-prism-org-session][aria-current="page"]').getAttribute('data-prism-org-session')
+  const otherReads = () => mcpRequests.filter(request => request.server === 'prismqa__nested' && request.method === 'resources/read').length
+  assert.equal(otherReads(), 0)
+  await send({ tool: 'read_mcp_resource', args: { server: 'prismqa__nested', uri: 'prismqa://prismqa__nested/probe' }, blocked: true, servers: ['prismqa'], rules: false })
+  assert.equal(otherReads(), 0, 'denied resource must never cross the real MCP wire')
+  checks.push('real MCP connections discover tools; only selected server instructions/resources enter Chat, with exact resource arguments guarded before network dispatch')
+
+  // A server identity containing __ must never inherit the shorter server identity's instructions.
+  await policy('pure', {}, [], [], ['prismqa__nested'])
+  await send({ present: ['mcp__prismqa__echo'], servers: ['prismqa'], rules: false })
+  await create('Tool Pure QA')
+  await send({ present: ['list_mcp_resources'], absent: ['mcp__prismqa__echo', 'mcp__prismqa__nested__echo'], servers: ['prismqa__nested'], rules: false,
+    tool: 'read_mcp_resource', args: { server: 'prismqa__nested', uri: 'prismqa://prismqa__nested/probe' } })
+  checks.push('MCP server identities containing double underscores remain independent of tool-name prefixes')
+
+  await policy('pure', {}, [], [], ['run_code']); await create('Tool Pure QA')
+  await send({ present: ['list_mcp_resources'], absent: ['mcp__run_code__echo', 'mcp__prismqa__echo'], servers: ['run_code'], rules: false,
+    tool: 'read_mcp_resource', args: { server: 'run_code', uri: 'prismqa://run_code/probe' } })
+  checks.push('a real MCP server named run_code is grantable independently of the reserved PTC tool identity')
+
   await policy('spark', { webSearch: false, fileAccess: true, schedule: true, keepUserRules: true })
   await create('Tool Spark QA')
   await send({ present: ['read', 'write', 'schedule_create'], absent: ['web_fetch', 'pwsh', 'prism_policy_probe', 'mcp__prismqa__echo'] })
+  await send({ tool: 'read', args: { file_path: join(workspace, 'probe.txt') } })
+  const written = join(workspace, 'written.txt')
+  await send({ tool: 'write', args: { file_path: written, content: 'PRISM_SANDBOX_WRITE_FIXTURE' }, resultPattern: /written|wrote|bytes|写入/i })
+  assert.equal(await readFile(written, 'utf8'), 'PRISM_SANDBOX_WRITE_FIXTURE')
+  const outside = join(output, 'outside-workspace.txt')
+  await send({ tool: 'write', args: { file_path: outside, content: 'Must stay absent' }, resultPattern: /sandbox|outside|denied|not.*writ/i })
+  await assert.rejects(readFile(outside), { code: 'ENOENT' }, 'native workspace-write must keep an outside file absent')
+  await send({ tool: 'write', args: { file_path: outside, content: 'Must stay absent', sandbox_permissions: 'danger-full-access', justification: 'Prism test: must be denied' }, blocked: true })
+  await assert.rejects(readFile(outside), { code: 'ENOENT' })
+  checks.push('actual Spark file reads and in-workspace writes work; native filesystem denies an outside write and Chat refuses explicit sandbox escalation')
   await send({ tool: 'schedule_create', args: { title: 'Must not create', prompt: 'Fixture only', rrule: 'RRULE:FREQ=DAILY;COUNT=1', target: 'new' }, blocked: true })
   await policy('spark', { fileAccess: false, schedule: false, keepUserRules: false })
   await send({ present: ['read', 'schedule_list'], absent: ['web_fetch'] })
@@ -227,13 +326,46 @@ try {
 
   await mode('code'); await page.locator('[data-sidebar-new-session]').click()
   await page.locator('[data-ag-cs-home-panel]').waitFor()
-  await send({ present: ['read', 'schedule_list', 'prism_policy_probe', 'mcp__prismqa__echo'], tool: 'prism_policy_probe' })
+  await send({ present: ['read', 'schedule_list', 'prism_policy_probe', 'mcp__prismqa__echo', 'subagent', 'skill', 'workflow'], tool: 'prism_policy_probe', servers: Object.keys(mcpMarkers), skills: true })
   assert.equal((await readFile(bodyLog, 'utf8')).trim().split('\n').length, 3)
   checks.push('ordinary Code retains its native declarations, AGENTS context and working tool execution')
+
+  // Change only this invocation's executor composition; the synthetic profile stays untouched.
+  await page.goto('about:blank'); await stopHost()
+  await writeFile(overlay, fixtureOverlay + `- id: tool-executor-native\n  disabled: true\n- id: tool-executor-ptc\n  disabled: false\n- id: ptc-runtime\n  config:\n    launch:\n      kind: node-script\n      executable: ${JSON.stringify(process.execPath)}\n`)
+  ptc = true
+  await page.goto(await startHost(), { waitUntil: 'domcontentloaded' }); await org.waitFor()
+  await mode('chat')
+  await org.locator(`[data-prism-org-session="${frozenMcpId}"]`).click()
+  await send({ present: ['mcp__prismqa__echo', 'read_mcp_resource'], absent: ['subagent'], servers: ['prismqa'], rules: false })
+  checks.push('exact MCP server instructions and resource grants remain frozen across later policy edits and a complete host/executor restart')
+  await policy('pure', { zeroTools: false, webSearch: false, keepUserRules: false }, ['prism_policy_probe'], ['mcp__prismqa__echo'], ['prismqa'])
+  await create('Tool Pure QA')
+  await send({ present: ['prism_policy_probe', 'mcp__prismqa__echo'], absent: ['read', 'write', 'subagent'], tool: 'prism_policy_probe', rules: false, servers: ['prismqa'] })
+  await send({ tool: 'prism_policy_scoped', blocked: true, rules: false, servers: ['prismqa'] })
+  await send({ tool: 'mcp__prismqa__echo', rules: false, servers: ['prismqa'] })
+  assert.equal((await readFile(bodyLog, 'utf8')).trim().split('\n').length, 5)
+  checks.push('actual native Node PTC transport executes allowed nested extra/MCP calls and blocks a scope-local nested call at the execution guard')
+  await policy('pure', { zeroTools: true }); await create('Tool Pure QA')
+  await send({ tool: 'prism_policy_scoped', blocked: true, rules: false })
+  assert.equal((await readFile(bodyLog, 'utf8')).trim().split('\n').length, 5)
+  checks.push('Pure zero-tools rejects the actual run_code invocation before any nested tool body executes')
+  await mode('code'); await page.locator('[data-sidebar-new-session]').click(); await page.locator('[data-ag-cs-home-panel]').waitFor()
+  // The installed Windows host cannot apply a writable process grant to this fixture's inherited ACL.
+  // Select its native read-only preset for the Code PTC control; do not weaken confinement or change OS ACLs.
+  const permissionControl = page.locator('[data-slot="conversation.input.permission"] button').first()
+  await permissionControl.click()
+  await page.getByRole('menuitem', { name: /仅可读|仅可查看|Read Only/ }).click()
+  await permissionControl.filter({ hasText: /仅可读|仅可查看|Read Only/ }).waitFor()
+  await send({ present: ['read', 'subagent', 'prism_policy_probe', 'skill', 'workflow'], tool: 'prism_policy_probe', servers: Object.keys(mcpMarkers), skills: true })
+  assert.equal((await readFile(bodyLog, 'utf8')).trim().split('\n').length, 6)
+  checks.push('Code retains working native PTC execution, native skills and complete MCP context under its explicitly selected native read-only preset')
 
   await mode('chat'); await org.locator('[data-prism-chat-policy="spark"]').click()
   await org.locator('[data-prism-allowed-tool="prism_policy_probe"]').waitFor()
   await page.screenshot({ path: join(output, 'native-chat-policy.png') })
+  await org.locator('[data-prism-mcp-servers]').scrollIntoViewIfNeeded()
+  await page.screenshot({ path: join(output, 'native-chat-policy-mcp.png') })
   await page.setViewportSize({ width: 390, height: 844 })
   // Open the native drawer to inspect the real narrow policy editor.
   const nativeDrawer = page.locator('[data-shortcut-modal="sidebar"][aria-modal="true"]')
@@ -247,20 +379,30 @@ try {
   assert.ok(geometry.left >= 0 && geometry.right <= 390 && geometry.scrollWidth <= geometry.clientWidth + 1, 'narrow policy editor must fit the native drawer')
   checks.push('desktop and 390px policy editor use the real native sidebar drawer without horizontal overflow')
   await page.screenshot({ path: join(output, 'native-chat-policy-390.png') })
+  const serversControl = org.locator('[data-prism-mcp-servers]')
+  await serversControl.scrollIntoViewIfNeeded()
+  const serversGeometry = await serversControl.boundingBox()
+  assert.ok(serversGeometry && serversGeometry.x >= 0 && serversGeometry.x + serversGeometry.width <= 390
+    && serversGeometry.y >= 0 && serversGeometry.y + serversGeometry.height <= 844, 'MCP server editor must be reachable inside the narrow drawer')
+  await page.screenshot({ path: join(output, 'native-chat-policy-390-mcp.png') })
   await page.setViewportSize({ width: 1440, height: 1100 })
   const final = await exportSettings()
   await importSettings({ ...original, settings: { ...original.settings, organizationJson: final.settings.organizationJson } }); await close()
   assert.deepEqual(errors, [])
+  assert.doesNotMatch(logs, /entry did not activate|entries did not activate|service .*has been registered at/, 'all native fixture entries must activate without duplicate services')
   await writeFile(join(output, 'result.json'), JSON.stringify({ checks, evidence, errors,
-    scope: 'Harness 0.2.2-rc.5 Windows native web; local deterministic model and registry tool fixture; no external provider or daily-profile writes. MCP check covers native namespace/dispatch, not a remote MCP connection.' }, null, 2))
+    mcpRequests, scope: 'Harness 0.2.2-rc.5 Windows native web; local deterministic model, real local MCP connections, native file tools and Node PTC runtime. No external provider or daily-profile writes.' }, null, 2))
   console.log(JSON.stringify({ checks, cases: evidence.length, errors }, null, 2))
 } catch (error) {
-  await writeFile(join(output, 'failure.json'), JSON.stringify({ checks, evidence, errors, message: sanitize(String(error)) }, null, 2))
+  await writeFile(join(output, 'failure.json'), JSON.stringify({ checks, evidence, errors, mcpRequests,
+    modelRequests: requests.map(({ caseId, auxiliary }) => ({ caseId, auxiliary })), message: sanitize(String(error)) }, null, 2))
   await writeFile(join(output, 'failure-ui.txt'), sanitize(await page?.locator('body').innerText().catch(() => '') ?? ''))
   await page?.screenshot({ path: join(output, 'failure.png') }).catch(() => {})
   throw new Error(sanitize(String(error)))
 } finally {
   await browser?.close(); await stopHost()
+  if (workspaceOriginal) await writeFile(workspaceStore, workspaceOriginal)
   service.closeAllConnections(); await new Promise(fulfill => service.close(fulfill))
+  mcp.closeAllConnections(); await new Promise(fulfill => mcp.close(fulfill))
   await writeFile(join(output, 'native-host.log'), sanitize(logs))
 }

@@ -8,6 +8,10 @@ The follow-up [implementation audit](upstream-audit.md) distinguishes these host
 boundaries from the remaining Sidebar Studio policy work. Studio expansion and
 session instruction/tool snapshots have since been verified in the native host;
 [Chat policies](chat-policies.md) records the implemented native mappings.
+The December 8 follow-up also isolates attributed MCP instructions/resources,
+disables standard native delegation/customization and validates actual Node PTC
+calls. Global plugin/hook lifecycle isolation, custom tool aliases, an absent
+built-in image provider and independent sandbox switching retain explicit limits.
 
 | Upstream keys | Source reviewed | Native decision |
 | --- | --- | --- |
@@ -33,7 +37,9 @@ are never invented.
 ## 中文说明
 
 上游 81 个配置键均有逐项记录，Studio 展开、会话指令与工具快照已补齐；Sidebar Studio
-的插件/MCP 服务整体隔离、委派、图片生成和独立沙箱策略仍未完整移植，见
+现已隔离有归属的 MCP 指令/资源、禁用标准原生委派/定制工具并验证实际 Node PTC。
+全局插件/hook 生命周期隔离、自定义工具别名、缺失的内置图片供应商和独立沙箱开关
+仍有明确限制，见
 [实现复核](upstream-audit.zh.md)。上表七项
 依赖 Antigravity 专属 DLC、iframe Dock、Fiber/Redux 辅助会话或退出归档事务，不作为
 无效开关展示。原生项目、会话、归档、模型、权限与安装仍由 Harness 管理，不修改宿主
