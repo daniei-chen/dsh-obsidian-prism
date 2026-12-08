@@ -262,7 +262,7 @@
       if (dragOff()) return true;
       if (!e || !e.ctx || !e.cv || !e.rect) return false;
       if (!active || amb <= 0.001) { clrEnt(e); return true; }
-      const isM = !!e.mm, isRB = !isM && !!e.rb, ip = e.ip || 0;
+      const isM = !!e.mm, isRB = !isM && !!e.rb, ip = e.ip || 0, flushBottom = isRB && !ip;
       const dprCap = busOf()?.getAdaptiveDprCap?.(1.5) || 1.5;
       const dpr = mn(winOf()?.devicePixelRatio || G.devicePixelRatio || 1, dprCap);
       const w = mx(4, Math.round((e.rect.width + ip) * dpr));
@@ -278,7 +278,7 @@
       const ctx = e.ctx;
       ctx.clearRect(0, 0, w, h);
       const padOff = ip * 0.5, gx = (lx + padOff) * dpr, gy = (ly + padOff) * dpr, gr = radius * dpr;
-      const inset = (ip ? 1 : 0.75) * dpr, rw = mx(2, w - inset * 2), rh = mx(2, h - inset * 2), rr = mn(rw * 0.5, rh * 0.5, cssR * dpr);
+      const inset = (ip ? 1 : flushBottom ? 0.5 : 0.75) * dpr, rw = mx(2, w - inset * 2), rh = mx(2, h - inset * 2), rr = mn(rw * 0.5, rh * 0.5, mx(0, cssR - (flushBottom ? 0.5 : 0)) * dpr);
       const prevA = ctx.globalAlpha, resA = () => { ctx.globalAlpha = prevA !== undefined ? prevA : 1; return true; };
       const canClip = isFn(ctx.save) && isFn(ctx.clip), canTr = isFn(ctx.save) && isFn(ctx.translate) && isFn(ctx.restore);
       const strokeRad = (slot, key, tx, ty, rad, lw, al, mk) => {
@@ -309,12 +309,12 @@
 
       if (isRB) {
         const gyR = h + 16 * dpr, grR = mx(radius * 1.15, 220) * dpr, ob = ly - e.rect.height;
-        const aR = effA * 0.46 * (ob > 150 ? mx(0, 1 - (ob - 150) / 190) : ly < 0 ? mx(0, 1 + ly / 80) : 1);
+        const aR = effA * (dark ? 0.46 : 0.76) * (flushBottom ? 0.86 : 1) * (ob > 150 ? mx(0, 1 - (ob - 150) / 190) : ly < 0 ? mx(0, 1 + ly / 80) : 1);
         if (aR > 0.004) {
-          strokeRad('rb', `${grR}|${dark ? 1 : 0}|${toneKey}`, gx, gyR, grR, 1.15 * dpr, aR, (x, y, rad) => palS(ctx.createRadialGradient(x, y, 0, x, y, rad), toneKey, dark));
+          strokeRad('rb', `${grR}|${dark ? 1 : 0}|${toneKey}`, gx, gyR, grR, (dark ? 1.15 : flushBottom ? 1.25 : 1.4) * dpr, aR, (x, y, rad) => palS(ctx.createRadialGradient(x, y, 0, x, y, rad), toneKey, dark));
           if (canClip) {
             ctx.save(); strokeRR(ctx, inset, inset, rw, rh, rr); ctx.clip();
-            const wh = mn(rh, 14 * dpr), wc = dark ? '255,255,255' : '59,130,246', wr = mx(grR * 0.72, 160 * dpr), yTop = mx(0, h - wh);
+            const wh = mn(rh * (flushBottom ? 0.36 : 1), 14 * dpr), wc = dark ? '255,255,255' : '59,130,246', wr = mx(grR * 0.72, 160 * dpr), yTop = mx(0, h - wh);
             if (canTr) {
               ctx.globalAlpha = 0.032 * aR; ctx.translate(gx, h + 2 * dpr);
               ctx.fillStyle = cGrad(e, 'rw', `${wr}|${dark ? 1 : 0}`, () => addS(ctx.createRadialGradient(0, 0, 0, 0, 0, wr), [0, `rgba(${wc},1)`, 1, `rgba(${wc},0)`]));
@@ -327,7 +327,7 @@
             ctx.restore();
           }
           if (isFn(ctx.createLinearGradient) && isFn(ctx.save)) {
-            const mkG = cGrad(e, 'mk', `${h}`, () => addS(ctx.createLinearGradient(0, h, 0, 0), [0, 'rgba(0,0,0,1)', .22, 'rgba(0,0,0,.68)', .48, 'rgba(0,0,0,0)', 1, 'rgba(0,0,0,0)']));
+            const mkG = cGrad(e, 'mk', `${h}`, () => addS(ctx.createLinearGradient(0, h, 0, 0), [0, 'rgba(0,0,0,1)', .14, 'rgba(0,0,0,.76)', .3, 'rgba(0,0,0,.32)', .44, 'rgba(0,0,0,.06)', .5, 'rgba(0,0,0,0)', 1, 'rgba(0,0,0,0)']));
             ctx.save(); ctx.globalCompositeOperation = 'destination-in'; ctx.globalAlpha = 1; ctx.fillStyle = mkG; ctx.fillRect(0, 0, w, h); ctx.restore();
           }
         }
@@ -468,7 +468,7 @@
           const isHp = !!(box.classList?.contains?.('ag-cs-home-panel'));
           if (isHp && ga(box, PM) !== '1') setAttrIfChanged(box, PM, '1');
           const mM = ga(box, PM) === '1' || isHp, rB = !mM && ga(box, 'data-ag-cs-prism-reflect') === 'bottom';
-          const pad = mM || isHp || ga(box, 'data-testid') === 'step-plan' ? 0 : 2;
+          const pad = mM || isHp || box.hasAttribute?.('data-prism-scroll-native') || ga(box, 'data-testid') === 'step-plan' ? 0 : 2;
           next.push(mkEntry(box, rect, prev, pad, br, mM, rB));
         }
         if (trk) nextO = mkEntry(trk, oRect, orchE?.box === trk ? orchE : null, 0, 999, false, false);
@@ -622,6 +622,11 @@
       if (!pBoxes.some((e) => hit(e?.box)) && !hit(orchE?.box) && !layoutHit) return;
       rectAt = 0; pDirty = true; wake();
     };
+    const invalidateGeometry = () => {
+      if (isDestroyed()) return;
+      pDirty = true; rectAt = 0; drawAt = 0;
+      if (!isH() && isRimOn() && (ptrIn() || hasLitRim())) schedRaf();
+    };
     const bindEv = (m) => {
       const d = getDoc(), w = winOf(d);
       if (d?.[m]) {
@@ -634,6 +639,7 @@
         w[m]('blur', onWinBlur);
         w[m]('scroll', onScroll, CAP);
         w[m]('resize', onResize, CAP);
+        w[m]('ag-prism-composer-geom-dirty', invalidateGeometry);
       }
     };
     bindEv('addEventListener');
@@ -667,7 +673,7 @@
     };
 
     const markDirty = (deferRaf) => {
-      pDirty = true; sbT = null; sbAt = 0; rstBr();
+      pDirty = true; rectAt = 0; sbT = null; sbAt = 0; rstBr();
       if (isDestroyed()) return;
       if (deferRaf && prismRaf) { clrRaf(); schedRaf(); }
       syncSp(0);
@@ -698,7 +704,7 @@
     return {
       onPointerMove, cancelPendingRaf: clrRaf,
       pauseForOverlay: () => { if (!isDestroyed() && isWB()) { clrRaf(); clrAll(isH()); } },
-      teardown, markDirty, invalidateMetrics, mountNewBoxes, rescanNow, getLastPointerPos: () => ptr,
+      teardown, markDirty, invalidateMetrics, invalidateGeometry, mountNewBoxes, rescanNow, getLastPointerPos: () => ptr,
     };
   }
 

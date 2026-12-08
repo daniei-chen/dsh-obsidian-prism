@@ -1,5 +1,74 @@
 # Verification record
 
+## Beta.10 optics, native sidebar/storage and Chat permissions — December 8, 2026
+
+The current source is reviewed through Obsidian Prism **1.0.9-beta.10**, commit
+`6a8919dd41ee5db907692d79cbf7094f18787456` (20 commits after the beta.9 audit).
+`pnpm run check` passes **1,047 tests in 114 files**, core typecheck, build and
+package verification. A separate local pack passes archive verification with
+**28 files**, **14 deferred chunks** and SHA-256
+`d207386309ede704373f725d4ea103480b6fbc714acd2842e1d092b9892d041a`.
+This is a local source candidate at the existing package version; the published
+**v0.0.10 tag and release assets remain unchanged**.
+
+Five installed Windows Harness **0.2.2-rc.5** web suites pass, totaling **53
+checks**, with **zero page errors**. Each suite uses the synthetic profile under
+`.artifacts/`; the new optics, boundaries and translation suites compare all
+**16 installed JS files** with the current build before launch. Host ownership
+is exclusive on 5195, with deterministic local model/MCP ports only where needed.
+
+| Suite | Actual result |
+| --- | --- |
+| Chat tools and permissions | **34 actual native model/tool scenarios, 18 checks**. Pure starts read-only; Spark's on/off preference freezes before native creation, preserves a more restrictive native default and never requests full access. Receipt/flush admission, user permission edits and full restart are verified. An own-scope replacement of an allowed name is refused both directly and inside real Node PTC, while Code executes it. Actual local MCP discovery/resources/instructions, tool policies, skills, file reads, inside writes, denied outside writes and escalation, zero-tools and 390px policy geometry also pass. |
+| Beta.10 optics and middle scroll | **12 checks** against a saved native **1,800-line** reply. Trusted mouse/key input exercises hold/cruise, both directions, deadzone, second middle press, Escape, blur, native editor input and link defaults. Native route and close-to-home actions cancel scrolling; these route actions use the native element's `click()`, without changing history manually. Disable removes input interception and aura draws; re-enable binds once. Focused balanced idle aura samples are **14.28 and 14.91 draw calls/s**; performance idle, controlled blur and motion-off settle to **zero**. |
+| Native storage and sidebar boundaries | **10 checks**. The real authenticated GET matches independently enumerated `fs.stat` sizes of every current synthetic JSONL generation, without reading logs or headers. Authorization, GET-only responses, privacy, cache and one manual refresh pass. Leaving the tab and closing settings each wait **31.5 seconds**, beyond the 30-second TTL, with no extra requests. Two real native terminal tabs retain tab IDs and resource occurrences through hide/restore and navigation. Reload persists preferences. At **390px**, real checkbox clicks save hide/restore, and native tab navigation focuses the existing terminal. Screenshots wait for native resize transitions to settle and are visually inspected. |
+| Translation warm cache | **6 checks** against the saved RC8 native thinking disclosure. One deterministic browser translation response warms the cache; disclosure reopen and a real route remount add **no translation RPC**. The remounted overlay is ready in the observed microtask and **before the first animation frame**. Native original markdown/text nodes, disclosure labels, SVG identities and trusted click behavior remain intact. Disable restores the same source nodes; re-enable makes exactly one fresh translation request. |
+| Studio regression | **7 checks**, including **seven actual local model requests**, a full Host restart, independent Pure/Spark instruction snapshots, Code isolation, Home expansion/persistence at desktop and 390px, independent runtime-chunk requests, and real enhancer/restore and cleanup. Creation now also waits for the admitted empty Chat and its actual native permission state. |
+
+Ignored evidence directories are `.artifacts/beta10-native-chat-tools-r5/`,
+`.artifacts/beta10-native-optics-r3/`, `.artifacts/beta10-native-boundaries-r6/`,
+`.artifacts/beta10-native-translation-r1/` and
+`.artifacts/beta10-native-studio-r1/`. Full check output is retained in
+`.artifacts/beta10-final-check.log`; the local archive is under
+`.artifacts/beta10-final-package/`. Boundary/translation/optics settings are
+restored through the native form; boundary cleanup closes only its created tabs.
+Studio retains its explicitly synthetic sessions and snapshots. The daily
+profile and installed application source are untouched.
+
+The narrower native contracts are explicit in [host boundaries](host-capabilities.md):
+vertical navigation supplements the native tab strip; storage counts current
+materialized session files, excluding attachments and obsolete generations, and
+never archives/deletes. Four upstream keys still require unconverted DLC, pinned
+iframe Dock behavior or an awaitable exit-archive transaction. Sidebar Studio,
+vertical navigation and storage statistics remain partial in the 81-key ledger.
+Global hooks cannot be unloaded per Chat; arbitrary aliases lack native attribution.
+Native MCP image-result projection exists, but no built-in image provider is supplied.
+
+The Windows Node PTC runtime still reports **partial sandbox enforcement**, and
+its writable process grant hits this machine's inherited ACL. No ACL is changed;
+Code PTC uses the native read-only preset, and actual file-tool confinement is
+tested separately. Aura observations measure renderer draw calls, not hardware
+FPS; blur/focus signals are controlled browser events. Translation responses are
+browser fixtures, not quality or live-provider latency measurements. Explorer
+OLE, desktop OS focus/FPS, long endurance and macOS/Linux desktop acceptance are
+not rerun. Geometry/reflection and light-popup details also have targeted source
+regressions; this does not imply every transient native approval UI was exercised.
+
+### 中文说明
+
+本轮对照 **beta.10 / `6a8919dd`**，完整检查通过 **114 个文件、1,047 项测试**，
+核心类型、构建、包与本地归档校验均通过。五套已安装原生 Web 验收共 **53 项检查**，
+包括 **34 组真实模型/工具场景**，全部零页面错误；覆盖 Chat 初始权限及用户后改权限
+重启保持、同名工具替换拒绝、真实 MCP/PTC、中键滚动与取消、光晕空闲/关闭行为、
+两个真实终端标签、入口隐藏恢复与窄窗点击、逐项文件大小比对、超过缓存期仍无轮询、
+翻译暖缓存微任务/首帧回填及原生节点保留，还有 7 次请求的 Studio 回归。
+
+新接口均保留原生所有权。纵向导航为附加入口，存储只统计当前会话文件，不含附件和
+旧代次，也不执行删除或归档；DLC、固定 Dock、退出事务及全局 hook/工具别名仍有明确
+边界。MCP 图片投影存在，内置图片供应商仍缺失。Windows PTC 沙箱部分生效及本机 ACL
+限制如实保留，不修改 ACL。绘制调用频率不等于硬件帧率，翻译使用浏览器确定响应；
+未重跑桌面 OS 焦点/OLE/耐久/macOS/Linux 验收。本轮不改既有 v0.0.10 发布标签或资产。
+
 ## Chat discovery, MCP resources and native PTC — December 8, 2026
 
 This source candidate passes **846 tests in 103 files**, core typecheck, build

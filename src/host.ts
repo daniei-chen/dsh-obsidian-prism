@@ -6,6 +6,14 @@ import { PrismHostGateway } from './theme/host/prism-gateway.ts'
 import { buildPreBootInjections } from './theme/host/preboot.ts'
 import { createChatInstructionSection } from './theme/host/chat-instructions.ts'
 import { installChatTools } from './theme/host/chat-tools.ts'
+import { NativeStorageService } from './theme/host/native-storage.ts'
+import { CHAT_PERMISSION_RECORD, handleChatPermissionsRequest, installChatPermissions, type ChatPermissionReceipt } from './theme/host/chat-permissions.ts'
+
+declare module '@deepseek-ai/dsh-session/types' {
+  interface PluginRecordMap {
+    'plugin:dsh-obsidian-prism/chat-permissions': ChatPermissionReceipt
+  }
+}
 
 /** Configuration fields remain live while the Host keeps the plugin and its requests mounted. */
 export const Config = z.object(Object.fromEntries(
@@ -16,6 +24,27 @@ export const Config = z.object(Object.fromEntries(
 export function apply(ctx: Context, config: { [K in keyof PrismSettings]: Volatile<PrismSettings[K]> }): void {
   let gateway: PrismHostGateway | undefined
   let chatTools: ReturnType<typeof installChatTools> | undefined
+  let chatPermissions: ReturnType<typeof installChatPermissions> | undefined
+  let storage: Pick<NativeStorageService, 'snapshot' | 'dispose'> | undefined
+  ctx.inject(['sessionPersistence'], child => {
+    child.effect(() => {
+      const active = new NativeStorageService(child.sessionPersistence)
+      storage = active
+      return () => { active.dispose(); if (storage === active) storage = undefined }
+    }, 'prism: read-only session log sizes')
+  })
+  ctx.inject(['agents', 'sessions', 'sessionQuery', 'sandboxPolicy', 'commands'], async child => {
+    const { setSandboxMode } = await import('@deepseek-ai/dsh-sandbox-policy')
+    const { appendPluginRecord } = await import('@deepseek-ai/dsh-session')
+    child.effect(() => {
+      const active = installChatPermissions(child, () => config.organizationJson.get(), {
+        setSandboxMode,
+        appendInitialization: (session, receipt) => { appendPluginRecord(session, CHAT_PERMISSION_RECORD, receipt) },
+      })
+      chatPermissions = active
+      return () => { active.dispose(); if (chatPermissions === active) chatPermissions = undefined }
+    }, 'prism: native Chat sandbox initialization')
+  })
   ctx.inject(['agents', 'tools'], async child => {
     const { scopeParentOf } = await import('@deepseek-ai/dsh-scope')
     child.effect(() => {
@@ -31,7 +60,12 @@ export function apply(ctx: Context, config: { [K in keyof PrismSettings]: Volati
     child.effect(() => child.settings.configure({ auto: false }, ctx.fiber), 'prism: custom settings page')
   })
   ctx.inject(['webServer'], child => {
-    const active = new PrismHostGateway({ chatTools: () => chatTools?.catalog() ?? { available: false, tools: [] } })
+    const active = new PrismHostGateway({
+      chatTools: () => chatTools?.catalog() ?? { available: false, tools: [] },
+      storage: options => !config.enabled.get() || config.storageGuard.get() !== 'on'
+        ? Promise.resolve({ ok: false, reason: 'disabled' })
+        : storage?.snapshot(options) ?? Promise.resolve({ ok: false, reason: 'unavailable' }),
+    })
     gateway = active
     child.effect(() => {
       const dispose = child.webServer.register({
@@ -43,6 +77,10 @@ export function apply(ctx: Context, config: { [K in keyof PrismSettings]: Volati
             response.writeHead(404)
             response.end()
             return
+          }
+          if (request.url?.split('?')[0] === '/prism-api/chat-permissions') {
+            return handleChatPermissionsRequest(request, response, active.token, sessionId => chatPermissions?.status(sessionId)
+              ?? { available: false, sessionId, initialized: false, error: 'Prism Chat permission initializer is unavailable.' })
           }
           return active.handleHttpRequest(request, response)
         },

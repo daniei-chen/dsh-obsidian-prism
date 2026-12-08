@@ -78,6 +78,7 @@ export interface CrystalPrismHandle {
   isIdle: () => boolean
   setReduceMotion: (flag: boolean) => void
   invalidate: () => void
+  invalidateGeometry: () => void
   setPointerClient: (clientX: number, clientY: number) => void
   wake: () => void
   getDebugState: () => CrystalPrismDebugState
@@ -1141,6 +1142,7 @@ export function mountCrystalPrismBar(
     }
     canvas.removeEventListener('webglcontextlost', onContextLost)
     canvas.removeEventListener('webglcontextrestored', onContextRestored)
+    canvas.ownerDocument.defaultView?.removeEventListener('ag-prism-composer-geom-dirty', invalidateGeometry)
     removeSibling2D()
     const previous = glState
     glState = null
@@ -1190,6 +1192,14 @@ export function mountCrystalPrismBar(
     pointerLocalX = pointerClientX - rect.left
     pointerLocalY = pointerClientY - rect.top
   }
+
+  function invalidateGeometry(): void {
+    if (disposed) return
+    rectAge = 999
+    syncPointerFromRect()
+    hasDrawnFrame = false
+  }
+  canvas.ownerDocument.defaultView?.addEventListener('ag-prism-composer-geom-dirty', invalidateGeometry)
 
   const step = (dtSec = 0.016): boolean => {
     if (isDisposed() || !hasRenderer()) return false
@@ -1443,6 +1453,7 @@ export function mountCrystalPrismBar(
       if (disposed) return
       hasDrawnFrame = false
     },
+    invalidateGeometry,
     setPointerClient(clientX: number, clientY: number) {
       if (disposed) return
       pointerClientX = Number.isFinite(clientX) ? clientX : -9999

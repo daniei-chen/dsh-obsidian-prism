@@ -58,29 +58,72 @@ describe('native Chat capability snapshots', () => {
 
 describe('native tool policy lifecycle and admission', () => {
   function fixture() {
+    type Definition = { readonly name: string; execute?: () => string }
+    type Registration = { definition: Definition }
     const listeners = new Map<string, ((...args: any[]) => any)[]>()
     const masks = new Map<object, string[]>()
+    const parents = new Map<object, object>()
+    const registry = new Map<object | undefined, Map<string, Registration>>([[undefined, new Map()]])
     const agents: any[] = []
-    const names = ['web_search', 'web_fetch', 'read', 'write', 'schedule_create', 'bash', 'mcp__qa__probe']
     let guard: ((exec: any) => string | undefined) | undefined
     const emit = (name: string, ...args: any[]) => { for (const listener of [...listeners.get(name) ?? []]) listener(...args) }
-    const add = (id: string) => {
+    const register = (value: string | Definition, scope?: object) => {
+      const definition = typeof value === 'string' ? { name: value } : value
+      const layer = registry.get(scope) ?? new Map<string, Registration>(); registry.set(scope, layer)
+      if (layer.has(definition.name)) throw new Error(`duplicate fixture tool ${definition.name}`)
+      const registration = { definition }; layer.set(definition.name, registration); emit('tools/change')
+      return () => {
+        if (layer.get(definition.name) !== registration) return
+        layer.delete(definition.name); emit('tools/change')
+      }
+    }
+    const remove = (name: string, scope?: object) => { registry.get(scope)?.delete(name); emit('tools/change') }
+    const view = (scope?: object): Map<string, Registration> => {
+      if (scope === undefined) return new Map(registry.get(undefined))
+      const visible = view(parents.get(scope)), mask = masks.get(scope)
+      if (mask) for (const name of visible.keys()) if (!mask.includes(name)) visible.delete(name)
+      // Match the public native restriction contract: an own registration is never filtered by this mask.
+      for (const [name, registration] of registry.get(scope) ?? []) visible.set(name, registration)
+      return visible
+    }
+    const resolve = (agent: object, names?: string[]) => {
+      const admitted = view(agent)
+      if (names) for (const name of admitted.keys()) if (!names.includes(name)) admitted.delete(name)
+      let closed = false
+      return { dispose() { closed = true }, view(scope: object | undefined): ReadonlyMap<string, Definition> {
+        const visible = new Map<string, Definition>()
+        if (closed || scope !== agent) return visible
+        const current = view(agent)
+        for (const [name, registration] of admitted) if (current.get(name) === registration) visible.set(name, registration.definition)
+        return visible
+      } }
+    }
+    for (const name of ['web_search', 'web_fetch', 'read', 'write', 'schedule_create', 'schedule_edit', 'bash', 'mcp__qa__probe',
+      'mcp__qa__nested__read', 'list_mcp_resources', 'list_mcp_resource_templates', 'read_mcp_resource']) register(name)
+    const add = (id: string, parent?: object) => {
       const agent = { session: { id }, ctx: { tools: { restrict: ({ allow }: { allow: string[] }) => {
         masks.set(agent, allow); emit('tools/change')
         return () => { masks.delete(agent); emit('tools/change') }
       } } } }
+      if (parent) parents.set(agent, parent)
       agents.push(agent); emit('agent/created', { agent }); return agent
     }
     const ctx = {
       agents: { list: () => agents },
-      tools: { definitions: () => names.map(name => ({ name })), guard: (fn: typeof guard) => { guard = fn; return () => { guard = undefined } } },
+      tools: {
+        definitions: (scope?: object) => [...view(scope).values()].map(registration => registration.definition),
+        get: (name: string, scope?: object, toolSet?: ReturnType<typeof resolve>) => toolSet === undefined
+          ? view(scope).get(name)?.definition : toolSet.view(scope).get(name),
+        guard: (fn: typeof guard) => { guard = fn; return () => { guard = undefined } },
+      },
       on(name: string, callback: (...args: any[]) => any, options?: { prepend: boolean }) {
         const list = listeners.get(name) ?? []; listeners.set(name, list)
         if (options?.prepend) list.unshift(callback); else list.push(callback)
         return () => { const i = list.indexOf(callback); if (i >= 0) list.splice(i, 1) }
       },
     }
-    return { ctx, add, masks, names, emit, agents, listeners, blocked: (name: string, agent?: any, args?: unknown) => guard?.({ name, agent, arguments: args }) }
+    return { ctx, add, masks, register, remove, resolve, registry, parentOf: (agent: object) => parents.get(agent), emit, agents, listeners,
+      blocked: (name: string, agent?: any, args?: unknown, toolSet?: ReturnType<typeof resolve>) => guard?.({ name, agent, arguments: args, toolSet }) }
   }
   it('restricts global declarations, guards scoped/hallucinated calls and reapplies after tool registration changes', () => {
     const f = fixture(), state = normalizePrismOrganization({})
@@ -98,9 +141,9 @@ describe('native tool policy lifecycle and admission', () => {
     state.chatPolicy.pure.tools.webSearch = false; raw = JSON.stringify(state)
     f.emit('tools/change')
     expect(f.masks.get(chat)).toContain('web_search')
-    f.names.push('new_tool'); f.emit('tools/change')
+    f.register('new_tool')
     expect(f.masks.get(chat)).not.toContain('new_tool')
-    f.names.splice(f.names.indexOf('web_fetch'), 1); f.emit('tools/change')
+    f.remove('web_fetch')
     expect(f.masks.get(chat)).toEqual(['web_search'])
     const fresh = f.add('other-chat')
     expect(f.masks.has(fresh)).toBe(false)
@@ -109,6 +152,129 @@ describe('native tool policy lifecycle and admission', () => {
     policy.dispose(); policy.dispose()
     expect(f.blocked('bash', chat)).toBeUndefined()
     expect([...f.listeners.values()].flat()).toEqual([])
+  })
+  it('requires the inherited definition identity for granted web, file, schedule, extra and MCP names while Code/legacy stay native', () => {
+    const f = fixture(), parent = {}, state = normalizePrismOrganization({
+      sessionInstructions: { legacy: { mode: 'pure', instructions: 'old' } },
+    })
+    f.register({ name: 'preset_probe', execute: () => 'preset body' }, parent)
+    for (const mode of ['pure', 'spark'] as const) {
+      state.chatPolicy[mode].tools.allowedTools = ['preset_probe']
+      state.chatPolicy[mode].tools.allowedMcpTools = ['mcp__qa__probe']
+      state.sessionInstructions[mode] = snapshotChatInstructions(state, mode)
+    }
+    const pure = f.add('pure', parent), spark = f.add('spark', parent)
+    const code = f.add('code', parent), legacy = f.add('legacy', parent)
+    const policy = installChatTools(f.ctx, () => JSON.stringify(state), f.parentOf)
+    for (const agent of [pure, spark]) {
+      const names = ['web_fetch', 'preset_probe', 'mcp__qa__probe', ...(agent === spark ? ['read', 'schedule_create'] : [])]
+      for (const name of names) {
+        const inherited = f.ctx.tools.get(name, parent)!
+        const args = name === 'schedule_create' ? { target: 'this_session' } : undefined
+        expect(f.masks.get(agent)).toContain(name)
+        expect(f.blocked(name, agent, args)).toBeUndefined()
+        // Equal fields (even the same execute callback) do not make a replacement the trusted definition.
+        const replacement = { ...inherited }, remove = f.register(replacement, agent)
+        expect(replacement).toEqual(inherited)
+        expect(f.ctx.tools.get(name, agent)).toBe(replacement)
+        expect(f.blocked(name, agent, args)).toContain('blocks tool')
+        remove()
+        expect(f.blocked(name, agent, args)).toBeUndefined()
+      }
+    }
+    // Registering the original definition object preserves its identity; no private scope inspection is needed.
+    const removeShared = f.register(f.ctx.tools.get('web_fetch', parent)!, pure)
+    expect(f.blocked('web_fetch', pure)).toBeUndefined(); removeShared()
+    for (const agent of [code, legacy]) {
+      f.register({ name: 'web_fetch', execute: () => 'native own body' }, agent)
+      expect(f.masks.has(agent)).toBe(false)
+      expect(f.blocked('web_fetch', agent)).toBeUndefined()
+    }
+    policy.dispose()
+  })
+  it('fails closed on missing definitions and missing step admission, while run_code remains a policy-controlled native transport', () => {
+    const f = fixture(), state = normalizePrismOrganization({})
+    state.chatPolicy.pure.tools.allowedTools = ['own_only', 'missing_tool']
+    state.sessionInstructions.chat = snapshotChatInstructions(state, 'pure')
+    const chat = f.add('chat')
+    f.register('own_only', chat)
+    const policy = installChatTools(f.ctx, () => JSON.stringify(state))
+    expect(f.blocked('own_only', chat)).toContain('blocks tool')
+    expect(f.blocked('missing_tool', chat)).toContain('blocks tool')
+    const inactive = f.resolve(chat, [])
+    expect(f.ctx.tools.get('web_fetch', chat)).toBeDefined()
+    expect(f.blocked('web_fetch', chat, undefined, inactive)).toContain('blocks tool')
+    f.remove('web_fetch')
+    expect(f.blocked('web_fetch', chat)).toContain('blocks tool')
+    expect(f.ctx.tools.get('run_code', chat)).toBeUndefined()
+    expect(f.blocked('run_code', chat, {}, inactive)).toBeUndefined()
+    state.sessionInstructions.chat.tools!.zeroTools = true
+    expect(f.blocked('run_code', chat, {}, inactive)).toContain('blocks tool')
+    policy.dispose()
+  })
+  it('admits dynamic inherited MCP registrations only through the current step set and keeps the session name grants frozen', () => {
+    const f = fixture(), parent = {}, state = normalizePrismOrganization({}), name = 'mcp__qa__late'
+    state.chatPolicy.pure.tools.allowedMcpTools = [name]
+    state.sessionInstructions.chat = snapshotChatInstructions(state, 'pure')
+    const chat = f.add('chat', parent), other = f.add('code', parent)
+    const policy = installChatTools(f.ctx, () => JSON.stringify(state), f.parentOf)
+    const beforeRegistration = f.resolve(chat)
+    const remove = f.register(name, parent)
+    expect(f.masks.get(chat)).toContain(name)
+    expect(f.blocked(name, chat, {}, beforeRegistration)).toContain('blocks tool')
+    const admitted = f.resolve(chat), original = f.ctx.tools.get(name, parent)!
+    // The parent lookup must not receive the agent-only admission set, or ordinary inheritance would disappear.
+    expect(admitted.view(parent).size).toBe(0)
+    expect(f.blocked(name, chat, {}, admitted)).toBeUndefined()
+    expect(f.blocked(name, chat, {}, f.resolve(other))).toContain('blocks tool')
+    remove()
+    expect(f.blocked(name, chat, {}, admitted)).toContain('blocks tool')
+    // Even re-registering the same definition object creates a new native registration outside the frozen set.
+    f.register(original, parent)
+    expect(f.ctx.tools.get(name, parent)).toBe(original)
+    expect(f.blocked(name, chat, {}, admitted)).toContain('blocks tool')
+    const current = f.resolve(chat)
+    expect(f.blocked(name, chat, {}, current)).toBeUndefined()
+    current.dispose()
+    expect(f.blocked(name, chat, {}, current)).toContain('blocks tool')
+    state.chatPolicy.pure.tools.allowedMcpTools = ['mcp__qa__unselected']
+    f.register('mcp__qa__unselected', parent)
+    expect(f.blocked(name, chat, {}, f.resolve(chat))).toBeUndefined()
+    expect(f.masks.get(chat)).not.toContain('mcp__qa__unselected')
+    expect(f.blocked('mcp__qa__unselected', chat, {}, f.resolve(chat))).toContain('blocks tool')
+    policy.dispose()
+  })
+  it('rechecks definitions after step resolution and restores inherited calls after scoped replacement cleanup', () => {
+    const f = fixture(), state = normalizePrismOrganization({})
+    state.sessionInstructions.chat = snapshotChatInstructions(state, 'pure')
+    const chat = f.add('chat'), policy = installChatTools(f.ctx, () => JSON.stringify(state))
+    const inheritedSet = f.resolve(chat)
+    const remove = f.register({ ...f.ctx.tools.get('web_fetch')! }, chat)
+    const replacedSet = f.resolve(chat)
+    expect(f.blocked('web_fetch', chat, {}, inheritedSet)).toContain('blocks tool')
+    expect(f.blocked('web_fetch', chat, {}, replacedSet)).toContain('blocks tool')
+    expect(f.blocked('web_fetch', chat)).toContain('blocks tool')
+    remove()
+    expect(f.blocked('web_fetch', chat, {}, inheritedSet)).toBeUndefined()
+    expect(f.blocked('web_fetch', chat, {}, replacedSet)).toContain('blocks tool')
+    expect(f.blocked('web_fetch', chat, {}, f.resolve(chat))).toBeUndefined()
+    policy.dispose()
+  })
+  it('keeps other Chat agents guarded after one is disposed and releases masks and global hooks on plugin disposal', () => {
+    const f = fixture(), state = normalizePrismOrganization({})
+    for (const id of ['first', 'second']) state.sessionInstructions[id] = snapshotChatInstructions(state, 'pure')
+    const first = f.add('first'), second = f.add('second')
+    const policy = installChatTools(f.ctx, () => JSON.stringify(state))
+    f.register('web_fetch', first); f.register('web_fetch', second)
+    f.agents.splice(f.agents.indexOf(first), 1); f.emit('agent/disposed', { agent: first })
+    expect(f.masks.has(first)).toBe(false)
+    expect(f.masks.has(second)).toBe(true)
+    expect(f.blocked('web_fetch', second)).toContain('blocks tool')
+    policy.dispose(); policy.dispose()
+    expect(f.masks.size).toBe(0)
+    expect([...f.listeners.values()].flat()).toEqual([])
+    expect(f.blocked('web_fetch', second)).toBeUndefined()
+    expect(f.ctx.tools.get('web_fetch', second)).toBeDefined()
   })
   it('removes only attributed AGENTS context from a new step while retaining the prompt and native operational facts', async () => {
     const f = fixture(), state = normalizePrismOrganization({})
@@ -142,18 +308,20 @@ describe('native tool policy lifecycle and admission', () => {
   })
   it('reads a retained preset above the current agent mask and leases a cold default catalog without creating an Agent', async () => {
     const f = fixture(), parent = {}, leaseKey = {}, reads: (object | undefined)[] = []
+    f.registry.get(undefined)!.clear()
+    for (const name of ['read', 'web_fetch', 'prism_probe']) { f.register(name, parent); f.register(name, leaseKey) }
     let released = 0
     const scopedContext = {
       ...f.ctx,
       tools: { ...f.ctx.tools, definitions(scope?: object) {
         reads.push(scope)
-        return (scope === parent || scope === leaseKey ? ['read', 'web_fetch', 'prism_probe'] : []).map(name => ({ name }))
+        return f.ctx.tools.definitions(scope)
       } },
       get: () => ({ acquireScope: async () => ({ key: leaseKey, async [Symbol.asyncDispose]() { released++ } }) }),
     }
     const state = normalizePrismOrganization({})
     state.sessionInstructions.chat = snapshotChatInstructions(state, 'pure')
-    const chat = f.add('chat')
+    const chat = f.add('chat', parent)
     const policy = installChatTools(scopedContext, () => JSON.stringify(state), () => parent)
     expect(f.masks.get(chat)).toEqual(['web_fetch'])
     const catalog = await policy.catalog()
@@ -175,16 +343,19 @@ describe('native tool policy lifecycle and admission', () => {
     const runtime = { name: 'sandbox:policy', text: 'Native facts' }
     const guidance = { name: 'tool:web', text: 'Native provider guidance whose name is not a tool identity' }
     const allowed = { name: 'mcp:qa__nested', text: 'Allowed {{literal}}', interpolate: false }
+    const otherContexts = [{ name: 'tool:custom_delegate:depth' }, { name: 'tool:subagent:depth:custom' },
+      { name: 'tool:web_fetch:depth' }, { name: 'tool:subagent:other' }]
     const assembly = { sections: [runtime, { name: 'mcp:qa', text: 'Unselected server' }, allowed,
       { name: 'mcp-resource-servers', text: 'qa and qa__nested and hidden' }, { name: 'tool:workflow', text: 'Start subagents' },
       { name: 'tool:subagent:depth', text: 'Delegate' }, { name: 'team:policy', text: 'Delegate' }, guidance],
-      contexts: [runtime, { name: 'subagent:identity', text: 'Use send_message' }], variables: { key: 'value' } }
+      contexts: [runtime, { name: 'subagent:identity', text: 'Use send_message' }, { name: 'tool:subagent:depth' },
+        { name: 'tool:subagent_fork:depth' }, { name: 'tool:send_message:depth' }, ...otherContexts], variables: { key: 'value' } }
     const result = await hook(assembly, { agent: chat }, async () => assembly)
     expect(result.sections.slice(0, 2)).toEqual([runtime, allowed])
     expect(result.sections[2].text).toContain('["qa__nested"]')
     expect(result.sections[2].text).not.toContain('hidden')
     expect(result.sections[3]).toBe(guidance)
-    expect(result.contexts).toEqual([runtime]); expect(result.variables).toBe(assembly.variables)
+    expect(result.contexts).toEqual([runtime, ...otherContexts]); expect(result.variables).toBe(assembly.variables)
     expect(await hook(assembly, { agent: code }, async () => assembly)).toBe(assembly)
     expect(f.blocked('list_mcp_resources', chat, { server: 'qa__nested' })).toBeUndefined()
     expect(f.blocked('read_mcp_resource', chat, { server: 'qa' })).toContain('blocks tool')

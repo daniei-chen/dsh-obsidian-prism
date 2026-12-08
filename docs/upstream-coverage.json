@@ -81,10 +81,23 @@
       "note": "Original optical choreography; exact resting canvas persists across existing-chat routes."
     },
     {
-      "keys": ["homeLayout", "homeMode"],
+      "keys": [
+        "homeLayout",
+        "homeMode"
+      ],
       "status": "adapted",
-      "implementation": ["src/theme/client/ui/HomeStudioPanel.tsx", "src/theme/client/ui/PrismHomeWidget.tsx", "src/theme/client/runtime/upstream-home-expand.cjs", "src/native-layout.css"],
-      "evidence": ["tests/native-settings.mjs", "tests/home-expansion.client.spec.tsx", "tests/home-quota-capability.client.spec.tsx", "tests/native-studio.mjs"],
+      "implementation": [
+        "src/theme/client/ui/HomeStudioPanel.tsx",
+        "src/theme/client/ui/PrismHomeWidget.tsx",
+        "src/theme/client/runtime/upstream-home-expand.cjs",
+        "src/native-layout.css"
+      ],
+      "evidence": [
+        "tests/native-settings.mjs",
+        "tests/home-expansion.client.spec.tsx",
+        "tests/home-quota-capability.client.spec.tsx",
+        "tests/native-studio.mjs"
+      ],
       "note": "Native usage/model statistics with retained upstream compact/expanded motion, remembered preference and responsive columns. Studio owns its heading so the native greeting cannot overlap controls. Unknown provider quotas stay explicit; refresh needs a real callback."
     },
     {
@@ -233,9 +246,11 @@
       ],
       "evidence": [
         "tests/native-settings.mjs",
-        "tests/native-services.mjs"
+        "tests/native-services.mjs",
+        "tests/upstream-beta10-translation.client.spec.ts",
+        "tests/upstream-beta10-translation.host.spec.ts"
       ],
-      "note": "Machine and configured AI translation, proxy, profiles and title/tool flags; external providers are not called by acceptance."
+      "note": "Machine and configured AI translation, proxy, profiles and title/tool flags; external providers are not called by acceptance. Beta.10 prepaint cache-only hydration, independent bounded thought/tool/title pools, mutation idempotence and config-epoch cancellation prevent stale reapplication."
     },
     {
       "keys": [
@@ -269,12 +284,34 @@
       "note": "Native project partitions with durable grouping and native session ownership."
     },
     {
-      "keys": ["sidebarStudio"],
+      "keys": [
+        "sidebarStudio"
+      ],
       "status": "partial",
-      "implementation": ["src/native-organization.tsx", "src/theme/shared/organization.ts", "src/theme/shared/chat-tools.ts", "src/theme/host/chat-instructions.ts", "src/theme/host/chat-tools.ts", "src/host.ts"],
-      "evidence": ["tests/native-adaptation.mjs", "tests/chat-instructions.spec.ts", "tests/chat-tools.spec.ts", "tests/m3c-host.client.spec.ts", "tests/native-studio.mjs", "tests/native-chat-tools.mjs", "docs/chat-policies.md", "docs/upstream-audit.md"],
-      "missing": ["Plugin-wide lifecycle/hook discovery isolation, custom delegation aliases, built-in image generation and the separate Spark sandbox switch still depend on unprovided native interfaces/providers. MCP transports remain native-manager-owned. Direct agent-scope registrations remain model-visible under the native restriction contract, although guards deny unselected execution; complete-prompt presets remain authoritative."],
-      "note": "Pure/Spark freeze instructions, web/file/current-session schedule flags, AGENTS retention, exact additional/MCP tool names and exact MCP instruction/resource server grants before native creation. Standard native delegation, team, skill/workflow/plugin-manager tools, skill catalogs and explicit skill injections are disabled; Pure excludes native commands. Attributed MCP instructions and resource directories are isolated, resource server arguments guarded, and explicit sandbox escalation denied. Native masks and guards cover hallucinated/scope-local calls and actual Node PTC nested execution. Code and legacy unsnapshotted sessions stay native. Exact snapshots survive edits and Host restart. Native file reads/in-workspace writes, denied outside writes and desktop/390px policy editing are verified. Full plugin/customization isolation remains partial."
+      "implementation": [
+        "src/native-organization.tsx",
+        "src/theme/shared/organization.ts",
+        "src/theme/shared/chat-tools.ts",
+        "src/theme/host/chat-instructions.ts",
+        "src/theme/host/chat-tools.ts",
+        "src/host.ts",
+        "src/theme/host/chat-permissions.ts"
+      ],
+      "evidence": [
+        "tests/native-adaptation.mjs",
+        "tests/chat-instructions.spec.ts",
+        "tests/chat-tools.spec.ts",
+        "tests/m3c-host.client.spec.ts",
+        "tests/native-studio.mjs",
+        "tests/native-chat-tools.mjs",
+        "docs/chat-policies.md",
+        "docs/upstream-audit.md",
+        "tests/chat-permissions.spec.ts"
+      ],
+      "missing": [
+        "Global plugin/hook lifecycle isolation, custom delegation aliases without origin metadata, and an absent built-in image generation provider remain native boundaries. Agent-owned declarations may still be visible; guards reject unselected or replaced definitions. Native complete-prompt presets retain precedence."
+      ],
+      "note": "Pure/Spark freeze instructions, web/file/current-session schedule flags, AGENTS retention, exact additional/MCP tool names and exact MCP instruction/resource server grants before native creation. Standard native delegation, team, skill/workflow/plugin-manager tools, skill catalogs and explicit skill injections are disabled; Pure excludes native commands. Attributed MCP instructions and resource directories are isolated, resource server arguments guarded, and explicit sandbox escalation denied. Native masks and guards cover hallucinated/scope-local calls and actual Node PTC nested execution. Code and legacy unsnapshotted sessions stay native. Exact snapshots survive edits and Host restart. Native file reads/in-workspace writes, denied outside writes and desktop/390px policy editing are verified. Full plugin/customization isolation remains partial. Beta.10 follow-up validates inherited tool-definition identity at native/PTC execution and filters standard delegation depth contexts. Pure starts read-only; Spark freezes a separate one-time sandbox policy, preserves an already read-only mode, and inherits native policy when off. A durable native receipt and effective-mode readback gate creation without resetting later user changes."
     },
     {
       "keys": [
@@ -287,14 +324,17 @@
       "implementation": [
         "src/theme/client/runtime/workbench-enhancer.ts",
         "src/theme/client/runtime/context-menu-btw.ts",
-        "src/native-links.ts"
+        "src/native-links.ts",
+        "src/theme/client/runtime/middle-autoscroll.ts"
       ],
       "evidence": [
         "tests/native-scroll.mjs",
         "tests/native-browser.mjs",
-        "tests/native-content.mjs"
+        "tests/native-content.mjs",
+        "tests/middle-autoscroll.client.spec.ts",
+        "tests/native-beta10.mjs"
       ],
-      "note": "Native commands, browser destinations and reading tools; no start-page recent-history feature."
+      "note": "Native commands, browser destinations and reading tools; no start-page recent-history feature. Beta.10 middle-button hold/cruise is confined to native message scrollports, preserves interactive/nested readers, and admits only the active port through the context scroll shield."
     },
     {
       "keys": [
@@ -426,9 +466,7 @@
       "keys": [
         "themeId",
         "showDownloadableContent",
-        "hiddenDockTabs",
-        "prismDockPinned",
-        "sidePanelVerticalTabs"
+        "prismDockPinned"
       ],
       "status": "host-specific",
       "implementation": [
@@ -439,11 +477,10 @@
         "docs/host-capabilities.md",
         "tests/native-browser.mjs"
       ],
-      "note": "Reviewed native settings/plugin and right-pane registration contracts. Antigravity DLC theme packs, Prism iframe Dock pinning/visibility and Fiber/Redux vertical conversation tabs are not compatible native plugin formats. Harness owns its native settings, installed plugins and pane tabs; these incompatible controls are not exposed."
+      "note": "Antigravity DLC packages and a nonclosable Prism iframe Dock do not map to installed Harness bundles or native pane lifetime. Public native theme tokens, manager ownership and normal tabs remain available; no fake DLC or pin control is exposed."
     },
     {
       "keys": [
-        "storageGuard",
         "autoArchiveOnExit"
       ],
       "status": "host-specific",
@@ -453,7 +490,67 @@
       "evidence": [
         "docs/host-capabilities.md"
       ],
-      "note": "Original archiver requires Antigravity cascade RPC/catalog/storage and an application-exit transaction. Native Harness JSONL/session/archive ownership is different, and its published plugin API supplies no compatible exit-archive transaction. Normal native archiving remains available; unloading the theme never archives or edits session files."
+      "note": "Native archive calls do not delete JSONL files or free log space and expose no awaitable public before-quit transaction. The Antigravity exit coordinator cannot be ported faithfully. Unloading the theme never archives or edits session files."
+    },
+    {
+      "keys": [
+        "hiddenDockTabs"
+      ],
+      "status": "adapted",
+      "implementation": [
+        "src/native-guide.tsx",
+        "src/theme/shared/native-sidebar.ts",
+        "src/client.tsx"
+      ],
+      "evidence": [
+        "tests/native-guide.client.spec.tsx",
+        "tests/native-sidebar.preferences.spec.tsx",
+        "tests/native-boundaries.mjs"
+      ],
+      "note": "Opt-in native guide entry visibility uses bounded exact provider:entry-id or kind:entry-id identities, management and explicit recovery. Hiding an entry never closes an open native tab or blocks a directly entered URL. Legacy comma IDs fail import explicitly instead of hiding unrelated providers."
+    },
+    {
+      "keys": [
+        "sidePanelVerticalTabs"
+      ],
+      "status": "partial",
+      "implementation": [
+        "src/native-sidebar.tsx",
+        "src/theme/shared/native-sidebar.ts",
+        "src/client.tsx"
+      ],
+      "evidence": [
+        "tests/native-sidebar.client.spec.tsx",
+        "tests/native-sidebar.layout.spec.tsx",
+        "tests/native-boundaries.mjs"
+      ],
+      "missing": [
+        "The additive current-session vertical navigator does not replace the native horizontal strip or supply a permanent rail over a fullscreen native pane. Public inventory does not notify focus/title-only changes; metadata is resampled when opening navigation."
+      ],
+      "note": "Uses the public header utility slot, mounted current-session inventory, native tab IDs and focus/expansion actions. Keyboard navigation, current-session fencing and disposal preserve native bodies, browser/terminal state and floating content."
+    },
+    {
+      "keys": [
+        "storageGuard"
+      ],
+      "status": "partial",
+      "implementation": [
+        "src/theme/host/native-storage.ts",
+        "src/theme/shared/native-storage.ts",
+        "src/theme/client/ui/NativeStorageSettings.tsx",
+        "src/theme/host/prism-gateway.ts",
+        "src/host.ts"
+      ],
+      "evidence": [
+        "tests/native-storage.spec.ts",
+        "tests/native-storage.client.spec.tsx",
+        "tests/native-storage-route.spec.ts",
+        "tests/native-boundaries.mjs"
+      ],
+      "missing": [
+        "Read-only current-file metadata monitoring does not reproduce Antigravity trajectory catalogs, automatic archive/cleanup or an exit transaction. Sizes exclude attachments and older file generations; native list has no pagination."
+      ],
+      "note": "Opt-in visible settings read current-profile materialized session file sizes through public list/stat metadata. Unknown sizes stay unknown; bounded extra reads, shared cancellable requests, a 30-second cache, manual refresh and fixed advisory thresholds never alter session storage."
     },
     {
       "keys": [
@@ -472,12 +569,18 @@
   ],
   "audit": {
     "date": "2026-12-08",
-    "reviewedThroughCommit": "e9c528f54a6511e625d9781b1ab0a2849725ab94",
-    "subsequentCommitsReviewed": 22,
-    "subsequentChanges": "The beta.5 81-key configuration blob remains unchanged. Compared through beta.9, portable changes preserve custom translation API paths and add a bare-origin /v1/models fallback only after /models returns 404, prioritize explicit/browser locale before the HTML lang fallback, invalidate optical geometry when native sidebar or side-pane containers move, and calibrate the seasonal ridge to a four-pixel composer offset. Prior session-switch cancellation, bounded caches, detached-node cleanup, viewport animation scheduling, safe async image decoding and idle backing-store release remain covered. Native session/draft/archive/pane ownership is preserved; Antigravity process, archive and Dock contracts remain host-specific.",
+    "reviewedThroughCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+    "subsequentCommitsReviewed": 42,
+    "subsequentChanges": "The 81-key beta.5 config example has the same blob through beta.10. Twenty commits since beta.9 add middle-button autoscroll, prepaint translation hydration and independent caches, composer Y-geometry invalidation, low-Hz idle aura in balanced/quality, bottom reflection on native approval/notices/tail controls, light soft-menu radius/border fixes and BOM import tolerance. The duplicate Antigravity features.mascot graph has no native counterpart; one canonical mascot setting remains authoritative. Expensive cascade RPC, tasklist, WGC and multi-remote daemon changes target a different host architecture.",
     "nativeTarget": "DeepSeek Harness 0.2.2-rc.5",
     "upstreamKeys": 81,
-    "unresolvedPortableKeys": ["sidebarStudio"],
-    "note": "Home Studio expansion and Sidebar Studio instruction/tool/server snapshots have native runtime evidence. Native masks/guards cover web/file/current-session schedules, rule retention, Pure zero-tools, exact extra/MCP names, attributed MCP instructions/resources, standard delegation/customization exclusions and sandbox escalation. Real local MCP connections, native file operations and actual Node PTC nested calls are covered. Plugin lifecycle/hook isolation, custom delegation aliases, built-in image generation and independent sandbox switching remain partial; direct scope declarations and complete-prompt precedence retain native boundaries. Safety/performance/enhancer modules load independently and cancel stale activation. Seven Antigravity-specific keys remain host boundaries; completeParity remains false."
+    "unresolvedPortableKeys": [
+      "sidebarStudio",
+      "sidePanelVerticalTabs",
+      "storageGuard"
+    ],
+    "note": "Native equivalents now cover one-time Chat sandbox initialization, inherited tool-definition identity, current-session vertical tab navigation, guide entry visibility and current-file size monitoring. Full lifecycle/hook isolation, unknown delegation aliases, absent built-in image generation, horizontal-strip replacement/fullscreen rail and automatic storage archival remain partial. Four upstream keys remain host-specific. Runtime evidence is scoped by the implementation audit and verification record; completeParity remains false.",
+    "reviewedVersion": "1.0.9-beta.10",
+    "commitsSincePreviousAudit": 20
   }
 }

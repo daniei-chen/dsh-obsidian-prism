@@ -103,6 +103,7 @@ export class SmoothCaretController {
     this.doc.addEventListener('compositionend', this.onCompositionOrFocusEnd, true)
     this.doc.addEventListener('scroll', this.onSelectOrFocus, true)
     this.doc.defaultView?.addEventListener('resize', this.onSelectOrFocus)
+    this.doc.defaultView?.addEventListener('ag-prism-composer-geom-dirty', this.onSelectOrFocus)
   }
 
   /** Detach event listeners and remove all rendered smooth caret nodes. */
@@ -118,6 +119,7 @@ export class SmoothCaretController {
       this.doc.removeEventListener('compositionend', this.onCompositionOrFocusEnd, true)
       this.doc.removeEventListener('scroll', this.onSelectOrFocus, true)
       this.doc.defaultView?.removeEventListener('resize', this.onSelectOrFocus)
+      this.doc.defaultView?.removeEventListener('ag-prism-composer-geom-dirty', this.onSelectOrFocus)
     }
     this.composingEditor = undefined
     this.watchEditorSize(undefined)

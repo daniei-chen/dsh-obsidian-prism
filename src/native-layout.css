@@ -155,7 +155,10 @@ html[data-ag-cs-style][data-ag-prism-native] [data-sidebar-right-guide-entry] > 
 html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] :is([data-prism-trigger-menu], [role="menu"]:has([data-prism-native-model])) { background: #fff; border: 1px solid #eaeaea; box-shadow: 0 6px 24px #0000000d, 0 1px 4px #00000005; }
 html[data-ag-cs-style][data-ag-prism-native] [data-prism-trigger-menu] > [aria-hidden="true"],
 html[data-ag-cs-style][data-ag-prism-native] [role="menu"]:has([data-prism-native-model]) > [aria-hidden="true"] { display: none; }
-html[data-ag-cs-style][data-ag-prism-native] [data-prism-trigger-menu] { width: min(380px, calc(100vw - 48px)); max-height: min(312px, calc(100dvh - 180px)); border-radius: 14px; translate: 0 8px; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-trigger-menu] { width: min(380px, calc(100vw - 48px)); max-height: min(312px, calc(100dvh - 180px)); border-radius: var(--ag-cs-r-lg, 14px); translate: 0 8px; }
+html[data-ag-cs-style][data-ag-prism-native] [role="menu"]:has([data-prism-native-model]) { border-radius: var(--ag-cs-r-lg, 14px); }
+/* The native popup owns its outline; a nested list must not paint a second one. */
+html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="light"] [data-prism-trigger-menu] :is([role="listbox"], [role="menu"]) { background: transparent; border: 0; box-shadow: none; }
 html[data-ag-cs-style][data-ag-prism-native] [data-prism-trigger-list] { max-height: inherit; padding: 5px; }
 html[data-ag-cs-style][data-ag-prism-native] [data-prism-trigger-list] [role="option"] { min-height: 31px; padding: 6px 9px; gap: 8px; border-radius: 8px; }
 html[data-ag-cs-style][data-ag-prism-native] [data-prism-trigger-list] [role="option"] > span:last-child:not([data-prism-command-name]):not([data-prism-command-alias]) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
@@ -171,6 +174,9 @@ html[data-ag-cs-style][data-ag-prism-native] .ag-cs-mascot-stage { z-index: 1000
 /* Keep the native return control clickable above resting companion hit boxes.
    Composer menus are portal-owned and retain their higher shell layer. */
 html[data-ag-cs-style][data-ag-prism-native] [data-prism-tail-slot] { z-index: 10; }
+html[data-ag-cs-style][data-ag-prism-native] :is([data-prism-scroll-native], [data-prism-top-card]) { position: relative; }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-scroll-native][data-ag-cs-prism-cv="1"] { border: 0; box-shadow: inset 0 0 0 1px var(--ag-cs-border-2, #80808033), var(--dsw-shadow-lv1, 0 1px 4px #00000018); }
+html[data-ag-cs-style][data-ag-prism-native] [data-prism-scroll-native] > .ag-cs-prism-rim-cv { inset: 0 !important; width: 100% !important; height: 100% !important; }
 .prism-seasonal-overlay { position: absolute; inset: 0; z-index: 2; pointer-events: none !important; contain: layout; }
 .prism-seasonal-overlay > canvas { position: absolute; left: -16px; top: -100px; display: block; pointer-events: none !important; }
 /* Raise the existing playground's stacking context only for composer popups.

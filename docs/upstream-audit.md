@@ -2,10 +2,26 @@
 
 English · [简体中文](upstream-audit.zh.md)
 
-This follow-up compares the native plugin with Obsidian Prism **1.0.9-beta.9**,
-through `e9c528f54a6511e625d9781b1ab0a2849725ab94`. The last upstream commit
-only reorders the changelog. Its configuration still has the same 81 keys as
-beta.5; counting those keys did not establish complete behavior parity.
+This follow-up compares the native plugin with Obsidian Prism **1.0.9-beta.10**,
+through `6a8919dd41ee5db907692d79cbf7094f18787456`. The December 8 review covers
+the 20 commits after the previous beta.9 audit at
+`e9c528f54a6511e625d9781b1ab0a2849725ab94`. Its configuration still has the
+same 81 keys as beta.5; counting those keys does not establish complete behavior parity.
+
+## Beta.10 follow-up
+
+| Area | Native implementation | Verification |
+| --- | --- | --- |
+| Middle-button autoscroll | A controller acts only on the active native message scrollport. It supports hold and cruise, a deadzone, bounded speed and cancellation on route changes, blur, input, detach or disable. Links, editors and nested horizontal scrolling retain native input. Idle does not allocate a frame loop or observer. | 52 focused regressions plus trusted mouse/key actions against an installed 1,800-line native conversation; actual link opening and route/home cancellation. |
+| Optical continuity | Port beta.10 balanced/quality low-rate aura idle, caret Y invalidation, composer geometry invalidation and the lower rim reflection. Native approval/status/tail controls receive reversible bottom lighting; the light model popup uses native radius tokens. | Installed Canvas/WebGL draw observations, mode/blur/motion-off/disable/re-enable checks, and focused geometry/reflection tests. Draw-call rates are not hardware FPS. |
+| Warm translation cache | Cached thought/tool/title text can hydrate in the observer microtask, within a bounded batch. Native source text, disclosure SVG and event ownership remain intact; source/relevance checks reject stale nodes. Host LRUs are bounded and invalidated by configuration epoch. | Client/Host translation regressions cover cache separation, late tasks, configuration changes, disable and stale-source rejection. Installed native disclosure/cache acceptance is recorded separately in [verification](verification.md). |
+| Initial Chat permissions and tool identity | Confirm Pure read-only and Spark's frozen native sandbox preference before admitting a new Chat. Persist and flush a native receipt; later user permission changes survive restart. An own-scope tool replacement cannot borrow an inherited tool's granted name. | 34 actual native model/tool scenarios, permission receipts, restart and file confinement. Both direct and PTC scope replacement attempts are refused while Code executes the same fixture. |
+| Native sidebar and storage | Add exact guide-entry hide/restore, an optional navigation popover for existing real native tabs, and authenticated on-demand current-session-file statistics. These preserve the native tab/resource owners and use only public persistence metadata. | Components and actual HTTP route checks; dedicated installed-host terminal/navigation, size comparison and no-polling acceptance. Scope and native contracts are described in [host boundaries](host-capabilities.md). |
+| Settings input | Strip a leading BOM before upstream JSON parsing. Add native mappings for `hiddenDockTabs`, `sidePanelVerticalTabs` and `storageGuard`, with safe defaults and exact native identities. | Schema/import regressions and the 81-key coverage ledger; arbitrary or ambiguous bare guide IDs are rejected. |
+
+Upstream Antigravity cascade RPC, WGC, archive and git-remote changes are reviewed
+against native contracts rather than copied as browser stubs. The sections below
+retain the earlier follow-up findings and their separate verification scope.
 
 ## Confirmed defects corrected in source
 
@@ -38,11 +54,13 @@ The remaining gaps have concrete native boundaries:
   plugin callbacks or infer custom delegation aliases from tool names.
 - MCP transport configuration stays with the native manager; the theme never
   clones server credentials. Chat limits exact native tool and resource identities.
-- The installed registry has no built-in image-generation provider. A theme
-  cannot supply that missing service by saving a switch.
-- Native sandbox enforcement follows the Session permission policy. Chat
-  refuses explicit escalation, but there is no reviewed independent Spark
-  sandbox toggle that preserves native permission ownership.
+- The installed registry has no built-in image-generation provider. Native MCP
+  image projection and attachment persistence do exist for explicitly granted
+  provider tools; this does not supply a built-in image service.
+- Initial Pure/Spark file permissions now map to public native Session policy
+  and durable receipts. This is not an independent operating-system sandbox;
+  later user changes remain authoritative. Older sessions without a snapshot
+  are not retrofitted.
 
 Explicitly selected Spark commands and third-party tools retain native behavior.
 Tool filtering is not an OS sandbox. Local Node PTC execution uses the native
@@ -67,10 +85,12 @@ switches load independently. This does not establish upstream's universal
 settings and Home UI, and a previously loaded module stays cached after disable.
 Download size is not a measured startup-time or frame-rate result.
 
-The seven [host-specific keys](host-capabilities.md) require Antigravity-only
-DLC, Dock, Fiber/Redux or exit-archive contracts. The native plugin also cannot
-invent provider quotas, process attribution or absent context capacity. These
-are distinct from the portable feature gaps above.
+Four [host-specific keys](host-capabilities.md) still require unconverted DLC
+assets, pinned iframe Dock behavior or an awaitable exit-archive transaction.
+Three formerly unsupported keys now have scoped native mappings; vertical tab
+navigation and storage statistics remain partial relative to upstream. The
+native plugin also cannot invent provider quotas, process attribution or absent
+context capacity. The ledger retains three partial keys and `completeParity: false`.
 
 The v0.0.10 release pass did not rerun native desktop, Explorer OLE, endurance
 or macOS/Linux acceptance. See [verification](verification.md) for the exact

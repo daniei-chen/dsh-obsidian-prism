@@ -22,8 +22,8 @@ import {
 describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
   it('declares the supported visual settings plus enabled', () => {
     expect(PRISM_SETTINGS_NAMESPACE).toBe('ui-prism')
-    expect(PRISM_CORE_SCHEMA_KEYS).toHaveLength(73)
-    expect(new Set(PRISM_CORE_SCHEMA_KEYS).size).toBe(73)
+    expect(PRISM_CORE_SCHEMA_KEYS).toHaveLength(76)
+    expect(new Set(PRISM_CORE_SCHEMA_KEYS).size).toBe(76)
     expect(sanitizePrismKeyVal('permissionIconTone', 'duotone')).toBe('duotone')
     expect(sanitizePrismKeyVal('permissionIconTone', 'unsafe')).toBeUndefined()
     for (const key of PRISM_CORE_SCHEMA_KEYS) {
@@ -40,6 +40,18 @@ describe('ui-prism L0 schema, migrations, presets, and export/import', () => {
     expect(parsed.palette).toBe('host')
     expect(parsed.mascot).toBe('whale')
     expect(parsed.effortSliderModule).toBe('auto')
+  })
+
+  it('round-trips opt-in native pane and storage settings with bounded exact entry identities', () => {
+    expect(DEFAULT_PRISM_SETTINGS.sidePanelVerticalTabs).toBe('off')
+    expect(DEFAULT_PRISM_SETTINGS.storageGuard).toBe('off')
+    expect(DEFAULT_PRISM_SETTINGS.hiddenDockTabs).toBe('')
+    const settings = normalizePrismSettings({ sidePanelVerticalTabs: 'on', storageGuard: 'on', hiddenDockTabs: '["browser:new","terminal:new","browser:new"]' })
+    const result = validateImportedConfigJson(JSON.stringify(buildSanitizedConfigExport(settings)))
+    expect(result).toMatchObject({ ok: true, settings: { sidePanelVerticalTabs: 'on', storageGuard: 'on', hiddenDockTabs: '["browser:new","terminal:new"]' } })
+    for (const value of ['["browser"]', 'browser,terminal', '["\\u0000"]', '{}', '"browser"', JSON.stringify(Array.from({ length: 65 }, (_, i) => `entry:${i}`)), JSON.stringify(['x'.repeat(241) + ':new'])]) {
+      expect(sanitizePrismKeyVal('hiddenDockTabs', value)).toBeUndefined()
+    }
   })
 
   it('defaults effort decoration to upstream auto while preserving explicit on and off settings through import/export', () => {

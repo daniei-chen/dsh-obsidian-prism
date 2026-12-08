@@ -5,6 +5,7 @@
  * - Sticky code headers + manual Fold/Expand button on blocks >= 48 lines (never auto-truncates)
  * - Right-rail conversation Outline popover + search + Fold Steps + `Alt+ArrowUp/Down` + 720ms sonar
  * - Inertial smooth Scroll-to-Bottom with immediate wheel/pointer/touch/key interrupt
+ * - Middle-button hold-drag / click-cruise within live native message scrollports
  * - 1200ms window-blur debounce (`data-ag-cs-win-blur="1"`)
  */
 
@@ -14,6 +15,7 @@ import { createAnimatedIconSvg } from './animated-icons.ts'
 import { glideIndicator } from './motion-engine.ts'
 import { createPrismDomObserver, type PrismDomInterest, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
 import { isTranscriptTextChurn, isEditorTextChurn, mutationElement } from './mutation-scope.ts'
+import { MiddleAutoscrollController } from './middle-autoscroll.ts'
 
 /** Minimum number of lines in a code block before showing the manual Fold button. */
 export const MIN_CODE_FOLD_LINES = 48
@@ -97,7 +99,7 @@ export class WorkbenchEnhancer {
   private nativePlaceholders = new Map<HTMLElement, { original: string; stamped: string }>()
   private nativePlaceholderAttributes = new Map<HTMLElement, Map<string, { original: string | null; stamped: string }>>()
   private navExpanded = false
-  private nativeFolded = new Map<HTMLElement, { hidden: boolean; inert: boolean }>()
+  private nativeFolded = new Map<HTMLElement, Pick<HTMLElement, 'hidden' | 'inert'>>()
   private lastSelectedSessionKey = ''
   private lastSelectedSessionRect: DOMRect | null = null
   private readonly sidebarAnchors = new Map<'root' | 'workspaces', {
@@ -121,6 +123,8 @@ export class WorkbenchEnhancer {
   private activeScrollCleanup: (() => void) | null = null
   private forwardingTailClick = false
   private sonarTimers = new Set<ReturnType<typeof setTimeout>>()
+  private middleAutoscroll: MiddleAutoscrollController | null = null
+  private attached = false
   private destroyed = false
 
   private readonly onWindowBlur = (): void => {
@@ -168,6 +172,7 @@ export class WorkbenchEnhancer {
   }
 
   private readonly onScrollToBottomClick = (e: MouseEvent): void => {
+    if (e.button !== 0) return
     /* v8 ignore next -- detached on destroy; ignores non-button clicks */
     if (this.destroyed || !this.settings.enabled || this.forwardingTailClick || this.settings.scrollBottomMotion !== 'smooth') return
     const target = (e.target as Element | null)?.closest('[data-scroll-to-bottom]')
@@ -212,20 +217,24 @@ export class WorkbenchEnhancer {
    * @param localeCode - Updated resolved locale code.
    */
   update(settings: PrismSettings, localeCode: PrismLocaleCode): void {
+    if (this.destroyed) return
     this.cancelSmoothScroll()
+    this.middleAutoscroll?.stop()
     this.settings = settings
     this.localeCode = localeCode
     if (!settings.enabled) {
       this.cleanupInjectedUi()
       return
     }
+    this.attachMiddleAutoscroll()
     this.syncAll()
   }
 
   /** Attach observers, global keyboard/focus listeners, and perform initial DOM pass. */
   attach(): void {
     /* v8 ignore next -- destroyed/SSR guard */
-    if (this.destroyed || this.doc === undefined) return
+    if (this.destroyed || this.attached || this.doc === undefined) return
+    this.attached = true
     this.win?.addEventListener('blur', this.onWindowBlur)
     this.win?.addEventListener('focus', this.onWindowFocus)
     this.doc.addEventListener('visibilitychange', this.onVisibilityChange)
@@ -270,6 +279,7 @@ export class WorkbenchEnhancer {
 
     /* v8 ignore next -- runs initial pass when enabled at attach time */
     if (this.settings.enabled) {
+      this.attachMiddleAutoscroll()
       this.syncAll()
     }
   }
@@ -278,6 +288,7 @@ export class WorkbenchEnhancer {
   syncAll(): void {
     /* v8 ignore next -- destroyed/SSR/disabled guard */
     if (this.destroyed || this.doc === undefined || !this.settings.enabled) return
+    this.middleAutoscroll?.refresh()
     this.syncHostAnchors(this.doc)
     this.syncComposer(this.doc)
     this.syncSidebarNavFold(this.doc)
@@ -322,6 +333,7 @@ export class WorkbenchEnhancer {
    * @param scrollport - Scrollable conversation container.
    */
   smoothScrollToBottom(scrollport: HTMLElement, onComplete?: () => void): void {
+    this.middleAutoscroll?.stop()
     this.cancelSmoothScroll()
     const startTop = scrollport.scrollTop
     const targetTop = Math.max(0, scrollport.scrollHeight - scrollport.clientHeight)
@@ -419,6 +431,13 @@ export class WorkbenchEnhancer {
       ta.placeholder = orig
     }
     this.stampedPlaceholders.delete(ta)
+  }
+
+  private attachMiddleAutoscroll(): void {
+    if (!this.attached || this.destroyed || !this.settings.enabled || this.doc === undefined || this.win === undefined) return
+    this.middleAutoscroll ??= new MiddleAutoscrollController({
+      doc: this.doc, win: this.win, onStart: () => { this.cancelSmoothScroll() },
+    })
   }
 
   private resolveEffectiveMotion(doc: Document): PrismSettings['motionLevel'] {
@@ -639,7 +658,8 @@ export class WorkbenchEnhancer {
       ? translatePrism(this.localeCode, 'navLessBtn')
       : `${translatePrism(this.localeCode, 'navMoreBtn')} (${hiddenCount})`
     if (existingBtn === null) {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', (e) => {
+        if (e.button !== 0) return
         this.navExpanded = !this.navExpanded
         this.syncSidebarNavFold(doc)
       })
@@ -668,7 +688,11 @@ export class WorkbenchEnhancer {
     toggle.setAttribute('aria-expanded', String(this.navExpanded))
     toggle.textContent = this.navExpanded ? translatePrism(this.localeCode, 'navLessBtn') : `${translatePrism(this.localeCode, 'navMoreBtn')} (${extra.length})`
     if (!existing) {
-      toggle.addEventListener('click', () => { this.navExpanded = !this.navExpanded; this.syncNativeNavFold(doc) })
+      toggle.addEventListener('click', (e) => {
+        if (e.button !== 0) return
+        this.navExpanded = !this.navExpanded
+        this.syncNativeNavFold(doc)
+      })
       navigation.insertBefore(toggle, navigation.lastElementChild)
     }
   }
@@ -784,7 +808,8 @@ export class WorkbenchEnhancer {
       btn.className = 'ag-cs-code-fold-btn'
       btn.textContent = btnText
       btn.setAttribute('aria-expanded', String(!folded))
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', (e) => {
+        if (e.button !== 0) return
         const isFolded = block.getAttribute('data-ag-cs-code-folded') === '1'
         if (isFolded) {
           block.removeAttribute('data-ag-cs-code-folded')
@@ -825,7 +850,8 @@ export class WorkbenchEnhancer {
         trigger.appendChild(iconSvg)
       }
       trigger.setAttribute('aria-label', translatePrism(this.localeCode, 'outlineTitle'))
-      trigger.addEventListener('click', () => {
+      trigger.addEventListener('click', (e) => {
+        if (e.button !== 0) return
         this.outlineOpen = !this.outlineOpen
         this.renderOutlinePopover(doc)
       })
@@ -884,7 +910,8 @@ export class WorkbenchEnhancer {
     foldBtn.type = 'button'
     foldBtn.className = 'ag-cs-nav-outline-fold'
     foldBtn.textContent = foldText
-    foldBtn.addEventListener('click', () => {
+    foldBtn.addEventListener('click', (e) => {
+      if (e.button !== 0) return
       foldHistoricalSteps(doc)
     })
     head.append(title, foldBtn)
@@ -936,7 +963,8 @@ export class WorkbenchEnhancer {
         const created = { turn, index: i, button: item }
         target = created
         this.outlineTargets.set(item, created)
-        item.addEventListener('click', () => {
+        item.addEventListener('click', (e) => {
+          if (e.button !== 0) return
           if (this.destroyed || !this.settings.enabled || !turn.isConnected) return
           const key = turn.getAttribute('data-chat-anchor-key') ?? String(created.index)
           doc.documentElement.setAttribute('data-ag-cs-active-turn', key)
@@ -964,6 +992,8 @@ export class WorkbenchEnhancer {
   }
 
   private focusTurnElement(target: HTMLElement): void {
+    this.middleAutoscroll?.stop()
+    this.cancelSmoothScroll()
     /* v8 ignore next -- jsdom mock may omit scrollIntoView */
     if (typeof target.scrollIntoView === 'function') {
       target.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -977,6 +1007,8 @@ export class WorkbenchEnhancer {
   }
 
   private cleanupInjectedUi(): void {
+    this.middleAutoscroll?.destroy()
+    this.middleAutoscroll = null
     this.fullScanPending = this.outlineDirty = false
     this.dirtyCode.clear()
     this.restoreNativePlaceholders(true)

@@ -24,6 +24,7 @@ import { WallpaperService, type WallpaperServiceOptions } from './wallpaper-serv
 import { CustomCssService } from './custom-css-service.ts'
 import { PromptEnhancerService } from './enhancer-service.ts'
 import type { PrismChatToolCatalog } from '../shared/chat-tools.ts'
+import type { NativeStorageReadOptions, NativeStorageResult } from '../shared/native-storage.ts'
 
 /** Configuration options accepted by {@link PrismHostGateway}. */
 export interface PrismHostGatewayOptions {
@@ -36,6 +37,7 @@ export interface PrismHostGatewayOptions {
   customCssRoot?: string
   enhancerConfigPath?: string
   chatTools?: () => PrismChatToolCatalog | Promise<PrismChatToolCatalog>
+  storage?: (options: NativeStorageReadOptions) => Promise<NativeStorageResult>
 }
 
 function escapeMetaAttr(val: string): string {
@@ -62,6 +64,7 @@ export class PrismHostGateway {
   readonly enhancer: PromptEnhancerService
   private readonly inlineDiffOpts: ReadSafeInlineDiffOptions | undefined
   private readonly chatTools: () => PrismChatToolCatalog | Promise<PrismChatToolCatalog>
+  private readonly storage: NonNullable<PrismHostGatewayOptions['storage']>
 
   constructor(options: PrismHostGatewayOptions = {}) {
     const resolvedToken = options.token ?? options.omni?.token
@@ -79,6 +82,7 @@ export class PrismHostGateway {
     this.enhancer = new PromptEnhancerService(this.thought, options.enhancerConfigPath)
     this.inlineDiffOpts = options.inlineDiffOptions
     this.chatTools = options.chatTools ?? (() => ({ available: false, tools: [] }))
+    this.storage = options.storage ?? (async () => ({ ok: false, reason: 'unavailable' }))
   }
 
   /** Per-boot 64-hex API token. */
@@ -143,6 +147,29 @@ export class PrismHostGateway {
       }
 
       if (!this.authenticateMasterRequest(req, res, url)) {
+        return
+      }
+
+      if (pathname === '/prism-api/storage') {
+        if (req.method !== 'GET') {
+          sendPrismJson(res, 405, { ok: false, error: 'Method not allowed' })
+          return
+        }
+        const operation = new AbortController()
+        const onAbort = () => operation.abort()
+        const onClose = () => { if (!res.writableFinished) onAbort() }
+        req.once('aborted', onAbort)
+        res.once('close', onClose)
+        if ((req.destroyed && !req.complete) || res.destroyed) onAbort()
+        try {
+          const result = await this.storage({ signal: operation.signal, refresh: url.searchParams.get('refresh') === '1' })
+          if (!operation.signal.aborted && !res.destroyed && !res.writableEnded) sendPrismJson(res, 200, result)
+        } catch {
+          if (!operation.signal.aborted && !res.destroyed && !res.writableEnded) sendPrismJson(res, 200, { ok: false, reason: 'read-failed' })
+        } finally {
+          req.off('aborted', onAbort)
+          res.off('close', onClose)
+        }
         return
       }
 

@@ -22,5 +22,20 @@
 .website small { display: block; margin-top: 4px; font-size: 12px; color: var(--dsw-alias-label-tertiary); }
 .empty { color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 1.6; }
 .root button:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
+.management { margin-block: 20px 8px; border-block-start: 1px solid var(--dsw-alias-border-l3, #8883); padding-block-start: 14px; font-size: 13px; }
+.management summary { width: fit-content; max-width: 100%; padding: 4px 0; color: var(--dsw-alias-label-secondary); cursor: pointer; overflow-wrap: anywhere; }
+.management summary:focus-visible, .toolList input:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary, currentColor); outline-offset: 3px; }
+.notice { margin-block: 10px; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.toolList { display: flex; flex-direction: column; gap: 4px; padding: 0; margin: 8px 0 12px; list-style: none; }
+.toolList label { display: flex; align-items: flex-start; gap: 9px; min-height: 36px; padding-block: 5px; cursor: pointer; }
+.toolList label > input { flex: none; margin-block-start: 3px; }
+.toolList label > span { min-width: 0; overflow-wrap: anywhere; }
+.toolList small { display: block; margin-block-start: 3px; color: var(--dsw-alias-label-tertiary); font-size: 11px; }
+.unavailable { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.unavailable > span { min-width: 0; overflow-wrap: anywhere; }
+.reset, .unavailable button { min-height: 32px; padding: 6px 10px; border: 1px solid var(--dsw-alias-border-l3, #8883); border-radius: 6px; background: transparent; color: inherit; font: inherit; font-size: 12px; cursor: pointer; overflow-wrap: anywhere; }
+.reset { max-width: 100%; }
+.reset:hover, .unavailable button:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.management button:disabled, .toolList label:has(input:disabled) { opacity: .6; cursor: default; }
 @container (max-width: 460px) { .content { padding-inline: 24px; } .entries { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container (max-width: 280px) { .content { padding-inline: 14px; } .entries button { padding-inline: 14px; } }

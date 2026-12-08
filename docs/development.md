@@ -77,6 +77,39 @@ change OS ACLs or weaken the sandbox. The PTC completion wait allows the native
 invocation's error status in the model continuation. Byte checks require the current main client
 and Host entry in the manager-installed package. See [Chat policies](chat-policies.md).
 
+`pnpm run test:native:beta10` owns **5195** with
+`PRISM_BETA10_TEST_HOME` pointing to the same populated synthetic profile. It
+compares every installed JavaScript chunk with the current build and uses the
+saved 1,800-line `Prism local content acceptance.` reply. Trusted mouse/key input
+checks middle-button hold/cruise, deadzones, cancellation, real route changes,
+editor/link protection and disable/re-enable. Transparent Canvas/WebGL observers
+record actual aura draws for balanced idle, performance idle, motion-off and
+controlled blur/focus. These are renderer measurements, not a hardware FPS or
+operating-system focus guarantee. No model service is started and prompt submissions
+are blocked. Settings and the synthetic draft are restored on exit.
+
+`pnpm run test:native:boundaries` also owns **5195**, using
+`PRISM_BOUNDARIES_TEST_HOME`. It compares authenticated storage responses with
+independent `fs.stat` sizes for the synthetic profile's current JSONL generations,
+without reading logs or headers. It checks off-state requests, authorization,
+GET-only behavior, cache/manual refresh and no background polling beyond the
+30-second TTL. Real native terminal tabs exercise guide hide/restore, unchanged
+tab IDs/resource occurrences, navigation, reload persistence and 390px layout.
+Only tabs created by the runner are closed. `--preflight-only` checks bytes and
+the independent file inventory without starting a Host. Run both suites sequentially
+with Studio/chat-tools/host-perf; they never use the everyday profile.
+
+`pnpm run test:native:translation-cache` owns **5195** with
+`PRISM_TRANSLATION_TEST_HOME` pointing to that synthetic profile. The saved RC8
+chat must contain its real thinking process and disclosure. Every installed JS
+file is byte-checked. Only translation/get-config replies are deterministic browser
+fixtures; the native disclosure, route remount, MutationObserver, microtask and
+first animation frame remain real. The runner checks warm-cache reuse, original
+markdown/icon node ownership and disable/re-enable, blocks prompt submissions,
+restores settings and stops its owned Host. This does not measure real translation
+quality, OS paint time or end-to-end provider latency. Run sequentially with the
+other 5195 suites; set `PRISM_TRANSLATION_OUTPUT` for evidence.
+
 Seasonal acceptance fixes the browser's date inside the original official
 holiday window, leaving animation time and the Host clock unchanged. It also
 checks painted pet canvases after window blur and intercepts only the isolated

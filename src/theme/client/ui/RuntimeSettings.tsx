@@ -108,14 +108,34 @@ const EXTRA = {
   ]
 } as const
 
-export function RuntimeSettings({ settings, locale, setField }: {
+const NATIVE: Record<PrismLocaleCode, readonly string[]> = {
+  'zh-CN': ['侧栏标签纵向导航', '从会话顶部查看并切换已经打开的原生侧栏标签。', '日志大小只读监测', '在设置中按需读取当前会话文件的大小，不自动归档。'],
+  'zh-TW': ['側欄分頁縱向導覽', '從對話頂端查看並切換已開啟的原生側欄分頁。', '記錄大小唯讀監測', '在設定中按需讀取目前對話檔案的大小，不自動封存。'],
+  en: ['Vertical sidebar navigation', 'View and focus open native sidebar tabs from the session header.', 'Read-only log sizes', 'Read current session file sizes on demand in settings. No automatic archive.'],
+  ja: ['サイドバーの縦型ナビゲーション', '会話ヘッダーから開いているサイドバータブに移動します。', 'ログサイズの読み取り', '設定画面で必要な時に会話ファイルのサイズを確認します。自動アーカイブは行いません。'],
+  ko: ['세로 사이드바 탐색', '대화 헤더에서 열린 기본 사이드바 탭을 보고 전환합니다.', '로그 크기 읽기', '설정에서 필요할 때 대화 파일 크기를 확인합니다. 자동 보관하지 않습니다.'],
+  es: ['Navegación lateral vertical', 'Consulta y selecciona las pestañas laterales abiertas desde la cabecera.', 'Tamaño de registros', 'Consulta el tamaño de los archivos de sesión desde los ajustes, sin archivado automático.'],
+  fr: ['Navigation latérale verticale', 'Consultez et sélectionnez les onglets latéraux ouverts depuis l’en-tête.', 'Taille des journaux', 'Consultez la taille des fichiers de session à la demande, sans archivage automatique.'],
+  de: ['Vertikale Seitennavigation', 'Offene Seitenleisten-Tabs über die Sitzungsüberschrift anzeigen und auswählen.', 'Protokollgrößen lesen', 'Größe der Sitzungsdateien bei Bedarf in den Einstellungen lesen, ohne automatische Archivierung.'],
+  tr: ['Dikey kenar çubuğu gezinmesi', 'Oturum başlığından açık yerel kenar çubuğu sekmelerini görüntüleyin ve seçin.', 'Günlük boyutlarını oku', 'Ayarlarda oturum dosyası boyutlarını gerektiğinde okuyun. Otomatik arşivleme yapılmaz.'],
+}
+
+export function RuntimeSettings({ settings, locale, setField, nativeHost = false }: {
   settings: PrismSettings
   locale: PrismLocaleCode
+  nativeHost?: boolean
   setField: <Key extends keyof PrismSettings>(key: Key, value: PrismSettings[Key]) => void
 }) {
   const copy = [...COPY[locale], ...EXTRA[locale]]
   return <>{(['inlineDiff', 'batterySaver', 'promptEnhancer', 'contextGuard', 'strictInputFocus', 'hostPerf'] as const).map((key, index) => <div className={css.row} key={key}>
     <div className={css.rowLabel}><span className={css.rowTitle}>{copy[index * 2]}</span><span className={css.rowHint}>{copy[index * 2 + 1]}</span></div>
+    <div className={css.segmented}>{(['off', 'on'] as const).map(value => <button key={value} type="button"
+      className={clsx(css.segBtn, settings[key] === value && css.segBtnActive)} aria-pressed={settings[key] === value}
+      data-prism-setting={key} data-prism-setting-value={value} onClick={() => { setField(key, value) }}>
+      {translatePrism(locale, value === 'on' ? 'onLabel' : 'offLabel')}
+    </button>)}</div>
+  </div>)}{nativeHost && (['sidePanelVerticalTabs', 'storageGuard'] as const).map((key, index) => <div className={css.row} key={key}>
+    <div className={css.rowLabel}><span className={css.rowTitle}>{NATIVE[locale][index * 2]}</span><span className={css.rowHint}>{NATIVE[locale][index * 2 + 1]}</span></div>
     <div className={css.segmented}>{(['off', 'on'] as const).map(value => <button key={value} type="button"
       className={clsx(css.segBtn, settings[key] === value && css.segBtnActive)} aria-pressed={settings[key] === value}
       data-prism-setting={key} data-prism-setting-value={value} onClick={() => { setField(key, value) }}>

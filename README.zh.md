@@ -81,11 +81,13 @@
 
 [v0.0.10 更新说明](docs/releases/v0.0.10.md) · [设置与兼容范围](docs/adaptation.zh.md) · [视觉核对](docs/design-qa.md) · [验证记录](docs/verification.md)
 
-[后续源码复核](docs/upstream-audit.zh.md)记录 v0.0.10 之后的性能修正、独立运行时分块、
-Home Studio 展开及 Pure/Spark 会话指令和[原生工具策略](docs/chat-policies.zh.md)快照；
-Chat 已隔离有归属的 MCP 指令和资源、禁用标准原生委派与定制工具、拒绝沙箱提权，
-并覆盖真实本地 MCP 和原生 PTC 链路。插件整体生命周期隔离、自定义委派别名、
-内置图片生成与独立沙箱开关仍为部分完成。
+[后续源码复核](docs/upstream-audit.zh.md)已跟进 **1.0.9-beta.10**，补上中键自动滚动、
+低频空闲光晕、几何/反射修正和翻译暖缓存回填，并保留独立运行时分块与 Home Studio。
+Pure/Spark [原生 Chat 策略](docs/chat-policies.zh.md)冻结指令、确切工具/MCP 授权及
+初始文件权限，重启保留用户后来修改的原生权限。右栏支持逐项隐藏/恢复引导入口、
+真实标签的可选纵向导航和按需会话文件统计。[原生边界](docs/host-capabilities.md)
+仍包括侧栏部分差异、全局 hook 隔离、缺少归属的工具别名、内置图片供应商及退出归档
+事务；真实本地 MCP 与原生 PTC 链路已有验证。
 这些源码修改尚未进入已发布的 v0.0.10 安装包。
 
 图中明确提供了测试容量，用于展示水位；实际读数以原生采样为准。

@@ -323,9 +323,12 @@ export class HostI18nRuntime {
 
   private translateTextNode(node: Text): boolean {
     const raw = node.data
+    // Observer delivery is asynchronous: a synchronous self-mutation flag alone
+    // cannot suppress the records produced by the previous translation pass.
+    if (raw === this.appliedTextValues.get(node)) return false
     const trimmed = raw.trim()
     if (trimmed.length === 0) return false
-    const translated = HOST_ZH_DICT[trimmed]
+    const translated = Object.hasOwn(HOST_ZH_DICT, trimmed) ? HOST_ZH_DICT[trimmed] : undefined
     if (translated === undefined || translated === trimmed) return false
 
     if (!this.textSnapshots.has(node) || raw !== this.appliedTextValues.get(node)) {
@@ -348,8 +351,9 @@ export class HostI18nRuntime {
     for (const attr of TRANSLATABLE_ATTRS) {
       const val = el.getAttribute(attr)
       if (val === null) continue
+      if (val === this.appliedAttrValues.get(el)?.get(attr)) continue
       const trimmed = val.trim()
-      const translated = HOST_ZH_DICT[trimmed]
+      const translated = Object.hasOwn(HOST_ZH_DICT, trimmed) ? HOST_ZH_DICT[trimmed] : undefined
       if (translated === undefined || translated === trimmed) continue
 
       let snapMap = this.attrSnapshots.get(el)
@@ -420,7 +424,7 @@ export class HostI18nRuntime {
   private isIgnoredContainer(el: Element): boolean {
     if (IGNORED_TAGS.has(el.tagName)) return true
     if (el.closest(
-      `[data-assistant-markdown], [data-user-bubble], [data-message-bubble], [data-user-message], [data-testid="commentable-content"], [data-file-path], [data-ag-prism-root], pre, code, svg, ${NATIVE_ASSISTANT_PROSE}`,
+      `[data-assistant-markdown], [data-user-bubble], [data-message-bubble], [data-user-message], [data-testid="commentable-content"], [data-file-path], [data-ag-prism-root], [contenteditable], [data-reasoning-content], [data-variant="think"], [data-testid="reasoning-row"], .ag-prism-thought-translated, pre, code, svg, ${NATIVE_ASSISTANT_PROSE}`,
     ) !== null) {
       return true
     }
@@ -452,7 +456,15 @@ export class HostI18nRuntime {
     for (const el of candidates) {
       const txt = el.textContent.trim()
       /* v8 ignore next -- only true branch reaches anchor exit; false loops out */
-      if (CHROME_ZH_ANCHORS.has(txt)) return true
+      if (CHROME_ZH_ANCHORS.has(txt)) {
+        const walker = doc.createTreeWalker(el, 4 /* SHOW_TEXT */)
+        let ownTranslation = false
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const text = node as Text
+          if (text.data.trim() && this.appliedTextValues.get(text) === text.data) ownTranslation = true
+        }
+        if (!ownTranslation) return true
+      }
     }
     return false
   }

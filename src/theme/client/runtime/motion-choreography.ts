@@ -95,7 +95,7 @@ export class MotionChoreographyController {
   }
 
   private readonly onPointerDown = (ev: PointerEvent): void => {
-    if (!(ev.target instanceof Element) || !this.isStdOrUltra()) return
+    if (ev.button !== 0 || !(ev.target instanceof Element) || !this.isStdOrUltra()) return
     const row = ev.target.closest('[role="treeitem"][data-row-key^="session:"]')
     if (row !== null) this.upstream?.prepareConvPressDip(row)
   }
@@ -104,7 +104,7 @@ export class MotionChoreographyController {
 
   private readonly onDocClick = (ev: Event): void => {
     /* v8 ignore next -- listener active only in standard/ultra */
-    if (!this.isStdOrUltra()) return
+    if (!this.isStdOrUltra() || ev instanceof MouseEvent && ev.button !== 0) return
     const target = ev.target
     if (!(target instanceof Element)) return
     const row = target.closest('[role="treeitem"][data-row-key^="session:"]')
@@ -190,6 +190,11 @@ export class MotionChoreographyController {
         rippleCtl: { triggerLiftoffBurst: this.signals.homeBurst, triggerTideSwell: this.signals.homeReturn },
         convAuraCtl: { triggerLiftoffEbb: this.signals.conversationEbb },
         notifyMascot: this.signals.notifyMascot,
+        onComposerGeomChange: () => {
+          if (!this.destroyed && this.config.enabled && this.config.effectiveMotion !== 'off') {
+            this.doc?.defaultView?.dispatchEvent(new Event('ag-prism-composer-geom-dirty'))
+          }
+        },
       })
     }
     if (this.isStdOrUltra() && this.doc !== undefined) {

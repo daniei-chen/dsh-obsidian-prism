@@ -5,7 +5,8 @@
  * `convRipple`, and `ambientIntensity`, and drives the semantic afterglow state machine:
  * `idle`, `running`, `awaiting-decision`, `error-halted`, and `long-task-complete`
  * (`>= 15000ms` running duration completing cleanly) via `ctx.sessions` + DOM fallback,
- * with `0fps` idle sleep and `0x0` canvas VRAM reclamation.
+ * with low-frequency focused idle motion in native balanced/quality modes,
+ * `0fps` sleep on blur or performance/eco modes, and canvas VRAM reclamation.
  */
 
 import type { ISessions, SessionId } from '@deepseek-ai/dsh-client-runtime/client'

@@ -21,12 +21,15 @@
     "src/native-release.ts",
     "src/settings.ts",
     "src/theme/host/chat-tools.ts",
+    "src/theme/host/chat-permissions.ts",
+    "src/theme/host/native-storage.ts",
     "src/theme/host/chat-instructions.ts",
     "src/theme/client/runtime/service-runtime-sync.ts",
     "src/theme/client/runtime/auto-updater.ts",
     "src/theme/client/runtime/settings-window-sync.ts",
     "src/theme/client/runtime/service-settings-revisions.ts",
     "src/theme/client/runtime/native-performance-dom.ts",
+    "src/theme/client/runtime/middle-autoscroll.ts",
     "src/theme/shared/**/*.ts"
   ]
 }

@@ -4,8 +4,29 @@ export interface PrismPartition { id: string; name: string; collapsed: boolean }
 export type PrismChatMode = 'pure' | 'spark'
 export const PRISM_CHAT_INSTRUCTION_LIMIT = 8000
 export interface PrismChatInstructions { instructionsEnabled: boolean; instructions: string }
-export interface PrismChatPolicy extends PrismChatInstructions { tools: PrismChatTools }
-export interface PrismChatSnapshot { mode: PrismChatMode; instructions: string; tools?: PrismChatTools }
+export interface PrismChatPolicy extends PrismChatInstructions {
+  tools: PrismChatTools
+  /** Spark follows upstream's enabled default; Pure always starts read-only. */
+  sandbox?: boolean
+}
+export type PrismChatSandbox = 'read-only' | 'workspace-write' | 'inherit'
+export type PrismNativeSandboxMode = Exclude<PrismChatSandbox, 'inherit'> | 'danger-full-access'
+export interface PrismChatPermissions {
+  sandbox: PrismChatSandbox
+  /** UI admission only. The Host's durable native receipt is the initialization authority. */
+  initialized: boolean
+}
+export interface PrismChatSnapshot { mode: PrismChatMode; instructions: string; tools?: PrismChatTools; permissions?: PrismChatPermissions }
+export interface PrismChatPermissionStatus {
+  available: boolean
+  sessionId: string
+  initialized: boolean
+  sandbox?: PrismChatSandbox
+  initialMode?: PrismNativeSandboxMode
+  effectiveMode?: PrismNativeSandboxMode
+  error?: string
+}
+export const PRISM_CHAT_PERMISSION_COMMAND = '/prism-chat-permissions'
 export interface PrismChatProject { id: string; name: string; folder: string; workspace: string; permission: 'read-only' | 'workspace-write'; kind: PrismChatMode }
 export interface PrismOrganization {
   version: 1
@@ -28,7 +49,29 @@ export function sanitizeChatInstructions(text: unknown): string {
 export function snapshotChatInstructions(state: PrismOrganization, mode: PrismChatMode): PrismChatSnapshot {
   const policy = state.chatPolicy[mode]
   const instructions = policy.instructionsEnabled ? sanitizeChatInstructions(policy.instructions) : ''
-  return { mode, instructions: instructions.trim() ? instructions : '', tools: normalizeChatTools(policy.tools, mode) }
+  return { mode, instructions: instructions.trim() ? instructions : '', tools: normalizeChatTools(policy.tools, mode),
+    permissions: { sandbox: mode === 'pure' ? 'read-only' : policy.sandbox === false ? 'inherit' : 'workspace-write', initialized: false } }
+}
+
+/** A matched slash command is not evidence that a native permission write succeeded. */
+export function assertChatPermissionCommandSucceeded(value: unknown): void {
+  const remote = value as { ok?: boolean; error?: { message?: string }; value?: { commandId?: string; result?: { kind?: string; text?: string } } } | null
+  if (remote?.ok === true && typeof remote.value?.commandId === 'string' && remote.value.commandId
+    && remote.value.result?.kind === 'success') return
+  throw new Error(remote?.error?.message || remote?.value?.result?.text || 'Harness did not successfully execute Chat permission verification.')
+}
+
+/** Require the Host's persisted receipt and effective policy, rather than a command admission acknowledgement. */
+export function assertChatPermissionsInitialized(value: unknown, sessionId: string, permissions: PrismChatPermissions): asserts value is PrismChatPermissionStatus {
+  const result = value as Partial<PrismChatPermissionStatus> | null
+  const nativeMode = (mode: unknown) => mode === 'read-only' || mode === 'workspace-write' || mode === 'danger-full-access'
+  const admitted = (mode: unknown) => permissions.sandbox === 'inherit' || mode === 'read-only'
+    || permissions.sandbox === 'workspace-write' && mode === 'workspace-write'
+  if (!result || result.available !== true || result.initialized !== true || result.sessionId !== sessionId
+    || result.sandbox !== permissions.sandbox || !nativeMode(result.initialMode) || !nativeMode(result.effectiveMode)
+    || !admitted(result.initialMode) || !permissions.initialized && !admitted(result.effectiveMode)) {
+    throw new Error(typeof result?.error === 'string' && result.error ? result.error : 'Harness did not confirm Chat sandbox initialization.')
+  }
 }
 const safe = (value: unknown, max = 128): string => typeof value === 'string' && !['__proto__', 'constructor', 'prototype'].includes(value)
   ? value.trim().replace(/[\u0000-\u001f\u007f]/g, '').slice(0, max) : ''
@@ -71,7 +114,8 @@ export function normalizePrismOrganization(value: unknown): PrismOrganization {
   const chatPolicy = Object.fromEntries((['pure', 'spark'] as const).map(mode => {
     const policy = (raw.chatPolicy as Record<string, PrismChatPolicy> | undefined)?.[mode]
     return [mode, { instructionsEnabled: policy?.instructionsEnabled === true, instructions: sanitizeChatInstructions(policy?.instructions),
-      tools: normalizeChatTools(policy?.tools, mode, defaultChatTools(mode)) }]
+      tools: normalizeChatTools(policy?.tools, mode, defaultChatTools(mode)),
+      ...(typeof policy?.sandbox === 'boolean' ? { sandbox: policy.sandbox } : {}) }]
   })) as PrismOrganization['chatPolicy']
   const sessionInstructions = Object.create(null) as PrismOrganization['sessionInstructions']
   if (raw.sessionInstructions && typeof raw.sessionInstructions === 'object' && !Array.isArray(raw.sessionInstructions)) {
@@ -80,7 +124,13 @@ export function normalizePrismOrganization(value: unknown): PrismOrganization {
       const snapshot = value as PrismChatSnapshot
       const mode = snapshot.mode === 'spark' ? 'spark' : 'pure'
       sessionInstructions[safe(key)] = { mode, instructions: sanitizeChatInstructions(snapshot.instructions),
-        ...(Object.hasOwn(snapshot, 'tools') ? { tools: normalizeChatTools(snapshot.tools, mode) } : {}) }
+        ...(Object.hasOwn(snapshot, 'tools') ? { tools: normalizeChatTools(snapshot.tools, mode) } : {}),
+        // Absence denotes a legacy session. Never retrofit permissions from current project settings.
+        ...(Object.hasOwn(snapshot, 'permissions') ? { permissions: {
+          sandbox: mode === 'pure' ? 'read-only' as const : snapshot.permissions?.sandbox === 'inherit' ? 'inherit' as const
+            : snapshot.permissions?.sandbox === 'workspace-write' ? 'workspace-write' as const : 'read-only' as const,
+          initialized: snapshot.permissions?.initialized === true,
+        } } : {}) }
     }
   }
   return { version: 1, mode: raw.mode === 'chat' ? 'chat' : 'code', partitions, folders, chatProjects, expandedProjects, chatPolicy, sessionInstructions,

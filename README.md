@@ -81,14 +81,17 @@ Upgrade through the native update card; profile settings are retained. Optional 
 
 [v0.0.10 release notes](docs/releases/v0.0.10.md) · [Settings and compatibility coverage](docs/adaptation.md) · [Visual review](docs/design-qa.md) · [Verification](docs/verification.md)
 
-The [source follow-up audit](docs/upstream-audit.md) records performance fixes,
-independent runtime chunks, Home Studio expansion and frozen Pure/Spark session
-instructions and [native tool policies](docs/chat-policies.md) after v0.0.10.
-Chat now isolates attributed MCP instructions/resources, disables standard native
-delegation and customization tools, and rejects sandbox escalation. Actual local
-MCP and native PTC paths are covered. Plugin-wide lifecycle isolation, custom
-delegation aliases, built-in image generation and the separate sandbox switch
-remain partial. These source changes are not yet in the published v0.0.10 archive.
+The [source follow-up audit](docs/upstream-audit.md) now covers **1.0.9-beta.10**:
+middle-button autoscroll, low-rate idle aura, geometry/reflection fixes and warm
+translation cache hydration, alongside independent runtime chunks and Home Studio.
+Pure/Spark [native Chat policies](docs/chat-policies.md) freeze instructions, exact
+tool/MCP grants and initial file permissions; later native permission edits survive
+restart. Right-pane guide entries can be hidden/restored, existing native tabs have
+optional vertical navigation, and current-session-file storage statistics load on
+demand. [Native boundaries](docs/host-capabilities.md) still include partial sidebar
+parity, global hook isolation, unattributed tool aliases, no built-in image provider
+and no awaitable exit-archive transaction. Actual local MCP and native PTC paths
+are covered. These source changes are not yet in the published v0.0.10 archive.
 
 The bottle image uses a declared test capacity to show the water level. Real
 readouts depend on native samples. Antigravity quota/process data and an

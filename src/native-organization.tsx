@@ -59,7 +59,6 @@ export function NativeOrganization(props) {
   const [editor, setEditor] = useState<{ kind: 'partition' | 'folder' | 'chatProject'; id?: string } | null>(null)
   const [name, setName] = useState('')
   const [destination, setDestination] = useState('')
-  const [permission, setPermission] = useState<'read-only' | 'workspace-write'>('read-only')
   const [kind, setKind] = useState<PrismChatMode>('pure')
   const [policyMode, setPolicyMode] = useState<PrismChatMode | null>(null)
   const [policyDraft, setPolicyDraft] = useState<PrismChatPolicy | null>(null)
@@ -105,7 +104,6 @@ export function NativeOrganization(props) {
   }, [active])
   const chooseEditor = (kind, item?) => {
     setEditor({ kind, id: item?.id }); setName(item?.name ?? ''); setDestination(item?.workspace ?? workspaces.items[0]?.workspaceId ?? '')
-    setPermission(item?.permission ?? 'read-only')
     setKind(item?.kind ?? 'pure')
   }
   const save = () => { void perform(async () => {
@@ -118,6 +116,7 @@ export function NativeOrganization(props) {
       if (draft.id && !existing) throw new Error(t('organizationStale'))
       if (!existing && next[key].length >= (key === 'partitions' ? 100 : 64)) throw new Error(t('organizationLimit'))
       if (draft.kind === 'chatProject' && !workspaces.items.some(item => item.workspaceId === destination)) throw new Error(t('organizationWorkspaceMissing'))
+      const permission = kind === 'pure' ? 'read-only' as const : 'workspace-write' as const
       if (existing) Object.assign(existing, { name: clean, ...(draft.kind === 'chatProject' ? { workspace: destination, permission, kind } : {}) })
       else if (draft.kind === 'chatProject') next.chatProjects.push({ id: crypto.randomUUID(), name: clean, folder: '', workspace: destination, permission, kind })
       else next[draft.kind === 'partition' ? 'partitions' : 'folders'].push({ id: crypto.randomUUID(), name: clean, collapsed: false })
@@ -140,10 +139,21 @@ export function NativeOrganization(props) {
     })
     // Always create a fresh Session. Never mutate the permissions of an existing Code conversation.
     if (!project) return
-    await actions.create(project.workspace, project.permission, id)
+    await actions.create(project.workspace, id)
+    await admitChat(id)
+  }
+  const admitChat = async id => {
+    await organization.mutate(next => {
+      const permissions = next.sessionInstructions[id]?.permissions
+      if (!permissions) throw new Error(t('organizationStale'))
+      permissions.initialized = true
+    })
     if (live.current) actions.open(id)
   }
-  const allSessions = sessions.ids.map(id => ({ ...sessions.byId[id], id })).filter(row => !row.blank && !row.parentId && !workspaces.archivedSessionIds.includes(row.id))
+  const pendingChats = Object.entries(state.sessionInstructions).filter(([, snapshot]) => snapshot.permissions && !snapshot.permissions.initialized)
+  // An admitted Chat is useful before its first prompt; native blank Code drafts stay hidden.
+  const allSessions = sessions.ids.map(id => ({ ...sessions.byId[id], id })).filter(row => (!row.blank || !!state.chatSessions[row.id]) && !row.parentId
+    && !workspaces.archivedSessionIds.includes(row.id) && state.sessionInstructions[row.id]?.permissions?.initialized !== false)
   const renderSession = row => <button key={row.id} type="button" className="prism-org-session" data-prism-org-session={row.id}
     aria-current={current === row.id ? 'page' : undefined} title={row.title} onClick={() => actions.open(row.id)}
     onContextMenu={event => { event.preventDefault(); actions.menu({ kind: 'session', value: { sessionId: row.id, displayTitle: row.title ?? '' } }, event) }}>
@@ -219,6 +229,11 @@ export function NativeOrganization(props) {
       }}>
         <strong>{policyMode === 'pure' ? 'Pure' : 'Spark'} · {t('organizationPolicy')}</strong>
         <p>{t('organizationPolicyHint')}</p>
+        {policyMode === 'spark' ? <>
+          <label><input type="checkbox" data-prism-policy-switch="sandbox" checked={policyDraft.sandbox !== false}
+            onChange={event => setPolicyDraft({ ...policyDraft, sandbox: event.target.checked })} />{t('organizationSandbox')}</label>
+          <p>{t('organizationSandboxHint')}</p>
+        </> : <p>{t('organizationPureSandboxHint')}</p>}
         <fieldset className="prism-org-policy-flags"><legend>{t('organizationToolSwitches')}</legend>
           {(policyMode === 'pure' ? ['zeroTools', 'webSearch', 'keepUserRules'] : ['webSearch', 'fileAccess', 'schedule', 'keepUserRules']).map(key =>
             <label key={key}><input type="checkbox" data-prism-policy-switch={key} checked={policyDraft.tools[key]}
@@ -252,6 +267,11 @@ export function NativeOrganization(props) {
         <div><button type="submit" disabled={busy}>{t('organizationSave')}</button><button type="button" onClick={() => setPolicyMode(null)}>{t('organizationCancel')}</button></div>
       </form>}
       {error && <p role="alert">{error}</p>}
+      {chat && pendingChats.length > 0 && <div data-prism-chat-initialization role="status">
+        <p>{t('organizationPermissionPending')}</p>
+        {pendingChats.map(([id]) => <button key={id} type="button" disabled={busy} data-prism-chat-permission-retry={id}
+          onClick={() => { void perform(async () => { await actions.confirm(id); await admitChat(id) }) }}>{t('organizationPermissionRetry')}</button>)}
+      </div>}
       {(chat ? state.folders : state.partitions).map(renderGroup)}{renderGroup(null)}
       {!chat && allSessions.filter(row => (!studio || !state.chatSessions[row.id]) && !workspaces.items.some(project => project.sessionIds.includes(row.id))).map(renderSession)}
       {chat && state.chatProjects.length === 0 && <p>{t('organizationChatEmpty')}</p>}
@@ -264,9 +284,7 @@ export function NativeOrganization(props) {
           <select aria-label={t('organizationWorkspace')} value={destination} onChange={event => setDestination(event.target.value)}>
             <option value="">{t('organizationWorkspace')}</option>{workspaces.items.map(item => <option key={item.workspaceId} value={item.workspaceId}>{item.title || item.path}</option>)}
           </select>
-          <select aria-label={t('organizationPermission')} value={permission} onChange={event => setPermission(event.target.value as typeof permission)}>
-            <option value="read-only">{t('organizationReadOnly')}</option><option value="workspace-write">{t('organizationProjectWrite')}</option>
-          </select><p>{t('organizationPermissionHint')}</p>
+          <p>{t(kind === 'pure' ? 'organizationPureSandboxHint' : 'organizationSandboxHint')}</p>
         </>}
         <div><button type="submit" disabled={busy || !name.trim()}>{t('organizationSave')}</button><button type="button" onClick={() => setEditor(null)}>{t('organizationCancel')}</button>
           {editor.id && <button type="button" disabled={busy} onClick={() => { void perform(async () => { await organization.mutate(next => removePrismGroup(next, editor.kind, editor.id!)); if (live.current) setEditor(null) }) }}>{t('organizationRemove')}</button>}

@@ -19,12 +19,14 @@ const factory = upstream['createConvAuraController'] as (options: Record<string,
 
 afterEach(() => {
   document.body.replaceChildren()
+  document.documentElement.removeAttribute('data-ag-cs-perf-mode')
   vi.useRealTimers()
   vi.restoreAllMocks()
 })
 
 it('retains the exact settled horizon and clock through existing session switches and loading gaps', () => {
   vi.useFakeTimers()
+  document.documentElement.setAttribute('data-ag-cs-perf-mode', 'performance')
   Object.defineProperty(document, 'hidden', { configurable: true, value: false })
   const seat = document.createElement('main')
   Object.defineProperties(seat, { clientWidth: { value: 800 }, clientHeight: { value: 900 } })

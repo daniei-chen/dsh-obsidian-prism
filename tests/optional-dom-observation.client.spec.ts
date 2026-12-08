@@ -179,7 +179,10 @@ describe('optional controllers sharing the owner DOM subscription', () => {
     start()
     await vi.advanceTimersByTimeAsync(2000)
     const clear = () => { for (const receive of receivers) receive.mockClear() }
-    const counts = () => receivers.map(receive => receive.mock.calls.length)
+    // A reasoning row becoming running also removes its stale translation before
+    // paint. That genuine child-list mutation reaches peers independently of the
+    // union's attribute filtering, which is the contract under test here.
+    const counts = () => receivers.map(receive => receive.mock.calls.filter(([records]) => records.some(record => record.type === 'attributes')).length)
     clear()
     document.querySelector('textarea')!.setAttribute('disabled', '')
     await checkpoint()
@@ -188,6 +191,7 @@ describe('optional controllers sharing the owner DOM subscription', () => {
     document.querySelector('[data-variant="think"]')!.setAttribute('data-state', 'running')
     await checkpoint()
     expect(counts()).toEqual([0, 1, 1, 0])
+    expect(document.querySelector('.ag-prism-thought-translated')).toBeNull()
     clear()
     document.querySelector('aside')!.setAttribute('data-browser-hole', 'true')
     await checkpoint()

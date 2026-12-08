@@ -65,6 +65,29 @@ PTC 完成等待覆盖原生 120 秒执行期限及 Windows 进程收尾，逐�
 对应调用的错误状态。运行前核对已由管理器安装的主客户端与 Host 入口字节一致。
 控件及边界见 [Chat 策略](chat-policies.zh.md)。
 
+`pnpm run test:native:beta10` 同样独占 **5195**，使用
+`PRISM_BETA10_TEST_HOME` 指定上述已填充的合成 profile。先比对全部已安装 JavaScript
+分块，再用已保存的 `Prism local content acceptance.` 1,800 行回复验证中键按住/巡航、
+死区、取消、实际路由切换、编辑器/链接保护及关闭后重启用。透明 Canvas/WebGL 观察器
+记录均衡空闲、性能空闲、关闭动效和受控失焦/聚焦时的真实光晕绘制调用；这不代表硬件
+帧率或操作系统焦点保证。脚本不启动模型服务，阻止提交提示词，退出时还原设置和合成草稿。
+
+`pnpm run test:native:boundaries` 也独占 **5195**，通过
+`PRISM_BOUNDARIES_TEST_HOME` 指定合成 profile。它用独立 `fs.stat` 读取当前 JSONL
+代次的大小，与认证存储响应逐项比对，不读取日志或 header；同时验证关闭态零请求、
+认证、仅 GET、缓存/手动刷新，以及超过 30 秒缓存期后无后台轮询。真实原生终端标签
+覆盖入口隐藏/恢复、标签及资源 occurrence 不变、导航、重载持久化和 390px 布局；只关闭
+本脚本新建的标签。`--preflight-only` 可仅检查字节和独立文件清单，不启动宿主。
+两套脚本都必须与 Studio/chat-tools/host-perf 顺序运行，不使用日常 profile。
+
+`pnpm run test:native:translation-cache` 独占 **5195**，使用
+`PRISM_TRANSLATION_TEST_HOME` 指定上述合成 profile；已保存的 RC8 会话须包含真实
+思考过程与折叠区。全部已安装 JS 逐字节核对，只有翻译/get-config 响应是浏览器确定
+样本，原生折叠、路由重挂载、MutationObserver、微任务和首个动画帧均实际执行。
+脚本检查暖缓存复用、原始 markdown/图标节点归属及关闭/重开，阻止提交提示词，退出
+还原设置并停止自建宿主。这不衡量实际翻译质量、OS 绘制时间或供应商端到端延迟。
+与其他 5195 脚本顺序运行，通过 `PRISM_TRANSLATION_OUTPUT` 指定证据目录。
+
 季节效果验收将浏览器日期固定在官方原始假期内，动画时钟和宿主时钟保持正常。
 同时检查窗口失焦后宠物画布仍有像素，并只在隔离环境拦截模型目录响应，
 验证浏览第二供应商时显示强度且不提交选择。

@@ -77,7 +77,23 @@ export class NativePrismLayout {
         this.stamp(tailSlot!, 'data-prism-tail-slot', '')
         this.stamp(tail, 'data-scroll-to-bottom', '')
         this.stamp(tail, 'data-prism-scroll-native', '')
+        this.stamp(tail, 'data-ag-cs-prism-box', '1')
+        this.stamp(tail, 'data-ag-cs-prism-reflect', 'bottom')
       }
+    }
+    for (const root of this.doc.querySelectorAll('[data-composer-overlay] [data-approval-key]')) {
+      const card = root.firstElementChild
+      if (!card) continue
+      this.stamp(card, 'data-prism-top-card', '')
+      this.stamp(card, 'data-ag-cs-prism-box', '1')
+      this.stamp(card, 'data-ag-cs-prism-reflect', 'bottom')
+    }
+    // Informational composer notices have a stable semantic role in the native skeleton.
+    const inputRoot = input?.parentElement
+    for (const notice of inputRoot?.querySelectorAll(':scope > [role="status"]') ?? []) {
+      this.stamp(notice, 'data-prism-top-card', '')
+      this.stamp(notice, 'data-ag-cs-prism-box', '1')
+      this.stamp(notice, 'data-ag-cs-prism-reflect', 'bottom')
     }
     // The trailing slot owns Prism's running status. Hide the native leading
     // status seat for every session so titles stay aligned as activity changes.

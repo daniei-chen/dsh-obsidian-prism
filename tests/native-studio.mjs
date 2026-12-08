@@ -189,10 +189,13 @@ try {
     await editor.getByRole('button', { name: '保存', exact: true }).click()
     await editor.waitFor({ state: 'detached' })
   }
-  async function createChat(name) {
+  async function createChat(name, mode = 'pure') {
     await org.getByRole('button', { name: `新建对话 · ${name}`, exact: true }).click()
-    await page.locator('[data-composer-card] button').filter({ hasText: /^仅可读/ }).waitFor()
     await page.waitForFunction(() => document.querySelector('.prism-organization')?.getAttribute('aria-busy') === 'false')
+    assert.deepEqual(await org.locator('[role="alert"]').allTextContents(), [])
+    await org.locator('[data-prism-org-session][aria-current="page"]').waitFor()
+    await page.locator('[data-slot="conversation.input.permission"] button').filter({ hasText: mode === 'pure'
+      ? /仅可读|仅可查看|Read Only/ : /项目内|工作区内修改|Workspace Write/ }).waitFor()
   }
   let turn = 0
   async function send(expected, absent) {
@@ -238,7 +241,7 @@ try {
   await send(pureA, [pureB, spark])
   checks.push('a complete native host restart preserves the same session instruction snapshot')
   await createChat('Prism Pure QA'); await send(pureB, [pureA, spark])
-  await createChat('Prism Spark QA'); await send(spark, [pureA, pureB])
+  await createChat('Prism Spark QA', 'spark'); await send(spark, [pureA, pureB])
   await policy('pure', pureB, false)
   await createChat('Prism Pure QA'); await send(null, [pureA, pureB, spark])
   checks.push('new Pure/Spark sessions receive independent current policies, and disabling a policy only affects subsequent sessions')

@@ -5,6 +5,16 @@ Original theme: Obsidian Prism, Copyright (C) 2026 RMvdesi.
 Source: https://github.com/RMvdesi/obsidian-prism
 Original notices are preserved verbatim in NOTICE.upstream.
 
+2026-12-08 beta.10 source follow-up (6a8919dd41ee5db907692d79cbf7094f18787456):
+- Ported middle-button hold/cruise, scoped native context-shield admission,
+  prepaint translation cache hydration and independent bounded translation pools.
+- Updated the retained aura, stream choreography and rim canvas with low-frequency
+  idle harmonics, composer geometry invalidation and bottom-edge reflection.
+- Native light-menu radius/borders and leading BOM import handling are adapted.
+- Added one-time native Chat sandbox receipts, tool-definition identity guards,
+  additive native tab navigation/entry preferences and read-only log-size metadata.
+  These are downstream Harness integrations, not upstream Antigravity interfaces.
+
 Pinned optical source: f471395670f04e3ac123f00592048c05bfe40035.
 stream-choreography.js file revision: 408eb32.
 Pinned companion rig: bf64fdc9ced2e485b60816e334601a565e1e144b.

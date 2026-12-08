@@ -145,11 +145,11 @@ try {
   await page.locator('[data-prism-org-mode="chat"]').click()
   await org.getByRole('button', { name: '新建项目', exact: true }).click()
   await org.getByRole('textbox', { name: '名称', exact: true }).fill('Prism QA read-only')
-  await org.getByRole('combobox', { name: '项目权限', exact: true }).selectOption('read-only')
+  await org.getByRole('combobox', { name: 'Chat 模式', exact: true }).selectOption('pure')
   await org.getByRole('button', { name: '保存', exact: true }).click()
   await org.locator('[data-prism-org-project]').waitFor()
   await org.getByRole('button', { name: '新建对话 · Prism QA read-only', exact: true }).click()
-  await page.locator('[data-composer-card] button').filter({ hasText: /^仅可读/ }).waitFor()
+  await page.locator('[data-composer-card] button').filter({ hasText: /仅可读|仅可查看|Read Only|read-only/ }).waitFor()
   await page.waitForFunction(() => {
     const card = document.querySelector('[data-composer-card]')
     return card?.querySelector('[data-composer-input]') !== null
@@ -164,7 +164,7 @@ try {
   assert.equal(await model.innerText(), restoredModel)
   await page.locator('[data-prism-org-mode="chat"]').click()
   await page.screenshot({ path: join(output, 'chat-space.png') })
-  checks.push('Chat creates a distinct native session with project-scoped read-only permission and preserves the existing Code conversation')
+  checks.push('Pure Chat creates a distinct native session with confirmed read-only initialization and preserves the existing Code conversation')
   await restore(original); await close()
   await page.locator('.prism-organization').waitFor({ state: 'hidden' })
   assert.equal(await page.locator('[data-prism-organization-owner]').count(), 0)

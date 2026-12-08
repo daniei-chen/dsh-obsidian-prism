@@ -44,6 +44,7 @@ import { PrismWhaleEmblem } from './PrismWhaleEmblem.tsx'
 import { TelemetrySettings } from './TelemetrySettings.tsx'
 import { EnhancerSettings } from './EnhancerSettings.tsx'
 import { RuntimeSettings } from './RuntimeSettings.tsx'
+import { NativeStorageSettings } from './NativeStorageSettings.tsx'
 import { CustomCssSettings } from './CustomCssSettings.tsx'
 import { NativeTypographySettings, type NativeTypographyActions } from './NativeTypographySettings.tsx'
 import type { NativeAppearance } from '../../shared/native-appearance.ts'
@@ -1886,7 +1887,8 @@ export function PrismSettingsSection({
 
         {show('workspace') && (
           <div className={css.tabBody}>
-            <RuntimeSettings settings={settings} locale={locale} setField={setField} />
+            <RuntimeSettings settings={settings} locale={locale} setField={setField} nativeHost={nativeHost} />
+            {nativeHost && <NativeStorageSettings storageGuard={settings.enabled ? settings.storageGuard : 'off'} visible={show('workspace')} locale={locale} />}
             {nativeHost && settings.promptEnhancer === 'on' && <EnhancerSettings locale={locale} />}
             {nativeHost && <CustomCssSettings settings={settings} locale={locale} setField={setField} />}
             {nativeHost && (['projectPartitions', 'sidebarStudio'] as const).map(field => <div className={css.row} key={field}>

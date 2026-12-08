@@ -33,9 +33,12 @@ import { NativePrismLayout } from './native-layout.ts'
 import { NativeChromeCopy } from './native-copy.ts'
 import { openNativeWebLink } from './native-links.ts'
 import { NativeGuide } from './native-guide.tsx'
+import { createNativeSidebarBridge, NativeSidebar } from './native-sidebar.tsx'
+import type { NativeSidebarPreferences } from './theme/shared/native-sidebar.ts'
 import { NativeModelOptions } from './theme/client/ui/NativeModelOptions.tsx'
 import { NativeSessionActivity } from './theme/client/ui/NativeSessionActivity.tsx'
 import { NativeOrganization, createNativeOrganizationStore } from './native-organization.tsx'
+import { assertChatPermissionCommandSucceeded, assertChatPermissionsInitialized, PRISM_CHAT_PERMISSION_COMMAND } from './theme/shared/organization.ts'
 import upstreamBattery from './theme/client/runtime/upstream-battery-power.cjs'
 import { CustomCssController } from './theme/client/runtime/custom-css.ts'
 import type { NativeAdaptation, NativeDraftContext } from './theme/client/runtime/native-adaptation.ts'
@@ -46,7 +49,7 @@ const PACKAGE = 'dsh-obsidian-prism'
 const NO_TRANSCRIPT_SAMPLES = Object.freeze([])
 
 /** Installed core providers; no replacement runtime or model provider is a dependency. */
-export const inject = ['slots', 'theme', 'locale', 'configForms', 'modules', 'sessions', 'uiSession', 'contextMenus', 'remote', 'remote.pluginManager']
+export const inject = ['slots', 'theme', 'locale', 'configForms', 'modules', 'sessions', 'uiSession', 'contextMenus', 'remote', 'remote.pluginManager', 'remote.commands']
 
 /** Keep changing draft text out of the telemetry render subscription. */
 function NativeDraftPublisher(props) {
@@ -433,20 +436,29 @@ export function apply(ctx: Context): void {
   ctx.inject(['workspaces', 'uiWorkspace'], scope => {
     const organization = createNativeOrganizationStore(settings)
     const observe = source => ({ getSnapshot: () => source.getSnapshot(), subscribe: listener => source.subscribe(listener) })
+    const confirmChat = async sessionId => {
+      const permissions = organization.getSnapshot().sessionInstructions[sessionId]?.permissions
+      if (!permissions) throw new Error('The frozen Chat sandbox policy is missing.')
+      await ctx.sessions.using(sessionId, { source: 'prism-chat' }, async reference => {
+        await reference.ready
+        const result = await ctx.remote.commands.execute(sessionId, PRISM_CHAT_PERMISSION_COMMAND, [])
+        assertChatPermissionCommandSucceeded(result)
+        const status = await callPrismApi(`/prism-api/chat-permissions?sessionId=${encodeURIComponent(sessionId)}`)
+        assertChatPermissionsInitialized(status, sessionId, permissions)
+      })
+    }
     const organizationActions = {
       workspaces: observe(scope.workspaces.list), sessions: observe(ctx.sessions.list), current: observe(current),
       open: id => scope.uiWorkspace.openSession(id), start: id => scope.uiWorkspace.startSession(id),
       menu: (target, event) => ctx.contextMenus.open(target, { x: event.clientX, y: event.clientY }),
-      async create(workspaceId, permission, requestedId) {
-        if (!['read-only', 'workspace-write'].includes(permission)) throw new Error('Unsupported Chat project permission.')
-        const sessionId = await ctx.sessions.create({ workspaceId, ...(requestedId ? { sessionId: requestedId } : {}) })
-        if (requestedId && sessionId !== requestedId) throw new Error('The host returned a different Chat session identity.')
-        await ctx.sessions.using(sessionId, { source: 'prism-chat' }, async reference => {
-          const binding = await reference.ready
-          const result = await binding.session.command(`/permission ${permission}`)
-          if (!result.ok) throw new Error(result.error.message)
-          if (!result.value.matched) throw new Error('The host does not provide session permission control.')
-        })
+      confirm: confirmChat,
+      async create(workspaceId, requestedId) {
+        if (!organization.getSnapshot().sessionInstructions[requestedId]?.permissions) throw new Error('The frozen Chat sandbox policy is missing.')
+        const capability = await callPrismApi<{ available?: boolean; error?: string }>(`/prism-api/chat-permissions?sessionId=${encodeURIComponent(requestedId)}`)
+        if (capability.available !== true) throw new Error(capability.error || 'Prism Chat permission initializer is unavailable.')
+        const sessionId = await ctx.sessions.create({ workspaceId, sessionId: requestedId })
+        if (sessionId !== requestedId) throw new Error('The host returned a different Chat session identity.')
+        await confirmChat(sessionId)
         return sessionId
       },
     }
@@ -456,6 +468,40 @@ export function apply(ctx: Context): void {
       inject: actions => { syncActions(actions); return { actions: organizationActions, organization } },
     }, NativeOrganization))
   })
+  let sidebarPreferenceCache: NativeSidebarPreferences | undefined
+  const sidebarPreferences = {
+    subscribe: listener => form.subscribe(listener),
+    getSnapshot: () => {
+      const values = settings.getSettings(), state = form.getSnapshot()
+      const next: NativeSidebarPreferences = { sidePanelVerticalTabs: values.sidePanelVerticalTabs, hiddenDockTabs: values.hiddenDockTabs,
+        writable: state.status === 'ready' && state.writable }
+      const previous = sidebarPreferenceCache
+      if (!previous || previous.sidePanelVerticalTabs !== next.sidePanelVerticalTabs || previous.hiddenDockTabs !== next.hiddenDockTabs
+        || previous.writable !== next.writable) sidebarPreferenceCache = next
+      return sidebarPreferenceCache!
+    },
+  }
+  const sidebarLanguage = {
+    getSnapshot: () => resolvePrismLocale(settings.getSettings().language, locale.getSnapshot().active),
+    subscribe: listener => { const offForm = form.subscribe(listener), offLocale = locale.subscribe(listener); return () => { offForm(); offLocale() } },
+  }
+  ctx.inject(['sidebarRight'], scope => {
+    const bridge = createNativeSidebarBridge(scope.sidebarRight)
+    scope.effect(() => () => bridge.dispose(), 'Prism native tab navigation')
+    return scope.slots.inject('conversation.session.header.utilities', () => {
+      let remove: (() => void) | undefined
+      const reconcile = () => {
+        if (form.getSnapshot().status === 'ready' && settings.getSettings().enabled) remove ??= scope.slots.register({
+          name: 'conversation.session.header.utilities', id: 'prism-native-tab-navigation', order: 80,
+          inject: () => ({ hooks: { nativeSidebar: bridge.source, sidebarPreferences, language: sidebarLanguage }, actions: bridge.actions }),
+        }, NativeSidebar)
+        else { remove?.(); remove = undefined }
+      }
+      const off = form.subscribe(reconcile)
+      reconcile()
+      return () => { off(); remove?.() }
+    })
+  })
   ctx.inject(['sidebarRight', 'sidebarRightTabs'], scope => scope.slots.inject('sidebar.right.tab.guide', () => {
     let remove
     const reconcile = () => {
@@ -464,8 +510,10 @@ export function apply(ctx: Context): void {
         inject: () => ({
           hooks: {
             guideEntries: { getSnapshot: () => scope.sidebarRightTabs.guide(), subscribe: listener => scope.sidebarRightTabs.subscribe(listener) },
-            language: { getSnapshot: () => locale.getSnapshot().active, subscribe: listener => locale.subscribe(listener) },
+            language: sidebarLanguage,
+            sidebarPreferences,
           },
+          setHiddenDockTabs: value => settings.setField('hiddenDockTabs', value),
           canBrowse: () => scope.sidebarRightTabs.get('browser') !== undefined,
           openExternal: url => window.open(url, '_blank', 'noopener,noreferrer'),
         }),

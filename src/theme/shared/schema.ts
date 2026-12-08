@@ -8,6 +8,7 @@ import z from '@deepseek-ai/schemastery'
 import { PRISM_RELEASE } from './prism-release.ts'
 import { sanitizeTelemetryMetrics, sanitizeTelemetryBlockOrder } from './telemetry-presentation.ts'
 import { importUpstreamAppearance, sanitizeNativeAppearance, type NativeAppearance } from './native-appearance.ts'
+import { parseHiddenDockTabs } from './native-sidebar.ts'
 import {
   CHAT_FONT_PRESETS, CODE_FONT_PRESETS, sanitizeCustomFontInput,
   type ChatFontPreset, type CodeFontPreset,
@@ -291,6 +292,9 @@ export const PRISM_CORE_SCHEMA_KEYS = [
   'periodicModelPicker',
   'projectPartitions',
   'sidebarStudio',
+  'sidePanelVerticalTabs',
+  'hiddenDockTabs',
+  'storageGuard',
   'organizationJson',
   'autoUpdate',
   'updateChannel',
@@ -427,6 +431,12 @@ export interface PrismSettings {
   periodicModelPicker: 'standard' | 'keyboard3d' | 'off'
   projectPartitions: PrismOnOff
   sidebarStudio: PrismOnOff
+  /** Native right-panel navigation; pane content remains owned by Harness. */
+  sidePanelVerticalTabs: PrismOnOff
+  /** Exact native guide-entry identities, encoded as a JSON array. */
+  hiddenDockTabs: string
+  /** On-demand log artifact sizes from native persistence metadata. */
+  storageGuard: PrismOnOff
   /** Native profile-owned partition and Chat organization, validated again by its controller. */
   organizationJson: string
   /** Omni bare URL / file side-pane viewer. */
@@ -509,6 +519,9 @@ export const DEFAULT_PRISM_SETTINGS: Readonly<PrismSettings> = Object.freeze({
   periodicModelPicker: 'off',
   projectPartitions: 'off',
   sidebarStudio: 'off',
+  sidePanelVerticalTabs: 'off',
+  hiddenDockTabs: '',
+  storageGuard: 'off',
   organizationJson: '{}',
   autoUpdate: 'off',
   updateChannel: 'stable',
@@ -629,6 +642,9 @@ export const PrismSettingsSchema: z<PrismSettings> = z.object({
   periodicModelPicker: z.union(['standard', 'keyboard3d', 'off']).default(DEFAULT_PRISM_SETTINGS.periodicModelPicker),
   projectPartitions: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.projectPartitions),
   sidebarStudio: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.sidebarStudio),
+  sidePanelVerticalTabs: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.sidePanelVerticalTabs),
+  hiddenDockTabs: z.string().default(DEFAULT_PRISM_SETTINGS.hiddenDockTabs),
+  storageGuard: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.storageGuard),
   organizationJson: z.string().default(DEFAULT_PRISM_SETTINGS.organizationJson),
   autoUpdate: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.autoUpdate),
   updateChannel: z.union(['stable', 'beta']).default(DEFAULT_PRISM_SETTINGS.updateChannel),
@@ -765,6 +781,8 @@ export function sanitizePrismKeyVal<K extends keyof PrismSettings>(
     case 'autoUpdate':
     case 'projectPartitions':
     case 'sidebarStudio':
+    case 'sidePanelVerticalTabs':
+    case 'storageGuard':
     case 'effortMemory':
     case 'omniModule':
       return coerceOnOff(val) as PrismSettings[K] | undefined
@@ -823,6 +841,15 @@ export function sanitizePrismKeyVal<K extends keyof PrismSettings>(
     case 'organizationJson':
       if (typeof val !== 'string' || val.length > 262144) return undefined
       try { const parsed = JSON.parse(val); return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? val as PrismSettings[K] : undefined } catch { return undefined }
+    case 'hiddenDockTabs':
+      if (val === '') return '' as PrismSettings[K]
+      if (typeof val !== 'string' || val.length > 16384) return undefined
+      try {
+        const parsed: unknown = JSON.parse(val)
+        return Array.isArray(parsed) && parsed.length <= 64 && parsed.every(item => typeof item === 'string' && item.length <= 240)
+          && parseHiddenDockTabs(val).format === 'native'
+          ? JSON.stringify([...new Set(parsed)]) as PrismSettings[K] : undefined
+      } catch { return undefined }
     case 'updateChannel':
       return oneOf(val, ['stable', 'beta']) as PrismSettings[K] | undefined
     case 'linkTarget':
@@ -1074,7 +1101,8 @@ export function validateImportedConfigJson(jsonText: string): ConfigImportResult
   }
   let parsed: unknown
   try {
-    parsed = JSON.parse(jsonText)
+    // Windows editors can prefix an otherwise valid exported UTF-8 document with a BOM.
+    parsed = JSON.parse(jsonText.replace(/^\uFEFF/, ''))
   } catch {
     return { ok: false, error: 'invalid-json' }
   }

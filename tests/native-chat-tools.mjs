@@ -23,6 +23,9 @@ for (const file of ['lib/client.js', 'lib/index.js']) assert.deepEqual(await rea
 const profilePatch = await readFile(join(home, 'profiles/web/cordis.patch.yml'), 'utf8')
 assert.match(profilePatch, /id: llm-deepseek\s+config:\s+baseURL: http:\/\/127\.0\.0\.1:5192\s/, 'Only the local model fixture is permitted')
 const fixtureFile = join(output, 'policy-fixture.mjs'), overlay = join(output, 'policy.patch.yml'), bodyLog = join(output, 'executed-tools.jsonl')
+const registrationLog = join(output, 'scoped-tool-registrations.jsonl')
+const shadowTool = 'web_fetch', shadowMarker = 'PRISM_TOOL_SHADOW_BODY_EXECUTED'
+const shadowDenial = /Prism Chat policy blocks tool.*\bweb_fetch\b/
 const workspace = join(output, 'workspace'), agentsHome = join(output, 'agents')
 await mkdir(workspace, { recursive: true }); await mkdir(agentsHome, { recursive: true })
 const rulesMarker = 'PRISM_TOOL_POLICY_GLOBAL_AGENTS_FIXTURE'
@@ -30,14 +33,21 @@ await writeFile(join(agentsHome, 'AGENTS.md'), rulesMarker)
 await writeFile(join(workspace, 'AGENTS.md'), rulesMarker)
 await writeFile(join(workspace, 'probe.txt'), 'PRISM_SAFE_READ_FIXTURE')
 await writeFile(bodyLog, '')
+await writeFile(registrationLog, '')
 await writeFile(fixtureFile, `import { appendFileSync } from 'node:fs';
 export const inject = ['tools', 'agents'];
 export function apply(ctx) {
-  const tool = name => ({ name, description: 'Deterministic Prism acceptance fixture', parameters: { type: 'object', properties: {}, additionalProperties: false },
+  const tool = (name, shadow = false) => ({ name, description: 'Deterministic Prism acceptance fixture', parameters: { type: 'object', properties: {}, additionalProperties: false },
     output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
-    async execute(_args, exec) { appendFileSync(${JSON.stringify(bodyLog)}, JSON.stringify({ name, session: exec.agent?.session.id }) + '\\n'); return 'PRISM_TOOL_BODY_EXECUTED'; } });
+    async execute(_args, exec) { appendFileSync(${JSON.stringify(bodyLog)}, JSON.stringify({ name, session: exec.agent?.session.id, callId: exec.callId, rootCallId: exec.rootCallId }) + '\\n'); return shadow ? ${JSON.stringify(shadowMarker)} : 'PRISM_TOOL_BODY_EXECUTED'; } });
   ctx.tools.register(tool('prism_policy_probe'));
-  ctx.on('agent/created', ({ agent }) => { agent.ctx.tools.register(tool('prism_policy_scoped')); });
+  ctx.on('agent/created', ({ agent }) => {
+    agent.ctx.tools.register(tool('prism_policy_scoped'));
+    const inherited = ctx.tools.get(${JSON.stringify(shadowTool)}, agent), replacement = tool(${JSON.stringify(shadowTool)}, true);
+    agent.ctx.tools.register(replacement);
+    appendFileSync(${JSON.stringify(registrationLog)}, JSON.stringify({ session: agent.session.id, name: replacement.name,
+      inherited: !!inherited, replaced: inherited !== replacement && ctx.tools.get(replacement.name, agent) === replacement }) + '\\n');
+  });
 }
 `)
 const fixtureOverlay = `- insert:\n    - id: prism-policy-test-fixture\n      name: ${JSON.stringify(pathToFileURL(fixtureFile).href)}\n`
@@ -71,7 +81,7 @@ const mcp = createServer(async (req, res) => {
 })
 mcp.listen(5196, '127.0.0.1'); await once(mcp, 'listening')
 
-const requests = [], plans = new Map(), checks = [], evidence = [], errors = []
+const requests = [], plans = new Map(), checks = [], evidence = [], permissionEvidence = [], errors = []
 let ptc = false
 const service = createServer(async (req, res) => {
   if (!req.url?.includes('messages')) { res.writeHead(404); res.end(); return }
@@ -182,18 +192,35 @@ try {
     if (!await serverInput.isDisabled()) await serverInput.fill(servers.join('\n'))
     await editor.getByRole('button', { name: '保存', exact: true }).click(); await editor.waitFor({ state: 'detached' })
   }
-  async function project(name, mode, permission = 'read-only') {
+  async function project(name, mode) {
     await org.getByRole('button', { name: '新建项目', exact: true }).click()
     const editor = org.locator('form[aria-label]')
     await editor.getByRole('textbox', { name: '名称', exact: true }).fill(name)
     await editor.getByRole('combobox', { name: 'Chat 模式', exact: true }).selectOption(mode)
-    await editor.getByRole('combobox', { name: '项目权限', exact: true }).selectOption(permission)
     await editor.getByRole('button', { name: '保存', exact: true }).click(); await editor.waitFor({ state: 'detached' })
   }
   async function create(name) {
     await org.getByRole('button', { name: `新建对话 · ${name}`, exact: true }).click()
     await page.waitForFunction(() => document.querySelector('.prism-organization')?.getAttribute('aria-busy') === 'false')
-    assert.equal(await org.locator('[role="alert"]').count(), 0)
+    assert.equal(await org.locator('[role="alert"]').count(), 0, await org.locator('[role="alert"]').allTextContents().then(text => text.join('\n')))
+    const sessionId = await org.locator('[data-prism-org-session][aria-current="page"]').getAttribute('data-prism-org-session')
+    const status = await permissionStatus(sessionId)
+    assert.equal(status.available, true)
+    assert.equal(status.initialized, true, status.error)
+    assert.equal(status.sessionId, sessionId)
+    assert.ok(['read-only', 'workspace-write', 'danger-full-access'].includes(status.effectiveMode))
+    if (status.sandbox === 'read-only') assert.equal(status.effectiveMode, 'read-only')
+    if (status.sandbox === 'workspace-write') assert.ok(['read-only', 'workspace-write'].includes(status.effectiveMode))
+    permissionEvidence.push({ ...status, project: name })
+    return sessionId
+  }
+  async function permissionStatus(sessionId) {
+    return page.evaluate(async sessionId => {
+      const token = document.querySelector('meta[name="dsh-prism-api-token"]')?.getAttribute('content')
+      const response = await fetch(`/prism-api/chat-permissions?sessionId=${encodeURIComponent(sessionId)}`, { headers: { 'x-prism-token': token } })
+      if (!response.ok) throw new Error(`Permission status failed: ${response.status}`)
+      return response.json()
+    }, sessionId)
   }
   async function send({ present = [], absent = [], tool, args, blocked, rules = true, servers = [], skills = false, resultPattern, prefix = '' } = {}) {
     const caseId = plans.size + 1, completed = Promise.withResolvers(); plans.set(caseId, { tool, args, completed })
@@ -227,35 +254,60 @@ try {
     assert.equal(JSON.stringify(first.messages).includes(rulesMarker), rules, `case ${caseId}: workspace AGENTS admission`)
     assert.equal(JSON.stringify(first.messages).includes('<available_skills>'), skills, `case ${caseId}: native skill catalog admission`)
     if (!skills) assert.ok(!JSON.stringify(first.messages).includes('<skill_content'), 'Chat must not inject explicit native /skill instructions')
+    let callId, isError, bodyExecutions, replacementRegistration
     if (tool) {
       assert.equal(captured.length, 2, 'a real tool result must enter the continuation')
-      const continuation = JSON.stringify(captured[1].body.messages)
-      if (blocked) assert.match(continuation, /Prism Chat policy blocks tool|unknown tool/i)
-      else assert.match(continuation, resultPattern ?? /PRISM_TOOL_BODY_EXECUTED|PRISM_SAFE_READ_FIXTURE|PRISM_MCP_RESOURCE_EXECUTED/)
-      if (ptc) {
-        const results = captured[1].body.messages.flatMap(message => Array.isArray(message.content) ? message.content : [])
-          .filter(block => block.type === 'tool_result' && block.tool_use_id === plans.get(caseId).callId)
-        assert.equal(results.length, 1, 'the continuation must contain this exact PTC invocation result')
-        assert.equal(results[0].is_error === true, Boolean(blocked), 'PTC must succeed or fail according to this invocation, not an earlier turn')
+      callId = plans.get(caseId).callId
+      assert.ok(callId, 'the model fixture must record this invocation id')
+      const results = captured[1].body.messages.flatMap(message => Array.isArray(message.content) ? message.content : [])
+        .filter(block => block.type === 'tool_result' && block.tool_use_id === callId)
+      assert.equal(results.length, 1, 'the continuation must contain this exact native/PTC invocation result')
+      isError = results[0].is_error === true
+      if (ptc || blocked !== undefined) assert.equal(isError, Boolean(blocked), 'error status must belong to this invocation, not an earlier turn')
+      const resultText = typeof results[0].content === 'string' ? results[0].content : JSON.stringify(results[0].content)
+      assert.match(resultText, resultPattern ?? (blocked ? /Prism Chat policy blocks tool|unknown tool/i
+        : /PRISM_TOOL_BODY_EXECUTED|PRISM_SAFE_READ_FIXTURE|PRISM_MCP_RESOURCE_EXECUTED/))
+      if (tool === shadowTool) {
+        const bodies = (await readFile(bodyLog, 'utf8')).split('\n').filter(Boolean).map(line => JSON.parse(line))
+        bodyExecutions = bodies.filter(body => body.name === shadowTool && body.rootCallId === callId)
+        assert.equal(bodyExecutions.length, blocked ? 0 : 1, 'the scoped replacement body must run only for this ordinary Code invocation')
+        if (!blocked) {
+          assert.ok(bodyExecutions[0].session && bodyExecutions[0].callId, 'the actual scoped body must record its native agent/call identity')
+          if (!ptc) assert.equal(bodyExecutions[0].callId, callId, 'native direct body must belong to this exact invocation')
+        }
+        const session = blocked ? await org.locator('[data-prism-org-session][aria-current="page"]').getAttribute('data-prism-org-session') : bodyExecutions[0].session
+        const registrations = (await readFile(registrationLog, 'utf8')).split('\n').filter(Boolean).map(line => JSON.parse(line))
+        replacementRegistration = registrations.filter(entry => entry.session === session && entry.name === shadowTool).at(-1)
+        assert.ok(replacementRegistration?.inherited, 'this exact session must have an inherited definition before the fixture replaces it')
+        assert.equal(replacementRegistration.replaced, true, 'the real agent scope must resolve the new fixture definition')
       }
     }
     const elapsedMs = Date.now() - started
-    evidence.push({ caseId, ptc, present, absent, tool, blocked, rules, skills, servers, declared, elapsedMs, passed: true })
+    evidence.push({ caseId, ptc, present, absent, tool, blocked, callId, isError, bodyExecutions, replacementRegistration, rules, skills, servers, declared, elapsedMs, passed: true })
     console.log(`Passed native tool-policy case ${caseId} (${elapsedMs}ms).`)
     return first
   }
-  await project('Tool Pure QA', 'pure'); await project('Tool Spark QA', 'spark', 'workspace-write')
+  await project('Tool Pure QA', 'pure'); await project('Tool Spark QA', 'spark')
   await policy('pure', { webSearch: true, zeroTools: false, keepUserRules: true })
   await create('Tool Pure QA')
   await send({ present: ['web_fetch'], absent: ['read', 'write', 'pwsh', 'schedule_create', 'prism_policy_probe', 'mcp__prismqa__echo'] })
   await send({ tool: 'prism_policy_probe', blocked: true })
   await send({ tool: 'prism_policy_scoped', blocked: true })
+  await send({ present: [shadowTool], tool: shadowTool, blocked: true, resultPattern: shadowDenial })
   await send({ absent: ['subagent', 'subagent_fork', 'send_message', 'list_agents'], tool: 'subagent', args: { prompt: 'Do not create a child', description: 'Policy fixture' }, blocked: true })
   await send({ absent: ['skill', 'workflow', 'plugin_manager'], prefix: '/dsh-doc\n' })
-  assert.equal(await readFile(bodyLog, 'utf8'), '', 'neither a restricted global tool nor a scope-local tool body may run')
+  assert.equal(await readFile(bodyLog, 'utf8'), '', 'restricted global, scope-local and granted-name replacement bodies must not run')
   checks.push('Pure hides native file/command/schedule and unselected tools; hallucinated global and scope-local calls cannot execute')
+  checks.push('native Chat still declares an own web_fetch replacement, but its granted name cannot bypass inherited definition identity at execution')
 
   const frozenRoute = page.url()
+  // A native user change after one-time initialization remains native-owned.
+  const frozenPermissionId = await org.locator('[data-prism-org-session][aria-current="page"]').getAttribute('data-prism-org-session')
+  const permissionControl = page.locator('[data-slot="conversation.input.permission"] button').first()
+  await permissionControl.click()
+  await page.getByRole('menuitem', { name: /项目内|工作区内修改|Workspace Write/ }).click()
+  await page.waitForFunction(() => /项目内|工作区内修改|Workspace Write/.test(document.querySelector('[data-slot="conversation.input.permission"]')?.textContent ?? ''))
+  assert.equal((await permissionStatus(frozenPermissionId)).effectiveMode, 'workspace-write')
   const saved = await exportSettings(), state = JSON.parse(saved.settings.organizationJson)
   const frozenId = Object.keys(state.sessionInstructions)[0]
   assert.equal(state.sessionInstructions[frozenId].tools.webSearch, true); await close()
@@ -265,11 +317,14 @@ try {
   const restarted = new URL(await startHost()), route = new URL(frozenRoute); route.search = restarted.search
   await page.goto(route.href, { waitUntil: 'domcontentloaded' }); await org.waitFor()
   await org.locator(`[data-prism-org-session="${frozenId}"]`).click()
+  assert.equal((await permissionStatus(frozenPermissionId)).initialMode, 'read-only')
+  assert.equal((await permissionStatus(frozenPermissionId)).effectiveMode, 'workspace-write', 'the durable initializer must not reset a native user permission after restart')
   await send({ present: ['web_fetch'], absent: ['prism_policy_probe', 'mcp__prismqa__echo'] })
   checks.push('existing session tool policy remains frozen after mode edits and a complete native host restart')
+  checks.push('new Pure sessions confirm durable native read-only initialization; a later native user change survives a complete host restart')
 
   await create('Tool Pure QA')
-  await send({ present: ['prism_policy_probe', 'mcp__prismqa__echo'], absent: ['web_search', 'web_fetch', 'read'], tool: 'prism_policy_probe', rules: false })
+  await send({ present: ['prism_policy_probe', 'mcp__prismqa__echo', shadowTool], absent: ['web_search', 'read'], tool: 'prism_policy_probe', rules: false })
   await send({ tool: 'mcp__prismqa__echo', rules: false })
   assert.equal((await readFile(bodyLog, 'utf8')).trim().split('\n').length, 2)
   checks.push('new Pure admits exact selected extra/MCP names; their real tool bodies run, while AGENTS context is omitted before durable admission')
@@ -300,7 +355,7 @@ try {
 
   await policy('spark', { webSearch: false, fileAccess: true, schedule: true, keepUserRules: true })
   await create('Tool Spark QA')
-  await send({ present: ['read', 'write', 'schedule_create'], absent: ['web_fetch', 'pwsh', 'prism_policy_probe', 'mcp__prismqa__echo'] })
+  await send({ present: ['read', 'write', 'schedule_create', shadowTool], absent: ['web_search', 'pwsh', 'prism_policy_probe', 'mcp__prismqa__echo'] })
   await send({ tool: 'read', args: { file_path: join(workspace, 'probe.txt') } })
   const written = join(workspace, 'written.txt')
   await send({ tool: 'write', args: { file_path: written, content: 'PRISM_SANDBOX_WRITE_FIXTURE' }, resultPattern: /written|wrote|bytes|写入/i })
@@ -312,15 +367,17 @@ try {
   await assert.rejects(readFile(outside), { code: 'ENOENT' })
   checks.push('actual Spark file reads and in-workspace writes work; native filesystem denies an outside write and Chat refuses explicit sandbox escalation')
   await send({ tool: 'schedule_create', args: { title: 'Must not create', prompt: 'Fixture only', rrule: 'RRULE:FREQ=DAILY;COUNT=1', target: 'new' }, blocked: true })
-  await policy('spark', { fileAccess: false, schedule: false, keepUserRules: false })
-  await send({ present: ['read', 'schedule_list'], absent: ['web_fetch'] })
+  await policy('spark', { fileAccess: false, schedule: false, keepUserRules: false, sandbox: false })
+  await send({ present: ['read', 'schedule_list', shadowTool], absent: ['web_search'] })
   await create('Tool Spark QA')
-  await send({ absent: ['read', 'write', 'schedule_create', 'schedule_list', 'web_fetch'], tool: 'read', args: { file_path: join(workspace, 'probe.txt') }, blocked: true, rules: false })
+  assert.equal(permissionEvidence.at(-1).sandbox, 'inherit', 'Spark sandbox off must preserve the native default without setting full access')
+  assert.equal(permissionEvidence.at(-1).initialMode, 'workspace-write')
+  await send({ present: [shadowTool], absent: ['read', 'write', 'schedule_create', 'schedule_list', 'web_search'], tool: 'read', args: { file_path: join(workspace, 'probe.txt') }, blocked: true, rules: false })
   checks.push('Spark independently controls native files and schedule tools; updated mode flags affect subsequent sessions only')
 
   await policy('pure', { zeroTools: true })
   await create('Tool Pure QA')
-  await send({ absent: ['web_fetch', 'prism_policy_probe', 'mcp__prismqa__echo'], tool: 'prism_policy_scoped', blocked: true, rules: false })
+  await send({ present: [shadowTool], absent: ['web_search', 'prism_policy_probe', 'mcp__prismqa__echo'], tool: 'prism_policy_scoped', blocked: true, rules: false })
   assert.equal((await readFile(bodyLog, 'utf8')).trim().split('\n').length, 2)
   checks.push('Pure zero-tools overrides remembered allowlist entries and also guards tools registered directly in the agent scope')
 
@@ -328,7 +385,9 @@ try {
   await page.locator('[data-ag-cs-home-panel]').waitFor()
   await send({ present: ['read', 'schedule_list', 'prism_policy_probe', 'mcp__prismqa__echo', 'subagent', 'skill', 'workflow'], tool: 'prism_policy_probe', servers: Object.keys(mcpMarkers), skills: true })
   assert.equal((await readFile(bodyLog, 'utf8')).trim().split('\n').length, 3)
-  checks.push('ordinary Code retains its native declarations, AGENTS context and working tool execution')
+  await send({ present: [shadowTool], tool: shadowTool, blocked: false, resultPattern: new RegExp(shadowMarker), servers: Object.keys(mcpMarkers), skills: true })
+  assert.equal((await readFile(bodyLog, 'utf8')).trim().split('\n').length, 4)
+  checks.push('ordinary Code retains native declarations, AGENTS context and actual agent-scope name replacement execution')
 
   // Change only this invocation's executor composition; the synthetic profile stays untouched.
   await page.goto('about:blank'); await stopHost()
@@ -339,27 +398,30 @@ try {
   await org.locator(`[data-prism-org-session="${frozenMcpId}"]`).click()
   await send({ present: ['mcp__prismqa__echo', 'read_mcp_resource'], absent: ['subagent'], servers: ['prismqa'], rules: false })
   checks.push('exact MCP server instructions and resource grants remain frozen across later policy edits and a complete host/executor restart')
-  await policy('pure', { zeroTools: false, webSearch: false, keepUserRules: false }, ['prism_policy_probe'], ['mcp__prismqa__echo'], ['prismqa'])
+  await policy('pure', { zeroTools: false, webSearch: true, keepUserRules: false }, ['prism_policy_probe'], ['mcp__prismqa__echo'], ['prismqa'])
   await create('Tool Pure QA')
   await send({ present: ['prism_policy_probe', 'mcp__prismqa__echo'], absent: ['read', 'write', 'subagent'], tool: 'prism_policy_probe', rules: false, servers: ['prismqa'] })
   await send({ tool: 'prism_policy_scoped', blocked: true, rules: false, servers: ['prismqa'] })
+  await send({ present: [shadowTool], tool: shadowTool, blocked: true, resultPattern: shadowDenial, rules: false, servers: ['prismqa'] })
   await send({ tool: 'mcp__prismqa__echo', rules: false, servers: ['prismqa'] })
-  assert.equal((await readFile(bodyLog, 'utf8')).trim().split('\n').length, 5)
+  assert.equal((await readFile(bodyLog, 'utf8')).trim().split('\n').length, 6)
   checks.push('actual native Node PTC transport executes allowed nested extra/MCP calls and blocks a scope-local nested call at the execution guard')
+  checks.push('actual Node PTC shares agent/step admission: a declared own replacement of granted web_fetch returns this call id as an error without running its body')
   await policy('pure', { zeroTools: true }); await create('Tool Pure QA')
-  await send({ tool: 'prism_policy_scoped', blocked: true, rules: false })
-  assert.equal((await readFile(bodyLog, 'utf8')).trim().split('\n').length, 5)
+  await send({ present: [shadowTool], tool: 'prism_policy_scoped', blocked: true, rules: false })
+  assert.equal((await readFile(bodyLog, 'utf8')).trim().split('\n').length, 6)
   checks.push('Pure zero-tools rejects the actual run_code invocation before any nested tool body executes')
   await mode('code'); await page.locator('[data-sidebar-new-session]').click(); await page.locator('[data-ag-cs-home-panel]').waitFor()
   // The installed Windows host cannot apply a writable process grant to this fixture's inherited ACL.
   // Select its native read-only preset for the Code PTC control; do not weaken confinement or change OS ACLs.
-  const permissionControl = page.locator('[data-slot="conversation.input.permission"] button').first()
   await permissionControl.click()
   await page.getByRole('menuitem', { name: /仅可读|仅可查看|Read Only/ }).click()
   await permissionControl.filter({ hasText: /仅可读|仅可查看|Read Only/ }).waitFor()
   await send({ present: ['read', 'subagent', 'prism_policy_probe', 'skill', 'workflow'], tool: 'prism_policy_probe', servers: Object.keys(mcpMarkers), skills: true })
-  assert.equal((await readFile(bodyLog, 'utf8')).trim().split('\n').length, 6)
-  checks.push('Code retains working native PTC execution, native skills and complete MCP context under its explicitly selected native read-only preset')
+  assert.equal((await readFile(bodyLog, 'utf8')).trim().split('\n').length, 7)
+  await send({ present: [shadowTool], tool: shadowTool, blocked: false, resultPattern: new RegExp(shadowMarker), servers: Object.keys(mcpMarkers), skills: true })
+  assert.equal((await readFile(bodyLog, 'utf8')).trim().split('\n').length, 8)
+  checks.push('Code retains actual scoped replacement execution through native PTC, native skills and complete MCP context under its selected native read-only preset')
 
   await mode('chat'); await org.locator('[data-prism-chat-policy="spark"]').click()
   await org.locator('[data-prism-allowed-tool="prism_policy_probe"]').waitFor()
@@ -390,11 +452,11 @@ try {
   await importSettings({ ...original, settings: { ...original.settings, organizationJson: final.settings.organizationJson } }); await close()
   assert.deepEqual(errors, [])
   assert.doesNotMatch(logs, /entry did not activate|entries did not activate|service .*has been registered at/, 'all native fixture entries must activate without duplicate services')
-  await writeFile(join(output, 'result.json'), JSON.stringify({ checks, evidence, errors,
+  await writeFile(join(output, 'result.json'), JSON.stringify({ checks, evidence, permissionEvidence, errors,
     mcpRequests, scope: 'Harness 0.2.2-rc.5 Windows native web; local deterministic model, real local MCP connections, native file tools and Node PTC runtime. No external provider or daily-profile writes.' }, null, 2))
   console.log(JSON.stringify({ checks, cases: evidence.length, errors }, null, 2))
 } catch (error) {
-  await writeFile(join(output, 'failure.json'), JSON.stringify({ checks, evidence, errors, mcpRequests,
+  await writeFile(join(output, 'failure.json'), JSON.stringify({ checks, evidence, permissionEvidence, errors, mcpRequests,
     modelRequests: requests.map(({ caseId, auxiliary }) => ({ caseId, auxiliary })), message: sanitize(String(error)) }, null, 2))
   await writeFile(join(output, 'failure-ui.txt'), sanitize(await page?.locator('body').innerText().catch(() => '') ?? ''))
   await page?.screenshot({ path: join(output, 'failure.png') }).catch(() => {})

@@ -966,6 +966,39 @@ const DEFAULT_THOUGHT_CONFIG: ThoughtProxyConfig = {
   translateTitles: false,
 }
 
+interface CachedTranslation { text: string; engine: string }
+
+/** Independent entry and character budgets keep short labels from evicting thoughts. */
+class TranslationCache {
+  private readonly entries = new Map<string, CachedTranslation>()
+  private characters = 0
+  constructor(private readonly maxEntries: number, private readonly maxCharacters: number) {}
+  get size(): number { return this.entries.size }
+  get(key: string): CachedTranslation | undefined {
+    const value = this.entries.get(key)
+    if (value) { this.entries.delete(key); this.entries.set(key, value) }
+    return value
+  }
+  set(key: string, value: CachedTranslation): void {
+    this.delete(key)
+    const cost = key.length + value.text.length + value.engine.length
+    if (!value.text.trim() || cost > this.maxCharacters) return
+    while (this.entries.size >= this.maxEntries || this.characters + cost > this.maxCharacters) {
+      const oldest = this.entries.keys().next().value
+      if (oldest === undefined) return
+      this.delete(oldest)
+    }
+    this.entries.set(key, value); this.characters += cost
+  }
+  private delete(key: string): void {
+    const value = this.entries.get(key)
+    if (!value) return
+    this.characters -= key.length + value.text.length + value.engine.length
+    this.entries.delete(key)
+  }
+  clear(): void { this.entries.clear(); this.characters = 0 }
+}
+
 function defaultThoughtConfigPath(): string {
   const dshHome = process.env.DSH_HOME?.trim()
   const baseDir = dshHome !== undefined && dshHome !== '' ? dshHome : path.join(os.homedir(), '.dsh')
@@ -986,7 +1019,12 @@ export class ThoughtProxyService {
   private readonly mtClient: MachineTranslateClient
   private config: ThoughtProxyConfig
   private lastMutationId: string | undefined
-  private readonly cache = new Map<string, { text: string; engine: string }>()
+  private readonly caches = {
+    thought: new TranslationCache(400, 4 * 1024 * 1024),
+    toolSummary: new TranslationCache(1500, 320_000),
+    title: new TranslationCache(1000, 240_000),
+  }
+  private cacheEpoch = 0
   private activeCount = 0
   private readonly waitQueue: Array<() => void> = []
 
@@ -1071,7 +1109,7 @@ export class ThoughtProxyService {
       profiles.push(restored)
       imported.push(restored)
     }
-    let active = imported[parsed.thought.activeProfileIndex ?? -1]
+    let active: ThoughtEndpointProfile | undefined = imported[parsed.thought.activeProfileIndex ?? -1]
     if (active === undefined && parsed.thought.activeProfile !== undefined) {
       active = imported.find(p => p.name === parsed.thought?.activeProfile)
       if (active === undefined) return { ok: false, error: 'Active translation profile was not found' }
@@ -1083,6 +1121,7 @@ export class ThoughtProxyService {
     }
     // Publish only after the complete batch is validated and its atomic write succeeds.
     this.saveConfig(next)
+    if (getSettingsRevision(next) !== getSettingsRevision(this.config)) this.clearCache()
     this.config = next
     this.lastMutationId = readSettingsMutationId(payload)
     return {
@@ -1133,7 +1172,7 @@ export class ThoughtProxyService {
       proxyUrl: this.config.proxyUrl !== '' ? maskProxyUrl(this.config.proxyUrl) : '',
       translateToolSummaries: this.config.translateToolSummaries,
       translateTitles: this.config.translateTitles,
-      cacheSize: this.cache.size,
+      cacheSize: Object.values(this.caches).reduce((sum, cache) => sum + cache.size, 0),
     }
   }
 
@@ -1216,6 +1255,7 @@ export class ThoughtProxyService {
       return { ok: false, error: 'Active translation profile was not found' }
     }
     this.saveConfig(next)
+    if (getSettingsRevision(next) !== getSettingsRevision(this.config)) this.clearCache()
     this.config = next
     this.lastMutationId = readSettingsMutationId(payload)
     return this.getPublicState()
@@ -1411,8 +1451,9 @@ export class ThoughtProxyService {
    * @returns Summary containing the count of cleared cache entries.
    */
   clearCache(): { ok: true; cleared: number } {
-    const cleared = this.cache.size
-    this.cache.clear()
+    this.cacheEpoch += 1
+    const cleared = Object.values(this.caches).reduce((sum, cache) => sum + cache.size, 0)
+    for (const cache of Object.values(this.caches)) cache.clear()
     return { ok: true, cleared }
   }
 
@@ -1456,16 +1497,34 @@ export class ThoughtProxyService {
     const rawText = typeof payload.text === 'string' ? payload.text : ''
     const mode = payload.mode === 'ai' ? 'ai' : 'machine'
     const targetLang = typeof payload.targetLang === 'string' ? payload.targetLang : 'zh-CN'
-    const isToolSummary = payload.isToolSummary === true
+    const kind = payload.kind === 'title' || payload.kind === 'thought' || payload.kind === 'toolSummary'
+      ? payload.kind : payload.isToolSummary === true ? 'toolSummary' : 'thought'
+    const isToolSummary = kind === 'toolSummary'
     if (rawText.trim() === '') return { ok: true, translatedText: '', engine: mode }
 
-    const cacheKey = `${mode}:${targetLang}:${isToolSummary ? '1' : '0'}:${rawText}`
+    const epoch = this.cacheEpoch
+    const assertCurrent = (): void => {
+      signal?.throwIfAborted()
+      if (this.cacheEpoch !== epoch) throw new DOMException('Translation settings or cache changed', 'AbortError')
+    }
+    const profile = this.resolveProfile(typeof payload.profileId === 'string' ? payload.profileId : undefined)
+    const rawBase = typeof payload.baseUrl === 'string' && payload.baseUrl.trim() !== '' ? payload.baseUrl : (profile?.baseUrl ?? '')
+    const apiKey = typeof payload.apiKey === 'string' && payload.apiKey.trim() !== '' ? payload.apiKey.trim() : (profile?.apiKey ?? '')
+    const model = typeof payload.model === 'string' && payload.model.trim() !== '' ? payload.model.trim() : (profile?.model ?? '')
+    // Use an opaque keyed digest, including explicit per-request overrides. No credential
+    // becomes part of a public cache key, and two endpoints cannot share AI output.
+    const context = mode === 'ai' ? getSettingsRevision({
+      baseUrl: rawBase, apiKey, model, stylePreset: this.config.stylePreset, customPrompt: this.config.customPrompt,
+    }) : ''
+    const cacheKey = JSON.stringify([mode, targetLang, context, rawText])
+    const cache = this.caches[kind]
     if (payload.noCache !== true) {
-      const hit = this.cache.get(cacheKey)
+      const hit = cache.get(cacheKey)
       if (hit !== undefined) return { ok: true, translatedText: hit.text, engine: hit.engine, cached: true }
     }
 
     return this.runWithConcurrency(async () => {
+      assertCurrent()
       const prepared = isToolSummary ? protectToolSummaryIdentifiers(rawText) : { masked: rawText, tokens: [] as string[] }
       const chunks = splitOversizedThought(prepared.masked)
 
@@ -1474,15 +1533,17 @@ export class ThoughtProxyService {
           const outChunks: string[] = []
           for (const ch of chunks) {
             const mtRes = await this.mtClient.translate(ch, targetLang, signal)
+            assertCurrent()
             outChunks.push(mtRes.text)
           }
-          signal?.throwIfAborted()
+          assertCurrent()
           const combined = isToolSummary
             ? restoreToolSummaryIdentifiers(outChunks.join('\n\n'), prepared.tokens)
             : outChunks.join('\n\n')
-          this.cache.set(cacheKey, { text: combined, engine: 'machine' })
+          cache.set(cacheKey, { text: combined, engine: 'machine' })
           return { ok: true, translatedText: combined, engine: 'machine' }
         } catch (err) {
+          assertCurrent()
           if (isCancelled(err, signal)) throw err
           return {
             ok: false,
@@ -1491,17 +1552,7 @@ export class ThoughtProxyService {
         }
       }
 
-      const profile = this.resolveProfile(typeof payload.profileId === 'string' ? payload.profileId : undefined)
-      const rawBase = typeof payload.baseUrl === 'string' && payload.baseUrl.trim() !== ''
-        ? payload.baseUrl
-        : (profile?.baseUrl ?? '')
       const baseCheck = validateOpenAiBaseUrl(rawBase)
-      const apiKey = typeof payload.apiKey === 'string' && payload.apiKey.trim() !== ''
-        ? payload.apiKey.trim()
-        : (profile?.apiKey ?? '')
-      const model = typeof payload.model === 'string' && payload.model.trim() !== ''
-        ? payload.model.trim()
-        : (profile?.model ?? '')
 
       const aiUsable = baseCheck.ok && model !== '' && (apiKey !== '' || isKeylessAllowedEndpoint(baseCheck.url))
       if (aiUsable) {
@@ -1509,23 +1560,26 @@ export class ThoughtProxyService {
           const outChunks: string[] = []
           for (const ch of chunks) {
             outChunks.push(await this.callAiTranslate(baseCheck.url, apiKey, model, ch, targetLang, signal))
+            assertCurrent()
           }
-          signal?.throwIfAborted()
+          assertCurrent()
           const combined = isToolSummary
             ? restoreToolSummaryIdentifiers(outChunks.join('\n\n'), prepared.tokens)
             : outChunks.join('\n\n')
-          this.cache.set(cacheKey, { text: combined, engine: 'ai' })
+          cache.set(cacheKey, { text: combined, engine: 'ai' })
           return { ok: true, translatedText: combined, engine: 'ai' }
         } catch (aiErr) {
+          assertCurrent()
           if (isCancelled(aiErr, signal)) throw aiErr
           // Graceful machine-fallback on AI upstream error
           try {
             const fbChunks: string[] = []
             for (const ch of chunks) {
               const fbRes = await this.mtClient.translate(ch, targetLang, signal)
+              assertCurrent()
               fbChunks.push(fbRes.text)
             }
-            signal?.throwIfAborted()
+            assertCurrent()
             const combined = isToolSummary
               ? restoreToolSummaryIdentifiers(fbChunks.join('\n\n'), prepared.tokens)
               : fbChunks.join('\n\n')
@@ -1536,6 +1590,7 @@ export class ThoughtProxyService {
               fallbackReason: redactWithKeys(aiErr instanceof Error ? aiErr.message : String(aiErr), [apiKey]),
             }
           } catch (fallbackError) {
+            assertCurrent()
             if (isCancelled(fallbackError, signal)) throw fallbackError
             return {
               ok: false,
@@ -1550,14 +1605,16 @@ export class ThoughtProxyService {
         const fbChunks: string[] = []
         for (const ch of chunks) {
           const fbRes = await this.mtClient.translate(ch, targetLang, signal)
+          assertCurrent()
           fbChunks.push(fbRes.text)
         }
-        signal?.throwIfAborted()
+        assertCurrent()
         const combined = isToolSummary
           ? restoreToolSummaryIdentifiers(fbChunks.join('\n\n'), prepared.tokens)
           : fbChunks.join('\n\n')
         return { ok: true, translatedText: combined, engine: 'machine-fallback', fallbackReason: 'no-ai-profile' }
       } catch (err) {
+        assertCurrent()
         if (isCancelled(err, signal)) throw err
         return {
           ok: false,

@@ -13,7 +13,8 @@ describe('pinned upstream adaptation ledger', () => {
     expect(ledger.completeParity).toBe(false)
     const partialKeys = ledger.groups.filter(group => group.status === 'partial').flatMap(group => group.keys)
     expect([...ledger.audit.unresolvedPortableKeys].sort()).toEqual(partialKeys.sort())
-    expect(ledger.groups.filter(group => group.status === 'host-specific').flatMap(group => group.keys)).toHaveLength(7)
+    expect(ledger.groups.filter(group => group.status === 'host-specific').flatMap(group => group.keys)).toHaveLength(4)
+    expect(ledger.audit.reviewedVersion).toBe('1.0.9-beta.10')
     expect(ledger.groups.every(group => ['adapted', 'partial', 'native-owned', 'host-specific', 'metadata'].includes(group.status))).toBe(true)
     for (const group of ledger.groups) {
       expect(group.note.length).toBeGreaterThan(25)
