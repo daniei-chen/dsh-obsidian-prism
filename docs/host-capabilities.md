@@ -13,8 +13,25 @@ ownership; their scope differs from the Antigravity implementation.
 | --- | --- | --- |
 | `hiddenDockTabs` | Hide or restore individual native guide entries by exact `provider:entry-id` or `kind:entry-id` identity. Existing open tabs remain open. Unknown provider identities survive a round trip. | Upstream bare IDs cannot safely identify a native provider; importing those IDs produces a validation error. |
 | `sidePanelVerticalTabs` | An optional vertical navigation popover reads the actual current-session tab registry and focuses its existing native tab IDs. | This is an additional header utility. It does not replace the native horizontal strip or reproduce Antigravity auxiliary conversation panes and full-screen rail behavior. |
-| `storageGuard` | On-demand authenticated, read-only statistics use native `sessionPersistence.list/stat`. The visible settings card supports explicit refresh and a 30-second cache without automatic polling. | Counts cover current materialized session files, including their actual compression. They exclude attachments and obsolete generations. Unknown sizes remain unknown. Native listing is unpaginated; plugin processing caps cannot bound all backend listing work. No automatic archive or deletion is performed. |
+| `storageGuard` | On-demand authenticated, read-only statistics use native `sessionPersistence.list/stat`. The visible settings card supports explicit refresh and a 30-second cache without automatic polling. Pending or failed refreshes retain the last successful sample and its original timestamp, with an explicit note. | Counts cover current materialized session files, including their actual compression. They exclude attachments and obsolete generations. Unknown sizes remain unknown. Native listing is unpaginated; plugin processing caps cannot bound all backend listing work. No automatic archive or deletion is performed. |
 | Initial Chat sandbox | Pure starts read-only. Spark's sandbox switch defaults on and requests at most workspace-write, preserving an already read-only native default. Off inherits the native default. A public native command activates the Session, a sandbox setter applies the policy, and a native plugin record plus flush confirms durability before UI admission. | Later user permission changes remain authoritative, including after restart. Existing sessions without a permission snapshot are not retrofitted. This maps to native file permissions, rather than an independent operating-system enforcement switch. |
+
+The sidebar reinspection distinguishes adopted tab metadata from provider-rendered
+titles. `tabsIn()` exposes the adopted title, while `openTabs` projects resource
+inventory and `mounted` exposes the on-screen session. Neither is a live layout
+or dynamic-title subscription. Native terminal/browser titles render through
+provider-owned title slots; repeatedly reading the inventory cannot recover those
+titles. The navigator therefore uses the adopted title and resamples metadata when
+opened or notified, without polling or rescanning on every React snapshot read.
+
+The conversation header supplies the additive utility slot used by the navigator.
+The native full-screen sidebar header supplies no equivalent append slot, and its
+layer sits above `shell.overlay`. No private header, provider context or full-screen
+navigation rail is replaced. Selecting a different tab no longer returns focus to
+the navigator trigger; native resources retain control of their own autofocus.
+Escape or an explicit navigator dismissal returns focus to its trigger. The public
+`focus(tabId)` selects layout state and does not guarantee DOM input focus when
+reselecting an already-visible resource.
 
 The remaining **four** upstream keys require contracts or assets not supplied
 by this adapter:
@@ -63,6 +80,15 @@ and the [implementation audit](upstream-audit.md).
 `hiddenDockTabs` 管理真实右栏引导入口，`sidePanelVerticalTabs` 提供真实标签的附加纵向
 导航，`storageGuard` 按需只读统计当前会话文件。纵向导航不替换原生横向标签，存储统计
 不包含附件和旧文件代次，也不执行自动归档或删除。
+
+进一步复核确认：`tabsIn()` 提供接纳时的标签标题，`openTabs` 与 `mounted` 不订阅
+提供者动态标题或全部布局变化。终端、浏览器的动态标题属于各自原生标题插槽，重复读取
+清单无法取得这些标题；导航只在打开或收到通知时重新采样，不轮询、不随每次 React
+快照读取重复扫描。原生全屏侧栏没有相应的附加标题栏插槽，且层级高于 `shell.overlay`，
+因此不替换私有标题栏或提供者上下文。切换标签不再把焦点拉回入口，资源自己管理自动
+聚焦；Escape 和主动关闭导航回到入口按钮。公开 `focus(tabId)` 只选择布局状态，不能
+保证再次选择已可见资源时的 DOM 输入焦点。存储刷新期间或失败后保留上次成功数据与原时间，并明确提示；
+离开面板仍释放请求和样本。
 
 新 Pure Chat 在接纳前确认原生只读权限；Spark 沙箱开关默认开启，最多使用项目内写入，
 关闭时继承原生默认权限。公开命令激活、权限设置、持久化回执与 flush 共同完成初始化；

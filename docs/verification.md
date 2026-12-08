@@ -1,5 +1,63 @@
 # Verification record
 
+## Native navigation and refresh usability — December 8, 2026
+
+The follow-up preserves the beta.10 baseline below and fixes focus continuity,
+snapshot overhead and refresh flicker. `pnpm run check` passes **1,057 tests in
+114 files**, core typecheck, build and package verification. New component
+regressions cover handled/composing Escape, removal of the focused or last tab,
+native focus retention, subscription gaps, repeated snapshot reads, and slow,
+failed or malformed storage refreshes.
+
+A local pack passes archive verification with **28 files**, **14 deferred
+chunks** and SHA-256
+`2a4b597d45eceadc3656f5fd1b0c79ecdd25cf3258aa42e49021732902c707bc`.
+It is retained under `.artifacts/usability-final-package/` as a source candidate
+at the existing package version, without changing a published release.
+
+The installed Windows Harness **0.2.2-rc.5** web boundary suite passes **12
+checks**, with **zero page errors**. Every installed JS file is compared against
+the build before launch. It uses the same synthetic profile and exclusive port
+5195, with prompt submissions and external navigation blocked.
+
+- Trusted End/ArrowDown/Escape exercise wrap and dismissal focus. Home/ArrowDown/
+  Enter select a different existing native terminal. The actual xterm textarea
+  receives a typed marker; Escape clears it without executing a command. Tab IDs
+  and native resource occurrence IDs remain unchanged.
+- A delayed real storage response keeps all four previous statistics and their
+  sample time visible, with an explicit retained-data note and a disabled refresh
+  button. One browser-injected HTTP **503** then verifies failure retention and
+  error-detail suppression. A subsequent real Host response clears the error and
+  note; its sizes again match independently enumerated selected-generation stats.
+- Authorization, GET-only behavior, privacy and cache remain covered. Leaving the
+  settings tab and closing settings each wait **31.5 seconds**, exceeding the
+  30-second TTL without another storage request. Reload persistence and real
+  390px guide-management/native-navigation clicks and geometry also pass.
+
+Ignored final-build evidence is in `.artifacts/usability-native-boundaries-r2/`, including
+pending/failed storage and 390px screenshots, all visually inspected. Settings
+are restored through the native form and only runner-created tabs are closed.
+Full check output is `.artifacts/usability-final-check.log`.
+
+This reruns the boundary suite; the other four suites retain their separately
+recorded results below. The native title-provider/full-screen slot limits and
+layout-only focus contract are detailed in [host boundaries](host-capabilities.md).
+Switching to a different terminal is verified; selecting an already-visible
+resource does not imply a generic DOM-focus guarantee. The daily profile,
+installed application sources and published v0.0.10 release assets remain unchanged.
+
+### 中文说明
+
+本轮修正导航切换后焦点被入口按钮抢回、标签关闭后的键盘焦点丢失，以及 React 快照
+重复扫描问题；存储刷新保留上次成功统计与原采样时间，等待或失败均明确提示，九种
+语言同步。完整检查通过 **114 个文件、1,057 项测试**，核心类型、构建和包校验均通过。
+
+已安装 Harness 的原生 Web 验收通过 **12 项检查，零页面错误**。真实键盘切换到另一
+终端后直接输入并清空文本，不执行命令；延迟真实存储响应、注入一次 503 后恢复到真实
+接口，并再次逐项比对文件大小。还覆盖两次各 31.5 秒无轮询、重载及 390px 点击与布局。
+截图已目视检查，设置已还原，仅关闭本轮新建标签。动态标题、全屏插槽及再次选择已
+可见资源的 DOM 焦点边界如实记录；其余四套原生验收沿用下方各自结果，未声称本轮重跑。
+
 ## Beta.10 optics, native sidebar/storage and Chat permissions — December 8, 2026
 
 The current source is reviewed through Obsidian Prism **1.0.9-beta.10**, commit

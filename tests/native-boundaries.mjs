@@ -319,12 +319,19 @@ async function run() {
     return details
   }
   const entryCheckbox = (details, identity) => details.locator('li').filter({ has: page.getByText(identity, { exact: true }) }).getByRole('checkbox')
-  async function navigate(id) {
+  async function navigate(id, keyboard = false) {
     await page.locator('[data-prism-native-sidebar-toggle]').click()
     const panel = page.locator('[data-prism-native-sidebar]')
     await panel.waitFor()
     assert.equal(await panel.getAttribute('data-session-id'), selectedSessionId)
-    await panel.locator(`[data-prism-native-tab="${id}"]`).click()
+    if (keyboard) {
+      await page.keyboard.press('Home')
+      const ids = await panel.locator('[data-prism-native-tab]').evaluateAll(rows => rows.map(row => row.getAttribute('data-prism-native-tab')))
+      const index = ids.indexOf(id); assert.ok(index >= 0)
+      for (let step = 0; step < index; step++) await page.keyboard.press('ArrowDown')
+      assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-prism-native-tab')), id)
+      await page.keyboard.press('Enter')
+    } else await panel.locator(`[data-prism-native-tab="${id}"]`).click()
     await panel.waitFor({ state: 'detached' })
     await page.waitForFunction(id => [...document.querySelectorAll('[data-sidebar-right-session]:not([hidden]) [data-dockkit-strip] [role="tab"][aria-selected="true"] [data-sidebar-right-tab]')]
       .some(element => element.getAttribute('data-sidebar-right-tab') === id), id)
@@ -416,16 +423,74 @@ async function run() {
     assert.equal(cachedBody.snapshot.sampledAt, first.snapshot.sampledAt)
     await record('storage-auth-method-privacy-and-cache', { unauthenticated: 401, post: 405, cached: true, noPrivateFields: true })
 
-    const refreshResponse = storageResponse()
-    await dialog.locator('[data-prism-native-storage-refresh]').click()
-    const refreshed = await refreshResponse; assert.equal(refreshed.status(), 200)
+    const storageView = () => dialog.locator('[data-prism-native-storage]').evaluate(element => ({
+      stats: [...element.querySelectorAll('dd')].map(stat => stat.textContent),
+      sampledAt: element.querySelector('time')?.getAttribute('datetime'),
+    }))
+    const manualStorage = url => url.pathname === '/prism-api/storage' && url.searchParams.get('refresh') === '1'
+    const firstView = await storageView()
+    let releaseRefresh
+    const heldRefresh = new Promise(fulfill => { releaseRefresh = fulfill })
+    const holdResponse = async route => {
+      // Delay the real Host response; the successful payload remains native.
+      const response = await route.fetch()
+      await heldRefresh
+      await route.fulfill({ response })
+    }
+    await page.route(manualStorage, holdResponse)
+    let refreshed
+    try {
+      const refreshResponse = storageResponse()
+      await dialog.locator('[data-prism-native-storage-refresh]').click()
+      await dialog.locator('[data-prism-native-storage][aria-busy="true"]').waitFor()
+      await dialog.locator('[data-prism-storage-retained]').waitFor()
+      assert.deepEqual(await storageView(), firstView, 'A delayed refresh must preserve every previous statistic and its sample time')
+      assert.equal(await dialog.locator('[data-prism-native-storage-refresh]').isDisabled(), true)
+      await page.screenshot({ path: join(output, 'storage-refresh-pending.png') })
+      releaseRefresh()
+      refreshed = await refreshResponse
+    } finally {
+      releaseRefresh()
+      await page.unroute(manualStorage, holdResponse)
+    }
+    assert.equal(refreshed.status(), 200)
     const fresh = await refreshed.json(); assert.equal(fresh.cached, false)
+    await dialog.locator('[data-prism-native-storage][aria-busy="false"]').waitFor()
+    await dialog.locator('[data-prism-storage-retained]').waitFor({ state: 'detached' })
+    assert.equal((await storageView()).sampledAt, new Date(fresh.snapshot.sampledAt).toISOString())
     assert.equal(new URL(refreshed.url()).searchParams.get('refresh'), '1')
     const afterRefresh = await diskInventory(); unchanged(after, afterRefresh)
     verifyStorage(fresh, afterRefresh)
     await noStorage(1000, 'One refresh gesture must issue exactly one request')
     assert.equal(storageRequests.length, 2)
-    await record('one-manual-refresh-bypasses-fresh-cache', { uiRequests: storageRequests.slice(), cached: false })
+    await record('one-manual-refresh-bypasses-fresh-cache', { uiRequests: storageRequests.slice(), cached: false, retainedDuringDelay: true })
+
+    const freshView = await storageView()
+    const unavailableResponse = route => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ detail: 'private-error-path-not-for-ui' }) })
+    await page.route(manualStorage, unavailableResponse)
+    try {
+      const failedResponse = storageResponse()
+      await dialog.locator('[data-prism-native-storage-refresh]').click()
+      assert.equal((await failedResponse).status(), 503)
+      await dialog.locator('[data-prism-native-storage][aria-busy="false"]').waitFor()
+      await dialog.locator('[data-prism-native-storage] [role="alert"]').waitFor()
+      assert.deepEqual(await storageView(), freshView, 'A failed refresh must retain the last successful native sample')
+      assert.equal(await dialog.locator('[data-prism-storage-retained]').isVisible(), true)
+      assert.ok(!(await dialog.locator('[data-prism-native-storage]').innerText()).includes('private-error-path-not-for-ui'))
+      await page.screenshot({ path: join(output, 'storage-refresh-failed.png') })
+    } finally { await page.unroute(manualStorage, unavailableResponse) }
+    const retryResponse = storageResponse()
+    await dialog.locator('[data-prism-native-storage-refresh]').click()
+    const retry = await retryResponse; assert.equal(retry.status(), 200)
+    const retried = await retry.json(); assert.equal(retried.cached, false)
+    await dialog.locator('[data-prism-native-storage][aria-busy="false"]').waitFor()
+    assert.equal(await dialog.locator('[data-prism-storage-retained]').count(), 0)
+    assert.equal(await dialog.locator('[data-prism-native-storage] [role="alert"]').count(), 0)
+    assert.equal((await storageView()).sampledAt, new Date(retried.snapshot.sampledAt).toISOString())
+    const afterRetry = await diskInventory(); unchanged(afterRefresh, afterRetry); verifyStorage(retried, afterRetry)
+    await record('storage-failed-refresh-retains-sample-and-native-retry-recovers', {
+      injectedStatus: 503, previousStatsAndTimeRetained: true, privateErrorNotRendered: true, nativeRetry: 200,
+    })
 
     await dialog.locator('[data-prism-tab="appearance"]').click()
     await dialog.locator('[data-prism-native-storage]').waitFor({ state: 'detached' })
@@ -500,13 +565,38 @@ async function run() {
     const hiddenTabs = await trackTabs()
     assert.deepEqual(hiddenTabs.map(tab => tab.id).sort(), beforeHide.map(tab => tab.id).sort(), 'Hiding a launcher must not close any native tab')
     for (const terminal of terminals) assert.equal(hiddenTabs.find(tab => tab.id === terminal.id)?.occurrence, terminal.occurrence)
-    await navigate(terminals[0].id)
+    const navigationTrigger = page.locator('[data-prism-native-sidebar-toggle]')
+    await navigationTrigger.click()
+    const keyboardPanel = page.locator('[data-prism-native-sidebar]'); await keyboardPanel.waitFor()
+    const rowIds = await keyboardPanel.locator('[data-prism-native-tab]').evaluateAll(rows => rows.map(row => row.getAttribute('data-prism-native-tab')))
+    await page.keyboard.press('End')
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-prism-native-tab')), rowIds.at(-1))
+    await page.keyboard.press('ArrowDown')
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-prism-native-tab')), rowIds[0])
+    await page.keyboard.press('Escape')
+    await keyboardPanel.waitFor({ state: 'detached' })
+    assert.equal(await navigationTrigger.evaluate(element => element === element.ownerDocument.activeElement), true)
+    await navigate(terminals[0].id, true)
     await rightSession.locator(`div[data-sidebar-right-tab="${terminals[0].id}"] .xterm:visible`).waitFor()
     const focused = await trackTabs()
     assert.deepEqual(focused.map(tab => tab.id).sort(), beforeHide.map(tab => tab.id).sort(), 'Navigation must focus an existing native tab without opening/closing another')
     assert.equal(focused.find(tab => tab.id === terminals[0].id)?.selected, true)
     assert.equal(focused.find(tab => tab.id === terminals[0].id)?.occurrence, terminals[0].occurrence)
     await record('hide-launcher-preserves-tabs-and-navigation-focuses-existing-occurrence', { tabIds: focused.map(tab => tab.id), focusedId: terminals[0].id })
+
+    await page.waitForFunction(id => {
+      const body = document.querySelector(`[data-sidebar-right-session]:not([hidden]) div[data-sidebar-right-tab="${id}"]`)
+      return body?.contains(document.activeElement) && document.activeElement?.matches('.xterm-helper-textarea')
+    }, terminals[0].id)
+    const marker = 'PRISM_FOCUS_CHECK_WITHOUT_ENTER'
+    await page.keyboard.type(marker)
+    const terminalRows = rightSession.locator(`div[data-sidebar-right-tab="${terminals[0].id}"] .xterm-rows`)
+    await page.waitForFunction(({ id, marker }) => document.querySelector(`div[data-sidebar-right-tab="${id}"] .xterm-rows`)?.textContent?.includes(marker), { id: terminals[0].id, marker })
+    await page.keyboard.press('Escape') // Clear the synthetic shell input; never execute it.
+    await page.waitForFunction(({ id, marker }) => !document.querySelector(`div[data-sidebar-right-tab="${id}"] .xterm-rows`)?.textContent?.includes(marker), { id: terminals[0].id, marker })
+    assert.equal(await terminalRows.isVisible(), true)
+    await record('native-navigation-keyboard-and-terminal-input', { endAndWrap: true, escapeReturnsToTrigger: true,
+      enterSelectsExistingTab: true, nativeTerminalReceivesTyping: true, shellInputClearedWithoutExecution: true })
 
     start = await guide(); details = await management(start)
     assert.equal(await entryCheckbox(details, terminalIdentity).isChecked(), false)

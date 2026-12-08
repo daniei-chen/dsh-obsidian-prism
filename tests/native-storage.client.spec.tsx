@@ -77,6 +77,54 @@ describe('visible, opted-in native storage settings', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
+  it('keeps the last successful values and timestamp visible during slow refresh, then updates them together', async () => {
+    const fetchMock = setup()
+    const view = render(<NativeStorageSettings {...props} />)
+    await screen.findAllByText('1 KiB')
+    const timestamp = view.container.querySelector('time')!.dateTime
+    let finish!: (value: Response) => void
+    fetchMock.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+    const button = screen.getByRole('button', { name: 'Refresh sizes' }) as HTMLButtonElement
+    fireEvent.click(button)
+    expect(button.disabled).toBe(true)
+    expect(view.container.querySelector('[data-prism-storage-bytes]')?.textContent).toBe('1 KiB')
+    expect(view.container.querySelector('time')!.dateTime).toBe(timestamp)
+    expect(screen.getByText('Showing the last successful sample until a refresh succeeds.')).toBeTruthy()
+    const next = payload([{ id: 'grown', bytes: 4096 }])
+    if (!next.ok) throw new Error('fixture')
+    await act(async () => { finish(response({ ...next, snapshot: { ...next.snapshot, sampledAt: next.snapshot.sampledAt + 2000 } })) })
+    expect(view.container.querySelector('[data-prism-storage-bytes]')?.textContent).toBe('4 KiB')
+    expect(view.container.querySelector('time')!.dateTime).not.toBe(timestamp)
+    expect(view.container.querySelector('[data-prism-storage-retained]')).toBeNull()
+    expect(button.disabled).toBe(false)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it.each(['http', 'payload', 'unavailable'] as const)('keeps explicitly marked last-good values after a refresh %s failure and recovers on retry', async kind => {
+    const fetchMock = setup()
+    const view = render(<NativeStorageSettings {...props} />)
+    await screen.findAllByText('1 KiB')
+    const timestamp = view.container.querySelector('time')!.dateTime
+    if (kind === 'http') fetchMock.mockResolvedValueOnce(response({ error: 'private-path' }, 503))
+    else if (kind === 'payload') fetchMock.mockResolvedValueOnce(response({ ok: true, snapshot: { private: 'private-path' } }))
+    else fetchMock.mockResolvedValueOnce(response({ ok: false, reason: 'unavailable' }))
+    fireEvent.click(screen.getByRole('button'))
+    await screen.findByRole('alert')
+    expect(view.container.querySelector('[data-prism-storage-bytes]')?.textContent).toBe('1 KiB')
+    expect(view.container.querySelector('time')!.dateTime).toBe(timestamp)
+    expect(view.container.querySelector('[data-prism-storage-retained]')).not.toBeNull()
+    expect(view.container.textContent).not.toContain('private-path')
+    await waitFor(() => expect((screen.getByRole('button') as HTMLButtonElement).disabled).toBe(false))
+    fetchMock.mockResolvedValueOnce(response(payload([{ id: 'new', bytes: 42 }])))
+    fireEvent.click(screen.getByRole('button'))
+    await screen.findAllByText('42 B')
+    expect(view.container.querySelector('[data-prism-storage-retained]')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    view.rerender(<NativeStorageSettings {...props} visible={false} />)
+    expect(view.container.textContent).toBe('')
+  })
+
   it.each(['disable', 'hide', 'unmount'] as const)('cancels the request on %s and ignores a late response', async kind => {
     let finish!: (response: Response) => void
     const fetchMock = setup()

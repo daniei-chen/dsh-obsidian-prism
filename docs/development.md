@@ -93,8 +93,11 @@ are blocked. Settings and the synthetic draft are restored on exit.
 independent `fs.stat` sizes for the synthetic profile's current JSONL generations,
 without reading logs or headers. It checks off-state requests, authorization,
 GET-only behavior, cache/manual refresh and no background polling beyond the
-30-second TTL. Real native terminal tabs exercise guide hide/restore, unchanged
-tab IDs/resource occurrences, navigation, reload persistence and 390px layout.
+30-second TTL. A delayed real response and an injected HTTP 503 verify that the
+last successful statistics and timestamp remain visible until a real native retry
+succeeds. Real native terminal tabs exercise guide hide/restore, unchanged
+tab IDs/resource occurrences, keyboard navigation, direct terminal typing without
+executing a command, reload persistence and 390px layout.
 Only tabs created by the runner are closed. `--preflight-only` checks bytes and
 the independent file inventory without starting a Host. Run both suites sequentially
 with Studio/chat-tools/host-perf; they never use the everyday profile.

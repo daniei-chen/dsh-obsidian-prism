@@ -58,6 +58,19 @@ function setup() {
 afterEach(() => { cleanup(); document.body.replaceChildren(); vi.restoreAllMocks() })
 
 describe('native open-tab metadata bridge', () => {
+  it('returns the cached snapshot without rescanning native tabs on every React snapshot read', () => {
+    const state = setup()
+    const off = state.bridge.source.subscribe(vi.fn())
+    const current = state.bridge.source.getSnapshot()
+    state.runtime.tabsIn.mockClear()
+    for (let index = 0; index < 20; index++) expect(state.bridge.source.getSnapshot()).toBe(current)
+    expect(state.runtime.tabsIn).not.toHaveBeenCalled()
+    state.bridge.actions.refresh()
+    expect(state.runtime.tabsIn).toHaveBeenCalledTimes(1)
+    expect(state.bridge.source.getSnapshot()).toBe(current)
+    off(); state.bridge.dispose()
+  })
+
   it('subscribes only while read, shares subscriptions, and fences stale session/tab commands', () => {
     const state = setup()
     const listener = vi.fn()
@@ -89,6 +102,21 @@ describe('native open-tab metadata bridge', () => {
     state.bridge.dispose()
     state.bridge.actions.activate('s2', 'native-1')
     expect(state.runtime.focus).toHaveBeenCalledTimes(1)
+  })
+
+  it('resamples when a reader returns after native changes made with no subscribers', () => {
+    const state = setup()
+    const off = state.bridge.source.subscribe(vi.fn())
+    expect(state.bridge.source.getSnapshot().sessionId).toBe('s1')
+    off()
+    state.runtime.mounted.set('s2')
+    state.setNativeActive('native-1')
+    const listener = vi.fn()
+    const returned = state.bridge.source.subscribe(listener)
+    expect(state.bridge.source.getSnapshot()).toMatchObject({ sessionId: 's2', activeTabId: 'native-1' })
+    expect(state.bridge.source.getSnapshot().tabs.map(tab => tab.title)).toEqual(['Other session website'])
+    expect(listener).toHaveBeenCalledTimes(1)
+    returned(); state.bridge.dispose()
   })
 
   it('samples native focus/title-only changes on refresh without polling or inventing an inventory notification', () => {
@@ -124,6 +152,62 @@ describe('native open-tab metadata bridge', () => {
 })
 
 describe('native vertical tab navigation', () => {
+  it('leaves the final focus with the native resource when choosing a tab', () => {
+    const state = setup()
+    const terminal = document.createElement('textarea')
+    document.body.append(terminal)
+    state.runtime.focus.mockImplementation(() => { terminal.focus() })
+    const view = render(<NativeSidebar {...state.props} />)
+    fireEvent.click(view.getByRole('button', { name: 'Open sidebar tabs' }))
+    fireEvent.click(view.getByRole('button', { name: 'Terminal one terminal' }))
+    expect(view.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(terminal)
+    state.bridge.dispose()
+  })
+
+  it('preserves a handled Escape and only returns focus for an unhandled dismissal from its own panel', () => {
+    const state = setup()
+    const view = render(<NativeSidebar {...state.props} />)
+    const trigger = view.getByRole('button', { name: 'Open sidebar tabs' })
+    fireEvent.click(trigger)
+    const row = view.getByRole('button', { name: 'Terminal one terminal' })
+    const handled = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    handled.preventDefault()
+    fireEvent(row, handled)
+    expect(view.queryByRole('dialog')).not.toBeNull()
+    fireEvent.keyDown(row, { key: 'Escape', isComposing: true })
+    expect(view.queryByRole('dialog')).not.toBeNull()
+    fireEvent.keyDown(row, { key: 'Escape' })
+    expect(view.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+    state.bridge.dispose()
+  })
+
+  it('keeps keyboard navigation usable after the focused native tab closes', () => {
+    const state = setup()
+    const view = render(<NativeSidebar {...state.props} />)
+    fireEvent.click(view.getByRole('button', { name: 'Open sidebar tabs' }))
+    expect(document.activeElement).toBe(view.getByRole('button', { name: 'Terminal two terminal' }))
+    act(() => state.runtime.openTabs.set(state.runtime.openTabs.getSnapshot().filter(tab => tab.tabId !== 'native-2')))
+    expect(document.activeElement).toBe(view.getByRole('button', { name: 'Terminal one terminal' }))
+    expect(view.getByRole('dialog').querySelectorAll('[data-prism-native-tab][tabindex="0"]')).toHaveLength(1)
+    state.bridge.dispose()
+  })
+
+  it('keeps an empty navigator reachable when the last native tab closes with its row focused', () => {
+    const state = setup()
+    const view = render(<NativeSidebar {...state.props} />)
+    const trigger = view.getByRole('button', { name: 'Open sidebar tabs' })
+    fireEvent.click(trigger)
+    act(() => state.runtime.openTabs.set([]))
+    expect(document.activeElement).toBe(view.getByRole('dialog'))
+    expect(view.getByRole('status').textContent).toBe('No open tabs in this session.')
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    expect(view.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+    state.bridge.dispose()
+  })
+
   it('shows only current-session records, navigates with native ids, and leaves existing content lifetimes alone', () => {
     const state = setup()
     const body = document.createElement('article')
@@ -143,7 +227,7 @@ describe('native vertical tab navigation', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Terminal one terminal' }))
     expect(state.runtime.focus).toHaveBeenCalledWith('native-1')
     expect(view.queryByRole('dialog')).toBeNull()
-    expect(document.activeElement).toBe(trigger)
+    expect(document.activeElement).not.toBe(trigger)
     expect(document.querySelector('[data-native-owned-body]')).toBe(body)
     expect(state.runtime.close).not.toHaveBeenCalled()
     expect(state.runtime.hide).not.toHaveBeenCalled()

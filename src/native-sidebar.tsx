@@ -1,5 +1,5 @@
 /** Additive navigation for native open tabs. This component never renders or retains their bodies. */
-import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatedIcon } from './theme/client/ui/AnimatedIcon.tsx'
 import {
@@ -54,7 +54,12 @@ export function createNativeSidebarBridge<SessionId extends string, TabId extend
     const tabs = mapNativeSidebarTabs(runtime.openTabs.getSnapshot(), sessionId, sessionId === undefined ? [] : runtime.tabsIn(sessionId))
     const activeTabId = sessionId === undefined ? undefined : runtime.active()?.id
     const next = { sessionId, tabs, activeTabId, expanded: sessionId !== undefined && runtime.isExpanded() }
-    if (!cached || JSON.stringify(next) !== JSON.stringify(cached)) cached = next
+    if (!cached || next.sessionId !== cached.sessionId || next.activeTabId !== cached.activeTabId
+      || next.expanded !== cached.expanded || next.tabs.length !== cached.tabs.length
+      || next.tabs.some((tab, index) => {
+        const previous = cached!.tabs[index]!
+        return tab.id !== previous.id || tab.kind !== previous.kind || tab.contentId !== previous.contentId || tab.title !== previous.title
+      })) cached = next
     return cached
   }
   function refresh() {
@@ -63,7 +68,9 @@ export function createNativeSidebarBridge<SessionId extends string, TabId extend
     if (read() !== before) for (const listener of [...listeners]) listener()
   }
   const source: NativeSidebarObservable<NativeSidebarSnapshot> = {
-    getSnapshot: read,
+    // React can read repeatedly during one render; only source events or explicit
+    // refreshes resample the native inventory and adopted metadata.
+    getSnapshot: () => cached ?? read(),
     subscribe(listener) {
       if (disposed) return () => {}
       listeners.add(listener)
@@ -131,6 +138,7 @@ function NativeSidebarControl({ sidebar, language, actions }: { sidebar: NativeS
   const id = useId()
   const trigger = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
+  const lastFocusedRow = useRef<HTMLButtonElement | null>(null)
   const [open, setOpen] = useState(false)
   const [top, setTop] = useState(56)
   const [focusedId, setFocusedId] = useState<string>()
@@ -149,13 +157,17 @@ function NativeSidebarControl({ sidebar, language, actions }: { sidebar: NativeS
       if (target && !panel.current?.contains(target) && !trigger.current?.contains(target)) setOpen(false)
     }
     function escape(event: globalThis.KeyboardEvent) {
-      if (event.key !== 'Escape') return
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing
+        || !(event.target instanceof Node) || !panel.current?.contains(event.target)) return
       event.preventDefault()
       event.stopPropagation()
       setOpen(false)
-      trigger.current?.focus()
+      trigger.current?.focus({ preventScroll: true })
     }
-    function resize() { setOpen(false) }
+    function resize() {
+      if (panel.current?.contains(doc!.activeElement)) trigger.current?.focus({ preventScroll: true })
+      setOpen(false)
+    }
     doc.addEventListener('pointerdown', outside)
     doc.addEventListener('keydown', escape)
     win.addEventListener('resize', resize)
@@ -166,7 +178,17 @@ function NativeSidebarControl({ sidebar, language, actions }: { sidebar: NativeS
     }
   }, [open])
 
-  function close() { setOpen(false); trigger.current?.focus() }
+  useLayoutEffect(() => {
+    if (!open || !lastFocusedRow.current || lastFocusedRow.current.isConnected) return
+    const doc = panel.current?.ownerDocument
+    if (!doc || doc.activeElement !== doc.body) return
+    // A native tab can close while its navigation row has focus. Repair only
+    // that removed row's focus; other controls and native resources keep theirs.
+    const selected = panel.current?.querySelector<HTMLButtonElement>('[data-prism-native-tab][tabindex="0"]')
+    ;(selected ?? panel.current)?.focus({ preventScroll: true })
+  }, [open, rovingId, sidebar.tabs])
+
+  function dismiss() { setOpen(false); trigger.current?.focus({ preventScroll: true }) }
   function navigate(event: KeyboardEvent<HTMLElement>) {
     const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[data-prism-native-tab]')]
     const index = buttons.indexOf(event.target as HTMLButtonElement)
@@ -197,19 +219,20 @@ function NativeSidebarControl({ sidebar, language, actions }: { sidebar: NativeS
         if (target && !event.currentTarget.contains(target) && !trigger.current?.contains(target)) setOpen(false)
       }}>
       <div className={css.heading}><div><strong>{copy.navigation}</strong><small>{copy.currentSession}</small></div>
-        <button className={css.iconButton} type="button" aria-label={copy.close} onClick={close}>×</button>
+        <button className={css.iconButton} type="button" aria-label={copy.close} onClick={dismiss}>×</button>
       </div>
       <nav className={css.navigation} aria-label={copy.navigation} onKeyDown={navigate}>
         {sidebar.tabs.length ? <ul>{sidebar.tabs.map(tab => <li key={tab.id}>
           <button type="button" data-prism-native-tab={tab.id} aria-current={tab.id === sidebar.activeTabId ? 'page' : undefined}
-            tabIndex={tab.id === rovingId ? 0 : -1} title={tab.title || tab.kind} onFocus={() => { setFocusedId(tab.id) }}
-            onClick={() => { actions.activate(sidebar.sessionId!, tab.id); close() }}>
+            tabIndex={tab.id === rovingId ? 0 : -1} title={tab.title || tab.kind}
+            onFocus={event => { lastFocusedRow.current = event.currentTarget; setFocusedId(tab.id) }}
+            onClick={() => { setOpen(false); actions.activate(sidebar.sessionId!, tab.id) }}>
             <span className={css.tabTitle}>{tab.title || tab.kind}</span>{' '}<small>{tab.kind}</small>
           </button>
         </li>)}</ul> : <p role="status">{copy.noTabs}</p>}
       </nav>
       <button className={css.expansion} type="button" aria-expanded={sidebar.expanded}
-        onClick={() => { actions.toggleExpanded(sidebar.sessionId!); close() }}>{sidebar.expanded ? copy.collapse : copy.expand}</button>
+        onClick={() => { setOpen(false); actions.toggleExpanded(sidebar.sessionId!) }}>{sidebar.expanded ? copy.collapse : copy.expand}</button>
     </div>, trigger.current?.ownerDocument.body ?? document.body)}
   </>
 }
