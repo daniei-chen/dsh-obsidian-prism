@@ -16,9 +16,8 @@ import path from 'node:path'
 import { atomicWriteFileExclusiveSync } from './path-guard.ts'
 import { getSettingsRevision, readSettingsMutationId, rejectSettingsConflict } from './settings-revision.ts'
 import {
-  buildNoThinkingParams,
+  extractProviderAssistantText,
   isKeylessAllowedEndpoint,
-  readResponseTextBounded,
   redactWithKeys,
   type ThoughtProxyService,
 } from './thought-proxy.ts'
@@ -315,11 +314,51 @@ export class PromptSuggesterService {
       lastMutationId: this.lastMutationId,
       enabled: this.config.enabled,
       ttlMinutes: this.config.ttlMinutes,
-      activeProfileId: this.config.activeProfileId,
+      activeProfileId: this.thoughtProxy.resolveProfile(this.config.activeProfileId)?.id ?? '',
+      bindingStatus: this.thoughtProxy.resolveProfile(this.config.activeProfileId) ? 'ready' : (this.config.enabled ? 'PAUSED_NEEDS_PROFILE' : 'off'),
       modelsByProfile: { ...this.config.modelsByProfile },
-      profiles: thoughtPub.profiles,
+      profiles: Array.isArray(thoughtPub.profiles)
+        ? (thoughtPub.profiles as Array<{ enabled?: boolean }>).filter(profile => profile.enabled !== false)
+        : [],
       cacheSize: this.cache.size,
     }
+  }
+
+  /** Capture a reversible profile-binding snapshot for the gateway's short undo window. */
+  captureProfileLifecycleState(): { config: SuggesterConfig; revision: string } {
+    return { config: { ...this.config, modelsByProfile: { ...this.config.modelsByProfile } }, revision: getSettingsRevision(this.config) }
+  }
+
+  /** Rebind a removed profile and reconcile a model override that only mirrored its old default. */
+  reconcileProfileLifecycle(change: {
+    profileId: string
+    fallbackProfileId: string
+    deleted: boolean
+    disabled?: boolean
+    previousModel?: string
+  }): Record<string, unknown> {
+    const next: SuggesterConfig = { ...this.config, modelsByProfile: { ...this.config.modelsByProfile } }
+    const oldModel = change.previousModel ?? ''
+    if (Object.hasOwn(next.modelsByProfile, change.profileId)
+      && (change.deleted || (oldModel !== '' && next.modelsByProfile[change.profileId] === oldModel))) {
+      Reflect.deleteProperty(next.modelsByProfile, change.profileId)
+    }
+    if (next.activeProfileId === change.profileId && (change.deleted || change.disabled === true)) {
+      next.activeProfileId = change.fallbackProfileId
+    }
+    this.saveConfig(next, undefined)
+    this.cache.clear()
+    return this.getPublicState()
+  }
+
+  /** Restore a prior binding only while no newer settings write has changed this service. */
+  restoreProfileLifecycleState(
+    snapshot: { config: SuggesterConfig; revision: string }, expectedCurrentRevision: string,
+  ): boolean {
+    if (getSettingsRevision(this.config) !== expectedCurrentRevision) return false
+    this.saveConfig({ ...snapshot.config, modelsByProfile: { ...snapshot.config.modelsByProfile } }, undefined)
+    this.cache.clear()
+    return true
   }
 
   /**
@@ -442,42 +481,19 @@ export class PromptSuggesterService {
         content: `[SAMPLING_INSTRUCTION] Predict one short next user prompt (2..120 chars) in ${lang}, or reply NOTHING.`,
       })
 
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      }
-      if (profile.apiKey !== '') headers.Authorization = `Bearer ${profile.apiKey}`
-
-      const bodyObj: Record<string, unknown> = {
-        model,
-        stream: false,
+      const response = await this.thoughtProxy.requestChat(profile.id, model, messages, {
         temperature: payload.forceRefresh === true ? 0.4 : 0.2,
-        max_tokens: 160,
-        messages,
-        ...buildNoThinkingParams(model, profile.baseUrl),
-      }
-      const res = await this.thoughtProxy.requestOutbound(`${profile.baseUrl}/chat/completions`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(bodyObj),
-        signal: operationSignal,
-      })
-      if (!res.ok) {
-        const snippet = await readResponseTextBounded(res, 8192, operationSignal).catch((err: unknown) => {
-          if (operationSignal.aborted || (err instanceof Error && err.name === 'AbortError')) throw err
-          return ''
-        })
+        maxTokens: 160,
+      }, operationSignal)
+      if (response.ok !== true) {
         operationSignal.throwIfAborted()
         return {
           ok: false,
           reason: 'upstream-error',
-          error: redactWithKeys(`HTTP ${String(res.status)}: ${snippet.slice(0, 160)}`, secretKeys),
+          error: redactWithKeys(typeof response.error === 'string' ? response.error.slice(0, 180) : 'Provider request failed', secretKeys),
         }
       }
-      const rawBody = await readResponseTextBounded(res, 256 * 1024, operationSignal)
-      operationSignal.throwIfAborted()
-      const parsed = JSON.parse(rawBody) as { choices?: Array<{ message?: { content?: string }; text?: string }> }
-      const rawContent = parsed.choices?.[0]?.message?.content ?? parsed.choices?.[0]?.text ?? ''
+      const rawContent = extractProviderAssistantText(response.body, profile.protocol)
       if (/^\s*(?:NOTHING|NONE|NULL)\s*\.?\s*$/i.test(rawContent)) {
         return { ok: false, reason: 'no-clear-step' }
       }

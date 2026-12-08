@@ -198,7 +198,7 @@
       var mOpts = hostCtx && Array.isArray(hostCtx.modelOptions) ? hostCtx.modelOptions : [];
       var eIdx = hostCtx ? hostCtx.effortIndex : null;
       var hasOpts = mOpts.length > 0 || (eIdx instanceof Map && eIdx.size > 0);
-      var lang = vw.resolveLocale(doc, rt);
+      var lang = isFn(br.readLocale) ? br.readLocale(doc, rt) : vw.resolveLocale(doc, rt);
       var mEl = hasOpts ? cat.matchGoogleElementModels(mOpts, eIdx) : [];
       fullEls = mEl.slice(); fullByZ = mEl.byZ || new Map();
       var mAux = hasOpts ? cat.matchHostAuxModels(mOpts, eIdx, hostCtx && hostCtx.orchestratorPlanners, { zh: lang === 'zh-CN' || lang === 'zh-TW' }) : [];
@@ -252,7 +252,7 @@
     function syncView() {
       if (!view || dead) return;
       view.sync({
-        lang: vw.resolveLocale(doc, rt), profile: sty.resolvePrismThemeProfile(doc, rt), motionTier: curMotionTier(),
+        lang: isFn(br.readLocale) ? br.readLocale(doc, rt) : vw.resolveLocale(doc, rt), profile: sty.resolvePrismThemeProfile(doc, rt), motionTier: curMotionTier(),
         availableByZ: availByZ, fullAvailableByZ: fullByZ, effectiveAuxAll: effAux,
         orchLatched: orchOn, selectedZ: selZ, selectedAuxIndex: selAux, hoveredZ: hovZ, hoveredAuxIndex: hovAux,
         telemetry: telemetry, compactTier: cachedW < XS_W ? 'xs' : cachedW < NARROW_W ? 'narrow' : 'wide', shortViewport: cachedH < SHORT_VP_H,

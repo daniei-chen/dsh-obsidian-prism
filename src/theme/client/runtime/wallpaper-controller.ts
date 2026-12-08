@@ -8,12 +8,15 @@
 
 import { buildPrismApiUrl, callPrismApi, getPrismBootFlags } from './prism-api.ts'
 import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
+import { normalizeWallpaperOptics, WALLPAPER_OPTICS_DEFAULTS, type WallpaperOptics } from '../../shared/wallpaper-optics.ts'
+import { WallpaperOpticsController } from './wallpaper-optics.ts'
+import '../styles/wallpaper-optics.css'
 
 /** Object-fit sizing strategy for background wallpapers. */
 export type WallpaperFit = 'cover' | 'contain'
 
 /** Configuration options for {@link WallpaperController}. */
-export interface WallpaperControllerConfig {
+export interface WallpaperControllerConfig extends Partial<WallpaperOptics> {
   enabled: boolean
   mediaPath?: string | undefined
   mediaKind?: 'image' | 'video' | undefined
@@ -45,6 +48,8 @@ export class WallpaperController {
   private pauseOnBlur = true
   private readonly doc: Document
   private readonly win: Window
+  private optics: WallpaperOptics = { ...WALLPAPER_OPTICS_DEFAULTS }
+  private readonly optical: WallpaperOpticsController
   private attached = false
   private rootEl: HTMLDivElement | null = null
   private videoEl: HTMLVideoElement | null = null
@@ -77,6 +82,7 @@ export class WallpaperController {
   constructor(config: WallpaperControllerConfig) {
     this.doc = config.doc ?? document
     this.win = config.win ?? window
+    this.optical = new WallpaperOpticsController(this.doc, this.win)
     this.observeDom = config.observeDom ?? createPrismDomObserver(this.doc).subscribe
     this.configure(config)
   }
@@ -86,7 +92,8 @@ export class WallpaperController {
    * @param config - Partial configuration update.
    */
   configure(config: Partial<WallpaperControllerConfig>): void {
-    const source = `${this.mediaKind}:${this.mediaPath}`
+    const source = `${this.optics.source}:${this.optics.builtinId}:${this.mediaKind}:${this.mediaPath}`
+    this.optics = normalizeWallpaperOptics(config, this.optics)
     this.bootRequest?.abort()
     this.bootRequest = null
     if (typeof config.mediaPath === 'string') {
@@ -118,13 +125,13 @@ export class WallpaperController {
       this.enabled = config.enabled
     }
 
-    if (!this.enabled || !this.mediaPath) {
+    if (!this.enabled || this.optics.source === 'local' && !this.mediaPath) {
       this.destroy()
       return
     }
 
     this.attach()
-    if (`${this.mediaKind}:${this.mediaPath}` === source && (this.imageEl || this.videoEl || this.mediaRequest)) {
+    if (`${this.optics.source}:${this.optics.builtinId}:${this.mediaKind}:${this.mediaPath}` === source && (this.imageEl || this.videoEl || this.mediaRequest || this.optical.activeBuiltin)) {
       this.syncPresentation()
       if (!this.pauseOnBlur || (this.doc.visibilityState !== 'hidden' && this.doc.hasFocus())) this.resumeVideo()
       else this.onBlurOrHidden()
@@ -134,13 +141,14 @@ export class WallpaperController {
   private syncPresentation(): void {
     const root = this.rootEl
     if (!root) return
+    this.optical.configure(root, this.optics, this.opacity, this.imageEl ?? this.videoEl ?? undefined)
     if (this.convOverlay === null) this.doc.documentElement.style.removeProperty('--ag-prism-wp-conv-scrim')
     else this.doc.documentElement.style.setProperty('--ag-prism-wp-conv-scrim', `${Math.round(this.convOverlay * 100)}%`)
     root.style.setProperty('--ag-wp-opacity', String(this.opacity))
     root.style.setProperty('--ag-wp-blur', `${this.blurPx}px`)
     root.style.setProperty('--ag-wp-dim', String(this.dimOpacity))
     root.style.setProperty('--ag-wp-fit', this.fit)
-    const media = this.imageEl ?? this.videoEl
+    const media = this.imageEl ?? this.videoEl ?? root.querySelector('canvas')
     if (media) {
       media.style.opacity = String(this.opacity)
       media.style.filter = this.blurPx > 0 ? `blur(${this.blurPx}px)` : 'none'
@@ -157,7 +165,7 @@ export class WallpaperController {
     const request = new AbortController()
     this.bootRequest = request
     try {
-      const state = await callPrismApi<{
+      const state = await callPrismApi<Partial<WallpaperOptics> & {
         enabled?: boolean
         mediaPath?: string
         mediaType?: 'image' | 'video' | ''
@@ -176,9 +184,10 @@ export class WallpaperController {
         doc: this.doc,
       })
       if (request.signal.aborted || this.bootRequest !== request) return
-      if (state.enabled && state.mediaPath) {
+      if (state.enabled && (state.source === 'builtin' || state.mediaPath)) {
         const nextKind = state.mediaKind ?? (state.mediaType === 'video' ? 'video' : state.mediaType === 'image' ? 'image' : undefined)
         const cfg: Partial<WallpaperControllerConfig> = {
+          ...normalizeWallpaperOptics(state),
           enabled: true,
           mediaPath: state.mediaPath,
         }
@@ -206,13 +215,14 @@ export class WallpaperController {
     this.win.addEventListener('focus', this.onFocusOrVisible)
     this.doc.addEventListener('visibilitychange', this.onFocusOrVisible)
     this.observation = this.observeDom([
+      { target: this.doc.documentElement, options: { attributes: true, attributeFilter: ['data-ag-cs-theme', 'data-ag-cs-motion', 'data-ag-cs-motion-level', 'data-ag-cs-perf-mode'] } },
       { target: this.doc.body, options: {
         attributes: true,
         subtree: true,
         childList: true,
         attributeFilter: ['data-has-browser-hole', 'data-browser-hole'],
       } },
-    ], () => { this.syncBrowserHoleState() })
+    ], () => { this.syncBrowserHoleState(); this.syncPresentation(); this.onFocusOrVisible() })
     this.attached = true
   }
 
@@ -260,11 +270,22 @@ export class WallpaperController {
 
     this.syncBrowserHoleState()
 
+    if (this.optics.source === 'local' && this.optical.activeBuiltin) this.optical.release()
+
     const streamUrl = buildPrismApiUrl(
       `/prism-api/wallpaper/media?path=${encodeURIComponent(this.mediaPath)}`,
       true,
       this.doc,
     )
+
+    if (this.optics.source === 'builtin') {
+      this.releaseMediaElements()
+      this.optical.mountBuiltin(root)
+      this.syncPresentation()
+      if (this.pauseOnBlur && (this.doc.visibilityState === 'hidden' || !this.doc.hasFocus())) this.pauseVideo()
+      else this.resumeVideo()
+      return
+    }
 
     if (this.mediaKind === 'image') {
       const request = new AbortController()
@@ -329,6 +350,7 @@ export class WallpaperController {
     img.alt = ''
     img.decoding = 'async'
     img.src = src
+    img.onload = () => { this.optical.sample(img) }
     img.style.objectFit = this.fit
     img.style.opacity = String(this.opacity)
     img.style.filter = this.blurPx > 0 ? `blur(${this.blurPx}px)` : 'none'
@@ -352,6 +374,7 @@ export class WallpaperController {
     video.autoplay = true
     video.preload = 'metadata'
     video.src = src
+    video.onloadeddata = () => { this.optical.sample(video) }
     video.style.objectFit = this.fit
     video.style.opacity = String(this.opacity)
     video.style.filter = this.blurPx > 0 ? `blur(${this.blurPx}px)` : 'none'
@@ -372,6 +395,7 @@ export class WallpaperController {
   }
 
   private pauseVideo(): void {
+    this.optical.pause(true)
     if (this.videoEl) {
       this.videoEl.pause()
     }
@@ -379,6 +403,7 @@ export class WallpaperController {
   }
 
   private resumeVideo(): void {
+    this.optical.pause(this.doc.hidden || this.doc.documentElement.getAttribute('data-ag-prism-wallpaper-hole') === 'true')
     this.rootEl?.removeAttribute('data-paused')
     if (this.videoEl) {
       void Promise.resolve(this.videoEl.play()).catch(() => undefined)
@@ -398,7 +423,9 @@ export class WallpaperController {
   }
 
   private releaseMediaElements(): void {
+    this.optical.release()
     if (this.videoEl) {
+      this.videoEl.onloadeddata = null
       this.videoEl.pause()
       this.videoEl.removeAttribute('src')
       try {
@@ -410,6 +437,7 @@ export class WallpaperController {
       this.videoEl = null
     }
     if (this.imageEl) {
+      this.imageEl.onload = null
       this.imageEl.removeAttribute('src')
       this.imageEl.remove()
       this.imageEl = null

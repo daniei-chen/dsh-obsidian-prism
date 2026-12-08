@@ -290,6 +290,7 @@
       var hostBridge = opts.hostBridge || resolveHostBridgeModule(root) || defaultHostBridge;
       var orchLiveBadge = resolveSiblingModule(root, ['__agPeriodicOrchLiveBadge'], './orch-live-badge.cjs');
       var bentoUi = resolveBentoUiModule(root) || defaultBentoUi;
+      var periodicI18n = resolveSiblingModule(root, ['__agPeriodicI18n9Loc'], './periodic-i18n-9loc.cjs');
 
       var ROOT_ID = bentoUi.ROOT_ID || 'ag-prism-periodic-picker-root';
       var ROOT_MARKER_ATTR = bentoUi.ROOT_MARKER_ATTR || 'data-ag-prism-periodic-picker';
@@ -1895,14 +1896,28 @@
       }
 
       function resolveCurrentLang() {
+        if (typeof hostBridge.readLocale === 'function') {
+          var nativeLocale = hostBridge.readLocale(doc, root);
+          if (typeof nativeLocale === 'string' && nativeLocale) return nativeLocale;
+        }
         if (typeof bentoUi.resolveLocale === 'function') return bentoUi.resolveLocale(doc, root);
         return bentoUi.isZhLocale(doc, root) ? 'zh-CN' : 'en';
+      }
+
+      function resolveDetailLocalePack(langCode) {
+        if (!periodicI18n || typeof periodicI18n.getPack !== 'function') return null;
+        var normalized = typeof bentoUi.normalizePeriodicLang === 'function'
+          ? bentoUi.normalizePeriodicLang(langCode)
+          : langCode;
+        try { return periodicI18n.getPack(normalized || langCode) || null; }
+        catch (e) { return null; }
       }
 
       function buildCurrentDeckPayload(langOrZh) {
         var langCode = typeof langOrZh === 'string' ? langOrZh : (langOrZh ? 'zh-CN' : 'en');
         var zh = langCode === 'zh-CN' || langCode === 'zh-TW';
         var pk = getPpI18nPack(langCode);
+        var detailPack = resolveDetailLocalePack(langCode);
         var currentSessionOpt = activeHostCtx && activeHostCtx.selectedModel;
         var currentParsed = catalog.parseElementModelLabel(currentSessionOpt);
         var sessionBanner = null;
@@ -2019,7 +2034,11 @@
             : pk.active;
 
           var auxSingle = auxLevelsOut.length <= 1;
-          var auxMicroTags = zh ? inspectAuxSlot.scenesZh : inspectAuxSlot.scenesEn;
+          var localizedAuxTag = detailPack && detailPack.auxTag && detailPack.auxTag[inspectAuxSlot.id];
+          var localizedAuxScenes = detailPack && detailPack.auxScenes && detailPack.auxScenes[inspectAuxSlot.id];
+          var auxMicroTags = Array.isArray(localizedAuxScenes)
+            ? localizedAuxScenes
+            : zh ? inspectAuxSlot.scenesZh : inspectAuxSlot.scenesEn;
           var auxOptRef = inspectAuxSlot.defaultOption || null;
           for (var aoi = 0; aoi < auxLevelsOut.length; aoi += 1) {
             if (auxLevelsOut[aoi] && auxLevelsOut[aoi].active && auxLevelsOut[aoi].option) {
@@ -2048,7 +2067,7 @@
               microTags: Array.isArray(auxMicroTags) ? auxMicroTags.slice(0, 3) : [],
               tagline: isNonPlannerAuxLocked
                 ? pk.notInOrch
-                : (zh ? inspectAuxSlot.taglineZh : inspectAuxSlot.taglineEn),
+                : localizedAuxTag || (zh ? inspectAuxSlot.taglineZh : inspectAuxSlot.taglineEn),
               scores: auxHasBench ? auxBench.ratios : null,
               benchRows: auxRowsWithDelta,
               compactText: auxBench ? auxBench.compactText : '',
@@ -2094,7 +2113,7 @@
               mass: '512K',
               title: auxDisplayTitle,
               chemLabel: inspectAuxSlot.badgeCode + ' · ' + inspectAuxSlot.title,
-              subtitle: zh ? inspectAuxSlot.taglineZh : inspectAuxSlot.taglineEn,
+              subtitle: localizedAuxTag || (zh ? inspectAuxSlot.taglineZh : inspectAuxSlot.taglineEn),
               sessionBanner: sessionBanner,
               blindFlash: Boolean(blindFlashBannerText && !isHoverPreview),
               blindFlashBanner: !isHoverPreview ? blindFlashBannerText : '',
@@ -2119,12 +2138,19 @@
         var fullElemEntry = fullAvailableByZ.get(inspectZ) || null;
         var groupInfo = GROUP_META[slot.group] || GROUP_META.transition || { zh: '', en: '' };
         var elProf = ELEMENT_SPEC_PROFILES[slot.z] || ELEMENT_SPEC_PROFILES.fallback;
+        var detailElementKey = detailPack && detailPack.elTag && detailPack.elTag[slot.z]
+          ? slot.z
+          : 'fallback';
+        var localizedGroup = detailPack && detailPack.groups && detailPack.groups[slot.group];
+        var localizedLore = detailPack && detailPack.elLore && detailPack.elLore[slot.z];
+        var localizedTagline = detailPack && detailPack.elTag && detailPack.elTag[detailElementKey];
+        var localizedScenes = detailPack && detailPack.elScenes && detailPack.elScenes[detailElementKey];
 
         if (availEntry) {
           var lore = ELEMENT_LORE[slot.z];
-          var subtitle = lore
+          var subtitle = localizedLore || (lore
             ? (zh ? lore.zh : lore.en)
-            : pk.grpPre + slot.col + pk.grpSuf + ' · ' + (zh ? groupInfo.zh : groupInfo.en) + ' · ' + pk.elemSeriesSuf;
+            : pk.grpPre + slot.col + pk.grpSuf + ' · ' + (localizedGroup || (zh ? groupInfo.zh : groupInfo.en)) + ' · ' + pk.elemSeriesSuf);
 
           var activeEff = selectedZ === slot.z ? activeEffortByZ.get(slot.z) || '' : '';
           if (!activeEff) {
@@ -2156,7 +2182,7 @@
           var elemCardBadge = isOrchElemPlanner
             ? 'ORCH · ' + slot.numLabel + ' ' + slot.symbol + ' · +1H'
             : slot.numLabel + ' ' + slot.symbol + ' · ' + elProf.roleTag;
-          var elMicroTags = zh ? elProf.scenesZh : elProf.scenesEn;
+          var elMicroTags = Array.isArray(localizedScenes) ? localizedScenes : (zh ? elProf.scenesZh : elProf.scenesEn);
 
           return {
             inspectKind: 'element',
@@ -2180,7 +2206,7 @@
               title: elemDisplayTitle,
               shortTag: slot.numLabel + slot.symbol,
               microTags: Array.isArray(elMicroTags) ? elMicroTags.slice(0, 3) : [],
-              tagline: zh ? elProf.taglineZh : elProf.taglineEn,
+              tagline: localizedTagline || (zh ? elProf.taglineZh : elProf.taglineEn),
               scores: elHasBench ? elBench.ratios : null,
               benchRows: elemRowsWithDelta,
               compactText: elBench ? elBench.compactText : '',
@@ -2195,7 +2221,7 @@
               isAvailable: true,
               levels: levelsOut,
               activeEffort: activeEff,
-              activeEffortLabel: EFFORT_LABELS[activeEff] || activeEff || pk.effDefault,
+              activeEffortLabel: (detailPack && detailPack.eff && detailPack.eff[activeEff]) || EFFORT_LABELS[activeEff] || activeEff || pk.effDefault,
               tierNote: formatAntigravTierNote(activeEff, true, levelsOut.length <= 1, langCode, isOrchElemPlanner),
               switchSpec: formatSwitchSpecText(activeEff, zh ? elProf.switchSpecZh : elProf.switchSpecEn, true, levelsOut.length <= 1),
               litDots: resolveEffortLitDots(activeEff, true),
@@ -2284,7 +2310,7 @@
               mass: slot.mass,
               title: fullElemEntry.baseName,
               chemLabel: slot.numLabel + ' ' + slot.symbol + ' · ' + (fullElemEntry.name || slot.name),
-              subtitle: zh ? elProf.taglineZh : elProf.taglineEn,
+              subtitle: localizedTagline || (zh ? elProf.taglineZh : elProf.taglineEn),
               sessionBanner: sessionBanner,
               blindFlash: false,
               blindFlashBanner: '',
@@ -2323,7 +2349,7 @@
             title: slot.numLabel + ' ' + slot.symbol + ' · ' + slot.name,
             shortTag: slot.numLabel + slot.symbol,
             microTags: [pk.grpPre + slot.col + pk.grpSuf, slot.mass + ' u', 'STANDBY'],
-            tagline: pk.grpPre + slot.col + pk.grpSuf + ' · ' + (zh ? groupInfo.zh : groupInfo.en) + ' · ' + pk.blindDescSuf,
+            tagline: pk.grpPre + slot.col + pk.grpSuf + ' · ' + (localizedGroup || (zh ? groupInfo.zh : groupInfo.en)) + ' · ' + pk.blindDescSuf,
             scores: null,
             benchRows: [],
             compactText: blindBench ? blindBench.compactText : '',
@@ -2359,7 +2385,8 @@
               ? slot.numLabel + ' ' + slot.symbol + ' · ' + slot.name
               : slot.numLabel + ' ' + slot.symbol + ' · ' + slot.name + ' — Standby',
             chemLabel: zh ? slot.zh : slot.name,
-            subtitle: pk.grpPre + slot.col + pk.grpSuf + ' · ' + (zh ? groupInfo.zh : groupInfo.en) + ' · ' + slot.mass + ' u · ' + pk.blindSubSuf,
+            subtitle: (localizedLore || (pk.grpPre + slot.col + pk.grpSuf + ' · ' + (localizedGroup || (zh ? groupInfo.zh : groupInfo.en)))) +
+              ' · ' + slot.mass + ' u · ' + pk.blindSubSuf,
             sessionBanner: sessionBanner,
             isAvailable: false,
             unreleasedText: unrelText,

@@ -143,7 +143,7 @@ export function RuntimeSettings({ settings, locale, setField, nativeHost = false
     </button>)}</div>
   </div>)}{settings.contextGuard === 'on' && <div className={css.row}>
     <label className={css.rowTitle} htmlFor="prism-compact-threshold">{locale.startsWith('zh') ? '自动压缩阈值' : 'Auto-compact threshold'}</label>
-    <select id="prism-compact-threshold" className={css.select} data-prism-compact-threshold="" value={settings.compactThreshold}
+    <select id="prism-compact-threshold" className={css.select} data-prism-compact-threshold="" data-prism-setting="compactThreshold" data-prism-setting-value={settings.compactThreshold} value={settings.compactThreshold}
       onChange={event => setField('compactThreshold', event.target.value as PrismSettings['compactThreshold'])}>
       {(['off','75','80','85','90'] as const).map(value => <option key={value} value={value}>{value === 'off' ? translatePrism(locale, 'offLabel') : value + '%'}</option>)}
     </select></div>}</>

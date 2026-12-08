@@ -1,12 +1,15 @@
 /** Additive navigation for native open tabs. This component never renders or retains their bodies. */
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
+import { createNativeTerminalTitles, type NativeTerminalTitleSource } from './native-terminal-titles.ts'
 import { AnimatedIcon } from './theme/client/ui/AnimatedIcon.tsx'
 import {
   mapNativeSidebarTabs, nativeSidebarCopy, normalizeNativeSidebarPreferences,
   type NativeSidebarOpenTab, type NativeSidebarPreferences, type NativeSidebarTabRecord,
 } from './theme/shared/native-sidebar.ts'
 import css from './native-sidebar.module.css'
+
+export type { NativeTerminalTitleSource } from './native-terminal-titles.ts'
 
 export interface NativeSidebarObservable<T> {
   getSnapshot(): T
@@ -41,19 +44,28 @@ export interface NativeSidebarRuntime<SessionId extends string, TabId extends st
 
 /**
  * Public metadata bridge. Subscriptions are shared and released with the last reader.
- * External focus/title changes are sampled on refresh, not advertised as a live layout subscription.
+ * External layout/adopted-title changes are sampled on refresh. Optional terminal
+ * titles come from the public roster, not from native bodies or browser stores.
  */
-export function createNativeSidebarBridge<SessionId extends string, TabId extends string>(runtime: NativeSidebarRuntime<SessionId, TabId>) {
+export function createNativeSidebarBridge<SessionId extends string, TabId extends string>(
+  runtime: NativeSidebarRuntime<SessionId, TabId>, terminalSource?: NativeTerminalTitleSource<SessionId>,
+) {
   const listeners = new Set<() => void>()
   let unsubscribers: Array<() => void> = []
   let disposed = false
   let cached: NativeSidebarSnapshot | undefined
+  let currentTerminalSource = terminalSource
+  let terminalTitles = terminalSource && createNativeTerminalTitles(terminalSource, runtime.mounted, refresh)
   function read(): NativeSidebarSnapshot {
     if (disposed && cached) return cached
     const sessionId = runtime.mounted.getSnapshot()
     const tabs = mapNativeSidebarTabs(runtime.openTabs.getSnapshot(), sessionId, sessionId === undefined ? [] : runtime.tabsIn(sessionId))
+      .map(tab => {
+        const title = sessionId !== undefined && tab.kind === 'terminal' ? terminalTitles?.title(sessionId, tab.contentId) : undefined
+        return Object.freeze(title === undefined || title === tab.title ? { ...tab } : { ...tab, title })
+      })
     const activeTabId = sessionId === undefined ? undefined : runtime.active()?.id
-    const next = { sessionId, tabs, activeTabId, expanded: sessionId !== undefined && runtime.isExpanded() }
+    const next = Object.freeze({ sessionId, tabs: Object.freeze(tabs), activeTabId, expanded: sessionId !== undefined && runtime.isExpanded() })
     if (!cached || next.sessionId !== cached.sessionId || next.activeTabId !== cached.activeTabId
       || next.expanded !== cached.expanded || next.tabs.length !== cached.tabs.length
       || next.tabs.some((tab, index) => {
@@ -65,6 +77,7 @@ export function createNativeSidebarBridge<SessionId extends string, TabId extend
   function refresh() {
     if (disposed) return
     const before = cached
+    terminalTitles?.sync()
     if (read() !== before) for (const listener of [...listeners]) listener()
   }
   const source: NativeSidebarObservable<NativeSidebarSnapshot> = {
@@ -73,12 +86,20 @@ export function createNativeSidebarBridge<SessionId extends string, TabId extend
     getSnapshot: () => cached ?? read(),
     subscribe(listener) {
       if (disposed) return () => {}
-      listeners.add(listener)
-      if (listeners.size === 1) unsubscribers = [runtime.openTabs.subscribe(refresh), runtime.mounted.subscribe(refresh)]
+      const notify = () => listener()
+      listeners.add(notify)
+      if (listeners.size === 1) {
+        unsubscribers = [runtime.openTabs.subscribe(refresh), runtime.mounted.subscribe(refresh)]
+        terminalTitles?.start()
+      }
       refresh()
       return () => {
-        listeners.delete(listener)
-        if (!listeners.size) for (const unsubscribe of unsubscribers.splice(0)) unsubscribe()
+        if (!listeners.delete(notify)) return
+        if (!listeners.size) {
+          for (const unsubscribe of unsubscribers.splice(0)) unsubscribe()
+          terminalTitles?.stop()
+          if (terminalTitles) cached = undefined
+        }
       }
     },
   }
@@ -102,7 +123,16 @@ export function createNativeSidebarBridge<SessionId extends string, TabId extend
       refresh()
     },
   }
-  return { source, actions, dispose() {
+  function setTerminalSource(next: NativeTerminalTitleSource<SessionId> | undefined): void {
+    if (disposed || currentTerminalSource === next) return
+    terminalTitles?.stop()
+    currentTerminalSource = next
+    terminalTitles = next ? createNativeTerminalTitles(next, runtime.mounted, refresh) : undefined
+    if (listeners.size) terminalTitles?.start()
+    refresh()
+  }
+  return { source, actions, setTerminalSource, dispose() {
+    terminalTitles?.stop()
     read()
     disposed = true
     for (const unsubscribe of unsubscribers.splice(0)) unsubscribe()
@@ -157,7 +187,7 @@ function NativeSidebarControl({ sidebar, language, actions }: { sidebar: NativeS
       if (target && !panel.current?.contains(target) && !trigger.current?.contains(target)) setOpen(false)
     }
     function escape(event: globalThis.KeyboardEvent) {
-      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.keyCode === 229
         || !(event.target instanceof Node) || !panel.current?.contains(event.target)) return
       event.preventDefault()
       event.stopPropagation()
@@ -190,6 +220,8 @@ function NativeSidebarControl({ sidebar, language, actions }: { sidebar: NativeS
 
   function dismiss() { setOpen(false); trigger.current?.focus({ preventScroll: true }) }
   function navigate(event: KeyboardEvent<HTMLElement>) {
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229
+      || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
     const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[data-prism-native-tab]')]
     const index = buttons.indexOf(event.target as HTMLButtonElement)
     if (index < 0 || !['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return
@@ -232,7 +264,7 @@ function NativeSidebarControl({ sidebar, language, actions }: { sidebar: NativeS
         </li>)}</ul> : <p role="status">{copy.noTabs}</p>}
       </nav>
       <button className={css.expansion} type="button" aria-expanded={sidebar.expanded}
-        onClick={() => { setOpen(false); actions.toggleExpanded(sidebar.sessionId!) }}>{sidebar.expanded ? copy.collapse : copy.expand}</button>
+        onClick={() => { dismiss(); actions.toggleExpanded(sidebar.sessionId!) }}>{sidebar.expanded ? copy.collapse : copy.expand}</button>
     </div>, trigger.current?.ownerDocument.body ?? document.body)}
   </>
 }

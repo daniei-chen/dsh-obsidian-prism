@@ -37,7 +37,7 @@ describe('native browser start page', () => {
   it('opens actual native tools and a submitted URL in the current guide position', () => {
     const openTab = vi.fn()
     const entries = ['侧边聊天', '终端', '浏览器', '文件'].map((title, index) => ({ id: `${index}`, kind: ['chat', 'terminal', 'browser', 'files'][index]!, providerId: `${index}`, title: () => title }))
-    const ui = render(<NativeGuide useTabInfo={() => ({ tab: { actions: { openTab } } })} useGuideEntries={select => select(entries)} useLanguage={select => select('zh-CN')} />)
+    const ui = render(<NativeGuide useTabInfo={() => ({ tab: { actions: { openTab, close: vi.fn() } } })} useGuideEntries={select => select(entries)} useLanguage={select => select('zh-CN')} />)
     fireEvent.click(ui.getByRole('button', { name: '终端' }))
     expect(openTab).toHaveBeenLastCalledWith('terminal', { replaceTab: true })
     const input = ui.getByRole('textbox')
@@ -56,12 +56,27 @@ describe('native browser start page', () => {
   })
 
   it('uses the default browser when the host does not provide a browser tab', () => {
-    const openTab = vi.fn(), openExternal = vi.fn()
-    const ui = render(<NativeGuide useTabInfo={() => ({ tab: { actions: { openTab } } })} useGuideEntries={select => select([])} useLanguage={select => select('zh-CN')} canBrowse={() => false} openExternal={openExternal} />)
+    const openTab = vi.fn(), openExternal = vi.fn(), close = vi.fn()
+    const ui = render(<NativeGuide useTabInfo={() => ({ tab: { actions: { openTab, close } } })} useGuideEntries={select => select([])} useLanguage={select => select('zh-CN')} canBrowse={() => false} openExternal={openExternal} />)
     fireEvent.change(ui.getByRole('textbox'), { target: { value: 'https://example.test/docs' } })
     fireEvent.click(ui.getByRole('button', { name: /在默认浏览器打开/ }))
     expect(openExternal).toHaveBeenCalledWith('https://example.test/docs')
     expect(openTab).not.toHaveBeenCalled()
+    expect(close).not.toHaveBeenCalled()
+  })
+
+  it.each(['entry', 'search', 'website'] as const)('closes only its own guide after the native %s open settles', route => {
+    const state = managedGuide()
+    const view = render(<NativeGuide {...state.props} />)
+    if (route === 'entry') fireEvent.click(view.getByRole('button', { name: 'Files' }))
+    else {
+      const input = view.getByRole('textbox')
+      fireEvent.change(input, { target: { value: route === 'search' ? 'Files' : 'https://example.test' } })
+      fireEvent.submit(input.closest('form')!)
+    }
+    expect(state.close).toHaveBeenCalledTimes(1)
+    expect(state.openTab.mock.invocationCallOrder[0]!).toBeLessThan(state.close.mock.invocationCallOrder[0]!)
+    expect(state.hide).not.toHaveBeenCalled()
   })
 
   it('persists exact entry hiding and recovery across remount, without opening or closing existing tabs', async () => {

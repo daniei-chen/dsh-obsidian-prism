@@ -44,8 +44,9 @@ function fixture(state = frozen(), session = new TestSession('chat')) {
   const flush = vi.fn(async (_session: TestSession) => true)
   const readSession = vi.fn(async (_id: string) => ({ events: [...session.events] }))
   const resolve = vi.fn(({ session: target }: { session: TestSession }) => ({ mode: target.mode }))
+  const agents = [{ session }]
   const ctx = {
-    agents: { list: () => [{ session }] }, sessions: { flush }, sessionQuery: { readSession }, sandboxPolicy: { resolve },
+    agents: { list: () => agents }, sessions: { flush }, sessionQuery: { readSession }, sandboxPolicy: { resolve },
     commands: { register: vi.fn(definition => { command = definition; return vi.fn() }) },
     on: vi.fn((name: string, callback: (...args: any[]) => any) => { listeners.set(name, callback); return () => { listeners.delete(name) } }),
   }
@@ -56,10 +57,10 @@ function fixture(state = frozen(), session = new TestSession('chat')) {
     }),
   }
   let plugin = installChatPermissions(ctx, () => JSON.stringify(state), writes)
-  return { state, session, ctx, writes, flush, readSession, resolve,
+  return { state, session, ctx, agents, writes, flush, readSession, resolve,
     created: (signal?: AbortSignal) => listeners.get('agent/created')!({ agent: { session }, source: 'startup', signal }),
-    step: (next = vi.fn(async () => ({ kind: 'enter' }))) => listeners.get('agent/pre-step')!({ agent: { session } }, next),
-    command: (rawInput = '') => command.handler({ agent: { session }, signal: new AbortController().signal, rawInput }),
+    step: (next = vi.fn(async () => ({ kind: 'enter' })), signal?: AbortSignal) => listeners.get('agent/pre-step')!({ agent: { session }, signal }, next),
+    command: (rawInput = '', signal = new AbortController().signal) => command.handler({ agent: { session }, signal, rawInput }),
     status: () => plugin.status(session.id),
     restart() { plugin.dispose(); plugin = installChatPermissions(ctx, () => JSON.stringify(state), writes) },
     dispose: () => plugin.dispose(),
@@ -251,6 +252,117 @@ describe('one-time native Chat sandbox initialization', () => {
     expect(f.writes.setSandboxMode).not.toHaveBeenCalled()
     f.dispose()
     expect(f.status()).toMatchObject({ available: false, initialized: false })
+  })
+
+  it('honors caller cancellation even after initialization has completed, before releasing a queued step or command', async () => {
+    const f = fixture(), cancelled = new AbortController(), next = vi.fn()
+    await f.created()
+    cancelled.abort(new Error('This request was cancelled'))
+    await expect(f.created(cancelled.signal)).rejects.toThrow('This request was cancelled')
+    await expect(f.step(next, cancelled.signal)).rejects.toThrow('This request was cancelled')
+    await expect(f.command('', cancelled.signal)).rejects.toThrow('This request was cancelled')
+    expect(next).not.toHaveBeenCalled()
+    expect(f.writes.setSandboxMode).toHaveBeenCalledTimes(1)
+    expect(f.status().initialized).toBe(true)
+    f.dispose()
+  })
+
+  it('cancels a joining command promptly without cancelling the creation owner or waiting for its durability checkpoint', async () => {
+    const f = fixture(), checkpoint = deferred<boolean>(), cancelled = new AbortController()
+    f.flush.mockReturnValue(checkpoint.promise)
+    const created = f.created()
+    await vi.waitFor(() => { expect(f.flush).toHaveBeenCalledTimes(1) })
+    let settled = false
+    const command = f.command('', cancelled.signal).then(
+      result => { settled = true; return result },
+      error => { settled = true; return error },
+    )
+    cancelled.abort(new Error('Verification command cancelled'))
+    for (let turn = 0; turn < 8; turn++) await Promise.resolve()
+    const settledBeforeCheckpoint = settled
+    checkpoint.resolve(true)
+    await created
+    expect(await command).toBe(cancelled.signal.reason)
+    expect(settledBeforeCheckpoint).toBe(true)
+    expect(f.status().initialized).toBe(true)
+    expect(f.flush).toHaveBeenCalledTimes(1)
+    expect(f.writes.setSandboxMode).toHaveBeenCalledTimes(1)
+    f.dispose()
+  })
+
+  it('drains a cancelled creation owner and fences its late log read before retrying the same live Session', async () => {
+    const f = fixture(), query = deferred<{ events: Event[] }>(), cancelled = new AbortController()
+    f.readSession.mockReturnValueOnce(query.promise)
+    let settled = false
+    const initialization = f.created(cancelled.signal).then(
+      result => { settled = true; return result },
+      error => { settled = true; return error },
+    )
+    cancelled.abort(new Error('Creation cancelled during read'))
+    for (let turn = 0; turn < 8; turn++) await Promise.resolve()
+    expect(settled).toBe(false)
+    query.resolve({ events: [] })
+    expect(await initialization).toBe(cancelled.signal.reason)
+    expect(f.writes.setSandboxMode).not.toHaveBeenCalled()
+    expect(f.writes.appendInitialization).not.toHaveBeenCalled()
+    expect(f.flush).not.toHaveBeenCalled()
+    await f.created()
+    expect(f.status().initialized).toBe(true)
+    expect(f.writes.setSandboxMode).toHaveBeenCalledTimes(1)
+    f.dispose()
+  })
+
+  it('rejects a rewritten completed sandbox snapshot without reapplying permissions to the existing Session', async () => {
+    const f = fixture(frozen('spark'))
+    await f.created()
+    f.state.sessionInstructions.chat!.permissions!.sandbox = 'read-only'
+    await expect(f.command()).rejects.toThrow(/policy changed after initialization/i)
+    expect(f.status().initialized).toBe(false)
+    expect(f.writes.setSandboxMode).toHaveBeenCalledTimes(1)
+    expect(f.writes.appendInitialization).toHaveBeenCalledTimes(1)
+    f.dispose()
+  })
+
+  it('does not write permissions to a detached Session when a same-id replacement arrives during the native log read', async () => {
+    const f = fixture(), query = deferred<{ events: Event[] }>()
+    f.readSession.mockReturnValue(query.promise)
+    const initialization = f.created()
+    const replacement = new TestSession('chat')
+    f.agents.splice(0, 1, { session: replacement })
+    query.resolve({ events: [] })
+    await expect(initialization).rejects.toThrow(/no longer live/i)
+    expect(f.writes.setSandboxMode).not.toHaveBeenCalled()
+    expect(f.writes.appendInitialization).not.toHaveBeenCalled()
+    expect(f.flush).not.toHaveBeenCalled()
+    expect(f.status().initialized).toBe(false)
+    f.dispose()
+  })
+
+  it.each(['remove', 'change'] as const)('rejects a %s of the pending permission snapshot before making a native write', async change => {
+    const f = fixture(frozen('spark')), query = deferred<{ events: Event[] }>()
+    f.readSession.mockReturnValue(query.promise)
+    const initialization = f.created()
+    if (change === 'remove') delete f.state.sessionInstructions.chat
+    else f.state.sessionInstructions.chat!.permissions!.sandbox = 'inherit'
+    query.resolve({ events: [] })
+    await expect(initialization).rejects.toThrow(/policy changed/i)
+    expect(f.writes.setSandboxMode).not.toHaveBeenCalled()
+    expect(f.writes.appendInitialization).not.toHaveBeenCalled()
+    expect(f.flush).not.toHaveBeenCalled()
+    f.dispose()
+  })
+
+  it('does not publish completed initialization for a Session detached during flush', async () => {
+    const f = fixture(), checkpoint = deferred<boolean>()
+    f.flush.mockReturnValue(checkpoint.promise)
+    const initialization = f.created()
+    await vi.waitFor(() => { expect(f.flush).toHaveBeenCalledTimes(1) })
+    f.agents.length = 0
+    checkpoint.resolve(true)
+    await expect(initialization).rejects.toThrow(/no longer live/i)
+    f.agents.push({ session: f.session })
+    expect(f.status().initialized).toBe(false)
+    f.dispose()
   })
 })
 

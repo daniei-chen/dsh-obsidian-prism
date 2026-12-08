@@ -55,7 +55,9 @@ import {
 const dirs: string[] = []
 
 function makeTmp(prefix = 'prism-svc-'): string {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), prefix))
+  const root = path.join(process.cwd(), '.artifacts', 'test-tmp')
+  fs.mkdirSync(root, { recursive: true })
+  const d = fs.mkdtempSync(path.join(root, prefix))
   dirs.push(d)
   return d
 }

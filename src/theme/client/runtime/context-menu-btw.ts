@@ -17,6 +17,8 @@ export interface ContextMenuBtwConfig {
   enabled: boolean
   localeCode: PrismLocaleCode
   hasActiveSession: () => boolean
+  /** Read the already-cached native command directory; this must not start an RPC. */
+  hasCommand?: (name: string) => boolean
   doc?: Document | undefined
   win?: Window | undefined
 }
@@ -47,6 +49,7 @@ export class ContextMenuBtwController {
   private enabled = false
   private localeCode: PrismLocaleCode = 'en'
   private hasActiveSession: () => boolean
+  private hasCommand: (name: string) => boolean
   private readonly doc: Document
   private readonly win: Window
   private attached = false
@@ -92,6 +95,7 @@ export class ContextMenuBtwController {
     this.doc = config.doc ?? document
     this.win = config.win ?? window
     this.hasActiveSession = config.hasActiveSession
+    this.hasCommand = config.hasCommand ?? (() => true)
     this.configure(config)
   }
 
@@ -102,6 +106,7 @@ export class ContextMenuBtwController {
   configure(config: Partial<ContextMenuBtwConfig>): void {
     if (config.localeCode) this.localeCode = config.localeCode
     if (config.hasActiveSession) this.hasActiveSession = config.hasActiveSession
+    if (config.hasCommand) this.hasCommand = config.hasCommand
     if (typeof config.enabled === 'boolean') {
       this.enabled = config.enabled
       if (this.enabled) {
@@ -152,7 +157,7 @@ export class ContextMenuBtwController {
     menu.setAttribute('role', 'menu')
     menu.setAttribute('data-testid', 'prism-context-menu')
 
-    const items: Array<{ id: string; icon: AnimatedIconName; label: string; action: () => void }> = [
+    const items: Array<{ id: string; command?: string; icon: AnimatedIconName; label: string; action: () => void }> = [
       {
         id: 'copy',
         icon: 'copy-check',
@@ -163,30 +168,35 @@ export class ContextMenuBtwController {
       },
       {
         id: 'btw',
+        command: 'btw',
         icon: 'sparkles-pen',
         label: translatePrism(this.localeCode, 'ctxMenuAskBtw'),
         action: () =>{  this.insertPrefixedCommand('/btw', selectionText, true) },
       },
       {
         id: 'plan',
+        command: 'plan',
         icon: 'layers-stack',
         label: translatePrism(this.localeCode, 'ctxMenuPlanSelection'),
         action: () =>{  this.insertPrefixedCommand('/plan', selectionText, true) },
       },
       {
         id: 'compact',
+        command: 'compact',
         icon: 'zap-bolt',
         label: translatePrism(this.localeCode, 'ctxMenuCompact'),
         action: () =>{  this.insertPrefixedCommand('/compact', '', false) },
       },
       {
         id: 'learn',
+        command: 'learn',
         icon: 'search',
         label: translatePrism(this.localeCode, 'ctxMenuLearn'),
         action: () =>{  this.insertPrefixedCommand('/learn', '', false) },
       },
       {
         id: 'grill-me',
+        command: 'grill-me',
         icon: 'alert-triangle',
         label: translatePrism(this.localeCode, 'ctxMenuGrillMe'),
         action: () =>{  this.insertPrefixedCommand('/grill-me', '', false) },
@@ -194,6 +204,7 @@ export class ContextMenuBtwController {
     ]
 
     for (const item of items) {
+      if (item.command !== undefined && !this.hasCommand(item.command)) continue
       const btn = this.doc.createElement('button')
       btn.type = 'button'
       btn.className = 'ag-cs-ctx-menu-item'
@@ -235,6 +246,10 @@ export class ContextMenuBtwController {
     selectionText: string,
     requiresSelection: boolean,
   ): void {
+    if (!this.hasCommand(command.slice(1))) {
+      this.showToast(translatePrism(this.localeCode, 'ctxToastCommandUnavailable'))
+      return
+    }
     if (!this.hasActiveSession()) {
       this.showToast(translatePrism(this.localeCode, 'ctxToastNoSession'))
       return

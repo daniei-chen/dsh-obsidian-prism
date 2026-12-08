@@ -155,3 +155,15 @@ export function removePrismGroup(state: PrismOrganization, kind: 'partition' | '
   }
   return next
 }
+
+/** Move an existing native Chat session between Prism Chat projects without rewriting its frozen policy. */
+export function movePrismChatSession(state: PrismOrganization, sessionId: string, projectId: string): PrismOrganization {
+  const next = normalizePrismOrganization(state)
+  const session = safe(sessionId, 128)
+  const project = safe(projectId, 80)
+  if (!session || !Object.hasOwn(next.sessionInstructions, session)) return next
+  if (!project) { delete next.chatSessions[session]; return next }
+  if (!next.chatProjects.some(item => item.id === project)) return next
+  next.chatSessions[session] = project
+  return next
+}

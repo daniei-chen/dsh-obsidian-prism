@@ -5,6 +5,9 @@ import { encodePrismMascotRoster, parsePrismMascotRoster, type PrismHabitatMode,
 import { mountDualMascotStage, type UpstreamDualMascotStage } from './upstream-dual-mascot-rig.js'
 import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
 import { isTranscriptBodyChurn } from './mutation-scope.ts'
+import type { BondSnapshot } from './upstream-mascot-bond-core.cjs'
+import { isOfficialSnowSeason } from './antigravity-seasonal.js'
+import createMascotHopTransition from './upstream-mascot-hop-transition.cjs'
 
 /** Composer artwork width in logical CSS pixels. */
 export const DEEPY_CANVAS_W = 80
@@ -43,6 +46,8 @@ export interface DeepyMascotConfig {
   habitat: PrismHabitatMode
   motionLevel: PrismMotionLevel
   osReducedMotion: boolean
+  /** Reuse the existing native seasonalTouches setting and official date window. */
+  seasonalTouches?: boolean
 }
 
 function nativeSignals(snapshot: ConversationSnapshot) {
@@ -116,9 +121,22 @@ export class DeepyMascotController {
   private menuWaiting = false
   private peekActive = false
   private renderedRigState = ''
+  private readonly hop = createMascotHopTransition()
+  private winterCalendar: ReturnType<typeof setTimeout> | undefined
 
   private readonly onVisibilityOrAttr = (): void => {
     if (!this.destroyed) this.syncStageState()
+  }
+
+  private readonly onComposerInput = (event: Event): void => {
+    const ElementCtor = this.doc?.defaultView?.Element
+    const target = event.target
+    if (!ElementCtor || !(target instanceof ElementCtor) || target.closest('[data-composer-card]') !== this.mountedCard
+      || this.sleeping || !this.config.enabled || !target.matches('textarea, [data-composer-input][contenteditable="true"]')) return
+    const input = event as InputEvent
+    if (input.isComposing || (typeof input.inputType === 'string' && input.inputType.startsWith('delete'))) return
+    const text = target instanceof this.doc!.defaultView!.HTMLTextAreaElement ? (target as HTMLTextAreaElement).value : target.textContent ?? ''
+    this.onUserType(text)
   }
 
   /**
@@ -139,6 +157,7 @@ export class DeepyMascotController {
     if (this.destroyed || this.doc === undefined || this.attached) return
     this.attached = true
     this.doc.addEventListener('visibilitychange', this.onVisibilityOrAttr)
+    this.doc.addEventListener('input', this.onComposerInput, true)
     this.doc.defaultView?.addEventListener('resize', this.onVisibilityOrAttr)
 
     const sessions = this.getSessions?.()
@@ -173,6 +192,10 @@ export class DeepyMascotController {
    */
   configure(next: DeepyMascotConfig): void {
     this.config = next
+    if (!next.seasonalTouches) {
+      clearTimeout(this.winterCalendar)
+      this.winterCalendar = undefined
+    }
     this.syncStageState()
   }
 
@@ -209,6 +232,7 @@ export class DeepyMascotController {
   /** Synchronize the upstream stage with the active composer, session, and window state. */
   syncStageState(): void {
     if (this.destroyed || this.doc === undefined) return
+    if (this.doc.hidden || !this.isMotionEnabled()) this.cancelHop()
     const active = this.config.enabled && upstreamMascotSpec(this.config.mascot) !== null
     const route = this.getActiveSessionId?.()
     const cards = active ? [...this.doc.querySelectorAll<HTMLElement>('[data-composer-card]')]
@@ -223,6 +247,7 @@ export class DeepyMascotController {
     // A session route can briefly have no editor. Keep the same rig (and its
     // towers, positions and interactions) parked until its new card mounts.
     if (card === null) {
+      if (this.stageEl) this.hop.cancelForStage(this.stageEl)
       this.stageEl?.remove()
       this.mountedCard?.removeAttribute('data-ag-cs-mascot-anchor')
       this.mountedCard = null
@@ -252,6 +277,7 @@ export class DeepyMascotController {
     this.sessionUnsub?.()
     this.sessionUnsub = null
     this.doc?.removeEventListener('visibilitychange', this.onVisibilityOrAttr)
+    this.doc?.removeEventListener('input', this.onComposerInput, true)
     this.doc?.defaultView?.removeEventListener('resize', this.onVisibilityOrAttr)
     this.unmountStage()
   }
@@ -276,13 +302,46 @@ export class DeepyMascotController {
     this.doc.documentElement.setAttribute('data-ag-cs-has-mascot', '1')
 
     const stage = this.stageEl ?? this.doc.createElement('div')
+    const fromAnchor = stage.parentElement
     if (this.stageEl === null) {
       stage.className = 'ag-cs-mascot-stage'
       stage.setAttribute('data-mascot-stage', 'true')
     }
-    card.appendChild(stage)
     this.stageEl = stage
+    const transition = fromAnchor && fromAnchor.isConnected && (fromAnchor !== card || this.hop.getTransitionState().active) && !this.shouldSleep()
+      ? this.hop.runMascotHopTransition({
+        doc: this.doc, win: this.doc.defaultView, stageEl: stage, fromAnchor, toAnchor: card,
+        motionLevel: this.config.motionLevel, reducedMotion: !this.isMotionEnabled(),
+        onCommitAnchor: () => {
+          if (this.destroyed || this.mountedCard !== card || !card.isConnected) return false
+          card.appendChild(stage)
+          return true
+        },
+      }) : null
+    if (!transition?.animated) {
+      this.hop.cancelForStage(stage)
+      card.appendChild(stage)
+    }
     return stage
+  }
+
+  private cancelHop(): void {
+    if (!this.stageEl) return
+    this.hop.cancelForStage(this.stageEl)
+    if (this.mountedCard?.isConnected && this.stageEl.parentElement !== this.mountedCard) this.mountedCard.appendChild(this.stageEl)
+  }
+
+  private syncWinterCalendar(): void {
+    if (!this.config.seasonalTouches) {
+      clearTimeout(this.winterCalendar)
+      this.winterCalendar = undefined
+    } else if (this.winterCalendar === undefined) {
+      const next = new Date(); next.setHours(24, 0, 0, 0)
+      this.winterCalendar = setTimeout(() => {
+        this.winterCalendar = undefined
+        this.syncStageState()
+      }, next.getTime() - Date.now() + 20)
+    }
   }
 
   /**
@@ -292,6 +351,21 @@ export class DeepyMascotController {
    */
   notify(event: string, payload?: Record<string, unknown>): void {
     this.upstreamRig?.notify(event, payload)
+  }
+
+  /** Forward actual native editor input to the upstream punctuation interaction. */
+  onUserType(text: string): void {
+    if (!this.destroyed && !this.sleeping) this.upstreamRig?.onUserType(text)
+  }
+
+  /** Read the mounted actors' live Bond state without publishing a window API. */
+  getBondState(): BondSnapshot | null {
+    return this.upstreamRig?.getBondState() ?? null
+  }
+
+  /** Flush queued interaction deltas when the owner closes an external view. */
+  flushBond(): boolean {
+    return this.upstreamRig?.flushBond() ?? false
   }
 
   private syncMascotRenderer(): void {
@@ -306,7 +380,9 @@ export class DeepyMascotController {
         this.mountedHabitat = this.config.habitat
       }
       const reducedMotion = !this.isMotionEnabled()
-      const stateKey = JSON.stringify([spec, this.sessionRunning, this.sessionError, this.peekActive, reducedMotion])
+      const winter = this.config.seasonalTouches === true && isOfficialSnowSeason()
+      this.syncWinterCalendar()
+      const stateKey = JSON.stringify([spec, this.sessionRunning, this.sessionError, this.peekActive, reducedMotion, winter])
       if (stateKey !== this.renderedRigState) {
         this.upstreamRig.setState({
           ...(spec === null ? {} : { mascot: spec }),
@@ -314,6 +390,7 @@ export class DeepyMascotController {
           hasError: this.sessionError,
           yieldMode: this.peekActive ? 'peek' : 'none',
           reducedMotion,
+          winter,
         })
         this.renderedRigState = stateKey
         for (const canvas of stage.querySelectorAll('canvas')) {
@@ -331,6 +408,8 @@ export class DeepyMascotController {
       reducedMotion: !this.isMotionEnabled(),
       keyboardAccess: true,
       pauseOnBlur: false,
+      hopApi: this.hop,
+      winter: this.config.seasonalTouches === true && isOfficialSnowSeason(),
     })
     if (this.upstreamRig !== null) {
       this.upstreamRig.setHabitatPreview(this.config.habitat)
@@ -347,6 +426,9 @@ export class DeepyMascotController {
   }
 
   private unmountStage(): void {
+    clearTimeout(this.winterCalendar)
+    this.winterCalendar = undefined
+    this.hop.dispose(this.doc)
     this.releaseActiveSession()
     this.destroyMascotRenderer()
     this.stageEl?.remove()

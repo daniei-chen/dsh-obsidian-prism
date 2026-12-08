@@ -30,6 +30,7 @@
     "src/theme/client/runtime/service-settings-revisions.ts",
     "src/theme/client/runtime/native-performance-dom.ts",
     "src/theme/client/runtime/middle-autoscroll.ts",
+    "src/theme/client/runtime/native-theme-transition.ts",
     "src/theme/shared/**/*.ts"
   ]
 }

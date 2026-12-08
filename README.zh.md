@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.11/docs/images/readme-banner.svg" width="100%" alt="Obsidian Prism：柔和光效，伙伴相伴">
+  <img src="https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.12/docs/images/readme-banner.svg" width="100%" alt="Obsidian Prism：柔和光效，伙伴相伴">
 </p>
 
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.11/assets/icon.svg" width="88" alt="Prism 小鲸">
+<img src="https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.12/assets/icon.svg" width="88" alt="Prism 小鲸">
 
 # DSH · Obsidian Prism
 
@@ -15,7 +15,7 @@
 [English](README.md) · [简体中文](README.zh.md)
 
 <p>
-  <a href="https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.11"><img src="https://img.shields.io/badge/release-v0.0.11-526EF0?style=flat-square" alt="正式版 v0.0.11"></a>
+  <a href="https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.12"><img src="https://img.shields.io/badge/release-v0.0.12-526EF0?style=flat-square" alt="正式版 v0.0.12"></a>
   <a href="docs/installation.zh.md"><img src="https://img.shields.io/badge/Harness-0.2.2--rc.5-1688BC?style=flat-square" alt="已验证 Harness 0.2.2-rc.5"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-667085?style=flat-square" alt="GPL-3.0-only"></a>
   <a href="https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/plugin.yml"><img src="https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/plugin.yml/badge.svg" alt="插件检查"></a>
@@ -26,7 +26,7 @@
   <a href="https://github.com/RMvdesi/obsidian-prism"><img src="https://img.shields.io/badge/built%20upon-RMvdesi%2Fobsidian--prism-3D78C4?style=flat-square" alt="基于 RMvdesi/obsidian-prism"></a>
 </p>
 
-[下载正式版](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.11) · [安装与升级](#install) · [本版更新](#v0011) · [上游致谢](#credits)
+[下载正式版](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.12) · [安装与升级](#install) · [本版更新](#v0012) · [上游致谢](#credits)
 
 </div>
 
@@ -36,7 +36,7 @@
 
 <a id="experience"></a>
 
-![Prism 新会话：地平线光效与像素伙伴](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.11/docs/images/prism-home.jpg)
+![Prism 新会话：地平线光效与像素伙伴](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.12/docs/images/prism-home.jpg)
 
 ## 更舒服的工作界面
 
@@ -48,18 +48,34 @@
 | **原生操作** | 项目、权限、工具、供应商模型与推理档位仍由 Harness 管理。 |
 | **清楚的数据** | 速度、缓存命中率和上下文分别显示真实读数；宿主未提供容量时明确说明。 |
 
-![Prism 在 DeepSeek Harness 中的对话界面](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.11/docs/images/prism-chat.jpg)
+![Prism 在 DeepSeek Harness 中的对话界面](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.12/docs/images/prism-chat.jpg)
 
 <details>
 <summary><strong>细节预览 · 模型、统计、指令与浏览器</strong></summary>
 
 | 模型与推理 | 缓存详情 | 紧凑指令 |
 | :---: | :---: | :---: |
-| ![默认展开模型与推理滑块](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.11/docs/images/prism-models.jpg) | ![紧凑的真实缓存读数](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.11/docs/images/prism-cache.jpg) | ![纯白、跟随语言的添加菜单](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.11/docs/images/prism-add.jpg) |
+| ![默认展开模型与推理滑块](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.12/docs/images/prism-models.jpg) | ![紧凑的真实缓存读数](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.12/docs/images/prism-cache.jpg) | ![纯白、跟随语言的添加菜单](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.12/docs/images/prism-add.jpg) |
 
-![原生浏览器起始页](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.11/docs/images/prism-browser.jpg)
+![原生浏览器起始页](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.12/docs/images/prism-browser.jpg)
 
 </details>
+
+<a id="v0012"></a>
+
+## v0.0.12 更新
+
+**继续把 Obsidian Prism 1.0.9-beta.10 的可移植功能接入 Harness 原生界面。** 新版加入上游光学控制、两种伙伴和更顺滑的原生主题切换；浏览器、标签与侧栏继续由 Harness 原生组件管理。
+
+- **光学壁纸控制。** 内置与本地背景加入可移植的舞台、色彩氛围、焦点、适应性染色、胶片颗粒和可读性控制，并保存到原生设置。
+- **Codex 与 Bond 伙伴。** 新增按需加载的伙伴面板、冬日装饰和切换跃动，沿用现有伙伴舞台与原生导航。
+- **控件跟随实时状态。** 对话右键菜单只展示当前会话实际注册的指令；可选终端标题读取原生公开元数据；土耳其语主界面使用精确匹配词典。
+- **更顺滑的原生外观。** 明暗主题按钮采用圆形过渡，并遵守减少动态效果和性能设置；浏览器与侧栏仍使用 Harness 自己的组件。
+- **适配稳定性。** 补充 Chat 策略取消、键盘焦点、会话切换和壁纸生命周期回归检查。
+- **快速定位设置。** 可按本地化名称或设置键跨页搜索、只看已修改项目，并单独恢复某项默认值。
+- **周期表详情与统计。** 2D/3D 原生选择器都加载上游九语言详情；仅在同一会话存在真实原生采样时显示上下文、缓存和速度，缺失容量保持未知。
+
+发行包包含 15 个独立加载的可选模块。[v0.0.12 更新说明](docs/releases/v0.0.12.md) · [上版 v0.0.11](docs/releases/v0.0.11.md) · [设置与兼容范围](docs/adaptation.zh.md) · [验证记录](docs/verification.md)
 
 <a id="v0011"></a>
 
@@ -94,7 +110,7 @@
 
 ## 安装与持续升级
 
-1. 下载 [dsh-obsidian-prism-0.0.11.tgz](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.11/dsh-obsidian-prism-0.0.11.tgz)。
+1. 下载 [dsh-obsidian-prism-0.0.12.tgz](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.12/dsh-obsidian-prism-0.0.12.tgz)。
 2. 在 **Harness → 插件 → 添加插件** 中选择文件或粘贴下载地址，然后启用 **Prism 主题**。
 3. 进入 **设置 → Prism 主题** 调整外观与伙伴。插件详情和主题设置顶部的升级卡会自动检查 GitHub，发现后续正式版后点击 **安装更新**，通过原生管理器原地升级。
 
@@ -103,9 +119,9 @@
 自动安装默认关闭，可在 Prism 设置中开启，等待所有会话空闲时安装，
 并选择 Stable 或 Beta 渠道。刷新或重启要求由 Harness 提示。
 
-**从 v0.0.1 或 v0.0.2 升级？** 如果旧版按钮失败，在 **添加插件** 中粘贴 v0.0.11 下载地址覆盖安装一次即可，保留现有主题和 profile 配置。自 v0.0.4 起已显式声明升级卡所需的 Remote 服务；已发布的旧版客户端无法事后获得该声明。是否需要刷新或重启，由 Harness 提示。
+**从 v0.0.1 或 v0.0.2 升级？** 如果旧版按钮失败，在 **添加插件** 中粘贴 v0.0.12 下载地址覆盖安装一次即可，保留现有主题和 profile 配置。自 v0.0.4 起已显式声明升级卡所需的 Remote 服务；已发布的旧版客户端无法事后获得该声明。是否需要刷新或重启，由 Harness 提示。
 
-实际验收宿主为 **Harness 0.2.2-rc.5**，声明兼容范围为 `>=0.2.2-rc.5 <0.3.0`。配置仍由 Harness 的 profile 管理，需要刷新或重启时会提示。[安装详情](docs/installation.zh.md) · [SHA-256 校验文件](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.11/SHA256SUMS.txt)
+实际验收宿主为 **Harness 0.2.2-rc.5**，声明兼容范围为 `>=0.2.2-rc.5 <0.3.0`。配置仍由 Harness 的 profile 管理，需要刷新或重启时会提示。[安装详情](docs/installation.zh.md) · [SHA-256 校验文件](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.12/SHA256SUMS.txt)
 
 ## 开发插件
 

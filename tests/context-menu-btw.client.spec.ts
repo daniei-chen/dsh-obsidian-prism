@@ -17,6 +17,31 @@ describe('ContextMenuBtwController', () => {
     vi.restoreAllMocks()
   })
 
+  it('offers only commands from the current native catalog and rechecks before inserting a stale row', () => {
+    const available = new Set(['plan', 'compact'])
+    const message = document.createElement('div')
+    message.setAttribute('data-message-id', 'native-command-check')
+    message.textContent = 'Selected native content'
+    const composer = document.createElement('textarea')
+    document.body.append(message, composer)
+    ctrl = new ContextMenuBtwController({
+      enabled: true, localeCode: 'en', hasActiveSession: () => activeSession,
+      hasCommand: name => available.has(name),
+    })
+
+    message.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
+    expect([...document.querySelectorAll('[data-prism-ctx-action]')].map(item => item.getAttribute('data-prism-ctx-action')))
+      .toEqual(['copy', 'plan', 'compact'])
+    available.delete('plan')
+    document.querySelector<HTMLButtonElement>('[data-prism-ctx-action="plan"]')?.click()
+    expect(composer.value).toBe('')
+    expect(document.querySelector('[data-testid="prism-ctx-toast"]')?.textContent).toBe('This command is unavailable in the current session')
+
+    available.add('btw')
+    message.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
+    expect(document.querySelector('[data-prism-ctx-action="btw"]')).not.toBeNull()
+  })
+
   it('has zero footprint when disabled and preserves Shift+Right-Click native menu', () => {
     const msg = document.createElement('div')
     msg.setAttribute('data-message-id', 'm1')

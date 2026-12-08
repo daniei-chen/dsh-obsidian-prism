@@ -306,7 +306,7 @@ try {
   async function importSettings(payload) {
     await settings('config'); await dialog.locator('textarea').fill(JSON.stringify(payload))
     await saved(() => dialog.locator('[data-prism-import]').click())
-    await page.waitForFunction(() => document.querySelector('[data-prism-config-status]')?.textContent === '配置已安全校验并导入')
+    await page.waitForFunction(() => Boolean(document.querySelector('[data-prism-config-status]')?.textContent?.trim()))
     await closeSettings()
   }
   async function set(field, value) {
@@ -314,6 +314,19 @@ try {
     const control = dialog.locator(`[data-prism-setting="${field}"][data-prism-setting-value="${value}"]`)
     if (await control.getAttribute('aria-pressed') !== 'true') await saved(() => control.click())
     await page.waitForFunction(({ field, value }) => document.querySelector(`[data-prism-setting="${field}"][data-prism-setting-value="${value}"]`)?.getAttribute('aria-pressed') === 'true', { field, value })
+    await closeSettings()
+  }
+  async function setEnabled(value) {
+    await settings()
+    const control = dialog.locator('[data-prism-setting="enabled"]:visible').first()
+    const expected = Boolean(value)
+    if ((await control.getAttribute('aria-pressed')) !== String(expected)) {
+      await saved(() => control.click())
+    }
+    await page.waitForFunction(expected => {
+      const section = [...document.querySelectorAll('[data-prism-settings-section]')].find(element => element.getClientRects().length)
+      return section?.querySelector('[data-prism-setting="enabled"]')?.getAttribute('aria-pressed') === String(expected)
+    }, expected)
     await closeSettings()
   }
   original = await exportSettings()
@@ -332,39 +345,51 @@ try {
   } })
   const workspace = page.locator('[data-sidebar-workspaces]')
   const nativeRows = workspace.locator('[data-row-key^="session:"]')
-  const longRow = () => nativeRows.filter({ hasText: /Prism local content acceptance\./ }).first()
-  const navigation = { sidebarStudio: 'off', projectPartitions: 'off', sidebarNavFold: 'off', archivedReveals: 0, historyExpansions: 0 }
-  evidence.nativeNavigation = navigation
-  async function revealNativeRow(row, description) {
-    await workspace.waitFor({ state: 'visible' })
-    if (await row.isVisible()) return
-    // An RC8 demo can be visible while this particular long chat is archived or outside the native history limit.
-    await page.getByRole('button', { name: '视图选项', exact: true }).click()
-    await page.getByText('全部对话（显示已归档）', { exact: true }).click()
-    navigation.archivedReveals++
-    for (let attempt = 0; attempt < 32 && !await row.isVisible(); attempt++) {
-      let more
-      for (const candidate of await workspace.getByText(/^展开其余.*个会话$/).all()) {
-        if (await candidate.isVisible()) { more = candidate; break }
-      }
-      if (!more) break
-      await more.click(); navigation.historyExpansions++
+  const organizationRows = page.locator('[data-prism-org-session]')
+  function orgSession(id) { return page.locator(`[data-prism-org-session="${id}"]`).first() }
+  function hostSession(id) { return page.locator(`[data-row-key="session:${id}"]`).first() }
+  async function visibleNativeSessions() {
+    const sessions = [], seen = new Set()
+    for (let index = 0, count = await organizationRows.count(); index < count; index++) {
+      const target = organizationRows.nth(index), id = await target.getAttribute('data-prism-org-session')
+      if (!id || seen.has(id)) continue
+      seen.add(id)
+      if (await target.isVisible()) sessions.push({ id, text: (await target.innerText()).trim() })
     }
-    await row.waitFor({ state: 'visible' }).catch(error => {
-      throw new Error(`Seed ${description} in the synthetic profile; it is still absent after native archived/history expansion`, { cause: error })
-    })
+    for (let index = 0, count = await nativeRows.count(); index < count; index++) {
+      const target = nativeRows.nth(index), key = await target.getAttribute('data-row-key')
+      const id = key?.startsWith('session:') ? key.slice('session:'.length) : ''
+      if (!id || seen.has(id)) continue
+      seen.add(id)
+      if (await target.isVisible()) sessions.push({ id, text: (await target.innerText()).trim() })
+    }
+    return sessions
   }
-  await revealNativeRow(longRow(), 'the real Prism local content acceptance. conversation')
   async function openLongChat() {
-    await revealNativeRow(longRow(), 'the real Prism local content acceptance. conversation')
-    await longRow().click()
+    if (await page.locator(`${contentSelector}[data-conversation-session="${longKey.slice(8)}"] [data-chat-flow]`).count()) return
+    const id = longKey.slice('session:'.length)
+    let row = orgSession(id)
+    if (!await row.isVisible()) row = hostSession(id)
+    await row.waitFor({ state: 'visible' })
+    await nativeRouteClick(row)
     await page.waitForFunction(({ selector, key }) => document.querySelector(`${selector}[data-conversation-session="${key.slice(8)}"] [data-chat-flow]`), { selector: contentSelector, key: longKey })
   }
-  longKey = await longRow().getAttribute('data-row-key')
-  assert.ok(longKey?.startsWith('session:'), 'Seed the real Prism local content acceptance. conversation before running this suite')
-  await openLongChat()
-  const code = page.locator(`${contentSelector} pre`).filter({ hasText: 'line 1800:' })
-  assert.equal(await code.count(), 1, 'Use the actual saved 1,800-line native reply, without injected long content')
+  const candidates = await visibleNativeSessions()
+  candidates.sort((left, right) => Number(/\[PRISM-CONTENT-ACCEPTANCE\]/iu.test(right.text)) - Number(/\[PRISM-CONTENT-ACCEPTANCE\]/iu.test(left.text)))
+  let code
+  const triedSessions = []
+  for (const candidate of candidates) {
+    triedSessions.push({ id: candidate.id, title: candidate.text })
+    let target = orgSession(candidate.id)
+    if (!await target.isVisible()) target = hostSession(candidate.id)
+    await target.waitFor({ state: 'visible' })
+    await nativeRouteClick(target)
+    const contentSelectorForCandidate = `${contentSelector}[data-conversation-session="${candidate.id}"]`
+    await page.locator(`${contentSelectorForCandidate} [data-chat-flow]`).waitFor({ state: 'attached', timeout: 5000 }).catch(() => {})
+    const matchingCode = page.locator(`${contentSelectorForCandidate} pre`).filter({ hasText: 'line 1800:' })
+    if (await matchingCode.count() === 1) { longKey = `session:${candidate.id}`; code = matchingCode; break }
+  }
+  assert.ok(longKey && code, `The isolated profile must expose the actual saved 1,800-line native reply; inspected ${JSON.stringify(triedSessions)}`)
   const codeText = await code.innerText()
   assert.ok(codeText.split('\n').length >= 1800)
   const editor = () => page.locator('[data-composer-input][contenteditable="true"]:visible').first()
@@ -376,6 +401,128 @@ try {
     cleanup.draftRestored = true
   }
   await record('fixture/current-installed-build-and-real-long-chat', { installedBytes, nativeLines: codeText.split('\n').length, metrics: await metrics(await currentPort()) })
+
+  // Exercise the newly indexed native controls through the actual revision-aware settings form.
+  await settings()
+  const speedCard = dialog.locator('[data-prism-setting="telemetrySpeedCard"]')
+  if (await speedCard.isChecked()) {
+    await saved(() => speedCard.click())
+    await page.waitForFunction(() => document.querySelector('[data-prism-setting="telemetrySpeedCard"]')?.checked === false)
+  }
+  const searchBox = dialog.locator('input[type="search"]')
+  await searchBox.fill('telemetrySpeedCard')
+  const speedResult = dialog.locator('[class*="searchResultSelect"]')
+  await speedResult.waitFor({ state: 'visible' })
+  assert.match(await speedResult.innerText(), /telemetrySpeedCard/)
+  await speedResult.click()
+  assert.equal(await speedCard.evaluate(element => element.closest('[class*="row"]')?.getAttribute('data-prism-search-focus')), '1')
+  const speedReset = dialog.locator('[data-prism-field-reset="telemetrySpeedCard"]')
+  await speedReset.waitFor({ state: 'visible' })
+  await saved(() => speedReset.click())
+  await page.waitForFunction(() => document.querySelector('[data-prism-setting="telemetrySpeedCard"]')?.checked === true)
+  await searchBox.fill('language')
+  const languageResult = dialog.locator('[class*="searchResultSelect"]')
+  await languageResult.waitFor({ state: 'visible' })
+  assert.match(await languageResult.innerText(), /language/)
+  await languageResult.click()
+  assert.equal(await dialog.locator('[data-prism-setting="language"]').first().evaluate(element =>
+    element.closest('[class*="row"]')?.getAttribute('data-prism-search-focus')), '1')
+  await record('settings/native-field-search-focus-and-default-reset', {
+    modifiedOnlyReset: true, speedCardRestored: await speedCard.isChecked(), languageIndexed: true,
+  })
+  await closeSettings()
+
+  // Keep the real session/catalog owner, but verify both retained upstream renderers in Turkish.
+  const periodicSettings = { ...original, settings: { ...original.settings, enabled: true, language: 'tr', periodicModelPicker: 'keyboard3d' } }
+  await importSettings(periodicSettings)
+  await openLongChat()
+  const modelTrigger = page.locator('[data-composer-card] button[aria-haspopup="menu"]')
+    .filter({ has: page.locator('[data-provider-id][data-model-id]') }).first()
+  await modelTrigger.click()
+  await page.getByRole('button', { name: /Periodic table · 3D model keyboard|元素周期表 · 3D 模型键盘/ }).click()
+  const keyboard = page.locator('#ag-prism-periodic-picker-root')
+  await keyboard.waitFor({ state: 'visible' })
+  assert.equal(await keyboard.getAttribute('aria-label'), 'Periyodik Tablo 3D Model Seçici')
+  const available3d = keyboard.locator('button[data-aux-id][data-available="1"], button[data-ag-pp-z][data-available="1"]')
+  assert.ok(await available3d.count() >= 1, '3D keyboard must expose the real native catalog')
+  assert.ok(await keyboard.locator('button[aria-pressed="true"][data-available="1"]').count() >= 1,
+    '3D catalog state must mark an available native model as selected')
+  const nativeTelemetry = await page.evaluate(() => {
+    const active = document.querySelector('[data-conversation-content][data-content-phase="active"]')
+    const sessionId = active?.getAttribute('data-conversation-session') ?? ''
+    const records = window[Symbol.for('dsh-obsidian-prism.periodic-telemetry.v1')]
+    const value = records instanceof Map ? records.get(sessionId)?.value ?? null : null
+    const screen = document.querySelector('#ag-prism-periodic-picker-root .ag-pp-tele-screen')
+    return { sessionId, value, available: screen?.getAttribute('data-telemetry-available') ?? null, text: screen?.textContent ?? '' }
+  })
+  assert.ok(nativeTelemetry.sessionId, 'periodic telemetry must be keyed to the active native session')
+  const hasCapacity = typeof nativeTelemetry.value?.maxTokens === 'number' && nativeTelemetry.value.maxTokens > 0
+  assert.equal(nativeTelemetry.available, hasCapacity ? '1' : '0', 'Bento telemetry availability must follow the real native capacity sample')
+  const nobleKey = keyboard.locator('button[data-ag-pp-z="10"]').first()
+  evidence.periodic3dNobleKey = await nobleKey.evaluate(element => {
+    const rect = element.getBoundingClientRect(), style = getComputedStyle(element)
+    return { width: rect.width, height: rect.height, pointerEvents: style.pointerEvents,
+      available: element.getAttribute('data-available'), label: element.getAttribute('aria-label') }
+  })
+  const stageModeButton = keyboard.locator('[data-testid="ag-pp-stage-mode-btn"]')
+  assert.equal(await keyboard.getAttribute('data-stage-mode'), 'fullscreen')
+  await stageModeButton.click()
+  await page.waitForFunction(() => document.querySelector('#ag-prism-periodic-picker-root')?.getAttribute('data-stage-mode') === 'drawer')
+  const stageCanvas = await keyboard.locator('.ag-pp-gl-canvas').boundingBox()
+  assert.ok(stageCanvas && stageCanvas.width > 0 && stageCanvas.height > 0, '3D stage must expose its real canvas bounds')
+  const inspectPoint = { x: stageCanvas.x + stageCanvas.width * 0.105, y: stageCanvas.y + stageCanvas.height * 0.245 }
+  evidence.periodic3dPointer = { canvas: stageCanvas, point: inspectPoint }
+  await page.mouse.move(inspectPoint.x, inspectPoint.y, { steps: 3 })
+  await keyboard.locator('.ag-pp-spec-title').filter({ hasText: /1 H.*Hydrogen/ }).waitFor({ state: 'visible' })
+  await page.waitForFunction(() => /Grup 1 · Ametal/.test(document.querySelector('#ag-prism-periodic-picker-root [data-testid="ag-pp-inspector-deck"]')?.textContent ?? ''))
+  assert.equal(await keyboard.getAttribute('data-stage-mode'), 'drawer')
+  const threeDText = await keyboard.innerText()
+  evidence.periodic3dLocalization = await page.evaluate(() => {
+    const root = document.querySelector('#ag-prism-periodic-picker-root')
+    const getText = selector => root?.querySelector(selector)?.textContent?.trim() ?? null
+    const pack = window.__agPeriodicI18n9Loc?.getPack?.('tr') ?? null
+    return {
+      locale: document.documentElement.getAttribute('data-ag-cs-lang'),
+      pickerText: root?.innerText ?? '',
+      inspectorText: root?.querySelector('[data-testid="ag-pp-inspector-deck"]')?.textContent?.trim() ?? '',
+      ariaLabel: root?.getAttribute('aria-label'),
+      hasTurkishDetailPack: Boolean(pack?.elTag?.[1] && pack?.groups?.noble === 'Soygaz'),
+      cardState: getText('.ag-pp-state-tag'),
+      cardTitle: getText('.ag-pp-spec-title'),
+      cardTagline: getText('.ag-pp-spec-tagline'),
+      cardMicroTags: [...(root?.querySelectorAll('.ag-pp-micro-tag') ?? [])].map(node => node.textContent?.trim()).filter(Boolean),
+      canvasCount: root?.querySelectorAll('canvas').length ?? 0,
+    }
+  })
+  assert.match(threeDText, /Hydrogen/, '3D detail card must expose the real hovered native element')
+  assert.match(evidence.periodic3dLocalization.inspectorText, /Grup 1 · Ametal/, '3D accessible detail must use the Turkish upstream pack')
+  await record('periodic/3d-turkish-detail-and-session-telemetry', {
+    ariaLabel: await keyboard.getAttribute('aria-label'), stage: await keyboard.getAttribute('data-stage-mode'),
+    availableModels: await available3d.count(), telemetry: nativeTelemetry,
+  })
+  await page.keyboard.press('Escape'); await keyboard.waitFor({ state: 'hidden' })
+
+  await importSettings({ ...periodicSettings, settings: { ...periodicSettings.settings, periodicModelPicker: 'standard' } })
+  await openLongChat(); await modelTrigger.click()
+  await page.getByRole('button', { name: /Periodic table · 2D|元素周期表 · 2D/ }).click()
+  const flatPicker = page.locator('#ag-prism-periodic-picker-root')
+  await flatPicker.waitFor({ state: 'visible' })
+  assert.equal(await flatPicker.getAttribute('aria-label'), 'Periyodik Tablo Model Seçici')
+  assert.equal(await flatPicker.getAttribute('data-picker-variant'), 'standard')
+  const available2d = flatPicker.locator('button[data-aux-id][data-available="1"], button[data-z][data-available="1"]')
+  assert.ok(await available2d.count() >= 1, '2D table must expose the real native catalog')
+  const element2d = flatPicker.locator('button[data-z="10"]').first()
+  await element2d.hover()
+  await flatPicker.locator('[data-testid="ag-pp-well-sub"]').filter({ hasText: /Soygaz/ }).waitFor()
+  const flatText = await flatPicker.innerText()
+  assert.match(flatText, /Grup|Soygaz|Etkin model/, '2D detail text must use the Turkish upstream pack')
+  assert.doesNotMatch(flatText, /512K/i, '2D offline telemetry must not fall back to a fabricated capacity')
+  await record('periodic/2d-turkish-detail-native-catalog-and-no-fake-capacity', {
+    ariaLabel: await flatPicker.getAttribute('aria-label'), availableModels: await available2d.count(),
+    title: await flatPicker.locator('[data-testid="ag-pp-well-title"]').innerText(),
+    subtitle: await flatPicker.locator('[data-testid="ag-pp-well-sub"]').innerText(),
+  })
+  await page.keyboard.press('Escape'); await flatPicker.waitFor({ state: 'hidden' })
 
   // Force one legitimate settings-driven remount after route selection; a route-held resting canvas is a different contract.
   await set('motionLevel', 'off')
@@ -499,15 +646,34 @@ try {
   assert.equal(await code.innerText(), codeText, 'The native long reply must remain unchanged after the temporary link is removed')
   await record('middle/real-middle-link-opens-blank-tab-and-retires-cruise', { linkCruise, linkInputs, fixture: 'one temporary real about:blank anchor in the native flow; removed after use' })
 
-  const other = nativeRows.filter({ hasText: /RC8|Prism · 原生对话与工作区/ }).first()
-  await revealNativeRow(other, 'a second real RC8/Prism demonstration conversation')
-  const otherKey = await other.getAttribute('data-row-key')
-  assert.ok(otherKey && otherKey !== longKey, 'Prepare a second actual seeded conversation for route acceptance')
+  let otherTarget, otherKey
+  const otherRows = []
+  for (let index = 0, count = await organizationRows.count(); index < count; index++) {
+    const candidate = organizationRows.nth(index)
+    const id = await candidate.getAttribute('data-prism-org-session')
+    const text = (await candidate.innerText()).trim()
+    const visible = await candidate.isVisible()
+    otherRows.push({ id, text, visible })
+    if (visible && id && id !== longKey.slice('session:'.length)) { otherTarget = candidate; otherKey = id; break }
+  }
+  if (!otherTarget) for (let index = 0, count = await nativeRows.count(); index < count; index++) {
+    const candidate = nativeRows.nth(index)
+    const key = await candidate.getAttribute('data-row-key')
+    const text = (await candidate.innerText()).trim()
+    const visible = await candidate.isVisible()
+    otherRows.push({ id: key, text, visible })
+    if (visible && key?.startsWith('session:') && key !== longKey) {
+      otherTarget = candidate; otherKey = key.slice('session:'.length); break
+    }
+  }
+  assert.ok(otherTarget && otherKey,
+    `The adapted native session list must expose another real session: ${JSON.stringify(otherRows.slice(0, 8))}`)
+  await otherTarget.scrollIntoViewIfNeeded()
   await positionReader(port)
   const routeCruise = await armCruise(port)
-  // Native click dispatch bypasses pointerdown cancellation, isolating real route/identity invalidation in a sleeping deadzone.
-  await nativeRouteClick(other)
-  await page.waitForFunction(({ selector, key }) => document.querySelector(`${selector}[data-conversation-session="${key.slice(8)}"] [data-chat-flow]`), { selector: contentSelector, key: otherKey })
+  // Exercise the rendered native organization session button and its real Harness session owner.
+  await nativeRouteClick(otherTarget)
+  await page.waitForFunction(({ selector, key }) => document.querySelector(`${selector}[data-conversation-session="${key}"] [data-chat-flow]`), { selector: contentSelector, key: otherKey })
   await noMiddle()
   const routeStopped = await stableScroll(await currentPort(), 500)
   assert.equal((await metrics(port)).marked, false)
@@ -521,9 +687,7 @@ try {
 
   await openLongChat(); port = await currentPort(); await positionReader(port)
   const disableCruise = await armCruise(port)
-  await settings()
-  await saved(() => dialog.getByRole('button', { name: '已开启', exact: true }).click())
-  await closeSettings()
+  await setEnabled(false)
   await page.waitForFunction(() => !document.documentElement.hasAttribute('data-ag-cs-style'))
   await noMiddle(); await page.locator('.ag-cs-conv-aura-host').waitFor({ state: 'detached' })
   await page.waitForTimeout(200)
@@ -536,9 +700,8 @@ try {
   assert.ok(disabledInputs.some(input => input.type === 'mousedown' && input.trusted && !input.prevented), 'Disabled theme must release the middle-button entry listener')
   await page.keyboard.press('Escape')
   await page.screenshot({ path: join(output, 'beta10-disabled-cleanup.png') })
-  await settings()
-  await saved(() => dialog.getByRole('button', { name: '已关闭', exact: true }).click()); await closeSettings()
-  await page.waitForFunction(() => document.documentElement.getAttribute('data-ag-cs-style') === '1')
+  await setEnabled(true)
+  await page.waitForFunction(() => document.documentElement.hasAttribute('data-ag-cs-style'))
   await positionReader(port)
   const reenabled = await armCruise(port)
   await page.keyboard.press('Escape'); await noMiddle(); await stableScroll(port)

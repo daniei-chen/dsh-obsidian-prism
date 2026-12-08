@@ -13,12 +13,12 @@ English | [中文](installation.zh.md)
 | Native controls | Current-provider models, reasoning levels, project access modes, and the original file, terminal, and browser tools. |
 | Clear statistics | Separate speed, cache, and context cards using recorded session values. Missing capacity is stated explicitly. |
 
-## Install v0.0.11
+## Install v0.0.12
 
-In **Plugins → Add Plugin**, select the downloaded `.tgz` or paste its release URL, then enable **Prism Theme**. The verified host version is Harness `0.2.2-rc.5`. [Download v0.0.11](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.11)
+In **Plugins → Add Plugin**, select the downloaded `.tgz` or paste its release URL, then enable **Prism Theme**. The verified host version is Harness `0.2.2-rc.5`. [Download v0.0.12](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.12)
 
 ```powershell
-dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.11.tgz"
+dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.12.tgz"
 ```
 
 The web app uses the `web` profile. Harness reports whether activation needs a restart.
@@ -31,7 +31,7 @@ The web app uses the `web` profile. Harness reports whether activation needs a r
 missing from the directory Harness actually resolved. A path such as
 `Desktop\prism-install\package\package` calls for checking the saved dependency
 source; the directory's name alone does not establish corruption. The public
-v0.0.11 archive contains its entry, icon, fourteen deferred modules and both locales.
+v0.0.12 archive contains its entry, icon, fifteen deferred modules and both locales.
 Check its SHA-256 against `SHA256SUMS.txt` from the same release.
 
 1. Keep the current profile, chats, settings and other plugins. In **Plugins → Add Plugin**, paste the `.tgz` URL below directly.
@@ -39,13 +39,13 @@ Check its SHA-256 against `SHA256SUMS.txt` from the same release.
 3. Check that the Plugins page shows **Prism Theme / 0.0.11** without the missing-file diagnostic. Stop loading an incomplete extracted directory.
 
 ```text
-https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.11/dsh-obsidian-prism-0.0.11.tgz
+https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.12/dsh-obsidian-prism-0.0.12.tgz
 ```
 
 The bundled Harness CLI can also repair the source in the same desktop profile:
 
 ```powershell
-dsh plugin --profile desktop add "https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.11/dsh-obsidian-prism-0.0.11.tgz"
+dsh plugin --profile desktop add "https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.12/dsh-obsidian-prism-0.0.12.tgz"
 ```
 
 Fully restart afterward. Fresh installation, replacement of a missing-file local

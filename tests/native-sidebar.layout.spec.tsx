@@ -28,7 +28,7 @@ it.skipIf(!executablePath)('keeps real navigation/management within 390px and 24
     <NativeSidebar useNativeSidebar={select => select({ sessionId: 's1', tabs, activeTabId: tabs[0]!.id, expanded: true })}
       useSidebarPreferences={select => select(preferences)} useLanguage={select => select('en')}
       actions={{ activate() {}, toggleExpanded() {}, refresh() {} }} />
-    <NativeGuide useTabInfo={() => ({ tab: { actions: { openTab() {} } } })}
+    <NativeGuide useTabInfo={() => ({ tab: { actions: { openTab() {}, close() {} } } })}
       useGuideEntries={select => select(Array.from({ length: 4 }, (_, index) => ({ id: `tool-${index}`, kind: `kind-${index}`, providerId: `@very-long-provider/${'long'.repeat(50)}`, title: () => 'A very long tool name '.repeat(15) })))}
       useLanguage={select => select('en')} useSidebarPreferences={select => select(preferences)} setHiddenDockTabs={() => {}} />
   </>)

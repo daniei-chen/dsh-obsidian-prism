@@ -57,6 +57,42 @@ const HOST_ZH_DICT: Readonly<Record<string, string>> = {
   'Ask anything...': '输入任何问题…',
 }
 
+/** Narrow exact chrome strings adapted from beta.10 host-i18n/tr.json. */
+const HOST_TR_DICT: Readonly<Record<string, string>> = {
+  'New Chat': 'Yeni Sohbet',
+  Settings: 'Ayarlar',
+  General: 'Genel',
+  Appearance: 'Görünüm',
+  Language: 'Dil',
+  Models: 'Modeller',
+  Plugins: 'Eklentiler',
+  Workspaces: 'Çalışma alanları',
+  Close: 'Kapat',
+  Cancel: 'İptal',
+  Save: 'Kaydet',
+  Copy: 'Kopyala',
+  Copied: 'Kopyalandı',
+  Retry: 'Yeniden Dene',
+  Search: 'Ara',
+  Stop: 'Durdur',
+  'Open Settings': 'Ayarları Aç',
+  'Toggle Sidebar': 'Kenar çubuğunu aç/kapat',
+  'Scroll to bottom': 'Alta kaydır',
+  Files: 'Dosyalar',
+  Extensions: 'Uzantılar',
+  Continue: 'Devam',
+  Back: 'Geri',
+  Next: 'Sonraki',
+  Done: 'Bitti',
+  Create: 'Oluştur',
+  Delete: 'Sil',
+  More: 'Daha fazla',
+  Today: 'Bugün',
+  Yesterday: 'Dün',
+  Running: 'Çalışıyor',
+  Paused: 'Duraklatıldı',
+}
+
 interface ConflictRecord {
   timestamps: number[]
 }
@@ -74,6 +110,7 @@ export class HostI18nRuntime {
   private globalConflictNodes = new Map<Node, number>()
 
   private domSubscription: PrismDomSubscription | null = null
+  private activeDictionary: Readonly<Record<string, string>> = HOST_ZH_DICT
   private selfMutating = false
   private active = false
   private yieldedReason: string | null = null
@@ -114,18 +151,21 @@ export class HostI18nRuntime {
    */
   configure(mode: PrismHostLocalization, hostLocale?: string): void {
     if (this.destroyed || this.doc === undefined) return
-    const shouldActivate = mode === 'on'
-      || (mode === 'auto' && this.isZhHost(hostLocale))
+    const localeDictionary = this.resolveHostDictionary(hostLocale)
+    const shouldActivate = mode === 'on' || (mode === 'auto' && localeDictionary !== undefined)
 
     if (!shouldActivate) {
       this.deactivate()
       return
     }
+    const nextDictionary = localeDictionary ?? HOST_ZH_DICT
+    if (this.active && this.activeDictionary !== nextDictionary) this.deactivate()
+    this.activeDictionary = nextDictionary
     if (this.hasExternalMarker()) {
       this.yieldAndRollback('external-plugin-marker')
       return
     }
-    if (mode === 'auto' && this.hasExistingZhAnchors(this.doc)) {
+    if (mode === 'auto' && nextDictionary === HOST_ZH_DICT && this.hasExistingZhAnchors(this.doc)) {
       this.yieldAndRollback('host-already-localized')
       return
     }
@@ -328,7 +368,7 @@ export class HostI18nRuntime {
     if (raw === this.appliedTextValues.get(node)) return false
     const trimmed = raw.trim()
     if (trimmed.length === 0) return false
-    const translated = Object.hasOwn(HOST_ZH_DICT, trimmed) ? HOST_ZH_DICT[trimmed] : undefined
+    const translated = Object.hasOwn(this.activeDictionary, trimmed) ? this.activeDictionary[trimmed] : undefined
     if (translated === undefined || translated === trimmed) return false
 
     if (!this.textSnapshots.has(node) || raw !== this.appliedTextValues.get(node)) {
@@ -353,7 +393,7 @@ export class HostI18nRuntime {
       if (val === null) continue
       if (val === this.appliedAttrValues.get(el)?.get(attr)) continue
       const trimmed = val.trim()
-      const translated = Object.hasOwn(HOST_ZH_DICT, trimmed) ? HOST_ZH_DICT[trimmed] : undefined
+      const translated = Object.hasOwn(this.activeDictionary, trimmed) ? this.activeDictionary[trimmed] : undefined
       if (translated === undefined || translated === trimmed) continue
 
       let snapMap = this.attrSnapshots.get(el)
@@ -431,16 +471,19 @@ export class HostI18nRuntime {
     return false
   }
 
-  private isZhHost(hostLocale?: string): boolean {
+  private resolveHostDictionary(hostLocale?: string): Readonly<Record<string, string>> | undefined {
     const docLocale = this.doc?.documentElement?.getAttribute('data-ag-cs-lang') ?? ''
     const navLanguage = typeof navigator !== 'undefined' ? navigator.language : ''
     const navPreferredLanguage = typeof navigator !== 'undefined' ? navigator.languages?.[0] ?? '' : ''
     const htmlLocale = this.doc?.documentElement?.lang ?? ''
     for (const candidate of [hostLocale, docLocale, navLanguage, navPreferredLanguage, htmlLocale]) {
       const normalized = candidate?.trim().toLowerCase().replace(/_/g, '-')
-      if (normalized && normalized !== 'auto') return normalized === 'zh' || normalized.startsWith('zh-')
+      if (!normalized || normalized === 'auto') continue
+      if (normalized === 'zh' || normalized.startsWith('zh-')) return HOST_ZH_DICT
+      if (normalized === 'tr' || normalized.startsWith('tr-')) return HOST_TR_DICT
+      return undefined
     }
-    return false
+    return undefined
   }
 
   private hasExternalMarker(): boolean {

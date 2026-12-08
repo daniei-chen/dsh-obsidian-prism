@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPrismStore } from '../src/theme/client/store.ts'
 import { NativePrismSettings } from '../src/settings.ts'
 import { createPrismSettingsMutationLane } from '../src/theme/client/runtime/settings-mutation-lane.ts'
-import { createMascotCastingStage } from '../src/theme/client/runtime/upstream-dual-mascot-rig.js'
+import { createMascotCastingStage, mountDualMascotStage } from '../src/theme/client/runtime/upstream-dual-mascot-rig.js'
+import { create as createCodex } from '../src/theme/client/deferred/mascot-codex.ts'
 import { PrismSettingsSection } from '../src/theme/client/ui/PrismSettingsSection.tsx'
 import { DEFAULT_PRISM_SETTINGS, parsePrismMascotRoster, type PrismSettings } from '../src/theme/shared/schema.ts'
 import { translatePrism } from '../src/theme/shared/i18n.ts'
@@ -88,6 +89,28 @@ afterEach(() => {
 })
 
 describe('upstream mascot settings and native theme integration', () => {
+  it('uses the injected Codex chunk from settings and disposes it when the plugin is disabled', async () => {
+    const panel = settingsPanel({ mascot: 'quad', motionLevel: 'off' })
+    const loadMascotCodex = vi.fn(async dependencies => createCodex(dependencies))
+    const stageHost = document.createElement('div'); document.body.append(stageHost)
+    const rig = mountDualMascotStage(stageHost, { mascot: 'quad', reducedMotion: true })!
+    disposers.push(() => { rig.destroy(); stageHost.remove(); localStorage.clear() })
+    rig.poke('cat')
+    render(<PrismSettingsSection {...panel.props} loadMascotCodex={loadMascotCodex} />)
+    const stage = openCastingStage()
+    expect(loadMascotCodex).not.toHaveBeenCalled()
+    await act(async () => { fireEvent.click(stage.querySelector('[data-ag-stage-codex-load]')!) })
+    expect(loadMascotCodex).toHaveBeenCalledOnce()
+    expect(stage.querySelector('[data-ag-codex-entry="poke"]')?.getAttribute('data-discovered')).toBe('1')
+    await act(async () => { await panel.controller.setField('enabled', false) })
+    expect(stage.hidden).toBe(true)
+    expect(stage.querySelector('[data-ag-mascot-codex-view]')).toBeNull()
+    expect(document.getElementById('ag-prism-mascot-codex-css')).toBeNull()
+    rig.destroy()
+    vi.advanceTimersByTime(0) // Native jsdom StorageEvent from the closing flush.
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
   it('persists individual species and miniature switches through the real settings controller and panel remount', async () => {
     const panel = settingsPanel({ mascot: 'quad-minis', motionLevel: 'off' })
     const view = render(<PrismSettingsSection {...panel.props} />)

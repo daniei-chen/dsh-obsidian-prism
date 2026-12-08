@@ -985,6 +985,8 @@ export interface ExportedThoughtProfile {
   baseUrl: string
   /** Model identifier. */
   model: string
+  /** Optional auxiliary API wire protocol. */
+  protocol?: 'openai-compat' | 'gemini' | 'anthropic' | undefined
   /** Optional custom polishing system prompt (truncated to 4000 chars). */
   customPrompt?: string | undefined
 }
@@ -1037,6 +1039,8 @@ export function buildSanitizedConfigExport(
       name: redactSecrets(p.name).slice(0, 120),
       baseUrl: redactSecrets(p.baseUrl).slice(0, 500),
       model: redactSecrets(p.model).slice(0, 120),
+      ...(p.protocol === 'gemini' || p.protocol === 'anthropic' || p.protocol === 'openai-compat'
+        ? { protocol: p.protocol } : {}),
       ...(p.customPrompt !== undefined
         ? { customPrompt: redactSecrets(p.customPrompt).slice(0, 4000) }
         : {}),
@@ -1141,6 +1145,8 @@ export function validateImportedConfigJson(jsonText: string): ConfigImportResult
         name,
         baseUrl: redactSecrets(baseUrl),
         model,
+        ...(entry.protocol === 'gemini' || entry.protocol === 'anthropic' || entry.protocol === 'openai-compat'
+          ? { protocol: entry.protocol } : {}),
         ...(customPrompt !== undefined ? { customPrompt } : {}),
       })
     }

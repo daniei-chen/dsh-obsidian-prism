@@ -19,6 +19,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { parseHttpByteRange } from './omni-server.ts'
 import { getSettingsRevision, readSettingsMutationId, rejectSettingsConflict } from './settings-revision.ts'
+import { normalizeWallpaperOptics, WALLPAPER_OPTICS_DEFAULTS, type WallpaperOptics } from '../shared/wallpaper-optics.ts'
 import {
   atomicWriteFileExclusiveSync,
   canonicalRealpathSync,
@@ -42,7 +43,7 @@ export type WallpaperMediaType = 'image' | 'video'
 export type WallpaperFit = 'cover' | 'contain'
 
 /** Persisted Wallpaper Studio Beta configuration shape. */
-export interface WallpaperConfig {
+export interface WallpaperConfig extends WallpaperOptics {
   version: 1
   enabled: boolean
   mediaPath: string
@@ -58,6 +59,7 @@ export interface WallpaperConfig {
 
 /** Default disabled Wallpaper Studio Beta configuration. */
 export const DEFAULT_WALLPAPER_CONFIG: Readonly<WallpaperConfig> = Object.freeze({
+  ...WALLPAPER_OPTICS_DEFAULTS,
   version: 1,
   enabled: false,
   mediaPath: '',
@@ -372,19 +374,21 @@ export class WallpaperService {
       if (!fs.existsSync(this.configPath)) return { ...DEFAULT_WALLPAPER_CONFIG }
       const raw = JSON.parse(fs.readFileSync(this.configPath, 'utf8')) as Partial<WallpaperConfig>
       const mediaPath = typeof raw.mediaPath === 'string' ? raw.mediaPath.trim() : ''
+      const optics = normalizeWallpaperOptics(raw)
       let mediaType: '' | WallpaperMediaType = ''
       let enabled = raw.enabled === true
-      if (mediaPath !== '') {
+      if (optics.source === 'local' && mediaPath !== '') {
         const checked = validateWallpaperMediaPath(mediaPath)
         if (checked.ok) {
           mediaType = checked.mediaType
         } else {
           enabled = false
         }
-      } else {
+      } else if (optics.source === 'local') {
         enabled = false
       }
       return {
+        ...optics,
         version: 1,
         enabled,
         mediaPath,
@@ -427,7 +431,7 @@ export class WallpaperService {
   setConfig(payload: Record<string, unknown>): Record<string, unknown> {
     const conflict = rejectSettingsConflict(payload, this.getConfig())
     if (conflict !== undefined) return conflict
-    const next: WallpaperConfig = { ...this.config }
+    const next: WallpaperConfig = { ...this.config, ...normalizeWallpaperOptics(payload, this.config) }
     if (typeof payload.mediaPath === 'string') {
       const trimmed = payload.mediaPath.trim()
       if (trimmed === '') {
@@ -439,10 +443,11 @@ export class WallpaperService {
         if (!checked.ok) return { ok: false, code: checked.code, error: checked.error }
         next.mediaPath = checked.realPath
         next.mediaType = checked.mediaType
+        if (payload.source === undefined) next.source = 'local'
       }
     }
     if (typeof payload.enabled === 'boolean') {
-      next.enabled = payload.enabled && next.mediaPath !== ''
+      next.enabled = payload.enabled && (next.source === 'builtin' || next.mediaPath !== '')
     }
     if (payload.opacity !== undefined) {
       next.opacity = clampNumber(payload.opacity, 0.05, 0.85, next.opacity, 2)
@@ -463,6 +468,7 @@ export class WallpaperService {
     if (typeof payload.pauseOnBlur === 'boolean') {
       next.pauseOnBlur = payload.pauseOnBlur
     }
+    if (next.source === 'local' && next.mediaPath === '') next.enabled = false
     this.saveConfig(next, readSettingsMutationId(payload))
     return this.getConfig()
   }

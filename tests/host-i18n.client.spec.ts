@@ -23,6 +23,47 @@ describe('ui-prism non-invasive host UI zh-CN localization', () => {
     delete (globalThis as Record<string, unknown>).__antigravityChineseLoaded
   })
 
+  it('adapts the beta.10 Turkish chrome labels, follows host locale priority, and restores a replaced dictionary', () => {
+    const previousLanguage = Object.getOwnPropertyDescriptor(navigator, 'language')
+    const previousLanguages = Object.getOwnPropertyDescriptor(navigator, 'languages')
+    const previousHtmlLang = document.documentElement.lang
+    const previousDataLang = document.documentElement.getAttribute('data-ag-cs-lang')
+    try {
+      Object.defineProperty(navigator, 'language', { value: 'tr-TR', configurable: true })
+      Object.defineProperty(navigator, 'languages', { value: ['tr-TR'], configurable: true })
+      document.documentElement.lang = 'en-US'
+      document.documentElement.setAttribute('data-ag-cs-lang', 'tr-TR')
+      const button = document.createElement('button')
+      button.textContent = 'Settings'
+      button.title = 'Open Settings'
+      const prose = document.createElement('article')
+      prose.setAttribute('data-assistant-markdown', '')
+      prose.textContent = 'Settings'
+      document.body.append(button, prose)
+
+      const runtime = new HostI18nRuntime(document)
+      lifetimeFixtures.push(runtime)
+      runtime.configure('auto')
+      expect(runtime.isActive()).toBe(true)
+      expect(button.textContent).toBe('Ayarlar')
+      expect(button.title).toBe('Ayarları Aç')
+      expect(prose.textContent).toBe('Settings')
+
+      runtime.configure('on', 'en-US')
+      expect(button.textContent).toBe('设置')
+      expect(button.title).toBe('打开设置')
+      runtime.destroy()
+      expect(button.textContent).toBe('Settings')
+      expect(button.title).toBe('Open Settings')
+    } finally {
+      if (previousLanguage) Object.defineProperty(navigator, 'language', previousLanguage)
+      if (previousLanguages) Object.defineProperty(navigator, 'languages', previousLanguages)
+      document.documentElement.lang = previousHtmlLang
+      if (previousDataLang === null) document.documentElement.removeAttribute('data-ag-cs-lang')
+      else document.documentElement.setAttribute('data-ag-cs-lang', previousDataLang)
+    }
+  })
+
   it('prunes a large code subtree from its chrome translation pass', () => {
     const code = document.createElement('pre')
     for (let line = 0; line < 1200; line++) {

@@ -21,7 +21,7 @@ export function TelemetrySettings({ settings, locale, nativeHost, setField }: {
     <legend className={css.rowTitle}>{t('telemetryMetricsTitle')}</legend>
     <div className={css.metricChoices}>
       {choices.map(([key, label]) => <label key={key}>
-        <input type="checkbox" data-prism-metric-choice={key} checked={metrics.has(key)} onChange={event => {
+        <input type="checkbox" data-prism-metric-choice={key} data-prism-setting="telemetryMetrics" data-prism-setting-value={metrics.has(key) ? key : ''} checked={metrics.has(key)} onChange={event => {
           const next = new Set(metrics)
           if (event.target.checked) next.add(key)
           else next.delete(key)
@@ -32,11 +32,11 @@ export function TelemetrySettings({ settings, locale, nativeHost, setField }: {
     </div>
     <label className={css.row}>
       <span className={css.rowTitle}>{t('telemetrySpeedCardTitle')}</span>
-      <input type="checkbox" data-prism-speed-card="" checked={settings.telemetrySpeedCard} onChange={event => setField('telemetrySpeedCard', event.target.checked)} />
+      <input type="checkbox" data-prism-speed-card="" data-prism-setting="telemetrySpeedCard" data-prism-setting-value={String(settings.telemetrySpeedCard)} checked={settings.telemetrySpeedCard} onChange={event => setField('telemetrySpeedCard', event.target.checked)} />
     </label>
     <label className={css.row}>
       <span className={css.rowTitle}>{t('telemetryCardOrderTitle')}</span>
-      <select className={css.select} data-prism-card-order="" value={order} onChange={event => setField('telemetryCardOrder', event.target.value)}>
+      <select className={css.select} data-prism-card-order="" data-prism-setting="telemetryCardOrder" data-prism-setting-value={order} value={order} onChange={event => setField('telemetryCardOrder', event.target.value)}>
         {['ctx,perf,quota', 'ctx,quota,perf', 'perf,ctx,quota', 'perf,quota,ctx', 'quota,ctx,perf', 'quota,perf,ctx'].map(value =>
           <option key={value} value={value}>{value.split(',').map(key => blockLabels[key as keyof typeof blockLabels]).join(' · ')}</option>)}
       </select>

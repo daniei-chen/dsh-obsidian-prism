@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { assertNoSymlink, atomicWriteFileExclusiveSync } from './path-guard.ts'
 import { getSettingsRevision, readSettingsMutationId, rejectSettingsConflict } from './settings-revision.ts'
-import { buildNoThinkingParams, isKeylessAllowedEndpoint, readResponseTextBounded, redactWithKeys, type ThoughtProxyService } from './thought-proxy.ts'
+import { isKeylessAllowedEndpoint, redactWithKeys, type ThoughtProxyService } from './thought-proxy.ts'
 import { buildEnhancementSystemPrompt, classifyEnhancementTask, cleanEnhancedOutput, detectOutputIssue,
   extractAssistantResult, preservesProtectedTokens, restoreMissingUrls, sanitizeEnhancerTurns,
   sanitizePromptEnhancerConfig, DEFAULT_PROMPT_ENHANCER_CONFIG, MAX_PROMPT_CHARS } from './upstream-enhancer-helpers.js'
@@ -21,8 +21,31 @@ export class PromptEnhancerService {
     } catch { /* first run or unsafe config: retain bounded defaults */ }
   }
   getPublicState(): Record<string, unknown> {
-    return { ok: true, config: { ...this.config }, revision: getSettingsRevision(this.config), lastMutationId: this.lastMutationId,
+    const profile = this.thought.resolveProfile(this.config.profileId)
+    return { ok: true, config: { ...this.config, profileId: profile?.id ?? '' },
+      bindingStatus: profile ? 'ready' : 'PAUSED_NEEDS_PROFILE', revision: getSettingsRevision(this.config), lastMutationId: this.lastMutationId,
       profiles: this.thought.getPublicState().profiles }
+  }
+
+  captureProfileLifecycleState(): { config: typeof this.config; revision: string } {
+    return { config: { ...this.config }, revision: getSettingsRevision(this.config) }
+  }
+
+  reconcileProfileLifecycle(change: { profileId: string; fallbackProfileId: string; deleted: boolean }): Record<string, unknown> {
+    const next = { ...this.config }
+    if (next.profileId === change.profileId) next.profileId = change.fallbackProfileId
+    atomicWriteFileExclusiveSync(this.file, JSON.stringify(next, null, 2), 0o600)
+    this.config = next
+    this.lastMutationId = undefined
+    return this.getPublicState()
+  }
+
+  restoreProfileLifecycleState(snapshot: { config: typeof this.config; revision: string }, expectedCurrentRevision: string): boolean {
+    if (getSettingsRevision(this.config) !== expectedCurrentRevision) return false
+    atomicWriteFileExclusiveSync(this.file, JSON.stringify(snapshot.config, null, 2), 0o600)
+    this.config = { ...snapshot.config }
+    this.lastMutationId = undefined
+    return true
   }
   async handleAction(action: string, payload: Record<string, unknown> = {}, signal?: AbortSignal): Promise<Record<string, unknown>> {
     if (action === 'get-config') return this.getPublicState()
@@ -56,15 +79,14 @@ export class PromptEnhancerService {
       const include = typeof payload.includeRecentContext === 'boolean' ? payload.includeRecentContext : this.config.includeRecentContext
       const turns = include ? sanitizeEnhancerTurns(payload.recentContext, { secretKeys: secrets, maxTurns: this.config.recentContextCount * 2 }) : []
       const context = turns.map((turn: { role: string; text: string }) => `${turn.role}: ${turn.text}`).join('\n\n')
-      const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json' }
-      if (profile.apiKey) headers.Authorization = `Bearer ${profile.apiKey}`
-      const body = { model, stream: false, max_tokens: 6000, ...buildNoThinkingParams(model, profile.baseUrl), messages: [
+      const messages = [
         { role: 'system', content: buildEnhancementSystemPrompt(classifyEnhancementTask(prompt), { includeRecentContext: include }) },
         { role: 'user', content: `${context ? `<recent_context>\n${context}\n</recent_context>\n` : ''}<raw_prompt>\n${redactWithKeys(prompt, secrets)}\n</raw_prompt>` },
-      ] }
-      const response = await this.thought.requestOutbound(`${profile.baseUrl}/chat/completions`, { method: 'POST', headers, body: JSON.stringify(body), signal: operation })
-      if (!response.ok) return { ok: false, reason: 'upstream-error', error: `Endpoint returned HTTP ${response.status}.` }
-      const meta = extractAssistantResult(await readResponseTextBounded(response, 256 * 1024, operation))
+      ] as const
+      const response = await this.thought.requestChat(profile.id, model, messages, { maxTokens: 6000 }, operation)
+      operation.throwIfAborted()
+      if (response.ok !== true) return { ok: false, reason: 'upstream-error', error: typeof response.error === 'string' ? response.error : 'Provider request failed.' }
+      const meta = extractAssistantResult(response.body, profile.protocol)
       operation.throwIfAborted()
       const enhanced = restoreMissingUrls(prompt, cleanEnhancedOutput(meta.text))
       const issue = detectOutputIssue(prompt, enhanced, meta)

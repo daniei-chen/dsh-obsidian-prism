@@ -1,0 +1,2310 @@
+{
+  "schemaVersion": 1,
+  "auditDate": "2026-12-09",
+  "completeParity": false,
+  "upstream": {
+    "version": "1.0.9-beta.10",
+    "commit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "channels": 26,
+    "declaredSourceFiles": 120,
+    "specs": {
+      "file": "src/channels/channel-specs.cjs",
+      "sha256": "b81f7b26a032c8e14003d4fd9dabcf03a28cdb84b7033780b40bbf31e145dd66"
+    },
+    "registry": {
+      "file": "src/channels/registry.cjs",
+      "sha256": "b6d59bbd04fde03223fd1731ba4e64089b2bba794e1d143206d0f43e0045a3d6"
+    },
+    "declaredSourcesSha256": "4488069a54960bc9c6a39460b82a2a473db3e37fd53554584f4a02127023f123"
+  },
+  "native": {
+    "target": "DeepSeek Harness 0.2.2-rc.5",
+    "publishedBase": "v0.0.11",
+    "publishedCommit": "a1b040819b",
+    "observation": "Shared v0.0.12 release candidate. The Prism settings field index and periodic picker extended details/native telemetry now have focused unit coverage; isolated current-package Host acceptance is recorded separately. No model prompt is submitted."
+  },
+  "scope": {
+    "includes": "Exactly static-spec + registry addon channels, declared files, builder-discovered lazy assets and selected backing services. Requirements are bounded behavior judgments, not channel-complete badges.",
+    "excludes": [
+      "Ch1 base runtime is outside these 26 entries. This inventory does not prove full Ch1/theme/optical parity.",
+      "Not an exhaustive call graph or every-file audit of all vendor/daemon/DLC packages.",
+      "81 config-key ledger stays separate; keys never define the channel denominator.",
+      "No full current-release native visual acceptance or multi-platform performance claim."
+    ],
+    "tests": "Unconditional tests use an independent fixed beta.10 ID/number/source-path contract. With ignored fixture present, verify commit, spec/registry hashes, all 120 source byte hashes and real metadata registry without builders/injection. Missing default ignored fixture explicitly skips only fixture checks; PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1 requires it."
+  },
+  "statusDefinitions": {
+    "portable-implemented": "Named narrow behavior has native source mapping and focused unit/source evidence. Does not mean channel complete, fresh native acceptance or byte-identical upstream.",
+    "native-owned": "Native public owner supplies behavior; upstream implementation is not installed. Mapping and exact limits stated.",
+    "host-boundary": "Required upstream host surface/contract/assets absent or not public in adapter. No equivalent capability/implementation claimed.",
+    "portable-gap": "Concrete upstream behavior/submodule lacks current native mapping and appears feasible within public/native boundaries. Repairs need tests/acceptance.",
+    "pending-validation": "Concurrent work or incomplete beta.10 integration/acceptance. Existence/names/older results cannot promote to implemented."
+  },
+  "evidence": {
+    "omni-specs": {
+      "kind": "unit-spec",
+      "files": [
+        "tests/omni-scanning.client.spec.ts",
+        "tests/omni-pane-lifecycle.client.spec.tsx",
+        "tests/omni-action-availability.client.spec.ts",
+        "tests/omni-viewer.client.spec.tsx"
+      ],
+      "scope": "Path/URL scan ownership, preview lifecycle, availability and bounded file/media previews.",
+      "limit": "Chinese locale priority and Turkish dictionary selection, switching, prose exclusion and exact rollback are covered by the focused host-i18n suite."
+    },
+    "chat-specs": {
+      "kind": "unit-spec",
+      "files": [
+        "tests/organization.client.spec.ts",
+        "tests/chat-tools.spec.ts",
+        "tests/chat-permissions.spec.ts",
+        "tests/chat-instructions.spec.ts"
+      ],
+      "scope": "Persisted organization, immutable Chat snapshots, inherited tool identity, permission initialization and cancellation races.",
+      "limit": "Existing assertions inspected; these suites were not rerun for this inventory. A spec path is not a native acceptance result."
+    },
+    "chat-placement-specs": {
+      "kind": "unit-spec",
+      "files": [
+        "tests/organization.client.spec.ts"
+      ],
+      "scope": "Existing Chat sessions can move between Prism Chat projects, return to ungrouped Chat, and retain their frozen policy snapshot.",
+      "limit": "Focused pure-state and installed Harness scenarios establish metadata-only placement. It does not move native files, change the session workspace or alter Harness permissions."
+    },
+    "chrome-specs": {
+      "kind": "unit-spec",
+      "files": [
+        "tests/host-i18n.client.spec.ts",
+        "tests/native-adapter.client.spec.ts"
+      ],
+      "scope": "Reversible chrome localization, transcript exclusions and native marker/event ownership.",
+      "limit": "Focused suite covers reversible Chinese localization, Turkish host-locale selection, prose exclusions, dictionary switching, conflict yield and exact rollback."
+    },
+    "thought-specs": {
+      "kind": "unit-spec",
+      "files": [
+        "tests/upstream-beta10-translation.client.spec.ts",
+        "tests/upstream-beta10-translation.host.spec.ts",
+        "tests/thought-translator-lifecycle.client.spec.ts"
+      ],
+      "scope": "Independent translation caches, prepaint backfill, trigger/view lifecycle and identifier protection.",
+      "limit": "Existing assertions inspected; these suites were not rerun for this inventory. A spec path is not a native acceptance result."
+    },
+    "diff-specs": {
+      "kind": "unit-spec",
+      "files": [
+        "tests/inline-diff.client.spec.ts",
+        "tests/inline-diff-lifecycle.client.spec.ts"
+      ],
+      "scope": "Bounded diff previews, async lifecycle and native file controls.",
+      "limit": "Existing assertions inspected; these suites were not rerun for this inventory. A spec path is not a native acceptance result."
+    },
+    "wallpaper-specs": {
+      "kind": "unit-spec",
+      "files": [
+        "tests/wallpaper-studio.client.spec.ts",
+        "tests/wallpaper-picker-lifetime.client.spec.ts"
+      ],
+      "scope": "Existing local image/video wallpaper and cancellation; not beta.10 L1/HUD/director/WE parity.",
+      "limit": "Existing assertions inspected; these suites were not rerun for this inventory. A spec path is not a native acceptance result."
+    },
+    "periodic-specs": {
+      "kind": "unit-spec",
+      "files": [
+        "tests/native-periodic.client.spec.ts",
+        "tests/native-model-preview.client.spec.tsx"
+      ],
+      "scope": "Opaque native provider/model/effort identities, save locks and preview without selection; no full WebGL or extended-detail locale acceptance.",
+      "limit": "Existing assertions inspected; these suites were not rerun for this inventory. A spec path is not a native acceptance result."
+    },
+    "settings-specs": {
+      "kind": "unit-spec",
+      "files": [
+        "tests/settings-accessibility.client.spec.tsx",
+        "tests/settings-concurrency.client.spec.tsx",
+        "tests/config-profile-import.client.spec.ts"
+      ],
+      "scope": "Native settings access, revision-fenced writes and sanitized import/export; not settings search or on-disk snapshot history.",
+      "limit": "Existing assertions inspected; these suites were not rerun for this inventory. A spec path is not a native acceptance result."
+    },
+    "mascot-specs": {
+      "kind": "unit-spec",
+      "files": [
+        "tests/mascot-settings.client.spec.tsx"
+      ],
+      "scope": "Existing species roster, casting Canvas2D fallback, motion and cleanup. Newly added Codex assertions do not establish installed acceptance.",
+      "limit": "Existing assertions inspected; these suites were not rerun for this inventory. A spec path is not a native acceptance result."
+    },
+    "mascot-work-specs": {
+      "kind": "unit-spec",
+      "files": [
+        "tests/mascot-bond.client.spec.ts",
+        "tests/mascot-codex.client.spec.ts"
+      ],
+      "scope": "Concurrent worker specs exist; no run or native acceptance asserted by this audit.",
+      "limit": "Existing assertions inspected; these suites were not rerun for this inventory. A spec path is not a native acceptance result."
+    },
+    "suggester-specs": {
+      "kind": "unit-spec",
+      "files": [
+        "tests/prompt-suggester.client.spec.ts",
+        "tests/prompt-suggester-lifecycle.client.spec.ts"
+      ],
+      "scope": "Session/turn/locale cache fencing, ghost acceptance, IME and disable cleanup.",
+      "limit": "Existing assertions inspected; these suites were not rerun for this inventory. A spec path is not a native acceptance result."
+    },
+    "home-specs": {
+      "kind": "unit-spec",
+      "files": [
+        "tests/home-widget.client.spec.tsx",
+        "tests/home-quota-capability.client.spec.tsx",
+        "tests/home-expansion.client.spec.tsx",
+        "tests/native-storage-route.spec.ts"
+      ],
+      "scope": "Real usage/quota capability, Home expansion and authenticated read-only session-file statistics.",
+      "limit": "Existing assertions inspected; these suites were not rerun for this inventory. A spec path is not a native acceptance result."
+    },
+    "telemetry-specs": {
+      "kind": "unit-spec",
+      "files": [
+        "tests/telemetry-cards.client.spec.tsx",
+        "tests/telemetry-presentation.client.spec.ts",
+        "tests/telemetry-popover-position.client.spec.tsx"
+      ],
+      "scope": "Native capacity changes, metric/card order, anchored focus and honest missing metrics.",
+      "limit": "Existing assertions inspected; these suites were not rerun for this inventory. A spec path is not a native acceptance result."
+    },
+    "effort-specs": {
+      "kind": "unit-spec",
+      "files": [
+        "tests/effort-menu-ownership.client.spec.ts",
+        "tests/effort-crystal-interaction.client.spec.ts",
+        "tests/model-glyphs-crystal.client.spec.ts"
+      ],
+      "scope": "Native effort radio ownership, crystal scheduling, rendering fallback, visibility and reduced motion.",
+      "limit": "Existing assertions inspected; these suites were not rerun for this inventory. A spec path is not a native acceptance result."
+    },
+    "workbench-specs": {
+      "kind": "unit-spec",
+      "files": [
+        "tests/workbench-sidebar.client.spec.ts",
+        "tests/workbench-observation.client.spec.ts",
+        "tests/workbench-enhancer.client.spec.ts"
+      ],
+      "scope": "Native sidebar fold/selection/scroll geometry, mutation bounds and reversible workbench decoration.",
+      "limit": "Existing assertions inspected; these suites were not rerun for this inventory. A spec path is not a native acceptance result."
+    },
+    "context-menu-specs": {
+      "kind": "unit-spec",
+      "files": [
+        "tests/context-menu-btw.client.spec.ts",
+        "tests/native-command-availability.spec.ts"
+      ],
+      "scope": "Selection copy and literal slash-text insertion without overwriting drafts; command rows follow the active session's public native catalog and reject stale selections.",
+      "limit": "Focused suites pass. The public API listing was reviewed against installed Harness 0.2.2-rc.5; full installed UI acceptance is recorded separately."
+    },
+    "sidebar-specs": {
+      "kind": "unit-spec",
+      "files": [
+        "tests/native-sidebar.client.spec.tsx",
+        "tests/native-sidebar.layout.spec.tsx",
+        "tests/native-sidebar.preferences.spec.tsx",
+        "tests/native-guide.client.spec.tsx"
+      ],
+      "scope": "Actual current-session tab IDs, additive keyboard navigator, native focus, exact guide identities and launcher visibility.",
+      "limit": "Existing assertions inspected; these suites were not rerun for this inventory. A spec path is not a native acceptance result."
+    },
+    "assets-specs": {
+      "kind": "unit-spec",
+      "files": [
+        "tests/custom-css.spec.ts",
+        "tests/fonts.client.spec.ts",
+        "tests/native-appearance.client.spec.tsx"
+      ],
+      "scope": "Lexical CSS sanitizer, role-specific font mapping and native typography settings.",
+      "limit": "Existing assertions inspected; these suites were not rerun for this inventory. A spec path is not a native acceptance result."
+    },
+    "visual-specs": {
+      "kind": "unit-spec",
+      "files": [
+        "tests/native-permission-icons.client.spec.ts",
+        "tests/native-adapter.client.spec.ts",
+        "tests/upstream-beta10-optics.client.spec.ts"
+      ],
+      "scope": "Native permission artwork/rollback, user-bubble markers and reversible approval/notice lighting; no permission policy replacement.",
+      "limit": "Existing assertions inspected; these suites were not rerun for this inventory. A spec path is not a native acceptance result."
+    },
+    "enhancer-specs": {
+      "kind": "unit-spec",
+      "files": [
+        "tests/enhancer-service.spec.ts",
+        "tests/native-safety.client.spec.ts",
+        "tests/native-adaptation-loading.client.spec.ts"
+      ],
+      "scope": "Explicit enhancement, restore/stale-draft fencing, independent chunk gates and context safety.",
+      "limit": "Existing assertions inspected; these suites were not rerun for this inventory. A spec path is not a native acceptance result."
+    },
+    "performance-specs": {
+      "kind": "unit-spec",
+      "files": [
+        "tests/native-host-perf.client.spec.ts",
+        "tests/native-adaptation-loading.client.spec.ts"
+      ],
+      "scope": "Late native animation/media observation, active/running exemptions, blur policy and independent chunk lifetime; no hardware performance claim.",
+      "limit": "Existing assertions inspected; these suites were not rerun for this inventory. A spec path is not a native acceptance result."
+    },
+    "native-chat": {
+      "kind": "historical-native-record",
+      "files": [
+        ".artifacts/beta10-native-chat-tools-r5/result.json"
+      ],
+      "sha256": "92ffaf05f7dd9d6dc6df02fea64e92dad3b2e8632a03a65670cdafb87d9783bc",
+      "checks": [
+        "new Pure sessions confirm durable native read-only initialization; a later native user change survives a complete host restart",
+        "MCP server identities containing double underscores remain independent of tool-name prefixes",
+        "actual native Node PTC transport executes allowed nested extra/MCP calls and blocks a scope-local nested call at the execution guard"
+      ],
+      "scope": "34 local model/tool scenarios, 18 checks, errors=[]; actual MCP, file tools and Node PTC. Predates the later cancellation fixes.",
+      "limit": "Pre-existing Windows Harness 0.2.2-rc.5 result read during this audit; not rerun and not acceptance of concurrent v0.0.12 changes."
+    },
+    "native-studio": {
+      "kind": "historical-native-record",
+      "files": [
+        ".artifacts/beta10-native-studio-r1/result.json"
+      ],
+      "sha256": "7d4a469b475694c6526e01b425936369e4237ad070200e49e779d9b5b6d25772",
+      "checks": [
+        "Home Studio expands into actual desktop columns, persists after reload, fits 390px as one column and remembers collapse without fictional quotas",
+        "a complete native host restart preserves the same session instruction snapshot",
+        "the other three chunks load only after activation; native enhancer/restore, idle context guard and focus/performance cleanup remain functional"
+      ],
+      "scope": "7 checks, errors=[]; actual Home geometry, 7 local system requests and independent runtime module requests. Idle guard observation is not an automatic-compaction test.",
+      "limit": "Pre-existing Windows Harness 0.2.2-rc.5 result read during this audit; not rerun and not acceptance of concurrent v0.0.12 changes."
+    },
+    "native-middle": {
+      "kind": "historical-native-record",
+      "files": [
+        ".artifacts/beta10-native-optics-r3/result.json"
+      ],
+      "sha256": "277b5b092f533943f86526c2655b9e76add3879c06c42a305c2b1a100dce18f8",
+      "checks": [
+        "middle/trusted-hold-deadzone-and-release",
+        "middle/real-middle-link-opens-blank-tab-and-retires-cruise",
+        "middle/native-route-switch-and-close-to-home-cleanup"
+      ],
+      "scope": "12 checks, errors=[]; byte-verified installed build, real 1,800-line chat and trusted pointer/key input. Draw-call timestamps are not hardware FPS.",
+      "limit": "Pre-existing Windows Harness 0.2.2-rc.5 result read during this audit; not rerun and not acceptance of concurrent v0.0.12 changes."
+    },
+    "native-boundaries": {
+      "kind": "historical-native-record",
+      "files": [
+        ".artifacts/beta10-native-boundaries-r6/result.json"
+      ],
+      "sha256": "4adefee2b8e0dbdd4d56153fec13c50678e50771fe770093da428336b7012a8d",
+      "checks": [
+        "real-storage-get-vs-independent-jsonl-stats",
+        "hide-launcher-preserves-tabs-and-navigation-focuses-existing-occurrence",
+        "390px-guide-management-and-native-tab-navigation-bounds"
+      ],
+      "scope": "10 checks, errors=[]; actual authenticated metadata GET, native terminals, existing tab focus and 390px/reload. No fullscreen rail or dynamic title subscription claim.",
+      "limit": "Pre-existing Windows Harness 0.2.2-rc.5 result read during this audit; not rerun and not acceptance of concurrent v0.0.12 changes."
+    },
+    "native-thought": {
+      "kind": "historical-native-record",
+      "files": [
+        ".artifacts/beta10-native-translation-r1/result.json"
+      ],
+      "sha256": "ed1aaab5982419a0a37b694d89dfb5314d17f1a0c4c1df677ff16a804d34823c",
+      "checks": [
+        "cache/disclosure-reopens-with-native-click-ownership-and-no-RPC",
+        "cache/native-route-remount-backfills-in-microtask-before-first-frame",
+        "lifecycle/re-enable-warms-again-without-replacing-native-nodes"
+      ],
+      "scope": "6 checks, errors=[]; saved RC8 thinking, original text/SVG/click owners, MutationObserver/microtask/rAF and browser-local RPC. Not provider quality or OS paint timing.",
+      "limit": "Pre-existing Windows Harness 0.2.2-rc.5 result read during this audit; not rerun and not acceptance of concurrent v0.0.12 changes."
+    },
+    "native-draft-contract": {
+      "kind": "installed-interface",
+      "package": "@deepseek-ai/dsh-client-ui-conversation",
+      "file": "lib/client.js",
+      "version": "0.2.2-rc.5",
+      "anchors": [
+        "CONVERSATION_STORE_KEY=`dsh.conversation`",
+        "persist:CONVERSATION_STORE_KEY",
+        "setDraft"
+      ],
+      "scope": "Read installed Windows package: native conversation store persists the semantic draft; native sending resolves attachmentIds.",
+      "limit": "Static shipped-interface evidence, not a new browser run. Native ownership is not the upstream 80-entry plain-text store or its off switch."
+    },
+    "draft-acceptance-script": {
+      "kind": "native-script",
+      "files": [
+        "tests/native-desktop-attachments.mjs"
+      ],
+      "scope": "Script asserts route return and complete isolated Electron restart with a reference-bearing draft and no duplicate Prism store.",
+      "limit": "Script inspected, not executed in this audit; no fresh result record claimed."
+    },
+    "host-boundary-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/host-capabilities.md",
+        "docs/chat-policies.md"
+      ],
+      "scope": "Reviewed slots, Session/tool/MCP/sandbox and sidebar boundaries. Absent upstream Swarm/OOPIF, Antigravity Orchestrator, pinned iframe and DLC assets are not invented.",
+      "limit": "Public-interface/source review, not proof of missing capabilities in every possible future plugin."
+    },
+    "periodic-gap-review": {
+      "kind": "source-review",
+      "files": [
+        "src/theme/client/runtime/native-periodic.ts",
+        "src/theme/client/runtime/native-periodic-2d.ts",
+        "src/theme/client/runtime/native-periodic-bridge.ts",
+        "src/theme/client/runtime/periodic-upstream/periodic-picker.cjs"
+      ],
+      "scope": "3D imports lack periodic-i18n-9loc and its resolver; readHostContextTelemetry unconditionally returns available:false/offline. General 2D/Bento UI already has nine-language labels.",
+      "limit": "Missing extended-detail dictionary and telemetry binding only; not all picker localization."
+    },
+    "profile-gap-review": {
+      "kind": "source-review",
+      "files": [
+        "src/theme/host/thought-proxy.ts",
+        "src/theme/host/suggester-service.ts",
+        "src/theme/host/enhancer-service.ts",
+        "src/theme/client/ui/PrismSettingsSection.tsx"
+      ],
+      "scope": "Auxiliary AI profile has id/name/baseUrl/apiKey/model, no Gemini/Anthropic protocol or enabled state. Requests use OpenAI-compatible chat/completions; independent model choices already exist.",
+      "limit": "Native main-chat providers remain host-owned; finding concerns optional Prism translation/suggester/enhancer endpoints only."
+    },
+    "settings-gap-review": {
+      "kind": "source-review",
+      "files": [
+        "src/theme/client/ui/PrismSettingsSection.tsx",
+        "src/theme/shared/schema.ts",
+        "src/settings.ts"
+      ],
+      "scope": "Existing tabs, reset and sanitized import/export found; no field-index search, modified-only view or bounded snapshot list/diff/restore service in these owners.",
+      "limit": "Bounded source review; native global settings search does not establish upstream Prism field-index parity."
+    },
+    "chat-placement-review": {
+      "kind": "source-review",
+      "files": [
+        "src/native-organization.tsx",
+        "src/theme/shared/organization.ts"
+      ],
+      "scope": "Project/folder assignment exists. Existing Chat rows open a Session/native context menu; no Prism action changes that Chat row placement among Chat groups.",
+      "limit": "Future metadata-only moves must preserve immutable snapshot, native workspace and permissions; no cross-mode policy migration implied."
+    },
+    "command-review": {
+      "kind": "source-review",
+      "files": [
+        "src/theme/client/runtime/context-menu-btw.ts",
+        "src/native-command-availability.ts",
+        "src/client.tsx"
+      ],
+      "scope": "Active-session menu actions are gated on the public commands Remote directory; command/preset changes and reconnect invalidate the snapshot.",
+      "installedPackages": [
+        "@deepseek-ai/dsh-command-compact/lib/index.js: name: compact",
+        "@deepseek-ai/dsh-plan-mode/lib/index.js: name: plan"
+      ],
+      "limit": "Only commands registered in the active session are offered. Dynamic commands become visible after catalog refresh; Prism does not infer skill semantics or synthesize native command registrations."
+    },
+    "work-in-progress": {
+      "kind": "coordination",
+      "files": [],
+      "scope": "2026-12-08 user assignment: main owns theme-toggle circular transition and wallpaper builtin/director/stage/tint/bottomAura; Lagrange owns mascotBond/Codex and hop/winter coordination.",
+      "limit": "Concurrent files/specs may exist; they are not installed native acceptance. No completion inferred."
+    },
+    "settings-search-specs": {
+      "kind": "unit-spec",
+      "files": [
+        "tests/settings-accessibility.client.spec.tsx"
+      ],
+      "scope": "Native cross-tab field index, modified-only filter, destination focus/highlight and single-field reset through the existing revision-safe setting action.",
+      "limit": "Focused component behavior and nine-locale dictionary parity are covered. Current-package installed Host acceptance is still required; no snapshot-history or secret/profile search is implied."
+    },
+    "periodic-native-gap-specs": {
+      "kind": "unit-spec",
+      "files": [
+        "tests/native-periodic.client.spec.ts",
+        "tests/telemetry-cards.client.spec.tsx"
+      ],
+      "scope": "Exact upstream nine-locale detail pack, Prism locale preference in 2D/3D loaders, per-session real projected context/cache/TPS bridge, unavailable-capacity honesty and stale-publisher fencing.",
+      "limit": "Unit evidence only. Current-package installed 3D/WebGL details and actual projection-to-Bento acceptance are not claimed until the native Host suite records them."
+    },
+    "native-prism-gaps": {
+      "kind": "native-runtime",
+      "files": [
+        ".artifacts/v0012/native-prism-gaps/result.json",
+        "tests/native-prism-gaps.mjs"
+      ],
+      "scope": "Windows Harness 0.2.2-rc.5 installed v0.0.12 package in an isolated profile; loopback provider fixture and real settings UI.",
+      "checks": [
+        "Installed Host discovers/tests Gemini and Anthropic auxiliary profiles through protocol-specific request envelopes.",
+        "Installed Host synchronizes auxiliary-profile disable fallback and guarded undo across Suggester and Enhancer bindings.",
+        "Installed settings UI creates a redacted snapshot, previews/diffs it, and submits revision-safe restore with a pre-restore snapshot."
+      ],
+      "limit": "Loopback fixtures verify adapter envelopes and lifecycle/restore behavior. Main-chat provider ownership, credentials and native Sessions remain Harness-owned; snapshot restore is limited to sanitized Prism settings with five retained snapshots."
+    }
+  },
+  "channels": [
+    {
+      "id": "omni",
+      "channelNumber": 2,
+      "order": 20,
+      "tier": "core",
+      "injectMode": "main-page-persistent",
+      "label": "Omni File Viewer",
+      "configKeys": [
+        "omniModule",
+        "linkTarget"
+      ],
+      "upstreamFiles": [
+        "vendor/omni-viewer/omni-client.js"
+      ],
+      "builder": "src/channels/builders-core.cjs",
+      "supportFiles": [
+        "vendor/omni-viewer/omni-server.mjs"
+      ],
+      "requirements": [
+        {
+          "id": "previews",
+          "status": "portable-implemented",
+          "behavior": "Incremental path/URL highlighting and bounded text, Markdown, table, SVG/image, audio/video, PDF, HTML and font previews.",
+          "upstreamFiles": [
+            "vendor/omni-viewer/omni-client.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/runtime/omni-client.ts",
+            "src/theme/client/runtime/omni-highlight.ts",
+            "src/theme/client/ui/OmniSidePane.tsx",
+            "src/theme/host/omni-server.ts"
+          ],
+          "evidence": [
+            "omni-specs"
+          ],
+          "limitation": "Authenticated native service/pane mapping; not every Antigravity editor preview fallback has installed acceptance."
+        },
+        {
+          "id": "native-open-owners",
+          "status": "native-owned",
+          "behavior": "Built-in website tabs, external open and editor handoff use native resource owners.",
+          "upstreamFiles": [
+            "vendor/omni-viewer/omni-client.js",
+            "vendor/omni-viewer/omni-server.mjs"
+          ],
+          "nativeFiles": [
+            "src/native-links.ts",
+            "src/theme/client/runtime/omni-pane-handoff.ts",
+            "src/client.tsx"
+          ],
+          "evidence": [
+            "omni-specs",
+            "host-boundary-review"
+          ],
+          "limitation": "Native provider availability determines actions; no private iframe/React-fiber handoff port."
+        }
+      ]
+    },
+    {
+      "id": "sidebar",
+      "channelNumber": 3,
+      "order": 30,
+      "tier": "addon",
+      "injectMode": "main-page-persistent",
+      "label": "Sidebar Studio",
+      "configKeys": [
+        "sidebarStudio",
+        "language"
+      ],
+      "upstreamFiles": [
+        "vendor/sidebar-studio/sidebar-client.js",
+        "vendor/sidebar-studio/sidebar-i18n.json"
+      ],
+      "builder": "src/channels/builders-core.cjs",
+      "supportFiles": [
+        "vendor/sidebar-studio/sidebar-service.mjs",
+        "vendor/sidebar-studio/state-machine.mjs"
+      ],
+      "requirements": [
+        {
+          "id": "organization-and-policy",
+          "status": "portable-implemented",
+          "behavior": "Code/Chat organization, Pure/Spark projects, independent instructions, frozen per-session tool/MCP policies and permission admission.",
+          "upstreamFiles": [
+            "vendor/sidebar-studio/sidebar-client.js",
+            "vendor/sidebar-studio/sidebar-i18n.json"
+          ],
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts",
+            "src/theme/host/chat-tools.ts",
+            "src/theme/host/chat-permissions.ts",
+            "src/theme/host/chat-instructions.ts"
+          ],
+          "evidence": [
+            "chat-specs",
+            "native-chat",
+            "native-studio"
+          ],
+          "limitation": "Uses Harness Sessions/executor/PTC; historical native records do not accept newer async-cancellation fixes."
+        },
+        {
+          "id": "chat-row-placement",
+          "status": "portable-implemented",
+          "behavior": "Existing-Chat move-chat-session placement among knowledge folders/projects.",
+          "upstreamFiles": [
+            "vendor/sidebar-studio/sidebar-client.js",
+            "vendor/sidebar-studio/sidebar-service.mjs",
+            "vendor/sidebar-studio/state-machine.mjs"
+          ],
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts"
+          ],
+          "evidence": [
+            "chat-placement-specs"
+          ],
+          "limitation": "Placement is persisted Prism metadata for admitted Chat sessions only. It preserves frozen instructions and permissions, and does not move native files, change the Harness workspace or mutate Code sessions."
+        },
+        {
+          "id": "isolation-and-image-boundaries",
+          "status": "host-boundary",
+          "behavior": "Per-session agent/plugin/hook isolation, built-in image generation and exact upstream runtime override graph.",
+          "upstreamFiles": [
+            "vendor/sidebar-studio/sidebar-client.js"
+          ],
+          "nativeFiles": [
+            "src/theme/host/chat-tools.ts",
+            "src/theme/host/chat-permissions.ts"
+          ],
+          "evidence": [
+            "native-chat",
+            "host-boundary-review"
+          ],
+          "limitation": "No public per-session global hook unload or installed built-in image provider. Explicit MCP image results exist. Own-scope declarations can remain visible while execution is guarded; executor stays native."
+        }
+      ]
+    },
+    {
+      "id": "hostI18n",
+      "channelNumber": 4,
+      "order": 40,
+      "tier": "i18n",
+      "injectMode": "main-page-persistent",
+      "label": "Host UI Localization",
+      "configKeys": [
+        "hostLocalization",
+        "language"
+      ],
+      "upstreamFiles": [
+        "vendor/host-i18n/reverse-patterns.js",
+        "vendor/host-i18n/host-i18n-runtime.js",
+        "vendor/host-i18n/zh-CN.json",
+        "vendor/host-i18n/tr.json"
+      ],
+      "builder": "src/channels/builders-i18n.cjs",
+      "supportFiles": [],
+      "requirements": [
+        {
+          "id": "zh-chrome",
+          "status": "portable-implemented",
+          "behavior": "Reversible native chrome localization, content exclusions, external-localizer yield and conflict rollback.",
+          "upstreamFiles": [
+            "vendor/host-i18n/reverse-patterns.js",
+            "vendor/host-i18n/host-i18n-runtime.js",
+            "vendor/host-i18n/zh-CN.json"
+          ],
+          "nativeFiles": [
+            "src/theme/client/runtime/host-i18n.ts",
+            "src/native-copy.ts"
+          ],
+          "evidence": [
+            "chrome-specs"
+          ],
+          "limitation": "Native scoped dictionary/markers replace Antigravity selectors; no translated prose or whole-dictionary parity claim."
+        },
+        {
+          "id": "turkish-chrome",
+          "status": "portable-implemented",
+          "behavior": "Turkish host chrome dictionary and language-specific selection, separate from Prism settings locales.",
+          "upstreamFiles": [
+            "vendor/host-i18n/tr.json",
+            "vendor/host-i18n/host-i18n-runtime.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/runtime/host-i18n.ts",
+            "src/client.tsx"
+          ],
+          "evidence": [
+            "chrome-specs"
+          ],
+          "limitation": "A narrow exact-match Turkish chrome dictionary is selected by the existing host-locale priority; unrelated prose and unsupported strings remain unchanged. This is not the full Antigravity dictionary."
+        }
+      ]
+    },
+    {
+      "id": "swarmI18n",
+      "channelNumber": 4.5,
+      "order": 45,
+      "tier": "i18n",
+      "injectMode": "oopif-swarm",
+      "label": "Swarm Board Localization",
+      "configKeys": [
+        "hostLocalization",
+        "language"
+      ],
+      "upstreamFiles": [
+        "vendor/host-i18n/swarm-i18n-runtime.js",
+        "vendor/host-i18n/swarm-zh-CN.json",
+        "vendor/host-i18n/swarm-tr.json"
+      ],
+      "builder": "src/channels/builders-i18n.cjs",
+      "supportFiles": [],
+      "requirements": [
+        {
+          "id": "swarm-board-surface",
+          "status": "host-boundary",
+          "behavior": "Dedicated plugin://swarm--swarm_board-<port>/ OOPIF board chrome/select localization with dynamic-content exclusion and restore.",
+          "upstreamFiles": [
+            "vendor/host-i18n/swarm-i18n-runtime.js",
+            "vendor/host-i18n/swarm-zh-CN.json",
+            "vendor/host-i18n/swarm-tr.json"
+          ],
+          "nativeFiles": [],
+          "evidence": [
+            "host-boundary-review"
+          ],
+          "limitation": "No corresponding Antigravity Swarm board/OOPIF/URI surface in Harness adapter. Native subagents/generic localization are not a port. This channel has no native mapping and is not implemented."
+        }
+      ]
+    },
+    {
+      "id": "thought",
+      "channelNumber": 5,
+      "order": 50,
+      "tier": "addon",
+      "injectMode": "main-page-persistent",
+      "label": "Thought Stream Translator",
+      "configKeys": [
+        "thoughtTranslate",
+        "thoughtTrigger",
+        "thoughtView"
+      ],
+      "upstreamFiles": [
+        "vendor/thought-translator/tool-step-verbs.js",
+        "vendor/thought-translator/thought-client.js",
+        "vendor/thought-translator/thought-settings-ui.js"
+      ],
+      "builder": "src/channels/builders-addons.cjs",
+      "supportFiles": [],
+      "requirements": [
+        {
+          "id": "translation-and-settings",
+          "status": "portable-implemented",
+          "behavior": "Machine/AI translation, expand/preload, immersive/bilingual/original view, optional title/tool summaries and endpoint settings.",
+          "upstreamFiles": [
+            "vendor/thought-translator/tool-step-verbs.js",
+            "vendor/thought-translator/thought-client.js",
+            "vendor/thought-translator/thought-settings-ui.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/runtime/thought-translator.ts",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "evidence": [
+            "thought-specs"
+          ],
+          "limitation": "Uses existing native disclosure; provider quality and every optional title/tool path have no new native acceptance here."
+        },
+        {
+          "id": "microtask-cache-backfill",
+          "status": "portable-implemented",
+          "behavior": "Independent cache backfill on disclosure reopen/native route remount before first observed rAF; off restores owners and re-enable can warm again.",
+          "upstreamFiles": [
+            "vendor/thought-translator/thought-client.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/runtime/thought-translator.ts",
+            "src/theme/client/runtime/text-cache.ts"
+          ],
+          "evidence": [
+            "thought-specs",
+            "native-thought"
+          ],
+          "limitation": "Historical deterministic browser RPC record; text/icon identities and trusted clicks observed. No replacement controller, OS paint or live provider quality claim."
+        }
+      ]
+    },
+    {
+      "id": "inlineDiff",
+      "channelNumber": 6,
+      "order": 60,
+      "tier": "core",
+      "injectMode": "main-page-persistent",
+      "label": "Inline Diff Preview",
+      "configKeys": [
+        "inlineDiff"
+      ],
+      "upstreamFiles": [
+        "vendor/inline-diff/inline-diff-client.js"
+      ],
+      "builder": "src/channels/builders-core.cjs",
+      "supportFiles": [],
+      "requirements": [
+        {
+          "id": "read-only-diff",
+          "status": "portable-implemented",
+          "behavior": "Read-only git/untracked/snapshot/binary previews, cancellation, path boundaries and original trigger ownership.",
+          "upstreamFiles": [
+            "vendor/inline-diff/inline-diff-client.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/runtime/inline-diff-client.ts",
+            "src/theme/host/inline-diff.ts"
+          ],
+          "evidence": [
+            "diff-specs"
+          ],
+          "limitation": "Preview/Omni handoff only; no native patch application, executor replacement or private Antigravity file-open port."
+        }
+      ]
+    },
+    {
+      "id": "wallpaper",
+      "channelNumber": 7,
+      "order": 70,
+      "tier": "studio",
+      "injectMode": "main-page-persistent",
+      "label": "Background Wallpaper Studio",
+      "configKeys": [],
+      "upstreamFiles": [
+        "vendor/wallpaper/wallpaper-client.js",
+        "vendor/wallpaper/settings-ui-i18n.js",
+        "vendor/wallpaper/wallpaper-settings-ui.js"
+      ],
+      "builder": "src/channels/builders-wallpaper.cjs",
+      "supportFiles": [
+        "vendor/wallpaper/optics-color.js",
+        "vendor/wallpaper/optics-vision.js",
+        "vendor/wallpaper/optics-dna.js",
+        "vendor/wallpaper/optics-tokens.js",
+        "vendor/wallpaper/optics-css-stages.js",
+        "vendor/wallpaper/optics-css-theater.js",
+        "vendor/wallpaper/optics-css-surfaces.js",
+        "vendor/wallpaper/optics-css-secondary.js",
+        "vendor/wallpaper/optics-css.js",
+        "vendor/wallpaper/optics-layout.js",
+        "vendor/wallpaper/mica-sampler.js",
+        "vendor/wallpaper/living-stage.js",
+        "vendor/wallpaper/home-plaque.js",
+        "vendor/wallpaper/webgl-stage.js",
+        "vendor/wallpaper/master-shaders.js",
+        "vendor/wallpaper/wallpaper-procedural.js",
+        "vendor/wallpaper/runtime-curator.js",
+        "vendor/wallpaper/stage-bridge.js",
+        "vendor/wallpaper/optics-vars-applier.js",
+        "vendor/wallpaper/runtime-dom.js",
+        "vendor/wallpaper/live-scene-worker-src.js",
+        "vendor/wallpaper/live-scene-stage.js",
+        "vendor/wallpaper/wallpaper-admire.js",
+        "vendor/wallpaper/wallpaper-runtime.js",
+        "vendor/wallpaper/hud-i18n.js",
+        "vendor/wallpaper/hud-styles.js",
+        "vendor/wallpaper/wallpaper-hud.js",
+        "src/daemon/wallpaper-runtime-lifecycle.mjs",
+        "src/daemon/wallpaper-we-bridge.mjs"
+      ],
+      "requirements": [
+        {
+          "id": "local-media-shell",
+          "status": "portable-implemented",
+          "behavior": "Local image/video, fit/opacity/blur/dim controls, authenticated stream and pause/cleanup.",
+          "upstreamFiles": [
+            "vendor/wallpaper/wallpaper-client.js",
+            "vendor/wallpaper/settings-ui-i18n.js",
+            "vendor/wallpaper/wallpaper-settings-ui.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "evidence": [
+            "wallpaper-specs"
+          ],
+          "limitation": "Narrow existing local-media scope. Three-file L0 shell is not the complete beta.10 optical/curator pipeline."
+        },
+        {
+          "id": "optics-runtime-and-director",
+          "status": "pending-validation",
+          "behavior": "24-file L1: color/vision/DNA, token/CSS stages, mica sampling, living/WebGL/procedural/live-scene stages, plaque, curator, stage bridge, admire and runtime.",
+          "upstreamFiles": [
+            "vendor/wallpaper/optics-color.js",
+            "vendor/wallpaper/optics-vision.js",
+            "vendor/wallpaper/optics-dna.js",
+            "vendor/wallpaper/optics-tokens.js",
+            "vendor/wallpaper/optics-css-stages.js",
+            "vendor/wallpaper/optics-css-theater.js",
+            "vendor/wallpaper/optics-css-surfaces.js",
+            "vendor/wallpaper/optics-css-secondary.js",
+            "vendor/wallpaper/optics-css.js",
+            "vendor/wallpaper/optics-layout.js",
+            "vendor/wallpaper/mica-sampler.js",
+            "vendor/wallpaper/living-stage.js",
+            "vendor/wallpaper/home-plaque.js",
+            "vendor/wallpaper/webgl-stage.js",
+            "vendor/wallpaper/master-shaders.js",
+            "vendor/wallpaper/wallpaper-procedural.js",
+            "vendor/wallpaper/runtime-curator.js",
+            "vendor/wallpaper/stage-bridge.js",
+            "vendor/wallpaper/optics-vars-applier.js",
+            "vendor/wallpaper/runtime-dom.js",
+            "vendor/wallpaper/live-scene-worker-src.js",
+            "vendor/wallpaper/live-scene-stage.js",
+            "vendor/wallpaper/wallpaper-admire.js",
+            "vendor/wallpaper/wallpaper-runtime.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/client/runtime/wallpaper-optics.ts",
+            "src/theme/client/runtime/wallpaper-upstream/optics-color.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/optics-vision.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/optics-dna.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/optics-tokens.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-procedural.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/master-shaders.cjs"
+          ],
+          "evidence": [
+            "work-in-progress",
+            "wallpaper-specs"
+          ],
+          "limitation": "Main owns active builtin/director/stage/tint/bottomAura work; optics adapter/vendor files appeared during this audit. Source presence/basic media specs do not accept all 24 L1 modules. BottomAura also crosses Ch1, outside the 26 channels."
+        },
+        {
+          "id": "floating-hud",
+          "status": "pending-validation",
+          "behavior": "Separate localized on-demand floating wallpaper HUD and styles.",
+          "upstreamFiles": [
+            "vendor/wallpaper/hud-i18n.js",
+            "vendor/wallpaper/hud-styles.js",
+            "vendor/wallpaper/wallpaper-hud.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "evidence": [
+            "work-in-progress"
+          ],
+          "limitation": "No standalone native HUD acceptance located; unresolved wallpaper work, not implemented parity."
+        },
+        {
+          "id": "we-capture-boundary",
+          "status": "host-boundary",
+          "behavior": "Antigravity daemon/WGC/Wallpaper Engine scene runtime and cross-process lifecycle.",
+          "upstreamFiles": [
+            "src/daemon/wallpaper-runtime-lifecycle.mjs",
+            "src/daemon/wallpaper-we-bridge.mjs"
+          ],
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "evidence": [
+            "host-boundary-review"
+          ],
+          "limitation": "No native WGC/Steam/WE transport supplied. Static images/video do not implement external live scenes."
+        }
+      ]
+    },
+    {
+      "id": "periodicPicker",
+      "channelNumber": 8,
+      "order": 80,
+      "tier": "studio",
+      "injectMode": "main-page-persistent",
+      "label": "Periodic Model Picker",
+      "configKeys": [
+        "periodicModelPicker",
+        "effortMemory",
+        "language"
+      ],
+      "upstreamFiles": [
+        "vendor/periodic-picker/periodic-picker-stub.js",
+        "vendor/periodic-picker/periodic-i18n-9loc.js",
+        "vendor/periodic-picker/pbr-grain-assets.js",
+        "vendor/periodic-picker/audio-fx.js",
+        "vendor/periodic-picker/model-catalog.js",
+        "vendor/periodic-picker/host-bridge.js",
+        "vendor/periodic-picker/orch-live-badge.js",
+        "vendor/periodic-picker/oled-cyber-screen.js",
+        "vendor/periodic-picker/keyboard-3d-gl.js",
+        "vendor/periodic-picker/bento-ui.js",
+        "vendor/periodic-picker/periodic-picker.js",
+        "vendor/periodic-picker/periodic-2d-style.js",
+        "vendor/periodic-picker/periodic-2d-view.js",
+        "vendor/periodic-picker/periodic-2d-sync.js",
+        "vendor/periodic-picker/periodic-2d-picker.js"
+      ],
+      "builder": "src/channels/builders-studio.cjs",
+      "supportFiles": [],
+      "requirements": [
+        {
+          "id": "catalog-and-renderers",
+          "status": "portable-implemented",
+          "behavior": "Lazy 2D table/3D keyboard, catalog/bridge, PBR grain, audio, OLED, Bento and selection synchronization/lifecycle.",
+          "upstreamFiles": [
+            "vendor/periodic-picker/periodic-picker-stub.js",
+            "vendor/periodic-picker/pbr-grain-assets.js",
+            "vendor/periodic-picker/audio-fx.js",
+            "vendor/periodic-picker/model-catalog.js",
+            "vendor/periodic-picker/host-bridge.js",
+            "vendor/periodic-picker/orch-live-badge.js",
+            "vendor/periodic-picker/oled-cyber-screen.js",
+            "vendor/periodic-picker/keyboard-3d-gl.js",
+            "vendor/periodic-picker/bento-ui.js",
+            "vendor/periodic-picker/periodic-picker.js",
+            "vendor/periodic-picker/periodic-2d-style.js",
+            "vendor/periodic-picker/periodic-2d-view.js",
+            "vendor/periodic-picker/periodic-2d-sync.js",
+            "vendor/periodic-picker/periodic-2d-picker.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/native-periodic-bridge.ts",
+            "src/theme/client/runtime/periodic-upstream/pbr-grain-assets.cjs",
+            "src/theme/client/runtime/periodic-upstream/audio-fx.cjs",
+            "src/theme/client/runtime/periodic-upstream/model-catalog.cjs",
+            "src/theme/client/runtime/periodic-upstream/host-bridge.cjs",
+            "src/theme/client/runtime/periodic-upstream/orch-live-badge.cjs",
+            "src/theme/client/runtime/periodic-upstream/oled-cyber-screen.cjs",
+            "src/theme/client/runtime/periodic-upstream/keyboard-3d-gl.cjs",
+            "src/theme/client/runtime/periodic-upstream/bento-ui.cjs",
+            "src/theme/client/runtime/periodic-upstream/periodic-picker.cjs",
+            "src/theme/client/runtime/periodic-upstream/periodic-2d-style.cjs",
+            "src/theme/client/runtime/periodic-upstream/periodic-2d-view.cjs",
+            "src/theme/client/runtime/periodic-upstream/periodic-2d-sync.cjs",
+            "src/theme/client/runtime/periodic-upstream/periodic-2d-picker.cjs"
+          ],
+          "evidence": [
+            "periodic-specs"
+          ],
+          "limitation": "Real native provider/model/effort IDs; modules/selection specs are not exhaustive installed 3D/audio/GPU/locale acceptance. Native lazy loading replaces CDP stub; retained badge is not working Orchestrator."
+        },
+        {
+          "id": "extended-detail-nine-locales",
+          "status": "portable-implemented",
+          "behavior": "Separate 3D nine-locale group/effort/element lore/scenes/auxiliary detail dictionary and resolver.",
+          "upstreamFiles": [
+            "vendor/periodic-picker/periodic-i18n-9loc.js",
+            "vendor/periodic-picker/periodic-picker.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/native-periodic-bridge.ts",
+            "src/theme/client/runtime/periodic-upstream/periodic-i18n-9loc.cjs",
+            "src/theme/client/runtime/periodic-upstream/periodic-picker.cjs",
+            "src/theme/client/runtime/periodic-upstream/periodic-2d-picker.cjs"
+          ],
+          "evidence": [
+            "periodic-native-gap-specs"
+          ],
+          "limitation": "The exact upstream nine-locale detail module is loaded by both native lazy renderers; the Prism language preference supplies the resolver. Unit coverage verifies packs/locale selection, but installed renderer-language acceptance is pending."
+        },
+        {
+          "id": "real-telemetry-binding",
+          "status": "portable-implemented",
+          "behavior": "Bind known native context/cache/speed observations into OLED/Bento instead of permanent offline placeholders.",
+          "upstreamFiles": [
+            "vendor/periodic-picker/host-bridge.js",
+            "vendor/periodic-picker/periodic-picker.js",
+            "vendor/periodic-picker/bento-ui.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/runtime/native-periodic-bridge.ts",
+            "src/theme/client/runtime/periodic-telemetry.ts",
+            "src/theme/client/runtime/telemetry-core.ts",
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/client.tsx"
+          ],
+          "evidence": [
+            "periodic-native-gap-specs",
+            "telemetry-specs"
+          ],
+          "limitation": "Passes only already-derived native context, cache and speed observations through a per-session in-memory bridge. Capacity remains unavailable/offline when the native projection omits it; no capacity, pulse series or quota is fabricated. Installed Bento projection acceptance is pending."
+        },
+        {
+          "id": "orchestrator-live-badge",
+          "status": "host-boundary",
+          "behavior": "Antigravity Orchestrator live badge and host-specific model/agent state.",
+          "upstreamFiles": [
+            "vendor/periodic-picker/orch-live-badge.js",
+            "vendor/periodic-picker/host-bridge.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/runtime/native-periodic-bridge.ts"
+          ],
+          "evidence": [
+            "host-boundary-review"
+          ],
+          "limitation": "No matching native Orchestrator contract. A bundled badge module, native subagent count or placeholder does not establish this capability."
+        }
+      ]
+    },
+    {
+      "id": "settings",
+      "channelNumber": 9,
+      "order": 90,
+      "tier": "addon",
+      "injectMode": "on-demand-rpc",
+      "label": "Settings Panel & Full Locales",
+      "configKeys": [
+        "language",
+        "performanceMode",
+        "ignoreReducedMotion",
+        "chatFont",
+        "chatFontCustom",
+        "codeFont",
+        "codeFontCustom",
+        "telemetryQuotaMode",
+        "homeGlow",
+        "projectPartitions"
+      ],
+      "upstreamFiles": [
+        "src/runtime/i18n-tr-locale.js",
+        "i18n-locales.js",
+        "assets/brand-mark-svg.js",
+        "vendor/clawd-mascot/tavern-atlas-data.js",
+        "vendor/clawd-mascot/octopath-stage-webgl.js",
+        "src/runtime/i18n-ext-beta4.js",
+        "settings-panel.js",
+        "src/runtime/settings-ext-beta4.js"
+      ],
+      "builder": "src/channels/builders-addons.cjs",
+      "supportFiles": [],
+      "requirements": [
+        {
+          "id": "native-settings-and-extensions",
+          "status": "portable-implemented",
+          "behavior": "Native settings, nine-language Prism UI, performance/reduced-motion/quota/font extensions, brand and reversible access.",
+          "upstreamFiles": [
+            "src/runtime/i18n-tr-locale.js",
+            "i18n-locales.js",
+            "assets/brand-mark-svg.js",
+            "src/runtime/i18n-ext-beta4.js",
+            "settings-panel.js",
+            "src/runtime/settings-ext-beta4.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/client.tsx"
+          ],
+          "evidence": [
+            "settings-specs",
+            "assets-specs"
+          ],
+          "limitation": "Native forms/theme setters replace CDP panel injection. Bounded settings behavior is not every Dock submodule."
+        },
+        {
+          "id": "existing-casting-stage",
+          "status": "portable-implemented",
+          "behavior": "Embedded tavern atlas and WebGL/Canvas2D casting stage, species switches, fallback and close cleanup.",
+          "upstreamFiles": [
+            "vendor/clawd-mascot/tavern-atlas-data.js",
+            "vendor/clawd-mascot/octopath-stage-webgl.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "evidence": [
+            "mascot-specs"
+          ],
+          "limitation": "Native file embeds upstream f471395 art/stage modules. Existing component evidence exercises Canvas2D fallback; beta.10 lazy-stage wrapper/actual WebGL are not accepted by it."
+        }
+      ]
+    },
+    {
+      "id": "mascot",
+      "channelNumber": 10,
+      "order": 100,
+      "tier": "addon",
+      "injectMode": "main-page-persistent",
+      "label": "Dual Mascot Rig",
+      "configKeys": [
+        "mascot"
+      ],
+      "upstreamFiles": [
+        "src/runtime/mascot-hop-transition.js",
+        "src/runtime/mascot-winter-decor.js",
+        "dual-mascot-rig.js"
+      ],
+      "builder": "src/channels/builders-addons.cjs",
+      "supportFiles": [],
+      "requirements": [
+        {
+          "id": "species-rig",
+          "status": "portable-implemented",
+          "behavior": "Original multi-species/mini art, roster, pointer interaction and reversible stage lifetime.",
+          "upstreamFiles": [
+            "dual-mascot-rig.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js",
+            "src/theme/client/runtime/deepy-mascot.ts"
+          ],
+          "evidence": [
+            "mascot-specs"
+          ],
+          "limitation": "Existing rig only. Concurrent bond/Codex, beta.10 hop and winter wardrobe are separate requirements."
+        },
+        {
+          "id": "hop-and-winter",
+          "status": "pending-validation",
+          "behavior": "Separate hop transition across surfaces and winter companion decoration modules.",
+          "upstreamFiles": [
+            "src/runtime/mascot-hop-transition.js",
+            "src/runtime/mascot-winter-decor.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/runtime/deepy-mascot.ts",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js",
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/upstream-mascot-winter-decor.cjs"
+          ],
+          "evidence": [
+            "work-in-progress"
+          ],
+          "limitation": "Known coordinated Lagrange/main work: hop/winter modules and integration appeared during this audit; not accepted here. Seasonal snow is not wardrobe, and file presence is not proof of installed cross-surface transition/lifecycle."
+        }
+      ]
+    },
+    {
+      "id": "mascotBond",
+      "channelNumber": 10.5,
+      "order": 105,
+      "tier": "addon",
+      "injectMode": "main-page-persistent",
+      "label": "Mascot Bond & Codex UI",
+      "configKeys": [
+        "mascot"
+      ],
+      "upstreamFiles": [
+        "src/runtime/mascot-bond-core.js",
+        "src/runtime/mascot-bond-i18n.js",
+        "src/runtime/mascot-codex-ui.js"
+      ],
+      "builder": "src/channels/builders-mascot-bond.cjs",
+      "supportFiles": [],
+      "requirements": [
+        {
+          "id": "bond-and-codex",
+          "status": "pending-validation",
+          "behavior": "Distinct channel 10.5: affinity/progression/event persistence, localization and on-demand Codex discovery UI.",
+          "upstreamFiles": [
+            "src/runtime/mascot-bond-core.js",
+            "src/runtime/mascot-bond-i18n.js",
+            "src/runtime/mascot-codex-ui.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/runtime/mascot-codex.ts",
+            "src/theme/client/runtime/upstream-mascot-bond-core.cjs",
+            "src/theme/client/runtime/upstream-mascot-bond-i18n.cjs",
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs",
+            "src/theme/client/deferred/mascot-codex.ts"
+          ],
+          "evidence": [
+            "work-in-progress",
+            "mascot-work-specs"
+          ],
+          "limitation": "Lagrange owns full implementation/15th chunk. Files/new specs exist; installed save/reload/disable/unload acceptance not supplied for this work."
+        }
+      ]
+    },
+    {
+      "id": "suggester",
+      "channelNumber": 11,
+      "order": 110,
+      "tier": "addon",
+      "injectMode": "main-page-persistent",
+      "label": "Prompt Suggester",
+      "configKeys": [
+        "hiddenDockTabs"
+      ],
+      "upstreamFiles": [
+        "vendor/prompt-suggester/suggester-client.js",
+        "vendor/prompt-suggester/suggester-settings-ui.js"
+      ],
+      "builder": "src/channels/builders-addons.cjs",
+      "supportFiles": [],
+      "requirements": [
+        {
+          "id": "ghost-and-config",
+          "status": "portable-implemented",
+          "behavior": "Opt-in next-prompt ghost, Tab/Escape/IME rules, session/turn/locale TTL cache, streaming/menu suppression and provider/model/expiry settings.",
+          "upstreamFiles": [
+            "vendor/prompt-suggester/suggester-client.js",
+            "vendor/prompt-suggester/suggester-settings-ui.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/runtime/prompt-suggester.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "evidence": [
+            "suggester-specs"
+          ],
+          "limitation": "Existing cache/stale-request specs; no fresh background-completion/provider-quality native run. Shared profile protocol/lifecycle gaps under prismDock."
+        }
+      ]
+    },
+    {
+      "id": "homeStudio",
+      "channelNumber": 12,
+      "order": 120,
+      "tier": "studio",
+      "injectMode": "main-page-persistent",
+      "label": "Home Studio Dashboard",
+      "configKeys": [
+        "homeLayout",
+        "language"
+      ],
+      "upstreamFiles": [
+        "usage-core.js",
+        "src/runtime/home-studio-storage.js",
+        "src/runtime/home-studio-expand.js",
+        "home-studio-panel.js"
+      ],
+      "builder": "src/channels/builders-studio.cjs",
+      "supportFiles": [],
+      "requirements": [
+        {
+          "id": "usage-expand-and-storage",
+          "status": "portable-implemented",
+          "behavior": "Real usage cards, persisted responsive compact/expanded columns and on-demand read-only Session storage statistics.",
+          "upstreamFiles": [
+            "usage-core.js",
+            "src/runtime/home-studio-storage.js",
+            "src/runtime/home-studio-expand.js",
+            "home-studio-panel.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/ui/PrismHomeWidget.tsx",
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/runtime/upstream-home-expand.cjs",
+            "src/theme/client/ui/NativeStorageSettings.tsx",
+            "src/theme/host/native-storage.ts"
+          ],
+          "evidence": [
+            "home-specs",
+            "native-studio",
+            "native-boundaries"
+          ],
+          "limitation": "Native current-file stats differ from Antigravity storage analysis: no attachments/old generations, auto archive/deletion or fabricated process/provider metrics."
+        },
+        {
+          "id": "upstream-data-boundaries",
+          "status": "host-boundary",
+          "behavior": "Antigravity process/cascade/storage attribution and quota pools absent from public native projections.",
+          "upstreamFiles": [
+            "usage-core.js",
+            "src/runtime/home-studio-storage.js",
+            "home-studio-panel.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-collector.ts",
+            "src/theme/host/native-storage.ts"
+          ],
+          "evidence": [
+            "home-specs",
+            "host-boundary-review"
+          ],
+          "limitation": "Available native data shown; absent data stays unknown. Native Session listing is unpaginated, so client caps do not bound all backend work."
+        }
+      ]
+    },
+    {
+      "id": "telemetry",
+      "channelNumber": 13,
+      "order": 130,
+      "tier": "runtime",
+      "injectMode": "main-page-persistent",
+      "label": "Telemetry Bar & Physical Vial",
+      "configKeys": [
+        "telemetryModule",
+        "telemetryQuotaMode",
+        "telemetryMetrics",
+        "telemetrySpeedCard",
+        "telemetryCardOrder",
+        "language"
+      ],
+      "upstreamFiles": [
+        "vial-core.js",
+        "vendor/pulse-dashboard/capsule-skin.js",
+        "vendor/pulse-dashboard/telemetry-popover-layout.js",
+        "vendor/pulse-dashboard/telemetry-speed-card.js",
+        "pulse-vial-bridge.js",
+        "vendor/pulse-dashboard/inline-fallback.js"
+      ],
+      "builder": "src/channels/builders-telemetry.cjs",
+      "supportFiles": [],
+      "requirements": [
+        {
+          "id": "vial-popovers-and-speed-card",
+          "status": "portable-implemented",
+          "behavior": "Vial/capsule, anchored popovers, speed/TTFT/cache/tokens, separate speed card, card order and inline fallback.",
+          "upstreamFiles": [
+            "vial-core.js",
+            "vendor/pulse-dashboard/capsule-skin.js",
+            "vendor/pulse-dashboard/telemetry-popover-layout.js",
+            "vendor/pulse-dashboard/telemetry-speed-card.js",
+            "pulse-vial-bridge.js",
+            "vendor/pulse-dashboard/inline-fallback.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-context-vial.cjs",
+            "src/theme/client/runtime/context-bottle.ts",
+            "src/theme/client/runtime/telemetry-core.ts",
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/client/ui/useTelemetryPopoverPosition.ts"
+          ],
+          "evidence": [
+            "telemetry-specs"
+          ],
+          "limitation": "Native projection/React mapping for six upstream modules; no fresh complete native visual/GPU run. Missing capacity stays unknown."
+        },
+        {
+          "id": "native-quota-and-subagents",
+          "status": "native-owned",
+          "behavior": "Usage/quota/subagent observations and live Session status stay native.",
+          "upstreamFiles": [
+            "pulse-vial-bridge.js",
+            "vendor/pulse-dashboard/inline-fallback.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-collector.ts",
+            "src/client.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "evidence": [
+            "telemetry-specs",
+            "home-specs"
+          ],
+          "limitation": "Only supplied quota groups/metrics rendered. Native subagents are not Antigravity Swarm or Orchestrator."
+        }
+      ]
+    },
+    {
+      "id": "effortSlider",
+      "channelNumber": 14,
+      "order": 140,
+      "tier": "runtime",
+      "injectMode": "main-page-persistent",
+      "label": "Reasoning Effort Slider",
+      "configKeys": [
+        "effortSliderModule",
+        "effortMemory"
+      ],
+      "upstreamFiles": [
+        "crystal-prism-core.js",
+        "src/runtime/orch-crystal-panel.js",
+        "vendor/effort-slider/model-sync-helper.js",
+        "vendor/effort-slider/upstream-client.js",
+        "vendor/effort-slider/slider-coexist.js"
+      ],
+      "builder": "src/channels/builders-runtime.cjs",
+      "supportFiles": [],
+      "requirements": [
+        {
+          "id": "native-effort-and-crystal",
+          "status": "portable-implemented",
+          "behavior": "Reasoning-effort memory, model sync and material/crystal controls over native effort radios.",
+          "upstreamFiles": [
+            "crystal-prism-core.js",
+            "vendor/effort-slider/model-sync-helper.js",
+            "vendor/effort-slider/upstream-client.js",
+            "vendor/effort-slider/slider-coexist.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/effort-menu-bridge.ts",
+            "src/theme/client/runtime/crystal-prism-bar.ts"
+          ],
+          "evidence": [
+            "effort-specs"
+          ],
+          "limitation": "Ordinary native model reasoning; crystal lifecycle/native focus/selection tests are not an upstream Orchestrator Auto mode."
+        },
+        {
+          "id": "orchestrator-auto-panel",
+          "status": "host-boundary",
+          "behavior": "Separate orch-crystal-panel detects Antigravity Orchestrator rows and displays the untunable Auto/status crystal.",
+          "upstreamFiles": [
+            "src/runtime/orch-crystal-panel.js"
+          ],
+          "nativeFiles": [],
+          "evidence": [
+            "host-boundary-review",
+            "effort-specs"
+          ],
+          "limitation": "No native Orchestrator model-row contract. data-orch-crystal-canvas on an ordinary native crystal is a rendering marker, not proof of this panel."
+        }
+      ]
+    },
+    {
+      "id": "workbenchEnhancer",
+      "channelNumber": 15,
+      "order": 150,
+      "tier": "runtime",
+      "injectMode": "main-page-persistent",
+      "label": "Workbench Deep-Surface Enhancer",
+      "configKeys": [
+        "sidebarNavFold",
+        "scrollBottomMotion",
+        "sidebarRestyle",
+        "motionLevel"
+      ],
+      "upstreamFiles": [
+        "src/runtime/host-style-index.js",
+        "src/runtime/sidebar-motion.js",
+        "src/runtime/middle-autoscroll.js",
+        "host-workbench-enhancer.js"
+      ],
+      "builder": "src/channels/builders-runtime.cjs",
+      "supportFiles": [
+        "vendor/workbench/overlay-scrollbar-clip.js"
+      ],
+      "requirements": [
+        {
+          "id": "native-workbench-and-scroll",
+          "status": "portable-implemented",
+          "behavior": "Sidebar fold/restyle/selection motion, long-code/step handling, bottom-scroll motion and cancellable middle hold/cruise.",
+          "upstreamFiles": [
+            "src/runtime/host-style-index.js",
+            "src/runtime/sidebar-motion.js",
+            "src/runtime/middle-autoscroll.js",
+            "host-workbench-enhancer.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/runtime/workbench-enhancer.ts",
+            "src/theme/client/runtime/motion-choreography.ts",
+            "src/theme/client/runtime/middle-autoscroll.ts",
+            "src/native-layout.ts"
+          ],
+          "evidence": [
+            "workbench-specs",
+            "native-middle"
+          ],
+          "limitation": "Native selectors/geometry owners replace Antigravity style-index/fiber routes; not blanket pixel/behavior parity."
+        },
+        {
+          "id": "fixed-overlay-scrollbar-clip",
+          "status": "host-boundary",
+          "behavior": "Builder prepends guard for Antigravity fixed overlay-scrollbars escaping the autoscroll viewport.",
+          "upstreamFiles": [
+            "vendor/workbench/overlay-scrollbar-clip.js"
+          ],
+          "nativeFiles": [
+            "src/native-layout.ts",
+            "src/native-layout.css"
+          ],
+          "evidence": [
+            "workbench-specs",
+            "chrome-specs"
+          ],
+          "limitation": "Harness owns scrollport/scrollbar geometry. No corresponding fixed overlay scrollbar mapped; extra builder module is accounted for, not silently marked ported."
+        }
+      ]
+    },
+    {
+      "id": "contextMenu",
+      "channelNumber": 16,
+      "order": 160,
+      "tier": "runtime",
+      "injectMode": "main-page-persistent",
+      "label": "Context Menu & /btw Side Chat",
+      "configKeys": [
+        "contextMenu",
+        "language",
+        "motionLevel"
+      ],
+      "upstreamFiles": [
+        "context-menu-btw.js"
+      ],
+      "builder": "src/channels/builders-runtime.cjs",
+      "supportFiles": [],
+      "requirements": [
+        {
+          "id": "selection-menu-and-draft",
+          "status": "portable-implemented",
+          "behavior": "Localized selection menu, copy, draft-preserving slash-text insertion; Shift+right-click yields native menu.",
+          "upstreamFiles": [
+            "context-menu-btw.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts",
+            "src/theme/client/runtime/prism-api.ts"
+          ],
+          "evidence": [
+            "context-menu-specs"
+          ],
+          "limitation": "Draft preparation only; no model submission or host execution semantics inferred from a string."
+        },
+        {
+          "id": "native-command-availability",
+          "status": "portable-implemented",
+          "behavior": "Check real native command availability before presenting semantic BTW/Learn/Grill-me actions as commands.",
+          "upstreamFiles": [
+            "context-menu-btw.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts",
+            "src/native-command-availability.ts",
+            "src/client.tsx"
+          ],
+          "evidence": [
+            "command-review",
+            "context-menu-specs"
+          ],
+          "limitation": "The public per-session command catalog is fail-closed until loaded and refreshed on command/preset changes or reconnect. This does not recreate upstream skill discovery or implement command handlers."
+        }
+      ]
+    },
+    {
+      "id": "projectPartitions",
+      "channelNumber": 17,
+      "order": 170,
+      "tier": "addon",
+      "injectMode": "main-page-persistent",
+      "label": "Project Partitions 3-Level Hierarchy",
+      "configKeys": [
+        "projectPartitions",
+        "language"
+      ],
+      "upstreamFiles": [
+        "vendor/project-partitions/partitions-ui.js",
+        "vendor/project-partitions/partitions-host.js",
+        "vendor/project-partitions/partitions-client.js"
+      ],
+      "builder": "src/channels/builders-addons.cjs",
+      "supportFiles": [
+        "src/cdp/partitions-binding.cjs",
+        "src/daemon/project-partitions-rpc.mjs"
+      ],
+      "requirements": [
+        {
+          "id": "native-project-assignment",
+          "status": "portable-implemented",
+          "behavior": "Create/edit/collapse partitions and assign existing workspaces through persistent metadata/native actions.",
+          "upstreamFiles": [
+            "vendor/project-partitions/partitions-ui.js",
+            "vendor/project-partitions/partitions-host.js",
+            "vendor/project-partitions/partitions-client.js",
+            "src/cdp/partitions-binding.cjs",
+            "src/daemon/project-partitions-rpc.mjs"
+          ],
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts",
+            "src/client.tsx"
+          ],
+          "evidence": [
+            "chat-specs"
+          ],
+          "limitation": "Accessible native selects replace host DOM drag/drop. Archive/deletion/execution stay native; organization does not move files or bypass Chat admission."
+        }
+      ]
+    },
+    {
+      "id": "sidePanelVtabs",
+      "channelNumber": 18,
+      "order": 180,
+      "tier": "addon",
+      "injectMode": "main-page-persistent",
+      "label": "Side Panel Vertical Tabs",
+      "configKeys": [
+        "sidePanelVerticalTabs"
+      ],
+      "upstreamFiles": [
+        "vendor/side-panel-vtabs/vtabs-constants.js",
+        "vendor/side-panel-vtabs/vtabs-dom.js",
+        "vendor/side-panel-vtabs/vtabs-dom-actions.js",
+        "vendor/side-panel-vtabs/vtabs-fiber.js",
+        "vendor/side-panel-vtabs/vtabs-sash.js",
+        "vendor/side-panel-vtabs/vtabs-collapsed-ux.js",
+        "vendor/side-panel-vtabs/vtabs-motion.js",
+        "vendor/side-panel-vtabs/vtabs-controller.js",
+        "vendor/side-panel-vtabs/vtabs-layout.css",
+        "vendor/side-panel-vtabs/vtabs-layout-cluster.css",
+        "vendor/side-panel-vtabs/vtabs-theme.css",
+        "vendor/side-panel-vtabs/vtabs-theme-light.css"
+      ],
+      "builder": "src/channels/builders-ch18-ch19.cjs",
+      "supportFiles": [],
+      "requirements": [
+        {
+          "id": "additive-native-navigator",
+          "status": "portable-implemented",
+          "behavior": "Optional vertical keyboard navigator selects existing current-session tab IDs, preserving resource lifetime/focus.",
+          "upstreamFiles": [
+            "vendor/side-panel-vtabs/vtabs-constants.js",
+            "vendor/side-panel-vtabs/vtabs-dom.js",
+            "vendor/side-panel-vtabs/vtabs-dom-actions.js",
+            "vendor/side-panel-vtabs/vtabs-fiber.js",
+            "vendor/side-panel-vtabs/vtabs-sash.js",
+            "vendor/side-panel-vtabs/vtabs-collapsed-ux.js",
+            "vendor/side-panel-vtabs/vtabs-motion.js",
+            "vendor/side-panel-vtabs/vtabs-controller.js",
+            "vendor/side-panel-vtabs/vtabs-layout.css",
+            "vendor/side-panel-vtabs/vtabs-layout-cluster.css",
+            "vendor/side-panel-vtabs/vtabs-theme.css",
+            "vendor/side-panel-vtabs/vtabs-theme-light.css"
+          ],
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-guide.tsx",
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "evidence": [
+            "sidebar-specs",
+            "native-boundaries"
+          ],
+          "limitation": "Additive public header utility, not the twelve-file Antigravity rail just because navigation is vertical."
+        },
+        {
+          "id": "rail-fiber-sash-and-fullscreen",
+          "status": "host-boundary",
+          "behavior": "Strip replacement, fiber actions, sash sizing, pinned/hover/corridor/close guard/top cluster/motion and rail CSS.",
+          "upstreamFiles": [
+            "vendor/side-panel-vtabs/vtabs-constants.js",
+            "vendor/side-panel-vtabs/vtabs-dom.js",
+            "vendor/side-panel-vtabs/vtabs-dom-actions.js",
+            "vendor/side-panel-vtabs/vtabs-fiber.js",
+            "vendor/side-panel-vtabs/vtabs-sash.js",
+            "vendor/side-panel-vtabs/vtabs-collapsed-ux.js",
+            "vendor/side-panel-vtabs/vtabs-motion.js",
+            "vendor/side-panel-vtabs/vtabs-controller.js",
+            "vendor/side-panel-vtabs/vtabs-layout.css",
+            "vendor/side-panel-vtabs/vtabs-layout-cluster.css",
+            "vendor/side-panel-vtabs/vtabs-theme.css",
+            "vendor/side-panel-vtabs/vtabs-theme-light.css"
+          ],
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "evidence": [
+            "host-boundary-review",
+            "sidebar-specs",
+            "native-boundaries"
+          ],
+          "limitation": "No public fullscreen header append slot or provider dynamic-title/layout subscription. Adopted titles sampled on open/notification. Fullscreen rail/horizontal-strip replacement remains unimplemented."
+        }
+      ]
+    },
+    {
+      "id": "customAssets",
+      "channelNumber": 19,
+      "order": 190,
+      "tier": "addon",
+      "injectMode": "main-page-persistent",
+      "label": "Custom CSS & Global UI/Terminal Fonts",
+      "configKeys": [
+        "customCss",
+        "uiFont",
+        "uiFontCustom",
+        "terminalFont",
+        "terminalFontCustom",
+        "chatFont",
+        "chatFontCustom",
+        "codeFont",
+        "codeFontCustom",
+        "language"
+      ],
+      "upstreamFiles": [
+        "vendor/custom-assets/custom-assets-i18n.js",
+        "vendor/custom-assets/terminal-font-sync.js",
+        "vendor/custom-assets/custom-assets-client.js"
+      ],
+      "builder": "src/channels/builders-ch18-ch19.cjs",
+      "supportFiles": [],
+      "requirements": [
+        {
+          "id": "custom-css-and-body-fonts",
+          "status": "portable-implemented",
+          "behavior": "Custom CSS editor/hot reload with upstream sanitizer; native UI/chat/code typography and safe custom font stacks.",
+          "upstreamFiles": [
+            "vendor/custom-assets/custom-assets-i18n.js",
+            "vendor/custom-assets/terminal-font-sync.js",
+            "vendor/custom-assets/custom-assets-client.js"
+          ],
+          "nativeFiles": [
+            "src/theme/host/upstream-custom-css.js",
+            "src/theme/host/custom-css-service.ts",
+            "src/theme/client/runtime/custom-css.ts",
+            "src/theme/client/runtime/font-customizer.ts",
+            "src/theme/client/ui/CustomCssSettings.tsx",
+            "src/theme/client/ui/NativeTypographySettings.tsx"
+          ],
+          "evidence": [
+            "assets-specs"
+          ],
+          "limitation": "Native profile paths/authenticated settings replace Antigravity config; no iframe CSS injection or terminal renderer replacement."
+        },
+        {
+          "id": "terminal-font-owner",
+          "status": "native-owned",
+          "behavior": "Native theme typography preference owns terminal font application.",
+          "upstreamFiles": [
+            "vendor/custom-assets/terminal-font-sync.js"
+          ],
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/shared/native-appearance.ts"
+          ],
+          "evidence": [
+            "assets-specs"
+          ],
+          "limitation": "Native setters map preference; upstream observer/terminal bridge internals not ported. Native typography script not rerun here."
+        }
+      ]
+    },
+    {
+      "id": "prismDock",
+      "channelNumber": 20,
+      "order": 200,
+      "tier": "core",
+      "injectMode": "main-page-persistent",
+      "label": "Unified Prism Dock & Settings Studio",
+      "configKeys": [
+        "language",
+        "themeOverride",
+        "themeId",
+        "showDownloadableContent",
+        "hiddenDockTabs",
+        "prismDockPinned"
+      ],
+      "upstreamFiles": [
+        "vendor/prism-dock/dock-shell.js",
+        "vendor/prism-dock/dock-tokens.css",
+        "vendor/prism-dock/dock-layout.css",
+        "vendor/prism-dock/dock-components.css",
+        "vendor/prism-dock/dock-i18n-cjk.js",
+        "vendor/prism-dock/dock-i18n-latin.js",
+        "vendor/prism-dock/dock-i18n-v2-cjk.js",
+        "vendor/prism-dock/dock-i18n-v2-latin.js",
+        "vendor/prism-dock/dock-bridges.js",
+        "vendor/prism-dock/dock-store.js",
+        "vendor/prism-dock/dock-ui-kit.js",
+        "vendor/prism-dock/dock-tab-appearance.js",
+        "vendor/prism-dock/dock-tab-wallpaper-optics.js",
+        "vendor/prism-dock/dock-tab-wallpaper.js",
+        "vendor/prism-dock/dock-tab-workspace.js",
+        "vendor/prism-dock/dock-tab-mascot.js",
+        "vendor/prism-dock/dock-tab-ai-profiles.js",
+        "vendor/prism-dock/dock-tab-ai.js",
+        "vendor/prism-dock/dock-tab-system-modules.js",
+        "vendor/prism-dock/dock-tab-system-about.js",
+        "vendor/prism-dock/dock-tab-system.js",
+        "src/runtime/theme-toggle.js",
+        "vendor/prism-dock/dock-host-trigger.js"
+      ],
+      "builder": "src/channels/builders-prism-dock.cjs",
+      "supportFiles": [
+        "vendor/prism-dock/dock-mascot-stage.js",
+        "vendor/prism-dock/dock-wp-gallery-filter.js",
+        "vendor/prism-dock/dock-wp-gallery.js",
+        "vendor/prism-dock/dock-we-props-parser.js",
+        "vendor/prism-dock/dock-we-props.js",
+        "src/daemon/llm-profiles-service.mjs",
+        "src/daemon/llm-profiles-ops.mjs",
+        "src/daemon/llm-legacy-sync.mjs",
+        "src/daemon/config-snapshot-service.mjs",
+        "src/daemon/prism-dock-rpc.mjs",
+        "vendor/thought-translator/translator-service.mjs"
+      ],
+      "requirements": [
+        {
+          "id": "native-settings-navigation",
+          "status": "portable-implemented",
+          "behavior": "Native tabs/panels, appearance/workspace/mascot/AI/system controls, localized shell, exact launcher visibility and plugin actions.",
+          "upstreamFiles": [
+            "vendor/prism-dock/dock-shell.js",
+            "vendor/prism-dock/dock-tokens.css",
+            "vendor/prism-dock/dock-layout.css",
+            "vendor/prism-dock/dock-components.css",
+            "vendor/prism-dock/dock-i18n-cjk.js",
+            "vendor/prism-dock/dock-i18n-latin.js",
+            "vendor/prism-dock/dock-i18n-v2-cjk.js",
+            "vendor/prism-dock/dock-i18n-v2-latin.js",
+            "vendor/prism-dock/dock-bridges.js",
+            "vendor/prism-dock/dock-store.js",
+            "vendor/prism-dock/dock-ui-kit.js",
+            "vendor/prism-dock/dock-tab-appearance.js",
+            "vendor/prism-dock/dock-tab-wallpaper-optics.js",
+            "vendor/prism-dock/dock-tab-wallpaper.js",
+            "vendor/prism-dock/dock-tab-workspace.js",
+            "vendor/prism-dock/dock-tab-mascot.js",
+            "vendor/prism-dock/dock-tab-ai-profiles.js",
+            "vendor/prism-dock/dock-tab-ai.js",
+            "vendor/prism-dock/dock-tab-system-modules.js",
+            "vendor/prism-dock/dock-tab-system-about.js",
+            "vendor/prism-dock/dock-tab-system.js",
+            "vendor/prism-dock/dock-host-trigger.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/EnhancerSettings.tsx",
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/native-guide.tsx",
+            "src/native-release.ts",
+            "src/client.tsx"
+          ],
+          "evidence": [
+            "settings-specs",
+            "sidebar-specs",
+            "native-boundaries"
+          ],
+          "limitation": "Native forms/provider UI replaces Dock shell/store/bridge; bounded controls do not establish full six-tab Dock/submodule parity."
+        },
+        {
+          "id": "field-search-and-modified-view",
+          "status": "portable-implemented",
+          "behavior": "Cross-tab field index, keyboard search cards, destination focus/highlight and modified-only/per-field reset view.",
+          "upstreamFiles": [
+            "vendor/prism-dock/dock-shell.js",
+            "vendor/prism-dock/dock-ui-kit.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/shared/i18n.ts"
+          ],
+          "evidence": [
+            "settings-search-specs"
+          ],
+          "limitation": "Indexes native Prism setting rows, including key/title search, modified-only filtering, destination focus/highlight and revision-safe single-field reset. The index does not expose credentials or claim the separate config snapshot-history service."
+        },
+        {
+          "id": "bounded-config-snapshots",
+          "status": "portable-implemented",
+          "behavior": "Redacted max-five config snapshot history, list/diff/preview and deliberate restore independent of secrets.",
+          "upstreamFiles": [
+            "vendor/prism-dock/dock-tab-system.js",
+            "src/daemon/config-snapshot-service.mjs"
+          ],
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/config-snapshot-service.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/shared/schema.ts",
+            "src/settings.ts",
+            "tests/config-snapshot-service.spec.ts",
+            "tests/native-prism-gaps.mjs"
+          ],
+          "evidence": [
+            "settings-gap-review",
+            "native-prism-gaps"
+          ],
+          "limitation": "Stores only sanitized Prism settings with a five-snapshot/20 KiB bound; list/preview/diff and restore use host revisions and create a pre-restore snapshot. Credentials, native Sessions and arbitrary host configuration are excluded."
+        },
+        {
+          "id": "auxiliary-provider-protocols",
+          "status": "portable-implemented",
+          "behavior": "Auxiliary profiles with OpenAI-compatible/Gemini/Anthropic protocol-specific discovery/testing and per-feature binding.",
+          "upstreamFiles": [
+            "vendor/prism-dock/dock-tab-ai-profiles.js",
+            "src/daemon/llm-profiles-service.mjs",
+            "src/daemon/llm-profiles-ops.mjs",
+            "src/daemon/llm-legacy-sync.mjs",
+            "vendor/thought-translator/translator-service.mjs"
+          ],
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "tests/auxiliary-profiles-protocols.spec.ts",
+            "tests/native-prism-gaps.mjs"
+          ],
+          "evidence": [
+            "profile-gap-review",
+            "native-prism-gaps"
+          ],
+          "limitation": "Gemini and Anthropic are implemented for optional Prism auxiliary endpoints and keep the shared SSRF/permission policy. Harness remains the owner of main-chat providers, credentials and native Sessions."
+        },
+        {
+          "id": "auxiliary-profile-lifecycle",
+          "status": "portable-implemented",
+          "behavior": "Profile enable/disable/delete, binding fallback or paused-needs-profile, undo and stale-model reconciliation across auxiliary features.",
+          "upstreamFiles": [
+            "vendor/prism-dock/dock-tab-ai-profiles.js",
+            "src/daemon/llm-profiles-service.mjs",
+            "src/daemon/llm-profiles-ops.mjs",
+            "src/daemon/llm-legacy-sync.mjs"
+          ],
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/prism-gateway.ts",
+            "tests/auxiliary-profiles-protocols.spec.ts",
+            "tests/native-prism-gaps.mjs"
+          ],
+          "evidence": [
+            "profile-gap-review",
+            "native-prism-gaps"
+          ],
+          "limitation": "Disable/delete select a fallback or expose paused-needs-profile, reconcile stale model bindings, and provide revision-guarded undo across auxiliary services. The host event boundary is coordinated; no broader filesystem transaction is claimed."
+        },
+        {
+          "id": "circular-theme-transition",
+          "status": "pending-validation",
+          "behavior": "360ms circular light/dark reveal using native theme preference.",
+          "upstreamFiles": [
+            "src/runtime/theme-toggle.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/runtime/native-theme-transition.ts",
+            "src/theme/client/ui/NativeThemeToggle.tsx"
+          ],
+          "evidence": [
+            "work-in-progress"
+          ],
+          "limitation": "Main owns implementation. Source/new unit spec existence is not installed motion/reduced-motion/focus acceptance."
+        },
+        {
+          "id": "beta10-lazy-casting-panel",
+          "status": "pending-validation",
+          "behavior": "Dock on-demand mascot-stage-open bundle and panel wrapper around existing tavern engine.",
+          "upstreamFiles": [
+            "vendor/prism-dock/dock-mascot-stage.js",
+            "vendor/prism-dock/dock-tab-mascot.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "evidence": [
+            "mascot-specs",
+            "work-in-progress"
+          ],
+          "limitation": "Older native casting stage exists; beta.10 dock-mascot-stage wrapper/concurrent Codex integration not accepted by old Canvas2D test."
+        },
+        {
+          "id": "wallpaper-gallery-and-filters",
+          "status": "pending-validation",
+          "behavior": "Lazy two-zone gallery, source/search/favorites/recent undo and bounded thumbnail pool.",
+          "upstreamFiles": [
+            "vendor/prism-dock/dock-wp-gallery-filter.js",
+            "vendor/prism-dock/dock-wp-gallery.js",
+            "vendor/prism-dock/dock-tab-wallpaper.js"
+          ],
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "evidence": [
+            "work-in-progress",
+            "wallpaper-specs"
+          ],
+          "limitation": "Within main wallpaper audit. Local selection is not complete gallery; builtin/director/stage/tint remain unaccepted."
+        },
+        {
+          "id": "we-scene-properties",
+          "status": "host-boundary",
+          "behavior": "Lazy safe WE schema/condition/color parser and localized scene property editor.",
+          "upstreamFiles": [
+            "vendor/prism-dock/dock-we-props-parser.js",
+            "vendor/prism-dock/dock-we-props.js",
+            "vendor/prism-dock/dock-tab-wallpaper.js"
+          ],
+          "nativeFiles": [],
+          "evidence": [
+            "host-boundary-review"
+          ],
+          "limitation": "Pure parser is portable; working native scene editor needs absent WE schema/control/capture transport. Local wallpaper picker does not satisfy it."
+        },
+        {
+          "id": "dock-host-dlc-and-system-services",
+          "status": "host-boundary",
+          "behavior": "Pinned nonclosable iframe Dock, core/DLC lifecycle/catalog, archive/restore and daemon/Go diagnostics.",
+          "upstreamFiles": [
+            "vendor/prism-dock/dock-host-trigger.js",
+            "vendor/prism-dock/dock-tab-system-modules.js",
+            "vendor/prism-dock/dock-tab-system.js",
+            "vendor/prism-dock/dock-tab-system-about.js",
+            "src/daemon/prism-dock-rpc.mjs"
+          ],
+          "nativeFiles": [
+            "src/native-release.ts",
+            "src/native-guide.tsx"
+          ],
+          "evidence": [
+            "host-boundary-review"
+          ],
+          "limitation": "Native plugin manager/theme registration owns packages. No converted DLC assets or awaitable exit archive transaction; keepMounted is not pinned Dock. Portable snapshots remain separate gap."
+        }
+      ]
+    },
+    {
+      "id": "visualAccents",
+      "channelNumber": 22,
+      "order": 220,
+      "tier": "addon",
+      "injectMode": "main-page-persistent",
+      "label": "Visual Accents (Bubble Material & Duotone Permission Icons)",
+      "configKeys": [
+        "userBubbleStyle",
+        "permissionIconTone",
+        "themeOverride",
+        "palette",
+        "lightPreset",
+        "accentTone",
+        "performanceMode",
+        "motionLevel"
+      ],
+      "upstreamFiles": [
+        "src/runtime/visual-accents.js"
+      ],
+      "builder": "src/channels/builder-visual-accents.cjs",
+      "supportFiles": [],
+      "requirements": [
+        {
+          "id": "bubble-and-permission-art",
+          "status": "portable-implemented",
+          "behavior": "Classic/prism/aura user bubbles and reversible permission artwork on real native controls.",
+          "upstreamFiles": [
+            "src/runtime/visual-accents.js"
+          ],
+          "nativeFiles": [
+            "src/native-layout.ts",
+            "src/native-permission-icons.ts",
+            "src/theme/client/runtime/upstream-permission-artwork.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "evidence": [
+            "visual-specs"
+          ],
+          "limitation": "Native permission meanings remain authoritative. Artwork does not recreate Antigravity request_review/default/auto/turbo execution policy."
+        }
+      ]
+    },
+    {
+      "id": "promptEnhancer",
+      "channelNumber": 23,
+      "order": 230,
+      "tier": "addon",
+      "injectMode": "main-page-persistent",
+      "label": "Prompt Enhancer",
+      "configKeys": [
+        "promptEnhancer",
+        "hiddenDockTabs",
+        "language",
+        "motionLevel",
+        "performanceMode"
+      ],
+      "upstreamFiles": [
+        "vendor/prompt-enhancer/prompt-enhancer-i18n.js",
+        "vendor/prompt-enhancer/prompt-enhancer-panel.js",
+        "vendor/prompt-enhancer/prompt-enhancer-client.js"
+      ],
+      "builder": "src/channels/builders-ch23-ch24.cjs",
+      "supportFiles": [],
+      "requirements": [
+        {
+          "id": "explicit-enhance-and-restore",
+          "status": "portable-implemented",
+          "behavior": "Three upstream i18n/panel/client modules behind separate native chunk; explicit enhance, same-draft replacement and restore.",
+          "upstreamFiles": [
+            "vendor/prompt-enhancer/prompt-enhancer-i18n.js",
+            "vendor/prompt-enhancer/prompt-enhancer-panel.js",
+            "vendor/prompt-enhancer/prompt-enhancer-client.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-i18n.cjs",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs",
+            "src/theme/client/deferred/adaptation-prompt.ts",
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/client/ui/EnhancerSettings.tsx"
+          ],
+          "evidence": [
+            "enhancer-specs",
+            "native-studio"
+          ],
+          "limitation": "References/attachments/pending/session changes refuse unsafe replacement; no auto submit. Auxiliary profile gaps under prismDock."
+        }
+      ]
+    },
+    {
+      "id": "contextGuard",
+      "channelNumber": 24,
+      "order": 240,
+      "tier": "addon",
+      "injectMode": "main-page-persistent",
+      "label": "Context Guard & Auto-Compact",
+      "configKeys": [
+        "contextGuard",
+        "compactThreshold",
+        "language",
+        "motionLevel",
+        "performanceMode"
+      ],
+      "upstreamFiles": [
+        "vendor/context-guard/context-guard-i18n.js",
+        "vendor/context-guard/context-guard-shield.js",
+        "vendor/context-guard/context-guard-client.js"
+      ],
+      "builder": "src/channels/builders-ch23-ch24.cjs",
+      "supportFiles": [],
+      "requirements": [
+        {
+          "id": "pressure-and-safe-compact",
+          "status": "portable-implemented",
+          "behavior": "Three shield/i18n/client modules with known native pressure, countdown/idle guards, approval/reference/attachment protection and native /compact.",
+          "upstreamFiles": [
+            "vendor/context-guard/context-guard-i18n.js",
+            "vendor/context-guard/context-guard-shield.js",
+            "vendor/context-guard/context-guard-client.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-i18n.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/deferred/adaptation-context.ts"
+          ],
+          "evidence": [
+            "enhancer-specs",
+            "native-studio"
+          ],
+          "limitation": "Specs cover branches; historical native case is idle/below threshold and does not prove auto compaction in a real high-pressure session. Unknown capacity disables auto behavior."
+        },
+        {
+          "id": "editable-clean-restart",
+          "status": "portable-implemented",
+          "behavior": "Prepare editable conversation brief in new native blank chat on deliberate action.",
+          "upstreamFiles": [
+            "vendor/context-guard/context-guard-client.js"
+          ],
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/deferred/adaptation-context.ts"
+          ],
+          "evidence": [
+            "enhancer-specs"
+          ],
+          "limitation": "No hidden prompt submit/executor takeover. Native runtime script exists but no fresh installed result created here."
+        }
+      ]
+    },
+    {
+      "id": "composerDrafts",
+      "channelNumber": 25,
+      "order": 250,
+      "tier": "addon",
+      "injectMode": "main-page-persistent",
+      "label": "Composer Draft Persistence",
+      "configKeys": [
+        "composerDrafts",
+        "language"
+      ],
+      "upstreamFiles": [
+        "vendor/composer-drafts/composer-drafts-dom.js",
+        "vendor/composer-drafts/composer-drafts-client.js"
+      ],
+      "builder": "src/channels/builders-ch25.cjs",
+      "supportFiles": [
+        "src/daemon/composer-drafts-store.mjs",
+        "src/daemon/composer-drafts-rpc.mjs"
+      ],
+      "requirements": [
+        {
+          "id": "native-semantic-drafts",
+          "status": "native-owned",
+          "behavior": "Restore actual native semantic draft including reference chips/attachments across route/restart.",
+          "upstreamFiles": [
+            "vendor/composer-drafts/composer-drafts-dom.js",
+            "vendor/composer-drafts/composer-drafts-client.js",
+            "src/daemon/composer-drafts-store.mjs",
+            "src/daemon/composer-drafts-rpc.mjs"
+          ],
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/prism-api.ts"
+          ],
+          "evidence": [
+            "native-draft-contract",
+            "draft-acceptance-script"
+          ],
+          "limitation": "Harness dsh.conversation sole owner; no duplicate plain-text store/80-entry policy or fake off toggle. Upstream daemon persistence code is not ported."
+        }
+      ]
+    },
+    {
+      "id": "hostPerf",
+      "channelNumber": 26,
+      "order": 260,
+      "tier": "runtime",
+      "injectMode": "main-page-persistent",
+      "label": "Antigravity Host Performance Accelerator",
+      "configKeys": [
+        "hostPerf",
+        "motionLevel",
+        "performanceMode"
+      ],
+      "upstreamFiles": [
+        "src/runtime/host-perf-accelerator.js",
+        "src/runtime/host-media-reclaim.js"
+      ],
+      "builder": "src/channels/builders-ch26.cjs",
+      "supportFiles": [],
+      "requirements": [
+        {
+          "id": "offscreen-and-blur",
+          "status": "portable-implemented",
+          "behavior": "Historical/offscreen containment, running/input exemptions and reversible performance blur/visibility policy.",
+          "upstreamFiles": [
+            "src/runtime/host-perf-accelerator.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs",
+            "src/theme/client/runtime/native-performance-dom.ts",
+            "src/theme/client/deferred/adaptation-performance.ts"
+          ],
+          "evidence": [
+            "performance-specs",
+            "native-studio"
+          ],
+          "limitation": "Native projections/selectors replace upstream flags. Load/cleanup evidence is not measured CPU/GPU/FPS gain."
+        },
+        {
+          "id": "media-reclaim",
+          "status": "portable-implemented",
+          "behavior": "Separate media reclaim plus native late-image decode/loading hints and bounded DOM observation.",
+          "upstreamFiles": [
+            "src/runtime/host-media-reclaim.js"
+          ],
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-media-reclaim.cjs",
+            "src/theme/client/runtime/native-performance-dom.ts",
+            "src/theme/client/deferred/adaptation-performance.ts"
+          ],
+          "evidence": [
+            "performance-specs"
+          ],
+          "limitation": "Existing regressions cover late media/teardown; no fresh installed long-run video/GPU/heap-reclaim acceptance."
+        }
+      ]
+    }
+  ]
+}

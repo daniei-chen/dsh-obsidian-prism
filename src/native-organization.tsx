@@ -1,7 +1,7 @@
 /** Optional three-level project navigation and independent Chat organization over native sessions. */
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
-import { normalizePrismOrganization, removePrismGroup, snapshotChatInstructions, PRISM_CHAT_INSTRUCTION_LIMIT, type PrismChatMode, type PrismChatPolicy, type PrismOrganization } from './theme/shared/organization.ts'
+import { movePrismChatSession, normalizePrismOrganization, removePrismGroup, snapshotChatInstructions, PRISM_CHAT_INSTRUCTION_LIMIT, type PrismChatMode, type PrismChatPolicy, type PrismOrganization } from './theme/shared/organization.ts'
 import { MCP_SERVER_NAME, type PrismChatToolCatalog } from './theme/shared/chat-tools.ts'
 import { callPrismApi } from './theme/client/runtime/prism-api.ts'
 import { translatePrism, type PrismI18nKey } from './theme/shared/i18n.ts'
@@ -154,11 +154,24 @@ export function NativeOrganization(props) {
   // An admitted Chat is useful before its first prompt; native blank Code drafts stay hidden.
   const allSessions = sessions.ids.map(id => ({ ...sessions.byId[id], id })).filter(row => (!row.blank || !!state.chatSessions[row.id]) && !row.parentId
     && !workspaces.archivedSessionIds.includes(row.id) && state.sessionInstructions[row.id]?.permissions?.initialized !== false)
-  const renderSession = row => <button key={row.id} type="button" className="prism-org-session" data-prism-org-session={row.id}
-    aria-current={current === row.id ? 'page' : undefined} title={row.title} onClick={() => actions.open(row.id)}
-    onContextMenu={event => { event.preventDefault(); actions.menu({ kind: 'session', value: { sessionId: row.id, displayTitle: row.title ?? '' } }, event) }}>
-    <span>{row.title || t('organizationUntitled')}</span>{row.running && <span className="prism-org-running" aria-label={t('organizationRunning')} />}
-  </button>
+  const renderSession = (row, movable = false) => {
+    const title = row.title || t('organizationUntitled')
+    const session = <button type="button" className="prism-org-session" data-prism-org-session={row.id}
+      aria-current={current === row.id ? 'page' : undefined} title={title} onClick={() => actions.open(row.id)}
+      onContextMenu={event => { event.preventDefault(); actions.menu({ kind: 'session', value: { sessionId: row.id, displayTitle: title } }, event) }}>
+      <span>{title}</span>{row.running && <span className="prism-org-running" aria-label={t('organizationRunning')} />}
+    </button>
+    if (!movable) return <div key={row.id} className="prism-org-session-row">{session}</div>
+    const assigned = state.chatSessions[row.id] ?? ''
+    return <div key={row.id} className="prism-org-session-row" data-prism-chat-session-placement={row.id}>
+      {session}
+      <select aria-label={`${t('organizationMoveSession')} · ${title}`} disabled={busy} value={assigned}
+        onChange={event => { const projectId = event.target.value; mutate(next => movePrismChatSession(next, row.id, projectId)) }}>
+        <option value="">{t('organizationUngrouped')}</option>
+        {state.chatProjects.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+      </select>
+    </div>
+  }
   const renderProject = (project, isChat) => {
     const id = isChat ? project.id : project.workspaceId
     const rows = allSessions.filter(row => isChat ? state.chatSessions[row.id] === id : (!studio || !state.chatSessions[row.id]) && project.sessionIds.includes(row.id))
@@ -180,7 +193,7 @@ export function NativeOrganization(props) {
         {isChat ? <button type="button" onClick={() => chooseEditor('chatProject', project)} aria-label={`${t('organizationEdit')} · ${project.name}`}>···</button>
           : <button type="button" aria-label={`${t('organizationEdit')} · ${project.title}`} onClick={event => actions.menu({ kind: 'workspace', value: { workspaceId: id, path: project.path, displayTitle: project.title } }, event)}>···</button>}
       </div>
-      {state.expandedProjects[id] !== false && rows.map(renderSession)}
+      {state.expandedProjects[id] !== false && rows.map(row => renderSession(row, isChat))}
     </section>
   }
   const renderGroup = group => {
@@ -273,7 +286,8 @@ export function NativeOrganization(props) {
           onClick={() => { void perform(async () => { await actions.confirm(id); await admitChat(id) }) }}>{t('organizationPermissionRetry')}</button>)}
       </div>}
       {(chat ? state.folders : state.partitions).map(renderGroup)}{renderGroup(null)}
-      {!chat && allSessions.filter(row => (!studio || !state.chatSessions[row.id]) && !workspaces.items.some(project => project.sessionIds.includes(row.id))).map(renderSession)}
+      {chat && allSessions.filter(row => !state.chatSessions[row.id] && state.sessionInstructions[row.id]).map(row => renderSession(row, true))}
+      {!chat && allSessions.filter(row => (!studio || !state.chatSessions[row.id]) && !workspaces.items.some(project => project.sessionIds.includes(row.id))).map(row => renderSession(row))}
       {chat && state.chatProjects.length === 0 && <p>{t('organizationChatEmpty')}</p>}
       {editor && <form className="prism-org-editor" aria-label={t('organizationEdit')} onSubmit={event => { event.preventDefault(); save() }}>
         <input autoFocus maxLength={60} aria-label={t('organizationName')} value={name} onChange={event => setName(event.target.value)} />

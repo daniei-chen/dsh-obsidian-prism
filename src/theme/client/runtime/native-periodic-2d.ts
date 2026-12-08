@@ -1,3 +1,4 @@
+import './periodic-upstream/periodic-i18n-9loc.cjs'
 import './periodic-upstream/model-catalog.cjs'
 import './periodic-upstream/orch-live-badge.cjs'
 import './periodic-upstream/periodic-2d-style.cjs'

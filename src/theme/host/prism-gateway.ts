@@ -23,6 +23,7 @@ import { ThoughtProxyService, type ThoughtProxyServiceOptions } from './thought-
 import { WallpaperService, type WallpaperServiceOptions } from './wallpaper-service.ts'
 import { CustomCssService } from './custom-css-service.ts'
 import { PromptEnhancerService } from './enhancer-service.ts'
+import { ConfigSnapshotService, type ConfigSnapshotServiceOptions } from './config-snapshot-service.ts'
 import type { PrismChatToolCatalog } from '../shared/chat-tools.ts'
 import type { NativeStorageReadOptions, NativeStorageResult } from '../shared/native-storage.ts'
 
@@ -36,8 +37,18 @@ export interface PrismHostGatewayOptions {
   inlineDiffOptions?: ReadSafeInlineDiffOptions
   customCssRoot?: string
   enhancerConfigPath?: string
+  snapshots?: ConfigSnapshotServiceOptions
   chatTools?: () => PrismChatToolCatalog | Promise<PrismChatToolCatalog>
   storage?: (options: NativeStorageReadOptions) => Promise<NativeStorageResult>
+}
+
+interface ProfileLifecycleUndoEntry {
+  profileId: string
+  timer: ReturnType<typeof setTimeout>
+  suggester: ReturnType<PromptSuggesterService['captureProfileLifecycleState']>
+  enhancer: ReturnType<PromptEnhancerService['captureProfileLifecycleState']>
+  committedSuggesterRevision: string
+  committedEnhancerRevision: string
 }
 
 function escapeMetaAttr(val: string): string {
@@ -62,9 +73,11 @@ export class PrismHostGateway {
   readonly wallpaper: WallpaperService
   readonly customCss: CustomCssService
   readonly enhancer: PromptEnhancerService
+  readonly snapshots: ConfigSnapshotService
   private readonly inlineDiffOpts: ReadSafeInlineDiffOptions | undefined
   private readonly chatTools: () => PrismChatToolCatalog | Promise<PrismChatToolCatalog>
   private readonly storage: NonNullable<PrismHostGatewayOptions['storage']>
+  private readonly profileLifecycleUndo = new Map<string, ProfileLifecycleUndoEntry>()
 
   constructor(options: PrismHostGatewayOptions = {}) {
     const resolvedToken = options.token ?? options.omni?.token
@@ -80,6 +93,7 @@ export class PrismHostGateway {
     this.wallpaper = new WallpaperService(options.wallpaper)
     this.customCss = new CustomCssService(options.customCssRoot)
     this.enhancer = new PromptEnhancerService(this.thought, options.enhancerConfigPath)
+    this.snapshots = new ConfigSnapshotService(options.snapshots)
     this.inlineDiffOpts = options.inlineDiffOptions
     this.chatTools = options.chatTools ?? (() => ({ available: false, tools: [] }))
     this.storage = options.storage ?? (async () => ({ ok: false, reason: 'unavailable' }))
@@ -130,6 +144,49 @@ export class PrismHostGateway {
     return true
   }
 
+  private rememberProfileLifecycleUndo(token: string, profileId: string,
+    suggester: ReturnType<PromptSuggesterService['captureProfileLifecycleState']>,
+    enhancer: ReturnType<PromptEnhancerService['captureProfileLifecycleState']>): void {
+    const timer = setTimeout(() => this.profileLifecycleUndo.delete(token), 20_000)
+    timer.unref?.()
+    this.profileLifecycleUndo.set(token, {
+      profileId,
+      timer,
+      suggester,
+      enhancer,
+      committedSuggesterRevision: String(this.suggester.getPublicState().revision ?? ''),
+      committedEnhancerRevision: String(this.enhancer.getPublicState().revision ?? ''),
+    })
+  }
+
+  private clearProfileLifecycleUndo(token: string): void {
+    const entry = this.profileLifecycleUndo.get(token)
+    if (entry !== undefined) clearTimeout(entry.timer)
+    this.profileLifecycleUndo.delete(token)
+  }
+
+  private prepareProfileLifecycleUndo(token: string): ProfileLifecycleUndoEntry | undefined {
+    const entry = this.profileLifecycleUndo.get(token)
+    if (entry === undefined) return undefined
+    const currentSuggesterRevision = String(this.suggester.getPublicState().revision ?? '')
+    const currentEnhancerRevision = String(this.enhancer.getPublicState().revision ?? '')
+    if (currentSuggesterRevision !== entry.committedSuggesterRevision
+      || currentEnhancerRevision !== entry.committedEnhancerRevision) {
+      return undefined
+    }
+    return entry
+  }
+
+  private restoreProfileLifecycle(entry: ProfileLifecycleUndoEntry): boolean {
+    const suggesterRestored = this.suggester.restoreProfileLifecycleState(
+      entry.suggester, entry.committedSuggesterRevision,
+    )
+    const enhancerRestored = this.enhancer.restoreProfileLifecycleState(
+      entry.enhancer, entry.committedEnhancerRevision,
+    )
+    return suggesterRestored && enhancerRestored
+  }
+
   /**
    * Handle any incoming HTTP request routed to `/prism-api/*`.
    * @param req - Incoming HTTP request.
@@ -176,6 +233,23 @@ export class PrismHostGateway {
       if (pathname === '/prism-api/chat-tools') {
         sendPrismJson(res, req.method === 'GET' ? 200 : 405, req.method === 'GET'
           ? await this.chatTools() : { ok: false, error: 'Method not allowed' })
+        return
+      }
+
+      if (pathname === '/prism-api/config-snapshots/rpc') {
+        if (req.method !== 'POST') {
+          sendPrismJson(res, 405, { ok: false, error: 'Method not allowed' })
+          return
+        }
+        const body = await readJsonBody(req, 131072)
+        if (!body.ok) {
+          sendPrismJson(res, body.status, { ok: false, error: body.error })
+          return
+        }
+        const action = typeof body.value.action === 'string' ? body.value.action : ''
+        const params = typeof body.value.params === 'object' && body.value.params !== null
+          ? body.value.params as Record<string, unknown> : body.value
+        sendPrismJson(res, 200, this.snapshots.handleAction(action, params))
         return
       }
 
@@ -249,7 +323,55 @@ export class PrismHostGateway {
           if (pathname === '/prism-api/enhancer/rpc') {
             result = await this.enhancer.handleAction(action, params, operation.signal)
           } else if (pathname === '/prism-api/thought/rpc') {
-            result = await this.thought.handleAction(action, params, operation.signal)
+            const isProfileLifecycleSave = action === 'save-config'
+              && (typeof params.disableProfileId === 'string' || typeof params.deleteProfileId === 'string')
+            const isProfileUndo = action === 'save-config' && typeof params.undoProfileToken === 'string'
+            const undoToken = isProfileUndo ? params.undoProfileToken as string : ''
+            const undoEntry = isProfileUndo ? this.prepareProfileLifecycleUndo(undoToken) : undefined
+            if (isProfileUndo && this.profileLifecycleUndo.has(undoToken) && undoEntry === undefined) {
+              result = { ...this.thought.getPublicState(), ok: false, code: 'undo-conflict', error: 'Profile bindings changed after this removal' }
+            } else {
+              const profileId = typeof params.deleteProfileId === 'string'
+                ? params.deleteProfileId.trim()
+                : typeof params.disableProfileId === 'string' ? params.disableProfileId.trim() : ''
+              const previousProfile = isProfileLifecycleSave
+                ? this.thought.getInternalProfiles().find(profile => profile.id === profileId)
+                : undefined
+              const suggesterSnapshot = isProfileLifecycleSave ? this.suggester.captureProfileLifecycleState() : undefined
+              const enhancerSnapshot = isProfileLifecycleSave ? this.enhancer.captureProfileLifecycleState() : undefined
+              result = await this.thought.handleAction(action, params, operation.signal)
+              if (undoEntry !== undefined && result.ok === true && result.restored === true) {
+                const restored = this.restoreProfileLifecycle(undoEntry)
+                if (!restored) {
+                  result = { ...result, ok: false, code: 'undo-conflict', error: 'Profile bindings changed during restore' }
+                } else {
+                  this.clearProfileLifecycleUndo(undoToken)
+                }
+              } else if (isProfileLifecycleSave && result.ok === true && typeof result.undoToken === 'string'
+                && suggesterSnapshot !== undefined && enhancerSnapshot !== undefined) {
+                const fallbackProfileId = typeof result.fallbackProfileId === 'string' ? result.fallbackProfileId : ''
+                const deleted = typeof params.deleteProfileId === 'string'
+                try {
+                  this.suggester.reconcileProfileLifecycle({
+                    profileId,
+                    fallbackProfileId,
+                    deleted,
+                    disabled: !deleted,
+                    previousModel: previousProfile?.model,
+                  })
+                  this.enhancer.reconcileProfileLifecycle({ profileId, fallbackProfileId, deleted })
+                  this.rememberProfileLifecycleUndo(result.undoToken, profileId, suggesterSnapshot, enhancerSnapshot)
+                  result = { ...result, bindingSync: 'ready' }
+                } catch {
+                  const currentSuggesterRevision = String(this.suggester.getPublicState().revision ?? '')
+                  const currentEnhancerRevision = String(this.enhancer.getPublicState().revision ?? '')
+                  this.suggester.restoreProfileLifecycleState(suggesterSnapshot, currentSuggesterRevision)
+                  this.enhancer.restoreProfileLifecycleState(enhancerSnapshot, currentEnhancerRevision)
+                  await this.thought.handleAction('save-config', { undoProfileToken: result.undoToken }, operation.signal)
+                  result = { ok: false, error: 'Profile binding synchronization failed' }
+                }
+              }
+            }
           } else if (pathname === '/prism-api/suggester/rpc') {
             result = await this.suggester.handleAction(action, params, operation.signal)
           } else {

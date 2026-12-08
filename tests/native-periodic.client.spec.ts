@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest'
 import { createNativePeriodicPicker, periodicNativeContext } from '../src/theme/client/runtime/native-periodic.ts'
+import { createNativePeriodicBridge } from '../src/theme/client/runtime/native-periodic-bridge.ts'
+import { publishNativePeriodicTelemetry } from '../src/theme/client/runtime/periodic-telemetry.ts'
+import periodicI18n from '../src/theme/client/runtime/periodic-upstream/periodic-i18n-9loc.cjs'
 import upstream from '../src/theme/client/runtime/periodic-upstream/periodic-picker.cjs'
 
 describe('upstream periodic keyboard native catalog bridge', () => {
@@ -45,6 +48,30 @@ describe('upstream periodic keyboard native catalog bridge', () => {
     await vi.waitFor(() => expect(select).toHaveBeenCalledExactlyOnceWith({ provider: 'provider:/b', model: 'id:1' }))
     expect(onError).not.toHaveBeenCalled()
   })
+
+  it('uses the exact upstream nine-locale detail pack and the Prism language preference', () => {
+    expect(Object.keys(periodicI18n.PACKS).sort()).toEqual(['de', 'en', 'es', 'fr', 'ja', 'ko', 'tr', 'zh-CN', 'zh-TW'])
+    expect(periodicI18n.getPack('zh-CN').elLore[6]).toContain('深度推理')
+    expect(periodicI18n.getPack('tr').groups.noble).toBeTruthy()
+    const { bridge } = createNativePeriodicBridge({ getState: () => ({ current: null, pending: null, groups: [] }),
+      select: vi.fn(), onError: vi.fn(), getLocale: () => 'tr', doc: document, win: window })
+    expect(bridge.readLocale()).toBe('tr')
+  })
+  it('binds only real telemetry from the matching session and removes stale publishers safely', () => {
+    const releaseOld = publishNativePeriodicTelemetry(window, 'session-a', { usedTokens: 3_400, maxTokens: 8_000, cacheHitRate: 0.75, tps: 42.6 })
+    const releaseNew = publishNativePeriodicTelemetry(window, 'session-a', { usedTokens: 4_100, maxTokens: 8_000, cacheHitRate: 0.8, tps: 51.4 })
+    const options = { getState: () => ({ current: null, pending: null, groups: [] }), select: vi.fn(), onError: vi.fn(),
+      sessionId: 'session-a', doc: document, win: window }
+    const bridge = createNativePeriodicBridge(options).bridge
+    expect(bridge.readHostContextTelemetry()).toMatchObject({ available: true, usedTokens: 4_100, maxTokens: 8_000,
+      pct: 51.3, kvCacheRate: 80, cacheText: '80%', tpsText: '51 tok/s', pulsePoints: null })
+    expect(createNativePeriodicBridge({ ...options, sessionId: 'session-b' }).bridge.readHostContextTelemetry()).toMatchObject({ available: false, reason: 'offline' })
+    releaseOld()
+    expect(bridge.readHostContextTelemetry()).toMatchObject({ available: true, usedTokens: 4_100 })
+    releaseNew()
+    expect(bridge.readHostContextTelemetry()).toMatchObject({ available: false, reason: 'offline' })
+  })
+
   it('reports a native refusal and refuses options that did not come from the native catalog', async () => {
     const select = vi.fn(async () => ({ ok: false, error: { message: 'locked' } })), onError = vi.fn()
     const context = periodicNativeContext({ getState: () => ({ current: null, pending: null, groups: [{ id: 'a', name: 'A', models: [{ id: 'm', name: 'M' }] }] }), select, onError })

@@ -1,5 +1,7 @@
 import originalBridge from './periodic-upstream/host-bridge.cjs'
 import type { ModelBridgeGroup } from './effort-slider.ts'
+import type { PrismLocaleCode } from '../../shared/i18n.ts'
+import { readNativePeriodicTelemetry } from './periodic-telemetry.ts'
 
 export interface PeriodicSelection { provider: string; model: string; reasoningEffort?: string }
 export interface PeriodicDirectory {
@@ -11,6 +13,8 @@ export interface NativePeriodicOptions {
   getState: () => PeriodicDirectory
   select: (selection: PeriodicSelection) => Promise<{ ok: boolean; error?: { message: string } }>
   onError: (error: unknown) => void
+  sessionId?: string
+  getLocale?: () => PrismLocaleCode
   doc?: Document
   win?: Window
 }
@@ -46,6 +50,30 @@ export function periodicNativeContext(options: NativePeriodicOptions) {
 export function createNativePeriodicBridge(options: NativePeriodicOptions) {
   const doc = options.doc ?? document
   const win = options.win ?? window
+  const offline = () => ({ available: false, reason: 'offline', usedTokens: null, maxTokens: null, pct: null,
+    kvCacheRate: null, pulsePoints: null, usedLabel: '—', maxLabel: '—', freeLabel: '—', ratio: null,
+    percentText: '—', cacheText: '—', tpsText: '—', healthLevel: 'offline', pulse: null })
+  const compactTokens = (value: number) => value >= 1_000_000
+    ? (value / 1_000_000).toFixed(1).replace(/\.0$/u, '') + 'M'
+    : value >= 1_000 ? (Math.round(value / 100) / 10).toFixed(1).replace(/\.0$/u, '') + 'k'
+      : String(Math.round(value))
+  const readTelemetry = () => {
+    const snapshot = readNativePeriodicTelemetry(win, options.sessionId)
+    const used = snapshot?.usedTokens, max = snapshot?.maxTokens
+    if (typeof used !== 'number' || typeof max !== 'number' || max <= 0) return offline()
+    const usedTokens = Math.min(max, Math.max(0, Math.round(used)))
+    const maxTokens = Math.round(max)
+    const ratio = Math.max(0, Math.min(1, usedTokens / maxTokens))
+    const cache = snapshot.cacheHitRate, tps = snapshot.tps
+    const pct = Math.round(ratio * 1000) / 10
+    return { available: true, reason: 'live', usedTokens, maxTokens, pct,
+      kvCacheRate: cache === null ? null : Math.round(cache * 1000) / 10,
+      pulsePoints: null, usedLabel: compactTokens(usedTokens), maxLabel: compactTokens(maxTokens),
+      freeLabel: compactTokens(Math.max(0, maxTokens - usedTokens)), ratio, percentText: pct.toFixed(1) + '%',
+      cacheText: cache === null ? '—' : Math.round(cache * 100) + '%',
+      tpsText: tps === null ? '—' : Math.round(tps) + ' tok/s',
+      healthLevel: ratio > 0.78 ? 'warn' : 'ok', pulse: null }
+  }
   const trigger = () => [...doc.querySelectorAll<HTMLButtonElement>('[data-composer-card] button[aria-haspopup="menu"]')]
     .find(button => button.querySelector('[data-provider-id][data-model-id]') || /选择模型|Select model/i.test(button.getAttribute('aria-label') ?? '')) ?? null
   const locked = (button?: HTMLButtonElement | null) => {
@@ -53,15 +81,14 @@ export function createNativePeriodicBridge(options: NativePeriodicOptions) {
     return !state.groups.some(group => group.models.length) || Boolean(button?.disabled && state.pending === null)
   }
   const bridge = { ...originalBridge,
+    readLocale: () => options.getLocale?.() ?? 'en',
     readHostModelContext: () => periodicNativeContext(options),
     readCleanButtonLabel: (button: HTMLElement | null) => button?.textContent?.trim() ?? '',
     collectVisibleModelTriggerButtons: () => { const button = trigger(); return button && button.getClientRects().length ? [button] : [] },
     findFallbackModelTrigger: trigger,
     matchModelTriggerButton: () => null,
     isModelTriggerLocked: locked,
-    readHostContextTelemetry: () => ({ available: false, reason: 'offline', usedTokens: null, maxTokens: null, pct: null,
-      kvCacheRate: null, pulsePoints: null, usedLabel: '—', maxLabel: '—', freeLabel: '—', ratio: null,
-      percentText: '—', cacheText: '—', tpsText: '—', healthLevel: 'offline', pulse: null }),
+    readHostContextTelemetry: readTelemetry,
     setHoldTooltipSuppression: () => {}, setOpenTooltipSuppression: () => {},
   }
   return { doc, win, bridge, trigger, locked }

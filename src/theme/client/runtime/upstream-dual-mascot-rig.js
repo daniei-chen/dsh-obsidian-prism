@@ -2,6 +2,11 @@
 // Copyright (C) 2026 RMvdesi and Obsidian Prism contributors.
 // Adapted from Obsidian Prism commit bf64fdc9ced2e485b60816e334601a565e1e144b.
 // Modified on 2026-12-04 for the native DeepSeek Harness pet stage, visible-window persistence and settings casting stage.
+// Bond hooks ported from 6a8919dd41ee5db907692d79cbf7094f18787456; native choreography retained.
+import mascotBond from './upstream-mascot-bond-core.cjs';
+import winterDecor from './upstream-mascot-winter-decor.cjs';
+import createMascotHopTransition from './upstream-mascot-hop-transition.cjs';
+import { attachDeferredMascotCodex } from './mascot-codex.ts';
 const upstreamDualMascotRig = (() => {
   'use strict';
   const G = typeof globalThis !== 'undefined' ? globalThis : window;
@@ -904,7 +909,11 @@ const upstreamDualMascotRig = (() => {
       if (opts.crystal && !CRYSTAL_HIDE_POSES.has(poseKey) && !(extraSym && !CRYSTAL_OK_SYMS.has(extraSym))) {
         crystal = opts.crystalBob ? PROPS.iceCrystalHi : PROPS.iceCrystal;
       }
-      return [backProp, shadow, legs, sh(body), sh(mouth), sh(eyes), sh(clawL), sh(clawR), prop1, prop2, crystal, extraSym].filter(Boolean);
+      const winterLayers = opts.winter ? winterDecor.buildWinterLayers({
+        kind, poseKey, bodyKey: s.body, body, clawLKey: s.clawL, clawRKey: s.clawR,
+        tickIdx, reduced: !!opts.reduced, crystal: !!crystal, hasTopProp: !!(prop1 || prop2),
+      }) : null;
+      return [backProp, shadow, legs, sh(body), sh(mouth), sh(eyes), sh(clawL), sh(clawR), ...(winterLayers ? winterLayers.map(sh) : []), prop1, prop2, crystal, extraSym].filter(Boolean);
     }
 
     const ears = resolvePart(p.ears, s.ears), paws = resolvePart(p.paws, s.paws), tail = resolvePart(p.tail, s.tail);
@@ -1261,6 +1270,8 @@ const upstreamDualMascotRig = (() => {
     const doc = hostEl.ownerDocument;
     const win = (doc?.defaultView) || (typeof window !== 'undefined' ? window : null);
     let hostSleep = false;
+    let winter = !!options.winter;
+    const hopApi = options.hopApi || createMascotHopTransition();
     let inspectState = null;
     let wb = false;
     const WB = 'data-ag-cs-win-blur';
@@ -1307,7 +1318,7 @@ const upstreamDualMascotRig = (() => {
 
     // prefers-reduced-motion（协同 data-ag-cs-ignore-rm 契约；无 matchMedia 安全降级 false）
     const IGN_RM = 'data-ag-cs-ignore-rm', MOT_A = 'data-ag-cs-motion';
-    const getHopApi = () => win?.__agPrismMascotHop || G?.__agPrismMascotHop || null;
+    const getHopApi = () => hopApi;
     const resolveRm = (v) => {
       const r = doc?.documentElement;
       return r?.getAttribute?.(MOT_A) === 'off' ? true : r?.getAttribute?.(IGN_RM) === '1' ? false : !!v;
@@ -1512,9 +1523,16 @@ const upstreamDualMascotRig = (() => {
       pairCooldowns.set(key, now + cdMs);
       return true;
     };
+    let bnd = null;
+    const gB = () => {
+      if (disposed || bnd) return disposed ? null : bnd;
+      return (bnd = mascotBond.mountRigBond(win, { storage: options.storage, nowFn: nowMs, mains: activeMainActors, workers: workingActors, tower: getTowerMembers, ent: getEnt, isMini: isMiniEnt }));
+    };
+    const rb = (...args) => gB()?.rb(...args);
     let lastInteraction = { type: null, pair: null, at: 0, tick: -1 };
     const recordInteraction = (type, pair, now = nowMs()) => {
       lastInteraction = { type, pair, at: now, tick: tickIdx };
+      gB()?.ri(type, pair, now);
     };
     let pauseTimer = 0;
     let theaterTimer = 0;
@@ -2431,16 +2449,19 @@ const upstreamDualMascotRig = (() => {
     };
     const scatterCrabsNear = (hx) => {
       if (!miniPileEnabled || reducedMotion) return;
+      let hit = 0;
       miniCrabs.forEach((mc, idx) => {
         if (mc.act && mc.act.type === 'ride') return;
         const d = crabHostCenter(mc) - hx;
         if (abs(d) >= 64) return;
+        hit = 1;
         const dir = d >= 0 ? 1 : -1, x0 = crabSafeX(mc.lastX), far = crabSafeX(x0 + dir * 26);
         mc.act = {
           type: 'scatter', start: tickIdx + (idx % 2),
           segs: [mkSeg(5, x0, far, 'walk', { arc: 6 }), mkSeg(4, far, far, 'still', { face: -dir }), mkSeg(9, far, x0, 'walk')],
         };
       });
+      if (hit) rb('mini_crabs');
     };
     let crabSerial = 0;
     const runCrabChase = (force) => {
@@ -2521,6 +2542,7 @@ const upstreamDualMascotRig = (() => {
         startClip(clawd, 'happy', 700, { sym: 'spark' });
         renderAllFrames();
       });
+      rb('mini_crabs', 0, now);
       return true;
     };
 
@@ -2702,7 +2724,7 @@ const upstreamDualMascotRig = (() => {
         const snappedTy = round(Number(nodOffset || 0) / PX) * PX;
         const rc = a.lastRender, cw = a.canvas.width, ch = a.canvas.height;
         const ek = !inspectState && !st && !a.dragging && !a.ballisticActive && !a.leap && !(a.y < -3) && (effectivePose === 'idle' || effectivePose === 'sleep' || effectivePose === 'loaf')
-          ? [effectivePose, effectivePose === 'idle' ? (a.kind === 'clawd' || reducedMotion ? 0 : floor(localTick / 3) & 1) : effectivePose === 'loaf' && a.kind === 'cat' ? (floor(localTick / 4) & 1) : 0, sym, blinkStage, breath, earTwitch, clawSnap, eyeScan, crystalActive && (cBob ? 2 : 1), noSh, flip, hasRider, isChromaCat && `${phaseBucket}_${earSparkPhase}`, rimSig, eSig, round(a.x), round(a.stackedOn ? footYOf(a) : (a.y || 0))].join('|')
+          ? [effectivePose, effectivePose === 'idle' ? (a.kind === 'clawd' || reducedMotion ? 0 : floor(localTick / 3) & 1) : effectivePose === 'loaf' && a.kind === 'cat' ? (floor(localTick / 4) & 1) : 0, sym, blinkStage, breath, earTwitch, clawSnap, eyeScan, crystalActive && (cBob ? 2 : 1), noSh, flip, hasRider, isChromaCat && `${phaseBucket}_${earSparkPhase}`, rimSig, eSig, round(a.x), round(a.stackedOn ? footYOf(a) : (a.y || 0)), a.kind === 'clawd' && winter ? 1 : 0].join('|')
           : null;
         if (ek && rc.poseKey === effectivePose && rc.ek === ek && rc.cw === cw && rc.ch === ch) {
           perfStats.canvasSkips += 1; perfStats.evalSkips += 1; continue;
@@ -2712,6 +2734,7 @@ const upstreamDualMascotRig = (() => {
           sym, blinkStage, breath, earTwitch, clawSnap,
           clipParam: a.clipParam, reduced: reducedMotion,
           crystal: crystalActive, crystalBob: cBob, eyeScan, noShadow: noSh,
+          winter: a.kind === 'clawd' && winter,
           dir: a.faceDir || (a.vx < 0 || a.patrolDir < 0 ? 'left' : 'right'),
         });
 
@@ -3012,6 +3035,7 @@ const upstreamDualMascotRig = (() => {
             return;
           }
           startClip(actor, 'happy', 550, { sym: 'spark' });
+          rb('poke', actor.kind, now);
           renderAllFrames(now);
           return;
         }
@@ -3049,6 +3073,7 @@ const upstreamDualMascotRig = (() => {
         actor.pokeCount = 0;
         startClip(actor, 'sulk', 3200, { mirror: true, sym: 'vein' });
       }
+      rb('poke', actor.kind, now);
       renderAllFrames(now);
     };
 
@@ -3237,7 +3262,7 @@ const upstreamDualMascotRig = (() => {
           rstEnt(mover, { keepFly: true });
           mover.stackedOn = top.id; mover.y = mover.perchUntil = 0;
           if (!isMiniEnt(mover)) { mover.overridePose = 'happy'; mover.overrideUntil = now + 950; mover.sym = 'heart'; mover.symUntil = now + 1100; playSeq(mover, [['happy', 1, 2, -1]]); }
-          syncStack(); renderAllFrames(now); return true;
+          syncStack(); rb('tower_stack', 't:' + top.id, now); renderAllFrames(now); return true;
         }
       }
       return false;
@@ -3426,7 +3451,7 @@ const upstreamDualMascotRig = (() => {
             if (!mini) {
               const steps = landingSteps(impact > 1.2 || bounces > 0 ? 2 : 1);
               playSeq(ent, steps);
-              if (ent.throws >= 3) { ent.throws = 0; startClip(ent, 'angry', 1400 + seqTotalMs(steps), { sym: 'vein' }); }
+              if (ent.throws >= 3) { ent.throws = 0; startClip(ent, 'angry', 1400 + seqTotalMs(steps), { sym: 'vein' }); rb('toss_angry', ent.kind, now); }
             }
             enforceGroundSeparation();
             if (!mini) applyActorTransform(ent, now); else syncTower(ent, now);
@@ -3551,7 +3576,7 @@ const upstreamDualMascotRig = (() => {
         markActivity(); rstEnt(ent);
         if (!mini) {
           clearTimeout(petTimer);
-          petTimer = setTimeout(() => { if (!moved && !disposed) { petTriggered = true; startClip(ent, 'pet', 1100, { sym: 'heart' }); renderAllFrames(); } }, 360);
+          petTimer = setTimeout(() => { if (!moved && !disposed) { petTriggered = true; startClip(ent, 'pet', 1100, { sym: 'heart' }); rb('pet', ent.kind); renderAllFrames(); } }, 360);
         }
       };
       const onMove = (evt) => {
@@ -3615,7 +3640,7 @@ const upstreamDualMascotRig = (() => {
           const mul = mini ? 0.78 : 0.85;
           startEntityBallistic(ent, ent.vx * mul, ent.vy * mul); moved = false; return;
         }
-        if (mini) { ent.bumpUntilTick = tickIdx + 6; ent.passHopUntilTick = tickIdx + 4; renderAllFrames(); }
+        if (mini) { ent.bumpUntilTick = tickIdx + 6; ent.passHopUntilTick = tickIdx + 4; rb('mini_crabs'); renderAllFrames(); }
         else if (!petTriggered) triggerPoke(ent, true);
       };
       const cancelDragOnBlur = () => {
@@ -3911,10 +3936,11 @@ const upstreamDualMascotRig = (() => {
       const workers = workingActors();
       const leader = workers[0] || null;
       if (!leader) {
-        crabsWave();
+        crabsWave(); rb('camp_handoff', [], now);
         renderAllFrames();
         return;
       }
+      rb('camp_handoff', 1, now);
       const prevList = prevCamp ? campActors(prevCamp).filter((a) => !workers.includes(a)) : [];
       const old = prevList[0] || partnerActor();
       const hasOld = Boolean(old && old !== leader);
@@ -4091,18 +4117,19 @@ const upstreamDualMascotRig = (() => {
         recordInteraction('aura-complete', mains.length > 2 ? 'multi' : 'clawd-cat', now);
       },
       campSwitch() { campHandoff(); },
-      'model-shift'() { chromaGates.tuned = true; for (const w of workingActors()) gaze(w, 'left', 800, true, 'spark'); },
+      'model-shift'() { chromaGates.tuned = true; for (const w of workingActors()) gaze(w, 'left', 800, true, 'spark'); rb('camp_handoff', 1); },
       'vial-opened'() { chromaGates.tuned = true; activeMainActors().forEach((a) => gaze(a, 'left', 820, false, 'spark')); },
       'code-copied'() {
         chromaGates.forged = true; const now = nowMs();
         for (const w of workingActors()) { w.nodY = PX; w.nodUntil = now + 180; w.sym = 'note'; w.symUntil = now + 850; }
+        rb('code_copied', 1, now);
       },
-      'files-changed'() { chromaGates.forged = true; for (const w of workingActors()) startClip(w, 'salute', 780, { sym: 'spark' }); },
-      complete() { chromaGates.forged = true; celebrateDone(); },
-      orchestrator(p) { orchestrator = !!p.on; if (orchestrator) activeMainActors().forEach((a) => gaze(a, 'left', 900, true, 'spark')); },
+      'files-changed'() { chromaGates.forged = true; for (const w of workingActors()) startClip(w, 'salute', 780, { sym: 'spark' }); rb('files_changed', 1); },
+      complete() { chromaGates.forged = true; celebrateDone(); rb('task_complete'); },
+      orchestrator(p) { orchestrator = !!p.on; if (orchestrator) { activeMainActors().forEach((a) => gaze(a, 'left', 900, true, 'spark')); rb('camp_handoff', 1); } },
       streamDone(p) {
         if (p.error) { activeMainActors().forEach((a) => startClip(a, 'worry', 1500, { sym: 'sweat' })); return; }
-        chromaGates.forged = true; celebrateDone();
+        chromaGates.forged = true; celebrateDone(); rb('task_complete');
       },
       ripple(p) {
         const x = Number(p.x);
@@ -4112,12 +4139,14 @@ const upstreamDualMascotRig = (() => {
           gaze(a, dir, 700);
           if (a.kind === 'cat' || a.kind === 'dragon') { a.forceTwitchStart = tickIdx; a.forceTwitchSide = dir === 'left' ? 'L' : 'R'; }
         }
+        rb('ripple_gaze');
       },
       send() {
         const workers = workingActors(), leader = workers[0] || null;
-        if (!leader) { crabsWave(); return; }
+        if (!leader) { crabsWave(); rb('send_salute', []); return; }
         for (const w of workers) startClip(w, 'salute', 900, { sym: 'spark' });
         for (const p of activeMainActors()) if (!workers.includes(p)) startClip(p, 'lookNod', 1200, { face: faceToward(p, leader), param: 2 });
+        rb('send_salute', 1);
       },
       'host-sleep'(p) { hostSleep = !!(p?.sleep); syncVis(); },
       'roof-land'() {
@@ -4161,7 +4190,7 @@ const upstreamDualMascotRig = (() => {
       if (isMiniEnt(rider)) rider.act = null;
       rider.stackedOn = top.id; rider.y = rider.vx = rider.vy = rider.rot = rider.perchUntil = 0;
       if (!isMiniEnt(rider)) { rider.seq = null; startClip(rider, 'happy', 900, { sym: 'heart' }); }
-      syncStack(); renderAllFrames(); return true;
+      syncStack(); rb('tower_stack', 't:' + top.id); renderAllFrames(); return true;
     };
 
     const setOptA = (el, k, on, v) => (on ? el?.setAttribute?.(k, v) : el?.removeAttribute?.(k));
@@ -4196,10 +4225,11 @@ const upstreamDualMascotRig = (() => {
     renderAllFrames();
     syncHeartbeat();
 
-    const stVec = () => [popoverRightWidth, camp, streaming, streamTier, hasError, yieldMode, leapOffsetY, miniPileEnabled, quadEnabled, orchestrator, reducedMotion, mascotSpec, leftReserveWidth, rightReserveWidth];
+    const stVec = () => [popoverRightWidth, camp, streaming, streamTier, hasError, yieldMode, leapOffsetY, miniPileEnabled, quadEnabled, orchestrator, reducedMotion, mascotSpec, leftReserveWidth, rightReserveWidth, winter];
     return {
       setState(next = {}) {
         const prev = stVec();
+        if (next.winter !== undefined) winter = !!next.winter;
         const { camp: c, streaming: st, streamTier: tr, hasError: er, yieldMode: ym, leapOffsetY: ly, popoverRightWidth: pw, leftReserveWidth: lw, rightReserveWidth: rw, orchestrator: or, reducedMotion: rm, mascot: ms, quadEnabled: qe, miniPileEnabled: mp } = next;
         if (c !== undefined) camp = normalizeCamp(c);
         if (st !== undefined) streaming = !!st;
@@ -4409,6 +4439,7 @@ const upstreamDualMascotRig = (() => {
         if (isQ || /[!！]$/.test(tail)) {
           for (const a of mains) a.typeWriteUntil = 0;
           for (const w of workers) { startClip(w, isQ ? 'tilt' : 'wow', isQ ? 750 : 700, isQ ? { rot: -9, sym: 'q' } : { sym: 'bang' }); applyActorTransform(w, now); }
+          rb('typing_punct', 1, now);
         } else {
           const sc = mains.find((a) => a.kind === 'clawd') || workers[0];
           if (sc && !sc.dragging && !sc.stackedOn) {
@@ -4447,7 +4478,7 @@ const upstreamDualMascotRig = (() => {
       getLayoutSnapshot() {
         const now = nowMs(), habMode = resolveHabitatMode(), habLight = evalActorHabLight(actors.clawd || activeMainActors()[0] || null, habMode);
         return {
-          camp, mascot: mascotSpec, roster: { ...roster }, miniPileEnabled, quadEnabled, reducedMotion, yieldMode, dozing, orchestrator,
+          camp, mascot: mascotSpec, roster: { ...roster }, miniPileEnabled, quadEnabled, reducedMotion, yieldMode, dozing, orchestrator, winter,
           leftReserveWidth, rightReserveWidth,
           rimLight: { active: rim.on, strength: round(rim.s * 100) / 100, toneKey: rim.t },
           habitat: { mode: habMode, lightKind: HABITAT_LIGHT_KIND[habMode] || null, poolSize: HABITAT_MODES.length, clawdLightStrength: habLight.strength, scheduleActive: getWallNow() < scheduleWatchUntil },
@@ -4473,10 +4504,14 @@ const upstreamDualMascotRig = (() => {
       getDebugState() { const snap = this.getLayoutSnapshot(); return { ...snap, habitat: { ...snap.habitat, preview: habitatPreview } }; },
       park(on = true) { if (!disposed) { parked = !!on; syncVis(); } },
       resume() { if (!disposed) { parked = false; syncHeartbeat(); if (canDrawNow()) renderAllFrames(); } },
+      getBondState() { return gB()?.state() || null; },
+      flushBond() { return gB()?.flush() || false; },
       syncPowerState: syncPwr, getHopBridge: getHopApi, destroy() { this.dispose(); },
       dispose() {
         disposed = true; rim.on = false; rim.s = 0; rimSig = '0';
+        bnd?.dispose(); bnd = null;
         try { getHopApi()?.cancelForStage?.(hostEl); } catch {}
+        if (!options.hopApi) hopApi.dispose(doc);
         const liveMains = activeMainActors();
         for (const e of [...liveMains, ...miniCrabs]) if (e) { e.dragging = e.ballisticActive = false; e.rot = 0; }
         syncMascotDragRootAttr();
@@ -6491,11 +6526,14 @@ void main() {
     syncRoot,
     handledGroupClicks,
     BTN,
+    loadCodex,
+    isWinter,
   }) => {
     const STAGE_W = 640;
     const STAGE_H = 360;
     const FRAME_GAP_MS = 33; // WebGL2 丝滑 30fps / 2.5D 轻量降级
     const win = doc.defaultView || getWin();
+    let codexController = null, codexPaused = false;
     const sa = (e, k, v = '') => e.setAttribute(k, String(v));
     const ra = (e, k) => e.removeAttribute(k);
     const ap = (p, ...cs) => { for (const c of cs) if (c) p.appendChild(c); return p; };
@@ -6877,6 +6915,7 @@ void main() {
           p.btn.style.background = act ? 'color-mix(in srgb, var(--ag-cs-accent, #60a5fa) 18%, transparent)' : 'transparent';
         }
       }
+      codexController?.sync();
     };
 
     // Canvas 坐标映射（250ms 矩形缓存，避免 pointermove 强制回流）
@@ -6995,7 +7034,7 @@ void main() {
     };
 
     const drawStageFrame = (now, force = false) => {
-      if (!isOpen || disposed || doc.hidden || view.isConnected === false) {
+      if (!isOpen || disposed || codexPaused || doc.hidden || view.isConnected === false) {
         reclaimStageVram();
         return;
       }
@@ -7242,7 +7281,7 @@ void main() {
         ctx.save(); if (shadeAlpha < 1) ctx.globalAlpha = shadeAlpha;
         if (sl.key !== 'm') {
           const mainPx = 4, oxGrid = Math.round(sl.cx / mainPx) - 8, oyGrid = Math.round((floorY + jumpPx) / mainPx) - 10;
-          art.drawMainActor(ctx, sl.kind, pose, tickIdx + i, oxGrid, oyGrid, mainPx, { clipTick, sym, breath, blink, noShadow: true });
+          art.drawMainActor(ctx, sl.kind, pose, tickIdx + i, oxGrid, oyGrid, mainPx, { clipTick, sym, breath, blink, noShadow: true, winter: sl.kind === 'clawd' && !!isWinter?.() });
         } else {
           const mPx = 2;
           const crabDefs = [{ id: 'cowboy', dx: -26, dy: 0, phase: 0 }, { id: 'shades', dx: 26, dy: 0, phase: 1 }, { id: 'wizard', dx: 0, dy: cnt > 0 ? -16 : 2, phase: 2 }];
@@ -7358,7 +7397,8 @@ void main() {
 
     const stepLoop = (ts) => {
       rafId = 0;
-      if (!isOpen || disposed || view.isConnected === false) {
+      if (!isOpen || disposed || codexPaused || view.isConnected === false) {
+        if (codexPaused) { reclaimStageVram(); return; }
         if (isOpen) closeStage();
         else reclaimStageVram();
         return;
@@ -7384,6 +7424,7 @@ void main() {
     };
     const onDocVisChange = () => {
       if (!isOpen) return;
+      if (codexPaused) { reclaimStageVram(); return; }
       if (view.isConnected === false) { closeStage(); return; }
       if (doc.hidden) {
         reclaimStageVram();
@@ -7432,6 +7473,7 @@ void main() {
         slotStates[idx].cheerUntil = slotStates[idx].farewellUntil = 0;
       });
       syncStageControls();
+      codexController?.onOpen();
       doc.addEventListener?.('keydown', onDocKeyDown, true);
       doc.addEventListener?.('visibilitychange', onDocVisChange);
       startDetachObserver();
@@ -7441,6 +7483,7 @@ void main() {
     const closeStage = () => {
       if (!isOpen) return;
       isOpen = false; hoveredSlot = -1; ptrInside = false;
+      codexController?.onClose();
       clrRect();
       win?.removeEventListener?.('resize', clrRect);
       stopDetachObserver();
@@ -7460,6 +7503,7 @@ void main() {
     const disposeStage = () => {
       if (disposed) return;
       closeStage();
+      codexController?.dispose();
       win?.removeEventListener?.('resize', clrRect);
       stopDetachObserver();
       disposed = true;
@@ -7481,6 +7525,11 @@ void main() {
       dispose: disposeStage,
       sync: syncStageControls,
       refresh: () => { syncStageControls(); if (isReducedMotion()) stopLoop(); if (isOpen) onDocVisChange(); },
+      setPaused: (paused) => {
+        codexPaused = !!paused;
+        if (codexPaused) reclaimStageVram();
+        else if (isOpen) onDocVisChange();
+      },
       isOpen: () => isOpen,
       getActiveRafId: () => rafId,
       getFrameCount: () => frameCount,
@@ -7496,7 +7545,7 @@ void main() {
       clickSlot: (idx) => { if (isOpen) toggleStageSlot(idx); },
       renderNow: () => { if (isOpen) drawStageFrame(nowMs(), true); },
     };
-    sec.__agMascotStageApi = api;
+    codexController = attachDeferredMascotCodex({ doc, win, view, hdrRight, api, getLang, uiText, loadCodex });
     return api;
   };
 

@@ -267,7 +267,7 @@ export class ConvAuraController {
           } },
           { target: this.doc.documentElement, options: {
             attributes: true,
-            attributeFilter: ['data-ag-cs-win-blur', 'data-ag-cs-wallpaper', 'data-has-browser-hole', 'data-ag-cs-motion', 'data-ag-cs-ambient', 'data-ag-cs-perf-mode'],
+            attributeFilter: ['data-ag-cs-win-blur', 'data-ag-cs-wallpaper', 'data-prism-wallpaper-bottom-aura', 'data-has-browser-hole', 'data-ag-cs-motion', 'data-ag-cs-ambient', 'data-ag-cs-perf-mode'],
           } },
         ], (records) => {
           /* v8 ignore next -- detached on destroy */
@@ -299,7 +299,7 @@ export class ConvAuraController {
         } },
         { target: this.doc.documentElement, options: {
           attributes: true,
-          attributeFilter: ['data-ag-cs-win-blur', 'data-ag-cs-wallpaper', 'data-has-browser-hole'],
+          attributeFilter: ['data-ag-cs-win-blur', 'data-ag-cs-wallpaper', 'data-prism-wallpaper-bottom-aura', 'data-has-browser-hole'],
         } },
       ], (records) => {
         /* v8 ignore next -- detached on destroy */
@@ -553,7 +553,8 @@ export class ConvAuraController {
     if (this.doc.documentElement.getAttribute('data-has-browser-hole') === 'true') return false
     if (this.doc.body.getAttribute('data-has-browser-hole') === 'true') return false
     if (this.doc.querySelector('[data-has-browser-hole="true"]') !== null) return false
-    if (this.doc.documentElement.getAttribute('data-ag-cs-wallpaper') === 'true') return false
+    if (this.doc.documentElement.getAttribute('data-ag-cs-wallpaper') === 'true'
+      && this.doc.documentElement.getAttribute('data-prism-wallpaper-bottom-aura') !== 'true') return false
     return true
   }
 

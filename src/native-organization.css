@@ -15,8 +15,10 @@
 .prism-org-group-head { font-weight: 600; }
 .prism-org-project { margin-left: 8px; padding: 4px 0; }
 .prism-org-project-head > button:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.prism-org-session { display: flex; width: 100%; align-items: center; text-align: start; gap: 6px; min-height: 29px; }
+.prism-org-session-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.prism-org-session { display: flex; flex: 1; width: 100%; align-items: center; text-align: start; gap: 6px; min-height: 29px; min-width: 0; }
 .prism-org-session > span:first-child { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prism-org-session-row > select { flex: 0 1 38%; width: 0; min-width: 62px; color: var(--dsw-alias-label-tertiary); }
 .prism-org-assignment { color: var(--dsw-alias-label-tertiary); font-size: 11px; }
 .prism-org-assignment select { flex: 1; width: 0; }
 .prism-org-search input, .prism-org-editor input, .prism-org-editor select { box-sizing: border-box; width: 100%; background: var(--dsw-alias-bg-l1); border-color: var(--dsw-alias-border-l2); }

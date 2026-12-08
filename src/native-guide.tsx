@@ -32,7 +32,7 @@ export function guideWebsite(value: string): string | undefined {
 }
 
 export interface NativeGuideProps {
-  useTabInfo: () => { tab: { actions: { openTab: (kind: string, options?: object) => void } } }
+  useTabInfo: () => { tab: { actions: { openTab: (kind: string, options?: object) => void; close: () => void } } }
   useGuideEntries: <T>(select: (entries: readonly NativeGuideEntry[]) => T) => T
   useLanguage: <T>(select: (language: string) => T) => T
   useSidebarPreferences?: NativeSidebarPreferencesHook
@@ -79,9 +79,15 @@ export function NativeGuide({ useTabInfo, useGuideEntries, useLanguage, useSideb
     catch { if (live.current) setError(true) }
     finally { busy.current = false; if (live.current) setPending(false) }
   }
+  function openNativeTab(kind: string, options: object = {}) {
+    tab.actions.openTab(kind, { ...options, replaceTab: true })
+    // Revealing an existing page keeps the guide; close only this guide occurrence.
+    // The native close is harmless when new content already replaced it.
+    tab.actions.close()
+  }
   function openWebsite(url: string) {
     // Hiding a launcher is not a navigation deny-list. A submitted URL is explicit user intent.
-    if (canBrowse()) tab.actions.openTab('browser', { params: { url }, replaceTab: true })
+    if (canBrowse()) openNativeTab('browser', { params: { url } })
     else openExternal?.(url)
   }
   return <section className={css.root} data-prism-native-guide="" aria-label={copy.newTab}>
@@ -89,7 +95,7 @@ export function NativeGuide({ useTabInfo, useGuideEntries, useLanguage, useSideb
       <form className={css.search} onSubmit={event => {
         event.preventDefault()
         if (website) openWebsite(website)
-        else if (filtered.length === 1) tab.actions.openTab(filtered[0]!.kind, { replaceTab: true })
+        else if (filtered.length === 1) openNativeTab(filtered[0]!.kind)
       }}>
         <AnimatedIcon name="search" size={16} motionLevel="off" />
         <input aria-label={copy.search} placeholder={copy.search}
@@ -107,7 +113,7 @@ export function NativeGuide({ useTabInfo, useGuideEntries, useLanguage, useSideb
         {visible.map(entry => {
           const Icon = entry.icon
           return <button key={nativeGuideEntryIdentity(entry)} type="button" data-prism-guide-entry={entry.kind}
-            data-prism-guide-identity={nativeGuideEntryIdentity(entry)} onClick={() => { tab.actions.openTab(entry.kind, { replaceTab: true }) }}>
+            data-prism-guide-identity={nativeGuideEntryIdentity(entry)} onClick={() => { openNativeTab(entry.kind) }}>
             {Icon ? <Icon size={18} /> : <AnimatedIcon name="folder" size={18} motionLevel="off" />}<span>{entry.title()}</span>
           </button>
         })}

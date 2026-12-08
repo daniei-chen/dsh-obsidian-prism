@@ -24,6 +24,7 @@ import type { WallpaperController, WallpaperControllerConfig } from './wallpaper
 import { ConditionalController } from './conditional-controller.ts'
 import { callPrismApi, getPrismBootFlags } from './prism-api.ts'
 import { createPrismDomObserver, type PrismDomObservation } from './dom-observation.ts'
+import { normalizeWallpaperOptics } from '../../shared/wallpaper-optics.ts'
 
 type DeferredFactories = {
   'context-menu': typeof import('../deferred/context-menu.ts').create
@@ -55,6 +56,8 @@ export interface PrismEngineOptions {
   getWorkspaceRoot: () => string | undefined
   hasActiveSession: () => boolean
   getActiveSessionId?: () => string | undefined
+  /** Synchronous lookup in the already-ready native command directory. */
+  hasCommand?: (name: string) => boolean
   /** External Harness adapter; embedded hosts retain their own DOM and animation lifecycle. */
   nativeHost?: boolean
   isStreamingActive: () => boolean
@@ -129,7 +132,7 @@ export class PrismEngines {
     this.effortSlider = new EffortSliderController(doc)
     this.effortMenu = new EffortMenuBridge({ doc, observeDom, enabled: false, label: '', reduceMotion: false, material: 'starfield' })
     this.contextMenu = new ConditionalController<ContextMenuBtwConfig, ContextMenuBtwController>(
-      { enabled: false, localeCode, hasActiveSession, doc, win }, { load: () => this.loadFactory('context-menu') },
+      { enabled: false, localeCode, hasActiveSession, hasCommand: options.hasCommand, doc, win }, { load: () => this.loadFactory('context-menu') },
       { release: (controller) => { controller.configure({ enabled: false }) }, onLoadError: options.onModuleError },
     )
     this.diff = new ConditionalController<InlineDiffControllerConfig, InlineDiffController>(
@@ -160,7 +163,7 @@ export class PrismEngines {
     this.wallpaper = new ConditionalController<WallpaperControllerConfig, WallpaperController>({ enabled: false, doc, win, observeDom },
       { load: () => this.loadFactory('wallpaper') }, {
         onLoadError: options.onModuleError,
-        canActivate: config => Boolean(config.mediaPath?.trim()),
+        canActivate: config => config.source === 'builtin' || Boolean(config.mediaPath?.trim()),
         onUpdate: update => Object.assign(options.betaState.wallpaper ??= {}, update),
       })
   }
@@ -280,6 +283,7 @@ export class PrismEngines {
           '/prism-api/wallpaper/rpc', { method: 'POST', body: { action: 'get-config' }, signal, doc },
         )
         const config: Partial<WallpaperControllerConfig> = {
+          ...normalizeWallpaperOptics(state),
           enabled: state.ok !== false && state.enabled === true,
           mediaPath: typeof state.mediaPath === 'string' ? state.mediaPath : '',
         }

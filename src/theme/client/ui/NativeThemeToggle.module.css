@@ -1,0 +1,5 @@
+.toggle { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; }
+.toggle:hover { background: var(--dsw-alias-interaction-hover); color: var(--dsw-alias-label-primary); }
+.toggle:focus-visible { outline: 2px solid var(--dsw-alias-interaction-primary); outline-offset: 2px; }
+:global(html[data-prism-theme-transition])::view-transition-old(root), :global(html[data-prism-theme-transition])::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+:global(html[data-prism-theme-transition])::view-transition-new(root) { z-index: 1; }

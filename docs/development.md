@@ -12,7 +12,7 @@ pnpm run check
 pnpm pack
 ```
 
-`check` validates the core settings, schema, release, layout and Chat policy types, runs the plugin tests, builds both entries and fourteen deferred chunks, and checks package registrations and documentation links. Browser adapters are compiled by esbuild and verified with the installed-host acceptance below. The generated `lib/` and `.tgz` files remain ignored by Git.
+`check` validates the core settings, schema, release, layout and Chat policy types, runs the plugin tests, builds both entries and fifteen deferred chunks, and checks package registrations and documentation links. Browser adapters are compiled by esbuild and verified with the installed-host acceptance below. The generated `lib/` and `.tgz` files remain ignored by Git.
 
 ## Source layout
 

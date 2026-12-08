@@ -31,24 +31,58 @@ const isMode = (mode: unknown): mode is PrismNativeSandboxMode => mode === 'read
 const admits = (sandbox: PrismChatSandbox, mode: PrismNativeSandboxMode) => sandbox === 'inherit' || mode === 'read-only'
   || sandbox === 'workspace-write' && mode === 'workspace-write'
 
+/** A joining caller may cancel its wait without cancelling the initialization owner's work. */
+async function waitForInitialization(operation: Promise<void>, signal?: AbortSignal): Promise<void> {
+  signal?.throwIfAborted()
+  if (!signal) return operation
+  let onAbort!: () => void
+  try {
+    await Promise.race([operation, new Promise<never>((_resolve, reject) => {
+      onAbort = () => { reject(signal.reason) }
+      signal.addEventListener('abort', onAbort, { once: true })
+    })])
+  } finally { signal.removeEventListener('abort', onAbort) }
+}
+
 export function installChatPermissions<S extends { readonly id: string }>(ctx: PermissionContext<S>, read: () => string, writes: PermissionWrites<S>) {
   const inFlight = new WeakMap<S, Promise<void>>()
   const completed = new WeakMap<S, ChatPermissionReceipt>()
   const failures = new WeakMap<S, string>()
+  let previous: string | undefined
+  let organization = normalizePrismOrganization({})
   let disposed = false
-  const policyFor = (session: S) => normalizePrismOrganization(read()).sessionInstructions[session.id]?.permissions
-  const initialize = (session: S, signal?: AbortSignal): Promise<void> => {
+  const policyFor = (session: S) => {
+    const raw = read()
+    if (raw !== previous) { organization = normalizePrismOrganization(raw); previous = raw }
+    return organization.sessionInstructions[session.id]?.permissions
+  }
+  const assertCurrent = (session: S, sandbox: PrismChatSandbox, signal?: AbortSignal) => {
+    signal?.throwIfAborted()
+    if (disposed) throw new Error('Prism Chat permission initializer is unavailable.')
+    // An ID lookup may outlive the original live Session. Never write to a detached or replaced object.
+    if (!ctx.agents.list().some(agent => agent.session === session)) throw new Error('The Chat session is no longer live.')
+    if (policyFor(session)?.sandbox !== sandbox) throw new Error('The Chat permission policy changed during initialization.')
+  }
+  const initialize = async (session: S, signal?: AbortSignal): Promise<void> => {
+    signal?.throwIfAborted()
     const policy = policyFor(session)
-    if (!policy || completed.has(session)) return Promise.resolve()
+    if (!policy) return
+    assertCurrent(session, policy.sandbox, signal)
+    const receipt = completed.get(session)
+    if (receipt) {
+      if (receipt.sandbox !== policy.sandbox) throw new Error('The Chat permission policy changed after initialization.')
+      return
+    }
     const old = inFlight.get(session)
-    if (old) return old
+    if (old) {
+      await waitForInitialization(old, signal)
+      assertCurrent(session, policy.sandbox, signal)
+      return
+    }
     const operation = (async () => {
-      if (disposed) throw new Error('Prism Chat permission initializer is unavailable.')
-      signal?.throwIfAborted()
       // Read through the public query boundary; deprecated synchronous Session log readers are unnecessary.
       const { events } = await ctx.sessionQuery.readSession(session.id)
-      signal?.throwIfAborted()
-      if (disposed) throw new Error('Prism Chat permission initializer is unavailable.')
+      assertCurrent(session, policy.sandbox, signal)
       const record = events.findLast(event => event.type === CHAT_PERMISSION_RECORD && event.ignorable === true)
       let receipt: ChatPermissionReceipt
       if (record) {
@@ -71,8 +105,7 @@ export function installChatPermissions<S extends { readonly id: string }>(ctx: P
       }
       // Native append is buffered. Do not report success before its owning persistence checkpoint succeeds.
       if (!await ctx.sessions.flush(session)) throw new Error('Harness has no Chat session durability checkpoint.')
-      signal?.throwIfAborted()
-      if (disposed) throw new Error('Prism Chat permission initializer is unavailable.')
+      assertCurrent(session, policy.sandbox, signal)
       completed.set(session, receipt)
       failures.delete(session)
     })().catch(error => {
@@ -80,12 +113,15 @@ export function installChatPermissions<S extends { readonly id: string }>(ctx: P
       throw error
     }).finally(() => { inFlight.delete(session) })
     inFlight.set(session, operation)
-    return operation
+    // The owner must drain native reads/flush before creation teardown; these public calls have no cancellation port.
+    await operation
+    assertCurrent(session, policy.sandbox, signal)
   }
   const offCreated = ctx.on('agent/created', async ({ agent, signal }) => { await initialize(agent.session, signal) }, { prepend: true })
   // Also fences a pending snapshot when the plugin is loaded into an already live agent.
   const offStep = ctx.on('agent/pre-step', async ({ agent, signal }, next) => {
     await initialize(agent.session, signal)
+    signal?.throwIfAborted()
     const policy = policyFor(agent.session)
     // A later creation listener must not widen a still-unadmitted session before its first send.
     if (policy && !policy.initialized && !admits(policy.sandbox, ctx.sandboxPolicy.resolve({ session: agent.session }).mode)) {
@@ -100,6 +136,7 @@ export function installChatPermissions<S extends { readonly id: string }>(ctx: P
     async handler({ agent, signal, rawInput }) {
       if (rawInput.trim() || !policyFor(agent.session)) return { kind: 'error', text: 'This command requires a snapshotted Prism Chat session.' }
       await initialize(agent.session, signal)
+      signal.throwIfAborted()
       return { kind: 'success' }
     },
   })

@@ -26,6 +26,7 @@ import {
 } from '../runtime/telemetry-core.ts'
 import type { UsageQuotaBucket, UsageQuotaGroup } from '../runtime/usage-core.ts'
 import { deriveUsageSubagentSplit, type UsageCollectorSnapshot } from '../runtime/usage-collector.ts'
+import { publishNativePeriodicTelemetry } from '../runtime/periodic-telemetry.ts'
 import { useTelemetryPopoverPosition } from './useTelemetryPopoverPosition.ts'
 import { AnimatedIcon } from './AnimatedIcon.tsx'
 import { ContextBottle } from './ContextBottle.tsx'
@@ -218,6 +219,13 @@ export function PrismTelemetryView({
     prevWarnRef.current = next.usedTokens !== null && next.maxTokens !== null && next.warning
     return next
   }, [nodes, running, contextPressure, modelSelection, contextBreakdown, tokenUsage, sessionStats, subagentSplit])
+  useEffect(() => {
+    if (!settings.enabled || settings.telemetryModule === 'off' || typeof window === 'undefined') return
+    return publishNativePeriodicTelemetry(window, sessionId, {
+      usedTokens: telemetry.usedTokens, maxTokens: telemetry.maxTokens,
+      cacheHitRate: telemetry.cacheHitRate, tps: telemetry.tps,
+    })
+  }, [sessionId, settings.enabled, settings.telemetryModule, telemetry.usedTokens, telemetry.maxTokens, telemetry.cacheHitRate, telemetry.tps])
   const capacity = telemetry.maxTokens
   const reportedTokens = telemetry.usedTokens
   const hasUse = reportedTokens !== null

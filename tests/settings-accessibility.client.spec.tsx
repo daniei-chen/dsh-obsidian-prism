@@ -117,6 +117,49 @@ describe('Prism native settings keyboard and failure feedback', () => {
     expect(off.getAttribute('aria-pressed')).toBe('true')
   })
 
+  it('searches across settings, filters changed values, focuses a result and restores one field default', async () => {
+    const props = settingsProps()
+    props.instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, palette: 'warm' }, 'memory', 2)
+    const view = render(<PrismSettingsSection {...props} />)
+    const search = screen.getByRole('searchbox', { name: translatePrism('en', 'settingsSearchTitle') })
+    fireEvent.change(search, { target: { value: 'palette' } })
+    expect(screen.getByRole('tab', { name: 'All' }).getAttribute('aria-selected')).toBe('true')
+    const result = await waitFor(() => document.querySelector<HTMLButtonElement>('[class*="searchResultSelect"]'))
+    expect(result.textContent).toContain('palette')
+    fireEvent.click(result)
+    const paletteRow = document.querySelector<HTMLElement>('[data-prism-setting="palette"]')?.closest('[class*="row"]')
+    expect(paletteRow?.getAttribute('data-prism-search-focus')).toBe('1')
+    expect(paletteRow?.contains(document.activeElement)).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: translatePrism('en', 'settingsModifiedOnly') }))
+    const reset = await screen.findByRole('button', { name: new RegExp(translatePrism('en', 'settingsResetField') + ':.*Palette') })
+    fireEvent.click(reset)
+    expect(props.setField).toHaveBeenCalledWith('palette', DEFAULT_PRISM_SETTINGS.palette)
+    view.unmount()
+  })
+
+  it('indexes native controls outside segmented rows and focuses their owning control', async () => {
+    const props = settingsProps()
+    props.instance.actions.syncSettings({ ...DEFAULT_PRISM_SETTINGS, language: 'tr', telemetrySpeedCard: true }, 'memory', 2)
+    render(<PrismSettingsSection {...props} />)
+    const search = screen.getByRole('searchbox', { name: translatePrism('en', 'settingsSearchTitle') })
+
+    fireEvent.change(search, { target: { value: 'language' } })
+    const languageResult = await waitFor(() => document.querySelector<HTMLButtonElement>('[class*="searchResultSelect"]'))
+    expect(languageResult?.textContent).toContain('language')
+    fireEvent.click(languageResult)
+    expect(document.querySelector('[data-prism-setting="language"]')?.closest('[class*="row"]')?.getAttribute('data-prism-search-focus')).toBe('1')
+
+    fireEvent.change(search, { target: { value: 'telemetrySpeedCard' } })
+    const telemetryResult = await waitFor(() => document.querySelector<HTMLButtonElement>('[class*="searchResultSelect"]'))
+    expect(telemetryResult?.textContent).toContain('telemetrySpeedCard')
+    fireEvent.click(telemetryResult)
+    expect(document.querySelector('[data-prism-setting="telemetrySpeedCard"]')?.closest('[class*="row"]')?.getAttribute('data-prism-search-focus')).toBe('1')
+
+    fireEvent.change(search, { target: { value: 'chatFont' } })
+    const chatFontResult = await waitFor(() => document.querySelector<HTMLButtonElement>('[class*="searchResultSelect"]'))
+    expect(chatFontResult?.textContent).toContain('chatFont')
+  })
+
   it('keeps retired layout and unsupported lifecycle switches out of settings', () => {
     render(<PrismSettingsSection {...settingsProps()} />)
     fireEvent.click(screen.getByRole('tab', { name: 'All' }))

@@ -1,4 +1,8 @@
 /** Observable actor state from the pinned upstream companion rig. */
+import type { BondSnapshot } from './upstream-mascot-bond-core.cjs'
+import type { MascotCodexLoader } from './mascot-codex.ts'
+import type { MascotHopTransition } from './upstream-mascot-hop-transition.cjs'
+
 export interface UpstreamMascotActorLayoutSnapshot {
   id: string
   pose: string
@@ -9,6 +13,7 @@ export interface UpstreamMascotActorLayoutSnapshot {
 /** Observable actor and scheduler state from the pinned upstream companion rig. */
 export interface UpstreamMascotLayoutSnapshot {
   mascot: string
+  winter: boolean
   roster: { c: number; k: number; d: number; w: number; minis: boolean }
   miniPileEnabled: boolean
   dozing: boolean
@@ -26,12 +31,18 @@ export interface UpstreamMascotLayoutSnapshot {
 /** Mounted upstream companion stage controlled by the Harness adapter. */
 export interface UpstreamDualMascotStage {
   notify(event: string, payload?: Record<string, unknown>): void
+  onUserType(text?: string): void
+  feed(id?: string, item?: 'donut' | 'coffee'): boolean
+  getBondState(): BondSnapshot | null
+  flushBond(): boolean
+  getHopBridge(): MascotHopTransition
   setState(next: {
     mascot?: string
     streaming?: boolean
     hasError?: boolean
     yieldMode?: 'none' | 'peek'
     reducedMotion?: boolean
+    winter?: boolean
   }): void
   setHabitatPreview(mode: string): string
   refresh(): void
@@ -59,6 +70,9 @@ export function mountDualMascotStage(
     keyboardAccess?: boolean
     /** Keep visible native-window companions active when another window has focus. */
     pauseOnBlur?: boolean
+    storage?: Pick<Storage, 'getItem' | 'setItem'> | null
+    winter?: boolean
+    hopApi?: MascotHopTransition
     paintWhale?: (canvas: HTMLCanvasElement, frame: { pose: string; tick: number; reducedMotion: boolean; mirror: boolean }) => void
   },
 ): UpstreamDualMascotStage | null
@@ -79,6 +93,7 @@ export interface UpstreamMascotCastingStage {
   getArtSource(): string
   clickSlot(index: number): void
   renderNow(): void
+  setPaused(paused: boolean): void
 }
 
 /**
@@ -100,4 +115,8 @@ export function createMascotCastingStage(options: {
   syncRoot: () => void
   handledGroupClicks?: WeakSet<Event>
   BTN: string
+  /** Receives the resident state module so a separately bundled panel sees unsaved deltas. */
+  loadCodex?: MascotCodexLoader
+  /** Original seasonal Clawd layers for the Canvas settings-stage renderer. */
+  isWinter?: () => boolean
 }): UpstreamMascotCastingStage

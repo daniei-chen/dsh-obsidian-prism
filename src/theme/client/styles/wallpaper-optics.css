@@ -1,0 +1,18 @@
+/* Native geometry for the retained beta.10 wallpaper renderer and optical tokens. */
+.ag-prism-wallpaper-reading-mask { position: absolute; inset: 0; pointer-events: none; }
+.ag-prism-wallpaper-root[data-prism-wallpaper-stage="island"] .ag-prism-wallpaper-reading-mask {
+  inset: 12px max(12px, var(--prism-wp-col-right)) 12px max(12px, var(--prism-wp-col-left));
+  border-radius: 22px;
+  background: rgba(var(--prism-wp-panel-rgb), var(--prism-wp-reading-alpha)) !important;
+  border: 1px solid color-mix(in srgb, var(--prism-wp-accent, currentColor) 14%, transparent);
+  box-shadow: 0 14px 36px -14px #0006;
+}
+.ag-prism-wallpaper-root[data-prism-wallpaper-stage="aperture"] .ag-prism-wallpaper-reading-mask {
+  background: radial-gradient(ellipse at 50% 42%, rgba(var(--prism-wp-panel-rgb), var(--prism-wp-reading-alpha)) 0 36%, rgba(var(--prism-wp-panel-rgb), .28) 74%, transparent) !important;
+}
+.ag-prism-wallpaper-grain { position: absolute; inset: 0; opacity: .035; background-repeat: repeat; pointer-events: none; }
+html[data-ag-prism-native][data-ag-prism-wallpaper="on"] [data-conversation-content] { position: relative; }
+html[data-ag-prism-native][data-ag-prism-wallpaper="on"] [data-ag-cs-composer] { --prism-wallpaper-composer-tint: var(--prism-wallpaper-tint, currentColor); }
+@media (max-width: 600px) {
+  .ag-prism-wallpaper-root[data-prism-wallpaper-stage="island"] .ag-prism-wallpaper-reading-mask { inset: 8px; border-radius: 16px; }
+}

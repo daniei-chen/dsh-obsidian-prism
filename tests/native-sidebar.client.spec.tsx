@@ -177,9 +177,52 @@ describe('native vertical tab navigation', () => {
     expect(view.queryByRole('dialog')).not.toBeNull()
     fireEvent.keyDown(row, { key: 'Escape', isComposing: true })
     expect(view.queryByRole('dialog')).not.toBeNull()
+    fireEvent.keyDown(row, { key: 'Escape', keyCode: 229 })
+    expect(view.queryByRole('dialog')).not.toBeNull()
     fireEvent.keyDown(row, { key: 'Escape' })
     expect(view.queryByRole('dialog')).toBeNull()
     expect(document.activeElement).toBe(trigger)
+    state.bridge.dispose()
+  })
+
+  it('leaves handled, composing and modified navigation keys to their existing owners', () => {
+    const state = setup()
+    const view = render(<NativeSidebar {...state.props} />)
+    fireEvent.click(view.getByRole('button', { name: 'Open sidebar tabs' }))
+    const row = document.activeElement!
+    const handled = new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true })
+    handled.preventDefault()
+    fireEvent(row, handled)
+    expect(document.activeElement).toBe(row)
+    for (const init of [
+      { key: 'ArrowDown', isComposing: true }, { key: 'ArrowDown', keyCode: 229 },
+      { key: 'Home', ctrlKey: true }, { key: 'End', metaKey: true },
+      { key: 'ArrowUp', altKey: true }, { key: 'ArrowDown', shiftKey: true },
+    ]) {
+      const event = new KeyboardEvent('keydown', { ...init, bubbles: true, cancelable: true })
+      fireEvent(row, event)
+      expect(document.activeElement).toBe(row)
+      expect(event.defaultPrevented).toBe(false)
+    }
+    expect(state.runtime.focus).not.toHaveBeenCalled()
+    state.bridge.dispose()
+  })
+
+  it('restores its trigger on collapse and lets native expansion take the final focus', () => {
+    const state = setup()
+    const terminal = document.createElement('textarea')
+    document.body.append(terminal)
+    const view = render(<NativeSidebar {...state.props} />)
+    const trigger = view.getByRole('button', { name: 'Open sidebar tabs' })
+    fireEvent.click(trigger)
+    fireEvent.click(view.getByRole('button', { name: 'Collapse native sidebar' }))
+    expect(view.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+    state.runtime.toggleExpanded.mockImplementation(() => { terminal.focus() })
+    fireEvent.click(trigger)
+    fireEvent.click(view.getByRole('button', { name: 'Expand native sidebar' }))
+    expect(view.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(terminal)
     state.bridge.dispose()
   })
 

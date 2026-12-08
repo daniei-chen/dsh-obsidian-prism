@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizePrismOrganization, removePrismGroup } from '../src/theme/shared/organization.ts'
+import { movePrismChatSession, normalizePrismOrganization, removePrismGroup } from '../src/theme/shared/organization.ts'
 
 describe('native project partitions and separate Chat state', () => {
   it('normalizes bounded upstream-compatible partitions without prototype keys or orphan assignments', () => {
@@ -27,5 +27,21 @@ describe('native project partitions and separate Chat state', () => {
     expect(noChat.chatSessions).toEqual({})
     expect(noChat.selectedChatProject).toBe('')
     expect(state.chatSessions.s1).toBe('c1')
+  })
+  it('moves an existing Chat session while preserving its frozen instruction and permission snapshot', () => {
+    const state = normalizePrismOrganization({
+      chatProjects: [
+        { id: 'first', name: 'First', workspace: 'w1', folder: '', permission: 'read-only', kind: 'pure' },
+        { id: 'second', name: 'Second', workspace: 'w1', folder: '', permission: 'workspace-write', kind: 'spark' },
+      ],
+      chatSessions: { session1: 'first' },
+      sessionInstructions: { session1: { mode: 'pure', instructions: 'frozen', permissions: { sandbox: 'read-only', initialized: true } } },
+    })
+    const moved = movePrismChatSession(state, 'session1', 'second')
+    expect(moved.chatSessions.session1).toBe('second')
+    expect(moved.sessionInstructions.session1).toEqual(state.sessionInstructions.session1)
+    expect(movePrismChatSession(state, 'missing', 'second').chatSessions).toEqual({ session1: 'first' })
+    expect(movePrismChatSession(state, 'session1', 'missing').chatSessions).toEqual({ session1: 'first' })
+    expect(movePrismChatSession(state, 'session1', '').chatSessions).toEqual({})
   })
 })

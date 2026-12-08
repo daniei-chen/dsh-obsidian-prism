@@ -332,6 +332,23 @@ describe('native tool policy lifecycle and admission', () => {
     policy.dispose()
     expect(await policy.catalog()).toEqual({ available: false, tools: [] })
   })
+  it('releases the native preset lease but does not publish a catalog after unloading during asynchronous lease teardown', async () => {
+    const f = fixture(), leaseKey = {}, state = normalizePrismOrganization({})
+    let finish!: () => void, releasing = false, releases = 0
+    const checkpoint = new Promise<void>(resolve => { finish = resolve })
+    const policy = installChatTools({ ...f.ctx, get: () => ({ acquireScope: async () => ({
+      key: leaseKey,
+      async [Symbol.asyncDispose]() { releasing = true; releases++; await checkpoint },
+    }) }) }, () => JSON.stringify(state))
+    const catalog = policy.catalog()
+    for (let turn = 0; turn < 8; turn++) await Promise.resolve()
+    expect(releasing).toBe(true)
+    policy.dispose()
+    finish()
+    expect(await catalog).toEqual({ available: false, tools: [] })
+    expect(releases).toBe(1)
+    expect(f.agents).toHaveLength(0)
+  })
   it('isolates exact attributed MCP instructions and resource arguments without parsing ambiguous tool prefixes', async () => {
     const f = fixture(), state = normalizePrismOrganization({})
     state.chatPolicy.pure.tools.allowedMcpTools = ['mcp__qa__nested__read']

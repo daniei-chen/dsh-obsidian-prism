@@ -909,13 +909,18 @@ export class MachineTranslateClient {
   }
 }
 
-/** Persisted OpenAI-compatible profile for Thought Translator & Ghost Suggester. */
+/** Persisted auxiliary provider profile shared by Thought, Suggester and Enhancer. */
+export type ThoughtProviderProtocol = 'openai-compat' | 'gemini' | 'anthropic'
 export interface ThoughtEndpointProfile {
   id: string
   name: string
   baseUrl: string
   apiKey: string
   model: string
+  protocol: ThoughtProviderProtocol
+  enabled: boolean
+  lastUsedAt: number
+  updatedAt: number
 }
 
 /** Public masked profile view (never exposes raw `apiKey`). */
@@ -926,6 +931,105 @@ export interface PublicThoughtEndpointProfile {
   maskedApiKey: string
   hasApiKey: boolean
   model: string
+  protocol: ThoughtProviderProtocol
+  enabled: boolean
+}
+
+interface ProfileUndoEntry {
+  token: string
+  profile: ThoughtEndpointProfile
+  profileIndex: number
+  operation: 'disable' | 'delete'
+  committedProfile?: ThoughtEndpointProfile
+  previousActiveProfileId: string
+  committedActiveProfileId: string
+  expiresAt: number
+  timer: ReturnType<typeof setTimeout>
+}
+
+const PROFILE_UNDO_TTL_MS = 20_000
+const PROFILE_UNDO_MAX = 24
+const VALID_PROVIDER_PROTOCOLS = new Set<ThoughtProviderProtocol>(['openai-compat', 'gemini', 'anthropic'])
+
+function asProviderProtocol(value: unknown): ThoughtProviderProtocol | undefined {
+  return typeof value === 'string' && VALID_PROVIDER_PROTOCOLS.has(value as ThoughtProviderProtocol)
+    ? value as ThoughtProviderProtocol
+    : undefined
+}
+
+function resolveModelsEndpoint(baseUrl: string, protocol: ThoughtProviderProtocol): string {
+  const clean = baseUrl.replace(/\/+$/, '')
+  if (protocol === 'gemini') {
+    if (/\/models$/i.test(clean)) return clean
+    if (/\/v\d+(?:alpha|beta)?$/i.test(clean)) return `${clean}/models`
+    return `${clean}/v1beta/models`
+  }
+  if (protocol === 'anthropic') {
+    if (/\/models$/i.test(clean)) return clean
+    if (/\/v\d+(?:alpha|beta)?$/i.test(clean)) return `${clean}/models`
+    return `${clean}/v1/models`
+  }
+  return `${clean}/models`
+}
+
+function resolveChatEndpoint(baseUrl: string, protocol: ThoughtProviderProtocol, model: string): string {
+  const clean = baseUrl.replace(/\/+$/, '')
+  if (protocol === 'gemini') {
+    const modelId = model.replace(/^models\//i, '')
+    const stem = /\/models$/i.test(clean) ? clean : /\/v\d+(?:alpha|beta)?$/i.test(clean)
+      ? `${clean}/models`
+      : `${clean}/v1beta/models`
+    return `${stem}/${encodeURIComponent(modelId)}:generateContent`
+  }
+  if (protocol === 'anthropic') {
+    if (/\/messages$/i.test(clean)) return clean
+    if (/\/v\d+(?:alpha|beta)?$/i.test(clean)) return `${clean}/messages`
+    return `${clean}/v1/messages`
+  }
+  return `${clean}/chat/completions`
+}
+
+/** Extract text from the three supported provider response envelopes. */
+export function extractProviderAssistantText(body: unknown, protocol: ThoughtProviderProtocol): string {
+  if (body === null || typeof body !== 'object') return ''
+  const data = body as Record<string, unknown>
+  if (protocol === 'anthropic') {
+    const content = Array.isArray(data.content) ? data.content : []
+    return content.flatMap(item => {
+      if (item === null || typeof item !== 'object') return []
+      const block = item as Record<string, unknown>
+      return block.type === 'text' && typeof block.text === 'string' ? [block.text] : []
+    }).join('').trim()
+  }
+  if (protocol === 'gemini') {
+    const candidates = Array.isArray(data.candidates) ? data.candidates : []
+    const first = candidates[0]
+    if (first === null || typeof first !== 'object') return ''
+    const content = (first as Record<string, unknown>).content
+    if (content === null || typeof content !== 'object') return ''
+    const parts = (content as Record<string, unknown>).parts
+    if (!Array.isArray(parts)) return ''
+    return parts.flatMap(item => {
+      if (item === null || typeof item !== 'object') return []
+      const part = item as Record<string, unknown>
+      return part.thought !== true && typeof part.text === 'string' ? [part.text] : []
+    }).join('').trim()
+  }
+  const choices = Array.isArray(data.choices) ? data.choices : []
+  const first = choices[0]
+  if (first === null || typeof first !== 'object') return ''
+  const choice = first as Record<string, unknown>
+  const message = choice.message
+  if (message !== null && typeof message === 'object') {
+    const content = (message as Record<string, unknown>).content
+    if (typeof content === 'string') return content.trim()
+    if (Array.isArray(content)) return content.flatMap(item => {
+      if (item === null || typeof item !== 'object') return []
+      const part = item as Record<string, unknown>
+      return typeof part.text === 'string' ? [part.text] : []
+    }).join('').trim()
+  }
+  return typeof choice.text === 'string' ? choice.text.trim() : ''
 }
 
 /** Translation style preset applied when using AI polish mode. */
@@ -1019,6 +1123,7 @@ export class ThoughtProxyService {
   private readonly mtClient: MachineTranslateClient
   private config: ThoughtProxyConfig
   private lastMutationId: string | undefined
+  private readonly profileUndo = new Map<string, ProfileUndoEntry>()
   private readonly caches = {
     thought: new TranslationCache(400, 4 * 1024 * 1024),
     toolSummary: new TranslationCache(1500, 320_000),
@@ -1053,6 +1158,10 @@ export class ThoughtProxyService {
           baseUrl: typeof p.baseUrl === 'string' ? p.baseUrl.slice(0, 500) : '',
           apiKey: typeof p.apiKey === 'string' ? p.apiKey.slice(0, 512) : '',
           model: typeof p.model === 'string' ? p.model.slice(0, 120) : '',
+          protocol: asProviderProtocol(p.protocol) ?? 'openai-compat',
+          enabled: p.enabled !== false,
+          lastUsedAt: Number(p.lastUsedAt) || 0,
+          updatedAt: Number(p.updatedAt) || 0,
         }))
         : []
       return {
@@ -1097,7 +1206,8 @@ export class ThoughtProxyService {
       const name = profile.name.trim() || 'Profile'
       const model = profile.model.trim()
       // A matching endpoint, name and model identify an existing credential owner.
-      const existing = profiles.find(p => p.name === name && p.baseUrl === checked.url && p.model === model)
+      const protocol = profile.protocol === 'gemini' || profile.protocol === 'anthropic' ? profile.protocol : 'openai-compat'
+      const existing = profiles.find(p => p.name === name && p.baseUrl === checked.url && p.model === model && p.protocol === protocol)
       if (existing !== undefined) {
         imported.push(existing)
         continue
@@ -1105,6 +1215,7 @@ export class ThoughtProxyService {
       if (profiles.length >= 16) return { ok: false, error: 'Maximum of 16 profiles exceeded' }
       const restored: ThoughtEndpointProfile = {
         id: crypto.randomUUID(), name, baseUrl: checked.url, model, apiKey: '',
+        protocol, enabled: true, lastUsedAt: 0, updatedAt: Date.now(),
       }
       profiles.push(restored)
       imported.push(restored)
@@ -1145,7 +1256,8 @@ export class ThoughtProxyService {
    */
   resolveProfile(profileId?: string): ThoughtEndpointProfile | undefined {
     const id = profileId !== undefined && profileId !== '' ? profileId : this.config.activeProfileId
-    return this.config.profiles.find(p => p.id === id) ?? this.config.profiles[0]
+    return this.config.profiles.find(p => p.id === id && p.enabled)
+      ?? this.config.profiles.find(p => p.enabled)
   }
 
   /**
@@ -1157,7 +1269,7 @@ export class ThoughtProxyService {
       ok: true,
       revision: getSettingsRevision(this.config),
       lastMutationId: this.lastMutationId,
-      activeProfileId: this.config.activeProfileId,
+      activeProfileId: this.resolveProfile()?.id ?? '',
       profiles: this.config.profiles.map((p): PublicThoughtEndpointProfile => ({
         id: p.id,
         name: p.name,
@@ -1165,6 +1277,8 @@ export class ThoughtProxyService {
         maskedApiKey: maskApiKey(p.apiKey),
         hasApiKey: p.apiKey !== '',
         model: p.model,
+        protocol: p.protocol,
+        enabled: p.enabled,
       })),
       stylePreset: this.config.stylePreset,
       customPrompt: this.config.customPrompt,
@@ -1217,16 +1331,26 @@ export class ThoughtProxyService {
     if (typeof payload.activeProfileId === 'string') {
       next.activeProfileId = payload.activeProfileId
     }
+    if (payload.undoProfileToken !== undefined) return this.undoProfile(payload.undoProfileToken)
     if (typeof payload.deleteProfileId === 'string') {
-      next.profiles = next.profiles.filter(p => p.id !== payload.deleteProfileId)
-      if (next.activeProfileId === payload.deleteProfileId) {
-        next.activeProfileId = next.profiles[0]?.id ?? ''
+      const id = payload.deleteProfileId
+      if (next.profiles.some(profile => profile.id === id)) {
+        return this.changeProfileAvailability(id, 'delete', payload)
       }
+    }
+    if (typeof payload.disableProfileId === 'string') {
+      return this.changeProfileAvailability(payload.disableProfileId, 'disable', payload)
+    }
+    if (typeof payload.enableProfileId === 'string') {
+      return this.changeProfileAvailability(payload.enableProfileId, 'enable', payload)
     }
     if (typeof payload.upsertProfile === 'object' && payload.upsertProfile !== null) {
       const up = payload.upsertProfile as Record<string, unknown>
       const id = typeof up.id === 'string' && up.id !== '' ? up.id : crypto.randomUUID()
       const existing = next.profiles.find(p => p.id === id)
+      if (Object.hasOwn(up, 'protocol') && asProviderProtocol(up.protocol) === undefined) {
+        return { ok: false, error: 'Unsupported auxiliary provider protocol' }
+      }
       const rawBase = typeof up.baseUrl === 'string' ? up.baseUrl : (existing?.baseUrl ?? '')
       const baseCheck = validateOpenAiBaseUrl(rawBase)
       if (!baseCheck.ok) return { ok: false, error: baseCheck.error }
@@ -1244,6 +1368,10 @@ export class ThoughtProxyService {
         baseUrl: baseCheck.url,
         apiKey: rawKey,
         model: typeof up.model === 'string' ? up.model.trim().slice(0, 120) : (existing?.model ?? ''),
+        protocol: asProviderProtocol(up.protocol) ?? existing?.protocol ?? 'openai-compat',
+        enabled: typeof up.enabled === 'boolean' ? up.enabled : (existing?.enabled ?? true),
+        lastUsedAt: Date.now(),
+        updatedAt: Date.now(),
       }
       const idx = next.profiles.findIndex(p => p.id === id)
       if (idx >= 0) next.profiles[idx] = nextProf
@@ -1251,7 +1379,7 @@ export class ThoughtProxyService {
       else return { ok: false, error: 'Maximum of 16 profiles exceeded' }
       next.activeProfileId = id
     }
-    if (next.activeProfileId !== '' && !next.profiles.some(p => p.id === next.activeProfileId)) {
+    if (next.activeProfileId !== '' && !next.profiles.some(p => p.id === next.activeProfileId && p.enabled)) {
       return { ok: false, error: 'Active translation profile was not found' }
     }
     this.saveConfig(next)
@@ -1259,6 +1387,138 @@ export class ThoughtProxyService {
     this.config = next
     this.lastMutationId = readSettingsMutationId(payload)
     return this.getPublicState()
+  }
+
+  private rememberProfileUndo(
+    profile: ThoughtEndpointProfile,
+    profileIndex: number,
+    operation: 'disable' | 'delete',
+    committedProfile: ThoughtEndpointProfile | undefined,
+    previousActiveProfileId: string,
+    committedActiveProfileId: string,
+  ): string {
+    for (const [token, entry] of this.profileUndo) {
+      if (entry.profile.id === profile.id) {
+        clearTimeout(entry.timer)
+        this.profileUndo.delete(token)
+      }
+    }
+    while (this.profileUndo.size >= PROFILE_UNDO_MAX) {
+      const oldest = this.profileUndo.keys().next().value
+      if (oldest === undefined) break
+      const entry = this.profileUndo.get(oldest)
+      if (entry !== undefined) clearTimeout(entry.timer)
+      this.profileUndo.delete(oldest)
+    }
+    const token = crypto.randomUUID()
+    const timer = setTimeout(() => this.profileUndo.delete(token), PROFILE_UNDO_TTL_MS)
+    timer.unref?.()
+    this.profileUndo.set(token, {
+      token,
+      profile,
+      profileIndex,
+      operation,
+      ...(committedProfile === undefined ? {} : { committedProfile }),
+      previousActiveProfileId,
+      committedActiveProfileId,
+      expiresAt: Date.now() + PROFILE_UNDO_TTL_MS,
+      timer,
+    })
+    return token
+  }
+
+  private changeProfileAvailability(
+    profileId: string,
+    operation: 'enable' | 'disable' | 'delete',
+    payload: Record<string, unknown>,
+  ): Record<string, unknown> {
+    const id = profileId.trim()
+    const previous = this.config
+    const target = previous.profiles.find(profile => profile.id === id)
+    if (target === undefined) return { ok: false, error: 'Auxiliary profile was not found' }
+    if (operation === 'enable') {
+      const next: ThoughtProxyConfig = {
+        ...previous,
+        activeProfileId: id,
+        profiles: previous.profiles.map(profile => profile.id === id
+          ? { ...profile, enabled: true, lastUsedAt: Date.now(), updatedAt: Date.now() }
+          : profile),
+      }
+      this.saveConfig(next)
+      this.config = next
+      this.lastMutationId = readSettingsMutationId(payload)
+      this.clearCache()
+      return { ...this.getPublicState(), enabledProfileId: id }
+    }
+
+    const previousActiveProfileId = previous.activeProfileId
+    const profileIndex = previous.profiles.indexOf(target)
+    let profiles = operation === 'delete'
+      ? previous.profiles.filter(profile => profile.id !== id)
+      : previous.profiles.map(profile => profile.id === id
+        ? { ...profile, enabled: false, updatedAt: Date.now() }
+        : profile)
+    const fallback = profiles.filter(profile => profile.enabled)
+      .sort((a, b) => b.lastUsedAt - a.lastUsedAt || b.updatedAt - a.updatedAt)[0]
+    if (fallback !== undefined) {
+      profiles = profiles.map(profile => profile.id === fallback.id
+        ? { ...profile, lastUsedAt: Date.now() }
+        : profile)
+    }
+    const next: ThoughtProxyConfig = {
+      ...previous,
+      activeProfileId: fallback?.id ?? '',
+      profiles,
+    }
+    this.saveConfig(next)
+    this.config = next
+    this.lastMutationId = readSettingsMutationId(payload)
+    this.clearCache()
+    const committedProfile = profiles.find(profile => profile.id === id)
+    const undoToken = this.rememberProfileUndo(
+      { ...target }, profileIndex, operation,
+      committedProfile === undefined ? undefined : { ...committedProfile },
+      previousActiveProfileId, next.activeProfileId,
+    )
+    return {
+      ...this.getPublicState(),
+      ...(operation === 'delete' ? { deletedProfileId: id } : { disabledProfileId: id }),
+      fallbackProfileId: fallback?.id ?? '',
+      bindingStatus: fallback === undefined ? 'PAUSED_NEEDS_PROFILE' : 'ready',
+      undoToken,
+    }
+  }
+
+  private undoProfile(rawToken: unknown): Record<string, unknown> {
+    const token = typeof rawToken === 'string' ? rawToken : ''
+    const entry = this.profileUndo.get(token)
+    if (entry === undefined || entry.expiresAt <= Date.now()) {
+      if (entry !== undefined) clearTimeout(entry.timer)
+      this.profileUndo.delete(token)
+      return { ...this.getPublicState(), ok: false, code: 'undo-expired', error: 'Profile undo period expired' }
+    }
+    const currentProfile = this.config.profiles.find(profile => profile.id === entry.profile.id)
+    const profileMatches = entry.operation === 'delete'
+      ? currentProfile === undefined
+      : currentProfile !== undefined && JSON.stringify(currentProfile) === JSON.stringify(entry.committedProfile)
+    if (!profileMatches) {
+      return { ...this.getPublicState(), ok: false, code: 'undo-conflict', error: 'Profile settings changed after this removal' }
+    }
+    const profiles = [...this.config.profiles]
+    const existingIndex = profiles.findIndex(profile => profile.id === entry.profile.id)
+    if (existingIndex >= 0) profiles[existingIndex] = entry.profile
+    else profiles.splice(Math.min(entry.profileIndex, profiles.length), 0, entry.profile)
+    const activeProfileId = this.config.activeProfileId === entry.committedActiveProfileId
+      ? entry.previousActiveProfileId
+      : this.config.activeProfileId
+    const next = { ...this.config, profiles, activeProfileId }
+    this.saveConfig(next)
+    this.config = next
+    this.lastMutationId = undefined
+    clearTimeout(entry.timer)
+    this.profileUndo.delete(token)
+    this.clearCache()
+    return { ...this.getPublicState(), restored: true }
   }
 
   /**
@@ -1333,14 +1593,12 @@ export class ThoughtProxyService {
     return fetchNoRedirect((input, reqInit) => this.executeFetch(input, reqInit), url, init)
   }
 
-  /**
-   * Fetch `/models` from a validated OpenAI-compatible endpoint.
-   * @param payload - Optional profile ID, `baseUrl`, and `apiKey` overrides.
-   * @param signal - Cancellation signal owned by this model-list operation.
-   * @returns Model ID list or redacted error response.
-   */
+  /** Discover models through the endpoint's declared OpenAI, Gemini, or Anthropic protocol. */
   async fetchModels(payload: Record<string, unknown> = {}, signal?: AbortSignal): Promise<Record<string, unknown>> {
     if (signal?.aborted) return { ok: false, cancelled: true, reason: 'cancelled' }
+    if (Object.hasOwn(payload, 'protocol') && asProviderProtocol(payload.protocol) === undefined) {
+      return { ok: false, error: 'Unsupported auxiliary provider protocol' }
+    }
     const profile = this.resolveProfile(typeof payload.profileId === 'string' ? payload.profileId : undefined)
     const rawBase = typeof payload.baseUrl === 'string' && payload.baseUrl.trim() !== ''
       ? payload.baseUrl
@@ -1350,20 +1608,26 @@ export class ThoughtProxyService {
     const apiKey = typeof payload.apiKey === 'string' && payload.apiKey.trim() !== ''
       ? payload.apiKey.trim()
       : (profile?.apiKey ?? '')
+    const protocol = asProviderProtocol(payload.protocol) ?? profile?.protocol ?? 'openai-compat'
     if (apiKey === '' && !isKeylessAllowedEndpoint(baseCheck.url)) {
       return { ok: false, error: 'API key required for remote endpoint' }
     }
     try {
       const headers: Record<string, string> = { Accept: 'application/json' }
-      if (apiKey !== '') headers.Authorization = `Bearer ${apiKey}`
-      const modelsUrl = `${baseCheck.url}/models`
+      if (protocol === 'gemini') {
+        if (apiKey !== '') headers['x-goog-api-key'] = apiKey
+      } else if (protocol === 'anthropic') {
+        headers['anthropic-version'] = '2023-06-01'
+        if (apiKey !== '') headers['x-api-key'] = apiKey
+      } else if (apiKey !== '') headers.Authorization = `Bearer ${apiKey}`
+      const modelsUrl = resolveModelsEndpoint(baseCheck.url, protocol)
       let res = await this.requestOutbound(modelsUrl, { method: 'GET', headers, signal: signal ?? null })
       let originalNotFoundSnippet: string | undefined
       const hasBareOrigin = (() => {
         try { return new URL(baseCheck.url).pathname.replace(/\/+$/, '') === '' }
         catch { return false }
       })()
-      if (res.status === 404 && hasBareOrigin) {
+      if (res.status === 404 && hasBareOrigin && protocol === 'openai-compat') {
         try { originalNotFoundSnippet = await readResponseTextBounded(res, 4096, signal) }
         catch (error) {
           if (isCancelled(error, signal)) throw error
@@ -1389,10 +1653,18 @@ export class ThoughtProxyService {
       }
       const text = await readResponseTextBounded(res, 512 * 1024, signal)
       signal?.throwIfAborted()
-      const parsed = JSON.parse(text) as { data?: Array<{ id?: string }> }
-      const models = Array.isArray(parsed.data)
-        ? parsed.data.map(m => m.id).filter((id): id is string => typeof id === 'string' && id !== '')
-        : []
+      const parsed = JSON.parse(text) as {
+        data?: Array<{ id?: string; name?: string; model?: string }>
+        models?: Array<{ name?: string; id?: string; model?: string } | string>
+      }
+      const candidates = [
+        ...(Array.isArray(parsed.data) ? parsed.data : []),
+        ...(Array.isArray(parsed.models) ? parsed.models : []),
+      ]
+      const models = [...new Set(candidates.map(item => {
+        if (typeof item === 'string') return item
+        return protocol === 'gemini' ? (item.name ?? item.id ?? item.model ?? '') : (item.id ?? item.model ?? item.name ?? '')
+      }).map(id => id.trim().replace(/^models\//i, '')).filter(Boolean))].sort((a, b) => a.localeCompare(b))
       return { ok: true, models }
     } catch (err) {
       if (isCancelled(err, signal)) return { ok: false, cancelled: true, reason: 'cancelled' }
@@ -1400,6 +1672,115 @@ export class ThoughtProxyService {
         ok: false,
         error: redactWithKeys(err instanceof Error ? err.message : String(err), [apiKey]),
       }
+    }
+  }
+
+  /** Send one bounded chat request using the selected auxiliary provider's native wire format. */
+  async requestChat(
+    profileId: string,
+    model: string,
+    messages: readonly { role: 'system' | 'user' | 'assistant'; content: string }[],
+    options: {
+      temperature?: number
+      maxTokens?: number
+      baseUrl?: string
+      apiKey?: string
+      protocol?: ThoughtProviderProtocol
+    } = {},
+    signal?: AbortSignal,
+  ): Promise<Record<string, unknown>> {
+    if (signal?.aborted) return { ok: false, cancelled: true, reason: 'cancelled' }
+    const profile = this.resolveProfile(profileId)
+    const normalizedModel = model.trim().slice(0, 140)
+    if (normalizedModel === '') return { ok: false, error: 'Model is required' }
+    const apiKey = options.apiKey ?? profile?.apiKey ?? ''
+    const rawBaseUrl = options.baseUrl?.trim() || profile?.baseUrl || ''
+    const protocol = options.protocol ?? profile?.protocol ?? 'openai-compat'
+    if (rawBaseUrl === '') return { ok: false, error: 'No enabled AI endpoint profile configured' }
+    if (apiKey === '' && !isKeylessAllowedEndpoint(rawBaseUrl)) {
+      return { ok: false, error: 'API key required for remote endpoint' }
+    }
+    const boundedMessages = messages.slice(-16).map(message => ({
+      role: message.role,
+      content: message.content.slice(0, 16_000),
+    }))
+    if (boundedMessages.reduce((sum, message) => sum + message.content.length, 0) > 32_000) {
+      return { ok: false, error: 'Chat request exceeds the auxiliary profile size limit' }
+    }
+    const baseCheck = validateOpenAiBaseUrl(rawBaseUrl)
+    if (!baseCheck.ok) return { ok: false, error: baseCheck.error }
+    const maxTokens = Math.max(1, Math.min(16_000, Math.round(options.maxTokens ?? 2048)))
+    const temperature = Number.isFinite(options.temperature)
+      ? Math.max(0, Math.min(2, options.temperature as number))
+      : undefined
+    const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json' }
+    let requestBody: Record<string, unknown>
+    if (protocol === 'anthropic') {
+      headers['anthropic-version'] = '2023-06-01'
+      if (apiKey !== '') headers['x-api-key'] = apiKey
+      requestBody = {
+        model: normalizedModel,
+        max_tokens: maxTokens,
+        ...(temperature === undefined ? {} : { temperature }),
+        system: boundedMessages.filter(message => message.role === 'system').map(message => message.content).join('\n\n'),
+        messages: boundedMessages.filter(message => message.role !== 'system').map(message => ({
+          role: message.role === 'assistant' ? 'assistant' : 'user',
+          content: message.content,
+        })),
+      }
+    } else if (protocol === 'gemini') {
+      if (apiKey !== '') headers['x-goog-api-key'] = apiKey
+      requestBody = {
+        ...(boundedMessages.some(message => message.role === 'system') ? {
+          systemInstruction: { parts: boundedMessages.filter(message => message.role === 'system').map(message => ({ text: message.content })) },
+        } : {}),
+        contents: boundedMessages.filter(message => message.role !== 'system').map(message => ({
+          role: message.role === 'assistant' ? 'model' : 'user',
+          parts: [{ text: message.content }],
+        })),
+        generationConfig: {
+          maxOutputTokens: maxTokens,
+          ...(temperature === undefined ? {} : { temperature }),
+        },
+      }
+    } else {
+      if (apiKey !== '') headers.Authorization = `Bearer ${apiKey}`
+      requestBody = {
+        model: normalizedModel,
+        stream: false,
+        max_tokens: maxTokens,
+        ...(temperature === undefined ? {} : { temperature }),
+        messages: boundedMessages,
+        ...buildNoThinkingParams(normalizedModel, baseCheck.url),
+      }
+    }
+
+    try {
+      const endpoint = resolveChatEndpoint(baseCheck.url, protocol, normalizedModel)
+      let response = await this.requestOutbound(endpoint, {
+        method: 'POST', headers, body: JSON.stringify(requestBody), signal: signal ?? null,
+      })
+      const bareOrigin = (() => {
+        try { return new URL(baseCheck.url).pathname.replace(/\/+$/, '') === '' }
+        catch { return false }
+      })()
+      if (response.status === 404 && bareOrigin && protocol === 'openai-compat') {
+        const fallback = await this.requestOutbound(`${baseCheck.url}/v1/chat/completions`, {
+          method: 'POST', headers, body: JSON.stringify(requestBody), signal: signal ?? null,
+        })
+        if (fallback.ok) response = fallback
+      }
+      if (!response.ok) {
+        const snippet = await readResponseTextBounded(response, 4096, signal)
+        return { ok: false, status: response.status, error: redactWithKeys(`HTTP ${String(response.status)}: ${snippet}`, [apiKey]) }
+      }
+      const text = await readResponseTextBounded(response, 512 * 1024, signal)
+      signal?.throwIfAborted()
+      const body = JSON.parse(text) as unknown
+      return { ok: true, protocol, body }
+    } catch (error) {
+      if (isCancelled(error, signal)) return { ok: false, cancelled: true, reason: 'cancelled' }
+      return { ok: false, error: redactWithKeys(error instanceof Error ? error.message : String(error), [apiKey]) }
     }
   }
 
@@ -1511,10 +1892,11 @@ export class ThoughtProxyService {
     const rawBase = typeof payload.baseUrl === 'string' && payload.baseUrl.trim() !== '' ? payload.baseUrl : (profile?.baseUrl ?? '')
     const apiKey = typeof payload.apiKey === 'string' && payload.apiKey.trim() !== '' ? payload.apiKey.trim() : (profile?.apiKey ?? '')
     const model = typeof payload.model === 'string' && payload.model.trim() !== '' ? payload.model.trim() : (profile?.model ?? '')
+    const protocol = asProviderProtocol(payload.protocol) ?? profile?.protocol ?? 'openai-compat'
     // Use an opaque keyed digest, including explicit per-request overrides. No credential
     // becomes part of a public cache key, and two endpoints cannot share AI output.
     const context = mode === 'ai' ? getSettingsRevision({
-      baseUrl: rawBase, apiKey, model, stylePreset: this.config.stylePreset, customPrompt: this.config.customPrompt,
+      baseUrl: rawBase, apiKey, model, protocol, stylePreset: this.config.stylePreset, customPrompt: this.config.customPrompt,
     }) : ''
     const cacheKey = JSON.stringify([mode, targetLang, context, rawText])
     const cache = this.caches[kind]
@@ -1559,7 +1941,10 @@ export class ThoughtProxyService {
         try {
           const outChunks: string[] = []
           for (const ch of chunks) {
-            outChunks.push(await this.callAiTranslate(baseCheck.url, apiKey, model, ch, targetLang, signal))
+            outChunks.push(await this.callAiTranslate(
+              typeof payload.profileId === 'string' ? payload.profileId : (profile?.id ?? ''),
+              baseCheck.url, apiKey, model, protocol, ch, targetLang, signal,
+            ))
             assertCurrent()
           }
           assertCurrent()
@@ -1628,9 +2013,11 @@ export class ThoughtProxyService {
   }
 
   private async callAiTranslate(
+    profileId: string,
     baseUrl: string,
     apiKey: string,
     model: string,
+    protocol: ThoughtProviderProtocol,
     text: string,
     targetLang: string,
     signal?: AbortSignal,
@@ -1638,6 +2025,16 @@ export class ThoughtProxyService {
     const sysPrompt = this.config.stylePreset === 'custom' && this.config.customPrompt.trim() !== ''
       ? this.config.customPrompt.trim()
       : `Translate and polish the engineering chain-of-thought into ${targetLang}. Preserve all code identifiers, backticks, file paths, and line numbers verbatim. Output only the translated text.`
+    if (protocol !== 'openai-compat') {
+      const result = await this.requestChat(profileId, model, [
+        { role: 'system', content: sysPrompt },
+        { role: 'user', content: text },
+      ], { protocol, baseUrl, apiKey, maxTokens: 4096 }, signal)
+      if (result.ok !== true) throw new Error(typeof result.error === 'string' ? result.error : 'Provider request failed')
+      const translated = extractProviderAssistantText(result.body, protocol)
+      if (translated === '') throw new Error('Provider returned no translated text')
+      return translated
+    }
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       Accept: 'text/event-stream, application/json',

@@ -129,13 +129,17 @@ export function installChatTools(ctx: ChatContext, read: () => string, parentOf:
       if (disposed) return { available: false, tools: [] }
       // A cold profile may have no live Agent: lease the native default preset without creating a Session.
       const lease = await ctx.get?.('agentPresets')?.acquireScope()
+      let result: PrismChatToolCatalog = { available: false, tools: [] }
       try {
-        if (disposed) return { available: false, tools: [] }
-        const names = new Set(ctx.tools.definitions(lease?.key).map(tool => tool.name))
-        for (const agent of ctx.agents.list()) for (const tool of ctx.tools.definitions(parentOf(agent))) names.add(tool.name)
-        return { available: true, tools: [...names].map(name => ({ name, kind: chatToolKind(name) }))
-          .filter(tool => !['transport', 'delegation', 'customization', 'mcp-resource'].includes(tool.kind)).sort((a, b) => a.name.localeCompare(b.name)) }
+        if (!disposed) {
+          const names = new Set(ctx.tools.definitions(lease?.key).map(tool => tool.name))
+          for (const agent of ctx.agents.list()) for (const tool of ctx.tools.definitions(parentOf(agent))) names.add(tool.name)
+          result = { available: true, tools: [...names].map(name => ({ name, kind: chatToolKind(name) }))
+            .filter(tool => !['transport', 'delegation', 'customization', 'mcp-resource'].includes(tool.kind)).sort((a, b) => a.name.localeCompare(b.name)) }
+        }
       } finally { await lease?.[Symbol.asyncDispose]() }
+      // Releasing a retired preset can await plugin teardown. It must not publish an unloaded catalog afterward.
+      return disposed ? { available: false, tools: [] } : result
     },
     dispose() {
       if (disposed) return
