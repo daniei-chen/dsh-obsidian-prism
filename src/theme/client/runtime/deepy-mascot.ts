@@ -2,12 +2,40 @@
 
 import type { ConversationSnapshot, ISessions, SessionFace, SessionId } from '@deepseek-ai/dsh-client-runtime/client'
 import { encodePrismMascotRoster, parsePrismMascotRoster, type PrismHabitatMode, type PrismMascotMode, type PrismMotionLevel } from '../../shared/schema.ts'
-import { mountDualMascotStage, type UpstreamDualMascotStage } from './upstream-dual-mascot-rig.js'
-import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
+import { mountDualMascotStage, type UpstreamDualMascotStage, type UpstreamMascotCamp } from './upstream-dual-mascot-rig.js'
+import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription, type PrismObserveSize } from './dom-observation.ts'
 import { isTranscriptBodyChurn } from './mutation-scope.ts'
 import type { BondSnapshot } from './upstream-mascot-bond-core.cjs'
 import { isOfficialSnowSeason } from './antigravity-seasonal.js'
 import createMascotHopTransition from './upstream-mascot-hop-transition.cjs'
+import { parseModelBrandAndTier, type ModelTier } from './model-glyphs.ts'
+
+const ROOF_OFFSET = '--ag-cs-mascot-roof-offset'
+const CLEARANCE_ATTR = 'data-ag-cs-mascot-clearance'
+const MODEL_ATTRS = ['data-model-id', 'data-provider-id', 'data-effort-id', 'title', 'aria-busy']
+const ANCHOR_GRACE_MS = 1_000
+const OVERLAY_STYLE = ['position', 'left', 'right', 'top', 'bottom', 'width', 'height', 'box-sizing'] as const
+
+interface AnchorGeometry {
+  card: HTMLElement
+  cardRect: DOMRect
+  stageRect: DOMRect
+}
+
+interface ComposerRoof {
+  card: HTMLElement
+  sessionId: string | undefined
+  offset: number
+}
+
+interface ComposerModel {
+  card: HTMLElement
+  sessionId: string | undefined
+  signature: string
+  camp: UpstreamMascotCamp
+  tier: ModelTier
+  streamTier: 2 | 3
+}
 
 /** Composer artwork width in logical CSS pixels. */
 export const DEEPY_CANVAS_W = 80
@@ -122,10 +150,39 @@ export class DeepyMascotController {
   private peekActive = false
   private renderedRigState = ''
   private readonly hop = createMascotHopTransition()
+  private composerModel: ComposerModel | null = null
+  private composerRoof: ComposerRoof | null = null
+  private queueDock: HTMLElement | null = null
+  private releaseQueueSize: (() => void) | undefined
+  private approvalPanel: HTMLElement | null = null
   private winterCalendar: ReturnType<typeof setTimeout> | undefined
+  private anchorGeometry: AnchorGeometry | null = null
+  private anchorExpiry: ReturnType<typeof setTimeout> | undefined
+  private overlayStyle: Array<{ name: string; value: string; priority: string }> | null = null
+  private overlayExpiry: ReturnType<typeof setTimeout> | undefined
 
   private readonly onVisibilityOrAttr = (): void => {
     if (!this.destroyed) this.syncStageState()
+  }
+
+  private readonly onGeometryChange = (): void => {
+    if (this.destroyed) return
+    // A cached viewport position must not survive scrolling or resizing while
+    // its native editor is detached. Settle an in-flight overlay immediately.
+    if (!this.anchorGeometry?.card.isConnected) this.clearAnchorGeometry()
+    if (this.overlayStyle) this.cancelHop()
+    this.syncStageState()
+  }
+
+  private readonly onViewportScroll = (): void => {
+    if (this.destroyed) return
+    if (!this.anchorGeometry?.card.isConnected) this.clearAnchorGeometry()
+    if (this.overlayStyle) {
+      this.cancelHop()
+      this.syncStageState()
+      return
+    }
+    this.captureAnchorGeometry()
   }
 
   private readonly onComposerInput = (event: Event): void => {
@@ -144,12 +201,14 @@ export class DeepyMascotController {
    * @param getSessions - Optional getter for DSH `ctx.sessions`.
    * @param observeDom - Shared owner subscription; standalone instances observe locally.
    * @param getActiveSessionId - Native route selection when the host can keep two composers mounted.
+   * @param observeSize - Shared observation of the native queue's actual layout.
    */
   constructor(
     private readonly doc: Document | undefined = typeof document === 'undefined' ? undefined : document,
     private readonly getSessions?: () => ISessions | undefined,
     private readonly observeDom?: PrismDomSubscribe,
     private readonly getActiveSessionId?: () => string | undefined,
+    private readonly observeSize?: PrismObserveSize,
   ) {}
 
   /** Attach DOM observers and current-selection tracking once; bind the visible active SessionFace. */
@@ -158,7 +217,8 @@ export class DeepyMascotController {
     this.attached = true
     this.doc.addEventListener('visibilitychange', this.onVisibilityOrAttr)
     this.doc.addEventListener('input', this.onComposerInput, true)
-    this.doc.defaultView?.addEventListener('resize', this.onVisibilityOrAttr)
+    this.doc.defaultView?.addEventListener('resize', this.onGeometryChange)
+    this.doc.addEventListener('scroll', this.onViewportScroll, true)
 
     const sessions = this.getSessions?.()
     if (sessions !== undefined && typeof sessions.currentProvideInfo.subscribe === 'function') {
@@ -172,14 +232,19 @@ export class DeepyMascotController {
           childList: true,
           subtree: true,
           attributes: true,
-          attributeFilter: ['data-composer-stop', 'data-state', 'aria-expanded', 'data-ag-cs-win-blur', 'data-phase', 'data-content-phase', 'data-conversation-session', 'hidden', 'aria-hidden'],
+          attributeFilter: ['data-composer-stop', 'data-state', 'aria-expanded', 'data-ag-cs-win-blur', 'data-phase', 'data-content-phase', 'data-conversation-session', 'hidden', 'aria-hidden', ...MODEL_ATTRS],
         } },
         { target: this.doc.documentElement, options: {
           attributes: true,
           attributeFilter: ['data-ag-cs-win-blur', 'data-ag-cs-motion', 'data-ag-cs-style'],
         } },
       ], (records) => {
-        if (!this.destroyed && !records.every(isTranscriptBodyChurn)) this.syncStageState()
+        if (!this.destroyed && records.some(record => {
+          if (record.attributeName && MODEL_ATTRS.includes(record.attributeName)) {
+            return this.mountedCard?.contains(record.target) ?? false
+          }
+          return !isTranscriptBodyChurn(record)
+        })) this.syncStageState()
       })
     }
 
@@ -232,11 +297,16 @@ export class DeepyMascotController {
   /** Synchronize the upstream stage with the active composer, session, and window state. */
   syncStageState(): void {
     if (this.destroyed || this.doc === undefined) return
-    if (this.doc.hidden || !this.isMotionEnabled()) this.cancelHop()
+    if (this.doc.hidden || !this.isMotionEnabled()) {
+      this.cancelHop()
+      this.clearAnchorGeometry()
+    }
     const active = this.config.enabled && upstreamMascotSpec(this.config.mascot) !== null
     const route = this.getActiveSessionId?.()
     const cards = active ? [...this.doc.querySelectorAll<HTMLElement>('[data-composer-card]')]
-      .filter(card => !card.closest('[hidden], [aria-hidden="true"]')) : []
+      // The shipped sidebar chat is a subagent tab. beta.10 keeps those
+      // composers outside the primary stage's focus transfer.
+      .filter(card => !card.closest('[hidden], [aria-hidden="true"], [data-sidebar-chat]')) : []
     const card = (route === undefined ? undefined : cards.find(candidate =>
       candidate.closest('[data-conversation-content]')?.getAttribute('data-conversation-session') === route)) ?? cards[0] ?? null
 
@@ -248,9 +318,15 @@ export class DeepyMascotController {
     // towers, positions and interactions) parked until its new card mounts.
     if (card === null) {
       if (this.stageEl) this.hop.cancelForStage(this.stageEl)
+      this.releaseHopOverlay()
+      if (this.anchorGeometry && this.anchorExpiry === undefined) {
+        this.anchorExpiry = setTimeout(() => this.clearAnchorGeometry(), ANCHOR_GRACE_MS)
+      }
+      this.releaseComposerRoof()
       this.stageEl?.remove()
       this.mountedCard?.removeAttribute('data-ag-cs-mascot-anchor')
       this.mountedCard = null
+      this.composerModel = null
       this.releaseActiveSession()
       this.enterSleep()
       return
@@ -258,15 +334,23 @@ export class DeepyMascotController {
 
     const stage = this.ensureMounted(card)
     this.syncActiveSession()
-    this.syncClearance(card)
     this.readRuntimeSignals(card)
+    const previousTier = this.composerModel?.tier
+    const modelChanged = this.syncComposerModel(card)
     this.syncMascotRenderer()
+    if (modelChanged && !this.shouldSleep()) {
+      const tier = this.composerModel?.tier
+      if ((tier === 'high' || tier === 'xhigh') && tier !== previousTier) this.notify('effort-tier', { tier })
+      this.notify('model-shift')
+    }
+    if (stage.parentElement === card) this.syncComposerRoof(card, stage)
 
     if (this.peekActive) stage.setAttribute('data-ag-mascot-peek', '1')
     else stage.removeAttribute('data-ag-mascot-peek')
 
     if (this.shouldSleep()) this.enterSleep()
     else this.wakeUp()
+    this.captureAnchorGeometry()
   }
 
   /** Tear down observers, session subscriptions, and the upstream animation rig. */
@@ -278,7 +362,8 @@ export class DeepyMascotController {
     this.sessionUnsub = null
     this.doc?.removeEventListener('visibilitychange', this.onVisibilityOrAttr)
     this.doc?.removeEventListener('input', this.onComposerInput, true)
-    this.doc?.defaultView?.removeEventListener('resize', this.onVisibilityOrAttr)
+    this.doc?.defaultView?.removeEventListener('resize', this.onGeometryChange)
+    this.doc?.removeEventListener('scroll', this.onViewportScroll, true)
     this.unmountStage()
   }
 
@@ -304,22 +389,32 @@ export class DeepyMascotController {
     const stage = this.stageEl ?? this.doc.createElement('div')
     const fromAnchor = stage.parentElement
     if (this.stageEl === null) {
-      stage.className = 'ag-cs-mascot-stage'
+      stage.className = 'ag-cs-mascot-stage ag-cs-dual-stage'
       stage.setAttribute('data-mascot-stage', 'true')
     }
     this.stageEl = stage
-    const transition = fromAnchor && fromAnchor.isConnected && (fromAnchor !== card || this.hop.getTransitionState().active) && !this.shouldSleep()
+    const cached = this.anchorGeometry
+    const detached = !fromAnchor?.isConnected && cached && cached.card !== card
+      && !this.shouldSleep() && this.isMotionEnabled() ? cached : null
+    if (detached) this.mountHopOverlay(stage, detached.stageRect)
+    const transition = (fromAnchor?.isConnected || detached) && (fromAnchor !== card || this.hop.getTransitionState().active) && !this.shouldSleep()
       ? this.hop.runMascotHopTransition({
-        doc: this.doc, win: this.doc.defaultView, stageEl: stage, fromAnchor, toAnchor: card,
+        doc: this.doc, win: this.doc.defaultView, stageEl: stage, fromAnchor: fromAnchor ?? detached?.card, toAnchor: card,
+        ...(this.overlayStyle && cached ? { fromRect: cached.cardRect } : {}),
         motionLevel: this.config.motionLevel, reducedMotion: !this.isMotionEnabled(),
         onCommitAnchor: () => {
           if (this.destroyed || this.mountedCard !== card || !card.isConnected) return false
+          this.releaseHopOverlay()
           card.appendChild(stage)
+          this.syncComposerRoof(card, stage)
+          this.captureAnchorGeometry()
           return true
         },
+        onComplete: () => this.captureAnchorGeometry(),
       }) : null
     if (!transition?.animated) {
       this.hop.cancelForStage(stage)
+      this.releaseHopOverlay()
       card.appendChild(stage)
     }
     return stage
@@ -328,7 +423,54 @@ export class DeepyMascotController {
   private cancelHop(): void {
     if (!this.stageEl) return
     this.hop.cancelForStage(this.stageEl)
+    this.releaseHopOverlay()
     if (this.mountedCard?.isConnected && this.stageEl.parentElement !== this.mountedCard) this.mountedCard.appendChild(this.stageEl)
+  }
+
+  private captureAnchorGeometry(): void {
+    const card = this.mountedCard, stage = this.stageEl
+    if (!card?.isConnected || stage?.parentElement !== card || !stage.isConnected
+      || this.hop.getTransitionState().active || this.shouldSleep() || !this.isMotionEnabled()) return
+    const cardRect = card.getBoundingClientRect(), stageRect = stage.getBoundingClientRect()
+    if (![cardRect, stageRect].every(rect => rect.width > 0 && rect.height > 0
+      && [rect.left, rect.top, rect.width, rect.height].every(Number.isFinite))) return
+    clearTimeout(this.anchorExpiry)
+    this.anchorExpiry = undefined
+    this.anchorGeometry = { card, cardRect, stageRect }
+  }
+
+  private clearAnchorGeometry(): void {
+    clearTimeout(this.anchorExpiry)
+    this.anchorExpiry = undefined
+    this.anchorGeometry = null
+  }
+
+  private mountHopOverlay(stage: HTMLElement, rect: DOMRect): void {
+    if (this.overlayStyle || !this.doc?.body) return
+    this.overlayStyle = OVERLAY_STYLE.map(name => ({ name, value: stage.style.getPropertyValue(name), priority: stage.style.getPropertyPriority(name) }))
+    const values = ['fixed', `${rect.left}px`, 'auto', `${rect.top}px`, 'auto', `${rect.width}px`, `${rect.height}px`, 'border-box']
+    OVERLAY_STYLE.forEach((name, index) => stage.style.setProperty(name, values[index]!))
+    stage.setAttribute('data-prism-mascot-hop-overlay', '')
+    this.doc.body.appendChild(stage)
+    // The upstream state machine abandons a removed target without a completion
+    // callback. Bound the native overlay even when no subsequent DOM sync runs.
+    this.overlayExpiry = setTimeout(() => {
+      this.cancelHop()
+      if (!this.mountedCard?.isConnected) stage.remove()
+      this.clearAnchorGeometry()
+    }, ANCHOR_GRACE_MS)
+  }
+
+  private releaseHopOverlay(): void {
+    clearTimeout(this.overlayExpiry)
+    this.overlayExpiry = undefined
+    if (!this.overlayStyle) return
+    for (const { name, value, priority } of this.overlayStyle) {
+      if (value) this.stageEl?.style.setProperty(name, value, priority)
+      else this.stageEl?.style.removeProperty(name)
+    }
+    this.stageEl?.removeAttribute('data-prism-mascot-hop-overlay')
+    this.overlayStyle = null
   }
 
   private syncWinterCalendar(): void {
@@ -381,11 +523,15 @@ export class DeepyMascotController {
       }
       const reducedMotion = !this.isMotionEnabled()
       const winter = this.config.seasonalTouches === true && isOfficialSnowSeason()
+      const camp = this.composerModel?.camp ?? 'gemini'
+      const streamTier = this.composerModel?.streamTier ?? 2
       this.syncWinterCalendar()
-      const stateKey = JSON.stringify([spec, this.sessionRunning, this.sessionError, this.peekActive, reducedMotion, winter])
+      const stateKey = JSON.stringify([spec, camp, streamTier, this.sessionRunning, this.sessionError, this.peekActive, reducedMotion, winter])
       if (stateKey !== this.renderedRigState) {
         this.upstreamRig.setState({
           ...(spec === null ? {} : { mascot: spec }),
+          camp,
+          streamTier,
           streaming: this.sessionRunning,
           hasError: this.sessionError,
           yieldMode: this.peekActive ? 'peek' : 'none',
@@ -405,6 +551,8 @@ export class DeepyMascotController {
     stage.setAttribute('data-prism-upstream-mascot', '')
     this.upstreamRig = mountDualMascotStage(stage, {
       mascot: spec,
+      camp: this.composerModel?.camp,
+      streamTier: this.composerModel?.streamTier,
       reducedMotion: !this.isMotionEnabled(),
       keyboardAccess: true,
       pauseOnBlur: false,
@@ -429,35 +577,111 @@ export class DeepyMascotController {
     clearTimeout(this.winterCalendar)
     this.winterCalendar = undefined
     this.hop.dispose(this.doc)
+    this.releaseHopOverlay()
+    this.clearAnchorGeometry()
+    this.releaseComposerRoof()
     this.releaseActiveSession()
     this.destroyMascotRenderer()
     this.stageEl?.remove()
     this.stageEl = null
     this.mountedCard?.removeAttribute('data-ag-cs-mascot-anchor')
     this.mountedCard = null
+    this.composerModel = null
     this.sleeping = false
-    if (this.doc !== undefined) {
-      this.doc.documentElement.removeAttribute('data-ag-cs-has-mascot')
-      for (const element of this.doc.querySelectorAll('[data-ag-cs-mascot-clearance]')) {
-        element.removeAttribute('data-ag-cs-mascot-clearance')
-      }
-    }
+    this.doc?.documentElement.removeAttribute('data-ag-cs-has-mascot')
   }
 
-  private syncClearance(card: HTMLElement): void {
-    if (this.doc === undefined) return
-    for (const element of this.doc.querySelectorAll('[data-ag-cs-mascot-clearance]')) {
-      element.removeAttribute('data-ag-cs-mascot-clearance')
-    }
-    const stack = card.closest<HTMLElement>('[data-composer-stack]')
-    const root = card.closest<HTMLElement>('[data-composer-root]')
-    if (stack === null || root === null) return
+  private releaseComposerRoof(): void {
+    this.composerRoof = null
+    this.stageEl?.style.removeProperty(ROOF_OFFSET)
+    this.setQueueDock(null)
+    this.setApprovalPanel(null)
+  }
 
-    const dock = stack.querySelector<HTMLElement>('[data-queue-dock]')
-    if (dock !== null && dock.childElementCount > 0) dock.setAttribute('data-ag-cs-mascot-clearance', '1')
-    const seat = stack.closest<HTMLElement>('[data-composer-seat]')
-    const approval = seat?.querySelector<HTMLElement>('[data-approval-panel], [data-approval-key], [data-question-key], [data-plan-review-key]')
-    approval?.setAttribute('data-ag-cs-mascot-clearance', '1')
+  private setQueueDock(dock: HTMLElement | null): void {
+    if (dock === this.queueDock) return
+    this.releaseQueueSize?.()
+    this.queueDock?.removeAttribute(CLEARANCE_ATTR)
+    this.queueDock = dock
+    dock?.setAttribute(CLEARANCE_ATTR, '1')
+    this.releaseQueueSize = dock ? this.observeSize?.(dock, this.onVisibilityOrAttr) : undefined
+  }
+
+  private setApprovalPanel(panel: HTMLElement | null): void {
+    if (panel === this.approvalPanel) return
+    this.approvalPanel?.removeAttribute(CLEARANCE_ATTR)
+    this.approvalPanel = panel
+    panel?.setAttribute(CLEARANCE_ATTR, '1')
+  }
+
+  private composerSessionId(card: HTMLElement): string | undefined {
+    return card.closest('[data-conversation-content]')?.getAttribute('data-conversation-session') ?? this.getActiveSessionId?.()
+  }
+
+  // beta.10 model-glyph-crystal.js and ui-runtime.js map the committed model
+  // to a working actor and the visible effort to the write animation cadence.
+  private syncComposerModel(card: HTMLElement): boolean {
+    const modelLabel = card.querySelector('button[aria-haspopup="menu"] [data-provider-id][data-model-id]')
+    const button = modelLabel?.closest('button')
+      ?? card.querySelector<HTMLButtonElement>('button[data-testid="model-selector-trigger"]')
+    const model = modelLabel ?? button
+    const sessionId = this.composerSessionId(card)
+    const previous = this.composerModel
+    const sameComposer = previous?.card === card && previous.sessionId === sessionId
+    if (button?.getAttribute('aria-busy') === 'true' && sameComposer) return false
+    const id = model?.getAttribute('data-model-id')
+    if (!button || !id) {
+      this.composerModel = null
+      return false
+    }
+    const label = `${id} ${model?.textContent ?? ''}`.toLowerCase()
+    const effort = button.getAttribute('data-effort-id') ?? button.title.split(' · ')[1] ?? ''
+    const tier = parseModelBrandAndTier(`${label} (${effort})`, effort).tier
+    let camp: UpstreamMascotCamp = 'gemini'
+    if (/\b(claude|anthropic|sonnet|opus|haiku)\b/.test(label)) camp = 'claude'
+    else if (/\bdeepseek\b|深度求索/.test(label)) camp = 'deepseek'
+    else if (/\b(gpt|openai|o[134]|codex)\b/.test(label)) camp = 'gpt'
+    const signature = JSON.stringify([model?.getAttribute('data-provider-id'), id, effort])
+    this.composerModel = { card, sessionId, signature, camp, tier, streamTier: tier === 'high' || tier === 'xhigh' ? 3 : 2 }
+    return sameComposer && signature !== previous.signature && !button.disabled && button.getAttribute('aria-disabled') !== 'true'
+  }
+
+  // beta.10 ui-runtime.js uses the queue's roof as a second anchor. The native
+  // dock is a sibling slot of the editor, so move the stage's feet by the actual
+  // gap between their tops while keeping the stage owned by the composer card.
+  private syncComposerRoof(card: HTMLElement, stage: HTMLElement): void {
+    const seat = card.closest('[data-composer-seat]')
+    const dock = seat?.querySelector<HTMLElement>('[data-queue-dock]') ?? null
+    const approval = seat?.querySelector<HTMLElement>('[data-approval-panel], [data-approval-key], [data-question-key], [data-plan-review-key]') ?? null
+    this.setQueueDock(dock)
+    this.setApprovalPanel(approval)
+
+    const box = dock?.getBoundingClientRect()
+    const offset = box && box.width > 0 && box.height > 0 && !dock?.closest('[hidden], [inert], [aria-hidden="true"]')
+      ? Math.max(0, Math.round(card.getBoundingClientRect().top - box.top)) : 0
+    const sessionId = this.composerSessionId(card)
+    const previous = this.composerRoof
+    if (previous?.card === card && previous.sessionId === sessionId && previous.offset === offset) return
+    this.composerRoof = { card, sessionId, offset }
+    if (offset > 0) stage.style.setProperty(ROOF_OFFSET, `${offset}px`)
+    else stage.style.removeProperty(ROOF_OFFSET)
+
+    const { phase } = this.hop.getTransitionState()
+    const vertical = phase === 'hop-up' || phase === 'gravity-land'
+    if (previous?.card !== card || previous.sessionId !== sessionId) {
+      if (vertical) this.hop.cancelForStage(stage)
+      return
+    }
+    if ((phase !== 'idle' && !vertical) || this.shouldSleep() || !this.isMotionEnabled()) return
+    const delta = offset - previous.offset
+    if (offset > 0 && previous.offset > 0 && Math.abs(delta) < 12) return
+
+    this.hop.runVerticalRoofTransition({
+      doc: this.doc, win: this.doc?.defaultView, stageEl: stage,
+      direction: delta > 0 ? 'hop-up' : 'gravity-land',
+      deltaPx: Math.abs(delta), motionLevel: this.config.motionLevel,
+      onComplete: delta < 0 ? () => this.notify('roof-land', {}) : undefined,
+    })
   }
 
   private syncActiveSession(): void {

@@ -21,7 +21,7 @@ import {
   resolveCodeFontStack,
   sanitizeCustomFontInput,
 } from '../../shared/fonts.ts'
-import { translatePrism, type PrismI18nKey } from '../../shared/i18n.ts'
+import { translatePrism, type PrismI18nKey, type PrismLocaleCode } from '../../shared/i18n.ts'
 import { PRISM_RELEASE } from '../../shared/prism-release.ts'
 import {
   MAX_CONFIG_IMPORT_BYTES,
@@ -37,10 +37,16 @@ import {
   type PrismMascotRoster,
   type PrismSettings,
 } from '../../shared/schema.ts'
-import { createMascotCastingStage, type UpstreamMascotCastingStage } from '../runtime/upstream-dual-mascot-rig.js'
+import { createMascotCastingStage, getMascotStageDependencies, type UpstreamMascotCastingStage } from '../runtime/upstream-dual-mascot-rig.js'
 import type { MascotCodexLoader } from '../runtime/mascot-codex.ts'
+import type { MascotStageModule } from '../deferred/mascot-stage.ts'
+import type { MascotStagePanel } from '../runtime/upstream-mascot-stage-panel.cjs'
 import { normalizeWallpaperOptics, WALLPAPER_OPTICS_DEFAULTS, WALLPAPER_OPTICS_KEYS, type WallpaperOptics } from '../../shared/wallpaper-optics.ts'
+import { computeWallpaperMediaKey, isWallpaperRecipeKey, MAX_WALLPAPER_EXPOSURE, resolveWallpaperResetField, WALLPAPER_FIELD_DEFAULTS, WALLPAPER_SMART_PRESET, type WallpaperResetField } from '../../shared/wallpaper-recipes.ts'
+import { WALLPAPER_RESET_PRESET_LABEL } from '../../shared/wallpaper-reset-copy.ts'
+import { wallpaperOpticalPresetPatch } from '../../shared/wallpaper-optical-presets.ts'
 import { WallpaperOpticsControls } from './WallpaperOpticsControls.tsx'
+import { WallpaperGallery, type WallpaperGalleryBuiltinId, type WallpaperGalleryLibrary } from './WallpaperGallery.tsx'
 import { isOfficialSnowSeason } from '../runtime/antigravity-seasonal.js'
 import { isScenePresetActive, type createPrismStore } from '../store.ts'
 import { resolveEffectiveMotionLevel } from '../theme-tokens.ts'
@@ -62,8 +68,11 @@ import css from './PrismSettings.module.css'
 
 /** Injected business callbacks for {@link PrismSettingsSection}. */
 export interface PrismSettingsInjected extends PrismSettingsRevisionCallbacks {
+  openWallpaperHud?: (() => Promise<void>) | undefined
   /** Optional native chunk loader; receives this client's private Bond dependencies. */
   loadMascotCodex?: MascotCodexLoader
+  /** Optional beta.10 casting theater; its full upstream panel is fetched on explicit use. */
+  loadMascotStage?: () => Promise<MascotStageModule>
   /** The native catalog does not provide Antigravity quota data. */
   nativeHost?: boolean | undefined
   /** Live native Harness theme preference supplied by the theme service. */
@@ -196,11 +205,42 @@ interface WallpaperRpcState extends Partial<WallpaperOptics> {
   convOverlay?: number | null
   fit?: 'cover' | 'contain'
   pauseOnBlur?: boolean
+  mediaRecipes?: unknown
+  library?: WallpaperGalleryLibrary
+  steamRoot?: string
+  activeRecentId?: string
+  undoToken?: string
+  expiresAt?: number
+  restored?: boolean
   error?: string
 }
 
 type SuggesterConfigPatch = Pick<SuggesterRpcState, 'enabled' | 'ttlMinutes' | 'activeProfileId'> & { profileId?: string; model?: string }
 type WallpaperConfigPatch = Partial<WallpaperOptics> & Pick<WallpaperRpcState, 'enabled' | 'mediaPath' | 'opacity' | 'blurPx' | 'dimOverlay' | 'convOverlay' | 'fit' | 'pauseOnBlur'>
+type WallpaperMutationAction = 'set-config' | 'pick-media' | 'clear-media' | 'select-recent' | 'toggle-favorite' | 'remove-recent' | 'restore-recent'
+  | 'reset-optics-field' | 'reset-media-preset' | 'authorize-steam' | 'select-steam'
+
+function readWallpaperGalleryLibrary(value: unknown): WallpaperGalleryLibrary | undefined {
+  if (!value || typeof value !== 'object') return undefined
+  const raw = value as { recent?: unknown; favorites?: unknown }
+  const recent = Array.isArray(raw.recent) ? raw.recent.flatMap(item => {
+    if (!item || typeof item !== 'object') return []
+    const candidate = item as Partial<WallpaperGalleryLibrary['recent'][number]>
+    if (typeof candidate.id !== 'string' || typeof candidate.path !== 'string' || typeof candidate.name !== 'string') return []
+    if (candidate.kind !== 'image' && candidate.kind !== 'video') return []
+    return [{
+      id: candidate.id,
+      path: candidate.path,
+      kind: candidate.kind,
+      name: candidate.name,
+      addedAt: typeof candidate.addedAt === 'number' && Number.isFinite(candidate.addedAt) ? candidate.addedAt : 0,
+    }]
+  }) : []
+  const favorites = Array.isArray(raw.favorites)
+    ? raw.favorites.filter((item): item is string => typeof item === 'string')
+    : []
+  return { recent, favorites }
+}
 type SettingsArea = 'thought' | 'suggester' | 'wallpaper' | 'config' | 'beta'
 type SettingsTicket = Partial<Record<SettingsArea, { version: number; operation: number }>>
 type BetaArea = 'suggester' | 'wallpaper'
@@ -276,6 +316,9 @@ export function PrismSettingsSection({
   resetDefaults,
   loadLocalFonts,
   loadMascotCodex,
+  loadMascotStage,
+  openWallpaperHud,
+  close,
 }: PrismSettingsSectionComponentProps) {
   const settings = useStore(s => s.settings)
   const locale = useStore(s => s.localeCode)
@@ -343,6 +386,10 @@ export function PrismSettingsSection({
   const [wallpaperFit, setWallpaperFit] = useState<'cover' | 'contain'>('cover')
   const [wallpaperPauseOnBlur, setWallpaperPauseOnBlur] = useState(true)
   const [wallpaperOptics, setWallpaperOptics] = useState<WallpaperOptics>({ ...WALLPAPER_OPTICS_DEFAULTS })
+  const [wallpaperLibrary, setWallpaperLibrary] = useState<WallpaperGalleryLibrary>({ recent: [], favorites: [] })
+  const [steamRoot, setSteamRoot] = useState('')
+  const [wallpaperActiveRecentId, setWallpaperActiveRecentId] = useState('')
+  const [wallpaperUndo, setWallpaperUndo] = useState<{ token: string; id: string; expiresAt: number } | undefined>(undefined)
   const [betaWbStatus, setBetaWbStatus] = useState<string | { error: string } | null>(null)
   const [betaConflict, setBetaConflict] = useState<BetaArea | null>(null)
   const [codeFontDraft, setCodeFontDraft] = useState(settings.codeFontCustom)
@@ -352,6 +399,12 @@ export function PrismSettingsSection({
   const castingControlsRef = useRef<HTMLDivElement | null>(null)
   const castingStageRef = useRef<UpstreamMascotCastingStage | null>(null)
   const castingSaveVersion = useRef(0)
+  const [mascotTheaterOpen, setMascotTheaterOpen] = useState(false)
+  const [mascotTheaterLoadFailed, setMascotTheaterLoadFailed] = useState(false)
+  const [mascotTheaterAttempt, setMascotTheaterAttempt] = useState(0)
+  const mascotTheaterDialogRef = useRef<HTMLDialogElement | null>(null)
+  const mascotTheaterHostRef = useRef<HTMLDivElement | null>(null)
+  const mascotTheaterDisposeRef = useRef<(() => void) | null>(null)
   const castingStateRef = useRef({ settings, mascot: settings.mascot, locale, colorScheme, castingPaused, persistField })
   castingStateRef.current = { settings, mascot: settings.mascot, locale, colorScheme, castingPaused, persistField }
   const operations = useRef<SettingsOperationOwner>({
@@ -374,6 +427,11 @@ export function PrismSettingsSection({
 
   const show = (id: Exclude<TabId, 'all'>): boolean => tab === id || tab === 'all'
   const t = (key: PrismI18nKey): string => translatePrism(locale, key)
+  useEffect(() => {
+    if (wallpaperUndo === undefined) return
+    const timer = window.setTimeout(() => setWallpaperUndo(undefined), Math.max(0, wallpaperUndo.expiresAt - Date.now()))
+    return () => window.clearTimeout(timer)
+  }, [wallpaperUndo])
   const searchActive = settingsQuery.trim() !== '' || modifiedOnly
   const searchMatches = useMemo(() => {
     const terms = settingsQuery.trim().toLocaleLowerCase().split(/\s+/u).filter(Boolean)
@@ -671,6 +729,98 @@ export function PrismSettingsSection({
   }, [tab, loadMascotCodex])
 
   useEffect(() => {
+    if (!mascotTheaterOpen) return
+    const dialog = mascotTheaterDialogRef.current
+    const host = mascotTheaterHostRef.current
+    if (dialog === null || host === null) return
+    try {
+      if (!dialog.open) {
+        if (typeof dialog.showModal === 'function') dialog.showModal()
+        else dialog.setAttribute('open', '')
+      }
+    } catch {
+      dialog.setAttribute('open', '')
+    }
+    let cancelled = false
+    let panel: MascotStagePanel | null = null
+    void (async () => {
+      try {
+        if (!loadMascotStage) throw new Error('Mascot casting theater is unavailable')
+        const module = await loadMascotStage()
+        if (cancelled || !host.isConnected) return
+        const dependencies = getMascotStageDependencies()
+        const config = new Proxy<Record<string, unknown>>({}, {
+          get: (_target, key) => key === 'mascot'
+            ? castingStateRef.current.mascot
+            : (castingStateRef.current.settings as unknown as Record<string, unknown>)[String(key)],
+        })
+        panel = module.openStage({
+          doc: host.ownerDocument,
+          win: host.ownerDocument.defaultView,
+          state: {
+            config,
+            get theme() { return castingStateRef.current.colorScheme },
+          },
+          art: dependencies.art,
+          engine: dependencies.engine,
+        }, {
+          parseRosterSpec: value => parsePrismMascotRoster(value),
+          encodeRosterSpec: value => encodePrismMascotRoster(value as PrismMascotRoster),
+          applyMascotConfig: (_ctx, value) => {
+            const mascot = sanitizePrismKeyVal('mascot', value)
+            if (mascot === undefined) return
+            const version = ++castingSaveVersion.current
+            castingStateRef.current.mascot = mascot
+            persistSetting(async () => {
+              try {
+                await castingStateRef.current.persistField('mascot', mascot)
+              } catch (error) {
+                if (version === castingSaveVersion.current && castingStateRef.current.mascot === mascot) {
+                  castingStateRef.current.mascot = castingStateRef.current.settings.mascot
+                  castingStageRef.current?.refresh()
+                }
+                throw error
+              }
+            })
+          },
+          inlineFallbackHost: host,
+          tr: key => {
+            const keys: Record<string, PrismI18nKey> = {
+              masRoleCrab: 'mascotClawd', masRoleCat: 'mascotCat', masRoleDragon: 'mascotDragon',
+              masRoleWhale: 'mascotWhale', masRoleMinis: 'mascotRosterMinis',
+              masTavernTitle: 'castingStageTitle', masTavernHint: 'castingStageHint',
+              masTavernOn: 'mascotStageOn', masTavernOff: 'mascotStageOff',
+              masTavern2dNote: 'mascotTavern2dNote', masTavernClose: 'mascotStageBack',
+              masCrab: 'mascotDual', masQuad: 'mascotQuad', masQuadMinis: 'mascotQuadMinis', masOff: 'mascotOff',
+            }
+            return translatePrism(castingStateRef.current.locale, keys[key] ?? 'castingStageHint')
+          },
+        })
+        if (!cancelled) mascotTheaterDisposeRef.current = () => {
+          panel?.dispose(false)
+          panel = null
+          host.replaceChildren()
+        }
+      } catch {
+        if (!cancelled) setMascotTheaterLoadFailed(true)
+      }
+    })()
+    return () => {
+      cancelled = true
+      mascotTheaterDisposeRef.current?.()
+      mascotTheaterDisposeRef.current = null
+      if (panel !== null) {
+        panel.dispose(false)
+        panel = null
+      }
+      host.replaceChildren()
+      if (dialog.open) {
+        try { dialog.close() } catch { dialog.removeAttribute('open') }
+      }
+    }
+  }, [mascotTheaterOpen, mascotTheaterAttempt, loadMascotStage])
+
+  useEffect(() => {
     if (!settings.enabled) castingStageRef.current?.close()
     else castingStageRef.current?.refresh()
   }, [settings.enabled, settings.mascot, settings.seasonalTouches, locale, colorScheme, castingPaused])
@@ -846,8 +996,8 @@ export function PrismSettingsSection({
 
   const applyWallpaperRpcState = (res: WallpaperRpcState, snapshot?: BetaSnapshot): void => {
     const confirmed = { ...operations.current.confirmedWallpaper }
-    for (const key of [...WALLPAPER_OPTICS_KEYS, 'enabled', 'mediaPath', 'path', 'mediaType', 'opacity', 'blurPx', 'dimOverlay', 'convOverlay', 'fit', 'pauseOnBlur'] as const) {
-      const field = key === 'path' || key === 'mediaType' ? 'mediaPath' : key
+    for (const key of [...WALLPAPER_OPTICS_KEYS, 'enabled', 'mediaPath', 'path', 'mediaType', 'opacity', 'blurPx', 'dimOverlay', 'convOverlay', 'fit', 'pauseOnBlur', 'steamRoot', 'activeRecentId'] as const) {
+      const field = key === 'path' || key === 'mediaType' || key === 'activeRecentId' ? 'mediaPath' : key
       if (res[key] !== undefined && isFreshBetaField('wallpaper', field, snapshot)) Object.assign(confirmed, { [key]: res[key] })
     }
     operations.current.confirmedWallpaper = confirmed
@@ -856,12 +1006,20 @@ export function PrismSettingsSection({
     if (typeof res.enabled === 'boolean' && canApplyBetaField('wallpaper', 'enabled', snapshot)) setWallpaperEnabled(res.enabled)
     const path = res.mediaPath ?? res.path
     if (typeof path === 'string' && canApplyBetaField('wallpaper', 'mediaPath', snapshot)) setWallpaperPath(path)
+    if (typeof res.steamRoot === 'string' && canApplyBetaField('wallpaper', 'steamRoot', snapshot)) setSteamRoot(res.steamRoot)
+    if (typeof res.activeRecentId === 'string' && canApplyBetaField('wallpaper', 'mediaPath', snapshot)) setWallpaperActiveRecentId(res.activeRecentId)
     if (typeof res.opacity === 'number' && Number.isFinite(res.opacity) && canApplyBetaField('wallpaper', 'opacity', snapshot)) setWallpaperOpacity(res.opacity)
     if (typeof res.blurPx === 'number' && Number.isFinite(res.blurPx) && canApplyBetaField('wallpaper', 'blurPx', snapshot)) setWallpaperBlur(res.blurPx)
     if (typeof res.dimOverlay === 'number' && Number.isFinite(res.dimOverlay) && canApplyBetaField('wallpaper', 'dimOverlay', snapshot)) setWallpaperDim(res.dimOverlay)
     if ((res.convOverlay === null || typeof res.convOverlay === 'number' && Number.isFinite(res.convOverlay)) && canApplyBetaField('wallpaper', 'convOverlay', snapshot)) setWallpaperConvOverlay(res.convOverlay)
     if ((res.fit === 'cover' || res.fit === 'contain') && canApplyBetaField('wallpaper', 'fit', snapshot)) setWallpaperFit(res.fit)
     if (typeof res.pauseOnBlur === 'boolean' && canApplyBetaField('wallpaper', 'pauseOnBlur', snapshot)) setWallpaperPauseOnBlur(res.pauseOnBlur)
+    const library = readWallpaperGalleryLibrary(res.library)
+    if (library !== undefined && canApplyBetaField('wallpaper', 'library', snapshot)) {
+      confirmed.library = library
+      operations.current.confirmedWallpaper = confirmed
+      setWallpaperLibrary(library)
+    }
   }
 
   const reportBetaFailure = (ticket: SettingsTicket, error: unknown): void => {
@@ -895,6 +1053,7 @@ export function PrismSettingsSection({
         convOverlay: res.convOverlay,
         fit: res.fit,
         pauseOnBlur: res.pauseOnBlur,
+        ...(res.mediaRecipes === undefined ? {} : { mediaRecipes: res.mediaRecipes }),
       },
     }))
   }
@@ -926,7 +1085,7 @@ export function PrismSettingsSection({
         if (!revisions.acceptRead(area, read, confirmed.revision, confirmed.lastMutationId === mutationId)) return
         for (const field of operations.current.fields[area].values()) field.revision = revisions.capture(area)
         const previous = operations.current.confirmedWallpaper
-        const keys = ['enabled', 'mediaPath', 'path', 'mediaType', 'opacity', 'blurPx', 'dimOverlay', 'fit', 'pauseOnBlur'] as const
+        const keys = ['enabled', 'mediaPath', 'path', 'mediaType', 'opacity', 'blurPx', 'dimOverlay', 'fit', 'pauseOnBlur', 'library'] as const
         const changed = keys.some(key => confirmed[key] !== previous?.[key])
         if (operations.current.active) applyWallpaperRpcState(confirmed, snapshot)
         if (changed) publishWallpaperState(confirmed)
@@ -1013,16 +1172,25 @@ export function PrismSettingsSection({
   }
 
   const mutateWallpaper = (
-    action: 'set-config' | 'pick-media' | 'clear-media',
-    params: WallpaperConfigPatch = {},
+    action: WallpaperMutationAction,
+    params: Record<string, unknown> = {},
     success?: string,
+    onResult?: (result: WallpaperRpcState) => void,
   ): void => {
     const mutationId = crypto.randomUUID()
     const revisions = operations.current.revisions
     const baseline = action === 'set-config'
       ? Object.keys(params).map(key => betaField('wallpaper', key)).find(field => field.dirty)?.revision ?? revisions.capture('wallpaper')
       : revisions.capture('wallpaper')
-    const submission = beginBetaSubmission('wallpaper', action === 'set-config' ? Object.keys(params) : ['enabled', 'mediaPath'], action === 'set-config')
+    const resetField = action === 'reset-optics-field' ? resolveWallpaperResetField(params.field) : undefined
+    let submissionKeys = ['enabled', 'mediaPath']
+    if (action === 'set-config') submissionKeys = Object.keys(params)
+    if (action === 'toggle-favorite' || action === 'remove-recent' || action === 'restore-recent') submissionKeys = ['library']
+    if (action === 'select-recent' || action === 'select-steam') submissionKeys = ['library', 'enabled', 'mediaPath']
+    if (action === 'authorize-steam') submissionKeys = ['steamRoot']
+    if (action === 'reset-media-preset') submissionKeys = Object.keys(WALLPAPER_SMART_PRESET)
+    if (resetField !== undefined) submissionKeys = [resetField]
+    const submission = beginBetaSubmission('wallpaper', submissionKeys, action === 'set-config')
     enqueueOperation(['wallpaper', 'beta'], async (ticket, signal) => {
       const expectedRevision = await revisionForWrite('wallpaper', baseline, signal)
       const res = await callPrismApi<WallpaperRpcState>('/prism-api/wallpaper/rpc', {
@@ -1048,17 +1216,31 @@ export function PrismSettingsSection({
       }
       if (res.ok !== true) throw new Error(res.error ?? t('operationError'))
       revisions.commit('wallpaper', res.revision)
-      const confirmed = { ...(action === 'clear-media' ? { enabled: false, mediaPath: '' } : params), ...res }
+      const confirmed = { ...(action === 'clear-media' ? { enabled: false, mediaPath: '' }
+        : action === 'authorize-steam' ? {} : params), ...res }
       if (confirmed.mediaPath === undefined && res.path !== undefined) confirmed.mediaPath = res.path
       if (action === 'pick-media' && confirmed.mediaPath) confirmed.enabled ??= true
       finishBetaSubmission('wallpaper', submission, 'saved')
       if (operations.current.active) applyWallpaperRpcState(confirmed)
       publishWallpaperState(confirmed)
+      if (onResult !== undefined && operations.current.active) onResult(confirmed)
       if (success !== undefined && canUpdateDraft(ticket, 'beta')) setBetaWbStatus(success)
     }, (ticket, error, signal) => {
       finishBetaSubmission('wallpaper', submission, 'failed')
       return reconcileBetaFailure('wallpaper', ticket, error, signal, mutationId)
     })
+  }
+
+  const wallpaperMediaKey = computeWallpaperMediaKey({ ...wallpaperOptics, mediaPath: wallpaperPath })
+  const resetWallpaperField = (field: WallpaperResetField): void => {
+    mutateWallpaper('reset-optics-field', { field, expectedMediaKey: wallpaperMediaKey })
+  }
+
+  const renderWallpaperReset = (field: WallpaperResetField, value: unknown, label: string) => {
+    if (value === WALLPAPER_FIELD_DEFAULTS[field]) return null
+    const caption = t('resetConfigBtn')
+    return <button type="button" className={css.actionBtn} aria-label={`${caption} · ${label}`}
+      data-prism-wallpaper-reset-field={field} onClick={() => resetWallpaperField(field)}>{caption}</button>
   }
 
   const applyWallpaperDraft = (): void => {
@@ -2514,6 +2696,15 @@ export function PrismSettingsSection({
                   >
                     {t('mascotStageOpen')}
                   </button>
+                  <button
+                    type="button"
+                    className={css.actionBtn}
+                    data-prism-mascot-theater-open=""
+                    disabled={loadMascotStage === undefined}
+                    onClick={() => { setMascotTheaterLoadFailed(false); setMascotTheaterOpen(true) }}
+                  >
+                    {t('mascotTavernOpen')}
+                  </button>
                 </div>
               </div>
               <div
@@ -3343,10 +3534,53 @@ export function PrismSettingsSection({
               </div>
             </div>
 
-            <div className={css.wbCard} onChangeCapture={() => { markEdited('wallpaper') }}
-              onClickCapture={(event) => { if ((event.target as HTMLElement).closest('button')) markEdited('wallpaper') }}>
+            <div className={css.wbCard} onChangeCapture={(event) => {
+              if ((event.target as HTMLElement).closest('[data-prism-wallpaper-gallery]') === null) markEdited('wallpaper')
+            }}
+              onClickCapture={(event) => {
+                if ((event.target as HTMLElement).closest('[data-prism-wallpaper-gallery]') === null
+                  && (event.target as HTMLElement).closest('button')) markEdited('wallpaper')
+              }}>
               <div className={css.wbTitle}>{t('wallpaperSectionTitle')}</div>
-              <WallpaperOpticsControls value={wallpaperOptics} locale={locale} onChange={patch => {
+              {openWallpaperHud && <button type="button" className={css.actionBtn} data-prism-wallpaper-hud-open="" onClick={() => {
+                void openWallpaperHud().then(() => close?.()).catch(() => setBetaWbStatus({ error: t('operationError') }))
+              }}>{t('wallpaperHudOpen')}</button>}
+              <WallpaperGallery
+                locale={locale as PrismLocaleCode}
+                library={wallpaperLibrary}
+                source={wallpaperOptics.source}
+                builtinId={wallpaperOptics.builtinId}
+                mediaPath={wallpaperPath}
+                activeRecentId={wallpaperActiveRecentId}
+                steamRoot={steamRoot}
+                undo={wallpaperUndo}
+                onSelectBuiltin={(id: WallpaperGalleryBuiltinId) => {
+                  setWallpaperOptics(previous => normalizeWallpaperOptics({ source: 'builtin', builtinId: id }, previous))
+                  mutateWallpaper('set-config', { source: 'builtin', builtinId: id, enabled: true, mediaPath: '' })
+                }}
+                onSelectRecent={(id) => { mutateWallpaper('select-recent', { id, autoEnable: true }) }}
+                onAuthorizeSteam={path => { mutateWallpaper('authorize-steam', { path }) }}
+                onSelectSteam={selection => { mutateWallpaper('select-steam', { ...selection, autoEnable: true }) }}
+                onToggleFavorite={(key) => { mutateWallpaper('toggle-favorite', { key }) }}
+                onRemoveRecent={(id) => {
+                  mutateWallpaper('remove-recent', { id }, undefined, result => {
+                    if (typeof result.undoToken === 'string') setWallpaperUndo({ token: result.undoToken, id, expiresAt: result.expiresAt ?? Date.now() + 19_000 })
+                  })
+                }}
+                onRestoreRecent={(token) => {
+                  mutateWallpaper('restore-recent', { undoToken: token }, undefined, result => {
+                    if (result.restored === true) setWallpaperUndo(undefined)
+                  })
+                }}
+              />
+              <WallpaperOpticsControls value={wallpaperOptics} locale={locale} renderReset={renderWallpaperReset}
+                visual={{ opacity: wallpaperOpacity, blurPx: wallpaperBlur, dimOverlay: wallpaperDim }} onApplyPreset={preset => {
+                const patch = wallpaperOpticalPresetPatch(preset)
+                if (!patch) return
+                setWallpaperOptics(previous => normalizeWallpaperOptics(patch, previous))
+                setWallpaperOpacity(patch.opacity); setWallpaperBlur(patch.blurPx); setWallpaperDim(patch.dimOverlay)
+                mutateWallpaper('set-config', patch)
+              }} onChange={patch => {
                 setWallpaperOptics(previous => normalizeWallpaperOptics(patch, previous))
                 mutateWallpaper('set-config', patch)
               }} />
@@ -3377,7 +3611,13 @@ export function PrismSettingsSection({
                   className={css.wbInput}
                   placeholder={t('wallpaperPathTitle')}
                   value={wallpaperPath}
-                  onChange={(e) => { editBetaField('wallpaper', 'mediaPath'); setWallpaperPath(e.target.value) }}
+                  onChange={(e) => {
+                    editBetaField('wallpaper', 'mediaPath'); setWallpaperPath(e.target.value)
+                    if (e.target.value.trim() && wallpaperOptics.source !== 'local') {
+                      editBetaField('wallpaper', 'source')
+                      setWallpaperOptics(previous => normalizeWallpaperOptics({ source: 'local' }, previous))
+                    }
+                  }}
                 />
                 <button
                   type="button"
@@ -3426,75 +3666,94 @@ export function PrismSettingsSection({
                     </button>
                   ))}
                 </div>
+                {renderWallpaperReset('pauseOnBlur', wallpaperPauseOnBlur, t('wallpaperPauseOnBlurTitle'))}
               </div>
               <div className={css.wbGrid}>
-                <label className={css.wbStatus}>
-                  {`${t('wallpaperOpacityTitle')}: ${wallpaperOpacity.toFixed(2)}`}
-                  <input
-                    type="range"
-                    min={0.05}
-                    max={0.85}
-                    step={0.05}
-                    value={wallpaperOpacity}
-                    onChange={(e) => {
-                      const next = Number(e.target.value)
-                      setWallpaperOpacity(next)
-                      mutateWallpaper('set-config', { opacity: next })
-                    }}
-                  />
-                </label>
-                <label className={css.wbStatus}>
-                  {`${t('wallpaperBlurTitle')}: ${wallpaperBlur}px`}
-                  <input
-                    type="range"
-                    min={0}
-                    max={24}
-                    step={1}
-                    value={wallpaperBlur}
-                    onChange={(e) => {
-                      const next = Number(e.target.value)
-                      setWallpaperBlur(next)
-                      mutateWallpaper('set-config', { blurPx: next })
-                    }}
-                  />
-                </label>
-                <label className={css.wbStatus}>
-                  {`${t('wallpaperDimTitle')}: ${wallpaperDim.toFixed(2)}`}
-                  <input
-                    type="range"
-                    min={0}
-                    max={0.85}
-                    step={0.05}
-                    value={wallpaperDim}
-                    onChange={(e) => {
-                      const next = Number(e.target.value)
-                      setWallpaperDim(next)
-                      mutateWallpaper('set-config', { dimOverlay: next })
-                    }}
-                  />
-                </label>
+                <div className={css.wallpaperResettableField}>
+                  <label className={css.wbStatus}>
+                    {`${t('wallpaperOpacityTitle')}: ${wallpaperOpacity.toFixed(2)}`}
+                    <input
+                      type="range"
+                      min={0.05}
+                      max={MAX_WALLPAPER_EXPOSURE}
+                      step={0.01}
+                      value={wallpaperOpacity}
+                      onChange={(e) => {
+                        const next = Number(e.target.value)
+                        setWallpaperOpacity(next)
+                        mutateWallpaper('set-config', { opacity: next })
+                      }}
+                    />
+                  </label>
+                  {renderWallpaperReset('opacity', wallpaperOpacity, t('wallpaperOpacityTitle'))}
+                </div>
+                <div className={css.wallpaperResettableField}>
+                  <label className={css.wbStatus}>
+                    {`${t('wallpaperBlurTitle')}: ${wallpaperBlur}px`}
+                    <input
+                      type="range"
+                      aria-label={t('wallpaperBlurTitle')}
+                      data-prism-wallpaper-blur=""
+                      min={0}
+                      max={24}
+                      step={1}
+                      value={wallpaperBlur}
+                      onChange={(e) => {
+                        const next = Number(e.target.value)
+                        setWallpaperBlur(next)
+                        mutateWallpaper('set-config', { blurPx: next })
+                      }}
+                    />
+                  </label>
+                  {renderWallpaperReset('blurPx', wallpaperBlur, t('wallpaperBlurTitle'))}
+                </div>
+                <div className={css.wallpaperResettableField}>
+                  <label className={css.wbStatus}>
+                    {`${t('wallpaperDimTitle')}: ${wallpaperDim.toFixed(2)}`}
+                    <input
+                      type="range"
+                      min={0}
+                      max={0.85}
+                      step={0.01}
+                      value={wallpaperDim}
+                      onChange={(e) => {
+                        const next = Number(e.target.value)
+                        setWallpaperDim(next)
+                        mutateWallpaper('set-config', { dimOverlay: next })
+                      }}
+                    />
+                  </label>
+                  {renderWallpaperReset('dimOverlay', wallpaperDim, t('wallpaperDimTitle'))}
+                </div>
                 <label className={css.wbStatus}>
                   {t('wallpaperConversationOverlay')}: {wallpaperConvOverlay === null ? t('wallpaperOverlayAuto') : `${Math.round(wallpaperConvOverlay * 100)}%`}
                   <input type="range" min={0} max={1} step={0.05} value={wallpaperConvOverlay ?? 0.52}
                     aria-label={t('wallpaperConversationOverlay')} data-prism-wallpaper-conv-overlay=""
                     onChange={event => { const value = Number(event.target.value); setWallpaperConvOverlay(value); mutateWallpaper('set-config', { convOverlay: value }) }} />
                   <button type="button" className={css.actionBtn} disabled={wallpaperConvOverlay === null}
-                    onClick={() => { setWallpaperConvOverlay(null); mutateWallpaper('set-config', { convOverlay: null }) }}>{t('wallpaperOverlayAuto')}</button>
+                    onClick={() => resetWallpaperField('convOverlay')}>{t('wallpaperOverlayAuto')}</button>
                 </label>
-                <select
-                  className={css.wbSelect}
-                  value={wallpaperFit}
-                  aria-label={t('wallpaperFitTitle')}
-                  onChange={(e) => {
-                    const next = e.target.value as 'cover' | 'contain'
-                    setWallpaperFit(next)
-                    mutateWallpaper('set-config', { fit: next })
-                  }}
-                >
-                  <option value="cover">{t('wallpaperFitCover')}</option>
-                  <option value="contain">{t('wallpaperFitContain')}</option>
-                </select>
+                <div className={css.wallpaperResettableField}>
+                  <select
+                    className={css.wbSelect}
+                    value={wallpaperFit}
+                    aria-label={t('wallpaperFitTitle')}
+                    onChange={(e) => {
+                      const next = e.target.value as 'cover' | 'contain'
+                      setWallpaperFit(next)
+                      mutateWallpaper('set-config', { fit: next })
+                    }}
+                  >
+                    <option value="cover">{t('wallpaperFitCover')}</option>
+                    <option value="contain">{t('wallpaperFitContain')}</option>
+                  </select>
+                  {renderWallpaperReset('fit', wallpaperFit, t('wallpaperFitTitle'))}
+                </div>
               </div>
+              <button type="button" className={css.actionBtn} disabled={!isWallpaperRecipeKey(wallpaperMediaKey)}
+                data-prism-wallpaper-reset-preset="" onClick={() => mutateWallpaper('reset-media-preset', { expectedMediaKey: wallpaperMediaKey })}>
+                {WALLPAPER_RESET_PRESET_LABEL[locale]}
+              </button>
               {betaWbStatus && (
                 <div className={css.wbStatus} role="status" data-prism-beta-status="">
                   {typeof betaWbStatus === 'string' ? betaWbStatus : (
@@ -3613,6 +3872,31 @@ export function PrismSettingsSection({
           </div>
         )}
       </div>
+      <dialog
+        ref={mascotTheaterDialogRef}
+        className={css.mascotTheaterDialog}
+        aria-labelledby="prism-mascot-theater-title"
+        onCancel={event => { event.preventDefault(); setMascotTheaterOpen(false) }}
+        onClose={() => { setMascotTheaterOpen(false) }}
+        onClick={event => { if (event.target === event.currentTarget) setMascotTheaterOpen(false) }}
+      >
+        <div className={css.mascotTheaterHeader}>
+          <h2 id="prism-mascot-theater-title" className={css.title}>{t('castingStageTitle')}</h2>
+          <button type="button" className={css.actionBtn} data-prism-mascot-theater-close="" onClick={() => { setMascotTheaterOpen(false) }}>
+            {t('mascotStageBack')}
+          </button>
+        </div>
+        {mascotTheaterLoadFailed && (
+          <div className={css.mascotTheaterError} role="alert">
+            <span>{t('operationError')}</span>
+            <button type="button" className={css.actionBtn} data-prism-mascot-theater-retry="" onClick={() => {
+              setMascotTheaterLoadFailed(false)
+              setMascotTheaterAttempt(value => value + 1)
+            }}>{t('mascotTavernOpen')}</button>
+          </div>
+        )}
+        <div ref={mascotTheaterHostRef} className={css.mascotTheaterHost} data-prism-mascot-theater-host="" />
+      </dialog>
     </div>
   )
 }

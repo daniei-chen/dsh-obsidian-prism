@@ -1280,7 +1280,7 @@ html[data-ag-cs-style] .ag-cs-mascot-stage {
   left: 0;
   right: 0;
   /* The upstream main canvas has a 3px transparent footer below its feet. */
-  bottom: calc(100% - 3px);
+  bottom: calc(100% - 3px + var(--ag-cs-mascot-roof-offset, 0px));
   height: 84px;
   z-index: 22;
   pointer-events: none;
@@ -1303,7 +1303,7 @@ html[data-ag-cs-style]:not([data-ag-prism-native]) [data-composer-variant="hero"
 
 @media (max-width: 600px) {
   html[data-ag-cs-style] [data-composer-variant="hero"] .ag-cs-mascot-stage {
-    bottom: calc(100% + 28px);
+    bottom: calc(100% + 28px + var(--ag-cs-mascot-roof-offset, 0px));
   }
 
   html[data-ag-cs-style] [data-composer-variant="hero"] .ag-v2-mascot-actor {
@@ -2243,6 +2243,12 @@ html[data-ag-cs-win-blur="1"] :is(.ces-star, .ces-energy-sheen) {
   display: flex;
   gap: 4px;
   flex-wrap: wrap;
+}
+
+.ces-set-label {
+  margin-bottom: 4px;
+  color: var(--dsw-alias-label-secondary, #C4C4CE);
+  font-size: 11px;
 }
 
 .ces-set-btn {

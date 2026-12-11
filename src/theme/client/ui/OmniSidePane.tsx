@@ -51,12 +51,55 @@ export interface OmniSidePaneProps {
   motionLevel?: PrismMotionLevel | undefined
 }
 
-function parseCsvRows(raw: string): string[][] {
-  return raw
-    .split(/\r?\n/)
-    .filter(line => line.length > 0)
-    .slice(0, 200)
-    .map(line => line.split(',').map(cell => cell.trim()))
+export interface OmniTable {
+  headers: string[]
+  rows: string[][]
+  delimiter?: string
+  malformedCount?: number
+}
+
+/** RFC4180 parser retained from beta.10; it preserves quoted commas/newlines. */
+export function parseDelimitedTable(raw = '', delimiterHint = ''): OmniTable {
+  const text = raw.replace(/^\uFEFF/, '')
+  if (!text.trim()) return { headers: [], rows: [], delimiter: delimiterHint || ',' }
+  const first = text.indexOf('\n'), sample = first >= 0 ? text.slice(0, first) : text.slice(0, 2048)
+  const delimiter = delimiterHint || ((sample.match(/\t/g)?.length ?? 0) > (sample.match(/,/g)?.length ?? 0) ? '\t' : ',')
+  const all: string[][] = []; let row: string[] = []; let field = ''; let quoted = false
+  for (let index = 0; index < text.length; index++) {
+    const char = text[index]
+    if (quoted) {
+      if (char === '"') {
+        if (text[index + 1] === '"') { field += '"'; index++ } else quoted = false
+      } else field += char
+    } else if (char === '"' && field.length === 0) quoted = true
+    else if (char === delimiter) { row.push(field); field = '' }
+    else if (char === '\r' || char === '\n') { if (char === '\r' && text[index + 1] === '\n') index++; row.push(field); all.push(row); row = []; field = '' }
+    else field += char
+  }
+  if (field.length || row.length) { row.push(field); all.push(row) }
+  while (all.at(-1)?.length === 1 && all.at(-1)?.[0] === '') all.pop()
+  const width = Math.max(0, ...all.map(item => item.length)), firstRow = all[0] ?? []
+  const headers = Array.from({ length: width }, (_, index) => firstRow[index]?.trim() || `Col ${index + 1}`)
+  return { headers, rows: all.slice(1, 201).map(item => headers.map((_, index) => item[index] ?? '')), delimiter }
+}
+
+/** JSONL/NDJSON table view with a stable union of fields and malformed rows retained. */
+export function parseJsonLinesTable(raw = ''): OmniTable {
+  const keys: string[] = [], seen = new Set<string>(), rows: Record<string, unknown>[] = []
+  let malformedCount = 0
+  for (const line of raw.replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean).slice(0, 200)) {
+    try {
+      const value: unknown = JSON.parse(line)
+      const item = value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : { value }
+      for (const key of Object.keys(item)) if (!seen.has(key)) { seen.add(key); keys.push(key) }
+      rows.push(item)
+    } catch { malformedCount++; if (!seen.has('_raw_invalid')) { seen.add('_raw_invalid'); keys.push('_raw_invalid') }; rows.push({ _raw_invalid: line.slice(0, 500) }) }
+  }
+  return { headers: keys, rows: rows.map(item => keys.map(key => { const value = item[key]; return value == null ? '' : typeof value === 'object' ? JSON.stringify(value) : String(value) })), malformedCount }
+}
+
+export function parseTable(raw: string, path: string): OmniTable {
+  return /\.(?:jsonl|ndjson)$/i.test(path) ? parseJsonLinesTable(raw) : parseDelimitedTable(raw, /\.(?:tsv|tab)$/i.test(path) ? '\t' : '')
 }
 
 function normalizePreviewKind(res: OmniMetaResponse): OmniPreviewKind {
@@ -197,10 +240,10 @@ export function OmniSidePane({ enabled, localeCode, motionLevel = 'ultra' }: Omn
     }
   }, [openDetail, enabled])
 
-  const csvRows = useMemo(() => {
-    if (!meta || normalizePreviewKind(meta) !== 'csv' || !meta.text) return []
-    return parseCsvRows(meta.text)
-  }, [meta])
+  const table = useMemo(() => {
+    if (!meta || normalizePreviewKind(meta) !== 'csv') return { headers: [], rows: [] }
+    return parseTable(meta.text ?? '', meta.resolvedPath ?? meta.path ?? openDetail?.target ?? '')
+  }, [meta, openDetail?.target])
 
   if (!enabled || !openDetail) return null
 
@@ -299,7 +342,7 @@ export function OmniSidePane({ enabled, localeCode, motionLevel = 'ultra' }: Omn
               <div className={css.tableWrap} data-testid="prism-omni-csv">
                 <table className={css.csvTable}>
                   <tbody>
-                    {csvRows.map((row, rIdx) => (
+                    {[table.headers, ...table.rows].map((row, rIdx) => (
                       <tr key={rIdx}>
                         {row.map((cell, cIdx) => (
                           rIdx === 0

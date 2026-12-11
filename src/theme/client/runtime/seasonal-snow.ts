@@ -1,10 +1,15 @@
 /** Harness lifecycle adapter for the original Google Antigravity seasonal canvas routines. */
 import { createOfficialSnowRenderer, resizeOfficialSeasonalCanvas, isOfficialSnowSeason,
   OFFICIAL_SNOW_DARK, OFFICIAL_SNOW_LIGHT, type OfficialSnowRenderer } from './antigravity-seasonal.js'
-import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
+import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription, type PrismObserveSize, type PrismObserveVisibility } from './dom-observation.ts'
 import { isTranscriptBodyChurn, mutationElement } from './mutation-scope.ts'
+import snowShed from './upstream-snow-shed.cjs'
 
 interface SeasonalConfig { enabled: boolean; reducedMotion: boolean; dark: boolean }
+
+// Portable timing from beta.10's holiday-snow-enhancer.js.
+const SNOW_IDLE_MS = 2500
+const SNOW_INTERACTION_MS = 1200
 
 /** The same original particle/ridge state follows the visible composer across native routes. */
 export class SeasonalSnowController {
@@ -15,45 +20,116 @@ export class SeasonalSnowController {
   private canvas: HTMLCanvasElement | undefined
   private context: CanvasRenderingContext2D | null = null
   private renderer: OfficialSnowRenderer | undefined
+  private shed: ReturnType<typeof snowShed.createSnowShed> | undefined
   private card: HTMLElement | undefined
   private observation: PrismDomSubscription | undefined
-  private resize: ResizeObserver | undefined
-  private intersection: IntersectionObserver | undefined
+  private resize: (() => void) | undefined
+  private visibility: (() => void) | undefined
   private intersecting = true
+  private windowBlurred = false
   private frame = 0
   private lastStep = 0
   private lastDraw = 0
+  private lastActivityAt = -Infinity
+  private lastInteractionAt = -Infinity
+  private needsPaint = true
   private width = 0
   private pixelRatio = 0
   private previousLength = 0
+  private composing = false
   private lastPuff = 0
   private midnight: ReturnType<typeof setTimeout> | undefined
-  private readonly sync = () => { this.syncCanvas() }
+  private readonly onVisibility = () => {
+    if (!this.doc?.hidden) this.lastActivityAt = this.now()
+    this.syncCanvas()
+  }
+  private readonly onWindowBlur = () => {
+    this.windowBlurred = true
+    this.stop()
+    this.shed?.clear()
+  }
+  private readonly onWindowFocus = () => {
+    this.windowBlurred = false
+    this.lastActivityAt = this.now()
+    this.syncCanvas()
+  }
   private readonly onWindowResize = () => {
     if (!this.resize) { this.width = 0; this.syncCanvas() }
-    else if (this.width > 0) this.updateWidth(this.width)
+    else if (this.width > 0) {
+      this.updateWidth(this.width)
+      this.syncPlayback()
+    }
+  }
+  private readonly onPointerMove = (event: PointerEvent) => {
+    if (event.clientY >= (this.doc?.defaultView?.innerHeight ?? 900) - 260) this.markInteraction()
+  }
+  private readonly markInteraction = () => {
+    if (!this.canvas?.isConnected || this.config.reducedMotion || this.doc?.hidden || !this.intersecting) return
+    this.lastActivityAt = this.lastInteractionAt = this.now()
+    this.start()
   }
   private readonly input = (event: Event) => {
     if (!this.card?.contains(event.target as Node)) return
-    this.syncTextLength()
+    this.syncTextLength(event)
+  }
+  private readonly onCompositionStart = (event: Event) => {
+    if (this.card?.contains(event.target as Node)) this.composing = true
+  }
+  private readonly onCompositionEnd = (event: Event) => {
+    if (!this.card?.contains(event.target as Node)) return
+    this.composing = false
+    this.syncTextLength(event)
   }
 
-  private syncTextLength(): void {
+  private syncTextLength(event?: Event): void {
+    if (this.composing || (event && this.isCompositionInput(event))) return
     const length = this.textLength()
-    if (length === this.previousLength) return
-    if (!this.config.reducedMotion && !this.doc?.hidden && this.intersecting) {
-      const now = this.doc?.defaultView?.performance.now() ?? 0
+    const changed = length !== this.previousLength
+    if (!changed && !event) return
+    if (!this.config.reducedMotion && !this.doc?.hidden && this.intersecting && !this.windowBlurred) {
+      const now = this.now()
+      const burst = length === 0 && this.previousLength >= 2
       // Original official typing/clear reactions, including the 90ms admission.
-      if (length === 0 && this.previousLength >= 2) this.renderer?.puff(22, .04)
-      else if (length > 0 && now - this.lastPuff > 90) { this.lastPuff = now; this.renderer?.puff(5, .74) }
+      if (burst) this.renderer?.puff(22, .04)
+      else if (changed && length > 0 && now - this.lastPuff > 90) { this.lastPuff = now; this.renderer?.puff(5, .74) }
+      this.markInteraction()
+      if (event && this.canvas && this.root && this.shed) {
+        this.shed.trigger(this.root, this.root, this.width, burst
+          ? { mode: 'burst' }
+          : { mode: 'type', caretRatio: this.caretRatio(event) })
+      }
     }
     this.previousLength = length
   }
 
+  private isCompositionInput(event: Event): boolean {
+    const input = event as InputEvent
+    return event.type === 'compositionupdate'
+      || (event.type === 'input' && (input.isComposing === true || input.inputType === 'insertCompositionText'))
+  }
+
+  private caretRatio(event: Event): number {
+    const target = event.target
+    if (target instanceof HTMLTextAreaElement && Number.isFinite(target.selectionStart)) {
+      return Math.max(.06, Math.min(.94, target.selectionStart / Math.max(1, target.value.length)))
+    }
+    const selection = this.doc?.getSelection()
+    if (selection?.focusNode && this.card?.contains(selection.focusNode) && Number.isFinite(selection.focusOffset)) {
+      return Math.max(.06, Math.min(.94, .08 + (selection.focusOffset % 44) / 44 * .8))
+    }
+    return Math.max(.06, Math.min(.94, .08 + (this.textLength() % 44) / 44 * .8))
+  }
+
   constructor(private readonly doc: Document | undefined, private readonly observeDom?: PrismDomSubscribe,
-    private readonly activeSession?: () => string | undefined) {}
+    private readonly activeSession?: () => string | undefined, private readonly observeSize?: PrismObserveSize,
+    private readonly observeVisibility?: PrismObserveVisibility,
+    private readonly isStreaming?: () => boolean) {}
 
   configure(config: SeasonalConfig): void {
+    if (this.config.reducedMotion !== config.reducedMotion || this.config.dark !== config.dark) {
+      this.needsPaint = true
+      this.lastActivityAt = this.now()
+    }
     this.config = config
     if (this.attached) this.syncCanvas()
   }
@@ -61,9 +137,16 @@ export class SeasonalSnowController {
   attach(): void {
     if (this.attached || this.destroyed || !this.doc) return
     this.attached = true
-    this.doc.addEventListener('visibilitychange', this.sync)
+    this.doc.addEventListener('visibilitychange', this.onVisibility)
     this.doc.addEventListener('input', this.input, true)
+    this.doc.addEventListener('compositionstart', this.onCompositionStart, true)
+    this.doc.addEventListener('compositionend', this.onCompositionEnd, true)
+    this.doc.addEventListener('keydown', this.markInteraction, { capture: true, passive: true })
+    this.doc.addEventListener('pointerdown', this.markInteraction, { capture: true, passive: true })
+    this.doc.addEventListener('pointermove', this.onPointerMove, { capture: true, passive: true })
     this.doc.defaultView?.addEventListener('resize', this.onWindowResize)
+    this.doc.defaultView?.addEventListener('blur', this.onWindowBlur)
+    this.doc.defaultView?.addEventListener('focus', this.onWindowFocus)
     this.syncCanvas()
   }
 
@@ -77,14 +160,23 @@ export class SeasonalSnowController {
     this.frame = this.lastStep = this.lastDraw = 0
   }
 
+  private now(): number { return this.doc?.defaultView?.performance.now() ?? 0 }
+
+  private canAnimate(now: number, puffs: boolean): boolean {
+    return !this.destroyed && this.canvas?.isConnected === true && !this.doc?.hidden && !this.windowBlurred && this.intersecting
+      && this.doc?.documentElement.getAttribute('data-ag-cs-win-blur') !== '1'
+      && !this.config.reducedMotion && (puffs || now - this.lastActivityAt < SNOW_IDLE_MS)
+  }
+
   private readonly tick = (now: number): void => {
     this.frame = 0
-    if (this.destroyed || !this.canvas?.isConnected || this.doc?.hidden || !this.intersecting || this.config.reducedMotion) {
+    const puffs = this.renderer?.hasActivePuffs() === true
+    if (!this.canAnimate(now, puffs)) {
       this.lastStep = this.lastDraw = 0
       return
     }
-    // Original official cadence: 30fps while falling; native RAF during puffs.
-    if (this.renderer?.hasActivePuffs() || this.lastDraw === 0 || now - this.lastDraw >= 33) {
+    const gap = this.isStreaming?.() ? 110 : now - this.lastInteractionAt <= SNOW_INTERACTION_MS ? 16 : 52
+    if (puffs || this.lastDraw === 0 || now - this.lastDraw >= gap - 3) {
       const elapsed = this.lastStep > 0 ? Math.min(.05, (now - this.lastStep) / 1000) : .016
       this.lastStep = this.lastDraw = now
       if (this.context) this.renderer?.stepAndDraw(this.context, now / 1000, elapsed, this.palette())
@@ -95,7 +187,7 @@ export class SeasonalSnowController {
   private palette() { return this.config.dark ? OFFICIAL_SNOW_DARK : OFFICIAL_SNOW_LIGHT }
 
   private start(): void {
-    if (this.frame || this.width <= 0 || this.config.reducedMotion || this.doc?.hidden || !this.intersecting || !this.context) return
+    if (this.frame || this.width <= 0 || !this.context || !this.canAnimate(this.now(), this.renderer?.hasActivePuffs() === true)) return
     this.lastStep = this.lastDraw = 0
     this.frame = this.doc!.defaultView!.requestAnimationFrame(this.tick)
   }
@@ -134,28 +226,43 @@ export class SeasonalSnowController {
       this.root.setAttribute('data-prism-seasonal-snow', ''); this.root.setAttribute('aria-hidden', 'true')
       this.canvas = doc.createElement('canvas'); this.root.append(this.canvas)
       this.renderer = createOfficialSnowRenderer()
+      const win = doc.defaultView
+      if (win) this.shed = snowShed.createSnowShed({
+        doc,
+        win,
+        isSuspended: () => this.destroyed || this.config.reducedMotion || Boolean(doc.hidden)
+          || !this.intersecting || this.windowBlurred || doc.documentElement.getAttribute('data-ag-cs-win-blur') === '1',
+        isLight: () => !this.config.dark,
+      })
     }
     if (this.card !== card || this.root.parentElement !== card) {
-      this.resize?.disconnect(); this.intersection?.disconnect()
+      this.shed?.clear()
+      this.composing = false
+      this.resize?.(); this.resize = undefined; this.visibility?.()
       this.card = card; card.append(this.root)
+      this.lastActivityAt = this.now()
       this.previousLength = this.textLength()
       this.intersecting = true
-      if (typeof ResizeObserver !== 'undefined') {
-        this.resize ??= new ResizeObserver(entries => {
-          const entry = entries.find(entry => entry.target === this.root)
-          if (!entry || this.destroyed || !this.root?.isConnected) return
-          this.updateWidth(entry.contentRect.width)
-          this.syncPlayback()
-        })
-        this.resize.observe(this.root)
-      } else this.width = 0
-      if (typeof IntersectionObserver !== 'undefined') {
-        this.intersection ??= new IntersectionObserver(entries => {
-          this.intersecting = entries.at(-1)?.isIntersecting ?? false
-          if (this.intersecting) this.start(); else this.stop()
-        }, { rootMargin: '120px' })
-        this.intersection.observe(card)
+      const receive = (entry: ResizeObserverEntry) => {
+        if (entry.target !== this.root || this.destroyed || !this.root?.isConnected) return
+        this.updateWidth(entry.contentRect.width)
+        this.syncPlayback()
       }
+      if (this.observeSize) this.resize = this.observeSize(this.root, receive)
+      else if (typeof ResizeObserver !== 'undefined') {
+        const observer = new ResizeObserver(entries => { for (const entry of entries) receive(entry) })
+        observer.observe(this.root)
+        this.resize = () => observer.disconnect()
+      } else this.width = 0
+      const watch = this.observeVisibility ?? createPrismDomObserver(doc).observeVisibility
+      this.visibility = watch?.(card, ({ visible }) => {
+        this.intersecting = visible
+        if (visible) {
+          this.lastActivityAt = this.now()
+          this.syncPlayback()
+        }
+        else { this.stop(); this.shed?.clear() }
+      }, { rootMargin: '120px' })
     }
     // ResizeObserver delivers the layout result after the browser's measure
     // phase. Never force a synchronous layout for streamed text or pet changes.
@@ -168,28 +275,37 @@ export class SeasonalSnowController {
     // Match the previous clientWidth geometry and avoid reallocating the canvas
     // for subpixel layout jitter while a menu or conversation route settles.
     width = Math.round(width)
-    if (width <= 0) { this.width = 0; this.stop(); return }
+    if (width <= 0) { this.width = 0; this.stop(); this.shed?.clear(); return }
     const pixelRatio = Math.min(2, this.doc?.defaultView?.devicePixelRatio || 1)
     if (width !== this.width || pixelRatio !== this.pixelRatio) {
       this.width = width
       this.pixelRatio = pixelRatio
       this.context = resizeOfficialSeasonalCanvas(this.canvas!, width + 32, 124)
       this.renderer!.resize(width + 32, 124, { x: 11, y: 96, w: width + 10 })
+      this.shed?.resize(width)
+      this.lastActivityAt = this.now()
+      this.needsPaint = true
     }
   }
 
   private syncPlayback(): void {
-    if (this.config.reducedMotion || this.doc?.hidden) this.stop()
-    if (this.context && !this.doc?.hidden && (this.config.reducedMotion || !this.frame)) {
+    if (this.config.reducedMotion || this.doc?.hidden || this.windowBlurred
+      || this.doc?.documentElement.getAttribute('data-ag-cs-win-blur') === '1') {
+      this.stop()
+      this.shed?.clear()
+    }
+    if (this.needsPaint && this.context && !this.doc?.hidden && this.intersecting) {
       this.renderer!.stepAndDraw(this.context, 0, 0, this.palette())
+      this.needsPaint = false
     }
     this.start()
   }
 
   private releaseCanvas(): void {
     this.stop(); this.observation?.unsubscribe(); this.observation = undefined
-    this.resize?.disconnect(); this.resize = undefined
-    this.intersection?.disconnect(); this.intersection = undefined
+    this.shed?.destroy(); this.shed = undefined
+    this.resize?.(); this.resize = undefined
+    this.visibility?.(); this.visibility = undefined
     this.root?.remove(); this.root = undefined
     this.canvas = undefined; this.context = null; this.renderer = undefined; this.card = undefined; this.width = this.pixelRatio = 0
   }
@@ -198,9 +314,16 @@ export class SeasonalSnowController {
     if (this.destroyed) return
     this.destroyed = true
     clearTimeout(this.midnight); this.midnight = undefined
-    this.doc?.removeEventListener('visibilitychange', this.sync)
+    this.doc?.removeEventListener('visibilitychange', this.onVisibility)
     this.doc?.removeEventListener('input', this.input, true)
+    this.doc?.removeEventListener('compositionstart', this.onCompositionStart, true)
+    this.doc?.removeEventListener('compositionend', this.onCompositionEnd, true)
+    this.doc?.removeEventListener('keydown', this.markInteraction, true)
+    this.doc?.removeEventListener('pointerdown', this.markInteraction, true)
+    this.doc?.removeEventListener('pointermove', this.onPointerMove, true)
     this.doc?.defaultView?.removeEventListener('resize', this.onWindowResize)
+    this.doc?.defaultView?.removeEventListener('blur', this.onWindowBlur)
+    this.doc?.defaultView?.removeEventListener('focus', this.onWindowFocus)
     this.releaseCanvas()
   }
 }

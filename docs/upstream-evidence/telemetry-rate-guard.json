@@ -1,0 +1,166 @@
+{
+  "date": "2026-12-11",
+  "upstream": {
+    "project": "ATtacK030130/antigrative-dashboard",
+    "version": "0.9.1",
+    "file": "vendor/pulse-dashboard/sidecars/panel/rate-quality.mjs",
+    "sha256": "4772c1456bbfa4f9eb3bebb143fec6e460594a1738500233e92cd5ecae095c7b"
+  },
+  "nativeTarget": "DeepSeek Harness 0.2.2-rc.5",
+  "sourceVersion": "dsh-obsidian-prism@0.0.12 post-release candidate",
+  "syntheticRateChecks": {
+    "unitCases": 21,
+    "browserChecks": [
+      "normal sustained native timing remains visible",
+      "short high-rate burst is marked unreliable while TTFT and token totals remain visible",
+      "a latest burst stays unavailable and does not fall back to the contaminated session aggregate"
+    ],
+    "differentialCoverage": [
+      "pinned beta.10 classifier parity for duration/TTFT/token boundaries and spread thresholds",
+      "provider/model-separated five-sample median/MAD and non-rejecting sustained outliers",
+      "tool-only short-window priority, retry-start turn/step correlation and malformed token scope",
+      "compact stream first-token timestamps, minimal event projections and no transcript/argument retention"
+    ],
+    "errors": []
+  },
+  "nativeUiAcceptance": {
+    "isolatedProfile": true,
+    "providerOrigin": "http://127.0.0.1:5192",
+    "modelPromptsSubmitted": 0,
+    "telemetryChecks": [
+      "the actual native chat publishes either settled assistant-node rate samples or the native session-stats aggregate without model submission",
+      "real Harness contextPressure capacity paints a nonempty ring and whale bottle; modelSelection supplies the recorded model",
+      "metric selection removes the actual speed chip without hiding cache or context; unavailable quota controls stay absent",
+      "TTFT opens the combined context panel, ordered performance before context, and restores the correct opener focus",
+      "all three preferences survive a real native-form save and page reload",
+      "reset restores upstream default chips and enabling the independent card immediately restores its actual speed panel",
+      "turning telemetry off removes its native reading and re-enabling reconnects the real chat samples",
+      "the compact bottle and reordered panel remain within the 390px viewport"
+    ],
+    "nativeRateSample": {
+      "samples": 1,
+      "source": "assistant-nodes",
+      "quality": null,
+      "reasons": null,
+      "speed": "21.8tok/s"
+    },
+    "queueRateChecks": [
+      "a high-rate localhost:5192 fixture reply is classified short-burst from real settled native timing without retaining transcript text"
+    ],
+    "browserAndSidebarChecks": [
+      "white native caption sampler and start page, with the near-white sidebar kept separate",
+      "search focus has no blue outer glow or duplicate rectangular inner outline",
+      "start-page search opens the actual native terminal",
+      "guide URL opens a working native browser with compact controls, rather than an Omni preview",
+      "ordinary transcript links follow both native default destinations without an empty URL pane",
+      "visited websites do not create recent history; native tools fit a 390px guide without horizontal overflow"
+    ],
+    "installedFiles": [
+      {
+        "file": "lib/client.adaptation-context.js",
+        "bytes": 87238,
+        "sha256": "ad4c16f37f00323bb31cc4cda04f7438d6f0272d552e8d70810f3ec8e3b13a41"
+      },
+      {
+        "file": "lib/client.adaptation-focus.js",
+        "bytes": 28156,
+        "sha256": "69caa71ebdd2d1a60ce0c28d72fffca61fcb02b298b4ed70181296f6f0aed10e"
+      },
+      {
+        "file": "lib/client.adaptation-performance.js",
+        "bytes": 61340,
+        "sha256": "126458abf49c1c020ff89f606959be405ac851b082c5b7121024f8bfac97c48d"
+      },
+      {
+        "file": "lib/client.adaptation-prompt.js",
+        "bytes": 90155,
+        "sha256": "6298c802ef80e8e9556c7c1c814c7a7c4a8750cb8151b39c77aaa4ec6b500648"
+      },
+      {
+        "file": "lib/client.adaptation.js",
+        "bytes": 8326,
+        "sha256": "20686913252ddb272bad6d89f87a00d8cda5ceb5e313437b0c0b9f65c5c4a644"
+      },
+      {
+        "file": "lib/client.context-menu.js",
+        "bytes": 286343,
+        "sha256": "eda9bfc799f4bd77b1b3a1bcdcc44bbc00c5a69e4cd4f5c34be0f045455814e9"
+      },
+      {
+        "file": "lib/client.inline-diff.js",
+        "bytes": 296917,
+        "sha256": "72cee2de6758db7002a24cc7cc63c1f9bec122c5d0cb3f39f84f93d11ecc07f6"
+      },
+      {
+        "file": "lib/client.js",
+        "bytes": 2986210,
+        "sha256": "e17ce72b26cca119f25017df97743871ce7e25b02728d11d72553ac5a1a18d8f"
+      },
+      {
+        "file": "lib/client.mascot-codex.js",
+        "bytes": 42994,
+        "sha256": "f650d1d874b5433452551e1a913b092dabe01667b9ea3ac1896702ae0b8a3161"
+      },
+      {
+        "file": "lib/client.mascot-stage.js",
+        "bytes": 30725,
+        "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+      },
+      {
+        "file": "lib/client.omni-pane.js",
+        "bytes": 301149,
+        "sha256": "9a24e6f368469c666489f739886d07476665a1a4c10af988bae432e28744632e"
+      },
+      {
+        "file": "lib/client.omni.js",
+        "bytes": 295954,
+        "sha256": "86f1b090c1080551fed50715ba64e2c6111f924893f8a1c3dc4f791a5e8691fd"
+      },
+      {
+        "file": "lib/client.periodic-2d.js",
+        "bytes": 357774,
+        "sha256": "399c425136d023fa235892474ffbe3aedcc371a9f726f43d4c6c26a4bd0364d6"
+      },
+      {
+        "file": "lib/client.periodic.js",
+        "bytes": 1777704,
+        "sha256": "a77ed1891783e89a0fe389df49e38db743164d5078cfab282026feeea279ecfb"
+      },
+      {
+        "file": "lib/client.suggester.js",
+        "bytes": 288364,
+        "sha256": "b0006af43e21ea15a2900c685f128e790ea5f80ad59cb9eaf3b7fbb4c2baa93f"
+      },
+      {
+        "file": "lib/client.thought.js",
+        "bytes": 299406,
+        "sha256": "618ce9bfa27bb60510569b00097fab0067b74fee74bde954f6e2d9305c22d6cb"
+      },
+      {
+        "file": "lib/client.wallpaper.js",
+        "bytes": 790467,
+        "sha256": "f7ba52d479d141168520ebfbd4134274b4900cc9e97992442337623fa5d58667"
+      },
+      {
+        "file": "lib/index.js",
+        "bytes": 420384,
+        "sha256": "780f3f88066e0923a7376d8b9b2720d58bda79a6dc918f49a3519a32b914eb38"
+      }
+    ],
+    "installedJavaScriptFiles": 18,
+    "installedBytesMatchBuild": true,
+    "errors": [],
+    "queueRateSample": {
+      "source": "assistant-nodes",
+      "samples": 2,
+      "quality": "unreliable",
+      "reasons": "short-burst"
+    }
+  },
+  "limits": [
+    "The native preference suite uses the existing isolated RC8 chat and submits no model prompt. The separate queue suite sends exactly two tool-free synthetic prompts to localhost:5192 and observes two settled event-window samples classified short-burst.",
+    "Only minimal settled message facts are projected: timestamps, token counts, provider/model identity and text/tool presence. Transcript text, reasoning text and tool arguments are not retained by the rate adapter.",
+    "The five-sample model-profile MAD baseline uses only samples still present in the public loaded event window. Older paged-out samples and per-attempt usage reconciliation cannot be reconstructed from this view; duplicate-scope remains inapplicable to the single settled event representation.",
+    "These checks establish the mapped classifier and installed UI on this Windows Harness build, not parity for every Pulse disk/history/worker/trajectory pipeline or all possible providers."
+  ]
+}

@@ -221,7 +221,7 @@ describe('Edge coverage: path-guard symlink & ThoughtProxy IPv6/SSRF/fallback/co
     const mtOk = new MachineTranslateClient({
       fetchImpl: async () => new Response(JSON.stringify([[['你好']]]), { status: 200 }),
     })
-    expect(await mtOk.diagnose()).toMatchObject({ ok: true, status: 200 })
+    expect(await mtOk.diagnose()).toMatchObject({ ok: true, target: 'gtx' })
 
     const d = makeTmp('prism-tp-edge-')
     const cfg = path.join(d, 'tp.json')

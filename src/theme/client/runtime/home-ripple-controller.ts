@@ -162,6 +162,7 @@ export class HomeRippleController {
     private readonly observeDom?: PrismDomSubscribe,
     private readonly getSessions?: () => ISessions | undefined,
     private readonly useNative = false,
+    private readonly rippleWorker?: ReturnType<typeof import('./upstream-ripple-worker.cjs')>,
   ) {}
 
   /** Attach DOM observers and mount if hero phase is visible. */
@@ -357,6 +358,7 @@ export class HomeRippleController {
       const ambient = root?.getAttribute('data-ag-cs-ambient')
       return root?.getAttribute('data-ag-cs-style') === '1'
         && root.getAttribute('data-ag-cs-motion') !== 'off'
+        && root.getAttribute('data-ag-cs-wallpaper') !== 'true'
         && ambient !== '0'
         && ambient !== '0.0'
     }
@@ -375,6 +377,7 @@ export class HomeRippleController {
     }
     return factory({
       rippleCore: upstreamRippleCoreModule,
+      rippleWorker: this.rippleWorker,
       isDestroyed: () => this.destroyed,
       isAllowed: () => {
         const next = config()
@@ -384,7 +387,7 @@ export class HomeRippleController {
         const next = config()
         return next.homeGlow && next.enabled && next.ambientMul > 0 && isNativePrismMotionEnabled()
       },
-      isConvAllowed: () => config().convRipple !== 'off',
+      isConvAllowed: () => config().convRipple !== 'off' && isNativePrismMotionEnabled(),
       getConvLevel: () => config().convRipple ?? 'off',
       isConvRunning,
       isDarkTheme: () => config().colorScheme === 'dark',

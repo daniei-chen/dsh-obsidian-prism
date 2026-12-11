@@ -1,0 +1,65 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* Native Harness adapter rules kept after the generated beta.10 stylesheet.
+ * The upstream plaque declares its desktop bottom anchor later than the
+ * legacy mobile rule; restore the native narrow layout without changing the
+ * upstream desktop geometry or taking ownership of Harness controls. */
+@media (max-width: 600px) {
+  html[data-ag-prism-native] #ag-prism-wp-plaque {
+    top: max(56px, env(safe-area-inset-top));
+    bottom: auto;
+  }
+}
+
+#ag-prism-wallpaper-root[data-prism-wallpaper-master] [data-prism-wallpaper-builtin] {
+  visibility: hidden;
+}
+
+#ag-prism-wallpaper-root .ag-prism-wp-stage {
+  transition: opacity .35s cubic-bezier(.22, 1, .36, 1), transform .26s cubic-bezier(.22, 1, .36, 1);
+}
+#ag-prism-wallpaper-root .ag-prism-wp-stage[data-prism-wallpaper-loading] {
+  opacity: 0;
+  transition: none;
+}
+html:is([data-ag-cs-motion="off"], [data-ag-cs-motion="subtle"], [data-ag-cs-perf-mode="performance"]) #ag-prism-wallpaper-root .ag-prism-wp-stage {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-ag-cs-ignore-rm="1"]) #ag-prism-wallpaper-root .ag-prism-wp-stage {
+    transition: none;
+  }
+}
+
+html[data-ag-prism-native][data-ag-prism-wp-split="1"] #ag-prism-wallpaper-root {
+  --ag-prism-wp-split-x: var(--prism-wp-comparison-x, 50%) !important;
+}
+html[data-ag-prism-native][data-ag-prism-wp-split="1"] #ag-prism-wallpaper-root .ag-prism-wp-raw-mirror {
+  z-index: 2;
+  object-fit: var(--ag-wp-fit, cover);
+  clip-path: inset(0 calc(100% - var(--ag-prism-wp-split-x)) 0 var(--prism-wp-comparison-start, 0%));
+}
+html[data-ag-prism-native][data-ag-prism-wp-split="1"] #ag-prism-wallpaper-root .ag-prism-wp-dim {
+  /* The opaque mirror covers the effect inside the pane. Keep the original
+   * background on both sides of that pane, including behind the sidebar. */
+  clip-path: none !important;
+}
+html[data-ag-prism-native][data-ag-prism-wp-split="1"] #ag-prism-wp-fg-canvas {
+  visibility: hidden;
+}
+html[data-ag-prism-native]:is([data-prism-wallpaper-peek], [data-ag-prism-wp-split="1"]) #ag-prism-wallpaper-root .ag-prism-wp-stage {
+  transform: none !important;
+  transition: none;
+}
+html[data-ag-prism-native][data-prism-wallpaper-peek] #ag-prism-wallpaper-root:not([data-prism-wallpaper-master]) .ag-prism-wp-webgl {
+  visibility: hidden;
+}
+html[data-ag-prism-native][data-prism-wallpaper-peek] #ag-prism-wallpaper-root[data-prism-wallpaper-master] .ag-prism-wp-webgl {
+  opacity: 1 !important;
+}
+html[data-ag-prism-native] #ag-prism-wp-split-curtain .ag-prism-wp-blade-knob {
+  margin-top: -15px;
+}
+html[data-ag-prism-native] #ag-prism-wp-split-curtain .ag-prism-wp-blade-knob:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}

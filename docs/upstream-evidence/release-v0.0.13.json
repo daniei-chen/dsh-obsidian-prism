@@ -1,0 +1,114 @@
+{
+  "date": "2026-12-11",
+  "version": "v0.0.13",
+  "target": "DeepSeek Harness 0.2.2-rc.5",
+  "archive": {
+    "name": "dsh-obsidian-prism-0.0.13.tgz",
+    "bytes": 2317359,
+    "sha256": "f0f07c2bb3c714213f470418c997a4cd74d71e7121c491694cdbc0be7b5c2133",
+    "files": 30,
+    "deferredChunks": 16
+  },
+  "sourceChecks": {
+    "tests": 1440,
+    "files": 144,
+    "pinnedFixture": true
+  },
+  "javaScript": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "sha256": "ad4c16f37f00323bb31cc4cda04f7438d6f0272d552e8d70810f3ec8e3b13a41"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "sha256": "69caa71ebdd2d1a60ce0c28d72fffca61fcb02b298b4ed70181296f6f0aed10e"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "sha256": "126458abf49c1c020ff89f606959be405ac851b082c5b7121024f8bfac97c48d"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "sha256": "6298c802ef80e8e9556c7c1c814c7a7c4a8750cb8151b39c77aaa4ec6b500648"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "sha256": "20686913252ddb272bad6d89f87a00d8cda5ceb5e313437b0c0b9f65c5c4a644"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "sha256": "eda9bfc799f4bd77b1b3a1bcdcc44bbc00c5a69e4cd4f5c34be0f045455814e9"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "sha256": "72cee2de6758db7002a24cc7cc63c1f9bec122c5d0cb3f39f84f93d11ecc07f6"
+    },
+    {
+      "file": "lib/client.js",
+      "sha256": "8fe718d815e4b0a4ee1025bbc02a0273df6d0d1c680abb1412d969c2a621f68d"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "sha256": "f650d1d874b5433452551e1a913b092dabe01667b9ea3ac1896702ae0b8a3161"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "sha256": "9a24e6f368469c666489f739886d07476665a1a4c10af988bae432e28744632e"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "sha256": "86f1b090c1080551fed50715ba64e2c6111f924893f8a1c3dc4f791a5e8691fd"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "sha256": "399c425136d023fa235892474ffbe3aedcc371a9f726f43d4c6c26a4bd0364d6"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "sha256": "a77ed1891783e89a0fe389df49e38db743164d5078cfab282026feeea279ecfb"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "sha256": "b0006af43e21ea15a2900c685f128e790ea5f80ad59cb9eaf3b7fbb4c2baa93f"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "sha256": "618ce9bfa27bb60510569b00097fab0067b74fee74bde954f6e2d9305c22d6cb"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "sha256": "f7ba52d479d141168520ebfbd4134274b4900cc9e97992442337623fa5d58667"
+    },
+    {
+      "file": "lib/index.js",
+      "sha256": "780f3f88066e0923a7376d8b9b2720d58bda79a6dc918f49a3519a32b914eb38"
+    }
+  ],
+  "behavior": {
+    "priorCandidate": "0.0.12 post-release source candidate",
+    "windowsChecks": 80,
+    "archiveComparison": "Seventeen JavaScript files are identical. The main client differs only in its compiled release version."
+  },
+  "installation": [
+    {
+      "phase": "native-add-plugin",
+      "checks": [
+        "Native Add Plugin installs the complete archive without manual extraction",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    },
+    {
+      "phase": "cold-restart",
+      "checks": [
+        "Cold restart activates the package with no stale path or locale diagnostic",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    }
+  ]
+}

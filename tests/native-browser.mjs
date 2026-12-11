@@ -21,6 +21,7 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
 const target = `http://127.0.0.1:${server.address().port}/docs`
 const browser = await chromium.launch({ headless: true })
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+await page.route('**/api/session/prompt', route => route.abort())
 const errors = [], checks = [], evidence = {}
 page.on('pageerror', error => errors.push(error.message))
 page.on('console', message => { if (message.type() === 'error') errors.push(message.text()) })
@@ -38,6 +39,7 @@ async function preference(value) {
     assert.equal(response.status(), 200)
     await response.finished()
   }
+  await row.getByRole('button').filter({ hasText: value }).waitFor()
   await page.getByRole('dialog', { name: '设置', exact: true }).getByRole('button', { name: '关闭', exact: true }).click()
 }
 async function addWebsite() {

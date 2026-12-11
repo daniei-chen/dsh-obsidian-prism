@@ -24,6 +24,7 @@ import { Readable } from 'node:stream'
 import tls from 'node:tls'
 import { redactSecrets, validateImportedConfigJson } from '../shared/schema.ts'
 import { atomicWriteFileExclusiveSync } from './path-guard.ts'
+import { createSseDeltaScanner, type SseDeltaScanner } from './thought-upstream/sse-delta-scanner.mjs'
 
 /** Sensitive/non-HTTP TCP ports blocked on outbound AI endpoint connections. */
 export const BLOCKED_AI_PORTS = new Set([
@@ -40,6 +41,35 @@ export const MAX_SINGLE_THOUGHT_CHARS = 48_000
 export const MAX_TOTAL_THOUGHT_CHARS = 96_000
 /** Maximum concurrent outbound translation requests permitted in flight. */
 export const MAX_CONCURRENCY = 3
+
+export const GTX_TARGET_LANG_MAP = Object.freeze({ 'zh-CN': 'zh-CN', 'zh-TW': 'zh-TW', en: 'en', ja: 'ja', ko: 'ko', es: 'es', fr: 'fr', de: 'de', tr: 'tr' })
+export const BING_TARGET_LANG_MAP = Object.freeze({ 'zh-CN': 'zh-Hans', 'zh-TW': 'zh-Hant', en: 'en', ja: 'ja', ko: 'ko', es: 'es', fr: 'fr', de: 'de', tr: 'tr' })
+
+/** beta.10 free translation deadlines and per-route cooldowns (clock injectable in tests). */
+const MACHINE_TRANSLATE_REQUEST_TIMEOUT_MS = 9_000
+const MACHINE_TRANSLATE_MAX_RESPONSE_BYTES = 4 * 1024 * 1024
+const MACHINE_TRANSLATE_RATE_LIMIT_COOLDOWN_MS = 60_000
+const MACHINE_TRANSLATE_FORBIDDEN_COOLDOWN_MS = 60_000
+const MACHINE_TRANSLATE_ERROR_COOLDOWN_MS = 20_000
+const BING_MAX_REQUEST_CHARS = 900
+
+function normalizeMachineLanguage(raw: string): keyof typeof GTX_TARGET_LANG_MAP {
+  const value = raw.trim().toLowerCase().replaceAll('_', '-')
+  if (value === '' || value === 'auto' || value === 'yue' || value.startsWith('yue-') || value === 'zh-yue' || value.includes('cantonese')) return 'zh-CN'
+  if (/^zh-(?:tw|hk|mo|hant)|^(?:tw|hant)$/.test(value)) return 'zh-TW'
+  if (/^zh(?:\b|-)/.test(value)) return 'zh-CN'
+  if (/^en(?:\b|-)|^english$/.test(value)) return 'en'
+  if (/^(?:ja|jp)(?:\b|-)|^japanese$/.test(value)) return 'ja'
+  if (/^(?:ko|kr)(?:\b|-)|^korean$/.test(value)) return 'ko'
+  if (/^es(?:\b|-)|^spanish$/.test(value)) return 'es'
+  if (/^fr(?:\b|-)|^french$/.test(value)) return 'fr'
+  if (/^de(?:\b|-)|^german$/.test(value)) return 'de'
+  if (/^tr(?:\b|-)|^turkish$|^türkçe$/.test(value)) return 'tr'
+  return 'zh-CN'
+}
+
+export function mapGtxTargetLang(raw: string): string { return GTX_TARGET_LANG_MAP[normalizeMachineLanguage(raw)] }
+export function mapBingTargetLang(raw: string): string { return BING_TARGET_LANG_MAP[normalizeMachineLanguage(raw)] }
 
 /**
  * Parse strict dotted-quad IPv4 octets `[a, b, c, d]`, or `null` if invalid.
@@ -836,74 +866,386 @@ export async function fetchViaProxy(
   })
 }
 
-/** Dual-route free Machine Translate client (Google GTX + Bing) restricted to `ALLOWED_MT_HOSTS`. */
+type MachineTranslateEngine = 'google' | 'bing'
+type MachineTranslateRoute = { id: `${MachineTranslateEngine}:direct`; engine: MachineTranslateEngine }
+
+interface MachineTranslateRouteFailure extends Error {
+  status?: number
+  routeId?: string
+  reason?: string
+}
+
+interface BingToken {
+  ig: string
+  iid: string
+  key: string
+  token: string
+  count: number
+  expiresAt: number
+}
+
+const MACHINE_TRANSLATE_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0'
+const BING_TRANSLATOR_PAGE = 'https://www.bing.com/translator'
+const BING_TRANSLATE_ENDPOINT = 'https://www.bing.com/ttranslatev3'
+
+function machineRouteError(routeId: string, status: number, detail = ''): MachineTranslateRouteFailure {
+  const reason = status === 429 ? 'rate_limited' : status === 403 ? 'forbidden' : 'http_error'
+  const error = new Error(detail === '' ? `${routeId} HTTP ${String(status)}` : `${routeId} HTTP ${String(status)}: ${detail}`) as MachineTranslateRouteFailure
+  error.status = status
+  error.routeId = routeId
+  error.reason = reason
+  return error
+}
+
+function machineRouteStatus(error: unknown): number {
+  return error !== null && typeof error === 'object' && typeof (error as { status?: unknown }).status === 'number'
+    ? Number((error as { status: number }).status) : 0
+}
+
+function machineRouteReason(error: unknown): string {
+  return error !== null && typeof error === 'object' && typeof (error as { reason?: unknown }).reason === 'string'
+    ? String((error as { reason: string }).reason) : ''
+}
+
+function parseBingTokenPage(html: string, now: number): BingToken | null {
+  const ig = html.match(/IG\s*:\s*"([^"]+)"/)?.[1]
+  const iid = html.match(/data-iid="([^"]+)"/)?.[1] ?? 'translator.5023'
+  const helper = html.match(/params_AbusePreventionHelper\s*=\s*\[(\d+)\s*,\s*"([^"]+)"\s*,\s*(\d+)\]/)
+  if (ig === undefined || helper?.[1] === undefined || helper[2] === undefined) return null
+  const ttl = Math.max(30_000, Math.min(Number(helper[3]) || 3_600_000, 3_600_000))
+  return { ig, iid, key: helper[1], token: helper[2], count: 0, expiresAt: now + Math.max(5_000, ttl - 60_000) }
+}
+
+function splitBingLongText(text: string, maxChars: number): string[] {
+  if (text.length <= maxChars) return [text]
+  const parts: string[] = []
+  for (let start = 0; start < text.length;) {
+    let end = Math.min(text.length, start + maxChars)
+    if (end < text.length) {
+      const cut = start + Math.floor(maxChars * 0.6)
+      const newline = text.lastIndexOf('\n', end - 1)
+      const space = text.lastIndexOf(' ', end - 1)
+      end = newline >= cut ? newline + 1 : space >= cut ? space + 1 : end
+      const high = text.charCodeAt(end - 1)
+      const low = text.charCodeAt(end)
+      if (high >= 0xd800 && high <= 0xdbff && low >= 0xdc00 && low <= 0xdfff) {
+        // Match beta.10: a surrogate pair may use its own segment when maxChars is one.
+        end += end === start + 1 ? 1 : -1
+      }
+    }
+    parts.push(text.slice(start, end))
+    start = end
+  }
+  return parts
+}
+
+interface BingRequestGroup { items: string[]; seps: string[]; trailingSep: string }
+
+/** beta.10 buildBingRequestGroups(text, 900, 1), retaining paragraph separators verbatim. */
+function buildBingRequestGroups(text: string, maxChars = BING_MAX_REQUEST_CHARS, maxItems = 1): BingRequestGroup[] {
+  if (text === '') return []
+  if (text.length <= maxChars) return [{ items: [text], seps: [], trailingSep: '' }]
+  const tokens = text.split(/(\n{2,})/)
+  const pieces: string[] = []
+  const separators: string[] = []
+  for (let index = 0; index < tokens.length; index += 2) {
+    const subs = splitBingLongText(tokens[index] ?? '', maxChars)
+    for (let subIndex = 0; subIndex < subs.length; subIndex += 1) {
+      pieces.push(subs[subIndex] ?? '')
+      if (subIndex < subs.length - 1) separators.push('')
+      else if (index + 1 < tokens.length) separators.push(tokens[index + 1] ?? '')
+    }
+  }
+  const groups: BingRequestGroup[] = []
+  let items: string[] = []
+  let seps: string[] = []
+  let chars = 0
+  for (let index = 0; index < pieces.length; index += 1) {
+    const piece = pieces[index] ?? ''
+    if (items.length > 0 && (items.length >= maxItems || chars + piece.length > maxChars)) {
+      groups.push({ items, seps, trailingSep: separators[index - 1] ?? '' })
+      items = []
+      seps = []
+      chars = 0
+    } else if (items.length > 0) {
+      seps.push(separators[index - 1] ?? '')
+    }
+    items.push(piece)
+    chars += piece.length
+  }
+  if (items.length > 0) groups.push({ items, seps, trailingSep: '' })
+  return groups
+}
+
+/**
+ * Dual-route free Machine Translate client (Google GTX + Bing) restricted to
+ * `ALLOWED_MT_HOSTS`. Ported to TypeScript from Obsidian Prism 1.0.9-beta.10,
+ * commit 6a8919dd41ee5db907692d79cbf7094f18787456:
+ * `vendor/thought-translator/machine-translate-client.mjs`.
+ * Retains the language maps, Bing token/TTL/one-refresh handshake, 900-unit
+ * request groups, ordered fallback and per-route cooldown algorithm. Both
+ * routes use the adapter's existing selected transport; the upstream proxy
+ * planner/OS proxy discovery are outside this port. The service retains its
+ * own admission limit. Deadlines cover bounded body reads, and shared token
+ * reads use independent cancellation subscriptions for native request owners.
+ */
 export class MachineTranslateClient {
   private readonly fetchImpl: FetchLike
+  private readonly now: () => number
+  private readonly requestTimeoutMs: number
+  private readonly rateLimitCooldownMs: number
+  private readonly forbiddenCooldownMs: number
+  private readonly errorCooldownMs: number
+  private readonly routeCooldowns = new Map<string, { until: number; status: number; reason: string; error: string }>()
+  private bingToken: BingToken | null = null
+  private bingTokenInflight: { task: Promise<BingToken>; controller: AbortController; users: number } | null = null
 
-  constructor(options?: { fetchImpl?: FetchLike }) {
+  constructor(options?: {
+    fetchImpl?: FetchLike
+    now?: () => number
+    requestTimeoutMs?: number
+    rateLimitCooldownMs?: number
+    forbiddenCooldownMs?: number
+    errorCooldownMs?: number
+  }) {
     /* v8 ignore next -- global fetch fallback */
     this.fetchImpl = options?.fetchImpl ?? ((input, init) => fetch(input, init))
+    this.now = options?.now ?? Date.now
+    this.requestTimeoutMs = Math.max(100, options?.requestTimeoutMs ?? MACHINE_TRANSLATE_REQUEST_TIMEOUT_MS)
+    this.rateLimitCooldownMs = Math.max(0, options?.rateLimitCooldownMs ?? MACHINE_TRANSLATE_RATE_LIMIT_COOLDOWN_MS)
+    this.forbiddenCooldownMs = Math.max(0, options?.forbiddenCooldownMs ?? MACHINE_TRANSLATE_FORBIDDEN_COOLDOWN_MS)
+    this.errorCooldownMs = Math.max(0, options?.errorCooldownMs ?? MACHINE_TRANSLATE_ERROR_COOLDOWN_MS)
   }
 
-  /**
-   * Translate text via allowlisted Google GTX machine translation endpoint.
-   * @param text - Source text to translate.
-   * @param targetLang - Target language code (default `'zh-CN'`).
-   * @param signal - Cancellation signal owned by this translation operation.
-   * @returns Translated text and active route identifier.
-   */
+  clearCooldowns(): void { this.routeCooldowns.clear() }
+
+  getRouteCooldowns(): Record<string, { until: number; status: number; reason: string; error: string; remainingMs: number }> {
+    const now = this.now()
+    const result: Record<string, { until: number; status: number; reason: string; error: string; remainingMs: number }> = {}
+    for (const [id, entry] of this.routeCooldowns) {
+      if (entry.until <= now) { this.routeCooldowns.delete(id); continue }
+      result[id] = { ...entry, remainingMs: entry.until - now }
+    }
+    return result
+  }
+
+  private isRouteCoolingDown(id: string): boolean {
+    const entry = this.routeCooldowns.get(id)
+    if (entry === undefined) return false
+    if (entry.until <= this.now()) { this.routeCooldowns.delete(id); return false }
+    return true
+  }
+
+  private recordRouteFailure(id: string, error: unknown): void {
+    const status = machineRouteStatus(error)
+    const reason = machineRouteReason(error) || (status === 429 ? 'rate_limited' : status === 403 ? 'forbidden' : 'error')
+    const ttl = reason === 'rate_limited' ? this.rateLimitCooldownMs : reason === 'forbidden' ? this.forbiddenCooldownMs : this.errorCooldownMs
+    if (ttl <= 0) return
+    const message = error instanceof Error ? error.message : String(error)
+    this.routeCooldowns.set(id, { until: this.now() + ttl, status, reason, error: redactSecrets(message).slice(0, 160) })
+  }
+
+  private makeAbortSignal(external?: AbortSignal): { signal: AbortSignal; cleanup: () => void; timedOut: () => boolean } {
+    const controller = new AbortController()
+    let timedOut = false
+    const timer = setTimeout(() => {
+      timedOut = true
+      controller.abort(new DOMException('Request timeout', 'TimeoutError'))
+    }, this.requestTimeoutMs)
+    timer.unref?.()
+    const onAbort = (): void => controller.abort(external?.reason ?? new DOMException('Translation aborted', 'AbortError'))
+    if (external?.aborted) onAbort()
+    else external?.addEventListener('abort', onAbort, { once: true })
+    return {
+      signal: controller.signal,
+      cleanup: () => { clearTimeout(timer); external?.removeEventListener('abort', onAbort) },
+      timedOut: () => timedOut,
+    }
+  }
+
+  private async requestText(route: MachineTranslateRoute, url: string, init: RequestInit, external?: AbortSignal): Promise<{ ok: boolean; status: number; text: string }> {
+    const safeUrl = assertAllowedMtUrl(url)
+    const abort = this.makeAbortSignal(external)
+    try {
+      const response = await fetchNoRedirect(this.fetchImpl, safeUrl, { ...init, signal: abort.signal })
+      // Keep the deadline alive until the bounded reader finishes. Receiving
+      // headers alone must not leave a stalled Google/Bing body unbounded.
+      let text = ''
+      if (response.ok) text = await readResponseTextBounded(response, MACHINE_TRANSLATE_MAX_RESPONSE_BYTES, abort.signal)
+      else void response.body?.cancel().catch(() => { /* Only the HTTP status is needed. */ })
+      abort.signal.throwIfAborted()
+      return { ok: response.ok, status: response.status, text }
+    } catch (error) {
+      if (external?.aborted) throw new DOMException('Translation aborted', 'AbortError')
+      if (abort.timedOut()) {
+        const timeout = new Error(`${route.id} request timed out`) as MachineTranslateRouteFailure
+        timeout.name = 'TimeoutError'; timeout.routeId = route.id; timeout.reason = 'timeout'
+        throw timeout
+      }
+      throw error
+    } finally {
+      abort.cleanup()
+    }
+  }
+
+  private async getBingToken(route: MachineTranslateRoute, signal?: AbortSignal, force = false): Promise<BingToken> {
+    signal?.throwIfAborted()
+    if (!force && this.bingToken !== null && this.now() < this.bingToken.expiresAt) return this.bingToken
+    let flight = this.bingTokenInflight
+    if (flight === null || flight.controller.signal.aborted) {
+      const controller = new AbortController()
+      const task = (async () => {
+        const response = await this.requestText(route, BING_TRANSLATOR_PAGE, { method: 'GET', headers: { 'User-Agent': MACHINE_TRANSLATE_UA } }, controller.signal)
+        if (!response.ok) throw machineRouteError(route.id, response.status, 'Bing auth failed')
+        const parsed = parseBingTokenPage(response.text, this.now())
+        if (parsed === null) throw new Error(`${route.id} invalid Bing auth token`)
+        controller.signal.throwIfAborted()
+        this.bingToken = parsed
+        return parsed
+      })()
+      flight = { task, controller, users: 0 }
+      this.bingTokenInflight = flight
+      const owned = flight
+      const release = (): void => { if (this.bingTokenInflight === owned) this.bingTokenInflight = null }
+      void task.then(release, release)
+    }
+    // Coalesce the auth page without giving its first caller ownership of all
+    // subscribers. Only the last departing caller cancels the shared transport.
+    const owned = flight
+    return await new Promise<BingToken>((resolve, reject) => {
+      owned.users += 1
+      let settled = false
+      const finish = (result: () => void): void => {
+        if (settled) return
+        settled = true
+        signal?.removeEventListener('abort', onAbort)
+        owned.users -= 1
+        result()
+      }
+      const onAbort = (): void => {
+        finish(() => reject(new DOMException('Translation aborted', 'AbortError')))
+        if (owned.users === 0) owned.controller.abort()
+      }
+      signal?.addEventListener('abort', onAbort, { once: true })
+      void owned.task.then(token => finish(() => resolve(token)), error => finish(() => reject(error)))
+      if (signal?.aborted) onAbort()
+    })
+  }
+
+  private async postBing(text: string, targetLang: string, route: MachineTranslateRoute, signal?: AbortSignal): Promise<unknown[]> {
+    for (let retry = false; ; retry = true) {
+      const token = await this.getBingToken(route, signal, retry)
+      token.count += 1
+      const url = `${BING_TRANSLATE_ENDPOINT}?isVertical=1&IG=${encodeURIComponent(token.ig)}&IID=${encodeURIComponent(`${token.iid}.${token.count}`)}`
+      const body = new URLSearchParams({ fromLang: 'auto-detect', text, to: mapBingTargetLang(targetLang), token: token.token, key: token.key }).toString()
+      const response = await this.requestText(route, url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json', Referer: BING_TRANSLATOR_PAGE, 'User-Agent': MACHINE_TRANSLATE_UA },
+        body,
+      }, signal)
+      if ((response.status === 401 || response.status === 403) && !retry) {
+        this.bingToken = null
+        continue
+      }
+      if (!response.ok) throw machineRouteError(route.id, response.status)
+      const parsed = JSON.parse(response.text) as unknown
+      if (!Array.isArray(parsed)) {
+        const data = parsed !== null && typeof parsed === 'object' ? parsed as { statusCode?: unknown; showCaptcha?: unknown } : null
+        const status = Number(data?.statusCode) || 502
+        if ((status === 205 || status === 401 || status === 403) && !retry) { this.bingToken = null; continue }
+        if (data?.showCaptcha || status === 429) throw machineRouteError(route.id, 429, 'Bing rate-limited')
+        throw machineRouteError(route.id, status, 'unexpected Bing response shape')
+      }
+      return parsed
+    }
+  }
+
+  private async translateGoogle(text: string, targetLang: string, route: MachineTranslateRoute, signal?: AbortSignal): Promise<string> {
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(mapGtxTargetLang(targetLang))}&dt=t&q=${encodeURIComponent(text)}`
+    const response = await this.requestText(route, url, { method: 'GET', headers: { 'User-Agent': MACHINE_TRANSLATE_UA } }, signal)
+    if (!response.ok) throw machineRouteError(route.id, response.status)
+    const json = JSON.parse(response.text) as unknown
+    if (!Array.isArray(json) || !Array.isArray(json[0])) throw new Error('Unexpected GTX response payload')
+    const textOut = (json[0] as unknown[]).flatMap(segment => Array.isArray(segment) && typeof segment[0] === 'string' ? [segment[0]] : []).join('')
+    if (!textOut.trim()) throw machineRouteError(route.id, 502, 'empty Google translation')
+    return textOut
+  }
+
+  private async translateBing(text: string, targetLang: string, route: MachineTranslateRoute, signal?: AbortSignal): Promise<string> {
+    const parts: string[] = []
+    for (const group of buildBingRequestGroups(text)) {
+      for (let index = 0; index < group.items.length; index += 1) {
+        let piece = group.items[index] ?? ''
+        if (piece.trim() !== '') {
+          signal?.throwIfAborted()
+          const response = await this.postBing(piece, targetLang, route, signal)
+          const translated = response[0]
+          const value = translated !== null && typeof translated === 'object'
+            ? (translated as { translations?: Array<{ text?: unknown }> }).translations?.[0]?.text : undefined
+          if (typeof value !== 'string' || !value.trim()) throw machineRouteError(route.id, 502, 'empty Bing translation')
+          piece = value
+        }
+        parts.push(piece)
+        if (index < group.seps.length) parts.push(group.seps[index] ?? '')
+      }
+      parts.push(group.trailingSep)
+    }
+    return parts.join('')
+  }
+
+  private aggregateRouteError(errors: Array<{ routeId: string; status: number; reason: string; error: string }>): MachineTranslateRouteFailure {
+    const summary = errors.map(item => `${item.routeId}:${item.status > 0 ? `HTTP ${String(item.status)}` : item.reason}`).join(', ')
+    const rateLimited = errors.some(item => item.status === 429 || item.reason === 'rate_limited')
+    const result = new Error(rateLimited ? `Machine translate rate-limited (HTTP 429): ${summary}` : `Machine translate failed: ${summary || 'no available route'}`) as MachineTranslateRouteFailure
+    result.status = rateLimited ? 429 : errors.at(-1)?.status ?? 0
+    result.reason = rateLimited ? 'rate_limited' : errors.at(-1)?.reason ?? 'error'
+    return result
+  }
+
+  private routes(): MachineTranslateRoute[] { return [{ id: 'google:direct', engine: 'google' }, { id: 'bing:direct', engine: 'bing' }] }
+
+  /** Translate through GTX and fall back to Bing when the Google route fails. */
   async translate(text: string, targetLang = 'zh-CN', signal?: AbortSignal): Promise<{ text: string; route: 'gtx' | 'bing' }> {
     signal?.throwIfAborted()
     const trimmed = text.trim()
     if (trimmed === '') return { text: '', route: 'gtx' }
-    const gtxUrl = assertAllowedMtUrl(
-      `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(trimmed)}`,
-    )
-    const res = await fetchNoRedirect(this.fetchImpl, gtxUrl, { method: 'GET', signal: signal ?? null })
-    if (!res.ok) {
-      await res.body?.cancel()
-      throw new Error(`Machine translate HTTP ${String(res.status)}`)
-    }
-    const json: unknown = JSON.parse(await readResponseTextBounded(res, MAX_STREAM_BYTES, signal))
-    if (!Array.isArray(json) || !Array.isArray(json[0])) {
-      throw new Error('Unexpected GTX response payload')
-    }
-    const parts: string[] = []
-    for (const seg of json[0] as unknown[]) {
-      if (Array.isArray(seg) && typeof seg[0] === 'string') {
-        parts.push(seg[0])
+    const failures: Array<{ routeId: string; status: number; reason: string; error: string }> = []
+    for (const route of this.routes()) {
+      signal?.throwIfAborted()
+      if (this.isRouteCoolingDown(route.id)) {
+        const entry = this.routeCooldowns.get(route.id)
+        failures.push({ routeId: route.id, status: entry?.status ?? 0, reason: entry?.reason ?? 'cooling_down', error: entry?.error ?? 'cooling down' })
+        continue
+      }
+      try {
+        const translated = route.engine === 'google'
+          ? await this.translateGoogle(trimmed, targetLang, route, signal)
+          : await this.translateBing(trimmed, targetLang, route, signal)
+        signal?.throwIfAborted()
+        this.routeCooldowns.delete(route.id)
+        return { text: translated, route: route.engine === 'google' ? 'gtx' : 'bing' }
+      } catch (error) {
+        if (isCancelled(error, signal)) throw new DOMException('Translation aborted', 'AbortError')
+        this.recordRouteFailure(route.id, error)
+        failures.push({ routeId: route.id, status: machineRouteStatus(error), reason: machineRouteReason(error) || 'network_error', error: redactSecrets(error instanceof Error ? error.message : String(error)) })
       }
     }
-    return { text: parts.join(''), route: 'gtx' }
+    throw this.aggregateRouteError(failures)
   }
 
-  /**
-   * Probe connectivity and latency against the allowlisted GTX translation route.
-   * @param signal - Cancellation signal owned by this diagnostic operation.
-   * @returns Diagnostic latency and HTTP status report.
-   */
-  async diagnose(signal?: AbortSignal): Promise<{ ok: boolean; target: 'gtx'; status?: number; latencyMs: number; error?: string }> {
-    const t0 = Date.now()
+  /** Probe GTX, then Bing, retaining the same bounded diagnostic shape. */
+  async diagnose(signal?: AbortSignal): Promise<{ ok: boolean; target: 'gtx' | 'bing' | 'machine'; status?: number; latencyMs: number; error?: string }> {
+    signal?.throwIfAborted()
+    const started = this.now()
     try {
-      signal?.throwIfAborted()
-      const probeUrl = assertAllowedMtUrl(
-        'https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&q=ok',
-      )
-      const res = await fetchNoRedirect(this.fetchImpl, probeUrl, { method: 'GET', signal: signal ?? null })
-      await res.body?.cancel()
-      signal?.throwIfAborted()
-      const latencyMs = Date.now() - t0
-      if (!res.ok) {
-        return { ok: false, target: 'gtx', status: res.status, latencyMs, error: `HTTP ${String(res.status)}` }
-      }
-      return { ok: true, target: 'gtx', status: res.status, latencyMs }
-    } catch (err) {
-      if (isCancelled(err, signal)) throw err
+      const result = await this.translate('ok', 'zh-CN', signal)
+      return { ok: true, target: result.route, status: 200, latencyMs: this.now() - started }
+    } catch (error) {
+      if (isCancelled(error, signal)) throw new DOMException('Translation aborted', 'AbortError')
+      const status = machineRouteStatus(error)
       return {
-        ok: false,
-        target: 'gtx',
-        latencyMs: Date.now() - t0,
-        error: redactSecrets(err instanceof Error ? err.message : String(err)),
+        ok: false, target: 'machine', ...(status ? { status } : {}), latencyMs: this.now() - started,
+        error: redactSecrets(error instanceof Error ? error.message : String(error)),
       }
     }
   }
@@ -2142,43 +2484,38 @@ export async function readResponseTextBounded(res: Response, maxBytes: number, s
   return Buffer.concat(chunks).toString('utf8')
 }
 
-async function readSseDeltaBounded(body: ReadableStream<Uint8Array>, maxBytes: number, signal?: AbortSignal): Promise<string> {
+export async function readSseDeltaBounded(body: ReadableStream<Uint8Array>, maxBytes: number, signal?: AbortSignal): Promise<string> {
   const reader = body.getReader()
   const onAbort = (): void => {
     void reader.cancel().catch(() => { /* The owned abort remains the reported failure. */ })
   }
   signal?.addEventListener('abort', onAbort, { once: true })
-  const decoder = new TextDecoder()
-  let total = 0
-  let buffer = ''
-  const out: string[] = []
+  const scanner: SseDeltaScanner = createSseDeltaScanner({ maxBytes, maxChars: MAX_SINGLE_THOUGHT_CHARS })
+  let stoppedBeforeEof = false
   try {
     while (true) {
       signal?.throwIfAborted()
       const { done, value } = await reader.read()
       signal?.throwIfAborted()
       if (done) break
-      total += value.byteLength
-      if (total > maxBytes) {
-        throw new Error(`Stream exceeded ${String(maxBytes)} byte safety limit`)
-      }
-      buffer += decoder.decode(value, { stream: true })
-      const lines = buffer.split(/\r?\n/)
-      /* v8 ignore next -- split always returns at least one element */
-      buffer = lines.pop() ?? ''
-      for (const line of lines) {
-        if (!line.startsWith('data:')) continue
-        const data = line.slice(5).trim()
-        if (data === '' || data === '[DONE]') continue
-        try {
-          const obj = JSON.parse(data) as { choices?: Array<{ delta?: { content?: string }; message?: { content?: string } }> }
-          const chunk = obj.choices?.[0]?.delta?.content ?? obj.choices?.[0]?.message?.content ?? ''
-          if (chunk !== '') out.push(chunk)
-        } catch {
-          // Ignore malformed keepalive chunks
+      const result = scanner.push(value)
+      if (result.error !== null) {
+        if (/^AI stream exceeded size limit \(\d+ bytes\)$/.test(result.error.message)) {
+          throw new Error(`Stream exceeded ${String(maxBytes)} byte safety limit`)
         }
+        throw result.error
+      }
+      if (result.full || result.done) {
+        stoppedBeforeEof = true
+        break
       }
     }
+    if (stoppedBeforeEof) {
+      try { await reader.cancel() } catch { /* The accepted delta is already complete. */ }
+    }
+    signal?.throwIfAborted()
+    const final = scanner.push(null, true)
+    if (final.error !== null) throw final.error
   } catch (err) {
     try { await reader.cancel() } catch { /* Preserve the stream or cancellation failure. */ }
     throw err
@@ -2186,5 +2523,5 @@ async function readSseDeltaBounded(body: ReadableStream<Uint8Array>, maxBytes: n
     signal?.removeEventListener('abort', onAbort)
     reader.releaseLock()
   }
-  return out.join('').trim()
+  return scanner.acc.trim()
 }

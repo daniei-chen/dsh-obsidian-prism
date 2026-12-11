@@ -14,6 +14,17 @@ or GPL upstream component. [Source record](docs/seasonal-source.md) documents
 the exact packaged member and checksums. `seasonal-snow.ts` contains the
 separate Harness mounting, settings and cleanup adapter.
 
+## Obsidian Prism beta.10 seasonal snow shed
+
+`src/theme/client/runtime/upstream-snow-shed.cjs` adapts the snow-coverage
+sampler and mist/dust/flake particle formulas from
+`src/runtime/holiday-snow-enhancer.js` in Obsidian Prism 1.0.9-beta.10, pinned
+to commit `6a8919dd41ee5db907692d79cbf7094f18787456`. The adapter samples its
+own native seasonal canvas and owns the added canvas and animation frame. It
+does not patch a foreign host's requestAnimationFrame, pointer handlers or
+canvas methods. These modifications remain under the repository's GPL-3.0-only
+license. [Source hash and limits](docs/upstream-channels.json).
+
 ---
 
 ## 0. Project License & Downstream Attribution Summary
@@ -39,13 +50,13 @@ Any derivative work or modified redistribution MUST remain open-source under **G
 - **Upstream Baseline**: `v0.9.1`
 - **Copyright**: `Copyright (c) 2026 AG Pulse contributors`
 - **Original License**: MIT License (compatible with `GPL-3.0-only`)
-- **Scope in Obsidian Prism / DSH Port**: Absorbed upstream in `vendor/pulse-dashboard/` and adapted in DSH under `src/theme/client/runtime/usage-core.ts`, `src/theme/client/ui/PrismTelemetryBar.tsx`, and `src/theme/client/ui/PrismHomeStudio.tsx` for live token throughput (TPS / TTFT), cache hit rate telemetry, context occupancy readouts, dual-window (`5h` / weekly) model quota tracking & linear depletion forecasting, and main session vs. subagent token attribution.
+- **Scope in Obsidian Prism / DSH Port**: Absorbed upstream in `vendor/pulse-dashboard/` and adapted in DSH under `src/theme/client/runtime/usage-core.ts`, `src/theme/client/runtime/telemetry-core.ts`, `src/theme/client/runtime/native-task-usage.ts`, `src/theme/client/ui/PrismTelemetryBar.tsx`, and `src/theme/client/ui/PrismHomeStudio.tsx` for live token throughput (TPS / TTFT), summary rate classification, cache hit rate telemetry, context occupancy readouts, dual-window (`5h` / weekly) model quota tracking & linear depletion forecasting, and checked main-session/subagent usage attribution over Harness-owned settled projections. The beta.10 task summary contract is adapted without copying its foreign trajectory store or RPC.
 
 ### 1.3 `LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider`
 - **Repository**: <https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider>
 - **Copyright**: `Copyright (c) 2026 月上寒 (LLYSH-HANNARI)`
 - **Original License**: MIT License (compatible with `GPL-3.0-only`)
-- **Scope in Obsidian Prism / DSH Port**: Absorbed upstream in `vendor/effort-slider/` and adapted in DSH under `src/theme/client/runtime/crystal-prism-bar.ts` and `src/theme/client/ui/PrismModelControls.tsx` for interactive reasoning effort slider inside the model selector menu, effort memory persistence, and smart coexistence yielding.
+- **Scope in Obsidian Prism / DSH Port**: Absorbed upstream in `vendor/effort-slider/` and adapted in DSH under `src/theme/client/runtime/crystal-prism-bar.ts` and `src/theme/client/runtime/effort-slider.ts` and `src/theme/client/runtime/upstream-effort-i18n.cjs` for the interactive reasoning effort slider, original nine-language settings labels and hints inside the model selector menu, effort memory persistence, and smart coexistence yielding.
 
 ### 1.4 `yiheng8023/antigravity-chinese` (`v3.3.63`)
 - **Repository**: <https://github.com/yiheng8023/antigravity-chinese>
@@ -66,7 +77,7 @@ Obsidian Prism and this DeepSeek Harness port acknowledge the UI/UX concepts, si
 
 ### 2.2 `Microqian2th/dsh-codex-effort-slider`
 - **Repository**: <https://github.com/Microqian2th/dsh-codex-effort-slider>
-- **Contribution**: Starfield energy track, hysteresis detent snapping, and continuous damped motion curves for reasoning effort controls (`src/theme/client/ui/PrismModelControls.tsx`).
+- **Contribution**: Starfield energy track, hysteresis detent snapping, and continuous damped motion curves for reasoning effort controls (`src/theme/client/runtime/effort-slider.ts`).
 
 ### 2.3 `mobius/dsh-performance-slider`
 - **Repository**: <https://github.com/mobius/dsh-performance-slider>
@@ -90,6 +101,13 @@ Obsidian Prism and this DeepSeek Harness port acknowledge the UI/UX concepts, si
 - **Repository**: <https://github.com/RMvdesi/obsidian-prism>
 - **Pinned source**: `src/runtime/visual-accents.js` at commit `f9294d6bb617ed45a1830b441ac5e1ca2795d6b7`.
 - **Contribution**: `src/theme/client/styles/prism-user-bubbles.css` retains the upstream Prism and Aura bubble finishes and theme/accent token matrices. `src/theme/client/runtime/upstream-permission-artwork.ts` retains the original SVG factory and path data; `prism-permission-icons.css` retains its permission tokens and interaction rules. The native adapters scope these rules to Harness, keep original React-owned nodes, and restore them on disable. Antigravity-specific permission detection and React-internal inspection are not included.
+
+### 2.8 Obsidian Prism wallpaper HUD and gallery (`GPL-3.0-only`)
+- **Repository**: <https://github.com/RMvdesi/obsidian-prism>
+- **Pinned source**: `vendor/wallpaper/hud-i18n.js`, `hud-styles.js`, `wallpaper-hud.js`, `vendor/prism-dock/dock-wp-gallery-filter.js`, `dock-wp-gallery.js` and `src/runtime/theme-toggle.js` at `6a8919dd41ee5db907692d79cbf7094f18787456` (beta.10).
+- **Contribution**: `src/theme/client/runtime/wallpaper-upstream/` retains the HUD's original nine-language dictionaries, CSS, SVG factory and controls in private CommonJS modules. `wallpaper-hud.ts` supplies native supported capabilities, guarded persistence, preview rollback and lifetime ownership. The React gallery and thumbnail pool adapt source/search/favorite/recent/undo behavior and four-slot/eight-second loading. Adaptive tint and brand resonance are separate persisted settings; the surface reconciler owns the original five brand variables and restores preexisting native values. The native theme transition retains the circular reveal timing while Harness owns preference changes. `wallpaper-optical-presets.ts` projects the exact focus/balanced/airy tuples from `vendor/wallpaper/optics-color.js` `OPTICAL_PRESETS` and the runtime `apply-preset` command; it deliberately does not merge the separate `recipe-store.mjs` profiles. `wallpaper-config-file.ts` maps supported V1/V2 active-dark data, one-time light-to-dark migration, selected local/builtin aliases, BOM handling and bounded single-descriptor reads onto the revisioned native service. The runtime zonal metadata is persisted for compatibility but has no pinned vars-applier consumer. Each copied module identifies its upstream file and modifications; external WE transport and the complete upstream optical pipeline are not claimed by these adapters.
+- **Daylight Blinds media**: The pinned `vendor/wallpaper/masters/daylight-blinds.avif` and `daylight-blinds-depth.png` are retained byte for byte as Obsidian Prism GPL-3.0-only assets in `src/theme/client/runtime/wallpaper-upstream/masters/`. The optional wallpaper chunk embeds both files for the native WebGL stage. Harness supplies the settings and window lifecycle.
+- **Steam Workshop**. The native catalog adapts `steam-connector.mjs`, `steam-selection.mjs` and `wallpaper-actions-helper.mjs` at the same pin. `src/theme/host/wallpaper-upstream/steam-vdf.mjs` retains the parser from `src/daemon/wallpaper-we-vdf.mjs`. The settings gallery reads user-authorized local Workshop media through the Host.
 
 ---
 

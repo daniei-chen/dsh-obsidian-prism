@@ -12,7 +12,7 @@ pnpm run check
 pnpm pack
 ```
 
-`check` validates the core settings, schema, release, layout and Chat policy types, runs the plugin tests, builds both entries and fifteen deferred chunks, and checks package registrations and documentation links. Browser adapters are compiled by esbuild and verified with the installed-host acceptance below. The generated `lib/` and `.tgz` files remain ignored by Git.
+`check` validates the core settings, schema, release, layout and Chat policy types, runs the plugin tests, builds both entries and sixteen deferred chunks, and checks package registrations and documentation links. Browser adapters are compiled by esbuild and verified with the installed-host acceptance below. The generated `lib/` and `.tgz` files remain ignored by Git.
 
 ## Source layout
 
@@ -120,6 +120,29 @@ model-catalog response to test browsing a second provider without a selection.
 The actual renderer's source and original algorithms are recorded in
 [seasonal source](seasonal-source.md).
 
+The installed wallpaper runner verifies adaptive tint and brand resonance as
+separate persisted settings. It checks all five upstream brand tokens through the
+CSS cascade, native settings reset, the floating HUD and reload; disabling
+brand resonance leaves the adaptive spectrum active. The focus/balanced/airy
+selector projects the exact `OPTICAL_PRESETS` values used by the beta.10 runtime
+command. It writes opacity, blur and dimming together through native persistence,
+then checks rendered opacity, reload and the 390px control. A manual slider edit
+clears the selected state. This table is distinct from `recipe-store.mjs`
+`PRESET_PROFILES`; the reading veil is computed by the zonal solver.
+
+The runner starts the actual Host with a BOM-prefixed beta.10 V2 fixture. It
+checks one-time light-to-dark migration and then selects a previously inactive
+local artwork from the native gallery to restore its imported recipe and
+framing. Config projection only maps stored identities; media reads and
+validation still go through the native protected thumbnail and selection paths.
+The unit config suite additionally compares migration results against the pinned
+upstream `sanitizeStoredConfig` oracle, including the origin slot's builtin
+fallback. The entire nested recipe/preset patch API remains under review.
+
+`mascotResonance` remains stored and toggles its original rim attribute for
+configuration compatibility, but pinned beta.10 has no active rendering consumer
+for that attribute.
+
 `pnpm run test:native:browser` checks the right-hand guide, a real local website,
 both saved link destinations, title-row colors and the 390px layout. It accepts
 only isolated 5189/5193 ports. Enable the shipped `ui-sidebar-browser` row in
@@ -147,6 +170,27 @@ new/draft/empty/narrow input geometry, native voice controls and visible pets.
 `pnpm run test:browser:context` bundles the real telemetry component with explicit
 synthetic samples, then checks upstream WebGL water, moving whale/spout, dark
 appearance, exact motion-off pixels, zero/unknown/critical capacity and disposal.
+`pnpm run test:browser:telemetry-rate` uses explicit synthetic assistant timing in
+the same native telemetry UI to check sustained rates, short-burst suppression, and
+preservation of TTFT/token totals. Focused unit cases compare the native event
+projection with the pinned beta.10 classifier, including compact stream timestamps,
+tool-only windows, started retries and provider/model MAD profiles. The installed
+queue acceptance exercises real local synthetic-message events through the same
+classifier; only its localhost:5192 fixture submits model requests.
+`pnpm run test:native:telemetry:isolated` starts an isolated Harness web Host on
+5193, checks every installed JavaScript file against the build, and exercises real
+native telemetry preference, settled event-window sample availability, subscription
+off/on lifecycle, projections and narrow-layout controls in the stopped synthetic
+browser profile. It blocks all model submissions.
+
+The task-usage adapter maps Harness's settled `tokenUsage` and `subagentCatalog`
+projections to Pulse's recursive task-summary behavior. Focused tests distinguish
+ordinary forks, measured-zero children and missing/external catalog entries; check
+nested coverage, duplicate Session rows, safe integer totals and overflow; and verify
+the partial-coverage UI across all nine locales. Run
+`pnpm exec vitest run tests/native-task-usage.client.spec.ts tests/telemetry-cards.client.spec.tsx tests/usage-history.client.spec.ts tests/i18n.client.spec.ts`.
+Session creation and settlement remain Harness-owned; these tests do not synthesize
+a native child tree or claim foreign trajectory-store parity.
 
 `pnpm run test:native:services` creates real local PNG/WebM fixtures outside
 the checkout and verifies wallpaper placement, media controls, reload/re-enable,
@@ -155,6 +199,68 @@ output is intercepted. `pnpm run test:native:scroll` checks actual smooth/instan
 tail navigation, wheel interruption, native follow ownership and Studio focus
 return. Run these settings-mutating suites **sequentially per profile**; independent
 profiles may run in parallel. Their changes are confined to the synthetic profile.
+
+`pnpm run test:native:wallpaper` owns **5195**, with `PRISM_WALLPAPER_TEST_HOME`
+pointing to that stopped synthetic profile under `.artifacts/`. Every installed
+JavaScript file must match the current build. It checks real procedural and local
+PNG selection, authenticated byte ranges, queued thumbnails, favorites, a delayed
+remove response followed by another edit and Undo, the retained nine-language
+floating HUD, actual optics/peek/power, peer-window updates, reload and 390px
+geometry. Painted static Mica textures, original WebGL blur with complete texture
+release, home plaque, admire and shared ambient/video samples have installed
+acceptance. A real generated WebM verifies the 360ms native circular theme reveal,
+pause/resume with the same video element and the reduced-motion bypass. The
+runner blocks model submissions, restores the wallpaper file after stopping its
+Host and keeps media outside the checkout. Run sequentially with every other
+5195 suite. For `scene.png` the Host discovers `scene.fg.png` and `scene.depth.png` in the same directory. Each validated companion is capped at 8 MiB. The runner checks preference for explicit foreground, fallback to a real 16-bit depth PNG, automatic foreground extraction, authenticated byte ranges, HUD toggling and release on chat navigation. The foreground is confined to the part of the native plaque outside the composer. Daylight Blinds exercises real image/depth texture upload, painted WebGL output, a visible procedural fallback and backing-buffer release on source change. Select **Compare original** in the HUD’s advanced controls with a local still selected. The curtain uses the same source, has a 10–90% range, supports arrow keys and Home/End, and closes with Escape. The installer test moves the curtain and compares screenshot pixels inside and outside the conversation pane. Real pointer motion checks stage displacement. Hold **Alt+Shift+P** to peek outside the native editor, then release a key to exit. The runner verifies editor protection and removal of the parallax transform during peek and reduced motion. The installed run also confirms generated beta.10 styles on the native stage/media DOM and its 390px plaque compatibility rule. This accepts the named gallery/HUD/reveal behavior; the complete
+24-file upstream optical pipeline and Wallpaper Engine transport retain separate
+limits in [the channel audit](upstream-channels.md).
+
+The wallpaper runner also exercises curator reset across two artworks. Its read-only
+telemetry follows the active recipe customization flag and the measured optical
+APCA contrast. A delayed real video response verifies the bounded first-frame
+wait and 350ms opacity reveal. The native exposure slider accepts 95% and
+retains that value after reload. It
+applies the active artwork's recommendation and removes its customization.
+Reselecting the other artwork restores its saved stage and swatch. Individual
+exposure and blur resets retain the rest of the framing. A full preset reset
+removes the selected artwork's recipe and framing. The runner also verifies
+that selecting a different artwork restores fit and dimming and keeps the
+existing conversation opacity. Add `--shared-size` to verify that wallpaper,
+snow and the composer rim share a ResizeObserver. The test checks snow drawing
+at 390px after releasing the wallpaper target and viewport observation cleanup
+when the home panel detaches on chat navigation. It also verifies the coverage-
+based mist/dust canvas paints from the native ridge at 390px and releases after
+its particles fade. **Pause wallpaper on Light switch** is opt-in. An explicit
+Light selection pauses the
+wallpaper after the native preference commits. The six-second Restore action
+requires the wallpaper revision from that pause. The wallpaper activity control persists static, ambient and reactive modes. Existing settings default to reactive. Static pauses pointer displacement and ambient video light. The installed WebM test checks that switching modes keeps the same decoder.
+
+Open the Steam filter in the native wallpaper gallery to connect a local Workshop
+folder and scan installed Wallpaper Engine items. Windows discovery reads the Steam
+registry and VDF library metadata. The user selects and connects a folder before any
+catalog scan. Items with validated video or a static cover appear in the gallery.
+Applied media joins the local recents. Disconnect clears the catalog and closes its
+preview routes. The installed fixture uses generated WebM and PNG files to check
+scoped ranges, favorites, playback, 390px layout and disconnect. Live scene capture
+requires the separate Wallpaper Engine transport.
+
+The media suite also injects a failed local video response and a repeated video
+failure. It checks one retry and a procedural background without a saved edit.
+A blocked image stream recovers through the bounded Host Blob read. The Host
+checks the requested artwork against the active selection. A second video starts
+with black frames and then releases color, exercising the bounded curator
+resampling and the same native decoder.
+
+Run `node scripts/audit-upstream-inventory.mjs > .artifacts/upstream-beta10-file-inventory.json`
+to list the pinned Git tree, channel references, matching native paths and evidence.
+The inventory includes source, assets, tests, documentation and tooling.
+
+Use `node tests/native-browser-isolated.mjs --ripple-workers` with the same
+isolated browser profile to test the retained OffscreenCanvas renderer. The
+runner records first frames for home glow, the glyph field and conversation
+glow. It verifies fallback when Blob Worker construction is blocked and
+worker and URL cleanup on disable.
 
 `pnpm run test:native:sidebar-scroll` temporarily adds synthetic session rows in
 the browser DOM, scrolls the native project tree and asserts that app navigation,
@@ -202,6 +308,46 @@ The fixture must have conversation glow and the quad-minis roster enabled.
 Long runs also check painted companions after 50 seconds of simulated visible
 window blur. These controlled browser checks do not establish native OS window
 focus behavior or a cross-device performance guarantee.
+
+
+`pnpm run test:native:browser:isolated` owns **5193**. Set
+`PRISM_BROWSER_TEST_HOME` to a stopped synthetic Chinese-language profile under
+`.artifacts/` with seeded RC8 chats, native browser enabled and only the loopback
+5192 provider. It byte-checks all installed JavaScript, blocks model prompts,
+starts/stops the native Host, runs the local website/internal/external-link and
+390px suite, and restores the profile patch. Set `PRISM_BROWSER_OUTPUT` for evidence.
+
+Use the same stopped synthetic profile with
+`node tests/native-browser-isolated.mjs --effort-settings` to check the slider's
+retained nine-language settings. Trusted Shift+F10 and a stationary 500ms pointer
+press open the panel. The run verifies selected-control identity and focus, real
+clipboard diagnostics, Escape returning to the slider while retaining the native
+model menu, reset/reload and 390px bounds. It grants clipboard access only to the
+loopback test origin, blocks prompts and restores Prism settings. Unit tests cover
+all nine dictionaries; installed acceptance uses the Chinese dictionary.
+
+`pnpm run test:native:mascot` owns **5195** with `PRISM_MASCOT_TEST_HOME` under
+`.artifacts/`. Eight real installed checks cover the same actors/canvases through
+chat navigation, painted winter layers, lazy Star Tavern/Codex chunks, trusted
+keyboard XP, persisted roster/Bond, 390px and disable cleanup. It fixes only the
+browser calendar date, leaves animation and Host clocks real, blocks model prompts
+and restores settings/Bond. `PRISM_MASCOT_OUTPUT` selects the output. The runner
+checks both painted cross-anchor phases after the native new-session route
+replaces its composer, retention of the same actors/canvases and cleanup of the
+temporary viewport overlay. It also records when ordinary chat navigation
+reuses its composer. Focused tests cover navigation gaps, stale viewport
+geometry, rapid redirects, missing targets, hidden/reduced-motion state and
+teardown.
+
+Run `pnpm run test:native:mascot-queue:isolated` with a dedicated synthetic
+browser profile. The test holds tool-free loopback responses on 5192 and uses the
+real Harness queue on 5193. It verifies rise/landing keyframes, expansion,
+collapse, reduced motion at 390px, native deletion and continuity of the existing
+stage/canvases. It also checks that settled native event-window samples reach the
+short-burst guard without retaining transcript text or tool arguments. It then
+changes models through the native chooser and checks the whale's Bond discovery.
+The preference suite blocks prompts; only this queue fixture sends its two
+explicit requests to localhost:5192. It restores settings and releases both ports.
 
 ## Release
 

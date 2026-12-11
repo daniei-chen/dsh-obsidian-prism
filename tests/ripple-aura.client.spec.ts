@@ -73,6 +73,28 @@ describe('Feature #16: ASCII Matrix Ripple & 32% Conversation Horizon Aura', () 
     vi.restoreAllMocks()
   })
 
+  it('suppresses the retained native home renderer while wallpaper is active and restores it on disable', () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+    document.documentElement.setAttribute('data-ag-cs-style', '1')
+    document.documentElement.setAttribute('data-ag-cs-motion', 'standard')
+    const hero = document.createElement('div'); hero.setAttribute('data-phase', 'hero'); document.body.append(hero)
+    const controller = new HomeRippleController(document, undefined, undefined, true)
+    try {
+      controller.attach()
+      expect(hero.querySelector('.ag-cs-ripple-host')).not.toBeNull()
+      document.documentElement.setAttribute('data-ag-cs-wallpaper', 'true')
+      controller.syncMount()
+      expect(document.querySelector('.ag-cs-ripple-host')).toBeNull()
+      document.documentElement.removeAttribute('data-ag-cs-wallpaper')
+      controller.syncMount()
+      expect(hero.querySelector('.ag-cs-ripple-host')).not.toBeNull()
+    } finally {
+      controller.destroy()
+      for (const name of ['data-ag-cs-style', 'data-ag-cs-motion', 'data-ag-cs-wallpaper']) document.documentElement.removeAttribute(name)
+    }
+  })
+
   it('exercises ripple-engine wavefield, 3-lobe nebula, 2D glyph matrix, and WebGL2/2D horizon renderers', () => {
     expect(hash2d(3, 7)).toBeGreaterThanOrEqual(0)
     expect(glyphAt(1, 2, 5).length).toBe(1)

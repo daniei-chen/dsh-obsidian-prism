@@ -7,9 +7,11 @@
  * - Filters non-chat models (`NON_CHAT_MODEL_RE`) & boosts fast chat models (`FAST_CHAT_MODEL_RE`)
  * - `sanitizeConversationTurns` (max 6 turns, 2200 chars/turn, 7200 total, secret-redacted)
  * - `detectConversationLang` (9 locales), `parseSingleSuggestion` (`2..120` chars)
+ * - Per-profile TTL and LRU from beta.10's suggester-service.mjs.
  * - `0o600` atomic persistence.
  */
 
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -261,7 +263,7 @@ export class PromptSuggesterService {
   private readonly thoughtProxy: ThoughtProxyService
   private config: SuggesterConfig
   private lastMutationId: string | undefined
-  private readonly cache = new Map<string, string>()
+  private readonly cache = new Map<string, { suggestion: string; storedAt: number }>()
   private readonly inflight = new Map<AbortController, string | undefined>()
 
   constructor(options: PromptSuggesterServiceOptions) {
@@ -454,11 +456,17 @@ export class PromptSuggesterService {
     }
 
     const lang = detectConversationLang(turns, typeof payload.locale === 'string' ? payload.locale : 'en')
-    const cacheKey = `${profile.id}:${model}:${lang}:${turns.map(t => `${t.role}:${t.text}`).join('\n')}`
+    const cacheKey = createHash('sha256').update(JSON.stringify([
+      profile.id, profile.baseUrl, profile.protocol, model, lang, turns,
+    ])).digest('hex')
     if (payload.forceRefresh !== true) {
       const hit = this.cache.get(cacheKey)
       if (hit !== undefined) {
-        return { ok: true, suggestion: hit, engine: 'ai', model, lang, cached: true }
+        this.cache.delete(cacheKey)
+        if (Date.now() - hit.storedAt < this.config.ttlMinutes * 60_000) {
+          this.cache.set(cacheKey, hit)
+          return { ok: true, suggestion: hit.suggestion, engine: 'ai', model, lang, cached: true }
+        }
       }
     }
 
@@ -485,8 +493,8 @@ export class PromptSuggesterService {
         temperature: payload.forceRefresh === true ? 0.4 : 0.2,
         maxTokens: 160,
       }, operationSignal)
+      operationSignal.throwIfAborted()
       if (response.ok !== true) {
-        operationSignal.throwIfAborted()
         return {
           ok: false,
           reason: 'upstream-error',
@@ -501,12 +509,13 @@ export class PromptSuggesterService {
       if (suggestion === '') {
         return { ok: false, reason: 'empty-suggestion', error: 'Model returned empty suggestion' }
       }
+      this.cache.delete(cacheKey)
       if (this.cache.size >= MAX_CACHE_ENTRIES) {
         const oldest = this.cache.keys().next().value
         /* v8 ignore next -- cache size >= MAX guarantees oldest key exists */
         if (oldest !== undefined) this.cache.delete(oldest)
       }
-      this.cache.set(cacheKey, suggestion)
+      this.cache.set(cacheKey, { suggestion, storedAt: Date.now() })
       return { ok: true, suggestion, engine: 'ai', model, lang, cached: false }
     } catch (err) {
       if (operationSignal.aborted || (err instanceof Error && err.name === 'AbortError')) {

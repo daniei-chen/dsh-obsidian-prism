@@ -1,0 +1,1606 @@
+/** Installed upstream gallery/HUD acceptance. Owns only the isolated Host on 5195. */
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { existsSync } from 'node:fs'
+import { mkdir, mkdtemp, readFile, readdir, realpath, writeFile, unlink } from 'node:fs/promises'
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { chromium } from 'playwright'
+import { deflateSync } from 'node:zlib'
+import { revealDemonstrationChats } from './fixtures/native-navigation.mjs'
+
+const boundary = await realpath(resolve('.artifacts'))
+function confined(value) {
+  const target = resolve(value), suffix = relative(boundary, target)
+  assert.ok(suffix && !isAbsolute(suffix) && !suffix.startsWith('..'), 'Use an isolated profile/output inside .artifacts')
+  return target
+}
+assert.ok(process.env.PRISM_WALLPAPER_TEST_HOME, 'Supply a stopped synthetic profile; never use the daily application')
+const home = await realpath(confined(process.env.PRISM_WALLPAPER_TEST_HOME)); confined(home)
+const output = confined(process.env.PRISM_WALLPAPER_OUTPUT ?? '.artifacts/native-wallpaper')
+await mkdir(output, { recursive: true })
+const manifest = JSON.parse(await readFile('package.json', 'utf8'))
+const installed = join(home, 'profiles/web/node_modules', manifest.name)
+const files = (await readdir('lib')).filter(file => file.endsWith('.js')).sort()
+for (const file of files) assert.deepEqual(await readFile(join(installed, 'lib', file)), await readFile(join('lib', file)), `Install current build: ${file}`)
+const scratch = resolve(process.env.PRISM_TEST_TMP ?? '../.dsh-prism-test-temp')
+for (let parent = scratch; ; parent = dirname(parent)) {
+  assert.equal(existsSync(join(parent, '.git')), false, 'Media fixtures must stay outside source checkouts')
+  if (dirname(parent) === parent) break
+}
+await mkdir(scratch, { recursive: true })
+const mediaDirectory = await mkdtemp(join(scratch, 'native-wallpaper-'))
+const configPath = join(home, 'ui-prism-wallpaper.json')
+const original = existsSync(configPath) ? await readFile(configPath) : undefined
+const checks = [], errors = [], evidence = { installedFiles: files.length, consoleErrors: [] }
+const checkSharedSize = process.argv.includes('--shared-size')
+const sanitize = value => String(value).replace(/([?&]token=)[^&\s"'<>]+/g, '$1[redacted]')
+let host, browser, page, peer, fallbackPage, timer, initialThemePreference, logs = ''
+
+async function startHost() {
+  host = spawn(process.env.PRISM_DESKTOP_EXECUTABLE ?? 'D:/应用/DeepSeek harness/DeepSeek Harness.exe', [
+    '--expose-internals', process.env.PRISM_DESKTOP_CLI ?? 'D:/应用/DeepSeek harness/resources/app/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js',
+    'web', '--no-open', '--port', '5195',
+  ], { env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', DSH_HOME: home }, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+  return await new Promise((resolveHost, reject) => {
+    let boot = ''
+    timer = setTimeout(() => reject(new Error('Native wallpaper Host startup timed out')), 30_000)
+    const receive = chunk => {
+      logs += chunk.toString(); boot += chunk.toString()
+      const match = boot.match(/http:\/\/127\.0\.0\.1:5195\/[^\s\x1b]+/)
+      if (match) { clearTimeout(timer); resolveHost(match[0]) }
+    }
+    host.stdout.on('data', receive); host.stderr.on('data', receive)
+    host.once('error', reject)
+    host.once('exit', code => reject(new Error(`Native wallpaper Host exited before ready (${code})`)))
+  })
+}
+
+async function rpc(action, params = {}, target = page) {
+  return await target.evaluate(async ({ action, params }) => {
+    const token = document.querySelector('meta[name="dsh-prism-api-token"]').content
+    const response = await fetch('/prism-api/wallpaper/rpc', { method: 'POST', headers: { 'x-prism-token': token, 'content-type': 'application/json' }, body: JSON.stringify({ action, params }) })
+    return await response.json()
+  }, { action, params })
+}
+
+async function settings() {
+  const dialog = page.getByRole('dialog', { name: '设置', exact: true })
+  if (!await dialog.isVisible() && page.viewportSize().width < 600) {
+    await page.locator('[data-sidebar-opener]').click()
+    await page.getByRole('button', { name: '账号菜单', exact: true }).waitFor({ state: 'visible' })
+  }
+  if (!await dialog.isVisible()) {
+    await page.getByRole('button', { name: '账号菜单', exact: true }).click()
+    await page.getByRole('menuitem', { name: '设置', exact: true }).click()
+  }
+  await dialog.getByRole('button', { name: 'Prism 主题', exact: true }).click()
+  await dialog.locator('[data-prism-tab="beta"]').click()
+  await dialog.locator('[data-prism-wallpaper-gallery]').waitFor()
+  return dialog
+}
+
+async function save(action, operate) {
+  const receipt = page.waitForResponse(response => response.url().endsWith('/prism-api/wallpaper/rpc') && response.request().postDataJSON()?.action === action)
+  const [response] = await Promise.all([receipt, operate()])
+  const result = await response.json()
+  assert.equal(result.ok, true, JSON.stringify(result))
+  return result
+}
+const card = id => page.locator(`[data-prism-wallpaper-gallery-card="${id}"]`)
+const hud = id => page.getByTestId(`prism-wp-hud-${id}`)
+
+function depthPng(width, height) {
+  const chunk = (type, data) => {
+    const payload = Buffer.concat([Buffer.from(type), data])
+    const frame = Buffer.alloc(8 + payload.length)
+    frame.writeUInt32BE(data.length); payload.copy(frame, 4)
+    let crc = 0xffffffff
+    for (const byte of payload) {
+      crc ^= byte
+      for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0)
+    }
+    frame.writeUInt32BE((crc ^ 0xffffffff) >>> 0, frame.length - 4)
+    return frame
+  }
+  const header = Buffer.alloc(13)
+  header.writeUInt32BE(width); header.writeUInt32BE(height, 4); header[8] = 16
+  const raster = Buffer.alloc((width * 2 + 1) * height)
+  for (let y = 0; y < height; y++) for (let x = Math.floor(width * 0.28); x < Math.floor(width * 0.63); x++) {
+    raster.writeUInt16BE(65535, y * (width * 2 + 1) + 1 + x * 2)
+  }
+  return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', header), chunk('IDAT', deflateSync(raster)), chunk('IEND', Buffer.alloc(0))])
+}
+
+async function recordFixtureVideo(page, darkIntro = 0) {
+  return await page.evaluate(async darkIntro => {
+    const canvas = document.createElement('canvas'); canvas.width = 320; canvas.height = 180
+    const context = canvas.getContext('2d'), stream = canvas.captureStream(8), recorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp8' })
+    const chunks = []; recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data) }
+    const stopped = new Promise(resolveStopped => { recorder.onstop = resolveStopped })
+    recorder.start()
+    for (let frame = 0; frame < 5 + darkIntro; frame++) {
+      if (frame < darkIntro) {
+        context.fillStyle = '#000'; context.fillRect(0, 0, 320, 180)
+      } else {
+        context.fillStyle = '#677ce5'; context.fillRect(0, 0, 320, 180)
+        context.fillStyle = '#7cd8c4'; context.fillRect((frame - darkIntro) * 50, 0, 40, 180)
+      }
+      await new Promise(resolveFrame => setTimeout(resolveFrame, 140))
+    }
+    recorder.stop(); await stopped; stream.getTracks().forEach(track => track.stop())
+    return btoa(String.fromCharCode(...new Uint8Array(await new Blob(chunks).arrayBuffer())))
+  }, darkIntro)
+}
+
+try {
+  // Own a deterministic wallpaper fixture even after a previous interrupted run.
+  // The stopped synthetic profile's original file is restored in finally.
+  const migratedMediaPath = join(mediaDirectory, 'legacy-light.png')
+  await writeFile(migratedMediaPath, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jVIUAAAAASUVORK5CYII=', 'base64'))
+  const inactiveMediaPath = join(mediaDirectory, 'legacy-inactive.png')
+  await writeFile(inactiveMediaPath, await readFile(migratedMediaPath))
+  const inactiveId = 'loc_legacy_inactive'
+  const migratedId = `loc_${createHash('sha256').update(process.platform === 'win32'
+    ? resolve(migratedMediaPath).toLowerCase() : resolve(migratedMediaPath)).digest('hex').slice(0, 16)}`
+  const upstreamConfig = { schemaVersion: 2, singleSlotMigrated: false, enabled: false, preWallpaperTheme: 'light',
+    opacity: 0.36, blurPx: 0, dimOverlay: 0.2,
+    library: { recent: [{ id: migratedId, path: migratedMediaPath, kind: 'image', name: 'legacy-light.png', addedAt: 2 },
+      { id: inactiveId, path: inactiveMediaPath, kind: 'image', name: 'legacy-inactive.png', addedAt: 1 }], favorites: [] },
+    mediaRecipes: { [`local:${migratedId}`]: { stage: 'island', exposure: 0.66, blurPx: 2,
+      focalMode: 'left', selectedSwatchIndex: 2, customized: true, updatedAt: 3 },
+      [`local:${inactiveId}`]: { stage: 'aperture', exposure: 0.74, blurPx: 1,
+        focalMode: 'right', customized: true, updatedAt: 4 } },
+    mediaPresets: { [`local:${migratedId}`]: { fit: 'contain', dimOverlay: 0.31, updatedAt: 3 },
+      [`local:${inactiveId}`]: { fit: 'contain', dimOverlay: 0.23, updatedAt: 4 } },
+    slots: { dark: { source: { kind: 'builtin', builtinId: 'obsidian-caustics', path: '', steamId: '' } },
+      light: { source: { kind: 'local', builtinId: 'daylight-blinds', path: migratedMediaPath, steamId: '' },
+        stage: 'melt', directorMood: 'auto', fit: 'cover', preset: 'balanced', vibe: 'ambient', exposure: 0.52, blurPx: 3,
+        advanced: { focalMode: 'auto', depthSandwich: 'auto', selectedSwatchIndex: 0 } } } }
+  await writeFile(configPath, '\uFEFF' + JSON.stringify(upstreamConfig))
+  const url = await startHost()
+  browser = await chromium.launch({ headless: true })
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } })
+  await context.route('**/api/session/prompt', route => route.abort())
+  page = await context.newPage(); page.setDefaultTimeout(15_000)
+  if (checkSharedSize) {
+    await page.addInitScript(() => {
+      const observers = window.__prismNativeSizeObservers = []
+      window.ResizeObserver = class extends window.ResizeObserver {
+        constructor(callback) { super(callback); this.targets = new Set(); observers.push(this) }
+        observe(target, options) { super.observe(target, options); this.targets.add(target) }
+        unobserve(target) { super.unobserve(target); this.targets.delete(target) }
+        disconnect() { super.disconnect(); this.targets.clear() }
+      }
+      const visibility = window.__prismNativeVisibilityObservers = []
+      window.IntersectionObserver = class extends window.IntersectionObserver {
+        constructor(callback, options) { super(callback, options); this.targets = new Set(); visibility.push(this) }
+        observe(target) { super.observe(target); this.targets.add(target) }
+        unobserve(target) { super.unobserve(target); this.targets.delete(target) }
+        disconnect() { super.disconnect(); this.targets.clear() }
+      }
+      const snowDraws = window.__prismSnowDraws = new WeakMap()
+      const clearRect = CanvasRenderingContext2D.prototype.clearRect
+      CanvasRenderingContext2D.prototype.clearRect = function(...args) {
+        if (this.canvas.parentElement?.hasAttribute('data-prism-seasonal-snow')) {
+          snowDraws.set(this.canvas, (snowDraws.get(this.canvas) ?? 0) + 1)
+        }
+        return clearRect.apply(this, args)
+      }
+    })
+  }
+  page.on('console', message => { if (message.type() === 'error') evidence.consoleErrors.push(sanitize(message.text())) })
+  context.on('page', next => next.on('pageerror', error => errors.push(sanitize(error.message))))
+  page.on('pageerror', error => errors.push(sanitize(error.message)))
+  await page.goto(url, { waitUntil: 'domcontentloaded' }); await page.locator('[data-sidebar-root]').waitFor()
+  const importedLegacy = await rpc('get-config')
+  assert.equal(importedLegacy.source, 'local')
+  assert.equal(importedLegacy.mediaPath, resolve(migratedMediaPath))
+  assert.equal(importedLegacy.enabled, false)
+  assert.equal(importedLegacy.opacity, 0.66)
+  assert.equal(importedLegacy.blurPx, 2)
+  assert.equal(importedLegacy.stage, 'island')
+  assert.equal(importedLegacy.fit, 'contain')
+  assert.equal(importedLegacy.dimOverlay, 0.31)
+  assert.equal(importedLegacy.mediaRecipes[`path:${resolve(migratedMediaPath).toLowerCase()}`].selectedSwatchIndex, 2)
+  evidence.legacyConfigImport = { bom: true, migratedLightSourceOnce: true, source: importedLegacy.source,
+    migratedPath: importedLegacy.mediaPath, preservedRecipeAndFraming: true, retainedNativeThemeOwner: true }
+  checks.push('native Host startup imports BOM-prefixed beta.10 V2 config, migrates the one-time custom light source, and restores its local recipe and framing')
+  await revealDemonstrationChats(page)
+  await page.locator('[data-sidebar-root]').getByText(/^RC8 原生会话验收/).filter({ visible: true }).first().click()
+  initialThemePreference = await page.locator('[data-prism-theme-toggle]').getAttribute('data-preference')
+  if (await page.locator('html').getAttribute('data-ag-cs-theme') !== 'dark') {
+    await page.locator('[data-prism-theme-toggle]').click()
+    await page.waitForFunction(() => document.documentElement.getAttribute('data-ag-cs-theme') === 'dark'
+      && !document.documentElement.hasAttribute('data-prism-theme-transition'))
+  }
+  const dialog = await settings()
+  const inactive = importedLegacy.library.recent.find(entry => entry.path === resolve(inactiveMediaPath))
+  assert.ok(inactive, 'The imported inactive artwork remains available in the native gallery')
+  const selectedInactive = await save('select-recent', () => card(`recent-${inactive.id}`).click())
+  assert.equal(selectedInactive.mediaPath, resolve(inactiveMediaPath))
+  assert.equal(selectedInactive.opacity, 0.74)
+  assert.equal(selectedInactive.blurPx, 1)
+  assert.equal(selectedInactive.stage, 'aperture')
+  assert.equal(selectedInactive.focalMode, 'right')
+  assert.equal(selectedInactive.fit, 'contain')
+  assert.equal(selectedInactive.dimOverlay, 0.23)
+  await page.locator('#ag-prism-wallpaper-root img.ag-prism-wallpaper-media').waitFor()
+  await page.waitForFunction(() => {
+    const root = document.querySelector('#ag-prism-wallpaper-root')
+    const image = root?.querySelector('img.ag-prism-wallpaper-media')
+    const painted = root?.querySelector('.ag-prism-wp-webgl') ?? image
+    return image?.complete && image.naturalWidth > 0 && painted && getComputedStyle(painted).opacity === '0.74'
+  })
+  evidence.inactiveRecipeImport = { selectedFromGallery: true, recipeRestored: true,
+    framingRestored: true, decoded: true, opacity: selectedInactive.opacity,
+    sourceWasInactiveAtStartup: importedLegacy.mediaPath !== selectedInactive.mediaPath }
+  checks.push('an inactive beta.10 local-ID recipe imports at startup and the real native gallery restores its optics and framing when selected later')
+  const builtin = 'builtin-liquid-mica'
+  await save('set-config', () => card(builtin).click())
+  await page.locator('canvas[data-prism-wallpaper-builtin]').waitFor()
+  assert.equal((await rpc('get-config')).source, 'builtin')
+  await save('toggle-favorite', () => card(builtin).locator('..').getByRole('button', { name: '收藏', exact: true }).click())
+  await page.locator('[data-prism-wallpaper-gallery-filter="fav"]').click()
+  assert.equal(await card(builtin).isVisible(), true)
+  await page.locator('[data-prism-wallpaper-gallery-search]').fill('no-matching-wallpaper')
+  assert.equal(await page.locator('[data-prism-wallpaper-gallery-empty]').isVisible(), true)
+  await page.locator('[data-prism-wallpaper-gallery-search]').fill('')
+  await page.locator('[data-prism-wallpaper-gallery-filter="all"]').click()
+  checks.push('actual native settings select a procedural builtin, favorite it and filter/search the gallery')
+
+  const image = await page.evaluate(() => {
+    const canvas = document.createElement('canvas'); canvas.width = 960; canvas.height = 540
+    const context = canvas.getContext('2d'); context.fillStyle = '#5ec89d'; context.fillRect(0, 0, 960, 540)
+    context.fillStyle = '#688dec'; context.fillRect(480, 0, 480, 540)
+    return canvas.toDataURL('image/png').split(',')[1]
+  })
+  const imagePath = join(mediaDirectory, 'Gallery bands.png')
+  await writeFile(imagePath, Buffer.from(image, 'base64'))
+  await dialog.getByPlaceholder('本地图片或视频路径', { exact: true }).fill(imagePath)
+  const local = await save('set-config', () => dialog.locator('[data-prism-wallpaper-apply]').click())
+  assert.equal(local.source, 'local'); assert.equal(local.mediaType, 'image')
+  assert.equal(local.opacity, 0.36, 'A different artwork without a saved look uses the upstream exposure')
+  await save('set-config', () => dialog.getByRole('slider', { name: /^壁纸透明度/ }).fill('0.55'))
+  const entry = local.library.recent.find(item => item.path === imagePath)
+  assert.ok(entry)
+  const recentId = `recent-${entry.id}`
+  await card(recentId).scrollIntoViewIfNeeded()
+  await page.waitForFunction(id => document.querySelector(`[data-prism-wallpaper-gallery-card="${id}"] img`)?.naturalWidth === 960, recentId)
+  evidence.upstreamStageDom = await page.locator('#ag-prism-wallpaper-root').evaluate(root => {
+    const stage = root.querySelector(':scope > .ag-prism-wp-stage')
+    const media = stage?.querySelector(':scope > img.ag-prism-wp-media.ag-prism-wallpaper-media')
+    const dim = root.querySelector(':scope > .ag-prism-wp-dim.ag-prism-wallpaper-scrim')
+    const html = document.documentElement
+    return { stagePosition: stage && getComputedStyle(stage).position,
+      stageContainsMedia: Boolean(media), dimIsRootChild: Boolean(dim?.parentElement === root),
+      rootState: Object.fromEntries(['data-ag-wp-live', 'data-ag-prism-wp-stage', 'data-ag-prism-wp-scene',
+        'data-ag-wp-surface', 'data-ag-wp-mood', 'data-ag-wp-act', 'data-ag-wp-depth-sandwich']
+        .map(attribute => [attribute, html.getAttribute(attribute)])) }
+  })
+  assert.equal(evidence.upstreamStageDom.stagePosition, 'absolute')
+  assert.equal(evidence.upstreamStageDom.stageContainsMedia, true)
+  assert.equal(evidence.upstreamStageDom.dimIsRootChild, true)
+  assert.ok(['dark', 'light'].includes(evidence.upstreamStageDom.rootState['data-ag-wp-live']))
+  assert.ok(['melt', 'island', 'aperture'].includes(evidence.upstreamStageDom.rootState['data-ag-prism-wp-stage']))
+  assert.ok(['home', 'conv'].includes(evidence.upstreamStageDom.rootState['data-ag-prism-wp-scene']))
+  assert.ok(['clear', 'smoked'].includes(evidence.upstreamStageDom.rootState['data-ag-wp-surface']))
+  assert.ok(evidence.upstreamStageDom.rootState['data-ag-wp-act'])
+  await save('toggle-favorite', () => card(recentId).locator('..').getByRole('button', { name: '收藏', exact: true }).click())
+  const stream = await page.evaluate(async id => {
+    const token = document.querySelector('meta[name="dsh-prism-api-token"]').content
+    const route = `/prism-api/wallpaper/media/recent/${id}`
+    const denied = await fetch(route)
+    const range = await fetch(route, { headers: { 'X-Prism-Token': token, Range: 'bytes=0-7' } })
+    return { denied: denied.status, status: range.status, type: range.headers.get('content-type'), bytes: [...new Uint8Array(await range.arrayBuffer())] }
+  }, entry.id)
+  assert.deepEqual(stream, { denied: 401, status: 206, type: 'image/png', bytes: [137, 80, 78, 71, 13, 10, 26, 10] })
+  evidence.stream = { denied: stream.denied, status: stream.status, type: stream.type }
+  checks.push('builtin-to-local path selection persists a real PNG, decodes its queued thumbnail and serves authenticated byte ranges')
+
+  const blob = await rpc('get-media-blob')
+  assert.equal(blob.ok, true)
+  assert.equal(blob.mimeType, 'image/png')
+  assert.equal(blob.base64, image)
+  const head = await page.evaluate(async () => {
+    const token = document.querySelector('meta[name="dsh-prism-api-token"]').content
+    const response = await fetch('/prism-api/wallpaper/media', { method: 'HEAD', headers: { 'X-Prism-Token': token } })
+    return { status: response.status, bytes: Number(response.headers.get('content-length')), bodyBytes: (await response.arrayBuffer()).byteLength }
+  })
+  assert.deepEqual(head, { status: 200, bytes: Buffer.from(image, 'base64').length, bodyBytes: 0 })
+  evidence.mediaRead = { blobMatchesFixture: true, head }
+  checks.push('the real Host returns the exact configured PNG via the bounded Blob fallback and serves HEAD metadata without a body')
+
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-ag-wp-mica') === '1'
+    && document.querySelector('[data-composer-card]')?.style.getPropertyValue('--ag-wp-mica-input').startsWith('url('))
+  evidence.staticMica = await page.evaluate(async () => {
+    const zones = [
+      ['[data-prism-compact-header]', '--ag-wp-mica-top'], ['[data-sidebar-root]', '--ag-wp-mica-side'],
+      ['[data-composer-card]', '--ag-wp-mica-input'], ['[data-conversation-content]', '--ag-wp-mica-read'],
+    ]
+    const decoded = []
+    for (const [selector, property] of zones) {
+      const element = document.querySelector(selector), value = element.style.getPropertyValue(property)
+      const bitmap = await createImageBitmap(await (await fetch(value.slice(5, -2))).blob())
+      const canvas = document.createElement('canvas'); canvas.width = bitmap.width; canvas.height = bitmap.height
+      const context = canvas.getContext('2d'); context.drawImage(bitmap, 0, 0)
+      const rgba = context.getImageData(0, 0, canvas.width, canvas.height).data
+      decoded.push({ zone: property, width: bitmap.width, height: bitmap.height, painted: rgba.some(channel => channel > 0),
+        applied: getComputedStyle(element).backgroundImage.includes('blob:') })
+      bitmap.close()
+    }
+    return decoded
+  })
+  assert.equal(evidence.staticMica.length, 4)
+  assert.ok(evidence.staticMica.every(zone => zone.painted && zone.applied && zone.width > 2 && zone.height > 2))
+  checks.push('real static Mica textures decode with painted pixels and apply to the native header, sidebar, editor and reading surface')
+
+  await page.evaluate(() => {
+    window.__prismWallpaperGl = { draws: 0, painted: false, textures: 0, deleted: 0, lost: 0 }
+    const stats = window.__prismWallpaperGl
+    for (const [name, field] of [['createTexture', 'textures'], ['deleteTexture', 'deleted']]) {
+      const original = WebGL2RenderingContext.prototype[name]
+      WebGL2RenderingContext.prototype[name] = function(...args) {
+        if (this.canvas.classList.contains('ag-prism-wp-webgl')) stats[field]++
+        return original.apply(this, args)
+      }
+    }
+    const original = WebGL2RenderingContext.prototype.drawArrays
+    WebGL2RenderingContext.prototype.drawArrays = function(...args) {
+      const result = original.apply(this, args)
+      if (this.canvas.classList.contains('ag-prism-wp-webgl') && !this.getParameter(this.FRAMEBUFFER_BINDING)) {
+        stats.draws++
+        const pixel = new Uint8Array(4)
+        this.readPixels(Math.floor(this.drawingBufferWidth / 2), Math.floor(this.drawingBufferHeight / 2), 1, 1, this.RGBA, this.UNSIGNED_BYTE, pixel)
+        if (pixel[3] > 0 && pixel.slice(0, 3).some(channel => channel > 0)) stats.painted = true
+      }
+      return result
+    }
+    document.addEventListener('webglcontextlost', event => {
+      if (event.target.classList?.contains('ag-prism-wp-webgl')) stats.lost++
+    }, true)
+  })
+  const blur = dialog.locator('[data-prism-wallpaper-blur]')
+  await blur.focus()
+  await save('set-config', () => blur.press('End'))
+  await page.waitForFunction(() => window.__prismWallpaperGl.painted)
+  const imageStage = await page.locator('.ag-prism-wp-webgl').elementHandle()
+  assert.equal(await imageStage.evaluate(canvas => canvas.parentElement?.matches('#ag-prism-wallpaper-root > .ag-prism-wp-stage')), true)
+  evidence.webglStage = { geometry: await page.locator('.ag-prism-wp-webgl').boundingBox() }
+  await page.waitForFunction(() => {
+    const image = document.querySelector('#ag-prism-wallpaper-root img')
+    return image && Number.parseFloat(getComputedStyle(image).opacity) < 0.001
+  })
+  assert.ok(Number.parseFloat(await page.locator('#ag-prism-wallpaper-root img').evaluate(image => getComputedStyle(image).opacity)) < 0.001)
+  await page.waitForTimeout(700)
+  const settledDraws = await page.evaluate(() => window.__prismWallpaperGl.draws)
+  await page.waitForTimeout(400)
+  assert.equal(await page.evaluate(() => window.__prismWallpaperGl.draws), settledDraws, 'Static optical stage must sleep after interpolation settles')
+  evidence.webglStage.idleDraws = 0
+  const dispatchPeek = active => page.evaluate(active => window.dispatchEvent(new CustomEvent('dsh:prism:wallpaper-peek', { detail: active })), active)
+  await dispatchPeek(true)
+  await page.waitForFunction(() => {
+    const image = document.querySelector('#ag-prism-wallpaper-root img')
+    const canvas = document.querySelector('#ag-prism-wallpaper-root .ag-prism-wp-webgl')
+    return Number(getComputedStyle(image).opacity) > 0.999 && getComputedStyle(canvas).visibility === 'hidden'
+  })
+  await dispatchPeek(false)
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('#ag-prism-wallpaper-root .ag-prism-wp-webgl')).visibility === 'visible')
+  assert.equal(await imageStage.evaluate(canvas => canvas === document.querySelector('#ag-prism-wallpaper-root .ag-prism-wp-webgl')), true)
+  evidence.webglStage.peekRevealsSameImage = true
+  fallbackPage = await context.newPage()
+  await fallbackPage.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function(kind, ...args) {
+      if (kind === 'webgl2' && this.classList.contains('ag-prism-wp-webgl')) return null
+      return original.call(this, kind, ...args)
+    }
+  })
+  await fallbackPage.goto(url, { waitUntil: 'domcontentloaded' })
+  await fallbackPage.waitForFunction(() => {
+    const image = document.querySelector('#ag-prism-wallpaper-root img')
+    return image?.naturalWidth === 960 && getComputedStyle(image).filter === 'blur(24px)'
+      && Math.abs(Number.parseFloat(getComputedStyle(image).opacity) - 0.55) < 0.001
+  })
+  assert.equal(await fallbackPage.locator('.ag-prism-wp-webgl').count(), 0)
+  evidence.webglStage.unsupportedFallback = 'same decoded native image with CSS blur'
+  await fallbackPage.close(); fallbackPage = undefined
+  await page.bringToFront()
+  await blur.focus()
+  await save('set-config', () => blur.press('Home'))
+  await page.locator('.ag-prism-wp-webgl').waitFor({ state: 'detached' })
+  assert.equal(await imageStage.evaluate(canvas => canvas.width === 0 && canvas.height === 0), true)
+  const gl = await page.evaluate(() => window.__prismWallpaperGl)
+  assert.ok(gl.draws > 0 && gl.painted && gl.textures > 0 && gl.textures === gl.deleted)
+  evidence.webglStage.resources = gl
+  await page.waitForFunction(() => {
+    const image = document.querySelector('#ag-prism-wallpaper-root img')
+    return image && Math.abs(Number.parseFloat(getComputedStyle(image).opacity) - 0.55) < 0.001
+  })
+  checks.push('native blur paints with the original WebGL2 stage and sleeps at idle; unavailable WebGL retains the image, and zero blur deletes every allocated texture')
+
+  let releaseRemove, removedOnHost
+  const removedReady = new Promise(resolveReady => { removedOnHost = resolveReady })
+  const held = new Promise(resolveHeld => { releaseRemove = resolveHeld })
+  await page.route('**/prism-api/wallpaper/rpc', async route => {
+    if (route.request().postDataJSON()?.action !== 'remove-recent') return route.continue()
+    const response = await route.fetch(); removedOnHost(); await held; await route.fulfill({ response })
+  })
+  const removedReceipt = page.waitForResponse(response => response.url().endsWith('/prism-api/wallpaper/rpc') && response.request().postDataJSON()?.action === 'remove-recent')
+  await card(recentId).locator('..').getByRole('button', { name: '移除最近项', exact: true }).click()
+  await removedReady
+  const favoriteReceipt = page.waitForResponse(response => response.url().endsWith('/prism-api/wallpaper/rpc') && response.request().postDataJSON()?.action === 'toggle-favorite')
+  await card('builtin-daylight-blinds').locator('..').getByRole('button', { name: '收藏', exact: true }).click()
+  releaseRemove()
+  assert.equal((await (await removedReceipt).json()).removed, true)
+  assert.equal((await (await favoriteReceipt).json()).ok, true)
+  await page.getByRole('button', { name: '撤销', exact: true }).waitFor()
+  await save('restore-recent', () => page.getByRole('button', { name: '撤销', exact: true }).click())
+  await page.unroute('**/prism-api/wallpaper/rpc')
+  assert.ok((await rpc('get-library')).library.recent.some(item => item.id === entry.id))
+  checks.push('a delayed real remove response retains Undo while a later favorite is queued, and restores the recent item')
+  await page.locator('[data-prism-wallpaper-gallery]').scrollIntoViewIfNeeded()
+  await page.screenshot({ path: join(output, 'gallery-desktop.png') })
+
+  await dialog.locator('[data-prism-wallpaper-hud-open]').click()
+  await dialog.waitFor({ state: 'hidden' })
+  await page.getByTestId('prism-wallpaper-hud').waitFor()
+  assert.equal(await hud('mood-focus').innerText(), '专注')
+  assert.equal(await hud('power').locator('svg').count(), 1)
+  assert.equal(await page.getByTestId('prism-wallpaper-hud').evaluate(element => getComputedStyle(element).position), 'fixed')
+  await save('set-config', () => hud('mood-focus').click())
+  await hud('adv-toggle').click()
+  await save('set-config', () => hud('stage-island').click())
+  await save('set-config', () => hud('gene-swatch-1').click())
+  await page.waitForFunction(() => document.querySelector('#ag-prism-wallpaper-root')?.dataset.prismWallpaperStage === 'island')
+  assert.equal((await rpc('get-config')).selectedSwatchIndex, 1)
+  const compareRevision = (await rpc('get-config')).revision
+  const divider = page.getByRole('slider', { name: '原图对照' })
+  const curtain = page.locator('#ag-prism-wp-split-curtain')
+  const rawImage = page.locator('.ag-prism-wp-raw-mirror')
+  await hud('compare').click()
+  await divider.waitFor({ state: 'visible' })
+  assert.equal(await divider.getAttribute('aria-valuenow'), '50')
+  await page.waitForFunction(() => document.querySelector('.ag-prism-wp-raw-mirror')?.naturalWidth === 960)
+  assert.equal(await rawImage.evaluate(img => img.currentSrc === document.querySelector('.ag-prism-wallpaper-media').currentSrc), true)
+  const compareGeometry = await curtain.boundingBox()
+  const knob = await divider.boundingBox()
+  await page.mouse.move(knob.x + knob.width / 2, knob.y + knob.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(compareGeometry.x + compareGeometry.width * .7, knob.y + knob.height / 2, { steps: 5 })
+  await page.mouse.up()
+  assert.equal(await divider.getAttribute('aria-valuenow'), '70')
+  await divider.press('Home')
+  assert.equal(await divider.getAttribute('aria-valuenow'), '10')
+  const points = [0.84, 0.96].map(fraction => Math.round(compareGeometry.x + compareGeometry.width * fraction))
+  points.push(Math.floor(compareGeometry.x / 2))
+  const sample = async path => {
+    const png = await page.screenshot(path ? { path } : {})
+    return page.evaluate(async ({ png, points }) => {
+      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob())
+      const canvas = document.createElement('canvas')
+      canvas.width = bitmap.width; canvas.height = bitmap.height
+      const ctx = canvas.getContext('2d')
+      ctx.drawImage(bitmap, 0, 0)
+      bitmap.close()
+      return points.map(x => [...ctx.getImageData(x, 575, 1, 1).data])
+    }, { png: png.toString('base64'), points })
+  }
+  const beforeCut = await sample()
+  await divider.press('End')
+  assert.equal(await divider.getAttribute('aria-valuenow'), '90')
+  const afterCut = await sample(join(output, 'wallpaper-comparison.png'))
+  const difference = (before, after) => before.slice(0, 3).reduce((sum, color, index) => sum + Math.abs(color - after[index]), 0)
+  assert.ok(difference(beforeCut[0], afterCut[0]) > 25, JSON.stringify({ beforeCut, afterCut, points }))
+  assert.ok(difference(beforeCut[1], afterCut[1]) < 8, JSON.stringify({ beforeCut, afterCut, points }))
+  assert.ok(difference(beforeCut[2], afterCut[2]) < 8, JSON.stringify({ beforeCut, afterCut, points }))
+  assert.equal(await rawImage.evaluate(image => getComputedStyle(image).pointerEvents), 'none')
+  assert.equal(await page.locator('[data-prism-conversation-surface]').first().evaluate(element => getComputedStyle(element).clipPath), 'none')
+  await divider.press('Escape')
+  await rawImage.waitFor({ state: 'detached' })
+  assert.equal(await hud('compare').evaluate(button => document.activeElement === button), true)
+  assert.equal((await rpc('get-config')).revision, compareRevision)
+  evidence.comparison = { pointer: 70, keyboard: [10, 90], beforeCut, afterCut, focusRestored: true, persisted: false }
+  await hud('compare').click()
+  await divider.waitFor({ state: 'visible' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.waitForFunction(() => {
+    const rect = document.querySelector('#ag-prism-wp-split-curtain')?.getBoundingClientRect()
+    return rect && rect.width > 0 && rect.right <= innerWidth + 1
+  })
+  await divider.press('Home')
+  const narrow = await divider.boundingBox()
+  assert.ok(narrow.x >= 0 && narrow.x + narrow.width <= 390)
+  evidence.comparison.narrow = narrow
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await hud('close').click()
+  await divider.waitFor({ state: 'detached' })
+  await (await settings()).locator('[data-prism-wallpaper-hud-open]').click()
+  await hud('peek').waitFor({ state: 'visible' })
+  checks.push('the original split curtain reveals the actual still image without clipping native controls, accepts pointer and keyboard input, and removes the preview without saving')
+
+  const parallaxStage = page.locator('#ag-prism-wallpaper-root > .ag-prism-wp-stage')
+  await page.mouse.move(375, 275)
+  await page.waitForFunction(() => document.querySelector('#ag-prism-wallpaper-root > .ag-prism-wp-stage')?.style.transform.includes('scale(1.022)'))
+  const parallaxLeft = await parallaxStage.evaluate(stage => stage.style.transform)
+  await page.mouse.move(1110, 680)
+  await page.waitForFunction(previous => document.querySelector('#ag-prism-wallpaper-root > .ag-prism-wp-stage')?.style.transform !== previous, parallaxLeft)
+  const parallaxRight = await parallaxStage.evaluate(stage => stage.style.transform)
+  assert.match(parallaxLeft, /^translate3d\([1-9]/)
+  assert.match(parallaxRight, /^translate3d\(-/)
+  await page.keyboard.down('Alt')
+  await page.keyboard.down('Shift')
+  await page.keyboard.down('p')
+  await page.waitForFunction(() => document.documentElement.hasAttribute('data-prism-wallpaper-peek'))
+  assert.equal(await parallaxStage.evaluate(stage => stage.style.transform), '')
+  await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('#ag-prism-wallpaper-root img')).opacity) > 0.999)
+  await page.keyboard.up('Shift')
+  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-prism-wallpaper-peek'))
+  await page.keyboard.up('p')
+  await page.keyboard.up('Alt')
+  const editor = page.locator('[data-composer-card] [contenteditable="true"]').first()
+  await editor.focus()
+  await page.keyboard.down('Alt')
+  await page.keyboard.down('Shift')
+  await page.keyboard.down('p')
+  assert.equal(await page.locator('html').evaluate(root => root.hasAttribute('data-prism-wallpaper-peek')), false)
+  await page.keyboard.up('p'); await page.keyboard.up('Shift'); await page.keyboard.up('Alt')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-ag-cs-motion') === 'off'
+    || document.documentElement.getAttribute('data-ag-cs-motion-level') === 'off')
+  await page.mouse.move(560, 280)
+  assert.equal(await parallaxStage.evaluate(stage => stage.style.transform), '')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-ag-cs-motion') !== 'off'
+    && document.documentElement.getAttribute('data-ag-cs-motion-level') !== 'off')
+  evidence.parallaxAndPeek = { parallaxLeft, parallaxRight, reducedMotionClearsShift: true, shortcutReleasedOnModifier: true, editorKeepsFocus: true }
+  checks.push('the native stage follows real pointer motion, clears the shift for peek and reduced motion, and holds Alt+Shift+P outside the editor until the modifier releases')
+  await hud('peek').hover(); await page.mouse.down()
+  assert.equal(await page.locator('html').evaluate(root => root.hasAttribute('data-prism-wallpaper-peek')), true)
+  await page.waitForFunction(() => Math.abs(Number.parseFloat(getComputedStyle(document.querySelector('#ag-prism-wallpaper-root img')).opacity) - 1) < 0.001)
+  assert.ok(Math.abs(Number.parseFloat(await page.locator('#ag-prism-wallpaper-root img').evaluate(image => getComputedStyle(image).opacity)) - 1) < 0.001)
+  await page.mouse.move(20, 20); await page.mouse.up()
+  assert.equal(await page.locator('html').evaluate(root => root.hasAttribute('data-prism-wallpaper-peek')), false)
+  await save('set-config', () => hud('power').click())
+  assert.equal(await page.locator('#ag-prism-wallpaper-root').count(), 0)
+  assert.equal(await page.locator('[style*="--ag-wp-mica"]').count(), 0)
+  assert.equal(await page.locator('html').getAttribute('data-ag-wp-mica'), null)
+  assert.equal(await hud('power').isVisible(), true)
+  await save('set-config', () => hud('power').click())
+  await page.waitForFunction(() => document.querySelector('#ag-prism-wallpaper-root img')?.naturalWidth === 960)
+  await hud('fold').click(); await hud('expand').click()
+  await page.screenshot({ path: join(output, 'hud-desktop.png') })
+  checks.push('upstream floating HUD changes real optics, peeks without saving, folds/expands and can re-enable its own wallpaper')
+
+  await hud('close').click()
+  await page.locator('[data-sidebar-new-session]').first().click()
+  await page.getByTestId('prism-wp-home-plaque').waitFor({ state: 'visible' })
+  await page.waitForFunction(() => !document.querySelector('.ag-cs-ripple-host'))
+  const plaque = page.getByTestId('prism-wp-home-plaque')
+  await save('set-config', () => plaque.locator('[data-swatch-index="2"]').click())
+  assert.equal((await rpc('get-config')).selectedSwatchIndex, 2)
+  await plaque.hover()
+  await page.getByTestId('prism-wp-plaque-peek').hover(); await page.mouse.down()
+  await page.waitForFunction(() => document.documentElement.hasAttribute('data-prism-wallpaper-peek'))
+  await page.mouse.move(20, 20); await page.mouse.up()
+  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-prism-wallpaper-peek'))
+  await page.screenshot({ path: join(output, 'home-plaque-desktop.png') })
+  evidence.homePlaque = { desktop: await plaque.boundingBox(), background: await page.evaluate(() => {
+    const root = document.querySelector('#ag-prism-wallpaper-root'), media = root.querySelector('img')
+    return { wallpaper: document.documentElement.getAttribute('data-ag-cs-wallpaper'),
+      active: document.documentElement.getAttribute('data-ag-prism-wallpaper'),
+      root: root.getBoundingClientRect().toJSON(), media: media.getBoundingClientRect().toJSON(),
+      opacity: getComputedStyle(media).opacity, position: getComputedStyle(root).position }
+  }) }
+  await page.setViewportSize({ width: 390, height: 844 })
+  evidence.homePlaque.narrow = await plaque.boundingBox()
+  assert.ok(evidence.homePlaque.narrow.x >= 0 && evidence.homePlaque.narrow.x + evidence.homePlaque.narrow.width <= 391)
+  const narrowComposer = await page.locator('[data-composer-card]').boundingBox()
+  assert.ok(evidence.homePlaque.narrow.y + evidence.homePlaque.narrow.height < narrowComposer.y, 'Plaque must leave the native narrow editor reachable')
+  await page.screenshot({ path: join(output, 'home-plaque-390.png') })
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await plaque.hover()
+  await save('set-config', () => page.getByTestId('prism-wp-plaque-hide').click())
+  await plaque.waitFor({ state: 'detached' })
+  assert.equal((await rpc('get-config')).homePlaque, false)
+  await settings(); await dialog.locator('[data-prism-wallpaper-hud-open]').click()
+  await hud('adv-toggle').click()
+  await save('set-config', () => hud('home-plaque').click())
+  await hud('close').click()
+  await plaque.waitFor({ state: 'visible' })
+  if (!await page.locator('[data-sidebar-new-session]').first().isVisible()) await page.locator('[data-sidebar-opener]').click()
+  await revealDemonstrationChats(page)
+  await page.locator('[data-sidebar-root]').getByText(/^RC8 原生会话验收/).filter({ visible: true }).first().click()
+  await plaque.waitFor({ state: 'hidden' })
+  await page.locator('[data-prism-theme-toggle]').focus()
+  await page.keyboard.down('Alt'); await page.keyboard.down('Shift'); await page.keyboard.down('KeyV')
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-ag-wp-admire') === '1')
+  await page.waitForTimeout(300)
+  await page.keyboard.up('KeyV'); await page.keyboard.up('Shift'); await page.keyboard.up('Alt')
+  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-ag-wp-admire'))
+  checks.push('native home plaque swatches and dismissal persist, the HUD restores it, it fits 390px and hides in chats; trusted admire keys release cleanly')
+  await settings(); await dialog.locator('[data-prism-wallpaper-hud-open]').click()
+
+  peer = await context.newPage(); peer.setDefaultTimeout(15_000)
+  await peer.goto(url, { waitUntil: 'domcontentloaded' })
+  await peer.waitForFunction(() => document.querySelector('#ag-prism-wallpaper-root')?.dataset.prismWallpaperStage === 'island')
+  await page.bringToFront()
+  await save('set-config', () => hud('mood-immersive').click())
+  await peer.waitForFunction(() => document.querySelector('#ag-prism-wallpaper-root')?.dataset.prismWallpaperMood === 'immersive')
+  checks.push('a second real Harness window receives HUD saves and changes its renderer through peer invalidation')
+  await peer.close(); peer = undefined
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  const toolbar = page.getByTestId('prism-wallpaper-hud')
+  const toolbarRect = await toolbar.boundingBox()
+  assert.ok(toolbarRect && toolbarRect.x >= 0 && toolbarRect.x + toolbarRect.width <= 391
+    && toolbarRect.y >= 0 && toolbarRect.y + toolbarRect.height <= 845, 'The complete styled HUD stays in the viewport')
+  await page.screenshot({ path: join(output, 'hud-390.png') })
+  await hud('close').click()
+  await settings()
+  await page.locator('[data-prism-wallpaper-gallery]').scrollIntoViewIfNeeded()
+  const geometry = await page.locator('[data-prism-wallpaper-gallery-search]').evaluate(element => {
+    const rect = element.getBoundingClientRect(); return { width: rect.width, height: rect.height, left: rect.left, right: rect.right }
+  })
+  assert.ok(geometry.height > 20 && geometry.height < 60, 'Search remains one row tall in a column layout')
+  assert.ok(geometry.left >= 0 && geometry.right <= 391)
+  await page.screenshot({ path: join(output, 'gallery-390.png') })
+  evidence.narrowSearch = geometry
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.waitForFunction(() => document.querySelector('#ag-prism-wallpaper-root img')?.naturalWidth === 960)
+  const reloaded = await rpc('get-config')
+  assert.equal(reloaded.directorMood, 'immersive'); assert.equal(reloaded.stage, 'island')
+  assert.ok(reloaded.library.favorites.includes(`recent:${entry.id}`))
+  assert.equal(await page.getByTestId('prism-wallpaper-hud').count(), 0)
+  checks.push('390px gallery/search and HUD stay in the viewport; optics and favorites survive reload without auto-opening the toolbar')
+
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  const movie = await recordFixtureVideo(page)
+  const videoPath = join(mediaDirectory, 'Gallery loop.webm')
+  await writeFile(videoPath, Buffer.from(movie, 'base64'))
+  await page.evaluate(() => {
+    window.__prismWallpaperReadbacks = { ambient: 0, mica: 0 }
+    const original = CanvasRenderingContext2D.prototype.getImageData
+    CanvasRenderingContext2D.prototype.getImageData = function(...args) {
+      if (this.canvas.width === 16 && this.canvas.height === 9) window.__prismWallpaperReadbacks.ambient++
+      if (this.canvas.width === 30 && this.canvas.height === 17) window.__prismWallpaperReadbacks.mica++
+      return original.apply(this, args)
+    }
+  })
+  await settings()
+  await dialog.getByPlaceholder('本地图片或视频路径', { exact: true }).fill(videoPath)
+  assert.equal((await save('set-config', () => dialog.locator('[data-prism-wallpaper-apply]').click())).mediaType, 'video')
+  await dialog.getByRole('button', { name: '关闭', exact: true }).first().click()
+  await page.waitForFunction(() => document.querySelector('#ag-prism-wallpaper-root video')?.readyState >= 2 && !document.querySelector('#ag-prism-wallpaper-root video').paused)
+  await page.waitForFunction(() => window.__prismWallpaperReadbacks.ambient > 0 && window.__prismWallpaperReadbacks.mica > 0)
+  evidence.videoSamples = await page.evaluate(() => ({ ...window.__prismWallpaperReadbacks,
+    ambientPainted: Boolean(document.querySelector('.ag-prism-wp-ambient')?.style.backgroundImage),
+    sharedFrame: document.querySelector('#ag-prism-wallpaper-root video').__agRvfcHandle > 0 }))
+  assert.equal(evidence.videoSamples.ambientPainted, true)
+  assert.equal(evidence.videoSamples.sharedFrame, true)
+  const video = await page.locator('#ag-prism-wallpaper-root video').elementHandle()
+  const selectActivity = async mode => {
+    const panel = await settings()
+    const saved = await save('set-config', () => panel.locator('[data-prism-wallpaper-field="vibe"]').selectOption(mode))
+    assert.equal(saved.vibe, mode)
+    await panel.getByRole('button', { name: '关闭', exact: true }).first().click()
+    await panel.waitFor({ state: 'hidden' })
+  }
+  await selectActivity('static')
+  await page.waitForFunction(() => {
+    const root = document.querySelector('#ag-prism-wallpaper-root')
+    return root && JSON.parse(root.dataset.prismWallpaperLiving ?? '{}').ambilightActive === false
+  })
+  await page.mouse.move(840, 300)
+  await page.evaluate(() => new Promise(resolveFrame => requestAnimationFrame(() => requestAnimationFrame(resolveFrame))))
+  assert.equal(await parallaxStage.evaluate(stage => stage.style.transform), '')
+  await selectActivity('ambient')
+  await page.mouse.move(760, 350)
+  await page.waitForFunction(() => {
+    const root = document.querySelector('#ag-prism-wallpaper-root')
+    return root?.querySelector('.ag-prism-wp-stage')?.style.transform.includes('scale(1.022)')
+      && JSON.parse(root.dataset.prismWallpaperLiving ?? '{}').ambilightActive === true
+  })
+  await selectActivity('reactive')
+  assert.equal(await page.locator('#ag-prism-wallpaper-root video').evaluate((element, originalVideo) => element === originalVideo, video), true)
+  assert.equal((await rpc('get-config')).vibe, 'reactive')
+  evidence.wallpaperActivity = { staticClearsPointer: true, staticStopsAmbilight: true, ambientRestoresBoth: true, reactiveSaved: true, sameVideo: true }
+  checks.push('native wallpaper activity switches static, ambient and reactive through Host persistence and preserves the real WebM decoder')
+  await page.evaluate(() => {
+    window.__prismWallpaperThemeEvidence = { animations: [], pauses: [] }
+    const original = document.documentElement.animate
+    document.documentElement.animate = function(keyframes, options) {
+      if (options?.pseudoElement === '::view-transition-new(root)') window.__prismWallpaperThemeEvidence.animations.push({ keyframes, options })
+      return original.call(this, keyframes, options)
+    }
+    window.__prismWallpaperCaptureObserver = new MutationObserver(() => {
+      window.__prismWallpaperThemeEvidence.pauses.push({ capture: document.documentElement.hasAttribute('data-prism-theme-transition'), paused: document.querySelector('#ag-prism-wallpaper-root video')?.paused })
+    })
+    window.__prismWallpaperCaptureObserver.observe(document.querySelector('#ag-prism-wallpaper-root'), { attributes: true, attributeFilter: ['data-paused'] })
+  })
+  const preference = await page.locator('[data-prism-theme-toggle]').getAttribute('data-preference')
+  await page.locator('[data-prism-theme-toggle]').click()
+  await page.waitForFunction(() => window.__prismWallpaperThemeEvidence.animations.length > 0 && !document.documentElement.hasAttribute('data-prism-theme-transition'))
+  await page.waitForFunction(() => document.querySelector('#ag-prism-wallpaper-root video')?.paused === false)
+  assert.equal(await page.locator('#ag-prism-wallpaper-root video').evaluate((element, originalVideo) => element === originalVideo, video), true)
+  evidence.theme = await page.evaluate(() => window.__prismWallpaperThemeEvidence)
+  assert.equal(evidence.theme.animations[0].options.duration, 360)
+  assert.ok(evidence.theme.pauses.some(sample => sample.capture && sample.paused))
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-ag-cs-motion') === 'off'
+    || document.documentElement.getAttribute('data-ag-cs-motion-level') === 'off')
+  const animationsBefore = evidence.theme.animations.length
+  await page.locator('[data-prism-theme-toggle]').click()
+  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-prism-theme-transition'))
+  assert.equal(await page.evaluate(() => window.__prismWallpaperThemeEvidence.animations.length), animationsBefore)
+  assert.equal(await page.locator('#ag-prism-wallpaper-root video').evaluate((element, originalVideo) => element === originalVideo, video), true)
+  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-ag-wp-mica')
+    && !document.querySelector('#ag-prism-wallpaper-root video').__agRvfcHandle)
+  if (preference === 'system') await page.locator('[data-prism-theme-toggle]').click({ button: 'right' })
+  // The second click restores an explicit starting preference; system needs its own command.
+  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-prism-theme-transition'))
+  await page.evaluate(() => { window.__prismWallpaperCaptureObserver.disconnect() })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  checks.push('real WebM shares Mica/ambient frame sampling and paints environment light; a 360ms native reveal pauses/resumes the same decoder and reduced motion releases the sampler')
+
+  // Exercise the portable static-image tier of upstream's depth sandwich with
+  // a deterministic foreground silhouette that overlaps the native home plaque.
+  // This uses only a local generated PNG and never submits a model prompt.
+  await page.locator('[data-sidebar-new-session]').first().click()
+  await page.getByTestId('prism-wp-home-plaque').waitFor({ state: 'visible' })
+  const depthImage = await page.evaluate(() => {
+    const plaque = document.getElementById('ag-prism-wp-plaque').getBoundingClientRect()
+    const canvas = document.createElement('canvas'); canvas.width = innerWidth; canvas.height = innerHeight
+    const context = canvas.getContext('2d')
+    context.fillStyle = '#183452'; context.fillRect(0, 0, canvas.width, canvas.height)
+    // An uncropped still with one connected subject and partial plaque overlap:
+    // the original analyzer retains all four gates, including 10–38% overlap.
+    context.fillStyle = '#f2bc49'
+    context.fillRect(plaque.right - plaque.width * 0.32, canvas.height * 0.26,
+      canvas.width * 0.35, canvas.height * 0.70)
+    return canvas.toDataURL('image/png').split(',')[1]
+  })
+  const depthPath = join(mediaDirectory, 'Foreground depth.png')
+  await writeFile(depthPath, Buffer.from(depthImage, 'base64'))
+  const depthConfig = await save('set-config', () => rpc('set-config', { enabled: true, source: 'local', mediaPath: depthPath,
+    depthSandwich: 'auto', homePlaque: true, stage: 'melt', directorMood: 'auto', fit: 'cover' }))
+  assert.equal(depthConfig.mediaPath, depthPath)
+  assert.equal(depthConfig.mediaType, 'image')
+  // A direct Host RPC writes storage; the settings UI normally publishes its
+  // local confirmation. Reload deliberately exercises the real bootstrap path.
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.waitForFunction(() => document.querySelector('#ag-prism-wallpaper-root img')?.naturalWidth > 0)
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-ag-wp-depth-sandwich') === 'on'
+    && document.querySelector('#ag-prism-wp-fg-canvas')?.width > 0)
+  await page.waitForFunction(() => Number(getComputedStyle(document.getElementById('ag-prism-wp-fg-canvas')).opacity) > 0.99)
+  evidence.depthSandwich = await page.locator('#ag-prism-wp-fg-canvas').evaluate(canvas => {
+    const context = canvas.getContext('2d'), pixels = context.getImageData(0, 0, canvas.width, canvas.height).data
+    let painted = false
+    for (let index = 3; index < pixels.length; index += 4) if (pixels[index] > 0) { painted = true; break }
+    return { width: canvas.width, height: canvas.height, painted,
+      rootState: document.documentElement.getAttribute('data-ag-wp-depth-sandwich'),
+      state: JSON.parse(document.getElementById('ag-prism-wallpaper-root').dataset.prismWallpaperLiving).depthSandwich,
+      clip: canvas.style.clipPath, pointerEvents: getComputedStyle(canvas).pointerEvents,
+      transform: canvas.style.transform,
+      clipRight: canvas.getBoundingClientRect().right - Number.parseFloat(canvas.style.clipPath.split(' ')[1]),
+      composerLeft: document.querySelector('[data-composer-card]').getBoundingClientRect().left,
+      plaque: document.getElementById('ag-prism-wp-plaque')?.getBoundingClientRect().toJSON() }
+  })
+  assert.ok(evidence.depthSandwich.width > 0 && evidence.depthSandwich.height > 0 && evidence.depthSandwich.painted)
+  assert.equal(evidence.depthSandwich.state.tier, 'tier2-auto')
+  assert.equal(evidence.depthSandwich.state.reason, '4gate-passed')
+  assert.equal(evidence.depthSandwich.pointerEvents, 'none')
+  assert.match(evidence.depthSandwich.clip, /^inset\(/)
+  assert.ok(evidence.depthSandwich.clipRight <= evidence.depthSandwich.composerLeft + 0.5)
+  await page.mouse.move(700, 250)
+  assert.equal(await page.locator('#ag-prism-wp-fg-canvas').evaluate(canvas => canvas.style.transform), '')
+  await page.screenshot({ path: join(output, 'depth-sandwich-home.png') })
+  const depthDialog = await settings()
+  await depthDialog.locator('[data-prism-wallpaper-hud-open]').click()
+  await depthDialog.waitFor({ state: 'hidden' })
+  if (!await hud('depth-sandwich').isVisible()) await hud('adv-toggle').click()
+  await hud('depth-sandwich').waitFor({ state: 'visible' })
+  await save('set-config', () => hud('depth-sandwich').click())
+  await page.waitForFunction(() => !document.getElementById('ag-prism-wp-fg-canvas'))
+  assert.equal(await page.locator('html').getAttribute('data-ag-wp-depth-sandwich'), 'off')
+  await save('set-config', () => hud('depth-sandwich').click())
+  await page.waitForFunction(() => document.getElementById('ag-prism-wp-fg-canvas')?.width > 0)
+  await hud('close').click()
+  await page.locator('[data-sidebar-root]').getByText(/^RC8 原生会话验收/).filter({ visible: true }).first().click()
+  await page.waitForFunction(() => !document.getElementById('ag-prism-wp-fg-canvas'))
+  assert.equal(await page.locator('html').getAttribute('data-ag-wp-depth-sandwich'), 'off')
+  evidence.depthSandwich.lifecycle = { nativeToggleOff: true, nativeToggleOn: true, releasedOnChat: true }
+  checks.push('the original four-gate static depth paints a plaque-clipped foreground, keeps native controls clear, honors its real HUD switch and releases the canvas on chat navigation')
+
+  // Sidecars are discovered by the installed Host from the selected file.
+  const beauty = Buffer.from(depthImage, 'base64')
+  const depthBytes = depthPng(144, 100)
+  const stem = join(mediaDirectory, 'Companion depth')
+  await writeFile(`${stem}.png`, beauty)
+  await writeFile(`${stem}.depth.png`, depthBytes)
+  await writeFile(`${stem}.fg.png`, beauty)
+  await save('set-config', () => rpc('set-config', { mediaPath: `${stem}.png`, depthSandwich: 'auto' }))
+  await page.locator('[data-sidebar-new-session]').first().click()
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  const depthTier = tier => page.waitForFunction(tier => {
+    const status = JSON.parse(document.getElementById('ag-prism-wallpaper-root')?.dataset.prismWallpaperLiving || '{}')
+    return status.depthSandwich?.tier === tier && document.getElementById('ag-prism-wp-fg-canvas')?.width > 0
+  }, tier)
+  await depthTier('tier1-fg')
+  const companionAccess = await page.evaluate(async () => {
+    const token = document.querySelector('meta[name="dsh-prism-api-token"]').content
+    const headers = { 'x-prism-token': token }
+    const main = await fetch('/prism-api/wallpaper/media', { method: 'HEAD', headers })
+    const [id, kinds] = main.headers.get('x-prism-wallpaper-companions').split(':')
+    const route = `/prism-api/wallpaper/media/companion/${id}`
+    const denied = await fetch(`${route}/fg`, { method: 'HEAD' })
+    const depth = await fetch(`${route}/depth`, { headers: { ...headers, Range: 'bytes=0-7' } })
+    const stale = await fetch('/prism-api/wallpaper/media/companion/recent-000000000000000000000000/fg', { method: 'HEAD', headers })
+    return { kinds, denied: denied.status, range: depth.status, stale: stale.status,
+      png: [...new Uint8Array(await depth.arrayBuffer())] }
+  })
+  assert.deepEqual(companionAccess, { kinds: 'fg,depth', denied: 401, range: 206, stale: 404, png: [137, 80, 78, 71, 13, 10, 26, 10] })
+  await writeFile(`${stem}.fg.png`, 'not a PNG')
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await depthTier('tier1-depth')
+  const depthPainted = await page.locator('#ag-prism-wp-fg-canvas').evaluate(canvas => {
+    const rgba = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
+    return { foreground: rgba.some((value, index) => index % 4 === 3 && value > 0),
+      background: rgba.some((value, index) => index % 4 === 3 && value === 0) }
+  })
+  assert.deepEqual(depthPainted, { foreground: true, background: true })
+  evidence.companionDepth = { ...companionAccess, foregroundPreferred: true, invalidForegroundFallsBack: true, depthPainted }
+  checks.push('protected same-name PNG companions give explicit foreground priority, reject an invalid foreground and paint the real 16-bit depth fallback')
+
+  const masterDialog = await settings()
+  await save('set-config', () => card('builtin-daylight-blinds').click())
+  await page.addInitScript(() => {
+    const stats = window.__prismMaster = { avif: false, depth: false, painted: false }
+    const upload = WebGL2RenderingContext.prototype.texImage2D
+    WebGL2RenderingContext.prototype.texImage2D = function (...args) {
+      const result = upload.apply(this, args)
+      if (this.canvas.classList.contains('ag-prism-wp-webgl')) {
+        const image = args.find(value => value instanceof HTMLImageElement)
+        if (image?.src.startsWith('data:image/avif;')) stats.avif = image.naturalWidth > 0
+        if (image?.src.startsWith('data:image/png;')) stats.depth = image.naturalWidth > 0
+      }
+      return result
+    }
+    const draw = WebGL2RenderingContext.prototype.drawArrays
+    WebGL2RenderingContext.prototype.drawArrays = function (...args) {
+      const result = draw.apply(this, args)
+      if (this.canvas.classList.contains('ag-prism-wp-webgl') && !this.getParameter(this.FRAMEBUFFER_BINDING)) {
+        const pixel = new Uint8Array(4)
+        this.readPixels(this.drawingBufferWidth >> 1, this.drawingBufferHeight >> 1, 1, 1, this.RGBA, this.UNSIGNED_BYTE, pixel)
+        stats.painted ||= pixel[3] > 0 && pixel.slice(0, 3).some(channel => channel > 0)
+      }
+      return result
+    }
+  })
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.waitForFunction(() => window.__prismMaster.avif && window.__prismMaster.depth && window.__prismMaster.painted
+    && document.getElementById('ag-prism-wallpaper-root')?.hasAttribute('data-prism-wallpaper-master'))
+  assert.equal(await page.locator('[data-prism-wallpaper-builtin]').evaluate(canvas => getComputedStyle(canvas).visibility), 'hidden')
+  evidence.daylightMaster = await page.evaluate(() => window.__prismMaster)
+  await page.screenshot({ path: join(output, 'daylight-master.png') })
+  fallbackPage = await context.newPage()
+  await fallbackPage.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+      if (kind === 'webgl2' && this.classList.contains('ag-prism-wp-webgl')) return null
+      return original.call(this, kind, ...args)
+    }
+  })
+  await fallbackPage.goto(url, { waitUntil: 'domcontentloaded' })
+  await fallbackPage.locator('[data-prism-wallpaper-builtin]').waitFor({ state: 'visible' })
+  assert.equal(await fallbackPage.locator('[data-prism-wallpaper-master], .ag-prism-wp-webgl').count(), 0)
+  await fallbackPage.close(); fallbackPage = undefined
+  await page.bringToFront()
+  const masterCanvas = await page.locator('.ag-prism-wp-webgl').elementHandle()
+  const nextDialog = await settings()
+  await save('set-config', () => card('builtin-liquid-mica').click())
+  await page.locator('[data-prism-wallpaper-master], .ag-prism-wp-webgl').waitFor({ state: 'detached' })
+  assert.equal(await masterCanvas.evaluate(canvas => canvas.width === 0 && canvas.height === 0), true)
+  assert.ok(await nextDialog.locator('[data-prism-wallpaper-gallery]').isVisible())
+  evidence.daylightMaster.fallbackVisible = true
+  evidence.daylightMaster.releasedOnSourceChange = true
+  checks.push('the bundled Daylight Blinds AVIF and depth PNG paint through upstream WebGL, preserve a procedural fallback, and release the stage on source change')
+
+  const liquidKey = 'builtin:liquid-mica'
+  const causticsKey = 'builtin:obsidian-caustics'
+  async function openRecipeHud() {
+    const settingsDialog = await settings()
+    await settingsDialog.locator('[data-prism-wallpaper-hud-open]').click()
+    await hud('adv-toggle').waitFor({ state: 'visible' })
+    if (!await hud('stage-aperture').isVisible()) await hud('adv-toggle').click()
+    await hud('stage-aperture').waitFor({ state: 'visible' })
+  }
+  await openRecipeHud()
+  await save('set-config', () => hud('stage-aperture').click())
+  const customized = await save('set-config', () => hud('gene-swatch-2').click())
+  const liquidRecipe = customized.mediaRecipes[liquidKey]
+  assert.equal(liquidRecipe.stage, 'aperture')
+  assert.equal(liquidRecipe.selectedSwatchIndex, 2)
+  await hud('close').click()
+  await settings()
+  await save('set-config', () => card('builtin-obsidian-caustics').click())
+  await openRecipeHud()
+  await save('set-config', () => hud('stage-island').click())
+  const caustics = await save('set-config', () => hud('gene-swatch-1').click())
+  assert.equal(caustics.mediaRecipes[causticsKey].selectedSwatchIndex, 1)
+  await page.waitForFunction(key => {
+    const data = document.querySelector('#ag-prism-wallpaper-root')?.dataset.prismWallpaperCurator
+    const curator = JSON.parse(data || '{}')
+    return curator.mediaKey === key && curator.customized === true
+  }, causticsKey)
+  const recommendation = await page.locator('#ag-prism-wallpaper-root').evaluate(root => JSON.parse(root.dataset.prismWallpaperCurator))
+  const reset = await save('set-config', () => hud('gene-reset').click())
+  assert.equal(Object.hasOwn(reset.mediaRecipes, causticsKey), false)
+  assert.deepEqual(reset.mediaRecipes[liquidKey], liquidRecipe)
+  assert.equal(reset.stage, 'melt')
+  assert.equal(reset.opacity, recommendation.recommendedExposure)
+  assert.equal(reset.selectedSwatchIndex, 0)
+  await page.waitForFunction(key => {
+    const curator = JSON.parse(document.querySelector('#ag-prism-wallpaper-root')?.dataset.prismWallpaperCurator || '{}')
+    return curator.mediaKey === key && curator.customized === false
+  }, causticsKey)
+  await hud('close').click()
+  const lightDialog = await settings()
+  const restoredRecipe = await save('set-config', () => card('builtin-liquid-mica').click())
+  assert.equal(restoredRecipe.stage, 'aperture')
+  assert.equal(restoredRecipe.selectedSwatchIndex, 2)
+  const revisited = await save('set-config', () => card('builtin-obsidian-caustics').click())
+  assert.equal(revisited.selectedSwatchIndex, 0)
+  assert.equal(Object.hasOwn(revisited.mediaRecipes, causticsKey), false)
+  evidence.recipeReset = { appliedRecommendation: true, removedActiveRecipe: true, keptOtherRecipe: true, restoredOtherRecipe: true,
+    curatorCustomizesOnlyStoredRecipe: true }
+  checks.push('the real curator HUD resets only the active artwork recipe and restores the other artwork customization on return')
+
+  const fit = lightDialog.getByRole('combobox', { name: '填充适配模式' })
+  const dim = lightDialog.getByRole('slider', { name: /^深色遮罩浓度/ })
+  const convOverlay = revisited.convOverlay
+  if (await fit.inputValue() === 'cover') await save('set-config', () => fit.selectOption('contain'))
+  await save('set-config', () => fit.selectOption('cover'))
+  if (Number(await dim.inputValue()) === 0.45) await save('set-config', () => dim.fill('0.35'))
+  await save('set-config', () => dim.fill('0.45'))
+  await save('select-recent', () => card(recentId).click())
+  await save('set-config', () => fit.selectOption('contain'))
+  await save('set-config', () => dim.fill('0.3'))
+  const builtinFraming = await save('set-config', () => card('builtin-obsidian-caustics').click())
+  assert.equal(builtinFraming.fit, 'cover')
+  assert.equal(builtinFraming.dimOverlay, 0.45)
+  const artworkFraming = await save('select-recent', () => card(recentId).click())
+  assert.equal(artworkFraming.fit, 'contain')
+  assert.equal(artworkFraming.dimOverlay, 0.30)
+  assert.equal(artworkFraming.convOverlay, convOverlay)
+  await page.waitForFunction(() => document.querySelector('#ag-prism-wallpaper-root img')?.style.objectFit === 'contain')
+  const fieldReset = await save('reset-optics-field', () => lightDialog.locator('[data-prism-wallpaper-reset-field="fit"]').click())
+  assert.equal(fieldReset.fit, 'cover')
+  assert.equal(fieldReset.dimOverlay, 0.30)
+  await page.waitForFunction(() => document.querySelector('#ag-prism-wallpaper-root img')?.style.objectFit === 'cover')
+  const presetReset = await save('reset-media-preset', () => lightDialog.locator('[data-prism-wallpaper-reset-preset]').click())
+  assert.equal(presetReset.removed, true)
+  assert.equal(Object.hasOwn(presetReset.mediaPresets, presetReset.mediaKey), false)
+  assert.equal(Object.hasOwn(presetReset.mediaRecipes, presetReset.mediaKey), false)
+  assert.deepEqual(presetReset.mediaPresets[causticsKey], builtinFraming.mediaPresets[causticsKey])
+  assert.equal(presetReset.dimOverlay, 0.45)
+  assert.equal(presetReset.opacity, 0.36)
+  assert.equal(presetReset.blurPx, 0)
+  assert.equal(presetReset.convOverlay, convOverlay)
+  assert.equal(presetReset.mediaPath, artworkFraming.mediaPath)
+  checks.push('individual and whole-preset resets use upstream defaults while retaining the selected artwork and the other saved presets')
+  evidence.presetResets = { singleFieldKeptDimming: true, presetRemoved: true, otherPresetRetained: true, opacity: presetReset.opacity, blurPx: presetReset.blurPx }
+  await save('set-config', () => card('builtin-obsidian-caustics').click())
+  evidence.artworkFraming = { builtinFit: builtinFraming.fit, artworkFit: artworkFraming.fit,
+    builtinDim: builtinFraming.dimOverlay, artworkDim: artworkFraming.dimOverlay, conversationSurfacePreserved: true }
+  checks.push('real settings and gallery restore each artwork fit and dimming while retaining native conversation opacity')
+
+  const pauseOnLight = lightDialog.locator('[data-prism-wallpaper-field="pauseOnLightTheme"]')
+  assert.equal(await pauseOnLight.isChecked(), false)
+  await save('set-config', () => pauseOnLight.check())
+  await page.keyboard.press('Escape')
+  await lightDialog.waitFor({ state: 'hidden' })
+  await revealDemonstrationChats(page)
+  await page.locator('[data-sidebar-root]').getByText(/^RC8 原生会话验收/).filter({ visible: true }).first().click()
+  const toggle = page.locator('[data-prism-theme-toggle]')
+  if (await page.locator('html').getAttribute('data-ag-cs-theme') === 'light') {
+    await toggle.click()
+    await page.waitForFunction(() => document.documentElement.getAttribute('data-ag-cs-theme') === 'dark')
+  }
+  const beforeLightPreference = await toggle.getAttribute('data-preference')
+  const beforeLightWallpaper = await rpc('get-config')
+  await save('set-config', () => toggle.click())
+  const restore = page.getByTestId('prism-wallpaper-theme-restore')
+  await restore.waitFor({ state: 'visible' })
+  await page.locator('#ag-prism-wallpaper-root').waitFor({ state: 'detached' })
+  assert.equal(await toggle.getAttribute('data-preference'), 'light')
+  assert.equal((await rpc('get-config')).enabled, false)
+  await save('set-config', () => restore.click())
+  await restore.waitFor({ state: 'detached' })
+  await page.locator('#ag-prism-wallpaper-root [data-prism-wallpaper-builtin]').waitFor()
+  assert.equal(await toggle.getAttribute('data-preference'), beforeLightPreference)
+  const recoveredWallpaper = await rpc('get-config')
+  assert.equal(recoveredWallpaper.enabled, true)
+  assert.equal(recoveredWallpaper.builtinId, beforeLightWallpaper.builtinId)
+  await save('set-config', () => toggle.click())
+  await restore.waitFor({ state: 'visible' })
+  const peerUpdate = await rpc('set-config', { opacity: 0.61 })
+  assert.equal(peerUpdate.ok, true)
+  await restore.click()
+  await restore.waitFor({ state: 'detached' })
+  const guardedWallpaper = await rpc('get-config')
+  assert.equal(guardedWallpaper.revision, peerUpdate.revision)
+  assert.equal(guardedWallpaper.enabled, false)
+  assert.equal(await toggle.getAttribute('data-preference'), 'light')
+  evidence.lightThemePause = { optIn: true, previousPreference: beforeLightPreference,
+    wallpaperRestored: true, sourceRetained: true, staleRestoreRejected: true }
+  checks.push('the opt-in Light switch persists a wallpaper pause, offers native restore, and rejects a stale restore after a separate edit')
+  if (checkSharedSize) {
+    const inSeason = await page.evaluate(() => {
+      const date = new Date()
+      return date.getFullYear() === 2026 && date.getMonth() === 11
+        || date.getFullYear() === 2027 && date.getMonth() === 0 && date.getDate() === 1
+    })
+    if (!inSeason) {
+      await page.clock.setFixedTime(new Date('2026-12-04T12:00:00+08:00'))
+      await page.reload({ waitUntil: 'domcontentloaded' })
+      await page.locator('[data-sidebar-root]').waitFor()
+    }
+    const resumeSettings = await settings()
+    const resumed = await save('set-config', () => resumeSettings.locator('[data-prism-wallpaper-opt="true"]').click())
+    assert.equal(resumed.ok, true)
+    await page.keyboard.press('Escape')
+    await resumeSettings.waitFor({ state: 'hidden' })
+    const snow = page.locator('[data-prism-seasonal-snow] canvas')
+    const wallpaper = page.locator('#ag-prism-wallpaper-root')
+    await snow.waitFor({ state: 'visible' })
+    await wallpaper.waitFor({ state: 'visible' })
+    await page.waitForFunction(() => {
+      const snowRoot = document.querySelector('[data-prism-seasonal-snow]')
+      const wallpaperSeat = document.querySelector('#ag-prism-wallpaper-root')?.parentElement
+      const rimCard = snowRoot?.closest('[data-composer-card][data-ag-cs-prism-box="1"]')
+      return window.__prismNativeSizeObservers.some(observer =>
+        observer.targets.has(snowRoot) && observer.targets.has(wallpaperSeat) && observer.targets.has(rimCard))
+    })
+    const desktop = await snow.evaluate(canvas => canvas.width)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.waitForFunction(width => {
+      const canvas = document.querySelector('[data-prism-seasonal-snow] canvas')
+      return canvas?.width > 0 && canvas.width < width
+    }, desktop)
+    const narrow = await snow.evaluate(canvas => canvas.width)
+    const hostSurface = await wallpaper.evaluateHandle(root => root.parentElement)
+    const stopSettings = await settings()
+    await save('set-config', () => stopSettings.locator('[data-prism-wallpaper-opt="false"]').click())
+    await page.keyboard.press('Escape')
+    await stopSettings.waitFor({ state: 'hidden' })
+    await wallpaper.waitFor({ state: 'detached' })
+    assert.equal(await hostSurface.evaluate(surface => window.__prismNativeSizeObservers.some(observer =>
+      observer.targets.has(surface) && observer.targets.has(document.querySelector('[data-prism-seasonal-snow]')))), false)
+    evidence.sharedSize = { desktop, narrow, rimSharesObserver: true, wallpaperReleased: true, snowRetained: await snow.isVisible() }
+    assert.equal(evidence.sharedSize.snowRetained, true)
+    await hostSurface.dispose()
+    checks.push('seasonal snow, wallpaper and the native composer rim share one ResizeObserver, and releasing wallpaper leaves snow active')
+
+    const snowCanvas = await snow.elementHandle()
+    await page.mouse.move(24, 70)
+    await page.waitForTimeout(2_700)
+    const idlePaints = await snowCanvas.evaluate(canvas => window.__prismSnowDraws.get(canvas))
+    assert.ok(idlePaints > 0)
+    await page.waitForTimeout(260)
+    assert.equal(await snowCanvas.evaluate(canvas => window.__prismSnowDraws.get(canvas)), idlePaints)
+    await page.mouse.move(195, 805)
+    await page.waitForFunction(({ canvas, idlePaints }) => canvas.isConnected && window.__prismSnowDraws.get(canvas) > idlePaints,
+      { canvas: snowCanvas, idlePaints })
+    assert.equal(await snow.evaluate((current, original) => current === original, snowCanvas), true)
+    await page.waitForTimeout(2_700)
+    const beforeKeyboard = await snowCanvas.evaluate(canvas => window.__prismSnowDraws.get(canvas))
+    await page.waitForTimeout(260)
+    assert.equal(await snowCanvas.evaluate(canvas => window.__prismSnowDraws.get(canvas)), beforeKeyboard)
+    await page.locator('[data-composer-card]:visible [data-composer-input][role="textbox"][contenteditable="true"]').first().focus()
+    await page.keyboard.press('ArrowLeft')
+    await page.waitForFunction(({ canvas, beforeKeyboard }) => canvas.isConnected && window.__prismSnowDraws.get(canvas) > beforeKeyboard,
+      { canvas: snowCanvas, beforeKeyboard })
+    await snowCanvas.dispose()
+    evidence.seasonalIdle = { idlePaints, heldFrame: true, pointerResumed: true, keyboardResumed: true, sameCanvas: true }
+    checks.push('seasonal snow holds its painted frame after idle and resumes on the same canvas after native pointer and keyboard activity')
+
+    const composerCard = page.locator('[data-composer-card]:visible').filter({
+      has: page.locator('[data-composer-input][role="textbox"][contenteditable="true"]'),
+    }).first()
+    const composer = composerCard.locator('[data-composer-input][role="textbox"][contenteditable="true"]')
+    const shedSelector = '.prism-seasonal-overlay > .ag-cs-snow-shed-cv'
+    await page.keyboard.press('Escape')
+    await composer.click()
+    await composer.pressSequentially('native snow shed fixture', { delay: 20 })
+    await page.waitForFunction(() => [...document.querySelectorAll('[data-composer-input][role="textbox"]')]
+      .some(editor => editor.textContent?.includes('native snow shed fixture')), undefined, { timeout: 5_000 })
+    evidence.shedProbe = await page.evaluate(() => {
+      const root = document.querySelector('[data-prism-seasonal-snow]')
+      const snowCanvas = root?.querySelector('canvas')
+      const card = root?.closest('[data-composer-card]')
+      const ctx = snowCanvas?.getContext('2d')
+      let coveredColumns = 0
+      if (ctx && snowCanvas) {
+        const width = snowCanvas.width, columns = Math.min(64, width), y0 = Math.floor(snowCanvas.height * .64), y1 = Math.ceil(snowCanvas.height * .8)
+        const data = ctx.getImageData(0, y0, width, y1 - y0).data
+        for (let column = 0; column < columns; column += 1) {
+          const x = Math.floor((column + .5) / columns * width)
+          for (let y = 0; y < y1 - y0; y += 2) {
+            const offset = (y * width + x) * 4
+            if (data[offset + 3] >= 28 && data[offset] + data[offset + 1] + data[offset + 2] >= 420) { coveredColumns++; break }
+          }
+        }
+      }
+      const editor = card?.querySelector('[data-composer-input][role="textbox"][contenteditable="true"]')
+      return { coverageColumns: coveredColumns, coverage: coveredColumns / 64,
+        nativeEditorTextLength: editor?.textContent?.length ?? 0,
+        mode: document.documentElement.getAttribute('data-ag-cs-motion'),
+        performance: document.documentElement.getAttribute('data-ag-cs-perf-mode') }
+    })
+    assert.ok(evidence.shedProbe.coverage >= 0.04)
+    assert.ok(evidence.shedProbe.nativeEditorTextLength >= 2)
+    await page.waitForFunction(selector => {
+      const canvas = document.querySelector(selector)
+      if (!canvas || canvas.width <= 0 || canvas.height <= 0) return false
+      const data = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height).data
+      if (!data) return false
+      for (let alpha = 3; alpha < data.length; alpha += 64) if (data[alpha] > 0) return true
+      return false
+    }, shedSelector, { timeout: 5_000 })
+    const shedCanvas = page.locator(shedSelector)
+    const shedBounds = await shedCanvas.boundingBox()
+    assert.ok(shedBounds && shedBounds.x >= 0 && shedBounds.x + shedBounds.width <= 391)
+    const shedPixels = await shedCanvas.evaluate(canvas => {
+      const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
+      let painted = 0
+      for (let alpha = 3; alpha < data.length; alpha += 4) if (data[alpha] > 0) painted += 1
+      return { width: canvas.width, height: canvas.height, painted }
+    })
+    assert.ok(shedPixels.painted > 0)
+    await page.waitForSelector(shedSelector, { state: 'detached', timeout: 2_500 })
+    evidence.snowShed = { bounds: shedBounds, ...shedPixels, coverage: evidence.shedProbe, released: true }
+    checks.push('the original beta.10 snow-coverage sampler paints a caret-local mist/dust canvas at 390px and releases it after its particles fade')
+
+    await page.setViewportSize({ width: 1440, height: 1000 })
+    await page.locator('[data-sidebar-new-session]').first().click()
+    const homeSurface = page.locator('.ag-cs-home-panel')
+    await homeSurface.waitFor({ state: 'visible' })
+    const target = await homeSurface.elementHandle()
+    await page.waitForFunction(element => window.__prismNativeVisibilityObservers.some(observer =>
+      observer.rootMargin === '0px 0px 0px 0px' && observer.targets.has(element)), target)
+    await revealDemonstrationChats(page)
+    await page.locator('[data-sidebar-root]').getByText(/^RC8 原生会话验收/).filter({ visible: true }).first().click()
+    await page.waitForFunction(element => !element.isConnected && window.__prismNativeVisibilityObservers.every(observer =>
+      !observer.targets.has(element)), target)
+    await target.dispose()
+    evidence.visibility = { homeSurfaceObserved: true, releasedOnNavigation: true }
+    checks.push('shared viewport observation releases the detached home surface after native chat navigation')
+  }
+  const workshopRoot = join(mediaDirectory, 'steamapps', 'workshop', 'content', '431960')
+  const videoWorkshopFolder = join(workshopRoot, '31001')
+  const sceneWorkshopFolder = join(workshopRoot, '31002')
+  const webWorkshopFolder = join(workshopRoot, '31003')
+  const escapedWorkshopFolder = join(workshopRoot, '31004')
+  await Promise.all([videoWorkshopFolder, sceneWorkshopFolder, webWorkshopFolder, escapedWorkshopFolder]
+    .map(directory => mkdir(directory, { recursive: true })))
+  await Promise.all([
+    writeFile(join(videoWorkshopFolder, 'project.json'), JSON.stringify({
+      type: 'video', title: 'Workshop lagoon', file: 'motion.webm', tags: ['ocean-light'],
+    })),
+    writeFile(join(videoWorkshopFolder, 'motion.webm'), Buffer.from(movie, 'base64')),
+    writeFile(join(videoWorkshopFolder, 'preview.png'), Buffer.from(image, 'base64')),
+    writeFile(join(sceneWorkshopFolder, 'project.json'), JSON.stringify({
+      type: 'scene', title: 'Workshop still', file: 'scene.pkg', preview: 'cover.png',
+    })),
+    writeFile(join(sceneWorkshopFolder, 'cover.png'), Buffer.from(image, 'base64')),
+    writeFile(join(webWorkshopFolder, 'project.json'), JSON.stringify({ type: 'web', file: 'index.html' })),
+    writeFile(join(webWorkshopFolder, 'preview.png'), Buffer.from(image, 'base64')),
+    writeFile(join(escapedWorkshopFolder, 'project.json'), JSON.stringify({ type: 'video', file: '../31001/motion.webm' })),
+  ])
+  const workshopSettings = await settings()
+  const steamFilter = page.locator('[data-prism-wallpaper-gallery-filter="steam"]')
+  const workshopVideo = card('steam-31001')
+  const workshopScene = card('steam-31002')
+  await steamFilter.click()
+  assert.equal((await rpc('scan-steam', { root: workshopRoot })).code, 'steam-not-authorized')
+  await workshopSettings.getByRole('textbox', { name: 'Steam 创意工坊目录' }).fill(workshopRoot)
+  const connected = await save('authorize-steam', () => workshopSettings.getByRole('button', { name: '连接目录', exact: true }).click())
+  assert.equal(connected.steamRoot, await realpath(workshopRoot))
+  const scanned = await save('scan-steam', () => workshopSettings.getByRole('button', { name: '扫描壁纸', exact: true }).click())
+  assert.deepEqual(scanned.items.map(({ id, kind, hasPreview }) => ({ id, kind, hasPreview })), [
+    { id: '31001', kind: 'video', hasPreview: true },
+    { id: '31002', kind: 'scene', hasPreview: true },
+  ])
+  assert.ok(scanned.items.every(item => !('projectJsonPath' in item) && !('mediaPath' in item)))
+  await workshopScene.scrollIntoViewIfNeeded()
+  await page.waitForFunction(() => document.querySelector('[data-prism-wallpaper-gallery-card="steam-31002"] img')?.naturalWidth === 960)
+  const previewAccess = await page.evaluate(async version => {
+    const token = document.querySelector('meta[name="dsh-prism-api-token"]').content
+    const route = '/prism-api/wallpaper/media/steam/' + version + '/31002'
+    const denied = await fetch(route)
+    const range = await fetch(route, { headers: { 'X-Prism-Token': token, Range: 'bytes=0-7' } })
+    return { denied: denied.status, status: range.status, bytes: [...new Uint8Array(await range.arrayBuffer())] }
+  }, scanned.version)
+  assert.deepEqual(previewAccess, { denied: 401, status: 206, bytes: [137, 80, 78, 71, 13, 10, 26, 10] })
+  await page.locator('[data-prism-workshop-filter="scene"]').click()
+  assert.equal(await workshopVideo.count(), 0)
+  assert.equal(await workshopScene.isVisible(), true)
+  await page.locator('[data-prism-workshop-filter="all"]').click()
+  const search = page.locator('[data-prism-wallpaper-gallery-search]')
+  await search.fill('ocean-light')
+  assert.equal(await workshopScene.count(), 0)
+  assert.equal(await workshopVideo.isVisible(), true)
+  await search.fill('')
+  await save('toggle-favorite', () => workshopScene.locator('..').getByRole('button', { name: '收藏', exact: true }).click())
+  await page.locator('[data-prism-wallpaper-gallery-filter="fav"]').click()
+  assert.equal(await workshopVideo.count(), 0)
+  assert.equal(await workshopScene.isVisible(), true)
+  await steamFilter.click()
+  const selectedVideo = await save('select-steam', () => workshopVideo.click())
+  assert.equal(selectedVideo.mediaType, 'video')
+  assert.equal(selectedVideo.library.recent[0].name, 'Workshop lagoon')
+  await page.waitForFunction(() => document.querySelector('[data-prism-wallpaper-gallery-card="steam-31001"]')?.getAttribute('aria-pressed') === 'true')
+  await workshopSettings.getByRole('button', { name: '关闭', exact: true }).first().click()
+  await page.waitForFunction(() => {
+    const video = document.querySelector('#ag-prism-wallpaper-root video')
+    return video?.readyState >= 2 && !video.paused && video.videoWidth === 320
+  })
+  await page.setViewportSize({ width: 390, height: 844 })
+  const narrowWorkshop = await settings()
+  await steamFilter.click()
+  await workshopScene.scrollIntoViewIfNeeded()
+  const narrowBounds = await workshopScene.boundingBox()
+  assert.ok(narrowBounds && narrowBounds.x >= 0 && narrowBounds.x + narrowBounds.width <= 391)
+  const selectedStill = await save('select-steam', () => workshopScene.click())
+  assert.equal(selectedStill.mediaType, 'image')
+  assert.equal(selectedStill.library.recent[0].name, 'Workshop still')
+  await page.waitForFunction(() => document.querySelector('#ag-prism-wallpaper-root img')?.naturalWidth === 960
+    && !document.querySelector('#ag-prism-wallpaper-root video'))
+  const disconnect = await save('authorize-steam', () => narrowWorkshop.getByRole('button', { name: '断开目录', exact: true }).click())
+  assert.equal(disconnect.steamRoot, '')
+  assert.equal(disconnect.mediaPath, selectedStill.mediaPath)
+  await workshopScene.waitFor({ state: 'detached' })
+  const revokedPreview = await page.evaluate(async version => {
+    const token = document.querySelector('meta[name="dsh-prism-api-token"]').content
+    return (await fetch('/prism-api/wallpaper/media/steam/' + version + '/31002', { headers: { 'X-Prism-Token': token } })).status
+  }, scanned.version)
+  assert.equal(revokedPreview, 404)
+  evidence.workshop = {
+    importedVideoAndSceneCover: true, protectedPreview: { unauthorized: previewAccess.denied, range: previewAccess.status, revoked: revokedPreview },
+    skipsWebAndEscapes: true, tagSearchAndFavorites: true, narrowWidth: 390, localSelectionSurvivesDisconnect: true,
+  }
+  checks.push('the real Steam gallery connects a local library, guards its thumbnails, filters and favorites work, video decodes, scene cover renders at 390px, and disconnect closes the catalog')
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await narrowWorkshop.getByRole('button', { name: '关闭', exact: true }).first().click()
+
+  const retryVideoPath = join(mediaDirectory, 'Recoverable video.webm')
+  const blockedVideoPath = join(mediaDirectory, 'Unavailable video.webm')
+  const recoveryImagePath = join(mediaDirectory, 'Recoverable image.png')
+  await Promise.all([
+    writeFile(retryVideoPath, Buffer.from(movie, 'base64')),
+    writeFile(blockedVideoPath, Buffer.from(movie, 'base64')),
+    writeFile(recoveryImagePath, Buffer.from(image, 'base64')),
+  ])
+  const mediaRoute = (path, clientUrl) => clientUrl.pathname === '/prism-api/wallpaper/media' && clientUrl.searchParams.get('path') === path
+  let retryVideoRequests = 0, blockedVideoRequests = 0
+  await page.route(clientUrl => mediaRoute(retryVideoPath, clientUrl), async route => {
+    if (++retryVideoRequests === 1) await route.fulfill({ status: 503, body: '' })
+    else await route.continue()
+  })
+  await page.route(clientUrl => mediaRoute(blockedVideoPath, clientUrl), async route => {
+    blockedVideoRequests++
+    await route.fulfill({ status: 503, body: '' })
+  })
+  await page.route(clientUrl => mediaRoute(recoveryImagePath, clientUrl), route => route.fulfill({ status: 503, body: '' }))
+  const useFile = async path => {
+    const panel = await settings()
+    await panel.getByPlaceholder('本地图片或视频路径', { exact: true }).fill(path)
+    const saved = await save('set-config', () => panel.locator('[data-prism-wallpaper-apply]').click())
+    await panel.getByRole('button', { name: '关闭', exact: true }).first().click()
+    await panel.waitFor({ state: 'hidden' })
+    return saved
+  }
+  await useFile(retryVideoPath)
+  await page.waitForFunction(() => {
+    const video = document.querySelector('#ag-prism-wallpaper-root video')
+    return video?.videoWidth === 320 && video.readyState >= 2 && !video.paused
+  })
+  assert.ok(retryVideoRequests >= 2)
+  const blocked = await useFile(blockedVideoPath)
+  await page.locator('#ag-prism-wallpaper-root[data-prism-wallpaper-media-fallback="video-stream-blocked"] [data-prism-wallpaper-builtin]').waitFor()
+  assert.equal(blockedVideoRequests, 2)
+  const beforeRecovery = await rpc('get-config')
+  assert.equal(beforeRecovery.revision, blocked.revision)
+  assert.equal(beforeRecovery.source, 'local')
+  assert.equal(beforeRecovery.mediaPath, blockedVideoPath)
+  assert.equal(await page.locator('#ag-prism-wallpaper-root video').count(), 0)
+  await useFile(retryVideoPath)
+  await page.waitForFunction(() => {
+    const root = document.getElementById('ag-prism-wallpaper-root')
+    return root?.querySelector('video')?.videoWidth === 320 && !root.hasAttribute('data-prism-wallpaper-media-fallback')
+      && !root.querySelector('[data-prism-wallpaper-builtin]')
+  })
+  evidence.videoRecovery = { transientRecovered: true, blockedAttempts: blockedVideoRequests, fallbackTemporary: true, nativeSelectionPreserved: true }
+  checks.push('a real video retry recovers from a failed media response; repeated failure paints a temporary procedural fallback and preserves the saved artwork')
+
+  const blobRecovery = page.waitForResponse(response => response.url().endsWith('/prism-api/wallpaper/rpc')
+    && response.request().postDataJSON()?.action === 'get-media-blob')
+  await useFile(recoveryImagePath)
+  const recoveredImage = await (await blobRecovery).json()
+  assert.equal(recoveredImage.ok, true)
+  assert.equal(recoveredImage.base64, image)
+  await page.waitForFunction(() => document.querySelector('#ag-prism-wallpaper-root img[data-render-mode="blob-fallback"]')?.naturalWidth === 960)
+  const rejected = await rpc('get-media-blob', { mediaPath: imagePath })
+  assert.equal(rejected.code, 'media-path-mismatch')
+  evidence.imageRecovery = { decodedHostBlob: true, originalBytes: true, staleSourceRejected: true }
+  checks.push('a blocked image stream automatically decodes the selected PNG through the real bounded Host fallback and rejects requests for another artwork')
+
+  const darkIntroPath = join(mediaDirectory, 'Dark intro.webm')
+  await writeFile(darkIntroPath, Buffer.from(await recordFixtureVideo(page, 3), 'base64'))
+  await page.evaluate(() => {
+    const trace = window.__prismVideoPaletteTrace = { samples: [], decoders: new Set() }
+    const drawing = new WeakMap()
+    const draw = CanvasRenderingContext2D.prototype.drawImage
+    const read = CanvasRenderingContext2D.prototype.getImageData
+    CanvasRenderingContext2D.prototype.drawImage = function(source, ...args) {
+      if (this.canvas.width === 64 && this.canvas.height === 36 && source.tagName === 'VIDEO'
+        && new URL(source.src).searchParams.get('path')?.endsWith('Dark intro.webm')) {
+        drawing.set(this.canvas, source)
+      }
+      return draw.apply(this, [source, ...args])
+    }
+    CanvasRenderingContext2D.prototype.getImageData = function(...args) {
+      const pixels = read.apply(this, args)
+      const source = drawing.get(this.canvas)
+      if (source) {
+        trace.decoders.add(source)
+        trace.samples.push({ time: source.currentTime, brightest: Math.max(...pixels.data.filter((_, i) => i % 4 !== 3)) })
+      }
+      return pixels
+    }
+  })
+  await useFile(darkIntroPath)
+  await page.waitForFunction(() => window.__prismVideoPaletteTrace.samples.some(sample => sample.brightest > 100))
+  evidence.videoPaletteRecovery = await page.evaluate(() => ({
+    samples: window.__prismVideoPaletteTrace.samples,
+    decoderCount: window.__prismVideoPaletteTrace.decoders.size,
+    paletteApplied: JSON.parse(document.querySelector('#ag-prism-wallpaper-root').dataset.prismWallpaperPalette)
+      .some(color => color.some(channel => channel > 100)),
+  }))
+  assert.ok(evidence.videoPaletteRecovery.samples[0].brightest < 10)
+  assert.ok(evidence.videoPaletteRecovery.samples.length <= 4)
+  assert.equal(evidence.videoPaletteRecovery.decoderCount, 1)
+  assert.equal(evidence.videoPaletteRecovery.paletteApplied, true)
+  checks.push('the beta.10 director replaces a real black startup palette with a decoded color frame in at most three retries on the same decoder')
+
+  const revealVideoPath = join(mediaDirectory, 'First frame reveal.webm')
+  await writeFile(revealVideoPath, Buffer.from(movie, 'base64'))
+  const decode = Promise.withResolvers()
+  const revealRoute = clientUrl => mediaRoute(revealVideoPath, clientUrl)
+  await page.route(revealRoute, async route => { await decode.promise; await route.continue() })
+  await page.evaluate(() => {
+    window.__prismRevealTransitions = []
+    document.addEventListener('transitionrun', event => {
+      if (event.propertyName !== 'opacity' || !event.target.matches('#ag-prism-wallpaper-root .ag-prism-wp-stage')) return
+      const opacity = Number(getComputedStyle(event.target).opacity)
+      window.__prismRevealTransitions.push({ opacity, duration: getComputedStyle(event.target).transitionDuration })
+    })
+  })
+  const selecting = useFile(revealVideoPath)
+  let hiddenUntilFirstFrame
+  try {
+    const hidden = await page.waitForFunction(() => {
+      const stage = document.querySelector('#ag-prism-wallpaper-root .ag-prism-wp-stage[data-prism-wallpaper-loading]')
+      return stage?.querySelector('video')?.readyState === 0 && getComputedStyle(stage).opacity === '0'
+    }, undefined, { timeout: 10_000 })
+    hiddenUntilFirstFrame = await hidden.jsonValue()
+  } finally { decode.resolve() }
+  await selecting
+  await page.waitForFunction(() => {
+    const stage = document.querySelector('#ag-prism-wallpaper-root .ag-prism-wp-stage')
+    return stage?.querySelector('video')?.readyState >= 2 && !stage.hasAttribute('data-prism-wallpaper-loading')
+      && getComputedStyle(stage).opacity === '1' && window.__prismRevealTransitions.length === 1
+  })
+  const revealTransition = await page.evaluate(() => window.__prismRevealTransitions[0])
+  assert.ok(revealTransition.opacity < 1)
+  assert.match(revealTransition.duration, /0\.35s/)
+  await page.unroute(revealRoute)
+  const exposureSettings = await settings()
+  const exposureControl = exposureSettings.getByRole('slider', { name: /^壁纸透明度/ })
+  const highExposure = await save('set-config', () => exposureControl.fill('0.95'))
+  assert.equal(highExposure.opacity, 0.95)
+  await page.waitForFunction(() => document.querySelector('#ag-prism-wallpaper-root video')?.style.opacity === '0.95')
+  await exposureSettings.getByRole('button', { name: '关闭', exact: true }).first().click()
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.waitForFunction(() => document.querySelector('#ag-prism-wallpaper-root video')?.style.opacity === '0.95')
+  assert.equal((await rpc('get-config')).opacity, 0.95)
+  evidence.firstFrameReveal = { heldBeforeDecode: hiddenUntilFirstFrame, ...revealTransition, reloadedExposure: 0.95 }
+  checks.push('the native video stage waits for decode, paints the 350ms reveal and retains beta.10 exposure at 95% after reload')
+
+  // The original HUD brand switch is independent of global adaptive tint.
+  let brandDialog = await settings()
+  await save('set-config', () => card('builtin-liquid-mica').click())
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-ag-prism-wp-brand') === '1')
+  const readBrand = () => page.evaluate(() => {
+    const html = document.documentElement, style = getComputedStyle(html)
+    return {
+      enabled: html.getAttribute('data-ag-prism-wp-brand'), tint: html.getAttribute('data-ag-wp-tint'),
+      hex: style.getPropertyValue('--ag-prism-wp-brand-hex').trim(), primary: style.getPropertyValue('--primary').trim(),
+      fg: style.getPropertyValue('--ag-prism-wp-brand-fg').trim(), soft: style.getPropertyValue('--ag-prism-wp-brand-soft').trim(),
+      border: style.getPropertyValue('--ag-prism-wp-brand-border').trim(), rgb: style.getPropertyValue('--ag-prism-wp-brand-rgb').trim(),
+      spectrum: style.getPropertyValue('--ag-wp-prism-0').trim(), alias: style.getPropertyValue('--prism-wallpaper-tint').trim(),
+      rootAccent: document.querySelector('#ag-prism-wallpaper-root').style.getPropertyValue('--prism-wp-accent'),
+    }
+  })
+  const brandOn = await readBrand()
+  assert.match(brandOn.hex, /^#[0-9a-f]{6}$/i)
+  assert.equal(brandOn.primary, brandOn.hex, 'Retained CSS consumes the original brand token')
+  assert.equal(brandOn.alias, brandOn.hex); assert.equal(brandOn.rootAccent, brandOn.hex)
+  for (const field of ['rgb', 'fg', 'soft', 'border', 'spectrum']) assert.ok(brandOn[field])
+  const brandField = () => brandDialog.locator('[data-prism-wallpaper-field="brandResonance"]')
+  assert.equal(await brandField().isChecked(), true)
+  const brandOffReceipt = await save('set-config', () => brandField().uncheck())
+  assert.equal(brandOffReceipt.brandResonance, false); assert.equal(brandOffReceipt.adaptiveTint, true)
+  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-ag-prism-wp-brand'))
+  const brandOff = await readBrand()
+  assert.equal(brandOff.hex, ''); assert.equal(brandOff.alias, ''); assert.equal(brandOff.rootAccent, '')
+  assert.equal(brandOff.spectrum, brandOn.spectrum)
+  const brandReset = await save('reset-optics-field', () => brandDialog.locator('[data-prism-wallpaper-reset-field="brandResonance"]').click())
+  assert.equal(brandReset.brandResonance, true)
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-ag-prism-wp-brand') === '1')
+  await save('set-config', () => brandField().uncheck())
+  await brandDialog.locator('[data-prism-wallpaper-hud-open]').click()
+  await brandDialog.waitFor({ state: 'hidden' })
+  if (!await hud('brand-resonance').isVisible()) await hud('adv-toggle').click()
+  assert.equal(await hud('brand-resonance').getAttribute('aria-pressed'), 'false')
+  const hudBrandReceipt = await save('set-config', () => hud('brand-resonance').click())
+  assert.equal(hudBrandReceipt.brandResonance, true); assert.equal(hudBrandReceipt.adaptiveTint, true)
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-ag-prism-wp-brand') === '1')
+  await hud('close').click()
+  brandDialog = await settings()
+  assert.equal(await brandField().isChecked(), true)
+  await save('set-config', () => brandDialog.locator('[data-prism-wallpaper-field="adaptiveTint"]').uncheck())
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-ag-wp-tint') === '0')
+  const tintOff = await readBrand()
+  assert.equal(tintOff.enabled, null); assert.equal(tintOff.spectrum, '')
+  assert.equal((await rpc('get-config')).brandResonance, true)
+  await save('set-config', () => brandDialog.locator('[data-prism-wallpaper-field="adaptiveTint"]').check())
+  await save('set-config', () => brandField().uncheck())
+  const persistedBrand = await rpc('get-config')
+  assert.equal(persistedBrand.brandResonance, false); assert.equal(persistedBrand.adaptiveTint, true)
+  evidence.brandResonance = { brandOn, brandOff, tintOff, brandReset: { brandResonance: brandReset.brandResonance },
+    savedBeforeReload: { brandResonance: persistedBrand.brandResonance, adaptiveTint: persistedBrand.adaptiveTint },
+    savedIndependently: true, hudAndSettingsAgree: true }
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  brandDialog = await settings()
+  await page.waitForFunction(() => document.querySelector('[data-prism-wallpaper-field="brandResonance"]')?.checked === false
+    && document.querySelector('[data-prism-wallpaper-field="adaptiveTint"]')?.checked === true)
+  assert.equal(await brandField().isChecked(), false)
+  assert.equal(await brandDialog.locator('[data-prism-wallpaper-field="adaptiveTint"]').isChecked(), true)
+  const afterBrandReload = await readBrand()
+  assert.equal(afterBrandReload.enabled, null); assert.ok(afterBrandReload.spectrum)
+  const rimOff = await rpc('set-config', { mascotResonance: false })
+  assert.equal(rimOff.mascotResonance, false)
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-ag-prism-wp-rim'))
+  const rimAttributeOff = await page.locator('html').getAttribute('data-ag-prism-wp-rim')
+  const rimOn = await rpc('set-config', { mascotResonance: true })
+  assert.equal(rimOn.mascotResonance, true)
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-ag-prism-wp-rim') === '1')
+  const rimAttributeOn = await page.locator('html').getAttribute('data-ag-prism-wp-rim')
+  brandDialog = await settings()
+  await page.waitForFunction(() => document.querySelector('[data-prism-wallpaper-field="brandResonance"]')?.checked === false
+    && document.querySelector('[data-prism-wallpaper-field="adaptiveTint"]')?.checked === true)
+  assert.equal(await brandField().isChecked(), false)
+  assert.equal(await brandDialog.locator('[data-prism-wallpaper-field="adaptiveTint"]').isChecked(), true)
+  await save('set-config', () => brandField().check())
+  await brandDialog.getByRole('button', { name: '关闭', exact: true }).first().click()
+  evidence.brandResonance.afterReload = afterBrandReload
+  evidence.brandResonance.mascotRimAttribute = { disabled: rimAttributeOff === null && rimOff.mascotResonance === false,
+    enabled: rimAttributeOn === '1' && rimOn.mascotResonance === true, noVisualConsumerInPinnedSource: true }
+
+  let presetDialog = await settings()
+  const runtimePresets = [
+    ['focus', 0.22, 0.56, 0.94, 0.44],
+    ['balanced', 0.4, 0.42, 0.90, 0.64],
+    ['airy', 0.62, 0.26, 0.86, 0.78],
+  ]
+  const appliedPresets = []
+  for (const [preset, opacity, dimOverlay, zonalReadingMask, zonalSidebarTrans] of runtimePresets) {
+    const receipt = await save('set-config', () => presetDialog.locator(`[data-prism-wallpaper-optical-preset="${preset}"]`).click())
+    assert.equal(receipt.preset, preset)
+    assert.equal(receipt.opacity, opacity); assert.equal(receipt.blurPx, 0); assert.equal(receipt.dimOverlay, dimOverlay)
+    assert.equal(receipt.zonalReadingMask, zonalReadingMask)
+    assert.equal(receipt.zonalSidebarTrans, zonalSidebarTrans)
+    const live = await page.locator('#ag-prism-wallpaper-root').evaluate(root => ({
+      imageOpacity: Number(root.querySelector('.ag-prism-wallpaper-media')?.style.opacity),
+      savedDimOverlay: Number(root.style.getPropertyValue('--ag-wp-dim')),
+      renderedReadingScrimAlpha: Number(root.style.getPropertyValue('--ag-wp-dim-alpha')),
+    }))
+    assert.equal(live.imageOpacity, opacity)
+    assert.equal(live.savedDimOverlay, dimOverlay)
+    assert.ok(Number.isFinite(live.renderedReadingScrimAlpha) && live.renderedReadingScrimAlpha > 0)
+    appliedPresets.push({ preset, opacity, blurPx: 0, dimOverlay, zonalReadingMask, zonalSidebarTrans, live })
+  }
+  assert.ok(appliedPresets[0].live.renderedReadingScrimAlpha > appliedPresets[2].live.renderedReadingScrimAlpha,
+    'The native beta.10 optical solver should reduce its reading veil as preset exposure rises')
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  presetDialog = await settings()
+  await page.waitForFunction(() => document.querySelector('[data-prism-wallpaper-optical-preset="airy"]')?.getAttribute('aria-pressed') === 'true')
+  const presetReload = await rpc('get-config')
+  assert.equal(presetReload.preset, 'airy')
+  assert.equal(presetReload.zonalReadingMask, 0.86)
+  assert.equal(presetReload.zonalSidebarTrans, 0.78)
+  await save('set-config', () => presetDialog.getByRole('slider', { name: /^壁纸透明度/ }).fill('0.63'))
+  await page.waitForFunction(() => document.querySelectorAll('[data-prism-wallpaper-optical-preset][aria-pressed="true"]').length === 0)
+  await save('set-config', () => presetDialog.locator('[data-prism-wallpaper-optical-preset="airy"]').click())
+  await page.setViewportSize({ width: 390, height: 860 })
+  await presetDialog.locator('[data-prism-wallpaper-optical-preset="airy"]').scrollIntoViewIfNeeded()
+  const narrowPreset = await presetDialog.locator('[data-prism-wallpaper-optical-preset="airy"]').evaluate(button => {
+    const rect = button.getBoundingClientRect(); return { left: rect.left, right: rect.right, width: rect.width }
+  })
+  assert.ok(narrowPreset.left >= 0 && narrowPreset.right <= 391)
+  await page.screenshot({ path: join(output, 'optical-presets-390.png') })
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  evidence.runtimeOpticalPresets = { appliedPresets, persistedAcrossReload: true,
+    differsFromRecipeStoreProfiles: true,
+    manualEditClearsSelection: true, narrow: narrowPreset,
+    persistedZonalFieldsAcrossReload: { readingMask: presetReload.zonalReadingMask, sidebarTrans: presetReload.zonalSidebarTrans },
+    note: 'dimOverlay and the two zonal fields are saved from the original runtime tuple. Pinned beta.10 has no vars-applier consumer for the persisted zonal fields; the native V2 reading veil remains solver-derived.' }
+  await page.screenshot({ path: join(output, 'optical-presets-desktop.png') })
+  checks.push('original beta.10 focus/balanced/airy runtime presets apply their optical tuples atomically through Host and survive reload')
+  await page.screenshot({ path: join(output, 'brand-resonance-desktop.png') })
+  checks.push('independent brand resonance persists through native settings, HUD and reload; all five original tokens drive actual CSS while adaptive spectrum stays independent, and mascot resonance retains its upstream rim attribute without a fabricated render effect')
+  assert.deepEqual(errors, [])
+} catch (error) {
+  errors.push(sanitize(error.message))
+  const failurePage = fallbackPage && !fallbackPage.isClosed() ? fallbackPage : page
+  if (failurePage && !failurePage.isClosed()) {
+    evidence.failureMedia = await failurePage.locator('#ag-prism-wallpaper-root img').evaluate(image => {
+      const computed = getComputedStyle(image)
+      return {
+        className: image.className,
+        style: image.getAttribute('style'),
+        opacity: computed.opacity,
+        filter: computed.filter,
+        mediaOpacity: computed.getPropertyValue('--ag-prism-wp-media-opacity'),
+        exposure: computed.getPropertyValue('--ag-wp-opacity'),
+        htmlAttributes: Object.fromEntries([...document.documentElement.attributes].filter(attribute => /^data-(ag|prism)-/.test(attribute.name)).map(attribute => [attribute.name, attribute.value])),
+        rootGeometry: document.querySelector('#ag-prism-wallpaper-root')?.getBoundingClientRect().toJSON(),
+        rootZIndex: getComputedStyle(document.querySelector('#ag-prism-wallpaper-root')).zIndex,
+      }
+    }, { timeout: 1000 }).catch(() => ({}))
+  }
+  if (page && !page.isClosed()) {
+    await page.screenshot({ path: join(output, 'failure.png') }).catch(() => {})
+    evidence.failureDom = await page.evaluate(() => ({
+      native: document.documentElement.getAttribute('data-ag-prism-native'),
+      wallpaper: document.querySelector('#ag-prism-wallpaper-root')?.outerHTML.slice(0, 2500),
+      living: document.querySelector('#ag-prism-wallpaper-root')?.getAttribute('data-prism-wallpaper-living'),
+      rows: document.querySelectorAll('[data-row-key^="session:"]').length,
+      projects: document.querySelectorAll('[data-sidebar-workspaces]').length,
+      slots: [...document.querySelectorAll('[data-slot]')].map(element => element.getAttribute('data-slot')).slice(0, 80),
+      resources: performance.getEntriesByType('resource').map(entry => new URL(entry.name).pathname).filter(path => /prism|dsh-obsidian-prism|client\.js/.test(path)),
+    })).catch(() => ({}))
+  }
+  throw error
+} finally {
+  if (page && !page.isClosed() && initialThemePreference) {
+    if (initialThemePreference === 'system') await page.locator('[data-prism-theme-toggle]').click({ button: 'right' }).catch(() => {})
+    else if (await page.locator('[data-prism-theme-toggle]').getAttribute('data-preference').catch(() => undefined) !== initialThemePreference) {
+      await page.locator('[data-prism-theme-toggle]').click().catch(() => {})
+    }
+    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-prism-theme-transition')).catch(() => {})
+  }
+  await fallbackPage?.close().catch(() => {}); await peer?.close().catch(() => {}); await browser?.close().catch(() => {})
+  clearTimeout(timer)
+  if (host && host.exitCode === null) { const exited = once(host, 'exit'); host.kill(); await exited }
+  if (original) await writeFile(configPath, original)
+  else if (existsSync(configPath)) await unlink(configPath)
+  await writeFile(join(output, 'host.log'), sanitize(logs))
+  await writeFile(join(output, 'result.json'), JSON.stringify({ checks, errors, evidence }, null, 2))
+}
+console.log(JSON.stringify({ checks, errors, evidence }, null, 2))

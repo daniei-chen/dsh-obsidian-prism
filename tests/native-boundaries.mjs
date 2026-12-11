@@ -38,7 +38,8 @@ const outputReal = await realpath(output); confined(outputReal)
 assert.ok(!within(home, outputReal) && !within(outputReal, home), 'Keep output and the synthetic profile separate')
 
 const digest = bytes => createHash('sha256').update(bytes).digest('hex')
-const installed = join(home, 'profiles/web/node_modules/dsh-obsidian-prism')
+const manifest = JSON.parse(await readFile('package.json', 'utf8'))
+const installed = join(home, 'profiles/web/node_modules', manifest.name)
 const installedBytes = []
 const builtFiles = (await readdir('lib')).filter(name => name.endsWith('.js')).sort()
 for (const name of ['client.js', 'index.js', 'client.adaptation.js']) assert.ok(builtFiles.includes(name), `Build ${name} first`)
@@ -258,8 +259,12 @@ async function run() {
   }
   async function importSettings(value) {
     await settings('config'); await dialog.locator('textarea').fill(JSON.stringify(value))
-    await saved(() => dialog.locator('[data-prism-import]').click())
+    await dialog.locator('[data-prism-import]').click()
     await page.waitForFunction(() => document.querySelector('[data-prism-config-status]')?.textContent === '配置已安全校验并导入')
+    const confirmed = (await exportSettings()).settings
+    for (const key of ['enabled', 'language', 'storageGuard', 'sidePanelVerticalTabs', 'hiddenDockTabs', 'sidebarStudio', 'projectPartitions']) {
+      assert.deepEqual(confirmed[key], value.settings[key], `Native import applied ${key}`)
+    }
   }
   async function set(field, value) {
     const segmented = dialog.locator(`[data-prism-setting="${field}"][data-prism-setting-value="${value}"]`)
@@ -498,8 +503,9 @@ async function run() {
     await closeSettings()
     const closedQuiet = await noStorage(quietMs, 'Closing settings must stop storage probing past the cache TTL')
     await record('tab-hidden-and-settings-closed-no-background-poll', { tabQuiet, closedQuiet })
-    const reentered = storageResponse()
-    await settings(); assert.equal((await reentered).status(), 200)
+    await settings()
+    await dialog.locator('[data-prism-native-storage][aria-busy="false"]').waitFor()
+    assert.ok((await storageView()).sampledAt, 'Reopening settings restores the usable storage view')
     await set('storageGuard', 'off')
     await dialog.locator('[data-prism-native-storage]').waitFor({ state: 'detached' })
     await set('sidePanelVerticalTabs', 'on'); await closeSettings()

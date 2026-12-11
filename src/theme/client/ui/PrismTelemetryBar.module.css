@@ -706,4 +706,5 @@
 .pvQtask {
   font-size: 11px;
   color: var(--dsw-alias-label-tertiary, #8a8a98);
+  overflow-wrap: anywhere;
 }

@@ -206,7 +206,7 @@ describe('Host coverage closure part 2 (DSH_HOME, ThoughtProxy, Suggester, Wallp
       vi.spyOn(fs, 'openSync').mockImplementationOnce(() => { throw new Error('eio') })
       expect(wp.setConfig({ mediaPath: pngPath })).toMatchObject({ ok: false, code: 'file-unreadable' })
       fs.unlinkSync(pngPath)
-      expect(wp.getMediaBlob()).toMatchObject({ ok: false })
+      expect(await wp.getMediaBlob()).toMatchObject({ ok: false })
     } finally {
       if (origDsh === undefined) Reflect.deleteProperty(process.env, 'DSH_HOME')
       else process.env.DSH_HOME = origDsh
@@ -575,8 +575,14 @@ describe('Host coverage closure part 2 (DSH_HOME, ThoughtProxy, Suggester, Wallp
     expect(await tpStr.handleAction('clear-cache')).toMatchObject({ ok: true })
 
     expect(await tpStr.translate({ text: 'Run `cmd`', mode: 'machine', isToolSummary: true })).toMatchObject({ ok: true })
+    tpMode = 'mt-fb'
+    expect(await tpStr.translate({ text: 'No summary', mode: 'ai', noCache: true, isToolSummary: false })).toMatchObject({
+      engine: 'machine-fallback',
+    })
     tpMode = 'mt-str'
-    expect(await tpStr.translate({ text: 'Fail str', mode: 'machine', noCache: true })).toMatchObject({ ok: false, error: 'str-mt-err' })
+    expect(await tpStr.translate({ text: 'Fail str', mode: 'machine', noCache: true })).toMatchObject({
+      ok: false, error: expect.stringContaining('Machine translate failed'),
+    })
     tpMode = 'ai-str-both'
     expect(await tpStr.translate({
       text: 'Fail both',
@@ -586,10 +592,6 @@ describe('Host coverage closure part 2 (DSH_HOME, ThoughtProxy, Suggester, Wallp
       baseUrl: 'https://api.example.com',
       model: 'm1',
     })).toMatchObject({ ok: false, error: 'str-ai-err' })
-    tpMode = 'mt-fb'
-    expect(await tpStr.translate({ text: 'No summary', mode: 'ai', noCache: true, isToolSummary: false })).toMatchObject({
-      engine: 'machine-fallback',
-    })
     // No usable AI + bad baseUrl + machine fail -> !baseCheck.ok error
     const tpNoAi = new ThoughtProxyService({
       configPath: path.join(d, 'tp-noai.json'),
@@ -777,7 +779,7 @@ describe('Host coverage closure part 2 (DSH_HOME, ThoughtProxy, Suggester, Wallp
       mode: 'ai',
       baseUrl: 'http://127.0.0.1:11434/v1',
       noCache: true,
-    })).toMatchObject({ ok: false, error: 'mt-raw-str' })
+    })).toMatchObject({ ok: false, error: expect.stringContaining('Machine translate failed') })
     tp.saveSettings({ upsertProfile: { id: 'ai1', baseUrl: 'http://127.0.0.1:11434/v1', model: 'm' } })
     expect(await tp.translate({ text: 'Msg content', mode: 'ai', noCache: true })).toMatchObject({ translatedText: 'FromMsg' })
 

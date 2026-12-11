@@ -21,6 +21,8 @@ describe('ui-prism 9-language i18n dictionaries', () => {
         expect(key.toLowerCase()).not.toContain('claude')
         expect(key.toLowerCase()).not.toContain('crab')
       }
+      expect(dict.vialTaskLoading.length).toBeGreaterThan(0)
+      expect(dict.vialTaskPartial.length).toBeGreaterThan(0)
     }
 
     for (const nonCjk of ['en', 'es', 'fr', 'de', 'tr'] as const) {

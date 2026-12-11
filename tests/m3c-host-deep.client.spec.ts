@@ -315,7 +315,7 @@ describe('Deep coverage: wallpaper & suggester services', () => {
     fs.writeFileSync(bigPng, bigBuf)
     const wpBig = new WallpaperService({ configPath: path.join(d, 'wp-big.json') })
     expect(wpBig.setConfig({ mediaPath: bigPng })).toMatchObject({ ok: true })
-    expect(wpBig.getMediaBlob()).toMatchObject({ ok: false, code: 'blob-too-large' })
+    expect(await wpBig.getMediaBlob()).toMatchObject({ ok: false, code: 'blob-too-large' })
 
     // Invalid mediaPath persisted in config on startup disables wallpaper cleanly
     const badCfgPath = path.join(d, 'wp-bad-media.json')

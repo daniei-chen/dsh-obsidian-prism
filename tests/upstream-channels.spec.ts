@@ -441,6 +441,51 @@ const nativeFile = (file: string) => {
 const states = ['portable-implemented', 'native-owned', 'host-boundary', 'portable-gap', 'pending-validation']
 
 describe('beta.10 upstream channel coverage contract', () => {
+  it('maps the supplemental base runtime independently of the addon counts', () => {
+    const expected = ['battery-power-guard', 'dom-bus', 'font-customizer', 'holiday-snow-enhancer',
+      'reduced-motion-guard', 'ripple-worker', 'strict-input-focus', 'titlebar-overlay']
+    expect(ledger.baseRuntime.flatMap(item => item.upstreamFiles)).toEqual([
+      ...expected.map(name => `src/runtime/${name}.js`),
+      'motion-engine.js', 'animated-icons.js', 'stream-choreography.js',
+      'ripple-core.js', 'home-ripple-host.js', 'conv-aura.js', 'prism-rim-canvas.js', 'smooth-caret.js',
+    ])
+    for (const item of ledger.baseRuntime) {
+      expect(states, item.id).toContain(item.status)
+      for (const file of item.nativeFiles) nativeFile(file)
+      for (const id of item.evidence) expect(ledger.evidence[id], id).toBeDefined()
+      if (fixturePresent) for (const file of item.upstreamFiles) expect(readFixture(file).length, file).toBeGreaterThan(0)
+    }
+  })
+
+  it('pins the portable beta.10 snow coverage shed to its source and owned native canvas', () => {
+    const source = ledger.evidence['snow-shed-source']
+    expect(source.upstreamFile).toBe('src/runtime/holiday-snow-enhancer.js')
+    expect(source.sha256).toBe('c4b6e67040d1cb3e96b87dc8716380668a0e9290098788524be9ada1c1c0d14c')
+    const port = fs.readFileSync(path.join(root, 'src/theme/client/runtime/upstream-snow-shed.cjs'), 'utf8')
+    expect(port).toContain(source.sha256)
+    expect(port).toContain('measureSnowCoverage')
+    expect(port).toContain('MIN_SNOW_LOAD = 0.04')
+    expect(port).not.toContain('W.requestAnimationFrame = wR')
+    const review = JSON.parse(fs.readFileSync(path.join(root, 'docs/upstream-evidence/snow-enhancer-source-review.json'), 'utf8'))
+    expect(review.completeParity).toBe(false)
+    expect(review.upstream.sha256).toBe(source.sha256)
+    expect(review.upstream.lines).toBe(797)
+    let next = 1
+    const lines = fixturePresent ? readFixture(source.upstreamFile).toString('utf8').split('\n') : []
+    if (lines.at(-1) === '') lines.pop()
+    for (const segment of review.segments) {
+      expect(segment.startLine).toBe(next)
+      expect(segment.endLine).toBeGreaterThanOrEqual(segment.startLine)
+      expect(segment.mapping.length).toBeGreaterThan(50)
+      for (const file of segment.nativeFiles) nativeFile(file)
+      if (fixturePresent) expect(sha256(Buffer.from(lines.slice(segment.startLine - 1, segment.endLine).join('\n')))).toBe(segment.sha256)
+      next = segment.endLine + 1
+    }
+    expect(next).toBe(review.upstream.lines + 1)
+    expect(review.remaining.join(' ')).toContain('busy/scroll pacing')
+    if (fixturePresent) expect(sha256(readFixture(source.upstreamFile))).toBe(source.sha256)
+  })
+
   it('covers the fixed 26 registry identities, fractional channel numbers, order and declared source paths', () => {
     expect(ledger.upstream.commit).toBe(COMMIT)
     expect(ledger.completeParity).toBe(false)
@@ -448,14 +493,14 @@ describe('beta.10 upstream channel coverage contract', () => {
     expect(new Set(ledger.channels.map(channel => channel.id)).size).toBe(26)
     expect(ledger.channels.flatMap(channel => channel.upstreamFiles)).toHaveLength(120)
     const requirements = ledger.channels.flatMap(channel => channel.requirements)
-    expect(requirements).toHaveLength(57)
+    expect(requirements).toHaveLength(59)
     expect(Object.fromEntries(states.map(state => [state, requirements.filter(item => item.status === state).length])))
       .toEqual({
-        'portable-implemented': 36,
+        'portable-implemented': 43,
         'native-owned': 4,
         'host-boundary': 10,
         'portable-gap': 0,
-        'pending-validation': 7,
+        'pending-validation': 2,
       })
     expect(ledger.channels.map(channel => channel.id)).toEqual(PINNED.map(channel => channel.id))
     expect(ledger.channels.map(channel => [channel.id, channel.channelNumber, channel.order, channel.tier, channel.injectMode]))
@@ -508,12 +553,48 @@ describe('beta.10 upstream channel coverage contract', () => {
     expect(requirement('prismDock', 'bounded-config-snapshots').status).toBe('portable-implemented')
     expect(requirement('prismDock', 'auxiliary-provider-protocols').status).toBe('portable-implemented')
     expect(requirement('hostI18n', 'turkish-chrome').status).toBe('portable-implemented')
+    expect(requirement('telemetry', 'vial-popovers-and-speed-card').upstreamFiles)
+      .toContain('vendor/pulse-dashboard/sidecars/panel/rate-quality.mjs')
+    expect(requirement('telemetry', 'vial-popovers-and-speed-card').nativeFiles)
+      .toContain('src/theme/client/runtime/telemetry-core.ts')
+    expect(requirement('telemetry', 'vial-popovers-and-speed-card').limitation)
+      .toContain('five-sample MAD classifier')
+    expect(requirement('telemetry', 'vial-popovers-and-speed-card').nativeFiles)
+      .toContain('src/theme/client/runtime/native-rate-source.ts')
+    const taskUsage = requirement('telemetry', 'native-quota-and-subagents')
+    expect(taskUsage.status).toBe('native-owned')
+    expect(taskUsage.upstreamFiles).toContain('vendor/pulse-dashboard/sidecars/panel/task-usage.mjs')
+    expect(taskUsage.upstreamFiles).toContain('vendor/pulse-dashboard/sidecars/panel/delegated-usage.mjs')
+    expect(taskUsage.nativeFiles).toContain('src/theme/client/runtime/native-task-usage.ts')
+    expect(taskUsage.evidence).toContain('pulse-task-usage-unit-specs')
+    expect(ledger.evidence['pulse-task-usage-unit-specs'].limit).toContain('no installed test fabricates a native subagent tree')
+    const taskUsageEvidence = JSON.parse(fs.readFileSync(path.join(root, 'docs/upstream-evidence/native-task-usage.json'), 'utf8'))
+    expect(taskUsageEvidence.upstream.taskUsage.sha256).toBe('a0dfc191e6f811375e4a2a728db866cd9598c2ab2038d965c00857238cbcbb11')
+    expect(taskUsageEvidence.upstream.delegatedUsage.sha256).toBe('101692c4461998976fc38829d93538b9ce882264501ce1dc4604225bb680dcd7')
+    expect(taskUsageEvidence.mapping.coverage).toContain('cycle protection')
+    if (fixturePresent) {
+      expect(sha256(readFixture(taskUsageEvidence.upstream.taskUsage.file))).toBe(taskUsageEvidence.upstream.taskUsage.sha256)
+      expect(sha256(readFixture(taskUsageEvidence.upstream.delegatedUsage.file))).toBe(taskUsageEvidence.upstream.delegatedUsage.sha256)
+    }
+    const notice = fs.readFileSync(path.join(root, 'THIRD_PARTY_NOTICES.md'), 'utf8')
+    expect(notice).toContain('native-task-usage.ts')
+    expect(fs.readFileSync(path.join(root, 'NOTICE'), 'utf8')).toContain('Task-usage and delegated-usage behavior adapted')
     for (const [channel, id] of [
-      ['mascot', 'hop-and-winter'], ['mascotBond', 'bond-and-codex'],
-      ['prismDock', 'circular-theme-transition'], ['prismDock', 'beta10-lazy-casting-panel'],
-      ['prismDock', 'wallpaper-gallery-and-filters'], ['wallpaper', 'optics-runtime-and-director'],
+      ['prismDock', 'circular-theme-transition'], ['prismDock', 'wallpaper-gallery-and-filters'],
       ['wallpaper', 'floating-hud'],
-    ]) expect(requirement(channel, id).status).toBe('pending-validation')
+      ['wallpaper', 'authorized-workshop-media'],
+    ]) {
+      expect(requirement(channel, id).status).toBe('portable-implemented')
+      expect(requirement(channel, id).evidence).toContain('native-wallpaper')
+    }
+    for (const [channel, id] of [
+      ['mascot', 'hop-and-winter'],
+      ['mascotBond', 'bond-and-codex'], ['prismDock', 'beta10-lazy-casting-panel'],
+    ]) {
+      expect(requirement(channel, id).status).toBe('portable-implemented')
+      expect(requirement(channel, id).evidence).toContain('native-mascot')
+    }
+    expect(requirement('wallpaper', 'optics-runtime-and-director').status).toBe('pending-validation')
     expect(requirement('composerDrafts', 'native-semantic-drafts').status).toBe('native-owned')
     expect(requirement('effortSlider', 'orchestrator-auto-panel').nativeFiles).toEqual([])
   })
@@ -539,6 +620,68 @@ describe('beta.10 upstream channel coverage contract', () => {
     expect(ledger.evidence['settings-search-specs'].files).toContain('tests/settings-accessibility.client.spec.tsx')
     expect(ledger.evidence['periodic-native-gap-specs'].files).toContain('tests/native-periodic.client.spec.ts')
     expect(ledger.evidence['native-prism-gaps'].files).toContain('tests/native-prism-gaps.mjs')
+    expect(ledger.evidence['native-wallpaper'].kind).toBe('native-runtime')
+    expect(ledger.evidence['native-wallpaper'].files).toContain('docs/upstream-evidence/native-wallpaper.json')
+    expect(ledger.evidence['native-wallpaper'].scope).toContain('Thirty-four installed Windows Harness checks')
+    const wallpaperRecord = JSON.parse(fs.readFileSync(path.join(root, 'docs/upstream-evidence/native-wallpaper.json'), 'utf8'))
+    expect(wallpaperRecord.checks).toHaveLength(34)
+    expect(wallpaperRecord.errors).toEqual([])
+    expect(wallpaperRecord.evidence.seasonalIdle).toMatchObject({
+      heldFrame: true, pointerResumed: true, keyboardResumed: true, sameCanvas: true,
+    })
+    expect(wallpaperRecord.evidence.snowShed.released).toBe(true)
+    expect(wallpaperRecord.evidence.snowShed.painted).toBeGreaterThan(0)
+    expect(wallpaperRecord.evidence.snowShed.coverage.coverage).toBeGreaterThanOrEqual(.04)
+    expect(wallpaperRecord.evidence.inactiveRecipeImport).toMatchObject({
+      selectedFromGallery: true, sourceWasInactiveAtStartup: true,
+      recipeRestored: true, framingRestored: true, decoded: true,
+    })
+    const optics = requirement('wallpaper', 'optics-runtime-and-director')
+    expect(optics.status).toBe('pending-validation')
+    expect(optics.nativeFiles).toContain('src/theme/shared/wallpaper-optical-presets.ts')
+    expect(optics.limitation).toContain('distinct from recipe-store PRESET_PROFILES')
+    const slots = requirement('wallpaper', 'legacy-config-import-and-recipe-contracts')
+    expect(slots.status).toBe('pending-validation')
+    expect(slots.upstreamFiles).toContain('vendor/wallpaper/recipe-store.mjs')
+    expect(slots.nativeFiles).toContain('src/theme/shared/wallpaper-recipes.ts')
+    expect(ledger.evidence['wallpaper-recipe-store-review'].sha256).toMatch(/^[a-f0-9]{64}$/)
+    expect(ledger.evidence['wallpaper-recipe-store-review'].scope).toContain('actual renderer/service/Dock consumers')
+    expect(ledger.evidence['wallpaper-recipe-store-review'].scope).toContain('not active automatic theme switching')
+    expect(ledger.evidence['wallpaper-recipe-store-review'].nativeFiles).toContain('src/theme/host/wallpaper-config-file.ts')
+    if (fixturePresent) {
+      expect(sha256(readFixture('vendor/wallpaper/recipe-store.mjs')))
+        .toBe(ledger.evidence['wallpaper-recipe-store-review'].sha256)
+      const review = JSON.parse(fs.readFileSync(path.join(root, 'docs/upstream-evidence/wallpaper-recipe-store-review.json'), 'utf8'))
+      const source = readFixture('vendor/wallpaper/recipe-store.mjs').toString('utf8')
+      const directExports = [...source.matchAll(/^export (?:const|function) (\w+)/gm)].map(match => match[1])
+      const forwarded = source.match(/export \{([^}]+)\};/s)?.[1].split(',').map(value => value.trim()).filter(Boolean) ?? []
+      expect(review.exports.flatMap((group: { exports: string[] }) => group.exports).sort())
+        .toEqual([...directExports, ...forwarded].sort())
+      expect(review.exports).toHaveLength(11)
+      for (const consumer of review.consumers) {
+        expect(sha256(readFixture(consumer.file))).toBe(consumer.sha256)
+        for (const anchor of consumer.anchors) expect(readFixture(consumer.file).toString('utf8')).toContain(anchor)
+      }
+    }
+  })
+
+  it('pins the beta.10 wallpaper preset fields that have no runtime renderer consumer', () => {
+    const review = ledger.evidence['wallpaper-dormant-preset-fields']
+    expect(review.kind).toBe('source-review')
+    expect(review.upstreamFiles).toEqual([
+      'vendor/wallpaper/media-preset-store.mjs',
+      'vendor/wallpaper/media-preset-lifecycle.mjs',
+      'vendor/wallpaper/optics-vars-applier.js',
+      'vendor/wallpaper/wallpaper-runtime.js',
+      'vendor/wallpaper/stage-bridge.js',
+    ])
+    expect(Object.keys(review.sha256)).toEqual(review.upstreamFiles)
+    for (const file of review.upstreamFiles) expect(review.sha256[file]).toMatch(/^[a-f0-9]{64}$/)
+    expect(review.scope).toContain('no runtime renderer consumes')
+    expect(review.limit).toContain('not native UI acceptance')
+    if (fixturePresent) {
+      for (const file of review.upstreamFiles) expect(sha256(readFixture(file))).toBe(review.sha256[file])
+    }
   })
 
   it('states newly identified feasible gaps separately from missing native host surfaces', () => {
@@ -550,7 +693,10 @@ describe('beta.10 upstream channel coverage contract', () => {
     expect(boundaries.length).toBeGreaterThan(0)
     expect(pending.length).toBeGreaterThan(0)
     expect(ledger.channels.find(channel => channel.id === 'swarmI18n')?.requirements.every(item => item.status === 'host-boundary')).toBe(true)
-    expect(ledger.channels.find(channel => channel.id === 'mascotBond')?.requirements.every(item => item.status === 'pending-validation')).toBe(true)
+    expect(ledger.channels.find(channel => channel.id === 'mascotBond')?.requirements.every(item => item.status === 'portable-implemented')).toBe(true)
+    expect(ledger.baseRuntime.find(item => item.id === 'seasonal-snow')?.status).toBe('portable-implemented')
+    expect(ledger.baseRuntime.find(item => item.id === 'dom-observation')?.status).toBe('pending-validation')
+    expect(ledger.baseRuntime.find(item => item.id === 'seasonal-snow')?.limitation).toContain('snow-coverage sampling')
   })
 
   it('matches beta.10 source bytes and real metadata registry when the ignored fixture is present', () => {

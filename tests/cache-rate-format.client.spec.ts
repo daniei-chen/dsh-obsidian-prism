@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { formatCacheHitRate } from '../src/theme/client/runtime/cache-rate-format.ts'
 import { deriveSessionTelemetry } from '../src/theme/client/runtime/telemetry-core.ts'
 import { aggregateUsageRollup, buildSummaryFallbackRollup } from '../src/theme/client/runtime/usage-core.ts'
+import { deriveUsageSubagentSplit } from '../src/theme/client/runtime/native-task-usage.ts'
 
 describe('cache hit-rate formatting', () => {
   it.each([
@@ -36,6 +37,19 @@ describe('cache hit-rate formatting', () => {
       projections: { values: { tokenUsage } } })!
     expect(aggregateUsageRollup([record])).toMatchObject({ tokens: 110, cacheHitRate: null })
     expect(deriveSessionTelemetry({ nodes: [], running: false, tokenUsage })).toMatchObject({ totalTokens: 110, cacheHitRate: null })
+  })
+
+  it('keeps pending task totals unknown instead of showing partial totals as complete zeroes', () => {
+    const split = deriveUsageSubagentSplit([
+      { sessionId: 'parent', updatedAt: 1, cwd: '', subagent: false, parentSessionId: '', calls: 0,
+        hasModelDetail: false, days: {}, usageObservation: { tokens: 3, complete: true } },
+      { sessionId: 'child', updatedAt: 1, cwd: '', subagent: true, parentSessionId: 'parent', calls: 0,
+        hasModelDetail: false, days: {}, usageObservation: { tokens: null, complete: false } },
+    ], 'parent')
+    expect(split).toMatchObject({ ownTokens: 3, delegatedTokens: null, subagents: 1,
+      loadedSubagents: 0, state: 'partial' })
+    expect(deriveSessionTelemetry({ nodes: [], running: false, subagentSplit: split }))
+      .toMatchObject({ ownTokens: 3, delegatedTokens: null, subagents: 1 })
   })
 
   it.each([

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "auditDate": "2026-12-09",
+  "auditDate": "2026-12-11",
   "completeParity": false,
   "upstream": {
     "version": "1.0.9-beta.10",
@@ -20,9 +20,9 @@
   },
   "native": {
     "target": "DeepSeek Harness 0.2.2-rc.5",
-    "publishedBase": "v0.0.11",
-    "publishedCommit": "a1b040819b",
-    "observation": "Shared v0.0.12 release candidate. The Prism settings field index and periodic picker extended details/native telemetry now have focused unit coverage; isolated current-package Host acceptance is recorded separately. No model prompt is submitted."
+    "publishedBase": "v0.0.12",
+    "publishedCommit": "fc9ac17c9dba289d9481e6f8416e5032685bf6ea",
+    "observation": "Installed post-v0.0.12 source-candidate checks cover native stage/media DOM, the gallery and HUD, theme reveal and pause, the local Workshop catalog, companion continuity, native browser/sidebars and selected base runtime behaviors."
   },
   "scope": {
     "includes": "Exactly static-spec + registry addon channels, declared files, builder-discovered lazy assets and selected backing services. Requirements are bounded behavior judgments, not channel-complete badges.",
@@ -30,7 +30,7 @@
       "Ch1 base runtime is outside these 26 entries. This inventory does not prove full Ch1/theme/optical parity.",
       "Not an exhaustive call graph or every-file audit of all vendor/daemon/DLC packages.",
       "81 config-key ledger stays separate; keys never define the channel denominator.",
-      "No full current-release native visual acceptance or multi-platform performance claim."
+      "No full cross-channel native visual acceptance or multi-platform performance claim; native records cover only their named behaviors."
     ],
     "tests": "Unconditional tests use an independent fixed beta.10 ID/number/source-path contract. With ignored fixture present, verify commit, spec/registry hashes, all 120 source byte hashes and real metadata registry without builders/injection. Missing default ignored fixture explicitly skips only fixture checks; PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1 requires it."
   },
@@ -86,7 +86,9 @@
       "files": [
         "tests/upstream-beta10-translation.client.spec.ts",
         "tests/upstream-beta10-translation.host.spec.ts",
-        "tests/thought-translator-lifecycle.client.spec.ts"
+        "tests/thought-translator-lifecycle.client.spec.ts",
+        "tests/machine-translate-routes.spec.ts",
+        "tests/thought-sse-delta-scanner.host.spec.ts"
       ],
       "scope": "Independent translation caches, prepaint backfill, trigger/view lifecycle and identifier protection.",
       "limit": "Existing assertions inspected; these suites were not rerun for this inventory. A spec path is not a native acceptance result."
@@ -149,7 +151,8 @@
       "kind": "unit-spec",
       "files": [
         "tests/prompt-suggester.client.spec.ts",
-        "tests/prompt-suggester-lifecycle.client.spec.ts"
+        "tests/prompt-suggester-lifecycle.client.spec.ts",
+        "tests/beta-config-persistence.client.spec.ts"
       ],
       "scope": "Session/turn/locale cache fencing, ghost acceptance, IME and disable cleanup.",
       "limit": "Existing assertions inspected; these suites were not rerun for this inventory. A spec path is not a native acceptance result."
@@ -170,10 +173,48 @@
       "files": [
         "tests/telemetry-cards.client.spec.tsx",
         "tests/telemetry-presentation.client.spec.ts",
-        "tests/telemetry-popover-position.client.spec.tsx"
+        "tests/telemetry-popover-position.client.spec.tsx",
+        "tests/telemetry-rate-quality.client.spec.ts",
+        "tests/telemetry-rate.browser.mjs"
       ],
-      "scope": "Native capacity changes, metric/card order, anchored focus and honest missing metrics.",
-      "limit": "Existing assertions inspected; these suites were not rerun for this inventory. A spec path is not a native acceptance result."
+      "scope": "Native capacity changes, metric/card order, anchored focus, honest missing metrics and short sub-second decode burst suppression.",
+      "limit": "The native session event-window adapter preserves only settled request timing, token counts, provider/model identity and tool/text presence; it never retains transcript text or arguments. The public loaded window may omit older steps and request-attempt usage, so classification and the five-sample model MAD baseline cover only facts present in that window."
+    },
+    "telemetry-rate-guard": {
+      "kind": "unit-spec",
+      "files": [
+        "src/theme/client/runtime/native-rate-source.ts",
+        "tests/native-rate-source.client.spec.ts",
+        "tests/telemetry-rate-quality.client.spec.ts",
+        "tests/telemetry-cards.client.spec.tsx",
+        "tests/telemetry-rate.browser.mjs"
+      ],
+      "scope": "Pinned beta.10 short-burst, tool-only, retry, non-finite and model-profile median/MAD rules mapped to public native settled assistant events; compact-stream first-token reconstruction, no-text retention, synthetic upstream differential cases, and preserved TTFT/token totals.",
+      "limit": "Vitest and Chromium use explicit synthetic node/event-window samples. The isolated installed queue test sends two tool-free prompts only to localhost:5192 and observes two actual event-window samples classified short-burst. Installed preference checks submit no prompts. Event-window paging can limit MAD history; duplicate-scope and per-attempt usage reconciliation remain unavailable."
+    },
+    "pulse-task-usage-unit-specs": {
+      "kind": "unit-spec",
+      "files": [
+        "src/theme/client/runtime/native-task-usage.ts",
+        "tests/native-task-usage.client.spec.ts",
+        "tests/telemetry-cards.client.spec.tsx",
+        "tests/cache-rate-format.client.spec.ts",
+        "tests/i18n.client.spec.ts"
+      ],
+      "scope": "Harness settled Session projection deduplication, native subagentCatalog lineage, recursive checked totals, unknown/zero distinction, partial-coverage rendering and nine-locale copy.",
+      "limit": "Focused tests only; no installed test fabricates a native subagent tree. Session accounting and child identity remain Harness-owned. Antigravity trajectory storage, request-ID reconciliation, RPC and daemon behavior are not mapped."
+    },
+    "telemetry-native-ui": {
+      "kind": "native-runtime",
+      "files": [
+        "docs/upstream-evidence/native-telemetry-preferences.json",
+        "docs/upstream-evidence/telemetry-rate-guard.json",
+        "tests/native-telemetry-preferences.mjs",
+        "tests/native-mascot-queue.mjs",
+        "tests/native-browser-isolated.mjs"
+      ],
+      "scope": "Eight installed Windows Harness preference checks on the post-v0.0.12 snow-shed/keyboard source candidate. All 18 installed JavaScript files match the build. Public native context/model/rate projections, saved preferences, panel focus, off/on lifecycle and 390px layout are exercised without prompt submission.",
+      "limit": "The preference suite submits no model prompt. Only the separate queue fixture sends its two explicit tool-free messages to localhost:5192; no external model is contacted. Native rate sample count depends on the currently loaded public event window."
     },
     "effort-specs": {
       "kind": "unit-spec",
@@ -182,8 +223,8 @@
         "tests/effort-crystal-interaction.client.spec.ts",
         "tests/model-glyphs-crystal.client.spec.ts"
       ],
-      "scope": "Native effort radio ownership, crystal scheduling, rendering fallback, visibility and reduced motion.",
-      "limit": "Existing assertions inspected; these suites were not rerun for this inventory. A spec path is not a native acceptance result."
+      "scope": "Native effort radio ownership, crystal scheduling, rendering fallback, visibility and reduced motion. Retained nine-language settings, click/focus identity, diagnostic copy, Escape ordering and 500ms stationary-press cancellation.",
+      "limit": "These suites passed in the December 10 full check (1,352 tests). Unit renderer and synthetic event coverage is separate from installed native acceptance."
     },
     "workbench-specs": {
       "kind": "unit-spec",
@@ -445,6 +486,187 @@
         "Installed settings UI creates a redacted snapshot, previews/diffs it, and submits revision-safe restore with a pre-restore snapshot."
       ],
       "limit": "Loopback fixtures verify adapter envelopes and lifecycle/restore behavior. Main-chat provider ownership, credentials and native Sessions remain Harness-owned; snapshot restore is limited to sanitized Prism settings with five retained snapshots."
+    },
+    "wallpaper-gallery-hud-specs": {
+      "kind": "unit-spec",
+      "files": [
+        "tests/wallpaper-gallery.client.spec.ts",
+        "tests/wallpaper-hud.client.spec.ts",
+        "tests/wallpaper-thumbnail-pool.client.spec.ts",
+        "tests/settings-concurrency.client.spec.tsx",
+        "tests/wallpaper-optics.client.spec.tsx",
+        "tests/wallpaper-depth.client.spec.ts",
+        "tests/wallpaper-recipes.spec.ts"
+      ],
+      "scope": "Persisted recents/favorites, guarded remove/undo, four-slot/eight-second thumbnail scheduling, retained HUD controls/styles/locales, stale peers, lost receipts without replay, queued preview ownership, media capture/hole pauses and disposal. Workshop coverage includes explicit directory authorization, scan cancellation, catalog version checks, preview confinement and VDF parsing.",
+      "limit": "Focused deterministic Host/component evidence. External scenes and the complete 24-file L1 optical pipeline are not established."
+    },
+    "theme-reveal-specs": {
+      "kind": "unit-spec",
+      "files": [
+        "tests/native-theme-transition.client.spec.tsx"
+      ],
+      "scope": "Native preference writes, circular 360ms reveal, system resolution, reduced-motion/hidden skips, overlap, canceled/skipped transitions, rejected readiness and lifetime cleanup.",
+      "limit": "Synthetic browser API tests supplement the installed Chromium reveal; they do not establish OS focus or compositor performance."
+    },
+    "native-wallpaper": {
+      "kind": "native-runtime",
+      "files": [
+        "docs/upstream-evidence/native-wallpaper.json",
+        "tests/native-wallpaper.mjs"
+      ],
+      "scope": "Thirty-four installed Windows Harness checks on the post-v0.0.12 snow-shed/keyboard source candidate. All 18 installed JavaScript files match the build. Includes native media/optics, V2 import, recipes, Workshop, Mica/WebGL/depth, pause/reveal, curator, brand resonance, shared observers, idle pointer/keyboard wake and real coverage-driven shed pixels at 390px.",
+      "limit": "Post-release source candidate; model submissions blocked; zero runner errors. Synthetic profile and media. Native acceptance validates the named behaviors only. Runtime optical tuples are separate from recipe-store profiles; zonal metadata persists but pinned beta.10 has no vars-applier consumer. Pinned renderer/service/Dock always select dark. Fixed beta.10 mascotResonance has no CSS or renderer consumer. Foreign Wallpaper Engine capture/transport, foreign host snow canvas/RAF interception, cross-platform compositor behavior and hardware FPS remain outside this run. The snow source-segment review explicitly keeps general DOM-bus busy/scroll pacing under review."
+    },
+    "native-mascot": {
+      "kind": "native-runtime",
+      "files": [
+        "docs/upstream-evidence/native-mascot.json",
+        "tests/native-mascot.mjs"
+      ],
+      "scope": "Eight installed Windows Harness checks on the post-v0.0.12 snow-shed/keyboard source candidate with 18 byte-matched JavaScript files. Real new-session navigation paints dive-out/pop-in on the same stage, four actors and canvases; winter, Bond/Codex reload, lazy chunks and 390px cleanup pass.",
+      "limit": "Synthetic profile with blocked prompt submissions and zero errors. A timeout on an earlier build did not recur on the current candidate, which passed the full Codex reopen-after-reload path. Native acceptance does not claim non-Windows compositor/performance behavior."
+    },
+    "base-runtime-specs": {
+      "kind": "unit-spec",
+      "files": [
+        "tests/battery-power.client.spec.ts",
+        "tests/dom-observation.client.spec.ts",
+        "tests/fonts.client.spec.ts",
+        "tests/seasonal-snow.client.spec.ts",
+        "tests/motion-icons.client.spec.tsx",
+        "tests/ripple-worker.spec.ts",
+        "tests/native-adaptation-loading.client.spec.ts"
+      ],
+      "scope": "Scoped native DOM observation, font handling, seasonal canvas, motion, focus lifetime, and worker probe and resource ownership.",
+      "limit": "Focused source and browser emulation; current installed worker evidence is recorded separately."
+    },
+    "native-ripple-workers": {
+      "kind": "native-runtime",
+      "files": [
+        "docs/upstream-evidence/native-ripple-workers.json",
+        "tests/native-ripple-workers.mjs",
+        "tests/native-browser-isolated.mjs"
+      ],
+      "scope": "Four installed Windows Harness checks on the post-v0.0.12 snow-shed/keyboard source candidate. All 18 JavaScript files match the build. Serial execution verifies real home/field/conversation worker first frames, controlled blocked-worker fallback and disable cleanup.",
+      "limit": "The probe records draw messages, not hardware FPS. Initializing with a blocked Worker is tested using a controlled Chromium fixture."
+    },
+    "native-mascot-queue": {
+      "kind": "native-runtime",
+      "files": [
+        "docs/upstream-evidence/native-mascot-queue.json",
+        "tests/native-mascot-queue.mjs",
+        "tests/native-browser-isolated.mjs"
+      ],
+      "scope": "Six installed Windows Harness checks on the post-v0.0.12 snow-shed/keyboard source candidate. All 18 JavaScript files match the build. Native queue geometry, rise/landing, same-rig completion, 390px reduced motion/deletion, committed model discovery and settled short-burst rate classification use two tool-free localhost:5192 fixture prompts.",
+      "limit": "Synthetic loopback Messages fixture with zero page errors. Distinct composer anchors retain their own validation scope."
+    },
+    "base-visual-specs": {
+      "kind": "unit-spec",
+      "files": [
+        "tests/motion-icons.client.spec.tsx",
+        "tests/ripple-aura.client.spec.ts",
+        "tests/prism-rim-canvas.client.spec.ts",
+        "tests/smooth-caret.client.spec.ts",
+        "tests/smooth-caret.browser.mjs"
+      ],
+      "scope": "Springs, native route/stream motion, the home and chat canvas owners, rim and smooth caret.",
+      "limit": "Coverage includes deterministic geometry and timing. Hardware, all upstream host selectors and compositor behavior remain outside this evidence."
+    },
+    "native-layout-current": {
+      "kind": "native-runtime",
+      "files": [
+        "docs/upstream-evidence/native-layout-current.json",
+        "tests/native-browser.mjs",
+        "tests/native-boundaries.mjs"
+      ],
+      "scope": "Two isolated Windows profiles on the post-v0.0.12 snow-shed/keyboard source candidate. Six browser/sidebar and twelve storage/terminal checks independently compare all 18 installed JavaScript files with this build.",
+      "limit": "The profiles use isolated loopback data. Two queue fixture prompts are separately recorded under native-mascot-queue. Browser/terminal launchers and storage use no real provider or external navigation. Desktop compositor behavior is outside this run."
+    },
+    "native-effort-settings": {
+      "kind": "native-runtime",
+      "files": [
+        "docs/upstream-evidence/native-effort-settings.json",
+        "tests/native-effort-settings.mjs",
+        "tests/native-browser-isolated.mjs"
+      ],
+      "scope": "Two installed Windows Harness checks with all 18 JavaScript files byte-verified on the current rate-quality build: Shift+F10, selected-control focus and identity, real clipboard diagnostics, nested Escape, 500ms long press, reset/reload and 390px bounds.",
+      "limit": "Chinese installed UI and real browser input. All nine dictionaries have focused tests; native Orchestrator Auto mode and physical touch devices are not accepted by this run."
+    },
+    "wallpaper-live-scene-environment": {
+      "kind": "environment-probe",
+      "files": [
+        "docs/upstream-evidence/wallpaper-live-scene-environment.json"
+      ],
+      "scope": "Read-only pinned upstream Windows detector found Wallpaper Engine 2.8.42 through HKCU; no FFmpeg was found on the detector search paths, no WGC bridge in the fixture DLC directory, and no installed .NET SDK.",
+      "limit": "No capture or scene process was launched. The bridge search is confined to the fixture. The legacy FFmpeg readiness result does not exclude a separately implemented Media Foundation bridge."
+    },
+    "wallpaper-dormant-preset-fields": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-channels.json",
+        "docs/upstream-channels.md"
+      ],
+      "scope": "In pinned beta.10, scale, sat, focalX and focalY are normalized, stored, merged and restored by preset lifecycle, but no runtime renderer consumes those active-slot values. Stage scale is derived from live parallax/motion, glass saturation from director mood, and focal output from image DNA and layout. These persisted values have no separate visible effect in the audited runtime.",
+      "limit": "Static source search and call-path review of the pinned fixture; this is not native UI acceptance. Native implementation should not claim parity for a dormant upstream field unless it establishes a concrete rendered behavior.",
+      "upstreamFiles": [
+        "vendor/wallpaper/media-preset-store.mjs",
+        "vendor/wallpaper/media-preset-lifecycle.mjs",
+        "vendor/wallpaper/optics-vars-applier.js",
+        "vendor/wallpaper/wallpaper-runtime.js",
+        "vendor/wallpaper/stage-bridge.js"
+      ],
+      "sha256": {
+        "vendor/wallpaper/media-preset-store.mjs": "8a6c3a00d5eab68c9b18ec88fee5b5177bb6037d4fda2a7287ce76a048dd900b",
+        "vendor/wallpaper/media-preset-lifecycle.mjs": "bc26bc61349c7e80643cfa8122ad53fe5b5a4f3215eb32e86557901a54d951c8",
+        "vendor/wallpaper/optics-vars-applier.js": "83f95c5607631e0ac295e01524abd2ca1af1f94d96c99ae87adf9213bf16bb69",
+        "vendor/wallpaper/wallpaper-runtime.js": "f2f6107ffb491a1eb1ee4974d96f7c6b4684fcd48fdf261bf081d0a83fdc302d",
+        "vendor/wallpaper/stage-bridge.js": "80f126bfe8b78f27052cccf3a6db024fbacbd1789a166d5aa5ecf170875120ff"
+      }
+    },
+    "wallpaper-recipe-store-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/wallpaper-recipe-store-review.json"
+      ],
+      "scope": "Pinned beta.10 recipe-store.mjs public-export groups and actual renderer/service/Dock consumers. Each export has an explicit native mapping or remaining data-contract difference. The pinned runtime uses dark in both theme polarities; the V2 light slot is legacy stored data, not active automatic theme switching. Source review is distinct from installed acceptance.",
+      "limit": "The native adapter now imports the supported V1/V2 active-dark projection, follows beta.10 singleSlotMigrated light-to-dark source migration, strips a leading UTF-8 BOM, bounds stable single-descriptor reads and maps selected builtin/local recipe aliases. The current installed acceptance also selects a previously inactive local artwork and restores its local-ID recipe and framing through the native gallery. Remaining: full V2 slots are not persisted because beta.10 renderer/service/Dock all select dark, explicit raw nested PRESET_PROFILES patch operations are not exposed by the revisioned flat native API, unlisted or inactive non-local fallback identities are not all canonicalized, and Steam/live-scene identifiers have no direct local-file equivalent. Dormant active-slot scale/sat/focalX/focalY remain without renderer consumers.",
+      "upstreamFiles": [
+        "vendor/wallpaper/recipe-store.mjs",
+        "vendor/wallpaper/runtime-curator.js",
+        "vendor/wallpaper/wallpaper-service.mjs",
+        "vendor/wallpaper/wallpaper-state-snapshot.mjs",
+        "vendor/prism-dock/dock-tab-wallpaper.js",
+        "vendor/prism-dock/dock-store.js",
+        "vendor/prism-dock/dock-tab-wallpaper-optics.js",
+        "vendor/wallpaper/media-security.mjs"
+      ],
+      "sha256": "96c9973ccc6bb1ab0e404ab0531e858469bf2afe3e9f182acc403954532628b4",
+      "nativeFiles": [
+        "src/theme/shared/wallpaper-optics.ts",
+        "src/theme/shared/wallpaper-recipes.ts",
+        "src/theme/host/wallpaper-service.ts",
+        "src/theme/client/runtime/wallpaper-theme-pause.ts",
+        "tests/wallpaper-recipes.spec.ts",
+        "tests/wallpaper-optics.client.spec.tsx",
+        "src/theme/host/wallpaper-config-file.ts",
+        "tests/wallpaper-config-file.spec.ts"
+      ]
+    },
+    "snow-shed-source": {
+      "kind": "upstream-source-port",
+      "files": [
+        "src/theme/client/runtime/upstream-snow-shed.cjs",
+        "src/theme/client/runtime/upstream-snow-shed.d.cts",
+        "tests/seasonal-snow.client.spec.ts",
+        "tests/native-wallpaper.mjs",
+        "tests/snow-shed.client.spec.ts",
+        "docs/upstream-evidence/snow-enhancer-source-review.json"
+      ],
+      "upstreamFile": "src/runtime/holiday-snow-enhancer.js",
+      "sha256": "c4b6e67040d1cb3e96b87dc8716380668a0e9290098788524be9ada1c1c0d14c",
+      "scope": "Retains the beta.10 ridge pixel sampler, caret weighting, burst thresholds, mist/dust/flake counts, radial sprites and motion physics, adapted to a plugin-owned origin-clean native canvas. A contiguous 797-line source-segment review separates retained logic, native lifecycle replacements, foreign-owner exclusions and the remaining general-busy pacing difference.",
+      "limit": "Foreign host RAF/pointer/canvas monkey-patches, host snow-canvas discovery and host DOM bus integration are not copied. Installed acceptance blocks model submissions. General DOM-bus busy/scroll pacing is not yet connected; native 110ms pacing currently reads Session streaming only."
     }
   },
   "channels": [
@@ -500,7 +722,8 @@
           ],
           "evidence": [
             "omni-specs",
-            "host-boundary-review"
+            "host-boundary-review",
+            "native-layout-current"
           ],
           "limitation": "Native provider availability determines actions; no private iframe/React-fiber handoff port."
         }
@@ -706,12 +929,15 @@
           "upstreamFiles": [
             "vendor/thought-translator/tool-step-verbs.js",
             "vendor/thought-translator/thought-client.js",
-            "vendor/thought-translator/thought-settings-ui.js"
+            "vendor/thought-translator/thought-settings-ui.js",
+            "vendor/thought-translator/machine-translate-client.mjs",
+            "vendor/thought-translator/sse-delta-scanner.mjs"
           ],
           "nativeFiles": [
             "src/theme/client/runtime/thought-translator.ts",
             "src/theme/host/thought-proxy.ts",
-            "src/theme/client/ui/PrismSettingsSection.tsx"
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-upstream/sse-delta-scanner.mjs"
           ],
           "evidence": [
             "thought-specs"
@@ -814,17 +1040,34 @@
         "vendor/wallpaper/hud-styles.js",
         "vendor/wallpaper/wallpaper-hud.js",
         "src/daemon/wallpaper-runtime-lifecycle.mjs",
-        "src/daemon/wallpaper-we-bridge.mjs"
+        "src/daemon/wallpaper-we-bridge.mjs",
+        "vendor/wallpaper/masters/daylight-blinds.avif",
+        "vendor/wallpaper/masters/daylight-blinds-depth.png",
+        "vendor/wallpaper/media-recipe-store.mjs",
+        "vendor/wallpaper/media-preset-store.mjs",
+        "vendor/wallpaper/media-preset-lifecycle.mjs",
+        "vendor/wallpaper/steam-connector.mjs",
+        "vendor/wallpaper/steam-selection.mjs",
+        "vendor/wallpaper/wallpaper-actions-helper.mjs",
+        "src/daemon/wallpaper-we-vdf.mjs"
       ],
       "requirements": [
         {
           "id": "local-media-shell",
           "status": "portable-implemented",
-          "behavior": "Local image/video, fit/opacity/blur/dim controls, authenticated stream and pause/cleanup.",
+          "behavior": "Local image/video, fit/opacity/blur/dim controls, authenticated stream, Blob recovery, video retry and temporary procedural fallback.",
           "upstreamFiles": [
             "vendor/wallpaper/wallpaper-client.js",
             "vendor/wallpaper/settings-ui-i18n.js",
-            "vendor/wallpaper/wallpaper-settings-ui.js"
+            "vendor/wallpaper/wallpaper-settings-ui.js",
+            "vendor/wallpaper/media-stream.mjs",
+            "vendor/wallpaper/media-blob-reader.mjs",
+            "vendor/wallpaper/wallpaper-service.mjs",
+            "vendor/wallpaper/media-security.mjs",
+            "vendor/wallpaper/wallpaper-state-snapshot.mjs",
+            "vendor/wallpaper/slot-media-resolver.mjs",
+            "vendor/wallpaper/wallpaper-runtime.js",
+            "vendor/wallpaper/runtime-dom.js"
           ],
           "nativeFiles": [
             "src/theme/client/runtime/wallpaper-controller.ts",
@@ -832,9 +1075,36 @@
             "src/theme/client/ui/PrismSettingsSection.tsx"
           ],
           "evidence": [
-            "wallpaper-specs"
+            "wallpaper-specs",
+            "native-wallpaper"
           ],
-          "limitation": "Narrow existing local-media scope. Three-file L0 shell is not the complete beta.10 optical/curator pipeline."
+          "limitation": "Installed tests verify exact PNG Blob bytes, metadata-only HEAD, automatic image recovery, video playback after a transient response and a bounded video failure fallback. The saved artwork remains selected. The separate live scene transport requires its own source."
+        },
+        {
+          "id": "authorized-workshop-media",
+          "status": "portable-implemented",
+          "behavior": "Read-only local Steam Workshop discovery, explicit root authorization, gallery scan, authenticated preview and video or static scene cover selection.",
+          "upstreamFiles": [
+            "vendor/wallpaper/steam-connector.mjs",
+            "vendor/wallpaper/steam-selection.mjs",
+            "vendor/wallpaper/wallpaper-actions-helper.mjs",
+            "src/daemon/wallpaper-we-vdf.mjs",
+            "vendor/prism-dock/dock-wp-gallery.js",
+            "vendor/prism-dock/dock-wp-gallery-filter.js"
+          ],
+          "nativeFiles": [
+            "src/theme/host/wallpaper-workshop.ts",
+            "src/theme/host/wallpaper-upstream/steam-vdf.mjs",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts"
+          ],
+          "evidence": [
+            "wallpaper-gallery-hud-specs",
+            "native-wallpaper"
+          ],
+          "limitation": "The installed synthetic catalog verifies local video playback and static scene covers, guarded thumbnail ranges, search, favorites and disconnect. Selected artwork remains in local recents. Windows detection uses Steam metadata. Live Wallpaper Engine scenes depend on the separate capture boundary."
         },
         {
           "id": "optics-runtime-and-director",
@@ -864,41 +1134,81 @@
             "vendor/wallpaper/live-scene-worker-src.js",
             "vendor/wallpaper/live-scene-stage.js",
             "vendor/wallpaper/wallpaper-admire.js",
-            "vendor/wallpaper/wallpaper-runtime.js"
+            "vendor/wallpaper/wallpaper-runtime.js",
+            "vendor/wallpaper/masters/daylight-blinds.avif",
+            "vendor/wallpaper/masters/daylight-blinds-depth.png",
+            "vendor/wallpaper/media-preset-store.mjs",
+            "vendor/wallpaper/media-preset-lifecycle.mjs",
+            "vendor/wallpaper/recipe-store.mjs"
           ],
           "nativeFiles": [
             "src/theme/client/runtime/wallpaper-controller.ts",
-            "src/theme/host/wallpaper-service.ts",
+            "src/theme/client/runtime/wallpaper-comparison.ts",
+            "src/theme/client/runtime/wallpaper-curator.ts",
+            "src/theme/client/runtime/wallpaper-hud.ts",
+            "src/theme/client/runtime/wallpaper-living.ts",
             "src/theme/client/runtime/wallpaper-optics.ts",
+            "src/theme/client/runtime/wallpaper-stage-dom.ts",
+            "src/theme/client/runtime/wallpaper-surfaces.ts",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/shared/wallpaper-optics.ts",
+            "src/theme/client/styles/wallpaper-native-compat.css",
+            "src/theme/client/styles/wallpaper-upstream.css",
+            "src/theme/client/runtime/wallpaper-upstream/home-plaque.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/living-stage.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/master-shaders.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/mica-sampler.cjs",
             "src/theme/client/runtime/wallpaper-upstream/optics-color.cjs",
-            "src/theme/client/runtime/wallpaper-upstream/optics-vision.cjs",
             "src/theme/client/runtime/wallpaper-upstream/optics-dna.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/optics-layout.cjs",
             "src/theme/client/runtime/wallpaper-upstream/optics-tokens.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/optics-vars-applier.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/optics-vision.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/runtime-curator.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/stage-bridge.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-admire.cjs",
             "src/theme/client/runtime/wallpaper-upstream/wallpaper-procedural.cjs",
-            "src/theme/client/runtime/wallpaper-upstream/master-shaders.cjs"
+            "src/theme/client/runtime/wallpaper-upstream/webgl-stage.cjs",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/client/runtime/wallpaper-upstream/masters/daylight-blinds.avif",
+            "src/theme/client/runtime/wallpaper-upstream/masters/daylight-blinds-depth.png",
+            "src/theme/shared/wallpaper-recipes.ts",
+            "src/theme/shared/wallpaper-optical-presets.ts"
           ],
           "evidence": [
-            "work-in-progress",
-            "wallpaper-specs"
+            "wallpaper-specs",
+            "wallpaper-gallery-hud-specs",
+            "native-wallpaper",
+            "wallpaper-dormant-preset-fields",
+            "wallpaper-recipe-store-review"
           ],
-          "limitation": "Main owns active builtin/director/stage/tint/bottomAura work; optics adapter/vendor files appeared during this audit. Source presence/basic media specs do not accept all 24 L1 modules. BottomAura also crosses Ch1, outside the 26 channels."
+          "limitation": "Installed acceptance covers procedural and local media, artwork sampling, painted Mica, original WebGL blur, video ambient sampling, home plaque, supported optics and capture pause. The three local depth branches clip to the native plaque, outside the composer. Bundled Daylight Blinds uploads the original AVIF and depth PNG, with a procedural fallback. The still-image comparison curtain has native pixel, keyboard and resize evidence. The beta.10 stage follows pointer motion and releases its transform for preview and reduced motion. The hold-to-peek shortcut yields to the native editor. Gallery hover reveal and focus dimming are inert exports in the pinned living-stage source. The per-artwork preset stores explicit fit and dimming. Fresh artwork uses the upstream exposure and blur defaults. The actual individual and full resets preserve the selected artwork and other presets. Conversation opacity remains global. The pinned client reads the dark slot across both theme polarities. The beta.10 preset schema also stores scale/sat/focalX/focalY, but source review finds no runtime renderer consumer for those active-slot values: live parallax sets stage scale, director mood sets glass saturation, and image DNA/layout sets focal output. They have no separate visible effect in the pinned runtime and are not counted as missing active behavior. Static, ambient and reactive activity use native persistence. The upstream fullscreen completion ripple is disabled in the pinned living stage. External live scenes require a separately implemented Wallpaper Engine/WGC capture producer and authenticated H.264 stream; the environment probe is recorded independently. BottomAura also crosses Ch1. The director resamples dark startup video frames up to three times on the same decoder. Native telemetry reads the current rendered APCA and the active recipe customization flag. The brandResonance setting is independent from adaptiveTint; the native adapter projects all five beta.10 brand tokens reversibly and tests the actual CSS plus separate reset/reload. Fixed-beta.10 mascotResonance has no active render consumer: the source only writes data-ag-prism-wp-rim, with no CSS or runtime read, so the stored default is retained without presenting a nonfunctional visual toggle. Native acceptance now verifies persisted mascotResonance and the upstream rim attribute across reload; fixed beta.10 has no active CSS or renderer consumer, so it is recorded as a dormant setting rather than a visible effect. The installed native selector applies the three exact OPTICAL_PRESETS runtime tuples atomically and retains them across reload. These are distinct from recipe-store PRESET_PROFILES; manual visual edits clear the active selection. Zonal reading-scrim alpha remains solver-derived. The native selector also persists the upstream zonalReadingMask/zonalSidebarTrans preset metadata. Pinned beta.10 has no vars-applier consumer for these values; the reading veil remains solver-derived and no separate visual control is claimed."
         },
         {
           "id": "floating-hud",
-          "status": "pending-validation",
+          "status": "portable-implemented",
           "behavior": "Separate localized on-demand floating wallpaper HUD and styles.",
           "upstreamFiles": [
             "vendor/wallpaper/hud-i18n.js",
             "vendor/wallpaper/hud-styles.js",
-            "vendor/wallpaper/wallpaper-hud.js"
+            "vendor/wallpaper/wallpaper-hud.js",
+            "vendor/wallpaper/media-recipe-store.mjs"
           ],
           "nativeFiles": [
-            "src/theme/client/ui/PrismSettingsSection.tsx"
+            "src/theme/client/runtime/wallpaper-hud.ts",
+            "src/theme/client/runtime/wallpaper-upstream/hud-i18n.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/hud-styles.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/shared/wallpaper-recipes.ts",
+            "src/theme/host/wallpaper-service.ts"
           ],
           "evidence": [
-            "work-in-progress"
+            "wallpaper-gallery-hud-specs",
+            "native-wallpaper"
           ],
-          "limitation": "No standalone native HUD acceptance located; unresolved wallpaper work, not implemented parity."
+          "limitation": "Original styles, SVGs and nine locale packs, mood/stage/swatches/tint, power, transient peek, collapse/drag/reset, depth, ambilight and plaque settings through native persistence. Curator reset removes just the active artwork recipe and applies the current recommendation through the Host. The upstream private Studio launcher is replaced by Harness settings. Brand resonance now saves independently from adaptive tint through both the native settings control and HUD; all five original brand tokens are reconciled, restored around native owners and covered by installed reload/reset acceptance."
         },
         {
           "id": "we-capture-boundary",
@@ -906,15 +1216,55 @@
           "behavior": "Antigravity daemon/WGC/Wallpaper Engine scene runtime and cross-process lifecycle.",
           "upstreamFiles": [
             "src/daemon/wallpaper-runtime-lifecycle.mjs",
-            "src/daemon/wallpaper-we-bridge.mjs"
+            "src/daemon/wallpaper-we-bridge.mjs",
+            "src/daemon/wallpaper-we-scene-bake.mjs",
+            "src/daemon/wallpaper-we-scene-reconcile.mjs",
+            "src/daemon/wallpaper-we-scene-rpc.mjs",
+            "src/daemon/wallpaper-wgc-runner.mjs",
+            "src/daemon/wallpaper-wgc-ws.mjs"
           ],
           "nativeFiles": [
             "src/theme/host/wallpaper-service.ts"
           ],
           "evidence": [
-            "host-boundary-review"
+            "host-boundary-review",
+            "wallpaper-live-scene-environment"
           ],
-          "limitation": "No native WGC/Steam/WE transport supplied. Static images/video do not implement external live scenes."
+          "limitation": "The stage and its WebCodecs worker need the upstream authenticated H.264 stream and scene descriptor. The WGC producer launches Wallpaper Engine and owns encoding, hot switches and capture teardown. Native local Workshop video and static covers use file streaming. A read-only machine probe found Wallpaper Engine 2.8.42, but no FFmpeg on the upstream search paths, fixture WGC binary or .NET SDK. A plugin-owned companion remains a possible implementation path; it has not been built or accepted."
+        },
+        {
+          "id": "legacy-config-import-and-recipe-contracts",
+          "status": "pending-validation",
+          "behavior": "Legacy V1/V2 wallpaper configuration import, one-time light-to-dark migration and remaining explicit recipe/preset data contracts.",
+          "upstreamFiles": [
+            "vendor/wallpaper/recipe-store.mjs",
+            "vendor/wallpaper/media-recipe-store.mjs",
+            "vendor/wallpaper/media-preset-store.mjs",
+            "vendor/wallpaper/media-preset-lifecycle.mjs",
+            "vendor/wallpaper/wallpaper-service.mjs",
+            "vendor/wallpaper/runtime-curator.js",
+            "vendor/wallpaper/wallpaper-state-snapshot.mjs",
+            "vendor/prism-dock/dock-tab-wallpaper.js",
+            "vendor/prism-dock/dock-store.js",
+            "vendor/prism-dock/dock-tab-wallpaper-optics.js",
+            "vendor/wallpaper/media-security.mjs"
+          ],
+          "nativeFiles": [
+            "src/theme/shared/wallpaper-optics.ts",
+            "src/theme/shared/wallpaper-recipes.ts",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/client/runtime/wallpaper-theme-pause.ts",
+            "tests/wallpaper-recipes.spec.ts",
+            "tests/wallpaper-optics.client.spec.tsx",
+            "src/theme/host/wallpaper-config-file.ts",
+            "tests/wallpaper-config-file.spec.ts"
+          ],
+          "evidence": [
+            "wallpaper-recipe-store-review",
+            "wallpaper-specs",
+            "native-wallpaper"
+          ],
+          "limitation": "The native adapter imports the supported V1/V2 active-dark projection, follows beta.10 singleSlotMigrated light-to-dark source migration, strips a leading UTF-8 BOM, bounds stable single-descriptor reads and maps selected builtin/local recipe aliases. Current installed acceptance exercises startup migration and later restoration of an inactive local recent entry. Remaining: full V2 slots are not persisted because beta.10 renderer/service/Dock all select dark, explicit raw nested PRESET_PROFILES patch operations are not exposed by the revisioned flat native API, non-recent inactive fallback identities are not all canonicalized, and Steam/live-scene identifiers have no direct local-file equivalent. Dormant active-slot scale/sat/focalX/focalY remain without renderer consumers."
         }
       ]
     },
@@ -1153,35 +1503,43 @@
           "status": "portable-implemented",
           "behavior": "Original multi-species/mini art, roster, pointer interaction and reversible stage lifetime.",
           "upstreamFiles": [
-            "dual-mascot-rig.js"
+            "dual-mascot-rig.js",
+            "model-glyph-crystal.js",
+            "ui-runtime.js"
           ],
           "nativeFiles": [
             "src/theme/client/runtime/upstream-dual-mascot-rig.js",
-            "src/theme/client/runtime/deepy-mascot.ts"
+            "src/theme/client/runtime/deepy-mascot.ts",
+            "src/theme/client/runtime/model-glyphs.ts"
           ],
           "evidence": [
-            "mascot-specs"
+            "mascot-specs",
+            "native-mascot-queue"
           ],
-          "limitation": "Existing rig only. Concurrent bond/Codex, beta.10 hop and winter wardrobe are separate requirements."
+          "limitation": "Native selection and cue evidence covers the committed DeepSeek model change, working whale and Bond discovery on the same stage. Focused coverage verifies other camps, high-effort cadence and the pending-selection guard. There is no Antigravity Orchestrator model contract in Harness."
         },
         {
           "id": "hop-and-winter",
-          "status": "pending-validation",
+          "status": "portable-implemented",
           "behavior": "Separate hop transition across surfaces and winter companion decoration modules.",
           "upstreamFiles": [
             "src/runtime/mascot-hop-transition.js",
-            "src/runtime/mascot-winter-decor.js"
+            "src/runtime/mascot-winter-decor.js",
+            "ui-runtime.js"
           ],
           "nativeFiles": [
             "src/theme/client/runtime/deepy-mascot.ts",
             "src/theme/client/runtime/upstream-dual-mascot-rig.js",
             "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
-            "src/theme/client/runtime/upstream-mascot-winter-decor.cjs"
+            "src/theme/client/runtime/upstream-mascot-winter-decor.cjs",
+            "src/theme/client/styles/prism-core.css"
           ],
           "evidence": [
-            "work-in-progress"
+            "mascot-specs",
+            "native-mascot",
+            "native-mascot-queue"
           ],
-          "limitation": "Known coordinated Lagrange/main work: hop/winter modules and integration appeared during this audit; not accepted here. Seasonal snow is not wardrobe, and file presence is not proof of installed cross-surface transition/lifecycle."
+          "limitation": "Installed Windows Harness verifies both dive-out and pop-in CSS phases after the real new-session route unmounts the source editor, retaining the same stage, actors and canvases and leaving no temporary overlay. Focused tests cover bounded navigation gaps, expired geometry, resize invalidation, rapid redirection, missing targets, visibility, reduced motion and owner cleanup. Installed queue acceptance covers vertical rise/landing, expansion, collapse, native deletion and reduced motion at 390px; the winter switch removes and restores real painted pixels. The native right-side chat registers subagentchat; upstream excludes subagent composers from stage transfers and the adapter preserves that boundary."
         }
       ]
     },
@@ -1205,7 +1563,7 @@
       "requirements": [
         {
           "id": "bond-and-codex",
-          "status": "pending-validation",
+          "status": "portable-implemented",
           "behavior": "Distinct channel 10.5: affinity/progression/event persistence, localization and on-demand Codex discovery UI.",
           "upstreamFiles": [
             "src/runtime/mascot-bond-core.js",
@@ -1220,10 +1578,10 @@
             "src/theme/client/deferred/mascot-codex.ts"
           ],
           "evidence": [
-            "work-in-progress",
-            "mascot-work-specs"
+            "mascot-work-specs",
+            "native-mascot"
           ],
-          "limitation": "Lagrange owns full implementation/15th chunk. Files/new specs exist; installed save/reload/disable/unload acceptance not supplied for this work."
+          "limitation": "Installed native acceptance covers on-demand Codex loading, real trusted interaction and XP/discovery persistence across page reload, 390px filtering, stage canvas release, disable cleanup and Bond retention. Harness owns the page/session lifecycle; the plugin does not replace native sessions or permissions."
         }
       ]
     },
@@ -1250,7 +1608,8 @@
           "behavior": "Opt-in next-prompt ghost, Tab/Escape/IME rules, session/turn/locale TTL cache, streaming/menu suppression and provider/model/expiry settings.",
           "upstreamFiles": [
             "vendor/prompt-suggester/suggester-client.js",
-            "vendor/prompt-suggester/suggester-settings-ui.js"
+            "vendor/prompt-suggester/suggester-settings-ui.js",
+            "vendor/prompt-suggester/suggester-service.mjs"
           ],
           "nativeFiles": [
             "src/theme/client/runtime/prompt-suggester.ts",
@@ -1260,7 +1619,7 @@
           "evidence": [
             "suggester-specs"
           ],
-          "limitation": "Existing cache/stale-request specs; no fresh background-completion/provider-quality native run. Shared profile protocol/lifecycle gaps under prismDock."
+          "limitation": "The Host follows the saved TTL, uses least-recently-used eviction and partitions results by endpoint, protocol, model, locale and sanitized turns. Clock-controlled tests verify expiry and refetch after an endpoint edit. Actual provider quality lies outside this evidence."
         }
       ]
     },
@@ -1305,7 +1664,8 @@
           "evidence": [
             "home-specs",
             "native-studio",
-            "native-boundaries"
+            "native-boundaries",
+            "native-layout-current"
           ],
           "limitation": "Native current-file stats differ from Antigravity storage analysis: no attachments/old generations, auto archive/deletion or fabricated process/provider metrics."
         },
@@ -1366,20 +1726,24 @@
             "vendor/pulse-dashboard/telemetry-popover-layout.js",
             "vendor/pulse-dashboard/telemetry-speed-card.js",
             "pulse-vial-bridge.js",
-            "vendor/pulse-dashboard/inline-fallback.js"
+            "vendor/pulse-dashboard/inline-fallback.js",
+            "vendor/pulse-dashboard/sidecars/panel/rate-quality.mjs"
           ],
           "nativeFiles": [
             "src/theme/client/runtime/upstream-context-vial.cjs",
             "src/theme/client/runtime/context-bottle.ts",
+            "src/theme/client/runtime/native-rate-source.ts",
             "src/theme/client/runtime/telemetry-core.ts",
             "src/theme/client/ui/PrismTelemetryBar.tsx",
             "src/theme/client/ui/TelemetrySettings.tsx",
             "src/theme/client/ui/useTelemetryPopoverPosition.ts"
           ],
           "evidence": [
-            "telemetry-specs"
+            "telemetry-specs",
+            "telemetry-rate-guard",
+            "telemetry-native-ui"
           ],
-          "limitation": "Native projection/React mapping for six upstream modules; no fresh complete native visual/GPU run. Missing capacity stays unknown."
+          "limitation": "Native mapping for the six visual/projection modules plus beta.10 rate-quality behavior. A privacy-bounded adapter derives request timing, tool-only scope, started-retry scope, token consistency and exact model-profile identity from the public event window, including compact-stream timestamps after reload. The upstream five-sample MAD classifier runs only over samples still in that window; duplicate-scope and attempt-specific usage reconciliation remain unavailable. Synthetic fixtures and one isolated localhost-only native queue run verify the mapped branches, not every upstream runtime/storage pathway."
         },
         {
           "id": "native-quota-and-subagents",
@@ -1387,18 +1751,22 @@
           "behavior": "Usage/quota/subagent observations and live Session status stay native.",
           "upstreamFiles": [
             "pulse-vial-bridge.js",
-            "vendor/pulse-dashboard/inline-fallback.js"
+            "vendor/pulse-dashboard/inline-fallback.js",
+            "vendor/pulse-dashboard/sidecars/panel/task-usage.mjs",
+            "vendor/pulse-dashboard/sidecars/panel/delegated-usage.mjs"
           ],
           "nativeFiles": [
             "src/theme/client/runtime/usage-collector.ts",
+            "src/theme/client/runtime/native-task-usage.ts",
             "src/client.tsx",
             "src/theme/client/ui/PrismTelemetryBar.tsx"
           ],
           "evidence": [
             "telemetry-specs",
-            "home-specs"
+            "home-specs",
+            "pulse-task-usage-unit-specs"
           ],
-          "limitation": "Only supplied quota groups/metrics rendered. Native subagents are not Antigravity Swarm or Orchestrator."
+          "limitation": "Harness remains the source of settled tokenUsage projections and child catalogs. The adapter recursively sums known descendants once, excludes ordinary forks by requiring origin=subagent, includes unopened/external catalog entries as unavailable coverage, and labels checked partial totals. Native quota stays unavailable unless supplied. No Antigravity trajectory storage/RPC/request IDs or installed fabricated child tree are claimed."
         }
       ]
     },
@@ -1426,22 +1794,25 @@
         {
           "id": "native-effort-and-crystal",
           "status": "portable-implemented",
-          "behavior": "Reasoning-effort memory, model sync and material/crystal controls over native effort radios.",
+          "behavior": "Reasoning-effort memory, model sync and material/crystal controls over native effort radios, with retained nine-language animation/tick settings.",
           "upstreamFiles": [
             "crystal-prism-core.js",
             "vendor/effort-slider/model-sync-helper.js",
             "vendor/effort-slider/upstream-client.js",
-            "vendor/effort-slider/slider-coexist.js"
+            "vendor/effort-slider/slider-coexist.js",
+            "vendor/effort-slider/effort-i18n.js"
           ],
           "nativeFiles": [
             "src/theme/client/runtime/effort-slider.ts",
             "src/theme/client/runtime/effort-menu-bridge.ts",
-            "src/theme/client/runtime/crystal-prism-bar.ts"
+            "src/theme/client/runtime/crystal-prism-bar.ts",
+            "src/theme/client/runtime/upstream-effort-i18n.cjs"
           ],
           "evidence": [
-            "effort-specs"
+            "effort-specs",
+            "native-effort-settings"
           ],
-          "limitation": "Ordinary native model reasoning; crystal lifecycle/native focus/selection tests are not an upstream Orchestrator Auto mode."
+          "limitation": "Native reasoning remains owned by Harness. Retained nine-language settings provide motion/tick hints, selected state and diagnostic copy. Installed keyboard, stationary long press, reset/reload, nested Escape, connected focus and 390px checks passed. This is not the upstream Orchestrator Auto panel."
         },
         {
           "id": "orchestrator-auto-panel",
@@ -1675,7 +2046,8 @@
           ],
           "evidence": [
             "sidebar-specs",
-            "native-boundaries"
+            "native-boundaries",
+            "native-layout-current"
           ],
           "limitation": "Additive public header utility, not the twelve-file Antigravity rail just because navigation is vertical."
         },
@@ -1703,7 +2075,8 @@
           "evidence": [
             "host-boundary-review",
             "sidebar-specs",
-            "native-boundaries"
+            "native-boundaries",
+            "native-layout-current"
           ],
           "limitation": "No public fullscreen header append slot or provider dynamic-title/layout subscription. Adopted titles sampled on open/notification. Fullscreen rail/horizontal-strip replacement remains unimplemented."
         }
@@ -1871,7 +2244,8 @@
           "evidence": [
             "settings-specs",
             "sidebar-specs",
-            "native-boundaries"
+            "native-boundaries",
+            "native-layout-current"
           ],
           "limitation": "Native forms/provider UI replaces Dock shell/store/bridge; bounded controls do not establish full six-tab Dock/submodule parity."
         },
@@ -1968,23 +2342,30 @@
         },
         {
           "id": "circular-theme-transition",
-          "status": "pending-validation",
+          "status": "portable-implemented",
           "behavior": "360ms circular light/dark reveal using native theme preference.",
           "upstreamFiles": [
             "src/runtime/theme-toggle.js"
           ],
           "nativeFiles": [
             "src/theme/client/runtime/native-theme-transition.ts",
-            "src/theme/client/ui/NativeThemeToggle.tsx"
+            "src/theme/client/runtime/wallpaper-theme-pause.ts",
+            "src/theme/client/runtime/wallpaper-hud.ts",
+            "src/theme/shared/wallpaper-theme-copy.ts",
+            "src/theme/client/styles/wallpaper-theme-pause.css",
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/client.tsx"
           ],
           "evidence": [
-            "work-in-progress"
+            "theme-reveal-specs",
+            "native-wallpaper"
           ],
-          "limitation": "Main owns implementation. Source/new unit spec existence is not installed motion/reduced-motion/focus acceptance."
+          "limitation": "Native theme preference, 360ms circular reveal, reduced-motion and hidden skips, capture pause and same-video resume. The wallpaper pause is opt-in and follows an explicit Light selection. Its six-second Restore uses the pause revision and restores the prior preference. OS focus and compositor performance remain outside acceptance."
         },
         {
           "id": "beta10-lazy-casting-panel",
-          "status": "pending-validation",
+          "status": "portable-implemented",
           "behavior": "Dock on-demand mascot-stage-open bundle and panel wrapper around existing tavern engine.",
           "upstreamFiles": [
             "vendor/prism-dock/dock-mascot-stage.js",
@@ -1996,14 +2377,14 @@
           ],
           "evidence": [
             "mascot-specs",
-            "work-in-progress"
+            "native-mascot"
           ],
-          "limitation": "Older native casting stage exists; beta.10 dock-mascot-stage wrapper/concurrent Codex integration not accepted by old Canvas2D test."
+          "limitation": "Installed native acceptance covers the on-demand stage chunk, real Star Tavern Canvas2D render, slot persistence across the theater and casting panels, 390px geometry and canvas release. The native settings/dialog owner remains Harness-integrated UI."
         },
         {
           "id": "wallpaper-gallery-and-filters",
-          "status": "pending-validation",
-          "behavior": "Lazy two-zone gallery, source/search/favorites/recent undo and bounded thumbnail pool.",
+          "status": "portable-implemented",
+          "behavior": "Lazy gallery with source/search/favorites/recent undo, protected local Workshop cards and bounded thumbnail scheduling.",
           "upstreamFiles": [
             "vendor/prism-dock/dock-wp-gallery-filter.js",
             "vendor/prism-dock/dock-wp-gallery.js",
@@ -2011,13 +2392,16 @@
           ],
           "nativeFiles": [
             "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/runtime/wallpaper-thumbnail-pool.ts",
             "src/theme/client/ui/PrismSettingsSection.tsx"
           ],
           "evidence": [
-            "work-in-progress",
-            "wallpaper-specs"
+            "wallpaper-gallery-hud-specs",
+            "native-wallpaper"
           ],
-          "limitation": "Within main wallpaper audit. Local selection is not complete gallery; builtin/director/stage/tint remain unaccepted."
+          "limitation": "The gallery shows three procedural builtins, up to 24 local recents and an optional authorized local Workshop catalog. Native acceptance covers search, favorites, 20-second Undo, thumbnail loading and Workshop video and scene cover imports. Live scene playback and remote galleries require a separate host service."
         },
         {
           "id": "we-scene-properties",
@@ -2128,7 +2512,9 @@
           "upstreamFiles": [
             "vendor/prompt-enhancer/prompt-enhancer-i18n.js",
             "vendor/prompt-enhancer/prompt-enhancer-panel.js",
-            "vendor/prompt-enhancer/prompt-enhancer-client.js"
+            "vendor/prompt-enhancer/prompt-enhancer-client.js",
+            "vendor/prompt-enhancer/enhancer-service.mjs",
+            "vendor/prompt-enhancer/enhancer-helpers.mjs"
           ],
           "nativeFiles": [
             "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-i18n.cjs",
@@ -2136,7 +2522,8 @@
             "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs",
             "src/theme/client/deferred/adaptation-prompt.ts",
             "src/theme/host/enhancer-service.ts",
-            "src/theme/client/ui/EnhancerSettings.tsx"
+            "src/theme/client/ui/EnhancerSettings.tsx",
+            "src/theme/host/upstream-enhancer-helpers.js"
           ],
           "evidence": [
             "enhancer-specs",
@@ -2305,6 +2692,220 @@
           "limitation": "Existing regressions cover late media/teardown; no fresh installed long-run video/GPU/heap-reclaim acceptance."
         }
       ]
+    }
+  ],
+  "baseRuntime": [
+    {
+      "id": "battery-power",
+      "status": "portable-implemented",
+      "behavior": "Suspend motion and cap the performance mode while on battery, restoring saved preferences on charging.",
+      "upstreamFiles": [
+        "src/runtime/battery-power-guard.js"
+      ],
+      "nativeFiles": [
+        "src/theme/client/runtime/upstream-battery-power.cjs",
+        "src/client.tsx"
+      ],
+      "evidence": [
+        "base-runtime-specs"
+      ],
+      "limitation": "Installation tested a deterministic charging signal."
+    },
+    {
+      "id": "dom-observation",
+      "status": "pending-validation",
+      "behavior": "Share mutation observation and schedule the work of interested controllers.",
+      "upstreamFiles": [
+        "src/runtime/dom-bus.js"
+      ],
+      "nativeFiles": [
+        "src/theme/client/runtime/dom-observation.ts",
+        "src/theme/client/runtime/deepy-mascot.ts",
+        "src/theme/client/runtime/seasonal-snow.ts",
+        "src/theme/client/runtime/wallpaper-controller.ts",
+        "src/theme/client/runtime/motion-choreography.ts",
+        "src/theme/client/runtime/prism-rim-canvas.ts",
+        "src/theme/client/runtime/upstream-prism-rim-canvas.cjs"
+      ],
+      "evidence": [
+        "base-runtime-specs",
+        "native-wallpaper",
+        "native-mascot-queue"
+      ],
+      "limitation": "Native owners share mutation, resize and viewport observation for supported surfaces. Installed checks verify that wallpaper, snow and the composer rim share one ResizeObserver, and that native navigation unobserves the detached home panel. Visibility is pooled by root and margin. Late subscribers receive the cached native measurement or visibility entry. Remaining upstream scheduling and content-visibility branches stay under review."
+    },
+    {
+      "id": "custom-fonts",
+      "status": "portable-implemented",
+      "behavior": "Validate font stacks, apply separate text and code fonts, and handle local font enumeration failures.",
+      "upstreamFiles": [
+        "src/runtime/font-customizer.js"
+      ],
+      "nativeFiles": [
+        "src/theme/client/runtime/font-customizer.ts",
+        "src/theme/shared/fonts.ts"
+      ],
+      "evidence": [
+        "base-runtime-specs"
+      ],
+      "limitation": "Typography targets native conversation elements. Installed font enumeration depends on browser support and permission."
+    },
+    {
+      "id": "seasonal-snow",
+      "status": "portable-implemented",
+      "behavior": "Render and quiesce snow around the composer during the upstream seasonal window.",
+      "upstreamFiles": [
+        "src/runtime/holiday-snow-enhancer.js"
+      ],
+      "nativeFiles": [
+        "src/theme/client/runtime/seasonal-snow.ts",
+        "src/theme/client/runtime/antigravity-seasonal.js",
+        "src/theme/client/runtime/upstream-snow-shed.cjs",
+        "src/theme/client/runtime/upstream-snow-shed.d.cts"
+      ],
+      "evidence": [
+        "base-runtime-specs",
+        "native-wallpaper",
+        "snow-shed-source"
+      ],
+      "limitation": "Installed acceptance verifies seasonal snow paints, holds the same canvas frame after 2500ms, resumes on native pointer and capture-phase keyboard activity, shares size observation and remains active after wallpaper cleanup. The original renderer supplies a plugin-owned canvas; beta.10 snow-coverage sampling and transient mist/dust/flake shedding paint at 390px and release on completion. A contiguous 797-line source review records retained algorithms, native lifecycle replacements and excluded foreign host RAF/canvas/pointer interception. General DOM-bus busy/scroll pacing remains a specific difference: native 110ms pacing currently follows Session streaming only."
+    },
+    {
+      "id": "reduced-motion",
+      "status": "portable-implemented",
+      "behavior": "Read system reduced motion and honor the plugin override while explicit motion-off and battery saving take precedence.",
+      "upstreamFiles": [
+        "src/runtime/reduced-motion-guard.js"
+      ],
+      "nativeFiles": [
+        "src/client.tsx",
+        "src/theme/client/theme-tokens.ts",
+        "src/theme/client/runtime/motion-engine.ts"
+      ],
+      "evidence": [
+        "base-runtime-specs"
+      ],
+      "limitation": "Harness observes its own media query and settings. The upstream Antigravity global event API is outside this mapping."
+    },
+    {
+      "id": "ripple-workers",
+      "status": "portable-implemented",
+      "behavior": "Render the home glyph field and home/chat glow in OffscreenCanvas workers and fall back when workers fail.",
+      "upstreamFiles": [
+        "src/runtime/ripple-worker.js"
+      ],
+      "nativeFiles": [
+        "src/theme/client/runtime/upstream-ripple-worker.cjs",
+        "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+        "src/theme/client/runtime/upstream-conv-aura.cjs",
+        "src/theme/client/runtime/engines.ts"
+      ],
+      "evidence": [
+        "base-runtime-specs",
+        "native-ripple-workers"
+      ],
+      "limitation": "Per-instance worker lifetime. Windows native code exercised all three renderers, blocked-worker fallback and disable cleanup. Other consumers and hardware performance remain separate."
+    },
+    {
+      "id": "strict-input-focus",
+      "status": "portable-implemented",
+      "behavior": "Preserve native composer focus using the retained input and dismissal policy.",
+      "upstreamFiles": [
+        "src/runtime/strict-input-focus.js"
+      ],
+      "nativeFiles": [
+        "src/theme/client/runtime/adaptation-upstream/strict-input-focus.cjs",
+        "src/theme/client/deferred/adaptation-focus.ts"
+      ],
+      "evidence": [
+        "base-runtime-specs"
+      ],
+      "limitation": "Harness selector ownership and deferred loading differ from Antigravity injection."
+    },
+    {
+      "id": "titlebar-overlay",
+      "status": "native-owned",
+      "behavior": "Supply caption and sidebar colors through native theme tokens and keep native window chrome ownership.",
+      "upstreamFiles": [
+        "src/runtime/titlebar-overlay.js"
+      ],
+      "nativeFiles": [
+        "src/theme/client/theme-tokens.ts"
+      ],
+      "evidence": [
+        "base-runtime-specs"
+      ],
+      "limitation": "The installed web test checks the caption color token and separate sidebar fill. Upstream Electron overlay setter and OS frame pixels are outside this web verification."
+    },
+    {
+      "id": "spring-and-icons",
+      "status": "portable-implemented",
+      "behavior": "Analytical spring curves, native Web Animations, reduced-motion tiers and semantic animated icon paths.",
+      "upstreamFiles": [
+        "motion-engine.js",
+        "animated-icons.js"
+      ],
+      "nativeFiles": [
+        "src/theme/client/runtime/motion-engine.ts",
+        "src/theme/client/runtime/animated-icons.ts"
+      ],
+      "evidence": [
+        "base-visual-specs"
+      ],
+      "limitation": "The adapters target native controls and preserve the saved Harness motion preference. Upstream Antigravity element selectors are host-specific."
+    },
+    {
+      "id": "stream-choreography",
+      "status": "portable-implemented",
+      "behavior": "Retained route and first-send choreography, fresh-text feathering, disclosure animation and composer geometry notifications.",
+      "upstreamFiles": [
+        "stream-choreography.js"
+      ],
+      "nativeFiles": [
+        "src/theme/client/runtime/upstream-stream-choreography.cjs",
+        "src/theme/client/runtime/motion-choreography.ts"
+      ],
+      "evidence": [
+        "base-visual-specs"
+      ],
+      "limitation": "Harness owns scroll anchoring and native bottom following. The upstream direct-scroll entry pin uses a different viewport contract."
+    },
+    {
+      "id": "home-conversation-and-rim",
+      "status": "portable-implemented",
+      "behavior": "Original ripple kernels, home mount, conversation horizon aura and composer rim mapped to native canvas owners.",
+      "upstreamFiles": [
+        "ripple-core.js",
+        "home-ripple-host.js",
+        "conv-aura.js",
+        "prism-rim-canvas.js"
+      ],
+      "nativeFiles": [
+        "src/theme/client/runtime/upstream-ripple-core.cjs",
+        "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+        "src/theme/client/runtime/upstream-conv-aura.cjs",
+        "src/theme/client/runtime/upstream-prism-rim-canvas.cjs"
+      ],
+      "evidence": [
+        "base-visual-specs",
+        "native-ripple-workers"
+      ],
+      "limitation": "Native tests verify real worker draws, main-thread fallback and target disposal. Host-specific Antigravity pane and Orchestrator geometry stays outside this mapping."
+    },
+    {
+      "id": "smooth-caret",
+      "status": "portable-implemented",
+      "behavior": "Native editable selection, viewport clipping and scheduled smooth caret tracking and release.",
+      "upstreamFiles": [
+        "smooth-caret.js"
+      ],
+      "nativeFiles": [
+        "src/theme/client/runtime/smooth-caret.ts"
+      ],
+      "evidence": [
+        "base-visual-specs"
+      ],
+      "limitation": "Harness editor and textarea mirror supply selection geometry. Focused tests and the caret browser harness cover the supported renderer paths."
     }
   ]
 }

@@ -1,0 +1,101 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * RMvdesi / Obsidian Prism beta.10 (6a8919dd41ee5db907692d79cbf7094f18787456).
+ * Native adaptation, 2026-12-09, of optics-vars-applier/optics-css surface tokens.
+ * Load through the owner's CSS entry. Zone attributes are bound and restored by
+ * WallpaperSurfaceController; native text colors and interaction semantics stay
+ * with Harness. Mica textures remain owned by the existing living controller.
+ */
+html[data-ag-prism-native][data-prism-wallpaper-surfaces="on"] [data-prism-wallpaper-zone] {
+  background-color: rgba(var(--ag-wp-glass-rgb), var(--prism-wp-surface-alpha)) !important;
+  border-color: var(--ag-wp-glass-border) !important;
+  box-shadow: inset 0 1px 0 var(--ag-wp-glass-rim), var(--ag-prism-wp-shadow);
+  backdrop-filter: blur(var(--ag-wp-glass-blur)) saturate(var(--ag-wp-glass-sat));
+  -webkit-backdrop-filter: blur(var(--ag-wp-glass-blur)) saturate(var(--ag-wp-glass-sat));
+}
+html[data-ag-prism-native][data-prism-wallpaper-surfaces="on"] [data-prism-wallpaper-zone="top"] {
+  background-image: var(--ag-prism-wp-top-guard);
+  border-bottom-color: var(--ag-prism-wp-divider) !important;
+}
+html[data-ag-prism-native][data-prism-wallpaper-surfaces="on"] [data-prism-wallpaper-zone="side"] {
+  background-image: var(--ag-prism-wp-sidebar-melt);
+  border-inline-end-color: var(--ag-prism-wp-divider) !important;
+}
+html[data-ag-prism-native][data-prism-wallpaper-surfaces="on"] [data-prism-wallpaper-zone="read"] {
+  background-color: transparent !important;
+  /* The upstream feather cloud already contains readingAlpha: do not multiply
+   * a second solid reading scrim beneath it. */
+  background-image: var(--ag-prism-wp-local-cloud), var(--ag-prism-wp-melt-bg);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html[data-ag-prism-native][data-prism-wallpaper-surfaces="on"][data-ag-wp-surface="smoked"] [data-prism-wallpaper-zone="read"] {
+  box-shadow: var(--ag-prism-wp-island-shadow);
+}
+html[data-ag-prism-native][data-prism-wallpaper-surfaces="on"] [data-prism-wallpaper-zone="input"] {
+  box-shadow: inset 0 1px 0 var(--ag-wp-glass-rim), var(--ag-prism-wp-shadow);
+}
+html[data-ag-prism-native][data-prism-wallpaper-surfaces="on"] [data-prism-wallpaper-zone="aux"] {
+  border-inline-start-color: var(--ag-prism-wp-divider) !important;
+}
+
+/* Consume the original surface/code layering on native rendered content. */
+html[data-ag-prism-native][data-prism-wallpaper-surfaces="on"] [data-prism-wallpaper-zone="read"] pre {
+  background-color: rgba(var(--ag-prism-wp-code-rgb), var(--ag-prism-wp-code-alpha)) !important;
+  border-color: var(--ag-prism-wp-border);
+}
+html[data-ag-prism-native][data-prism-wallpaper-surfaces="on"] [data-prism-wallpaper-zone="read"] :is([data-tool-card], [data-turn-process]) {
+  background-color: rgba(var(--ag-prism-wp-l2-rgb), var(--ag-prism-wp-surf-alpha));
+  border-color: var(--ag-prism-wp-border);
+}
+html[data-ag-prism-native][data-prism-wallpaper-surfaces="on"][data-ag-wp-tint="1"] [data-prism-wallpaper-zone="input"] {
+  border-color: var(--ag-wp-surface-border) !important;
+}
+html[data-ag-prism-native][data-prism-wallpaper-surfaces="on"][data-ag-wp-tint="1"] [data-prism-wallpaper-zone="input"]:focus-within {
+  border-color: var(--ag-wp-vibrant-border) !important;
+  box-shadow: inset 0 1px 0 var(--ag-wp-glass-rim), 0 0 0 1px var(--ag-wp-vibrant-soft), 0 0 12px -4px rgba(var(--ag-wp-glow-0-rgb), .34), var(--ag-prism-wp-shadow);
+}
+html[data-ag-prism-native][data-prism-wallpaper-surfaces="on"][data-ag-wp-tint="1"] [data-prism-wallpaper-zone="top"] {
+  background-image: var(--ag-prism-wp-top-guard), linear-gradient(110deg, rgba(var(--ag-wp-prism-0-rgb), .04), rgba(var(--ag-wp-prism-1-rgb), .03), rgba(var(--ag-wp-prism-2-rgb), .03), rgba(var(--ag-wp-prism-3-rgb), .04));
+}
+
+/* Original four-zone borderless spatial cloud from optics-css-surfaces.js.
+ * It belongs to the wallpaper scrim; no new stage or animation layer is made. */
+html[data-ag-prism-native][data-prism-wallpaper-surfaces="on"] [data-prism-wallpaper-surface-root] .ag-prism-wallpaper-scrim {
+  background-color: rgba(var(--ag-prism-wp-scrim-rgb), var(--ag-wp-dim-alpha));
+  background-image:
+    linear-gradient(180deg, rgba(var(--ag-wp-muted-rgb, var(--ag-prism-wp-scrim-rgb)), var(--ag-wp-zone-top-a, 0)), rgba(var(--ag-wp-muted-rgb, var(--ag-prism-wp-scrim-rgb)), calc(var(--ag-wp-zone-top-a, 0) * .42)) 9%, #0000 19%),
+    linear-gradient(90deg, rgba(var(--ag-wp-muted-rgb, var(--ag-prism-wp-scrim-rgb)), var(--ag-wp-zone-left-a, 0)), rgba(var(--ag-wp-muted-rgb, var(--ag-prism-wp-scrim-rgb)), calc(var(--ag-wp-zone-left-a, 0) * .48)) 14%, #0000 26%),
+    radial-gradient(56% 52% at 50% 48%, rgba(var(--ag-wp-muted-rgb, var(--ag-prism-wp-scrim-rgb)), var(--ag-wp-zone-center-a, 0)), rgba(var(--ag-wp-muted-rgb, var(--ag-prism-wp-scrim-rgb)), calc(var(--ag-wp-zone-center-a, 0) * .42)) 58%, #0000),
+    linear-gradient(0deg, rgba(var(--ag-wp-muted-rgb, var(--ag-prism-wp-scrim-rgb)), var(--ag-wp-zone-bottom-a, 0)), rgba(var(--ag-wp-muted-rgb, var(--ag-prism-wp-scrim-rgb)), calc(var(--ag-wp-zone-bottom-a, 0) * .46)) 12%, #0000 24%);
+}
+html[data-ag-prism-native][data-prism-wallpaper-surfaces="on"][data-ag-prism-wp-paper-veil="1"] [data-prism-wallpaper-surface-root] .ag-prism-wallpaper-scrim {
+  background-color: rgba(var(--ag-prism-wp-scrim-rgb), var(--ag-prism-wp-light-veil-alpha));
+}
+
+/* Preserve Mica's five native zones in both host polarities. The higher
+ * specificity also makes this independent of the existing optics CSS order. */
+html[data-ag-prism-native][data-prism-wallpaper-surfaces="on"][data-ag-wp-mica="1"] [data-prism-wallpaper-zone] {
+  background-size: 100% 100% !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-ag-prism-native][data-prism-wallpaper-surfaces="on"][data-ag-wp-mica="1"] [data-prism-wallpaper-zone="top"] { background-image: var(--ag-wp-mica-top, none) !important; }
+html[data-ag-prism-native][data-prism-wallpaper-surfaces="on"][data-ag-wp-mica="1"] [data-prism-wallpaper-zone="side"] { background-image: var(--ag-wp-mica-side, none) !important; }
+html[data-ag-prism-native][data-prism-wallpaper-surfaces="on"][data-ag-wp-mica="1"] [data-prism-wallpaper-zone="read"] { background-image: var(--ag-wp-mica-read, none) !important; }
+html[data-ag-prism-native][data-prism-wallpaper-surfaces="on"][data-ag-wp-mica="1"] [data-prism-wallpaper-zone="input"] { background-image: var(--ag-wp-mica-input, none) !important; }
+html[data-ag-prism-native][data-prism-wallpaper-surfaces="on"][data-ag-wp-mica="1"] [data-prism-wallpaper-zone="aux"] { background-image: var(--ag-wp-mica-aux, none) !important; }
+
+/* Native focus/peek/holes expose the original artwork without taking ownership
+ * of those lifecycle attributes or hiding native controls. */
+html[data-ag-prism-native][data-prism-wallpaper-surfaces="on"]:is([data-prism-wallpaper-peek], [data-ag-wp-admire="1"], [data-ag-prism-wallpaper-hole="true"]) [data-prism-wallpaper-zone] {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-ag-prism-native][data-prism-wallpaper-surfaces="on"][data-ag-cs-perf-mode="performance"] [data-prism-wallpaper-zone] {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}

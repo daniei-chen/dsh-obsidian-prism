@@ -1,91 +1,109 @@
 /** Native geometry/lifetime adapter for the original beta.10 optical algorithms. */
 import type { WallpaperOptics } from '../../shared/wallpaper-optics.ts'
 import { createProceduralEngine, type ProceduralEngine } from './wallpaper-upstream/wallpaper-procedural.cjs'
-import { analyzeArtworkDna, buildFallbackDna, type ArtworkDna } from './wallpaper-upstream/optics-dna.cjs'
-import { computeZonalSmokedGlassAlphas, buildMeltScrimGradient, getStaticBlueNoiseUri, resolveFocalAndObjectPos } from './wallpaper-upstream/optics-tokens.cjs'
-import { deriveBrandAccentTokens, deriveCohesiveSurfaceTokens } from './wallpaper-upstream/optics-color.cjs'
+import { computeZonalSmokedGlassAlphas, buildMeltScrimGradient, buildClearFeatherCloudGradient, buildLocalLightFieldCloud, getStaticBlueNoiseUri, resolveFocalAndObjectPos, resolveDirectorMoodTokens, computeCrossThemeProtection } from './wallpaper-upstream/optics-tokens.cjs'
+import { deriveCohesiveSurfaceTokens } from './wallpaper-upstream/optics-color.cjs'
+import { measureLayoutMetrics } from './wallpaper-upstream/optics-layout.cjs'
+import { WallpaperLivingStage, type WallpaperLivingOptions } from './wallpaper-living.ts'
+import { WallpaperCurator } from './wallpaper-curator.ts'
+import { WallpaperSurfaceController } from './wallpaper-surfaces.ts'
+import { ensureWallpaperStage } from './wallpaper-stage-dom.ts'
+import type { WallpaperImageCompanions } from './wallpaper-upstream/stage-bridge.cjs'
+import type { PrismObserveSize } from './dom-observation.ts'
 
 export class WallpaperOpticsController {
   private engine: ProceduralEngine | undefined
   private canvas: HTMLCanvasElement | undefined
-  private dna: ArtworkDna | undefined
-  private sampled: HTMLImageElement | HTMLVideoElement | undefined
-  private sampleLight: boolean | undefined
-  private sampleFailed: HTMLImageElement | HTMLVideoElement | undefined
+  private curator: WallpaperCurator | undefined
+  private readonly surfaces: WallpaperSurfaceController
   private root: HTMLElement | undefined
   private mask: HTMLDivElement | undefined
   private grain: HTMLDivElement | undefined
-  private resize: ResizeObserver | undefined
-  private latest: { optics: WallpaperOptics; exposure: number; media?: HTMLImageElement | HTMLVideoElement } | undefined
-  private readonly onResize = () => { if (this.root && this.latest) this.configure(this.root, this.latest.optics, this.latest.exposure, this.latest.media) }
+  private resize: (() => void) | undefined
+  private resizeTarget: HTMLElement | null = null
+  private living: WallpaperLivingStage | undefined
+  private masterImage: HTMLImageElement | undefined
+  private paused = false
+  private path = ''
+  private fit = 'cover'
+  private companions: WallpaperImageCompanions | undefined
+  private latest: { optics: WallpaperOptics; exposure: number; media?: HTMLImageElement | HTMLVideoElement; blurPx: number; customized: boolean } | undefined
+  private readonly onResize = () => {
+    const state = this.latest
+    if (this.root && state) this.configure(this.root, state.optics, state.exposure, state.media, state.blurPx, state.customized)
+  }
 
-  constructor(private readonly doc: Document, private readonly win: Window) {}
+  constructor(private readonly doc: Document, private readonly win: Window,
+    private readonly options: WallpaperLivingOptions = {}, private readonly observeSize?: PrismObserveSize) {
+    this.surfaces = new WallpaperSurfaceController(doc, win, {
+      // Older flat settings and unsaved slider previews can supply explicit blur
+      // before a recipe exists. Preserve the configured blur in both cases.
+      getVisualContext: () => ({ paused: this.paused, customized: Boolean(this.latest?.customized || this.latest?.blurPx) }),
+    })
+  }
+
+  setMediaInfo(path: string, fit: string, companions?: WallpaperImageCompanions): void {
+    this.path = path; this.fit = fit; this.companions = companions
+  }
 
   /** A source change releases GL resources; optics edits keep the existing renderer and actors. */
   mountBuiltin(root: HTMLElement): void {
     this.release()
     this.root = root
     const canvas = this.doc.createElement('canvas')
-    canvas.className = 'ag-prism-wallpaper-media'
+    canvas.className = 'ag-prism-wallpaper-media ag-prism-wp-media'
     canvas.setAttribute('data-prism-wallpaper-builtin', '')
-    root.replaceChildren(canvas)
+    const stage = ensureWallpaperStage(root)
+    stage.replaceChildren(canvas)
+    root.replaceChildren(stage)
     this.canvas = canvas
     this.engine = createProceduralEngine({ document: this.doc, window: this.win, onCanvasSwap: next => {
       this.canvas = next
+      next.classList.add('ag-prism-wallpaper-media', 'ag-prism-wp-media')
       next.setAttribute('data-prism-wallpaper-builtin', '')
     } })
     this.engine.attach(canvas, null)
   }
 
   get activeBuiltin(): boolean { return this.engine !== undefined }
+  get imageStageActive(): boolean { return this.living?.imageStageActive === true }
 
-  /** A single small read after decode, never a video-frame sampling loop. */
-  sample(media: HTMLImageElement | HTMLVideoElement): void {
-    if (!this.root || this.latest?.media !== media) return
-    if (this.sampleFailed === media) return
-    const light = this.doc.documentElement.getAttribute('data-ag-cs-theme') === 'light'
-    if (this.sampled === media && this.sampleLight === light) return
-    const width = 'naturalWidth' in media ? media.naturalWidth : media.videoWidth
-    if (!width) return
-    const canvas = this.doc.createElement('canvas')
-    canvas.width = canvas.height = 32
-    try {
-      const context = canvas.getContext('2d', { willReadFrequently: true })
-      if (!context) return
-      context.drawImage(media, 0, 0, 32, 32)
-      this.dna = analyzeArtworkDna(context.getImageData(0, 0, 32, 32).data, 32, 32, { isLight: light })
-      this.sampled = media
-      this.sampleLight = light
-    } catch { this.sampleFailed = media /* Keep upstream's safe fallback for an unreadable frame. */ }
-    finally { canvas.width = canvas.height = 0 }
-    if (this.sampled === media || this.sampleFailed === media) this.onResize()
+  /** The retained curator performs a bounded read after decode. */
+  sample(media: HTMLVideoElement, resample = false): boolean {
+    if (!this.root || this.latest?.media !== media) return false
+    if (resample) this.curator?.resampleVideo(media)
+    this.onResize()
+    return this.curator?.videoPaletteReady === true
   }
 
-  configure(root: HTMLElement, optics: WallpaperOptics, exposure: number, media?: HTMLImageElement | HTMLVideoElement): void {
+  configure(root: HTMLElement, optics: WallpaperOptics, exposure: number, media?: HTMLImageElement | HTMLVideoElement,
+    blurPx = 0, customized = false): void {
     this.root = root
-    this.latest = { optics, exposure, media }
+    this.latest = { optics, exposure, media, blurPx, customized }
     const html = this.doc.documentElement
     const light = html.getAttribute('data-ag-cs-theme') === 'light'
     const motion = html.getAttribute('data-ag-cs-motion') || html.getAttribute('data-ag-cs-motion-level') || 'standard'
     const reduced = motion === 'off' || motion === 'subtle' || html.getAttribute('data-ag-cs-perf-mode') === 'performance'
       || html.getAttribute('data-ag-cs-ignore-rm') !== '1' && this.win.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
-    if (media && this.sampleLight !== light && this.sampleFailed !== media) {
-      const ready = 'naturalWidth' in media ? media.naturalWidth > 0 : media.readyState >= 2
-      if (ready) this.sample(media)
-    }
+    const vibe = reduced ? 'static' : optics.vibe
+    this.curator ??= new WallpaperCurator(this.doc, this.win)
     const fallback = optics.builtinId === 'daylight-blinds' ? [204, 162, 108] : optics.builtinId === 'liquid-mica' ? [122, 167, 248] : [91, 137, 214]
-    const dna = this.dna && (!media || this.sampleLight === light) ? this.dna : buildFallbackDna(fallback, light)
-    const zones = computeZonalSmokedGlassAlphas(dna, optics.directorMood, exposure, light, optics.wcagLock, 'smoked')
-    const surface = root.parentElement?.getBoundingClientRect()
-    const rect = this.doc.querySelector('[data-conversation-content]')?.getBoundingClientRect()
-    const width = surface?.width || this.win.innerWidth
-    const left = rect?.width ? Math.max(0, rect.left - (surface?.left || 0)) : Math.max(16, (width - 768) / 2)
-    const right = rect?.width ? Math.min(width, left + rect.width) : Math.min(width - 16, left + 768)
-    const cohesive = deriveCohesiveSurfaceTokens(dna.swatches?.[0]?.rgb ?? fallback, { isLight: light }, optics.adaptiveTint ? optics.surfaceCohesion : 0)
-    const rgb = Array.isArray(cohesive.l0) ? cohesive.l0 as number[] : light ? [255, 255, 255] : [14, 16, 21]
+    const dna = this.curator.configure(root, optics, exposure, this.path, this.fit, blurPx, media ?? this.masterImage, customized)
+    const surfaceVisual = this.surfaces.configure(root, optics, exposure, this.path, this.fit, blurPx, media, dna, this.curator.profile)
+    const surfaceMode = optics.stage === 'island' || optics.directorMood === 'focus' ? 'smoked' : 'clear'
+    const zones = computeZonalSmokedGlassAlphas(dna, optics.directorMood, exposure, light, optics.wcagLock, surfaceMode)
+    const metrics = measureLayoutMetrics(this.doc, this.win)
+    const { seatWidth: width, colLeft: left, colRight: right } = metrics
+    const swatches = dna.swatches?.map(swatch => swatch.rgb).slice(0, 4) ?? [fallback]
+    root.dataset.prismWallpaperPalette = JSON.stringify(swatches)
+    const selectedColor = swatches[optics.selectedSwatchIndex] ?? swatches[0] ?? fallback
+    const profile = this.curator.profile
+    const cohesive = deriveCohesiveSurfaceTokens(selectedColor, profile, optics.adaptiveTint ? optics.surfaceCohesion : 0)
+    const rgb = (Array.isArray(cohesive.glassRgb) ? cohesive.glassRgb : cohesive.l1) as number[]
     root.dataset.prismWallpaperStage = optics.stage
     root.dataset.prismWallpaperMood = optics.directorMood
     root.dataset.prismWallpaperMotion = reduced ? 'static' : motion
+    root.dataset.prismWallpaperSurface = surfaceMode
     html.setAttribute('data-prism-wallpaper-bottom-aura', String(optics.bottomAura))
     root.style.setProperty('--prism-wp-reading-alpha', String(zones.readingAlpha))
     root.style.setProperty('--prism-wp-panel-rgb', rgb.join(','))
@@ -96,44 +114,91 @@ export class WallpaperOpticsController {
       this.mask.className = 'ag-prism-wallpaper-reading-mask'
       root.append(this.mask)
     }
-    this.mask.style.backgroundImage = buildMeltScrimGradient(rgb, zones.readingAlpha!, 0.16, left, right, width, width < 920)
-    if (media) media.style.objectPosition = resolveFocalAndObjectPos({ focalMode: optics.focalMode, directorMood: optics.directorMood }, dna.focal, dna.smartComposition, { narrow: width < 920 }).objPos
-    if (optics.adaptiveTint) {
-      const accent = deriveBrandAccentTokens(dna.swatches?.[0]?.rgb ?? fallback, light)
-      root.style.setProperty('--prism-wp-accent', String(accent.hex))
-      html.style.setProperty('--prism-wallpaper-tint', String(accent.hex))
-    } else {
-      root.style.removeProperty('--prism-wp-accent')
-      html.style.removeProperty('--prism-wallpaper-tint')
-    }
+    const focal = resolveFocalAndObjectPos({ focalMode: optics.focalMode, directorMood: optics.directorMood }, dna.focal, dna.smartComposition, metrics)
+    this.mask.style.backgroundImage = [surfaceMode === 'clear'
+      ? buildClearFeatherCloudGradient(rgb, zones.readingAlpha!, left, right, width, metrics.narrow)
+      : buildMeltScrimGradient(rgb, zones.readingAlpha!, 0.16, left, right, width, metrics.narrow),
+      buildLocalLightFieldCloud(rgb, dna, metrics, this.win.innerWidth, light, false, optics.directorMood)].join(',')
+    if (media) media.style.objectPosition = focal.objPos
     if (!this.grain || this.grain.parentElement !== root) {
       this.grain = this.doc.createElement('div')
-      this.grain.className = 'ag-prism-wallpaper-grain'
+      this.grain.className = 'ag-prism-wallpaper-grain ag-prism-wp-grain'
       root.append(this.grain)
     }
     this.grain.style.backgroundImage = optics.filmGrain ? `url("${getStaticBlueNoiseUri(this.doc)}")` : 'none'
     this.grain.hidden = !optics.filmGrain
-    this.engine?.configure({ useBuiltin: true, builtinId: optics.builtinId, theme: light ? 'light' : 'dark', motion: reduced ? 'off' : motion, reducedMotion: reduced, disableParticles: true, maxDpr: 1.25 })
+    this.engine?.configure({ useBuiltin: true, builtinId: optics.builtinId, theme: light ? 'light' : 'dark',
+      motion: reduced ? 'off' : motion, vibe, reducedMotion: reduced, disableParticles: true, maxDpr: 1.25 })
+    this.living ??= new WallpaperLivingStage(this.doc, this.win, { ...this.options,
+      onPointer: (x, y) => this.engine?.setPointer(x, y),
+      onMasterImage: image => { this.masterImage = image; this.onResize() },
+      onMasterPresentation: active => {
+        if (active === root.hasAttribute('data-prism-wallpaper-master')) return
+        root.toggleAttribute('data-prism-wallpaper-master', active)
+        const stage = root.querySelector<HTMLElement>('.ag-prism-wp-webgl')
+        if (stage) stage.style.opacity = root.style.getPropertyValue('--ag-wp-opacity') || String(exposure)
+        this.engine?.configure({ paused: active || this.paused, forceRedraw: !active && !this.paused })
+      },
+    })
+    this.living.configure(root, optics, media, dna, this.path, this.fit, {
+      ...surfaceVisual?.stageVisual,
+      focalOut: surfaceVisual?.stageVisual.focalOut ?? focal,
+      moodTokens: surfaceVisual?.stageVisual.moodTokens ?? resolveDirectorMoodTokens(optics.directorMood, dna, light),
+      prof: surfaceVisual?.stageVisual.prof ?? profile, exposure, blurPx,
+      customized: surfaceVisual?.stageVisual.customized ?? customized, fit: this.fit,
+      vibe, activeRimRgb: surfaceVisual?.activeRimRgb ?? selectedColor,
+      tokens: surfaceVisual?.tokens ?? cohesive,
+      highlightRolloff: surfaceVisual?.highlightRolloff ?? computeCrossThemeProtection(dna, light, optics.directorMood).highlightRolloff,
+    }, this.companions)
+    this.living.pause(this.paused || reduced)
+    if (media?.tagName === 'IMG') {
+      media.style.opacity = this.living.imageStageActive ? '0' : String(exposure)
+      media.style.filter = this.living.imageStageActive ? 'none' : blurPx > 0 ? `blur(${blurPx}px)` : 'none'
+    }
+    const stage = root.querySelector<HTMLElement>('.ag-prism-wp-webgl')
+    if (stage) stage.style.opacity = String(exposure)
+    this.curator.publish(this.living.snapshot, surfaceVisual?.highlightRolloff
+      ?? computeCrossThemeProtection(dna, light, optics.directorMood).highlightRolloff, surfaceVisual)
     const Resize = (this.win as Window & { ResizeObserver?: typeof ResizeObserver }).ResizeObserver
-    if (!this.resize && Resize && root.parentElement) {
-      this.resize = new Resize(this.onResize)
-      this.resize.observe(root.parentElement)
+    const target = root.parentElement
+    if (target !== this.resizeTarget) {
+      this.resize?.()
+      this.resize = undefined
+      this.resizeTarget = target
+      if (target && this.observeSize) this.resize = this.observeSize(target, this.onResize)
+      else if (target && Resize) {
+        const observer = new Resize(this.onResize)
+        observer.observe(target)
+        this.resize = () => observer.disconnect()
+      }
     }
     this.win.addEventListener('resize', this.onResize)
   }
 
-  pause(paused: boolean): void { this.engine?.configure({ paused, forceRedraw: !paused }) }
+  pause(paused: boolean): void {
+    this.paused = paused
+    const frozen = paused || this.root?.hasAttribute('data-prism-wallpaper-master') === true
+    this.engine?.configure({ paused: frozen, forceRedraw: !frozen })
+    const motion = this.latest?.optics && this.root?.dataset.prismWallpaperMotion
+    this.living?.pause(paused || motion === 'static')
+  }
+
+  syncComparison(): void { this.living?.syncComparison() }
 
   release(): void {
+    this.surfaces.disable()
+    this.living?.destroy()
+    this.living = undefined
+    this.masterImage = undefined
+    this.root?.removeAttribute('data-prism-wallpaper-master')
     this.engine?.destroy()
     this.engine = undefined
     this.canvas = undefined
-    this.dna = undefined
-    this.sampled = undefined
-    this.sampleLight = undefined
-    this.sampleFailed = undefined
-    this.resize?.disconnect()
+    this.curator?.destroy()
+    this.curator = undefined
+    this.resize?.()
     this.resize = undefined
+    this.resizeTarget = null
     this.win.removeEventListener('resize', this.onResize)
     this.mask?.remove()
     this.grain?.remove()
@@ -141,6 +206,5 @@ export class WallpaperOpticsController {
     this.latest = undefined
     this.root = undefined
     this.doc.documentElement.removeAttribute('data-prism-wallpaper-bottom-aura')
-    this.doc.documentElement.style.removeProperty('--prism-wallpaper-tint')
   }
 }

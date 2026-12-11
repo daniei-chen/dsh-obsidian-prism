@@ -179,6 +179,7 @@ html[data-ag-cs-style][data-ag-prism-native] [data-prism-scroll-native][data-ag-
 html[data-ag-cs-style][data-ag-prism-native] [data-prism-scroll-native] > .ag-cs-prism-rim-cv { inset: 0 !important; width: 100% !important; height: 100% !important; }
 .prism-seasonal-overlay { position: absolute; inset: 0; z-index: 2; pointer-events: none !important; contain: layout; }
 .prism-seasonal-overlay > canvas { position: absolute; left: -16px; top: -100px; display: block; pointer-events: none !important; }
+.prism-seasonal-overlay > .ag-cs-snow-shed-cv { left: 0; top: 0; margin-top: -16px; width: 100%; height: 112px; z-index: 6; contain: strict; transform: translateZ(0); }
 /* Raise the existing playground's stacking context only for composer popups.
    Pet transforms and physics stay untouched; transparent stage space passes clicks through. */
 html[data-ag-cs-style][data-ag-prism-native]:has([data-prism-trigger-menu]) [data-composer-seat] .ag-cs-mascot-stage[data-ag-mascot-peek="1"] { z-index: 1000 !important; opacity: 1; }

@@ -1,0 +1,156 @@
+{
+  "date": "2026-12-11",
+  "kind": "source-segment-review",
+  "completeParity": false,
+  "upstream": {
+    "version": "1.0.9-beta.10",
+    "commit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+    "file": "src/runtime/holiday-snow-enhancer.js",
+    "sha256": "c4b6e67040d1cb3e96b87dc8716380668a0e9290098788524be9ada1c1c0d14c",
+    "lines": 797
+  },
+  "scope": "Every line of this pinned source is assigned to a contiguous review segment. Assignment records a concrete native mapping, a justified foreign-owner exclusion or a remaining difference; it is not equivalent to whole-file parity or installed coverage for every branch.",
+  "segments": [
+    {
+      "id": "constants-and-coverage-state",
+      "startLine": 1,
+      "endLine": 27,
+      "sha256": "9cf1c03ee4e7a0313ff25f4c1039add4cc71bbcb2b6c1a371fd4cbfa4ec9180b",
+      "status": "adapted",
+      "nativeFiles": [
+        "src/theme/client/runtime/upstream-snow-shed.cjs",
+        "src/theme/client/runtime/seasonal-snow.ts"
+      ],
+      "mapping": "Preserves 64 sample columns, 128 particle cap, 85/260ms admission, 0.04 snow-load threshold and 1200/2500ms activity windows. Antigravity canvas selectors and callback-draw method discovery are not needed by an owned renderer."
+    },
+    {
+      "id": "foreign-callback-classification",
+      "startLine": 28,
+      "endLine": 63,
+      "sha256": "b67e016e456905e6c14d1599bc5d67613ce0852af398279f9492c788243ce23d",
+      "status": "host-specific",
+      "nativeFiles": [
+        "src/theme/client/runtime/seasonal-snow.ts"
+      ],
+      "mapping": "Callback source-string classifiers identify foreign Antigravity RAF and pointer listeners. Harness has no host seasonal renderer to wrap; the adapter directly owns its original renderer, listeners and cancellation."
+    },
+    {
+      "id": "coverage-sampler",
+      "startLine": 64,
+      "endLine": 143,
+      "sha256": "73b30ec54a33d2e88f49a4bfb3711b02320f3bfcf6b992f2bce03612c9231181",
+      "status": "retained",
+      "nativeFiles": [
+        "src/theme/client/runtime/upstream-snow-shed.cjs",
+        "tests/snow-shed.client.spec.ts"
+      ],
+      "mapping": "The real ridge pixel sampler and custom-sampler normalization retain upstream formulas. Differential tests execute the pinned sampler for empty/thin/thick coverage and near/distant carets. Native runtime uses its own origin-clean canvas."
+    },
+    {
+      "id": "mount-state-and-suspension",
+      "startLine": 144,
+      "endLine": 194,
+      "sha256": "f48e8011da9e9f598f8de4be50f6aaf81df0135d93cc94a42ad7d482d3987d24",
+      "status": "adapted",
+      "nativeFiles": [
+        "src/theme/client/runtime/seasonal-snow.ts",
+        "src/client.tsx"
+      ],
+      "mapping": "The native controller owns mount state, visibility, window blur and original renderer initialization. Performance and reduced-motion preferences supply the static mode through configure. Streaming comes from the active native Session instead of a periodic host DOM query. Native static initialization paints the known ridge directly; foreign frost minimum-paint counters do not apply."
+    },
+    {
+      "id": "activity-pacing-and-geometry",
+      "startLine": 195,
+      "endLine": 230,
+      "sha256": "ee4ac4755e3d6821e84ef82f27f298ecaee33f21ab3bc55adeb44e121b3fcaa5",
+      "status": "adapted-with-differences",
+      "nativeFiles": [
+        "src/theme/client/runtime/seasonal-snow.ts",
+        "src/theme/client/runtime/dom-observation.ts"
+      ],
+      "mapping": "Native renderer uses 16/52/110ms paint gaps, lower-window pointer wake, idle hold and ResizeObserver-delivered width/DPR. General DOM-bus busy/scroll signals are not yet inputs to the native snow pacing; current 110ms branch is Session streaming only."
+    },
+    {
+      "id": "foreign-raf-slot-scheduler",
+      "startLine": 231,
+      "endLine": 284,
+      "sha256": "14151bc6badf04a8655aa92606719846e794b4e3fa1920e4da22cb5ae5cc492c",
+      "status": "host-specific",
+      "nativeFiles": [
+        "src/theme/client/runtime/seasonal-snow.ts"
+      ],
+      "mapping": "The upstream pre-wake timers and callback slot map exist to intercept external RAF requests. Native tick owns one RAF and admission directly, cancels it when suspended or idle, and does not replace window.requestAnimationFrame. It does not claim identical timer wake-up scheduling."
+    },
+    {
+      "id": "focus-and-event-wrappers",
+      "startLine": 285,
+      "endLine": 426,
+      "sha256": "99f679a016ad427e4094594bc204df0398c6b7f4cce400bdd77ff418d00caeb4",
+      "status": "adapted",
+      "nativeFiles": [
+        "src/theme/client/runtime/seasonal-snow.ts",
+        "tests/seasonal-snow.client.spec.ts"
+      ],
+      "mapping": "Focus/blur and capture-phase keyboard, pointerdown and bottom-zone pointermove are owned native listeners and released on destroy. External listener identity, once/AbortSignal remapping and restoration are unnecessary because no foreign listener is wrapped."
+    },
+    {
+      "id": "foreign-canvas-and-layout-guards",
+      "startLine": 427,
+      "endLine": 587,
+      "sha256": "b01abb85f6a0e1627582e1484021c1a9bbc2fe142d3c87eb5fd188544a550e83",
+      "status": "adapted",
+      "nativeFiles": [
+        "src/theme/client/runtime/seasonal-snow.ts",
+        "src/theme/client/runtime/dom-observation.ts"
+      ],
+      "mapping": "Active composer ownership, shared viewport/size observation and direct frame cancellation replace host canvas getContext/draw-method wrappers and getBoundingClientRect monkey-patches. Detached host snow/frost selector discovery is not installed. Harness-native routes retain the original renderer state and release observers on disable."
+    },
+    {
+      "id": "shed-rendering-engine",
+      "startLine": 588,
+      "endLine": 706,
+      "sha256": "f5cf26af8b485c86a9332101d71499bc3ad5024ce7247626d923d5d12daa669f",
+      "status": "retained-with-owned-lifetime",
+      "nativeFiles": [
+        "src/theme/client/runtime/upstream-snow-shed.cjs",
+        "tests/snow-shed.client.spec.ts"
+      ],
+      "mapping": "Retains radial sprites, caret-local spawn, count formulas, ring cap, drag/gravity/sway/fade, DPR limits and empty-pool cleanup. RAF functions are bound to the owning native window instead of the foreign interceptor. Theme is supplied by the native configuration."
+    },
+    {
+      "id": "shed-trigger-admission",
+      "startLine": 707,
+      "endLine": 750,
+      "sha256": "1866dc3a55d1a6da399e3d90611af317e46f1076268337bf24732bdcd991ac2e",
+      "status": "adapted",
+      "nativeFiles": [
+        "src/theme/client/runtime/upstream-snow-shed.cjs",
+        "src/theme/client/runtime/seasonal-snow.ts"
+      ],
+      "mapping": "Native input/composition lifecycle supplies the owned overlay, measured width and caret ratio. Trigger checks suspension/containment, real sampled coverage, independent type/burst cooldown and minimum width. Cooldowns start at negative infinity to admit the first native input. Active composer ownership replaces scanning every host overlay."
+    },
+    {
+      "id": "lifecycle-status-and-module-binding",
+      "startLine": 751,
+      "endLine": 797,
+      "sha256": "4841ab80222c80c649a0746f5688900125c868d7b57e7ebbeef94d4e9e222817",
+      "status": "adapted",
+      "nativeFiles": [
+        "src/theme/client/runtime/seasonal-snow.ts",
+        "src/theme/client/runtime/upstream-snow-shed.cjs"
+      ],
+      "mapping": "Private imports and native configure/attach/destroy replace injected globals and the external bus subscription. Native shed status reports only its own canvas, snow load and particle count; foreign callback/canvas interception counters are not invented."
+    }
+  ],
+  "remaining": [
+    "General DOM-bus busy/scroll pacing is not yet connected to native seasonal snow.",
+    "Foreign Antigravity frost rendering, callback-slot pre-wake timing and runtime canvas interception are not native targets.",
+    "Hardware frame timing, physical touch and cross-platform compositor behavior have no acceptance claim."
+  ],
+  "evidence": [
+    "tests/snow-shed.client.spec.ts",
+    "tests/seasonal-snow.client.spec.ts",
+    "tests/native-wallpaper.mjs",
+    "docs/upstream-evidence/native-wallpaper.json"
+  ]
+}

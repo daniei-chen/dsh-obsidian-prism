@@ -1,0 +1,30 @@
+.prism-wallpaper-theme-toast {
+  position: fixed;
+  z-index: 1000;
+  inset-inline-start: 50%;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(520px, calc(100vw - 32px));
+  width: max-content;
+  padding: 8px 10px 8px 16px;
+  border: 1px solid #0002;
+  border-radius: 16px;
+  background: #fff;
+  color: #18181b;
+  box-shadow: 0 10px 26px #0f172a18;
+  font-size: 12px;
+}
+.prism-wallpaper-theme-toast button {
+  flex: none;
+  border: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #18181b;
+  color: white;
+  cursor: pointer;
+}
+.prism-wallpaper-theme-toast button:focus-visible { outline: 2px solid #1c64cb; outline-offset: 2px; }
+.prism-wallpaper-theme-toast button:disabled { opacity: .65; cursor: default; }

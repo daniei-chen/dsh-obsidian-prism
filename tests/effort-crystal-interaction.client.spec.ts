@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as crystal from '../src/theme/client/runtime/crystal-prism-bar.ts'
 import { EffortSliderController, knobOffsetOf, writeEffortSliderSettings, type EffortSliderConfig, type ModelBridgeSnapshot } from '../src/theme/client/runtime/effort-slider.ts'
+import { EFFORT_SETTINGS_I18N } from '../src/theme/client/runtime/upstream-effort-i18n.cjs'
 
 const config: EffortSliderConfig = {
   enabled: true, effortSliderMaterial: 'crystal', effortSliderModule: 'on', effortMemory: 'off', localeCode: 'en',
@@ -97,6 +98,96 @@ function settle(): void {
 }
 
 describe('real effort crystal pointer wake and lifetime', () => {
+  it.each(Object.keys(EFFORT_SETTINGS_I18N))('uses the upstream %s settings labels, hints and selected state', language => {
+    const localeCode = language as EffortSliderConfig['localeCode']
+    const { track } = mount(false, { localeCode })
+    track.dispatchEvent(new KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true, cancelable: true }))
+    const popup = document.querySelector('[data-ces-settings]')!
+    const pack = EFFORT_SETTINGS_I18N[localeCode]
+    expect(popup.textContent).toContain(pack.motionLbl)
+    expect(popup.textContent).toContain(pack.ticksLbl)
+    expect(popup.querySelector('[data-ces-setting="fast"]')?.getAttribute('title')).toBe(pack.fastHint)
+    expect(popup.querySelector('[data-ces-setting="highlight"]')?.getAttribute('aria-pressed')).toBe('true')
+    expect(popup.querySelector('[data-ces-setting="full"]')?.textContent).toBe(pack.fullLbl)
+    expect((window as unknown as Record<string, unknown>).__agEffortSliderI18n).toBeUndefined()
+  })
+
+  it('keeps focus after settings edits, copies current diagnostics and closes back to the slider', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    const { panel, track } = mount()
+    track.dispatchEvent(new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true, cancelable: true }))
+    const quick = panel.querySelector<HTMLButtonElement>('[data-ces-setting="quick"]')!
+    const popup = quick.closest('[data-ces-settings]')
+    track.focus()
+    quick.click()
+    expect(quick.isConnected).toBe(true)
+    expect(panel.querySelector('[data-ces-settings]')).toBe(popup)
+    expect(document.activeElement?.getAttribute('data-ces-setting')).toBe('quick')
+    expect(document.activeElement?.getAttribute('aria-pressed')).toBe('true')
+    const copy = panel.querySelector<HTMLButtonElement>('[data-ces-setting="copy"]')!
+    copy.click()
+    await vi.waitFor(() => expect(copy.textContent).toBe('Copied'))
+    expect(JSON.parse(writeText.mock.calls[0]![0])).toMatchObject({ settings: { motion: 'quick' },
+      state: { mode: 'on', mountedPrism: true, rememberEffort: false } })
+    const focusExit = vi.fn((event: FocusEvent) => {
+      expect(quick.isConnected).toBe(true)
+      expect(event.relatedTarget).toBe(panel.querySelector('.ces-track'))
+    })
+    quick.addEventListener('focusout', focusExit)
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    document.activeElement!.dispatchEvent(escape)
+    expect(focusExit).toHaveBeenCalledOnce()
+    expect(escape.defaultPrevented).toBe(true)
+    expect(panel.querySelector('[data-ces-settings]')).toBeNull()
+    expect(document.activeElement).toBe(panel.querySelector('.ces-track'))
+    expect(panel.isConnected).toBe(true)
+  })
+
+  it('consumes settings Escape before native document capture and restores native Escape afterward', () => {
+    const nativeEscape = vi.fn()
+    document.addEventListener('keydown', nativeEscape, true)
+    try {
+      const { track } = mount()
+      track.dispatchEvent(new KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true, cancelable: true }))
+      nativeEscape.mockClear()
+      document.querySelector<HTMLElement>('[data-ces-setting="fast"]')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      expect(nativeEscape).not.toHaveBeenCalled()
+      expect(document.activeElement).toBe(track)
+      track.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      expect(nativeEscape).toHaveBeenCalledOnce()
+    } finally {
+      document.removeEventListener('keydown', nativeEscape, true)
+    }
+  })
+
+  it('opens after a stationary 500ms press and cancels moving, released and disposed gestures', () => {
+    vi.useFakeTimers()
+    try {
+      const { controller, track } = mount()
+      const opened = () => Boolean(document.querySelector('[data-ces-settings]'))
+      pointer(track, 'pointerdown', 110)
+      vi.advanceTimersByTime(499)
+      expect(opened()).toBe(false)
+      vi.advanceTimersByTime(1)
+      expect(opened()).toBe(true)
+      document.querySelector<HTMLButtonElement>('[data-ces-setting="close"]')!.click()
+      pointer(track, 'pointerdown', 110)
+      pointer(track, 'pointermove', 117)
+      vi.advanceTimersByTime(500)
+      expect(opened()).toBe(false)
+      pointer(track, 'pointerdown', 110)
+      pointer(track, 'pointerup', 110)
+      vi.advanceTimersByTime(500)
+      expect(opened()).toBe(false)
+      pointer(track, 'pointerdown', 110)
+      controller.destroy()
+      vi.advanceTimersByTime(500)
+      expect(opened()).toBe(false)
+    } finally { vi.useRealTimers() }
+  })
+
   it.each(['60', '120', 'native'] as const)('admits %s FPS crystal work on a 144 Hz display, including pointer bursts', (targetFps) => {
     const capConfig = { ...config, targetFps }
     const { track, handle } = mount(false, capConfig)

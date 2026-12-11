@@ -1,0 +1,238 @@
+{
+  "date": "2026-12-11",
+  "upstream": {
+    "version": "1.0.9-beta.10",
+    "commit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+    "file": "vendor/wallpaper/recipe-store.mjs",
+    "sha256": "96c9973ccc6bb1ab0e404ab0531e858469bf2afe3e9f182acc403954532628b4"
+  },
+  "kind": "source-review",
+  "mapping": [
+    "src/theme/shared/wallpaper-optics.ts",
+    "src/theme/shared/wallpaper-recipes.ts",
+    "src/theme/host/wallpaper-service.ts",
+    "src/theme/client/runtime/wallpaper-theme-pause.ts",
+    "tests/wallpaper-recipes.spec.ts",
+    "tests/wallpaper-optics.client.spec.tsx",
+    "src/theme/host/wallpaper-config-file.ts",
+    "tests/wallpaper-config-file.spec.ts"
+  ],
+  "scope": "Pinned beta.10 recipe-store.mjs public-export groups and actual renderer/service/Dock consumers. Each export has an explicit native mapping or remaining data-contract difference. The pinned runtime uses dark in both theme polarities; the V2 light slot is legacy stored data, not active automatic theme switching. Source review is distinct from installed acceptance.",
+  "pending": "The native adapter imports the supported V1/V2 active-dark projection, follows beta.10 singleSlotMigrated light-to-dark migration, preserves the origin slot builtin fallback, strips a leading UTF-8 BOM and bounds stable single-descriptor reads. Selected local aliases and listed inactive local recent identities map to canonical path recipes; installed acceptance restores a previously inactive local-ID recipe and framing through the real gallery. Remaining: full V2 slots are not persisted because pinned renderer/service/Dock all select dark; explicit nested PRESET_PROFILES patches are outside the flat revisioned API; non-recent inactive fallback maps and Steam/live-scene identities are not fully mapped. Dormant scale/sat/focalX/focalY have no pinned renderer consumer.",
+  "consumers": [
+    {
+      "file": "vendor/wallpaper/runtime-curator.js",
+      "sha256": "c448f07da5412a9bc63f05344b664a477e6fc05ca33d7d3f0c9cecd4685066b8",
+      "anchors": [
+        "const getActiveSlotKey = () => 'dark';",
+        "const getEffectiveSlotKey = () => 'dark';",
+        "const getActiveSlot = () => rt.state.slots.dark;"
+      ],
+      "observation": "The renderer selects dark in both native theme polarities."
+    },
+    {
+      "file": "vendor/wallpaper/wallpaper-service.mjs",
+      "sha256": "feebbd35cecb5d42fccf0e7e864fc57208b7c2617d1e9fd9eb49358c6d79089e",
+      "anchors": [
+        "const targetSlotOf = () => 'dark';",
+        "const targetSlot = 'dark';"
+      ],
+      "observation": "Service writes and reconciles the dark slot."
+    },
+    {
+      "file": "vendor/wallpaper/wallpaper-state-snapshot.mjs",
+      "sha256": "3d0de0a774811fcac89f3a7b021d28486d7812c6202d6048658969a3a009a3b5",
+      "anchors": [
+        "activeSlotKey: 'dark', effectiveSlotKey: 'dark'",
+        "slotMediaUrls: { dark: darkUrl, light: '' }"
+      ],
+      "observation": "Only dark has an active media URL."
+    },
+    {
+      "file": "vendor/prism-dock/dock-tab-wallpaper.js",
+      "sha256": "9786c108671c13cf810f982834c07e2a5b3563394981ce589e130c35ac096bc4",
+      "anchors": [
+        "const resolveSlotKey=()=>'dark'"
+      ],
+      "observation": "The Dock edits dark."
+    },
+    {
+      "file": "vendor/prism-dock/dock-store.js",
+      "sha256": "7f1e4132027ef4da5e0671db9e2a7ca87fb364ea9059ba45f46d524059ad7272",
+      "anchors": [
+        "mc.syncLightDarkSlot=false;",
+        "mc.activeSlotKey=mc.effectiveSlotKey='dark'"
+      ],
+      "observation": "The Dock store deliberately disables automatic slot synchronization."
+    },
+    {
+      "file": "vendor/prism-dock/dock-tab-wallpaper-optics.js",
+      "sha256": "460e31e74c611ade13a8cee3d1b50739d0f0aead8137a6e9d31db93c5ba283e0",
+      "anchors": [],
+      "observation": "The Dock optics UI has stage/mood/exposure/blur/fit/tint controls; its absence of a preset selector is not evidence of automatic PRESET_PROFILES switching."
+    }
+  ],
+  "findings": [
+    {
+      "behavior": "Legacy one-time migration",
+      "upstream": "sanitizeStoredConfig migrates a custom light source into a missing/default dark source only before singleSlotMigrated is true, then marks migration complete. A later reset to the default dark source must not resurrect old light data.",
+      "native": "wallpaper-config-file.ts now projects supported V1/V2 fields onto the native flat contract and the Host acceptance migrates a custom light local source exactly once, then persists the selected appearance in the native schema. Full dark/light slot objects and inactive light data are not persisted; pinned runtime consumers all select dark."
+    },
+    {
+      "behavior": "Explicit recipe profiles",
+      "upstream": "applySlotPatchObject applies PRESET_PROFILES only for an explicit allowed nested preset, unless exposure/blurPx or the individual advanced zonal values are explicitly supplied. Source changes separately invoke media recipe/preset lifecycle.",
+      "native": "The visible native buttons deliberately use the different optics-color.js OPTICAL_PRESETS runtime table. Config import preserves the active stored preset values. Arbitrary explicit nested slot/preset patch operations remain outside the flat revisioned API."
+    },
+    {
+      "behavior": "Config file lifetime",
+      "upstream": "readConfigFileSync strips one leading UTF-8 BOM and reads a bounded regular file through one descriptor. writeConfigFileAtomicSync bounds serialized bytes and uses a private atomic file.",
+      "native": "wallpaper-config-file.ts strips the BOM and requires a complete bounded stable read, no linked paths/targets, and one descriptor. Native atomic writes retain owner state on failure. The limit is 1 MiB rather than upstream 64 KiB because native long-path library/recipe maps can legitimately exceed 64 KiB."
+    },
+    {
+      "behavior": "Inactive local artwork aliases",
+      "upstream": "getSlotMediaRecipeKeys searches the matching recent ID, derived local ID and then path; native canonical paths must not discard inactive imported artwork edits.",
+      "native": "Config projection maps listed local recent aliases without accessing those files. Unit service and installed native gallery checks select a previously inactive PNG and restore exposure, blur, stage, focal mode, fit and dimming. Canonical native data remains authoritative; file validation still occurs at selection."
+    }
+  ],
+  "exports": [
+    {
+      "exports": [
+        "MAX_RECENT_ITEMS",
+        "MAX_FAVORITE_ITEMS",
+        "recordRecentMedia"
+      ],
+      "status": "adapted",
+      "native": [
+        "src/theme/host/wallpaper-service.ts#MAX_RECENT_WALLPAPERS/MAX_FAVORITE_WALLPAPERS/addRecentWallpaper"
+      ],
+      "difference": "24 recents and 200 favorites retained. Startup maps selected and listed inactive local recipe/preset aliases from upstream local:<recent-id>/local:loc_<hash>/path:<path> to native canonical path keys without opening inactive files. Native recent IDs remain recent-<24 hex> rather than loc_<16 hex>."
+    },
+    {
+      "exports": [
+        "MAX_MEDIA_PRESETS",
+        "MAX_MEDIA_RECIPES"
+      ],
+      "status": "adapted",
+      "native": [
+        "src/theme/shared/wallpaper-recipes.ts#MAX_WALLPAPER_RECIPES"
+      ],
+      "difference": "Both native maps retain at most 64 entries."
+    },
+    {
+      "exports": [
+        "ALLOWED_STEAM_FILTERS",
+        "PEEK_HOTKEY_RE"
+      ],
+      "status": "adapted",
+      "native": [
+        "src/theme/host/wallpaper-workshop.ts#scanWallpaperWorkshop",
+        "src/theme/shared/wallpaper-optics.ts#normalizeWallpaperOptics"
+      ],
+      "difference": "Steam filtering operates on an explicitly authorized local catalog. The hotkey syntax is retained."
+    },
+    {
+      "exports": [
+        "normalizePreWallpaperTheme"
+      ],
+      "status": "native-owned",
+      "native": [
+        "src/theme/client/runtime/native-theme-transition.ts",
+        "src/theme/client/runtime/wallpaper-theme-pause.ts"
+      ],
+      "difference": "Harness owns the theme preference. Optional Light pause/restoration uses a revision-guarded native controller; no second theme owner or imported upstream preWallpaperTheme transaction is claimed."
+    },
+    {
+      "exports": [
+        "WALLPAPER_SCHEMA_VERSION",
+        "DEFAULT_DARK_SLOT",
+        "DEFAULT_LIGHT_SLOT",
+        "DEFAULT_WALLPAPER_CONFIG",
+        "DEFAULT_WALLPAPER_CONFIG_V2",
+        "normalizeSlotName",
+        "cloneDefaultSlot",
+        "sanitizeSlotConfig",
+        "sanitizeStoredConfig"
+      ],
+      "status": "partial",
+      "native": [
+        "src/theme/shared/wallpaper-optics.ts#normalizeWallpaperOptics",
+        "src/theme/host/wallpaper-service.ts#DEFAULT_WALLPAPER_CONFIG/loadConfig"
+      ],
+      "difference": "Native startup projects supported V1/V2 active-dark fields and performs the guarded one-time custom light-to-dark migration. It intentionally persists one flat active appearance, not both upstream slots; unrelated light-slot state and full schema metadata are not retained."
+    },
+    {
+      "exports": [
+        "PRESET_PROFILES",
+        "applySlotPatchObject",
+        "applyTopAndSlotPatches"
+      ],
+      "status": "partial",
+      "native": [
+        "src/theme/host/wallpaper-service.ts#setConfig",
+        "src/theme/shared/wallpaper-optical-presets.ts"
+      ],
+      "difference": "Native import retains the selected tuple; visible presets use the separate runtime OPTICAL_PRESETS table. Explicit raw nested slot/PRESET_PROFILES patches are not exposed by the flat revisioned native action."
+    },
+    {
+      "exports": [
+        "normalizeConvOverlay"
+      ],
+      "status": "adapted",
+      "native": [
+        "src/theme/host/wallpaper-service.ts#loadConfig/setConfig"
+      ],
+      "difference": "Null/empty clears the independent native conversation opacity; undefined retains it. The native per-artwork framing map intentionally leaves this global view preference outside recipes."
+    },
+    {
+      "exports": [
+        "computeMediaKey",
+        "makeRecentId",
+        "isSameSlotSource",
+        "getSlotMediaRecipeKeys"
+      ],
+      "status": "partial",
+      "native": [
+        "src/theme/shared/wallpaper-recipes.ts#computeMediaKey/computeWallpaperMediaKey",
+        "src/theme/host/wallpaper-service.ts#makeRecentWallpaperId/restoreMediaSettings"
+      ],
+      "difference": "Selected builtin aliases and selected/listed inactive local recent/path aliases map to native canonical keys. Existing native canonical edits win over imported aliases. Native gallery selection validates the file before restoring its saved recipe/framing. Unlisted inactive fallback ordering and Steam/scene identity aliases remain partial; Workshop items become authorized local paths."
+    },
+    {
+      "exports": [
+        "isValidMediaRecipeKey",
+        "sanitizeMediaRecipeEntry",
+        "enforceMediaRecipesLru",
+        "mergeRecipesPatch"
+      ],
+      "status": "partial",
+      "native": [
+        "src/theme/shared/wallpaper-recipes.ts#isWallpaperRecipeKey/sanitizeRecipeEntry/sanitizeMediaRecipesMap"
+      ],
+      "difference": "Native maps are own-data-only, finite-type checked and bounded, with null deletion and detached snapshots. The service accepts service-owned selected-artwork edits instead of arbitrary client recipe maps; upstream coercion and every inactive-key fallback are not equivalent."
+    },
+    {
+      "exports": [
+        "applySourceSwitchRecipesAndReset"
+      ],
+      "status": "partial",
+      "native": [
+        "src/theme/host/wallpaper-service.ts#setConfig/restoreMediaSettings/resetMediaPreset",
+        "src/theme/shared/wallpaper-recipes.ts#normalizeWallpaperRecipeValues/normalizeWallpaperFraming"
+      ],
+      "difference": "Artwork recipe/framing restore before explicit edits, including a previously inactive imported local-ID recipe. Guarded reset preserves other artwork entries. Raw nested cross-slot patch handling, non-recent inactive fallback and Steam/scene alias contracts remain incomplete."
+    },
+    {
+      "exports": [
+        "readConfigFileSync",
+        "writeConfigFileAtomicSync"
+      ],
+      "status": "adapted",
+      "native": [
+        "src/theme/host/wallpaper-config-file.ts#readWallpaperConfigText/serializeWallpaperConfig",
+        "src/theme/host/wallpaper-service.ts#loadConfig/saveConfig",
+        "src/theme/host/path-guard.ts#atomicWriteFileExclusiveSync"
+      ],
+      "difference": "BOM, bounded single-FD read, stable complete data, private atomic save and failure ownership are mapped. Native limit 1 MiB; upstream 64 KiB. Windows writes retain the existing fail-closed rename path instead of upstream non-atomic copy fallback."
+    }
+  ]
+}

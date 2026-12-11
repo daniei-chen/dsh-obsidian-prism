@@ -44,9 +44,21 @@ export interface PrismDomSubscription {
  */
 export type PrismDomSubscribe = (interests: readonly PrismDomInterest[], receive: PrismDomReceiver) => PrismDomSubscription
 
+/** Subscribe to native border/content box delivery for one element. */
+export type PrismObserveSize = (target: Element, receive: (entry: ResizeObserverEntry) => void) => () => void
+
+/** Visibility shares a native observer for each root and margin. */
+export type PrismObserveVisibility = (
+  target: Element,
+  receive: (state: { visible: boolean; detail: IntersectionObserverEntry }) => void,
+  options?: Pick<IntersectionObserverInit, 'root' | 'rootMargin'>,
+) => () => void
+
 /** One Document's observation owner; disposal permanently retires all of its subscriptions. */
 export interface PrismDomObservation {
   subscribe: PrismDomSubscribe
+  observeSize?: PrismObserveSize
+  observeVisibility?: PrismObserveVisibility
   dispose: () => void
 }
 
@@ -166,7 +178,116 @@ export function createPrismDomObserver(
   let dispatching = false
   let disposed = false
 
+  // beta.10 dom-bus.js shares one ResizeObserver. Give native consumers the
+  // actual entry and retire their targets as soon as they release ownership.
+  const Resize = (doc.defaultView as (Window & { ResizeObserver?: typeof ResizeObserver }) | null)?.ResizeObserver
+  type SizeListener = { receive: (entry: ResizeObserverEntry) => void }
+  type SizeTarget = { listeners: Set<SizeListener>; last?: ResizeObserverEntry }
+  const sizeTargets = new Map<Element, SizeTarget>()
+  let resize: ResizeObserver | undefined
+  const deliverSize = (listener: SizeListener, entry: ResizeObserverEntry) => {
+    try { listener.receive(entry) } catch (error) { reportError(error) }
+  }
+  const observeSize: PrismObserveSize | undefined = Resize && ((target, receive) => {
+    if (disposed || target.ownerDocument !== doc) return () => {}
+    if (!resize) {
+      const current = new Resize(entries => {
+        if (resize !== current) return
+        for (const entry of entries) {
+          const observed = sizeTargets.get(entry.target)
+          if (!observed) continue
+          observed.last = entry
+          for (const listener of [...observed.listeners]) {
+            if (observed.listeners.has(listener)) deliverSize(listener, entry)
+          }
+        }
+      })
+      resize = current
+    }
+    let observed = sizeTargets.get(target)
+    if (!observed) {
+      observed = { listeners: new Set() }
+      sizeTargets.set(target, observed)
+      resize.observe(target)
+    }
+    const listener = { receive }
+    observed.listeners.add(listener)
+    const last = observed.last
+    if (last) {
+      const current = observed
+      queueMicrotask(() => {
+        if (current.last === last && current.listeners.has(listener)) deliverSize(listener, last)
+      })
+    }
+    return () => {
+      if (!observed.listeners.delete(listener) || observed.listeners.size || sizeTargets.get(target) !== observed) return
+      sizeTargets.delete(target)
+      if (sizeTargets.size) resize?.unobserve(target)
+      else { resize?.disconnect(); resize = undefined }
+    }
+  })
+
   const reportError = (error: unknown): void => { console.error('[Prism] DOM observation callback failed.', error) }
+
+  // The beta.10 visibility broker pools native observers by scroll root and
+  // margin. Each subscription owns only its callback and its target lifetime.
+  const Intersection = (doc.defaultView as (Window & { IntersectionObserver?: typeof IntersectionObserver }) | null)?.IntersectionObserver
+  type VisibilityListener = { receive: Parameters<PrismObserveVisibility>[1] }
+  type VisibilityTarget = { listeners: Set<VisibilityListener>; last?: IntersectionObserverEntry }
+  type VisibilityPool = { observer: IntersectionObserver; targets: Map<Element, VisibilityTarget> }
+  const visibilityPools = new Map<IntersectionObserverInit['root'], Map<string, VisibilityPool>>()
+  const deliverVisibility = (listener: VisibilityListener, detail: IntersectionObserverEntry) => {
+    try { listener.receive({ visible: detail.isIntersecting, detail }) } catch (error) { reportError(error) }
+  }
+  const observeVisibility: PrismObserveVisibility | undefined = Intersection && ((target, receive, options) => {
+    const root = options?.root ?? null
+    const margin = options?.rootMargin ?? '0px'
+    if (disposed || target.ownerDocument !== doc || root && root !== doc && root.ownerDocument !== doc) return () => {}
+    const pools = visibilityPools.get(root) ?? new Map<string, VisibilityPool>()
+    let pool = pools.get(margin)
+    if (!pool) {
+      const targets = new Map<Element, VisibilityTarget>()
+      const observer = new Intersection(entries => {
+        for (const entry of entries) {
+          const observed = targets.get(entry.target)
+          if (!observed) continue
+          observed.last = entry
+          for (const listener of [...observed.listeners]) {
+            if (observed.listeners.has(listener)) deliverVisibility(listener, entry)
+          }
+        }
+      }, { root, rootMargin: margin })
+      pool = { observer, targets }
+      pools.set(margin, pool)
+      visibilityPools.set(root, pools)
+    }
+    const { observer, targets } = pool
+    let observed = targets.get(target)
+    if (!observed) {
+      observed = { listeners: new Set() }
+      targets.set(target, observed)
+      observer.observe(target)
+    }
+    const listener = { receive }
+    observed.listeners.add(listener)
+    const last = observed.last
+    if (last) {
+      const current = observed
+      queueMicrotask(() => {
+        if (current.last === last && current.listeners.has(listener)) deliverVisibility(listener, last)
+      })
+    }
+    return () => {
+      if (!observed.listeners.delete(listener) || observed.listeners.size || targets.get(target) !== observed) return
+      targets.delete(target)
+      if (targets.size) observer.unobserve(target)
+      else {
+        observer.disconnect()
+        pools.delete(margin)
+        if (!pools.size) visibilityPools.delete(root)
+      }
+    }
+  })
   const capture = (records: MutationRecord[]): void => {
     if (records.length === 0) return
     const ancestors = ancestry(records)
@@ -213,6 +334,8 @@ export function createPrismDomObserver(
   }
 
   return {
+    ...(observeSize ? { observeSize } : {}),
+    ...(observeVisibility ? { observeVisibility } : {}),
     subscribe(interests, receive) {
       const consumer: Consumer = { interests: disposed ? [] : normalize(doc, interests), receive }
       if (!disposed) {
@@ -247,6 +370,18 @@ export function createPrismDomObserver(
       observer?.disconnect()
       observer = undefined
       plans.clear()
+      for (const target of sizeTargets.values()) target.listeners.clear()
+      sizeTargets.clear()
+      resize?.disconnect()
+      resize = undefined
+      for (const pools of visibilityPools.values()) {
+        for (const { observer, targets } of pools.values()) {
+          for (const target of targets.values()) target.listeners.clear()
+          targets.clear()
+          observer.disconnect()
+        }
+      }
+      visibilityPools.clear()
     },
   }
 }

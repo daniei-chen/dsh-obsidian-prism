@@ -4,6 +4,7 @@ import { DeepyMascotController, type DeepyMascotConfig } from '../src/theme/clie
 import { mountDualMascotStage, type UpstreamDualMascotStage } from '../src/theme/client/runtime/upstream-dual-mascot-rig.js'
 import winter from '../src/theme/client/runtime/upstream-mascot-winter-decor.cjs'
 import createHop from '../src/theme/client/runtime/upstream-mascot-hop-transition.cjs'
+import type { PrismObserveSize } from '../src/theme/client/runtime/dom-observation.ts'
 
 const cleanup: Array<() => void> = []
 let hidden = false
@@ -54,11 +55,11 @@ function card(id: string, x = 0) {
   view.append(element); document.body.append(view)
   return element
 }
-function liveController(options: Partial<DeepyMascotConfig> = {}) {
+function liveController(options: Partial<DeepyMascotConfig> = {}, observeSize?: PrismObserveSize) {
   const first = card('a'), second = card('b', 400), third = card('c', 800)
   let route = 'a'
   const config: DeepyMascotConfig = { enabled: true, mascot: 'quad-minis', habitat: 'off', motionLevel: 'ultra', osReducedMotion: false, ...options }
-  const controller = new DeepyMascotController(document, undefined, undefined, () => route)
+  const controller = new DeepyMascotController(document, undefined, undefined, () => route, observeSize)
   controller.configure(config); controller.attach()
   cleanup.push(() => controller.destroy())
   const rig = (controller as unknown as { upstreamRig: UpstreamDualMascotStage }).upstreamRig
@@ -69,6 +70,23 @@ function liveController(options: Partial<DeepyMascotConfig> = {}) {
 function clawdColors(root: Element) {
   const canvas = root.querySelector<HTMLCanvasElement>('[data-mascot-id="clawd"] canvas')!
   return contexts.get(canvas)?.colors ?? []
+}
+
+function queueAt(composer: HTMLElement, offset: number) {
+  const seat = document.createElement('div')
+  seat.setAttribute('data-composer-seat', '')
+  const dock = document.createElement('div')
+  dock.setAttribute('data-queue-dock', '')
+  dock.append(document.createElement('button'))
+  composer.before(seat)
+  seat.append(dock, composer)
+  Object.defineProperty(dock, 'getBoundingClientRect', {
+    value: () => {
+      const { left, width, top } = composer.getBoundingClientRect()
+      return new DOMRect(left, top - offset, width, offset)
+    },
+  })
+  return { dock, resize: (next: number) => { offset = next } }
 }
 
 describe('the original winter layers follow the existing seasonal setting and official date window', () => {
@@ -141,12 +159,125 @@ describe('the original winter layers follow the existing seasonal setting and of
 })
 
 describe('private upstream Hop transition ownership', () => {
+  it('plays both phases from cached geometry after the native editor unmounts, retaining the same actors and canvases', () => {
+    const { controller, rig, first, second, route } = liveController()
+    const stage = first.querySelector<HTMLElement>('[data-mascot-stage]')!
+    const actors = [...stage.querySelectorAll('[data-mascot-id]')], canvases = [...stage.querySelectorAll('canvas')]
+    stage.style.setProperty('right', '4px', 'important')
+    first.closest('main')!.remove()
+    route('b')
+    expect(stage.parentElement).toBe(document.body)
+    expect(stage.style.position).toBe('fixed')
+    expect(stage.style.left).toBe('0px')
+    expect(stage.getAttribute('data-ag-mascot-hop')).toBe('dive-out')
+    vi.advanceTimersByTime(400)
+    expect(stage.parentElement).toBe(second)
+    expect(stage.getAttribute('data-ag-mascot-hop')).toBe('pop-in')
+    expect(stage.style.position).toBe('')
+    expect(stage.style.getPropertyValue('right')).toBe('4px')
+    expect(stage.style.getPropertyPriority('right')).toBe('important')
+    expect(stage.hasAttribute('data-prism-mascot-hop-overlay')).toBe(false)
+    vi.advanceTimersByTime(800)
+    expect(rig.getHopBridge().getTransitionState().timersCount).toBe(0)
+    expect([...stage.querySelectorAll('[data-mascot-id]')]).toEqual(actors)
+    expect([...stage.querySelectorAll('canvas')]).toEqual(canvases)
+    controller.destroy(); vi.advanceTimersByTime(0)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('keeps a short navigation gap but expires or invalidates detached viewport geometry', () => {
+    const { controller, rig, first, second, third, route } = liveController()
+    const stage = first.querySelector<HTMLElement>('[data-mascot-stage]')!
+    document.body.replaceChildren()
+    controller.syncStageState()
+    vi.advanceTimersByTime(100)
+    document.body.append(second.closest('main')!)
+    route('b')
+    expect(stage.getAttribute('data-ag-mascot-hop')).toBe('dive-out')
+    vi.advanceTimersByTime(800)
+    second.closest('main')!.remove(); controller.syncStageState()
+    vi.advanceTimersByTime(1_001)
+    document.body.append(third.closest('main')!)
+    route('c')
+    expect(stage.parentElement).toBe(third)
+    expect(stage.hasAttribute('data-ag-mascot-hop')).toBe(false)
+    third.closest('main')!.remove(); controller.syncStageState()
+    window.dispatchEvent(new Event('resize'))
+    document.body.append(second.closest('main')!); route('b')
+    expect(stage.parentElement).toBe(second)
+    expect(rig.getHopBridge().getTransitionState().active).toBe(false)
+  })
+
+  it('refreshes the saved source position on scroll without re-running the full stage sync', () => {
+    const { controller, rig, first, second, route } = liveController()
+    const stage = first.querySelector<HTMLElement>('[data-mascot-stage]')!
+    const sync = vi.spyOn(controller, 'syncStageState')
+    first.closest('main')!.setAttribute('data-x', '60')
+    document.dispatchEvent(new Event('scroll'))
+    expect(sync).not.toHaveBeenCalled()
+    first.closest('main')!.remove()
+    route('b')
+    expect(stage.parentElement).toBe(document.body)
+    expect(rig.getHopBridge().getTransitionState().fromRect?.left).toBe(60)
+    expect(stage.style.left).toBe('60px')
+    controller.destroy(); vi.advanceTimersByTime(0)
+    expect(stage.hasAttribute('data-prism-mascot-hop-overlay')).toBe(false)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('redirects an overlay to the latest editor and restores its styles when motion is disabled', () => {
+    const { controller, rig, first, third, route, config } = liveController()
+    const stage = first.querySelector<HTMLElement>('[data-mascot-stage]')!
+    first.closest('main')!.remove(); route('b')
+    vi.advanceTimersByTime(100); route('c')
+    expect(stage.parentElement).toBe(document.body)
+    controller.configure({ ...config, osReducedMotion: true })
+    expect(stage.parentElement).toBe(third)
+    expect(stage.hasAttribute('data-prism-mascot-hop-overlay')).toBe(false)
+    expect(stage.style.position).toBe('')
+    vi.advanceTimersByTime(1_500)
+    expect(stage.parentElement).toBe(third)
+    expect(rig.getHopBridge().getTransitionState().timersCount).toBe(0)
+  })
+
+  it('releases an overlay and its timers if the target disappears without another observer delivery', () => {
+    const { controller, rig, first, second, route } = liveController()
+    const stage = first.querySelector<HTMLElement>('[data-mascot-stage]')!
+    first.closest('main')!.remove(); route('b')
+    second.closest('main')!.remove()
+    vi.advanceTimersByTime(1_100)
+    expect(stage.isConnected).toBe(false)
+    expect(stage.style.position).toBe('')
+    expect(stage.hasAttribute('data-prism-mascot-hop-overlay')).toBe(false)
+    expect(rig.getHopBridge().getTransitionState().timersCount).toBe(0)
+    controller.destroy(); vi.advanceTimersByTime(0)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it.each(['hidden', 'disabled', 'destroyed'] as const)('cleans a detached-anchor overlay when the owner becomes %s', reason => {
+    const { controller, rig, config, first, second, route } = liveController()
+    const stage = first.querySelector<HTMLElement>('[data-mascot-stage]')!
+    first.closest('main')!.remove(); route('b')
+    expect(stage.hasAttribute('data-prism-mascot-hop-overlay')).toBe(true)
+    if (reason === 'hidden') { hidden = true; controller.syncStageState() }
+    else if (reason === 'disabled') controller.configure({ ...config, enabled: false })
+    else controller.destroy()
+    expect(stage.hasAttribute('data-prism-mascot-hop-overlay')).toBe(false)
+    expect(stage.style.position).toBe('')
+    expect(rig.getHopBridge().getTransitionState().timersCount).toBe(0)
+    vi.advanceTimersByTime(1_100)
+    expect(stage.parentElement).toBe(reason === 'hidden' ? second : null)
+    controller.destroy(); vi.advanceTimersByTime(0)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
   it('uses the real two-phase transition while retaining canvas identities, towers, actor positions and Bond cooldowns through a chat switch', () => {
     const { controller, rig, first, second, route } = liveController()
     const bridge = rig.getHopBridge()
     expect(bridge.runMascotHopTransition).toBeTypeOf('function')
     rig.stackOnto('whale', 'cat'); rig.poke('cat')
     const stage = first.querySelector<HTMLElement>('[data-mascot-stage]')!
+    expect(stage.classList.contains('ag-cs-dual-stage')).toBe(true)
     const actors = [...stage.querySelectorAll('[data-mascot-id]')], canvases = [...stage.querySelectorAll('canvas')]
     const towers = rig.getLayoutSnapshot().towers
     route('b')
@@ -197,7 +328,12 @@ describe('private upstream Hop transition ownership', () => {
     route('a'); controller.configure({ ...config, motionLevel: 'off' })
     expect(stage.parentElement).toBe(first)
     expect(stage.hasAttribute('data-ag-mascot-hop')).toBe(false)
-    document.body.replaceChildren(); controller.syncStageState()
+    document.body.replaceChildren()
+    const subagent = card('sidebar', 900)
+    subagent.closest('[data-conversation-content]')!.setAttribute('data-sidebar-chat', '')
+    controller.syncStageState()
+    expect(subagent.querySelector('[data-mascot-stage]')).toBeNull()
+    expect(stage.isConnected).toBe(false)
     const next = card('c', 700); route('c')
     expect(next.querySelector('[data-mascot-stage]')).toBe(stage)
     expect([...stage.querySelectorAll('[data-mascot-id]')]).toEqual(actors)
@@ -230,5 +366,112 @@ describe('private upstream Hop transition ownership', () => {
     expect(api.resolveHopMotionProfile({ doc: document, motionLevel: 'off', reducedMotion: false }).enabled).toBe(false)
     expect((window as unknown as Record<string, unknown>).__agPrismMascotHop).toBeUndefined()
     expect((window as unknown as Record<string, unknown>).__agPrismMascotWinterDecor).toBeUndefined()
+  })
+})
+
+describe('the native message queue as a composer roof', () => {
+  it('raises and lands the existing stage, tracks real height changes, and releases the shared observer', () => {
+    const unsubscribe = vi.fn()
+    let resized: (() => void) | undefined
+    const observeSize = vi.fn<PrismObserveSize>((target, receive) => {
+      resized = () => receive({ target } as ResizeObserverEntry)
+      return unsubscribe
+    })
+    const { controller, rig, first } = liveController({}, observeSize)
+    const notify = vi.spyOn(rig, 'notify')
+    const stage = first.querySelector<HTMLElement>('[data-mascot-stage]')!
+    const canvases = [...stage.querySelectorAll('canvas')]
+    const queue = queueAt(first, 44)
+    controller.syncStageState()
+    expect(observeSize).toHaveBeenCalledWith(queue.dock, expect.any(Function))
+    expect(stage.style.getPropertyValue('--ag-cs-mascot-roof-offset')).toBe('44px')
+    expect(stage.getAttribute('data-ag-mascot-hop')).toBe('hop-up')
+    vi.advanceTimersByTime(1000)
+    queue.resize(50); resized?.()
+    expect(stage.hasAttribute('data-ag-mascot-hop')).toBe(false)
+    expect(stage.style.getPropertyValue('--ag-cs-mascot-roof-offset')).toBe('50px')
+    queue.resize(82); resized?.()
+    expect(stage.getAttribute('data-ag-mascot-hop')).toBe('hop-up')
+    queue.dock.remove()
+    controller.syncStageState()
+    expect(unsubscribe).toHaveBeenCalledOnce()
+    expect(queue.dock.hasAttribute('data-ag-cs-mascot-clearance')).toBe(false)
+    expect(stage.style.getPropertyValue('--ag-cs-mascot-roof-offset')).toBe('')
+    expect(stage.getAttribute('data-ag-mascot-hop')).toBe('gravity-land')
+    vi.advanceTimersByTime(1000)
+    expect(notify).toHaveBeenCalledExactlyOnceWith('roof-land', {})
+    expect(stage.parentElement).toBe(first)
+    expect([...stage.querySelectorAll('canvas')]).toEqual(canvases)
+  })
+
+  it('settles supported queues immediately for reduced motion and does not jump on a reused editor during navigation', () => {
+    const { controller, first, config } = liveController()
+    const stage = first.querySelector<HTMLElement>('[data-mascot-stage]')!
+    const queue = queueAt(first, 52)
+    controller.syncStageState()
+    expect(stage.getAttribute('data-ag-mascot-hop')).toBe('hop-up')
+    first.closest('[data-conversation-content]')!.setAttribute('data-conversation-session', 'reused')
+    queue.dock.remove()
+    controller.syncStageState()
+    expect(stage.hasAttribute('data-ag-mascot-hop')).toBe(false)
+    expect(stage.style.getPropertyValue('--ag-cs-mascot-roof-offset')).toBe('')
+    controller.configure({ ...config, osReducedMotion: true })
+    const reducedQueue = queueAt(first, 62)
+    controller.syncStageState()
+    expect(stage.style.getPropertyValue('--ag-cs-mascot-roof-offset')).toBe('62px')
+    expect(stage.hasAttribute('data-ag-mascot-hop')).toBe(false)
+    controller.destroy()
+    expect(reducedQueue.dock.hasAttribute('data-ag-cs-mascot-clearance')).toBe(false)
+    expect(stage.style.getPropertyValue('--ag-cs-mascot-roof-offset')).toBe('')
+  })
+})
+
+describe('the native selected model as a companion cue', () => {
+  it('uses model and effort from the active renderer, waits for selection to settle and preserves the rig across routes', async () => {
+    const first = card('model-a')
+    const trigger = document.createElement('button')
+    trigger.setAttribute('aria-haspopup', 'menu')
+    trigger.title = 'DeepSeek V4 · 低'
+    const model = document.createElement('span')
+    model.setAttribute('data-provider-id', 'synthetic')
+    model.setAttribute('data-model-id', 'deepseek-v4')
+    trigger.append(model)
+    first.append(trigger)
+    const controller = new DeepyMascotController(document)
+    cleanup.push(() => controller.destroy())
+    controller.configure({ enabled: true, mascot: 'quad', habitat: 'off', motionLevel: 'standard', osReducedMotion: false })
+    controller.attach()
+    const stage = first.querySelector('[data-mascot-stage]')!
+    const canvases = [...stage.querySelectorAll('canvas')]
+    const rig = (controller as unknown as { upstreamRig: UpstreamDualMascotStage }).upstreamRig
+    expect(rig.getLayoutSnapshot().camp).toBe('deepseek')
+    const state = vi.spyOn(rig, 'setState')
+    const notify = vi.spyOn(rig, 'notify')
+
+    trigger.title = 'DeepSeek V4 · 极高'
+    await Promise.resolve()
+    expect(state).toHaveBeenLastCalledWith(expect.objectContaining({ camp: 'deepseek', streamTier: 3 }))
+    expect(notify.mock.calls).toEqual([['effort-tier', { tier: 'xhigh' }], ['model-shift', undefined]])
+
+    trigger.setAttribute('aria-busy', 'true')
+    model.setAttribute('data-model-id', 'claude-sonnet')
+    trigger.title = 'Claude Sonnet · Low'
+    await Promise.resolve()
+    expect(rig.getLayoutSnapshot().camp).toBe('deepseek')
+    expect(notify).toHaveBeenCalledTimes(2)
+
+    trigger.setAttribute('aria-busy', 'false')
+    await Promise.resolve()
+    expect(state).toHaveBeenLastCalledWith(expect.objectContaining({ camp: 'claude', streamTier: 2 }))
+    expect(notify).toHaveBeenCalledTimes(3)
+
+    first.closest('[data-conversation-content]')!.setAttribute('data-conversation-session', 'model-b')
+    model.setAttribute('data-model-id', 'gpt-5')
+    trigger.title = 'GPT-5 · High'
+    await Promise.resolve()
+    expect(rig.getLayoutSnapshot().camp).toBe('gpt')
+    expect(notify).toHaveBeenCalledTimes(3)
+    expect(first.querySelector('[data-mascot-stage]')).toBe(stage)
+    expect([...stage.querySelectorAll('canvas')]).toEqual(canvases)
   })
 })

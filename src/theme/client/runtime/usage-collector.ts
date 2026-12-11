@@ -11,7 +11,7 @@
 
 import type { ConnectionHandle } from '@deepseek-ai/dsh-api-remotes/client'
 import type { ISessions, IWorkspaces, SessionId } from '@deepseek-ai/dsh-client-runtime/client'
-import type { SubagentTokenSplit } from './telemetry-core.ts'
+export { deriveUsageSubagentSplit } from './native-task-usage.ts'
 import {
   buildSummaryFallbackRollup,
   extractUsageFromEvents,
@@ -68,35 +68,6 @@ interface UsageCollectorDeps {
   getWorkspaces: () => IWorkspaces | undefined
   quotaProvider?: QuotaSnapshotProvider | null | undefined
   storage?: Pick<Storage, 'getItem' | 'setItem'> | undefined
-}
-
-/**
- * Derive a parent session's own and directly delegated token totals from published records.
- * @param records - Usage records from one immutable collector snapshot.
- * @param sessionId - Parent session identifier, or an empty string when none is selected.
- * @returns Direct subagent count and own/delegated token totals.
- */
-export function deriveUsageSubagentSplit(
-  records: readonly SessionDailyModelRollup[],
-  sessionId: string,
-): SubagentTokenSplit {
-  let ownTokens = 0
-  let subagents = 0
-  let delegatedTokens = 0
-  if (sessionId !== '') {
-    for (const record of records) {
-      const isOwn = record.sessionId === sessionId
-      const isChild = record.subagent && record.parentSessionId === sessionId
-      if (!isOwn && !isChild) continue
-      const tokens = Object.values(record.days).reduce((total, day) => total + day.total, 0)
-      if (isOwn) ownTokens = tokens
-      if (isChild) {
-        subagents += 1
-        delegatedTokens += tokens
-      }
-    }
-  }
-  return { subagents, ownTokens, delegatedTokens }
 }
 
 /** Collects and caches real session token/model usage for the Home Studio Dashboard. */

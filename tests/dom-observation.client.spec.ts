@@ -63,6 +63,92 @@ afterEach(() => {
 })
 
 describe('owner-scoped shared native DOM observation', () => {
+  it('shares size observation and drops callbacks from a retired observer', async () => {
+    const observers: FakeResize[] = []
+    class FakeResize {
+      observe = vi.fn()
+      unobserve = vi.fn()
+      disconnect = vi.fn()
+      constructor(readonly receive: (entries: ResizeObserverEntry[]) => void) { observers.push(this) }
+    }
+    vi.stubGlobal('ResizeObserver', FakeResize)
+    const observer = instrument().open()
+    try {
+      const target = document.querySelector('main')!, peer = document.querySelector('span')!
+      const entry = (target: Element) => ({ target } as ResizeObserverEntry)
+      const first = vi.fn(), second = vi.fn(), third = vi.fn()
+      expect(observers).toHaveLength(0)
+      const release = observer.observeSize!(target, first)
+      const releaseSecond = observer.observeSize!(target, second)
+      const releaseThird = observer.observeSize!(peer, third)
+      expect(observers).toHaveLength(1)
+      expect(observers[0].observe.mock.calls).toEqual([[target], [peer]])
+      observers[0].receive([entry(target), entry(peer)])
+      expect(first).toHaveBeenCalledOnce()
+      expect(second).toHaveBeenCalledOnce()
+      expect(third).toHaveBeenCalledOnce()
+      const late = vi.fn()
+      const releaseLate = observer.observeSize!(target, late)
+      await checkpoint()
+      expect(late).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ target }))
+      releaseLate()
+      release()
+      expect(observers[0].unobserve).not.toHaveBeenCalled()
+      releaseSecond()
+      expect(observers[0].unobserve).toHaveBeenCalledWith(target)
+      releaseThird()
+      expect(observers[0].disconnect).toHaveBeenCalledOnce()
+      observer.observeSize!(target, first)
+      observers[0].receive([entry(target)])
+      expect(first).toHaveBeenCalledOnce()
+      observers[1].receive([entry(target)])
+      expect(first).toHaveBeenCalledTimes(2)
+      observer.dispose()
+      expect(observers[1].disconnect).toHaveBeenCalledOnce()
+    } finally { vi.unstubAllGlobals() }
+  })
+
+  it('shares visibility by root and margin and releases individual peers, cached deliveries and retired observers', async () => {
+    const observers: FakeIntersection[] = []
+    class FakeIntersection {
+      observe = vi.fn()
+      unobserve = vi.fn()
+      disconnect = vi.fn()
+      constructor(readonly receive: (entries: IntersectionObserverEntry[]) => void, readonly options: IntersectionObserverInit) {
+        observers.push(this)
+      }
+    }
+    vi.stubGlobal('IntersectionObserver', FakeIntersection)
+    const owner = instrument().open()
+    try {
+      const root = document.querySelector('main')!, target = document.querySelector('span')!
+      const observe = owner.observeVisibility!
+      const first = vi.fn(), peer = vi.fn(), scoped = vi.fn(), cancelled = vi.fn()
+      const releaseFirst = observe(target, first)
+      const entry = { target, isIntersecting: true } as IntersectionObserverEntry
+      observers[0]!.receive([entry])
+      const releasePeer = observe(target, peer)
+      observe(target, scoped, { root, rootMargin: '120px' })
+      observe(target, cancelled)()
+      expect(observers.map(observer => observer.options)).toEqual([{ root: null, rootMargin: '0px' }, { root, rootMargin: '120px' }])
+      await checkpoint()
+      expect(first).toHaveBeenCalledExactlyOnceWith({ visible: true, detail: entry })
+      expect(peer).toHaveBeenCalledExactlyOnceWith({ visible: true, detail: entry })
+      expect(scoped).not.toHaveBeenCalled()
+      expect(cancelled).not.toHaveBeenCalled()
+      releaseFirst()
+      expect(observers[0]!.disconnect).not.toHaveBeenCalled()
+      releasePeer()
+      expect(observers[0]!.disconnect).toHaveBeenCalledOnce()
+      observers[0]!.receive([entry])
+      expect(peer).toHaveBeenCalledOnce()
+      owner.dispose()
+      observers[1]!.receive([entry])
+      expect(scoped).not.toHaveBeenCalled()
+      expect(observers[1]!.disconnect).toHaveBeenCalledOnce()
+    } finally { vi.unstubAllGlobals() }
+  })
+
   it('constructs lazily, unions the actual body/html interests and stays idle without polling', async () => {
     const f = instrument()
     const owner = f.open()

@@ -7551,6 +7551,7 @@ void main() {
 
   return {
     createMascotCastingStage,
+    getCastingWebGL,
     PX, TICK, DOZE_TICK, OFFICIAL_OPEN_REF, PALETTES, CLAWD_PARTS, CAT_PARTS, DRAGON_PARTS, WHALE_PARTS,
     MINI_SPRITES, MINI_ANIM_FRAMES, PROPS, SYMS, mascotArt, MASCOT_SPECIES_ORDER, MASCOT_MAX_PER_SPECIES, MASCOT_MAX_TOTAL,
     HABITAT_MODES, HABITAT_LIGHT_KIND, HABITAT_LIGHT_STYLE_ID, HABITAT_LIGHT_CSS, resolveHabitatModeForTime,
@@ -7561,5 +7562,10 @@ void main() {
 })();
 
 export const {
-  mountDualMascotStage, createMascotCastingStage,
+  mountDualMascotStage, createMascotCastingStage, getCastingWebGL,
 } = upstreamDualMascotRig;
+
+/** Private dependencies for the separately loaded beta.10 Dock stage. */
+export function getMascotStageDependencies() {
+  return { art: upstreamDualMascotRig.mascotArt, engine: getCastingWebGL() };
+}

@@ -49,7 +49,7 @@
   function createPrismRimCanvasController({
     isDestroyed, isDarkTheme, motionReduced, getMinFrameGapMs, getAmbientIntensity, getAccentTone,
     canMountRealCanvas, setAttrIfChanged, runGuardedMut, getActiveCrystalTrack, setCrystalPointerClient,
-    onPointerActivity, onComposerRimUpdate,
+    onPointerActivity, onComposerRimUpdate, observation,
   }) {
     const ptr = { x: -9999, y: -9999 };
     let prismRaf = 0, idleT = 0, gapT = 0, drawAt = 0, pDirty = true, cacheAt = 0, rectAt = 0;
@@ -338,7 +338,7 @@
       return resA();
     };
 
-    const busOf = () => { const w = winOf(); return G.__agDomBus || G.__agPrismDomBus || w?.__agDomBus || w?.__agPrismDomBus || null; };
+    const busOf = () => observation;
     const szOffs = new Map(), layoutOffs = new Map(), visOffs = new Map();
     const layoutObserved = new Set();
     const LAYOUT_SEL = [

@@ -15,6 +15,7 @@
     ]
   },
   "include": [
+    "src/theme/css-modules.d.ts",
     "src/native-layout.ts",
     "src/native-copy.ts",
     "src/native-links.ts",
@@ -31,6 +32,13 @@
     "src/theme/client/runtime/native-performance-dom.ts",
     "src/theme/client/runtime/middle-autoscroll.ts",
     "src/theme/client/runtime/native-theme-transition.ts",
+    "src/theme/client/runtime/native-rate-source.ts",
+    "src/theme/client/runtime/native-task-usage.ts",
+    "src/theme/client/runtime/seasonal-snow.ts",
+    "src/theme/client/runtime/wallpaper-hud.ts",
+    "src/theme/client/runtime/wallpaper-living.ts",
+    "src/theme/client/runtime/wallpaper-optics.ts",
+    "src/theme/client/runtime/wallpaper-thumbnail-pool.ts",
     "src/theme/shared/**/*.ts"
   ]
 }

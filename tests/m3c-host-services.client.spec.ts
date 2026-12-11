@@ -321,7 +321,11 @@ describe('M3C host deep coverage: wallpaper & suggester services', () => {
     expect(setRes.ok).toBe(true)
 
     const blobRes = await wp.handleAction('get-media-blob')
-    expect(blobRes.ok).toBe(true)
+    expect(blobRes).toMatchObject({ ok: true, base64: fs.readFileSync(jpgPath).toString('base64') })
+    const controller = new AbortController()
+    const cancelled = wp.handleAction('get-media-blob', {}, controller.signal)
+    controller.abort()
+    expect(await cancelled).toMatchObject({ ok: false, code: 'cancelled' })
 
     // HEAD + 206 + 416 + 405
     const r405 = mockRes()

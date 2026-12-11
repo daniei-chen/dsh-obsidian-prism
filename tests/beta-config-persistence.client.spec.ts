@@ -20,6 +20,33 @@ afterEach(() => {
 })
 
 describe('Beta configuration commit points', () => {
+  it('expires Host suggestions under the saved TTL and isolates edits to the same provider identity', async () => {
+    const directory = fixtureDirectory()
+    const start = Date.now()
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(start)
+    let completions = 0
+    const thoughtProxy = new ThoughtProxyService({
+      configPath: path.join(directory, 'thought.json'),
+      allowPrivateIp: true,
+      fetchImpl: async () => new Response(JSON.stringify({
+        choices: [{ message: { content: 'Check the fixture result ' + (++completions) } }],
+      })),
+    })
+    const profile = { id: 'local', name: 'Fixture', model: 'deepseek-chat', baseUrl: 'http://127.0.0.1:5192/v1', apiKey: '' }
+    thoughtProxy.saveSettings({ upsertProfile: profile })
+    const service = new PromptSuggesterService({ configPath: path.join(directory, 'suggester.json'), thoughtProxy })
+    service.saveWorkbenchConfig({ enabled: true, ttlMinutes: 1, activeProfileId: 'local' })
+    const payload = { turns: [{ role: 'user', text: 'Run the local fixture.' }] }
+    expect(await service.handleAction('suggest', payload)).toMatchObject({ ok: true, suggestion: 'Check the fixture result 1', cached: false })
+    clock.mockReturnValue(start + 59_999)
+    expect(await service.handleAction('suggest', payload)).toMatchObject({ ok: true, suggestion: 'Check the fixture result 1', cached: true })
+    clock.mockReturnValue(start + 60_000)
+    expect(await service.handleAction('suggest', payload)).toMatchObject({ ok: true, suggestion: 'Check the fixture result 2', cached: false })
+    thoughtProxy.saveSettings({ upsertProfile: { ...profile, baseUrl: 'http://127.0.0.1:5192/alternate/v1' } })
+    expect(await service.handleAction('suggest', payload)).toMatchObject({ ok: true, suggestion: 'Check the fixture result 3', cached: false })
+    expect(completions).toBe(3)
+  })
+
   it.each([
     { enabled: false },
     { ttlMinutes: 30 },

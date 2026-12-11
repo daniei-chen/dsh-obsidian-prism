@@ -191,6 +191,8 @@ export type PrismI18nKey = | 'settingsSearchTitle' | 'settingsSearchPlaceholder
   | 'mascotRosterCount'
   | 'mascotRosterMinis'
   | 'mascotStageOpen'
+  | 'mascotTavernOpen'
+  | 'mascotTavern2dNote'
   | 'mascotStageBack'
   | 'mascotStageOn'
   | 'mascotStageOff'
@@ -325,6 +327,8 @@ export type PrismI18nKey = | 'settingsSearchTitle' | 'settingsSearchPlaceholder
   | 'vialPaceIdle'
   | 'vialSubMain'
   | 'vialSubSwarm'
+  | 'vialTaskLoading'
+  | 'vialTaskPartial'
   | 'vialCardContextWindow'
   | 'contextCapacityUnavailable'
   | 'contextUsageUnavailable'
@@ -417,6 +421,7 @@ export type PrismI18nKey = | 'settingsSearchTitle' | 'settingsSearchPlaceholder
   | 'suggesterClearCacheBtn'
   | 'suggesterAcceptHint'
   | 'wallpaperSectionTitle'
+  | 'wallpaperHudOpen'
   | 'wallpaperEnableTitle'
   | 'wallpaperPathTitle'
   | 'wallpaperPickBtn'
@@ -672,6 +677,8 @@ const ZH_CN: PrismDictionary = {
   mascotRosterCount: '主宠 {n}/4',
   mascotRosterMinis: '+3 迷你蟹',
   mascotStageOpen: '打开桌宠选角舞台',
+  mascotTavernOpen: '打开星光酒馆',
+  mascotTavern2dNote: '当前设备无法启用 WebGL，已切换至兼容的 2D 舞台。',
   mascotStageBack: '返回设置',
   mascotStageOn: '在场中',
   mascotStageOff: '休息中',
@@ -806,6 +813,8 @@ const ZH_CN: PrismDictionary = {
   vialPaceIdle: '待命',
   vialSubMain: '主会话',
   vialSubSwarm: '子代理',
+  vialTaskLoading: '统计加载中',
+  vialTaskPartial: '统计不完整',
   vialCardContextWindow: '上下文窗口',
   contextCapacityUnavailable: '未提供上下文容量',
   contextUsageUnavailable: '未提供上下文用量',
@@ -898,6 +907,7 @@ const ZH_CN: PrismDictionary = {
   suggesterClearCacheBtn: '清空预测缓存',
   suggesterAcceptHint: '按 Tab 采纳 · Esc 关闭',
   wallpaperSectionTitle: '自定义壁纸工作室 (Beta)',
+  wallpaperHudOpen: '打开悬浮光学栏',
   wallpaperEnableTitle: '启用自定义壁纸',
   wallpaperPathTitle: '本地图片或视频路径',
   wallpaperPickBtn: '选择文件',
@@ -1151,6 +1161,8 @@ const ZH_TW: PrismDictionary = {
   mascotRosterCount: '主寵 {n}/4',
   mascotRosterMinis: '+3 迷你蟹',
   mascotStageOpen: '開啟桌寵選角舞台',
+  mascotTavernOpen: '開啟星光酒館',
+  mascotTavern2dNote: '目前裝置無法啟用 WebGL，已切換至相容的 2D 舞台。',
   mascotStageBack: '返回設定',
   mascotStageOn: '在場中',
   mascotStageOff: '休息中',
@@ -1285,6 +1297,8 @@ const ZH_TW: PrismDictionary = {
   vialPaceIdle: '待命',
   vialSubMain: '主工作階段',
   vialSubSwarm: '子代理',
+  vialTaskLoading: '用量載入中',
+  vialTaskPartial: '用量資料不完整',
   vialCardContextWindow: '上下文視窗',
   contextCapacityUnavailable: '未提供上下文容量',
   contextUsageUnavailable: '未提供上下文用量',
@@ -1377,6 +1391,7 @@ const ZH_TW: PrismDictionary = {
   suggesterClearCacheBtn: '清除預測快取',
   suggesterAcceptHint: '按 Tab 採納 · Esc 關閉',
   wallpaperSectionTitle: '自訂桌布工作室 (Beta)',
+  wallpaperHudOpen: '開啟懸浮光學列',
   wallpaperEnableTitle: '啟用自訂桌布',
   wallpaperPathTitle: '本機圖片或影片路徑',
   wallpaperPickBtn: '選擇檔案',
@@ -1630,6 +1645,8 @@ const EN: PrismDictionary = {
   mascotRosterCount: 'Main {n}/4',
   mascotRosterMinis: '+3 Mini Crabs',
   mascotStageOpen: 'Open Casting Stage',
+  mascotTavernOpen: 'Open Star Tavern',
+  mascotTavern2dNote: 'WebGL is unavailable; the compatible 2D stage is active.',
   mascotStageBack: 'Back to Settings',
   mascotStageOn: 'On Stage',
   mascotStageOff: 'Resting',
@@ -1764,6 +1781,8 @@ const EN: PrismDictionary = {
   vialPaceIdle: 'Idle',
   vialSubMain: 'Main',
   vialSubSwarm: 'Sub',
+  vialTaskLoading: 'Loading usage',
+  vialTaskPartial: 'Partial usage',
   vialCardContextWindow: 'Context Window',
   contextCapacityUnavailable: 'Context capacity unavailable',
   contextUsageUnavailable: 'Context usage unavailable',
@@ -1856,6 +1875,7 @@ const EN: PrismDictionary = {
   suggesterClearCacheBtn: 'Clear Suggester Cache',
   suggesterAcceptHint: 'Tab to accept · Esc to dismiss',
   wallpaperSectionTitle: 'Custom Wallpaper Studio (Beta)',
+  wallpaperHudOpen: 'Open floating optical controls',
   wallpaperEnableTitle: 'Enable Custom Wallpaper',
   wallpaperPathTitle: 'Local Image or Video Path',
   wallpaperPickBtn: 'Choose Media',
@@ -2109,6 +2129,8 @@ const JA: PrismDictionary = {
   mascotRosterCount: 'メイン {n}/4',
   mascotRosterMinis: '+3 ミニ蟹',
   mascotStageOpen: '編成ステージを開く',
+  mascotTavernOpen: '星明かりの酒場を開く',
+  mascotTavern2dNote: 'WebGLを利用できないため、互換性のある2Dステージを使用しています。',
   mascotStageBack: '設定に戻る',
   mascotStageOn: '出演中',
   mascotStageOff: '休憩中',
@@ -2243,6 +2265,8 @@ const JA: PrismDictionary = {
   vialPaceIdle: '待機中',
   vialSubMain: 'メイン',
   vialSubSwarm: 'サブ',
+  vialTaskLoading: '使用量を読み込み中',
+  vialTaskPartial: '使用量は一部のみ',
   vialCardContextWindow: 'コンテキスト長',
   contextCapacityUnavailable: 'コンテキスト容量は未提供です',
   contextUsageUnavailable: 'コンテキスト使用量は未提供です',
@@ -2335,6 +2359,7 @@ const JA: PrismDictionary = {
   suggesterClearCacheBtn: '予測キャッシュ消去',
   suggesterAcceptHint: 'Tab で採用 · Esc で閉じる',
   wallpaperSectionTitle: 'カスタム壁紙スタジオ (Beta)',
+  wallpaperHudOpen: 'フローティング光学バーを開く',
   wallpaperEnableTitle: 'カスタム壁紙を有効化',
   wallpaperPathTitle: 'ローカル画像 / 動画パス',
   wallpaperPickBtn: 'ファイル選択',
@@ -2588,6 +2613,8 @@ const KO: PrismDictionary = {
   mascotRosterCount: '메인 {n}/4',
   mascotRosterMinis: '+3 미니 크랩',
   mascotStageOpen: '마스코트 무대 열기',
+  mascotTavernOpen: '별빛 선술집 열기',
+  mascotTavern2dNote: 'WebGL을 사용할 수 없어 호환 2D 무대를 표시합니다.',
   mascotStageBack: '설정으로 돌아가기',
   mascotStageOn: '출연 중',
   mascotStageOff: '휴식 중',
@@ -2722,6 +2749,8 @@ const KO: PrismDictionary = {
   vialPaceIdle: '대기 중',
   vialSubMain: '메인',
   vialSubSwarm: '서브',
+  vialTaskLoading: '사용량 불러오는 중',
+  vialTaskPartial: '사용량 일부만 확인됨',
   vialCardContextWindow: '컨텍스트 창',
   contextCapacityUnavailable: '컨텍스트 용량 정보 없음',
   contextUsageUnavailable: '컨텍스트 사용량 정보 없음',
@@ -2814,6 +2843,7 @@ const KO: PrismDictionary = {
   suggesterClearCacheBtn: '추천 캐시 비우기',
   suggesterAcceptHint: 'Tab으로 수락 · Esc로 닫기',
   wallpaperSectionTitle: '사용자 지정 배경 스튜디오 (Beta)',
+  wallpaperHudOpen: '플로팅 광학 도구 열기',
   wallpaperEnableTitle: '사용자 지정 배경 사용',
   wallpaperPathTitle: '로컬 이미지 또는 동영상 경로',
   wallpaperPickBtn: '파일 선택',
@@ -3067,6 +3097,8 @@ const ES: PrismDictionary = {
   mascotRosterCount: 'Principales {n}/4',
   mascotRosterMinis: '+3 Mini cangrejos',
   mascotStageOpen: 'Abrir escenario',
+  mascotTavernOpen: 'Abrir taberna estelar',
+  mascotTavern2dNote: 'WebGL no está disponible; se usa el escenario 2D compatible.',
   mascotStageBack: 'Volver a ajustes',
   mascotStageOn: 'En escena',
   mascotStageOff: 'En reposo',
@@ -3201,6 +3233,8 @@ const ES: PrismDictionary = {
   vialPaceIdle: 'Inactivo',
   vialSubMain: 'Principal',
   vialSubSwarm: 'Sub',
+  vialTaskLoading: 'Cargando uso',
+  vialTaskPartial: 'Uso parcial',
   vialCardContextWindow: 'Ventana de Contexto',
   contextCapacityUnavailable: 'Capacidad de contexto no disponible',
   contextUsageUnavailable: 'Uso de contexto no disponible',
@@ -3293,6 +3327,7 @@ const ES: PrismDictionary = {
   suggesterClearCacheBtn: 'Limpiar Cache Ghost',
   suggesterAcceptHint: 'Tab para aceptar · Esc para cerrar',
   wallpaperSectionTitle: 'Estudio de Fondo Personalizado (Beta)',
+  wallpaperHudOpen: 'Abrir controles ópticos flotantes',
   wallpaperEnableTitle: 'Activar Fondo Personalizado',
   wallpaperPathTitle: 'Ruta Local de Imagen o Video',
   wallpaperPickBtn: 'Elegir Archivo',
@@ -3546,6 +3581,8 @@ const FR: PrismDictionary = {
   mascotRosterCount: 'Principaux {n}/4',
   mascotRosterMinis: '+3 Mini crabes',
   mascotStageOpen: 'Ouvrir la scène',
+  mascotTavernOpen: 'Ouvrir la taverne stellaire',
+  mascotTavern2dNote: 'WebGL est indisponible ; la scène 2D compatible est activée.',
   mascotStageBack: 'Retour aux réglages',
   mascotStageOn: 'En scène',
   mascotStageOff: 'Au repos',
@@ -3680,6 +3717,8 @@ const FR: PrismDictionary = {
   vialPaceIdle: 'Inactif',
   vialSubMain: 'Principal',
   vialSubSwarm: 'Sous-agent',
+  vialTaskLoading: 'Chargement des usages',
+  vialTaskPartial: 'Usages partiels',
   vialCardContextWindow: 'Fenetre de Contexte',
   contextCapacityUnavailable: 'Capacité de contexte indisponible',
   contextUsageUnavailable: 'Utilisation du contexte indisponible',
@@ -3772,6 +3811,7 @@ const FR: PrismDictionary = {
   suggesterClearCacheBtn: 'Vider Cache Ghost',
   suggesterAcceptHint: 'Tab pour accepter · Esc pour fermer',
   wallpaperSectionTitle: 'Studio Fond d Ecran Personnalise (Beta)',
+  wallpaperHudOpen: 'Ouvrir les contrôles optiques flottants',
   wallpaperEnableTitle: 'Activer Fond Personnalise',
   wallpaperPathTitle: 'Chemin Local Image ou Video',
   wallpaperPickBtn: 'Choisir Media',
@@ -4025,6 +4065,8 @@ const DE: PrismDictionary = {
   mascotRosterCount: 'Haupttiere {n}/4',
   mascotRosterMinis: '+3 Mini-Krabben',
   mascotStageOpen: 'Bühne öffnen',
+  mascotTavernOpen: 'Sternentaverne öffnen',
+  mascotTavern2dNote: 'WebGL ist nicht verfügbar; die kompatible 2D-Bühne ist aktiv.',
   mascotStageBack: 'Zurück zu Einstellungen',
   mascotStageOn: 'Auf Bühne',
   mascotStageOff: 'Ruht',
@@ -4159,6 +4201,8 @@ const DE: PrismDictionary = {
   vialPaceIdle: 'Bereit',
   vialSubMain: 'Haupt',
   vialSubSwarm: 'Sub',
+  vialTaskLoading: 'Nutzung wird geladen',
+  vialTaskPartial: 'Nutzung teilweise',
   vialCardContextWindow: 'Kontextfenster',
   contextCapacityUnavailable: 'Kontextkapazität nicht verfügbar',
   contextUsageUnavailable: 'Kontextnutzung nicht verfügbar',
@@ -4251,6 +4295,7 @@ const DE: PrismDictionary = {
   suggesterClearCacheBtn: 'Ghost-Cache leeren',
   suggesterAcceptHint: 'Tab zum Uebernehmen · Esc zum Schliessen',
   wallpaperSectionTitle: 'Benutzerdefiniertes Wallpaper-Studio (Beta)',
+  wallpaperHudOpen: 'Schwebende Optiksteuerung öffnen',
   wallpaperEnableTitle: 'Eigenes Hintergrundbild aktivieren',
   wallpaperPathTitle: 'Lokaler Bild- oder Videopfad',
   wallpaperPickBtn: 'Medium waehlen',
@@ -4504,6 +4549,8 @@ const TR: PrismDictionary = {
   mascotRosterCount: 'Ana {n}/4',
   mascotRosterMinis: '+3 mini yengeç',
   mascotStageOpen: 'Seçme sahnesini aç',
+  mascotTavernOpen: 'Yıldız meyhanesini aç',
+  mascotTavern2dNote: 'WebGL kullanılamıyor; uyumlu 2B sahne etkin.',
   mascotStageBack: 'Ayarlara dön',
   mascotStageOn: 'Sahnede',
   mascotStageOff: 'Dinlenmede',
@@ -4638,6 +4685,8 @@ const TR: PrismDictionary = {
   vialPaceIdle: 'Bosta',
   vialSubMain: 'Ana',
   vialSubSwarm: 'Alt',
+  vialTaskLoading: 'Kullanim yukleniyor',
+  vialTaskPartial: 'Kismi kullanim',
   vialCardContextWindow: 'Baglam Penceresi',
   contextCapacityUnavailable: 'Bağlam kapasitesi mevcut değil',
   contextUsageUnavailable: 'Bağlam kullanımı mevcut değil',
@@ -4730,6 +4779,7 @@ const TR: PrismDictionary = {
   suggesterClearCacheBtn: 'Ghost Onbellegini Temizle',
   suggesterAcceptHint: 'Kabul icin Tab · Kapatmak icin Esc',
   wallpaperSectionTitle: 'Ozel Duvar Kagidi Studyosu (Beta)',
+  wallpaperHudOpen: 'Yüzen optik kontrolleri aç',
   wallpaperEnableTitle: 'Ozel Duvar Kagidini Etkinlestir',
   wallpaperPathTitle: 'Yerel Gorsel veya Video Yolu',
   wallpaperPickBtn: 'Medya Sec',

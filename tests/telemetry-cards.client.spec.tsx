@@ -4,22 +4,24 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PrismTelemetryView } from '../src/theme/client/ui/PrismTelemetryBar.tsx'
 import { DEFAULT_PRISM_SETTINGS, type PrismSettings } from '../src/theme/shared/schema.ts'
 import type { TelemetryContextPressure } from '../src/theme/client/runtime/telemetry-core.ts'
+import type { ConversationNode } from '@deepseek-ai/dsh-client-runtime/client'
+import type { SessionDailyModelRollup } from '../src/theme/client/runtime/usage-core.ts'
 
 vi.mock('../src/theme/client/runtime/context-bottle.ts', () => ({ mountContextBottle: () => ({ wake: vi.fn(), dispose: vi.fn() }) }))
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
-function fixture(contextWindow?: number, motionLevel: 'off' | 'standard' = 'standard', draft = '', emptyComposer = true, settings: Partial<PrismSettings> = {}, pressure?: TelemetryContextPressure) {
+function fixture(contextWindow?: number, motionLevel: 'off' | 'standard' = 'standard', draft = '', emptyComposer = true, settings: Partial<PrismSettings> = {}, pressure?: TelemetryContextPressure, nodes: readonly ConversationNode[] = [], records: readonly SessionDailyModelRollup[] = []) {
   const projections = {
     contextPressure: pressure ?? { projectedTokens: 99100, contextWindow },
     modelSelection: { lastUsed: { provider: 'deepseek-official', model: 'deepseek-flash' } },
     tokenUsage: { uncachedInputTokens: 80000, outputTokens: 13200, cacheReadTokens: 1520000, cacheWriteTokens: 0 },
     sessionStats: { turns: 2, steps: 2, llmMs: 18000, toolMs: 0, ttftMs: 2960, ttftSteps: 2, decodeMs: 16000, decodeTokens: 3200 },
   }
-  const props = { sessionId: 'fixture', inputActions: { setDraft: vi.fn() }, nodes: [], running: false,
+  const props = { sessionId: 'fixture', inputActions: { setDraft: vi.fn() }, nodes, running: false,
     composerPhase: 'active', emptyComposer, illustratedContext: false,
     useProjection: (name: keyof typeof projections) => projections[name],
-    useUsage: (selector: (value: unknown) => unknown) => selector({ records: [], quotaSnapshot: null }),
+    useUsage: (selector: (value: unknown) => unknown) => selector({ records, loading: false, quotaSnapshot: null }),
     useStore: (selector: (value: unknown) => unknown) => selector({ settings: { ...DEFAULT_PRISM_SETTINGS, motionLevel, ...settings }, localeCode: 'zh-CN', colorScheme: 'light', osReducedMotion: false }) }
   const tree = () => <div data-composer-card><div data-composer-input contentEditable suppressContentEditableWarning>{draft}</div><PrismTelemetryView {...props as never} /></div>
   const view = render(tree())
@@ -27,6 +29,20 @@ function fixture(contextWindow?: number, motionLevel: 'off' | 'standard' = 'stan
 }
 
 describe('native metric cards', () => {
+  it('shows an unavailable latest rate instead of the aggregate when the latest sample is a short burst', () => {
+    const burst = [{ kind: 'assistant', turn: 1, usage: { outputTokens: 900 },
+      timing: { stepStartTime: 0, firstTokenTime: 1200, completedTime: 1500 } }] as unknown as ConversationNode[]
+    fixture(200000, 'off', '', true, {}, undefined, burst)
+    const speedButton = screen.getByRole('button', { name: /^生成吞吐 —/ })
+    expect(document.querySelector('#ag-prism-pulse-bar')?.getAttribute('data-prism-rate-quality')).toBe('unreliable')
+    expect(speedButton.textContent).not.toContain('1800')
+    fireEvent.click(speedButton)
+    const speed = screen.getByRole('dialog', { name: '生成吞吐' })
+    expect(speed.textContent).toContain('—')
+    expect(speed.textContent).toContain('1.20s')
+    expect(speed.textContent).toContain('1.6M')
+  })
+
   it('shows the real native occupancy in both the ring and the bottle without legacy sampled metadata', () => {
     fixture(1048576, 'off', '', true, {}, { contextWindow: 1048576, projectedTokens: 174300 })
     const trigger = screen.getByRole('button', { name: '上下文窗口 16.6%' })
@@ -79,6 +95,22 @@ describe('native metric cards', () => {
     expect(document.querySelectorAll('[data-prism-metric-chip]').length).toBe(1)
     fireEvent.click(screen.getByRole('button', { name: /^缓存命中率/ }))
     expect(screen.getByRole('dialog', { name: '缓存命中率' }).textContent).toContain('95%')
+  })
+
+  it('labels a known subagent whose native usage projection has not loaded yet', () => {
+    fixture(200000, 'off', '', true, {}, undefined, [], [
+      { sessionId: 'fixture', updatedAt: 1, cwd: '', subagent: false, parentSessionId: '', calls: 0,
+        hasModelDetail: false, days: {}, usageObservation: { tokens: 12, complete: true } },
+      { sessionId: 'child', updatedAt: 0, cwd: '', subagent: true, parentSessionId: 'fixture', calls: 0,
+        hasModelDetail: false, days: {}, usageObservation: { tokens: null, complete: false } },
+    ])
+    fireEvent.click(screen.getByRole('button', { name: /^上下文窗口/ }))
+    const task = document.querySelector('[data-prism-task-state="partial"]')!
+    expect(task.getAttribute('data-prism-task-loaded')).toBe('0')
+    expect(task.getAttribute('data-prism-task-total')).toBe('1')
+    expect(task.getAttribute('data-prism-task-delegated')).toBe('unknown')
+    expect(task.textContent).toContain('统计不完整')
+    expect(task.textContent).toContain('子代理(0/1) —')
   })
 
   it('fills the native Lexical composer with compact without submitting or overwriting a draft', () => {

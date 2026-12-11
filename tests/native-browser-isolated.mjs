@@ -1,0 +1,91 @@
+/** Own an isolated native Host for the real browser/sidebar acceptance. No external provider. */
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { mkdir, readFile, readdir, realpath, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:net'
+import { isAbsolute, join, relative, resolve, sep } from 'node:path'
+
+const boundary = await realpath(resolve('.artifacts'))
+function within(parent, target) {
+  const suffix = relative(parent, target)
+  return !isAbsolute(suffix) && suffix !== '..' && !suffix.startsWith(`..${sep}`)
+}
+function confined(value) {
+  const path = resolve(value), suffix = relative(boundary, path)
+  assert.ok(suffix && !isAbsolute(suffix) && suffix !== '..' && !suffix.startsWith(`..${sep}`), 'Use a stopped synthetic profile/output strictly under .artifacts')
+  return path
+}
+assert.ok(process.env.PRISM_BROWSER_TEST_HOME, 'Set PRISM_BROWSER_TEST_HOME; never use the daily application')
+const home = await realpath(confined(process.env.PRISM_BROWSER_TEST_HOME)); confined(home)
+const output = confined(process.env.PRISM_BROWSER_OUTPUT ?? '.artifacts/native-browser-isolated')
+const suite = {
+  '--effort-settings': ['tests/native-effort-settings.mjs', 'effort-settings.json'],
+  '--ripple-workers': ['tests/native-ripple-workers.mjs', 'ripple-workers.json'],
+  '--mascot-queue': ['tests/native-mascot-queue.mjs', 'mascot-queue.json'],
+  '--telemetry-preferences': ['tests/native-telemetry-preferences.mjs', 'telemetry-preferences.json'],
+}[process.argv[2] ?? ''] ?? ['tests/native-browser.mjs', 'browser-smoke.json']
+const [runner, receipt] = suite
+await mkdir(output, { recursive: true }); confined(await realpath(output))
+assert.ok(!within(home, output) && !within(output, home), 'Keep output and the test profile separate')
+const patchPath = join(home, 'profiles/web/cordis.patch.yml')
+const original = await readFile(patchPath)
+const patch = original.toString('utf8')
+const providers = [...patch.matchAll(/^\s*baseURL:\s*['"]?(https?:\/\/[^\s'"#]+)/gmi)].map(match => new URL(match[1]))
+assert.ok(providers.length && providers.every(url => url.origin === 'http://127.0.0.1:5192'), 'Only the synthetic loopback provider is allowed')
+assert.match(patch, /id: ui-sidebar-browser[\s\S]*?disabled: false/, 'Enable the shipped native browser in this test fixture')
+const manifest = JSON.parse(await readFile('package.json', 'utf8'))
+const installed = join(home, 'profiles/web/node_modules', manifest.name)
+const installedFiles = []
+for (const file of (await readdir('lib')).filter(file => file.endsWith('.js')).sort()) {
+  const built = await readFile(join('lib', file)), actual = await readFile(join(installed, 'lib', file))
+  assert.deepEqual(actual, built, `Install the current build: ${file}`)
+  installedFiles.push({ file: `lib/${file}`, bytes: actual.length, sha256: createHash('sha256').update(actual).digest('hex') })
+}
+assert.ok(installedFiles.length > 2, 'Build and install the complete plugin first')
+
+const port = 5193
+const probe = createServer()
+try {
+  await new Promise((resolveProbe, reject) => { probe.once('error', reject); probe.listen({ host: '127.0.0.1', port, exclusive: true }, resolveProbe) })
+} finally {
+  if (probe.listening) await new Promise((resolveProbe, reject) => probe.close(error => error ? reject(error) : resolveProbe()))
+}
+let host, hostClosed, startupTimer, logs = ''
+const sanitize = text => String(text).replace(/([?&]token=)[^&\s"'<>]+/g, '$1[redacted]')
+try {
+  host = spawn(process.env.PRISM_DESKTOP_EXECUTABLE ?? 'D:/应用/DeepSeek harness/DeepSeek Harness.exe', [
+    '--expose-internals', process.env.PRISM_DESKTOP_CLI ?? 'D:/应用/DeepSeek harness/resources/app/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js',
+    'web', '--no-open', '--port', String(port),
+  ], { env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', DSH_HOME: home }, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+  hostClosed = new Promise(resolveClosed => host.once('close', (code, signal) => resolveClosed({ code, signal })))
+  const url = await new Promise((resolveHost, reject) => {
+    let boot = ''
+    startupTimer = setTimeout(() => reject(new Error('Isolated browser Host startup timed out')), 30_000)
+    const receive = chunk => {
+      const text = chunk.toString(); logs = (logs + text).slice(-2 * 1024 * 1024); boot += text
+      const match = boot.match(/http:\/\/127\.0\.0\.1:5193\/[^\s\x1b]+/)
+      if (match) { clearTimeout(startupTimer); resolveHost(match[0]) }
+    }
+    host.stdout.on('data', receive); host.stderr.on('data', receive)
+    host.once('error', reject)
+    host.once('exit', code => reject(new Error(`Isolated browser Host exited before ready (${code})`)))
+  })
+  const child = spawn(process.execPath, [runner], {
+    env: { ...process.env, PRISM_PROBE_URL: url, PRISM_PROBE_OUTPUT: output }, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  child.stdout.on('data', chunk => process.stdout.write(sanitize(chunk.toString())))
+  child.stderr.on('data', chunk => process.stderr.write(sanitize(chunk.toString())))
+  const code = await new Promise((resolveChild, reject) => { child.once('error', reject); child.once('close', resolveChild) })
+  assert.equal(code, 0, 'Native acceptance failed; inspect the isolated output')
+  const result = JSON.parse(await readFile(join(output, receipt), 'utf8'))
+  await writeFile(join(output, 'result.json'), JSON.stringify({ ...result, installedFiles }, null, 2))
+} finally {
+  clearTimeout(startupTimer)
+  if (host) {
+    if (host.exitCode === null && host.signalCode === null) host.kill()
+    await hostClosed
+  }
+  await writeFile(patchPath, original)
+  await writeFile(join(output, 'host.log'), sanitize(logs))
+}

@@ -1,0 +1,131 @@
+{
+  "date": "2026-12-11",
+  "scope": "Two installed Windows Harness checks on the post-v0.0.12 snow-shed/keyboard source candidate. All 18 JavaScript files match the build. Trusted keyboard/long-press input, localized settings, actual clipboard, nested Escape/focus, persistence and 390px layout pass.",
+  "checks": [
+    "trusted keyboard input opens the localized settings, preserves edited focus, copies actual diagnostics and closes back to the native model slider",
+    "a stationary native pointer press opens settings; reset survives reload and all controls fit the 390px model menu"
+  ],
+  "errors": [],
+  "evidence": {
+    "beforeEscape": {
+      "popup": true,
+      "menu": true,
+      "focus": "<button type=\"button\" class=\"ces-set-btn is-active\" title=\"无过渡 · 直接跳档\" aria-pressed=\"true\" data-ces-setting=\"quick\">简洁动画</button>"
+    },
+    "keyboard": {
+      "hint": "无过渡 · 直接跳档",
+      "focusedChoice": true,
+      "copiedMotion": "quick",
+      "escapeReturnsToSlider": true,
+      "modelMenuRetained": true
+    },
+    "longPress": {
+      "opened": true,
+      "resetSurvivesReload": true,
+      "narrowWidth": 390,
+      "bounds": {
+        "x": 19,
+        "y": 598,
+        "width": 302,
+        "height": 137
+      }
+    }
+  },
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 87238,
+      "sha256": "ad4c16f37f00323bb31cc4cda04f7438d6f0272d552e8d70810f3ec8e3b13a41"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28156,
+      "sha256": "69caa71ebdd2d1a60ce0c28d72fffca61fcb02b298b4ed70181296f6f0aed10e"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 61340,
+      "sha256": "126458abf49c1c020ff89f606959be405ac851b082c5b7121024f8bfac97c48d"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 90155,
+      "sha256": "6298c802ef80e8e9556c7c1c814c7a7c4a8750cb8151b39c77aaa4ec6b500648"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8326,
+      "sha256": "20686913252ddb272bad6d89f87a00d8cda5ceb5e313437b0c0b9f65c5c4a644"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 286343,
+      "sha256": "eda9bfc799f4bd77b1b3a1bcdcc44bbc00c5a69e4cd4f5c34be0f045455814e9"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 296917,
+      "sha256": "72cee2de6758db7002a24cc7cc63c1f9bec122c5d0cb3f39f84f93d11ecc07f6"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 2986210,
+      "sha256": "e17ce72b26cca119f25017df97743871ce7e25b02728d11d72553ac5a1a18d8f"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 42994,
+      "sha256": "f650d1d874b5433452551e1a913b092dabe01667b9ea3ac1896702ae0b8a3161"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30725,
+      "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 301149,
+      "sha256": "9a24e6f368469c666489f739886d07476665a1a4c10af988bae432e28744632e"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 295954,
+      "sha256": "86f1b090c1080551fed50715ba64e2c6111f924893f8a1c3dc4f791a5e8691fd"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 357774,
+      "sha256": "399c425136d023fa235892474ffbe3aedcc371a9f726f43d4c6c26a4bd0364d6"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1777704,
+      "sha256": "a77ed1891783e89a0fe389df49e38db743164d5078cfab282026feeea279ecfb"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 288364,
+      "sha256": "b0006af43e21ea15a2900c685f128e790ea5f80ad59cb9eaf3b7fbb4c2baa93f"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 299406,
+      "sha256": "618ce9bfa27bb60510569b00097fab0067b74fee74bde954f6e2d9305c22d6cb"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 790467,
+      "sha256": "f7ba52d479d141168520ebfbd4134274b4900cc9e97992442337623fa5d58667"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 420384,
+      "sha256": "780f3f88066e0923a7376d8b9b2720d58bda79a6dc918f49a3519a32b914eb38"
+    }
+  ],
+  "limits": [
+    "Installed acceptance uses the Chinese Prism dictionary. Focused tests cover all nine retained upstream dictionaries.",
+    "Native reasoning choices remain committed by Harness. The settings only alter Prism animation and tick appearance; they do not implement Antigravity Orchestrator Auto mode.",
+    "The stationary press, reset/reload and 390px checks are browser input acceptance, not a physical touch-device guarantee."
+  ]
+}

@@ -3,9 +3,16 @@
  * helpers for `#ag-prism-pulse-bar` & the context popover.
  * Zero DOM dependencies; never fabricates missing quotas or telemetry metrics
  * (returns `null` / `'—'` honestly when unavailable).
+ * Rate classification adapted from AG Pulse v0.9.1's rate-quality.mjs,
+ * bundled with Prism beta.10. Copyright (c) 2026 AG Pulse contributors, MIT.
+ * Native event visibility is paged and per-attempt usage is unavailable; see
+ * docs/upstream-evidence/telemetry-rate-guard.json for the bounded mapping.
  */
 
 import type { ConversationNode } from '@deepseek-ai/dsh-client-runtime/client'
+import type { RateNode } from './native-rate-source.ts'
+import type { SubagentTokenSplit } from './native-task-usage.ts'
+export type { SubagentTokenSplit } from './native-task-usage.ts'
 
 /** Responsive toolbar width thresholds matching upstream `TIER_CUTS`. */
 export const TELEMETRY_TIER_CUTS = [640, 515, 450, 395, 345] as const
@@ -67,16 +74,9 @@ export interface TelemetrySessionStats {
   readonly decodeTokens: number
 }
 
-/** Subagent token attribution split derived from `UsageCollector`. */
-export interface SubagentTokenSplit {
-  readonly subagents: number
-  readonly ownTokens: number
-  readonly delegatedTokens: number
-}
-
 /** Inputs to {@link deriveSessionTelemetry}. */
 export interface DeriveTelemetryInput {
-  readonly nodes: readonly ConversationNode[]
+  readonly nodes: readonly (ConversationNode | RateNode)[]
   readonly running: boolean
   readonly contextPressure?: TelemetryContextPressure | undefined
   readonly modelSelection?: TelemetryModelSelection | undefined
@@ -96,6 +96,11 @@ export interface DerivedSessionTelemetry {
   readonly ttftSeconds: number | null
   readonly tps: number | null
   readonly latestTps: number | null
+  /** The newest measured decode window has an ambiguous timing or token scope. */
+  readonly latestTpsUnreliable: boolean
+  readonly latestTpsOutlier: boolean
+  readonly latestTpsReasons: readonly TelemetryRateReason[]
+  readonly rateSampleCount: number
   readonly rounds: number
   readonly totalTokens: number | null
   readonly cacheHitRate: number | null
@@ -104,13 +109,101 @@ export interface DerivedSessionTelemetry {
   readonly warning: boolean
   readonly critical: boolean
   readonly subagents: number
-  readonly ownTokens: number
-  readonly delegatedTokens: number
+  readonly ownTokens: number | null
+  readonly delegatedTokens: number | null
 }
 
 function clamp01(v: number): number {
   if (!Number.isFinite(v)) return 0
   return Math.max(0, Math.min(1, v))
+}
+
+/**
+ * Detect the upstream Pulse guard for implausible sub-second decode bursts.
+ * This per-sample guard also applies before a model profile has five samples.
+ * The adapter below additionally uses tool blocks and correlated retry nodes.
+ */
+export function isShortBurstRateSample(sample: {
+  readonly durationSeconds: number
+  readonly ttftSeconds: number | null
+  readonly tokens: number
+  readonly tps: number
+}): boolean {
+  const { durationSeconds, ttftSeconds, tokens, tps } = sample
+  if (!(durationSeconds > 0) || durationSeconds >= 1 || !(tokens > 0)) return false
+  if (Number.isFinite(tps) && tps > 800) return true
+  if (durationSeconds < 0.5 && typeof ttftSeconds === 'number' && Number.isFinite(ttftSeconds) && ttftSeconds > 0) {
+    const total = ttftSeconds + durationSeconds
+    return total > 0 && durationSeconds < total * 0.1
+  }
+  return false
+}
+
+export type TelemetryRateReason = 'token-scope' | 'retry-scope' | 'short-tool-window' | 'short-burst' | 'short-outlier' | 'nonfinite-rate'
+
+export interface NativeRateSample {
+  readonly durationSeconds: number
+  readonly ttftSeconds: number | null
+  readonly tokens: number | null
+  readonly tps: number | null
+  readonly profile: string | null
+  readonly toolOnly: boolean
+  readonly initialReasons?: readonly ('token-scope' | 'retry-scope')[]
+}
+
+export interface NativeRateQuality {
+  readonly reasons: readonly TelemetryRateReason[]
+  readonly outlier: boolean
+}
+
+function median(values: readonly number[]): number {
+  const sorted = [...values].sort((left, right) => left - right)
+  const middle = Math.floor(sorted.length / 2)
+  const lower = sorted[middle - 1]
+  const upper = sorted[middle]
+  return sorted.length % 2 === 1 ? upper! : (lower! + upper!) / 2
+}
+
+/** Apply the beta.10 rate classifier to the per-request fields Native exposes. */
+export function classifyNativeRateSamples(samples: readonly NativeRateSample[]): NativeRateQuality[] {
+  const profiles = new Map<string, number[]>()
+  for (const sample of samples) {
+    if (sample.initialReasons?.length || !(sample.durationSeconds >= 1)
+      || sample.tps === null || !(sample.tps > 0) || !Number.isFinite(sample.tps)
+      || sample.profile === null) continue
+    const rates = profiles.get(sample.profile) ?? []
+    rates.push(sample.tps)
+    profiles.set(sample.profile, rates)
+  }
+
+  const limits = new Map<string, number>()
+  for (const [profile, rates] of profiles) {
+    if (rates.length < 5) continue
+    const center = median(rates)
+    const mad = median(rates.map(rate => Math.abs(rate - center)))
+    limits.set(profile, Math.max(center * 8, center + 12 * mad))
+  }
+
+  return samples.map(sample => {
+    const reasons: TelemetryRateReason[] = [...(sample.initialReasons ?? [])]
+    if (!Number.isFinite(sample.tps) && sample.durationSeconds > 0 && sample.tokens !== null) reasons.push('nonfinite-rate')
+    const hasTokens = sample.tokens !== null && sample.tokens > 0
+    const shortToolWindow = sample.durationSeconds > 0 && sample.durationSeconds < 1 && hasTokens
+      && sample.toolOnly && sample.ttftSeconds !== null && sample.ttftSeconds >= 2
+      && sample.ttftSeconds / sample.durationSeconds >= 20
+    if (shortToolWindow) reasons.push('short-tool-window')
+    if (!shortToolWindow && sample.tokens !== null && sample.tps !== null && isShortBurstRateSample({
+      durationSeconds: sample.durationSeconds,
+      ttftSeconds: sample.ttftSeconds,
+      tokens: sample.tokens,
+      tps: sample.tps,
+    })) reasons.push('short-burst')
+
+    const limit = sample.profile === null ? undefined : limits.get(sample.profile)
+    const outlier = limit !== undefined && sample.tps !== null && sample.tps > limit
+    if (outlier && sample.durationSeconds < 1 && reasons.length === 0) reasons.push('short-outlier')
+    return { reasons, outlier }
+  })
 }
 
 /**
@@ -241,10 +334,18 @@ export function deriveSessionTelemetry(input: DeriveTelemetryInput): DerivedSess
   const usedFraction = usedTokens !== null && maxTokens !== null ? clamp01(usedTokens / maxTokens) : 0
 
   const turns = new Set<number>()
+  const retriedSteps = new Set(nodes.flatMap(node => node.kind === 'model-retry' && node.retryState === 'started'
+    ? [JSON.stringify([node.turn, node.step])]
+    : []))
   let latestTtftMs: number | null = null
   let latestTps: number | null = null
+  let latestTpsUnreliable = false
+  let latestTpsOutlier = false
+  let latestTpsReasons: readonly TelemetryRateReason[] = []
   let totalDecodeMs = 0
   let totalDecodeTokens = 0
+  let hasUnreliableRateSample = false
+  const rateSamples: NativeRateSample[] = []
 
   for (const node of nodes) {
     if (node.kind !== 'assistant') continue
@@ -255,16 +356,60 @@ export function deriveSessionTelemetry(input: DeriveTelemetryInput): DerivedSess
       if (timing.stepStartTime !== null && timing.firstTokenTime !== null) {
         latestTtftMs = Math.max(0, timing.firstTokenTime - timing.stepStartTime)
       }
-      const rawOut = (node.usage as { outputTokens?: unknown } | undefined)?.outputTokens
-      const outTok = typeof rawOut === 'number' && Number.isFinite(rawOut) && rawOut >= 0 ? rawOut : null
-      if (timing.firstTokenTime !== null && outTok !== null) {
-        const decodeMs = Math.max(0, timing.completedTime - timing.firstTokenTime)
-        if (decodeMs > 0) {
-          latestTps = outTok / (decodeMs / 1000)
-          totalDecodeMs += decodeMs
-          totalDecodeTokens += outTok
-        }
+      if (timing.firstTokenTime === null) continue
+
+      const decodeMs = Math.max(0, timing.completedTime - timing.firstTokenTime)
+      if (!(decodeMs > 0)) continue
+      const usage = typeof node.usage === 'object' && node.usage !== null
+        ? node.usage as { outputTokens?: unknown; reasoningTokens?: unknown }
+        : undefined
+      const rawOut = usage?.outputTokens
+      const outTok = typeof rawOut === 'number' && Number.isSafeInteger(rawOut) && rawOut >= 0 ? rawOut : null
+      const rawReasoning = usage?.reasoningTokens
+      const reasoningTok = typeof rawReasoning === 'number' && Number.isSafeInteger(rawReasoning) && rawReasoning >= 0
+        ? rawReasoning
+        : null
+      const initialReasons: ('token-scope' | 'retry-scope')[] = []
+      if ((rawOut !== undefined && outTok === null)
+        || (rawReasoning !== undefined && (reasoningTok === null || (outTok !== null && reasoningTok > outTok)))) {
+        initialReasons.push('token-scope')
       }
+      if (retriedSteps.has(JSON.stringify([node.turn, node.step]))) initialReasons.push('retry-scope')
+      if (outTok === null && initialReasons.length === 0) continue
+
+      const toolCalls = node.blocks?.some(block => block.kind === 'tool-call') ?? false
+      const hasVisibleText = node.blocks?.some(block => block.kind === 'text' && typeof block.text === 'string' && block.text.trim() !== '') ?? false
+      const provider = node.providerMetadata?.provider ?? node.requestConfig?.provider
+      const model = node.providerMetadata?.model ?? node.requestConfig?.model
+      const profile = provider && model ? JSON.stringify([provider, model, 'output']) : null
+      rateSamples.push({
+        durationSeconds: decodeMs / 1000,
+        ttftSeconds: timing.stepStartTime === null
+          ? null
+          : Math.max(0, timing.firstTokenTime - timing.stepStartTime) / 1000,
+        tokens: outTok,
+        tps: outTok === null ? null : outTok / (decodeMs / 1000),
+        profile,
+        toolOnly: toolCalls && !hasVisibleText,
+        initialReasons,
+      })
+    }
+  }
+
+  const rateQualities = classifyNativeRateSamples(rateSamples)
+  for (let index = 0; index < rateSamples.length; index += 1) {
+    const sample = rateSamples[index]!
+    const quality = rateQualities[index]!
+    const decodeMs = sample.durationSeconds * 1000
+    const unreliable = quality.reasons.length > 0
+    hasUnreliableRateSample ||= unreliable
+    latestTpsUnreliable = unreliable
+    latestTpsOutlier = quality.outlier
+    latestTpsReasons = quality.reasons
+    latestTps = unreliable ? null : sample.tps
+    if (!unreliable && sample.tokens !== null) {
+      totalDecodeMs += decodeMs
+      totalDecodeTokens += sample.tokens
     }
   }
 
@@ -274,12 +419,14 @@ export function deriveSessionTelemetry(input: DeriveTelemetryInput): DerivedSess
   const ttftMs = latestTtftMs ?? statsTtftMs
   const ttftSeconds = ttftMs !== null ? ttftMs / 1000 : null
 
-  const avgTps =
-    sessionStats !== undefined && sessionStats.decodeMs > 0 && sessionStats.decodeTokens > 0
+  const nodeAvgTps = totalDecodeMs > 0 && totalDecodeTokens > 0
+    ? totalDecodeTokens / (totalDecodeMs / 1000)
+    : null
+  const avgTps = hasUnreliableRateSample
+    ? null
+    : sessionStats !== undefined && sessionStats.decodeMs > 0 && sessionStats.decodeTokens > 0
       ? sessionStats.decodeTokens / (sessionStats.decodeMs / 1000)
-      : totalDecodeMs > 0 && totalDecodeTokens > 0
-        ? totalDecodeTokens / (totalDecodeMs / 1000)
-        : null
+      : nodeAvgTps
   const tps = avgTps ?? latestTps
 
   const rawTurns = sessionStats?.turns
@@ -307,7 +454,11 @@ export function deriveSessionTelemetry(input: DeriveTelemetryInput): DerivedSess
     composition: deriveContextComposition(usedFraction, contextBreakdown),
     ttftSeconds,
     tps,
-    latestTps: latestTps ?? avgTps,
+    latestTps: latestTpsUnreliable ? null : latestTps ?? avgTps,
+    latestTpsUnreliable,
+    latestTpsOutlier,
+    latestTpsReasons,
+    rateSampleCount: rateSamples.length,
     rounds,
     totalTokens,
     cacheHitRate,
@@ -316,7 +467,7 @@ export function deriveSessionTelemetry(input: DeriveTelemetryInput): DerivedSess
     warning,
     critical,
     subagents: subagentSplit?.subagents ?? 0,
-    ownTokens: subagentSplit?.ownTokens ?? 0,
-    delegatedTokens: subagentSplit?.delegatedTokens ?? 0,
+    ownTokens: subagentSplit?.ownTokens ?? null,
+    delegatedTokens: subagentSplit?.delegatedTokens ?? null,
   }
 }

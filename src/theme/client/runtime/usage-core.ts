@@ -86,6 +86,8 @@ export interface SessionDailyModelRollup {
   lastUsage?: UsageStepSample | undefined
   /** Model from the latest logged request route, reused by subsequent usage chunks. */
   historyModel?: string | undefined
+  /** Numeric native projection coverage; absent on historical/legacy rollups. */
+  usageObservation?: { tokens: number | null; complete: boolean } | undefined
   days: Record<string, UsageDayBucket>
 }
 
@@ -483,7 +485,7 @@ export function buildSummaryFallbackRollup(summary: UsageSessionSummary): Sessio
     sessionId: summary.sessionId,
     updatedAt: summary.updatedAt,
     cwd: normalizeWorkspaceCwd(summary.cwd),
-    subagent: summary.origin === 'subagent' || Boolean(summary.parentSessionId),
+    subagent: summary.origin === 'subagent',
     parentSessionId: summary.parentSessionId ?? '',
     calls: turns,
     hasModelDetail: false,
@@ -579,6 +581,7 @@ export function mergeUsageRecordDelta(
     parentSessionId: deltaRec.parentSessionId || baseRec.parentSessionId,
     calls: toNonNegNum(baseRec.calls) + toNonNegNum(deltaRec.calls),
     hasModelDetail: baseRec.hasModelDetail || deltaRec.hasModelDetail,
+    usageObservation: deltaRec.usageObservation ?? baseRec.usageObservation,
     days,
   }
 }
@@ -678,7 +681,7 @@ export function aggregateUsageRollup(
   const allDayTotals: Record<string, number> = {}
   const allDayModels: Record<string, Record<string, number>> = {}
 
-  for (const rec of records) {
+  for (const rec of byId.values()) {
     if (!isPlainObject(rec) || typeof rec.sessionId !== 'string' || !isPlainObject(rec.days)) continue
     const recCwd = resolveCwd(rec)
     if (options.scope === 'current') {

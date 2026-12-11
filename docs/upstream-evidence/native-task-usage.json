@@ -1,0 +1,36 @@
+{
+  "date": "2026-12-11",
+  "upstream": {
+    "project": "ATtacK030130/antigrative-dashboard",
+    "version": "0.9.1",
+    "taskUsage": {
+      "file": "vendor/pulse-dashboard/sidecars/panel/task-usage.mjs",
+      "sha256": "a0dfc191e6f811375e4a2a728db866cd9598c2ab2038d965c00857238cbcbb11"
+    },
+    "delegatedUsage": {
+      "file": "vendor/pulse-dashboard/sidecars/panel/delegated-usage.mjs",
+      "sha256": "101692c4461998976fc38829d93538b9ce882264501ce1dc4604225bb680dcd7"
+    }
+  },
+  "nativeTarget": "DeepSeek Harness 0.2.2-rc.5",
+  "sourceVersion": "dsh-obsidian-prism@0.0.12 post-release candidate",
+  "mapping": {
+    "requestAccounting": "The native tokenUsage projection already performs whole turn/step replacement and retry settlement; the adapter reads its settled projection once per Session rather than summing streamed attempts or guessing provider request ids.",
+    "lineage": "Session origin classifies subagents; parentId alone is deliberately insufficient because ordinary forks may retain lineage. Native subagentCatalog contributes known unopened descendants, including external tasks whose local usage is unavailable.",
+    "coverage": "Each source keeps a checked safe-integer total plus completeness. Descendants are traversed once with cycle protection; duplicates are resolved by Session identity, not summed. Unknown and overflow totals remain unavailable, while measured zero remains zero.",
+    "presentation": "Pulse shows loaded/known child coverage, a lower-bound marker for incomplete numeric sums, and localized loading/partial states. Transcript, tool arguments, IDs, labels, request timing, and context never enter the summary."
+  },
+  "focusedChecks": [
+    "recursively include loaded descendants and catalog-only children",
+    "exclude ordinary parent-linked forks from subagent attribution",
+    "retain zero-use completed sources separately from unknown sources",
+    "include externally catalogued tasks in the denominator without inventing usage",
+    "terminate on repeated/cyclic child lineage",
+    "keep integer overflow and missing totals unavailable",
+    "deduplicate repeated Session rollups without adding observations",
+    "preserve completeness metadata through native rollup delta merging",
+    "render partial coverage and unknown delegated totals accessibly",
+    "keep all nine locale dictionaries complete"
+  ],
+  "limitation": "Focused Vitest/UI tests cover the portable projection and presentation adapter. No installed test fabricates a Harness subagent tree; child identities, settled token accounting and projection state remain owned by the native Session/controller services. This does not port Antigravity trajectory storage, provider request IDs, provider labels, RPC, cache persistence or daemon behavior."
+}

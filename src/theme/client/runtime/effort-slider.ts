@@ -8,6 +8,7 @@
  */
 
 import { translatePrism, type PrismLocaleCode } from '../../shared/i18n.ts'
+import { getPack, type EffortSettingsPack } from './upstream-effort-i18n.cjs'
 import type { PrismAutoMode, PrismEffortSliderMaterial, PrismOnOff, PrismTargetFps } from '../../shared/schema.ts'
 import { mountCrystalPrismBar, type CrystalPrismHandle } from './crystal-prism-bar.ts'
 import { PrismFrameClock, subscribePrismFrames, type PrismFrameSubscription } from './frame-clock.ts'
@@ -595,6 +596,7 @@ export class EffortSliderController {
   private knobAnimation: { track: HTMLElement; knob: HTMLElement | null; params: EffortMotionParams } | undefined
   private motionState: EffortMotionState = { x: 0, v: 0, a: 0, target: 0 }
   private settingsOpen = false
+  private settingsPress: { x: number; y: number; timer: number } | undefined
   private destroyed = false
   private storage: Pick<Storage, 'getItem' | 'setItem'> | undefined
 
@@ -617,9 +619,30 @@ export class EffortSliderController {
     }
   }
 
+  private readonly cancelSettingsPress = (): void => {
+    if (this.settingsPress) this.doc?.defaultView?.clearTimeout(this.settingsPress.timer)
+    this.settingsPress = undefined
+  }
+
+  private readonly onSettingsKeyDown = (ev: KeyboardEvent): void => {
+    if (ev.defaultPrevented || ev.isComposing || !this.settingsOpen || ev.key !== 'Escape') return
+    ev.preventDefault()
+    ev.stopPropagation()
+    this.closeSettings()
+  }
+
+  private closeSettings(): void {
+    this.settingsOpen = false
+    // Move focus while both nodes are still connected. Removing the focused
+    // button first emits a blur outside the native menu and closes its owner.
+    this.mountedControls?.track.focus({ preventScroll: true })
+    this.mountedSection?.querySelector('.ces-set')?.remove()
+  }
+
   private readonly onVisibilityChange = (): void => {
     this.mountedSection?.setAttribute('data-effort-suspended', String(this.doc?.hidden === true))
     if (this.doc?.hidden === true) {
+      this.cancelSettingsPress()
       this.stopAnimations()
       if (this.mountedControls !== null) this.mountedControls.dragging = false
       this.crystalHandle?.setPointerClient(-9999, -9999)
@@ -651,6 +674,11 @@ export class EffortSliderController {
     if (this.destroyed || this.doc === undefined) return
     this.doc.addEventListener('dsh:prism:model-state', this.onModelState)
     this.doc.addEventListener('pointerdown', this.onDocPointerDown)
+    this.doc.addEventListener('pointerup', this.cancelSettingsPress)
+    this.doc.addEventListener('pointercancel', this.cancelSettingsPress)
+    // Consume Escape before the native menu's document/React handlers so only
+    // this nested settings popup closes.
+    this.doc.defaultView?.addEventListener('keydown', this.onSettingsKeyDown, true)
     this.doc.addEventListener('visibilitychange', this.onVisibilityChange)
     this.doc.defaultView?.addEventListener('resize', this.onViewResize)
     this.doc.querySelector('[data-model-selector-root]')?.dispatchEvent(
@@ -694,6 +722,9 @@ export class EffortSliderController {
     this.destroyed = true
     this.doc?.removeEventListener('dsh:prism:model-state', this.onModelState)
     this.doc?.removeEventListener('pointerdown', this.onDocPointerDown)
+    this.doc?.removeEventListener('pointerup', this.cancelSettingsPress)
+    this.doc?.removeEventListener('pointercancel', this.cancelSettingsPress)
+    this.doc?.defaultView?.removeEventListener('keydown', this.onSettingsKeyDown, true)
     this.doc?.removeEventListener('visibilitychange', this.onVisibilityChange)
     this.doc?.defaultView?.removeEventListener('resize', this.onViewResize)
     this.unmountSection()
@@ -802,6 +833,7 @@ export class EffortSliderController {
   }
 
   private unmountSection(): void {
+    this.cancelSettingsPress()
     const heldFocus = this.mountedSection?.contains(this.doc?.activeElement ?? null) === true
     this.stopAnimations()
     this.crystalHandle?.dispose()
@@ -864,70 +896,115 @@ export class EffortSliderController {
     sec: HTMLElement,
     sliderSettings: EffortSliderSettings,
     t: (k: Parameters<typeof translatePrism>[1]) => string,
+    previousFocus?: string,
   ): void {
     const existingPopup = sec.querySelector('.ces-set')
     if (!this.settingsOpen) {
       existingPopup?.remove()
       return
     }
+    if (existingPopup instanceof HTMLElement && existingPopup.dataset.cesLocale === this.config.localeCode) {
+      for (const button of existingPopup.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')) {
+        const selected = button.dataset.cesSetting === sliderSettings.motion || button.dataset.cesSetting === sliderSettings.ticks
+        button.classList.toggle('is-active', selected)
+        button.setAttribute('aria-pressed', String(selected))
+      }
+      return
+    }
     const popup = doc.createElement('div')
     popup.className = 'ces-set'
     popup.setAttribute('data-ces-settings', '1')
+    popup.dataset.cesLocale = this.config.localeCode
+    popup.setAttribute('role', 'dialog')
+    popup.setAttribute('aria-label', t('effortSliderTitle'))
+    const pack = getPack(this.config.localeCode)
+    const focused = previousFocus ?? (existingPopup?.contains(doc.activeElement)
+      ? (doc.activeElement as HTMLElement).dataset.cesSetting : undefined)
 
-    const motionRow = doc.createElement('div')
-    motionRow.className = 'ces-set-row'
-    for (const [val, labelKey] of [
-      ['fast', 'effortMotionFast'],
-      ['quick', 'effortMotionQuick'],
-      ['full', 'effortMotionFull'],
-    ] as const) {
-      const btn = doc.createElement('button')
-      btn.type = 'button'
-      btn.className = sliderSettings.motion === val ? 'ces-set-btn is-active' : 'ces-set-btn'
-      btn.textContent = t(labelKey)
-      btn.addEventListener('click', (ev) => {
-        ev.stopPropagation()
-        writeEffortSliderSettings({ motion: val }, this.storage)
-        this.syncDom()
-      })
-      motionRow.appendChild(btn)
+    const group = (name: string, selected: string, options: Array<[string, keyof EffortSettingsPack, keyof EffortSettingsPack]>,
+      apply: (value: string) => void): HTMLElement => {
+      const container = doc.createElement('div')
+      container.className = 'ces-set-group'
+      const label = doc.createElement('div')
+      label.className = 'ces-set-label'
+      label.textContent = name
+      const row = doc.createElement('div')
+      row.className = 'ces-set-row'
+      for (const [value, textKey, hintKey] of options) {
+        const button = doc.createElement('button')
+        button.type = 'button'
+        button.className = selected === value ? 'ces-set-btn is-active' : 'ces-set-btn'
+        button.textContent = pack[textKey]
+        button.title = pack[hintKey]
+        button.setAttribute('aria-pressed', String(selected === value))
+        button.dataset.cesSetting = value
+        button.addEventListener('click', event => {
+          event.stopPropagation()
+          // Native popovers can prevent pointer focus; keep the selected control
+          // focused before rebuilding the slider row.
+          button.focus({ preventScroll: true })
+          apply(value)
+          this.syncDom()
+        })
+        row.append(button)
+      }
+      container.append(label, row)
+      return container
     }
 
-    const ticksRow = doc.createElement('div')
-    ticksRow.className = 'ces-set-row'
-    for (const [val, labelKey] of [
-      ['highlight', 'effortTicksBright'],
-      ['dim', 'effortTicksDim'],
-      ['hidden', 'effortTicksHidden'],
-    ] as const) {
-      const btn = doc.createElement('button')
-      btn.type = 'button'
-      btn.className = sliderSettings.ticks === val ? 'ces-set-btn is-active' : 'ces-set-btn'
-      btn.textContent = t(labelKey)
-      btn.addEventListener('click', (ev) => {
-        ev.stopPropagation()
-        writeEffortSliderSettings({ ticks: val }, this.storage)
-        this.syncDom()
-      })
-      ticksRow.appendChild(btn)
-    }
+    const motionRow = group(pack.motionLbl, sliderSettings.motion, [
+      ['fast', 'fastLbl', 'fastHint'], ['quick', 'quickLbl', 'quickHint'], ['full', 'fullLbl', 'fullHint'],
+    ], value => writeEffortSliderSettings({ motion: value as EffortMotionMode }, this.storage))
+    const ticksRow = group(pack.ticksLbl, sliderSettings.ticks, [
+      ['highlight', 'hiLbl', 'hiHint'], ['dim', 'dimLbl', 'dimHint'], ['hidden', 'hidLbl', 'hidHint'],
+    ], value => writeEffortSliderSettings({ ticks: value as EffortTicksMode }, this.storage))
+
+    const actions = doc.createElement('div')
+    actions.className = 'ces-set-row'
+    const copyBtn = doc.createElement('button')
+    copyBtn.type = 'button'
+    copyBtn.className = 'ces-set-btn'
+    copyBtn.textContent = pack.copyBtn
+    copyBtn.dataset.cesSetting = 'copy'
+    copyBtn.addEventListener('click', async event => {
+      event.stopPropagation()
+      try {
+        const clipboard = doc.defaultView?.navigator.clipboard
+        if (!clipboard) throw new Error('Clipboard unavailable')
+        await clipboard.writeText(JSON.stringify({ settings: readEffortSliderSettings(this.storage),
+          state: this.getState() }, null, 2))
+        if (copyBtn.isConnected) copyBtn.textContent = pack.copiedBtn
+      } catch {
+        if (copyBtn.isConnected) copyBtn.title = t('operationError')
+      }
+    })
 
     const resetBtn = doc.createElement('button')
     resetBtn.type = 'button'
     resetBtn.className = 'ces-set-btn'
-    resetBtn.textContent = t('effortResetBtn')
+    resetBtn.textContent = pack.resetBtn
+    resetBtn.dataset.cesSetting = 'reset'
     resetBtn.addEventListener('click', (ev) => {
       ev.stopPropagation()
+      resetBtn.focus({ preventScroll: true })
       resetEffortSliderSettings(this.storage)
       this.syncDom()
     })
 
-    popup.append(motionRow, ticksRow, resetBtn)
+    const closeBtn = doc.createElement('button')
+    closeBtn.type = 'button'
+    closeBtn.className = 'ces-set-btn'
+    closeBtn.textContent = pack.closeBtn
+    closeBtn.dataset.cesSetting = 'close'
+    closeBtn.addEventListener('click', event => { event.stopPropagation(); this.closeSettings() })
+    actions.append(copyBtn, resetBtn, closeBtn)
+    popup.append(motionRow, ticksRow, actions)
     if (existingPopup !== null) {
       existingPopup.replaceWith(popup)
     } else {
       sec.appendChild(popup)
     }
+    if (focused) popup.querySelector<HTMLElement>(`[data-ces-setting="${focused}"]`)?.focus({ preventScroll: true })
   }
 
   private syncDom(): void {
@@ -955,6 +1032,8 @@ export class EffortSliderController {
     }
 
     const sliderSettings = readEffortSliderSettings(this.storage)
+    const settingsFocus = this.mountedSection?.contains(this.doc.activeElement)
+      ? (this.doc.activeElement as HTMLElement).dataset.cesSetting : undefined
     const count = info.efforts.length
     const activeEffort = info.efforts[info.currentIdx]
     const targetPct = pctFromIndex(info.currentIdx, count)
@@ -970,7 +1049,7 @@ export class EffortSliderController {
     ) {
       this.mountedControls.syncInPlace(info, targetPct, sliderSettings)
       this.hideNativeEffort(panel)
-      this.syncSettingsPopup(this.doc, this.mountedSection, sliderSettings, t)
+      this.syncSettingsPopup(this.doc, this.mountedSection, sliderSettings, t, settingsFocus)
       return
     }
 
@@ -1204,6 +1283,8 @@ export class EffortSliderController {
     const isCurrent = (): boolean => !this.destroyed && this.doc?.hidden !== true
       && this.mountedControls === controls && track.isConnected
     const updatePointer = (event: PointerEvent, wake = false): void => {
+      const press = this.settingsPress
+      if (press && (event.clientX - press.x) ** 2 + (event.clientY - press.y) ** 2 > 36) this.cancelSettingsPress()
       if (!isCurrent() || this.config.reduceMotion) return
       this.crystalHandle?.setPointerClient(event.clientX, event.clientY)
       this.renderCrystal(wake)
@@ -1216,9 +1297,31 @@ export class EffortSliderController {
     track.addEventListener('pointerenter', (event) => { updatePointer(event) })
     track.addEventListener('pointermove', (event) => { updatePointer(event) })
     track.addEventListener('pointerleave', clearPointer)
-    track.addEventListener('pointercancel', clearPointer)
+    track.addEventListener('pointercancel', () => { this.cancelSettingsPress(); clearPointer() })
+    track.addEventListener('pointerup', this.cancelSettingsPress)
+    track.addEventListener('pointerleave', this.cancelSettingsPress)
     track.addEventListener('pointerdown', (event) => {
+      this.cancelSettingsPress()
+      if (event.button === 0 && isCurrent() && doc.defaultView) {
+        this.settingsPress = { x: event.clientX, y: event.clientY, timer: doc.defaultView.setTimeout(() => {
+          this.settingsPress = undefined
+          if (!isCurrent()) return
+          controls.dragging = false
+          this.settingsOpen = true
+          this.syncDom()
+        }, 500) }
+      }
       if (event.button === 0 && this.modelState?.locked !== true) updatePointer(event, true)
+    })
+
+    track.addEventListener('keydown', event => {
+      if (event.defaultPrevented || event.isComposing || !isCurrent()
+        || !(event.key === 'ContextMenu' || event.key === 'F10' && event.shiftKey)) return
+      event.preventDefault()
+      event.stopPropagation()
+      this.settingsOpen = true
+      this.syncDom()
+      sec.querySelector<HTMLElement>('.ces-set button')?.focus({ preventScroll: true })
     })
 
     if (hideLock) {
@@ -1299,6 +1402,7 @@ export class EffortSliderController {
 
     track.addEventListener('contextmenu', (e) => {
       if (!isCurrent()) return
+      this.cancelSettingsPress()
       e.preventDefault()
       e.stopPropagation()
       this.settingsOpen = !this.settingsOpen
@@ -1308,9 +1412,13 @@ export class EffortSliderController {
     inline.appendChild(track)
     row.appendChild(inline)
 
-    sec.replaceChildren(row)
+    // Keep settings controls connected through their own trusted click. Native
+    // popovers test event targets after the handler and retain focus by identity.
+    const previousRow = sec.querySelector('.ces-ag-effort-row')
+    if (previousRow) previousRow.replaceWith(row)
+    else sec.prepend(row)
     this.hideNativeEffort(panel)
-    this.syncSettingsPopup(doc, sec, sliderSettings, t)
+    this.syncSettingsPopup(doc, sec, sliderSettings, t, settingsFocus)
 
     this.crystalHandle?.dispose()
     this.crystalHandle = null

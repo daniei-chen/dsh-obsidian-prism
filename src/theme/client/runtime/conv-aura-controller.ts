@@ -238,6 +238,7 @@ export class ConvAuraController {
     private readonly observeDom?: PrismDomSubscribe,
     private readonly useNative = false,
     private readonly getActiveSessionId?: () => string | undefined,
+    private readonly rippleWorker?: ReturnType<typeof import('./upstream-ripple-worker.cjs')>,
   ) {}
 
   /** Attach DOM observers and optional `ctx.sessions` subscription. */
@@ -513,6 +514,7 @@ export class ConvAuraController {
       getActiveSessionId: this.getActiveSessionId,
       getSeatParent: (view: HTMLElement) => view.closest('[data-prism-conversation-surface]') ?? view.parentElement,
       rippleCore: upstreamRippleCoreModule,
+      rippleWorker: this.rippleWorker,
       onRestingFrame: (canvas: HTMLCanvasElement | null, parent: HTMLElement | null, width: number, height: number) => {
         if (parent === null) return
         if (canvas === null || canvas.width === 0 || canvas.height === 0) {

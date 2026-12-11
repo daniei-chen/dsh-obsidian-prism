@@ -15,6 +15,7 @@ import { ModelGlyphController } from './model-glyphs.ts'
 import { EffortSliderController } from './effort-slider.ts'
 import { EffortMenuBridge } from './effort-menu-bridge.ts'
 import { SeasonalSnowController } from './seasonal-snow.ts'
+import createRippleWorker from './upstream-ripple-worker.cjs'
 import type { ContextMenuBtwController, ContextMenuBtwConfig } from './context-menu-btw.ts'
 import type { InlineDiffController, InlineDiffControllerConfig } from './inline-diff-client.ts'
 import type { OmniController, OmniControllerConfig, OmniOpenDetail } from './omni-client.ts'
@@ -61,6 +62,7 @@ export interface PrismEngineOptions {
   /** External Harness adapter; embedded hosts retain their own DOM and animation lifecycle. */
   nativeHost?: boolean
   isStreamingActive: () => boolean
+  onWallpaperEdit?: WallpaperControllerConfig['onOpticsEdit']
   betaState: PrismBetaEngineState
 }
 
@@ -99,6 +101,7 @@ export class PrismEngines {
   private readonly suggester: ConditionalController<GhostSuggesterConfig, GhostSuggesterController>
   private readonly wallpaper: ConditionalController<WallpaperControllerConfig, WallpaperController>
   private readonly domObservation: PrismDomObservation | undefined
+  private readonly rippleWorker: ReturnType<typeof createRippleWorker> | undefined
   private localeCode: PrismLocaleCode
   private attached = false
   private destroyed = false
@@ -109,25 +112,28 @@ export class PrismEngines {
     const { doc, win, localeCode, settings, getSessions, getWorkspaceRoot, hasActiveSession } = options
     this.domObservation = doc === undefined ? undefined : createPrismDomObserver(doc)
     const observeDom = this.domObservation?.subscribe
+    const observeSize = this.domObservation?.observeSize
+    const observeVisibility = this.domObservation?.observeVisibility
     this.localeCode = localeCode
     this.inkStream = new InkStreamController(doc, observeDom)
     const nativeHost = options.nativeHost === true
+    this.rippleWorker = nativeHost && win ? createRippleWorker(win) : undefined
     this.motionChoreography = new MotionChoreographyController(doc, observeDom, nativeHost ? {
       homeBurst: (rect) => { this.homeRipple.triggerLiftoffBurst(rect) },
       homeReturn: () => { this.homeRipple.triggerTideSwell() },
       conversationEbb: (now) => { this.convAura.triggerLiftoffEbb(now) },
       conversationStart: () => { this.convAura.triggerStart() },
       notifyMascot: (event, payload) => { this.deepyMascot.notify(event, payload) },
-    } : undefined)
+    } : undefined, observeVisibility)
     this.smoothCaret = new SmoothCaretController(doc)
-    this.rimCanvas = new PrismRimCanvasController(doc, true, observeDom)
+    this.rimCanvas = new PrismRimCanvasController(doc, true, observeDom, this.domObservation)
     this.workbench = new WorkbenchEnhancer(settings, localeCode, doc, win, observeDom)
     this.hostI18n = new HostI18nRuntime(doc, observeDom)
     const getActiveSessionId = options.getActiveSessionId
-    this.seasonalSnow = new SeasonalSnowController(doc, observeDom, getActiveSessionId)
-    this.deepyMascot = new DeepyMascotController(doc, getSessions, observeDom, getActiveSessionId)
-    this.homeRipple = new HomeRippleController(doc, observeDom, getSessions, nativeHost)
-    this.convAura = new ConvAuraController(doc, getSessions, observeDom, nativeHost, getActiveSessionId)
+    this.seasonalSnow = new SeasonalSnowController(doc, observeDom, getActiveSessionId, observeSize, observeVisibility, options.isStreamingActive)
+    this.deepyMascot = new DeepyMascotController(doc, getSessions, observeDom, getActiveSessionId, observeSize)
+    this.homeRipple = new HomeRippleController(doc, observeDom, getSessions, nativeHost, this.rippleWorker)
+    this.convAura = new ConvAuraController(doc, getSessions, observeDom, nativeHost, getActiveSessionId, this.rippleWorker)
     this.modelGlyphs = new ModelGlyphController(doc, observeDom)
     this.effortSlider = new EffortSliderController(doc)
     this.effortMenu = new EffortMenuBridge({ doc, observeDom, enabled: false, label: '', reduceMotion: false, material: 'starfield' })
@@ -160,7 +166,8 @@ export class PrismEngines {
       onLoadError: options.onModuleError,
       onUpdate: update => Object.assign(options.betaState.suggester ??= {}, update),
     })
-    this.wallpaper = new ConditionalController<WallpaperControllerConfig, WallpaperController>({ enabled: false, doc, win, observeDom },
+    this.wallpaper = new ConditionalController<WallpaperControllerConfig, WallpaperController>({ enabled: false, doc, win, observeDom, observeSize,
+      isStreaming: options.isStreamingActive, onOpticsEdit: options.onWallpaperEdit },
       { load: () => this.loadFactory('wallpaper') }, {
         onLoadError: options.onModuleError,
         canActivate: config => config.source === 'builtin' || Boolean(config.mediaPath?.trim()),
@@ -286,6 +293,7 @@ export class PrismEngines {
           ...normalizeWallpaperOptics(state),
           enabled: state.ok !== false && state.enabled === true,
           mediaPath: typeof state.mediaPath === 'string' ? state.mediaPath : '',
+          mediaRecipes: state.mediaRecipes,
         }
         const kind = state.mediaKind ?? state.mediaType
         if (kind === 'image' || kind === 'video') config.mediaKind = kind
@@ -294,6 +302,7 @@ export class PrismEngines {
           if (typeof value === 'number' && Number.isFinite(value)) config[key] = value
         }
         if (typeof state.dimOverlay === 'number' && Number.isFinite(state.dimOverlay)) config.dimOpacity = state.dimOverlay
+        if (state.convOverlay === null || typeof state.convOverlay === 'number') config.convOverlay = state.convOverlay
         if (state.fit === 'cover' || state.fit === 'contain') config.fit = state.fit
         if (typeof state.pauseOnBlur === 'boolean') config.pauseOnBlur = state.pauseOnBlur
         return config
@@ -316,6 +325,7 @@ export class PrismEngines {
     this.deepyMascot.destroy()
     this.homeRipple.destroy()
     this.convAura.destroy()
+    this.rippleWorker?.disposeAll()
     this.modelGlyphs.destroy()
     this.effortSlider.destroy()
     this.effortMenu.destroy()

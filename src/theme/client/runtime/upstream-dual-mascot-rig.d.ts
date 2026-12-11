@@ -3,6 +3,8 @@ import type { BondSnapshot } from './upstream-mascot-bond-core.cjs'
 import type { MascotCodexLoader } from './mascot-codex.ts'
 import type { MascotHopTransition } from './upstream-mascot-hop-transition.cjs'
 
+export type UpstreamMascotCamp = 'claude' | 'gemini' | 'gpt' | 'deepseek'
+
 export interface UpstreamMascotActorLayoutSnapshot {
   id: string
   pose: string
@@ -12,6 +14,7 @@ export interface UpstreamMascotActorLayoutSnapshot {
 
 /** Observable actor and scheduler state from the pinned upstream companion rig. */
 export interface UpstreamMascotLayoutSnapshot {
+  camp: UpstreamMascotCamp
   mascot: string
   winter: boolean
   roster: { c: number; k: number; d: number; w: number; minis: boolean }
@@ -38,6 +41,8 @@ export interface UpstreamDualMascotStage {
   getHopBridge(): MascotHopTransition
   setState(next: {
     mascot?: string
+    camp?: UpstreamMascotCamp
+    streamTier?: 2 | 3
     streaming?: boolean
     hasError?: boolean
     yieldMode?: 'none' | 'peek'
@@ -65,6 +70,8 @@ export function mountDualMascotStage(
   host: HTMLElement,
   options: {
     mascot: string
+    camp?: UpstreamMascotCamp
+    streamTier?: 2 | 3
     reducedMotion: boolean
     miniPileEnabled?: boolean
     keyboardAccess?: boolean
@@ -120,3 +127,12 @@ export function createMascotCastingStage(options: {
   /** Original seasonal Clawd layers for the Canvas settings-stage renderer. */
   isWinter?: () => boolean
 }): UpstreamMascotCastingStage
+
+/** Native private dependencies used by the separately requested beta.10 stage module. */
+export function getCastingWebGL(): {
+  createStage(options: Record<string, unknown>): unknown
+} | null
+export function getMascotStageDependencies(): {
+  art: { drawMainActor: (...args: unknown[]) => number; drawMiniCrab: (...args: unknown[]) => number }
+  engine: { createStage(options: Record<string, unknown>): unknown } | null
+}

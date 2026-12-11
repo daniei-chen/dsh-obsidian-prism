@@ -31,8 +31,13 @@ const before = JSON.parse(await readFile(profilePath, 'utf8'))
 const verifyOnly = process.argv.includes('--verify')
 if (!verifyOnly) assert.ok(!before.dependencies?.[manifest.name] || /^(?:link|file):/.test(before.dependencies[manifest.name]), 'Use a fresh or intentionally broken local-directory fixture')
 const browser = await chromium.launch({ headless: true })
-const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, locale: 'zh-CN' })
+await page.route('**/api/session/prompt', route => route.abort())
 page.setDefaultTimeout(20000)
+const welcome = page.getByText('开始使用', { exact: true })
+await page.addLocatorHandler(welcome, async () => {
+  await page.getByRole('presentation').filter({ has: welcome }).getByRole('button', { name: '关闭', exact: true }).click()
+}, { times: 1 })
 const errors = [], checks = []
 page.on('pageerror', error => errors.push(error.message))
 try {

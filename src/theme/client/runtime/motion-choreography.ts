@@ -8,7 +8,7 @@
 
 import type { PrismMotionLevel, PrismPerformanceMode } from '../../shared/schema.ts'
 import { createAnimatedIconSvg, type AnimatedIconName } from './animated-icons.ts'
-import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
+import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription, type PrismObserveVisibility } from './dom-observation.ts'
 import { isAssistantTranscriptChurn } from './mutation-scope.ts'
 import { parseModelBrandAndTier, type ModelBrand } from './model-glyphs.ts'
 import upstreamStream from './upstream-stream-choreography.cjs'
@@ -71,8 +71,7 @@ export class MotionChoreographyController {
   private domSubscription: PrismDomSubscription | null = null
   private passScheduled = false
   private passFrame: number | null = null
-  private io: IntersectionObserver | null = null
-  private observedTargets = new WeakSet<Element>()
+  private readonly observedTargets = new Map<Element, () => void>()
   private seenHeaders = new WeakSet<Element>()
   private seenStaggerRows = new WeakSet<Element>()
   private seenUserMessages = new WeakSet<Element>()
@@ -156,6 +155,7 @@ export class MotionChoreographyController {
     private readonly doc: Document | undefined = typeof document === 'undefined' ? undefined : document,
     private readonly observeDom?: PrismDomSubscribe,
     private readonly signals?: UpstreamMotionSignals,
+    private observeVisibility?: PrismObserveVisibility,
   ) {}
 
   /**
@@ -170,10 +170,8 @@ export class MotionChoreographyController {
       this.microBinding = null
       this.restoreHostIcons()
       this.clearTransientEffects()
-      if (!next.enabled) {
-        this.restoreSubmitAnchor()
-        this.clearOffscreenAttributes()
-      }
+      this.releaseOffscreenObservers()
+      if (!next.enabled) this.restoreSubmitAnchor()
       return
     }
     if (this.signals !== undefined && this.upstream === null) {
@@ -240,18 +238,7 @@ export class MotionChoreographyController {
       })
     }
 
-    if (typeof IntersectionObserver !== 'undefined') {
-      this.io = new IntersectionObserver((entries) => {
-        for (const entry of entries) {
-          const target = entry.target as HTMLElement
-          if (entry.isIntersecting) {
-            target.removeAttribute('data-ag-offscreen')
-          } else {
-            target.setAttribute('data-ag-offscreen', '1')
-          }
-        }
-      })
-    }
+    this.observeVisibility ??= createPrismDomObserver(this.doc).observeVisibility
 
     this.syncPass()
   }
@@ -394,9 +381,7 @@ export class MotionChoreographyController {
       this.passFrame = null
     }
     this.passScheduled = false
-    this.io?.disconnect()
-    this.io = null
-    this.observedTargets = new WeakSet<Element>()
+    this.releaseOffscreenObservers()
     for (const timer of this.transientTimers) {
       clearTimeout(timer)
     }
@@ -410,7 +395,6 @@ export class MotionChoreographyController {
     this.restoreHostIcons()
     this.restoreSubmitAnchor()
     this.clearTransientEffects()
-    this.clearOffscreenAttributes()
   }
 
   private isStdOrUltra(): boolean {
@@ -446,13 +430,20 @@ export class MotionChoreographyController {
 
   private syncOffscreenObservers(): void {
     /* v8 ignore next -- IO / SSR guard */
-    if (this.io === null || this.doc === undefined) return
-    const nodes = this.doc.querySelectorAll(OFFSCREEN_SEL)
+    if (!this.observeVisibility || this.doc === undefined) return
+    const nodes = new Set(this.doc.querySelectorAll(OFFSCREEN_SEL))
+    for (const [target, release] of this.observedTargets) {
+      if (nodes.has(target)) continue
+      release()
+      target.removeAttribute('data-ag-offscreen')
+      this.observedTargets.delete(target)
+    }
     for (const node of nodes) {
-      if (!this.observedTargets.has(node)) {
-        this.observedTargets.add(node)
-        this.io.observe(node)
-      }
+      if (this.observedTargets.has(node)) continue
+      this.observedTargets.set(node, this.observeVisibility(node, ({ visible }) => {
+        if (visible) node.removeAttribute('data-ag-offscreen')
+        else node.setAttribute('data-ag-offscreen', '1')
+      }))
     }
   }
 
@@ -676,11 +667,15 @@ export class MotionChoreographyController {
     for (const s of this.doc.querySelectorAll('[data-ag-row-stagger]')) s.removeAttribute('data-ag-row-stagger')
   }
 
-  private clearOffscreenAttributes(): void {
-    /* v8 ignore next -- SSR guard */
-    if (this.doc === undefined) return
-    for (const el of this.doc.querySelectorAll('[data-ag-offscreen]')) {
-      el.removeAttribute('data-ag-offscreen')
+  private releaseOffscreenObservers(): void {
+    for (const [target, release] of this.observedTargets) {
+      release()
+      target.removeAttribute('data-ag-offscreen')
+    }
+    this.observedTargets.clear()
+    // Reclaim any marker still connected from the previous choreography run.
+    for (const target of this.doc?.querySelectorAll('[data-ag-offscreen]') ?? []) {
+      target.removeAttribute('data-ag-offscreen')
     }
   }
 }

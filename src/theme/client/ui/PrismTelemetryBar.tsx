@@ -25,7 +25,8 @@ import {
   type TelemetryTokenUsage,
 } from '../runtime/telemetry-core.ts'
 import type { UsageQuotaBucket, UsageQuotaGroup } from '../runtime/usage-core.ts'
-import { deriveUsageSubagentSplit, type UsageCollectorSnapshot } from '../runtime/usage-collector.ts'
+import type { UsageCollectorSnapshot } from '../runtime/usage-collector.ts'
+import { deriveUsageSubagentSplit } from '../runtime/native-task-usage.ts'
 import { publishNativePeriodicTelemetry } from '../runtime/periodic-telemetry.ts'
 import { useTelemetryPopoverPosition } from './useTelemetryPopoverPosition.ts'
 import { AnimatedIcon } from './AnimatedIcon.tsx'
@@ -208,8 +209,8 @@ export function PrismTelemetryView({
   const blockOrder = resolveTelemetryBlockOrder(settings.telemetryCardOrder)
   const performanceTarget = settings.telemetrySpeedCard ? 'speed' : 'context'
   const subagentSplit = useMemo(
-    () => deriveUsageSubagentSplit(usage.records, sessionId),
-    [usage.records, sessionId],
+    () => deriveUsageSubagentSplit(usage.records, sessionId, usage.loading),
+    [usage.records, usage.loading, sessionId],
   )
   const telemetry = useMemo(() => {
     const next = deriveSessionTelemetry({
@@ -327,7 +328,7 @@ export function PrismTelemetryView({
   const composition = telemetry.composition
   const hoveredTokens = composition?.tokens[hoveredSlice]
   const leftReadout = hoveredTokens === undefined
-    ? `TTFT ${formatTtftSeconds(telemetry.ttftSeconds)} · TPS ${formatTpsRate(telemetry.latestTps ?? telemetry.tps)}`
+    ? `TTFT ${formatTtftSeconds(telemetry.ttftSeconds)} · TPS ${formatTpsRate(telemetry.latestTpsUnreliable ? null : telemetry.latestTps ?? telemetry.tps)}`
     : `${sliceNames[hoveredSlice]} · ~${formatTelemetryTokens(hoveredTokens)} tok`
   const rightReadout = `${telemetry.usedTokens !== null ? formatTelemetryTokens(telemetry.usedTokens) : usedPercent} / ${formatTelemetryTokens(telemetry.maxTokens)}`
 
@@ -358,7 +359,7 @@ export function PrismTelemetryView({
 
   const showQuotaSection = quotaGroups.length > 0 || telemetry.subagents > 0
   const cachePctText = formatCacheHitRate(telemetry.cacheHitRate)
-  const rate = formatTpsRate(telemetry.latestTps ?? telemetry.tps)
+  const rate = formatTpsRate(telemetry.latestTpsUnreliable ? null : telemetry.latestTps ?? telemetry.tps)
   const inputTokens = tokenUsage === undefined ? null
     : tokenUsage.uncachedInputTokens + tokenUsage.cacheReadTokens + tokenUsage.cacheWriteTokens
   const metricClose = !illustratedContext && <button type="button" className={css.closeCard}
@@ -376,6 +377,11 @@ export function PrismTelemetryView({
       data-prism-metrics-only={illustratedContext ? undefined : ''}
       data-pv-warn={hasOccupancy && telemetry.warning ? '1' : undefined}
       data-pv-crit={hasOccupancy && telemetry.critical ? '1' : undefined}
+      data-prism-rate-quality={telemetry.latestTpsUnreliable ? 'unreliable' : undefined}
+      data-prism-rate-reasons={telemetry.latestTpsReasons.length ? telemetry.latestTpsReasons.join(' ') : undefined}
+      data-prism-rate-outlier={telemetry.latestTpsOutlier ? '1' : undefined}
+      data-prism-rate-samples={telemetry.rateSampleCount || undefined}
+      data-prism-rate-source={telemetry.rateSampleCount > 0 ? 'assistant-nodes' : telemetry.tps !== null ? 'session-stats' : 'none'}
       onKeyDown={(event) => {
         if (openCard === 'none' || event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing) return
         event.stopPropagation()
@@ -396,7 +402,7 @@ export function PrismTelemetryView({
         className={css.inlineTelemetry}
         data-ag-prism-inline-telemetry=""
         data-prism-metric-chip="speed"
-        aria-label={`${t('vialCardSpeedTitle')} ${formatTpsRate(telemetry.latestTps ?? telemetry.tps)} · ${t('vialChipCache')} ${cachePctText}`}
+        aria-label={`${t('vialCardSpeedTitle')} ${rate} · ${t('vialChipCache')} ${cachePctText}`}
         aria-haspopup="dialog"
         aria-expanded={openCard === performanceTarget}
         onClick={(event) => { openerRef.current = event.currentTarget; toggleCard(performanceTarget) }}
@@ -457,7 +463,7 @@ export function PrismTelemetryView({
           </div>
           {illustratedContext && <div className={css.metaRow}>
             <span>{t('vialCardLatestRate')}</span>
-            <span className={css.metaValue}>{formatTpsRate(telemetry.latestTps ?? telemetry.tps)}</span>
+            <span className={css.metaValue}>{rate}</span>
           </div>}
           <div className={css.metaRow}>
             <span>{t('homeKpiTokens')}</span>
@@ -674,8 +680,11 @@ export function PrismTelemetryView({
                 )}
 
                 {telemetry.subagents > 0 && (
-                  <div className={css.pvQtask}>
-                    {`${t('vialSubMain')} ${formatTelemetryTokens(telemetry.ownTokens)} · ${t('vialSubSwarm')}(${telemetry.subagents}) ${formatTelemetryTokens(telemetry.delegatedTokens)}`}
+                  <div className={css.pvQtask} data-prism-task-state={subagentSplit.state}
+                    data-prism-task-loaded={subagentSplit.loadedSubagents} data-prism-task-total={subagentSplit.subagents}
+                    data-prism-task-own={subagentSplit.ownTokens ?? 'unknown'} data-prism-task-delegated={subagentSplit.delegatedTokens ?? 'unknown'}>
+                    {`${t('vialSubMain')} ${!subagentSplit.ownComplete && telemetry.ownTokens !== null ? '≥' : ''}${formatTelemetryTokens(telemetry.ownTokens)} · ${t('vialSubSwarm')}(${subagentSplit.loadedSubagents}/${telemetry.subagents}) ${!subagentSplit.delegatedComplete && telemetry.delegatedTokens !== null ? '≥' : ''}${formatTelemetryTokens(telemetry.delegatedTokens)}`}
+                    {subagentSplit.state !== 'ready' && <span role="status"> · {t(subagentSplit.state === 'loading' ? 'vialTaskLoading' : 'vialTaskPartial')}</span>}
                   </div>
                 )}
               </section>

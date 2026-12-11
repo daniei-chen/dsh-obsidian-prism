@@ -14,7 +14,7 @@ const source = join(root, 'src/theme/client')
 const assets = {}
 // Preserve the released CSS identifiers when sources move out of the Harness workspace.
 const styleId = path => relative(root, path).replaceAll('\\', '/').replace(/^src\/theme\//, 'packages/client/ui-prism/src/').replace(/^src\//, 'plugin/src/')
-const optional = ['context-menu', 'inline-diff', 'omni', 'thought', 'suggester', 'wallpaper', 'omni-pane', 'periodic', 'periodic-2d', 'adaptation-focus', 'adaptation-performance', 'adaptation-context', 'adaptation-prompt', 'adaptation', 'mascot-codex']
+const optional = ['context-menu', 'inline-diff', 'omni', 'thought', 'suggester', 'wallpaper', 'omni-pane', 'periodic', 'periodic-2d', 'adaptation-focus', 'adaptation-performance', 'adaptation-context', 'adaptation-prompt', 'adaptation', 'mascot-codex', 'mascot-stage']
 const output = resolve(root, 'lib')
 if (relative(root, output) !== 'lib') throw new Error('Build output must remain within this plugin checkout')
 await rm(output, { recursive: true, force: true })
@@ -43,11 +43,12 @@ const ensureStyles = `function __prismEnsureStyles(){for(const [id,css] of __pri
 async function clientBuild(entry, deferred) {
   const result = await build({ entryPoints: [entry], bundle: true, write: false, format: 'cjs', platform: 'browser', target: ['chrome120'], jsx: 'automatic', sourcemap: false,
     external: ['react', 'react/*', 'react-dom', 'react-dom/*', '@deepseek-ai/dsh-client-store'],
+    loader: { '.avif': 'dataurl', '.png': 'dataurl' },
     plugins: [cssPlugin()], define: { 'process.env.NODE_ENV': '"production"' }, minify: false,
   })
   const body = result.outputFiles[0].text
   const base = `const __prismStyles=[];const require=__prismRequire;const module={exports:{}};const exports=module.exports;\n${body}\n${ensureStyles}\n`
-  if (deferred) return `// SPDX-License-Identifier: GPL-3.0-only\nwindow.__ModuleLoader__.load({id:${JSON.stringify(packageName)},chunk:${JSON.stringify(`client.${deferred}.js`)},factory(__prismRequire){${base}\nconst output={...module.exports};for(const name of ['create','component']){const original=output[name];if(typeof original==='function')output[name]=function(...args){__prismEnsureStyles();return original(...args)}}return output}});\n`
+  if (deferred) return `// SPDX-License-Identifier: GPL-3.0-only\nwindow.__ModuleLoader__.load({id:${JSON.stringify(packageName)},chunk:${JSON.stringify(`client.${deferred}.js`)},factory(__prismRequire){${base}\nconst output={...module.exports};for(const name of ['create','createHud','component']){const original=output[name];if(typeof original==='function')output[name]=function(...args){__prismEnsureStyles();return original(...args)}}return output}});\n`
   return `// SPDX-License-Identifier: GPL-3.0-only\nwindow.__ModuleLoader__.load({id:${JSON.stringify(packageName)},factory(__prismRequire){${base}\nconst original=module.exports.apply;return {...module.exports,apply(ctx,...args){ctx.effect(()=>{__prismEnsureStyles();return ()=>{for(const tag of document.querySelectorAll('style[data-prism-package-style]'))tag.remove()}},'Prism package styles');return original(ctx,...args)}}}});\n`
 }
 

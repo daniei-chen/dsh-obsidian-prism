@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 import { Script } from 'node:vm'
 
-const chunks = ['adaptation', 'adaptation-focus', 'adaptation-performance', 'adaptation-context', 'adaptation-prompt', 'context-menu', 'inline-diff', 'mascot-codex', 'omni', 'omni-pane', 'periodic', 'periodic-2d', 'suggester', 'thought', 'wallpaper']
+const chunks = ['adaptation', 'adaptation-focus', 'adaptation-performance', 'adaptation-context', 'adaptation-prompt', 'context-menu', 'inline-diff', 'mascot-codex', 'mascot-stage', 'omni', 'omni-pane', 'periodic', 'periodic-2d', 'suggester', 'thought', 'wallpaper']
 const text = bytes => bytes.toString('utf8').replace(/\0.*$/s, '')
 
 /** Reject truncated/nested/source-only packages before the native installer sees them. */
@@ -65,7 +65,7 @@ export function inspectPrismArchive(archive, version) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const source = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
-  const archive = resolve(process.argv[2] ?? `dsh-obsidian-prism-${source.version}.tgz`)
+  const archive = resolve(process.argv[2] ?? `${source.name}-${source.version}.tgz`)
   const result = inspectPrismArchive(await readFile(archive), source.version)
   console.log(`Verified archive ${result.manifest.name}@${result.manifest.version}: ${result.files.size} files, host/client entries, ${chunks.length} deferred chunks, locales and notices.`)
 }

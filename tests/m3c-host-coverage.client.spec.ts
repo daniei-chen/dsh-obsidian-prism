@@ -280,7 +280,7 @@ describe('Host coverage closure: path-guard, suggester, wallpaper', () => {
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(bigBuf)
     fs.writeFileSync(bigPng, bigBuf)
     wp.setConfig({ mediaPath: bigPng })
-    expect(wp.getMediaBlob()).toMatchObject({ ok: false })
+    expect(await wp.getMediaBlob()).toMatchObject({ ok: false })
 
     // Stream cleanup both mid-stream (206) and post-end (200)
     const r206 = mockRes()
@@ -335,7 +335,7 @@ describe('Host coverage closure: ThoughtProxy, InlineDiff, OmniServer', () => {
     const mtStr = new MachineTranslateClient({
       fetchImpl: async () => rejectRaw('str-mt'),
     })
-    expect(await mtStr.diagnose()).toMatchObject({ ok: false, error: 'str-mt' })
+    expect(await mtStr.diagnose()).toMatchObject({ ok: false, error: expect.stringContaining('Machine translate failed') })
 
     const d = makeTmp('prism-tp2-')
     const origDsh = process.env.DSH_HOME

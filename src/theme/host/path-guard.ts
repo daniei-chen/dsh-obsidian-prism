@@ -101,7 +101,7 @@ const SENSITIVE_SSH_KEYS = new Set([
 
 const SENSITIVE_SYS_PREFIX_RE = new RegExp(
   '^(?:\\/(?:proc|sys|dev|etc|boot|root|sbin|usr\\/sbin|var\\/run|run|private\\/etc|private\\/var\\/db|system\\/library)(?:\\/|$)'
-  + '|(?:[a-z]:)?\\/(?:windows|program files(?: \\(x86\\))?|programdata|system volume information|\\$recycle\\.bin|etc|proc|sys|dev|boot|root)'
+  + '|(?:[a-z]:)?\\/(?:windows|programdata|system volume information|\\$recycle\\.bin|etc|proc|sys|dev|boot|root)'
   + '(?:\\/|$))',
 )
 
@@ -109,6 +109,7 @@ const SENSITIVE_SUBPATH_RE = new RegExp(
   '(?:^|\\/)(?:\\.config\\/(?:gcloud|gh|op|aws|antigravity|code)|appdata\\/(?:roaming|local)'
   + '|library\\/(?:application support|keychains))(?:\\/|$)',
 )
+const PROGRAM_FILES_PREFIX_RE = /^(?:[a-z]:)?\/program files(?: \(x86\))?(?:\/|$)/
 
 const SENSITIVE_SYS_SUFFIXES = [
   '/etc/shadow',
@@ -200,7 +201,7 @@ export function hasBlockedUncOrDevicePath(rawInput: string): boolean {
  */
 export function isSensitivePath(
   filePath: string,
-  options?: { extraBlockedDirs?: readonly string[]; allowGitRootSegment?: boolean },
+  options?: { extraBlockedDirs?: readonly string[]; allowGitRootSegment?: boolean; allowProgramFiles?: boolean },
 ): boolean {
   if (filePath === '') return true
   let normalized = filePath.replaceAll('\\', '/')
@@ -227,6 +228,7 @@ export function isSensitivePath(
   if (
     SENSITIVE_SYS_PREFIX_RE.test(lower)
     || SENSITIVE_SYS_PREFIX_RE.test(cleanLower)
+    || (!options?.allowProgramFiles && (PROGRAM_FILES_PREFIX_RE.test(lower) || PROGRAM_FILES_PREFIX_RE.test(cleanLower)))
     || SENSITIVE_SUBPATH_RE.test(lower)
     || SENSITIVE_SUBPATH_RE.test(cleanLower)
   ) {

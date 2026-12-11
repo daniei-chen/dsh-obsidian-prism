@@ -4,6 +4,9 @@ An independent Obsidian Prism plugin for an existing DeepSeek Harness.
 Original theme: Obsidian Prism, Copyright (C) 2026 RMvdesi.
 Source: https://github.com/RMvdesi/obsidian-prism
 Original notices are preserved verbatim in NOTICE.upstream.
+The beta.10 effort settings dictionary is retained as a private module. Its
+native settings adapter provides keyboard and stationary-press access, copying
+current diagnostics and restoring slider focus.
 
 2026-12-08 beta.10 source follow-up (6a8919dd41ee5db907692d79cbf7094f18787456):
 - Ported middle-button hold/cruise, scoped native context-shield admission,
@@ -63,6 +66,13 @@ resources/bin/language_server.exe's embedded main.js. This is separate from
 the GPL Obsidian Prism source above; its provenance is recorded in
 docs/seasonal-source.md. The native Harness adapter is maintained here.
 
+Beta.10 seasonal snow shed, added 2026-12-11:
+The snow coverage sampler and mist/dust/flake particle engine in
+src/theme/client/runtime/upstream-snow-shed.cjs are adapted from
+Obsidian Prism 1.0.9-beta.10 src/runtime/holiday-snow-enhancer.js, commit
+6a8919dd41ee5db907692d79cbf7094f18787456. The adapter samples the plugin-owned
+seasonal canvas and owns its transient canvas and animation frame.
+
 Preserved initial adaptation notice (source paths refer to the theme modules
 now located under src/theme):
 
@@ -95,6 +105,11 @@ adapter and canvas snapshot/lifetime integration are Harness modifications.
 The Canvas 2D horizon rasterizer and color sampling in ripple-engine.ts are
 adapted from the same source. Frame-buffer ownership and terminal disposal
 are Harness modifications; source-generated frame digests record provenance.
+
+The OffscreenCanvas renderer in src/theme/client/runtime/upstream-ripple-worker.cjs
+is adapted from src/runtime/ripple-worker.js at upstream commit
+6a8919dd41ee5db907692d79cbf7094f18787456 (GPL-3.0-only). Harness gives each
+enabled plugin instance its own worker and probe lifetime.
 
 The nine modules in src/theme/client/runtime/periodic-upstream/ retain the
 periodic-picker, model-catalog, keyboard-3d-gl, OLED, audio, bento and shared
@@ -162,6 +177,8 @@ Preserved from upstream Obsidian Prism `NOTICE`:
     Copyright (c) 2026 0DNANCY — MIT License
   - ATtacK030130/antigrative-dashboard v0.9.1 (https://github.com/ATtacK030130/antigrative-dashboard)
     Copyright (c) 2026 AG Pulse contributors — MIT License
+    Task-usage and delegated-usage behavior adapted for native Session projections;
+    upstream data collection, RPC, provider identities and persistence remain distinct.
   - LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider (https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider)
     Copyright (c) 2026 月上寒 / LLYSH-HANNARI — MIT License
   - yiheng8023/antigravity-chinese v3.3.63 (https://github.com/yiheng8023/antigravity-chinese)
@@ -232,3 +249,42 @@ Original artwork/optical algorithms and all applicable upstream notices remain.
   delegation, image generation and the separate sandbox policy remain partial.
 These native adapters do not replace the Antigravity customization runtime or
 claim operating-system sandboxing. Original GPL attribution remains applicable.
+
+2026-12-09 post-v0.0.12 wallpaper follow-up (Obsidian Prism beta.10):
+Source pin: 6a8919dd41ee5db907692d79cbf7094f18787456, RMvdesi/obsidian-prism.
+- Retain vendor/wallpaper/hud-i18n.js, hud-styles.js and wallpaper-hud.js as
+  private CommonJS modules, including original SVGs, CSS and nine locale packs.
+  Explicit capability inputs omit unavailable controls; native revision-fenced
+  persistence, preview rollback, keyboard peek and disposal are adapter changes.
+- Adapt dock-wp-gallery/filter behavior to native React settings, validated local
+  recents/favorites, remove/undo and four-slot/eight-second thumbnail scheduling.
+- Adapt the upstream 360ms theme reveal to the native preference owner and pause
+  media during capture; preserve native browser holes and decoder identity.
+All retained GPL notices remain. Published release tags and assets are unchanged.
+
+2026-12-10 post-v0.0.12 Steam Workshop media adaptation (Obsidian Prism beta.10):
+- Adapt vendor/wallpaper/steam-connector.mjs, steam-selection.mjs and the folder
+  authorization/scan actions into the native settings gallery and Host.
+- Retain the libraryfolders.vdf parser from src/daemon/wallpaper-we-vdf.mjs.
+  The native adapter lists local video and static covers, constrains preview
+  paths to the authorized item and uses the existing media renderer.
+Source pin: 6a8919dd41ee5db907692d79cbf7094f18787456, RMvdesi/obsidian-prism.
+
+
+2026-12-11 post-v0.0.12 runtime optical presets (Obsidian Prism beta.10):
+- Project vendor/wallpaper/optics-color.js OPTICAL_PRESETS and the
+  wallpaper-runtime.js apply-preset behavior into
+  src/theme/shared/wallpaper-optical-presets.ts and the native settings action.
+- Preserve the separate media-recipe-store profiles; the native action writes
+  the original opacity/blur/dimming/zonal-metadata tuple through the Harness settings owner. The zonal metadata remains dormant in the pinned vars-applier.
+Source pin: 6a8919dd41ee5db907692d79cbf7094f18787456.
+
+2026-12-11 post-v0.0.12 wallpaper config import and read hardening (Obsidian Prism beta.10):
+- Adapt vendor/wallpaper/recipe-store.mjs V1/V2 stored config projection,
+  guarded one-time light-to-dark source migration and active artwork alias lookup
+  into src/theme/host/wallpaper-config-file.ts and wallpaper-service.ts.
+- Retain the upstream UTF-8 BOM and bounded single-descriptor read behavior;
+  native reads reject linked paths, hardlinks, unstable/incomplete reads and
+  files above the native 1 MiB schema limit. Steam scene identifiers stay
+  disabled unless a validated native local media path exists.
+Source pin: 6a8919dd41ee5db907692d79cbf7094f18787456.

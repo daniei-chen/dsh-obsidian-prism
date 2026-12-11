@@ -1,0 +1,137 @@
+/** Installed upstream effort settings, launched in the isolated native browser profile. */
+import assert from 'node:assert/strict'
+import { writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { chromium } from 'playwright'
+
+const url = new URL(process.env.PRISM_PROBE_URL)
+assert.equal(url.origin, 'http://127.0.0.1:5193')
+const output = process.env.PRISM_PROBE_OUTPUT
+const browser = await chromium.launch({ headless: true })
+const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } })
+await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: url.origin })
+await context.route('**/api/session/prompt', route => route.abort())
+const page = await context.newPage()
+await page.addInitScript(() => {
+  window.__effortKeyTrace = []
+  for (const [target, phase] of [[window, 'window'], [document, 'document']]) {
+    target.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return
+      const state = { phase, prevented: event.defaultPrevented,
+        target: event.target?.getAttribute?.('data-ces-setting'),
+        popup: Boolean(document.querySelector('[data-ces-settings]')),
+        menu: Boolean(document.querySelector('[data-model-selector-panel]')) }
+      window.__effortKeyTrace.push(state)
+    }, true)
+  }
+})
+page.setDefaultTimeout(15000)
+const checks = [], errors = [], evidence = {}
+let original
+page.on('pageerror', error => errors.push(error.message))
+
+async function settings() {
+  const dialog = page.getByRole('dialog', { name: '设置', exact: true })
+  if (!await dialog.isVisible()) {
+    const account = page.getByRole('button', { name: '账号菜单', exact: true })
+    if (!await account.isVisible()) await page.locator('[data-sidebar-opener]').click()
+    await account.click()
+    await page.getByRole('menuitem', { name: '设置', exact: true }).click()
+  }
+  await dialog.getByRole('button', { name: 'Prism 主题', exact: true }).click()
+  await dialog.locator('[data-prism-tab="config"]').click()
+  return dialog
+}
+
+async function importSettings(value) {
+  const dialog = await settings()
+  await dialog.locator('textarea').fill(JSON.stringify({ settings: value }))
+  await dialog.locator('[data-prism-import]').click()
+  await page.waitForFunction(() => /配置已安全校验并导入|safely validated and imported|güvenli.*içe aktarıldı/i
+    .test(document.querySelector('[data-prism-config-status]')?.textContent ?? ''))
+  await dialog.getByRole('button', { name: '关闭', exact: true }).first().click()
+}
+
+async function openSlider() {
+  await page.getByRole('button', { name: /选择模型/ }).first().click()
+  const track = page.locator('.ces-track')
+  await track.waitFor({ state: 'visible' })
+  return track
+}
+
+try {
+  await page.goto(url.href, { waitUntil: 'domcontentloaded' })
+  const dialog = await settings()
+  await dialog.locator('[data-prism-export]').click()
+  original = JSON.parse(await dialog.locator('textarea').inputValue()).settings
+  await importSettings({ ...original, enabled: true, language: 'zh-CN', effortSliderModule: 'on',
+    effortSliderMaterial: 'crystal', strictInputFocus: 'off', autoUpdate: 'off' })
+  await page.locator('[data-sidebar-new-session]').first().click()
+  const track = await openSlider()
+  await track.focus()
+  await page.keyboard.press('Shift+F10')
+  const popup = page.locator('[data-ces-settings]')
+  await popup.waitFor({ state: 'visible' })
+  assert.equal(await popup.getByText('动画效果', { exact: true }).count(), 1)
+  const quick = popup.locator('[data-ces-setting="quick"]')
+  assert.equal(await quick.getAttribute('title'), '无过渡 · 直接跳档')
+  await quick.click()
+  assert.equal(await quick.getAttribute('aria-pressed'), 'true')
+  assert.equal(await quick.evaluate(button => document.activeElement === button), true)
+  await popup.locator('[data-ces-setting="copy"]').click()
+  await popup.getByText('已复制', { exact: true }).waitFor()
+  const diagnostic = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()))
+  assert.equal(diagnostic.settings.motion, 'quick')
+  assert.equal(diagnostic.state.mountedPrism, true)
+  evidence.beforeEscape = await page.evaluate(() => ({ popup: Boolean(document.querySelector('[data-ces-settings]')),
+    menu: Boolean(document.querySelector('[data-model-selector-panel]')),
+    focus: document.activeElement?.outerHTML.slice(0, 350) }))
+  await page.keyboard.press('Escape')
+  await popup.waitFor({ state: 'detached' })
+  assert.equal(await page.locator('.ces-track').evaluate(track => document.activeElement === track), true)
+  assert.equal(await page.locator('[data-model-selector-panel]').isVisible(), true)
+  evidence.keyboard = { hint: '无过渡 · 直接跳档', focusedChoice: true, copiedMotion: diagnostic.settings.motion,
+    escapeReturnsToSlider: true, modelMenuRetained: true }
+  checks.push('trusted keyboard input opens the localized settings, preserves edited focus, copies actual diagnostics and closes back to the native model slider')
+
+  const currentTrack = page.locator('.ces-track')
+  const box = await currentTrack.boundingBox()
+  const index = Number(await currentTrack.getAttribute('aria-valuenow'))
+  const max = Math.max(1, Number(await currentTrack.getAttribute('aria-valuemax')))
+  await page.mouse.move(box.x + 14 + (box.width - 28) * index / max, box.y + box.height / 2)
+  await page.mouse.down()
+  try { await popup.waitFor({ state: 'visible' }) } finally { await page.mouse.up() }
+  await popup.locator('[data-ces-setting="reset"]').click()
+  assert.equal(await popup.locator('[data-ces-setting="fast"]').getAttribute('aria-pressed'), 'true')
+  await popup.locator('[data-ces-setting="close"]').click()
+  await page.keyboard.press('Escape')
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  const narrowTrack = await openSlider()
+  await narrowTrack.click({ button: 'right' })
+  await popup.waitFor({ state: 'visible' })
+  const bounds = await popup.boundingBox()
+  assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= 391)
+  assert.equal(await popup.locator('[data-ces-setting="fast"]').getAttribute('aria-pressed'), 'true')
+  await page.screenshot({ path: join(output, 'effort-settings-390.png') })
+  evidence.longPress = { opened: true, resetSurvivesReload: true, narrowWidth: 390, bounds }
+  checks.push('a stationary native pointer press opens settings; reset survives reload and all controls fit the 390px model menu')
+  await popup.locator('[data-ces-setting="close"]').click()
+  await page.keyboard.press('Escape')
+  assert.deepEqual(errors, [])
+} catch (error) {
+  errors.push(error.message)
+  evidence.failureKeyTrace = await page.evaluate(() => window.__effortKeyTrace).catch(() => [])
+  await page.screenshot({ path: join(output, 'failure.png') }).catch(() => {})
+  throw error
+} finally {
+  if (original) {
+    await page.setViewportSize({ width: 1440, height: 1000 })
+    await page.keyboard.press('Escape').catch(() => {})
+    await importSettings(original).catch(error => errors.push(`Restore failed: ${error.message}`))
+  }
+  await browser.close()
+  await writeFile(join(output, 'effort-settings.json'), JSON.stringify({ checks, errors, evidence }, null, 2))
+}
+assert.deepEqual(errors, [])
+console.log(JSON.stringify({ checks, errors, evidence }, null, 2))

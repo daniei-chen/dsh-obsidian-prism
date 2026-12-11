@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WallpaperController } from '../src/theme/client/runtime/wallpaper-controller.ts'
+import { WALLPAPER_COMPARE_TOGGLE } from '../src/theme/client/runtime/wallpaper-comparison.ts'
 
 describe('WallpaperController', () => {
   it('mounts within the real native conversation layer and changes presentation without recreating the decoder', async () => {
@@ -26,6 +27,99 @@ describe('WallpaperController', () => {
     ctrl.destroy()
     expect(document.documentElement.style.getPropertyValue('--ag-prism-wp-conv-scrim')).toBe('')
   })
+
+  it('retries a failed video load once and cancels old deadlines after switching to a new source', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+      vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+      vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+      const load = vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {})
+      ctrl = new WallpaperController({ enabled: true, mediaPath: '/media/first.webm', pauseOnBlur: false })
+      const root = document.querySelector('#ag-prism-wallpaper-root')!
+      const first = root.querySelector('video')!
+      first.dispatchEvent(new Event('error'))
+      first.dispatchEvent(new Event('error'))
+      await vi.advanceTimersByTimeAsync(239)
+      expect(load).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(1)
+      expect(load.mock.instances).toEqual([first])
+      expect(root.querySelector('video')).toBe(first)
+      first.dispatchEvent(new Event('error'))
+      expect(root.getAttribute('data-prism-wallpaper-media-fallback')).toBe('video-stream-blocked')
+      expect(root.querySelector('video')).toBeNull()
+      expect(root.querySelector('canvas[data-prism-wallpaper-builtin]')).not.toBeNull()
+      ctrl.configure({ mediaPath: '/media/second.webm' })
+      const second = root.querySelector('video')!
+      expect(root.hasAttribute('data-prism-wallpaper-media-fallback')).toBe(false)
+      second.dispatchEvent(new Event('error'))
+      ctrl.configure({ mediaPath: '/media/third.webm' })
+      await vi.advanceTimersByTimeAsync(240)
+      expect(load.mock.instances.filter(video => video === second)).toHaveLength(1) // Decoder disposal.
+      expect(root.querySelector('video')?.getAttribute('src')).toContain('third.webm')
+    } finally { vi.useRealTimers() }
+  })
+
+  it('finishes a media reveal at decode or its own deadline and clears it on disable', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+      vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+      vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+      vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {})
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(null, { status: 404 }))
+      ctrl = new WallpaperController({ enabled: true, mediaPath: '/media/first.webm', pauseOnBlur: false })
+      const pending = () => document.querySelector('.ag-prism-wp-stage[data-prism-wallpaper-loading]')
+      const first = pending()!.querySelector('video')!
+      await vi.advanceTimersByTimeAsync(379)
+      expect(pending()).not.toBeNull()
+      await vi.advanceTimersByTimeAsync(1)
+      expect(pending()).toBeNull()
+
+      ctrl.configure({ mediaPath: '/media/first.png' })
+      await vi.advanceTimersByTimeAsync(0)
+      const image = pending()!.querySelector('img')!
+      first.dispatchEvent(new Event('loadeddata'))
+      await vi.advanceTimersByTimeAsync(319)
+      expect(pending()?.querySelector('img')).toBe(image)
+      image.dispatchEvent(new Event('load'))
+      expect(pending()).toBeNull()
+
+      ctrl.configure({ mediaPath: '/media/second.png' })
+      await vi.advanceTimersByTimeAsync(0)
+      const stage = pending()!
+      expect(stage).not.toBeNull()
+      ctrl.configure({ enabled: false })
+      expect(stage.hasAttribute('data-prism-wallpaper-loading')).toBe(false)
+      await vi.advanceTimersByTimeAsync(380)
+      expect(document.querySelector('#ag-prism-wallpaper-root')).toBeNull()
+    } finally { vi.useRealTimers() }
+  })
+
+  it('asks the Host for the failed image once and revokes the recovered Blob when disabled', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    const makeUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:recovered-wallpaper')
+    const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      if (String(input).includes('/prism-api/wallpaper/media?')) return new Response(null, { status: 503 })
+      expect(JSON.parse(String(init?.body))).toEqual({
+        action: 'get-media-blob', params: { mediaPath: '/media/recovery.png' },
+      })
+      return new Response(JSON.stringify({ ok: true, mediaType: 'image', mimeType: 'image/png', base64: 'iVBORw0KGgo=' }))
+    })
+    ctrl = new WallpaperController({ enabled: true, mediaPath: '/media/recovery.png' })
+    await vi.waitFor(() => expect(document.querySelector('#ag-prism-wallpaper-root img')).not.toBeNull())
+    const image = document.querySelector<HTMLImageElement>('#ag-prism-wallpaper-root img')!
+    image.dispatchEvent(new Event('error'))
+    await vi.waitFor(() => expect(image.src).toBe('blob:recovered-wallpaper'))
+    expect(image.getAttribute('data-render-mode')).toBe('blob-fallback')
+    expect(makeUrl).toHaveBeenCalledTimes(1)
+    image.dispatchEvent(new Event('error'))
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    ctrl.configure({ enabled: false })
+    expect(revoke).toHaveBeenCalledWith('blob:recovered-wallpaper')
+  })
+
   let ctrl: WallpaperController | null = null
 
   beforeEach(() => {
@@ -58,6 +152,77 @@ describe('WallpaperController', () => {
     expect(document.documentElement.hasAttribute('data-ag-cs-wallpaper')).toBe(false)
   })
 
+  it('releases a held custom peek shortcut on reconfiguration and preserves editor input', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(null, { status: 404 }))
+    ctrl = new WallpaperController({ enabled: true, mediaPath: '/media/wallpaper.png', peekHotkey: 'Ctrl+Shift+Q' })
+    await vi.waitFor(() => expect(document.querySelector('#ag-prism-wallpaper-root img')).not.toBeNull())
+    const held = () => document.documentElement.hasAttribute('data-prism-wallpaper-peek')
+    const press = (target: EventTarget, key: string, init: KeyboardEventInit = {}) => target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }))
+    press(document, 'q', { ctrlKey: true, shiftKey: true })
+    expect(held()).toBe(true)
+    ctrl.configure({ peekHotkey: 'Alt+Shift+P' })
+    expect(held()).toBe(false)
+    press(document, 'q', { ctrlKey: true, shiftKey: true })
+    expect(held()).toBe(false)
+    const editor = document.createElement('div')
+    editor.setAttribute('role', 'textbox')
+    const inside = editor.appendChild(document.createElement('span'))
+    document.body.append(editor)
+    expect(press(inside, 'p', { altKey: true, shiftKey: true })).toBe(true)
+    expect(held()).toBe(false)
+    press(document, 'p', { altKey: true, shiftKey: true })
+    expect(held()).toBe(true)
+    window.dispatchEvent(new Event('blur'))
+    expect(held()).toBe(false)
+  })
+
+  it('clears still-image comparison on browser ownership and invalidates the old image before a replacement finishes', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(null, { status: 404 }))
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    ctrl = new WallpaperController({ enabled: true, mediaPath: '/media/first.png' })
+    const root = document.getElementById('ag-prism-wallpaper-root')!
+    await vi.waitFor(() => expect(root.querySelector('img')).not.toBeNull())
+    const first = root.querySelector('img')!
+    Object.defineProperty(first, 'naturalWidth', { value: 960 })
+    first.dispatchEvent(new Event('load'))
+    const toggle = () => window.dispatchEvent(new CustomEvent(WALLPAPER_COMPARE_TOGGLE, { detail: 'Compare original' }))
+    const curtain = () => document.getElementById('ag-prism-wp-split-curtain')
+    toggle()
+    expect(curtain()).not.toBeNull()
+    expect(root.querySelector<HTMLImageElement>('.ag-prism-wp-raw-mirror')?.src).toBe(first.src)
+
+    const browser = document.createElement('div')
+    browser.setAttribute('data-has-browser-hole', 'true')
+    document.body.append(browser)
+    await vi.waitFor(() => expect(curtain()).toBeNull())
+    expect(root.hasAttribute('data-prism-wallpaper-compare-ready')).toBe(false)
+    toggle()
+    expect(curtain()).toBeNull()
+    browser.remove()
+    await vi.waitFor(() => expect(root.hasAttribute('data-prism-wallpaper-compare-ready')).toBe(true))
+    expect(curtain()).toBeNull()
+    toggle()
+
+    let resolveReplacement!: (response: Response) => void
+    fetchMock.mockImplementationOnce(() => new Promise(resolve => { resolveReplacement = resolve }))
+    ctrl.configure({ mediaPath: '/media/next.png' })
+    expect(curtain()).toBeNull()
+    expect(root.querySelector('img')).toBe(first)
+    ctrl.configure({ opacity: 0.6 })
+    toggle()
+    expect(curtain()).toBeNull()
+    resolveReplacement(new Response(null, { status: 404 }))
+    await vi.waitFor(() => expect(first.isConnected).toBe(false))
+    const next = root.querySelector('img')!
+    Object.defineProperty(next, 'naturalWidth', { value: 960 })
+    next.dispatchEvent(new Event('load'))
+    toggle()
+    expect(root.querySelector<HTMLImageElement>('.ag-prism-wp-raw-mirror')?.src).toBe(next.src)
+    ctrl.destroy()
+    expect(curtain()).toBeNull()
+    expect(document.documentElement.hasAttribute('data-ag-prism-wp-split')).toBe(false)
+  })
+
   it('uses <=8 MiB Blob fallback for images, stamps data-ag-cs-wallpaper="true", and cleans up on destroy', async () => {
     if (!URL.createObjectURL) {
       Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: () => 'blob:wp-img' })
@@ -85,6 +250,12 @@ describe('WallpaperController', () => {
       const img = document.querySelector<HTMLImageElement>('#ag-prism-wallpaper-root img')
       expect(img?.src).toBe('blob:wp-img')
     })
+
+    const root = document.getElementById('ag-prism-wallpaper-root')!
+    const stage = root.querySelector(':scope > .ag-prism-wp-stage')
+    expect(stage).not.toBeNull()
+    expect(stage?.querySelector(':scope > img.ag-prism-wp-media.ag-prism-wallpaper-media')).not.toBeNull()
+    expect(root.querySelector(':scope > .ag-prism-wp-dim.ag-prism-wallpaper-scrim')).not.toBeNull()
 
     expect(document.documentElement.getAttribute('data-ag-cs-wallpaper')).toBe('true')
 
@@ -122,7 +293,9 @@ describe('WallpaperController', () => {
 
     vi.spyOn(document, 'hasFocus').mockReturnValue(true)
     window.dispatchEvent(new Event('focus'))
-    expect(root?.hasAttribute('data-paused')).toBe(false)
+    expect(root?.hasAttribute('data-paused')).toBe(true)
+    hole.remove()
+    await vi.waitFor(() => expect(root?.hasAttribute('data-paused')).toBe(false))
 
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response('', {
       status: 200,

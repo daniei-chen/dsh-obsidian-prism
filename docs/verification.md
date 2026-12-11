@@ -1,5 +1,96 @@
 # Verification record
 
+## v0.0.13 release validation — December 11, 2026
+
+The release source passed 1,440 tests in 144 files with the pinned beta.10 fixture required.
+Native Add Plugin and cold restart passed on Harness 0.2.2-rc.5. All 30 installed files matched the archive, and the profile configuration stayed intact.
+Seventeen of the 18 JavaScript files match the candidate used for the 80 Windows behavior checks below. The main client differs only in its embedded version.
+
+[Release archive and SHA-256 evidence](upstream-evidence/release-v0.0.13.json) · [Release notes](releases/v0.0.13.md)
+
+正式发布包通过原生添加和冷启动，30 个安装文件与归档一致。此前 80 项行为验收所用的候选包与正式包的 18 个 JavaScript 文件逐一比对，只有主客户端的版本号发生变化。
+
+## Beta.10 post-release source candidate — December 11, 2026
+
+The current source passes **1,440 tests in 144 files**, type checking, build,
+package registration and the pinned beta.10 fixture contract. The current local
+candidate passes **80 installed Windows checks** across wallpaper **34/34**,
+mascot **8/8**, the local queue fixture **6/6**, browser/sidebar **6/6**,
+host boundaries **12/12**, telemetry preferences **8/8**, ripple workers **4/4**
+and effort settings **2/2**, all with zero runner errors. Each runner compares all
+18 installed JavaScript files byte for byte with the build. The queue sends two
+tool-free synthetic prompts only to localhost:5192; its 1,600-token fixture
+response triggers the installed short-burst quarantine from real Harness event
+timing. The other runners block model submissions. Wallpaper acceptance imports
+a BOM-prefixed V2 configuration, performs the guarded one-time light-to-dark
+migration, restores an initially inactive local-ID recipe, exercises beta.10
+optics/media and verifies seasonal snow idle plus pointer/keyboard wake and
+coverage-driven shed pixels at 390px. The native mascot run observes real
+new-session dive-out/pop-in on the same actors and canvases. Browser/sidebar and
+boundary runs preserve native Harness resource ownership in isolated profiles.
+
+Pulse task usage maps only the settled native Session projection and available
+subagent catalog. Unit/UI tests cover nested-session deduplication and partial
+coverage; an installed native subagent tree and per-attempt reconciliation are
+not claimed.
+
+The current local archive is
+`.artifacts/post-release-candidate-20261211-snow-shed-keyboard/`.
+It contains **30 files**, is **2,316,846 bytes**, and has SHA-256
+`8f3fe17af20f632d2585b02604f8e235975512f6ad1eec0e56be7c8fd681fe16`.
+The native Add Plugin flow and cold restart each pass two checks with zero
+errors; all 30 installed files match the archive and the synthetic profile
+configuration is unchanged. This is a post-release source candidate using the
+existing v0.0.12 package version; it is not a replacement for published assets.
+Published v0.0.11 and v0.0.12 remain unchanged.
+
+The full upstream 24-file optics pipeline, remaining nested recipe/preset data
+contracts, external Wallpaper Engine/WGC live-scene capture and transport,
+foreign host compositor behavior and hardware frame rate remain outside the
+claims. Pulse MAD baselines are bounded by the loaded native event window;
+duplicate-scope and per-attempt usage reconciliation remain unavailable. The
+pinned beta.10 renderer/service/Dock select the dark wallpaper slot under both
+theme polarities; automatic theme-slot switching is not missing active behavior.
+`completeParity:false` remains in the audit. The wallpaper optics/director and
+legacy recipe-contract channel rows, plus base-runtime DOM observation, remain
+`pending-validation`. A 797-line, eleven-segment snow enhancer review now pins
+every upstream source line to retained logic, an owned native lifecycle or a
+host-specific exclusion. Installed snow evidence includes coverage-driven shed
+pixels and keyboard wake. General DOM-bus busy/scroll pacing and foreign host
+canvas/RAF interception remain separate work.
+
+[Current wallpaper evidence](upstream-evidence/native-wallpaper.json) ·
+[Current pet evidence](upstream-evidence/native-mascot.json) ·
+[Current queue evidence](upstream-evidence/native-mascot-queue.json) ·
+[Current browser and boundary evidence](upstream-evidence/native-layout-current.json) ·
+[Snow source review](upstream-evidence/snow-enhancer-source-review.json)
+
+### 中文说明
+
+当前源码通过 **144 个测试文件、1,440 项自动测试**，类型检查、构建、客户端
+注册和固定 beta.10 fixture 校验全部通过。当前本地候选通过 **80 项**隔离
+Windows 安装态检查：壁纸 34、宠物 8、队列 6、浏览器/侧栏 6、边界 12、遥测偏好 8、
+Worker 4、强度设置 2；全部 runner errors 为零。每套 runner 启动前都将 18 个
+JavaScript 文件逐字节与构建比对。队列只向 localhost:5192 发送两条无工具合成提示，
+1,600 token 本地夹具由真实 Harness 事件计时触发 short-burst 隔离；其余 runner
+阻止模型提交。壁纸真实导入带 BOM 的 V2 配置、执行一次性浅槽迁入 dark，并从原生
+图库恢复启动时未选中的 local-ID 配方；同时覆盖 beta.10 光学/媒体、Mica/WebGL/景深、
+浅色暂停、Workshop、策展、季节雪景闲置及指针/键盘唤醒，以及 390px 真实雪量采样喷散。
+宠物检查真实新会话在同一演员和画布上的 dive-out/pop-in。浏览器/侧栏和边界继续由
+Harness 原生资源所有者管理。
+
+这份源码已生成新的本地候选归档，属于发布后的源码维护包，不替换已发布的
+v0.0.12。归档包含 30 个文件，大小 **2,316,846 字节**，SHA-256 为
+`8f3fe17af20f632d2585b02604f8e235975512f6ad1eec0e56be7c8fd681fe16`；原生「添加插件」
+与冷启动各通过两项，30 个安装文件全部与归档相同，合成 profile 配置未变。
+完整 24 文件光学管线、剩余嵌套配方/预设数据契约、Wallpaper Engine/WGC 实时场景
+采集传输、外部宿主合成器和硬件帧率仍不作完成声明；壁纸光学/director 与旧配方契约
+通道、基础运行时 DOM 观察继续标为 `pending-validation`。雪效源文件已有 797 行/11 段
+连续审查和原生喷散/键盘唤醒证据；外部画布/RAF 接管及通用 DOM-bus 忙碌/滚动节流仍待处理。
+审计的 `completeParity:false` 保持不变。
+
+添加插件与冷启动的原始记录保存在本地测试产物目录。
+
 ## v0.0.11 release validation — December 8, 2026
 
 The **0.0.11** release source passes `pnpm run check`: **1,057 tests in 114

@@ -9,6 +9,7 @@ export interface NativeThemeTransitionOptions {
   win: Window
   read: () => { preference: string; active: { colorScheme: 'light' | 'dark' } }
   write: (preference: NativeThemePreference) => void
+  onCommit?: (target: NativeThemePreference, previous: NativeThemePreference) => void
   animate: () => boolean
 }
 
@@ -39,15 +40,21 @@ export class NativeThemeTransition {
     this.cancel()
     if (this.options.read().preference === target) return
     const { doc, win, read, write, animate } = this.options
-    if (doc.hidden || !animate() || typeof doc.startViewTransition !== 'function') { write(target); return }
+    const commitPreference = () => {
+      const current = read().preference
+      const previous = current === 'light' || current === 'dark' ? current : 'system'
+      write(target)
+      this.options.onCommit?.(target, previous)
+    }
+    if (doc.hidden || !animate() || typeof doc.startViewTransition !== 'function') { commitPreference(); return }
     const resolved = target === 'system' ? (win.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : target
-    if (read().active.colorScheme === resolved) { write(target); return }
+    if (read().active.colorScheme === resolved) { commitPreference(); return }
     const generation = ++this.generation
     let committed = false
     const change: ThemeChange = { target, commit: () => {
       if (committed || generation !== this.generation) return
       committed = true
-      write(target)
+      commitPreference()
     } }
     this.active = change
     const root = doc.documentElement

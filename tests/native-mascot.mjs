@@ -1,0 +1,406 @@
+/** Installed Bond/Codex/winter acceptance. Owns only the isolated native Host on 5195. */
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { mkdir, readFile, readdir, realpath, writeFile } from 'node:fs/promises'
+import { isAbsolute, join, relative, resolve } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+import { chromium } from 'playwright'
+import bondCore from '../src/theme/client/runtime/upstream-mascot-bond-core.cjs'
+
+const boundary = await realpath(resolve('.artifacts'))
+function confined(value) {
+  const target = resolve(value), suffix = relative(boundary, target)
+  assert.ok(suffix && !isAbsolute(suffix) && !suffix.startsWith('..'), 'Use a stopped synthetic profile/output under .artifacts')
+  return target
+}
+assert.ok(process.env.PRISM_MASCOT_TEST_HOME, 'Set an isolated synthetic home; never use the daily application')
+const home = await realpath(confined(process.env.PRISM_MASCOT_TEST_HOME)); confined(home)
+const output = confined(process.env.PRISM_MASCOT_OUTPUT ?? '.artifacts/native-mascot')
+await mkdir(output, { recursive: true })
+const manifest = JSON.parse(await readFile('package.json', 'utf8'))
+const installed = join(home, 'profiles/web/node_modules', manifest.name)
+const builtFiles = (await readdir('lib')).filter(file => file.endsWith('.js')).sort()
+for (const file of builtFiles) assert.deepEqual(await readFile(join(installed, 'lib', file)), await readFile(join('lib', file)), `Install current build: ${file}`)
+const checks = [], errors = [], stageChunkRequests = [], codexChunkRequests = [], evidence = { installedFiles: builtFiles.length }
+const sanitize = value => String(value).replace(/([?&]token=)[^&\s"'<>]+/g, '$1[redacted]')
+const bondKey = 'ag-prism:mascot-bond-v1'
+let host, browser, page, dialog, original, originalBond, timer, logs = ''
+
+async function startHost() {
+  host = spawn(process.env.PRISM_DESKTOP_EXECUTABLE ?? 'D:/应用/DeepSeek harness/DeepSeek Harness.exe', [
+    '--expose-internals', process.env.PRISM_DESKTOP_CLI ?? 'D:/应用/DeepSeek harness/resources/app/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js',
+    'web', '--no-open', '--port', '5195',
+  ], { env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', DSH_HOME: home }, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+  return await new Promise((resolveHost, reject) => {
+    let boot = ''
+    timer = setTimeout(() => reject(new Error('Native mascot Host startup timed out')), 30_000)
+    const receive = chunk => {
+      logs += chunk.toString(); boot += chunk.toString()
+      const match = boot.match(/http:\/\/127\.0\.0\.1:5195\/[^\s\x1b]+/)
+      if (match) { clearTimeout(timer); resolveHost(match[0]) }
+    }
+    host.stdout.on('data', receive); host.stderr.on('data', receive)
+    host.once('error', reject)
+    host.once('exit', code => reject(new Error(`Native mascot Host exited before ready (${code})`)))
+  })
+}
+
+async function settings(tab = 'workspace') {
+  dialog ??= page.getByRole('dialog', { name: '设置', exact: true })
+  if (!await dialog.isVisible()) {
+    const account = page.getByRole('button', { name: '账号菜单', exact: true })
+    if (!await account.isVisible()) await page.locator('[data-sidebar-opener]').click()
+    await account.click(); await page.getByRole('menuitem', { name: '设置', exact: true }).click()
+  }
+  await dialog.getByRole('button', { name: 'Prism 主题', exact: true }).click()
+  await dialog.locator(`[data-prism-tab="${tab}"]`).click()
+  return dialog
+}
+async function saved(operate) {
+  const [receipt] = await Promise.all([
+    page.waitForResponse(response => new URL(response.url()).pathname === '/api/settings/mutate', { timeout: 30_000 }),
+    operate(),
+  ])
+  assert.equal(receipt.status(), 200)
+}
+async function close() { await dialog.getByRole('button', { name: '关闭', exact: true }).first().click() }
+async function exportSettings() {
+  await settings('config'); await dialog.locator('[data-prism-export]').click()
+  const value = JSON.parse(await dialog.locator('textarea').inputValue())
+  delete value.thought
+  return value
+}
+async function importSettings(value) {
+  await settings('config'); await dialog.locator('textarea').fill(JSON.stringify(value))
+  await saved(() => dialog.locator('[data-prism-import]').click())
+  await page.waitForFunction(() => Boolean(document.querySelector('[data-prism-config-status]')?.textContent?.trim()))
+  const status = await dialog.locator('[data-prism-config-status]').innerText()
+  assert.match(status, /配置已安全校验并导入|safely validated and imported/i, `Configuration import reported: ${status}`)
+}
+async function openStage() {
+  await settings('workspace')
+  await dialog.locator('[data-prism-mascot-stage-open]').click()
+  await dialog.locator('[data-ag-mascot-stage-view]').waitFor({ state: 'visible' })
+  await dialog.locator('[data-ag-stage-codex-load]').scrollIntoViewIfNeeded()
+}
+async function redPixels() {
+  return await page.locator('[data-mascot-stage] [data-mascot-id="clawd"] canvas').evaluate(canvas => {
+    const context = canvas.getContext('2d'), data = context.getImageData(0, 0, canvas.width, canvas.height).data
+    let count = 0
+    for (let index = 0; index < data.length; index += 4) if (data[index] === 255 && data[index + 1] === 59 && data[index + 2] === 79 && data[index + 3]) count++
+    return count
+  })
+}
+
+try {
+  const url = await startHost()
+  browser = await chromium.launch({ headless: true })
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } })
+  await context.route('**/api/session/prompt', route => route.abort())
+  await context.addInitScript(() => {
+    window.__prismCodexInput = []
+    for (const type of ['pointerdown', 'pointerup', 'click']) document.addEventListener(type, event => {
+      const button = event.target.closest?.('[data-ag-stage-codex-load]')
+      if (button) window.__prismCodexInput.push({ type, trusted: event.isTrusted, disabled: button.disabled,
+        busy: button.getAttribute('aria-busy'), connected: button.isConnected, at: performance.now() })
+    }, true)
+  })
+  page = await context.newPage(); page.setDefaultTimeout(15_000)
+  page.on('request', request => {
+    const pathname = new URL(request.url()).pathname
+    if (pathname.endsWith('/client.mascot-codex.js')) codexChunkRequests.push(pathname)
+    if (pathname.endsWith('/client.mascot-stage.js')) stageChunkRequests.push(pathname)
+  })
+  await page.clock.setFixedTime(new Date('2026-12-09T12:00:00-05:00'))
+  page.on('pageerror', error => errors.push(sanitize(error.message)))
+  await page.goto(url, { waitUntil: 'domcontentloaded' }); await page.locator('[data-sidebar-root]').waitFor()
+  original = await exportSettings()
+  originalBond = await page.evaluate(key => localStorage.getItem(key), bondKey)
+  await close()
+  await page.evaluate(key => localStorage.removeItem(key), bondKey)
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.locator('[data-sidebar-root]').waitFor()
+  await importSettings({ ...original, settings: { ...original.settings, enabled: true, language: 'zh-CN', mascot: 'quad-minis',
+    seasonalTouches: true, motionLevel: 'standard', ignoreReducedMotion: false, strictInputFocus: 'off', autoUpdate: 'off' } })
+  await close()
+  const rows = page.locator('[data-sidebar-root]').getByText(/^RC8 原生会话验收/)
+  await rows.first().click()
+  await page.waitForFunction(() => document.querySelectorAll('[data-mascot-stage] [data-mascot-id]').length === 4)
+  await page.evaluate(() => {
+    window.__prismMascotIdentity = { stage: document.querySelector('[data-mascot-stage]'),
+      actors: [...document.querySelectorAll('[data-mascot-stage] [data-mascot-id]')], canvases: [...document.querySelectorAll('[data-mascot-stage] canvas')] }
+    window.__prismMascotIdentity.anchor = window.__prismMascotIdentity.stage.parentElement
+    window.__prismMascotIdentity.conversation = document.querySelector('[data-conversation-session]')
+    window.__prismMascotHopPhases = []
+    window.__prismMascotHopObserver = new MutationObserver(records => {
+      for (const record of records) if (record.type === 'attributes') {
+        const phase = record.target.getAttribute('data-ag-mascot-hop')
+        if (phase && window.__prismMascotHopPhases.at(-1) !== phase) window.__prismMascotHopPhases.push(phase)
+      }
+    })
+    window.__prismMascotHopObserver.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['data-ag-mascot-hop'] })
+  })
+  await rows.nth(1).click()
+  await page.waitForTimeout(800)
+  await page.waitForFunction(() => {
+    const stage = document.querySelector('[data-mascot-stage]')
+    return stage && !stage.hasAttribute('data-ag-mascot-hop') && stage.closest('[data-composer-card]')
+  }, undefined, { timeout: 10_000 })
+  evidence.hopPhases = await page.evaluate(() => {
+    window.__prismMascotHopObserver.disconnect()
+    return window.__prismMascotHopPhases
+  })
+  evidence.navigationAnchor = await page.evaluate(() => {
+    const saved = window.__prismMascotIdentity
+    const stage = document.querySelector('[data-mascot-stage]')
+    return { retainedComposer: saved.anchor === stage?.parentElement,
+      previousComposerConnected: saved.anchor.isConnected,
+      retainedConversationNode: saved.conversation === document.querySelector('[data-conversation-session]') }
+  })
+  assert.equal(await page.evaluate(() => {
+    const saved = window.__prismMascotIdentity
+    return document.querySelector('[data-mascot-stage]') === saved.stage && saved.actors.every(actor => actor.isConnected)
+      && saved.canvases.every(canvas => canvas.isConnected)
+  }), true)
+  checks.push('actual native chat navigation retains the same companion stage, four actors and their canvases; hop timing remains covered by the focused transition suite')
+
+  await page.evaluate(() => {
+    window.__prismMascotNewSessionSource = window.__prismMascotIdentity.stage.closest('[data-composer-card]')
+    window.__prismMascotHopPhases = []
+    window.__prismMascotHopFrames = []
+    window.__prismMascotHopObserver = new MutationObserver(records => {
+      for (const record of records) if (record.type === 'attributes') {
+        const phase = record.target.getAttribute('data-ag-mascot-hop')
+        if (phase && window.__prismMascotHopPhases.at(-1) !== phase) {
+          window.__prismMascotHopPhases.push(phase)
+          const rect = record.target.getBoundingClientRect()
+          window.__prismMascotHopFrames.push({ phase, connected: record.target.isConnected,
+            overlay: record.target.hasAttribute('data-prism-mascot-hop-overlay'),
+            position: getComputedStyle(record.target).position,
+            rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+            animations: [...record.target.querySelectorAll('.ag-v2-mascot-canvas')].map(canvas => getComputedStyle(canvas).animationName) })
+        }
+      }
+    })
+    window.__prismMascotHopObserver.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['data-ag-mascot-hop'] })
+  })
+  await page.locator('[data-sidebar-new-session]').first().click({ noWaitAfter: true })
+  await page.waitForFunction(() => window.__prismMascotHopPhases.includes('pop-in'), undefined, { timeout: 10_000 })
+  await page.waitForFunction(() => {
+    const stage = window.__prismMascotIdentity.stage
+    return !stage.hasAttribute('data-ag-mascot-hop') && stage.closest('[data-composer-card]')
+  }, undefined, { timeout: 5_000 })
+  evidence.newSessionNavigation = await page.evaluate(() => {
+    window.__prismMascotHopObserver.disconnect()
+    const saved = window.__prismMascotIdentity
+    const stage = document.querySelector('[data-mascot-stage]')
+    const card = stage?.closest('[data-composer-card]')
+    const source = window.__prismMascotNewSessionSource
+    return { distinctComposer: Boolean(card && card !== source), previousComposerConnected: source.isConnected,
+      stageRetained: stage === saved.stage, actorsRetained: saved.actors.every(actor => actor.isConnected),
+      canvasesRetained: saved.canvases.every(canvas => canvas.isConnected),
+      phases: window.__prismMascotHopPhases, frames: window.__prismMascotHopFrames,
+      overlayResidue: document.querySelectorAll('[data-prism-mascot-hop-overlay]').length }
+  })
+  assert.equal(evidence.newSessionNavigation.distinctComposer, true, 'The real new-session route must replace the editor anchor')
+  assert.equal(evidence.newSessionNavigation.previousComposerConnected, false)
+  assert.deepEqual(evidence.newSessionNavigation.phases, ['dive-out', 'pop-in'])
+  assert.equal(evidence.newSessionNavigation.stageRetained, true)
+  assert.equal(evidence.newSessionNavigation.actorsRetained, true)
+  assert.equal(evidence.newSessionNavigation.canvasesRetained, true)
+  assert.equal(evidence.newSessionNavigation.overlayResidue, 0)
+  const [dive, pop] = evidence.newSessionNavigation.frames
+  assert.equal(dive.connected && dive.overlay && dive.position === 'fixed', true)
+  assert.ok(dive.animations.every(name => name === 'ag-prism-mascot-dive-out'))
+  assert.equal(pop.connected && !pop.overlay && pop.position === 'absolute', true)
+  assert.ok(pop.animations.every(name => name === 'ag-prism-mascot-pop-in'))
+  checks.push('real new-session navigation unmounts the old editor, plays painted dive-out and pop-in on the same stage/actors/canvases, and releases the temporary viewport overlay')
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-ag-cs-motion') === 'off')
+  const winterOn = await redPixels()
+  assert.ok(winterOn > 0, 'The original winter hat/scarf paints red pixels on the Clawd canvas')
+  await settings('appearance')
+  const seasonal = dialog.getByRole('switch', { name: '季节特效', exact: true })
+  await saved(() => seasonal.click()); await close()
+  const winterOff = await redPixels()
+  assert.equal(winterOff, 0)
+  await settings('appearance'); await saved(() => seasonal.click()); await close()
+  const winterRestored = await redPixels()
+  assert.ok(winterRestored > 0, 'The restored winter layer paints the current pet pose')
+  assert.equal(await page.evaluate(() => window.__prismMascotIdentity.actors.every(actor => actor.isConnected)), true)
+  evidence.winter = { onRedPixels: winterOn, offRedPixels: winterOff, restoredRedPixels: winterRestored, season: '2026-12-09 browser calendar; real Host and animation clocks' }
+  checks.push('the seasonal switch removes and restores painted upstream winter layers without replacing the actors')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+
+  assert.equal(stageChunkRequests.length, 0)
+  assert.equal(codexChunkRequests.length, 0)
+  await settings('workspace')
+  await dialog.locator('[data-prism-mascot-theater-open]').click()
+  await dialog.locator('[data-testid="prism-star-tavern-stage"]').waitFor({ state: 'visible' })
+  assert.equal(stageChunkRequests.length, 1)
+  assert.ok(stageChunkRequests[0].endsWith('/client.mascot-stage.js'))
+  assert.equal(await dialog.locator('[data-testid="prism-star-tavern-canvas"]').evaluate(canvas => [canvas.width, canvas.height]).then(value => value[0] > 0 && value[1] > 0), true)
+  const theaterSlot = dialog.locator('[data-testid="prism-tavern-slot-d"]')
+  assert.equal(await theaterSlot.getAttribute('aria-pressed'), 'true')
+  await theaterSlot.click({ noWaitAfter: true })
+  const profilePatch = join(home, 'profiles/web/cordis.patch.yml')
+  const expectedRoster = 'r:c1,k1,w1+m'
+  let persistedRoster
+  const deadline = performance.now() + 30_000
+  do {
+    const settings = await readFile(profilePatch, 'utf8')
+    persistedRoster = /^\s+mascot:\s*['"]?([^'"\r\n]+)['"]?\s*$/m.exec(settings)?.[1]?.trim()
+    if (persistedRoster === expectedRoster) break
+    await delay(100)
+  } while (performance.now() < deadline)
+  assert.equal(persistedRoster, expectedRoster, 'The Host persists the changed theater roster')
+  assert.equal(await theaterSlot.getAttribute('aria-pressed'), 'false')
+  await page.setViewportSize({ width: 390, height: 844 })
+  const stageFrame = await dialog.locator('[data-testid="prism-star-tavern-frame"]').boundingBox()
+  assert.ok(stageFrame && stageFrame.x >= 0 && stageFrame.x + stageFrame.width <= 391)
+  evidence.theaterNarrowFrame = stageFrame
+  await page.screenshot({ path: join(output, 'theater-390.png') })
+  await dialog.locator('[data-prism-mascot-theater-close]').click()
+  await dialog.locator('[data-testid="prism-star-tavern-canvas"]').waitFor({ state: 'detached' })
+  assert.equal(stageChunkRequests.length, 1)
+  await dialog.locator('[data-prism-mascot-stage-open]').click()
+  await dialog.locator('[data-ag-mascot-stage-view]').waitFor({ state: 'visible' })
+  const rosterSlot = dialog.locator('[data-ag-stage-slot="d"]')
+  assert.equal(await rosterSlot.getAttribute('aria-pressed'), 'false', 'the casting-stage roster reflects the theater edit after closing the native dialog')
+  await saved(() => rosterSlot.click())
+  assert.equal(await rosterSlot.getAttribute('aria-pressed'), 'true')
+  await page.keyboard.press('Escape')
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await close()
+  checks.push('the beta.10 Star Tavern chunk loads on demand, renders the injected upstream cast, persists a slot edit across native surfaces, fits 390px and releases its canvas on close')
+
+  const cat = page.locator('[data-mascot-stage] [data-mascot-id="cat"]')
+  await cat.focus(); await page.keyboard.press('Enter')
+  await openStage()
+  assert.equal(codexChunkRequests.length, 0)
+  await dialog.locator('[data-ag-stage-codex-load]').click()
+  await dialog.locator('[data-ag-mascot-codex-view]').waitFor({ state: 'visible' })
+  assert.equal(await dialog.locator('[data-ag-codex-entry="poke"]').getAttribute('data-discovered'), '1')
+  const codexXpText = await dialog.locator('[data-ag-codex-pet="cat"]').innerText()
+  const codexXp = Number(codexXpText.match(/(?:^|\n)(\d+)(?:\/| · )/)?.[1] ?? 0)
+  assert.ok(codexXp >= 4, `Expected the trusted interaction to grant XP, got: ${codexXpText}`)
+  evidence.bondXpAfterInteraction = codexXp
+  assert.equal(codexChunkRequests.length, 1)
+  assert.ok(codexChunkRequests[0].endsWith('/client.mascot-codex.js'))
+  evidence.codexChunkRequests = [...codexChunkRequests]
+  assert.deepEqual(await dialog.locator('[data-ag-mascot-stage-canvas]').evaluate(canvas => [canvas.width, canvas.height]), [0, 0])
+  await dialog.locator('[data-ag-codex-pet="cat"]').click()
+  assert.equal(await dialog.locator('[data-ag-mascot-codex-view]').getAttribute('data-ag-codex-filter-pet'), 'cat')
+  await page.screenshot({ path: join(output, 'codex-desktop.png') })
+  checks.push('trusted keyboard interaction earns real XP; the original styled Codex chunk loads only on request and releases the hidden stage canvas')
+
+  await dialog.locator('[data-ag-stage-codex-toggle]').click()
+  await page.waitForFunction(() => document.querySelector('[data-ag-mascot-stage-canvas]')?.width > 0)
+  await saved(() => dialog.locator('[data-ag-stage-slot="d"]').click())
+  assert.equal(await dialog.locator('[data-ag-stage-slot="d"]').getAttribute('aria-pressed'), 'false')
+  await saved(() => dialog.locator('[data-ag-stage-slot="d"]').click())
+  await page.keyboard.press('Escape')
+  assert.equal(await dialog.isVisible(), true)
+  assert.equal(await page.locator('#ag-prism-mascot-codex-css').count(), 0)
+  const persisted = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), bondKey)
+  // The native renderer may record another legitimate interaction while the
+  // Codex is open. Preserve the observed progress instead of assuming that
+  // the first poke is the only event in this real-time acceptance run.
+  assert.ok(persisted.pets.cat.xp >= 4)
+  assert.ok(persisted.codex.poke.n >= 1)
+  checks.push('returning from Codex restores the painted stage; native roster edits persist, and stage Escape flushes Bond while keeping settings open')
+
+  await close(); await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.locator('[data-mascot-stage] [data-mascot-id="cat"]').waitFor()
+  await openStage(); await dialog.locator('[data-ag-stage-codex-load]').click()
+  await dialog.locator('[data-ag-mascot-codex-view]').waitFor({ state: 'visible' })
+  const persistedXp = persisted.pets.cat.xp
+  assert.ok(persistedXp >= codexXp)
+  const reloaded = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), bondKey)
+  assert.ok(reloaded.pets.cat.xp >= persistedXp, 'Reload preserves the committed cat XP')
+  assert.ok(reloaded.codex.poke.n >= persisted.codex.poke.n, 'Reload preserves the discovered interaction')
+  assert.equal(await dialog.locator('[data-ag-codex-entry="poke"]').getAttribute('data-discovered'), '1')
+  const reloadedCard = await dialog.locator('[data-ag-codex-pet="cat"]').innerText()
+  const shownXp = Number(reloadedCard.match(/(?:^|\n)(\d+)(?:\/| · )/)?.[1] ?? 0)
+  assert.ok(shownXp >= persistedXp, 'The Codex displays committed progress or later interactions')
+  assert.ok(reloadedCard.includes('Lv.' + bondCore.resolveBondLevel(shownXp).lv))
+  evidence.bondXpAfterReload = reloaded.pets.cat.xp
+  await page.setViewportSize({ width: 390, height: 844 })
+  await dialog.locator('[data-ag-mascot-codex-view]').scrollIntoViewIfNeeded()
+  const rects = await dialog.locator('[data-ag-codex-pet]').evaluateAll(elements => elements.map(element => {
+    const rect = element.getBoundingClientRect(); return { left: rect.left, right: rect.right, width: rect.width }
+  }))
+  assert.ok(rects.every(rect => rect.left >= 0 && rect.right <= 391 && rect.width > 0))
+  evidence.narrowCards = rects
+  await page.screenshot({ path: join(output, 'codex-390.png') })
+  checks.push('Bond discoveries and XP survive a native page reload and the real Codex pet filters fit at 390px')
+
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await saved(() => dialog.locator('[data-prism-setting="enabled"]').click())
+  await page.locator('[data-mascot-stage]').waitFor({ state: 'detached' })
+  assert.equal(await page.locator('[data-mascot-stage]').count(), 0)
+  const disabledResidue = await page.evaluate(() => ({
+    codexView: document.querySelectorAll('[data-ag-mascot-codex-view]').length,
+    codexStyle: document.querySelectorAll('#ag-prism-mascot-codex-css').length,
+    hopStyle: document.querySelectorAll('#ag-prism-mascot-hop-style').length,
+  }))
+  evidence.disabledResidue = disabledResidue
+  assert.deepEqual(disabledResidue, { codexView: 0, codexStyle: 0, hopStyle: 0 })
+  await saved(() => dialog.locator('[data-prism-setting="enabled"]').click())
+  await close()
+  await page.locator('[data-mascot-stage] [data-mascot-id="cat"]').waitFor()
+  assert.ok((await page.evaluate(key => JSON.parse(localStorage.getItem(key)), bondKey)).pets.cat.xp >= 4)
+  checks.push('disable removes the live stage, Codex view and owned styles; re-enable keeps the persisted Bond progress')
+  assert.deepEqual(errors, [])
+} catch (error) {
+  errors.push(sanitize(error.message))
+  if (page && !page.isClosed()) evidence.hopFailure = await page.evaluate(() => ({
+    phases: window.__prismMascotHopPhases, frames: window.__prismMascotHopFrames,
+    sourceConnected: window.__prismMascotNewSessionSource?.isConnected,
+    stage: [...document.querySelectorAll('[data-mascot-stage]')].map(stage => ({
+      phase: stage.getAttribute('data-ag-mascot-hop'), overlay: stage.hasAttribute('data-prism-mascot-hop-overlay'),
+      parentTag: stage.parentElement?.tagName, onComposer: Boolean(stage.closest('[data-composer-card]')),
+    })),
+    cards: [...document.querySelectorAll('[data-composer-card]')].map(card => ({
+      source: card === window.__prismMascotNewSessionSource, display: getComputedStyle(card).display,
+      conversation: card.closest('[data-conversation-content]')?.getAttribute('data-conversation-session'),
+    })),
+  })).catch(() => null)
+  if (page && !page.isClosed()) evidence.codexFailure = await page.evaluate(() => ({
+    input: window.__prismCodexInput,
+    buttons: [...document.querySelectorAll('[data-ag-stage-codex-load]')].map(button => ({
+      disabled: button.disabled, busy: button.getAttribute('aria-busy'), hidden: button.hidden,
+      text: button.textContent, stageOpen: !button.closest('[data-ag-mascot-stage-view]')?.hidden,
+    })),
+    resources: performance.getEntriesByType('resource').filter(entry => entry.name.includes('mascot-codex')).map(entry => ({
+      name: new URL(entry.name).pathname, duration: entry.duration, bytes: entry.transferSize,
+    })),
+  })).catch(() => null)
+  if (page && !page.isClosed()) await page.screenshot({ path: join(output, 'failure.png') }).catch(() => {})
+  throw error
+} finally {
+  if (dialog && !page?.isClosed()) {
+    const theaterClose = dialog.locator('[data-prism-mascot-theater-close]')
+    if (await theaterClose.count().catch(() => 0)) await theaterClose.click({ timeout: 2_000 }).catch(() => {})
+  }
+  if (page && original && !page.isClosed()) {
+    const disabledOriginal = { ...original, settings: { ...original.settings, enabled: false } }
+    await importSettings(disabledOriginal).then(close).catch(error => { errors.push(`Restore disabled settings failed: ${sanitize(error.message)}`) })
+  }
+  if (page && !page.isClosed() && originalBond !== undefined) {
+    await page.evaluate(({ key, value }) => value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value),
+      { key: bondKey, value: originalBond }).catch(error => { errors.push(`Bond state restore failed: ${sanitize(error.message)}`) })
+  }
+  if (page && original?.settings?.enabled && !page.isClosed()) {
+    await importSettings(original).then(close).catch(error => { errors.push(`Restore settings failed: ${sanitize(error.message)}`) })
+  }
+  await browser?.close().catch(() => {})
+  clearTimeout(timer)
+  if (host && host.exitCode === null) { const exited = once(host, 'exit'); host.kill(); await exited }
+  await writeFile(join(output, 'host.log'), sanitize(logs))
+  await writeFile(join(output, 'result.json'), JSON.stringify({ checks, errors, evidence }, null, 2))
+}
+assert.deepEqual(errors, [])
+console.log(JSON.stringify({ checks, errors, evidence }, null, 2))

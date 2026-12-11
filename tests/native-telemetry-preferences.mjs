@@ -12,6 +12,7 @@ const browser = await chromium.launch({ headless: true })
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
 const dialog = page.getByRole('dialog', { name: '设置', exact: true })
 const checks = [], errors = []
+const evidence = {}
 let original
 page.on('pageerror', error => errors.push(error.message))
 async function settings(tab = 'modules') {
@@ -35,6 +36,7 @@ async function restore(payload) {
   await page.waitForFunction(() => document.querySelector('[data-prism-config-status]')?.textContent === '配置已安全校验并导入')
 }
 try {
+  await page.route('**/api/session/prompt', route => route.abort())
   await page.goto(url, { waitUntil: 'domcontentloaded' })
   await page.locator('[data-sidebar-root]').waitFor()
   await revealDemonstrationChats(page)
@@ -45,6 +47,16 @@ try {
   delete original.thought
   await restore({ settings: { ...original.settings, enabled: true, telemetryModule: 'on', telemetryMetrics: 'speed,cache,context', telemetrySpeedCard: true, telemetryCardOrder: '' } })
   await close()
+  await page.waitForFunction(() => ['assistant-nodes', 'session-stats'].includes(document.querySelector('#ag-prism-pulse-bar')?.getAttribute('data-prism-rate-source') ?? ''))
+  evidence.nativeRate = await page.locator('#ag-prism-pulse-bar').evaluate(element => ({
+    samples: Number(element.getAttribute('data-prism-rate-samples')),
+    source: element.getAttribute('data-prism-rate-source'),
+    quality: element.getAttribute('data-prism-rate-quality'),
+    reasons: element.getAttribute('data-prism-rate-reasons'),
+    speed: element.querySelector('[data-prism-metric-chip="speed"]')?.textContent,
+  }))
+  assert.match(evidence.nativeRate.speed, /\d|—/)
+  checks.push('the actual native chat publishes either settled assistant-node rate samples or the native session-stats aggregate without model submission')
   const contextTrigger = page.locator('[data-prism-metric-chip="context"]')
   await contextTrigger.waitFor()
   assert.equal(await contextTrigger.getAttribute('data-context-unavailable'), null, 'The installed host publishes capacity at contextPressure.contextWindow')
@@ -105,6 +117,13 @@ try {
   assert.equal(await page.locator('#context-card').count(), 0)
   await page.locator('#speed-card').getByRole('button', { name: '关闭数据面板', exact: true }).click()
   checks.push('reset restores upstream default chips and enabling the independent card immediately restores its actual speed panel')
+  await restore({ settings: { ...original.settings, enabled: true, telemetryModule: 'off' } })
+  await close()
+  assert.equal(await page.locator('#ag-prism-pulse-bar').count(), 0)
+  await restore({ settings: { ...original.settings, enabled: true, telemetryModule: 'on', telemetryMetrics: '', telemetrySpeedCard: true } })
+  await close()
+  await page.waitForFunction(() => ['assistant-nodes', 'session-stats'].includes(document.querySelector('#ag-prism-pulse-bar')?.getAttribute('data-prism-rate-source') ?? ''))
+  checks.push('turning telemetry off removes its native reading and re-enabling reconnects the real chat samples')
   await page.setViewportSize({ width: 390, height: 800 })
   await page.locator('[data-prism-metric-chip="context"]').click()
   await panel.waitFor()
@@ -117,8 +136,8 @@ try {
   await restore(original)
   await close()
   assert.deepEqual(errors, [])
-  await writeFile(join(output, 'telemetry-preferences.json'), JSON.stringify({ checks, errors }, null, 2))
-  console.log(JSON.stringify({ checks, errors }, null, 2))
+  await writeFile(join(output, 'telemetry-preferences.json'), JSON.stringify({ checks, evidence, errors }, null, 2))
+  console.log(JSON.stringify({ checks, evidence, errors }, null, 2))
 } finally {
   if (original && !page.isClosed()) await restore(original).catch(() => {})
   await browser.close()

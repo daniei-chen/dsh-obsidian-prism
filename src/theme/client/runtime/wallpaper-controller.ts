@@ -9,8 +9,20 @@
 import { buildPrismApiUrl, callPrismApi, getPrismBootFlags } from './prism-api.ts'
 import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
 import { normalizeWallpaperOptics, WALLPAPER_OPTICS_DEFAULTS, type WallpaperOptics } from '../../shared/wallpaper-optics.ts'
+import { computeWallpaperMediaKey, isWallpaperRecipeCustomized, MAX_WALLPAPER_EXPOSURE } from '../../shared/wallpaper-recipes.ts'
 import { WallpaperOpticsController } from './wallpaper-optics.ts'
+import { ensureWallpaperStage } from './wallpaper-stage-dom.ts'
+import { WallpaperComparison, WALLPAPER_COMPARE_CLOSE, WALLPAPER_COMPARE_STATE, WALLPAPER_COMPARE_TOGGLE } from './wallpaper-comparison.ts'
+import { decodeBase64ToBytes, parseHotkeySpec } from './wallpaper-upstream/runtime-curator.cjs'
+import { isEditableTarget } from './wallpaper-upstream/living-stage.cjs'
+import type { WallpaperImageCompanions } from './wallpaper-upstream/stage-bridge.cjs'
 import '../styles/wallpaper-optics.css'
+import '../styles/wallpaper-surfaces.css'
+// Pinned beta.10 stage/theater/secondary selectors. The native adapter supplies
+// the live/stage attributes while Harness keeps ownership of its shell nodes.
+import '../styles/wallpaper-upstream.css'
+import '../styles/wallpaper-native-compat.css'
+import { isAssistantTranscriptChurn, mutationElement } from './mutation-scope.ts'
 
 /** Object-fit sizing strategy for background wallpapers. */
 export type WallpaperFit = 'cover' | 'contain'
@@ -26,14 +38,38 @@ export interface WallpaperControllerConfig extends Partial<WallpaperOptics> {
   convOverlay?: number | null | undefined
   fit?: WallpaperFit | undefined
   pauseOnBlur?: boolean | undefined
+  mediaRecipes?: unknown
   /** Construction-only owner subscription; omission creates a standalone observation owner. */
   observeDom?: PrismDomSubscribe | undefined
+  observeSize?: import('./dom-observation.ts').PrismObserveSize | undefined
   doc?: Document | undefined
   win?: Window | undefined
+  /** Native signal and revision-safe edit owner; construction-only capabilities. */
+  isStreaming?: () => boolean
+  onOpticsEdit?: (patch: Partial<WallpaperOptics>) => void
 }
 
 const VIDEO_EXT_RE = /\.(mp4|webm|mov|m4v)$/i
 const MAX_BLOB_FALLBACK_BYTES = 8 * 1024 * 1024
+// Preserve beta.10's bounded first-paint wait for a new local image or video.
+const IMAGE_REVEAL_WAIT_MS = 320
+const VIDEO_REVEAL_WAIT_MS = 380
+// The beta.10 wallpaper runtime retries one source load after 240 ms.
+const VIDEO_RETRY_DELAY_MS = 240
+const VIDEO_LOAD_TIMEOUT_MS = 6500
+const VIDEO_PALETTE_RESAMPLE_DELAYS_MS = [120, 280, 520] as const
+
+function readImageCompanions(response: Response, doc: Document): WallpaperImageCompanions | undefined {
+  const metadata = response.headers.get('x-prism-wallpaper-companions') ?? ''
+  const match = /^(recent-[a-f0-9]{24}):(fg,depth|fg|depth)$/.exec(metadata)
+  if (!match) return undefined
+  const kinds = match[2]!.split(',')
+  const route = `/prism-api/wallpaper/media/companion/${match[1]}`
+  return {
+    ...(kinds.includes('fg') ? { companionFgUrl: buildPrismApiUrl(`${route}/fg`, true, doc) } : {}),
+    ...(kinds.includes('depth') ? { companionDepthUrl: buildPrismApiUrl(`${route}/depth`, true, doc) } : {}),
+  }
+}
 
 /** Controller rendering image/video background wallpapers with pause-on-blur lifecycle. */
 export class WallpaperController {
@@ -49,19 +85,91 @@ export class WallpaperController {
   private readonly doc: Document
   private readonly win: Window
   private optics: WallpaperOptics = { ...WALLPAPER_OPTICS_DEFAULTS }
+  private mediaRecipes: unknown
   private readonly optical: WallpaperOpticsController
+  private readonly comparison: WallpaperComparison
+  private comparisonActive = false
+  private peekHotkey = parseHotkeySpec(WALLPAPER_OPTICS_DEFAULTS.peekHotkey)
+  private keyboardPeek = false
+  private controlPeek = false
   private attached = false
   private rootEl: HTMLDivElement | null = null
   private videoEl: HTMLVideoElement | null = null
+  private videoRecovery: { watch(): void; pause(): void; dispose(): void } | undefined
   private imageEl: HTMLImageElement | null = null
+  private imageCompanions: WallpaperImageCompanions | undefined
+  private mediaReveal: { stage: HTMLElement; media: HTMLImageElement | HTMLVideoElement; timer: number } | undefined
   private objectUrl: string | null = null
   private readonly observeDom: PrismDomSubscribe
   private observation: PrismDomSubscription | null = null
   private renderToken = 0
+  private imageRenderToken = 0
   private bootRequest: AbortController | null = null
   private mediaRequest: AbortController | null = null
+  private readonly onCompareToggle = (event: Event): void => {
+    const label = (event as CustomEvent<unknown>).detail
+    if (typeof label === 'string' && label) this.comparison.toggle(label)
+  }
+  private readonly onCompareClose = (): void => this.comparison.close()
+  private readonly onCompareState = (): void => {
+    const active = this.doc.documentElement.hasAttribute('data-ag-prism-wp-split')
+    if (active === this.comparisonActive) return
+    this.comparisonActive = active
+    if (this.enabled && this.rootEl) this.optical.syncComparison()
+  }
+  private readonly onPeek = (event: Event): void => {
+    this.controlPeek = (event as CustomEvent).detail === true && this.canPeek()
+    this.applyPeek()
+  }
+
+  private canPeek(): boolean {
+    const html = this.doc.documentElement
+    return this.enabled && Boolean(this.rootEl) && !this.doc.hidden && !html.hasAttribute('data-ag-prism-wallpaper-hole')
+      && !html.hasAttribute('data-prism-theme-transition')
+  }
+
+  private applyPeek(refresh = true): void {
+    const html = this.doc.documentElement
+    const active = (this.controlPeek || this.keyboardPeek) && this.canPeek()
+    if (html.hasAttribute('data-prism-wallpaper-peek') === active) return
+    html.toggleAttribute('data-prism-wallpaper-peek', active)
+    if (refresh) this.syncPresentation()
+  }
+
+  private releasePeek(refresh = true): void {
+    this.controlPeek = this.keyboardPeek = false
+    this.applyPeek(refresh)
+  }
+
+  private readonly onKeyDown = (event: KeyboardEvent): void => {
+    if (event.defaultPrevented || event.isComposing) return
+    const key = event.key.toLowerCase()
+    if (key === 'escape' && this.keyboardPeek) { this.releasePeek(); return }
+    if (event.repeat || !this.canPeek() || this.isNativeEditor(event.target) || this.isNativeEditor(this.doc.activeElement)) return
+    const hk = this.peekHotkey
+    if (event.altKey === hk.alt && event.shiftKey === hk.shift && event.ctrlKey === hk.ctrl && event.metaKey === hk.meta && key === hk.key) {
+      this.keyboardPeek = true
+      this.applyPeek()
+      event.preventDefault()
+    }
+  }
+
+  private readonly onKeyUp = (event: KeyboardEvent): void => {
+    if (!this.keyboardPeek) return
+    const key = event.key.toLowerCase()
+    if (key === this.peekHotkey.key || ['alt', 'shift', 'control', 'meta'].includes(key)) {
+      this.keyboardPeek = false
+      this.applyPeek()
+    }
+  }
+
+  private isNativeEditor(target: EventTarget | null): boolean {
+    return isEditableTarget(target) || target instanceof Element
+      && Boolean(target.closest('[contenteditable]:not([contenteditable="false"]), [role="textbox"], .xterm'))
+  }
 
   private readonly onBlurOrHidden = (): void => {
+    this.releasePeek()
     /* v8 ignore next -- listener bound only while enabled */
     if (!this.enabled || !this.pauseOnBlur) return
     if (this.doc.visibilityState === 'hidden' || !this.doc.hasFocus()) {
@@ -72,9 +180,12 @@ export class WallpaperController {
   private readonly onFocusOrVisible = (): void => {
     /* v8 ignore next -- listener bound only while enabled */
     if (!this.enabled) return
-    if (this.pauseOnBlur && (this.doc.visibilityState === 'hidden' || !this.doc.hasFocus())) {
+    if (!this.canPeek()) this.releasePeek()
+    if (this.doc.hidden || this.doc.documentElement.hasAttribute('data-prism-theme-transition')
+      || this.doc.documentElement.getAttribute('data-ag-prism-wallpaper-hole') === 'true'
+      || this.pauseOnBlur && !this.doc.hasFocus()) {
       this.pauseVideo()
-    } else if (this.doc.visibilityState !== 'hidden' || !this.pauseOnBlur) {
+    } else {
       this.resumeVideo()
     }
   }
@@ -82,7 +193,9 @@ export class WallpaperController {
   constructor(config: WallpaperControllerConfig) {
     this.doc = config.doc ?? document
     this.win = config.win ?? window
-    this.optical = new WallpaperOpticsController(this.doc, this.win)
+    this.optical = new WallpaperOpticsController(this.doc, this.win,
+      { isStreaming: config.isStreaming, edit: config.onOpticsEdit }, config.observeSize)
+    this.comparison = new WallpaperComparison(this.doc, this.win)
     this.observeDom = config.observeDom ?? createPrismDomObserver(this.doc).subscribe
     this.configure(config)
   }
@@ -93,7 +206,12 @@ export class WallpaperController {
    */
   configure(config: Partial<WallpaperControllerConfig>): void {
     const source = `${this.optics.source}:${this.optics.builtinId}:${this.mediaKind}:${this.mediaPath}`
+    const previousHotkey = this.optics.peekHotkey
     this.optics = normalizeWallpaperOptics(config, this.optics)
+    if (previousHotkey !== this.optics.peekHotkey) {
+      this.peekHotkey = parseHotkeySpec(this.optics.peekHotkey)
+      this.releasePeek(false)
+    }
     this.bootRequest?.abort()
     this.bootRequest = null
     if (typeof config.mediaPath === 'string') {
@@ -102,9 +220,10 @@ export class WallpaperController {
     } else if (config.mediaKind) {
       this.mediaKind = config.mediaKind
     }
-    if (typeof config.opacity === 'number') {
-      this.opacity = Math.max(0.05, Math.min(0.85, config.opacity))
+    if (typeof config.opacity === 'number' && Number.isFinite(config.opacity)) {
+      this.opacity = Math.max(0.05, Math.min(MAX_WALLPAPER_EXPOSURE, config.opacity))
     }
+    if (Object.hasOwn(config, 'mediaRecipes')) this.mediaRecipes = config.mediaRecipes
     if (typeof config.blurPx === 'number') {
       this.blurPx = Math.max(0, Math.min(24, config.blurPx))
     }
@@ -141,7 +260,12 @@ export class WallpaperController {
   private syncPresentation(): void {
     const root = this.rootEl
     if (!root) return
-    this.optical.configure(root, this.optics, this.opacity, this.imageEl ?? this.videoEl ?? undefined)
+    const fallback = root.getAttribute('data-prism-wallpaper-media-fallback') === 'video-stream-blocked'
+    const optics = fallback ? { ...this.optics, source: 'builtin' as const } : this.optics
+    const mediaKey = computeWallpaperMediaKey({ ...this.optics, mediaPath: this.mediaPath })
+    const customized = !fallback && isWallpaperRecipeCustomized(this.mediaRecipes, mediaKey)
+    this.optical.setMediaInfo(fallback ? '' : this.mediaPath, this.fit, this.imageCompanions)
+    this.optical.configure(root, optics, this.opacity, this.imageEl ?? this.videoEl ?? undefined, this.blurPx, customized)
     if (this.convOverlay === null) this.doc.documentElement.style.removeProperty('--ag-prism-wp-conv-scrim')
     else this.doc.documentElement.style.setProperty('--ag-prism-wp-conv-scrim', `${Math.round(this.convOverlay * 100)}%`)
     root.style.setProperty('--ag-wp-opacity', String(this.opacity))
@@ -150,12 +274,18 @@ export class WallpaperController {
     root.style.setProperty('--ag-wp-fit', this.fit)
     const media = this.imageEl ?? this.videoEl ?? root.querySelector('canvas')
     if (media) {
-      media.style.opacity = String(this.opacity)
-      media.style.filter = this.blurPx > 0 ? `blur(${this.blurPx}px)` : 'none'
+      media.style.opacity = this.imageEl && this.optical.imageStageActive ? '0' : String(this.opacity)
+      media.style.filter = this.imageEl && this.optical.imageStageActive ? 'none' : this.blurPx > 0 ? `blur(${this.blurPx}px)` : 'none'
       media.style.objectFit = this.fit
     }
+    const stage = root.querySelector<HTMLElement>('.ag-prism-wp-webgl')
+    if (stage) stage.style.opacity = String(this.opacity)
     const scrim = root.querySelector<HTMLElement>('.ag-prism-wallpaper-scrim')
     if (scrim) scrim.style.opacity = String(this.dimOpacity)
+    const html = this.doc.documentElement
+    const image = this.imageEl
+    this.comparison.sync(root, this.imageRenderToken === this.renderToken && image && image.naturalWidth > 0
+      && !html.hasAttribute('data-ag-prism-wallpaper-hole') && !html.hasAttribute('data-prism-wallpaper-peek') ? image : undefined)
   }
 
   /** Pull wallpaper settings from host RPC when enabled in boot metadata. */
@@ -177,6 +307,7 @@ export class WallpaperController {
         convOverlay?: number | null
         fit?: WallpaperFit
         pauseOnBlur?: boolean
+        mediaRecipes?: unknown
       }>('/prism-api/wallpaper/rpc', {
         method: 'POST',
         body: { action: 'get-config' },
@@ -190,6 +321,7 @@ export class WallpaperController {
           ...normalizeWallpaperOptics(state),
           enabled: true,
           mediaPath: state.mediaPath,
+          mediaRecipes: state.mediaRecipes,
         }
         if (nextKind !== undefined) cfg.mediaKind = nextKind
         if (typeof state.opacity === 'number') cfg.opacity = state.opacity
@@ -214,21 +346,32 @@ export class WallpaperController {
     this.win.addEventListener('blur', this.onBlurOrHidden)
     this.win.addEventListener('focus', this.onFocusOrVisible)
     this.doc.addEventListener('visibilitychange', this.onFocusOrVisible)
+    this.doc.addEventListener('keydown', this.onKeyDown)
+    this.doc.addEventListener('keyup', this.onKeyUp)
+    this.win.addEventListener('dsh:prism:wallpaper-peek', this.onPeek)
+    this.win.addEventListener(WALLPAPER_COMPARE_TOGGLE, this.onCompareToggle)
+    this.win.addEventListener(WALLPAPER_COMPARE_CLOSE, this.onCompareClose)
+    this.win.addEventListener(WALLPAPER_COMPARE_STATE, this.onCompareState)
     this.observation = this.observeDom([
-      { target: this.doc.documentElement, options: { attributes: true, attributeFilter: ['data-ag-cs-theme', 'data-ag-cs-motion', 'data-ag-cs-motion-level', 'data-ag-cs-perf-mode'] } },
+      { target: this.doc.documentElement, options: { attributes: true, attributeFilter: ['data-ag-cs-theme', 'data-ag-cs-motion', 'data-ag-cs-motion-level', 'data-ag-cs-perf-mode', 'data-prism-theme-transition'] } },
       { target: this.doc.body, options: {
         attributes: true,
         subtree: true,
         childList: true,
-        attributeFilter: ['data-has-browser-hole', 'data-browser-hole'],
+        attributeFilter: ['data-has-browser-hole', 'data-browser-hole', 'data-phase', 'data-content-phase', 'data-composer-stop', 'data-conversation-session'],
       } },
-    ], () => { this.syncBrowserHoleState(); this.syncPresentation(); this.onFocusOrVisible() })
+    ], records => {
+      if (records.every(record => isAssistantTranscriptChurn(record)
+        || record.type === 'childList' && mutationElement(record)?.closest('#ag-prism-wallpaper-root,#ag-prism-wp-plaque,#ag-prism-wp-split-curtain'))) return
+      this.syncBrowserHoleState(); this.syncPresentation(); this.onFocusOrVisible()
+    })
     this.attached = true
   }
 
   /** Release active video decoders, remove backdrop DOM, and detach listeners. */
   destroy(): void {
     this.enabled = false
+    this.releasePeek(false)
     this.bootRequest?.abort()
     this.bootRequest = null
     this.mediaRequest?.abort()
@@ -245,17 +388,26 @@ export class WallpaperController {
     html.removeAttribute('data-ag-cs-wallpaper')
     html.removeAttribute('data-ag-prism-wallpaper')
     html.removeAttribute('data-ag-prism-wallpaper-hole')
+    html.removeAttribute('data-prism-wallpaper-peek')
     html.style.removeProperty('--ag-prism-wp-conv-scrim')
 
     if (!this.attached) return
     this.win.removeEventListener('blur', this.onBlurOrHidden)
     this.win.removeEventListener('focus', this.onFocusOrVisible)
     this.doc.removeEventListener('visibilitychange', this.onFocusOrVisible)
+    this.doc.removeEventListener('keydown', this.onKeyDown)
+    this.doc.removeEventListener('keyup', this.onKeyUp)
+    this.win.removeEventListener('dsh:prism:wallpaper-peek', this.onPeek)
+    this.win.removeEventListener(WALLPAPER_COMPARE_TOGGLE, this.onCompareToggle)
+    this.win.removeEventListener(WALLPAPER_COMPARE_CLOSE, this.onCompareClose)
+    this.win.removeEventListener(WALLPAPER_COMPARE_STATE, this.onCompareState)
     this.attached = false
   }
 
   private async renderWallpaper(): Promise<void> {
     const token = ++this.renderToken
+    this.comparison.sync(this.rootEl ?? undefined, undefined)
+    this.releasePeek(false)
     this.mediaRequest?.abort()
     this.mediaRequest = null
     const html = this.doc.documentElement
@@ -263,6 +415,7 @@ export class WallpaperController {
     html.setAttribute('data-ag-prism-wallpaper', 'on')
 
     const root = this.ensureRoot()
+    root.removeAttribute('data-prism-wallpaper-media-fallback')
     root.style.setProperty('--ag-wp-opacity', String(this.opacity))
     root.style.setProperty('--ag-wp-blur', `${this.blurPx}px`)
     root.style.setProperty('--ag-wp-dim', String(this.dimOpacity))
@@ -272,11 +425,8 @@ export class WallpaperController {
 
     if (this.optics.source === 'local' && this.optical.activeBuiltin) this.optical.release()
 
-    const streamUrl = buildPrismApiUrl(
-      `/prism-api/wallpaper/media?path=${encodeURIComponent(this.mediaPath)}`,
-      true,
-      this.doc,
-    )
+    const streamPath = `/prism-api/wallpaper/media?path=${encodeURIComponent(this.mediaPath)}`
+    const streamUrl = buildPrismApiUrl(streamPath, true, this.doc)
 
     if (this.optics.source === 'builtin') {
       this.releaseMediaElements()
@@ -291,37 +441,39 @@ export class WallpaperController {
       const request = new AbortController()
       this.mediaRequest = request
       try {
-        const resolvedSrc = await this.resolveWithSmallBlobFallback(streamUrl, request.signal)
+        const { src: resolvedSrc, companions } = await this.resolveWithSmallBlobFallback(streamUrl, request.signal)
         if (request.signal.aborted || token !== this.renderToken || !this.enabled) {
           if (resolvedSrc !== streamUrl) URL.revokeObjectURL(resolvedSrc)
           return
         }
-        this.mountImage(root, resolvedSrc)
+        this.mountImage(root, resolvedSrc, companions)
         if (resolvedSrc !== streamUrl) this.objectUrl = resolvedSrc
       } finally {
         if (this.mediaRequest === request) this.mediaRequest = null
       }
     } else {
-      this.mountVideo(root, streamUrl)
+      this.mountVideo(root, streamPath, token)
     }
   }
 
-  private async resolveWithSmallBlobFallback(streamUrl: string, signal: AbortSignal): Promise<string> {
+  private async resolveWithSmallBlobFallback(streamUrl: string, signal: AbortSignal): Promise<{ src: string; companions?: WallpaperImageCompanions | undefined }> {
     try {
       const response = await fetch(streamUrl, { credentials: 'same-origin', signal })
-      if (!response.ok) return streamUrl
+      if (!response.ok) return { src: streamUrl }
+      const companions = readImageCompanions(response, this.doc)
       const contentLenHeader = response.headers.get('content-length')
       const declaredLen = contentLenHeader ? Number.parseInt(contentLenHeader, 10) : 0
       if (declaredLen > MAX_BLOB_FALLBACK_BYTES) {
-        return streamUrl
+        void response.body?.cancel().catch(() => {})
+        return { src: streamUrl, companions }
       }
       const blob = await response.blob()
       if (signal.aborted || blob.size > MAX_BLOB_FALLBACK_BYTES) {
-        return streamUrl
+        return { src: streamUrl, companions }
       }
-      return URL.createObjectURL(blob)
+      return { src: URL.createObjectURL(blob), companions }
     } catch {
-      return streamUrl
+      return { src: streamUrl }
     }
   }
 
@@ -343,58 +495,198 @@ export class WallpaperController {
     return root
   }
 
-  private mountImage(root: HTMLDivElement, src: string): void {
+  private mountImage(root: HTMLDivElement, src: string, companions?: WallpaperImageCompanions): void {
     this.releaseMediaElements()
     const img = this.doc.createElement('img')
-    img.className = 'ag-prism-wallpaper-media'
+    img.className = 'ag-prism-wallpaper-media ag-prism-wp-media'
     img.alt = ''
     img.decoding = 'async'
-    img.src = src
-    img.onload = () => { this.optical.sample(img) }
+    const token = this.renderToken
+    const ownsImage = () => this.enabled && this.renderToken === token && this.imageEl === img
+    img.onload = () => {
+      if (!ownsImage()) return
+      this.syncPresentation()
+      this.finishMediaReveal(img)
+    }
+    const reportFailure = () => {
+      if (ownsImage()) root.setAttribute('data-prism-wallpaper-media-fallback', 'image-decode-failed')
+    }
+    img.onerror = () => {
+      if (!ownsImage()) return
+      this.finishMediaReveal(img)
+      img.onerror = reportFailure
+      if (img.src === this.objectUrl) reportFailure()
+      else void this.recoverImage(img, ownsImage).then(recovered => { if (!recovered) reportFailure() })
+    }
     img.style.objectFit = this.fit
     img.style.opacity = String(this.opacity)
     img.style.filter = this.blurPx > 0 ? `blur(${this.blurPx}px)` : 'none'
 
     const scrim = this.doc.createElement('div')
-    scrim.className = 'ag-prism-wallpaper-scrim'
+    scrim.className = 'ag-prism-wallpaper-scrim ag-prism-wp-dim'
     scrim.style.opacity = String(this.dimOpacity)
 
-    root.replaceChildren(img, scrim)
+    const stage = ensureWallpaperStage(root)
+    stage.replaceChildren(img)
+    root.replaceChildren(stage, scrim)
     this.imageEl = img
+    this.imageRenderToken = this.renderToken
+    this.imageCompanions = companions
+    this.armMediaReveal(stage, img, IMAGE_REVEAL_WAIT_MS)
+    img.src = src
     this.syncPresentation()
+    if (img.complete && img.naturalWidth > 0) this.finishMediaReveal(img)
   }
 
-  private mountVideo(root: HTMLDivElement, src: string): void {
+  /** The beta.10 direct-stream error path asks the Host for the selected small image once. */
+  private async recoverImage(image: HTMLImageElement, ownsImage: () => boolean): Promise<boolean> {
+    const request = new AbortController()
+    this.mediaRequest?.abort()
+    this.mediaRequest = request
+    try {
+      const result = await callPrismApi<{ ok?: boolean; mediaType?: string; mimeType?: string; base64?: string }>(
+        '/prism-api/wallpaper/rpc', {
+          body: { action: 'get-media-blob', params: { mediaPath: this.mediaPath } },
+          doc: this.doc,
+          signal: request.signal,
+        },
+      )
+      if (!ownsImage() || request.signal.aborted || result.ok !== true || result.mediaType !== 'image'
+        || !result.mimeType?.startsWith('image/') || !result.base64 || result.base64.length > Math.ceil(MAX_BLOB_FALLBACK_BYTES / 3) * 4) {
+        return false
+      }
+      const decoded = decodeBase64ToBytes(result.base64, this.win)
+      if (decoded.byteLength === 0 || decoded.byteLength > MAX_BLOB_FALLBACK_BYTES) return false
+      const url = URL.createObjectURL(new Blob([decoded], { type: result.mimeType }))
+      this.revokeObjectUrl()
+      this.objectUrl = url
+      image.setAttribute('data-render-mode', 'blob-fallback')
+      image.src = url
+      return true
+    } catch {
+      return false
+    } finally {
+      if (this.mediaRequest === request) this.mediaRequest = null
+    }
+  }
+
+  private mountVideo(root: HTMLDivElement, streamPath: string, token: number): void {
     this.releaseMediaElements()
     const video = this.doc.createElement('video')
-    video.className = 'ag-prism-wallpaper-media'
+    video.className = 'ag-prism-wallpaper-media ag-prism-wp-media'
     video.muted = true
     video.loop = true
     video.playsInline = true
     video.autoplay = true
     video.preload = 'metadata'
-    video.src = src
-    video.onloadeddata = () => { this.optical.sample(video) }
+    video.defaultMuted = true
+    video.onplay = () => { this.syncPresentation(); this.videoRecovery?.watch() }
+    video.onpause = () => this.syncPresentation()
     video.style.objectFit = this.fit
     video.style.opacity = String(this.opacity)
     video.style.filter = this.blurPx > 0 ? `blur(${this.blurPx}px)` : 'none'
 
     const scrim = this.doc.createElement('div')
-    scrim.className = 'ag-prism-wallpaper-scrim'
+    scrim.className = 'ag-prism-wallpaper-scrim ag-prism-wp-dim'
     scrim.style.opacity = String(this.dimOpacity)
 
-    root.replaceChildren(video, scrim)
+    const stage = ensureWallpaperStage(root)
+    stage.replaceChildren(video)
+    root.replaceChildren(stage, scrim)
     this.videoEl = video
+    this.videoRecovery = this.watchVideoLoad(root, video, streamPath, token)
+    this.armMediaReveal(stage, video, VIDEO_REVEAL_WAIT_MS)
+    video.src = buildPrismApiUrl(streamPath, true, this.doc)
     this.syncPresentation()
 
-    if (this.pauseOnBlur && (this.doc.visibilityState === 'hidden' || !this.doc.hasFocus())) {
-      this.pauseVideo()
-    } else {
-      void Promise.resolve(video.play()).catch(() => undefined)
+    this.onFocusOrVisible()
+  }
+
+  private watchVideoLoad(root: HTMLDivElement, video: HTMLVideoElement, streamPath: string, token: number) {
+    let loadTimer: number | undefined
+    let retryTimer: number | undefined
+    let paletteTimer: number | undefined
+    let retried = false
+    let needsPalette = false
+    let paletteAttempt = 0
+    const ownsVideo = () => this.enabled && this.renderToken === token && this.videoEl === video
+    const pause = () => {
+      if (loadTimer !== undefined) this.win.clearTimeout(loadTimer)
+      loadTimer = undefined
+      if (paletteTimer !== undefined) this.win.clearTimeout(paletteTimer)
+      paletteTimer = undefined
+    }
+    const clearRetry = () => {
+      if (retryTimer !== undefined) this.win.clearTimeout(retryTimer)
+      retryTimer = undefined
+    }
+    const fallback = () => {
+      this.releaseMediaElements()
+      root.setAttribute('data-prism-wallpaper-media-fallback', 'video-stream-blocked')
+      this.optical.mountBuiltin(root)
+      this.syncPresentation()
+      this.onFocusOrVisible()
+    }
+    const failed = () => {
+      if (!ownsVideo() || retryTimer !== undefined) return
+      this.finishMediaReveal(video)
+      pause()
+      if (retried) {
+        fallback()
+        return
+      }
+      retried = true
+      retryTimer = this.win.setTimeout(() => {
+        retryTimer = undefined
+        if (!ownsVideo()) return
+        video.src = buildPrismApiUrl(streamPath, true, this.doc)
+        video.load()
+        this.onFocusOrVisible()
+      }, VIDEO_RETRY_DELAY_MS)
+    }
+    const watchPalette = () => {
+      const delay = VIDEO_PALETTE_RESAMPLE_DELAYS_MS[paletteAttempt]
+      if (!needsPalette || delay === undefined || paletteTimer !== undefined || video.paused) return
+      paletteTimer = this.win.setTimeout(() => {
+        paletteTimer = undefined
+        if (!ownsVideo() || video.paused || video.readyState < 2) return
+        paletteAttempt++
+        needsPalette = !this.optical.sample(video, true)
+        watchPalette()
+      }, delay)
+    }
+    video.onerror = failed
+    video.onloadeddata = () => {
+      if (!ownsVideo()) return
+      pause()
+      clearRetry()
+      retried = false
+      paletteAttempt = 0
+      needsPalette = !this.optical.sample(video)
+      this.finishMediaReveal(video)
+      watchPalette()
+    }
+    return {
+      watch: () => {
+        if (!ownsVideo() || retryTimer !== undefined) return
+        if (video.readyState >= 2) { watchPalette(); return }
+        if (loadTimer !== undefined) return
+        loadTimer = this.win.setTimeout(() => {
+          loadTimer = undefined
+          if (video.readyState < 2) failed()
+        }, VIDEO_LOAD_TIMEOUT_MS)
+      },
+      pause,
+      dispose: () => {
+        pause()
+        clearRetry()
+        video.onerror = video.onloadeddata = null
+      },
     }
   }
 
   private pauseVideo(): void {
+    this.videoRecovery?.pause()
     this.optical.pause(true)
     if (this.videoEl) {
       this.videoEl.pause()
@@ -403,10 +695,14 @@ export class WallpaperController {
   }
 
   private resumeVideo(): void {
-    this.optical.pause(this.doc.hidden || this.doc.documentElement.getAttribute('data-ag-prism-wallpaper-hole') === 'true')
+    if (this.doc.hidden || this.doc.documentElement.hasAttribute('data-prism-theme-transition')
+      || this.doc.documentElement.getAttribute('data-ag-prism-wallpaper-hole') === 'true'
+      || this.pauseOnBlur && !this.doc.hasFocus()) { this.pauseVideo(); return }
+    this.optical.pause(false)
     this.rootEl?.removeAttribute('data-paused')
     if (this.videoEl) {
       void Promise.resolve(this.videoEl.play()).catch(() => undefined)
+      this.videoRecovery?.watch()
     }
   }
 
@@ -417,15 +713,21 @@ export class WallpaperController {
     const html = this.doc.documentElement
     if (hole) {
       html.setAttribute('data-ag-prism-wallpaper-hole', 'true')
+      this.releasePeek(false)
     } else {
       html.removeAttribute('data-ag-prism-wallpaper-hole')
     }
   }
 
   private releaseMediaElements(): void {
+    this.comparison.sync(undefined, undefined)
+    this.finishMediaReveal()
+    this.imageCompanions = undefined
+    this.videoRecovery?.dispose()
+    this.videoRecovery = undefined
     this.optical.release()
     if (this.videoEl) {
-      this.videoEl.onloadeddata = null
+      this.videoEl.onplay = this.videoEl.onpause = null
       this.videoEl.pause()
       this.videoEl.removeAttribute('src')
       try {
@@ -437,7 +739,7 @@ export class WallpaperController {
       this.videoEl = null
     }
     if (this.imageEl) {
-      this.imageEl.onload = null
+      this.imageEl.onload = this.imageEl.onerror = null
       this.imageEl.removeAttribute('src')
       this.imageEl.remove()
       this.imageEl = null
@@ -450,5 +752,19 @@ export class WallpaperController {
       URL.revokeObjectURL(this.objectUrl)
       this.objectUrl = null
     }
+  }
+
+  private armMediaReveal(stage: HTMLElement, media: HTMLImageElement | HTMLVideoElement, waitMs: number): void {
+    stage.setAttribute('data-prism-wallpaper-loading', '')
+    const timer = this.win.setTimeout(() => this.finishMediaReveal(media), waitMs)
+    this.mediaReveal = { stage, media, timer }
+  }
+
+  private finishMediaReveal(media?: HTMLImageElement | HTMLVideoElement): void {
+    const reveal = this.mediaReveal
+    if (!reveal || media && reveal.media !== media) return
+    this.mediaReveal = undefined
+    this.win.clearTimeout(reveal.timer)
+    reveal.stage.removeAttribute('data-prism-wallpaper-loading')
   }
 }

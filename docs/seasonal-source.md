@@ -35,6 +35,28 @@ follows the active composer, retains particle state during navigation, stops
 when hidden/offscreen, and releases its observers and frames on disable or
 unload. Reduced motion renders the original static snow ridge.
 
+Obsidian Prism beta.10 also supplies a snow-coverage-aware mist/dust/flake shed
+layer. `src/theme/client/runtime/upstream-snow-shed.cjs` retains its 64-column
+ridge sampler, caret-local weighting, burst thresholds, particle-count formulas,
+radial sprites and motion physics from
+`src/runtime/holiday-snow-enhancer.js` at commit
+`6a8919dd41ee5db907692d79cbf7094f18787456` (source SHA-256
+`c4b6e67040d1cb3e96b87dc8716380668a0e9290098788524be9ada1c1c0d14c`). The
+native adapter samples its own origin-clean seasonal canvas, creates the shed
+canvas only above the upstream 0.04 snow threshold, and removes it when the
+particles finish or the surface is suspended. It does not intercept a foreign
+host RAF, pointer listener or canvas; those owners and surfaces are absent from
+Harness. GPL attribution and modification scope are listed in
+[THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md).
+
+The [source-segment review](upstream-evidence/snow-enhancer-source-review.json)
+assigns all 797 lines of the pinned enhancer to eleven contiguous, hashed
+segments. It records retained algorithms, native lifecycle replacements and
+foreign-owner exclusions separately. Native capture listeners include keyboard
+activity, so arrow keys wake the idle canvas even when the editor stops event
+propagation. The current native 110ms pacing reads Session streaming; general
+DOM-bus busy/scroll pacing remains a specific difference under review.
+
 The local source investigation also inspected `resources/app.asar` using REA.
 That archive contains the Electron shell; the seasonal UI is in the binary's
 embedded web bundle. The full binary and web bundle are not included here.

@@ -207,6 +207,7 @@
     getSpectrumMode,
     isWindowFocused,
     rippleCore,
+    rippleWorker,
     setAttrIfChanged,
     runGuardedMut,
     conversationViewSelector,
@@ -221,7 +222,7 @@
     const PP_OPEN = 'data-ag-pp-open';
     const getHtml = () => getD()?.documentElement || null;
     const ga = (k) => getHtml()?.getAttribute?.(k);
-    const rw = () => G.__agPrismRippleWorker || null;
+    const rw = () => rippleWorker;
     const getPerfMode = () => String(getHtml()?.dataset?.agCsPerfMode || ga(PM_A) || '').trim().toLowerCase();
     const isPerf = (m = getPerfMode()) => m === 'performance' || m === 'eco';
     const isAB = () => ga(WB) === '1';
@@ -528,7 +529,8 @@
         if (wm?.mountManagedGlow) {
           g = wm.mountManagedGlow({
             getCanvas: () => glowCanvas, swapCanvas: swapCv, rippleCore, doc: getD() || docRef,
-            prefer2D: !!p2d, allowWorker: !workerFailed, antialias: false, onContextLost: onLost,
+            // Chat navigation can initialize other native renderers in the same turn.
+            prefer2D: !!p2d, allowWorker: !workerFailed, initTimeoutMs: 2000, antialias: false, onContextLost: onLost,
             onFallbackDone: () => { workerFailed = true; if (isDestroyed() || convAura !== state) return; try { state.glow?.dispose?.(); } catch {} mountGlow(0, 1); resyncGlow(); },
             onUpgradeReady: () => { if (!isDestroyed() && convAura === state && !workerFailed && state.glow?.mode === 'webgl2') { mountGlow(0, 1); resyncGlow(); } },
           });

@@ -11,7 +11,9 @@ let hidden = false
 let frame = 0
 const frames = new Map<number, FrameRequestCallback>()
 const context = () => ({ clearRect: vi.fn(), beginPath: vi.fn(), arc: vi.fn(), fill: vi.fn(), stroke: vi.fn(), setTransform: vi.fn(),
-  createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() })) }) as unknown as CanvasRenderingContext2D
+  drawImage: vi.fn(), fillRect: vi.fn(), getImageData: vi.fn(() => ({ data: new Uint8ClampedArray() })),
+  createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
+  createRadialGradient: vi.fn(() => ({ addColorStop: vi.fn() })) }) as unknown as CanvasRenderingContext2D
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -33,9 +35,9 @@ afterEach(() => {
   vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers()
 })
 
-function mount(reducedMotion = false) {
+function mount(reducedMotion = false, isStreaming?: () => boolean) {
   let route = 'a'
-  const controller = new SeasonalSnowController(document, undefined, () => route)
+  const controller = new SeasonalSnowController(document, undefined, () => route, undefined, undefined, isStreaming)
   controllers.push(controller)
   controller.configure({ enabled: true, reducedMotion, dark: false }); controller.attach()
   return { controller, switchTo: (value: string) => { route = value } }
@@ -78,6 +80,78 @@ describe('original Antigravity seasonal renderer and Harness lifetime', () => {
   it('uses the upstream-calibrated four-pixel snow ridge offset at the composer edge', () => {
     const css = readFileSync(resolve(import.meta.dirname, '../src/native-layout.css'), 'utf8')
     expect(css).toContain('.prism-seasonal-overlay > canvas { position: absolute; left: -16px; top: -100px;')
+    expect(css).toContain('.prism-seasonal-overlay > .ag-cs-snow-shed-cv { left: 0; top: 0; margin-top: -16px;')
+  })
+
+  it('quiesces the original snow canvas and clears transient shed particles on native window blur', () => {
+    const { controller } = mount()
+    const canvas = document.querySelector('[data-prism-seasonal-snow] canvas')
+    expect(frames.size).toBe(1)
+    document.documentElement.setAttribute('data-ag-cs-win-blur', '1')
+    window.dispatchEvent(new Event('blur'))
+    expect(document.querySelector('[data-prism-seasonal-snow] canvas')).toBe(canvas)
+    expect(frames.size).toBe(0)
+    document.documentElement.removeAttribute('data-ag-cs-win-blur')
+    window.dispatchEvent(new Event('focus'))
+    expect(frames.size).toBe(1)
+    controller.destroy()
+    expect(frames.size).toBe(0)
+  })
+
+  it('creates a coverage-driven shed canvas only over real snow and releases it after its particles fade', async () => {
+    const surface = context()
+    const bandHeight = 21
+    const pixels = new Uint8ClampedArray(712 * bandHeight * 4)
+    for (let y = 0; y < bandHeight; y += 1) {
+      for (let x = 0; x < 712; x += 1) {
+        const at = (y * 712 + x) * 4
+        pixels[at] = pixels[at + 1] = pixels[at + 2] = pixels[at + 3] = 255
+      }
+    }
+    vi.mocked(surface.getImageData).mockReturnValue({ data: pixels } as ImageData)
+    vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(surface)
+    const { controller } = mount()
+    const editor = document.querySelector<HTMLTextAreaElement>('[data-composer-card] textarea')!
+    editor.value = 'snow'; editor.setSelectionRange(2, 2)
+    editor.dispatchEvent(new Event('input', { bubbles: true }))
+    expect(surface.getImageData).toHaveBeenCalled()
+    expect((controller as unknown as { shed: { getStatus: () => { snowLoad: number } } }).shed.getStatus().snowLoad).toBeGreaterThan(.04)
+    const shed = document.querySelector<HTMLCanvasElement>('.prism-seasonal-overlay > .ag-cs-snow-shed-cv')
+    expect(shed).not.toBeNull()
+    expect(shed!.width).toBe(680)
+    const step = () => {
+      const entry = [...frames].find(([, callback]) => callback.name === 'stepShed')
+      expect(entry).toBeDefined()
+      frames.delete(entry![0])
+      entry![1](performance.now() + 16)
+    }
+    step()
+    expect(surface.createRadialGradient).toHaveBeenCalledTimes(2)
+    expect(surface.drawImage).toHaveBeenCalled()
+    for (let index = 0; index < 60 && document.querySelector('.ag-cs-snow-shed-cv'); index += 1) {
+      vi.advanceTimersByTime(16)
+      step()
+    }
+    expect(document.querySelector('.ag-cs-snow-shed-cv')).toBeNull()
+    controller.destroy()
+  })
+
+  it('adds no shed DOM or animation when snow is absent and ignores composing input until commit', () => {
+    const surface = context()
+    vi.mocked(surface.getImageData).mockReturnValue({ data: new Uint8ClampedArray(712 * 21 * 4) } as ImageData)
+    vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(surface)
+    const { controller } = mount()
+    const editor = document.querySelector<HTMLTextAreaElement>('[data-composer-card] textarea')!
+    editor.dispatchEvent(new Event('compositionstart', { bubbles: true }))
+    editor.value = 'snow'
+    editor.dispatchEvent(new Event('input', { bubbles: true }))
+    expect(surface.getImageData).not.toHaveBeenCalled()
+    expect(document.querySelector('.ag-cs-snow-shed-cv')).toBeNull()
+    editor.dispatchEvent(new Event('compositionend', { bubbles: true }))
+    expect(surface.getImageData).toHaveBeenCalledOnce()
+    expect(document.querySelector('.ag-cs-snow-shed-cv')).toBeNull()
+    expect(frames.size).toBe(1)
+    controller.destroy()
   })
 
   it.each([
@@ -111,6 +185,8 @@ describe('original Antigravity seasonal renderer and Harness lifetime', () => {
     next.innerHTML = '<div data-composer-card><textarea></textarea></div>'; document.body.append(next); switchTo('b')
     await Promise.resolve(); await Promise.resolve()
     expect(next.querySelector('canvas')).toBe(canvas)
+    document.documentElement.removeAttribute('data-ag-cs-win-blur')
+    window.dispatchEvent(new Event('focus'))
     hidden = true; document.dispatchEvent(new Event('visibilitychange')); expect(frames.size).toBe(0)
     hidden = false; document.dispatchEvent(new Event('visibilitychange')); expect(frames.size).toBe(1)
     controller.configure({ enabled: false, reducedMotion: false, dark: false })
@@ -119,6 +195,37 @@ describe('original Antigravity seasonal renderer and Harness lifetime', () => {
 
   it('retains static original snow with reduced motion and starts no animation', () => {
     mount(true); expect(document.querySelector('[data-prism-seasonal-snow] canvas')).not.toBeNull(); expect(frames.size).toBe(0)
+  })
+
+  it('throttles falling snow during streaming and wakes the same canvas after the upstream idle period', () => {
+    const surface = context()
+    vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(surface)
+    let running = true
+    mount(false, () => running)
+    const canvas = document.querySelector('[data-prism-seasonal-snow] canvas')
+    const tick = (time: number) => {
+      vi.advanceTimersByTime(time - performance.now())
+      const [id, callback] = [...frames][0]!
+      frames.delete(id)
+      callback(time)
+    }
+    tick(16)
+    const afterFirstFrame = vi.mocked(surface.clearRect).mock.calls.length
+    tick(80)
+    expect(surface.clearRect).toHaveBeenCalledTimes(afterFirstFrame)
+    tick(128)
+    expect(surface.clearRect).toHaveBeenCalledTimes(afterFirstFrame + 1)
+    tick(2516)
+    expect(frames.size).toBe(0)
+
+    running = false
+    document.dispatchEvent(new MouseEvent('pointermove', { clientY: 40 }))
+    expect(frames.size).toBe(0)
+    document.dispatchEvent(new MouseEvent('pointermove', { clientY: window.innerHeight - 5 }))
+    expect(frames.size).toBe(1)
+    tick(2532)
+    expect(surface.clearRect).toHaveBeenCalledTimes(afterFirstFrame + 2)
+    expect(document.querySelector('[data-prism-seasonal-snow] canvas')).toBe(canvas)
   })
 
   it('does not rescan composer routes for every streamed transcript text update', async () => {
@@ -133,6 +240,24 @@ describe('original Antigravity seasonal renderer and Harness lifetime', () => {
     text.data = 'two'
     await Promise.resolve()
     expect(sync).not.toHaveBeenCalled()
+  })
+
+  it('wakes idle snow before native keyboard handlers stop propagation and releases the capture listener', () => {
+    const { controller } = mount()
+    const canvas = document.querySelector('[data-prism-seasonal-snow] canvas')
+    const editor = document.querySelector('textarea')!
+    editor.addEventListener('keydown', event => event.stopPropagation())
+    const [id, tick] = [...frames][0]!
+    frames.delete(id)
+    vi.advanceTimersByTime(2600)
+    tick(performance.now())
+    expect(frames.size).toBe(0)
+    editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }))
+    expect(frames.size).toBe(1)
+    expect(document.querySelector('[data-prism-seasonal-snow] canvas')).toBe(canvas)
+    controller.destroy()
+    editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+    expect(frames.size).toBe(0)
   })
 
   it('activates across midnight and retires after the official holiday window', async () => {

@@ -69,6 +69,26 @@ and summary
 Its semantic analysis was partial and is not runtime proof. Installed-host
 acceptance and its exact limits are recorded in [verification](verification.md).
 
+The beta.10 live wallpaper stage requires an authenticated loopback H.264 stream
+with a scene descriptor containing a port, token and frame rate. The upstream
+stage and its WebCodecs worker consume that stream. The upstream daemon uses
+Wallpaper Engine, Windows Graphics Capture and an encoder to produce it and
+owns scene selection, hot switches and capture teardown. The installed Harness
+media interface exposes the validated image and video files used by the native
+wallpaper service. An authorized Steam catalog can supply videos and static scene
+covers. Live scenes and their property controls need the capture producer and
+its scene-control contract. [Channel audit](upstream-channels.md)
+
+A read-only probe on December 10 found Wallpaper Engine **2.8.42** through its
+HKCU registration. The upstream detector found no FFmpeg on its search paths,
+the fixture DLC directory contains no WGC bridge executable, and the machine
+has .NET runtimes but no SDK. This is an environment result, not proof that a
+companion cannot be implemented. The upstream encoder factory also has a Media
+Foundation path, so its legacy FFmpeg readiness flag does not cover every bridge
+design. A plugin-owned process still needs a reproducible build, authenticated
+transport, scene controls and lifecycle acceptance. The probe did not launch or
+change any live wallpaper. [Environment evidence](upstream-evidence/wallpaper-live-scene-environment.json)
+
 Native semantic drafts, UI/terminal preferences, input, models, permissions and
 package management remain authoritative. Provider quotas, process attribution
 and absent context capacity are not invented. See [Chat policies](chat-policies.md)
@@ -99,3 +119,15 @@ Sidebar Studio 仍受全局插件/hook 生命周期、第三方工具别名缺�
 图片供应商限制。原生 MCP 图片结果投影确实存在，不将它误称为完全没有图片能力。
 详情见[实现复核](upstream-audit.zh.md)、[会话策略](chat-policies.zh.md)与
 [验证记录](verification.md)。
+
+beta.10 的实时场景舞台及 WebCodecs Worker 需要带端口、鉴权令牌和帧率的 H.264
+回环流。上游 daemon 通过 Wallpaper Engine、Windows Graphics Capture 和编码器
+提供该流，并负责热切换和回收。Harness 的壁纸服务可以提供经校验的本地视频和静态封面。
+实时场景及其参数控件还依赖采集端和场景控制接口。[通道审计](upstream-channels.md)
+
+12 月 10 日只读检查通过 HKCU 注册表发现 Wallpaper Engine **2.8.42**。
+上游探测路径未找到 FFmpeg，fixture DLC 目录中没有 WGC 桥可执行文件；本机有 .NET
+运行时但没有 SDK。这只是本次环境结果，不能证明独立伴生程序无法实现。
+上游编码工厂也有 Media Foundation 分支，因此旧 FFmpeg 就绪标志不能代表所有实现方向。
+插件自己管理的伴生进程仍需可复现构建、鉴权传输、场景控制与生命周期验收。
+本次检查没有启动或改变任何实时壁纸。[环境证据](upstream-evidence/wallpaper-live-scene-environment.json)

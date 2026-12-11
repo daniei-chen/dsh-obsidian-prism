@@ -97,6 +97,32 @@ afterEach(() => {
 })
 
 describe('Prism settings response ordering', () => {
+  it('retains recent-wallpaper undo when another beta operation is queued before the delete response', async () => {
+    const fixture = mountSettings(true)
+    betaTab()
+    await waitFor(() => expect(fixture.requests.some(request => request.route.includes('/wallpaper/'))).toBe(true))
+    const entry = { id: 'recent-0123456789abcdef01234567', path: 'D:/saved.png', kind: 'image', name: 'Saved image', addedAt: 1 }
+    await settle(fixture.requests.filter(request => request.route.includes('/wallpaper/')).at(-1)!, {
+      ...savedWallpaper, revision: 'wall-a', library: { recent: [entry], favorites: [] },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Remove from Recent' }))
+    const builtin = document.querySelector('[data-prism-wallpaper-gallery-card="builtin-liquid-mica"]')!.parentElement!
+    fireEvent.click(builtin.querySelector('[aria-label="Favorite"]')!)
+    await waitFor(() => expect(fixture.mutations()).toHaveLength(1))
+    await settle(fixture.mutations()[0], { ...savedWallpaper, revision: 'wall-b', library: { recent: [], favorites: [] },
+      removed: true, undoToken: 'recent-undo', expiresAt: Date.now() + 20_000 })
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy()
+    await waitFor(() => expect(fixture.mutations()).toHaveLength(2))
+    await settle(fixture.mutations()[1], { ...savedWallpaper, revision: 'wall-c', library: { recent: [], favorites: ['builtin:liquid-mica'] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(fixture.mutations()).toHaveLength(3))
+    expect(fixture.mutations()[2]).toMatchObject({ action: 'restore-recent', params: { undoToken: 'recent-undo', expectedRevision: 'wall-c' } })
+    await settle(fixture.mutations()[2], { ...savedWallpaper, revision: 'wall-d', restored: true,
+      library: { recent: [entry], favorites: ['builtin:liquid-mica'] } })
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+    expect(document.querySelector(`[data-prism-wallpaper-gallery-card="recent-${entry.id}"]`)).not.toBeNull()
+  })
+
   it('reads the native revision before an immediate wallpaper save when initial settings hydration is still pending', async () => {
     const fixture = mountSettings(true, false, 'auto', true)
     betaTab()

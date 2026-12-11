@@ -292,6 +292,31 @@ export class PrismHostGateway {
         return
       }
 
+      const wallpaperCompanion = pathname.match(/^\/prism-api\/wallpaper\/media\/companion\/(recent-[a-f0-9]{24})\/(fg|depth)$/)
+      if (wallpaperCompanion) {
+        this.wallpaper.handleCompanionMediaRequest(req, res, wallpaperCompanion[1]!, wallpaperCompanion[2] === 'fg' ? 'fg' : 'depth')
+        return
+      }
+
+      const steamPreview = pathname.match(/^\/prism-api\/wallpaper\/media\/steam\/(\d{1,10})\/(\d{1,16})$/)
+      if (steamPreview) {
+        this.wallpaper.handleSteamPreviewRequest(req, res, steamPreview[2]!, Number(steamPreview[1]))
+        return
+      }
+
+      const recentMediaMatch = pathname.match(/^\/prism-api\/wallpaper\/media\/recent\/([^/]+)$/)
+      if (recentMediaMatch !== null) {
+        let id = recentMediaMatch[1] ?? ''
+        try {
+          id = decodeURIComponent(id)
+        } catch {
+          sendPrismJson(res, 400, { ok: false, error: 'Invalid recent wallpaper ID' })
+          return
+        }
+        this.wallpaper.handleRecentMediaRequest(req, res, id)
+        return
+      }
+
       if (
         pathname === '/prism-api/thought/rpc'
         || pathname === '/prism-api/suggester/rpc'

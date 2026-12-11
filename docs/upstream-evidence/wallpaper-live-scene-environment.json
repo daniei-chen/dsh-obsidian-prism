@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-10",
+  "scope": "Read-only environment probe using the pinned upstream detector and an explicit fixture DLC directory. No Wallpaper Engine scene, capture process, encoder or desktop window is launched or changed.",
+  "weFound": true,
+  "weVersion": "2.8.42",
+  "weSource": "hkcu_registry",
+  "ffmpegFound": false,
+  "encoders": {
+    "h264_nvenc": false,
+    "libx264": false,
+    "nvenc": false
+  },
+  "captureModes": {
+    "gdigrab": false,
+    "ddagrab": false
+  },
+  "fixtureWgcBridgePresent": false,
+  "legacyDetectorReady": false,
+  "dotnetSdkCount": 0,
+  "dotnetRuntimes": [
+    "Microsoft.NETCore.App 8.0.21",
+    "Microsoft.NETCore.App 10.0.14",
+    "Microsoft.WindowsDesktop.App 10.0.14"
+  ],
+  "limits": [
+    "The bridge lookup is confined to the upstream fixture DLC directory; this is not an exhaustive search for installed executables.",
+    "The upstream readyToRender flag follows its legacy FFmpeg capture path. A Media Foundation bridge can have a different readiness contract.",
+    "The public native API does not supply scene frames, but a separately owned companion process is a potential implementation path. No live playback or capture acceptance is claimed."
+  ],
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "sources": [
+    {
+      "file": "src/daemon/wallpaper-we-env.mjs",
+      "sha256": "7e1bd270ce076458e93abd197d31ad734df1f76ab849acc448d119f3cc529336"
+    },
+    {
+      "file": "tools/wgc-scene-bridge/ObsidianPrismWgcBridge.csproj",
+      "sha256": "ed8acebc9e16383380365cdc998c0ce1915422c1bc6f99512bb9509eef98da5a"
+    },
+    {
+      "file": "tools/wgc-scene-bridge/VideoStreamEncoderFactory.cs",
+      "sha256": "0a8b65683e8689ba298284c660401761982c34853a8aebb5d7173c4beb400d6b"
+    },
+    {
+      "file": "vendor/wallpaper/live-scene-stage.js",
+      "sha256": "f8456f2b1510abe8ea70e1d3a7ecf850bb38dc55714e761710f13115cc84762e"
+    }
+  ]
+}

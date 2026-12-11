@@ -410,8 +410,11 @@ describe('Prism service cancellation boundaries', () => {
     const gateway = fixture(fetchImpl)
     const owner = controller()
     const result = gateway.thought.translate({ mode: 'ai', text: 'x'.repeat(MAX_SINGLE_THOUGHT_CHARS + 100) }, owner.signal)
-    expect(await fallback.promise).toBe(owner.signal)
+    const fallbackSignal = await fallback.promise
+    expect(fallbackSignal).toBeInstanceOf(AbortSignal)
+    expect(fallbackSignal).not.toBe(owner.signal)
     owner.abort()
+    expect(fallbackSignal.aborted).toBe(true)
     expect(await result).toMatchObject(cancelled)
     expect(fetchImpl).toHaveBeenCalledTimes(2)
     expect(gateway.thought.clearCache().cleared).toBe(0)

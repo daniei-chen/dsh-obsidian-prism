@@ -34,6 +34,74 @@
   min-width: 0;
 }
 
+.mascotTheaterDialog {
+  box-sizing: border-box;
+  width: min(760px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  max-height: min(900px, calc(100dvh - 24px));
+  padding: 16px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 16px;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-layer-1);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.mascotTheaterDialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+  backdrop-filter: blur(6px);
+}
+
+.mascotTheaterHeader,
+.mascotTheaterError {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.mascotTheaterHost {
+  min-width: 0;
+}
+
+.mascotTheaterHost :global(.prism-row-desc) {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.mascotTheaterHost :global(.dock-btn-row) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mascotTheaterHost :global(.dock-btn) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 9px;
+  color: inherit;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-2);
+  cursor: pointer;
+  font: inherit;
+}
+
+.mascotTheaterHost :global(.dock-btn.is-primary) {
+  border-color: var(--dsw-alias-brand-primary);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 15%, transparent);
+}
+
+.mascotTheaterHost button:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
+}
+
 .mascotCastingHost button:focus-visible,
 .mascotCastingHost canvas:focus-visible {
   outline: 2px solid var(--dsw-alias-brand-primary);
@@ -197,6 +265,32 @@
 .rowDimmed {
   opacity: 0.55;
 }
+
+.wallpaperControlLabel {
+  display: flex;
+  flex: 1 1 240px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+}
+
+.wallpaperResettableField {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.wallpaperResettableField > label {
+  width: 100%;
+}
+
+.wallpaperPresetRow { align-items: flex-start; }
+.wallpaperPresetGroup { flex: 0 1 auto; justify-content: flex-start; }
+.wallpaperPresetGroup .segBtn { flex: 0 1 auto; white-space: nowrap; }
 
 .rowLabel {
   display: flex;
@@ -493,6 +587,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .castingWrap {
@@ -568,6 +663,157 @@
   color: var(--dsw-alias-label-secondary);
 }
 
+.wallpaperGallery {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 9px;
+  background: var(--dsw-alias-bg-base);
+}
+
+.wallpaperGalleryHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.wallpaperGalleryHeader .wbTitle {
+  flex: 1 1 auto;
+}
+
+.wallpaperGalleryHeader .wbInput {
+  flex: 1 1 180px;
+  width: auto;
+}
+
+.wallpaperGalleryFilters {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.wallpaperGallerySection {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wallpaperGalleryGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 7px;
+}
+
+.wallpaperWorkshopKind {
+  display: block;
+  padding: 0 8px 6px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+}
+
+.wallpaperGallery [data-prism-workshop-controls] .wbInput {
+  width: 100%;
+  min-width: 0;
+}
+
+.wallpaperGalleryCard {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.wallpaperGalleryCard:hover {
+  border-color: var(--dsw-alias-brand-primary);
+}
+
+.wallpaperGalleryCardSelected {
+  border-color: var(--dsw-alias-brand-primary);
+  box-shadow: inset 0 0 0 1px var(--dsw-alias-brand-primary);
+}
+
+.wallpaperGalleryThumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--dsw-alias-bg-layer-2);
+}
+
+.wallpaperGalleryThumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.wallpaperGalleryBuiltin {
+  width: 100%;
+  height: 100%;
+}
+
+.wallpaperGalleryCardBody {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  min-width: 0;
+  padding: 6px 7px;
+  font-size: 11px;
+}
+
+.wallpaperGalleryCardBody strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wallpaperGalleryItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.wallpaperGalleryActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.wallpaperGalleryActions .actionBtn {
+  min-width: 30px;
+  justify-content: center;
+  padding: 3px 7px;
+}
+
+.wallpaperGalleryVideo {
+  font-size: 20px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.wallpaperGalleryUndo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+}
+
 /* Size the theme's content to its native settings column, including a narrow host shell. */
 @container prism-settings (max-width: 480px) {
   .headerCard,
@@ -635,6 +881,7 @@
   }
 
   .segmented,
+  .wallpaperPresetGroup,
   .segBtn,
   .actionBtn,
   .select,
@@ -660,6 +907,20 @@
   .wbGrid,
   .diagGrid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wallpaperGalleryGrid {
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  }
+
+  .wallpaperGalleryHeader {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .wallpaperGalleryHeader .wbInput {
+    flex: none;
+    width: 100%;
   }
 }
 .telemetrySettings { border: 0; padding: 0; margin: 0; min-width: 0; }

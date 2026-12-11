@@ -7,7 +7,7 @@
 
 import type { PrismAccentTone, PrismPalette } from '../../shared/schema.ts'
 import upstreamRimModule from './upstream-prism-rim-canvas.cjs'
-import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
+import { createPrismDomObserver, type PrismDomObservation, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
 import { isTranscriptBodyChurn } from './mutation-scope.ts'
 
 /** Color stops per palette/accent in dark and light modes. */
@@ -200,6 +200,7 @@ export class PrismRimCanvasController {
     private readonly doc: Document | undefined = typeof document === 'undefined' ? undefined : document,
     useNative = false,
     private readonly observeDom?: PrismDomSubscribe,
+    private readonly observation?: Pick<PrismDomObservation, 'observeSize' | 'observeVisibility'>,
   ) {
     this.useNative = useNative
     if (useNative) this.nativeController = this.createNativeController()
@@ -392,6 +393,7 @@ export class PrismRimCanvasController {
     const factory = (upstreamRimModule as NativeRimFactory).createPrismRimCanvasController
     if (factory === undefined) return {}
     return factory({
+      observation: this.observation,
       isDestroyed: () => this.destroyed,
       isDarkTheme: () => this.colorScheme === 'dark',
       motionReduced: () => !this.enabled || this.ambientMul <= 0,
