@@ -161,6 +161,7 @@
       return getH()?.getAttribute?.('data-ag-cs-stream-active') === '1';
     };
     const isPerfBusy = () => {
+      if (ctx.isPerfBusy?.()) return true;
       const b = getDomBus();
       if (isFn(b?.isBusy)) { try { if (b.isBusy()) return true; } catch {} }
       return getH()?.getAttribute?.('data-ag-perf-busy') === '1';

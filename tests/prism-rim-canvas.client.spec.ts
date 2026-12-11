@@ -36,6 +36,33 @@ describe('ui-prism cursor-reactive prism rim canvas', () => {
     expect(teardown).toHaveBeenCalledTimes(1)
   })
 
+  it('feeds the retained rim the saved target cadence and the adaptive DPR ceiling', () => {
+    const root = document.documentElement
+    const previousMode = root.getAttribute('data-ag-cs-perf-mode')
+    root.setAttribute('data-ag-cs-perf-mode', 'quality')
+    vi.spyOn(window.navigator, 'hardwareConcurrency', 'get').mockReturnValue(4)
+    const factory = vi.spyOn(upstreamRimModule, 'createPrismRimCanvasController').mockReturnValue({})
+    const controller = new PrismRimCanvasController(document, true)
+    const deps = factory.mock.calls[0]?.[0] as {
+      getMinFrameGapMs(): number
+      observation: { getAdaptiveDprCap(base: number): number }
+    }
+    try {
+      controller.configure({ enabled: true, palette: 'obsidian', accent: 'follow', colorScheme: 'light', ambientMul: 1, targetFps: '120' })
+      expect(deps.getMinFrameGapMs()).toBe(7.5)
+      expect(deps.observation.getAdaptiveDprCap(1.5)).toBe(1.25)
+      root.setAttribute('data-ag-cs-perf-mode', 'performance')
+      expect(deps.getMinFrameGapMs()).toBe(14.5)
+      expect(deps.observation.getAdaptiveDprCap(1.5)).toBe(1)
+      controller.configure({ enabled: true, palette: 'obsidian', accent: 'follow', colorScheme: 'light', ambientMul: 1, targetFps: '60' })
+      expect(deps.getMinFrameGapMs()).toBe(15.2)
+    } finally {
+      controller.destroy()
+      if (previousMode === null) root.removeAttribute('data-ag-cs-perf-mode')
+      else root.setAttribute('data-ag-cs-perf-mode', previousMode)
+    }
+  })
+
   it('re-measures the composer after a sibling sidebar layout transition', () => {
     const observed = new Set<Element>()
     const frameQueue: FrameRequestCallback[] = []

@@ -1,0 +1,187 @@
+{
+  "date": "2026-12-11",
+  "scope": "Synthetic Windows capture and Chromium decode using the exact pinned beta.10 bridge components. The normal standalone bridge was compiled and smoke-tested. The capture fixture opens only its own painted WinForms window.",
+  "commit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "sdk": {
+    "version": "8.0.428",
+    "url": "https://builds.dotnet.microsoft.com/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-win-x64.zip",
+    "bytes": 285304526,
+    "verifiedSha512": "cce1dc5cfb2c5b73ddd9d3658f6009deb85be3a58dbec44a6dfe3910bb32b044ad2fc6bb28c77aded70c73270a204d207fe790dcb82ffca6c7b42c1335b51c21"
+  },
+  "standaloneBridge": {
+    "bytes": 25766406,
+    "sha256": "dbb5f44473ad29b64a3a0b878165dfd525e274045243d51536b4050edcab23dd",
+    "invalidArgsExit": 2,
+    "missingTargetExit": 1,
+    "listeningReported": true
+  },
+  "sources": [
+    {
+      "file": "tools/wgc-scene-bridge/BakeRecorder.cs",
+      "sha256": "49cb7413f1f82b8a8c24b3dc2de27a493ac62beb0aa5afdbdb9b51f95fea8a05"
+    },
+    {
+      "file": "tools/wgc-scene-bridge/BridgeControlState.cs",
+      "sha256": "c0938306c4417e55c227fb9e2dc7432cb08913bd46357ef4365157c0236e76ce"
+    },
+    {
+      "file": "tools/wgc-scene-bridge/BridgeOptions.cs",
+      "sha256": "f149b17352816cd2526b858e675a98de984152686c0d07361274cc776497c024"
+    },
+    {
+      "file": "tools/wgc-scene-bridge/BridgeProcessHelpers.cs",
+      "sha256": "9356ff1217186b94f3dbfe53cb5315a5ed803b18ffe4ef08e8547e34fc5b8943"
+    },
+    {
+      "file": "tools/wgc-scene-bridge/CaptureSourceRouter.cs",
+      "sha256": "166b382c6471b9d9a5d372000e1247833f9a2d42ad45333488008d831109e5c9"
+    },
+    {
+      "file": "tools/wgc-scene-bridge/D3D11VideoConverter.cs",
+      "sha256": "b8811ced1d76f19570c487660f8197a23a205281749a7c0fe5b1783c271497f2"
+    },
+    {
+      "file": "tools/wgc-scene-bridge/H264StreamEncoder.cs",
+      "sha256": "eaa8434b79c698b92f721d9baa798ace0e3edc6d476600c218cc436d277ee593"
+    },
+    {
+      "file": "tools/wgc-scene-bridge/HostForegroundTracker.cs",
+      "sha256": "b43dd122cb3a7eab3409818fda1f454f2882f869dbd124719e5692d972f58510"
+    },
+    {
+      "file": "tools/wgc-scene-bridge/ICaptureSource.cs",
+      "sha256": "43816128a3417c147c266ba022315c7bb46a91609f1d1cf494520db115ad4acc"
+    },
+    {
+      "file": "tools/wgc-scene-bridge/IVideoStreamEncoder.cs",
+      "sha256": "0e604e2492dd1ded03f858c67b9c757804901097688d297bf537af9b49c64477"
+    },
+    {
+      "file": "tools/wgc-scene-bridge/LocalWebSocketServer.cs",
+      "sha256": "b9bc7b88128e3a7811018550be8eff44fcfd68e098755dfa57e6f35ddabab72a"
+    },
+    {
+      "file": "tools/wgc-scene-bridge/MediaFoundationEncoder.cs",
+      "sha256": "a0d705deccd28dd29a64297da12093eb2aebb6016c607c302ad76c92c0087370"
+    },
+    {
+      "file": "tools/wgc-scene-bridge/MediaFoundationInterop.cs",
+      "sha256": "c82a812374189aa95ff94e6f6e82f7f0d6920701c57b1f06c880a6aa78b50489"
+    },
+    {
+      "file": "tools/wgc-scene-bridge/NativeInterop.cs",
+      "sha256": "974873245d6d1f700ccea2c7d7d402cba764731ce0d0d85d2b0785ee5a0afdcf"
+    },
+    {
+      "file": "tools/wgc-scene-bridge/ObsidianPrismWgcBridge.csproj",
+      "sha256": "ed8acebc9e16383380365cdc998c0ce1915422c1bc6f99512bb9509eef98da5a"
+    },
+    {
+      "file": "tools/wgc-scene-bridge/PrintWindowCapturer.cs",
+      "sha256": "83f97b8106f6747aaa0cdeca1600ee0c4af06247d136c99eb538df17c899bac2"
+    },
+    {
+      "file": "tools/wgc-scene-bridge/Program.cs",
+      "sha256": "8cd8ba6d0d7107a9c9acf9b30bdb9559c5057e2e3715424e0e9f850d6744aad9"
+    },
+    {
+      "file": "tools/wgc-scene-bridge/VideoStreamEncoderFactory.cs",
+      "sha256": "0a8b65683e8689ba298284c660401761982c34853a8aebb5d7173c4beb400d6b"
+    },
+    {
+      "file": "tools/wgc-scene-bridge/WgcCapturer.cs",
+      "sha256": "11693feb745deb8ad2326fec50c8ca123286d97c896151f4f6f44d6d1ea6cd9c"
+    },
+    {
+      "file": "tools/wgc-scene-bridge/WinEventWatcher.cs",
+      "sha256": "821885c95039571237316def70a7f979d916618ae9a8841f0d29559ac2f22587"
+    },
+    {
+      "file": "tools/wgc-scene-bridge/WindowManager.cs",
+      "sha256": "e9bc40e916f5f5b4ff9f92369d32f37eecd58c2ab1179f82a03a63607aa033d7"
+    },
+    {
+      "file": "tools/wgc-scene-bridge/app.manifest",
+      "sha256": "fda42c33faf549ab817f00807582f913450689d9f575b432ee1d8946ba38a529"
+    },
+    {
+      "file": "vendor/wallpaper/live-scene-worker-src.js",
+      "sha256": "b01ce418eb2940ea2b2fb685af0c677469b6e35dd6578947507b604196da93d4"
+    }
+  ],
+  "probe": {
+    "stages": [
+      {
+        "streamCredentialRejectedByControlEndpoint": true
+      },
+      {
+        "authenticatedStream": true,
+        "authenticatedControl": true
+      },
+      {
+        "realCapturedPixels": true,
+        "pauseAndResume": true,
+        "backend": "wgc-borderless"
+      },
+      {
+        "encodedAndDelivered": true,
+        "bytes": 909,
+        "encoder": "mf-hw-mft",
+        "width": 320,
+        "height": 240
+      }
+    ],
+    "workerFirstFrame": {
+      "width": 320,
+      "height": 240,
+      "rgb": [
+        21,
+        112,
+        208
+      ]
+    },
+    "screenshotRgb": [
+      21,
+      112,
+      208
+    ],
+    "actualWorkerPaint": true,
+    "localSocketOnly": true
+  },
+  "limits": [
+    "The synthetic capture fixture supplies its own window handle. Its WGC result is separate from the isolated Wallpaper Engine preview, which presented actual frames via the automatic PrintWindow fallback.",
+    "The production Harness broker, install trust policy, hot switching and other scene controls remain pending.",
+    "The SDK first run generated an untrusted development certificate. Its creation matched the test SDK sentinel and it was removed. Later sandboxed builds disable certificate generation."
+  ],
+  "reproducibleBuild": {
+    "tool": "scripts/build-wallpaper-scene-bridge.mjs",
+    "sdk": "8.0.428",
+    "matchingSha256": true
+  },
+  "wallpaperEnginePreview": {
+    "engineVersion": "2.8.42",
+    "source": "isolated application copy with bundled scene",
+    "targetOwnerVerified": true,
+    "captureBackend": "printwindow-renderfull",
+    "encoderBackend": "mf-hw-mft",
+    "borderDisabled": true,
+    "frame": {
+      "width": 640,
+      "height": 360,
+      "sampledColors": 2118,
+      "event": "first_frame"
+    },
+    "initialization": "Started a named preview window from a copy of the installed engine and allowed 3.4 seconds for scene loading before starting the bridge.",
+    "strictWgc": "GraphicsCaptureItem returned 0x0 both at initial startup and with the initialized preview.",
+    "coldAuto": "PrintWindow opened a stream, but the cold scene stayed blank during a 12 second observation."
+  },
+  "officialDlc": {
+    "version": "1.1.0",
+    "archiveSha256": "835f0e0c64dddbb9a3541c703e823202cabf3e4c8ef86a71b09a24cdb231deb0",
+    "binarySha256": "ba0478d57f006d7b952922b9a8028631559fe77f0d2964351c320a611484f4f1",
+    "archiveMatchedPublishedManifest": true,
+    "binaryMatchesPinnedTrustList": false,
+    "authenticode": "NotSigned",
+    "executed": false
+  }
+}

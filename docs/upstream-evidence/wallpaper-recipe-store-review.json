@@ -17,8 +17,8 @@
     "src/theme/host/wallpaper-config-file.ts",
     "tests/wallpaper-config-file.spec.ts"
   ],
-  "scope": "Pinned beta.10 recipe-store.mjs public-export groups and actual renderer/service/Dock consumers. Each export has an explicit native mapping or remaining data-contract difference. The pinned runtime uses dark in both theme polarities; the V2 light slot is legacy stored data, not active automatic theme switching. Source review is distinct from installed acceptance.",
-  "pending": "The native adapter imports the supported V1/V2 active-dark projection, follows beta.10 singleSlotMigrated light-to-dark migration, preserves the origin slot builtin fallback, strips a leading UTF-8 BOM and bounds stable single-descriptor reads. Selected local aliases and listed inactive local recent identities map to canonical path recipes; installed acceptance restores a previously inactive local-ID recipe and framing through the real gallery. Remaining: full V2 slots are not persisted because pinned renderer/service/Dock all select dark; explicit nested PRESET_PROFILES patches are outside the flat revisioned API; non-recent inactive fallback maps and Steam/live-scene identities are not fully mapped. Dormant scale/sat/focalX/focalY have no pinned renderer consumer.",
+  "scope": "Pinned beta.10 recipe-store.mjs public-export groups and actual renderer/service/Dock consumers. Each export has an explicit native mapping or remaining data-contract difference. The pinned runtime uses dark in both theme polarities; the V2 light slot is legacy stored data, not active automatic theme switching. Source review is distinct from installed acceptance. Ten contiguous hashed segments cover all 573 lines.",
+  "pending": "The native service imports V1/V2 active-dark data and accepts nested dark-slot presets and explicit overrides through the revisioned settings action. Native gallery and path selection recover listed and hash-only inactive artwork recipes. A distinct V2 light slot can contribute its compatible optics, framing and favorite while the saved dark source stays selected. Dual-slot storage, arbitrary raw map edits, unsupported advanced data and Steam or live-scene identities retain separate contracts.",
   "consumers": [
     {
       "file": "vendor/wallpaper/runtime-curator.js",
@@ -81,7 +81,7 @@
     {
       "behavior": "Explicit recipe profiles",
       "upstream": "applySlotPatchObject applies PRESET_PROFILES only for an explicit allowed nested preset, unless exposure/blurPx or the individual advanced zonal values are explicitly supplied. Source changes separately invoke media recipe/preset lifecycle.",
-      "native": "The visible native buttons deliberately use the different optics-color.js OPTICAL_PRESETS runtime table. Config import preserves the active stored preset values. Arbitrary explicit nested slot/preset patch operations remain outside the flat revisioned API."
+      "native": "The native setter projects slots.dark and the direct slot patch in upstream order through normal validation. Preset defaults and explicit exposure, blur and zonal fields follow the pinned dark tuples. The pinned source is checked as an oracle. The authenticated installed action verifies overrides, stale revision rejection and reload. Visible optical buttons use the separate runtime OPTICAL_PRESETS table."
     },
     {
       "behavior": "Config file lifetime",
@@ -91,7 +91,7 @@
     {
       "behavior": "Inactive local artwork aliases",
       "upstream": "getSlotMediaRecipeKeys searches the matching recent ID, derived local ID and then path; native canonical paths must not discard inactive imported artwork edits.",
-      "native": "Config projection maps listed local recent aliases without accessing those files. Unit service and installed native gallery checks select a previously inactive PNG and restore exposure, blur, stage, focal mode, fit and dimming. Canonical native data remains authoritative; file validation still occurs at selection."
+      "native": "Startup projects listed local aliases without accessing those files. Non-recent hashed entries resolve after validation on selection. The native gallery restores recipe and framing and verifies that reset survives selecting the file again. Canonical native values win and resolved aliases are consumed."
     }
   ],
   "exports": [
@@ -171,7 +171,7 @@
         "src/theme/host/wallpaper-service.ts#setConfig",
         "src/theme/shared/wallpaper-optical-presets.ts"
       ],
-      "difference": "Native import retains the selected tuple; visible presets use the separate runtime OPTICAL_PRESETS table. Explicit raw nested slot/PRESET_PROFILES patches are not exposed by the flat revisioned native action."
+      "difference": "Active nested optical edits and their preset/explicit ordering map onto the native revisioned setter. Source validation and per-artwork restore stay native. Dual-slot and arbitrary raw-map operations retain separate contracts."
     },
     {
       "exports": [
@@ -195,7 +195,7 @@
         "src/theme/shared/wallpaper-recipes.ts#computeMediaKey/computeWallpaperMediaKey",
         "src/theme/host/wallpaper-service.ts#makeRecentWallpaperId/restoreMediaSettings"
       ],
-      "difference": "Selected builtin aliases and selected/listed inactive local recent/path aliases map to native canonical keys. Existing native canonical edits win over imported aliases. Native gallery selection validates the file before restoring its saved recipe/framing. Unlisted inactive fallback ordering and Steam/scene identity aliases remain partial; Workshop items become authorized local paths."
+      "difference": "Known builtin aliases and selected/listed inactive local recent/path aliases map to native canonical keys. Existing native canonical edits win over imported aliases. Native gallery selection validates the file before restoring its saved recipe/framing. Non-recent local hash aliases resolve after validated path selection. Workshop items use authorized local paths."
     },
     {
       "exports": [
@@ -208,7 +208,7 @@
       "native": [
         "src/theme/shared/wallpaper-recipes.ts#isWallpaperRecipeKey/sanitizeRecipeEntry/sanitizeMediaRecipesMap"
       ],
-      "difference": "Native maps are own-data-only, finite-type checked and bounded, with null deletion and detached snapshots. The service accepts service-owned selected-artwork edits instead of arbitrary client recipe maps; upstream coercion and every inactive-key fallback are not equivalent."
+      "difference": "Native maps are own-data-only, finite-type checked and bounded, with null deletion and detached snapshots. The service accepts service-owned selected-artwork edits instead of arbitrary client recipe maps; Steam/scene aliases retain separate identities."
     },
     {
       "exports": [
@@ -219,7 +219,7 @@
         "src/theme/host/wallpaper-service.ts#setConfig/restoreMediaSettings/resetMediaPreset",
         "src/theme/shared/wallpaper-recipes.ts#normalizeWallpaperRecipeValues/normalizeWallpaperFraming"
       ],
-      "difference": "Artwork recipe/framing restore before explicit edits, including a previously inactive imported local-ID recipe. Guarded reset preserves other artwork entries. Raw nested cross-slot patch handling, non-recent inactive fallback and Steam/scene alias contracts remain incomplete."
+      "difference": "Artwork recipe/framing restore before explicit edits, including a previously inactive imported local-ID recipe. Guarded reset preserves other artwork entries. Raw nested cross-slot patches and Steam/scene alias contracts remain open."
     },
     {
       "exports": [
@@ -233,6 +233,133 @@
         "src/theme/host/path-guard.ts#atomicWriteFileExclusiveSync"
       ],
       "difference": "BOM, bounded single-FD read, stable complete data, private atomic save and failure ownership are mapped. Native limit 1 MiB; upstream 64 KiB. Windows writes retain the existing fail-closed rename path instead of upstream non-atomic copy fallback."
+    }
+  ],
+  "lineCount": 573,
+  "segments": [
+    {
+      "id": "imports-and-exports",
+      "startLine": 1,
+      "endLine": 63,
+      "sha256": "3416a814e1ada926a87361a27b611609a81db832852a80b90181f1bfed00d9cc",
+      "status": "adapted-with-differences",
+      "nativeFiles": [
+        "src/theme/host/wallpaper-config-file.ts",
+        "src/theme/host/wallpaper-service.ts",
+        "src/theme/shared/wallpaper-recipes.ts"
+      ],
+      "mapping": "Native modules supply validated file I/O, source selection, revisions and recipe storage. The export audit below maps the forwarded recipe and preset helpers."
+    },
+    {
+      "id": "constants-and-slot-defaults",
+      "startLine": 64,
+      "endLine": 127,
+      "sha256": "a10c2d236b5bf5ed9312a4f50ee180d644058654f89819869a7f1b841af99834",
+      "status": "partial",
+      "nativeFiles": [
+        "src/theme/host/wallpaper-config-file.ts",
+        "src/theme/shared/wallpaper-optics.ts",
+        "src/theme/host/wallpaper-service.ts"
+      ],
+      "mapping": "The native schema retains active wallpaper defaults and allowed sources, moods and effects. The inactive light slot remains legacy input. Explicit nested recipe profiles use upstream tuples distinct from the implemented runtime optical selector."
+    },
+    {
+      "id": "view-dimming-and-identity",
+      "startLine": 128,
+      "endLine": 178,
+      "sha256": "a68a9d8cf69e3c10f1bdb6e9b4a5c14c40398de54a8d190d29052257a037ead6",
+      "status": "adapted-with-differences",
+      "nativeFiles": [
+        "src/theme/host/wallpaper-config-file.ts",
+        "src/theme/host/wallpaper-service.ts",
+        "src/theme/shared/wallpaper-recipes.ts"
+      ],
+      "mapping": "Native appearance retains conversation dimming as a view preference. Imported local and builtin aliases map to native artwork keys. Steam items use a validated Workshop local path."
+    },
+    {
+      "id": "slot-normalization",
+      "startLine": 179,
+      "endLine": 226,
+      "sha256": "bd7641098760430f3a87c6878ecfb808ceca068f09ebed697e49d9ba6565cf3d",
+      "status": "partial",
+      "nativeFiles": [
+        "src/theme/host/wallpaper-config-file.ts",
+        "src/theme/shared/wallpaper-optics.ts",
+        "src/theme/shared/wallpaper-recipes.ts"
+      ],
+      "mapping": "Native startup projects active appearance and supported advanced fields. Scale, saturation and manual focal coordinates have no pinned render consumer. External scene transport uses a different source contract."
+    },
+    {
+      "id": "library-and-media-types",
+      "startLine": 227,
+      "endLine": 274,
+      "sha256": "f287039dd377079e32016d9cdea3652541e8f42395b248448bc3cbfcc4b56c2e",
+      "status": "adapted-with-differences",
+      "nativeFiles": [
+        "src/theme/host/wallpaper-service.ts",
+        "src/theme/host/wallpaper-config-file.ts"
+      ],
+      "mapping": "The Host validates local images and video, retains 24 recent entries and 200 favorites, and normalizes native library identities."
+    },
+    {
+      "id": "stored-v1-v2-migration",
+      "startLine": 275,
+      "endLine": 370,
+      "sha256": "2b235496bf1b6fa14118e8bb247c609e2e533d7088bb85dfa9643a15da76b4eb",
+      "status": "adapted-with-differences",
+      "nativeFiles": [
+        "src/theme/host/wallpaper-config-file.ts",
+        "src/theme/host/wallpaper-service.ts"
+      ],
+      "mapping": "The Host imports the one-time V2 light-to-dark migration, maps active settings and keeps validated canonical recipe and preset identities."
+    },
+    {
+      "id": "bounded-config-file-io",
+      "startLine": 371,
+      "endLine": 435,
+      "sha256": "3ab080ebee295977f5e8f621a62eded3d6c8d0b0debe7323ee29ddc1a1cef5e6",
+      "status": "adapted-with-differences",
+      "nativeFiles": [
+        "src/theme/host/wallpaper-config-file.ts",
+        "src/theme/host/wallpaper-service.ts"
+      ],
+      "mapping": "Single-descriptor stable reads accept a UTF-8 BOM. Native writes use private atomic persistence and an expanded size limit for the native library and long paths."
+    },
+    {
+      "id": "record-recent-media",
+      "startLine": 436,
+      "endLine": 448,
+      "sha256": "a072f8a181ddaf0609aa8149033c960399b306bde12c24a65cb2c1e545462b5d",
+      "status": "adapted-with-differences",
+      "nativeFiles": [
+        "src/theme/host/wallpaper-service.ts"
+      ],
+      "mapping": "Source selection records a validated file before publishing state. Stable native IDs identify recent items and restore their recipes."
+    },
+    {
+      "id": "nested-slot-patches",
+      "startLine": 449,
+      "endLine": 517,
+      "sha256": "c5decf2c342c1c0070075ad42f128c8029d880d01fb005f775fb7cf2f3242ef7",
+      "status": "partial",
+      "nativeFiles": [
+        "src/theme/host/wallpaper-config-file.ts",
+        "src/theme/host/wallpaper-service.ts",
+        "src/theme/shared/wallpaper-optics.ts"
+      ],
+      "mapping": "Native revisioned edits accept the supported nested dark fields and project the exact PRESET_PROFILES tuple subject to explicit exposure, blur and zonal overrides. Dormant advanced fields and Steam/live-scene attributes retain separate contracts."
+    },
+    {
+      "id": "top-level-and-slot-patch-order",
+      "startLine": 518,
+      "endLine": 573,
+      "sha256": "f8f911a724e7de60806eac8aab9e5ad8264e01135826c9961cbf715daa44d868",
+      "status": "partial",
+      "nativeFiles": [
+        "src/theme/host/wallpaper-service.ts",
+        "src/theme/shared/wallpaper-recipes.ts"
+      ],
+      "mapping": "The native setter applies slots.dark followed by the direct slot patch. Source changes restore the validated artwork before explicit edits. Harness uses one active appearance and service-owned recipe maps."
     }
   ]
 }

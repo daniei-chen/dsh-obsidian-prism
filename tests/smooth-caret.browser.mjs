@@ -7,7 +7,11 @@ import { chromium } from 'playwright'
 
 const output = resolve(process.env.PRISM_CARET_OUTPUT ?? '.artifacts/caret-browser')
 await mkdir(output, { recursive: true })
-const compiled = await build({ entryPoints: ['src/theme/client/runtime/smooth-caret.ts'], bundle: true, write: false,
+const compiled = await build({ stdin: {
+  contents: `export { SmoothCaretController } from './src/theme/client/runtime/smooth-caret.ts'
+    export { createPrismDomObserver } from './src/theme/client/runtime/dom-observation.ts'`,
+  resolveDir: process.cwd(),
+}, bundle: true, write: false,
   format: 'iife', globalName: 'PrismCaret', platform: 'browser', target: 'chrome120' })
 const css = await readFile('src/theme/client/styles/prism-core.css', 'utf8')
 const browser = await chromium.launch({ headless: true })
@@ -23,7 +27,11 @@ try {
       [data-ref-chip]{display:inline-block;padding:1px 8px;border-radius:5px;background:#eef1fa}
       </style></head><body><div data-composer-card><div class="editor-host"><div contenteditable="true" role="textbox" aria-label="Geometry editor"></div></div></div></body></html>`)
     await page.addScriptTag({ content: compiled.outputFiles[0].text })
-    await page.evaluate(() => { window.caretController = new PrismCaret.SmoothCaretController(document); window.caretController.attach() })
+    await page.evaluate(() => {
+      window.caretObservation = PrismCaret.createPrismDomObserver(document)
+      window.caretController = new PrismCaret.SmoothCaretController(document, window.caretObservation)
+      window.caretController.attach()
+    })
     const editor = page.getByRole('textbox', { name: 'Geometry editor' })
     await editor.fill(' '.repeat(300))
     await editor.press('End')
@@ -70,7 +78,10 @@ try {
     // Allow the device-grid snap; no marker node or editor content is introduced.
     assert.ok(Math.abs(quote.caretLeft - quote.chipRight) <= 1, `Reference caret precedes its chip at ${density} DPR: ${JSON.stringify(quote)}`)
     await page.screenshot({ path: join(output, `caret-dpr-${density}.png`) })
-    await page.evaluate(() => window.caretController.destroy())
+    await page.evaluate(() => {
+      window.caretController.destroy()
+      window.caretObservation.dispose()
+    })
     assert.equal(await page.locator('.ag-cs-smooth-caret').count(), 0)
     cases.push({ density, spaces, quote })
     await page.close()

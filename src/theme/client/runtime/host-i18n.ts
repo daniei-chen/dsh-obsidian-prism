@@ -117,6 +117,8 @@ export class HostI18nRuntime {
   private delayTimer1: ReturnType<typeof setTimeout> | null = null
   private delayTimer2: ReturnType<typeof setTimeout> | null = null
   private destroyed = false
+  private readonly pendingAdded = new Set<Element>()
+  private addedWork: AbortController | undefined
 
   /**
    * @param doc - Target Document instance.
@@ -126,6 +128,7 @@ export class HostI18nRuntime {
   constructor(
     private readonly doc: Document | undefined = typeof document === 'undefined' ? undefined : document,
     private readonly observeDom?: PrismDomSubscribe,
+    private readonly tasks?: Pick<import('./dom-tasks.ts').PrismDomTasks, 'runChunked'>,
   ) {}
 
   /**
@@ -263,6 +266,11 @@ export class HostI18nRuntime {
       /* v8 ignore next -- observer disconnects synchronously on deactivate() */
       if (!this.active || this.destroyed || this.selfMutating) return
       if (records.some(record => record.type === 'childList' && record.removedNodes.length > 0)) this.releaseDetached()
+      // Keep single native edits synchronous. Yield only for bulk additions,
+      // where one browser delivery may contain many independently mounted roots.
+      const collect = this.tasks && (this.addedWork || records.reduce(
+        (count, record) => count + (record.type === 'childList' ? record.addedNodes.length : 0), 0,
+      ) > 24) ? new Set<Element>() : undefined
       const now = Date.now()
       for (const rec of records) {
         if (isTranscriptTextChurn(rec)) continue
@@ -301,7 +309,8 @@ export class HostI18nRuntime {
           for (const added of rec.addedNodes) {
             if (!added.isConnected) continue
             if (added.nodeType === 1) {
-              this.translateSubtree(added as Element)
+              if (collect) collect.add(added as Element)
+              else this.translateSubtree(added as Element)
             } else {
               const tn = added as Text
               const parent = tn.parentElement
@@ -317,10 +326,37 @@ export class HostI18nRuntime {
           }
         }
       }
+      if (collect?.size) this.queueAdded(collect)
     })
   }
 
+  private queueAdded(elements: ReadonlySet<Element>): void {
+    const tasks = this.tasks
+    if (!tasks || !this.active) return
+    for (const element of elements) this.pendingAdded.add(element)
+    if (this.addedWork) return
+    const controller = new AbortController()
+    this.addedWork = controller
+    const drain = async () => {
+      try {
+        while (this.pendingAdded.size && !controller.signal.aborted) {
+          const batch = [...this.pendingAdded]
+          this.pendingAdded.clear()
+          await tasks.runChunked(batch, element => {
+            if (element.isConnected) this.translateSubtree(element)
+          }, { signal: controller.signal })
+        }
+      } finally {
+        if (this.addedWork === controller) this.addedWork = undefined
+      }
+    }
+    void drain().catch(error => console.error('[Prism] Host localization batch failed.', error))
+  }
+
   private stopObserver(): void {
+    this.addedWork?.abort()
+    this.addedWork = undefined
+    this.pendingAdded.clear()
     this.domSubscription?.unsubscribe()
     this.domSubscription = null
   }

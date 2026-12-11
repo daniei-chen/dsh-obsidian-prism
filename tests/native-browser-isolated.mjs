@@ -24,6 +24,7 @@ const suite = {
   '--ripple-workers': ['tests/native-ripple-workers.mjs', 'ripple-workers.json'],
   '--mascot-queue': ['tests/native-mascot-queue.mjs', 'mascot-queue.json'],
   '--telemetry-preferences': ['tests/native-telemetry-preferences.mjs', 'telemetry-preferences.json'],
+  '--config-reset': ['tests/native-config-reset.mjs', 'config-reset.json'],
 }[process.argv[2] ?? ''] ?? ['tests/native-browser.mjs', 'browser-smoke.json']
 const [runner, receipt] = suite
 await mkdir(output, { recursive: true }); confined(await realpath(output))

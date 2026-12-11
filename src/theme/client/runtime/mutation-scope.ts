@@ -28,6 +28,24 @@ export function isEditorTextChurn(record: MutationRecord): boolean {
   return mutationElement(record)?.closest('[data-composer-input], textarea, [contenteditable="true"]') != null
 }
 
+const EDITOR_ROOT = '[data-composer-input], [data-lexical-editor="true"], [contenteditable="true"], textarea, input'
+const EDITOR_CONTROL = 'button, [role="button"], [contenteditable="false"], style, iframe, img'
+
+/** Ordinary editor edits can be omitted by chrome observers while embedded controls remain observable. */
+export function isEditorChildListChurn(record: MutationRecord): boolean {
+  if (record.type !== 'childList') return false
+  const boundary = mutationElement(record)?.closest(`${EDITOR_ROOT}, ${EDITOR_CONTROL}`)
+  if (!boundary?.matches(EDITOR_ROOT) || boundary.matches(EDITOR_CONTROL)) return false
+  for (const nodes of [record.addedNodes, record.removedNodes]) {
+    for (const node of nodes) {
+      if (node.nodeType !== 1) continue
+      const element = node as Element
+      if (element.matches(`${EDITOR_CONTROL}, [data-testid]`) || element.querySelector(EDITOR_CONTROL)) return false
+    }
+  }
+  return true
+}
+
 /** User turns still need send choreography; incremental assistant output does not. */
 export function isAssistantTranscriptChurn(record: MutationRecord): boolean {
   if (isEditorTextChurn(record)) return true

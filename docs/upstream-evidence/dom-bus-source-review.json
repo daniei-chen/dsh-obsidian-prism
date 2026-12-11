@@ -1,0 +1,168 @@
+{
+  "kind": "source-segment-review",
+  "completeParity": false,
+  "upstream": {
+    "version": "1.0.9-beta.10",
+    "commit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+    "file": "src/runtime/dom-bus.js",
+    "sha256": "15c82435c6847c3c0b1c08c3788231abd126d2e854709248aca22018365db8b7",
+    "lines": 632
+  },
+  "segments": [
+    {
+      "id": "binding-and-policy-constants",
+      "startLine": 1,
+      "endLine": 39,
+      "sha256": "72635dbef15d9cbb4784b3fe5c4197245249d0a008747b3360fbea9281c0758b",
+      "status": "adapted-with-differences",
+      "nativeFiles": [
+        "src/theme/client/runtime/dom-observation.ts",
+        "src/theme/client/theme-tokens.ts",
+        "src/theme/client/runtime/performance-caps.ts"
+      ],
+      "mapping": "Private native imports provide the three beta.10 capability tuples. Harness theme tokens and feature settings supply motion policy. The scoped upstream CSS targets Antigravity controls."
+    },
+    {
+      "id": "performance-resolution-and-size-reader",
+      "startLine": 40,
+      "endLine": 72,
+      "sha256": "419ec658b80146b7f401b198a5f089cd839674cb84060fd71f90fee1bf8d49b4",
+      "status": "partial",
+      "nativeFiles": [
+        "src/theme/client/runtime/dom-observation.ts",
+        "src/theme/client/theme-tokens.ts",
+        "src/theme/client/runtime/performance-caps.ts"
+      ],
+      "mapping": "Composer rim DPR applies the beta.10 memory and core limits to the caller’s ceiling. Software renderer detection needs an explicit renderer string in the upstream helper. Saved Prism settings and the battery guard own the native mode. Resize observers deliver the native ResizeObserverEntry to consumers."
+    },
+    {
+      "id": "document-runtime-ownership",
+      "startLine": 73,
+      "endLine": 96,
+      "sha256": "a62f556ecc6016686cc75b36da679815ad6e0cd35dafa766c6368b023778a6ab",
+      "status": "adapted-with-differences",
+      "nativeFiles": [
+        "src/theme/client/runtime/dom-observation.ts",
+        "src/theme/client/runtime/engines.ts"
+      ],
+      "mapping": "One enabled Prism instance owns document observation, the layout frame queue, priority tasks and their cleanup. Native consumers supply their own selectors and route state."
+    },
+    {
+      "id": "activity-window",
+      "startLine": 97,
+      "endLine": 116,
+      "sha256": "241e74391a900d50bd1437561a41a317e07ba078070fa92f646d682992d54ba2",
+      "status": "adapted-with-differences",
+      "nativeFiles": [
+        "src/theme/client/runtime/dom-observation.ts",
+        "src/theme/client/runtime/seasonal-snow.ts",
+        "src/theme/client/runtime/wallpaper-living.ts"
+      ],
+      "mapping": "A passive capture scroll/wheel pair extends the 200ms monotonic busy window. Native running-session and available activity markers also gate snow, living stage and Mica. Explicit DOM busy state is read without taking ownership of the attribute. A separate bumpBusy lease API remains to be mapped to upstream callers."
+    },
+    {
+      "id": "mutation-subscriptions",
+      "startLine": 117,
+      "endLine": 283,
+      "sha256": "1c3887996cb796ee697bcd461c7e3b4cc70417466669442421a46853621c222b",
+      "status": "partial",
+      "nativeFiles": [
+        "src/theme/client/runtime/dom-observation.ts",
+        "src/theme/client/runtime/mutation-scope.ts",
+        "src/theme/client/runtime/native-performance-dom.ts",
+        "src/theme/client/deferred/adaptation-performance.ts"
+      ],
+      "mapping": "The observer unions native interests, preserves captured records and isolates subscribers. Host animation discovery and media reclaim opt into the 60ms and 80ms idle intervals with the active tier’s 200/180/160ms budget while scrolling or streaming. Shared editor classification skips ordinary child-list churn while preserving embedded controls. Thought scans and route-sensitive controllers keep immediate delivery. Remaining differences include foreign character-data selectors, root-slot replay and host-specific subscriptions."
+    },
+    {
+      "id": "read-write-frame-batch",
+      "startLine": 284,
+      "endLine": 300,
+      "sha256": "5c93a665371907cb8000fcc9bdda3b62b0ab45c1ec67aff2256215565235bd61",
+      "status": "adapted",
+      "nativeFiles": [
+        "src/theme/client/runtime/dom-observation.ts",
+        "src/theme/client/runtime/smooth-caret.ts",
+        "src/theme/client/runtime/prism-rim-canvas.ts"
+      ],
+      "mapping": "One keyed frame queue runs measures before mutations. Writes added during reads run that frame, while reads added during writes wait for the next. Smooth caret and composer rim use the queue. Cancellation and replacement preserve each owner’s lifetime."
+    },
+    {
+      "id": "priority-task-and-chunk-scheduler",
+      "startLine": 301,
+      "endLine": 411,
+      "sha256": "0b775672d3a0b09c23c82f4b2cb5299a8828353e68388bb157f37344db06bda6",
+      "status": "adapted-with-differences",
+      "nativeFiles": [
+        "src/theme/client/runtime/dom-tasks.ts",
+        "src/theme/client/runtime/thought-translator.ts",
+        "src/theme/client/runtime/host-i18n.ts",
+        "src/theme/client/runtime/performance-caps.ts"
+      ],
+      "mapping": "The native owner schedules keyed task replacement through Chromium postTask and TaskController, with message, idle and timer fallbacks. A trusted disclosure promotes pending thought scans. Bulk localization yields after the active tier’s 2.5/3.5/4.5ms budget and aborts on disable. Antigravity route synchronization and global prefix cancellation have separate native lifetimes."
+    },
+    {
+      "id": "shared-size-and-pruning",
+      "startLine": 412,
+      "endLine": 464,
+      "sha256": "239020260d9e716af6e864b424ca8559854282d18ed75a2ec67449eeb9c9f29e",
+      "status": "adapted-with-differences",
+      "nativeFiles": [
+        "src/theme/client/runtime/dom-observation.ts"
+      ],
+      "mapping": "Pooled native resize delivers and caches exact entries. Owners release each detached target through its disposer. The upstream opportunistic sweep for foreign subscriptions is separate from explicit native ownership."
+    },
+    {
+      "id": "visibility-and-beforematch",
+      "startLine": 465,
+      "endLine": 554,
+      "sha256": "bcc68542d7800a998f9b5fb396a480c99ead69397063fe44800a3873bd88b27d",
+      "status": "adapted-with-differences",
+      "nativeFiles": [
+        "src/theme/client/runtime/dom-observation.ts",
+        "src/theme/client/runtime/motion-choreography.ts",
+        "src/theme/client/runtime/seasonal-snow.ts",
+        "src/theme/client/runtime/prism-rim-canvas.ts",
+        "src/theme/client/runtime/upstream-stream-choreography.cjs"
+      ],
+      "mapping": "Shared intersection pools deliver native entries. A scoped isSkipped query combines content-visibility state on the target and its nearest ancestors with agreeing viewport pools. A trusted beforematch clears stale geometry state. Rim and stream choreography use the query before geometry reads. Harness supplies explicit roots and margins; upstream automatic discovery follows foreign host wrappers."
+    },
+    {
+      "id": "performance-mode-application",
+      "startLine": 555,
+      "endLine": 592,
+      "sha256": "de58a059744004f6425f00e6f14df2f13e28620a14b053b4b2c77df1df722f52",
+      "status": "partial",
+      "nativeFiles": [
+        "src/theme/client/theme-tokens.ts",
+        "src/theme/client/runtime/performance-caps.ts",
+        "src/theme/client/runtime/prism-rim-canvas.ts",
+        "src/theme/client/runtime/wallpaper-optics.ts"
+      ],
+      "mapping": "Saved native settings and the battery guard own the effective performance mode. Scoped consumers read the three tiers without installing a DOM bus global. The composer rim follows its explicit FPS gap and caller DPR ceiling. Procedural wallpaper receives the tier DPR and retains the pinned shader’s own 1.25 cap. Automatic startup selection against Antigravity localStorage and its renderer probe remains outside these native settings paths."
+    },
+    {
+      "id": "disposal-and-exports",
+      "startLine": 593,
+      "endLine": 632,
+      "sha256": "0db10423b30c4600f55928dac6a7bf62557ef3b79de49ecca318b8df69419af9",
+      "status": "adapted-with-differences",
+      "nativeFiles": [
+        "src/theme/client/runtime/dom-observation.ts",
+        "src/theme/client/runtime/engines.ts"
+      ],
+      "mapping": "Disposal cancels queued layout frames and tasks, settles slice yields, closes shared message ports and retires observers and listeners. Foreign host globals are excluded."
+    }
+  ],
+  "evidence": [
+    "tests/dom-observation.client.spec.ts",
+    "tests/dom-observation.browser.mjs",
+    "tests/native-wallpaper.mjs",
+    "tests/smooth-caret.browser.mjs",
+    "tests/dom-tasks.client.spec.ts",
+    "tests/native-translation-cache.mjs",
+    "tests/host-i18n.client.spec.ts",
+    "tests/prism-rim-canvas.client.spec.ts",
+    "tests/native-host-perf.mjs"
+  ]
+}

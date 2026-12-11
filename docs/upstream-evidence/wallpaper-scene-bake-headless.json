@@ -1,0 +1,246 @@
+{
+  "date": "2026-12-11",
+  "scope": "Headless checks exercise the Host action with a local fixture encoder, and the bridge control with stubbed child processes and WebSocket responses.",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "upstream": [
+    {
+      "file": "src/daemon/wallpaper-we-scene-bake.mjs",
+      "sha256": "78be5a5b69c07e939494a3c1a66b774b85449e1b48815003b609a185dc893a79"
+    },
+    {
+      "file": "src/daemon/wallpaper-we-recorder.mjs",
+      "sha256": "85c27fc9ed81e248f736da9e3de9e393067e26946b4f8cddc6b51d4c71c4ad7a"
+    },
+    {
+      "file": "src/daemon/wgc-bake-controller.mjs",
+      "sha256": "d3c694185ff6375f2e22dc99b365b89d216a404f29620e5afbe4540c31de9970"
+    },
+    {
+      "file": "tools/wgc-scene-bridge/BakeRecorder.cs",
+      "sha256": "49cb7413f1f82b8a8c24b3dc2de27a493ac62beb0aa5afdbdb9b51f95fea8a05"
+    }
+  ],
+  "checks": [
+    "Equivalent scene inputs reuse the same validated MP4, while duration, effective properties, scene entry bytes and nested asset changes invalidate reuse.",
+    "Invalid cached media is rejected and an explicit fresh capture can bypass a cache hit.",
+    "Cancellation, a newer scene selection and a concurrent settings edit preserve authoritative state and remove temporary output.",
+    "A source change during recording prevents the result from replacing the selected scene.",
+    "A failed settings commit removes the newly published recording.",
+    "Viewer playback resumes capture after zero FPS. Recording waits for property application and retries one capture-not-ready response."
+  ],
+  "limits": "The cache uses metadata inside the authorized item. Large or unreadable item trees bypass reuse. The checks use fixture MP4 headers and control messages. Windows compositor, capture quality, upstream gdigrab fallback and the alternate-mode RPCs require separate acceptance.",
+  "fullCheck": {
+    "files": 147,
+    "tests": 1464,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true
+  },
+  "sourceReview": [
+    {
+      "source": "src/daemon/wallpaper-we-scene-bake.mjs",
+      "sections": [
+        {
+          "startLine": 1,
+          "endLine": 34,
+          "behavior": "Host context and stale operations",
+          "status": "adapted-with-differences",
+          "mapping": "Harness uses the current scene descriptor, an abort controller and the service settings revision instead of the Antigravity slot/DLC epoch.",
+          "normalizedSha256": "bbbe3cee20eb5e1eb6256b90737867e29a8c6a815ad997534a7ad15ccdc411b0"
+        },
+        {
+          "startLine": 35,
+          "endLine": 67,
+          "behavior": "Apply validated MP4 to the active slot",
+          "status": "adapted-with-differences",
+          "mapping": "The native service commits a validated local-video source and closes its named preview. No path-based apply action is exposed.",
+          "normalizedSha256": "614c5e45589a4fd601841965c37e82e07ec0ad12e800626106c660c29926074a"
+        },
+        {
+          "startLine": 68,
+          "endLine": 110,
+          "behavior": "Render preflight and validated cache hit",
+          "status": "adapted-with-differences",
+          "mapping": "Recording requires the selected live scene. Cache identity includes effective settings, duration and the authorized item metadata.",
+          "normalizedSha256": "08a7aad5bb313774a988f6b8e98e03cfb4e4c4cfe3d5c4f50b8f85200e38ef25"
+        },
+        {
+          "startLine": 111,
+          "endLine": 184,
+          "behavior": "Active WGC recording and stale capture cleanup",
+          "status": "adapted-with-differences",
+          "mapping": "The active companion reports progress and cancellation. The service validates the result and rechecks ownership before switching to video.",
+          "normalizedSha256": "2b0b92a121d5f40970d5ecbcdb0418ade4755ae2b77f9708ab3ce563cd93d2f8"
+        },
+        {
+          "startLine": 185,
+          "endLine": 241,
+          "behavior": "Start and apply the separate window recorder",
+          "status": "open",
+          "mapping": "Separate gdigrab fallback, pending apply jobs and Antigravity notifications are outside the current native recording path.",
+          "normalizedSha256": "c82644f6720088329d41aa19762eecd0f0f6adc757f42caa581a725a8acd5695"
+        },
+        {
+          "startLine": 242,
+          "endLine": 360,
+          "behavior": "Explicit live or baked mode switch",
+          "status": "partial",
+          "mapping": "Reselecting a Workshop scene enters live playback. Recording or a cache hit enters baked playback. This does not yet retain an explicit mode selection on the saved scene.",
+          "normalizedSha256": "c2c6397f5d9ceee77e108f733ab022cf67beff58d33d952755a96ce6c994db7a"
+        },
+        {
+          "startLine": 361,
+          "endLine": 368,
+          "behavior": "Render job status",
+          "status": "adapted-with-differences",
+          "mapping": "The native RPC reports progress for the current recording and the original request returns the committed result.",
+          "normalizedSha256": "500e60e4768b08e44063e26e7314fd7800306d8062c410763b6aba4afaa6e91e"
+        },
+        {
+          "startLine": 369,
+          "endLine": 401,
+          "behavior": "Apply a previously rendered file or resolve it by hash",
+          "status": "partial",
+          "mapping": "The same authorized scene can reuse a derived, validated cache file. Direct apply-by-hash and upstream mode-specific controls remain open.",
+          "normalizedSha256": "c2a26db4fa6fa223556c126b34ddf1757d4ddb9aaa155999f6141b248214ee29"
+        }
+      ]
+    },
+    {
+      "source": "src/daemon/wallpaper-we-recorder.mjs",
+      "sections": [
+        {
+          "startLine": 1,
+          "endLine": 60,
+          "behavior": "FFmpeg window capture arguments and file helpers",
+          "status": "partial",
+          "mapping": "The active companion uses captured frames and FFmpeg. The separate gdigrab invocation and its cache-directory removal interface are absent.",
+          "normalizedSha256": "57d251c2a7bf8b9ecd204652ab06d24d24d2e86a2bf5f494f0d4a89c89bf7c15"
+        },
+        {
+          "startLine": 61,
+          "endLine": 124,
+          "behavior": "Bounded render bookkeeping and stderr progress",
+          "status": "partial",
+          "mapping": "The native bridge uses recorder progress messages for one active request rather than parsing FFmpeg stderr into a job history.",
+          "normalizedSha256": "056695a4320b0a727823780c0a9e82e134362f5b90e0493d8b1724f5f62bc610"
+        },
+        {
+          "startLine": 125,
+          "endLine": 247,
+          "behavior": "Cache lookup, renderer startup, encode, and publication",
+          "status": "partial",
+          "mapping": "The native path validates and reuses a private file, publishes completed capture and cleans up interrupted work. Its standalone gdigrab start path remains open.",
+          "normalizedSha256": "feb7eeefd06ca355bdb8875661209bd069d73fab2df17d346ae7035a65998491"
+        },
+        {
+          "startLine": 248,
+          "endLine": 273,
+          "behavior": "Job status, wait and cancel",
+          "status": "adapted-with-differences",
+          "mapping": "Native status and cancellation use the selected scene ID. The action promise reports completion without a separate historical-job lookup.",
+          "normalizedSha256": "5fa5fc3cc4c3aebe9649eef0bfebc457f67656f128184fa0480e1c586f86330a"
+        }
+      ]
+    }
+  ],
+  "archive": {
+    "kind": "post-release-source-candidate",
+    "archive": "dsh-obsidian-prism-0.0.13.tgz",
+    "bytes": 2378716,
+    "sha256": "14e36713ebafe71ad66f2d09b1b363cb5442fd1903f4fe631b6d329fcef48b49",
+    "files": 30,
+    "buildFiles": [
+      {
+        "file": "lib/client.adaptation-context.js",
+        "bytes": 87238,
+        "sha256": "ad4c16f37f00323bb31cc4cda04f7438d6f0272d552e8d70810f3ec8e3b13a41"
+      },
+      {
+        "file": "lib/client.adaptation-focus.js",
+        "bytes": 28156,
+        "sha256": "69caa71ebdd2d1a60ce0c28d72fffca61fcb02b298b4ed70181296f6f0aed10e"
+      },
+      {
+        "file": "lib/client.adaptation-performance.js",
+        "bytes": 74741,
+        "sha256": "6215a7ad68e63e5f986be5638b47c98e96dc8b9bb51e41d0fa1fc63a6d9820b7"
+      },
+      {
+        "file": "lib/client.adaptation-prompt.js",
+        "bytes": 90155,
+        "sha256": "6298c802ef80e8e9556c7c1c814c7a7c4a8750cb8151b39c77aaa4ec6b500648"
+      },
+      {
+        "file": "lib/client.adaptation.js",
+        "bytes": 8326,
+        "sha256": "20686913252ddb272bad6d89f87a00d8cda5ceb5e313437b0c0b9f65c5c4a644"
+      },
+      {
+        "file": "lib/client.context-menu.js",
+        "bytes": 286343,
+        "sha256": "eda9bfc799f4bd77b1b3a1bcdcc44bbc00c5a69e4cd4f5c34be0f045455814e9"
+      },
+      {
+        "file": "lib/client.inline-diff.js",
+        "bytes": 296917,
+        "sha256": "72cee2de6758db7002a24cc7cc63c1f9bec122c5d0cb3f39f84f93d11ecc07f6"
+      },
+      {
+        "file": "lib/client.js",
+        "bytes": 3032409,
+        "sha256": "1d97889427672c5919afd7256c9583fc8e2678fbf9b3734bf004b02e8c0ae8bb"
+      },
+      {
+        "file": "lib/client.mascot-codex.js",
+        "bytes": 42994,
+        "sha256": "f650d1d874b5433452551e1a913b092dabe01667b9ea3ac1896702ae0b8a3161"
+      },
+      {
+        "file": "lib/client.mascot-stage.js",
+        "bytes": 30725,
+        "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+      },
+      {
+        "file": "lib/client.omni-pane.js",
+        "bytes": 301149,
+        "sha256": "9a24e6f368469c666489f739886d07476665a1a4c10af988bae432e28744632e"
+      },
+      {
+        "file": "lib/client.omni.js",
+        "bytes": 310358,
+        "sha256": "5c277963f98bc0d7f6e7ea40890b001d88526b9b83effd55d0248192372c39b4"
+      },
+      {
+        "file": "lib/client.periodic-2d.js",
+        "bytes": 357774,
+        "sha256": "399c425136d023fa235892474ffbe3aedcc371a9f726f43d4c6c26a4bd0364d6"
+      },
+      {
+        "file": "lib/client.periodic.js",
+        "bytes": 1777704,
+        "sha256": "a77ed1891783e89a0fe389df49e38db743164d5078cfab282026feeea279ecfb"
+      },
+      {
+        "file": "lib/client.suggester.js",
+        "bytes": 302768,
+        "sha256": "79c62c55fe5cba85337db7d27b0291517b0d620d574f649895ecd2aea5379742"
+      },
+      {
+        "file": "lib/client.thought.js",
+        "bytes": 314495,
+        "sha256": "5a5f0b6bf30569c71f9794fbd273e346ddc8e23764441204a5c97ea07c1cd20d"
+      },
+      {
+        "file": "lib/client.wallpaper.js",
+        "bytes": 872763,
+        "sha256": "41919ce42948c2308fa302c70fd187cc37a42d58b0ca6b838033cae1f170fba1"
+      },
+      {
+        "file": "lib/index.js",
+        "bytes": 481689,
+        "sha256": "9184dda5f504e153f6762b984a6f6d56b72656d579b6ea65d2804ac15171c07c"
+      }
+    ]
+  }
+}

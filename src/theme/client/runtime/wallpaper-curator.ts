@@ -4,6 +4,7 @@ import * as procedural from './wallpaper-upstream/wallpaper-procedural.cjs'
 import { measureLayoutMetrics } from './wallpaper-upstream/optics-layout.cjs'
 import type { ArtworkDna } from './wallpaper-upstream/optics-dna.cjs'
 import type { WallpaperOptics } from '../../shared/wallpaper-optics.ts'
+import type { LiveScenePixels } from './wallpaper-upstream/live-scene-stage.cjs'
 
 export class WallpaperCurator {
   // Upstream runtime is an untyped private CJS boundary. Native owners project
@@ -16,6 +17,7 @@ export class WallpaperCurator {
   private readonly core: ReturnType<typeof createCuratorHelpers>
   private sampled: HTMLImageElement | HTMLVideoElement | undefined
   private sampledTheme = ''
+  private liveSample: LiveScenePixels | null | undefined
   private mediaKey = ''
   private root: HTMLElement | undefined
 
@@ -35,7 +37,7 @@ export class WallpaperCurator {
   }
 
   configure(root: HTMLElement, optics: WallpaperOptics, exposure: number, path: string, fit: string,
-    blurPx: number, media?: HTMLImageElement | HTMLVideoElement, customized = false): ArtworkDna {
+    blurPx: number, media?: HTMLImageElement | HTMLVideoElement, customized = false, liveSample?: LiveScenePixels | null): ArtworkDna {
     this.root = root
     this.rt.layoutMetrics = measureLayoutMetrics(this.doc, this.win)
     this.rt.state.slots.dark = { source: { kind: optics.source, builtinId: optics.builtinId, path },
@@ -43,23 +45,23 @@ export class WallpaperCurator {
     this.rt.state.adaptiveTint = optics.adaptiveTint
     const activeKey = this.core.getCurrentMediaKey()
     this.rt.state.mediaRecipes = customized && activeKey ? { [activeKey]: { customized: true } } : {}
-    this.rt.state.mediaType = media?.tagName === 'VIDEO' ? 'video' : 'image'
+    this.rt.state.mediaType = liveSample ? 'live-scene' : media?.tagName === 'VIDEO' ? 'video' : 'image'
     this.rt.state.mediaUrl = media?.src ?? ''
-    this.rt.renderMode = media ? 'native' : 'builtin'
-    this.rt.mediaTag = media?.tagName ?? 'CANVAS'
+    this.rt.renderMode = media || liveSample ? 'native' : 'builtin'
+    this.rt.mediaTag = liveSample ? 'LIVE_SCENE' : media?.tagName ?? 'CANVAS'
     const key = `${optics.source}:${optics.builtinId}:${path}`
     const theme = this.doc.documentElement.getAttribute('data-ag-cs-theme') ?? 'dark'
-    if (this.mediaKey !== key || this.sampledTheme !== theme) {
+    if (this.mediaKey !== key || this.sampledTheme !== theme || this.liveSample !== liveSample) {
       this.rt.dnaData = this.rt.paletteData = null
       this.sampled = undefined
     }
-    this.mediaKey = key; this.sampledTheme = theme
+    this.mediaKey = key; this.sampledTheme = theme; this.liveSample = liveSample
     if (!this.rt.dnaData || media && this.sampled !== media) {
       const ready = !media || ('naturalWidth' in media ? media.naturalWidth > 0 : media.readyState >= 2)
       if (ready) {
         // A decoded local file may have changed at the same path. Bypass an older
         // cache entry for this source; the director still writes its bounded cache.
-        this.core.sampleSourceDna(media, { forceResample: true })
+        this.core.sampleSourceDna(media, { ...liveSample, forceResample: true })
         this.sampled = media
       }
     }

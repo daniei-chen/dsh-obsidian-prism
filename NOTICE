@@ -279,6 +279,25 @@ Source pin: 6a8919dd41ee5db907692d79cbf7094f18787456, RMvdesi/obsidian-prism.
   the original opacity/blur/dimming/zonal-metadata tuple through the Harness settings owner. The zonal metadata remains dormant in the pinned vars-applier.
 Source pin: 6a8919dd41ee5db907692d79cbf7094f18787456.
 
+2026-12-11 Wallpaper Engine live scene (Obsidian Prism beta.10, GPL-3.0-only):
+- Retain vendor/wallpaper/live-scene-stage.js and live-scene-worker-src.js
+  in src/theme/client/runtime/wallpaper-upstream/ with CommonJS filenames.
+- Project stream decoding, pointer mapping, cover reveal, DNA and Mica
+  sampling through the native wallpaper controller. Harness authorizes the
+  Workshop directory. The optional source-built Windows companion receives
+  playback controls from the Host over its private stdin.
+- Retain the schema, safe label, conditional expression and value conversion
+  code from src/daemon/wallpaper-we-properties.mjs in
+  src/theme/shared/wallpaper-scene-properties.mjs. The native Host supplies
+  the bounded project document and edits the selected preview only.
+- Adapt src/daemon/wallpaper-scene-ledger.mjs into
+  src/theme/host/wallpaper-scene-ledger.ts. Harness records each named preview
+  before launch and recovers abandoned records for the configured engine.
+- Adapt the window-specific gdigrab recording and progress handling from
+  src/daemon/wallpaper-we-recorder.mjs into
+  src/theme/host/wallpaper-window-recorder.ts.
+Source pin: 6a8919dd41ee5db907692d79cbf7094f18787456, RMvdesi/obsidian-prism.
+
 2026-12-11 post-v0.0.12 wallpaper config import and read hardening (Obsidian Prism beta.10):
 - Adapt vendor/wallpaper/recipe-store.mjs V1/V2 stored config projection,
   guarded one-time light-to-dark source migration and active artwork alias lookup

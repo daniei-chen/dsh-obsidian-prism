@@ -13,6 +13,7 @@ import daylightDepth from './wallpaper-upstream/masters/daylight-blinds-depth.pn
 
 export interface WallpaperLivingOptions {
   isStreaming?: () => boolean
+  isPerfBusy?: () => boolean
   edit?: (patch: Partial<WallpaperOptics>) => void
   onMasterImage?: (image: HTMLImageElement) => void
   onMasterPresentation?: (active: boolean) => void
@@ -23,6 +24,7 @@ export interface WallpaperLivingOptions {
 export class WallpaperLivingStage {
   private root: HTMLElement | undefined
   private media: HTMLImageElement | HTMLVideoElement | undefined
+  liveMedia: ReturnType<typeof import('./wallpaper-live-renderer.ts').mountLiveWallpaper> = null
   private dna: ArtworkDna | undefined
   private optics: WallpaperOptics = { ...WALLPAPER_OPTICS_DEFAULTS }
   private path = ''
@@ -53,10 +55,12 @@ export class WallpaperLivingStage {
         isLight: doc.documentElement.getAttribute('data-ag-cs-theme') === 'light', accentRgb: [91, 137, 214],
       }) }
     this.living = createLivingStageController({ ...shared,
-      shouldPauseDynamic: () => this.paused, isStreaming: options.isStreaming,
-      getRootEl: () => this.root, getMediaEl: () => this.media ?? this.masterImage,
-      getMediaTag: () => (this.media ?? this.masterImage)?.tagName ?? 'CANVAS', getRenderMode: () => 'native',
-      getIsLivePaused: () => true, isLiveSceneWorkerMica: () => false,
+      shouldPauseDynamic: () => this.paused, isStreaming: options.isStreaming, isPerfBusy: options.isPerfBusy,
+      getRootEl: () => this.root, getMediaEl: () => this.liveMedia?.canvas ?? this.media ?? this.masterImage,
+      getMediaTag: () => this.liveMedia ? 'LIVE_SCENE' : (this.media ?? this.masterImage)?.tagName ?? 'CANVAS',
+      getRenderMode: () => 'native',
+      getIsLivePaused: () => this.liveMedia?.isPaused() ?? true,
+      isLiveSceneWorkerMica: () => this.liveMedia?.isWorkerMode() ?? false,
       getBackdropRect: () => this.root?.getBoundingClientRect(),
       getOpticalComposition: () => {
         const position = this.media?.style.objectPosition.match(/[\d.]+/g)?.map(Number)
@@ -171,6 +175,10 @@ export class WallpaperLivingStage {
     this.status()
   }
   syncComparison(): void { this.sync() }
+
+  sampleLiveMica(pixels: Uint8ClampedArray, width: number, height: number, firstInScene: boolean): void {
+    if (this.liveMedia && this.living.applyExternalMicaPixels(pixels, width, height, { firstInScene })) this.status()
+  }
 
   private status(): void {
     if (!this.root) return

@@ -99,7 +99,8 @@ export class WallpaperHudController {
     if (command.command === 'reset-curator') {
       const optics = normalizeWallpaperOptics(this.preview)
       const mediaPath = typeof this.preview.mediaPath === 'string' ? this.preview.mediaPath : undefined
-      const mediaKey = computeWallpaperMediaKey({ source: optics.source, builtinId: optics.builtinId, mediaPath })
+      const steamSceneId = typeof this.preview.steamSceneId === 'string' ? this.preview.steamSceneId : undefined
+      const mediaKey = computeWallpaperMediaKey({ source: optics.source, builtinId: optics.builtinId, mediaPath, steamSceneId })
       const snapshot = this.getState().curator as Config
       const curator = snapshot.mediaKey === mediaKey ? snapshot : {}
       const stage = optics.source === 'builtin' ? 'melt' : curator.recommendedStage ?? 'melt'

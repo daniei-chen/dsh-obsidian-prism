@@ -1,0 +1,198 @@
+{
+  "date": "2026-12-11",
+  "status": "passed",
+  "scope": "Post-v0.0.13 local source candidate on isolated Harness 0.2.2-rc.5 profiles. 35 installed wallpaper checks and six browser/sidebar checks. All 18 installed JavaScript files match the checked archive.",
+  "archive": {
+    "file": "dsh-obsidian-prism-0.0.13.tgz",
+    "bytes": 2323940,
+    "sha256": "ec0c5d87cfab5fa056bee074598ed678084a872668f84546b7187834371b88ee",
+    "files": 30
+  },
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 87238,
+      "sha256": "ad4c16f37f00323bb31cc4cda04f7438d6f0272d552e8d70810f3ec8e3b13a41"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28156,
+      "sha256": "69caa71ebdd2d1a60ce0c28d72fffca61fcb02b298b4ed70181296f6f0aed10e"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 65403,
+      "sha256": "56c1854b27436db8fd98627d40e1af20fc905545025e7f4e8418eb363284ac69"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 90155,
+      "sha256": "6298c802ef80e8e9556c7c1c814c7a7c4a8750cb8151b39c77aaa4ec6b500648"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8326,
+      "sha256": "20686913252ddb272bad6d89f87a00d8cda5ceb5e313437b0c0b9f65c5c4a644"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 286343,
+      "sha256": "eda9bfc799f4bd77b1b3a1bcdcc44bbc00c5a69e4cd4f5c34be0f045455814e9"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 296917,
+      "sha256": "72cee2de6758db7002a24cc7cc63c1f9bec122c5d0cb3f39f84f93d11ecc07f6"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 2991287,
+      "sha256": "4e744f927adadd2344fbcd455bf5e56c2178493c34092f15eed5f40610c65f8b"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 42994,
+      "sha256": "f650d1d874b5433452551e1a913b092dabe01667b9ea3ac1896702ae0b8a3161"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30725,
+      "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 301149,
+      "sha256": "9a24e6f368469c666489f739886d07476665a1a4c10af988bae432e28744632e"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 300017,
+      "sha256": "aca633c7e7608154672674204e6884e48bafb47b879f914c2b9320487ee9d880"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 357774,
+      "sha256": "399c425136d023fa235892474ffbe3aedcc371a9f726f43d4c6c26a4bd0364d6"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1777704,
+      "sha256": "a77ed1891783e89a0fe389df49e38db743164d5078cfab282026feeea279ecfb"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 292427,
+      "sha256": "ce620ad34eeeccfc04bbff1823330bac9a99c6e341a133a2fc5fb0919ce21242"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 303469,
+      "sha256": "d07276cef614a45959cf630c1750a63e9d10bdde3571436e5f0d711683bce7d0"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 794646,
+      "sha256": "cd7a3b2355791b6dc38740726dbfd6bb4ae55393b5d4ca28697359e37b7e37d2"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 420384,
+      "sha256": "780f3f88066e0923a7376d8b9b2720d58bda79a6dc918f49a3519a32b914eb38"
+    }
+  ],
+  "verification": {
+    "automatedTests": 1444,
+    "testFiles": 144,
+    "wallpaperChecks": [
+      "native Host startup imports BOM-prefixed beta.10 V2 config, migrates the one-time custom light source, and restores its local recipe and framing",
+      "an inactive beta.10 local-ID recipe imports at startup and the real native gallery restores its optics and framing when selected later",
+      "actual native settings select a procedural builtin, favorite it and filter/search the gallery",
+      "builtin-to-local path selection persists a real PNG, decodes its queued thumbnail and serves authenticated byte ranges",
+      "the real Host returns the exact configured PNG via the bounded Blob fallback and serves HEAD metadata without a body",
+      "real static Mica textures decode with painted pixels and apply to the native header, sidebar, editor and reading surface",
+      "native blur paints with the original WebGL2 stage and sleeps at idle; unavailable WebGL retains the image, and zero blur deletes every allocated texture",
+      "a delayed real remove response retains Undo while a later favorite is queued, and restores the recent item",
+      "the original split curtain reveals the actual still image without clipping native controls, accepts pointer and keyboard input, and removes the preview without saving",
+      "the native stage follows real pointer motion, clears the shift for peek and reduced motion, and holds Alt+Shift+P outside the editor until the modifier releases",
+      "upstream floating HUD changes real optics, peeks without saving, folds/expands and can re-enable its own wallpaper",
+      "native home plaque swatches and dismissal persist, the HUD restores it, it fits 390px and hides in chats; trusted admire keys release cleanly",
+      "a second real Harness window receives HUD saves and changes its renderer through peer invalidation",
+      "390px gallery/search and HUD stay in the viewport; optics and favorites survive reload without auto-opening the toolbar",
+      "native wallpaper activity switches static, ambient and reactive through Host persistence and preserves the real WebM decoder",
+      "real WebM shares Mica/ambient frame sampling and paints environment light; a 360ms native reveal pauses/resumes the same decoder and reduced motion releases the sampler",
+      "the original four-gate static depth paints a plaque-clipped foreground, keeps native controls clear, honors its real HUD switch and releases the canvas on chat navigation",
+      "protected same-name PNG companions give explicit foreground priority, reject an invalid foreground and paint the real 16-bit depth fallback",
+      "the bundled Daylight Blinds AVIF and depth PNG paint through upstream WebGL, preserve a procedural fallback, and release the stage on source change",
+      "the real curator HUD resets only the active artwork recipe and restores the other artwork customization on return",
+      "individual and whole-preset resets use upstream defaults while retaining the selected artwork and the other saved presets",
+      "real settings and gallery restore each artwork fit and dimming while retaining native conversation opacity",
+      "the opt-in Light switch persists a wallpaper pause, offers native restore, and rejects a stale restore after a separate edit",
+      "seasonal snow, wallpaper and the native composer rim share one ResizeObserver, and releasing wallpaper leaves snow active",
+      "trusted native wheel input limits snow paint during activity and the same canvas recovers after the scroll window",
+      "seasonal snow holds its painted frame after idle and resumes on the same canvas after native pointer and keyboard activity",
+      "the original beta.10 snow-coverage sampler paints a caret-local mist/dust canvas at 390px and releases it after its particles fade",
+      "shared viewport observation releases the detached home surface after native chat navigation",
+      "the real Steam gallery connects a local library, guards its thumbnails, filters and favorites work, video decodes, scene cover renders at 390px, and disconnect closes the catalog",
+      "a real video retry recovers from a failed media response; repeated failure paints a temporary procedural fallback and preserves the saved artwork",
+      "a blocked image stream automatically decodes the selected PNG through the real bounded Host fallback and rejects requests for another artwork",
+      "the beta.10 director replaces a real black startup palette with a decoded color frame in at most three retries on the same decoder",
+      "the native video stage waits for decode, paints the 350ms reveal and retains beta.10 exposure at 95% after reload",
+      "original beta.10 focus/balanced/airy runtime presets apply their optical tuples atomically through Host and survive reload",
+      "independent brand resonance persists through native settings, HUD and reload; all five original tokens drive actual CSS while adaptive spectrum stays independent, and mascot resonance retains its upstream rim attribute without a fabricated render effect"
+    ],
+    "browserChecks": [
+      "white native caption sampler and start page, with the near-white sidebar kept separate",
+      "search focus has no blue outer glow or duplicate rectangular inner outline",
+      "start-page search opens the actual native terminal",
+      "guide URL opens a working native browser with compact controls, rather than an Omni preview",
+      "ordinary transcript links follow both native default destinations without an empty URL pane",
+      "visited websites do not create recent history; native tools fit a 390px guide without horizontal overflow"
+    ]
+  },
+  "snowScrollPacing": {
+    "trustedWheels": 10,
+    "busyGaps": [
+      116.6000000005588,
+      116.3999999994412,
+      117.6000000005588,
+      117.29999999981374
+    ],
+    "recoveredGaps": [
+      16.59999999962747,
+      17.40000000037253,
+      16.799999999813735,
+      15.799999999813735,
+      17.09999999962747,
+      16.600000000558794,
+      16,
+      18.5,
+      15.200000000186265,
+      16.399999999441206,
+      17.700000000186265,
+      16.299999999813735,
+      16.600000000558794,
+      16.699999999254942,
+      16.600000000558794,
+      16.799999999813735,
+      17.40000000037253
+    ]
+  },
+  "seasonalIdle": {
+    "idlePaints": 501,
+    "heldFrame": true,
+    "pointerResumed": true,
+    "keyboardResumed": true,
+    "sameCanvas": true
+  },
+  "sharedSize": {
+    "desktop": 804,
+    "narrow": 381,
+    "rimSharesObserver": true,
+    "wallpaperReleased": true,
+    "snowRetained": true
+  },
+  "limits": [
+    "The activity timing comes from trusted Chromium wheel events in Harness. These intervals are observed canvas draws, not hardware frame rate.",
+    "The Chromium fixture verifies trusted content-visibility events and beforematch separately. Priority task and chunk scheduling remain under review."
+  ]
+}

@@ -1,0 +1,157 @@
+{
+  "date": "2026-12-11",
+  "status": "passed",
+  "scope": "Post-v0.0.13 local candidate with private task scheduling. Six installed warm/cold translation and lifecycle checks in Harness 0.2.2-rc.5. All 18 tested JavaScript files are byte-matched to the archive.",
+  "archive": {
+    "name": "dsh-obsidian-prism-0.0.13.tgz",
+    "files": 30,
+    "bytes": 2332817,
+    "sha256": "28c6266c0b5daeafedcf3f143cf3800b6230467d99e90a7afae32fcf2e513f72"
+  },
+  "tests": {
+    "files": 145,
+    "passed": 1447,
+    "pinnedUpstreamFixture": true
+  },
+  "checks": [
+    "fixture/current-build-native-RC8-and-original-ownership",
+    "translation/cold-disclosure-warms-one-entry",
+    "cache/disclosure-reopens-with-native-click-ownership-and-no-RPC",
+    "cache/native-route-remount-backfills-in-microtask-before-first-frame",
+    "lifecycle/off-removes-overlays-and-restores-original-native-content",
+    "lifecycle/re-enable-warms-again-without-replacing-native-nodes"
+  ],
+  "errors": [],
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 87238,
+      "sha256": "ad4c16f37f00323bb31cc4cda04f7438d6f0272d552e8d70810f3ec8e3b13a41"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28156,
+      "sha256": "69caa71ebdd2d1a60ce0c28d72fffca61fcb02b298b4ed70181296f6f0aed10e"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 71097,
+      "sha256": "1b0d9adfc8f7fa28abeaeae9002e5a8f3afa643cfd66d5270a38a5e153410bec"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 90155,
+      "sha256": "6298c802ef80e8e9556c7c1c814c7a7c4a8750cb8151b39c77aaa4ec6b500648"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8326,
+      "sha256": "20686913252ddb272bad6d89f87a00d8cda5ceb5e313437b0c0b9f65c5c4a644"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 286343,
+      "sha256": "eda9bfc799f4bd77b1b3a1bcdcc44bbc00c5a69e4cd4f5c34be0f045455814e9"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 296917,
+      "sha256": "72cee2de6758db7002a24cc7cc63c1f9bec122c5d0cb3f39f84f93d11ecc07f6"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 2998456,
+      "sha256": "8d10107f646a52325307263756fde7214bf07239058cbfad7ba05c01614be6a0"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 42994,
+      "sha256": "f650d1d874b5433452551e1a913b092dabe01667b9ea3ac1896702ae0b8a3161"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30725,
+      "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 301149,
+      "sha256": "9a24e6f368469c666489f739886d07476665a1a4c10af988bae432e28744632e"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 305707,
+      "sha256": "efdcb6fa86dd718a414f43415e25e4b84c143aee5e1658a55b8ca0219ab08d3d"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 357774,
+      "sha256": "399c425136d023fa235892474ffbe3aedcc371a9f726f43d4c6c26a4bd0364d6"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1777704,
+      "sha256": "a77ed1891783e89a0fe389df49e38db743164d5078cfab282026feeea279ecfb"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 298117,
+      "sha256": "7ef092ab798c34ddf2e4792d1801a209b08f879210c95e164e66984f2be7f531"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 309844,
+      "sha256": "39f5b2719cbd0b0aba1e2725e37cc5aee62f2c9617b83b857c911267ed6be69c"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 800336,
+      "sha256": "94bf43289bc10d81d88b33ffe938104e467807b251c4190f64d78cf2d7451810"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 420384,
+      "sha256": "780f3f88066e0923a7376d8b9b2720d58bda79a6dc918f49a3519a32b914eb38"
+    }
+  ],
+  "chromium": {
+    "visibility": [
+      {
+        "id": "auto",
+        "visible": true,
+        "source": "content-visibility",
+        "trusted": true
+      },
+      {
+        "id": "auto",
+        "visible": false,
+        "source": "content-visibility",
+        "trusted": true
+      },
+      {
+        "id": "match",
+        "visible": true,
+        "source": "beforematch",
+        "trusted": true
+      },
+      {
+        "id": "auto",
+        "visible": true,
+        "source": "content-visibility",
+        "trusted": true
+      }
+    ],
+    "scheduler": {
+      "executed": [
+        "current"
+      ],
+      "consumed": [
+        1
+      ]
+    }
+  },
+  "limits": [
+    "Translation replies are deterministic loopback/browser fixtures. Native DOM ownership, cache backfill and settings restoration are exercised. The Chromium fixture separately validates actual postTask, priority promotion, abort and visibility events.",
+    "The 35 wallpaper and six browser/sidebar checks used the preceding DOM bus candidate. Mutation subscriber priority and shared performance capability policy are under review."
+  ]
+}

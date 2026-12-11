@@ -39,10 +39,10 @@ pnpm exec playwright install chromium
 
 `pnpm run test:native:host-perf` 在专用 **5195** 端口自行启动并停止隔离的原生 Web
 宿主。把 `PRISM_PERF_TEST_HOME` 设为 `.artifacts/` 中已安装当前构建的中文合成
-profile。脚本先核对三个已安装入口及四个功能分块与当前构建一致，再验证动态节点/类名、真实 CSS
+profile。脚本先核对全部已安装 JavaScript 文件与当前构建一致，再验证动态节点/类名、真实 CSS
 暂停恢复、性能模式失焦豁免、原生编辑器输入、关闭清理及配额缺失控件。
 失焦信号是模拟事件，不代表原生操作系统焦点或帧率测量；脚本阻止模型提交，输出不包含
-认证地址。不能与运行中的应用共用该测试 profile。
+认证地址。退出时恢复所改设置。使用已停止且仅配置 5192 回环供应商的合成 profile。
 
 `pnpm run test:native:studio` 同样独占 **5195** 宿主端口。把 `PRISM_STUDIO_TEST_HOME`
 设为 `.artifacts/` 中的合成 profile，测试模型供应商指向 `http://127.0.0.1:5192`。
@@ -93,7 +93,7 @@ PTC 完成等待覆盖原生 120 秒执行期限及 Windows 进程收尾，逐�
 季节效果验收将浏览器日期固定在官方原始假期内，动画时钟和宿主时钟保持正常。
 同时检查窗口失焦后宠物画布仍有像素，并只在隔离环境拦截模型目录响应，
 验证浏览第二供应商时显示强度且不提交选择。
-[雪效来源](seasonal-source.md)记录原始算法、提取位置和校验值。
+[雪效来源](seasonal-source.md)记录原始算法、提取位置和校验值。运行 `node tests/dom-observation.browser.mjs` 可验证 Chromium 真实的内容跳过和页内定位唤醒事件。壁纸安装测试的 `--shared-size` 还会核对真实滚轮活动期间与停止后的雪景绘制间隔。
 
 `pnpm run test:native:performance` 在实际 Windows 桌面中采样首页静止/指针、
 对话静止/切换、输入和本地流式发送六个场景。把 `PRISM_DESKTOP_TEST_HOME`
@@ -151,7 +151,41 @@ Wallpaper Engine 传输的限制仍见[通道审计](upstream-channels.md)。
 壁纸图库的 **Steam** 筛选项支持连接本地创意工坊目录。Windows 可从 Steam 注册表和 VDF
 库记录查找目录，用户连接后再扫描。可播放的视频和场景静态封面会显示在图库，选用的媒体加入
 本地最近使用。断开目录会清除图库访问及缩略图入口。安装测试使用生成的 WebM 和 PNG
-核对范围读取、收藏、播放、390px 布局和断开连接。实时场景仍需 Wallpaper Engine 采集传输。
+核对范围读取、收藏、播放、390px 布局和断开连接。
+
+Windows x64 可通过本地采集桥播放包含有效封面和场景入口的 Workshop 作品。
+准备固定 beta.10 夹具和 .NET 8 SDK 后，运行
+`node scripts/build-wallpaper-scene-bridge.mjs wallpaper-scene-bridge`。
+`PRISM_WGC_DOTNET` 可指向独立 SDK 的可执行文件。启动 Harness 前设置
+`PRISM_WALLPAPER_ENGINE` 为可信 Wallpaper Engine 可执行文件的绝对路径，
+`PRISM_WALLPAPER_SCENE_BRIDGE` 为生成的采集桥路径，
+`PRISM_WALLPAPER_SCENE_BRIDGE_SHA256` 为构建收据中的摘要。更新变量后重启
+Harness，再从已授权的创意工坊图库选择场景。冷启动时重新校验保存的场景并更新播放凭证。未配置采集桥或播放失败时显示静态封面。
+采集桥独立于插件归档构建和安装。选中场景后，可在图库中查看并编辑作品定义的
+开关、滑块、选项、颜色和文本。应用到具名预览时按场景保存参数。
+实时场景之间切换时复用采集桥和 Worker 画布。设置 `PRISM_WALLPAPER_FFMPEG` 为
+FFmpeg 可执行文件的绝对路径后，图库可将 15 秒、60 fps 的 H.264 视频录制到当前
+Harness 配置目录，并设为本地壁纸。录制中切换作品会取消录制并清理未完成文件。
+缓存复用前会验证完整 MP4，并核对实际场景参数、时长及授权作品目录内的文件元数据。
+录制期间发生变更的作品不能用该次结果覆盖当前壁纸。
+「场景参数」中的「使用已有录制」可直接应用匹配当前参数的缓存视频，也支持未配置
+采集工具的环境。Host 还可通过 24 位录制哈希选定当前配置内的缓存视频。
+Windows 下，实时采集桥不可用或录制失败时，可通过已配置的 FFmpeg 录制专用
+Wallpaper Engine 预览。Host 会应用作品参数，并将临时预览静音。
+图库会保留录制视频与已授权 Workshop 作品的关联。重启后继续播放视频，
+可从「场景参数」选择「切回实时场景」。实时场景启动失败时继续播放原视频。
+两种模式共用作品的光学配方和取景设置。
+Harness 在当前配置内登记每个实时预览。下次启动实时场景时，若登记进程已退出，
+且记录中的引擎与当前配置一致，Host 会回收该预览。关闭命令成功后移除对应记录。
+
+运行 `tests/` 下的场景录制、采集桥和登记专项测试可验证生命周期。
+登记测试包含实际退出的 Node 进程，Wallpaper Engine 关闭命令由夹具接管。
+交互式验收会打开和关闭可见的
+Wallpaper Engine 预览窗口。使用 `.artifacts` 下的隔离配置、Wallpaper Engine 副本与采集桥，
+设置 `PRISM_ALLOW_VISIBLE_SCENE_TEST=1` 后运行
+`node tests/native-wallpaper-live-scene.mjs <新的结果目录名>`。隔离副本需包含自带
+Deep Space 场景。测试占用 5195，验证真实 Worker 绘制、输入栏 Mica、减少动态效果、
+进程清理和冷启动恢复。与其他 5195 测试串行运行。
 
 媒体验收注入一次及连续的视频响应失败，检查重试、临时程序背景与作品配置保留。
 图片流失败时通过 Host 的有界 Blob 读取恢复，Host 会核对当前选中的作品。
@@ -204,6 +238,10 @@ dark，再从原生图库选中启动时未选中的本地作品，恢复旧配�
 已有身份，媒体读取和校验继续经过受保护的原生缩略图及选择路径。配置单测还直接
 对照固定上游 `sanitizeStoredConfig`，核对迁移来源槽位的内置壁纸默认值。完整嵌套
 配方/预设 patch API 仍在审计中。
+
+同一隔离配置下执行 `node tests/native-wallpaper.mjs --inactive-slot` 可验证另一份
+V2 夹具。Host 保留已选的深色作品，恢复只有旧收藏记录的浅色槽本地作品。验收从收藏
+点选作品，检查实际图片解码、光学、取景和重载持久化。
 
 使用同一停止运行的合成 profile 执行
 `node tests/native-browser-isolated.mjs --effort-settings`，可检查滑块保留的九语言设置。

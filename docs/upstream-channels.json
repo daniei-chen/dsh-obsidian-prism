@@ -516,7 +516,7 @@
         "tests/native-wallpaper.mjs"
       ],
       "scope": "Thirty-four installed Windows Harness checks on the post-v0.0.12 snow-shed/keyboard source candidate. All 18 installed JavaScript files match the build. Includes native media/optics, V2 import, recipes, Workshop, Mica/WebGL/depth, pause/reveal, curator, brand resonance, shared observers, idle pointer/keyboard wake and real coverage-driven shed pixels at 390px.",
-      "limit": "Post-release source candidate; model submissions blocked; zero runner errors. Synthetic profile and media. Native acceptance validates the named behaviors only. Runtime optical tuples are separate from recipe-store profiles; zonal metadata persists but pinned beta.10 has no vars-applier consumer. Pinned renderer/service/Dock always select dark. Fixed beta.10 mascotResonance has no CSS or renderer consumer. Foreign Wallpaper Engine capture/transport, foreign host snow canvas/RAF interception, cross-platform compositor behavior and hardware FPS remain outside this run. The snow source-segment review explicitly keeps general DOM-bus busy/scroll pacing under review."
+      "limit": "Post-release source candidate; model submissions blocked; zero runner errors. Synthetic profile and media. Native acceptance validates the named behaviors only. Runtime optical tuples are separate from recipe-store profiles; zonal metadata persists but pinned beta.10 has no vars-applier consumer. Pinned renderer/service/Dock always select dark. Fixed beta.10 mascotResonance has no CSS or renderer consumer. Foreign Wallpaper Engine capture/transport, foreign host snow canvas/RAF interception, cross-platform compositor behavior and hardware FPS remain outside this run. This record predates the shared scroll pacing adapter."
     },
     "native-mascot": {
       "kind": "native-runtime",
@@ -629,7 +629,7 @@
       "files": [
         "docs/upstream-evidence/wallpaper-recipe-store-review.json"
       ],
-      "scope": "Pinned beta.10 recipe-store.mjs public-export groups and actual renderer/service/Dock consumers. Each export has an explicit native mapping or remaining data-contract difference. The pinned runtime uses dark in both theme polarities; the V2 light slot is legacy stored data, not active automatic theme switching. Source review is distinct from installed acceptance.",
+      "scope": "Pinned beta.10 recipe-store.mjs public-export groups and actual renderer/service/Dock consumers. Each export has an explicit native mapping or remaining data-contract difference. The pinned runtime uses dark in both theme polarities; the V2 light slot is legacy stored data, not active automatic theme switching. Source review is distinct from installed acceptance. Ten contiguous hashed segments cover all 573 lines.",
       "limit": "The native adapter now imports the supported V1/V2 active-dark projection, follows beta.10 singleSlotMigrated light-to-dark source migration, strips a leading UTF-8 BOM, bounds stable single-descriptor reads and maps selected builtin/local recipe aliases. The current installed acceptance also selects a previously inactive local artwork and restores its local-ID recipe and framing through the native gallery. Remaining: full V2 slots are not persisted because beta.10 renderer/service/Dock all select dark, explicit raw nested PRESET_PROFILES patch operations are not exposed by the revisioned flat native API, unlisted or inactive non-local fallback identities are not all canonicalized, and Steam/live-scene identifiers have no direct local-file equivalent. Dormant active-slot scale/sat/focalX/focalY remain without renderer consumers.",
       "upstreamFiles": [
         "vendor/wallpaper/recipe-store.mjs",
@@ -665,8 +665,170 @@
       ],
       "upstreamFile": "src/runtime/holiday-snow-enhancer.js",
       "sha256": "c4b6e67040d1cb3e96b87dc8716380668a0e9290098788524be9ada1c1c0d14c",
-      "scope": "Retains the beta.10 ridge pixel sampler, caret weighting, burst thresholds, mist/dust/flake counts, radial sprites and motion physics, adapted to a plugin-owned origin-clean native canvas. A contiguous 797-line source-segment review separates retained logic, native lifecycle replacements, foreign-owner exclusions and the remaining general-busy pacing difference.",
-      "limit": "Foreign host RAF/pointer/canvas monkey-patches, host snow-canvas discovery and host DOM bus integration are not copied. Installed acceptance blocks model submissions. General DOM-bus busy/scroll pacing is not yet connected; native 110ms pacing currently reads Session streaming only."
+      "scope": "Retains the beta.10 ridge pixel sampler, caret weighting, burst thresholds, mist/dust/flake counts, radial sprites and motion physics, adapted to a plugin-owned origin-clean native canvas. A contiguous 797-line source-segment review separates retained logic, native lifecycle replacements, foreign-owner exclusions.",
+      "limit": "Foreign host RAF/pointer/canvas monkey-patches, host snow-canvas discovery and host DOM bus integration are not copied. Installed acceptance blocks model submissions. Foreign callback slot scheduling is separate from Harness-owned frame pacing."
+    },
+    "dom-bus-source-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/dom-bus-source-review.json",
+        "tests/dom-observation.client.spec.ts",
+        "tests/dom-observation.browser.mjs",
+        "tests/smooth-caret.browser.mjs",
+        "tests/dom-tasks.client.spec.ts",
+        "tests/host-i18n.client.spec.ts",
+        "tests/native-translation-cache.mjs"
+      ],
+      "scope": "Eleven contiguous hashed segments cover all 632 lines of the pinned DOM bus. Native scroll/stream busy state, resize, intersection and real content-visibility/beforematch delivery have source and runtime evidence. Keyed measure/mutate batching runs smooth caret reads and composer rim measurements through the same native owner. Priority tasks drive thought scans and tier-specific cooperative slices handle bulk native localization.",
+      "limit": "Performance capability policy, foreign route post-sync and upstream mutation subscriber priority remain distinct. Host localization retains its native mutation boundary and rollback. The Chromium fixture tests browser event and scheduler behavior."
+    },
+    "native-dom-bus": {
+      "kind": "native-runtime",
+      "files": [
+        "docs/upstream-evidence/native-dom-bus.json",
+        "tests/native-wallpaper.mjs",
+        "tests/native-browser-isolated.mjs"
+      ],
+      "scope": "Post-v0.0.13 local source candidate on isolated Harness 0.2.2-rc.5 profiles. 35 installed wallpaper checks and six browser/sidebar checks. All 18 installed JavaScript files match the checked archive.",
+      "limit": "This is a local post-release candidate. DOM events, frame queue and busy pacing stay within Prism. Other installed behavior retains its separately scoped release record."
+    },
+    "native-dom-tasks": {
+      "kind": "native-runtime",
+      "files": [
+        "docs/upstream-evidence/native-dom-tasks.json",
+        "tests/native-translation-cache.mjs",
+        "tests/dom-observation.browser.mjs"
+      ],
+      "scope": "Post-v0.0.13 local candidate with private task scheduling. Six installed warm/cold translation and lifecycle checks in Harness 0.2.2-rc.5. All 18 tested JavaScript files are byte-matched to the archive.",
+      "limit": "Translation replies are deterministic loopback/browser fixtures. Native DOM ownership, cache backfill and settings restoration are exercised. The Chromium fixture separately validates actual postTask, priority promotion, abort and visibility events."
+    },
+    "native-performance-caps": {
+      "kind": "native-runtime",
+      "files": [
+        "docs/upstream-evidence/native-performance-caps.json",
+        "tests/native-host-perf.mjs",
+        "tests/native-wallpaper.mjs",
+        "tests/native-browser-isolated.mjs"
+      ],
+      "scope": "The current installed build passes 36 wallpaper, five host performance and six native browser/sidebar checks. DPR 2 measures the live procedural canvas after selecting each native performance tier.",
+      "limit": "Chromium emulates DPR 2 and the host performance suite dispatches synthetic window blur. Hardware frame cadence and OS focus are outside this measurement."
+    },
+    "native-historic-recipes": {
+      "kind": "native-runtime",
+      "files": [
+        "docs/upstream-evidence/native-historic-recipes.json",
+        "tests/native-wallpaper.mjs",
+        "tests/wallpaper-config-file.spec.ts"
+      ],
+      "scope": "37 current installed wallpaper checks and four installation/cold-start checks. The native path form restores a non-recent legacy recipe and framing, consumes the alias and preserves reset on reselection.",
+      "limit": "Nested upstream patch shapes and Steam/live-scene identities retain separate contracts."
+    },
+    "native-nested-wallpaper-presets": {
+      "kind": "native-runtime",
+      "files": [
+        "docs/upstream-evidence/native-nested-wallpaper-presets.json",
+        "tests/native-wallpaper.mjs",
+        "tests/wallpaper-config-file.spec.ts"
+      ],
+      "scope": "38 native wallpaper checks and four native installation checks. A real authenticated settings request applies a nested preset and explicit overrides, survives reload and rejects a stale revision.",
+      "limit": "Installed coverage uses the active dark projection. Foreign dual-slot, raw map and capture contracts remain separate."
+    },
+    "native-visibility-skips": {
+      "kind": "native-runtime",
+      "files": [
+        "docs/upstream-evidence/native-visibility-skips.json",
+        "tests/dom-observation.browser.mjs",
+        "tests/native-wallpaper.mjs",
+        "tests/native-browser-isolated.mjs"
+      ],
+      "scope": "Local post-v0.0.13 candidate with visibility-aware rim and stream effects. Chromium exercises actual content skip/reveal and fragment beforematch. This archive passes 38 wallpaper, six native browser/sidebar and four installer checks.",
+      "limit": "Trusted visibility event and descendant queries are verified in Chromium. The installed suites check wallpaper/shared observer, native sidebar and browser regression behavior."
+    },
+    "wallpaper-live-scene-components": {
+      "kind": "native-runtime",
+      "files": [
+        "docs/upstream-evidence/wallpaper-live-scene-components.json",
+        "scripts/build-wallpaper-scene-bridge.mjs"
+      ],
+      "scope": "Pinned source builds byte-identically in an isolated .NET 8 SDK. A synthetic window passes WGC, Media Foundation, authenticated loopback and Chromium paint. A warmed, isolated Wallpaper Engine preview paints a 640×360 scene via PrintWindow fallback.",
+      "limit": "Forced WGC on the engine preview produced an empty item. An auto cold start produced a blank stream. The separately downloaded upstream DLC binary misses the pinned trust list and remains unexecuted. Harness wiring and scene hot switching remain pending."
+    },
+    "native-wallpaper-live-scene": {
+      "kind": "native-browser-run",
+      "files": [
+        "docs/upstream-evidence/native-wallpaper-live-scene.json",
+        "tests/native-wallpaper-live-scene.mjs"
+      ],
+      "scope": "The earlier asset-path build on DeepSeek Harness 0.2.2-rc.5 used real Wallpaper Engine 2.8.42 scenes and the configured Windows x64 companion.",
+      "limit": "Fourteen checks cover two real Windows scenes, shared bridge and Worker across hot switch, scalar properties, scoped scene textures and subfolders, read-only user/monitor import, cold restart, real H.264 recording and interrupted recorder cleanup. Cache and capture-recovery changes have separate headless evidence. The interrupted later desktop run adds no acceptance claims."
+    },
+    "native-config-reset": {
+      "kind": "native-browser-run",
+      "files": [
+        "docs/upstream-evidence/native-config-reset.json",
+        "tests/native-config-reset.mjs"
+      ],
+      "scope": "A pre-reset snapshot captures the latest native Prism settings before restoring defaults. An injected snapshot write failure must leave the current native settings intact.",
+      "limit": "Covers the native reset button in an isolated profile. The failure is a deterministic response injection. Successful storage, reset and preview are native."
+    },
+    "wallpaper-scene-bake-headless": {
+      "kind": "focused-unit",
+      "files": [
+        "docs/upstream-evidence/wallpaper-scene-bake-headless.json",
+        "tests/wallpaper-scene-bake.spec.ts",
+        "tests/wallpaper-scene-bridge.spec.ts"
+      ],
+      "scope": "Eight headless Host and capture-bridge regressions cover local recording reuse, source invalidation, revision protection, cleanup, viewer resume and a bounded readiness retry.",
+      "limit": "Fixture encoder and WebSocket. The earlier real capture is recorded separately. Alternate capture modes and crash recovery remain open."
+    },
+    "wallpaper-scene-mode-headless": {
+      "kind": "unit-spec",
+      "files": [
+        "docs/upstream-evidence/wallpaper-scene-mode-headless.json",
+        "tests/wallpaper-scene-bake.spec.ts",
+        "tests/settings-concurrency.client.spec.tsx"
+      ],
+      "scope": "The current mode-switch action and settings flow retain recorded-video ownership, Workshop identity and the upstream optical recipe across startup and explicit mode switches.",
+      "limit": "Fixture companion and jsdom settings. The earlier Windows capture is recorded separately. This does not cover the independent gdigrab recorder or desktop crash recovery."
+    },
+    "wallpaper-scene-ledger-headless": {
+      "kind": "unit-spec",
+      "files": [
+        "docs/upstream-evidence/wallpaper-scene-ledger-headless.json",
+        "tests/wallpaper-scene-ledger.spec.ts",
+        "tests/wallpaper-scene-bridge.spec.ts"
+      ],
+      "scope": "Profile-scoped preview ownership, graceful close and reaping records from a real exited process with a fixture engine command.",
+      "limit": "Windows compositor behavior after an actual engine or machine crash remains unverified."
+    },
+    "wallpaper-window-recording-specs": {
+      "kind": "unit-spec",
+      "files": [
+        "tests/wallpaper-window-recorder.spec.ts",
+        "tests/wallpaper-scene-bake.spec.ts",
+        "docs/upstream-evidence/release-v0.0.14.json"
+      ],
+      "scope": "Windows window-specific fallback capture, recorder progress, cancellation, cache reuse and validated publication through the Workshop Host action.",
+      "limit": "The FFmpeg build reports the gdigrab demuxer. Process fixtures verify capture scoping and cleanup. Actual Windows frame capture through this fallback remains unverified."
+    },
+    "wallpaper-cached-recording-apply": {
+      "kind": "native-browser-run",
+      "files": [
+        "docs/upstream-evidence/wallpaper-cached-recording-apply.json",
+        "tests/wallpaper-scene-bake.spec.ts",
+        "tests/settings-concurrency.client.spec.tsx"
+      ],
+      "scope": "Installed Workshop gallery applies the current scene cache and decodes its MP4 after reload with capture executables disabled. Host tests additionally cover explicit cache hash selection.",
+      "limit": "Synthetic MP4 prepared before the native run. No live capture is exercised by this evidence."
+    },
+    "native-inactive-wallpaper-slot": {
+      "kind": "native-browser-run",
+      "files": [
+        "docs/upstream-evidence/native-inactive-wallpaper-slot.json",
+        "tests/native-wallpaper.mjs"
+      ],
+      "scope": "33 installed wallpaper checks on the v0.0.14 release build, including a distinct V2 inactive light artwork, favorites without recent history, optics, framing and reload.",
+      "limit": "The dedicated shared-size seasonal fixture and live Windows capture are covered by earlier scoped evidence. Raw map writes and the full optics pipeline remain under review."
     }
   },
   "channels": [
@@ -1173,16 +1335,23 @@
             "src/theme/client/runtime/wallpaper-upstream/masters/daylight-blinds.avif",
             "src/theme/client/runtime/wallpaper-upstream/masters/daylight-blinds-depth.png",
             "src/theme/shared/wallpaper-recipes.ts",
-            "src/theme/shared/wallpaper-optical-presets.ts"
+            "src/theme/shared/wallpaper-optical-presets.ts",
+            "src/theme/client/runtime/wallpaper-live-renderer.ts",
+            "src/theme/client/runtime/wallpaper-upstream/live-scene-stage.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/live-scene-worker-src.cjs",
+            "src/theme/host/wallpaper-live-scene.ts",
+            "src/theme/shared/wallpaper-live-scene.ts"
           ],
           "evidence": [
             "wallpaper-specs",
             "wallpaper-gallery-hud-specs",
             "native-wallpaper",
             "wallpaper-dormant-preset-fields",
-            "wallpaper-recipe-store-review"
+            "wallpaper-recipe-store-review",
+            "wallpaper-live-scene-components",
+            "native-wallpaper-live-scene"
           ],
-          "limitation": "Installed acceptance covers procedural and local media, artwork sampling, painted Mica, original WebGL blur, video ambient sampling, home plaque, supported optics and capture pause. The three local depth branches clip to the native plaque, outside the composer. Bundled Daylight Blinds uploads the original AVIF and depth PNG, with a procedural fallback. The still-image comparison curtain has native pixel, keyboard and resize evidence. The beta.10 stage follows pointer motion and releases its transform for preview and reduced motion. The hold-to-peek shortcut yields to the native editor. Gallery hover reveal and focus dimming are inert exports in the pinned living-stage source. The per-artwork preset stores explicit fit and dimming. Fresh artwork uses the upstream exposure and blur defaults. The actual individual and full resets preserve the selected artwork and other presets. Conversation opacity remains global. The pinned client reads the dark slot across both theme polarities. The beta.10 preset schema also stores scale/sat/focalX/focalY, but source review finds no runtime renderer consumer for those active-slot values: live parallax sets stage scale, director mood sets glass saturation, and image DNA/layout sets focal output. They have no separate visible effect in the pinned runtime and are not counted as missing active behavior. Static, ambient and reactive activity use native persistence. The upstream fullscreen completion ripple is disabled in the pinned living stage. External live scenes require a separately implemented Wallpaper Engine/WGC capture producer and authenticated H.264 stream; the environment probe is recorded independently. BottomAura also crosses Ch1. The director resamples dark startup video frames up to three times on the same decoder. Native telemetry reads the current rendered APCA and the active recipe customization flag. The brandResonance setting is independent from adaptiveTint; the native adapter projects all five beta.10 brand tokens reversibly and tests the actual CSS plus separate reset/reload. Fixed-beta.10 mascotResonance has no active render consumer: the source only writes data-ag-prism-wp-rim, with no CSS or runtime read, so the stored default is retained without presenting a nonfunctional visual toggle. Native acceptance now verifies persisted mascotResonance and the upstream rim attribute across reload; fixed beta.10 has no active CSS or renderer consumer, so it is recorded as a dormant setting rather than a visible effect. The installed native selector applies the three exact OPTICAL_PRESETS runtime tuples atomically and retains them across reload. These are distinct from recipe-store PRESET_PROFILES; manual visual edits clear the active selection. Zonal reading-scrim alpha remains solver-derived. The native selector also persists the upstream zonalReadingMask/zonalSidebarTrans preset metadata. Pinned beta.10 has no vars-applier consumer for these values; the reading veil remains solver-derived and no separate visual control is claimed."
+          "limitation": "Installed acceptance covers procedural and local media, artwork sampling, painted Mica, original WebGL blur, video ambient sampling, home plaque, supported optics and capture pause. The three local depth branches clip to the native plaque, outside the composer. Bundled Daylight Blinds uploads the original AVIF and depth PNG, with a procedural fallback. The still-image comparison curtain has native pixel, keyboard and resize evidence. The beta.10 stage follows pointer motion and releases its transform for preview and reduced motion. The hold-to-peek shortcut yields to the native editor. Gallery hover reveal and focus dimming are inert exports in the pinned living-stage source. The per-artwork preset stores explicit fit and dimming. Fresh artwork uses the upstream exposure and blur defaults. The actual individual and full resets preserve the selected artwork and other presets. Conversation opacity remains global. The pinned client reads the dark slot across both theme polarities. The beta.10 preset schema also stores scale/sat/focalX/focalY, but source review finds no runtime renderer consumer for those active-slot values: live parallax sets stage scale, director mood sets glass saturation, and image DNA/layout sets focal output. They have no separate visible effect in the pinned runtime and are not counted as missing active behavior. Static, ambient and reactive activity use native persistence. The upstream fullscreen completion ripple is disabled in the pinned living stage. The pinned WGC capture, Media Foundation H.264, authenticated loopback and original Worker canvas are validated on an owned synthetic window. The warmed isolated Wallpaper Engine preview also paints real frames via automatic PrintWindow fallback. The optional Windows bridge supplies the authenticated loopback H.264 stream. The installed native gallery starts a real Wallpaper Engine scene, paints the upstream Worker and native composer Mica, responds to reduced-motion changes and releases capture on disable. BottomAura also crosses Ch1. The director resamples dark startup video frames up to three times on the same decoder. Native telemetry reads the current rendered APCA and the active recipe customization flag. The brandResonance setting is independent from adaptiveTint; the native adapter projects all five beta.10 brand tokens reversibly and tests the actual CSS plus separate reset/reload. Fixed-beta.10 mascotResonance has no active render consumer: the source only writes data-ag-prism-wp-rim, with no CSS or runtime read, so the stored default is retained without presenting a nonfunctional visual toggle. Native acceptance now verifies persisted mascotResonance and the upstream rim attribute across reload; fixed beta.10 has no active CSS or renderer consumer, so it is recorded as a dormant setting rather than a visible effect. The installed native selector applies the three exact OPTICAL_PRESETS runtime tuples atomically and retains them across reload. These are distinct from recipe-store PRESET_PROFILES; manual visual edits clear the active selection. Zonal reading-scrim alpha remains solver-derived. The native selector also persists the upstream zonalReadingMask/zonalSidebarTrans preset metadata. Pinned beta.10 has no vars-applier consumer for these values; the reading veil remains solver-derived and no separate visual control is claimed."
         },
         {
           "id": "floating-hud",
@@ -1221,16 +1390,49 @@
             "src/daemon/wallpaper-we-scene-reconcile.mjs",
             "src/daemon/wallpaper-we-scene-rpc.mjs",
             "src/daemon/wallpaper-wgc-runner.mjs",
-            "src/daemon/wallpaper-wgc-ws.mjs"
+            "src/daemon/wallpaper-wgc-ws.mjs",
+            "src/daemon/wallpaper-we-properties.mjs",
+            "src/daemon/wgc-bake-controller.mjs",
+            "src/daemon/wgc-control-state.mjs",
+            "src/daemon/wgc-transport.mjs",
+            "tools/wgc-scene-bridge/BakeRecorder.cs",
+            "src/daemon/wallpaper-we-props-store.mjs",
+            "src/daemon/wallpaper-we-recorder.mjs",
+            "src/daemon/wallpaper-scene-ledger.mjs"
           ],
           "nativeFiles": [
-            "src/theme/host/wallpaper-service.ts"
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/client/runtime/wallpaper-live-renderer.ts",
+            "src/theme/client/runtime/wallpaper-upstream/live-scene-stage.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/live-scene-worker-src.cjs",
+            "src/theme/host/wallpaper-live-scene.ts",
+            "src/theme/shared/wallpaper-live-scene.ts",
+            "scripts/build-wallpaper-scene-bridge.mjs",
+            "src/theme/shared/wallpaper-scene-properties.mjs",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx",
+            "src/theme/host/wallpaper-scene-overrides.ts",
+            "src/theme/host/wallpaper-workshop.ts",
+            "src/theme/shared/wallpaper-recipes.ts",
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "src/theme/client/runtime/wallpaper-hud.ts",
+            "src/theme/client/runtime/engines.ts",
+            "src/client.tsx",
+            "src/theme/host/wallpaper-scene-ledger.ts",
+            "src/theme/host/wallpaper-window-recorder.ts"
           ],
           "evidence": [
             "host-boundary-review",
-            "wallpaper-live-scene-environment"
+            "wallpaper-live-scene-environment",
+            "native-wallpaper-live-scene",
+            "wallpaper-scene-bake-headless",
+            "wallpaper-scene-mode-headless",
+            "wallpaper-scene-ledger-headless",
+            "wallpaper-window-recording-specs",
+            "wallpaper-cached-recording-apply"
           ],
-          "limitation": "The stage and its WebCodecs worker need the upstream authenticated H.264 stream and scene descriptor. The WGC producer launches Wallpaper Engine and owns encoding, hot switches and capture teardown. Native local Workshop video and static covers use file streaming. A read-only machine probe found Wallpaper Engine 2.8.42, but no FFmpeg on the upstream search paths, fixture WGC binary or .NET SDK. A plugin-owned companion remains a possible implementation path; it has not been built or accepted."
+          "limitation": "The optional Windows x64 companion launches a named Wallpaper Engine preview and supplies authenticated loopback H.264. The installed native gallery, Worker, Mica, reduced-motion capture and disable passed. A cold restart restores the authorized scene and rotates the stream credential. The native editor uses the upstream schema and conditions for scalar properties. Apply, restart and reset pass for the owned preview. The installed gallery also rebinds a second real scene without replacing its Worker canvas, records a 900-frame MP4 and cleans up interrupted recording without replacing the newer selection. The selected scene can import scalar user/monitor overrides from the Wallpaper Engine configuration by reading its bytes. The installed asset checks resolve scene textures and subdirectories within their item. Headless checks cover cache identity, cancellation, viewer resume and readiness retry. The gallery switches back from a private recording and keeps shared Workshop recipe identity, with headless Host and UI checks. Profile-scoped ownership records support recovery before the next live start. Headless tests cover a real exited process and the close-command boundary. The scoped gdigrab fallback can record from a selected cover or recover a failed WGC job. The native gallery applies the exact matching cached recording with capture executables disabled. The authenticated Host action also resolves an explicit scene cache hash and validates the file in the profile. Actual Windows fallback frame capture and compositor recovery after a real crash remain open. The Antigravity daemon interface remains host-specific."
         },
         {
           "id": "legacy-config-import-and-recipe-contracts",
@@ -1262,9 +1464,12 @@
           "evidence": [
             "wallpaper-recipe-store-review",
             "wallpaper-specs",
-            "native-wallpaper"
+            "native-wallpaper",
+            "native-historic-recipes",
+            "native-nested-wallpaper-presets",
+            "native-inactive-wallpaper-slot"
           ],
-          "limitation": "The native adapter imports the supported V1/V2 active-dark projection, follows beta.10 singleSlotMigrated light-to-dark source migration, strips a leading UTF-8 BOM, bounds stable single-descriptor reads and maps selected builtin/local recipe aliases. Current installed acceptance exercises startup migration and later restoration of an inactive local recent entry. Remaining: full V2 slots are not persisted because beta.10 renderer/service/Dock all select dark, explicit raw nested PRESET_PROFILES patch operations are not exposed by the revisioned flat native API, non-recent inactive fallback identities are not all canonicalized, and Steam/live-scene identifiers have no direct local-file equivalent. Dormant active-slot scale/sat/focalX/focalY remain without renderer consumers."
+          "limitation": "Native startup imports active V1/V2 settings and the one-time light-to-dark migration. Validated gallery and path selection restore inactive local aliases and preserve reset. The original dark artwork stays selected while a distinct light-slot artwork imports its optics and framing. Favorites recover the historical local identity even without a stored recent entry. The authenticated native setter applies beta.10 dark PRESET_PROFILES for explicit nested requests, with override order and revision checks. Inactive dual-slot storage, arbitrary raw map edits, dormant advanced data and Steam/live-scene sources retain separate contracts."
         }
       ]
     },
@@ -2273,7 +2478,8 @@
           "behavior": "Redacted max-five config snapshot history, list/diff/preview and deliberate restore independent of secrets.",
           "upstreamFiles": [
             "vendor/prism-dock/dock-tab-system.js",
-            "src/daemon/config-snapshot-service.mjs"
+            "src/daemon/config-snapshot-service.mjs",
+            "src/daemon/prism-dock-reset.mjs"
           ],
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
@@ -2282,13 +2488,16 @@
             "src/theme/shared/schema.ts",
             "src/settings.ts",
             "tests/config-snapshot-service.spec.ts",
-            "tests/native-prism-gaps.mjs"
+            "tests/native-prism-gaps.mjs",
+            "src/client.tsx",
+            "tests/native-config-reset.mjs"
           ],
           "evidence": [
             "settings-gap-review",
-            "native-prism-gaps"
+            "native-prism-gaps",
+            "native-config-reset"
           ],
-          "limitation": "Stores only sanitized Prism settings with a five-snapshot/20 KiB bound; list/preview/diff and restore use host revisions and create a pre-restore snapshot. Credentials, native Sessions and arbitrary host configuration are excluded."
+          "limitation": "Stores only sanitized Prism settings with a five-snapshot/20 KiB bound; list/preview/diff and restore use host revisions and create a pre-restore snapshot. Credentials, native Sessions and arbitrary host configuration are excluded. The native reset captures a pre-reset snapshot from current saved preferences. A failed snapshot prevents reset."
         },
         {
           "id": "auxiliary-provider-protocols",
@@ -2725,14 +2934,30 @@
         "src/theme/client/runtime/wallpaper-controller.ts",
         "src/theme/client/runtime/motion-choreography.ts",
         "src/theme/client/runtime/prism-rim-canvas.ts",
-        "src/theme/client/runtime/upstream-prism-rim-canvas.cjs"
+        "src/theme/client/runtime/upstream-prism-rim-canvas.cjs",
+        "src/theme/client/runtime/engines.ts",
+        "src/theme/client/runtime/wallpaper-living.ts",
+        "src/theme/client/runtime/smooth-caret.ts",
+        "src/theme/client/runtime/dom-tasks.ts",
+        "src/theme/client/runtime/thought-translator.ts",
+        "src/theme/client/runtime/host-i18n.ts",
+        "src/theme/client/runtime/performance-caps.ts",
+        "src/theme/client/runtime/native-performance-dom.ts",
+        "src/theme/client/runtime/mutation-scope.ts",
+        "src/theme/client/runtime/wallpaper-optics.ts",
+        "src/theme/client/runtime/upstream-stream-choreography.cjs"
       ],
       "evidence": [
         "base-runtime-specs",
         "native-wallpaper",
-        "native-mascot-queue"
+        "native-mascot-queue",
+        "dom-bus-source-review",
+        "native-dom-bus",
+        "native-dom-tasks",
+        "native-performance-caps",
+        "native-visibility-skips"
       ],
-      "limitation": "Native owners share mutation, resize and viewport observation for supported surfaces. Installed checks verify that wallpaper, snow and the composer rim share one ResizeObserver, and that native navigation unobserves the detached home panel. Visibility is pooled by root and margin. Late subscribers receive the cached native measurement or visibility entry. Remaining upstream scheduling and content-visibility branches stay under review."
+      "limitation": "Native owners share mutation, resize and viewport observation for supported surfaces. Chromium verifies trusted content-visibility skip/reveal and beforematch. A 200ms wheel/scroll activity window joins native streaming and explicit busy markers. The shared read/write batch serves smooth caret and the composer rim. Priority tasks drive thought scans and localization slices. The three capability tiers apply to localization budgets, low-priority performance/media observation, rim cadence and procedural wallpaper DPR. Foreign root-slot replay and Antigravity route scheduling remain outside this mapping. Scoped skip queries also gate composer rim and stream geometry reads. Chromium tests a skipped ancestor and clearing viewport state on beforematch."
     },
     {
       "id": "custom-fonts",
@@ -2766,9 +2991,10 @@
       "evidence": [
         "base-runtime-specs",
         "native-wallpaper",
-        "snow-shed-source"
+        "snow-shed-source",
+        "native-dom-bus"
       ],
-      "limitation": "Installed acceptance verifies seasonal snow paints, holds the same canvas frame after 2500ms, resumes on native pointer and capture-phase keyboard activity, shares size observation and remains active after wallpaper cleanup. The original renderer supplies a plugin-owned canvas; beta.10 snow-coverage sampling and transient mist/dust/flake shedding paint at 390px and release on completion. A contiguous 797-line source review records retained algorithms, native lifecycle replacements and excluded foreign host RAF/canvas/pointer interception. General DOM-bus busy/scroll pacing remains a specific difference: native 110ms pacing currently follows Session streaming only."
+      "limitation": "Installed acceptance verifies seasonal snow paints, holds the same canvas frame after 2500ms, resumes on native pointer and capture-phase keyboard activity, shares size observation and remains active after wallpaper cleanup. The original renderer supplies a plugin-owned canvas; beta.10 snow-coverage sampling and transient mist/dust/flake shedding paint at 390px and release on completion. A contiguous 797-line source review records retained algorithms, native lifecycle replacements and excluded foreign host RAF/canvas/pointer interception. Native 110ms busy pacing now also follows the shared wheel/scroll window and busy markers."
     },
     {
       "id": "reduced-motion",

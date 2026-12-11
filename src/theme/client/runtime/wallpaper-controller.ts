@@ -23,6 +23,8 @@ import '../styles/wallpaper-surfaces.css'
 import '../styles/wallpaper-upstream.css'
 import '../styles/wallpaper-native-compat.css'
 import { isAssistantTranscriptChurn, mutationElement } from './mutation-scope.ts'
+import { readWallpaperLiveScene, type WallpaperLiveScene } from '../../shared/wallpaper-live-scene.ts'
+import { mountLiveWallpaper } from './wallpaper-live-renderer.ts'
 
 /** Object-fit sizing strategy for background wallpapers. */
 export type WallpaperFit = 'cover' | 'contain'
@@ -31,6 +33,7 @@ export type WallpaperFit = 'cover' | 'contain'
 export interface WallpaperControllerConfig extends Partial<WallpaperOptics> {
   enabled: boolean
   mediaPath?: string | undefined
+  steamSceneId?: string | undefined
   mediaKind?: 'image' | 'video' | undefined
   opacity?: number | undefined
   blurPx?: number | undefined
@@ -39,6 +42,8 @@ export interface WallpaperControllerConfig extends Partial<WallpaperOptics> {
   fit?: WallpaperFit | undefined
   pauseOnBlur?: boolean | undefined
   mediaRecipes?: unknown
+  liveScene?: WallpaperLiveScene | null
+  restoreLiveScene?: boolean
   /** Construction-only owner subscription; omission creates a standalone observation owner. */
   observeDom?: PrismDomSubscribe | undefined
   observeSize?: import('./dom-observation.ts').PrismObserveSize | undefined
@@ -46,6 +51,7 @@ export interface WallpaperControllerConfig extends Partial<WallpaperOptics> {
   win?: Window | undefined
   /** Native signal and revision-safe edit owner; construction-only capabilities. */
   isStreaming?: () => boolean
+  isPerfBusy?: () => boolean
   onOpticsEdit?: (patch: Partial<WallpaperOptics>) => void
 }
 
@@ -75,6 +81,7 @@ function readImageCompanions(response: Response, doc: Document): WallpaperImageC
 export class WallpaperController {
   private enabled = false
   private mediaPath = ''
+  private steamSceneId = ''
   private mediaKind: 'image' | 'video' = 'image'
   private opacity = 0.42
   private blurPx = 0
@@ -86,6 +93,11 @@ export class WallpaperController {
   private readonly win: Window
   private optics: WallpaperOptics = { ...WALLPAPER_OPTICS_DEFAULTS }
   private mediaRecipes: unknown
+  private liveScene: WallpaperLiveScene | null = null
+  private liveRenderer: ReturnType<typeof mountLiveWallpaper> = null
+  private restoreLiveScene = false
+  private sceneRestoreRequest: AbortController | undefined
+  private readonly reducedMotion: MediaQueryList | undefined
   private readonly optical: WallpaperOpticsController
   private readonly comparison: WallpaperComparison
   private comparisonActive = false
@@ -193,8 +205,9 @@ export class WallpaperController {
   constructor(config: WallpaperControllerConfig) {
     this.doc = config.doc ?? document
     this.win = config.win ?? window
+    this.reducedMotion = this.win.matchMedia?.('(prefers-reduced-motion: reduce)')
     this.optical = new WallpaperOpticsController(this.doc, this.win,
-      { isStreaming: config.isStreaming, edit: config.onOpticsEdit }, config.observeSize)
+      { isStreaming: config.isStreaming, isPerfBusy: config.isPerfBusy, edit: config.onOpticsEdit }, config.observeSize)
     this.comparison = new WallpaperComparison(this.doc, this.win)
     this.observeDom = config.observeDom ?? createPrismDomObserver(this.doc).subscribe
     this.configure(config)
@@ -206,6 +219,8 @@ export class WallpaperController {
    */
   configure(config: Partial<WallpaperControllerConfig>): void {
     const source = `${this.optics.source}:${this.optics.builtinId}:${this.mediaKind}:${this.mediaPath}`
+    const sceneId = this.liveScene?.id
+    const sceneSequence = this.liveScene?.switchSeq ?? 0
     const previousHotkey = this.optics.peekHotkey
     this.optics = normalizeWallpaperOptics(config, this.optics)
     if (previousHotkey !== this.optics.peekHotkey) {
@@ -215,15 +230,19 @@ export class WallpaperController {
     this.bootRequest?.abort()
     this.bootRequest = null
     if (typeof config.mediaPath === 'string') {
+      if (this.mediaPath !== config.mediaPath.trim()) this.steamSceneId = ''
       this.mediaPath = config.mediaPath.trim()
       this.mediaKind = config.mediaKind ?? (VIDEO_EXT_RE.test(this.mediaPath) ? 'video' : 'image')
     } else if (config.mediaKind) {
       this.mediaKind = config.mediaKind
     }
+    if (typeof config.steamSceneId === 'string') this.steamSceneId = config.steamSceneId
     if (typeof config.opacity === 'number' && Number.isFinite(config.opacity)) {
       this.opacity = Math.max(0.05, Math.min(MAX_WALLPAPER_EXPOSURE, config.opacity))
     }
     if (Object.hasOwn(config, 'mediaRecipes')) this.mediaRecipes = config.mediaRecipes
+    if (Object.hasOwn(config, 'liveScene')) this.liveScene = readWallpaperLiveScene(config.liveScene)
+    if (typeof config.restoreLiveScene === 'boolean') this.restoreLiveScene = config.restoreLiveScene
     if (typeof config.blurPx === 'number') {
       this.blurPx = Math.max(0, Math.min(24, config.blurPx))
     }
@@ -250,10 +269,20 @@ export class WallpaperController {
     }
 
     this.attach()
-    if (`${this.optics.source}:${this.optics.builtinId}:${this.mediaKind}:${this.mediaPath}` === source && (this.imageEl || this.videoEl || this.mediaRequest || this.optical.activeBuiltin)) {
+    if (this.liveRenderer && this.liveScene?.id === sceneId && this.liveScene?.switchSeq !== undefined
+      && this.liveScene.switchSeq > sceneSequence && this.liveScene.workshopId) {
+      const cover = buildPrismApiUrl(`/prism-api/wallpaper/media?path=${encodeURIComponent(this.mediaPath)}`, true, this.doc)
+      this.liveRenderer.switchScene(cover, this.liveScene.switchSeq, this.liveScene.workshopId)
+      this.syncPresentation()
+      this.onFocusOrVisible()
+      return
+    }
+    if (`${this.optics.source}:${this.optics.builtinId}:${this.mediaKind}:${this.mediaPath}` === source
+      && sceneId === this.liveScene?.id && (this.imageEl || this.videoEl || this.liveRenderer || this.mediaRequest || this.optical.activeBuiltin)) {
       this.syncPresentation()
       if (!this.pauseOnBlur || (this.doc.visibilityState !== 'hidden' && this.doc.hasFocus())) this.resumeVideo()
       else this.onBlurOrHidden()
+      this.maybeRestoreLiveScene()
     } else void this.renderWallpaper()
   }
 
@@ -262,8 +291,9 @@ export class WallpaperController {
     if (!root) return
     const fallback = root.getAttribute('data-prism-wallpaper-media-fallback') === 'video-stream-blocked'
     const optics = fallback ? { ...this.optics, source: 'builtin' as const } : this.optics
-    const mediaKey = computeWallpaperMediaKey({ ...this.optics, mediaPath: this.mediaPath })
+    const mediaKey = computeWallpaperMediaKey({ ...this.optics, mediaPath: this.mediaPath, steamSceneId: this.steamSceneId })
     const customized = !fallback && isWallpaperRecipeCustomized(this.mediaRecipes, mediaKey)
+    this.optical.liveMedia = this.liveRenderer
     this.optical.setMediaInfo(fallback ? '' : this.mediaPath, this.fit, this.imageCompanions)
     this.optical.configure(root, optics, this.opacity, this.imageEl ?? this.videoEl ?? undefined, this.blurPx, customized)
     if (this.convOverlay === null) this.doc.documentElement.style.removeProperty('--ag-prism-wp-conv-scrim')
@@ -272,7 +302,7 @@ export class WallpaperController {
     root.style.setProperty('--ag-wp-blur', `${this.blurPx}px`)
     root.style.setProperty('--ag-wp-dim', String(this.dimOpacity))
     root.style.setProperty('--ag-wp-fit', this.fit)
-    const media = this.imageEl ?? this.videoEl ?? root.querySelector('canvas')
+    const media = this.imageEl ?? this.videoEl ?? (!this.liveRenderer ? root.querySelector('canvas') : null)
     if (media) {
       media.style.opacity = this.imageEl && this.optical.imageStageActive ? '0' : String(this.opacity)
       media.style.filter = this.imageEl && this.optical.imageStageActive ? 'none' : this.blurPx > 0 ? `blur(${this.blurPx}px)` : 'none'
@@ -308,6 +338,9 @@ export class WallpaperController {
         fit?: WallpaperFit
         pauseOnBlur?: boolean
         mediaRecipes?: unknown
+        steamSceneId?: string
+        liveScene?: unknown
+        restoreLiveScene?: boolean
       }>('/prism-api/wallpaper/rpc', {
         method: 'POST',
         body: { action: 'get-config' },
@@ -322,6 +355,9 @@ export class WallpaperController {
           enabled: true,
           mediaPath: state.mediaPath,
           mediaRecipes: state.mediaRecipes,
+          steamSceneId: typeof state.steamSceneId === 'string' ? state.steamSceneId : '',
+          liveScene: readWallpaperLiveScene(state.liveScene),
+          restoreLiveScene: state.restoreLiveScene === true,
         }
         if (nextKind !== undefined) cfg.mediaKind = nextKind
         if (typeof state.opacity === 'number') cfg.opacity = state.opacity
@@ -346,6 +382,7 @@ export class WallpaperController {
     this.win.addEventListener('blur', this.onBlurOrHidden)
     this.win.addEventListener('focus', this.onFocusOrVisible)
     this.doc.addEventListener('visibilitychange', this.onFocusOrVisible)
+    this.reducedMotion?.addEventListener?.('change', this.onFocusOrVisible)
     this.doc.addEventListener('keydown', this.onKeyDown)
     this.doc.addEventListener('keyup', this.onKeyUp)
     this.win.addEventListener('dsh:prism:wallpaper-peek', this.onPeek)
@@ -353,7 +390,7 @@ export class WallpaperController {
     this.win.addEventListener(WALLPAPER_COMPARE_CLOSE, this.onCompareClose)
     this.win.addEventListener(WALLPAPER_COMPARE_STATE, this.onCompareState)
     this.observation = this.observeDom([
-      { target: this.doc.documentElement, options: { attributes: true, attributeFilter: ['data-ag-cs-theme', 'data-ag-cs-motion', 'data-ag-cs-motion-level', 'data-ag-cs-perf-mode', 'data-prism-theme-transition'] } },
+      { target: this.doc.documentElement, options: { attributes: true, attributeFilter: ['data-ag-cs-theme', 'data-ag-cs-motion', 'data-ag-cs-motion-level', 'data-ag-cs-perf-mode', 'data-ag-cs-ignore-rm', 'data-prism-theme-transition'] } },
       { target: this.doc.body, options: {
         attributes: true,
         subtree: true,
@@ -376,6 +413,8 @@ export class WallpaperController {
     this.bootRequest = null
     this.mediaRequest?.abort()
     this.mediaRequest = null
+    this.sceneRestoreRequest?.abort()
+    this.sceneRestoreRequest = undefined
     this.renderToken += 1
     this.releaseMediaElements()
     if (this.rootEl) {
@@ -395,6 +434,7 @@ export class WallpaperController {
     this.win.removeEventListener('blur', this.onBlurOrHidden)
     this.win.removeEventListener('focus', this.onFocusOrVisible)
     this.doc.removeEventListener('visibilitychange', this.onFocusOrVisible)
+    this.reducedMotion?.removeEventListener?.('change', this.onFocusOrVisible)
     this.doc.removeEventListener('keydown', this.onKeyDown)
     this.doc.removeEventListener('keyup', this.onKeyUp)
     this.win.removeEventListener('dsh:prism:wallpaper-peek', this.onPeek)
@@ -410,6 +450,8 @@ export class WallpaperController {
     this.releasePeek(false)
     this.mediaRequest?.abort()
     this.mediaRequest = null
+    this.sceneRestoreRequest?.abort()
+    this.sceneRestoreRequest = undefined
     const html = this.doc.documentElement
     html.setAttribute('data-ag-cs-wallpaper', 'true')
     html.setAttribute('data-ag-prism-wallpaper', 'on')
@@ -437,6 +479,9 @@ export class WallpaperController {
       return
     }
 
+    if (this.liveScene && ['127.0.0.1', 'localhost', '[::1]'].includes(this.doc.location.hostname)
+      && this.mountLiveScene(root, streamUrl, this.liveScene, token)) return
+
     if (this.mediaKind === 'image') {
       const request = new AbortController()
       this.mediaRequest = request
@@ -448,12 +493,31 @@ export class WallpaperController {
         }
         this.mountImage(root, resolvedSrc, companions)
         if (resolvedSrc !== streamUrl) this.objectUrl = resolvedSrc
+        this.maybeRestoreLiveScene()
       } finally {
         if (this.mediaRequest === request) this.mediaRequest = null
       }
     } else {
       this.mountVideo(root, streamPath, token)
     }
+  }
+
+  private maybeRestoreLiveScene(): void {
+    if (!this.restoreLiveScene || this.liveScene || this.sceneRestoreRequest || this.optics.source !== 'local'
+      || !['127.0.0.1', 'localhost', '[::1]'].includes(this.doc.location.hostname)) return
+    const request = new AbortController()
+    const path = this.mediaPath
+    this.sceneRestoreRequest = request
+    this.restoreLiveScene = false
+    void callPrismApi<{ ok?: boolean; enabled?: boolean; mediaPath?: string; liveScene?: unknown }>('/prism-api/wallpaper/rpc', {
+      doc: this.doc, signal: request.signal, body: { action: 'restore-live-scene' },
+    }).then(state => {
+      const liveScene = readWallpaperLiveScene(state.liveScene)
+      if (!request.signal.aborted && state.ok === true && state.enabled === true && state.mediaPath === path && liveScene) {
+        this.configure({ liveScene, restoreLiveScene: false })
+      }
+    }).catch(() => { /* The selected cover remains visible. */ })
+      .finally(() => { if (this.sceneRestoreRequest === request) this.sceneRestoreRequest = undefined })
   }
 
   private async resolveWithSmallBlobFallback(streamUrl: string, signal: AbortSignal): Promise<{ src: string; companions?: WallpaperImageCompanions | undefined }> {
@@ -536,6 +600,34 @@ export class WallpaperController {
     img.src = src
     this.syncPresentation()
     if (img.complete && img.naturalWidth > 0) this.finishMediaReveal(img)
+  }
+
+  private mountLiveScene(root: HTMLDivElement, cover: string, descriptor: WallpaperLiveScene, token: number): boolean {
+    this.releaseMediaElements()
+    const stage = ensureWallpaperStage(root)
+    const layer = this.doc.createElement('div')
+    layer.className = 'ag-prism-wp-live-layer'
+    stage.replaceChildren(layer)
+    const scrim = this.doc.createElement('div')
+    scrim.className = 'ag-prism-wallpaper-scrim ag-prism-wp-dim'
+    root.replaceChildren(stage, scrim)
+    this.liveRenderer = mountLiveWallpaper({
+      doc: this.doc, win: this.win, stage: layer, descriptor, cover,
+      onFirstFrame: () => { if (this.renderToken === token) this.syncPresentation() },
+      onMicaPixels: (pixels, width, height, first) => {
+        if (this.renderToken === token) this.optical.sampleLiveMica(pixels, width, height, first)
+      },
+      onFailure: () => {
+        if (this.renderToken !== token || !this.enabled) return
+        this.liveScene = null
+        void this.renderWallpaper()
+      },
+    })
+    if (!this.liveRenderer) return false
+    this.syncPresentation()
+    this.onFocusOrVisible()
+    this.liveRenderer.start()
+    return true
   }
 
   /** The beta.10 direct-stream error path asks the Host for the selected small image once. */
@@ -686,6 +778,7 @@ export class WallpaperController {
   }
 
   private pauseVideo(): void {
+    this.liveRenderer?.setPaused(true)
     this.videoRecovery?.pause()
     this.optical.pause(true)
     if (this.videoEl) {
@@ -699,6 +792,11 @@ export class WallpaperController {
       || this.doc.documentElement.getAttribute('data-ag-prism-wallpaper-hole') === 'true'
       || this.pauseOnBlur && !this.doc.hasFocus()) { this.pauseVideo(); return }
     this.optical.pause(false)
+    const html = this.doc.documentElement
+    const motion = html.getAttribute('data-ag-cs-motion') || html.getAttribute('data-ag-cs-motion-level')
+    this.liveRenderer?.setPaused(motion === 'off' || motion === 'subtle'
+      || html.getAttribute('data-ag-cs-perf-mode') === 'performance'
+      || html.getAttribute('data-ag-cs-ignore-rm') !== '1' && this.reducedMotion?.matches === true)
     this.rootEl?.removeAttribute('data-paused')
     if (this.videoEl) {
       void Promise.resolve(this.videoEl.play()).catch(() => undefined)
@@ -720,6 +818,8 @@ export class WallpaperController {
   }
 
   private releaseMediaElements(): void {
+    this.liveRenderer?.dispose()
+    this.liveRenderer = null
     this.comparison.sync(undefined, undefined)
     this.finishMediaReveal()
     this.imageCompanions = undefined

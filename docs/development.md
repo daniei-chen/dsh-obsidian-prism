@@ -40,12 +40,13 @@ Set `PRISM_PROBE_URL` to that fixture's authenticated loopback URL, optionally s
 `pnpm run test:native:host-perf` starts and stops its own isolated native web host
 on reserved port **5195**. Set `PRISM_PERF_TEST_HOME` to a populated Chinese-language
 synthetic profile inside `.artifacts/`, with the current package installed. It
-verifies the three installed entry files and four feature chunks against the current build, then checks
+verifies every installed JavaScript file against the current build, then checks
 late/class-changed animations, actual CSS pause/resume, performance-mode blur
 exemptions, real editor input, disable cleanup and unavailable quota controls.
 The blur signal is synthetic; this does not measure OS desktop focus or frame
 rate. The runner blocks model submissions and keeps authentication URLs out of
-its output. Do not share this profile with a running application.
+its output. The runner restores the settings it changes. Use a stopped profile
+with the synthetic loopback provider on port 5192.
 
 `pnpm run test:native:studio` also owns the isolated host on **5195**. Set
 `PRISM_STUDIO_TEST_HOME` to a synthetic profile under `.artifacts/` whose only
@@ -118,7 +119,7 @@ holiday window, leaving animation time and the Host clock unchanged. It also
 checks painted pet canvases after window blur and intercepts only the isolated
 model-catalog response to test browsing a second provider without a selection.
 The actual renderer's source and original algorithms are recorded in
-[seasonal source](seasonal-source.md).
+[seasonal source](seasonal-source.md). Run `node tests/dom-observation.browser.mjs` to check trusted Chromium content-visibility and beforematch delivery. The installed wallpaper runner with `--shared-size` checks snow paint timing during trusted wheel input and recovery afterwards.
 
 The installed wallpaper runner verifies adaptive tint and brand resonance as
 separate persisted settings. It checks all five upstream brand tokens through the
@@ -138,6 +139,12 @@ validation still go through the native protected thumbnail and selection paths.
 The unit config suite additionally compares migration results against the pinned
 upstream `sanitizeStoredConfig` oracle, including the origin slot's builtin
 fallback. The entire nested recipe/preset patch API remains under review.
+
+Run `node tests/native-wallpaper.mjs --inactive-slot` with the same isolated
+profile to exercise a separate V2 fixture. The Host keeps its saved dark
+artwork active and recovers a distinct local light-slot artwork whose legacy
+favorite has no recent entry. The runner selects it in Favorites and checks the
+decoded image, optics, framing and persistence after reload.
 
 `mascotResonance` remains stored and toggles its original rim attribute for
 configuration compatibility, but pinned beta.10 has no active rendering consumer
@@ -242,8 +249,56 @@ registry and VDF library metadata. The user selects and connects a folder before
 catalog scan. Items with validated video or a static cover appear in the gallery.
 Applied media joins the local recents. Disconnect clears the catalog and closes its
 preview routes. The installed fixture uses generated WebM and PNG files to check
-scoped ranges, favorites, playback, 390px layout and disconnect. Live scene capture
-requires the separate Wallpaper Engine transport.
+scoped ranges, favorites, playback, 390px layout and disconnect.
+
+On Windows x64, an optional local bridge plays Workshop scenes with a validated
+cover and scene entry. With the pinned beta.10 fixture and a .NET 8 SDK available,
+run `node scripts/build-wallpaper-scene-bridge.mjs wallpaper-scene-bridge`.
+`PRISM_WGC_DOTNET` can point to an isolated SDK executable. Set
+`PRISM_WALLPAPER_ENGINE` to the absolute path of the trusted Wallpaper Engine
+executable, `PRISM_WALLPAPER_SCENE_BRIDGE` to the built executable and
+`PRISM_WALLPAPER_SCENE_BRIDGE_SHA256` to its digest from the build receipt
+before starting Harness. Restart the host after changing those variables.
+Select the scene from the authorized Workshop gallery. The saved selection is
+revalidated on cold restart and receives a fresh stream credential. The cover is available
+when the bridge is unconfigured or playback fails. The gallery exposes the selected
+scene’s switches, sliders, choices, colors and text when the project declares
+those properties. Apply targets the named preview and saves the values per scene.
+Switching between live scenes reuses the active bridge and Worker canvas.
+Set `PRISM_WALLPAPER_FFMPEG` to an absolute FFmpeg executable path to enable
+recording. The gallery records a 15-second 60 fps H.264 video under the active
+Harness profile and selects it as a local wallpaper. Selecting another artwork
+during capture cancels the recording and removes its partial file. The cache
+validates the completed MP4 and keys it by the effective scene properties,
+duration and file metadata within the authorized Workshop item. A scene that
+changes during capture cannot overwrite the current wallpaper with that result.
+Use **Use existing recording** in **Scene properties** to apply a matching cached
+video, including on a machine without capture executables. The Host supports a
+24-character recording hash for explicit selection from the profile cache.
+On Windows, the configured FFmpeg can record a named Wallpaper Engine preview
+when the live companion is unavailable or its recording fails. The Host uses
+the selected scene's saved properties and mutes the temporary preview.
+The native gallery keeps a recording associated with its authorized Workshop
+scene. The recording plays after restart. Use **Switch back to live scene** in
+**Scene properties** to start the companion. The active recording stays selected
+if startup fails. Both modes share the scene’s saved optical recipe and framing.
+Each live preview has an ownership record under the Harness profile. On the
+next live-scene start, the Host reclaims records for exited owners whose engine
+matches the configured executable. Graceful close removes the corresponding
+record after the close command succeeds.
+The bridge is built and
+installed separately from the plugin archive.
+
+Verify the Host and bridge lifecycle with the scene bake, bridge and ledger
+specs in `tests/`. The ledger suite exercises an exited Node process and
+uses a fixture for the Wallpaper Engine close command.
+The separate interactive test opens and closes visible Wallpaper Engine
+previews. Set `PRISM_ALLOW_VISIBLE_SCENE_TEST=1` before running
+`node tests/native-wallpaper-live-scene.mjs <new-output-directory-name>` with
+the isolated profile and executables under `.artifacts`. It occupies 5195,
+requires an isolated Wallpaper Engine copy containing its Deep Space sample,
+and checks the actual Worker, Mica, reduced motion, bridge teardown and cold restart. Run it
+sequentially with the other 5195 tests.
 
 The media suite also injects a failed local video response and a repeated video
 failure. It checks one retry and a procedural background without a saved edit.

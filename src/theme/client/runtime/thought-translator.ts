@@ -13,6 +13,7 @@ import type {
 } from '../../shared/schema.ts'
 import { callPrismApi } from './prism-api.ts'
 import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
+import type { PrismDomTasks, PrismScheduledTask } from './dom-tasks.ts'
 import { BoundedTextCache } from './text-cache.ts'
 
 /** Configuration options for {@link ThoughtTranslatorController}. */
@@ -27,6 +28,7 @@ export interface ThoughtTranslatorConfig {
   onOpenOmni?: ((target: string) => void) | undefined
   /** Construction-only owner subscription; omission creates a standalone observation owner. */
   observeDom?: PrismDomSubscribe | undefined
+  tasks?: PrismDomTasks | undefined
   doc?: Document | undefined
   win?: Window | undefined
 }
@@ -87,6 +89,9 @@ export class ThoughtTranslatorController {
   private readonly observeDom: PrismDomSubscribe
   private observation: PrismDomSubscription | null = null
   private scanTimer: number | null = null
+  private scanTask: PrismScheduledTask | undefined
+  private readonly scanKey = Symbol('thought scan')
+  private readonly tasks: PrismDomTasks | undefined
   private work: TranslationWork = { queue: [], queuedKeys: new Set(), requests: new Set() }
   private readonly caches = {
     thought: new BoundedTextCache<ThoughtRpcTranslateResult>(result => JSON.stringify(result).length),
@@ -100,16 +105,18 @@ export class ThoughtTranslatorController {
   private readonly labelNodes = new Map<HTMLElement, Text>()
   private readonly appliedLabelText = new WeakMap<Text, string>()
 
-  private readonly onClickExpand = (): void => {
+  private readonly onClickExpand = (event: MouseEvent): void => {
     /* v8 ignore next -- listener bound only when mode !== off */
     if (this.mode === 'off') return
-    this.scheduleScan()
+    const target = event.target
+    this.scheduleScan(target instanceof Element && Boolean(target.closest(THOUGHT_SELECTOR)))
   }
 
   constructor(config: ThoughtTranslatorConfig) {
     this.doc = config.doc ?? document
     this.win = config.win ?? window
     this.observeDom = config.observeDom ?? createPrismDomObserver(this.doc).subscribe
+    this.tasks = config.tasks
     this.onOpenOmni = config.onOpenOmni
     this.configure(config)
   }
@@ -187,6 +194,8 @@ export class ThoughtTranslatorController {
   /** Disable translation, abort owned HTTP requests, and restore original DOM nodes. */
   destroy(): void {
     this.mode = 'off'
+    this.scanTask?.cancel()
+    this.scanTask = undefined
     if (this.scanTimer !== null) {
       this.win.clearTimeout(this.scanTimer)
       this.scanTimer = null
@@ -371,7 +380,19 @@ export class ThoughtTranslatorController {
     return out
   }
 
-  private scheduleScan(): void {
+  private scheduleScan(urgent = false): void {
+    if (this.mode === 'off') return
+    if (this.tasks) {
+      if (this.scanTask) {
+        if (urgent) this.scanTask.promote('user-visible', 25)
+        return
+      }
+      this.scanTask = this.tasks.schedule(this.scanKey, () => {
+        this.scanTask = undefined
+        this.scanNow()
+      }, { priority: urgent ? 'user-visible' : 'background', delay: urgent ? 25 : 55 })
+      return
+    }
     if (this.mode === 'off' || this.scanTimer !== null) return
     this.scanTimer = this.win.setTimeout(() => {
       this.scanTimer = null

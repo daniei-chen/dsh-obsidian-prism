@@ -1,4 +1,7 @@
 /** Owner-scoped native DOM observation; consumers share one live observer for their Document. */
+import { createPrismDomTasks, type PrismDomTasks } from './dom-tasks.ts'
+import { isEditorChildListChurn } from './mutation-scope.ts'
+import { readPrismPerformanceCaps } from './performance-caps.ts'
 
 /** Native operations needed to preserve queued records when observation options change. */
 export type PrismDomNativeObserver = Pick<MutationObserver, 'observe' | 'disconnect' | 'takeRecords'>
@@ -42,23 +45,41 @@ export interface PrismDomSubscription {
  * @param receive - Consumer callback isolated from peer callbacks.
  * @returns An independently disposable subscription.
  */
-export type PrismDomSubscribe = (interests: readonly PrismDomInterest[], receive: PrismDomReceiver) => PrismDomSubscription
+interface PrismDomDeliveryOptions {
+  /** Opt into low-priority delivery, with this minimum interval even when idle. */
+  throttleMs?: number
+  ignoreEditorChildList?: boolean
+  filter?: (record: MutationRecord) => boolean
+}
+export type PrismDomSubscribe = (interests: readonly PrismDomInterest[], receive: PrismDomReceiver, delivery?: PrismDomDeliveryOptions) => PrismDomSubscription
 
 /** Subscribe to native border/content box delivery for one element. */
 export type PrismObserveSize = (target: Element, receive: (entry: ResizeObserverEntry) => void) => () => void
 
+type PrismVisibilityState =
+  | { visible: boolean; detail: IntersectionObserverEntry }
+  | { visible: boolean; detail: Event; source: 'content-visibility' | 'beforematch' }
+
 /** Visibility shares a native observer for each root and margin. */
 export type PrismObserveVisibility = (
   target: Element,
-  receive: (state: { visible: boolean; detail: IntersectionObserverEntry }) => void,
+  receive: (state: PrismVisibilityState) => void,
   options?: Pick<IntersectionObserverInit, 'root' | 'rootMargin'>,
 ) => () => void
+
+/** Queue a keyed layout read or write and return a cancellation handle. */
+export type PrismFrameJob = (key: string | symbol, run: () => void) => () => void
 
 /** One Document's observation owner; disposal permanently retires all of its subscriptions. */
 export interface PrismDomObservation {
   subscribe: PrismDomSubscribe
   observeSize?: PrismObserveSize
   observeVisibility?: PrismObserveVisibility
+  isSkipped: (target: Element) => boolean
+  isBusy: () => boolean
+  measure: PrismFrameJob
+  mutate: PrismFrameJob
+  tasks: PrismDomTasks
   dispose: () => void
 }
 
@@ -74,6 +95,10 @@ interface Interest {
 interface Consumer {
   interests: Interest[]
   receive: PrismDomReceiver
+  options: PrismDomDeliveryOptions
+  lastDelivery: number
+  pending: MutationRecord[]
+  timer?: ReturnType<typeof setTimeout>
 }
 
 function normalize(doc: Document, interests: readonly PrismDomInterest[]): Interest[] {
@@ -161,7 +186,7 @@ function matches(interest: Interest, record: MutationRecord, ancestors: Set<Node
 /**
  * Create one observation owner and pass its subscribe function to every participating consumer.
  * Native construction is lazy and restarts after the final unsubscribe. Options are unioned per
- * target; no timers or DOM scans are added. Registration and update can synchronously flush older
+ * target. Immediate subscribers add no timers. Registration and update can synchronously flush older
  * consumers, while new consumers never receive records captured before their registration.
  * @param doc - Document whose native roots and descendants this owner observes.
  * @param createObserver - Native callback factory, replaceable by an instrumented implementation.
@@ -170,6 +195,7 @@ function matches(interest: Interest, record: MutationRecord, ancestors: Set<Node
 export function createPrismDomObserver(
   doc: Document,
   createObserver: PrismDomObserverFactory = receive => new MutationObserver(receive),
+  activity?: { isStreaming: () => boolean },
 ): PrismDomObservation {
   const consumers = new Set<Consumer>()
   const deliveries: Array<{ consumer: Consumer; records: MutationRecord[] }> = []
@@ -177,6 +203,24 @@ export function createPrismDomObserver(
   let plans = new Map<Node, MutationObserverInit>()
   let dispatching = false
   let disposed = false
+
+  // beta.10 dom-bus.js keeps a 200ms busy window after wheel or scroll.
+  // A monotonic deadline needs no timer or DOM attribute writes.
+  const win = doc.defaultView
+  const tasks = createPrismDomTasks(win)
+  const now = () => win?.performance.now() ?? performance.now()
+  let scrollUntil = -Infinity
+  const onScroll = () => { if (win) scrollUntil = win.performance.now() + 200 }
+  if (activity && win) {
+    win.addEventListener('wheel', onScroll, { capture: true, passive: true })
+    win.addEventListener('scroll', onScroll, { capture: true, passive: true })
+  }
+  const isBusy = () => !disposed && (
+    (win?.performance.now() ?? 0) < scrollUntil || activity?.isStreaming() === true
+    || doc.documentElement.getAttribute('data-ag-cs-stream-active') === '1'
+    || doc.documentElement.getAttribute('data-ag-cs-thought-streaming') === '1'
+    || doc.documentElement.getAttribute('data-ag-perf-busy') === '1'
+  )
 
   // beta.10 dom-bus.js shares one ResizeObserver. Give native consumers the
   // actual entry and retire their targets as soon as they release ownership.
@@ -229,15 +273,113 @@ export function createPrismDomObserver(
 
   const reportError = (error: unknown): void => { console.error('[Prism] DOM observation callback failed.', error) }
 
+  // beta.10 dom-bus.js runs all pending reads first. Writes enqueued by
+  // those reads join this frame. Reads enqueued by writes wait for the next.
+  type FrameJob = { run: () => void; cancelled: boolean }
+  const reads = new Map<string | symbol, FrameJob>()
+  const writes = new Map<string | symbol, FrameJob>()
+  let cancelFrame: (() => void) | undefined
+  let flushingFrame = false
+  function flushFrame() {
+    cancelFrame = undefined
+    if (disposed) return
+    flushingFrame = true
+    try {
+      for (const queue of [reads, writes]) {
+        const jobs = [...queue.values()]
+        queue.clear()
+        for (const job of jobs) {
+          if (disposed || job.cancelled) continue
+          try { job.run() } catch (error) { reportError(error) }
+        }
+      }
+    } finally {
+      flushingFrame = false
+      scheduleFrame()
+    }
+  }
+  function scheduleFrame() {
+    if (disposed || cancelFrame || flushingFrame || (!reads.size && !writes.size)) return
+    if (typeof win?.requestAnimationFrame === 'function') {
+      const frame = win.requestAnimationFrame(flushFrame)
+      cancelFrame = () => win.cancelAnimationFrame(frame)
+    } else {
+      const timer = setTimeout(flushFrame, 0)
+      cancelFrame = () => clearTimeout(timer)
+    }
+  }
+  const enqueue = (queue: typeof reads): PrismFrameJob => (key, run) => {
+    if (disposed) return () => {}
+    const job: FrameJob = { run, cancelled: false }
+    queue.set(key, job)
+    scheduleFrame()
+    return () => {
+      job.cancelled = true
+      if (queue.get(key) === job) queue.delete(key)
+      if (!reads.size && !writes.size) {
+        cancelFrame?.()
+        cancelFrame = undefined
+      }
+    }
+  }
+
   // The beta.10 visibility broker pools native observers by scroll root and
   // margin. Each subscription owns only its callback and its target lifetime.
   const Intersection = (doc.defaultView as (Window & { IntersectionObserver?: typeof IntersectionObserver }) | null)?.IntersectionObserver
   type VisibilityListener = { receive: Parameters<PrismObserveVisibility>[1] }
-  type VisibilityTarget = { listeners: Set<VisibilityListener>; last?: IntersectionObserverEntry }
+  type VisibilityTarget = { listeners: Set<VisibilityListener>; viewport: boolean; intersecting?: boolean; last?: PrismVisibilityState }
   type VisibilityPool = { observer: IntersectionObserver; targets: Map<Element, VisibilityTarget> }
   const visibilityPools = new Map<IntersectionObserverInit['root'], Map<string, VisibilityPool>>()
-  const deliverVisibility = (listener: VisibilityListener, detail: IntersectionObserverEntry) => {
-    try { listener.receive({ visible: detail.isIntersecting, detail }) } catch (error) { reportError(error) }
+  const visibilityTargets = new Map<Element, Set<VisibilityTarget>>()
+  let skipped = new WeakSet<Element>()
+  const isContentSkipped = (target: Element) => {
+    let seen: Element | null = target
+    for (let depth = 0; seen && depth <= 12; depth++, seen = seen.parentElement) {
+      if (skipped.has(seen)) return true
+    }
+    return false
+  }
+  const isSkipped = (target: Element) => {
+    if (disposed || target.ownerDocument !== doc) return false
+    if (isContentSkipped(target)) return true
+    const observations = visibilityTargets.get(target)
+    if (!observations) return false
+    let hasViewport = false
+    for (const observation of observations) {
+      if (!observation.viewport) continue
+      if (observation.intersecting !== false) return false
+      hasViewport = true
+    }
+    return hasViewport
+  }
+  const deliverVisibility = (listener: VisibilityListener, state: PrismVisibilityState) => {
+    try { listener.receive(state) } catch (error) { reportError(error) }
+  }
+  const updateVisibility = (target: VisibilityTarget, state: PrismVisibilityState) => {
+    target.last = state
+    for (const listener of [...target.listeners]) {
+      if (target.listeners.has(listener)) deliverVisibility(listener, state)
+    }
+  }
+  const onVisibilityEvent = (event: Event) => {
+    const target = event.target as Element | null
+    if (target?.nodeType !== 1) return
+    const source = event.type === 'beforematch' ? 'beforematch' : 'content-visibility'
+    const visible = source === 'beforematch' || !(event as Event & { skipped?: boolean }).skipped
+    if (visible) skipped.delete(target)
+    else skipped.add(target)
+    const observations = visibilityTargets.get(target)
+    if (!observations) return
+    for (const observed of [...observations]) {
+      if (!observations.has(observed)) continue
+      if (source === 'beforematch') delete observed.intersecting
+      updateVisibility(observed, { visible, detail: event, source })
+    }
+  }
+  const stopVisibilityEvents = () => {
+    skipped = new WeakSet()
+    doc.removeEventListener('contentvisibilityautostatechange', onVisibilityEvent, true)
+    doc.removeEventListener('beforematch', onVisibilityEvent, true)
   }
   const observeVisibility: PrismObserveVisibility | undefined = Intersection && ((target, receive, options) => {
     const root = options?.root ?? null
@@ -251,10 +393,8 @@ export function createPrismDomObserver(
         for (const entry of entries) {
           const observed = targets.get(entry.target)
           if (!observed) continue
-          observed.last = entry
-          for (const listener of [...observed.listeners]) {
-            if (observed.listeners.has(listener)) deliverVisibility(listener, entry)
-          }
+          observed.intersecting = entry.isIntersecting
+          updateVisibility(observed, { visible: entry.isIntersecting && !isContentSkipped(entry.target), detail: entry })
         }
       }, { root, rootMargin: margin })
       pool = { observer, targets }
@@ -264,7 +404,14 @@ export function createPrismDomObserver(
     const { observer, targets } = pool
     let observed = targets.get(target)
     if (!observed) {
-      observed = { listeners: new Set() }
+      observed = { listeners: new Set(), viewport: root === null }
+      if (!visibilityTargets.size) {
+        doc.addEventListener('contentvisibilityautostatechange', onVisibilityEvent, true)
+        doc.addEventListener('beforematch', onVisibilityEvent, true)
+      }
+      const observations = visibilityTargets.get(target) ?? new Set()
+      observations.add(observed)
+      visibilityTargets.set(target, observations)
       targets.set(target, observed)
       observer.observe(target)
     }
@@ -280,6 +427,10 @@ export function createPrismDomObserver(
     return () => {
       if (!observed.listeners.delete(listener) || observed.listeners.size || targets.get(target) !== observed) return
       targets.delete(target)
+      const observations = visibilityTargets.get(target)
+      observations?.delete(observed)
+      if (!observations?.size) visibilityTargets.delete(target)
+      if (!visibilityTargets.size) stopVisibilityEvents()
       if (targets.size) observer.unobserve(target)
       else {
         observer.disconnect()
@@ -291,22 +442,50 @@ export function createPrismDomObserver(
   const capture = (records: MutationRecord[]): void => {
     if (records.length === 0) return
     const ancestors = ancestry(records)
+    const editorChurn = new Map<MutationRecord, boolean>()
     for (const consumer of consumers) {
-      const selected = records.filter(record => consumer.interests.some(interest => matches(interest, record, ancestors.get(record))))
-      if (selected.length > 0) deliveries.push({ consumer, records: selected })
+      try {
+        const selected = records.filter(record => {
+          if (!consumer.interests.some(interest => matches(interest, record, ancestors.get(record)))) return false
+          if (consumer.options.ignoreEditorChildList && record.type === 'childList') {
+            const ignored = editorChurn.get(record) ?? isEditorChildListChurn(record)
+            editorChurn.set(record, ignored)
+            if (ignored) return false
+          }
+          return consumer.options.filter?.(record) ?? true
+        })
+        if (selected.length > 0) deliveries.push({ consumer, records: selected })
+      } catch (error) { reportError(error) }
     }
+  }
+  const flush = (consumer: Consumer): void => {
+    clearTimeout(consumer.timer)
+    delete consumer.timer
+    const batch = consumer.pending
+    consumer.pending = []
+    if (!consumers.has(consumer) || !batch.length) return
+    consumer.lastDelivery = now()
+    try {
+      const result = consumer.receive(batch)
+      if (result !== undefined) void result.catch(reportError)
+    } catch (error) { reportError(error) }
   }
   const dispatch = (): void => {
     if (dispatching) return
     dispatching = true
     try {
       for (let delivery = deliveries.shift(); delivery !== undefined; delivery = deliveries.shift()) {
-        if (!consumers.has(delivery.consumer)) continue
-        try {
-          const result = delivery.consumer.receive(delivery.records)
-          if (result !== undefined) void result.catch(reportError)
-        } catch (error) {
-          reportError(error)
+        const { consumer, records } = delivery
+        if (!consumers.has(consumer)) continue
+        for (const record of records) consumer.pending.push(record)
+        const throttle = consumer.options.throttleMs
+        const interval = throttle === undefined ? 0 : isBusy()
+          ? Math.max(throttle, readPrismPerformanceCaps(doc).lowPriorityThrottleMs)
+          : throttle
+        const remaining = interval - (now() - consumer.lastDelivery)
+        if (remaining <= 0) flush(consumer)
+        else if (consumer.timer === undefined) {
+          consumer.timer = setTimeout(() => flush(consumer), Math.max(16, remaining))
         }
       }
     } finally {
@@ -336,8 +515,14 @@ export function createPrismDomObserver(
   return {
     ...(observeSize ? { observeSize } : {}),
     ...(observeVisibility ? { observeVisibility } : {}),
-    subscribe(interests, receive) {
-      const consumer: Consumer = { interests: disposed ? [] : normalize(doc, interests), receive }
+    isSkipped,
+    isBusy,
+    measure: enqueue(reads),
+    mutate: enqueue(writes),
+    tasks,
+    subscribe(interests, receive, options = {}) {
+      const consumer: Consumer = { interests: disposed ? [] : normalize(doc, interests), receive, options,
+        lastDelivery: -Infinity, pending: [] }
       if (!disposed) {
         drain()
         consumers.add(consumer)
@@ -358,6 +543,8 @@ export function createPrismDomObserver(
           if (!consumers.has(consumer)) return
           drain()
           consumers.delete(consumer)
+          clearTimeout(consumer.timer)
+          consumer.pending.length = 0
           configure()
           dispatch()
         },
@@ -365,6 +552,19 @@ export function createPrismDomObserver(
     },
     dispose() {
       disposed = true
+      tasks.dispose()
+      cancelFrame?.()
+      cancelFrame = undefined
+      reads.clear()
+      writes.clear()
+      if (activity && win) {
+        win.removeEventListener('wheel', onScroll, true)
+        win.removeEventListener('scroll', onScroll, true)
+      }
+      for (const consumer of consumers) {
+        clearTimeout(consumer.timer)
+        consumer.pending.length = 0
+      }
       consumers.clear()
       deliveries.length = 0
       observer?.disconnect()
@@ -382,6 +582,8 @@ export function createPrismDomObserver(
         }
       }
       visibilityPools.clear()
+      visibilityTargets.clear()
+      stopVisibilityEvents()
     },
   }
 }

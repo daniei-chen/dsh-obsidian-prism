@@ -10,6 +10,7 @@ import { WallpaperSurfaceController } from './wallpaper-surfaces.ts'
 import { ensureWallpaperStage } from './wallpaper-stage-dom.ts'
 import type { WallpaperImageCompanions } from './wallpaper-upstream/stage-bridge.cjs'
 import type { PrismObserveSize } from './dom-observation.ts'
+import { readPrismPerformanceCaps } from './performance-caps.ts'
 
 export class WallpaperOpticsController {
   private engine: ProceduralEngine | undefined
@@ -27,6 +28,7 @@ export class WallpaperOpticsController {
   private path = ''
   private fit = 'cover'
   private companions: WallpaperImageCompanions | undefined
+  liveMedia: ReturnType<typeof import('./wallpaper-live-renderer.ts').mountLiveWallpaper> = null
   private latest: { optics: WallpaperOptics; exposure: number; media?: HTMLImageElement | HTMLVideoElement; blurPx: number; customized: boolean } | undefined
   private readonly onResize = () => {
     const state = this.latest
@@ -83,12 +85,14 @@ export class WallpaperOpticsController {
     const html = this.doc.documentElement
     const light = html.getAttribute('data-ag-cs-theme') === 'light'
     const motion = html.getAttribute('data-ag-cs-motion') || html.getAttribute('data-ag-cs-motion-level') || 'standard'
-    const reduced = motion === 'off' || motion === 'subtle' || html.getAttribute('data-ag-cs-perf-mode') === 'performance'
+    const caps = readPrismPerformanceCaps(this.doc)
+    const reduced = motion === 'off' || motion === 'subtle' || caps.mode === 'performance'
       || html.getAttribute('data-ag-cs-ignore-rm') !== '1' && this.win.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
     const vibe = reduced ? 'static' : optics.vibe
     this.curator ??= new WallpaperCurator(this.doc, this.win)
     const fallback = optics.builtinId === 'daylight-blinds' ? [204, 162, 108] : optics.builtinId === 'liquid-mica' ? [122, 167, 248] : [91, 137, 214]
-    const dna = this.curator.configure(root, optics, exposure, this.path, this.fit, blurPx, media ?? this.masterImage, customized)
+    const dna = this.curator.configure(root, optics, exposure, this.path, this.fit, blurPx,
+      media ?? this.masterImage, customized, this.liveMedia?.sample)
     const surfaceVisual = this.surfaces.configure(root, optics, exposure, this.path, this.fit, blurPx, media, dna, this.curator.profile)
     const surfaceMode = optics.stage === 'island' || optics.directorMood === 'focus' ? 'smoked' : 'clear'
     const zones = computeZonalSmokedGlassAlphas(dna, optics.directorMood, exposure, light, optics.wcagLock, surfaceMode)
@@ -119,7 +123,8 @@ export class WallpaperOpticsController {
       ? buildClearFeatherCloudGradient(rgb, zones.readingAlpha!, left, right, width, metrics.narrow)
       : buildMeltScrimGradient(rgb, zones.readingAlpha!, 0.16, left, right, width, metrics.narrow),
       buildLocalLightFieldCloud(rgb, dna, metrics, this.win.innerWidth, light, false, optics.directorMood)].join(',')
-    if (media) media.style.objectPosition = focal.objPos
+    const positionedMedia = this.liveMedia?.canvas ?? media
+    if (positionedMedia) positionedMedia.style.objectPosition = focal.objPos
     if (!this.grain || this.grain.parentElement !== root) {
       this.grain = this.doc.createElement('div')
       this.grain.className = 'ag-prism-wallpaper-grain ag-prism-wp-grain'
@@ -128,7 +133,7 @@ export class WallpaperOpticsController {
     this.grain.style.backgroundImage = optics.filmGrain ? `url("${getStaticBlueNoiseUri(this.doc)}")` : 'none'
     this.grain.hidden = !optics.filmGrain
     this.engine?.configure({ useBuiltin: true, builtinId: optics.builtinId, theme: light ? 'light' : 'dark',
-      motion: reduced ? 'off' : motion, vibe, reducedMotion: reduced, disableParticles: true, maxDpr: 1.25 })
+      motion: reduced ? 'off' : motion, vibe, reducedMotion: reduced, disableParticles: caps.mode === 'performance', maxDpr: caps.maxDpr })
     this.living ??= new WallpaperLivingStage(this.doc, this.win, { ...this.options,
       onPointer: (x, y) => this.engine?.setPointer(x, y),
       onMasterImage: image => { this.masterImage = image; this.onResize() },
@@ -140,6 +145,7 @@ export class WallpaperOpticsController {
         this.engine?.configure({ paused: active || this.paused, forceRedraw: !active && !this.paused })
       },
     })
+    this.living.liveMedia = this.liveMedia
     this.living.configure(root, optics, media, dna, this.path, this.fit, {
       ...surfaceVisual?.stageVisual,
       focalOut: surfaceVisual?.stageVisual.focalOut ?? focal,
@@ -185,7 +191,12 @@ export class WallpaperOpticsController {
 
   syncComparison(): void { this.living?.syncComparison() }
 
+  sampleLiveMica(pixels: Uint8ClampedArray, width: number, height: number, first: boolean): void {
+    this.living?.sampleLiveMica(pixels, width, height, first)
+  }
+
   release(): void {
+    this.liveMedia = null
     this.surfaces.disable()
     this.living?.destroy()
     this.living = undefined

@@ -54,8 +54,10 @@ assigns all 797 lines of the pinned enhancer to eleven contiguous, hashed
 segments. It records retained algorithms, native lifecycle replacements and
 foreign-owner exclusions separately. Native capture listeners include keyboard
 activity, so arrow keys wake the idle canvas even when the editor stops event
-propagation. The current native 110ms pacing reads Session streaming; general
-DOM-bus busy/scroll pacing remains a specific difference under review.
+propagation. The shared observer uses the 110ms busy cadence during native
+streaming, for 200ms after wheel or scroll events, and while an explicit busy
+marker is active. The [DOM bus source review](upstream-evidence/dom-bus-source-review.json)
+records how Harness owns these signals.
 
 The local source investigation also inspected `resources/app.asar` using REA.
 That archive contains the Electron shell; the seasonal UI is in the binary's

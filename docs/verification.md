@@ -1,5 +1,148 @@
 # Verification record
 
+## v0.0.14 release · December 11, 2026
+
+The pinned beta.10 fixture passes 1,483 tests across 149 files. The 2,384,141-byte package contains 30 verified files, including 16 deferred chunks. Native Add Plugin and cold restart verify every installed file. Headless Harness passes 33 wallpaper checks and six browser and sidebar checks on the same 18 JavaScript files.
+
+固定上游夹具下通过 1,483 项测试。最终归档通过原生安装、冷启动、33 项壁纸检查和六项侧栏与浏览器检查。旧 V2 浅色槽作品可从收藏选中，光学、取景与收藏在重载后继续生效。
+
+SHA-256 `f844b433f80be1d308ae6a232ca47e57814e3923dc921dece8347a053df8ab5e`.
+
+[Release verification](upstream-evidence/release-v0.0.14.json) · [Installed wallpaper verification](upstream-evidence/native-inactive-wallpaper-slot.json)
+
+## Cached Workshop recording candidate · December 11, 2026
+
+The pinned beta.10 fixture passes 1,479 tests in 149 files. Installed Harness
+applies the matching recording from the gallery, decodes its MP4, and restores
+playback after reload. Capture executables were unconfigured during the run.
+All 18 installed JavaScript files match the 30-file local candidate archive.
+
+固定上游夹具下通过 1,479 项测试。三项无界面安装态检查覆盖无采集工具时的
+图库入口、实际 MP4 解码与重载恢复。缓存使用测试前生成的合成视频。
+
+[Cached recording evidence](upstream-evidence/wallpaper-cached-recording-apply.json)
+
+## Earlier v0.0.14 preparation build · December 11, 2026
+
+The pinned beta.10 fixture passes 1,476 tests across 149 files. The
+2,382,249-byte package contains 30 verified files and 16 deferred chunks.
+Native Add Plugin and cold restart pass with all installed files matching
+the archive. Six headless browser and sidebar checks pass on the same
+18 JavaScript files.
+
+v0.0.14 通过 1,476 项测试，归档包含 30 个文件。原生安装与冷启动通过，
+安装文件与归档一致。同构建的六项浏览器与侧栏检查通过。FFmpeg 备用录制已通过
+无界面夹具，仍需真实 Wallpaper Engine 画面验收。
+
+SHA-256 `023770d9200772db93dcc11a9a0fecdc370e866a3e23e3fe8100a5051b73b919`.
+
+
+## Workshop preview recovery candidate · December 11, 2026
+
+The pinned beta.10 fixture passes 1,472 tests across 148 files. The Host records
+its preview before issuing the launch command. A real exited Node process
+leaves a durable record, and the recovery test verifies that exactly one
+claimant sends the named close command through a fixture.
+
+固定上游夹具下通过 1,472 项测试。本轮用实际退出的 Node 进程验证预览登记和
+回收，关闭命令由夹具接管。隔离 Harness 的六项侧栏与浏览器检查也通过，验证了
+近白侧栏、原生终端、链接去向和 390px 布局。参与验收的 18 个 JavaScript
+文件与候选归档逐字节一致。
+
+The local archive has 30 verified files and is 2,380,892 bytes. Its SHA-256 is
+`f61e95c2cf20efcf18917b3cb679a4f645904e61b03dc804d5ff2d8723db8d0d`.
+
+[Preview recovery and headless browser evidence](upstream-evidence/wallpaper-scene-ledger-headless.json)
+
+## Workshop scene mode candidate · December 11, 2026
+
+The pinned beta.10 fixture passes 1,469 tests across 147 files. The Host and
+settings tests verify that a recorded scene remains linked to its Workshop
+item after restart. Live and recorded playback share the saved scene's optical
+recipe. Starting the live companion requires an explicit switch from recorded
+playback. A failed or superseded start leaves the recording selected.
+
+固定 beta.10 夹具下通过 1,469 项测试。无界面测试验证了录制模式重启、最近项
+恢复、切回实时、旧配方恢复及并发保护。本轮使用夹具测试采集桥。先前真实采集的
+证据对应素材路径构建。
+
+The local archive has 30 verified files. All 18 bundled JavaScript files
+match the current build byte for byte. The candidate is 2,380,136 bytes
+with SHA-256 `f97a284c8686cc5a09c652c32426fa59361fb845c92e781fa9844e88bfeda20f`.
+
+[Mode-switch evidence](upstream-evidence/wallpaper-scene-mode-headless.json) · [Earlier installed scene evidence](upstream-evidence/native-wallpaper-live-scene.json)
+
+## Scene recording cache candidate · December 11, 2026
+
+The pinned beta.10 fixture passes 1,464 tests in 147 files. Eight focused
+checks exercise recording reuse, source changes, cancellation, a failed
+settings commit and bridge recovery without launching Wallpaper Engine.
+Headless Chromium also passes trusted viewport skip, reveal and beforematch
+checks. The earlier asset-path build passed fourteen installed scene checks,
+including the 900-frame H.264 capture.
+
+固定 beta.10 夹具下通过 147 个文件中的 1,464 项测试。新增八项无界面测试
+覆盖录制缓存、素材变更、取消、保存失败与采集恢复。前序素材路径构建已通过
+十四项真实场景检查，其中包含 900 帧 H.264 录制。候选归档的 30 个文件通过
+结构校验，全部 18 个 JavaScript 文件与本轮构建逐字节一致。
+
+The local v0.0.13 source candidate under
+`.artifacts/post-release-candidate-20261211-scene-bake-headless/` is
+2,378,716 bytes. Its SHA-256 is
+`14e36713ebafe71ad66f2d09b1b363cb5442fd1903f4fe631b6d329fcef48b49`.
+
+[Headless scene evidence](upstream-evidence/wallpaper-scene-bake-headless.json) · [Earlier installed scene evidence](upstream-evidence/native-wallpaper-live-scene.json)
+
+## Post-v0.0.13 viewport candidate — December 11, 2026
+
+The pinned fixture passes 1,456 tests in 145 files with type, build and package verification. Native Harness passes 38 wallpaper, six browser/sidebar and four installation checks. All 18 installed JavaScript files match the local archive in each test profile.
+
+固定上游夹具下通过 1,456 项测试。实际 Harness 通过壁纸 38 项、侧栏和浏览器 6 项以及安装与冷启动 4 项。Chromium 验证真实滚动造成的内容跳过、恢复和页内定位唤醒。
+
+[Installed checks and archive checksum](upstream-evidence/native-visibility-skips.json) · [DOM bus source review](upstream-evidence/dom-bus-source-review.json)
+
+## Post-v0.0.13 nested wallpaper candidate — December 11, 2026
+
+The pinned fixture passes 1,455 tests in 145 files with type, build and package verification. The same archive passes 38 installed wallpaper checks and four native installation and cold-start checks. All 30 files match the installed package.
+
+固定上游夹具下通过 1,455 项测试，38 项壁纸安装态检查全部通过。实际鉴权编辑验证嵌套预设、显式覆盖、过期写入拒绝和重载。原生安装与冷启动后核对了归档的全部 30 个文件。
+
+[Installed checks and archive checksum](upstream-evidence/native-nested-wallpaper-presets.json) · [Recipe-store source review](upstream-evidence/wallpaper-recipe-store-review.json)
+
+## Post-v0.0.13 legacy artwork candidate — December 11, 2026
+
+The pinned fixture passes 1,453 tests in 145 files, type checks, build and package verification. This archive passes 37 Harness wallpaper checks, two Add Plugin checks and two cold-start checks. All 30 installed files match the archive. The host entry adds recovery for historical artwork aliases. All 17 client files match the preceding performance candidate.
+
+本地候选通过 1,453 项测试和 37 项壁纸安装态检查。使用原生「添加插件」安装后冷启动，30 个文件与归档一致。旧作品脱离最近列表后仍可恢复配方和取景，重置后重新选中也保持默认。
+
+[Installed checks and archive checksum](upstream-evidence/native-historic-recipes.json) · [Recipe-store source review](upstream-evidence/wallpaper-recipe-store-review.json)
+
+## Post-v0.0.13 performance candidate — December 11, 2026
+
+The pinned beta.10 fixture passes 1,452 tests in 145 files, type checks, build and package verification. The same 18 JavaScript files match the local archive and the two isolated Harness profiles. Native checks passed for wallpaper (36), host performance (5) and browser/sidebar (6).
+
+固定上游夹具下通过 1,452 项测试。Harness 在 DPR 2 下实际切换三档设置，性能档静止并以 1037×720 绘制，平衡和画质档达到该着色器的 1296×900 上限。壁纸、宿主性能和侧栏浏览器共 47 项安装态验收通过。
+
+[Installed checks and archive checksum](upstream-evidence/native-performance-caps.json) · [Pinned DOM bus source review](upstream-evidence/dom-bus-source-review.json)
+
+## Post-v0.0.13 DOM task candidate — December 11, 2026
+
+The task-scheduling build passed 1,447 tests in 145 files with the pinned beta.10 fixture. Harness 0.2.2-rc.5 passed six installed translation lifecycle checks. All 18 tested JavaScript files match the candidate archive. The Chromium test verifies postTask promotion, cancellation and trusted visibility events.
+
+任务调度候选通过 1,447 项测试及 6 项 Harness 安装态翻译验收。归档与实际运行的 18 个 JavaScript 文件一致。壁纸及浏览器的 41 项验收属于下方的前一构建。
+
+[Task scheduler verification and archive checksum](upstream-evidence/native-dom-tasks.json)
+
+## Post-v0.0.13 DOM bus candidate — December 11, 2026
+
+The initial DOM bus candidate passed 1,444 tests in 144 files with the pinned beta.10 fixture, type checks, build and package verification. Harness 0.2.2-rc.5 passed 35 wallpaper checks and six browser/sidebar checks. All 18 installed JavaScript files match the verified local archive. The earlier release suites have their own evidence below.
+
+Trusted wheel events throttle seasonal snow, and the same canvas resumes after the activity window. Chromium verifies real content-visibility and beforematch events. Smooth caret geometry passes at four device pixel ratios using the shared frame queue.
+
+发布后源码通过 1,444 项测试。隔离 Harness 的壁纸 35 项和侧栏/浏览器 6 项均通过。雪景在真实滚轮活动中节流，随后在同一画布恢复。共用读写队列的光标几何经过四档像素密度验证。
+
+[Installed evidence and local archive checksum](upstream-evidence/native-dom-bus.json) · [Pinned DOM bus source review](upstream-evidence/dom-bus-source-review.json)
+
 ## v0.0.13 release validation — December 11, 2026
 
 The release source passed 1,440 tests in 144 files with the pinned beta.10 fixture required.

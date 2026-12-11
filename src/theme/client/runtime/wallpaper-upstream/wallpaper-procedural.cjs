@@ -148,7 +148,8 @@
     };
     const now = () => (W.performance && typeof W.performance.now === 'function' ? W.performance.now() : Date.now());
     const frz = () => reducedMotion || cfg.motion === 'off' || cfg.motion === 'subtle' || (cfg.vibe === 'static' && !cfg.useBuiltin) || (cfg.disableParticles && !cfg.useBuiltin);
-    const worldKey = () => `${cfg.useBuiltin ? 1 : 0}|${resolveBuiltinWorldId(cfg.builtinId)}|${cfg.theme}|${cfg.palette}|${cfg.lightPreset}|${cfg.accentKey}`;
+    // Changing the DPR ceiling also invalidates an already painted, paused frame.
+    const worldKey = () => `${cfg.useBuiltin ? 1 : 0}|${resolveBuiltinWorldId(cfg.builtinId)}|${cfg.theme}|${cfg.palette}|${cfg.lightPreset}|${cfg.accentKey}|${cfg.maxDpr}`;
     const sz = (cv) => {
       const d = M.min(cfg.maxDpr || 1.25, +W.devicePixelRatio || 1);
       const w = cl(M.round((+W.innerWidth || 1280) * d * 0.75), 320, 1920), h = cl(M.round((+W.innerHeight || 720) * d * 0.75), 200, 1080);

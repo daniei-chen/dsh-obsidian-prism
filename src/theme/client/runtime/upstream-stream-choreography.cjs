@@ -66,6 +66,7 @@
   };
 
   const createStreamChoreographyController = ({
+    observation,
     motionEngine,
     isDestroyed,
     isMotionStandardOrUltra,
@@ -782,7 +783,7 @@ states.push([r, run]);
 
     const applyCaustic = (el) => { if (el && isMotionUltra()) { sa(el, 'data-ag-cs-caustic', '1'); clrA(el, 'data-ag-cs-caustic', 920); } };
 
-    const getBus = () => G.__agDomBus || G.__agPrismDomBus || (typeof window !== 'undefined' && (window.__agDomBus || window.__agPrismDomBus)) || null;
+    const getBus = () => observation || G.__agDomBus || G.__agPrismDomBus || (typeof window !== 'undefined' && (window.__agDomBus || window.__agPrismDomBus)) || null;
     const measureVisibleChangedHeaders = () => {
       const out = [], bus = getBus();
       const vh = typeof window !== 'undefined' && window.innerHeight > 0 ? window.innerHeight : 1080;

@@ -4,6 +4,7 @@ import type { WallpaperWorkshopItem } from '../../shared/wallpaper-workshop.ts'
 import { buildPrismApiUrl, callPrismApi } from '../runtime/prism-api.ts'
 import { createWallpaperThumbnailPool } from '../runtime/wallpaper-thumbnail-pool.ts'
 import { WORKSHOP_COPY } from './wallpaper-workshop-copy.ts'
+import { WallpaperSceneProperties } from './WallpaperSceneProperties.tsx'
 import css from './PrismSettings.module.css'
 
 export interface WallpaperGalleryRecentEntry {
@@ -61,6 +62,11 @@ export function WallpaperGallery({
   mediaPath,
   activeRecentId,
   steamRoot,
+  steamSceneId,
+  onScenePropertiesSaved,
+  onBakeScene,
+  onResumeScene,
+  onApplySceneRecording,
   undo,
   onSelectBuiltin,
   onSelectRecent,
@@ -77,6 +83,11 @@ export function WallpaperGallery({
   mediaPath: string
   activeRecentId: string
   steamRoot: string
+  steamSceneId?: string
+  onScenePropertiesSaved?: (revision: string) => void
+  onBakeScene?: (id: string) => Promise<void>
+  onResumeScene?: (id: string) => Promise<void>
+  onApplySceneRecording?: (id: string) => Promise<void>
   undo?: { token: string; id: string } | undefined
   onSelectBuiltin(id: BuiltinId): void
   onSelectRecent(id: string): void
@@ -242,7 +253,7 @@ export function WallpaperGallery({
             ? buildPrismApiUrl('/prism-api/wallpaper/media/steam/' + currentCatalog.version + '/' + item.id, true)
             : ''
           return <div key={item.id} className={css.wallpaperGalleryItem} data-prism-workshop-kind={item.kind}>
-            {cardButton(activeRecentId === item.mediaId, item.title, () => onSelectSteam({
+            {cardButton(activeRecentId === item.mediaId || steamSceneId === item.id, item.title, () => onSelectSteam({
               id: item.id, root: currentCatalog.root, version: currentCatalog.version,
             }), preview ? <GalleryThumbnail url={preview} pool={thumbnailPool} />
               : <span className={css.wallpaperGalleryVideo} aria-hidden="true">▶</span>, 'steam-' + item.id)}
@@ -257,6 +268,11 @@ export function WallpaperGallery({
       {workshopCards.length > workshopLimit && <button type="button" className={css.actionBtn}
         onClick={() => setWorkshopLimit(limit => limit + WORKSHOP_PAGE_SIZE)}>{moreLabel}</button>}
     </div>}
+    {steamSceneId && onScenePropertiesSaved && <WallpaperSceneProperties key={steamSceneId} id={steamSceneId}
+      mediaPath={mediaPath} locale={locale} onSaved={onScenePropertiesSaved}
+      onBake={onBakeScene && (() => onBakeScene(steamSceneId))}
+      onResume={onResumeScene && (() => onResumeScene(steamSceneId))}
+      onApplyRecording={onApplySceneRecording && (() => onApplySceneRecording(steamSceneId))} />}
     {total === 0 && !workshopBusy && (filter !== 'steam' || steamRoot) && <div className={css.wbStatus} data-prism-wallpaper-gallery-empty="">{copy.empty}</div>}
     {undo !== undefined && <div className={css.wallpaperGalleryUndo} role="status"><span>{copy.remove}</span><button type="button" className={css.actionBtn} onClick={() => onRestoreRecent(undo.token)}>{copy.undo}</button></div>}
   </div>

@@ -1,0 +1,195 @@
+{
+  "date": "2026-12-11",
+  "scope": "The earlier asset-path build on DeepSeek Harness 0.2.2-rc.5 used real Wallpaper Engine 2.8.42 scenes and the configured Windows x64 companion.",
+  "limits": "Fourteen checks cover two real Windows scenes, shared bridge and Worker across hot switch, scalar properties, scoped scene textures and subfolders, read-only user/monitor import, cold restart, real H.264 recording and interrupted recorder cleanup. Cache and capture-recovery changes have separate headless evidence. The interrupted later desktop run adds no acceptance claims.",
+  "upstream": [
+    {
+      "file": "vendor/wallpaper/live-scene-stage.js",
+      "sha256": "f8456f2b1510abe8ea70e1d3a7ecf850bb38dc55714e761710f13115cc84762e"
+    },
+    {
+      "file": "vendor/wallpaper/live-scene-worker-src.js",
+      "sha256": "b01ce418eb2940ea2b2fb685af0c677469b6e35dd6578947507b604196da93d4"
+    },
+    {
+      "file": "src/daemon/wallpaper-we-properties.mjs",
+      "sha256": "e9bedd3f2e44053754e02b42ae32bf752d6fb2cd644ee64d100745cbb4b23411"
+    },
+    {
+      "file": "src/daemon/wgc-bake-controller.mjs",
+      "sha256": "d3c694185ff6375f2e22dc99b365b89d216a404f29620e5afbe4540c31de9970"
+    },
+    {
+      "file": "src/daemon/wgc-control-state.mjs",
+      "sha256": "8809c5ac6a8580954a2e6a77c1f823596ee24ef9ed29913b5ef87fd3fa8c54e7"
+    },
+    {
+      "file": "src/daemon/wgc-transport.mjs",
+      "sha256": "c6b581e98c9859fa6fd84d9f3cae5ed38bf5de6bb2da64c97f43be3175977e34"
+    },
+    {
+      "file": "tools/wgc-scene-bridge/BakeRecorder.cs",
+      "sha256": "49cb7413f1f82b8a8c24b3dc2de27a493ac62beb0aa5afdbdb9b51f95fea8a05"
+    },
+    {
+      "file": "src/daemon/wallpaper-we-props-store.mjs",
+      "sha256": "d078a145b30ce30869a6ab178027a847a17970daea5f19ca8cd34ac0be32c73a"
+    }
+  ],
+  "bridge": {
+    "file": "bin/obsidian-prism-wgc-bridge.exe",
+    "bytes": 25766406,
+    "sha256": "dbb5f44473ad29b64a3a0b878165dfd525e274045243d51536b4050edcab23dd"
+  },
+  "checks": [
+    "Native gallery starts the real Wallpaper Engine scene and the upstream Worker paints a decoded frame",
+    "The active preview imports the native user and monitor overrides without rewriting Wallpaper Engine settings",
+    "Scene texture and folder values are resolved inside the selected Workshop item",
+    "Scene controls evaluate upstream conditions, normalize a native slider, and apply properties to the owned preview",
+    "Actual Worker samples paint the native composer Mica texture",
+    "Reduced-motion pause and resume propagate from the installed renderer to the capture process",
+    "The viewer operation rejects stale scene identifiers and unsupported capture rates",
+    "Disabling wallpaper clears the descriptor and releases the capture process",
+    "A cold Harness restart restores the authorized scene with a fresh stream credential and Worker frame",
+    "Scene properties persist across a cold restart and reset to the project defaults",
+    "Selecting another Workshop scene rebinds the capture bridge and reveals a new frame in the same Worker canvas",
+    "Recorder progress follows actual encoder messages and cancelling keeps the live scene",
+    "The gallery records a real 60 fps H.264 loop and applies it as a decoded native video",
+    "Switching during real capture cancels the recorder and preserves the newer artwork"
+  ],
+  "errors": [],
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 87238,
+      "sha256": "ad4c16f37f00323bb31cc4cda04f7438d6f0272d552e8d70810f3ec8e3b13a41"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28156,
+      "sha256": "69caa71ebdd2d1a60ce0c28d72fffca61fcb02b298b4ed70181296f6f0aed10e"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 74741,
+      "sha256": "6215a7ad68e63e5f986be5638b47c98e96dc8b9bb51e41d0fa1fc63a6d9820b7"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 90155,
+      "sha256": "6298c802ef80e8e9556c7c1c814c7a7c4a8750cb8151b39c77aaa4ec6b500648"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8326,
+      "sha256": "20686913252ddb272bad6d89f87a00d8cda5ceb5e313437b0c0b9f65c5c4a644"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 286343,
+      "sha256": "eda9bfc799f4bd77b1b3a1bcdcc44bbc00c5a69e4cd4f5c34be0f045455814e9"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 296917,
+      "sha256": "72cee2de6758db7002a24cc7cc63c1f9bec122c5d0cb3f39f84f93d11ecc07f6"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3032409,
+      "sha256": "1d97889427672c5919afd7256c9583fc8e2678fbf9b3734bf004b02e8c0ae8bb"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 42994,
+      "sha256": "f650d1d874b5433452551e1a913b092dabe01667b9ea3ac1896702ae0b8a3161"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30725,
+      "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 301149,
+      "sha256": "9a24e6f368469c666489f739886d07476665a1a4c10af988bae432e28744632e"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 310358,
+      "sha256": "5c277963f98bc0d7f6e7ea40890b001d88526b9b83effd55d0248192372c39b4"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 357774,
+      "sha256": "399c425136d023fa235892474ffbe3aedcc371a9f726f43d4c6c26a4bd0364d6"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1777704,
+      "sha256": "a77ed1891783e89a0fe389df49e38db743164d5078cfab282026feeea279ecfb"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 302768,
+      "sha256": "79c62c55fe5cba85337db7d27b0291517b0d620d574f649895ecd2aea5379742"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 314495,
+      "sha256": "5a5f0b6bf30569c71f9794fbd273e346ddc8e23764441204a5c97ea07c1cd20d"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 872763,
+      "sha256": "41919ce42948c2308fa302c70fd187cc37a42d58b0ca6b838033cae1f170fba1"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 476816,
+      "sha256": "d69000ec3a1f0f6fefcc0bc6be960e6e5d2976fbc2986e134ff6fe7e93f1e88c"
+    }
+  ],
+  "dimensions": {
+    "width": 640,
+    "height": 360,
+    "colors": 2122
+  },
+  "decoder": "worker",
+  "frames": {
+    "paused": 1,
+    "resumed": 28
+  },
+  "coldRestart": {
+    "savedWorkshopId": "31010",
+    "rolledCredential": true,
+    "workerRendered": true
+  },
+  "properties": {
+    "saved": 70,
+    "clamped": 100,
+    "reset": 25,
+    "applied": true
+  },
+  "ffmpeg": {
+    "version": "n8.1.4-18-g22b33bc196-20261210",
+    "archiveSha256": "842602d625e235b911c94de8fa757ca5f16f726a160113e1134287c2f826558b",
+    "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-win64-gpl-8.1.zip"
+  },
+  "warmSwitch": {
+    "sequence": 1,
+    "sameDecoderCanvas": true,
+    "sameBridgeSession": true
+  },
+  "bake": {
+    "seconds": 15,
+    "frames": 900,
+    "codec": "h264",
+    "nativeVideoReady": true
+  },
+  "recordingProgress": {
+    "percent": 10,
+    "cancelled": true,
+    "keptLiveScene": true
+  }
+}

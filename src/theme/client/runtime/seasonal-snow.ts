@@ -123,7 +123,7 @@ export class SeasonalSnowController {
   constructor(private readonly doc: Document | undefined, private readonly observeDom?: PrismDomSubscribe,
     private readonly activeSession?: () => string | undefined, private readonly observeSize?: PrismObserveSize,
     private readonly observeVisibility?: PrismObserveVisibility,
-    private readonly isStreaming?: () => boolean) {}
+    private readonly isBusy?: () => boolean) {}
 
   configure(config: SeasonalConfig): void {
     if (this.config.reducedMotion !== config.reducedMotion || this.config.dark !== config.dark) {
@@ -175,8 +175,9 @@ export class SeasonalSnowController {
       this.lastStep = this.lastDraw = 0
       return
     }
-    const gap = this.isStreaming?.() ? 110 : now - this.lastInteractionAt <= SNOW_INTERACTION_MS ? 16 : 52
-    if (puffs || this.lastDraw === 0 || now - this.lastDraw >= gap - 3) {
+    const busy = this.isBusy?.() === true
+    const gap = busy ? 110 : now - this.lastInteractionAt <= SNOW_INTERACTION_MS ? 16 : 52
+    if ((!busy && puffs) || this.lastDraw === 0 || now - this.lastDraw >= gap - 3) {
       const elapsed = this.lastStep > 0 ? Math.min(.05, (now - this.lastStep) / 1000) : .016
       this.lastStep = this.lastDraw = now
       if (this.context) this.renderer?.stepAndDraw(this.context, now / 1000, elapsed, this.palette())

@@ -4,6 +4,7 @@
 // 6a8919dd41ee5db907692d79cbf7094f18787456. The native Host scans local
 // catalogs asynchronously and exposes videos and static previews.
 import { execFile } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { promisify } from 'node:util'
@@ -94,7 +95,7 @@ function projectField(project: Record<string, unknown>, name: string): unknown {
   return key === undefined ? undefined : project[key]
 }
 
-function resolveWorkshopChild(directory: string, value: unknown): string | undefined {
+export function resolveWorkshopChild(directory: string, value: unknown): string | undefined {
   if (typeof value !== 'string') return
   const input = value.trim()
   if (!input || input.length > 512 || /^[\\/]|:/.test(input) || CONTROL_CHAR_RE.test(input)) return
@@ -103,7 +104,54 @@ function resolveWorkshopChild(directory: string, value: unknown): string | undef
   return path.join(directory, ...parts)
 }
 
-async function inspectWorkshopEntry(directory: string, id: string, signal: AbortSignal,
+/** Revalidate the selected scene immediately before launching the external renderer. */
+export async function resolveWorkshopSceneProject(directory: string, signal: AbortSignal) {
+  const projectPath = path.join(directory, 'project.json')
+  const text = await readWorkshopText(projectPath, MAX_PROJECT_BYTES, signal)
+  if (text === undefined) return
+  try {
+    const data = JSON.parse(text) as Record<string, unknown>
+    if (!data || projectField(data, 'type') !== 'scene') return
+    const pkg = resolveWorkshopChild(directory, projectField(data, 'file'))
+    if (!pkg || !/(?:\.pkg$|[/\\]scene\.json$)/i.test(pkg) || !safePath(pkg) || hasSymlinkInChain(pkg)) return
+    const resolved = canonicalRealpathSync(pkg)
+    const stat = fs.lstatSync(resolved)
+    if (isPathWithinRoot(directory, resolved) && stat.isFile() && stat.nlink === 1 && stat.size > 0) return { projectPath, data }
+  } catch {}
+}
+
+/** Fingerprint only metadata inside the authorized item. Unreadable, linked
+ * or very large trees can still be recorded, but bypass cache reuse. */
+export async function fingerprintWorkshopScene(directory: string, signal: AbortSignal): Promise<string | undefined> {
+  const files: string[] = []
+  const pending = [directory]
+  let entries = 0
+  try {
+    for (const folder of pending) {
+      signal.throwIfAborted()
+      if (resolveWorkshopDirectory(folder) !== folder) return
+      const children = await fs.promises.opendir(folder)
+      for await (const child of children) {
+        signal.throwIfAborted()
+        if (++entries > MAX_SCAN_ENTRIES) return
+        if (child.name !== child.name.trim()) return
+        const file = resolveWorkshopChild(folder, child.name)
+        if (!file || !safePath(file) || hasSymlinkInChain(file, directory)) return
+        const stat = await fs.promises.lstat(file, { bigint: true })
+        if (stat.isDirectory()) pending.push(file)
+        else if (stat.isFile() && stat.nlink === 1n) {
+          files.push(JSON.stringify([path.relative(directory, file), String(stat.size),
+            String(stat.ino), String(stat.mtimeNs), String(stat.ctimeNs)]))
+        } else return
+      }
+    }
+    return createHash('sha256').update(files.sort().join('\n')).digest('hex')
+  } catch {
+    return undefined
+  }
+}
+
+export async function inspectWorkshopEntry(directory: string, id: string, signal: AbortSignal,
   validateMedia: (candidate: string, root: string) => WallpaperPathValidationResult,
 ): Promise<WallpaperWorkshopEntry | undefined> {
   const text = await readWorkshopText(path.join(directory, 'project.json'), MAX_PROJECT_BYTES, signal)

@@ -5,6 +5,7 @@ export interface LivingStage {
   syncMicaLoop(options?: Record<string, unknown>): void
   stopMica(clear: boolean): void
   clearMicaCache(): void
+  applyExternalMicaPixels(pixels: Uint8ClampedArray, width: number, height: number, meta: { firstInScene: boolean }): boolean
   syncAgentBreathing(signals: unknown): void
   teardownAll(releaseCanvas: boolean): void
   getStatus(): Record<string, unknown>

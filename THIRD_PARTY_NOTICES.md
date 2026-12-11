@@ -25,6 +25,13 @@ does not patch a foreign host's requestAnimationFrame, pointer handlers or
 canvas methods. These modifications remain under the repository's GPL-3.0-only
 license. [Source hash and limits](docs/upstream-channels.json).
 
+The private observer, task scheduler and performance caps in
+`src/theme/client/runtime/` adapt scroll pacing, mutation delivery, rendering
+limits, intersection pooling and visibility events from Obsidian Prism
+beta.10 `src/runtime/dom-bus.js` by RMvdesi and contributors under GPL-3.0-only.
+Harness supplies session and document state through its native interfaces.
+[Pinned source mappings](docs/upstream-evidence/dom-bus-source-review.json).
+
 ---
 
 ## 0. Project License & Downstream Attribution Summary

@@ -5,6 +5,7 @@ import {
   HostI18nRuntime,
   NODE_CONFLICT_THRESHOLD,
 } from '../src/theme/client/runtime/host-i18n.ts'
+import { createPrismDomTasks } from '../src/theme/client/runtime/dom-tasks.ts'
 const lifetimeFixtures: HostI18nRuntime[] = []
 
 describe('ui-prism non-invasive host UI zh-CN localization', () => {
@@ -21,6 +22,31 @@ describe('ui-prism non-invasive host UI zh-CN localization', () => {
     vi.useRealTimers()
     delete (globalThis as Record<string, unknown>).__agHostI18nExternal
     delete (globalThis as Record<string, unknown>).__antigravityChineseLoaded
+  })
+
+  it('yields bulk native insertions and cancels remaining translation on disable', async () => {
+    const owner = createPrismDomTasks(null)
+    let tick = 0
+    vi.spyOn(performance, 'now').mockImplementation(() => (tick += 4))
+    const runtime = new HostI18nRuntime(document, undefined, owner)
+    lifetimeFixtures.push(runtime)
+    runtime.configure('on')
+    try {
+      const fragment = document.createDocumentFragment()
+      const buttons = Array.from({ length: 30 }, () => {
+        const button = document.createElement('button')
+        button.textContent = 'Settings'
+        fragment.append(button)
+        return button
+      })
+      document.body.append(fragment)
+      await Promise.resolve()
+      expect(buttons[0]?.textContent).toBe('设置')
+      expect(buttons.at(-1)?.textContent).toBe('Settings')
+      runtime.deactivate()
+      await vi.runAllTimersAsync()
+      expect(buttons.every(button => button.textContent === 'Settings')).toBe(true)
+    } finally { owner.dispose() }
   })
 
   it('adapts the beta.10 Turkish chrome labels, follows host locale priority, and restores a replaced dictionary', () => {

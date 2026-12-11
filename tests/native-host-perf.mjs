@@ -1,7 +1,9 @@
 /** Current client performance behavior in a cold-started, isolated native web profile. */
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { once } from 'node:events'
+import { mkdir, readFile, readdir, realpath, writeFile } from 'node:fs/promises'
 import { isAbsolute, join, relative, resolve } from 'node:path'
 import { chromium } from 'playwright'
 
@@ -15,16 +17,23 @@ assert.ok(process.env.PRISM_PERF_TEST_HOME, 'Supply a populated synthetic profil
 const home = await realpath(confined(process.env.PRISM_PERF_TEST_HOME)); confined(home)
 const output = confined(process.env.PRISM_PROBE_OUTPUT ?? '.artifacts/native-host-perf')
 await mkdir(output, { recursive: true }); confined(await realpath(output))
-const installed = join(home, 'profiles/web/node_modules/dsh-obsidian-prism')
-for (const file of ['lib/client.js', 'lib/client.adaptation.js', 'lib/index.js',
-  ...['focus', 'performance', 'context', 'prompt'].map(name => `lib/client.adaptation-${name}.js`)]) {
-  assert.deepEqual(await readFile(join(installed, file)), await readFile(file), `Install the current build before testing: ${file}`)
+const manifest = JSON.parse(await readFile('package.json', 'utf8'))
+const installed = join(home, 'profiles/web/node_modules', manifest.name)
+const installedFiles = []
+for (const name of (await readdir('lib')).filter(file => file.endsWith('.js')).sort()) {
+  const file = `lib/${name}`, built = await readFile(file)
+  assert.deepEqual(await readFile(join(installed, file)), built, `Install the current build before testing: ${file}`)
+  installedFiles.push({ file, bytes: built.length, sha256: createHash('sha256').update(built).digest('hex') })
 }
+const patch = await readFile(join(home, 'profiles/web/cordis.patch.yml'), 'utf8')
+const providers = [...patch.matchAll(/^\s*baseURL:\s*['"]?(https?:\/\/[^\s'"#]+)/gmi)].map(match => new URL(match[1]))
+assert.ok(providers.length && providers.every(url => url.origin === 'http://127.0.0.1:5192'), 'Use only the synthetic loopback provider')
 const executable = process.env.PRISM_DESKTOP_EXECUTABLE ?? 'D:/应用/DeepSeek harness/DeepSeek Harness.exe'
 const cli = process.env.PRISM_DESKTOP_CLI ?? 'D:/应用/DeepSeek harness/resources/app/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js'
 const host = spawn(executable, ['--expose-internals', cli, 'web', '--no-open', '--port', '5195'], {
   env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', DSH_HOME: home }, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
 })
+const hostClosed = once(host, 'close').catch(() => {})
 const sanitize = value => value.replace(/([?&]token=)[^&\s"'<>]+/g, '$1[redacted]')
 let logs = '', startupTimer
 const started = new Promise((fulfill, reject) => {
@@ -38,7 +47,7 @@ const started = new Promise((fulfill, reject) => {
   host.once('error', reject)
   host.once('exit', code => reject(new Error(`Isolated host exited before ready (${code})`)))
 })
-let browser, page
+let browser, page, restoreSettings
 const checks = [], errors = []
 try {
   const url = await started
@@ -50,17 +59,40 @@ try {
   await page.goto(url, { waitUntil: 'domcontentloaded' }); await page.locator('[data-sidebar-root]').waitFor()
   const dialog = page.getByRole('dialog', { name: '设置', exact: true })
   async function settings(tab) {
-    await page.getByRole('button', { name: '账号菜单', exact: true }).click()
-    await page.getByRole('menuitem', { name: '设置', exact: true }).click()
+    if (!await dialog.isVisible()) {
+      await page.getByRole('button', { name: '账号菜单', exact: true }).click()
+      await page.getByRole('menuitem', { name: '设置', exact: true }).click()
+    }
     await dialog.getByRole('button', { name: 'Prism 主题', exact: true }).click()
     await dialog.locator(`[data-prism-tab="${tab}"]`).click()
   }
   async function set(field, value) {
     const control = dialog.locator(`[data-prism-setting="${field}"][data-prism-setting-value="${value}"]`)
-    if (await control.getAttribute('aria-pressed') !== 'true') await control.click()
+    if (await control.getAttribute('aria-pressed') !== 'true') {
+      const [response] = await Promise.all([
+        page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/settings/mutate'),
+        control.click(),
+      ])
+      assert.equal(response.status(), 200)
+      await response.finished()
+    }
     await page.waitForFunction(({ field, value }) => document.querySelector(`[data-prism-setting="${field}"][data-prism-setting-value="${value}"]`)?.getAttribute('aria-pressed') === 'true', { field, value })
   }
   async function close() { await dialog.getByRole('button', { name: '关闭', exact: true }).first().click() }
+  const readSetting = field => dialog.locator(`[data-prism-setting="${field}"][aria-pressed="true"]`).getAttribute('data-prism-setting-value')
+  await settings('all')
+  const performanceMode = await readSetting('performanceMode'), homeLayout = await readSetting('homeLayout')
+  await settings('workspace')
+  const hostPerf = await readSetting('hostPerf')
+  await close()
+  restoreSettings = async () => {
+    await settings('all')
+    await set('performanceMode', performanceMode)
+    await set('homeLayout', homeLayout)
+    await settings('workspace')
+    await set('hostPerf', hostPerf)
+    await close()
+  }
   await settings('workspace'); await set('hostPerf', 'on'); await close()
   await page.waitForFunction(() => document.documentElement.getAttribute('data-ag-cs-host-perf') === '1')
   await page.evaluate(() => {
@@ -111,7 +143,10 @@ try {
   checks.push('the installed native Home Studio explains unavailable quotas without a dummy refresh button')
   await page.screenshot({ path: join(output, 'native-home-quotas.png') })
   assert.deepEqual(errors, [])
-  await writeFile(join(output, 'result.json'), JSON.stringify({ checks, errors, scope: 'Windows Harness 0.2.2-rc.5 web UI with current installed package; synthetic blur signals, no model requests or OS desktop focus claim' }, null, 2))
+  await restoreSettings()
+  restoreSettings = undefined
+  await writeFile(join(output, 'result.json'), JSON.stringify({ checks, errors, installedFiles, settingsRestored: true,
+    scope: 'Installed Windows Harness web UI. CSS animation measurements use synthetic blur signals and block model requests.' }, null, 2))
   console.log(JSON.stringify({ checks, errors }, null, 2))
 } catch (error) {
   if (page) await page.screenshot({ path: join(output, 'failure.png') }).catch(() => {})
@@ -119,7 +154,9 @@ try {
   throw new Error(sanitize(String(error)))
 } finally {
   clearTimeout(startupTimer)
+  await restoreSettings?.().catch(error => console.error(sanitize(error.message)))
   await browser?.close()
   host.kill()
+  await hostClosed
   await writeFile(join(output, 'native-host.log'), sanitize(logs))
 }

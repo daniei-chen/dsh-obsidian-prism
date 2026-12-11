@@ -1,3 +1,5 @@
+import type { PrismDomObservation } from './dom-observation.ts'
+
 /**
  * FastDOM read/write-separated Smooth Typing Caret engine for DSH `[data-composer-card]`.
  *
@@ -44,6 +46,9 @@ export class SmoothCaretController {
   private typingTimer: ReturnType<typeof setTimeout> | null = null
   private rafId = 0
   private pendingTyping = false
+  private readonly batchKey = Symbol('smooth caret')
+  private cancelMeasure: (() => void) | undefined
+  private cancelMutate: (() => void) | undefined
   private enabled = true
   private destroyed = false
   private composingEditor: HTMLElement | undefined
@@ -74,7 +79,10 @@ export class SmoothCaretController {
    * @param doc - Target Document instance.
    */
   /* v8 ignore next -- SSR default document guard */
-  constructor(private readonly doc: Document | undefined = typeof document === 'undefined' ? undefined : document) {}
+  constructor(
+    private readonly doc: Document | undefined = typeof document === 'undefined' ? undefined : document,
+    private readonly batch?: Pick<PrismDomObservation, 'measure' | 'mutate'>,
+  ) {}
 
   /**
    * Enable or disable the smooth caret; disabling cleans up all caret DOM nodes.
@@ -128,6 +136,8 @@ export class SmoothCaretController {
   }
 
   private cancelPendingPaint(): void {
+    this.cancelMeasure?.(); this.cancelMeasure = undefined
+    this.cancelMutate?.(); this.cancelMutate = undefined
     if (this.typingTimer !== null) {
       clearTimeout(this.typingTimer)
       this.typingTimer = null
@@ -157,8 +167,25 @@ export class SmoothCaretController {
    */
   schedule(isTyping = false): void {
     /* v8 ignore next -- destroyed/disabled/SSR guard */
-    if (this.destroyed || !this.enabled || this.doc === undefined) return
+    const doc = this.doc
+    if (this.destroyed || !this.enabled || doc === undefined) return
     if (isTyping) this.pendingTyping = true
+    const batch = this.batch
+    if (batch) {
+      if (this.cancelMeasure) return
+      this.cancelMeasure = batch.measure(this.batchKey, () => {
+        this.cancelMeasure = undefined
+        const measurements = this.measureAll(doc)
+        const typing = this.pendingTyping
+        this.pendingTyping = false
+        this.cancelMutate = batch.mutate(this.batchKey, () => {
+          this.cancelMutate = undefined
+          this.watchEditorSize(measurements.find(measurement => measurement.focused)?.host)
+          this.applyAll(measurements, typing, doc)
+        })
+      })
+      return
+    }
     if (this.rafId !== 0) return
     if (typeof requestAnimationFrame === 'function') {
       this.rafId = requestAnimationFrame(() => {

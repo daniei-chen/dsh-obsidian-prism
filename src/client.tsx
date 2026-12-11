@@ -32,6 +32,7 @@ import { createNativeRateSource } from './theme/client/runtime/native-rate-sourc
 import { NativePrismSettings } from './settings.ts'
 import { loadDeferredFactory } from './deferred.ts'
 import { normalizeWallpaperOptics } from './theme/shared/wallpaper-optics.ts'
+import { readWallpaperLiveScene, wallpaperRuntimeVersion } from './theme/shared/wallpaper-live-scene.ts'
 import type { WallpaperHudController } from './theme/client/runtime/wallpaper-hud.ts'
 import { NativeHomeFrame } from './native-home.tsx'
 import { NativePrismLayout } from './native-layout.ts'
@@ -190,7 +191,9 @@ export function apply(ctx: Context): void {
   let wallpaperConfirmed: Record<string, unknown> = {}
   const applyWallpaperRuntime = (state: Record<string, unknown>, confirmed = true) => {
     const next: NonNullable<PrismBetaEngineState['wallpaper']> = { ...normalizeWallpaperOptics(state), enabled: state.enabled === true,
-      mediaPath: typeof state.mediaPath === 'string' ? state.mediaPath : '', mediaRecipes: state.mediaRecipes }
+      mediaPath: typeof state.mediaPath === 'string' ? state.mediaPath : '', mediaRecipes: state.mediaRecipes,
+      steamSceneId: typeof state.steamSceneId === 'string' ? state.steamSceneId : '',
+      liveScene: readWallpaperLiveScene(state.liveScene), restoreLiveScene: state.restoreLiveScene === true }
     for (const key of ['opacity', 'blurPx'] as const) if (typeof state[key] === 'number' && Number.isFinite(state[key])) next[key] = state[key]
     const dim = state.dimOverlay ?? state.dimOpacity
     if (typeof dim === 'number' && Number.isFinite(dim)) next.dimOpacity = dim
@@ -208,7 +211,7 @@ export function apply(ctx: Context): void {
   }
   const serviceRuntime = createPrismServiceRuntimeSync<Record<string, unknown>>({
     read: (area, signal) => callPrismApi(`/prism-api/${area}/rpc`, { body: { action: 'get-config' }, signal }),
-    version: state => state.ok === true ? state.revision : undefined,
+    version: state => state.ok === true ? wallpaperRuntimeVersion(state.revision, state.liveScene) : undefined,
     apply: (area, state) => {
       if (state.ok !== true) return
       if (area === 'thought') {
@@ -234,7 +237,7 @@ export function apply(ctx: Context): void {
     if (disposed || !settings.getSettings().enabled) return
     wallpaperHud ??= factory.createHud({ doc: document, win: window, lane: mutations, initial: wallpaperConfirmed,
       preview: state => applyWallpaperRuntime(state, false),
-      confirm: state => { serviceRuntime.confirmed('wallpaper', state.revision); applyWallpaperRuntime(state) },
+      confirm: state => { serviceRuntime.confirmed('wallpaper', wallpaperRuntimeVersion(state.revision, state.liveScene)); applyWallpaperRuntime(state) },
       errorText: () => translatePrism(resolvePrismLocale(settings.getSettings().language, locale.getSnapshot().active), 'operationError'),
     })
     return wallpaperHud
@@ -379,7 +382,8 @@ export function apply(ctx: Context): void {
         active.motionChoreography.configure({ enabled: true, effectiveMotion: motion, performanceMode: values.performanceMode, composerRestyle: values.composerRestyle })
         active.inkStream.setEnabled(animated)
         active.smoothCaret.setEnabled(values.composerRestyle && values.smoothCaret && motion !== 'off')
-        active.rimCanvas.configure({ enabled: values.composerRestyle && animated && values.performanceMode !== 'performance', palette: values.palette, accent: values.accentTone, colorScheme, ambientMul })
+        active.rimCanvas.configure({ enabled: values.composerRestyle && animated && values.performanceMode !== 'performance',
+          palette: values.palette, accent: values.accentTone, colorScheme, ambientMul, targetFps: values.targetFps })
         active.workbench.update(values, language)
         active.hostI18n.configure(values.hostLocalization, hostLocale)
         active.deepyMascot.configure({ enabled: true, mascot: values.mascot, habitat: values.mascotHabitat, seasonalTouches: values.seasonalTouches, motionLevel: motion, osReducedMotion: media.matches && !values.ignoreReducedMotion })
@@ -438,7 +442,7 @@ export function apply(ctx: Context): void {
       engines?.configureSuggester(update)
     }
     const wallpaper = event => {
-      serviceRuntime.confirmed('wallpaper', event.detail?.revision)
+      serviceRuntime.confirmed('wallpaper', wallpaperRuntimeVersion(event.detail?.revision, event.detail?.liveScene))
       const { revision: _revision, ...update } = event.detail ?? {}
       applyWallpaperRuntime({ ...wallpaperConfirmed, ...update,
         ...(update.dimOpacity !== undefined ? { dimOverlay: update.dimOpacity } : {}),
@@ -484,7 +488,18 @@ export function apply(ctx: Context): void {
           if (result.ok && result.nativeAppearance) applyNativeAppearance(theme, result.nativeAppearance)
           return result
         },
-        resetDefaults: () => settings.resetDefaults(), loadLocalFonts: () => queryLocalFontsSafe(window), pluginVersion: VERSION,
+        resetDefaults: async signal => {
+          const current = settings.getSettings()
+          const snapshot = await callPrismApi<{ ok?: boolean }>('/prism-api/config-snapshots/rpc', {
+            body: { action: 'create', params: { settings: current, reason: 'before-reset' } }, signal,
+          })
+          signal?.throwIfAborted()
+          if (!snapshot.ok || JSON.stringify(current) !== JSON.stringify(settings.getSettings())) {
+            throw new Error(translatePrism(resolvePrismLocale(current.language, locale.getSnapshot().active), 'operationError'))
+          }
+          await settings.resetDefaults()
+        },
+        loadLocalFonts: () => queryLocalFontsSafe(window), pluginVersion: VERSION,
         nativeHost: true,
         openWallpaperHud,
         loadMascotCodex: async dependencies => {

@@ -12,6 +12,7 @@
 // source selection, library state and conversation surfaces are never recipes.
 
 import { WALLPAPER_OPTICS_DEFAULTS, type WallpaperOptics } from './wallpaper-optics.ts'
+import { STEAM_WORKSHOP_ID } from './wallpaper-workshop.ts'
 
 export interface WallpaperRecipeValues extends Pick<WallpaperOptics,
   'stage' | 'directorMood' | 'depthSandwich' | 'focalMode' | 'selectedSwatchIndex'> {
@@ -236,8 +237,11 @@ export function computeMediaKey(slotOrSource: unknown, slotKeyOrIsLight: string 
 }
 
 /** Flat native source/builtinId/mediaPath → upstream source identity; an empty local slot has no recipe. */
-export function computeWallpaperMediaKey(config: { source: string; builtinId?: string; mediaPath?: string }): string {
+export function computeWallpaperMediaKey(config: { source: string; builtinId?: string; mediaPath?: string; steamSceneId?: string }): string {
   if (config.source === 'local' && !config.mediaPath?.trim()) return ''
   if (config.source !== 'local' && config.source !== 'builtin') return ''
+  if (config.source === 'local' && config.steamSceneId && STEAM_WORKSHOP_ID.test(config.steamSceneId)) {
+    return computeMediaKey({ kind: 'steam', steamId: config.steamSceneId })
+  }
   return computeMediaKey({ kind: config.source, builtinId: config.builtinId, path: config.mediaPath })
 }

@@ -26,6 +26,7 @@ import { ConditionalController } from './conditional-controller.ts'
 import { callPrismApi, getPrismBootFlags } from './prism-api.ts'
 import { createPrismDomObserver, type PrismDomObservation } from './dom-observation.ts'
 import { normalizeWallpaperOptics } from '../../shared/wallpaper-optics.ts'
+import { readWallpaperLiveScene } from '../../shared/wallpaper-live-scene.ts'
 
 type DeferredFactories = {
   'context-menu': typeof import('../deferred/context-menu.ts').create
@@ -110,7 +111,7 @@ export class PrismEngines {
   /** @param options - Current settings and native host access for one enabled lifetime. */
   constructor(private readonly options: PrismEngineOptions) {
     const { doc, win, localeCode, settings, getSessions, getWorkspaceRoot, hasActiveSession } = options
-    this.domObservation = doc === undefined ? undefined : createPrismDomObserver(doc)
+    this.domObservation = doc === undefined ? undefined : createPrismDomObserver(doc, undefined, { isStreaming: options.isStreamingActive })
     const observeDom = this.domObservation?.subscribe
     const observeSize = this.domObservation?.observeSize
     const observeVisibility = this.domObservation?.observeVisibility
@@ -124,13 +125,13 @@ export class PrismEngines {
       conversationEbb: (now) => { this.convAura.triggerLiftoffEbb(now) },
       conversationStart: () => { this.convAura.triggerStart() },
       notifyMascot: (event, payload) => { this.deepyMascot.notify(event, payload) },
-    } : undefined, observeVisibility)
-    this.smoothCaret = new SmoothCaretController(doc)
+    } : undefined, observeVisibility, this.domObservation ? { isSkipped: this.domObservation.isSkipped } : undefined)
+    this.smoothCaret = new SmoothCaretController(doc, this.domObservation)
     this.rimCanvas = new PrismRimCanvasController(doc, true, observeDom, this.domObservation)
     this.workbench = new WorkbenchEnhancer(settings, localeCode, doc, win, observeDom)
-    this.hostI18n = new HostI18nRuntime(doc, observeDom)
+    this.hostI18n = new HostI18nRuntime(doc, observeDom, this.domObservation?.tasks)
     const getActiveSessionId = options.getActiveSessionId
-    this.seasonalSnow = new SeasonalSnowController(doc, observeDom, getActiveSessionId, observeSize, observeVisibility, options.isStreamingActive)
+    this.seasonalSnow = new SeasonalSnowController(doc, observeDom, getActiveSessionId, observeSize, observeVisibility, this.domObservation?.isBusy)
     this.deepyMascot = new DeepyMascotController(doc, getSessions, observeDom, getActiveSessionId, observeSize)
     this.homeRipple = new HomeRippleController(doc, observeDom, getSessions, nativeHost, this.rippleWorker)
     this.convAura = new ConvAuraController(doc, getSessions, observeDom, nativeHost, getActiveSessionId, this.rippleWorker)
@@ -155,7 +156,7 @@ export class PrismEngines {
     )
     this.thought = new ConditionalController<ThoughtTranslatorConfig & { enabled: boolean }, ThoughtTranslatorController>({
       enabled: false, mode: 'off', trigger: 'preload', view: 'immersive', translateToolSummaries: false,
-      translateTitles: false, localeCode, doc, win, observeDom,
+      translateTitles: false, localeCode, doc, win, observeDom, tasks: this.domObservation?.tasks,
     }, { load: () => this.loadFactory('thought') }, {
       release: (controller) => { controller.configure({ mode: 'off' }) }, onLoadError: options.onModuleError,
     })
@@ -167,7 +168,7 @@ export class PrismEngines {
       onUpdate: update => Object.assign(options.betaState.suggester ??= {}, update),
     })
     this.wallpaper = new ConditionalController<WallpaperControllerConfig, WallpaperController>({ enabled: false, doc, win, observeDom, observeSize,
-      isStreaming: options.isStreamingActive, onOpticsEdit: options.onWallpaperEdit },
+      isStreaming: options.isStreamingActive, isPerfBusy: this.domObservation?.isBusy, onOpticsEdit: options.onWallpaperEdit },
       { load: () => this.loadFactory('wallpaper') }, {
         onLoadError: options.onModuleError,
         canActivate: config => config.source === 'builtin' || Boolean(config.mediaPath?.trim()),
@@ -294,6 +295,9 @@ export class PrismEngines {
           enabled: state.ok !== false && state.enabled === true,
           mediaPath: typeof state.mediaPath === 'string' ? state.mediaPath : '',
           mediaRecipes: state.mediaRecipes,
+          steamSceneId: typeof state.steamSceneId === 'string' ? state.steamSceneId : '',
+          liveScene: readWallpaperLiveScene(state.liveScene),
+          restoreLiveScene: state.restoreLiveScene === true,
         }
         const kind = state.mediaKind ?? state.mediaType
         if (kind === 'image' || kind === 'video') config.mediaKind = kind

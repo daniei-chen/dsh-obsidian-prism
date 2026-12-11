@@ -8,7 +8,7 @@
 
 import type { PrismMotionLevel, PrismPerformanceMode } from '../../shared/schema.ts'
 import { createAnimatedIconSvg, type AnimatedIconName } from './animated-icons.ts'
-import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription, type PrismObserveVisibility } from './dom-observation.ts'
+import { createPrismDomObserver, type PrismDomObservation, type PrismDomSubscribe, type PrismDomSubscription, type PrismObserveVisibility } from './dom-observation.ts'
 import { isAssistantTranscriptChurn } from './mutation-scope.ts'
 import { parseModelBrandAndTier, type ModelBrand } from './model-glyphs.ts'
 import upstreamStream from './upstream-stream-choreography.cjs'
@@ -156,6 +156,7 @@ export class MotionChoreographyController {
     private readonly observeDom?: PrismDomSubscribe,
     private readonly signals?: UpstreamMotionSignals,
     private observeVisibility?: PrismObserveVisibility,
+    private readonly observation?: Pick<PrismDomObservation, 'isSkipped'>,
   ) {}
 
   /**
@@ -176,6 +177,7 @@ export class MotionChoreographyController {
     }
     if (this.signals !== undefined && this.upstream === null) {
       this.upstream = upstreamStream.createStreamChoreographyController({
+        observation: this.observation,
         motionEngine: { spring, stagger, glideIndicator },
         isDestroyed: () => this.destroyed,
         isMotionStandardOrUltra: () => this.isStdOrUltra(),

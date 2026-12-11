@@ -482,8 +482,33 @@ describe('beta.10 upstream channel coverage contract', () => {
       next = segment.endLine + 1
     }
     expect(next).toBe(review.upstream.lines + 1)
-    expect(review.remaining.join(' ')).toContain('busy/scroll pacing')
+    expect(review.segments.find((segment: { id: string }) => segment.id === 'activity-pacing-and-geometry').mapping)
+      .toContain('200ms wheel/scroll window')
     if (fixturePresent) expect(sha256(readFixture(source.upstreamFile))).toBe(source.sha256)
+  })
+
+  it('pins all DOM bus source segments and keeps unscheduled behavior visible in the audit', () => {
+    const file = 'src/runtime/dom-bus.js'
+    const review = JSON.parse(fs.readFileSync(path.join(root, 'docs/upstream-evidence/dom-bus-source-review.json'), 'utf8'))
+    expect(review.completeParity).toBe(false)
+    expect(review.upstream).toMatchObject({
+      file, lines: 632, sha256: '15c82435c6847c3c0b1c08c3788231abd126d2e854709248aca22018365db8b7',
+    })
+    const source = fixturePresent ? readFixture(file) : undefined
+    if (source) expect(sha256(source)).toBe(review.upstream.sha256)
+    const lines = source?.toString('utf8').split('\n')
+    let next = 1
+    for (const segment of review.segments) {
+      expect(segment.startLine).toBe(next)
+      expect(segment.endLine).toBeGreaterThanOrEqual(segment.startLine)
+      for (const file of segment.nativeFiles) nativeFile(file)
+      if (lines) expect(sha256(Buffer.from(lines.slice(segment.startLine - 1, segment.endLine).join('\n')))).toBe(segment.sha256)
+      next = segment.endLine + 1
+    }
+    expect(next).toBe(633)
+    expect(review.segments.find((segment: { id: string }) => segment.id === 'priority-task-and-chunk-scheduler'))
+      .toMatchObject({ status: 'adapted-with-differences', nativeFiles: expect.arrayContaining(['src/theme/client/runtime/dom-tasks.ts']) })
+    expect(review.segments.find((segment: { id: string }) => segment.id === 'mutation-subscriptions').status).toBe('partial')
   })
 
   it('covers the fixed 26 registry identities, fractional channel numbers, order and declared source paths', () => {
@@ -653,6 +678,18 @@ describe('beta.10 upstream channel coverage contract', () => {
         .toBe(ledger.evidence['wallpaper-recipe-store-review'].sha256)
       const review = JSON.parse(fs.readFileSync(path.join(root, 'docs/upstream-evidence/wallpaper-recipe-store-review.json'), 'utf8'))
       const source = readFixture('vendor/wallpaper/recipe-store.mjs').toString('utf8')
+      const lines = source.split('\n').slice(0, -1)
+      expect(review.lineCount).toBe(573)
+      expect(lines).toHaveLength(review.lineCount)
+      let nextLine = 1
+      for (const segment of review.segments) {
+        expect(segment.startLine).toBe(nextLine)
+        expect(segment.endLine).toBeGreaterThanOrEqual(segment.startLine)
+        expect(sha256(Buffer.from(lines.slice(segment.startLine - 1, segment.endLine).join('\n')))).toBe(segment.sha256)
+        for (const file of segment.nativeFiles) nativeFile(file)
+        nextLine = segment.endLine + 1
+      }
+      expect(nextLine).toBe(lines.length + 1)
       const directExports = [...source.matchAll(/^export (?:const|function) (\w+)/gm)].map(match => match[1])
       const forwarded = source.match(/export \{([^}]+)\};/s)?.[1].split(',').map(value => value.trim()).filter(Boolean) ?? []
       expect(review.exports.flatMap((group: { exports: string[] }) => group.exports).sort())

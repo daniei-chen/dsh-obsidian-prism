@@ -68,7 +68,7 @@
         "src/theme/client/runtime/seasonal-snow.ts",
         "src/theme/client/runtime/dom-observation.ts"
       ],
-      "mapping": "Native renderer uses 16/52/110ms paint gaps, lower-window pointer wake, idle hold and ResizeObserver-delivered width/DPR. General DOM-bus busy/scroll signals are not yet inputs to the native snow pacing; current 110ms branch is Session streaming only."
+      "mapping": "Native renderer uses 16/52/110ms paint gaps, lower-window pointer wake, idle hold and ResizeObserver-delivered width/DPR. Its shared busy state includes the 200ms wheel/scroll window, streaming and explicit busy markers. External observer scheduling belongs to the native DOM-bus review."
     },
     {
       "id": "foreign-raf-slot-scheduler",
@@ -143,7 +143,6 @@
     }
   ],
   "remaining": [
-    "General DOM-bus busy/scroll pacing is not yet connected to native seasonal snow.",
     "Foreign Antigravity frost rendering, callback-slot pre-wake timing and runtime canvas interception are not native targets.",
     "Hardware frame timing, physical touch and cross-platform compositor behavior have no acceptance claim."
   ],

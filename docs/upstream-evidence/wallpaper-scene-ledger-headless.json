@@ -1,0 +1,200 @@
+{
+  "date": "2026-12-11",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "upstream": {
+    "file": "src/daemon/wallpaper-scene-ledger.mjs",
+    "sha256": "379ce11627a35c7312b9944b135a53c5263fc227abc3e1d886ca5b3b1bb2acc3",
+    "review": [
+      {
+        "startLine": 1,
+        "endLine": 25,
+        "behavior": "Preview close command",
+        "status": "adapted",
+        "mapping": "The current validated engine receives the exact plugin-owned preview title.",
+        "normalizedSha256": "c04bd2cdca6cff0d69ba4255a234aea1e33b89ac80fb2ca809a02b25df1e9f04"
+      },
+      {
+        "startLine": 26,
+        "endLine": 49,
+        "behavior": "Upstream test-mode and ledger defaults",
+        "status": "adapted-with-differences",
+        "mapping": "Fixtures and production use the same record implementation with separate profile directories.",
+        "normalizedSha256": "f3eeac8368f4607d08342398a4ff95a96bf9e8f9eaa59957626f3bc4f87d4a7a"
+      },
+      {
+        "startLine": 50,
+        "endLine": 82,
+        "behavior": "Tasklist CSV parsing",
+        "status": "host-boundary",
+        "mapping": "A window title from global process discovery does not grant ownership in Harness.",
+        "normalizedSha256": "9ada98417176704a805873181fd4a2e1340e64406d2d1da0d4a6948149d4369a"
+      },
+      {
+        "startLine": 83,
+        "endLine": 139,
+        "behavior": "Record normalization, persistence and title validation",
+        "status": "adapted-with-differences",
+        "mapping": "Atomic per-preview records use the Harness profile, a generated title, the Host PID and the configured engine path.",
+        "normalizedSha256": "3962a8fd2a3ba1e95d40c728d4502be942a2d3409869808a0568093f0a3969db"
+      },
+      {
+        "startLine": 140,
+        "endLine": 165,
+        "behavior": "Machine-wide window discovery",
+        "status": "host-boundary",
+        "mapping": "Recovery reads the current profile records and scopes commands to their exact owned titles.",
+        "normalizedSha256": "53fa14f3b8cf54748679a10b50acd7d489207841eefe39ba4a6fbe0decc687e1"
+      },
+      {
+        "startLine": 166,
+        "endLine": 192,
+        "behavior": "Record add and remove",
+        "status": "adapted",
+        "mapping": "The write precedes preview launch and a successful close command retires its record.",
+        "normalizedSha256": "0064196459aef2e06cc8315ed06bae4253461b700dd9a78aa88b28920f8d7029"
+      },
+      {
+        "startLine": 193,
+        "endLine": 244,
+        "behavior": "Orphan recovery",
+        "status": "adapted-with-differences",
+        "mapping": "A departed Host PID and matching engine are required. Atomic claim prevents competing cleanup commands for the same record.",
+        "normalizedSha256": "3e3d29b784f17a5497e9e164f0ecca76d607e2afb2bdd5da73fc00466a0bfe4c"
+      },
+      {
+        "startLine": 245,
+        "endLine": 266,
+        "behavior": "Synchronous best-effort exit recovery",
+        "status": "adapted-with-differences",
+        "mapping": "Normal stop runs the scoped close. The companion watchdog remains active after attachment and abandoned records are processed before a later live start.",
+        "normalizedSha256": "d4e739473db369eb08df770b3a15e464454510d13070f6b72ab9b1091ecd7436"
+      }
+    ]
+  },
+  "checks": [
+    "Host writes the ownership record before starting a preview, and removes it after the fixture accepts the targeted close.",
+    "Recovery preserves other engines, live or indeterminate owners, ordinary titles, malformed data and linked records.",
+    "Concurrent recovery has one claimant. A failed command keeps the record available for a later attempt.",
+    "A real exited Node child leaves a durable record that is reclaimed with a stubbed Wallpaper Engine command."
+  ],
+  "limits": "The Windows preview command is stubbed. Hardware compositor recovery and the independent gdigrab recorder remain outside this check. A reused or inaccessible PID defers reclamation, and a changed engine path leaves its old records untouched.",
+  "fullCheck": {
+    "files": 148,
+    "tests": 1472,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true
+  },
+  "archive": {
+    "kind": "post-release-source-candidate",
+    "file": "dsh-obsidian-prism-0.0.13.tgz",
+    "bytes": 2380892,
+    "sha256": "f61e95c2cf20efcf18917b3cb679a4f645904e61b03dc804d5ff2d8723db8d0d",
+    "files": 30,
+    "buildFiles": [
+      {
+        "file": "lib/client.adaptation-context.js",
+        "bytes": 87238,
+        "sha256": "ad4c16f37f00323bb31cc4cda04f7438d6f0272d552e8d70810f3ec8e3b13a41"
+      },
+      {
+        "file": "lib/client.adaptation-focus.js",
+        "bytes": 28156,
+        "sha256": "69caa71ebdd2d1a60ce0c28d72fffca61fcb02b298b4ed70181296f6f0aed10e"
+      },
+      {
+        "file": "lib/client.adaptation-performance.js",
+        "bytes": 74741,
+        "sha256": "6215a7ad68e63e5f986be5638b47c98e96dc8b9bb51e41d0fa1fc63a6d9820b7"
+      },
+      {
+        "file": "lib/client.adaptation-prompt.js",
+        "bytes": 90155,
+        "sha256": "6298c802ef80e8e9556c7c1c814c7a7c4a8750cb8151b39c77aaa4ec6b500648"
+      },
+      {
+        "file": "lib/client.adaptation.js",
+        "bytes": 8326,
+        "sha256": "20686913252ddb272bad6d89f87a00d8cda5ceb5e313437b0c0b9f65c5c4a644"
+      },
+      {
+        "file": "lib/client.context-menu.js",
+        "bytes": 286343,
+        "sha256": "eda9bfc799f4bd77b1b3a1bcdcc44bbc00c5a69e4cd4f5c34be0f045455814e9"
+      },
+      {
+        "file": "lib/client.inline-diff.js",
+        "bytes": 296917,
+        "sha256": "72cee2de6758db7002a24cc7cc63c1f9bec122c5d0cb3f39f84f93d11ecc07f6"
+      },
+      {
+        "file": "lib/client.js",
+        "bytes": 3034405,
+        "sha256": "8206ccb323d21f7bf5d3c959bc894d1765b7ecb6a1dafd69bec47ef6ab4701b0"
+      },
+      {
+        "file": "lib/client.mascot-codex.js",
+        "bytes": 42994,
+        "sha256": "f650d1d874b5433452551e1a913b092dabe01667b9ea3ac1896702ae0b8a3161"
+      },
+      {
+        "file": "lib/client.mascot-stage.js",
+        "bytes": 30725,
+        "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+      },
+      {
+        "file": "lib/client.omni-pane.js",
+        "bytes": 301149,
+        "sha256": "9a24e6f368469c666489f739886d07476665a1a4c10af988bae432e28744632e"
+      },
+      {
+        "file": "lib/client.omni.js",
+        "bytes": 310358,
+        "sha256": "5c277963f98bc0d7f6e7ea40890b001d88526b9b83effd55d0248192372c39b4"
+      },
+      {
+        "file": "lib/client.periodic-2d.js",
+        "bytes": 357774,
+        "sha256": "399c425136d023fa235892474ffbe3aedcc371a9f726f43d4c6c26a4bd0364d6"
+      },
+      {
+        "file": "lib/client.periodic.js",
+        "bytes": 1777704,
+        "sha256": "a77ed1891783e89a0fe389df49e38db743164d5078cfab282026feeea279ecfb"
+      },
+      {
+        "file": "lib/client.suggester.js",
+        "bytes": 302768,
+        "sha256": "79c62c55fe5cba85337db7d27b0291517b0d620d574f649895ecd2aea5379742"
+      },
+      {
+        "file": "lib/client.thought.js",
+        "bytes": 314495,
+        "sha256": "5a5f0b6bf30569c71f9794fbd273e346ddc8e23764441204a5c97ea07c1cd20d"
+      },
+      {
+        "file": "lib/client.wallpaper.js",
+        "bytes": 873467,
+        "sha256": "343d0805cee09e66db5e1d65920ee67ae3a62c054bea0f9925dd28e118e0d53f"
+      },
+      {
+        "file": "lib/index.js",
+        "bytes": 490074,
+        "sha256": "b3c2df73c6a7f956dc0ad84f95bd4241aeb7e5acac7396bb40d280b8f8531fdf"
+      }
+    ]
+  },
+  "nativeBrowser": {
+    "checks": [
+      "white native caption sampler and start page, with the near-white sidebar kept separate",
+      "search focus has no blue outer glow or duplicate rectangular inner outline",
+      "start-page search opens the actual native terminal",
+      "guide URL opens a working native browser with compact controls, rather than an Omni preview",
+      "ordinary transcript links follow both native default destinations without an empty URL pane",
+      "visited websites do not create recent history; native tools fit a 390px guide without horizontal overflow"
+    ],
+    "errors": [],
+    "verifiedJavaScriptFiles": 18,
+    "scope": "Headless Chromium and the installed Harness web host on an isolated profile. Scene executables were absent from the child environment."
+  }
+}

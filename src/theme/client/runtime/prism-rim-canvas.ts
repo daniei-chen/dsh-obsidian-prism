@@ -5,10 +5,11 @@
  * documents release backing stores and timers until the next visible pointer input.
  */
 
-import type { PrismAccentTone, PrismPalette } from '../../shared/schema.ts'
+import type { PrismAccentTone, PrismPalette, PrismTargetFps } from '../../shared/schema.ts'
 import upstreamRimModule from './upstream-prism-rim-canvas.cjs'
 import { createPrismDomObserver, type PrismDomObservation, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
 import { isTranscriptBodyChurn } from './mutation-scope.ts'
+import { adaptivePrismDprCap, prismRimFrameGap } from './performance-caps.ts'
 
 /** Color stops per palette/accent in dark and light modes. */
 export type RimStops = readonly (readonly [number, string])[]
@@ -157,6 +158,7 @@ export class PrismRimCanvasController {
   private accent: PrismAccentTone = 'follow'
   private colorScheme: 'dark' | 'light' = 'dark'
   private ambientMul = 1
+  private targetFps: PrismTargetFps = 'native'
   private destroyed = false
   private readonly useNative: boolean
   private nativeController: NativeRimController | null = null
@@ -200,7 +202,7 @@ export class PrismRimCanvasController {
     private readonly doc: Document | undefined = typeof document === 'undefined' ? undefined : document,
     useNative = false,
     private readonly observeDom?: PrismDomSubscribe,
-    private readonly observation?: Pick<PrismDomObservation, 'observeSize' | 'observeVisibility'>,
+    private readonly observation?: Pick<PrismDomObservation, 'observeSize' | 'observeVisibility' | 'measure' | 'isSkipped'>,
   ) {
     this.useNative = useNative
     if (useNative) this.nativeController = this.createNativeController()
@@ -216,12 +218,14 @@ export class PrismRimCanvasController {
     accent: PrismAccentTone
     colorScheme: 'dark' | 'light'
     ambientMul: number
+    targetFps?: PrismTargetFps
   }): void {
     this.enabled = options.enabled
     this.palette = options.palette
     this.accent = options.accent
     this.colorScheme = options.colorScheme
     this.ambientMul = options.ambientMul
+    this.targetFps = options.targetFps ?? 'native'
     if (this.useNative) {
       this.nativeController?.rescanNow?.()
       return
@@ -393,11 +397,14 @@ export class PrismRimCanvasController {
     const factory = (upstreamRimModule as NativeRimFactory).createPrismRimCanvasController
     if (factory === undefined) return {}
     return factory({
-      observation: this.observation,
+      observation: {
+        ...this.observation,
+        getAdaptiveDprCap: (baseCap: number) => adaptivePrismDprCap(this.doc, baseCap),
+      },
       isDestroyed: () => this.destroyed,
       isDarkTheme: () => this.colorScheme === 'dark',
       motionReduced: () => !this.enabled || this.ambientMul <= 0,
-      getMinFrameGapMs: () => 0,
+      getMinFrameGapMs: () => prismRimFrameGap(this.doc, this.targetFps),
       getAmbientIntensity: () => this.ambientMul,
       getAccentTone: () => this.accent,
       canMountRealCanvas: () => true,

@@ -3,7 +3,8 @@ import { createHash } from 'node:crypto'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MAX_WALLPAPER_CONFIG_BYTES, projectUpstreamLocalArtworkMaps, projectUpstreamWallpaperConfig, readWallpaperConfigText, serializeWallpaperConfig } from '../src/theme/host/wallpaper-config-file.ts'
+import { MAX_WALLPAPER_CONFIG_BYTES, projectUpstreamLocalArtworkMaps, projectUpstreamWallpaperConfig,
+  readWallpaperConfigText, serializeWallpaperConfig, upstreamLocalArtworkId } from '../src/theme/host/wallpaper-config-file.ts'
 import { DEFAULT_WALLPAPER_CONFIG, WallpaperService } from '../src/theme/host/wallpaper-service.ts'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
@@ -26,6 +27,75 @@ afterEach(() => {
 })
 
 describe('native wallpaper config file compatibility', () => {
+  it('restores the legacy V1 path and respects an explicitly cleared native source', () => {
+    const mediaPath = path.join(directory, 'legacy.png')
+    fs.writeFileSync(mediaPath, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jVIUAAAAASUVORK5CYII=', 'base64'))
+    fs.writeFileSync(configPath, JSON.stringify({ version: 1, enabled: true, mediaPath: '', path: `  ${mediaPath}  `, opacity: 0.63 }))
+    expect(new WallpaperService({ configPath }).getConfig()).toMatchObject({ mediaPath: fs.realpathSync(mediaPath), enabled: true, opacity: 0.63 })
+    fs.writeFileSync(configPath, JSON.stringify({ version: 1, enabled: false, source: 'local', mediaPath: '', path: mediaPath }))
+    expect(new WallpaperService({ configPath }).getConfig()).toMatchObject({ mediaPath: '', enabled: false })
+  })
+
+  it('retains a distinct inactive light artwork while its saved dark slot remains selected', async () => {
+    const lightPath = path.join(directory, 'light.png')
+    fs.writeFileSync(lightPath, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jVIUAAAAASUVORK5CYII=', 'base64'))
+    fs.writeFileSync(configPath, JSON.stringify({ schemaVersion: 2, singleSlotMigrated: true, enabled: true,
+      library: { recent: [], favorites: [`recent:${upstreamLocalArtworkId(lightPath)}`] },
+      slots: {
+        dark: { source: { kind: ' BUILTIN ', builtinId: ' monolith-meridian ' }, exposure: 0.44, stage: 'melt' },
+        light: { source: { kind: ' LOCAL ', path: lightPath }, exposure: 0.71, blurPx: 8, stage: 'island',
+          fit: 'contain', advanced: { focalMode: 'right', depthSandwich: 'off' } },
+      },
+    }))
+    let service = new WallpaperService({ configPath })
+    const initial = service.getConfig()
+    expect(initial).toMatchObject({ source: 'builtin', builtinId: 'liquid-mica', opacity: 0.44, stage: 'melt' })
+    expect(initial.library.recent).toHaveLength(1)
+    expect(initial.library.favorites).toEqual([`recent:${initial.library.recent[0].id}`])
+    service.setConfig({ pauseOnBlur: false })
+    service = new WallpaperService({ configPath })
+    const selected = await service.handleAction('select-recent', { id: initial.library.recent[0].id })
+    expect(selected).toMatchObject({ source: 'local', mediaPath: fs.realpathSync(lightPath), opacity: 0.71, blurPx: 8,
+      stage: 'island', fit: 'contain', focalMode: 'right', depthSandwich: 'off' })
+    expect(service.getConfig().library.favorites).toEqual(initial.library.favorites)
+  })
+
+  it('gives existing artwork data priority over an imported inactive slot and avoids matching active keys', () => {
+    const image = path.join(directory, 'legacy.png')
+    fs.writeFileSync(image, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jVIUAAAAASUVORK5CYII=', 'base64'))
+    const hash = upstreamLocalArtworkId(fs.realpathSync(image))
+    fs.writeFileSync(configPath, JSON.stringify({ schemaVersion: 2, singleSlotMigrated: true, enabled: true,
+      slots: {
+        dark: { source: { kind: 'builtin', builtinId: 'obsidian-caustics' }, exposure: 0.36 },
+        light: { source: { kind: 'local', path: image }, exposure: 0.8, fit: 'contain' },
+      },
+      mediaRecipes: { [`local:${hash}`]: { exposure: 0.58, customized: true, updatedAt: 2 } },
+    }))
+    const service = new WallpaperService({ configPath })
+    expect(service.setConfig({ mediaPath: image })).toMatchObject({ opacity: 0.58, fit: 'contain' })
+    fs.writeFileSync(configPath, JSON.stringify({ schemaVersion: 2, enabled: true,
+      slots: { dark: { source: { kind: 'builtin', builtinId: 'monolith-meridian' }, exposure: 0.46 },
+        light: { source: { kind: 'builtin', builtinId: 'liquid-mica' }, exposure: 0.81 } } }))
+    expect(new WallpaperService({ configPath }).getConfig()).toMatchObject({ opacity: 0.46, mediaRecipes: {} })
+  })
+
+  it('preserves upstream favorites when recent ids and builtin aliases become native ids', async () => {
+    const image = path.join(directory, 'favorite.png')
+    fs.writeFileSync(image, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jVIUAAAAASUVORK5CYII=', 'base64'))
+    const upstream = upstreamLocalArtworkId(image)
+    fs.writeFileSync(configPath, JSON.stringify({ source: 'local', enabled: false,
+      library: { recent: [{ id: upstream, path: image, kind: 'image', name: 'Favorite', addedAt: 1 }],
+        favorites: [`recent:${upstream}`, 'builtin:monolith-meridian', 'builtin:liquid-mica', 'steam:12345'] },
+    }))
+    const service = new WallpaperService({ configPath })
+    const { library } = service.getConfig()
+    const id = library.recent[0].id
+    expect(id).toMatch(/^recent-[a-f0-9]{24}$/)
+    expect(library.favorites).toEqual([`recent:${id}`, 'builtin:liquid-mica', 'steam:12345'])
+    await service.handleAction('select-recent', { id })
+    expect(new WallpaperService({ configPath }).getConfig().library.favorites).toEqual(library.favorites)
+  })
+
   it('loads a real UTF-8 BOM config without rewriting it, then persists edits for restart', () => {
     const text = '\uFEFF' + JSON.stringify({ source: 'builtin', builtinId: 'liquid-mica', enabled: true,
       opacity: 0.61, zonalReadingMask: 0.94, zonalSidebarTrans: 0.44 })
@@ -158,6 +228,41 @@ describe('native wallpaper config file compatibility', () => {
     expect(new WallpaperService({ configPath }).getConfig()).toEqual(saved)
   })
 
+  it('restores hash-only local and inactive builtin aliases once, and never revives them after reset', () => {
+    const image = path.join(directory, 'historic.png')
+    fs.writeFileSync(image, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jVIUAAAAASUVORK5CYII=', 'base64'))
+    const canonicalPath = fs.realpathSync(image)
+    const hashedPath = process.platform === 'win32' ? canonicalPath.toLowerCase() : canonicalPath
+    const hash = createHash('sha256').update(hashedPath).digest('hex').slice(0, 16)
+    const oldLocalKey = `local:loc_${hash}`
+    const localKey = `path:${canonicalPath.toLowerCase()}`
+    fs.writeFileSync(configPath, JSON.stringify({
+      source: 'builtin', builtinId: 'obsidian-caustics', enabled: true,
+      library: { recent: [], favorites: [] },
+      mediaRecipes: {
+        [oldLocalKey]: { exposure: 0.73, stage: 'island', customized: true, updatedAt: 3 },
+        'builtin:monolith-meridian': { exposure: 0.61, customized: true, updatedAt: 4 },
+      },
+      mediaPresets: { [oldLocalKey]: { fit: 'contain', dimOverlay: 0.27, updatedAt: 3 } },
+    }))
+
+    let service = new WallpaperService({ configPath })
+    expect(service.getConfig().mediaRecipes).toHaveProperty([oldLocalKey])
+    const selected = service.setConfig({ mediaPath: image, blurPx: 6 })
+    expect(selected).toMatchObject({ mediaPath: canonicalPath, opacity: 0.73, blurPx: 6, stage: 'island', fit: 'contain', dimOverlay: 0.27 })
+    expect(selected.mediaRecipes).toHaveProperty([localKey, 'blurPx'], 6)
+    expect(selected.mediaRecipes).not.toHaveProperty([oldLocalKey])
+    expect(selected.mediaPresets).not.toHaveProperty([oldLocalKey])
+    service.setConfig({ resetRecipeKey: localKey, resetSlotValues: { opacity: 0.36 } })
+    service = new WallpaperService({ configPath })
+    expect(service.getConfig()).toMatchObject({ opacity: 0.36, blurPx: 0 })
+    expect(service.getConfig().mediaRecipes).not.toHaveProperty([localKey])
+    const builtin = service.setConfig({ source: 'builtin', builtinId: 'liquid-mica' })
+    expect(builtin).toMatchObject({ opacity: 0.61 })
+    expect(builtin.mediaRecipes).not.toHaveProperty(['builtin:monolith-meridian'])
+    expect(service.setConfig({ mediaPath: image })).toMatchObject({ opacity: 0.36, fit: 'cover', dimOverlay: 0.45 })
+  })
+
   it('follows the pinned upstream migration oracle for source selection and explicit top-level tuning', () => {
     const fixturePath = path.join(fixtureRoot, 'vendor/wallpaper/recipe-store.mjs')
     if (!fs.existsSync(fixturePath)) {
@@ -183,6 +288,51 @@ describe('native wallpaper config file compatibility', () => {
         expect(actual.blurPx).toBe(expected.blurPx)
       }
     }
+  })
+
+  it('projects nested dark preset tuples and explicit fields through the normal revisioned write', () => {
+    const fixturePath = path.join(fixtureRoot, 'vendor/wallpaper/recipe-store.mjs')
+    if (!fs.existsSync(fixturePath) && process.env.PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE === '1') throw new Error('Pinned fixture required')
+    const oracle = fs.existsSync(fixturePath) ? require(fixturePath) : undefined
+    fs.writeFileSync(configPath, JSON.stringify({ source: 'builtin', builtinId: 'liquid-mica', enabled: true }))
+    const service = new WallpaperService({ configPath })
+    const original = service.getConfig()
+    const first = { preset: 'focus', exposure: 0.42, advanced: { zonalSidebarTrans: 0.53 } }
+    const direct = { preset: 'airy', blurPx: 7, advanced: { zonalReadingMask: 0.81 } }
+    const saved = service.setConfig({ expectedRevision: original.revision,
+      slots: { dark: first, light: { preset: 'balanced' } }, slot: 'dark', patch: direct })
+    expect(saved).toMatchObject({
+      ok: true, preset: 'airy', opacity: 0.56, blurPx: 7, zonalReadingMask: 0.81, zonalSidebarTrans: 0.48,
+    })
+    if (oracle) {
+      const prior = oracle.applySlotPatchObject(oracle.DEFAULT_DARK_SLOT, first, 'dark')
+      const expected = oracle.applySlotPatchObject(prior, direct, 'dark')
+      expect(saved).toMatchObject({ opacity: expected.exposure, blurPx: expected.blurPx,
+        zonalReadingMask: expected.advanced.zonalReadingMask, zonalSidebarTrans: expected.advanced.zonalSidebarTrans })
+    }
+    expect(service.setConfig({ expectedRevision: original.revision, slots: { dark: { preset: 'focus' } } }))
+      .toMatchObject({ ok: false, code: 'settings-conflict' })
+    expect(new WallpaperService({ configPath }).getConfig()).toMatchObject({
+      preset: 'airy', opacity: 0.56, blurPx: 7, zonalReadingMask: 0.81,
+    })
+    expect(service.setConfig({ slots: { dark: { source: { kind: 'steam', path: configPath } } } }))
+      .toMatchObject({ ok: false, code: 'invalid-wallpaper-source' })
+    expect(service.getConfig().revision).toBe(saved.revision)
+  })
+
+  it('applies legacy recipe defaults in the upstream source-switch order', () => {
+    fs.writeFileSync(configPath, JSON.stringify({ source: 'builtin', builtinId: 'daylight-blinds', enabled: true,
+      mediaRecipes: { 'builtin:liquid-mica': { opacity: 0.64, blurPx: 8, customized: true } },
+    }))
+    const service = new WallpaperService({ configPath })
+    const selected = service.setConfig({ slots: { dark: {
+      source: { kind: 'builtin', builtinId: 'liquid-mica' }, preset: 'focus',
+    } } })
+    expect(selected).toMatchObject({ builtinId: 'liquid-mica', preset: 'focus', opacity: 0.64, blurPx: 8,
+      zonalReadingMask: 0.92, zonalSidebarTrans: 0.72 })
+    expect(service.setConfig({ slot: 'dark', patch: {
+      source: { kind: 'builtin', builtinId: 'obsidian-caustics' }, preset: 'airy',
+    } })).toMatchObject({ builtinId: 'obsidian-caustics', preset: 'airy', opacity: 0.56, blurPx: 0 })
   })
 
   it('uses bounded positional reads on one descriptor, including partial reads', () => {

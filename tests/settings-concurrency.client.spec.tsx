@@ -97,6 +97,59 @@ afterEach(() => {
 })
 
 describe('Prism settings response ordering', () => {
+  it('offers live playback for a saved scene recording without loading or scanning Steam', async () => {
+    const fixture = mountSettings(true)
+    betaTab()
+    await waitFor(() => expect(fixture.requests.some(request => request.route.includes('/wallpaper/'))).toBe(true))
+    const sceneId = '123456'
+    const wholeState = { ...savedWallpaper, enabled: true, mediaPath: 'D:/rendered.mp4', mediaType: 'video',
+      steamRoot: 'D:/Workshop', steamSceneId: sceneId, revision: 'wall-video' }
+    await settle(fixture.requests.filter(request => request.route.includes('/wallpaper/')).at(-1)!, wholeState)
+    expect(wallpaperPath().value).toBe(wholeState.mediaPath)
+    expect(document.querySelector('[data-prism-scene-properties]')?.textContent).toBe('Scene properties')
+    fireEvent.click(await screen.findByRole('button', { name: 'Scene properties' }))
+    await settle(fixture.requests.find(request => request.action === 'get-scene-properties')!, {
+      ok: true, properties: [], liveAvailable: true, bakeAvailable: false, revision: 'wall-video',
+    })
+    const resume = screen.getByRole('button', { name: 'Switch back to live scene' })
+    fireEvent.click(resume)
+    expect((resume.closest('fieldset') as HTMLFieldSetElement).disabled).toBe(true)
+    await waitFor(() => expect(fixture.requests.find(request => request.action === 'switch-scene-mode')?.params)
+      .toMatchObject({ id: sceneId, mode: 'live-wgc', expectedRevision: 'wall-video' }))
+    await settle(fixture.requests.find(request => request.action === 'switch-scene-mode')!, {
+      ...wholeState, mediaPath: 'D:/cover.png', mediaType: 'image', revision: 'wall-live',
+    })
+    await waitFor(() => expect(fixture.requests.filter(request => request.action === 'get-scene-properties')).toHaveLength(2))
+    await settle(fixture.requests.filter(request => request.action === 'get-scene-properties').at(-1)!, {
+      ok: true, properties: [], liveAvailable: false, bakeAvailable: true, revision: 'wall-live',
+    })
+    expect(screen.getByRole('button', { name: 'Record 15 seconds and set as wallpaper' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Switch back to live scene' })).toBeNull()
+    expect(fixture.requests.some(request => request.action === 'scan-steam')).toBe(false)
+  })
+
+  it('applies a matching scene recording through the settings lane without starting a recorder', async () => {
+    const fixture = mountSettings(true)
+    betaTab()
+    await waitFor(() => expect(fixture.requests.some(request => request.route.includes('/wallpaper/'))).toBe(true))
+    const sceneId = '123456'
+    const cover = { ...savedWallpaper, enabled: true, mediaPath: 'D:/Workshop/cover.png', steamRoot: 'D:/Workshop',
+      steamSceneId: sceneId, revision: 'wall-cover' }
+    await settle(fixture.requests.filter(request => request.route.includes('/wallpaper/')).at(-1)!, cover)
+    fireEvent.click(await screen.findByRole('button', { name: 'Scene properties' }))
+    await settle(fixture.requests.find(request => request.action === 'get-scene-properties')!, {
+      ok: true, properties: [], cachedRecording: true, bakeAvailable: false, revision: 'wall-cover',
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Use existing recording' }))
+    await waitFor(() => expect(fixture.requests.find(request => request.action === 'apply-baked-scene')?.params)
+      .toMatchObject({ id: sceneId, expectedRevision: 'wall-cover' }))
+    await settle(fixture.requests.find(request => request.action === 'apply-baked-scene')!, {
+      ...cover, mediaPath: 'D:/rendered.mp4', mediaType: 'video', revision: 'wall-recording',
+    })
+    expect(wallpaperPath().value).toBe('D:/rendered.mp4')
+    expect(fixture.requests.some(request => request.action === 'bake-scene')).toBe(false)
+  })
+
   it('retains recent-wallpaper undo when another beta operation is queued before the delete response', async () => {
     const fixture = mountSettings(true)
     betaTab()

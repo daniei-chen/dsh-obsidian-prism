@@ -1,0 +1,142 @@
+{
+  "version": "0.0.14",
+  "package": "dsh-obsidian-prism",
+  "file": "dsh-obsidian-prism-0.0.14.tgz",
+  "sha256": "f844b433f80be1d308ae6a232ca47e57814e3923dc921dece8347a053df8ab5e",
+  "bytes": 2384141,
+  "files": 30,
+  "buildFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 87238,
+      "sha256": "ad4c16f37f00323bb31cc4cda04f7438d6f0272d552e8d70810f3ec8e3b13a41"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28156,
+      "sha256": "69caa71ebdd2d1a60ce0c28d72fffca61fcb02b298b4ed70181296f6f0aed10e"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 74741,
+      "sha256": "6215a7ad68e63e5f986be5638b47c98e96dc8b9bb51e41d0fa1fc63a6d9820b7"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 90155,
+      "sha256": "6298c802ef80e8e9556c7c1c814c7a7c4a8750cb8151b39c77aaa4ec6b500648"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8326,
+      "sha256": "20686913252ddb272bad6d89f87a00d8cda5ceb5e313437b0c0b9f65c5c4a644"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 286343,
+      "sha256": "eda9bfc799f4bd77b1b3a1bcdcc44bbc00c5a69e4cd4f5c34be0f045455814e9"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 296917,
+      "sha256": "72cee2de6758db7002a24cc7cc63c1f9bec122c5d0cb3f39f84f93d11ecc07f6"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3035621,
+      "sha256": "536c1fff119eea3dcad4a007d0a58c48eb4835bbba5b0031d0172f1795a32dfd"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 42994,
+      "sha256": "f650d1d874b5433452551e1a913b092dabe01667b9ea3ac1896702ae0b8a3161"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30725,
+      "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 301149,
+      "sha256": "9a24e6f368469c666489f739886d07476665a1a4c10af988bae432e28744632e"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 310358,
+      "sha256": "5c277963f98bc0d7f6e7ea40890b001d88526b9b83effd55d0248192372c39b4"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 357774,
+      "sha256": "399c425136d023fa235892474ffbe3aedcc371a9f726f43d4c6c26a4bd0364d6"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1777704,
+      "sha256": "a77ed1891783e89a0fe389df49e38db743164d5078cfab282026feeea279ecfb"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 302768,
+      "sha256": "79c62c55fe5cba85337db7d27b0291517b0d620d574f649895ecd2aea5379742"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 314495,
+      "sha256": "5a5f0b6bf30569c71f9794fbd273e346ddc8e23764441204a5c97ea07c1cd20d"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 873467,
+      "sha256": "343d0805cee09e66db5e1d65920ee67ae3a62c054bea0f9925dd28e118e0d53f"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 503730,
+      "sha256": "3f54e00c497ea2b41a8cfc9b86ef1d5b751b8f56a886e499c23a841c53ff7c0f"
+    }
+  ],
+  "fullCheck": {
+    "files": 149,
+    "tests": 1483,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true
+  },
+  "nativeInstallation": [
+    {
+      "phase": "first",
+      "checks": [
+        "Native Add Plugin installs the complete archive without manual extraction",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    },
+    {
+      "phase": "cold",
+      "checks": [
+        "Cold restart activates the package with no stale path or locale diagnostic",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    }
+  ],
+  "nativeBrowser": {
+    "checks": [
+      "white native caption sampler and start page, with the near-white sidebar kept separate",
+      "search focus has no blue outer glow or duplicate rectangular inner outline",
+      "start-page search opens the actual native terminal",
+      "guide URL opens a working native browser with compact controls, rather than an Omni preview",
+      "ordinary transcript links follow both native default destinations without an empty URL pane",
+      "visited websites do not create recent history; native tools fit a 390px guide without horizontal overflow"
+    ],
+    "errors": []
+  },
+  "limits": "The optional Windows live companion has earlier installed evidence. This release verification ran headlessly with capture executables unconfigured. FFmpeg window capture and recovery use process fixtures.",
+  "nativeWallpaper": {
+    "checks": 33,
+    "errors": [],
+    "evidence": "native-inactive-wallpaper-slot.json"
+  }
+}

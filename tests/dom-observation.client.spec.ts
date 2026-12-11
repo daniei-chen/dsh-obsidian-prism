@@ -63,6 +63,108 @@ afterEach(() => {
 })
 
 describe('owner-scoped shared native DOM observation', () => {
+  it('runs keyed layout reads before writes, admits read-produced writes, and cancels retired frames', () => {
+    const pending = new Map<number, FrameRequestCallback>()
+    let id = 0
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation(run => { pending.set(++id, run); return id })
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(frame => { pending.delete(frame) })
+    const owner = instrument().open()
+    const calls: string[] = []
+    const cancelOld = owner.measure('one', () => calls.push('replaced'))
+    owner.measure('one', () => {
+      calls.push('read 1')
+      owner.mutate('later', () => {
+        calls.push('write from read')
+        owner.measure('next', () => calls.push('next frame'))
+      })
+    })
+    cancelOld()
+    owner.measure('two', () => calls.push('read 2'))
+    owner.mutate('first', () => calls.push('write 1'))
+    owner.mutate('cancelled', () => calls.push('cancelled'))()
+    expect(pending.size).toBe(1)
+    const [frame, flush] = [...pending][0]!
+    pending.delete(frame); flush(16)
+    expect(calls).toEqual(['read 1', 'read 2', 'write 1', 'write from read'])
+    expect(pending.size).toBe(1)
+    owner.dispose()
+    expect(pending.size).toBe(0)
+    owner.mutate('after disposal', () => calls.push('after disposal'))
+    expect(pending.size).toBe(0)
+  })
+
+  it('extends the upstream 200ms scroll window and combines it with native streaming and explicit busy state', () => {
+    let now = 0, streaming = false
+    vi.spyOn(window.performance, 'now').mockImplementation(() => now)
+    const remove = vi.spyOn(window, 'removeEventListener')
+    const owner = createPrismDomObserver(document, undefined, { isStreaming: () => streaming })
+    owners.push(owner)
+    const root = document.querySelector('main')!
+    const html = document.documentElement
+    try {
+      expect(owner.isBusy()).toBe(false)
+      root.dispatchEvent(new Event('wheel', { bubbles: true }))
+      now = 150
+      root.dispatchEvent(new Event('scroll'))
+      now = 349
+      expect(owner.isBusy()).toBe(true)
+      now = 350
+      expect(owner.isBusy()).toBe(false)
+      streaming = true
+      expect(owner.isBusy()).toBe(true)
+      streaming = false
+      html.setAttribute('data-ag-perf-busy', '1')
+      expect(owner.isBusy()).toBe(true)
+      owner.dispose()
+      expect(owner.isBusy()).toBe(false)
+      expect(remove).toHaveBeenCalledWith('wheel', expect.any(Function), true)
+      expect(remove).toHaveBeenCalledWith('scroll', expect.any(Function), true)
+      expect(html.getAttribute('data-ag-perf-busy')).toBe('1')
+    } finally { html.removeAttribute('data-ag-perf-busy') }
+  })
+
+  it('batches low-priority records during streaming while preserving immediate editor and route delivery', async () => {
+    let now = 0, streaming = false
+    vi.spyOn(window.performance, 'now').mockImplementation(() => now)
+    const html = document.documentElement
+    html.setAttribute('data-ag-cs-perf-mode', 'performance')
+    const owner = createPrismDomObserver(document, undefined, { isStreaming: () => streaming })
+    owners.push(owner)
+    const editor = document.createElement('div')
+    editor.setAttribute('data-lexical-editor', 'true')
+    document.body.append(editor)
+    const interests = [interest(document.body, { childList: true, subtree: true })]
+    const immediate = recordSpy(), low = recordSpy()
+    owner.subscribe(interests, immediate)
+    const subscription = owner.subscribe(interests, low, { throttleMs: 60, ignoreEditorChildList: true })
+    try {
+      const main = document.querySelector('main')!
+      main.append(document.createElement('p'))
+      await checkpoint()
+      expect(low).toHaveBeenCalledOnce()
+      streaming = true
+      now = 16
+      editor.append(document.createElement('span'))
+      const control = document.createElement('button')
+      editor.append(control)
+      main.append(document.createElement('section'))
+      await checkpoint()
+      expect(immediate.mock.calls[1]?.[0]).toHaveLength(3)
+      expect(low).toHaveBeenCalledOnce()
+      now = 199
+      await vi.advanceTimersByTimeAsync(183)
+      expect(low).toHaveBeenCalledOnce()
+      now = 200
+      await vi.advanceTimersByTimeAsync(1)
+      expect(low.mock.calls[1]?.[0].map(record => record.target)).toEqual([editor, main])
+      editor.removeChild(control)
+      await checkpoint()
+      subscription.unsubscribe()
+      await vi.runAllTimersAsync()
+      expect(low).toHaveBeenCalledTimes(2)
+    } finally { html.removeAttribute('data-ag-cs-perf-mode') }
+  })
+
   it('shares size observation and drops callbacks from a retired observer', async () => {
     const observers: FakeResize[] = []
     class FakeResize {
@@ -146,6 +248,83 @@ describe('owner-scoped shared native DOM observation', () => {
       observers[1]!.receive([entry])
       expect(scoped).not.toHaveBeenCalled()
       expect(observers[1]!.disconnect).toHaveBeenCalledOnce()
+    } finally { vi.unstubAllGlobals() }
+  })
+
+  it('keeps skipped content hidden across intersection deliveries and wakes both pools on beforematch', async () => {
+    const deliveries: Array<(entries: IntersectionObserverEntry[]) => void> = []
+    vi.stubGlobal('IntersectionObserver', class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+      constructor(receive: (entries: IntersectionObserverEntry[]) => void) { deliveries.push(receive) }
+    })
+    try {
+      const owner = instrument().open()
+      const target = document.querySelector('span')!
+      const receive = vi.fn(), peer = vi.fn(), late = vi.fn()
+      const unsubscribe = owner.observeVisibility!(target, receive)
+      owner.observeVisibility!(target, peer, { rootMargin: '120px' })
+      const skipped = Object.assign(new Event('contentvisibilityautostatechange'), { skipped: true })
+      target.dispatchEvent(skipped)
+      expect(owner.isSkipped(target)).toBe(true)
+      expect(receive).toHaveBeenLastCalledWith({ visible: false, detail: skipped, source: 'content-visibility' })
+      expect(peer).toHaveBeenLastCalledWith({ visible: false, detail: skipped, source: 'content-visibility' })
+      const entry = { target, isIntersecting: true } as IntersectionObserverEntry
+      deliveries[0]!([entry])
+      expect(receive).toHaveBeenLastCalledWith({ visible: false, detail: entry })
+      owner.observeVisibility!(target, late)()
+      const match = new Event('beforematch')
+      target.dispatchEvent(match)
+      await checkpoint()
+      expect(owner.isSkipped(target)).toBe(false)
+      expect(late).not.toHaveBeenCalled()
+      expect(receive).toHaveBeenLastCalledWith({ visible: true, detail: match, source: 'beforematch' })
+      expect(peer).toHaveBeenLastCalledWith({ visible: true, detail: match, source: 'beforematch' })
+      deliveries[0]!([entry])
+      expect(receive).toHaveBeenLastCalledWith({ visible: true, detail: entry })
+      unsubscribe()
+      owner.dispose()
+      receive.mockClear(); peer.mockClear()
+      target.dispatchEvent(skipped)
+      deliveries[1]!([entry])
+      expect(receive).not.toHaveBeenCalled()
+      expect(peer).not.toHaveBeenCalled()
+    } finally { vi.unstubAllGlobals() }
+  })
+
+  it('reports viewport skip only across agreeing pools and detects skipped ancestors without geometry reads', () => {
+    const deliveries: Array<(entries: IntersectionObserverEntry[]) => void> = []
+    vi.stubGlobal('IntersectionObserver', class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+      constructor(receive: (entries: IntersectionObserverEntry[]) => void) { deliveries.push(receive) }
+    })
+    try {
+      const owner = instrument().open()
+      const target = document.querySelector('span')!
+      const parent = target.parentElement!
+      owner.observeVisibility!(target, vi.fn())
+      const releaseMargin = owner.observeVisibility!(target, vi.fn(), { rootMargin: '120px' })
+      owner.observeVisibility!(target, vi.fn(), { root: parent })
+      const outside = { target, isIntersecting: false } as IntersectionObserverEntry
+      deliveries[0]!([outside])
+      expect(owner.isSkipped(target)).toBe(false)
+      deliveries[1]!([outside])
+      expect(owner.isSkipped(target)).toBe(true)
+      deliveries[1]!([{ ...outside, isIntersecting: true }])
+      expect(owner.isSkipped(target)).toBe(false)
+      parent.dispatchEvent(Object.assign(new Event('contentvisibilityautostatechange'), { skipped: true }))
+      expect(owner.isSkipped(target)).toBe(true)
+      parent.dispatchEvent(new Event('beforematch'))
+      expect(owner.isSkipped(target)).toBe(false)
+      releaseMargin()
+      expect(owner.isSkipped(target)).toBe(true)
+      target.dispatchEvent(new Event('beforematch'))
+      expect(owner.isSkipped(target)).toBe(false)
+      owner.dispose()
+      expect(owner.isSkipped(target)).toBe(false)
     } finally { vi.unstubAllGlobals() }
   })
 

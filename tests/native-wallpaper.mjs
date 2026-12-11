@@ -35,6 +35,7 @@ const configPath = join(home, 'ui-prism-wallpaper.json')
 const original = existsSync(configPath) ? await readFile(configPath) : undefined
 const checks = [], errors = [], evidence = { installedFiles: files.length, consoleErrors: [] }
 const checkSharedSize = process.argv.includes('--shared-size')
+const checkInactiveSlot = process.argv.includes('--inactive-slot')
 const sanitize = value => String(value).replace(/([?&]token=)[^&\s"'<>]+/g, '$1[redacted]')
 let host, browser, page, peer, fallbackPage, timer, initialThemePreference, logs = ''
 
@@ -141,6 +142,12 @@ try {
   await writeFile(migratedMediaPath, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jVIUAAAAASUVORK5CYII=', 'base64'))
   const inactiveMediaPath = join(mediaDirectory, 'legacy-inactive.png')
   await writeFile(inactiveMediaPath, await readFile(migratedMediaPath))
+  const historicMediaPath = join(mediaDirectory, 'legacy-hash-only.png')
+  await writeFile(historicMediaPath, await readFile(migratedMediaPath))
+  const historicRealPath = await realpath(historicMediaPath)
+  const historicHash = createHash('sha256').update(process.platform === 'win32'
+    ? historicRealPath.toLowerCase() : historicRealPath).digest('hex').slice(0, 16)
+  const historicKey = `local:loc_${historicHash}`
   const inactiveId = 'loc_legacy_inactive'
   const migratedId = `loc_${createHash('sha256').update(process.platform === 'win32'
     ? resolve(migratedMediaPath).toLowerCase() : resolve(migratedMediaPath)).digest('hex').slice(0, 16)}`
@@ -151,13 +158,30 @@ try {
     mediaRecipes: { [`local:${migratedId}`]: { stage: 'island', exposure: 0.66, blurPx: 2,
       focalMode: 'left', selectedSwatchIndex: 2, customized: true, updatedAt: 3 },
       [`local:${inactiveId}`]: { stage: 'aperture', exposure: 0.74, blurPx: 1,
-        focalMode: 'right', customized: true, updatedAt: 4 } },
+        focalMode: 'right', customized: true, updatedAt: 4 },
+      [historicKey]: { stage: 'island', exposure: 0.71, blurPx: 2, customized: true, updatedAt: 5 } },
     mediaPresets: { [`local:${migratedId}`]: { fit: 'contain', dimOverlay: 0.31, updatedAt: 3 },
-      [`local:${inactiveId}`]: { fit: 'contain', dimOverlay: 0.23, updatedAt: 4 } },
+      [`local:${inactiveId}`]: { fit: 'contain', dimOverlay: 0.23, updatedAt: 4 },
+      [historicKey]: { fit: 'contain', dimOverlay: 0.26, updatedAt: 5 } },
     slots: { dark: { source: { kind: 'builtin', builtinId: 'obsidian-caustics', path: '', steamId: '' } },
       light: { source: { kind: 'local', builtinId: 'daylight-blinds', path: migratedMediaPath, steamId: '' },
         stage: 'melt', directorMood: 'auto', fit: 'cover', preset: 'balanced', vibe: 'ambient', exposure: 0.52, blurPx: 3,
         advanced: { focalMode: 'auto', depthSandwich: 'auto', selectedSwatchIndex: 0 } } } }
+  if (checkInactiveSlot) {
+    const inactivePathKey = process.platform === 'win32' ? inactiveMediaPath.toLowerCase() : inactiveMediaPath
+    const legacyFavorite = `recent:loc_${createHash('sha256').update(inactivePathKey).digest('hex').slice(0, 16)}`
+    upstreamConfig.singleSlotMigrated = true
+    delete upstreamConfig.opacity
+    upstreamConfig.slots.dark = {
+      source: { kind: ' BUILTIN ', builtinId: ' obsidian-facets ' }, exposure: 0.48, blurPx: 0,
+    }
+    upstreamConfig.slots.light = { source: { kind: ' LOCAL ', path: inactiveMediaPath }, exposure: 0.74,
+      stage: 'aperture', blurPx: 1, fit: 'contain', dimOverlay: 0.23, advanced: { focalMode: 'right' } }
+    upstreamConfig.library.recent = []
+    upstreamConfig.library.favorites = [legacyFavorite]
+    delete upstreamConfig.mediaRecipes[`local:${inactiveId}`]
+    delete upstreamConfig.mediaPresets[`local:${inactiveId}`]
+  }
   await writeFile(configPath, '\uFEFF' + JSON.stringify(upstreamConfig))
   const url = await startHost()
   browser = await chromium.launch({ headless: true })
@@ -181,10 +205,19 @@ try {
         disconnect() { super.disconnect(); this.targets.clear() }
       }
       const snowDraws = window.__prismSnowDraws = new WeakMap()
+      const snowPaintTimes = window.__prismSnowPaintTimes = new WeakMap()
+      const wheelTimes = window.__prismSnowWheelTimes = []
+      window.addEventListener('wheel', event => {
+        if (event.isTrusted) wheelTimes.push(performance.now())
+      }, { passive: true, capture: true })
       const clearRect = CanvasRenderingContext2D.prototype.clearRect
       CanvasRenderingContext2D.prototype.clearRect = function(...args) {
         if (this.canvas.parentElement?.hasAttribute('data-prism-seasonal-snow')) {
           snowDraws.set(this.canvas, (snowDraws.get(this.canvas) ?? 0) + 1)
+          const times = snowPaintTimes.get(this.canvas) ?? []
+          times.push(performance.now())
+          if (times.length > 96) times.shift()
+          snowPaintTimes.set(this.canvas, times)
         }
         return clearRect.apply(this, args)
       }
@@ -195,18 +228,25 @@ try {
   page.on('pageerror', error => errors.push(sanitize(error.message)))
   await page.goto(url, { waitUntil: 'domcontentloaded' }); await page.locator('[data-sidebar-root]').waitFor()
   const importedLegacy = await rpc('get-config')
-  assert.equal(importedLegacy.source, 'local')
-  assert.equal(importedLegacy.mediaPath, resolve(migratedMediaPath))
   assert.equal(importedLegacy.enabled, false)
-  assert.equal(importedLegacy.opacity, 0.66)
-  assert.equal(importedLegacy.blurPx, 2)
-  assert.equal(importedLegacy.stage, 'island')
-  assert.equal(importedLegacy.fit, 'contain')
-  assert.equal(importedLegacy.dimOverlay, 0.31)
-  assert.equal(importedLegacy.mediaRecipes[`path:${resolve(migratedMediaPath).toLowerCase()}`].selectedSwatchIndex, 2)
-  evidence.legacyConfigImport = { bom: true, migratedLightSourceOnce: true, source: importedLegacy.source,
-    migratedPath: importedLegacy.mediaPath, preservedRecipeAndFraming: true, retainedNativeThemeOwner: true }
-  checks.push('native Host startup imports BOM-prefixed beta.10 V2 config, migrates the one-time custom light source, and restores its local recipe and framing')
+  if (checkInactiveSlot) {
+    assert.equal(importedLegacy.source, 'builtin')
+    assert.equal(importedLegacy.builtinId, 'obsidian-caustics')
+    assert.equal(importedLegacy.opacity, 0.48)
+    checks.push('native Host imports the beta.10 V2 fixture with its distinct dark source and optics still selected')
+  } else {
+    assert.equal(importedLegacy.source, 'local')
+    assert.equal(importedLegacy.mediaPath, resolve(migratedMediaPath))
+    assert.equal(importedLegacy.opacity, 0.66)
+    assert.equal(importedLegacy.blurPx, 2)
+    assert.equal(importedLegacy.stage, 'island')
+    assert.equal(importedLegacy.fit, 'contain')
+    assert.equal(importedLegacy.dimOverlay, 0.31)
+    assert.equal(importedLegacy.mediaRecipes[`path:${resolve(migratedMediaPath).toLowerCase()}`].selectedSwatchIndex, 2)
+    evidence.legacyConfigImport = { bom: true, migratedLightSourceOnce: true, source: importedLegacy.source,
+      migratedPath: importedLegacy.mediaPath, preservedRecipeAndFraming: true, retainedNativeThemeOwner: true }
+    checks.push('native Host startup imports BOM-prefixed beta.10 V2 config, migrates the one-time custom light source, and restores its local recipe and framing')
+  }
   await revealDemonstrationChats(page)
   await page.locator('[data-sidebar-root]').getByText(/^RC8 原生会话验收/).filter({ visible: true }).first().click()
   initialThemePreference = await page.locator('[data-prism-theme-toggle]').getAttribute('data-preference')
@@ -218,6 +258,11 @@ try {
   const dialog = await settings()
   const inactive = importedLegacy.library.recent.find(entry => entry.path === resolve(inactiveMediaPath))
   assert.ok(inactive, 'The imported inactive artwork remains available in the native gallery')
+  if (checkInactiveSlot) {
+    assert.deepEqual(importedLegacy.library.favorites, [`recent:${inactive.id}`])
+    await page.locator('[data-prism-wallpaper-gallery-filter="fav"]').click()
+    await card(`recent-${inactive.id}`).waitFor()
+  }
   const selectedInactive = await save('select-recent', () => card(`recent-${inactive.id}`).click())
   assert.equal(selectedInactive.mediaPath, resolve(inactiveMediaPath))
   assert.equal(selectedInactive.opacity, 0.74)
@@ -236,7 +281,62 @@ try {
   evidence.inactiveRecipeImport = { selectedFromGallery: true, recipeRestored: true,
     framingRestored: true, decoded: true, opacity: selectedInactive.opacity,
     sourceWasInactiveAtStartup: importedLegacy.mediaPath !== selectedInactive.mediaPath }
-  checks.push('an inactive beta.10 local-ID recipe imports at startup and the real native gallery restores its optics and framing when selected later')
+  if (checkInactiveSlot) {
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    const reloaded = await rpc('get-config')
+    assert.equal(reloaded.mediaPath, selectedInactive.mediaPath)
+    for (const field of ['opacity', 'blurPx', 'stage', 'fit', 'dimOverlay', 'focalMode']) {
+      assert.equal(reloaded[field], selectedInactive[field], field)
+    }
+    assert.deepEqual(reloaded.library.favorites, importedLegacy.library.favorites)
+    await settings()
+    await page.locator('[data-prism-wallpaper-gallery-filter="all"]').click()
+    evidence.inactiveSlotImport = { retainedDarkArtwork: true, importedFavoriteWithoutRecent: true,
+      selectedFromFavorites: true, restoredOpticsAndFraming: true, persistedAfterReload: true }
+    checks.push('native Favorites selects the imported light-slot artwork and preserves its optics, framing and favorite after reload')
+  } else {
+    checks.push('an inactive beta.10 local-ID recipe imports at startup and the real native gallery restores its optics and framing when selected later')
+  }
+  const localPathInput = dialog.getByPlaceholder('本地图片或视频路径', { exact: true })
+  const applyLocalPath = () => dialog.locator('[data-prism-wallpaper-apply]').click()
+  assert.ok(!importedLegacy.library.recent.some(entry => entry.path === historicRealPath))
+  await localPathInput.fill(historicMediaPath)
+  const historic = await save('set-config', applyLocalPath)
+  const nativeHistoricKey = `path:${historicRealPath.toLowerCase()}`
+  assert.equal(historic.mediaPath, historicRealPath)
+  assert.equal(historic.opacity, 0.71)
+  assert.equal(historic.fit, 'contain')
+  assert.equal(historic.dimOverlay, 0.26)
+  assert.equal(historic.mediaRecipes[nativeHistoricKey].customized, true)
+  assert.ok(!Object.hasOwn(historic.mediaRecipes, historicKey) && !Object.hasOwn(historic.mediaPresets, historicKey))
+  const clearedHistoric = await save('reset-media-preset', () => dialog.locator('[data-prism-wallpaper-reset-preset]').click())
+  assert.ok(!Object.hasOwn(clearedHistoric.mediaRecipes, nativeHistoricKey))
+  await save('select-recent', () => card(`recent-${inactive.id}`).click())
+  await localPathInput.fill(historicMediaPath)
+  const revisitedHistoric = await save('set-config', applyLocalPath)
+  assert.equal(revisitedHistoric.opacity, 0.36)
+  assert.equal(revisitedHistoric.fit, 'cover')
+  assert.ok(!Object.hasOwn(revisitedHistoric.mediaRecipes, nativeHistoricKey))
+  evidence.hashOnlyRecipeImport = { restoredOpacity: historic.opacity, restoredFit: historic.fit,
+    restoredDim: historic.dimOverlay, consumedAlias: true, resetAfterReselection: true }
+  checks.push('manual selection restores a hash-only recipe outside recent history, and reset survives selecting the file again')
+  const nested = await rpc('set-config', { expectedRevision: revisitedHistoric.revision,
+    slots: { dark: { preset: 'focus', exposure: 0.43, advanced: { zonalSidebarTrans: 0.51 } },
+      light: { preset: 'airy', exposure: 0.7 } } })
+  assert.equal(nested.ok, true)
+  assert.equal(nested.opacity, 0.43)
+  assert.equal(nested.blurPx, 10)
+  assert.equal(nested.zonalReadingMask, 0.92)
+  assert.equal(nested.zonalSidebarTrans, 0.51)
+  const staleNested = await rpc('set-config', { expectedRevision: revisitedHistoric.revision, slot: 'dark', patch: { preset: 'airy' } })
+  assert.equal(staleNested.code, 'settings-conflict')
+  assert.equal((await rpc('get-config')).preset, 'focus')
+  evidence.legacyNestedPreset = { opacity: nested.opacity, blurPx: nested.blurPx,
+    readingMask: nested.zonalReadingMask, sidebarTrans: nested.zonalSidebarTrans, staleEditRejected: true }
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  assert.equal((await rpc('get-config')).opacity, 0.43)
+  await settings()
+  checks.push('authenticated native Host applies the beta.10 nested preset tuple, honors explicit fields and rejects a stale revision')
   const builtin = 'builtin-liquid-mica'
   await save('set-config', () => card(builtin).click())
   await page.locator('canvas[data-prism-wallpaper-builtin]').waitFor()
@@ -249,6 +349,41 @@ try {
   await page.locator('[data-prism-wallpaper-gallery-search]').fill('')
   await page.locator('[data-prism-wallpaper-gallery-filter="all"]').click()
   checks.push('actual native settings select a procedural builtin, favorite it and filter/search the gallery')
+
+  const initialPerformance = await page.locator('html').getAttribute('data-ag-cs-perf-mode')
+  const cdp = await context.newCDPSession(page)
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 2, mobile: false })
+  await dialog.locator('[data-prism-tab="all"]').click()
+  const selectPerformance = async mode => {
+    const control = dialog.locator(`[data-prism-setting="performanceMode"][data-prism-setting-value="${mode}"]`)
+    if (await control.getAttribute('aria-pressed') !== 'true') await control.click()
+    await page.waitForFunction(value => document.documentElement.getAttribute('data-ag-cs-perf-mode') === value, mode)
+  }
+  try {
+    evidence.proceduralPerformance = []
+    for (const [mode, shaderCap, canvasCap] of [['performance', 1, 1], ['balanced', 1.25, 1.5], ['quality', 1.25, 2]]) {
+      await selectPerformance(mode)
+      const frame = await page.waitForFunction(({ shaderCap, canvasCap }) => {
+        const canvas = document.querySelector('[data-prism-wallpaper-builtin]')
+        const root = canvas?.closest('#ag-prism-wallpaper-root')
+        if (!root || devicePixelRatio !== 2) return false
+        const gpuWidth = Math.min(1600, Math.round(innerWidth * shaderCap * 0.72))
+        const cpuWidth = Math.min(1920, Math.round(innerWidth * canvasCap * 0.75))
+        if (canvas.width !== gpuWidth && canvas.width !== cpuWidth) return false
+        if (shaderCap === 1 && root.dataset.prismWallpaperMotion !== 'static') return false
+        return { width: canvas.width, height: canvas.height, renderer: canvas.width === gpuWidth ? 'webgl2' : '2d',
+          devicePixelRatio, motion: root.dataset.prismWallpaperMotion }
+      }, { shaderCap, canvasCap })
+      evidence.proceduralPerformance.push({ mode, ...await frame.jsonValue() })
+      await frame.dispose()
+    }
+  } finally {
+    await cdp.send('Emulation.clearDeviceMetricsOverride').catch(() => {})
+    await cdp.detach()
+    if (initialPerformance) await selectPerformance(initialPerformance)
+    await dialog.locator('[data-prism-tab="beta"]').click()
+  }
+  checks.push('native performance preferences resize a running procedural canvas at device pixel ratio 2 and make performance mode static')
 
   const image = await page.evaluate(() => {
     const canvas = document.createElement('canvas'); canvas.width = 960; canvas.height = 540
@@ -1102,6 +1237,30 @@ try {
     await page.keyboard.press('ArrowLeft')
     await page.waitForFunction(({ canvas, beforeKeyboard }) => canvas.isConnected && window.__prismSnowDraws.get(canvas) > beforeKeyboard,
       { canvas: snowCanvas, beforeKeyboard })
+    await page.mouse.move(320, 440)
+    await page.evaluate(() => { window.__prismSnowWheelTimes.length = 0 })
+    for (let index = 0; index < 10; index++) {
+      await page.mouse.wheel(0, -24)
+      await page.waitForTimeout(38)
+    }
+    // Renew the interaction window once scrolling stops, to observe release
+    // from the scroll gate without waiting for the whole snow idle deadline.
+    await page.mouse.move(195, 805)
+    await page.waitForTimeout(450)
+    evidence.snowScrollPacing = await snowCanvas.evaluate(canvas => {
+      const wheels = window.__prismSnowWheelTimes
+      const frames = window.__prismSnowPaintTimes.get(canvas)
+      const first = wheels[0], last = wheels.at(-1)
+      const gaps = times => times.slice(1).map((time, index) => time - times[index])
+      return { trustedWheels: wheels.length,
+        busyGaps: gaps(frames.filter(time => time >= first && time <= last + 150)),
+        recoveredGaps: gaps(frames.filter(time => time >= last + 215)) }
+    })
+    assert.ok(evidence.snowScrollPacing.trustedWheels >= 6)
+    assert.ok(evidence.snowScrollPacing.busyGaps.length >= 2)
+    assert.ok(evidence.snowScrollPacing.busyGaps.every(gap => gap >= 96))
+    assert.ok(evidence.snowScrollPacing.recoveredGaps.some(gap => gap < 86))
+    checks.push('trusted native wheel input limits snow paint during activity and the same canvas recovers after the scroll window')
     await snowCanvas.dispose()
     evidence.seasonalIdle = { idlePaints, heldFrame: true, pointerResumed: true, keyboardResumed: true, sameCanvas: true }
     checks.push('seasonal snow holds its painted frame after idle and resumes on the same canvas after native pointer and keyboard activity')

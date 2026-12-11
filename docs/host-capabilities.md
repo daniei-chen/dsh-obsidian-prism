@@ -89,6 +89,15 @@ design. A plugin-owned process still needs a reproducible build, authenticated
 transport, scene controls and lifecycle acceptance. The probe did not launch or
 change any live wallpaper. [Environment evidence](upstream-evidence/wallpaper-live-scene-environment.json)
 
+On December 11 the pinned bridge built with an isolated, checksum-verified .NET
+SDK. An owned synthetic WinForms window supplied actual pixels through WGC,
+including pause and resume. NVIDIA Media Foundation encoded a 320×240 H.264
+frame. Chromium's upstream Worker decoded it over an authenticated loopback
+connection and painted the expected color. The stream token was rejected on
+the control endpoint. The installed Harness gallery also starts a real Wallpaper Engine scene through the optional Windows companion. The Worker feeds composer Mica. Reduced-motion changes control the capture rate, and disable releases the bridge. A cold restart revalidates the saved scene and obtains a fresh stream credential.
+[Installed scene evidence](upstream-evidence/native-wallpaper-live-scene.json)
+[Component evidence](upstream-evidence/wallpaper-live-scene-components.json)
+
 Native semantic drafts, UI/terminal preferences, input, models, permissions and
 package management remain authoritative. Provider quotas, process attribution
 and absent context capacity are not invented. See [Chat policies](chat-policies.md)
@@ -131,3 +140,8 @@ beta.10 的实时场景舞台及 WebCodecs Worker 需要带端口、鉴权令牌
 上游编码工厂也有 Media Foundation 分支，因此旧 FFmpeg 就绪标志不能代表所有实现方向。
 插件自己管理的伴生进程仍需可复现构建、鉴权传输、场景控制与生命周期验收。
 本次检查没有启动或改变任何实时壁纸。[环境证据](upstream-evidence/wallpaper-live-scene-environment.json)
+
+12 月 11 日使用独立目录中校验过的 .NET SDK 构建了固定上游采集桥。合成
+WinForms 窗口经 WGC 实际采集，通过暂停和恢复检查。NVIDIA Media Foundation
+编码出 320×240 H.264 帧，上游 Chromium Worker 通过鉴权回环连接解码并绘制了
+预期颜色。控制端拒绝了流凭证。Harness 安装态也通过了真实 Wallpaper Engine 场景选择、Worker 绘制、输入栏 Mica、减少动态效果、关闭清理和冷启动恢复。[安装态证据](upstream-evidence/native-wallpaper-live-scene.json) · [组件验收证据](upstream-evidence/wallpaper-live-scene-components.json)
