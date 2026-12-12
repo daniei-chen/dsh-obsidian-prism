@@ -205,6 +205,12 @@ describe('retained beta.10 optics-vars-applier', () => {
 })
 
 describe('native WallpaperSurfaceController lifetime', () => {
+  it('keeps static optics out of dynamic surface parallax and passes the selected activity to the stage', () => {
+    const visual = configure({ vibe: 'static' })
+    expect(visual).toMatchObject({ parallaxActive: false, parallaxScale: 1, stageVisual: { vibe: 'static' } })
+    expect(root.style.getPropertyValue('--ag-prism-wp-scale')).toBe('1')
+    expect(configure({ vibe: 'reactive' })).toMatchObject({ parallaxActive: true, stageVisual: { vibe: 'reactive' } })
+  })
   it('binds all five Harness zones without replacing native nodes, drafts or event handlers', () => {
     const nodes = [...document.querySelectorAll('button, textarea')]
     const click = vi.fn(); nodes[0].addEventListener('click', click)

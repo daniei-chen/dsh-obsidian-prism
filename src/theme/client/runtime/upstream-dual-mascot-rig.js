@@ -1292,7 +1292,7 @@ const upstreamDualMascotRig = (() => {
       if (val === '0') return false;
       return Boolean(isFn(root.hasAttribute) && root.hasAttribute(WB));
     };
-    const isWindowBlurred = () => Boolean(isDocHidden() || (options.pauseOnBlur !== false && (isAttrB() || wb)));
+    const isWindowBlurred = () => Boolean(isDocHidden() || doc?.documentElement?.getAttribute?.('data-prism-motion-occluded') === '1' || (options.pauseOnBlur !== false && (isAttrB() || wb)));
     const isHostSleeping = () => {
       if (hostSleep) return true;
       const root = doc?.documentElement;
@@ -3748,7 +3748,8 @@ const upstreamDualMascotRig = (() => {
     if (win && isFn(win.addEventListener)) {
       win.addEventListener('blur', onWBlur);
       win.addEventListener('focus', onWFocus);
-      cleanups.push(() => { win.removeEventListener?.('blur', onWBlur); win.removeEventListener?.('focus', onWFocus); });
+      win.addEventListener('dsh:prism:motion-visibility', syncPwr);
+      cleanups.push(() => { win.removeEventListener?.('blur', onWBlur); win.removeEventListener?.('focus', onWFocus); win.removeEventListener?.('dsh:prism:motion-visibility', syncPwr); });
     }
     const HAB_THEME_ATTRS = ['data-ag-cs-theme', 'data-ag-cs-accent', 'data-ag-cs-palette', 'data-ag-cs-light-preset'];
     const rootAttrs = [WB, PM, PP_OPEN, PERF_M, RESIZE_ATTR, IGN_RM, MOT_A, ...HAB_THEME_ATTRS];

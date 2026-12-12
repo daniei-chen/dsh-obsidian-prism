@@ -674,10 +674,18 @@ describe('Prism Beta write ordering', () => {
     } finally { window.removeEventListener('dsh:prism:wallpaper-config', changed) }
   })
 
+  it('shows the coverage policy without an obsolete blur toggle or mutation', async () => {
+    const fixture = mountSettings()
+    await hydrateBeta()
+    const policy = document.querySelector('[data-prism-motion-policy="coverage-80"]')
+    expect(policy?.textContent).toContain('80%')
+    expect(document.querySelector('[data-prism-wallpaper-pause-opt]')).toBeNull()
+    expect(fixture.mutations()).toHaveLength(0)
+  })
+
   const wallpaperControls = [
     { name: 'enable', selector: '[data-prism-wallpaper-opt="true"]', patch: { enabled: true } },
     { name: 'disable', selector: '[data-prism-wallpaper-opt="false"]', patch: { enabled: false } },
-    { name: 'pause on blur', selector: '[data-prism-wallpaper-pause-opt="false"]', patch: { pauseOnBlur: false } },
     { name: 'opacity', range: 'wallpaperOpacityTitle', value: '0.4', patch: { opacity: 0.4 } },
     { name: 'blur', range: 'wallpaperBlurTitle', value: '8', patch: { blurPx: 8 } },
     { name: 'dim', range: 'wallpaperDimTitle', value: '0.6', patch: { dimOverlay: 0.6 } },

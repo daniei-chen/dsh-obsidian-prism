@@ -184,7 +184,7 @@ export class HomeRippleController {
           } },
           { target: this.doc.documentElement, options: {
             attributes: true,
-            attributeFilter: ['data-ag-cs-win-blur', 'data-ag-cs-wallpaper', 'data-has-browser-hole', 'data-has-drawer-browser-hole', 'data-ag-cs-motion', 'data-ag-cs-ambient'],
+            attributeFilter: ['data-prism-motion-occluded', 'data-ag-cs-wallpaper', 'data-has-browser-hole', 'data-has-drawer-browser-hole', 'data-ag-cs-motion', 'data-ag-cs-ambient'],
           } },
         ], (records) => {
           /* v8 ignore next -- detached on destroy */
@@ -206,7 +206,7 @@ export class HomeRippleController {
         } },
         { target: this.doc.documentElement, options: {
           attributes: true,
-          attributeFilter: ['data-ag-cs-win-blur', 'data-ag-cs-wallpaper', 'data-has-browser-hole', 'data-has-drawer-browser-hole'],
+          attributeFilter: ['data-prism-motion-occluded', 'data-ag-cs-wallpaper', 'data-has-browser-hole', 'data-has-drawer-browser-hole'],
         } },
       ], (records) => {
         /* v8 ignore next -- detached on destroy */
@@ -421,7 +421,7 @@ export class HomeRippleController {
 
   private hiddenOrBlurred(): boolean {
     return this.doc?.hidden === true
-      || this.doc?.documentElement.getAttribute('data-ag-cs-win-blur') === '1'
+      || this.doc?.documentElement.getAttribute('data-prism-motion-occluded') === '1'
   }
 
   private motionSuspended(): boolean {

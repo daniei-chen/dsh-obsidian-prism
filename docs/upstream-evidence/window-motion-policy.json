@@ -1,0 +1,113 @@
+{
+  "date": "2026-12-12",
+  "kind": "native-window-geometry-and-installed-renderer",
+  "version": "0.0.16",
+  "completeParity": false,
+  "threshold": 0.8,
+  "policy": "Continue without focus, pointer presence or idle input. Suspend at measured opaque-window union coverage >=80% or hidden/minimized; resume below threshold. Do not emit renderer events for unchanged pause state.",
+  "nativeFiles": [
+    "src/theme/shared/window-visibility.ts",
+    "src/theme/host/window-visibility-probe.ts",
+    "src/theme/host/window-visibility.ts",
+    "src/theme/client/runtime/window-visibility.ts"
+  ],
+  "win32": {
+    "checks": [
+      "real Win32 windows at 79% and 80%, duplicate cover counted once",
+      "moving owned covers away restores zero coverage",
+      "non-activating off-screen windows leave foreground unchanged"
+    ],
+    "errors": [],
+    "samples": {
+      "at79": {
+        "available": true,
+        "minimized": false,
+        "target": {
+          "x": -20000,
+          "y": -20000,
+          "width": 1000,
+          "height": 800
+        },
+        "covers": [
+          {
+            "x": -20000,
+            "y": -20000,
+            "width": 790,
+            "height": 800
+          },
+          {
+            "x": -20000,
+            "y": -20000,
+            "width": 790,
+            "height": 800
+          }
+        ]
+      },
+      "at80": {
+        "available": true,
+        "minimized": false,
+        "target": {
+          "x": -20000,
+          "y": -20000,
+          "width": 1000,
+          "height": 800
+        },
+        "covers": [
+          {
+            "x": -20000,
+            "y": -20000,
+            "width": 800,
+            "height": 800
+          },
+          {
+            "x": -20000,
+            "y": -20000,
+            "width": 790,
+            "height": 800
+          }
+        ]
+      },
+      "resumed": {
+        "available": true,
+        "minimized": false,
+        "target": {
+          "x": -20000,
+          "y": -20000,
+          "width": 1000,
+          "height": 800
+        },
+        "covers": []
+      },
+      "foregroundUnchanged": true
+    },
+    "limits": [
+      "Tests owned off-screen HWND geometry, not the daily Harness window or compositor scheduling."
+    ]
+  },
+  "installed": {
+    "evidence": "docs/upstream-evidence/native-v0.0.16.json",
+    "snow": {
+      "idlePaints": 520,
+      "continuedAfterIdle": true,
+      "continuedAfterBlur": true,
+      "coverageFixture": {
+        "continuedAt79": true,
+        "pausedAt80": true,
+        "resumedAt20": true
+      },
+      "sameCanvas": true,
+      "limits": "Installed controllers with a deterministic overlap response; real Win32 geometry is checked separately."
+    },
+    "css": [
+      "late class changes are observed automatically; offscreen CSS pauses and resumes in actual Chromium",
+      "blur continues ambient CSS; measured occlusion pauses ambient CSS while preserving running/input indicators, then resumes",
+      "the real native editor accepts and clears a draft with performance observation enabled",
+      "disable removes performance styles/flags and its visibility listener without a page restart",
+      "the installed native Home Studio explains unavailable quotas without a dummy refresh button"
+    ]
+  },
+  "limits": [
+    "OS geometry is tested on owned nonactivating offscreen windows; installed renderer coverage samples are controlled. Transparent/shaped windows, ambiguous multi-window ownership and Chromium compositor scheduling remain bounded.",
+    "Hidden/minimized, reduced motion, explicit motion-off and chosen performance modes still apply. Pointer exit, blur and idle do not establish occlusion."
+  ]
+}

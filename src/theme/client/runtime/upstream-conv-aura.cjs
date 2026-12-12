@@ -218,7 +218,7 @@
     const cvSel = selectorOf(conversationViewSelector);
     let convAura = null, preferredView = null, overrideAmbient = null, overrideSpectrum = null;
     let externalAwaiting = null, externalErrorPending = false, wb = false;
-    const WB = 'data-ag-cs-win-blur', PM_A = 'data-ag-cs-perf-mode';
+    const WB = 'data-prism-motion-occluded', PM_A = 'data-ag-cs-perf-mode';
     const PP_OPEN = 'data-ag-pp-open';
     const getHtml = () => getD()?.documentElement || null;
     const ga = (k) => getHtml()?.getAttribute?.(k);
@@ -228,7 +228,7 @@
     const isAB = () => ga(WB) === '1';
     const isPpOpen = () => ga(PP_OPEN) === '1' && isPerf();
     const isH = () => !!(getD()?.hidden);
-    const isP = () => !!(isH() || isAB() || wb || isPpOpen());
+    const isP = () => !!(isH() || isAB() || isPpOpen());
 
     function normAmbientVal(v) {
       const n = v == null || v === '' ? 1 : Number(v);
@@ -792,7 +792,7 @@
           enterAuraSleep('hidden');
         }
       };
-      const onBlur = () => { wb = true; enterAuraSleep('hidden'); };
+      const onBlur = () => { wb = false; onVis(); };
       const onFocus = () => { wb = false; onVis(); };
       const onPaneAct = (ev) => {
         if (isDestroyed()) return;

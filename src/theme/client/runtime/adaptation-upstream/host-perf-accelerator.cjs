@@ -17,7 +17,7 @@
   const ATTR_STREAM_ACTIVE = 'data-ag-cs-stream-active';
   // Performance-mode blur guard follows upstream beta.9; native optical owners
   // retain their own pause/resume lifecycle instead of calling Antigravity globals.
-  const ATTR_BLUR = 'data-ag-hp-blur', ATTR_WIN_BLUR = 'data-ag-cs-win-blur', ATTR_PERF_MODE = 'data-ag-cs-perf-mode';
+  const ATTR_BLUR = 'data-ag-hp-blur', ATTR_WIN_BLUR = 'data-prism-motion-occluded', ATTR_PERF_MODE = 'data-ag-cs-perf-mode';
   const NATIVE = {'conversation-view':'[data-conversation-content]', 'autoscroll-viewport':'[data-chat-flow]', 'conversation-row-sidebar':'[data-row-key^="session:"]'};
   const dt = (id) => NATIVE[id] || `[data-testid="${id}"]`;
 
@@ -194,18 +194,19 @@
     function syncBlurState() {
       const rootEl = doc?.documentElement;
       if (!rootEl || state.status !== 'active') return;
-      state.winBlurred = Boolean(doc.hidden || ga(rootEl, ATTR_WIN_BLUR) === '1' || isWinBlurred);
+      state.winBlurred = Boolean(doc.hidden || ga(rootEl, ATTR_WIN_BLUR) === '1');
       const paused = state.winBlurred && (state.performanceMode === 'performance' || ga(rootEl, ATTR_PERF_MODE) === 'performance');
       if (paused) { if (ga(rootEl, ATTR_BLUR) !== '1') sa(rootEl, ATTR_BLUR, '1'); }
       else if (ga(rootEl, ATTR_BLUR) !== null) ra(rootEl, ATTR_BLUR);
     }
-    const onWinBlur = () => { isWinBlurred = true; syncBlurState(); };
+    const onWinBlur = () => { isWinBlurred = false; syncBlurState(); };
     const onWinFocus = () => { isWinBlurred = false; syncBlurState(); };
     const onDocVis = () => { syncBlurState(); };
     function toggleBlurListeners(on) {
       const method = on ? 'addEventListener' : 'removeEventListener';
       win?.[method]?.('blur', onWinBlur); win?.[method]?.('focus', onWinFocus);
       doc?.[method]?.('visibilitychange', onDocVis);
+      win?.[method]?.('dsh:prism:motion-visibility', onDocVis);
     }
 
     function ensureStyleTag() {

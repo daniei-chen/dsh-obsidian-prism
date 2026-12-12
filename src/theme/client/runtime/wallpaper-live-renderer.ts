@@ -9,6 +9,8 @@ export function mountLiveWallpaper(options: {
   stage: HTMLElement
   descriptor: WallpaperLiveScene
   cover: string
+  isStreaming?: () => boolean
+  isBusy?: () => boolean
   onFailure(): void
   onDnaFrame(): boolean
   onMicaPixels(pixels: Uint8ClampedArray, width: number, height: number, first: boolean): void
@@ -41,6 +43,7 @@ export function mountLiveWallpaper(options: {
   }
   const scene = createLiveSceneController({
     window: win, document: doc, stageEl: stage, liveScene: descriptor, viewerId, previewUrl: options.cover,
+    isStreaming: options.isStreaming, isBusy: options.isBusy,
     onFirstFrame(_canvas, _sequence, pixels) {
       stopDeadline()
       hasFrame = true
@@ -69,6 +72,7 @@ export function mountLiveWallpaper(options: {
   })
   if (!scene) return null
   const sync = () => {
+    scene.syncThrottle()
     send(paused ? 0 : targetFps)
     if (paused) stopDeadline()
     else if (!stage.dataset.prismLiveFrame && revealDeadline === undefined) {
@@ -88,6 +92,7 @@ export function mountLiveWallpaper(options: {
     get hasFrame() { return hasFrame },
     isPaused: () => scene.isPaused(),
     isWorkerMode: () => scene.isWorkerMode(),
+    syncThrottle: () => scene.syncThrottle(),
     switchScene(cover: string, sequence: number, workshopId: string) {
       sample = null
       hasFrame = retryDna = false

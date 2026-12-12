@@ -68,6 +68,36 @@ try {
     return { executed, consumed }
   })
   assert.deepEqual(scheduled, { executed: ['current'], consumed: [1] })
+  const queueContract = await page.evaluate(() => {
+    const delivered = []
+    const sub = window.owner.subscribe([{ target: document.body, options: { childList: true } },
+      { target: document.documentElement, options: { attributes: true, attributeFilter: ['data-native-queue-test'] } }],
+      records => delivered.push(records.map(record => record.type)))
+    document.body.append(document.createElement('i'))
+    const drained = window.owner.drainMutations()
+    window.owner.replayRecords(drained)
+    document.body.append(document.createElement('b'))
+    document.documentElement.setAttribute('data-native-queue-test', '1')
+    window.owner.discardMutations()
+    sub.unsubscribe()
+    document.documentElement.removeAttribute('data-native-queue-test')
+    return { drained: drained.length, delivered }
+  })
+  assert.deepEqual(queueContract, { drained: 1, delivered: [['childList'], ['childList'], ['attributes']] })
+  await page.evaluate(() => {
+    window.detachedProbe = document.createElement('div')
+    window.detachedProbe.style.cssText = 'width:100px;height:100px'
+    document.body.append(window.detachedProbe)
+    window.owner.observeSize(window.detachedProbe, () => {})
+    window.owner.observeVisibility(window.detachedProbe, () => {})
+  })
+  await page.waitForFunction(() => window.owner.getSize(window.detachedProbe)?.contentRect.width === 100)
+  const pruning = await page.evaluate(() => {
+    const target = window.detachedProbe
+    target.remove()
+    return { removed: window.owner.pruneDetached(), sizeReleased: !window.owner.getSize(target) }
+  })
+  assert.deepEqual(pruning, { removed: 2, sizeReleased: true })
   const events = await page.evaluate(() => {
     window.owner.dispose()
     return [...window.domEvents]
@@ -127,6 +157,6 @@ try {
   assert.equal(await page.locator('[data-testid="prism-thought-translated"]').count(), 0)
   assert.equal(await page.locator('[data-row-key] > span').last().textContent(), 'Distant title')
   assert.deepEqual(errors, [])
-  console.log(JSON.stringify({ events, scheduled, translationViewport: { calls: afterCacheHydration, hydratedOutsideViewport: true,
+  console.log(JSON.stringify({ events, scheduled, queueContract, pruning, translationViewport: { calls: afterCacheHydration, hydratedOutsideViewport: true,
     restoredOnDisable: true }, errors }, null, 2))
 } finally { await browser.close() }

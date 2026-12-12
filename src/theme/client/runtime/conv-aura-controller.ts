@@ -268,7 +268,7 @@ export class ConvAuraController {
           } },
           { target: this.doc.documentElement, options: {
             attributes: true,
-            attributeFilter: ['data-ag-cs-win-blur', 'data-ag-cs-wallpaper', 'data-prism-wallpaper-bottom-aura', 'data-has-browser-hole', 'data-ag-cs-motion', 'data-ag-cs-ambient', 'data-ag-cs-perf-mode'],
+            attributeFilter: ['data-prism-motion-occluded', 'data-ag-cs-wallpaper', 'data-prism-wallpaper-bottom-aura', 'data-has-browser-hole', 'data-ag-cs-motion', 'data-ag-cs-ambient', 'data-ag-cs-perf-mode'],
           } },
         ], (records) => {
           /* v8 ignore next -- detached on destroy */
@@ -300,7 +300,7 @@ export class ConvAuraController {
         } },
         { target: this.doc.documentElement, options: {
           attributes: true,
-          attributeFilter: ['data-ag-cs-win-blur', 'data-ag-cs-wallpaper', 'data-prism-wallpaper-bottom-aura', 'data-has-browser-hole'],
+          attributeFilter: ['data-prism-motion-occluded', 'data-ag-cs-wallpaper', 'data-prism-wallpaper-bottom-aura', 'data-has-browser-hole'],
         } },
       ], (records) => {
         /* v8 ignore next -- detached on destroy */
@@ -509,7 +509,7 @@ export class ConvAuraController {
         if (next.accentTone !== 'follow') return next.accentTone
         return next.palette === 'warm' ? 'warm' : 'default'
       },
-      isWindowFocused: () => this.doc?.hasFocus() ?? true,
+      isWindowFocused: () => !this.isSuspended(),
       conversationViewSelector: '[data-conversation-content][data-content-phase="active"]',
       getActiveSessionId: this.getActiveSessionId,
       getSeatParent: (view: HTMLElement) => view.closest('[data-prism-conversation-surface]') ?? view.parentElement,
@@ -566,7 +566,7 @@ export class ConvAuraController {
 
   private isSuspended(): boolean {
     return this.doc?.hidden === true
-      || this.doc?.documentElement.getAttribute('data-ag-cs-win-blur') === '1'
+      || this.doc?.documentElement.getAttribute('data-prism-motion-occluded') === '1'
   }
 
   private readSignals(): { running: boolean; awaiting: boolean; error: boolean } {

@@ -104,7 +104,16 @@ export type PrismFrameJob = (key: string | symbol, run: () => void) => () => voi
 export interface PrismDomObservation {
   subscribe: PrismDomSubscribe
   observeSize?: PrismObserveSize
+  getSize: (target: Element) => ResizeObserverEntry | undefined
   observeVisibility?: PrismObserveVisibility
+  /** Release detached targets, including cached and queued callback ownership. */
+  pruneDetached: (lazy?: boolean) => number
+  /** Deliver captured records to their current explicit subscriptions before a route edit. */
+  drainMutations: () => readonly MutationRecord[]
+  /** Drop content records while preserving document-root attribute subscribers. */
+  discardMutations: () => readonly MutationRecord[]
+  /** Replay caller-owned records through normal matching, filtering and pacing. */
+  replayRecords: (records: readonly MutationRecord[]) => void
   isSkipped: (target: Element) => boolean
   isBusy: () => boolean
   /** Extend the shared beta.10 activity lease without writing a host-owned marker. */
@@ -276,6 +285,7 @@ export function createPrismDomObserver(
   }
   const observeSize: PrismObserveSize | undefined = Resize && ((target, receive) => {
     if (disposed || target.ownerDocument !== doc) return () => {}
+    pruneDetached(true)
     if (!resize) {
       const current = new Resize(entries => {
         if (resize !== current) return
@@ -427,6 +437,7 @@ export function createPrismDomObserver(
     const root = options?.root === 'nearest-scroll' ? findScrollRoot(target) : options?.root ?? null
     const margin = options?.rootMargin ?? '0px'
     if (disposed || target.ownerDocument !== doc || root && root !== doc && root.ownerDocument !== doc) return () => {}
+    pruneDetached(true)
     const pools = visibilityPools.get(root) ?? new Map<string, VisibilityPool>()
     let pool = pools.get(margin)
     if (!pool) {
@@ -481,6 +492,39 @@ export function createPrismDomObserver(
       }
     }
   })
+  let lastPruneAt = -Infinity
+  function pruneDetached(lazy = false): number {
+    if (disposed) return 0
+    const time = now()
+    if (lazy && sizeTargets.size + visibilityTargets.size < 32 && time - lastPruneAt < 1000) return 0
+    lastPruneAt = time
+    let removed = 0
+    for (const [element, observed] of sizeTargets) {
+      if (element.isConnected) continue
+      observed.listeners.clear()
+      sizeTargets.delete(element)
+      resize?.unobserve(element)
+      removed++
+    }
+    if (!sizeTargets.size) { resize?.disconnect(); resize = undefined }
+    for (const [root, pools] of visibilityPools) {
+      for (const [margin, pool] of pools) {
+        for (const [element, observed] of pool.targets) {
+          if (element.isConnected && (!root || root === doc || root.isConnected)) continue
+          observed.listeners.clear()
+          pool.targets.delete(element)
+          const observations = visibilityTargets.get(element)
+          observations?.delete(observed)
+          if (!observations?.size) { visibilityTargets.delete(element); removed++ }
+          pool.observer.unobserve(element)
+        }
+        if (!pool.targets.size) { pool.observer.disconnect(); pools.delete(margin) }
+      }
+      if (!pools.size) visibilityPools.delete(root)
+    }
+    if (!visibilityTargets.size) stopVisibilityEvents()
+    return removed
+  }
   const capture = (records: MutationRecord[]): void => {
     if (records.length === 0) return
     const ancestors = ancestry(records)
@@ -557,6 +601,29 @@ export function createPrismDomObserver(
   return {
     ...(observeSize ? { observeSize } : {}),
     ...(observeVisibility ? { observeVisibility } : {}),
+    getSize: target => disposed ? undefined : sizeTargets.get(target)?.last,
+    pruneDetached,
+    drainMutations() {
+      if (disposed) return []
+      const records = observer?.takeRecords() ?? []
+      capture(records)
+      dispatch()
+      return records
+    },
+    discardMutations() {
+      if (disposed) return []
+      const records = observer?.takeRecords() ?? []
+      // The upstream separate root-attribute slot survives content discards.
+      capture(records.filter(record => record.type === 'attributes'
+        && (record.target === doc.documentElement || record.target === doc.body)))
+      dispatch()
+      return records
+    },
+    replayRecords(records) {
+      if (disposed) return
+      capture([...records].filter(record => record.target === doc || record.target.ownerDocument === doc))
+      dispatch()
+    },
     isSkipped,
     isBusy,
     bumpBusy,

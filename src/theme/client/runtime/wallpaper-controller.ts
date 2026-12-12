@@ -25,6 +25,7 @@ import '../styles/wallpaper-native-compat.css'
 import { isAssistantTranscriptChurn, mutationElement } from './mutation-scope.ts'
 import { readWallpaperLiveScene, type WallpaperLiveScene } from '../../shared/wallpaper-live-scene.ts'
 import { mountLiveWallpaper } from './wallpaper-live-renderer.ts'
+import { isPrismMotionSuspended, MOTION_VISIBILITY_EVENT } from './window-visibility.ts'
 
 /** Object-fit sizing strategy for background wallpapers. */
 export type WallpaperFit = 'cover' | 'contain'
@@ -91,7 +92,6 @@ export class WallpaperController {
   private dimOpacity = 0.28
   private convOverlay: number | null = null
   private fit: WallpaperFit = 'cover'
-  private pauseOnBlur = true
   private readonly doc: Document
   private readonly win: Window
   private optics: WallpaperOptics = { ...WALLPAPER_OPTICS_DEFAULTS }
@@ -103,6 +103,8 @@ export class WallpaperController {
   private readonly reducedMotion: MediaQueryList | undefined
   private readonly optical: WallpaperOpticsController
   private readonly comparison: WallpaperComparison
+  private readonly isStreaming: (() => boolean) | undefined
+  private readonly isBusy: (() => boolean) | undefined
   private comparisonActive = false
   private peekHotkey = parseHotkeySpec(WALLPAPER_OPTICS_DEFAULTS.peekHotkey)
   private keyboardPeek = false
@@ -187,7 +189,7 @@ export class WallpaperController {
     this.releasePeek()
     /* v8 ignore next -- listener bound only while enabled */
     if (!this.enabled) return
-    if (this.doc.hidden || this.pauseOnBlur && !this.doc.hasFocus()) {
+    if (isPrismMotionSuspended(this.doc)) {
       this.pauseVideo()
     }
   }
@@ -196,9 +198,8 @@ export class WallpaperController {
     /* v8 ignore next -- listener bound only while enabled */
     if (!this.enabled) return
     if (!this.canPeek()) this.releasePeek()
-    if (this.doc.hidden || this.doc.documentElement.hasAttribute('data-prism-theme-transition')
-      || this.doc.documentElement.getAttribute('data-ag-prism-wallpaper-hole') === 'true'
-      || this.pauseOnBlur && !this.doc.hasFocus()) {
+    if (isPrismMotionSuspended(this.doc) || this.doc.documentElement.hasAttribute('data-prism-theme-transition')
+      || this.doc.documentElement.getAttribute('data-ag-prism-wallpaper-hole') === 'true') {
       this.pauseVideo()
     } else {
       this.resumeVideo()
@@ -208,6 +209,8 @@ export class WallpaperController {
   constructor(config: WallpaperControllerConfig) {
     this.doc = config.doc ?? document
     this.win = config.win ?? window
+    this.isStreaming = config.isStreaming
+    this.isBusy = config.isPerfBusy
     this.reducedMotion = this.win.matchMedia?.('(prefers-reduced-motion: reduce)')
     this.optical = new WallpaperOpticsController(this.doc, this.win,
       { isStreaming: config.isStreaming, readAgentSignals: config.readAgentSignals,
@@ -264,9 +267,8 @@ export class WallpaperController {
     if (config.fit === 'cover' || config.fit === 'contain') {
       this.fit = config.fit
     }
-    if (typeof config.pauseOnBlur === 'boolean') {
-      this.pauseOnBlur = config.pauseOnBlur
-    }
+    // Retain pauseOnBlur for imported configuration compatibility; native motion
+    // follows measured overlap rather than focus, including previously saved true.
     if (typeof config.enabled === 'boolean') {
       this.enabled = config.enabled
     }
@@ -288,8 +290,7 @@ export class WallpaperController {
     if (`${this.optics.source}:${this.optics.builtinId}:${this.mediaKind}:${this.mediaPath}` === source
       && sceneId === this.liveScene?.id && (this.imageEl || this.videoEl || this.liveRenderer || this.mediaRequest || this.optical.activeBuiltin)) {
       this.syncPresentation()
-      if (!this.pauseOnBlur || (this.doc.visibilityState !== 'hidden' && this.doc.hasFocus())) this.resumeVideo()
-      else this.onBlurOrHidden()
+      this.resumeVideo()
       this.maybeRestoreLiveScene()
     } else void this.renderWallpaper()
   }
@@ -393,6 +394,7 @@ export class WallpaperController {
     if (!this.enabled || this.attached) return
     this.win.addEventListener('blur', this.onBlurOrHidden)
     this.win.addEventListener('focus', this.onFocusOrVisible)
+    this.win.addEventListener(MOTION_VISIBILITY_EVENT, this.onFocusOrVisible)
     this.doc.addEventListener('visibilitychange', this.onFocusOrVisible)
     this.reducedMotion?.addEventListener?.('change', this.onFocusOrVisible)
     this.doc.addEventListener('keydown', this.onKeyDown)
@@ -417,7 +419,7 @@ export class WallpaperController {
     this.attached = true
   }
 
-  syncAgentSignals(): void { this.optical.syncAgentSignals() }
+  syncAgentSignals(): void { this.optical.syncAgentSignals(); this.liveRenderer?.syncThrottle() }
 
   /** Release active video decoders, remove backdrop DOM, and detach listeners. */
   destroy(): void {
@@ -447,6 +449,7 @@ export class WallpaperController {
     if (!this.attached) return
     this.win.removeEventListener('blur', this.onBlurOrHidden)
     this.win.removeEventListener('focus', this.onFocusOrVisible)
+    this.win.removeEventListener(MOTION_VISIBILITY_EVENT, this.onFocusOrVisible)
     this.doc.removeEventListener('visibilitychange', this.onFocusOrVisible)
     this.reducedMotion?.removeEventListener?.('change', this.onFocusOrVisible)
     this.doc.removeEventListener('keydown', this.onKeyDown)
@@ -488,7 +491,7 @@ export class WallpaperController {
       this.releaseMediaElements()
       this.optical.mountBuiltin(root)
       this.syncPresentation()
-      if (this.pauseOnBlur && (this.doc.visibilityState === 'hidden' || !this.doc.hasFocus())) this.pauseVideo()
+      if (isPrismMotionSuspended(this.doc)) this.pauseVideo()
       else this.resumeVideo()
       return
     }
@@ -627,6 +630,7 @@ export class WallpaperController {
     root.replaceChildren(stage, scrim)
     this.liveRenderer = mountLiveWallpaper({
       doc: this.doc, win: this.win, stage: layer, descriptor, cover,
+      isStreaming: this.isStreaming, isBusy: this.isBusy,
       onDnaFrame: () => {
         if (this.renderToken !== token) return true
         this.syncPresentation()
@@ -806,9 +810,8 @@ export class WallpaperController {
   }
 
   private resumeVideo(): void {
-    if (this.doc.hidden || this.doc.documentElement.hasAttribute('data-prism-theme-transition')
-      || this.doc.documentElement.getAttribute('data-ag-prism-wallpaper-hole') === 'true'
-      || this.pauseOnBlur && !this.doc.hasFocus()) { this.pauseVideo(); return }
+    if (isPrismMotionSuspended(this.doc) || this.doc.documentElement.hasAttribute('data-prism-theme-transition')
+      || this.doc.documentElement.getAttribute('data-ag-prism-wallpaper-hole') === 'true') { this.pauseVideo(); return }
     this.optical.pause(false)
     const html = this.doc.documentElement
     const motion = html.getAttribute('data-ag-cs-motion') || html.getAttribute('data-ag-cs-motion-level')

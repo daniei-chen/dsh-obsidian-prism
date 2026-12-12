@@ -27,13 +27,13 @@
       "startLine": 40,
       "endLine": 72,
       "sha256": "419ec658b80146b7f401b198a5f089cd839674cb84060fd71f90fee1bf8d49b4",
-      "status": "partial",
+      "status": "adapted-with-differences",
       "nativeFiles": [
         "src/theme/client/runtime/dom-observation.ts",
         "src/theme/client/theme-tokens.ts",
         "src/theme/client/runtime/performance-caps.ts"
       ],
-      "mapping": "Composer rim DPR applies the beta.10 memory and core limits to the caller’s ceiling. Software renderer detection needs an explicit renderer string in the upstream helper. Saved Prism settings and the battery guard own the native mode. Resize observers deliver the native ResizeObserverEntry to consumers. The native readPrismResizeBox now follows rdBox border/content/rectangle precedence, accepts legacy singleton box objects and rejects non-finite geometry; seasonal snow consumes it without forcing DOM measurement."
+      "mapping": "The shared size cache implements getSize and rdBox border/content/rectangle precedence, including legacy singleton entries. Detached consumers and queued callbacks are pruned on structural engine updates. Native settings and battery policy provide the mode, replacing foreign localStorage and startup renderer detection; DPR uses the pinned memory/core tuples and a caller ceiling."
     },
     {
       "id": "document-runtime-ownership",
@@ -67,14 +67,14 @@
       "startLine": 117,
       "endLine": 283,
       "sha256": "1c3887996cb796ee697bcd461c7e3b4cc70417466669442421a46853621c222b",
-      "status": "partial",
+      "status": "adapted-with-differences",
       "nativeFiles": [
         "src/theme/client/runtime/dom-observation.ts",
         "src/theme/client/runtime/mutation-scope.ts",
         "src/theme/client/runtime/native-performance-dom.ts",
         "src/theme/client/deferred/adaptation-performance.ts"
       ],
-      "mapping": "The observer unions native interests, preserves captured records and isolates subscribers. Host animation discovery and media reclaim opt into the 60ms and 80ms idle intervals with the active tier’s 200/180/160ms budget while scrolling or streaming. Shared editor classification skips ordinary child-list churn while preserving embedded controls. Thought scans and route-sensitive controllers keep immediate delivery. Remaining differences include foreign character-data selectors, root-slot replay and host-specific subscriptions."
+      "mapping": "Explicit native interests union childList, attributes and characterData with removed-subtree ancestry and subscriber isolation. drainMutations delivers captured records, discardMutations drops content but retains document-root attributes, and replayRecords reuses normal filters and pacing. Native routes retain the composer rather than replacing foreign root slots. Browser acceptance exercises real MutationObserver takeRecords and replay/discard; interested consumers opt into immediate or 60/80ms idle and 200/180/160ms busy pacing."
     },
     {
       "id": "read-write-frame-batch",
@@ -112,7 +112,7 @@
       "nativeFiles": [
         "src/theme/client/runtime/dom-observation.ts"
       ],
-      "mapping": "Pooled native resize delivers and caches exact entries. Owners release each detached target through its disposer. The upstream opportunistic sweep for foreign subscriptions is separate from explicit native ownership."
+      "mapping": "One ResizeObserver caches delivered entries; one IntersectionObserver pool per root/margin owns visibility. getSize returns only a live cached entry. pruneDetached removes disconnected size and visibility targets and cancels queued callbacks; structural engine updates invoke it. Real Chromium verifies removal and both caches, and beforematch clears stale skip state."
     },
     {
       "id": "visibility-and-beforematch",
@@ -135,14 +135,14 @@
       "startLine": 555,
       "endLine": 592,
       "sha256": "de58a059744004f6425f00e6f14df2f13e28620a14b053b4b2c77df1df722f52",
-      "status": "partial",
+      "status": "adapted-with-differences",
       "nativeFiles": [
         "src/theme/client/theme-tokens.ts",
         "src/theme/client/runtime/performance-caps.ts",
         "src/theme/client/runtime/prism-rim-canvas.ts",
         "src/theme/client/runtime/wallpaper-optics.ts"
       ],
-      "mapping": "Saved native settings and the battery guard own the effective performance mode. Scoped consumers read the three tiers without installing a DOM bus global. The composer rim follows its explicit FPS gap and caller DPR ceiling. Procedural wallpaper receives the tier DPR and retains the pinned shader’s own 1.25 cap. Automatic startup selection against Antigravity localStorage and its renderer probe remains outside these native settings paths."
+      "mapping": "Harness saved settings and battery guard own the effective mode, through theme-tokens and private performance caps. Consumers include rim cadence/DPR, snow sizing, wallpaper grain/atmosphere and observation budgets. Native settings lifecycle restores owned attributes and retires scoped work. Foreign global mode setters/localStorage migration are intentionally replaced by the native owner, not installed alongside it."
     },
     {
       "id": "disposal-and-exports",
@@ -169,21 +169,13 @@
     "tests/native-host-perf.mjs"
   ],
   "reviewDate": "2026-12-12",
-  "remainingReview": [
-    {
-      "segment": "performance-resolution-and-size-reader",
-      "mapped": "readPrismResizeBox now covers rdBox; tier tuples and memory/core DPR are tested.",
-      "difference": "Harness explicit settings and the battery guard supply mode; automatic foreign localStorage startup selection and software renderer probing are not installed."
-    },
-    {
-      "segment": "mutation-subscriptions",
-      "mapped": "Native explicit target unions drain captured records before reconfiguration; host i18n and performance adapters filter native prose/editor churn.",
-      "difference": "Foreign root-slot replay and character-data selectors are not transplanted; remaining native subscriber filters need a complete consumer review."
-    },
-    {
-      "segment": "performance-mode-application",
-      "mapped": "theme-tokens.ts writes the effective mode and restores owned attributes on disable.",
-      "difference": "Foreign global mode setters, localStorage migration and prefix cancellation are replaced by scoped native owners. Full caller audit remains pending."
-    }
+  "remainingReview": [],
+  "supportedScope": "All 632 pinned lines reviewed for the native shared observation contract. Foreign host selectors, root objects and configuration ownership are intentionally adapted.",
+  "acceptance": [
+    "tests/dom-observation.client.spec.ts",
+    "tests/dom-observation.browser.mjs",
+    "tests/mutation-scope.client.spec.ts",
+    "tests/resident-dom-observation.client.spec.ts",
+    "tests/optional-dom-observation.client.spec.ts"
   ]
 }

@@ -283,3 +283,9 @@ Escape 返回滑块且保留原生模型菜单、恢复默认后重载和 390px 
 新增验收：`test:native:runtime` 验证原版增强/还原/冲突、焦点、上下文保护及不发送模型请求的可编辑重开摘要；`test:native:power` 验证模拟电池状态；`test:native:custom-css` 验证实际样式、热更新和冲突。`test:native:desktop-attachments` 在 Windows 独立桌面配置开启防抢焦点功能后运行真实资源管理器拖拽，覆盖八种组合及引用草稿的切换和整次重启恢复。不要与日常应用共用配置。
 
 共享 DOM 适配器为输入结构和会话变化提供可延长的活动期限，兼容新旧尺寸观测数据且不强制测量布局。`node tests/dom-observation.browser.mjs` 验证真实可见性事件、原生调度取消和局部视口冷翻译。通过 `pnpm run test:native:browser:isolated --live-dna` 运行安装态合成解码验收；需要时以 `PRISM_LIVE_DNA_FFMPEG` 指定已有 FFmpeg。夹具在本地生成黑、绿、蓝 H.264 画面，验证真实 WebCodecs Worker 恢复及换景，并接着执行六项侧栏与浏览器检查。它不验证 Wallpaper Engine/WGC 采集。
+
+## v0.0.16 可见性动效验收
+
+动效不再按鼠标位置、失焦或闲置暂停。Windows Host 懒启动一个隐藏、只读的 Win32 几何助手，唯一主窗口的上层不透明窗口按裁剪后并集面积计算覆盖率；达到 80% 时暂停。多窗口归属不明确或平台不可用时不猜测，继续遵守真实 hidden/minimized 和减少动态偏好。特殊透明/异形窗口与 Chromium 合成器调度不能等同于精确像素遮挡率。
+
+执行 `node tests/window-visibility.win32.mjs` 验证自有非激活离屏窗口的 79%/80%/恢复和焦点不变。`test:native:wallpaper` 验证安装态持续飘雪与同画布暂停/恢复；OS 样本在该套件中受控。`test:native:host-perf` 检查失焦继续、覆盖状态暂停 CSS 和活动输入豁免。所有 Host 必须后台、隔离且串行运行；仅队列套件允许 localhost:5192 的具名 fixture 请求。

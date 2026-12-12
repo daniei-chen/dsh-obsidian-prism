@@ -153,7 +153,11 @@ describe('portable wallpaper optical adaptation', () => {
     window.dispatchEvent(new Event('blur'))
     vi.spyOn(document, 'hasFocus').mockReturnValue(false)
     window.dispatchEvent(new Event('blur'))
+    expect(root.hasAttribute('data-paused')).toBe(false)
+    document.documentElement.setAttribute('data-prism-motion-occluded','1')
+    window.dispatchEvent(new Event('dsh:prism:motion-visibility'))
     expect(root.getAttribute('data-paused')).toBe('true')
+    document.documentElement.removeAttribute('data-prism-motion-occluded')
   })
 
   it.each(PRISM_LOCALE_CODES)('exposes all usable choices with localized labels in %s', locale => {

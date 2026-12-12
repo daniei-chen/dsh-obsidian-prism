@@ -265,7 +265,7 @@ describe('WallpaperController', () => {
     expect(revokeSpy).toHaveBeenCalledWith('blob:wp-img')
   })
 
-  it('pauses video on blur (0fps) and releases decoder on destroy', async () => {
+  it('keeps video playing on blur, pauses for occlusion and releases decoder on destroy', async () => {
     const pauseSpy = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined)
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
 
@@ -280,8 +280,13 @@ describe('WallpaperController', () => {
 
     vi.spyOn(document, 'hasFocus').mockReturnValue(false)
     window.dispatchEvent(new Event('blur'))
+    expect(root?.hasAttribute('data-paused')).toBe(false)
+    document.documentElement.setAttribute('data-prism-motion-occluded','1')
+    window.dispatchEvent(new Event('dsh:prism:motion-visibility'))
     expect(pauseSpy).toHaveBeenCalled()
     expect(root?.getAttribute('data-paused')).toBe('true')
+
+    document.documentElement.removeAttribute('data-prism-motion-occluded')
 
     // Browser hole detection + focus resume + >8 MiB direct stream fallback + boot flag sync
     const hole = document.createElement('div')
@@ -439,7 +444,7 @@ describe('WallpaperController', () => {
     expect(document.getElementById('ag-prism-wallpaper-root')).toBeNull()
   })
 
-  it('honors pauseOnBlur: false on blur/hidden and hydrates pauseOnBlur from host', async () => {
+  it('keeps playing after blur even when imported pauseOnBlur is true', async () => {
     const pauseSpy = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined)
     const playSpy = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
     vi.spyOn(document, 'hasFocus').mockReturnValue(false)
@@ -464,7 +469,8 @@ describe('WallpaperController', () => {
       pauseOnBlur: true,
     }), { status: 200 }))
     await ctrl.syncFromHostIfBootFlagEnabled()
+    pauseSpy.mockClear()
     window.dispatchEvent(new Event('blur'))
-    expect(pauseSpy).toHaveBeenCalled()
+    expect(pauseSpy).not.toHaveBeenCalled()
   })
 })

@@ -539,14 +539,16 @@ try {
   await record('aura/balanced-idle-continues-at-low-frequency', { idleEarly, idleLate })
 
   await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+  movingAura(await sampleAura(900))
+  await page.evaluate(() => { document.documentElement.setAttribute('data-prism-motion-occluded', '1'); window.dispatchEvent(new Event('dsh:prism:motion-visibility')) })
   await page.waitForFunction(() => document.querySelector('.ag-cs-conv-aura-host')?.getAttribute('data-aura-sleep') === '1')
   await page.waitForTimeout(120)
   const blurredAura = await sampleAura(1100)
-  assert.equal(blurredAura.count, 0, 'A controlled window blur must pause the real renderer')
-  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  assert.equal(blurredAura.count, 0, 'Measured coverage must pause the real renderer')
+  await page.evaluate(() => { document.documentElement.removeAttribute('data-prism-motion-occluded'); window.dispatchEvent(new Event('dsh:prism:motion-visibility')) })
   await page.waitForFunction(() => !document.querySelector('.ag-cs-conv-aura-host')?.hasAttribute('data-aura-sleep'))
   const focusedAura = await sampleAura(900); movingAura(focusedAura)
-  await record('aura/blur-pauses-and-focus-resumes-real-draws', { signal: 'synthetic visible-window blur/focus; no hidden/hasFocus overrides', blurredAura, focusedAura })
+  await record('aura/blur-continues-coverage-pauses-and-resumes-real-draws', { signal: 'synthetic blur and measured-occlusion event; no hidden/hasFocus overrides', blurredAura, focusedAura })
 
   await set('performanceMode', 'performance')
   await page.waitForFunction(() => document.documentElement.getAttribute('data-ag-cs-perf-mode') === 'performance'

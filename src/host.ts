@@ -85,7 +85,7 @@ export function apply(ctx: Context, config: { [K in keyof PrismSettings]: Volati
           return active.handleHttpRequest(request, response)
         },
       })
-      return () => { dispose(); active.wallpaper.dispose(); if (gateway === active) gateway = undefined }
+      return () => { dispose(); active.wallpaper.dispose(); active.windowVisibility.dispose(); if (gateway === active) gateway = undefined }
     }, 'prism: local services')
   })
   ctx.on('webserver/index-inject', table => {

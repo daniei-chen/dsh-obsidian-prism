@@ -41,9 +41,9 @@ Set `PRISM_PROBE_URL` to that fixture's authenticated loopback URL, optionally s
 on reserved port **5195**. Set `PRISM_PERF_TEST_HOME` to a populated Chinese-language
 synthetic profile inside `.artifacts/`, with the current package installed. It
 verifies every installed JavaScript file against the current build, then checks
-late/class-changed animations, actual CSS pause/resume, performance-mode blur
+late/class-changed animations, actual CSS pause/resume, performance-mode coverage
 exemptions, real editor input, disable cleanup and unavailable quota controls.
-The blur signal is synthetic; this does not measure OS desktop focus or frame
+The blur and coverage signals are synthetic; this does not measure OS desktop focus or frame
 rate. The runner blocks model submissions and keeps authentication URLs out of
 its output. The runner restores the settings it changes. Use a stopped profile
 with the synthetic loopback provider on port 5192.
@@ -428,3 +428,9 @@ Keep `package.json`, `src/theme/shared/prism-release.ts` and the locale descript
 Additional acceptance: `test:native:runtime` exercises original enhancement/restore/conflict, focus, context safeguards and editable clean-restart briefs without model requests; `test:native:power` uses deterministic battery signals; `test:native:custom-css` checks actual styling, hot reload and conflicts. `test:native:desktop-attachments` enables strict input focus and performs eight real Explorer OLE drops plus route/restart reference-draft recovery in an isolated Windows desktop profile. Never share its profile with the daily application.
 
 The shared DOM adapter now exposes a monotonic busy lease for structural draft/session changes and reads modern or legacy resize boxes without measuring layout. Run `node tests/dom-observation.browser.mjs` for trusted visibility events, native scheduler cancellation and scoped cold-translation checks. Run the installed synthetic live decoder with `pnpm run test:native:browser:isolated --live-dna`; set `PRISM_LIVE_DNA_FFMPEG` to an existing FFmpeg executable when needed. This fixture produces black/green/blue H.264 fields on loopback and checks real WebCodecs Worker recovery and hot switching. It also runs the six native sidebar/browser checks. It does not exercise Wallpaper Engine/WGC capture.
+
+## v0.0.16 motion visibility acceptance
+
+Pointer exit, blur and idle no longer suspend ambient motion. A lazy hidden, read-only Win32 helper measures the union of clipped opaque windows above one unambiguous native owner; coverage at or above 80% suspends motion. Unknown owner/platform measurements do not infer coverage from focus. Real hidden/minimized and reduced-motion preferences still apply. Shaped/transparent windows and Chromium compositor scheduling are not exact pixel-occlusion guarantees.
+
+Run `node tests/window-visibility.win32.mjs` for owned nonactivating offscreen windows at 79%/80%/resume with unchanged foreground. Installed wallpaper acceptance exercises continuous snow and same-canvas pause/resume with controlled OS sample replies. Host-perf acceptance checks continued CSS under blur and coverage-based suspension with active-input exemptions. Use serial background isolated Hosts; only the queue suite admits its named localhost:5192 prompts.

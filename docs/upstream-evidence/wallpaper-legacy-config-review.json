@@ -1,12 +1,12 @@
 {
   "date": "2026-12-12",
-  "kind": "source-inventory",
+  "kind": "source-behavior-review",
   "completeParity": false,
   "upstream": {
     "version": "1.0.9-beta.10",
     "commit": "6a8919dd41ee5db907692d79cbf7094f18787456"
   },
-  "scope": "Inventory of 11 pinned beta.10 source paths, hashes and candidate native owners. Segment review and installed acceptance are recorded separately; this inventory does not establish behavioral closure.",
+  "scope": "Pinned source behavior review, private-module differences and native owner mapping. Completion refers to the supported Harness scope, not all-upstream byte parity or a new real Wallpaper Engine hardware capture run.",
   "sourceFiles": [
     {
       "file": "vendor/wallpaper/recipe-store.mjs",
@@ -17,8 +17,22 @@
         "src/theme/shared/wallpaper-recipes.ts",
         "src/theme/host/wallpaper-config-file.ts"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "V1/V2 defaults, BOM/bounded reads and atomic persistence, one-time light-to-dark migration, light/dark profile tuples, nested patch ordering and explicit overrides map to the native importer and revisioned service. See the dedicated 10-segment recipe-store review and export/consumer records.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 573,
+          "sha256": "70fa2f5efd139d631dc3c135dfcaac304ee21ad9f965230e5e59b5d438504657",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "V1/V2 defaults, BOM/bounded reads and atomic persistence, one-time light-to-dark migration, light/dark profile tuples, nested patch ordering and explicit overrides map to the native importer and revisioned service. See the dedicated 10-segment recipe-store review and export/consumer records.",
+          "nativeFiles": [
+            "src/theme/shared/wallpaper-recipes.ts",
+            "src/theme/host/wallpaper-config-file.ts"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/media-recipe-store.mjs",
@@ -29,8 +43,22 @@
         "src/theme/shared/wallpaper-recipes.ts",
         "src/theme/host/wallpaper-service.ts"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "64-entry recipe map, partial merge/null delete, builtin/local/path/Steam identity, source-switch restore and synchronized reset retain explicit-field priority. Unknown local hashes remain stored until trusted path validation establishes a match; no speculative disk traversal.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 186,
+          "sha256": "77239ceec5f332c7d816227f8b9391647ccad0af66676083e87a5aac4fe141ed",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "64-entry recipe map, partial merge/null delete, builtin/local/path/Steam identity, source-switch restore and synchronized reset retain explicit-field priority. Unknown local hashes remain stored until trusted path validation establishes a match; no speculative disk traversal.",
+          "nativeFiles": [
+            "src/theme/shared/wallpaper-recipes.ts",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/media-preset-store.mjs",
@@ -41,8 +69,22 @@
         "src/theme/shared/wallpaper-recipes.ts",
         "src/theme/host/wallpaper-service.ts"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "Both-slot framing and optics sanitize into bounded detached 64-entry maps. Identity projection precedes lookup/upsert/delete; destination preset follows recipe and precedes explicit edits. Conversation opacity is intentionally a global native view setting; dormant scale/sat/focal metadata still round-trips. Dedicated lifecycle segments retain exact line hashes.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 229,
+          "sha256": "bbf41d30dd744db5fd67a6e6c8fb06579aa588d6f9482d7bd03d8b115ca1815f",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "Both-slot framing and optics sanitize into bounded detached 64-entry maps. Identity projection precedes lookup/upsert/delete; destination preset follows recipe and precedes explicit edits. Conversation opacity is intentionally a global native view setting; dormant scale/sat/focal metadata still round-trips. Dedicated lifecycle segments retain exact line hashes.",
+          "nativeFiles": [
+            "src/theme/shared/wallpaper-recipes.ts",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/media-preset-lifecycle.mjs",
@@ -53,8 +95,22 @@
         "src/theme/shared/wallpaper-recipes.ts",
         "src/theme/host/wallpaper-service.ts"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "Source changes purge recognized aliases, resolve the destination preset/defaults, restore in upstream order and refresh only visited preset recency. Reset removes canonical and recognized builtin/local/Steam aliases. Explicit fields win; both slot eviction results are compared with the pinned source.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 58,
+          "sha256": "523f9d915c67fb2e65d2649c5350dbc516e1b7c154131be4765ba8edd32c558c",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "Source changes purge recognized aliases, resolve the destination preset/defaults, restore in upstream order and refresh only visited preset recency. Reset removes canonical and recognized builtin/local/Steam aliases. Explicit fields win; both slot eviction results are compared with the pinned source.",
+          "nativeFiles": [
+            "src/theme/shared/wallpaper-recipes.ts",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/wallpaper-service.mjs",
@@ -65,8 +121,94 @@
         "src/theme/host/wallpaper-service.ts",
         "src/theme/host/wallpaper-config-file.ts"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "Authenticated Harness RPC and a revisioned write queue replace the daemon service shell. Native validated catalog/owned media routes and optional Windows companion provide selection/scene lifetime. Recipe/reset ordering, active dark/inactive light snapshots and explicit overrides preserve data contracts. The host owns permissions and installation; native code does not install the foreign daemon or overwrite its files.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 46,
+          "sha256": "2aab059e38bd661008b91454d828e484be3a5fb2c11bbe1f017b55ad57c11bde",
+          "behavior": "Imports and shared primitives",
+          "mapping": "Authenticated Harness RPC and a revisioned write queue replace the daemon service shell. Native validated catalog/owned media routes and optional Windows companion provide selection/scene lifetime. Recipe/reset ordering, active dark/inactive light snapshots and explicit overrides preserve data contracts. The host owns permissions and installation; native code does not install the foreign daemon or overwrite its files.",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-config-file.ts"
+          ],
+          "status": "adapted-with-differences"
+        },
+        {
+          "startLine": 47,
+          "endLine": 245,
+          "sha256": "e64c0eb736f24d0f4b6dc1340e5b356b7923db86aeb1cac95cf8729c53540b0f",
+          "behavior": "Serialized service, scene/media owners and snapshots",
+          "mapping": "Authenticated Harness RPC and a revisioned write queue replace the daemon service shell. Native validated catalog/owned media routes and optional Windows companion provide selection/scene lifetime. Recipe/reset ordering, active dark/inactive light snapshots and explicit overrides preserve data contracts. The host owns permissions and installation; native code does not install the foreign daemon or overwrite its files.",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-config-file.ts"
+          ],
+          "status": "adapted-with-differences"
+        },
+        {
+          "startLine": 246,
+          "endLine": 286,
+          "sha256": "d360c89c9cfce8b0a60b96bbaf4fdc0f928f295b14565bd15d51ff4d4a56127b",
+          "behavior": "Canonical keys and explicit tuning flags",
+          "mapping": "Authenticated Harness RPC and a revisioned write queue replace the daemon service shell. Native validated catalog/owned media routes and optional Windows companion provide selection/scene lifetime. Recipe/reset ordering, active dark/inactive light snapshots and explicit overrides preserve data contracts. The host owns permissions and installation; native code does not install the foreign daemon or overwrite its files.",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-config-file.ts"
+          ],
+          "status": "adapted-with-differences"
+        },
+        {
+          "startLine": 287,
+          "endLine": 425,
+          "sha256": "6dc7a6638b94c526f6c82fe5e3764f85caebbcfc6d4448b200449442d2a74965",
+          "behavior": "Save transaction and source/recipe/preset ordering",
+          "mapping": "Authenticated Harness RPC and a revisioned write queue replace the daemon service shell. Native validated catalog/owned media routes and optional Windows companion provide selection/scene lifetime. Recipe/reset ordering, active dark/inactive light snapshots and explicit overrides preserve data contracts. The host owns permissions and installation; native code does not install the foreign daemon or overwrite its files.",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-config-file.ts"
+          ],
+          "status": "adapted-with-differences"
+        },
+        {
+          "startLine": 426,
+          "endLine": 472,
+          "sha256": "41e39d5af4728c135cf88c6bbfc227bc0162216d7209f27aed3a2917bd1bc465",
+          "behavior": "Selection epoch and delegated actions",
+          "mapping": "Authenticated Harness RPC and a revisioned write queue replace the daemon service shell. Native validated catalog/owned media routes and optional Windows companion provide selection/scene lifetime. Recipe/reset ordering, active dark/inactive light snapshots and explicit overrides preserve data contracts. The host owns permissions and installation; native code does not install the foreign daemon or overwrite its files.",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-config-file.ts"
+          ],
+          "status": "adapted-with-differences"
+        },
+        {
+          "startLine": 473,
+          "endLine": 523,
+          "sha256": "f7f55d906f04003397008fbe8b717add824a5882c94ac43205a56f5e55bdcf32",
+          "behavior": "RPC actions and status snapshots",
+          "mapping": "Authenticated Harness RPC and a revisioned write queue replace the daemon service shell. Native validated catalog/owned media routes and optional Windows companion provide selection/scene lifetime. Recipe/reset ordering, active dark/inactive light snapshots and explicit overrides preserve data contracts. The host owns permissions and installation; native code does not install the foreign daemon or overwrite its files.",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-config-file.ts"
+          ],
+          "status": "adapted-with-differences"
+        },
+        {
+          "startLine": 524,
+          "endLine": 575,
+          "sha256": "975ecf810e9cabc50a55aa02740c464f1d66884368fcde017e78c6e9985ddb46",
+          "behavior": "Optional scene cleanup and service disposal",
+          "mapping": "Authenticated Harness RPC and a revisioned write queue replace the daemon service shell. Native validated catalog/owned media routes and optional Windows companion provide selection/scene lifetime. Recipe/reset ordering, active dark/inactive light snapshots and explicit overrides preserve data contracts. The host owns permissions and installation; native code does not install the foreign daemon or overwrite its files.",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-config-file.ts"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/runtime-curator.js",
@@ -77,8 +219,22 @@
         "src/theme/client/runtime/wallpaper-curator.ts",
         "src/theme/client/runtime/wallpaper-controller.ts"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "Retained color/DNA/director and recipe helpers use a private registry. Harness supplies agent signals, theme/layout and telemetry callbacks. Canonical artwork IDs differ from decoded-pixel cache IDs. Black first-frame retry and same-canvas hot-switch invalidate cover/live palettes. Only explicit reset curates saved stage, preserving user edits.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 791,
+          "sha256": "b2c989fc8a659cf6e1abb9e6fc1d027d82a514de2f50382c877943b480b72491",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "Retained color/DNA/director and recipe helpers use a private registry. Harness supplies agent signals, theme/layout and telemetry callbacks. Canonical artwork IDs differ from decoded-pixel cache IDs. Black first-frame retry and same-canvas hot-switch invalidate cover/live palettes. Only explicit reset curates saved stage, preserving user edits.",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-curator.ts",
+            "src/theme/client/runtime/wallpaper-controller.ts"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/wallpaper-state-snapshot.mjs",
@@ -89,8 +245,22 @@
         "src/theme/host/wallpaper-service.ts",
         "src/theme/host/wallpaper-config-file.ts"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "Native service returns detached config, gallery, media URLs, diagnostics and inactive light metadata. Fixed beta.10 always selects dark in both theme polarities. Native revision strings replace foreign rev/configMutSeq transport; credentials are scoped to authenticated routes.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 95,
+          "sha256": "6e631fb1d68f5775898af949ab8745aca921b31ed747e9b8e52844a0ccb06fe6",
+          "behavior": "Detached public state, diagnostics and dark active slot",
+          "mapping": "Native service returns detached config, gallery, media URLs, diagnostics and inactive light metadata. Fixed beta.10 always selects dark in both theme polarities. Native revision strings replace foreign rev/configMutSeq transport; credentials are scoped to authenticated routes.",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/host/wallpaper-config-file.ts"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/prism-dock/dock-tab-wallpaper.js",
@@ -101,8 +271,70 @@
         "src/theme/client/ui/WallpaperGallery.tsx",
         "src/theme/host/wallpaper-service.ts"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "React settings/gallery/HUD replace the foreign Dock shell and global state. Native controls cover search/filter/favorites/recent/remove/Undo, posters, local/Workshop source and optional scene properties, enable/disable, optics, retry and revisioned acknowledgement/rollback. Harness theme setter and optional explicit-Light pause own theme transitions. No foreign panel is injected over native sidebar/browser.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 103,
+          "sha256": "09d404f78337c742747e2c63c2845bc7ee80aeffab0173f3fdeef8ec600cd1d2",
+          "behavior": "Dark-slot helpers, media identity and poster cache",
+          "mapping": "React settings/gallery/HUD replace the foreign Dock shell and global state. Native controls cover search/filter/favorites/recent/remove/Undo, posters, local/Workshop source and optional scene properties, enable/disable, optics, retry and revisioned acknowledgement/rollback. Harness theme setter and optional explicit-Light pause own theme transitions. No foreign panel is injected over native sidebar/browser.",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "status": "adapted-with-differences"
+        },
+        {
+          "startLine": 104,
+          "endLine": 217,
+          "sha256": "b47516584b0e9fb1c2c6dde0a088843390f0cd4b7211d435861cf871cd0e4e5f",
+          "behavior": "Current selection strip and subtab navigation",
+          "mapping": "React settings/gallery/HUD replace the foreign Dock shell and global state. Native controls cover search/filter/favorites/recent/remove/Undo, posters, local/Workshop source and optional scene properties, enable/disable, optics, retry and revisioned acknowledgement/rollback. Harness theme setter and optional explicit-Light pause own theme transitions. No foreign panel is injected over native sidebar/browser.",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "status": "adapted-with-differences"
+        },
+        {
+          "startLine": 218,
+          "endLine": 232,
+          "sha256": "39206abc79581dbff6a9b28b06f58fca14e09fbe1974e05713002d02603ea6f3",
+          "behavior": "Deferred gallery and scene panels",
+          "mapping": "React settings/gallery/HUD replace the foreign Dock shell and global state. Native controls cover search/filter/favorites/recent/remove/Undo, posters, local/Workshop source and optional scene properties, enable/disable, optics, retry and revisioned acknowledgement/rollback. Harness theme setter and optional explicit-Light pause own theme transitions. No foreign panel is injected over native sidebar/browser.",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "status": "adapted-with-differences"
+        },
+        {
+          "startLine": 233,
+          "endLine": 311,
+          "sha256": "675bfcb14b193ac307e2db1d7d105f45554c773cd60da742a2fbbe19d94c89ae",
+          "behavior": "Hydration, enable write ordering/rollback, restore theme, retry and optics",
+          "mapping": "React settings/gallery/HUD replace the foreign Dock shell and global state. Native controls cover search/filter/favorites/recent/remove/Undo, posters, local/Workshop source and optional scene properties, enable/disable, optics, retry and revisioned acknowledgement/rollback. Harness theme setter and optional explicit-Light pause own theme transitions. No foreign panel is injected over native sidebar/browser.",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "status": "adapted-with-differences"
+        },
+        {
+          "startLine": 312,
+          "endLine": 324,
+          "sha256": "93bda01baf7da73dbff4a00d521c92fb908f433f37bbcbcc2f651d7c15c8613d",
+          "behavior": "Search records and exports",
+          "mapping": "React settings/gallery/HUD replace the foreign Dock shell and global state. Native controls cover search/filter/favorites/recent/remove/Undo, posters, local/Workshop source and optional scene properties, enable/disable, optics, retry and revisioned acknowledgement/rollback. Harness theme setter and optional explicit-Light pause own theme transitions. No foreign panel is injected over native sidebar/browser.",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/prism-dock/dock-store.js",
@@ -113,8 +345,34 @@
         "src/theme/host/wallpaper-service.ts",
         "src/theme/client/ui/WallpaperGallery.tsx"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "Native schema/settings queues provide snapshots, subscriptions, defaults, modified/reset state and serialized acknowledgement. Harness owns language/theme preference; wallpaper configuration has its own revision. Foreign optimistic globals/localStorage mirrors are intentionally replaced, and failures retain confirmed state.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 20,
+          "sha256": "08ad320f43d319c3712d2f3bef889f21adb848a44b464f933e6f63f02e038df9",
+          "behavior": "Defaults, config aliases, snapshot clones",
+          "mapping": "Native schema/settings queues provide snapshots, subscriptions, defaults, modified/reset state and serialized acknowledgement. Harness owns language/theme preference; wallpaper configuration has its own revision. Foreign optimistic globals/localStorage mirrors are intentionally replaced, and failures retain confirmed state.",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/client/ui/WallpaperGallery.tsx"
+          ],
+          "status": "adapted-with-differences"
+        },
+        {
+          "startLine": 21,
+          "endLine": 80,
+          "sha256": "5aa0e144495a0c5a3f15809d1b7bf3b27cb7bd41c1713fb5d6d22cf61cf5d793",
+          "behavior": "Subscriptions, wallpaper merge, defaults/modified state, config and theme writes",
+          "mapping": "Native schema/settings queues provide snapshots, subscriptions, defaults, modified/reset state and serialized acknowledgement. Harness owns language/theme preference; wallpaper configuration has its own revision. Foreign optimistic globals/localStorage mirrors are intentionally replaced, and failures retain confirmed state.",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/client/ui/WallpaperGallery.tsx"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/prism-dock/dock-tab-wallpaper-optics.js",
@@ -125,8 +383,46 @@
         "src/theme/client/ui/WallpaperOpticsControls.tsx",
         "src/theme/shared/wallpaper-optics.ts"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "Labeled native controls expose director mood, stage, exposure, blur, fit, adaptive tint, bottom aura and individual/full reset with preview and confirmed writes. Search is supplied by native settings. Legacy pauseOnBlur remains importable metadata; its misleading control is replaced by the requested 80% visibility policy.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 15,
+          "sha256": "bc7e380bdff58ea2b5972c5d542cb46011f709f6120c1df472ddb8d9850df38b",
+          "behavior": "Private bridge lookup and dark-slot normalization",
+          "mapping": "Labeled native controls expose director mood, stage, exposure, blur, fit, adaptive tint, bottom aura and individual/full reset with preview and confirmed writes. Search is supplied by native settings. Legacy pauseOnBlur remains importable metadata; its misleading control is replaced by the requested 80% visibility policy.",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/shared/wallpaper-optics.ts"
+          ],
+          "status": "adapted-with-differences"
+        },
+        {
+          "startLine": 16,
+          "endLine": 61,
+          "sha256": "8869792472e7909d7741469536c75da20c0b6db1c12de9cf6ebcf34f6a14801b",
+          "behavior": "Live preview, saved controls, individual/full reset and acknowledgement",
+          "mapping": "Labeled native controls expose director mood, stage, exposure, blur, fit, adaptive tint, bottom aura and individual/full reset with preview and confirmed writes. Search is supplied by native settings. Legacy pauseOnBlur remains importable metadata; its misleading control is replaced by the requested 80% visibility policy.",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/shared/wallpaper-optics.ts"
+          ],
+          "status": "adapted-with-differences"
+        },
+        {
+          "startLine": 62,
+          "endLine": 72,
+          "sha256": "9958f9f74b6bccbf2f2b1cae99350fa527e4e304ab7ed807dcc8131fbdfe7a20",
+          "behavior": "Search entries and module exports",
+          "mapping": "Labeled native controls expose director mood, stage, exposure, blur, fit, adaptive tint, bottom aura and individual/full reset with preview and confirmed writes. Search is supplied by native settings. Legacy pauseOnBlur remains importable metadata; its misleading control is replaced by the requested 80% visibility policy.",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperOpticsControls.tsx",
+            "src/theme/shared/wallpaper-optics.ts"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/media-security.mjs",
@@ -136,27 +432,122 @@
       "nativeFiles": [
         "src/theme/host/wallpaper-service.ts"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "Native validation rejects network/device/credential/system paths and symlinks, validates canonical containment, header magic, file size and inode stability, and serves only authenticated byte-range media. Config reads use an owned 1MiB bounded stable descriptor and fail-closed atomic rename (upstream 64KiB/copy fallback intentionally differ). Companion files remain within authorized media roots. Foreign environment-selected config locations are not inherited; subprocesses use argv and windowsHide.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 96,
+          "sha256": "b95f7fa975a7ac2d623a1ec5d2bc2868a4d5046a3a2fc2a3c23baf694ece0c21",
+          "behavior": "Allowlist, file limits and path primitives",
+          "mapping": "Native validation rejects network/device/credential/system paths and symlinks, validates canonical containment, header magic, file size and inode stability, and serves only authenticated byte-range media. Config reads use an owned 1MiB bounded stable descriptor and fail-closed atomic rename (upstream 64KiB/copy fallback intentionally differ). Companion files remain within authorized media roots. Foreign environment-selected config locations are not inherited; subprocesses use argv and windowsHide.",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "status": "adapted-with-differences"
+        },
+        {
+          "startLine": 97,
+          "endLine": 209,
+          "sha256": "3c7dd1d81d7f265c668aadabf2f57318b21187ba2c05d17312e568e343f6583e",
+          "behavior": "Canonical paths, containment and links",
+          "mapping": "Native validation rejects network/device/credential/system paths and symlinks, validates canonical containment, header magic, file size and inode stability, and serves only authenticated byte-range media. Config reads use an owned 1MiB bounded stable descriptor and fail-closed atomic rename (upstream 64KiB/copy fallback intentionally differ). Companion files remain within authorized media roots. Foreign environment-selected config locations are not inherited; subprocesses use argv and windowsHide.",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "status": "adapted-with-differences"
+        },
+        {
+          "startLine": 210,
+          "endLine": 399,
+          "sha256": "6ea51f6e1a89513f0f94da3cda2291ff27fffffbb997ed55b8663a32989fa06f",
+          "behavior": "Sensitive paths and owned configuration path resolution",
+          "mapping": "Native validation rejects network/device/credential/system paths and symlinks, validates canonical containment, header magic, file size and inode stability, and serves only authenticated byte-range media. Config reads use an owned 1MiB bounded stable descriptor and fail-closed atomic rename (upstream 64KiB/copy fallback intentionally differ). Companion files remain within authorized media roots. Foreign environment-selected config locations are not inherited; subprocesses use argv and windowsHide.",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "status": "adapted-with-differences"
+        },
+        {
+          "startLine": 400,
+          "endLine": 427,
+          "sha256": "4567092db41067c49c9d2f5675b9635d14147daa7a64321232b4266887dbe0ea",
+          "behavior": "Bounded single-descriptor text read",
+          "mapping": "Native validation rejects network/device/credential/system paths and symlinks, validates canonical containment, header magic, file size and inode stability, and serves only authenticated byte-range media. Config reads use an owned 1MiB bounded stable descriptor and fail-closed atomic rename (upstream 64KiB/copy fallback intentionally differ). Companion files remain within authorized media roots. Foreign environment-selected config locations are not inherited; subprocesses use argv and windowsHide.",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "status": "adapted-with-differences"
+        },
+        {
+          "startLine": 428,
+          "endLine": 484,
+          "sha256": "1fc666f28134f3df347b69eda06a363a6aa15e8747384c00574d6fb8ad3d2211",
+          "behavior": "Magic byte format validation",
+          "mapping": "Native validation rejects network/device/credential/system paths and symlinks, validates canonical containment, header magic, file size and inode stability, and serves only authenticated byte-range media. Config reads use an owned 1MiB bounded stable descriptor and fail-closed atomic rename (upstream 64KiB/copy fallback intentionally differ). Companion files remain within authorized media roots. Foreign environment-selected config locations are not inherited; subprocesses use argv and windowsHide.",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "status": "adapted-with-differences"
+        },
+        {
+          "startLine": 485,
+          "endLine": 652,
+          "sha256": "ce02712af8096e9a32ad680589824437a99b319eec4b6423b64ce2b6222884c3",
+          "behavior": "Media validation and race/inode checks",
+          "mapping": "Native validation rejects network/device/credential/system paths and symlinks, validates canonical containment, header magic, file size and inode stability, and serves only authenticated byte-range media. Config reads use an owned 1MiB bounded stable descriptor and fail-closed atomic rename (upstream 64KiB/copy fallback intentionally differ). Companion files remain within authorized media roots. Foreign environment-selected config locations are not inherited; subprocesses use argv and windowsHide.",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "status": "adapted-with-differences"
+        },
+        {
+          "startLine": 653,
+          "endLine": 715,
+          "sha256": "fe08fac27d2638df537c2e07d5d4819b4bf1dc7989e39fe69817bcd9c0bf47ba",
+          "behavior": "Scoped foreground and depth companions",
+          "mapping": "Native validation rejects network/device/credential/system paths and symlinks, validates canonical containment, header magic, file size and inode stability, and serves only authenticated byte-range media. Config reads use an owned 1MiB bounded stable descriptor and fail-closed atomic rename (upstream 64KiB/copy fallback intentionally differ). Companion files remain within authorized media roots. Foreign environment-selected config locations are not inherited; subprocesses use argv and windowsHide.",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "status": "adapted-with-differences"
+        },
+        {
+          "startLine": 716,
+          "endLine": 748,
+          "sha256": "2b6e38d38369c2a2077f2bd584e14caf3b5b3b345fd1a22f0121c40fe154e1af",
+          "behavior": "Hidden subprocess wrapper",
+          "mapping": "Native validation rejects network/device/credential/system paths and symlinks, validates canonical containment, header magic, file size and inode stability, and serves only authenticated byte-range media. Config reads use an owned 1MiB bounded stable descriptor and fail-closed atomic rename (upstream 64KiB/copy fallback intentionally differ). Companion files remain within authorized media roots. Foreign environment-selected config locations are not inherited; subprocesses use argv and windowsHide.",
+          "nativeFiles": [
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     }
   ],
   "coverage": {
     "declared": 11,
     "mapped": true,
     "missing": [],
-    "behavioralClosure": false
+    "behavioralClosure": true,
+    "closureScope": "Reviewed native behavior with explicit owner and environment differences; not all-upstream parity."
   },
   "acceptance": [
-    "native-wallpaper",
-    "native-legacy-wallpaper-slots",
-    "native-light-artwork-source",
-    "native-workshop-preset-recency",
-    "native-workshop-video-preset",
-    "native-workshop-recording-selection"
+    "docs/upstream-evidence/native-v0.0.16.json",
+    "docs/upstream-evidence/wallpaper-runtime-dom-review.json",
+    "docs/upstream-evidence/wallpaper-recipe-store-review.json"
   ],
   "limits": [
     "The Dock shell is represented through native Harness ownership rather than copied as an Obsidian panel.",
     "Source fields with no pinned beta.10 renderer consumer remain persisted compatibility data.",
-    "completeParity remains false and unidentified external aliases still require later source-specific review."
+    "Unidentified hashed aliases are retained until trusted media selection establishes identity. No speculative filesystem reconstruction or every-environment parity is claimed."
+  ],
+  "reviewDate": "2026-12-12",
+  "boundaries": [
+    "Harness owns shell/theme/settings/session and browser resources; native scoped callbacks replace foreign globals.",
+    "Actual Wallpaper Engine/WGC capture requires the optional Windows environment and has separately dated evidence. Current final acceptance uses synthetic H.264 real Worker decoding.",
+    "Unknown hashed aliases without a trusted media path stay stored for later resolution. Dormant beta.10 fields are retained without fictitious visual controls.",
+    "Motion intentionally follows measured 80% overlap rather than upstream focus and idle gates."
   ]
 }

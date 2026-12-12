@@ -79,6 +79,61 @@ afterEach(() => {
 })
 
 describe('owner-scoped shared native DOM observation', () => {
+  it('drains captured records, preserves root attributes on discard and replays through native filters', async () => {
+    const f = instrument(), owner = f.open()
+    const receive = recordSpy(), html = document.documentElement, main = document.querySelector('main')!
+    owner.subscribe([interest(html, { attributes: true, childList: true, subtree: true })], receive)
+    main.setAttribute('data-probe-one', '1')
+    const drained = owner.drainMutations()
+    expect(drained).toHaveLength(1)
+    expect(receive.mock.calls[0]?.[0]).toEqual(drained)
+    owner.replayRecords(drained)
+    expect(receive).toHaveBeenCalledTimes(2)
+    main.append(document.createElement('section'))
+    html.setAttribute('data-probe-mode', 'on')
+    const discarded = owner.discardMutations()
+    expect(discarded).toHaveLength(2)
+    expect(receive.mock.calls[2]?.[0].map(record => record.target)).toEqual([html])
+    owner.dispose()
+    owner.replayRecords(drained)
+    expect(owner.drainMutations()).toEqual([])
+    await checkpoint()
+    expect(receive).toHaveBeenCalledTimes(3)
+  })
+
+  it('prunes detached size and scoped visibility targets without delivering stale queued entries', async () => {
+    const resized: Array<(entries: ResizeObserverEntry[]) => void> = []
+    const intersected: Array<(entries: IntersectionObserverEntry[]) => void> = []
+    const unobserve = vi.fn(), disconnect = vi.fn()
+    vi.stubGlobal('ResizeObserver', class {
+      observe() {} unobserve = unobserve; disconnect = disconnect
+      constructor(receive: (entries: ResizeObserverEntry[]) => void) { resized.push(receive) }
+    })
+    vi.stubGlobal('IntersectionObserver', class {
+      observe() {} unobserve = unobserve; disconnect = disconnect
+      constructor(receive: (entries: IntersectionObserverEntry[]) => void) { intersected.push(receive) }
+    })
+    try {
+      const owner = instrument().open(), main = document.querySelector('main')!, span = main.firstElementChild!
+      const size = vi.fn(), visibility = vi.fn(), late = vi.fn()
+      const offSize = owner.observeSize!(span, size)
+      const offVisibility = owner.observeVisibility!(span, visibility, { root: main })
+      const entry = { target: span } as ResizeObserverEntry
+      resized[0]!([entry]); intersected[0]!([{ target: span, isIntersecting: true } as IntersectionObserverEntry])
+      expect(owner.getSize(span)).toBe(entry)
+      owner.observeSize!(span, late)
+      main.remove()
+      expect(owner.pruneDetached()).toBe(2)
+      expect(owner.getSize(span)).toBeUndefined()
+      resized[0]!([entry]); intersected[0]!([{ target: span, isIntersecting: true } as IntersectionObserverEntry])
+      await checkpoint()
+      expect(size).toHaveBeenCalledOnce(); expect(visibility).toHaveBeenCalledOnce(); expect(late).not.toHaveBeenCalled()
+      offSize(); offVisibility()
+      expect(owner.pruneDetached()).toBe(0)
+      expect(unobserve).toHaveBeenCalledWith(span)
+      expect(disconnect).toHaveBeenCalledTimes(2)
+    } finally { vi.unstubAllGlobals() }
+  })
   it('runs keyed layout reads before writes, admits read-produced writes, and cancels retired frames', () => {
     const pending = new Map<number, FrameRequestCallback>()
     let id = 0

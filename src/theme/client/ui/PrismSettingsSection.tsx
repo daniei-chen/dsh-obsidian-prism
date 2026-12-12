@@ -3678,29 +3678,11 @@ export function PrismSettingsSection({
                   {t('wallpaperClearBtn')}
                 </button>
               </div>
-              <div className={css.row}>
+              <div className={css.row} data-prism-motion-policy="coverage-80">
                 <div className={css.rowLabel}>
                   <span className={css.rowTitle}>{t('wallpaperPauseOnBlurTitle')}</span>
-                  {wallpaperPauseOnBlur && <span className={css.rowHint}>{t('wallpaperPausedHint')}</span>}
+                  <span className={css.rowHint}>{t('wallpaperPausedHint')}</span>
                 </div>
-                <div className={css.segmented}>
-                  {([true, false] as const).map(val => (
-                    <button
-                      key={String(val)}
-                      type="button"
-                      className={clsx(css.segBtn, wallpaperPauseOnBlur === val && css.segBtnActive)}
-                      aria-pressed={wallpaperPauseOnBlur === val}
-                      data-prism-wallpaper-pause-opt={String(val)}
-                      onClick={() => {
-                        setWallpaperPauseOnBlur(val)
-                        mutateWallpaper('set-config', { pauseOnBlur: val })
-                      }}
-                    >
-                      {val ? t('onLabel') : t('offLabel')}
-                    </button>
-                  ))}
-                </div>
-                {renderWallpaperReset('pauseOnBlur', wallpaperPauseOnBlur, t('wallpaperPauseOnBlurTitle'))}
               </div>
               <div className={css.wbGrid}>
                 <div className={css.wallpaperResettableField}>

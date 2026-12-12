@@ -188,6 +188,14 @@ try {
   browser = await chromium.launch({ headless: true })
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } })
   await context.route('**/api/session/prompt', route => route.abort())
+  let coveredRatio = 0
+  if (checkSharedSize) {
+    await context.addInitScript(() => { window.dshDesktop = { protocolVersion: 1 } })
+    // Fixture only for the OS sample; all installed motion controllers remain real.
+    await context.route('**/prism-api/window-visibility', route => route.fulfill({
+      contentType: 'application/json', body: JSON.stringify({ available: true, coveredRatio, minimized: false }),
+    }))
+  }
   page = await context.newPage(); page.setDefaultTimeout(15_000)
   if (checkSharedSize) {
     await page.addInitScript(() => {
@@ -413,7 +421,15 @@ try {
   assert.equal(activatedMaps.fit, 'contain')
   assert.equal(activatedMaps.dimOverlay, 0.32)
   await page.locator('canvas[data-prism-wallpaper-builtin]').waitFor()
-  const deletedMaps = await rpc('set-config', { expectedRevision: activatedMaps.revision,
+  const flatExposure = await rpc('set-config', { expectedRevision: activatedMaps.revision, exposure: .61, opacity: .22 })
+  assert.equal(flatExposure.ok, true); assert.equal(flatExposure.opacity, .61)
+  const aliasReset = await rpc('reset-media-preset', { expectedRevision: flatExposure.revision, mediaKey: legacyBuiltin })
+  assert.equal(aliasReset.ok, true)
+  assert.ok(!Object.hasOwn(aliasReset.mediaRecipes, nativeBuiltin))
+  assert.equal(aliasReset.opacity, .36)
+  evidence.legacyExposureAndReset = { exposureOverridesOpacity: true, resetThroughBuiltinAlias: true }
+  checks.push('native Host honors flat exposure precedence and resets the active recipe through its beta.10 builtin alias')
+  const deletedMaps = await rpc('set-config', { expectedRevision: aliasReset.revision,
     mediaRecipes: { [legacyBuiltin]: null }, mediaPresets: { [legacyBuiltin]: null } })
   assert.equal(deletedMaps.ok, true)
   assert.ok(!Object.hasOwn(deletedMaps.mediaRecipes, nativeBuiltin) && !Object.hasOwn(deletedMaps.mediaPresets, nativeBuiltin))
@@ -440,6 +456,12 @@ try {
   await page.locator('[data-prism-wallpaper-gallery-search]').fill('')
   await page.locator('[data-prism-wallpaper-gallery-filter="all"]').click()
   checks.push('actual native settings select a procedural builtin, favorite it and filter/search the gallery')
+
+  await save('set-config', () => dialog.locator('[data-prism-wallpaper-field="vibe"]').selectOption('static'))
+  await page.waitForFunction(() => document.querySelector('#ag-prism-wallpaper-root')?.style.getPropertyValue('--ag-prism-wp-scale') === '1')
+  await save('set-config', () => dialog.locator('[data-prism-wallpaper-field="vibe"]').selectOption(selectedBuiltin.vibe))
+  evidence.staticVibe = { scale: 1, restoredVibe: selectedBuiltin.vibe }
+  checks.push('saved static vibe reaches the native surface solver and removes the parallax scale')
 
   const initialPerformance = await page.locator('html').getAttribute('data-ag-cs-perf-mode')
   const cdp = await context.newCDPSession(page)
@@ -469,6 +491,8 @@ try {
       await frame.dispose()
       if (mode === 'performance') {
         await page.locator('#ag-prism-wallpaper-root canvas.ag-prism-wp-fx').waitFor({ state: 'detached' })
+        assert.equal(await page.locator('#ag-prism-wallpaper-root .ag-prism-wp-grain').evaluate(node => node.hidden || getComputedStyle(node).display === 'none'), true)
+        evidence.performanceGrainHidden = true
       } else if (mode === 'balanced') {
         const painted = await page.waitForFunction(() => {
           const canvas = document.querySelector('#ag-prism-wallpaper-root canvas.ag-prism-wp-fx')
@@ -1332,7 +1356,7 @@ try {
     const idlePaints = await snowCanvas.evaluate(canvas => window.__prismSnowDraws.get(canvas))
     assert.ok(idlePaints > 0)
     await page.waitForTimeout(260)
-    assert.equal(await snowCanvas.evaluate(canvas => window.__prismSnowDraws.get(canvas)), idlePaints)
+    assert.ok(await snowCanvas.evaluate(canvas => window.__prismSnowDraws.get(canvas)) > idlePaints)
     await page.mouse.move(195, 805)
     await page.waitForFunction(({ canvas, idlePaints }) => canvas.isConnected && window.__prismSnowDraws.get(canvas) > idlePaints,
       { canvas: snowCanvas, idlePaints })
@@ -1340,7 +1364,7 @@ try {
     await page.waitForTimeout(2_700)
     const beforeKeyboard = await snowCanvas.evaluate(canvas => window.__prismSnowDraws.get(canvas))
     await page.waitForTimeout(260)
-    assert.equal(await snowCanvas.evaluate(canvas => window.__prismSnowDraws.get(canvas)), beforeKeyboard)
+    assert.ok(await snowCanvas.evaluate(canvas => window.__prismSnowDraws.get(canvas)) > beforeKeyboard)
     await page.locator('[data-composer-card]:visible [data-composer-input][role="textbox"][contenteditable="true"]').first().focus()
     await page.keyboard.press('ArrowLeft')
     await page.waitForFunction(({ canvas, beforeKeyboard }) => canvas.isConnected && window.__prismSnowDraws.get(canvas) > beforeKeyboard,
@@ -1351,8 +1375,7 @@ try {
       await page.mouse.wheel(0, -24)
       await page.waitForTimeout(38)
     }
-    // Renew the interaction window once scrolling stops, to observe release
-    // from the scroll gate without waiting for the whole snow idle deadline.
+    // Pointer activity can raise the paint rate; idle no longer stops snowfall.
     await page.mouse.move(195, 805)
     await page.waitForTimeout(450)
     evidence.snowScrollPacing = await snowCanvas.evaluate(canvas => {
@@ -1369,9 +1392,30 @@ try {
     assert.ok(evidence.snowScrollPacing.busyGaps.every(gap => gap >= 96))
     assert.ok(evidence.snowScrollPacing.recoveredGaps.some(gap => gap < 86))
     checks.push('trusted native wheel input limits snow paint during activity and the same canvas recovers after the scroll window')
+    await page.evaluate(() => {
+      document.documentElement.setAttribute('data-ag-cs-win-blur', '1')
+      window.dispatchEvent(new Event('blur'))
+    })
+    coveredRatio = .79
+    const beforeBlur = await snowCanvas.evaluate(canvas => window.__prismSnowDraws.get(canvas))
+    await page.waitForTimeout(1300)
+    assert.ok(await snowCanvas.evaluate(canvas => window.__prismSnowDraws.get(canvas)) > beforeBlur)
+    assert.equal(await page.locator('html').getAttribute('data-prism-motion-occluded'), null)
+    coveredRatio = .8
+    await page.waitForFunction(() => document.documentElement.getAttribute('data-prism-motion-occluded') === '1')
+    await page.waitForTimeout(100)
+    const at80 = await snowCanvas.evaluate(canvas => window.__prismSnowDraws.get(canvas))
+    await page.waitForTimeout(260)
+    assert.equal(await snowCanvas.evaluate(canvas => window.__prismSnowDraws.get(canvas)), at80)
+    coveredRatio = .2
+    await page.waitForFunction(({ canvas, at80 }) => !document.documentElement.hasAttribute('data-prism-motion-occluded')
+      && window.__prismSnowDraws.get(canvas) > at80, { canvas: snowCanvas, at80 })
+    await page.evaluate(() => { document.documentElement.removeAttribute('data-ag-cs-win-blur') })
+    evidence.seasonalIdle = { idlePaints, continuedAfterIdle: true, continuedAfterBlur: true,
+      coverageFixture: { continuedAt79: true, pausedAt80: true, resumedAt20: true }, sameCanvas: true,
+      limits: 'Installed controllers with a deterministic overlap response; real Win32 geometry is checked separately.' }
+    checks.push('snow continues beyond idle and blur, pauses at 80% coverage and resumes below the threshold on the same canvas')
     await snowCanvas.dispose()
-    evidence.seasonalIdle = { idlePaints, heldFrame: true, pointerResumed: true, keyboardResumed: true, sameCanvas: true }
-    checks.push('seasonal snow holds its painted frame after idle and resumes on the same canvas after native pointer and keyboard activity')
 
     const composerCard = page.locator('[data-composer-card]:visible').filter({
       has: page.locator('[data-composer-input][role="textbox"][contenteditable="true"]'),

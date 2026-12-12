@@ -44,7 +44,7 @@ function auraFixture() {
 }
 
 describe('upstream beta.10 native optics', () => {
-  it('keeps focused idle light moving at low frequency, sleeps on blur and resumes on focus', () => {
+  it('keeps focused idle light moving at low frequency, continues after blur and sleeps only for occlusion', () => {
     document.documentElement.setAttribute('data-ag-cs-perf-mode', 'balanced')
     const { controller, draw } = auraFixture()
     try {
@@ -56,11 +56,15 @@ describe('upstream beta.10 native optics', () => {
       expect(draw.mock.calls.length - before).toBeGreaterThan(1)
       expect(draw.mock.calls.length - before).toBeLessThanOrEqual(6)
       window.dispatchEvent(new Event('blur'))
+      expect(controller.getInstance().sleeping).toBe(false)
+      document.documentElement.setAttribute('data-prism-motion-occluded','1')
+      controller.sync()
       expect(controller.getInstance().sleeping).toBe(true)
       const blurred = draw.mock.calls.length
       vi.advanceTimersByTime(1000)
       expect(draw).toHaveBeenCalledTimes(blurred)
-      window.dispatchEvent(new Event('focus'))
+      document.documentElement.removeAttribute('data-prism-motion-occluded')
+      controller.sync()
       vi.advanceTimersByTime(400)
       expect(draw.mock.calls.length).toBeGreaterThan(blurred)
     } finally { controller.unmount() }

@@ -8,7 +8,7 @@
 
   const INTRO_MS = 1600, IDLE_MS = 1200, RZ_MS = 120, RZ_WIN = 180;
   const HA = 'data-has-browser-hole', DHA = 'data-has-drawer-browser-hole', PMA = 'data-ag-cs-perf-mode', RZA = 'data-ag-cs-resizing';
-  const CA = 'data-ag-cs-conv-ripple', HHA = 'data-ag-cs-conv-ripple-host', LA = 'data-conv-level', WB = 'data-ag-cs-win-blur';
+  const CA = 'data-ag-cs-conv-ripple', HHA = 'data-ag-cs-conv-ripple-host', LA = 'data-conv-level', WB = 'data-prism-motion-occluded';
   const PP_OPEN = 'data-ag-pp-open';
   const SB = 'aside,[data-side-panel-body]', GCLS = 'ag-cs-brand-glow', GTID = 'onboarding-brand-glow', RCLS = 'ag-cs-ripple-canvas';
   const CP = { subtle: [0.6, 0.4, 0.45, 0.55, 32, 340, 72, 196, 0.62, 0.28, 0.72], medium: [0.85, 0.75, 0.75, 0.82, 22, 270, 54, 215, 0.85, 0.34, 0.88], full: [1, 1, 1, 1, 16, 220, 42, 230, 1, 0.4, 1] };
@@ -161,7 +161,7 @@
     const { cellWidth: CW, cellHeight: CH } = rc.RIPPLE;
     const dead = () => isD() || st.parked, hasDim = () => sw0 > 0 && sh0 > 0, isPerf = (m = pMode()) => m === 'performance' || m === 'eco', isC = () => st.mode === 'conv';
     const isAB = () => gH(WB) === '1', isPp = () => gH(PP_OPEN) === '1' && (!isC() || isPerf()), isRz = () => gH(RZA) === '1';
-    const isStr = () => isC() && isF(isConvRunning) && !!isConvRunning(true), hP = () => !!(d.hidden || wb || isAB() || isPp() || (isC() && isCB()));
+    const isStr = () => isC() && isF(isConvRunning) && !!isConvRunning(true), hP = () => !!(d.hidden || isAB() || isPp() || (isC() && isCB()));
     const hasSz = (c) => !!(c && c.width > 0 && c.height > 0), mOf = (i) => i?.mode, isW = (i) => mOf(i) === 'worker-webgl2', isNo = (i) => mOf(i) === 'none';
     const hasBuf = (c, i) => !!(c && (isW(i) ? i.getBufferSize?.().width > 0 && i.getBufferSize?.().height > 0 : hasSz(c)));
     const hasFSz = () => hasBuf(cv, fl), hasGSz = () => hasBuf(gc, gl), hasAnySz = () => hasFSz() || hasGSz();
@@ -441,7 +441,7 @@
       else if (ok && !drawn) drawFrame(nowOf());
       else enterIdleSleep();
     };
-    const onBlur = () => { wb = true; enterIdleSleep(); }, onFocus = () => { wb = false; onVis(); };
+    const onBlur = () => { wb = false; onVis(); }, onFocus = () => { wb = false; onVis(); };
     const wRef = winOf(), wEv = (add) => { const m = add ? 'addEventListener' : 'removeEventListener'; d[m]('visibilitychange', onVis); wRef?.[m]?.('blur', onBlur); wRef?.[m]?.('focus', onFocus); };
     wEv(1);
     const mos = [], unsubs = [], hA = [WB, PP_OPEN, PMA, 'data-ag-prism-wallpaper', HA, DHA, 'data-ag-cs-motion'];

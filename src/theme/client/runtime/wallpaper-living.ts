@@ -185,6 +185,12 @@ export class WallpaperLivingStage {
     this.status()
   }
   syncComparison(): void { this.sync() }
+  /** Native session state can change without replacing a wallpaper DOM node. */
+  syncAgentSignals(): void {
+    if (!this.root || this.state.destroyed) return
+    this.living.syncAgentBreathing(this.signals())
+    this.status()
+  }
 
   sampleLiveMica(pixels: Uint8ClampedArray, width: number, height: number, firstInScene: boolean): void {
     if (this.liveMedia && this.living.applyExternalMicaPixels(pixels, width, height, { firstInScene })) this.status()

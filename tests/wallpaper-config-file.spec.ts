@@ -27,6 +27,32 @@ afterEach(() => {
 })
 
 describe('native wallpaper config file compatibility', () => {
+  it('applies the flat beta.10 exposure alias before opacity and persists it across reload', () => {
+    const service = new WallpaperService({ configPath })
+    const saved = service.setConfig({ exposure: 0.79, opacity: 0.21 })
+    expect(saved).toMatchObject({ opacity: 0.79 })
+    expect(new WallpaperService({ configPath }).getConfig()).toMatchObject({ opacity: 0.79 })
+  })
+
+  it('resets canonical builtin and validated local artworks through historical identities', async () => {
+    const service = new WallpaperService({ configPath })
+    const saved = service.setConfig({ source: 'builtin', builtinId: 'liquid-mica', opacity: 0.79, blurPx: 5 })
+    const reset = await service.handleAction('reset-media-preset', {
+      expectedRevision: saved.revision, mediaKey: 'builtin:monolith-meridian',
+    })
+    expect(reset).toMatchObject({ mediaKey: 'builtin:liquid-mica', opacity: 0.36, blurPx: 0 })
+    expect(reset.mediaRecipes).not.toHaveProperty(['builtin:liquid-mica'])
+    const image = path.join(directory, 'alias-reset.png')
+    fs.writeFileSync(image, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jVIUAAAAASUVORK5CYII=', 'base64'))
+    const local = service.setConfig({ source: 'local', mediaPath: image, opacity: 0.83, blurPx: 7 })
+    const key = `path:${fs.realpathSync(image).toLowerCase()}`
+    const resetLocal = service.setConfig({ expectedRevision: local.revision,
+      resetRecipeKey: `local:${upstreamLocalArtworkId(image)}`, resetSlotValues: { opacity: 0.42 } })
+    expect(resetLocal).toMatchObject({ ok: true, opacity: 0.42, blurPx: 0 })
+    expect(resetLocal.mediaRecipes).not.toHaveProperty([key])
+    expect(new WallpaperService({ configPath }).getConfig().mediaRecipes).not.toHaveProperty([key])
+  })
+
   it('restores the legacy V1 path and respects an explicitly cleared native source', () => {
     const mediaPath = path.join(directory, 'legacy.png')
     fs.writeFileSync(mediaPath, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jVIUAAAAASUVORK5CYII=', 'base64'))

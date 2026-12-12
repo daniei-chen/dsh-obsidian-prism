@@ -69,6 +69,7 @@ export class WallpaperSurfaceController {
       mediaTag: liveScene ? 'LIVE_SCENE' : media?.tagName === 'VIDEO' ? 'VIDEO' : media ? 'IMG' : 'CANVAS',
       mediaKey: liveScene ? '' : optics.source === 'builtin' ? `builtin:${optics.builtinId}` : path ? `path:${path.trim().toLowerCase()}` : '',
       layoutMetrics: measureLayoutMetrics(this.doc, this.win), viewportWidth: this.win.innerWidth,
+      vibe: context.vibe ?? optics.vibe,
       motion: context.motion ?? motion, performanceEco: eco || context.performanceEco === true,
       reducedMotion: reduced || context.reducedMotion === true,
     })

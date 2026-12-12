@@ -135,7 +135,7 @@
       return tid === 'sidecar-iframe' || tid.includes('sidecar-iframe') || /^plugin:\/\//i.test(String(ae.src || ae.getAttribute?.('src') || ''));
     };
     const isLoopPaused = (m) => {
-      if (ctx.shouldPauseDynamic?.() || !m || doc.hidden === true || (isFn(doc.hasFocus) && !doc.hasFocus() && !isSidecarFocused())) return true;
+      if (ctx.shouldPauseDynamic?.() || !m || doc.hidden === true || doc.documentElement?.getAttribute?.('data-prism-motion-occluded') === '1') return true;
       const t = getMediaTag();
       if (t === 'IMG') return false;
       if (t === 'LIVE_SCENE') return isFn(getIsLivePaused) ? Boolean(getIsLivePaused()) : false;

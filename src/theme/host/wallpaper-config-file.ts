@@ -58,6 +58,11 @@ const SLOT_ADVANCED_FIELDS = ['wcagLock', 'mascotResonance', 'focalMode', 'depth
 
 /** Project explicit beta.10 slot edits through the native service's normal validation and revision checks. */
 export function projectUpstreamWallpaperPatch(raw: Record<string, unknown>, activeSource: 'local' | 'builtin') {
+  // Flat exposure is a beta.10 setter alias, separate from the stored opacity.
+  if (!isRecord(raw.slots) && !Object.hasOwn(raw, 'slot') && !Object.hasOwn(raw, 'slotKey')
+    && typeof raw.exposure === 'number' && Number.isFinite(raw.exposure)) {
+    raw = { ...raw, opacity: raw.exposure }
+  }
   const slots = isRecord(raw.slots) ? raw.slots : undefined
   const direct = Object.hasOwn(raw, 'slot') || Object.hasOwn(raw, 'slotKey')
   const patch = direct ? (isRecord(raw.patch) ? raw.patch : raw) : undefined

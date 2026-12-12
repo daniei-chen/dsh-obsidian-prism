@@ -17,8 +17,8 @@
     "src/theme/host/wallpaper-config-file.ts",
     "tests/wallpaper-config-file.spec.ts"
   ],
-  "scope": "Pinned beta.10 recipe-store.mjs public-export groups and actual renderer/service/Dock consumers. Each export has an explicit native mapping or remaining data-contract difference. The pinned runtime uses dark in both theme polarities; the V2 light slot is legacy stored data, not active automatic theme switching. Source review is distinct from installed acceptance. Ten contiguous hashed segments cover all 573 lines.",
-  "pending": "Native startup imports legacy active-dark data and retains inactive light-slot data. Source changes restore presets and refresh recency. The Workshop gallery restores authorized video and cover settings by item ID and persists its filter. Remaining review includes unidentified legacy identities, scene selection branches and full runtime director coverage.",
+  "scope": "Pinned beta.10 recipe-store.mjs public-export groups and actual renderer/service/Dock consumers. Each export has an explicit native mapping or remaining data-contract difference. The pinned runtime uses dark in both theme polarities; the V2 light slot is legacy stored data, not active automatic theme switching. Source review is distinct from installed acceptance. Ten contiguous hashed segments cover all 573 lines. Completed review includes default light/dark tuples, finite normalization, nested patch precedence, flat exposure precedence, builtin/local/Steam alias reset and the 64-entry lifecycle. Native view opacity and Harness theme remain their own owners.",
+  "pending": "No unresolved portable data-contract segment in this reviewed scope. Unidentified hashed aliases stay preserved until a user-selected validated path establishes their identity; the importer does not traverse unrelated disk paths. Dormant framing/zonal/mascot metadata is stored without inventing consumers absent from fixed beta.10.",
   "consumers": [
     {
       "file": "vendor/wallpaper/runtime-curator.js",
@@ -259,7 +259,7 @@
       "startLine": 64,
       "endLine": 127,
       "sha256": "a10c2d236b5bf5ed9312a4f50ee180d644058654f89819869a7f1b841af99834",
-      "status": "partial",
+      "status": "adapted-with-differences",
       "nativeFiles": [
         "src/theme/host/wallpaper-config-file.ts",
         "src/theme/shared/wallpaper-optics.ts",
@@ -285,7 +285,7 @@
       "startLine": 179,
       "endLine": 226,
       "sha256": "bd7641098760430f3a87c6878ecfb808ceca068f09ebed697e49d9ba6565cf3d",
-      "status": "partial",
+      "status": "adapted-with-differences",
       "nativeFiles": [
         "src/theme/host/wallpaper-config-file.ts",
         "src/theme/shared/wallpaper-optics.ts",
@@ -345,7 +345,7 @@
       "startLine": 449,
       "endLine": 517,
       "sha256": "c5decf2c342c1c0070075ad42f128c8029d880d01fb005f775fb7cf2f3242ef7",
-      "status": "partial",
+      "status": "adapted-with-differences",
       "nativeFiles": [
         "src/theme/host/wallpaper-config-file.ts",
         "src/theme/host/wallpaper-service.ts",
@@ -358,7 +358,7 @@
       "startLine": 518,
       "endLine": 573,
       "sha256": "f8f911a724e7de60806eac8aab9e5ad8264e01135826c9961cbf715daa44d868",
-      "status": "partial",
+      "status": "adapted-with-differences",
       "nativeFiles": [
         "src/theme/host/wallpaper-service.ts",
         "src/theme/shared/wallpaper-recipes.ts"
@@ -387,7 +387,7 @@
           "startLine": 75,
           "endLine": 108,
           "sha256": "5f081ea5a51758ee2957338d08c66f46a5d46d8a2bdbfd23c99abe433bd61908",
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/host/wallpaper-config-file.ts",
             "src/theme/host/wallpaper-service.ts"
@@ -449,7 +449,7 @@
           "startLine": 144,
           "endLine": 190,
           "sha256": "d6ae0ce72cf8bc203066dec0eb7d0f86823ef57f493cb7e898c8116978afd288",
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/host/wallpaper-config-file.ts",
             "src/theme/host/wallpaper-service.ts"
@@ -460,7 +460,7 @@
           "startLine": 191,
           "endLine": 229,
           "sha256": "3876de684bf81521af52c9f51e3dcd4f18a891cc4d36be769702fb729aca2e4c",
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/shared/wallpaper-recipes.ts",
             "src/theme/host/wallpaper-service.ts"
@@ -489,7 +489,7 @@
           "startLine": 19,
           "endLine": 58,
           "sha256": "43022de82eaf30304926d3c7adb4a2ab2d9aedbc32a8032eceefab2de1e4001c",
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/host/wallpaper-service.ts",
             "src/theme/shared/wallpaper-recipes.ts"

@@ -65,7 +65,7 @@ describe('Feature #16: ASCII Matrix Ripple & 32% Conversation Horizon Aura', () 
     document.body.replaceChildren()
     document.documentElement.removeAttribute('data-has-browser-hole')
     document.documentElement.removeAttribute('data-ag-cs-wallpaper')
-    document.documentElement.removeAttribute('data-ag-cs-win-blur')
+    document.documentElement.removeAttribute('data-prism-motion-occluded')
   })
 
   afterEach(() => {
@@ -373,11 +373,11 @@ describe('Feature #16: ASCII Matrix Ripple & 32% Conversation Horizon Aura', () 
     expect(toDataURL).toHaveBeenCalledTimes(2)
 
     // Trigger MutationObserver synchronously via DOM change
-    document.documentElement.setAttribute('data-ag-cs-win-blur', '1')
+    document.documentElement.setAttribute('data-prism-motion-occluded', '1')
     await Promise.resolve()
     expect(ctrl.isSleeping()).toBe(true)
     expect(backdrop.style.backgroundImage).toBe('')
-    document.documentElement.removeAttribute('data-ag-cs-win-blur')
+    document.documentElement.removeAttribute('data-prism-motion-occluded')
     await Promise.resolve()
     expect(ctrl.isSleeping()).toBe(false)
 
@@ -387,10 +387,10 @@ describe('Feature #16: ASCII Matrix Ripple & 32% Conversation Horizon Aura', () 
 
     // Visibility hidden -> sleep, visible -> wake
     // Trigger MutationObserver via DOM mutation + window blur
-    document.documentElement.setAttribute('data-ag-cs-win-blur', '1')
+    document.documentElement.setAttribute('data-prism-motion-occluded', '1')
     await Promise.resolve()
     expect(ctrl.isSleeping()).toBe(true)
-    document.documentElement.removeAttribute('data-ag-cs-win-blur')
+    document.documentElement.removeAttribute('data-prism-motion-occluded')
     await Promise.resolve()
     expect(ctrl.isSleeping()).toBe(false)
 
@@ -662,12 +662,12 @@ describe('Feature #16: ASCII Matrix Ripple & 32% Conversation Horizon Aura', () 
     expect(glowCanvas.width).toBe(0)
 
     // Trigger MutationObserver via DOM mutation + window blur
-    document.documentElement.setAttribute('data-ag-cs-win-blur', '1')
+    document.documentElement.setAttribute('data-prism-motion-occluded', '1')
     await Promise.resolve()
     expect(ctrl.isSleeping()).toBe(true)
     expect(restingHorizon.style.backgroundImage).toBe('')
     expect(active.style.getPropertyValue('--ag-cs-conv-resting-image')).toBe('')
-    document.documentElement.removeAttribute('data-ag-cs-win-blur')
+    document.documentElement.removeAttribute('data-prism-motion-occluded')
     await Promise.resolve()
     expect(ctrl.isSleeping()).toBe(false)
     expect(active.style.getPropertyValue('--ag-cs-conv-resting-size')).toBe('')

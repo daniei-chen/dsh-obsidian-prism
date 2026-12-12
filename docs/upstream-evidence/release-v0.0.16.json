@@ -1,0 +1,152 @@
+{
+  "date": "2026-12-12",
+  "version": "0.0.16",
+  "package": "dsh-obsidian-prism",
+  "file": "dsh-obsidian-prism-0.0.16.tgz",
+  "sha256": "9d1399b35f3d8a8402511a08185b5d75130b948cc7590f5378d8be6592df5d98",
+  "bytes": 2404360,
+  "files": 30,
+  "buildFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 87238,
+      "sha256": "ad4c16f37f00323bb31cc4cda04f7438d6f0272d552e8d70810f3ec8e3b13a41"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28156,
+      "sha256": "69caa71ebdd2d1a60ce0c28d72fffca61fcb02b298b4ed70181296f6f0aed10e"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78152,
+      "sha256": "e559bb7cfcb4dd5f4ed10f1b61e81df48a3759d6b4d7c35b0e2dd18cd04e93b5"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 90155,
+      "sha256": "6298c802ef80e8e9556c7c1c814c7a7c4a8750cb8151b39c77aaa4ec6b500648"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8326,
+      "sha256": "20686913252ddb272bad6d89f87a00d8cda5ceb5e313437b0c0b9f65c5c4a644"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 287222,
+      "sha256": "df8a8f7251052cd8619d49a26d6ce64819a38d30b4aa8e1972d6bba2c2fa2f86"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 297796,
+      "sha256": "49112dafe5cd1a760dcd64304a0437685173b5e4bb86e579c22bdeb0422721d6"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3044442,
+      "sha256": "4f9c7829edd1dfe83cb5efe75162287388c19b00f8dbf56fa9817eaf6d6ca7c3"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 42994,
+      "sha256": "f650d1d874b5433452551e1a913b092dabe01667b9ea3ac1896702ae0b8a3161"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30725,
+      "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 302028,
+      "sha256": "e54c2cbfa03aec68115656b05337477081aae542aafe44eec5c0fc0f64029171"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 314588,
+      "sha256": "ea86dbbf82420208c3960f5a9f0888d8c7543e3dc79f6fd6b87520fb898a21c2"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 357774,
+      "sha256": "399c425136d023fa235892474ffbe3aedcc371a9f726f43d4c6c26a4bd0364d6"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1777704,
+      "sha256": "a77ed1891783e89a0fe389df49e38db743164d5078cfab282026feeea279ecfb"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 306998,
+      "sha256": "75a658c0284b06c1360d5e9da88f2d2893edc82f46a7350f4e3e8c0f7bd5d3c9"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 320233,
+      "sha256": "4927a136a62423eddf452257c4c0b0be3832a9991a0709ff0376cd68e78c69c6"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 882289,
+      "sha256": "d45789fe008adb15a3c96a7aadb63988c828066a3acda0b1514c203db5d0e977"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 546340,
+      "sha256": "fee60061cc095d439dc4cefa704480a609a03bde0b0e47b22c551df0a0ae742c"
+    }
+  ],
+  "fullCheck": {
+    "files": 152,
+    "tests": 1520,
+    "pinnedFixtureRequired": true,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true
+  },
+  "nativeInstallation": [
+    {
+      "phase": "first",
+      "checks": [
+        "Native Add Plugin installs the complete archive without manual extraction",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    },
+    {
+      "phase": "cold",
+      "checks": [
+        "Cold restart activates the package with no stale path or locale diagnostic",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    }
+  ],
+  "nativeFunctionalChecks": 86,
+  "nativeFunctionalEvidence": "docs/upstream-evidence/native-v0.0.16.json",
+  "nativeGroups": {
+    "wallpaper": 45,
+    "mascot": 8,
+    "boundaries": 12,
+    "queue": 7,
+    "syntheticLive": 3,
+    "browser": 6,
+    "hostPerformance": 5
+  },
+  "completeParity": false,
+  "closedSupportedScopes": [
+    "wallpaper/optics-runtime-and-director",
+    "wallpaper/legacy-config-import-and-recipe-contracts",
+    "base-runtime/dom-observation"
+  ],
+  "limits": [
+    "The three reviewed native compatibility scopes are closed with source-segment mappings and named installed behaviors; this is not every-file or byte-identical upstream parity.",
+    "Current live acceptance decodes synthetic H.264 in the actual Worker; optional Wallpaper Engine/WGC hardware capture has separately dated environment evidence.",
+    "OS geometry is tested on owned nonactivating offscreen windows; installed renderer coverage samples are controlled. Transparent/shaped windows, ambiguous multi-window ownership and Chromium compositor scheduling remain bounded.",
+    "Hidden/minimized, reduced motion, explicit motion-off and chosen performance modes still apply. Pointer exit, blur and idle do not establish occlusion."
+  ],
+  "release": "https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.16",
+  "previousPublishedAssetsReplaced": false
+}

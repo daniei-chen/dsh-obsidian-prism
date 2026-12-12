@@ -121,7 +121,7 @@ async function mountEffects(doc = document) {
 beforeEach(() => {
   vi.useFakeTimers()
   document.body.replaceChildren()
-  for (const name of ['data-has-browser-hole', 'data-ag-cs-wallpaper', 'data-ag-cs-win-blur']) {
+  for (const name of ['data-has-browser-hole', 'data-ag-cs-wallpaper', 'data-prism-motion-occluded']) {
     document.documentElement.removeAttribute(name)
     document.body.removeAttribute(name)
   }
@@ -334,7 +334,7 @@ describe('Home Ripple and Conversation Aura shared scheduling', () => {
             document.dispatchEvent(new Event('visibilitychange'))
             break
           case 'blurred':
-            document.documentElement.setAttribute('data-ag-cs-win-blur', suppressed ? '1' : '0')
+            document.documentElement.setAttribute('data-prism-motion-occluded', suppressed ? '1' : '0')
             home.syncMount()
             aura.syncState()
             break

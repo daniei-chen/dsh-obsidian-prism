@@ -172,6 +172,8 @@
     const logWarn = (msg, ...args) => { try { win?.console?.warn?.(msg, ...args); } catch {} };
     const getBus = () => win?.__agDomBus || win?.__agPrismDomBus || G.__agDomBus || G.__agPrismDomBus || null;
     const hasDomFlag = (methodName, attrName) => {
+      // Harness owns session/scroll facts; no Antigravity DOM bus is installed.
+      try { if (isFn(opts[methodName]) && opts[methodName]()) return true; } catch {}
       try { if (getBus()?.[methodName]?.()) return true; } catch {}
       return doc.documentElement?.getAttribute?.(attrName) === '1';
     };

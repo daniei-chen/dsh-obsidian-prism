@@ -4,11 +4,11 @@ import { createOfficialSnowRenderer, resizeOfficialSeasonalCanvas, isOfficialSno
 import { createPrismDomObserver, readPrismResizeBox, type PrismDomSubscribe, type PrismDomSubscription, type PrismObserveSize, type PrismObserveVisibility } from './dom-observation.ts'
 import { isTranscriptBodyChurn, mutationElement } from './mutation-scope.ts'
 import snowShed from './upstream-snow-shed.cjs'
+import { isPrismMotionSuspended, MOTION_VISIBILITY_EVENT } from './window-visibility.ts'
 
 interface SeasonalConfig { enabled: boolean; reducedMotion: boolean; dark: boolean }
 
 // Portable timing from beta.10's holiday-snow-enhancer.js.
-const SNOW_IDLE_MS = 2500
 const SNOW_INTERACTION_MS = 1200
 
 /** The same original particle/ridge state follows the visible composer across native routes. */
@@ -26,11 +26,9 @@ export class SeasonalSnowController {
   private resize: (() => void) | undefined
   private visibility: (() => void) | undefined
   private intersecting = true
-  private windowBlurred = false
   private frame = 0
   private lastStep = 0
   private lastDraw = 0
-  private lastActivityAt = -Infinity
   private lastInteractionAt = -Infinity
   private needsPaint = true
   private width = 0
@@ -40,17 +38,6 @@ export class SeasonalSnowController {
   private lastPuff = 0
   private midnight: ReturnType<typeof setTimeout> | undefined
   private readonly onVisibility = () => {
-    if (!this.doc?.hidden) this.lastActivityAt = this.now()
-    this.syncCanvas()
-  }
-  private readonly onWindowBlur = () => {
-    this.windowBlurred = true
-    this.stop()
-    this.shed?.clear()
-  }
-  private readonly onWindowFocus = () => {
-    this.windowBlurred = false
-    this.lastActivityAt = this.now()
     this.syncCanvas()
   }
   private readonly onWindowResize = () => {
@@ -65,7 +52,7 @@ export class SeasonalSnowController {
   }
   private readonly markInteraction = () => {
     if (!this.canvas?.isConnected || this.config.reducedMotion || this.doc?.hidden || !this.intersecting) return
-    this.lastActivityAt = this.lastInteractionAt = this.now()
+    this.lastInteractionAt = this.now()
     this.start()
   }
   private readonly input = (event: Event) => {
@@ -86,7 +73,7 @@ export class SeasonalSnowController {
     const length = this.textLength()
     const changed = length !== this.previousLength
     if (!changed && !event) return
-    if (!this.config.reducedMotion && !this.doc?.hidden && this.intersecting && !this.windowBlurred) {
+    if (!this.config.reducedMotion && !isPrismMotionSuspended(this.doc) && this.intersecting) {
       const now = this.now()
       const burst = length === 0 && this.previousLength >= 2
       // Original official typing/clear reactions, including the 90ms admission.
@@ -128,7 +115,6 @@ export class SeasonalSnowController {
   configure(config: SeasonalConfig): void {
     if (this.config.reducedMotion !== config.reducedMotion || this.config.dark !== config.dark) {
       this.needsPaint = true
-      this.lastActivityAt = this.now()
     }
     this.config = config
     if (this.attached) this.syncCanvas()
@@ -145,8 +131,7 @@ export class SeasonalSnowController {
     this.doc.addEventListener('pointerdown', this.markInteraction, { capture: true, passive: true })
     this.doc.addEventListener('pointermove', this.onPointerMove, { capture: true, passive: true })
     this.doc.defaultView?.addEventListener('resize', this.onWindowResize)
-    this.doc.defaultView?.addEventListener('blur', this.onWindowBlur)
-    this.doc.defaultView?.addEventListener('focus', this.onWindowFocus)
+    this.doc.defaultView?.addEventListener(MOTION_VISIBILITY_EVENT, this.onVisibility)
     this.syncCanvas()
   }
 
@@ -162,16 +147,15 @@ export class SeasonalSnowController {
 
   private now(): number { return this.doc?.defaultView?.performance.now() ?? 0 }
 
-  private canAnimate(now: number, puffs: boolean): boolean {
-    return !this.destroyed && this.canvas?.isConnected === true && !this.doc?.hidden && !this.windowBlurred && this.intersecting
-      && this.doc?.documentElement.getAttribute('data-ag-cs-win-blur') !== '1'
-      && !this.config.reducedMotion && (puffs || now - this.lastActivityAt < SNOW_IDLE_MS)
+  private canAnimate(): boolean {
+    return !this.destroyed && this.canvas?.isConnected === true && !isPrismMotionSuspended(this.doc)
+      && this.intersecting && !this.config.reducedMotion
   }
 
   private readonly tick = (now: number): void => {
     this.frame = 0
     const puffs = this.renderer?.hasActivePuffs() === true
-    if (!this.canAnimate(now, puffs)) {
+    if (!this.canAnimate()) {
       this.lastStep = this.lastDraw = 0
       return
     }
@@ -188,7 +172,7 @@ export class SeasonalSnowController {
   private palette() { return this.config.dark ? OFFICIAL_SNOW_DARK : OFFICIAL_SNOW_LIGHT }
 
   private start(): void {
-    if (this.frame || this.width <= 0 || !this.context || !this.canAnimate(this.now(), this.renderer?.hasActivePuffs() === true)) return
+    if (this.frame || this.width <= 0 || !this.context || !this.canAnimate()) return
     this.lastStep = this.lastDraw = 0
     this.frame = this.doc!.defaultView!.requestAnimationFrame(this.tick)
   }
@@ -231,8 +215,7 @@ export class SeasonalSnowController {
       if (win) this.shed = snowShed.createSnowShed({
         doc,
         win,
-        isSuspended: () => this.destroyed || this.config.reducedMotion || Boolean(doc.hidden)
-          || !this.intersecting || this.windowBlurred || doc.documentElement.getAttribute('data-ag-cs-win-blur') === '1',
+        isSuspended: () => this.destroyed || this.config.reducedMotion || isPrismMotionSuspended(doc) || !this.intersecting,
         isLight: () => !this.config.dark,
       })
     }
@@ -241,7 +224,6 @@ export class SeasonalSnowController {
       this.composing = false
       this.resize?.(); this.resize = undefined; this.visibility?.()
       this.card = card; card.append(this.root)
-      this.lastActivityAt = this.now()
       this.previousLength = this.textLength()
       this.intersecting = true
       const receive = (entry: ResizeObserverEntry) => {
@@ -261,7 +243,6 @@ export class SeasonalSnowController {
       this.visibility = watch?.(card, ({ visible }) => {
         this.intersecting = visible
         if (visible) {
-          this.lastActivityAt = this.now()
           this.syncPlayback()
         }
         else { this.stop(); this.shed?.clear() }
@@ -286,18 +267,16 @@ export class SeasonalSnowController {
       this.context = resizeOfficialSeasonalCanvas(this.canvas!, width + 32, 124)
       this.renderer!.resize(width + 32, 124, { x: 11, y: 96, w: width + 10 })
       this.shed?.resize(width)
-      this.lastActivityAt = this.now()
       this.needsPaint = true
     }
   }
 
   private syncPlayback(): void {
-    if (this.config.reducedMotion || this.doc?.hidden || this.windowBlurred
-      || this.doc?.documentElement.getAttribute('data-ag-cs-win-blur') === '1') {
+    if (this.config.reducedMotion || isPrismMotionSuspended(this.doc)) {
       this.stop()
       this.shed?.clear()
     }
-    if (this.needsPaint && this.context && !this.doc?.hidden && this.intersecting) {
+    if (this.needsPaint && this.context && !isPrismMotionSuspended(this.doc) && this.intersecting) {
       this.renderer!.stepAndDraw(this.context, 0, 0, this.palette())
       this.needsPaint = false
     }
@@ -325,8 +304,7 @@ export class SeasonalSnowController {
     this.doc?.removeEventListener('pointerdown', this.markInteraction, true)
     this.doc?.removeEventListener('pointermove', this.onPointerMove, true)
     this.doc?.defaultView?.removeEventListener('resize', this.onWindowResize)
-    this.doc?.defaultView?.removeEventListener('blur', this.onWindowBlur)
-    this.doc?.defaultView?.removeEventListener('focus', this.onWindowFocus)
+    this.doc?.defaultView?.removeEventListener(MOTION_VISIBILITY_EVENT, this.onVisibility)
     this.releaseCanvas()
   }
 }

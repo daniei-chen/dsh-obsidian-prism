@@ -4,6 +4,7 @@ interface LiveSceneController {
   readonly canvas: HTMLCanvasElement
   isWorkerMode(): boolean
   isPaused(): boolean
+  syncThrottle(): boolean
   setPaused(paused: boolean): boolean
   forwardPointer(x: number, y: number): boolean
   beginHotSwitch(cover: string, sequence: number, workshopId: string): boolean
@@ -24,6 +25,8 @@ export function createLiveSceneController(options: {
   liveScene: WallpaperLiveScene
   viewerId: string
   previewUrl: string
+  isStreaming?: () => boolean
+  isBusy?: () => boolean
   onFirstFrame(canvas: HTMLCanvasElement, sequence: number, sample: LiveScenePixels | null): void
   onMicaPixels(pixels: Uint8ClampedArray, width: number, height: number, meta: { firstInScene?: boolean }): void
   onCanvasSwap(canvas: HTMLCanvasElement): void

@@ -255,7 +255,10 @@ export class PrismEngines {
   configureWallpaper(update: Partial<WallpaperControllerConfig>): void { this.wallpaper.configure(update) }
   syncWallpaperAgentSignals(): void { this.wallpaper.current?.syncAgentSignals() }
   /** Mark a short shared activity lease for native controllers that just changed layout. */
-  bumpBusy(durationMs?: number): void { this.domObservation?.bumpBusy(durationMs) }
+  bumpBusy(durationMs?: number): void {
+    this.domObservation?.bumpBusy(durationMs)
+    this.domObservation?.pruneDetached()
+  }
 
   /** Clear translation cache only when its controller exists. */
   clearThoughtCache(): void { this.thought.current?.clearClientCache() }

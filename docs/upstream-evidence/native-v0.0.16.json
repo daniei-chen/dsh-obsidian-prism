@@ -1,0 +1,2071 @@
+{
+  "date": "2026-12-12",
+  "version": "0.0.16",
+  "kind": "installed-native-acceptance",
+  "completeParity": false,
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 87238,
+      "sha256": "ad4c16f37f00323bb31cc4cda04f7438d6f0272d552e8d70810f3ec8e3b13a41"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28156,
+      "sha256": "69caa71ebdd2d1a60ce0c28d72fffca61fcb02b298b4ed70181296f6f0aed10e"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78152,
+      "sha256": "e559bb7cfcb4dd5f4ed10f1b61e81df48a3759d6b4d7c35b0e2dd18cd04e93b5"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 90155,
+      "sha256": "6298c802ef80e8e9556c7c1c814c7a7c4a8750cb8151b39c77aaa4ec6b500648"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8326,
+      "sha256": "20686913252ddb272bad6d89f87a00d8cda5ceb5e313437b0c0b9f65c5c4a644"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 287222,
+      "sha256": "df8a8f7251052cd8619d49a26d6ce64819a38d30b4aa8e1972d6bba2c2fa2f86"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 297796,
+      "sha256": "49112dafe5cd1a760dcd64304a0437685173b5e4bb86e579c22bdeb0422721d6"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3044442,
+      "sha256": "4f9c7829edd1dfe83cb5efe75162287388c19b00f8dbf56fa9817eaf6d6ca7c3"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 42994,
+      "sha256": "f650d1d874b5433452551e1a913b092dabe01667b9ea3ac1896702ae0b8a3161"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30725,
+      "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 302028,
+      "sha256": "e54c2cbfa03aec68115656b05337477081aae542aafe44eec5c0fc0f64029171"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 314588,
+      "sha256": "ea86dbbf82420208c3960f5a9f0888d8c7543e3dc79f6fd6b87520fb898a21c2"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 357774,
+      "sha256": "399c425136d023fa235892474ffbe3aedcc371a9f726f43d4c6c26a4bd0364d6"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1777704,
+      "sha256": "a77ed1891783e89a0fe389df49e38db743164d5078cfab282026feeea279ecfb"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 306998,
+      "sha256": "75a658c0284b06c1360d5e9da88f2d2893edc82f46a7350f4e3e8c0f7bd5d3c9"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 320233,
+      "sha256": "4927a136a62423eddf452257c4c0b0be3832a9991a0709ff0376cd68e78c69c6"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 882289,
+      "sha256": "d45789fe008adb15a3c96a7aadb63988c828066a3acda0b1514c203db5d0e977"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 546340,
+      "sha256": "fee60061cc095d439dc4cefa704480a609a03bde0b0e47b22c551df0a0ae742c"
+    }
+  ],
+  "scope": "Owned background Harness web Hosts with isolated synthetic profiles and headless Chromium. No daily profile or visible desktop launch. All 18 installed JS files match the final build. Model prompts blocked except named localhost:5192 queue fixtures.",
+  "unit": {
+    "files": 152,
+    "tests": 1520,
+    "pinnedFixtureRequired": true,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true
+  },
+  "wallpaper": {
+    "checks": [
+      "native Host imports the beta.10 V2 fixture with its distinct dark source and optics still selected",
+      "native Favorites selects the imported light-slot artwork and preserves its optics, framing and favorite after reload",
+      "native Host restores the destination light recipe before explicit edits, rejects stale revisions, synchronizes reset and restores the artwork from the gallery",
+      "manual selection restores a hash-only recipe outside recent history, and reset survives selecting the file again",
+      "authenticated native Host applies the beta.10 nested preset tuple, honors explicit fields and rejects a stale revision",
+      "native Host honors flat exposure precedence and resets the active recipe through its beta.10 builtin alias",
+      "revisioned beta.10 artwork map patches merge partial values, restore from the real gallery and delete through historical aliases",
+      "actual native settings select a procedural builtin, favorite it and filter/search the gallery",
+      "saved static vibe reaches the native surface solver and removes the parallax scale",
+      "native performance preferences resize a running procedural canvas at device pixel ratio 2 and make performance mode static",
+      "the upstream procedural atmosphere paints real pixels, detaches in performance mode and releases the layer when selecting a local image",
+      "builtin-to-local path selection persists a real PNG, decodes its queued thumbnail and serves authenticated byte ranges",
+      "the real Host returns the exact configured PNG via the bounded Blob fallback and serves HEAD metadata without a body",
+      "real static Mica textures decode with painted pixels and apply to the native header, sidebar, editor and reading surface",
+      "native blur paints with the original WebGL2 stage and sleeps at idle; unavailable WebGL retains the image, and zero blur deletes every allocated texture",
+      "a delayed real remove response retains Undo while a later favorite is queued, and restores the recent item",
+      "the original split curtain reveals the actual still image without clipping native controls, accepts pointer and keyboard input, and removes the preview without saving",
+      "the native stage follows real pointer motion, clears the shift for peek and reduced motion, and holds Alt+Shift+P outside the editor until the modifier releases",
+      "upstream floating HUD changes real optics, peeks without saving, folds/expands and can re-enable its own wallpaper",
+      "native home plaque swatches and dismissal persist, the HUD restores it, it fits 390px and hides in chats; trusted admire keys release cleanly",
+      "a second real Harness window receives HUD saves and changes its renderer through peer invalidation",
+      "390px gallery/search and HUD stay in the viewport; optics and favorites survive reload without auto-opening the toolbar",
+      "native wallpaper activity switches static, ambient and reactive through Host persistence and preserves the real WebM decoder",
+      "real WebM shares Mica/ambient frame sampling and paints environment light; a 360ms native reveal pauses/resumes the same decoder and reduced motion releases the sampler",
+      "the original four-gate static depth paints a plaque-clipped foreground, keeps native controls clear, honors its real HUD switch and releases the canvas on chat navigation",
+      "protected same-name PNG companions give explicit foreground priority, reject an invalid foreground and paint the real 16-bit depth fallback",
+      "the bundled Daylight Blinds AVIF and depth PNG paint through upstream WebGL, preserve a procedural fallback, and release the stage on source change",
+      "the real curator HUD resets only the active artwork recipe and restores the other artwork customization on return",
+      "individual and whole-preset resets use upstream defaults while retaining the selected artwork and the other saved presets",
+      "real settings and gallery restore each artwork fit and dimming while retaining native conversation opacity",
+      "the opt-in Light switch persists a wallpaper pause, offers native restore, and rejects a stale restore after a separate edit",
+      "seasonal snow, wallpaper and the native composer rim share one ResizeObserver, and releasing wallpaper leaves snow active",
+      "trusted native wheel input limits snow paint during activity and the same canvas recovers after the scroll window",
+      "snow continues beyond idle and blur, pauses at 80% coverage and resumes below the threshold on the same canvas",
+      "the original beta.10 snow-coverage sampler paints a caret-local mist/dust canvas at 390px and releases it after its particles fade",
+      "shared viewport observation releases the detached home surface after native chat navigation",
+      "the native Workshop gallery remembers its saved filter and decodes a video with the preset saved under its upstream Steam artwork ID",
+      "an inactive Workshop scene alias refreshes its preset, restores the saved recipe and framing on native gallery selection, and resets the same artwork by its legacy ID",
+      "the real Steam gallery connects a local library, guards its thumbnails, filters and favorites work, video decodes, scene cover renders at 390px, and disconnect closes the catalog",
+      "a real video retry recovers from a failed media response; repeated failure paints a temporary procedural fallback and preserves the saved artwork",
+      "a blocked image stream automatically decodes the selected PNG through the real bounded Host fallback and rejects requests for another artwork",
+      "the beta.10 director replaces a real black startup palette with a decoded color frame in at most three retries on the same decoder",
+      "the native video stage waits for decode, paints the 350ms reveal and retains beta.10 exposure at 95% after reload",
+      "original beta.10 focus/balanced/airy runtime presets apply their optical tuples atomically through Host and survive reload",
+      "independent brand resonance persists through native settings, HUD and reload; all five original tokens drive actual CSS while adaptive spectrum stays independent, and mascot resonance retains its upstream rim attribute without a fabricated render effect"
+    ],
+    "errors": [],
+    "evidence": {
+      "installedFiles": 18,
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "inactiveRecipeImport": {
+        "selectedFromGallery": true,
+        "recipeRestored": true,
+        "framingRestored": true,
+        "decoded": true,
+        "opacity": 0.74,
+        "sourceWasInactiveAtStartup": true
+      },
+      "inactiveSlotImport": {
+        "retainedDarkArtwork": true,
+        "importedFavoriteWithoutRecent": true,
+        "selectedFromFavorites": true,
+        "restoredOpticsAndFraming": true,
+        "persistedAfterReload": true
+      },
+      "inactiveSlotEdit": {
+        "activeArtworkRetained": true,
+        "nativeThemeRetained": true,
+        "staleRevisionRejected": true,
+        "restoredDestinationRecipe": {
+          "exposure": 0.66,
+          "blurPx": 2
+        },
+        "persisted": true,
+        "synchronizedReset": true,
+        "explicitExposure": 0.59,
+        "restoredFromGallery": true
+      },
+      "hashOnlyRecipeImport": {
+        "restoredOpacity": 0.71,
+        "restoredFit": "contain",
+        "restoredDim": 0.26,
+        "consumedAlias": true,
+        "resetAfterReselection": true
+      },
+      "legacyNestedPreset": {
+        "opacity": 0.43,
+        "blurPx": 10,
+        "readingMask": 0.92,
+        "sidebarTrans": 0.51,
+        "staleEditRejected": true
+      },
+      "legacyExposureAndReset": {
+        "exposureOverridesOpacity": true,
+        "resetThroughBuiltinAlias": true
+      },
+      "legacyArtworkMapPatch": {
+        "revisionRequired": true,
+        "staleEditRejected": true,
+        "inactiveArtworkStayedInactive": true,
+        "aliasMapped": true,
+        "partialFieldsPreserved": true,
+        "galleryRestored": true,
+        "deletedThroughAlias": true
+      },
+      "staticVibe": {
+        "scale": 1,
+        "restoredVibe": "reactive"
+      },
+      "proceduralPerformance": [
+        {
+          "mode": "performance",
+          "width": 1037,
+          "height": 720,
+          "renderer": "webgl2",
+          "devicePixelRatio": 2,
+          "motion": "static"
+        },
+        {
+          "mode": "balanced",
+          "width": 1296,
+          "height": 900,
+          "renderer": "webgl2",
+          "devicePixelRatio": 2,
+          "motion": "standard"
+        },
+        {
+          "mode": "quality",
+          "width": 1296,
+          "height": 900,
+          "renderer": "webgl2",
+          "devicePixelRatio": 2,
+          "motion": "standard"
+        }
+      ],
+      "performanceGrainHidden": true,
+      "proceduralAtmosphere": {
+        "width": 1620,
+        "height": 1080,
+        "paintedPixels": 296
+      },
+      "upstreamStageDom": {
+        "stagePosition": "absolute",
+        "stageContainsMedia": true,
+        "dimIsRootChild": true,
+        "rootState": {
+          "data-ag-wp-live": "dark",
+          "data-ag-prism-wp-stage": "melt",
+          "data-ag-prism-wp-scene": "home",
+          "data-ag-wp-surface": "clear",
+          "data-ag-wp-mood": "auto",
+          "data-ag-wp-act": "home-editorial",
+          "data-ag-wp-depth-sandwich": "off"
+        }
+      },
+      "stream": {
+        "denied": 401,
+        "status": 206,
+        "type": "image/png"
+      },
+      "mediaRead": {
+        "blobMatchesFixture": true,
+        "head": {
+          "status": 200,
+          "bytes": 12321,
+          "bodyBytes": 0
+        }
+      },
+      "staticMica": [
+        {
+          "zone": "--ag-wp-mica-top",
+          "width": 580,
+          "height": 24,
+          "painted": true,
+          "applied": true
+        },
+        {
+          "zone": "--ag-wp-mica-side",
+          "width": 140,
+          "height": 500,
+          "painted": true,
+          "applied": true
+        },
+        {
+          "zone": "--ag-wp-mica-input",
+          "width": 365,
+          "height": 50,
+          "painted": true,
+          "applied": true
+        },
+        {
+          "zone": "--ag-wp-mica-read",
+          "width": 580,
+          "height": 477,
+          "painted": true,
+          "applied": true
+        }
+      ],
+      "webglStage": {
+        "geometry": {
+          "x": -15.5599365234375,
+          "y": -11.949981689453125,
+          "width": 1471.679931640625,
+          "height": 1021.9999084472656
+        },
+        "idleDraws": 0,
+        "peekRevealsSameImage": true,
+        "unsupportedFallback": "same decoded native image with CSS blur",
+        "resources": {
+          "draws": 15,
+          "painted": true,
+          "textures": 3,
+          "deleted": 3,
+          "lost": 0
+        }
+      },
+      "comparison": {
+        "pointer": 70,
+        "keyboard": [
+          10,
+          90
+        ],
+        "beforeCut": [
+          [
+            21,
+            40,
+            49,
+            255
+          ],
+          [
+            44,
+            63,
+            99,
+            255
+          ],
+          [
+            52,
+            105,
+            86,
+            255
+          ]
+        ],
+        "afterCut": [
+          [
+            34,
+            59,
+            82,
+            255
+          ],
+          [
+            44,
+            63,
+            99,
+            255
+          ],
+          [
+            52,
+            105,
+            86,
+            255
+          ]
+        ],
+        "focusRestored": true,
+        "persisted": false,
+        "narrow": {
+          "x": 24,
+          "y": 407,
+          "width": 32,
+          "height": 32
+        }
+      },
+      "parallaxAndPeek": {
+        "parallaxLeft": "translate3d(2.16px, 2.02px, 0px) scale(1.022)",
+        "parallaxRight": "translate3d(-2.44px, -1.62px, 0px) scale(1.022)",
+        "reducedMotionClearsShift": true,
+        "shortcutReleasedOnModifier": true,
+        "editorKeepsFocus": true
+      },
+      "homePlaque": {
+        "desktop": {
+          "x": 296,
+          "y": 916.484375,
+          "width": 196,
+          "height": 65.515625
+        },
+        "background": {
+          "wallpaper": "true",
+          "active": "on",
+          "root": {
+            "x": 0,
+            "y": 0,
+            "width": 1440,
+            "height": 1000,
+            "top": 0,
+            "right": 1440,
+            "bottom": 1000,
+            "left": 0
+          },
+          "media": {
+            "x": 0,
+            "y": 0,
+            "width": 1440,
+            "height": 1000,
+            "top": 0,
+            "right": 1440,
+            "bottom": 1000,
+            "left": 0
+          },
+          "opacity": "0.55",
+          "position": "fixed"
+        },
+        "narrow": {
+          "x": 90,
+          "y": 56,
+          "width": 196,
+          "height": 65.515625
+        }
+      },
+      "narrowSearch": {
+        "width": 318,
+        "height": 31,
+        "left": 36,
+        "right": 354
+      },
+      "videoSamples": {
+        "ambient": 1,
+        "mica": 2,
+        "ambientPainted": true,
+        "sharedFrame": true
+      },
+      "wallpaperActivity": {
+        "staticClearsPointer": true,
+        "staticStopsAmbilight": true,
+        "ambientRestoresBoth": true,
+        "reactiveSaved": true,
+        "sameVideo": true
+      },
+      "theme": {
+        "animations": [
+          {
+            "keyframes": {
+              "clipPath": [
+                "circle(0px at 1342px 25px)",
+                "circle(1658.7914275158284px at 1342px 25px)"
+              ]
+            },
+            "options": {
+              "duration": 360,
+              "easing": "cubic-bezier(0.22, 1, 0.36, 1)",
+              "pseudoElement": "::view-transition-new(root)"
+            }
+          }
+        ],
+        "pauses": [
+          {
+            "capture": true,
+            "paused": true
+          },
+          {
+            "capture": true,
+            "paused": true
+          },
+          {
+            "capture": true,
+            "paused": true
+          },
+          {
+            "capture": false,
+            "paused": false
+          }
+        ]
+      },
+      "depthSandwich": {
+        "width": 1440,
+        "height": 1000,
+        "painted": true,
+        "rootState": "on",
+        "state": {
+          "active": true,
+          "tier": "tier2-auto",
+          "reason": "4gate-passed",
+          "overlapRatio": 0.2857,
+          "confidence": 1
+        },
+        "clip": "inset(916.484px 947.5px 18px 296px)",
+        "pointerEvents": "none",
+        "transform": "",
+        "clipRight": 492.5,
+        "composerLeft": 492.5,
+        "plaque": {
+          "x": 296,
+          "y": 916.484375,
+          "width": 213.25,
+          "height": 65.515625,
+          "top": 916.484375,
+          "right": 509.25,
+          "bottom": 982,
+          "left": 296
+        },
+        "lifecycle": {
+          "nativeToggleOff": true,
+          "nativeToggleOn": true,
+          "releasedOnChat": true
+        }
+      },
+      "companionDepth": {
+        "kinds": "fg,depth",
+        "denied": 401,
+        "range": 206,
+        "stale": 404,
+        "png": [
+          137,
+          80,
+          78,
+          71,
+          13,
+          10,
+          26,
+          10
+        ],
+        "foregroundPreferred": true,
+        "invalidForegroundFallsBack": true,
+        "depthPainted": {
+          "foreground": true,
+          "background": true
+        }
+      },
+      "daylightMaster": {
+        "avif": true,
+        "depth": true,
+        "painted": true,
+        "fallbackVisible": true,
+        "releasedOnSourceChange": true
+      },
+      "recipeReset": {
+        "appliedRecommendation": true,
+        "removedActiveRecipe": true,
+        "keptOtherRecipe": true,
+        "restoredOtherRecipe": true,
+        "curatorCustomizesOnlyStoredRecipe": true
+      },
+      "presetResets": {
+        "singleFieldKeptDimming": true,
+        "presetRemoved": true,
+        "otherPresetRetained": true,
+        "opacity": 0.36,
+        "blurPx": 0
+      },
+      "artworkFraming": {
+        "builtinFit": "cover",
+        "artworkFit": "contain",
+        "builtinDim": 0.45,
+        "artworkDim": 0.3,
+        "conversationSurfacePreserved": true
+      },
+      "lightThemePause": {
+        "optIn": true,
+        "previousPreference": "dark",
+        "wallpaperRestored": true,
+        "sourceRetained": true,
+        "staleRestoreRejected": true
+      },
+      "sharedSize": {
+        "desktop": 804,
+        "narrow": 381,
+        "rimSharesObserver": true,
+        "wallpaperReleased": true,
+        "snowRetained": true
+      },
+      "snowScrollPacing": {
+        "trustedWheels": 10,
+        "busyGaps": [
+          117.79999999701977,
+          115.90000000223517,
+          116.89999999850988,
+          117.90000000223517
+        ],
+        "recoveredGaps": [
+          17,
+          17.300000000745058,
+          17.300000000745058,
+          16.099999997764826,
+          16.800000000745058,
+          15.699999999254942,
+          16.900000002235174,
+          16.899999998509884,
+          16.199999999254942,
+          16.900000002235174,
+          15.899999998509884,
+          17,
+          18.199999999254942,
+          15.5,
+          16.400000002235174,
+          17.799999997019768,
+          15.700000002980232
+        ]
+      },
+      "seasonalIdle": {
+        "idlePaints": 520,
+        "continuedAfterIdle": true,
+        "continuedAfterBlur": true,
+        "coverageFixture": {
+          "continuedAt79": true,
+          "pausedAt80": true,
+          "resumedAt20": true
+        },
+        "sameCanvas": true,
+        "limits": "Installed controllers with a deterministic overlap response; real Win32 geometry is checked separately."
+      },
+      "shedProbe": {
+        "coverageColumns": 55,
+        "coverage": 0.859375,
+        "nativeEditorTextLength": 24,
+        "mode": "standard",
+        "performance": "balanced"
+      },
+      "snowShed": {
+        "bounds": {
+          "x": 17,
+          "y": 706,
+          "width": 349,
+          "height": 112
+        },
+        "width": 349,
+        "height": 112,
+        "painted": 2967,
+        "coverage": {
+          "coverageColumns": 55,
+          "coverage": 0.859375,
+          "nativeEditorTextLength": 24,
+          "mode": "standard",
+          "performance": "balanced"
+        },
+        "released": true
+      },
+      "visibility": {
+        "homeSurfaceObserved": true,
+        "releasedOnNavigation": true
+      },
+      "workshopVideoIdentity": {
+        "selectedFromGallery": true,
+        "artworkId": "31001",
+        "exposure": 0.69,
+        "fit": "contain",
+        "savedPreset": {
+          "opacity": 0.42,
+          "exposure": 0.69,
+          "convOverlay": 0.39
+        },
+        "nativeConversationOpacityRetained": true,
+        "filterSurvivedReload": true,
+        "decoded": true
+      },
+      "workshopPresetCompatibility": {
+        "retainedActiveVideo": true,
+        "lightPresetRefreshedOnSelection": true,
+        "selectedSceneFromGallery": true,
+        "restoredExposure": 0.61,
+        "restoredScale": 1.6,
+        "restoredFocalX": 0.64,
+        "resetByLegacyAlias": true
+      },
+      "workshop": {
+        "importedVideoAndSceneCover": true,
+        "protectedPreview": {
+          "unauthorized": 401,
+          "range": 206,
+          "revoked": 404
+        },
+        "skipsWebAndEscapes": true,
+        "tagSearchAndFavorites": true,
+        "narrowWidth": 390,
+        "localSelectionSurvivesDisconnect": true
+      },
+      "videoRecovery": {
+        "transientRecovered": true,
+        "blockedAttempts": 2,
+        "fallbackTemporary": true,
+        "nativeSelectionPreserved": true
+      },
+      "imageRecovery": {
+        "decodedHostBlob": true,
+        "originalBytes": true,
+        "staleSourceRejected": true
+      },
+      "videoPaletteRecovery": {
+        "samples": [
+          {
+            "time": 0.001065,
+            "brightest": 0
+          },
+          {
+            "time": 0.255401,
+            "brightest": 0
+          },
+          {
+            "time": 0.542547,
+            "brightest": 227
+          }
+        ],
+        "decoderCount": 1,
+        "paletteApplied": true
+      },
+      "firstFrameReveal": {
+        "heldBeforeDecode": true,
+        "opacity": 0.204965,
+        "duration": "0.35s, 0.26s",
+        "reloadedExposure": 0.95
+      },
+      "brandResonance": {
+        "brandOn": {
+          "enabled": "1",
+          "tint": "1",
+          "hex": "#b13d0b",
+          "primary": "#b13d0b",
+          "fg": "#ffffff",
+          "soft": "rgba(177,61,11,0.12)",
+          "border": "rgba(177,61,11,0.32)",
+          "rgb": "177,61,11",
+          "spectrum": "#ff784a",
+          "alias": "#b13d0b",
+          "rootAccent": "#b13d0b"
+        },
+        "brandOff": {
+          "enabled": null,
+          "tint": "1",
+          "hex": "",
+          "primary": "",
+          "fg": "",
+          "soft": "",
+          "border": "",
+          "rgb": "",
+          "spectrum": "#ff784a",
+          "alias": "",
+          "rootAccent": ""
+        },
+        "tintOff": {
+          "enabled": null,
+          "tint": "0",
+          "hex": "",
+          "primary": "",
+          "fg": "",
+          "soft": "",
+          "border": "",
+          "rgb": "",
+          "spectrum": "",
+          "alias": "",
+          "rootAccent": ""
+        },
+        "brandReset": {
+          "brandResonance": true
+        },
+        "savedBeforeReload": {
+          "brandResonance": false,
+          "adaptiveTint": true
+        },
+        "savedIndependently": true,
+        "hudAndSettingsAgree": true,
+        "afterReload": {
+          "enabled": null,
+          "tint": "1",
+          "hex": "",
+          "primary": "",
+          "fg": "",
+          "soft": "",
+          "border": "",
+          "rgb": "",
+          "spectrum": "#ff784a",
+          "alias": "",
+          "rootAccent": ""
+        },
+        "mascotRimAttribute": {
+          "disabled": true,
+          "enabled": true,
+          "noVisualConsumerInPinnedSource": true
+        }
+      },
+      "runtimeOpticalPresets": {
+        "appliedPresets": [
+          {
+            "preset": "focus",
+            "opacity": 0.22,
+            "blurPx": 0,
+            "dimOverlay": 0.56,
+            "zonalReadingMask": 0.94,
+            "zonalSidebarTrans": 0.44,
+            "live": {
+              "imageOpacity": 0.22,
+              "savedDimOverlay": 0.56,
+              "renderedReadingScrimAlpha": 0.049
+            }
+          },
+          {
+            "preset": "balanced",
+            "opacity": 0.4,
+            "blurPx": 0,
+            "dimOverlay": 0.42,
+            "zonalReadingMask": 0.9,
+            "zonalSidebarTrans": 0.64,
+            "live": {
+              "imageOpacity": 0.4,
+              "savedDimOverlay": 0.42,
+              "renderedReadingScrimAlpha": 0.045
+            }
+          },
+          {
+            "preset": "airy",
+            "opacity": 0.62,
+            "blurPx": 0,
+            "dimOverlay": 0.26,
+            "zonalReadingMask": 0.86,
+            "zonalSidebarTrans": 0.78,
+            "live": {
+              "imageOpacity": 0.62,
+              "savedDimOverlay": 0.26,
+              "renderedReadingScrimAlpha": 0.04
+            }
+          }
+        ],
+        "persistedAcrossReload": true,
+        "differsFromRecipeStoreProfiles": true,
+        "manualEditClearsSelection": true,
+        "narrow": {
+          "left": 127,
+          "right": 172,
+          "width": 45
+        },
+        "persistedZonalFieldsAcrossReload": {
+          "readingMask": 0.86,
+          "sidebarTrans": 0.78
+        },
+        "note": "dimOverlay and the two zonal fields are saved from the original runtime tuple. Pinned beta.10 has no vars-applier consumer for the persisted zonal fields; the native V2 reading veil remains solver-derived."
+      }
+    }
+  },
+  "mascot": {
+    "checks": [
+      "actual native chat navigation retains the same companion stage, four actors and their canvases; hop timing remains covered by the focused transition suite",
+      "real new-session navigation unmounts the old editor, plays painted dive-out and pop-in on the same stage/actors/canvases, and releases the temporary viewport overlay",
+      "the seasonal switch removes and restores painted upstream winter layers without replacing the actors",
+      "the beta.10 Star Tavern chunk loads on demand, renders the injected upstream cast, persists a slot edit across native surfaces, fits 390px and releases its canvas on close",
+      "trusted keyboard interaction earns real XP; the original styled Codex chunk loads only on request and releases the hidden stage canvas",
+      "returning from Codex restores the painted stage; native roster edits persist, and stage Escape flushes Bond while keeping settings open",
+      "Bond discoveries and XP survive a native page reload and the real Codex pet filters fit at 390px",
+      "disable removes the live stage, Codex view and owned styles; re-enable keeps the persisted Bond progress"
+    ],
+    "errors": [],
+    "evidence": {
+      "installedFiles": 18,
+      "hopPhases": [
+        "pop-in"
+      ],
+      "navigationAnchor": {
+        "retainedComposer": false,
+        "previousComposerConnected": true,
+        "retainedConversationNode": true
+      },
+      "newSessionNavigation": {
+        "distinctComposer": true,
+        "previousComposerConnected": false,
+        "stageRetained": true,
+        "actorsRetained": true,
+        "canvasesRetained": true,
+        "phases": [
+          "dive-out",
+          "pop-in"
+        ],
+        "frames": [
+          {
+            "phase": "dive-out",
+            "connected": true,
+            "overlay": true,
+            "position": "fixed",
+            "rect": {
+              "x": 470.296875,
+              "y": 797,
+              "width": 772.390625,
+              "height": 84
+            },
+            "animations": [
+              "ag-prism-mascot-dive-out",
+              "ag-prism-mascot-dive-out",
+              "ag-prism-mascot-dive-out",
+              "ag-prism-mascot-dive-out"
+            ]
+          },
+          {
+            "phase": "pop-in",
+            "connected": true,
+            "overlay": false,
+            "position": "absolute",
+            "rect": {
+              "x": 493.5,
+              "y": 801,
+              "width": 726,
+              "height": 84
+            },
+            "animations": [
+              "ag-prism-mascot-pop-in",
+              "ag-prism-mascot-pop-in",
+              "ag-prism-mascot-pop-in",
+              "ag-prism-mascot-pop-in"
+            ]
+          }
+        ],
+        "overlayResidue": 0
+      },
+      "winter": {
+        "onRedPixels": 78,
+        "offRedPixels": 0,
+        "restoredRedPixels": 78,
+        "season": "2026-12-09 browser calendar; real Host and animation clocks"
+      },
+      "theaterNarrowFrame": {
+        "x": 29,
+        "y": 309.640625,
+        "width": 334,
+        "height": 188.75
+      },
+      "bondXpAfterInteraction": 14,
+      "codexChunkRequests": [
+        "/plugins/dsh-obsidian-prism/client.mascot-codex.js"
+      ],
+      "bondXpAfterReload": 14,
+      "narrowCards": [
+        {
+          "left": 16,
+          "right": 192,
+          "width": 176
+        },
+        {
+          "left": 198,
+          "right": 374,
+          "width": 176
+        },
+        {
+          "left": 16,
+          "right": 192,
+          "width": 176
+        },
+        {
+          "left": 198,
+          "right": 374,
+          "width": 176
+        }
+      ],
+      "disabledResidue": {
+        "codexView": 0,
+        "codexStyle": 0,
+        "hopStyle": 0
+      }
+    }
+  },
+  "boundaries": {
+    "checks": [
+      "storage-off-zero-requests",
+      "real-storage-get-vs-independent-jsonl-stats",
+      "storage-auth-method-privacy-and-cache",
+      "one-manual-refresh-bypasses-fresh-cache",
+      "storage-failed-refresh-retains-sample-and-native-retry-recovers",
+      "tab-hidden-and-settings-closed-no-background-poll",
+      "two-real-native-terminal-tabs",
+      "hide-launcher-preserves-tabs-and-navigation-focuses-existing-occurrence",
+      "native-navigation-keyboard-and-terminal-input",
+      "restore-launcher-keeps-native-tabs",
+      "real-reload-persists-hidden-entry-and-sidebar-preference",
+      "390px-guide-management-and-native-tab-navigation-bounds"
+    ],
+    "errors": [],
+    "evidence": {
+      "installedBytes": [
+        {
+          "file": "lib/client.adaptation-context.js",
+          "bytes": 87238,
+          "sha256": "ad4c16f37f00323bb31cc4cda04f7438d6f0272d552e8d70810f3ec8e3b13a41"
+        },
+        {
+          "file": "lib/client.adaptation-focus.js",
+          "bytes": 28156,
+          "sha256": "69caa71ebdd2d1a60ce0c28d72fffca61fcb02b298b4ed70181296f6f0aed10e"
+        },
+        {
+          "file": "lib/client.adaptation-performance.js",
+          "bytes": 78152,
+          "sha256": "e559bb7cfcb4dd5f4ed10f1b61e81df48a3759d6b4d7c35b0e2dd18cd04e93b5"
+        },
+        {
+          "file": "lib/client.adaptation-prompt.js",
+          "bytes": 90155,
+          "sha256": "6298c802ef80e8e9556c7c1c814c7a7c4a8750cb8151b39c77aaa4ec6b500648"
+        },
+        {
+          "file": "lib/client.adaptation.js",
+          "bytes": 8326,
+          "sha256": "20686913252ddb272bad6d89f87a00d8cda5ceb5e313437b0c0b9f65c5c4a644"
+        },
+        {
+          "file": "lib/client.context-menu.js",
+          "bytes": 287222,
+          "sha256": "df8a8f7251052cd8619d49a26d6ce64819a38d30b4aa8e1972d6bba2c2fa2f86"
+        },
+        {
+          "file": "lib/client.inline-diff.js",
+          "bytes": 297796,
+          "sha256": "49112dafe5cd1a760dcd64304a0437685173b5e4bb86e579c22bdeb0422721d6"
+        },
+        {
+          "file": "lib/client.js",
+          "bytes": 3044442,
+          "sha256": "4f9c7829edd1dfe83cb5efe75162287388c19b00f8dbf56fa9817eaf6d6ca7c3"
+        },
+        {
+          "file": "lib/client.mascot-codex.js",
+          "bytes": 42994,
+          "sha256": "f650d1d874b5433452551e1a913b092dabe01667b9ea3ac1896702ae0b8a3161"
+        },
+        {
+          "file": "lib/client.mascot-stage.js",
+          "bytes": 30725,
+          "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+        },
+        {
+          "file": "lib/client.omni-pane.js",
+          "bytes": 302028,
+          "sha256": "e54c2cbfa03aec68115656b05337477081aae542aafe44eec5c0fc0f64029171"
+        },
+        {
+          "file": "lib/client.omni.js",
+          "bytes": 314588,
+          "sha256": "ea86dbbf82420208c3960f5a9f0888d8c7543e3dc79f6fd6b87520fb898a21c2"
+        },
+        {
+          "file": "lib/client.periodic-2d.js",
+          "bytes": 357774,
+          "sha256": "399c425136d023fa235892474ffbe3aedcc371a9f726f43d4c6c26a4bd0364d6"
+        },
+        {
+          "file": "lib/client.periodic.js",
+          "bytes": 1777704,
+          "sha256": "a77ed1891783e89a0fe389df49e38db743164d5078cfab282026feeea279ecfb"
+        },
+        {
+          "file": "lib/client.suggester.js",
+          "bytes": 306998,
+          "sha256": "75a658c0284b06c1360d5e9da88f2d2893edc82f46a7350f4e3e8c0f7bd5d3c9"
+        },
+        {
+          "file": "lib/client.thought.js",
+          "bytes": 320233,
+          "sha256": "4927a136a62423eddf452257c4c0b0be3832a9991a0709ff0376cd68e78c69c6"
+        },
+        {
+          "file": "lib/client.wallpaper.js",
+          "bytes": 882289,
+          "sha256": "d45789fe008adb15a3c96a7aadb63988c828066a3acda0b1514c203db5d0e977"
+        },
+        {
+          "file": "lib/index.js",
+          "bytes": 546340,
+          "sha256": "fee60061cc095d439dc4cefa704480a609a03bde0b0e47b22c551df0a0ae742c"
+        }
+      ],
+      "storage-off-zero-requests": {
+        "requests": 0
+      },
+      "real-storage-get-vs-independent-jsonl-stats": {
+        "knownBytes": 2297719,
+        "maxBytes": 51089,
+        "knownCount": 170,
+        "unknownCount": 0,
+        "ignoredGenerations": 0,
+        "sessions": [
+          {
+            "id": "session-0af4a583-471c-47c7-aeb9-3f77247b5d8f",
+            "bytes": 366
+          },
+          {
+            "id": "session-83b72b64-66ad-4ab3-81eb-ebcc4bb1893e",
+            "bytes": 546
+          },
+          {
+            "id": "session-b6d01acc-fca8-4ac7-8325-e07b125ebc1b",
+            "bytes": 368
+          },
+          {
+            "id": "session-cb492267-81d7-43f4-b891-a56361742dfe",
+            "bytes": 635
+          },
+          {
+            "id": "session-1bd6d281-27f9-4c45-9a3b-08278d89e438",
+            "bytes": 18770
+          },
+          {
+            "id": "session-3935871b-35d6-4d0f-b033-5cf4c0bd5a56",
+            "bytes": 446
+          },
+          {
+            "id": "session-16806a2d-081d-4cbe-bf29-be9b0e9a95cd",
+            "bytes": 6428
+          },
+          {
+            "id": "session-22790f56-3f81-4a01-8cb2-2a863042ca86",
+            "bytes": 22190
+          },
+          {
+            "id": "session-2d8efd47-b390-4b3f-9c81-9ab34abc1129",
+            "bytes": 16510
+          },
+          {
+            "id": "session-31d000ac-bd16-497b-955e-54904443affb",
+            "bytes": 6728
+          },
+          {
+            "id": "session-3c239e57-8b7b-48c9-bf77-895f1efa3429",
+            "bytes": 15795
+          },
+          {
+            "id": "session-3cae694f-aa59-4969-bd6a-64df827a7ff2",
+            "bytes": 21635
+          },
+          {
+            "id": "session-3f7d5ff8-ab00-483d-a68c-90452acd98b4",
+            "bytes": 6320
+          },
+          {
+            "id": "session-70a0827e-45ed-4f24-9553-766818c3e499",
+            "bytes": 8402
+          },
+          {
+            "id": "session-870bddd3-1385-4c0c-b8bb-152e5b8b9c6f",
+            "bytes": 25266
+          },
+          {
+            "id": "session-ae38c6db-490f-43e7-ad80-5930cc94dfce",
+            "bytes": 8251
+          },
+          {
+            "id": "session-b82e99b0-293a-4fb7-b54b-fec2ed41f942",
+            "bytes": 20485
+          },
+          {
+            "id": "session-d928424d-630f-4458-8aed-c2f30c0383df",
+            "bytes": 6730
+          },
+          {
+            "id": "session-06b2b849-bf54-4484-8726-75a1d561459e",
+            "bytes": 365
+          },
+          {
+            "id": "session-49cf4a41-ae50-42fd-9acf-1b937c4342e1",
+            "bytes": 13939
+          },
+          {
+            "id": "session-4e30c3df-e1c5-486b-87d2-affa7cc9c8b5",
+            "bytes": 17376
+          },
+          {
+            "id": "session-55291054-8123-45e6-a802-6cde2871b5d1",
+            "bytes": 15546
+          },
+          {
+            "id": "session-749fd3f9-2fdc-47d5-97d2-63f6f327a27a",
+            "bytes": 8071
+          },
+          {
+            "id": "session-9c6531ca-66c0-4e2e-9c2b-4ae0e5025ca1",
+            "bytes": 6555
+          },
+          {
+            "id": "session-b068bf7c-586a-4a32-a300-538580fee79d",
+            "bytes": 6145
+          },
+          {
+            "id": "session-c0896446-2c0b-4492-8a51-c6d70b71b105",
+            "bytes": 22057
+          },
+          {
+            "id": "session-c139fdac-e332-4907-b3cc-af6ac16cc33b",
+            "bytes": 23088
+          },
+          {
+            "id": "session-c3f54cec-9734-411c-a84b-99b01b995e56",
+            "bytes": 19596
+          },
+          {
+            "id": "session-cae150ff-d635-489d-8189-deee31f73eb6",
+            "bytes": 8248
+          },
+          {
+            "id": "session-de5e5e0d-101c-453f-a48e-bf3f5fee80a8",
+            "bytes": 6200
+          },
+          {
+            "id": "session-03e1409e-6b80-43fa-8c6b-daf0b5113cf7",
+            "bytes": 6204
+          },
+          {
+            "id": "session-179c9d73-eae0-4ddb-a2ad-586ad9afe4df",
+            "bytes": 15417
+          },
+          {
+            "id": "session-24c1bc9f-85e9-4a2a-b80c-e78090b8bf56",
+            "bytes": 22072
+          },
+          {
+            "id": "session-644efa0c-75ee-49f3-ae66-128576ef8a5d",
+            "bytes": 13973
+          },
+          {
+            "id": "session-81f89a3c-450e-48e4-8b1e-ffeddc7e4d1e",
+            "bytes": 8083
+          },
+          {
+            "id": "session-85cd4b5b-3aa4-4bf8-a636-b605d9dee542",
+            "bytes": 6145
+          },
+          {
+            "id": "session-954fb46e-08f9-4ff7-a15d-bef6c5cacb0a",
+            "bytes": 19601
+          },
+          {
+            "id": "session-bccbb19b-b466-48b7-abcc-c5d22a5a6e77",
+            "bytes": 23164
+          },
+          {
+            "id": "session-be8ad953-7d38-4144-b4bc-c503c9a1e988",
+            "bytes": 8240
+          },
+          {
+            "id": "session-f30516bf-109d-4396-a0f3-e283cf884d20",
+            "bytes": 17333
+          },
+          {
+            "id": "session-fff9acaa-8921-4a3c-80da-4c3f87fe85a8",
+            "bytes": 6544
+          },
+          {
+            "id": "session-462d4266-9cb9-48ed-beab-9fa0d0767045",
+            "bytes": 6550
+          },
+          {
+            "id": "session-6c7c579d-8e4a-4850-9f07-9fdef7b98fd9",
+            "bytes": 21905
+          },
+          {
+            "id": "session-7d7b5d5c-fb3a-4900-b110-45cd3bc42369",
+            "bytes": 6132
+          },
+          {
+            "id": "session-8bbbed04-ed3c-486e-a7d3-16fbbf44b7e2",
+            "bytes": 17314
+          },
+          {
+            "id": "session-93be38d5-a946-424b-86e7-8d6bd8db1924",
+            "bytes": 6207
+          },
+          {
+            "id": "session-96b578c5-1a39-49ec-bf45-274de1a7de70",
+            "bytes": 15526
+          },
+          {
+            "id": "session-b9c70dc9-07d9-4a5f-aebd-660206292c85",
+            "bytes": 19600
+          },
+          {
+            "id": "session-c16ac58a-f4be-4695-816b-a9a7527b13c7",
+            "bytes": 8249
+          },
+          {
+            "id": "session-ff1ab350-22e4-4cc9-9b2a-4d81c8367722",
+            "bytes": 13941
+          },
+          {
+            "id": "session-14aceacf-10ed-4d43-bebe-89de3859f6f0",
+            "bytes": 22064
+          },
+          {
+            "id": "session-1ce667a2-7fe2-4f79-bf78-ce0874c23bd4",
+            "bytes": 23191
+          },
+          {
+            "id": "session-2bcb1e1b-1af0-419d-8ed6-1a63e3787d2e",
+            "bytes": 6552
+          },
+          {
+            "id": "session-40e346b1-3d0c-4601-9b96-fb3bf388f402",
+            "bytes": 15541
+          },
+          {
+            "id": "session-652a7c61-8c16-463f-a87d-b0b3ee25074b",
+            "bytes": 17332
+          },
+          {
+            "id": "session-7edb1919-f3ad-45a1-b321-b62268e3454c",
+            "bytes": 6206
+          },
+          {
+            "id": "session-c362a1c9-0e23-4988-b0f8-10e72b99e20c",
+            "bytes": 8246
+          },
+          {
+            "id": "session-d59a7d10-b451-4689-b8ae-b358e63ffdfc",
+            "bytes": 13937
+          },
+          {
+            "id": "session-eef5123b-5790-4eb1-9f84-054c250e1d74",
+            "bytes": 8066
+          },
+          {
+            "id": "session-f0656e61-fd23-48dc-a087-6ae58123aa1a",
+            "bytes": 19630
+          },
+          {
+            "id": "session-f0689fbc-d85f-4aa5-974b-55d8997a66cf",
+            "bytes": 6553
+          },
+          {
+            "id": "session-fabc5fea-aac2-41c0-bcfd-f5bf24183af5",
+            "bytes": 6131
+          },
+          {
+            "id": "session-087a834c-0337-4923-973d-9c59d3e11a76",
+            "bytes": 7796
+          },
+          {
+            "id": "session-20f62ddb-ada8-4822-a160-a838feb8d387",
+            "bytes": 5749
+          },
+          {
+            "id": "session-31f40755-aa04-4452-846e-f792d00f8839",
+            "bytes": 19595
+          },
+          {
+            "id": "session-34c6be43-79a2-424f-a4a4-d191cdb24252",
+            "bytes": 5703
+          },
+          {
+            "id": "session-3e648e04-e9e8-4dd5-adc9-551111435b96",
+            "bytes": 6110
+          },
+          {
+            "id": "session-7d949b51-14c1-411e-adba-0491461a55c5",
+            "bytes": 17026
+          },
+          {
+            "id": "session-8bc2b4fd-05ef-4b3a-b49e-61d49509e4e9",
+            "bytes": 14676
+          },
+          {
+            "id": "session-b10b55f6-4027-4c79-8761-f892062e47a4",
+            "bytes": 7670
+          },
+          {
+            "id": "session-c27ec9e8-eed7-4393-9827-b96e6846beec",
+            "bytes": 21579
+          },
+          {
+            "id": "session-1dd1a081-ad25-45f4-b8f3-84baf6e64344",
+            "bytes": 6489
+          },
+          {
+            "id": "session-2e957896-ef18-4e2d-a8c0-18fcd742dbaf",
+            "bytes": 17685
+          },
+          {
+            "id": "session-3d593388-a2a1-4b3d-ae7a-f612dffa123b",
+            "bytes": 19502
+          },
+          {
+            "id": "session-67dc9797-1fa1-4844-a5c8-3b6e7d54c9a0",
+            "bytes": 16489
+          },
+          {
+            "id": "session-a229d7e8-5c4e-4d53-9fff-aaf29ad0ff13",
+            "bytes": 8985
+          },
+          {
+            "id": "session-c0a398a0-604e-44f4-a413-cc54ccb9d11a",
+            "bytes": 8513
+          },
+          {
+            "id": "session-ebf5c486-001e-4c0d-afa4-5a2c7f15a3e6",
+            "bytes": 6431
+          },
+          {
+            "id": "session-fef91ec2-9ca5-48f2-b421-aa035e1ffe17",
+            "bytes": 6828
+          },
+          {
+            "id": "session-35befa26-ec2f-4f05-a8cc-ae498fef0ed4",
+            "bytes": 6819
+          },
+          {
+            "id": "session-492cbd15-5191-4b0a-8913-112f77d34500",
+            "bytes": 13776
+          },
+          {
+            "id": "session-57012759-e796-4ec8-b9be-5da4876e02f9",
+            "bytes": 8322
+          },
+          {
+            "id": "session-6b7c2bab-6c59-4b1b-89b5-876f7a34183b",
+            "bytes": 6415
+          },
+          {
+            "id": "session-90db3449-50c1-4a51-87f2-d1e609f8dcbd",
+            "bytes": 17659
+          },
+          {
+            "id": "session-94911193-5121-4357-93fe-964de1b49753",
+            "bytes": 8509
+          },
+          {
+            "id": "session-9851d45c-259e-4164-89a9-12c3d49709a2",
+            "bytes": 8967
+          },
+          {
+            "id": "session-ad4669d3-6896-4714-a69a-ec8939665adf",
+            "bytes": 16523
+          },
+          {
+            "id": "session-c296b7c3-267d-4852-8123-0931c9c19060",
+            "bytes": 6484
+          },
+          {
+            "id": "session-c53b71f2-d1bd-447c-b7a6-8d97d6b699cd",
+            "bytes": 22974
+          },
+          {
+            "id": "session-f460d6d0-ae33-48aa-9cba-18c4f4f34407",
+            "bytes": 19597
+          },
+          {
+            "id": "session-04b0300e-ec29-47a0-b92e-83d6735543e9",
+            "bytes": 16931
+          },
+          {
+            "id": "session-0997405a-c09c-436a-a827-4c6e3499abd9",
+            "bytes": 16973
+          },
+          {
+            "id": "session-0a7346e8-76ea-49b7-83a6-ed2af6d970c8",
+            "bytes": 24498
+          },
+          {
+            "id": "session-0b2011cc-1da9-4eb3-a1a7-ae1a82fab370",
+            "bytes": 29692
+          },
+          {
+            "id": "session-0d6b6942-edfb-415a-957f-6fbe1de94fe3",
+            "bytes": 18613
+          },
+          {
+            "id": "session-16820add-beb9-4713-bded-6d1ac3f3d65a",
+            "bytes": 18229
+          },
+          {
+            "id": "session-18a1dc84-fee0-41fe-b85e-3b2425e106c2",
+            "bytes": 6401
+          },
+          {
+            "id": "session-1905911b-7177-45b4-a62d-b1f41cc41a54",
+            "bytes": 24595
+          },
+          {
+            "id": "session-1ad1b639-2cbc-42b1-97ae-c76d4b9ab18c",
+            "bytes": 16895
+          },
+          {
+            "id": "session-1f73228f-04a2-4668-ace1-81112a5fa498",
+            "bytes": 5490
+          },
+          {
+            "id": "session-20eb628a-f5b1-4a9f-af3c-ce5034466612",
+            "bytes": 8050
+          },
+          {
+            "id": "session-22d905a9-20fb-4609-a668-e7adf9fa4956",
+            "bytes": 6148
+          },
+          {
+            "id": "session-2831c801-d71e-4909-806a-90157a3d9b08",
+            "bytes": 24868
+          },
+          {
+            "id": "session-2c1819a1-566a-4b1f-90dd-636a5196eccd",
+            "bytes": 7928
+          },
+          {
+            "id": "session-2ce8e0fa-7dcd-4403-8e44-a6884975ebb4",
+            "bytes": 8313
+          },
+          {
+            "id": "session-2e2c47c9-ac45-4de5-adc6-ec7eb2521c9f",
+            "bytes": 24608
+          },
+          {
+            "id": "session-303e963f-c838-4b49-9045-f15b178c63c8",
+            "bytes": 5500
+          },
+          {
+            "id": "session-361e2919-923f-458b-96f6-86c6fed7ed9f",
+            "bytes": 29687
+          },
+          {
+            "id": "session-3827e23c-922e-460e-89a7-17469128db38",
+            "bytes": 5370
+          },
+          {
+            "id": "session-394210fe-114f-4180-a24e-bc7be6c9844e",
+            "bytes": 13137
+          },
+          {
+            "id": "session-3e8dfa50-4eb8-4729-b2a0-c7711957a748",
+            "bytes": 8225
+          },
+          {
+            "id": "session-43212987-2015-43bb-b2fd-8bab63046a22",
+            "bytes": 24807
+          },
+          {
+            "id": "session-44b42b43-7239-4d13-a9f2-0c3a47351806",
+            "bytes": 16941
+          },
+          {
+            "id": "session-4b22f972-c79e-440c-b805-b75e9c4b9afa",
+            "bytes": 24816
+          },
+          {
+            "id": "session-4e7cf6e2-2a83-4cc8-8b70-95270be5e32c",
+            "bytes": 5497
+          },
+          {
+            "id": "session-4ea83477-3eee-4cc7-9e31-ac953f3432b0",
+            "bytes": 9939
+          },
+          {
+            "id": "session-51c8ba51-1c78-4592-83c4-a092811e0f3f",
+            "bytes": 6249
+          },
+          {
+            "id": "session-56c2459d-b615-423f-a885-cf32749d1b50",
+            "bytes": 18564
+          },
+          {
+            "id": "session-572734ee-5288-4d75-bec1-69178d32aa69",
+            "bytes": 17115
+          },
+          {
+            "id": "session-57781134-4d76-46f1-bd73-e20215aca181",
+            "bytes": 18552
+          },
+          {
+            "id": "session-5b6fbcae-27de-451d-a3d8-1fa4180f086c",
+            "bytes": 5649
+          },
+          {
+            "id": "session-5c2f2f48-5eb4-4ec8-b769-bc07c3a81013",
+            "bytes": 8160
+          },
+          {
+            "id": "session-602b2a95-bbe7-464a-929c-afe7a312731b",
+            "bytes": 8294
+          },
+          {
+            "id": "session-661184fd-dae4-4072-a839-7e56fe5b2c7a",
+            "bytes": 16948
+          },
+          {
+            "id": "session-6832edbc-67d5-47a7-84d8-e0814a056f97",
+            "bytes": 5403
+          },
+          {
+            "id": "session-6a2a8576-e533-4fcd-b407-9e9c78923c9d",
+            "bytes": 11947
+          },
+          {
+            "id": "session-6b672788-6b4d-45ba-9cd9-334b4187aa3c",
+            "bytes": 6159
+          },
+          {
+            "id": "session-6e57908d-4d37-44f8-a030-562cc28271c0",
+            "bytes": 51089
+          },
+          {
+            "id": "session-6f831d9b-4f7b-4161-92c6-6f0122db887a",
+            "bytes": 8341
+          },
+          {
+            "id": "session-6f896ebc-2dff-4e81-94e9-bcb3b271893d",
+            "bytes": 22386
+          },
+          {
+            "id": "session-76a6117c-814e-44cf-b40f-e998fe281ff7",
+            "bytes": 8585
+          },
+          {
+            "id": "session-7725c0fa-dc19-433c-85fc-0b9eca7e2a1e",
+            "bytes": 24579
+          },
+          {
+            "id": "session-778a4b25-f9e5-4011-a5a4-0369ea053802",
+            "bytes": 16952
+          },
+          {
+            "id": "session-779164bb-d5be-42ad-8bca-0e76347bade8",
+            "bytes": 19350
+          },
+          {
+            "id": "session-7e2e15f7-66b9-453f-b05c-e7906b77d906",
+            "bytes": 8310
+          },
+          {
+            "id": "session-7fd3c63c-558f-4850-a06e-a72208f682ea",
+            "bytes": 16947
+          },
+          {
+            "id": "session-80d45b00-e6eb-4b5f-aaef-448ae7171778",
+            "bytes": 6318
+          },
+          {
+            "id": "session-854cc3d0-7669-4691-a923-9677c45cdb7d",
+            "bytes": 26029
+          },
+          {
+            "id": "session-867a7148-42d6-4d65-b2d5-889277aea34f",
+            "bytes": 18031
+          },
+          {
+            "id": "session-87fbe5a3-2b7c-4911-b2fa-010c964d1268",
+            "bytes": 17014
+          },
+          {
+            "id": "session-88e0518a-3b65-4df0-8422-8303ae7b442f",
+            "bytes": 16893
+          },
+          {
+            "id": "session-8fe7aa0a-a9f0-4c7b-9450-290562a82623",
+            "bytes": 13231
+          },
+          {
+            "id": "session-950b2bf1-d582-4367-952d-dd7303b2d32f",
+            "bytes": 6269
+          },
+          {
+            "id": "session-98c3862f-8ce3-4109-ae9b-cc92e6a55720",
+            "bytes": 18070
+          },
+          {
+            "id": "session-997c032d-6db5-4083-9883-216e8d5dee0a",
+            "bytes": 13144
+          },
+          {
+            "id": "session-9ae0c74b-51ad-4521-b5b2-83cac137a2dc",
+            "bytes": 29768
+          },
+          {
+            "id": "session-9bba3f03-1ea1-49d5-8f36-b877bed39109",
+            "bytes": 18040
+          },
+          {
+            "id": "session-9de5fd48-971b-400e-8f72-7ee93c5131bb",
+            "bytes": 11935
+          },
+          {
+            "id": "session-9f8e9c3e-d24b-4eef-8f3f-00b83740af6d",
+            "bytes": 16948
+          },
+          {
+            "id": "session-9fef4470-3cfe-45a9-87ee-5c707dc4b764",
+            "bytes": 18307
+          },
+          {
+            "id": "session-a6a8d1eb-7aef-415e-bdb8-a2ec525a48ea",
+            "bytes": 29697
+          },
+          {
+            "id": "session-a8f9a6e9-a35d-4c89-ba4a-03d3999635e6",
+            "bytes": 26625
+          },
+          {
+            "id": "session-b0148b2d-45a2-4c70-a43f-cee86da5b5fb",
+            "bytes": 5522
+          },
+          {
+            "id": "session-b0f7043e-af21-437e-be62-1ce93f55e81b",
+            "bytes": 444
+          },
+          {
+            "id": "session-b1ee6735-eb42-4f75-b71c-f089662d1a7c",
+            "bytes": 24903
+          },
+          {
+            "id": "session-b4f04b2f-b2ac-4bc0-a26f-95d53f69d61c",
+            "bytes": 6256
+          },
+          {
+            "id": "session-b52cdfd8-ff73-4937-8932-0ee1f8f289f4",
+            "bytes": 24808
+          },
+          {
+            "id": "session-b9d2102d-f935-4528-aef1-47d4aefa687f",
+            "bytes": 8212
+          },
+          {
+            "id": "session-bc64f779-d6ab-480e-82e6-be07f5755a9a",
+            "bytes": 8315
+          },
+          {
+            "id": "session-bd39f861-07fe-4532-8868-f8d8020b8c52",
+            "bytes": 5667
+          },
+          {
+            "id": "session-bffc1efa-5611-4d87-aff8-1bd321cfc4dc",
+            "bytes": 16953
+          },
+          {
+            "id": "session-d26ec4b6-3338-43ee-8115-05d402c31324",
+            "bytes": 24963
+          },
+          {
+            "id": "session-d74048c9-b438-47c2-8667-fe10b3b97628",
+            "bytes": 8260
+          },
+          {
+            "id": "session-d9bd3ca7-d8d9-4127-b1d0-f11a31a93ec1",
+            "bytes": 18021
+          },
+          {
+            "id": "session-dd8bd41b-0dda-4450-a628-8aaa29abbb64",
+            "bytes": 24907
+          },
+          {
+            "id": "session-e695b39a-5d02-417c-93e5-49dcbf708d86",
+            "bytes": 13166
+          },
+          {
+            "id": "session-fa55b041-6db8-4493-a918-a2d1e3b32ad9",
+            "bytes": 8322
+          },
+          {
+            "id": "session-fb555236-93b2-4aec-a519-a70ad64db4bb",
+            "bytes": 18538
+          },
+          {
+            "id": "session-fc96b392-950c-4dc8-8a30-b0c33703a478",
+            "bytes": 5526
+          },
+          {
+            "id": "session-fd457ead-6939-4d1c-aa70-67fd89e08524",
+            "bytes": 5310
+          }
+        ]
+      },
+      "storage-auth-method-privacy-and-cache": {
+        "unauthenticated": 401,
+        "post": 405,
+        "cached": true,
+        "noPrivateFields": true
+      },
+      "one-manual-refresh-bypasses-fresh-cache": {
+        "uiRequests": [
+          {
+            "method": "GET",
+            "refresh": false
+          },
+          {
+            "method": "GET",
+            "refresh": true
+          }
+        ],
+        "cached": false,
+        "retainedDuringDelay": true
+      },
+      "storage-failed-refresh-retains-sample-and-native-retry-recovers": {
+        "injectedStatus": 503,
+        "previousStatsAndTimeRetained": true,
+        "privateErrorNotRendered": true,
+        "nativeRetry": 200
+      },
+      "tab-hidden-and-settings-closed-no-background-poll": {
+        "tabQuiet": {
+          "elapsedMs": 31500,
+          "requestsBefore": 4,
+          "requestsAfter": 4
+        },
+        "closedQuiet": {
+          "elapsedMs": 31500,
+          "requestsBefore": 4,
+          "requestsAfter": 4
+        }
+      },
+      "two-real-native-terminal-tabs": {
+        "tabs": [
+          {
+            "id": "tab3",
+            "occurrence": "e438ce26-983e-465a-b6ea-5494e1eb5a06",
+            "selected": true
+          },
+          {
+            "id": "tab5",
+            "occurrence": "8be77349-eb2f-4406-9c47-a531f2e48799",
+            "selected": true
+          }
+        ],
+        "entryIdentity": "@deepseek-ai/dsh-client-ui-sidebar-terminal:new"
+      },
+      "hide-launcher-preserves-tabs-and-navigation-focuses-existing-occurrence": {
+        "tabIds": [
+          "tab3",
+          "tab5",
+          "tab6"
+        ],
+        "focusedId": "tab3"
+      },
+      "native-navigation-keyboard-and-terminal-input": {
+        "endAndWrap": true,
+        "escapeReturnsToTrigger": true,
+        "enterSelectsExistingTab": true,
+        "nativeTerminalReceivesTyping": true,
+        "shellInputClearedWithoutExecution": true
+      },
+      "restore-launcher-keeps-native-tabs": {
+        "restored": true,
+        "tabIds": [
+          "tab3",
+          "tab5",
+          "tab6"
+        ]
+      },
+      "real-reload-persists-hidden-entry-and-sidebar-preference": {
+        "hiddenIdentity": "@deepseek-ai/dsh-client-ui-sidebar-terminal:new",
+        "sidePanelVerticalTabs": "on",
+        "storageGuard": "off"
+      },
+      "390px-guide-management-and-native-tab-navigation-bounds": {
+        "guideBounds": {
+          "left": 1,
+          "right": 390,
+          "top": 39,
+          "bottom": 844,
+          "width": 389,
+          "scrollWidth": 389,
+          "viewport": 390,
+          "viewportHeight": 844
+        },
+        "managementBounds": {
+          "left": 25,
+          "right": 366,
+          "top": 470.109375,
+          "bottom": 747.296875,
+          "width": 341,
+          "scrollWidth": 341,
+          "viewport": 390,
+          "viewportHeight": 844
+        },
+        "navigationBounds": {
+          "left": 82,
+          "right": 382,
+          "top": 50,
+          "bottom": 353.734375,
+          "width": 298,
+          "scrollWidth": 298,
+          "viewport": 390,
+          "viewportHeight": 844
+        },
+        "realCheckboxHideAndRestore": true
+      },
+      "storageRequests": [
+        {
+          "method": "GET",
+          "refresh": false
+        },
+        {
+          "method": "GET",
+          "refresh": true
+        },
+        {
+          "method": "GET",
+          "refresh": true
+        },
+        {
+          "method": "GET",
+          "refresh": true
+        },
+        {
+          "method": "GET",
+          "refresh": false
+        }
+      ]
+    },
+    "scope": "One owned native web Host on 5195. Real authenticated storage GET vs independent selected JSONL generation stats, no log/header reads or file writes. Native terminal/tab owners, guide preferences and actual reload/390px geometry. No model service, prompt or external navigation."
+  },
+  "queue": {
+    "checks": [
+      "a real native localhost session switches the existing wallpaper into thinking and breathing without editing its configuration",
+      "a native queued message raises the same mascot rig above the visible queue without covering its controls",
+      "expanding and collapsing a multi-item native queue moves the same rig by the measured roof difference",
+      "at 390px and reduced motion the roof follows the native queue without animation, and its delete action removes only the selected message",
+      "a high-rate localhost:5192 fixture reply is classified short-burst from real settled native timing without retaining transcript text",
+      "native queue completion lands on the original composer with the same stage, actors and canvases",
+      "a committed native model selection cues the DeepSeek whale and records the original Bond discovery on the same rig"
+    ],
+    "errors": [],
+    "evidence": {
+      "wallpaperAgentSignals": {
+        "nativeRunning": true,
+        "act": "agentic-thinking",
+        "breathing": true,
+        "configEditDuringStream": false,
+        "returnedFromThinking": true
+      },
+      "geometry": {
+        "queueAboveCard": true,
+        "sharesSeat": true,
+        "queueTop": 840,
+        "cardTop": 877,
+        "queueHeight": 40,
+        "stageBottom": 843,
+        "fitsViewport": true
+      },
+      "expansion": {
+        "collapsed": {
+          "queueAboveCard": true,
+          "sharesSeat": true,
+          "queueTop": 840,
+          "cardTop": 877,
+          "queueHeight": 40,
+          "stageBottom": 844,
+          "fitsViewport": true
+        },
+        "expanded": {
+          "queueAboveCard": true,
+          "sharesSeat": true,
+          "queueTop": 768,
+          "cardTop": 877,
+          "queueHeight": 112,
+          "stageBottom": 772,
+          "fitsViewport": true
+        },
+        "collapsedAgain": {
+          "queueAboveCard": true,
+          "sharesSeat": true,
+          "queueTop": 840,
+          "cardTop": 877,
+          "queueHeight": 40,
+          "stageBottom": 844,
+          "fitsViewport": true
+        }
+      },
+      "narrow": {
+        "width": 390,
+        "queueAboveCard": true,
+        "sharesSeat": true,
+        "queueTop": 612,
+        "cardTop": 721,
+        "queueHeight": 112,
+        "stageBottom": 616,
+        "fitsViewport": true,
+        "reducedMotion": true,
+        "deletedWithoutSending": true
+      },
+      "telemetry": {
+        "source": "assistant-nodes",
+        "samples": 2,
+        "quality": "unreliable",
+        "reasons": "short-burst"
+      },
+      "identity": {
+        "sameStage": true,
+        "actors": true,
+        "canvases": true,
+        "sameAnchor": true,
+        "phases": [
+          "hop-up",
+          "gravity-land"
+        ]
+      },
+      "animations": [
+        "ag-prism-mascot-hop-up",
+        "ag-prism-mascot-gravity-land"
+      ],
+      "modelShift": {
+        "selectedModel": "deepseek-v4-pro",
+        "discoveredWhale": true,
+        "sameStage": true
+      }
+    }
+  },
+  "live": {
+    "checks": [
+      "Installed Worker decodes a black first frame then recovers the live optical palette from the color stream",
+      "Hot switching clears the old palette and applies new scene pixels on the same decoder canvas",
+      "Disabling releases the live renderer and its styling"
+    ],
+    "errors": [],
+    "evidence": {
+      "first": {
+        "swatch": [
+          0,
+          0,
+          0
+        ],
+        "key": "steam:8147381"
+      },
+      "recovered": [
+        37,
+        170,
+        96
+      ],
+      "switched": {
+        "key": "steam:8147382",
+        "swatch": [
+          30,
+          60,
+          238
+        ],
+        "sameCanvas": true
+      }
+    }
+  },
+  "perf": {
+    "checks": [
+      "late class changes are observed automatically; offscreen CSS pauses and resumes in actual Chromium",
+      "blur continues ambient CSS; measured occlusion pauses ambient CSS while preserving running/input indicators, then resumes",
+      "the real native editor accepts and clears a draft with performance observation enabled",
+      "disable removes performance styles/flags and its visibility listener without a page restart",
+      "the installed native Home Studio explains unavailable quotas without a dummy refresh button"
+    ],
+    "errors": [],
+    "scope": "Installed Windows Harness web UI. CSS animation measurements use synthetic blur and measured-occlusion signals and block model requests."
+  },
+  "browser": {
+    "checks": [
+      "white native caption sampler and start page, with the near-white sidebar kept separate",
+      "search focus has no blue outer glow or duplicate rectangular inner outline",
+      "start-page search opens the actual native terminal",
+      "guide URL opens a working native browser with compact controls, rather than an Omni preview",
+      "ordinary transcript links follow both native default destinations without an empty URL pane",
+      "visited websites do not create recent history; native tools fit a 390px guide without horizontal overflow"
+    ],
+    "errors": []
+  },
+  "nativeFunctionalChecks": 86,
+  "limits": [
+    "The three reviewed native compatibility scopes are closed with source-segment mappings and named installed behaviors; this is not every-file or byte-identical upstream parity.",
+    "Current live acceptance decodes synthetic H.264 in the actual Worker; optional Wallpaper Engine/WGC hardware capture has separately dated environment evidence.",
+    "OS geometry is tested on owned nonactivating offscreen windows; installed renderer coverage samples are controlled. Transparent/shaped windows, ambiguous multi-window ownership and Chromium compositor scheduling remain bounded.",
+    "Hidden/minimized, reduced motion, explicit motion-off and chosen performance modes still apply. Pointer exit, blur and idle do not establish occlusion."
+  ]
+}

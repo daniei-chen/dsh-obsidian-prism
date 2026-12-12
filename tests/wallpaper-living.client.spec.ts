@@ -58,6 +58,19 @@ function image() {
 function status() { return JSON.parse(document.getElementById('ag-prism-wallpaper-root')!.dataset.prismWallpaperLiving!) }
 
 describe('native contracts for upstream living wallpaper modules', () => {
+  it('updates theater and breathing on native session state without reconfiguring the media', () => {
+    configure(undefined)
+    expect(status().currentAct).toBe('home-editorial')
+    streaming = true
+    stage!.syncAgentSignals()
+    expect(status().currentAct).toBe('agentic-thinking')
+    expect(document.documentElement.getAttribute('data-ag-prism-wp-breath')).toBe('1')
+    streaming = false
+    stage!.syncAgentSignals()
+    expect(status().currentAct).toBe('home-editorial')
+    vi.advanceTimersByTime(1200)
+    expect(document.documentElement.hasAttribute('data-ag-prism-wp-breath')).toBe(false)
+  })
   it('creates the original nine-locale plaque on home only, retains its nodes during unchanged updates and delegates persistent edits to the native owner', () => {
     configure(undefined)
     const plaque = document.querySelector<HTMLElement>('[data-testid="prism-wp-home-plaque"]')!

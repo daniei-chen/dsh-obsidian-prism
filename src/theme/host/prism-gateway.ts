@@ -26,6 +26,7 @@ import { PromptEnhancerService } from './enhancer-service.ts'
 import { ConfigSnapshotService, type ConfigSnapshotServiceOptions } from './config-snapshot-service.ts'
 import type { PrismChatToolCatalog } from '../shared/chat-tools.ts'
 import type { NativeStorageReadOptions, NativeStorageResult } from '../shared/native-storage.ts'
+import { NativeWindowVisibility } from './window-visibility.ts'
 
 /** Configuration options accepted by {@link PrismHostGateway}. */
 export interface PrismHostGatewayOptions {
@@ -74,6 +75,7 @@ export class PrismHostGateway {
   readonly customCss: CustomCssService
   readonly enhancer: PromptEnhancerService
   readonly snapshots: ConfigSnapshotService
+  readonly windowVisibility = new NativeWindowVisibility()
   private readonly inlineDiffOpts: ReadSafeInlineDiffOptions | undefined
   private readonly chatTools: () => PrismChatToolCatalog | Promise<PrismChatToolCatalog>
   private readonly storage: NonNullable<PrismHostGatewayOptions['storage']>
@@ -204,6 +206,12 @@ export class PrismHostGateway {
       }
 
       if (!this.authenticateMasterRequest(req, res, url)) {
+        return
+      }
+
+      if (pathname === '/prism-api/window-visibility') {
+        sendPrismJson(res, req.method === 'GET' ? 200 : 405, req.method === 'GET'
+          ? await this.windowVisibility.snapshot() : { ok: false, error: 'Method not allowed' })
         return
       }
 

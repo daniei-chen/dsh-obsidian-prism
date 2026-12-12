@@ -93,6 +93,9 @@ export class WallpaperOpticsController {
   }
 
   syncAgentSignals(): void {
+    this.living?.syncAgentSignals()
+    const visual = this.surfaces.visual
+    if (this.living && visual) this.curator?.publish(this.living.snapshot, visual.highlightRolloff, visual)
     if (!this.engine || !this.atmosphere) return
     const agent = this.options.readAgentSignals?.()
     if (!agent || agent.phase === this.agent?.phase && agent.streaming === this.agent?.streaming
@@ -164,8 +167,9 @@ export class WallpaperOpticsController {
       this.grain.className = 'ag-prism-wallpaper-grain ag-prism-wp-grain'
       root.append(this.grain)
     }
-    this.grain.style.backgroundImage = optics.filmGrain ? `url("${getStaticBlueNoiseUri(this.doc)}")` : 'none'
-    this.grain.hidden = !optics.filmGrain
+    const grainEnabled = surfaceVisual?.grainEnabled ?? (!reduced && optics.filmGrain)
+    this.grain.style.backgroundImage = grainEnabled ? `url("${getStaticBlueNoiseUri(this.doc)}")` : 'none'
+    this.grain.hidden = !grainEnabled
     const masterActive = root.hasAttribute('data-prism-wallpaper-master')
     this.setAtmosphere(vibe !== 'static' && !masterActive)
     this.agent = this.options.readAgentSignals?.()

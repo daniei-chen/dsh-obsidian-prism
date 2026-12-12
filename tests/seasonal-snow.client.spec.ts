@@ -32,6 +32,7 @@ beforeEach(() => {
 afterEach(() => {
   controllers.splice(0).forEach(controller => controller.destroy())
   frames.clear(); document.body.replaceChildren(); document.documentElement.removeAttribute('data-ag-cs-win-blur')
+  document.documentElement.removeAttribute('data-prism-motion-occluded')
   vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers()
 })
 
@@ -83,14 +84,20 @@ describe('original Antigravity seasonal renderer and Harness lifetime', () => {
     expect(css).toContain('.prism-seasonal-overlay > .ag-cs-snow-shed-cv { left: 0; top: 0; margin-top: -16px;')
   })
 
-  it('quiesces the original snow canvas and clears transient shed particles on native window blur', () => {
+  it('keeps falling snow through blur and pauses only for measured occlusion', () => {
     const { controller } = mount()
     const canvas = document.querySelector('[data-prism-seasonal-snow] canvas')
     expect(frames.size).toBe(1)
     document.documentElement.setAttribute('data-ag-cs-win-blur', '1')
     window.dispatchEvent(new Event('blur'))
     expect(document.querySelector('[data-prism-seasonal-snow] canvas')).toBe(canvas)
+    expect(frames.size).toBe(1)
+    document.documentElement.setAttribute('data-prism-motion-occluded', '1')
+    window.dispatchEvent(new Event('dsh:prism:motion-visibility'))
     expect(frames.size).toBe(0)
+    document.documentElement.removeAttribute('data-prism-motion-occluded')
+    window.dispatchEvent(new Event('dsh:prism:motion-visibility'))
+    expect(frames.size).toBe(1)
     document.documentElement.removeAttribute('data-ag-cs-win-blur')
     window.dispatchEvent(new Event('focus'))
     expect(frames.size).toBe(1)
@@ -197,7 +204,7 @@ describe('original Antigravity seasonal renderer and Harness lifetime', () => {
     mount(true); expect(document.querySelector('[data-prism-seasonal-snow] canvas')).not.toBeNull(); expect(frames.size).toBe(0)
   })
 
-  it('throttles falling snow during streaming and wakes the same canvas after the upstream idle period', () => {
+  it('throttles falling snow during streaming and keeps the same canvas moving without pointer activity', () => {
     const surface = context()
     vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(surface)
     let running = true
@@ -216,15 +223,15 @@ describe('original Antigravity seasonal renderer and Harness lifetime', () => {
     tick(128)
     expect(surface.clearRect).toHaveBeenCalledTimes(afterFirstFrame + 1)
     tick(2516)
-    expect(frames.size).toBe(0)
+    expect(frames.size).toBe(1)
 
     running = false
     document.dispatchEvent(new MouseEvent('pointermove', { clientY: 40 }))
-    expect(frames.size).toBe(0)
+    expect(frames.size).toBe(1)
     document.dispatchEvent(new MouseEvent('pointermove', { clientY: window.innerHeight - 5 }))
     expect(frames.size).toBe(1)
     tick(2532)
-    expect(surface.clearRect).toHaveBeenCalledTimes(afterFirstFrame + 2)
+    expect(surface.clearRect).toHaveBeenCalledTimes(afterFirstFrame + 3)
     expect(document.querySelector('[data-prism-seasonal-snow] canvas')).toBe(canvas)
   })
 
@@ -242,7 +249,7 @@ describe('original Antigravity seasonal renderer and Harness lifetime', () => {
     expect(sync).not.toHaveBeenCalled()
   })
 
-  it('wakes idle snow before native keyboard handlers stop propagation and releases the capture listener', () => {
+  it('keeps snow alive past the old idle deadline and releases the capture listener', () => {
     const { controller } = mount()
     const canvas = document.querySelector('[data-prism-seasonal-snow] canvas')
     const editor = document.querySelector('textarea')!
@@ -251,7 +258,7 @@ describe('original Antigravity seasonal renderer and Harness lifetime', () => {
     frames.delete(id)
     vi.advanceTimersByTime(2600)
     tick(performance.now())
-    expect(frames.size).toBe(0)
+    expect(frames.size).toBe(1)
     editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }))
     expect(frames.size).toBe(1)
     expect(document.querySelector('[data-prism-seasonal-snow] canvas')).toBe(canvas)

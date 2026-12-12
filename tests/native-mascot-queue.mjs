@@ -52,7 +52,15 @@ const model = createServer(async (request, response) => {
 })
 
 const checks = [], errors = [], evidence = {}
-let browser, page, original
+let browser, page, original, originalWallpaper
+async function wallpaperRpc(action, params = {}) {
+  return await page.evaluate(async ({ action, params }) => {
+    const token = document.querySelector('meta[name="dsh-prism-api-token"]').content
+    const response = await fetch('/prism-api/wallpaper/rpc', { method: 'POST',
+      headers: { 'x-prism-token': token, 'content-type': 'application/json' }, body: JSON.stringify({ action, params }) })
+    return await response.json()
+  }, { action, params })
+}
 async function config() {
   const dialog = page.getByRole('dialog', { name: '设置', exact: true })
   if (!await dialog.isVisible()) {
@@ -115,7 +123,13 @@ try {
   original = JSON.parse(await dialog.locator('textarea').inputValue()).settings
   await importSettings({ ...original, enabled: true, mascot: 'quad', motionLevel: 'standard',
     ignoreReducedMotion: false, batterySaver: 'off', strictInputFocus: 'off', autoUpdate: 'off',
-    telemetryModule: 'on', telemetryMetrics: 'speed,cache,context' })
+    performanceMode: 'balanced', telemetryModule: 'on', telemetryMetrics: 'speed,cache,context' })
+  originalWallpaper = await wallpaperRpc('get-config')
+  const activeWallpaper = await wallpaperRpc('set-config', { expectedRevision: originalWallpaper.revision,
+    enabled: true, source: 'builtin', builtinId: 'obsidian-caustics', vibe: 'reactive', directorMood: 'auto' })
+  assert.equal(activeWallpaper.ok, true)
+  await page.evaluate(value => window.dispatchEvent(new CustomEvent('dsh:prism:wallpaper-config', { detail: value })), activeWallpaper)
+  await page.locator('#ag-prism-wallpaper-root').waitFor()
 
   await page.locator('[data-sidebar-new-session]').first().click()
   const editor = page.locator('[data-composer-input][contenteditable="true"]:visible').first()
@@ -129,6 +143,10 @@ try {
   await submit.click({ noWaitAfter: true })
   await page.getByText(`Fixture received ${first}`, { exact: true }).waitFor({ timeout: 30000 })
   await page.locator('[data-composer-stop]:visible').waitFor()
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-ag-wp-act') === 'agentic-thinking'
+    && document.documentElement.getAttribute('data-ag-prism-wp-breath') === '1')
+  evidence.wallpaperAgentSignals = { nativeRunning: true, act: 'agentic-thinking', breathing: true, configEditDuringStream: false }
+  checks.push('a real native localhost session switches the existing wallpaper into thinking and breathing without editing its configuration')
   await page.waitForFunction(() => document.querySelectorAll('[data-mascot-stage] [data-mascot-id]').length === 4)
   await page.evaluate(() => {
     const stage = document.querySelector('[data-mascot-stage]')
@@ -205,6 +223,9 @@ try {
   await waitForRoofMotion('gravity-land', beforeDrain)
   // The rate source intentionally sees only settled assistant/message events.
   await page.locator('[data-composer-stop]:visible').waitFor({ state: 'detached', timeout: 60_000 })
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-ag-wp-act') !== 'agentic-thinking'
+    && !document.documentElement.hasAttribute('data-ag-prism-wp-breath'))
+  evidence.wallpaperAgentSignals.returnedFromThinking = true
   await page.waitForFunction(() => document.querySelector('#ag-prism-pulse-bar')?.getAttribute('data-prism-rate-reasons')?.split(' ').includes('short-burst'))
   evidence.telemetry = await page.locator('#ag-prism-pulse-bar').evaluate(element => ({
     source: element.getAttribute('data-prism-rate-source'),
@@ -259,6 +280,13 @@ try {
   throw error
 } finally {
   held.resolve()
+  if (originalWallpaper && page && !page.isClosed()) {
+    try {
+      const current = await wallpaperRpc('get-config')
+      const restored = await wallpaperRpc('set-config', { ...originalWallpaper, expectedRevision: current.revision })
+      assert.equal(restored.ok, true)
+    } catch (error) { errors.push(String(error.message)) }
+  }
   if (original) {
     try {
       await page.setViewportSize({ width: 1440, height: 1000 })

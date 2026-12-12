@@ -1,6 +1,6 @@
 # Upstream adaptation and settings status
 
-The v0.0.15 build passes 72 installed functional checks on the same 18 JavaScript files. The complete optical director, legacy recipe contracts and shared DOM runtime remain pending segment review. [Current installed evidence](upstream-evidence/native-v0.0.15.json).
+The v0.0.16 build passes 86 installed functional checks on the same 18 JavaScript files. The three pending native compatibility scopes now have source-segment reviews and named acceptance; optional external capture and Harness resource ownership retain explicit differences. [Current installed evidence](upstream-evidence/native-v0.0.16.json).
 
 English · [简体中文](adaptation.zh.md)
 
@@ -53,3 +53,5 @@ Real Windows Explorer acceptance covers **eight OLE drops**: new/existing chat �
 The historical settings runner exercised **48 segmented groups**; two new native settings have dedicated side-pane/storage acceptance. Selected-state checks are supplemented by actual layout, renderer, font, input, service, persistence and teardown assertions. The ledger inventory test alone is not runtime proof.
 
 See [verification](verification.md) for results and [development](development.md) for commands. Tests use synthetic profiles and deterministic output; the daily profile and installed application files are not changed. Windows evidence does not establish macOS/Linux desktop behavior or universal performance.
+
+v0.0.16 motion follows visibility: pointer exit, blur and idle continue playback; measured Windows coverage at 80% or minimization pauses it. Native streaming/busy state drives wallpaper acts, breathing and live decoder throttling. Static vibe disables parallax and performance mode removes grain. Legacy pauseOnBlur remains importable metadata; settings now explain the actual policy. [Coverage policy evidence](upstream-evidence/window-motion-policy.json).

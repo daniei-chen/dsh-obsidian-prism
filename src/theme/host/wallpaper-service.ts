@@ -1128,7 +1128,12 @@ export class WallpaperService {
   private resolveSceneArtworkKey(key: string, workshop: readonly WorkshopArtworkIdentity[]): string {
     const normalized = key.startsWith('path:') ? key.toLowerCase() : key
     const match = workshop.find(identity => workshopArtworkAliases(identity).includes(normalized))
-    return match ? `steam:${match.id}` : normalized
+    if (match) return `steam:${match.id}`
+    // Resolve only known identities, just as writes do. Never infer a file or
+    // Workshop item from an opaque legacy hash alone.
+    const maps = projectUpstreamArtworkMapPatch({ mediaRecipes: { [normalized]: null } },
+      this.config.library, this.config.mediaPath, workshop)
+    return Object.keys(maps.mediaRecipes).find(candidate => candidate !== normalized) ?? normalized
   }
 
   private resetMediaPreset(payload: Record<string, unknown>): Record<string, unknown> {

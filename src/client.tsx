@@ -28,6 +28,7 @@ import { resolvePrismLocale, translatePrism } from './theme/shared/i18n.ts'
 import { createNativeReleaseActions } from './native-release.ts'
 import { OmniPaneHandoff } from './theme/client/runtime/omni-pane-handoff.ts'
 import { buildNativeUsageRecords } from './theme/client/runtime/native-task-usage.ts'
+import { PrismWindowVisibility } from './theme/client/runtime/window-visibility.ts'
 import { createNativeRateSource } from './theme/client/runtime/native-rate-source.ts'
 import { NativePrismSettings } from './settings.ts'
 import { loadDeferredFactory } from './deferred.ts'
@@ -188,6 +189,7 @@ export function apply(ctx: Context): void {
   const handoff = new OmniPaneHandoff(window)
   const betaState: PrismBetaEngineState = {}
   let engines: PrismEngines | undefined
+  const motionVisibility = new PrismWindowVisibility(document)
   let wallpaperHud: WallpaperHudController | undefined
   let wallpaperConfirmed: Record<string, unknown> = {}
   const applyWallpaperRuntime = (state: Record<string, unknown>, confirmed = true) => {
@@ -357,6 +359,7 @@ export function apply(ctx: Context): void {
         removeTokens = Object.keys(overrides).length ? theme.overrideTokens(PACKAGE, overrides) : undefined
       }
       syncPrismRootAttributes(document.documentElement, values, colorScheme, media.matches)
+      motionVisibility.configure(values.enabled && 'dshDesktop' in window)
       layout.configure(values.enabled, [...slots.entries('conversation.view')].length, hostLocale, values.permissionIconTone)
       chromeCopy.configure(values.enabled && hostLocale.toLowerCase().startsWith('zh'))
       syncCustomFontsStyle(document, values)
@@ -477,6 +480,7 @@ export function apply(ctx: Context): void {
       window.removeEventListener('dsh:prism:wallpaper-config', wallpaper)
       mutations.dispose(); windowSync.dispose(); serviceRuntime.dispose(); handoff.destroy(); engines?.destroy(); removeTokens?.(); commandAvailability.dispose()
       battery.destroy()
+      motionVisibility.destroy()
       themeTransition.dispose()
       wallpaperThemePause.clear()
       wallpaperHud?.destroy(); wallpaperHud = undefined

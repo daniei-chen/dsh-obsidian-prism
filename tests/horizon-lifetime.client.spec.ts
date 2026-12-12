@@ -25,7 +25,7 @@ afterEach(() => {
   vi.useRealTimers()
   vi.restoreAllMocks()
   document.body.replaceChildren()
-  document.documentElement.removeAttribute('data-ag-cs-win-blur')
+  document.documentElement.removeAttribute('data-prism-motion-occluded')
 })
 
 describe('conversation horizon lifetime', () => {
@@ -152,10 +152,10 @@ describe('conversation horizon lifetime', () => {
     expect(horizon.style.backgroundImage).toContain('data:image/png')
     expect(active.style.getPropertyValue('--ag-cs-conv-resting-image')).toBe(horizon.style.backgroundImage)
     expect(horizon.querySelector('canvas')!.width).toBe(0)
-    document.documentElement.setAttribute('data-ag-cs-win-blur', '1')
+    document.documentElement.setAttribute('data-prism-motion-occluded', '1')
     controller.syncState()
     expect(horizon.style.backgroundImage).toBe('')
-    document.documentElement.removeAttribute('data-ag-cs-win-blur')
+    document.documentElement.removeAttribute('data-prism-motion-occluded')
     controller.syncState()
     expect(horizon.style.backgroundImage).toContain('data:image/png')
     controller.configure({ ...config, enabled: false })

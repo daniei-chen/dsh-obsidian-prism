@@ -1,5 +1,15 @@
 # Verification record
 
+## v0.0.16 release · December 12, 2026
+
+The pinned beta.10 fixture passes **1,520 tests across 152 files**, with type checking, build and package registration checks. The same 18 JavaScript files pass **86 installed functional checks**: wallpaper45, mascot8, storage/terminal12, queue7, synthetic live Worker3, native browser/sidebar6 and host performance5. Native Add Plugin and cold restart add **four checks** and compare all **30 archive files**, preserving profile configuration.
+
+三个 pending 项在声明的 Harness 支持范围完成分段源码审查与具名安装态验收。雪景在失焦、鼠标离开和闲置时持续运行，受控的 79% 覆盖继续、80% 暂停、20% 恢复验证同一画布。Win32 几何另用自有非激活离屏窗口实测，重复覆盖按并集计算，前台焦点不变。透明／异形遮挡、多窗口归属和 Chromium 调度仍有边界；可选 Wallpaper Engine/WGC 真实采集环境保留独立日期证据。`completeParity:false` 不变。全部测试后台隔离，无日常应用弹窗。
+
+Package: `dsh-obsidian-prism-0.0.16.tgz` · 2,404,360 bytes · SHA-256 `9d1399b35f3d8a8402511a08185b5d75130b948cc7590f5378d8be6592df5d98`.
+
+[Release verification](upstream-evidence/release-v0.0.16.json) · [Installed functional evidence](upstream-evidence/native-v0.0.16.json) · [Motion policy](upstream-evidence/window-motion-policy.json) · [Release notes](releases/v0.0.16.md)
+
 ## v0.0.15 release · December 12, 2026
 
 The pinned beta.10 fixture passes **1,507 tests across 149 files**. Type checking, build and package registration checks pass. The **2,394,429-byte** archive contains 30 verified files, including 16 deferred chunks. All 18 JavaScript files in the archive match both functional-test installations.

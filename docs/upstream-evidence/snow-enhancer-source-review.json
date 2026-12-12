@@ -21,7 +21,7 @@
         "src/theme/client/runtime/upstream-snow-shed.cjs",
         "src/theme/client/runtime/seasonal-snow.ts"
       ],
-      "mapping": "Preserves 64 sample columns, 128 particle cap, 85/260ms admission, 0.04 snow-load threshold and 1200/2500ms activity windows. Antigravity canvas selectors and callback-draw method discovery are not needed by an owned renderer."
+      "mapping": "Preserves 64 sample columns, 128 particle cap, 85/260ms admission, 0.04 snow-load threshold and the1200ms interaction window. The upstream2500ms idle stop is intentionally replaced in v0.0.16 by continued low-frequency motion and measured80% occlusion suspension. Antigravity canvas selectors and callback-draw method discovery are not needed by an owned renderer."
     },
     {
       "id": "foreign-callback-classification",
@@ -56,7 +56,7 @@
         "src/theme/client/runtime/seasonal-snow.ts",
         "src/client.tsx"
       ],
-      "mapping": "The native controller owns mount state, visibility, window blur and original renderer initialization. Performance and reduced-motion preferences supply the static mode through configure. Streaming comes from the active native Session instead of a periodic host DOM query. Native static initialization paints the known ridge directly; foreign frost minimum-paint counters do not apply."
+      "mapping": "The native controller owns mount state, visibility, measured window occlusion and original renderer initialization. Performance and reduced-motion preferences supply the static mode through configure. Streaming comes from the active native Session instead of a periodic host DOM query. Native static initialization paints the known ridge directly; foreign frost minimum-paint counters do not apply."
     },
     {
       "id": "activity-pacing-and-geometry",
@@ -68,7 +68,7 @@
         "src/theme/client/runtime/seasonal-snow.ts",
         "src/theme/client/runtime/dom-observation.ts"
       ],
-      "mapping": "Native renderer uses 16/52/110ms paint gaps, lower-window pointer wake, idle hold and ResizeObserver-delivered width/DPR. Its shared busy state includes the 200ms wheel/scroll window, streaming and explicit busy markers. External observer scheduling belongs to the native DOM-bus review."
+      "mapping": "Native renderer uses 16/52/110ms paint gaps, lower-window pointer activity, continuous idle motion and ResizeObserver-delivered width/DPR. Its shared busy state includes the 200ms wheel/scroll window, streaming and explicit busy markers. External observer scheduling belongs to the native DOM-bus review."
     },
     {
       "id": "foreign-raf-slot-scheduler",
@@ -79,7 +79,7 @@
       "nativeFiles": [
         "src/theme/client/runtime/seasonal-snow.ts"
       ],
-      "mapping": "The upstream pre-wake timers and callback slot map exist to intercept external RAF requests. Native tick owns one RAF and admission directly, cancels it when suspended or idle, and does not replace window.requestAnimationFrame. It does not claim identical timer wake-up scheduling."
+      "mapping": "The upstream pre-wake timers and callback slot map exist to intercept external RAF requests. Native tick owns one RAF and admission directly, cancels it when suspended by visibility or explicit motion policy, and does not replace window.requestAnimationFrame. It does not claim identical timer wake-up scheduling."
     },
     {
       "id": "focus-and-event-wrappers",
@@ -91,7 +91,7 @@
         "src/theme/client/runtime/seasonal-snow.ts",
         "tests/seasonal-snow.client.spec.ts"
       ],
-      "mapping": "Focus/blur and capture-phase keyboard, pointerdown and bottom-zone pointermove are owned native listeners and released on destroy. External listener identity, once/AbortSignal remapping and restoration are unnecessary because no foreign listener is wrapped."
+      "mapping": "Visibility/occlusion and capture-phase keyboard, pointerdown and bottom-zone pointermove are owned native listeners; focus loss alone does not stop ambient animation and released on destroy. External listener identity, once/AbortSignal remapping and restoration are unnecessary because no foreign listener is wrapped."
     },
     {
       "id": "foreign-canvas-and-layout-guards",
@@ -151,5 +151,7 @@
     "tests/seasonal-snow.client.spec.ts",
     "tests/native-wallpaper.mjs",
     "docs/upstream-evidence/native-wallpaper.json"
-  ]
+  ],
+  "reviewDate": "2026-12-12",
+  "motionPolicyEvidence": "docs/upstream-evidence/window-motion-policy.json"
 }

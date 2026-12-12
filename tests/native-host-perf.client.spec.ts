@@ -148,13 +148,19 @@ describe('native host-performance observation', () => {
     expect(io.nodes.has(fold)).toBe(false)
   })
 
-  it('applies the upstream performance-mode blur guard and restores it on focus, mode change and disable', async () => {
+  it('pauses performance animations for occlusion and hidden state, independently of focus', async () => {
     const { settings } = setup()
     window.dispatchEvent(new Event('blur'))
     expect(document.documentElement.hasAttribute('data-ag-hp-blur')).toBe(false)
     runtime!.configure({ ...settings, performanceMode: 'performance' }, 'en')
+    expect(document.documentElement.hasAttribute('data-ag-hp-blur')).toBe(false)
+    document.documentElement.setAttribute('data-prism-motion-occluded', '1')
+    window.dispatchEvent(new Event('dsh:prism:motion-visibility'))
     expect(document.documentElement.getAttribute('data-ag-hp-blur')).toBe('1')
     window.dispatchEvent(new Event('focus'))
+    expect(document.documentElement.getAttribute('data-ag-hp-blur')).toBe('1')
+    document.documentElement.removeAttribute('data-prism-motion-occluded')
+    window.dispatchEvent(new Event('dsh:prism:motion-visibility'))
     expect(document.documentElement.hasAttribute('data-ag-hp-blur')).toBe(false)
     Object.defineProperty(document, 'hidden', { configurable: true, value: true })
     document.dispatchEvent(new Event('visibilitychange'))

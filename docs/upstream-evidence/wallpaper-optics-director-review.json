@@ -1,12 +1,12 @@
 {
   "date": "2026-12-12",
-  "kind": "source-inventory",
+  "kind": "source-behavior-review",
   "completeParity": false,
   "upstream": {
     "version": "1.0.9-beta.10",
     "commit": "6a8919dd41ee5db907692d79cbf7094f18787456"
   },
-  "scope": "Inventory of 29 pinned beta.10 source paths, hashes and candidate native owners. Segment review and installed acceptance are recorded separately; this inventory does not establish behavioral closure.",
+  "scope": "Pinned source behavior review, private-module differences and native owner mapping. Completion refers to the supported Harness scope, not all-upstream byte parity or a new real Wallpaper Engine hardware capture run.",
   "sourceFiles": [
     {
       "file": "vendor/wallpaper/optics-color.js",
@@ -16,8 +16,21 @@
       "nativeFiles": [
         "src/theme/client/runtime/wallpaper-upstream/optics-color.cjs"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "Retained color conversions, APCA/contrast functions, theme profiles and optical preset tuples. Only private registry and literal module paths change; upstream numerical oracle tests cover the solver.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 496,
+          "sha256": "5a4aaca7f602e46e652327be90767dd19a7bff58e52e3446740dad16d58fd1a0",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "Retained color conversions, APCA/contrast functions, theme profiles and optical preset tuples. Only private registry and literal module paths change; upstream numerical oracle tests cover the solver.",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/optics-color.cjs"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/optics-vision.js",
@@ -27,8 +40,21 @@
       "nativeFiles": [
         "src/theme/client/runtime/wallpaper-upstream/optics-vision.cjs"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "Retained saliency, focal estimation, foreground/depth mask and image feature algorithms; private dependency binding, with native image/canvas inputs.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 456,
+          "sha256": "5b74b73f5ce2b64a95bdd027add49b99a06d77504e6a6aeae23777b05038692c",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "Retained saliency, focal estimation, foreground/depth mask and image feature algorithms; private dependency binding, with native image/canvas inputs.",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/optics-vision.cjs"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/optics-dna.js",
@@ -38,8 +64,21 @@
       "nativeFiles": [
         "src/theme/client/runtime/wallpaper-upstream/optics-dna.cjs"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "Retained image/video/RGBA DNA extraction and fallback/cache helpers; private imports. Native frame readiness supplies actual decoded pixels and protects nonfallback DNA from a dark replacement.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 467,
+          "sha256": "44ef92bd690d4f78538d6ea9e6404a4f3bc3c12af0d3eda222057a19fdff4e0b",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "Retained image/video/RGBA DNA extraction and fallback/cache helpers; private imports. Native frame readiness supplies actual decoded pixels and protects nonfallback DNA from a dark replacement.",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/optics-dna.cjs"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/optics-tokens.js",
@@ -49,8 +88,21 @@
       "nativeFiles": [
         "src/theme/client/runtime/wallpaper-upstream/optics-tokens.cjs"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "Retained multi-level surface token and contrast composition with private imports. Native projection preserves five brand variables and solver-derived reading masks.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 663,
+          "sha256": "3564d140049570bcc42033c70e43ec4a7308db7b1842c906a33b571325d68ba2",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "Retained multi-level surface token and contrast composition with private imports. Native projection preserves five brand variables and solver-derived reading masks.",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/optics-tokens.cjs"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/optics-css-stages.js",
@@ -60,8 +112,21 @@
       "nativeFiles": [
         "src/theme/client/styles/wallpaper-upstream.css"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "The original generator output from all five beta.10 CSS modules is bundled in the deferred wallpaper chunk. Native stage/media/dim/grain aliases and synchronized html attributes activate supported rules; the final native compatibility sheet preserves sidebar/browser ownership, exposure fallback and the 390px plaque anchor. Foreign .agy shell selectors remain inert rather than replacing Harness structure.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 165,
+          "sha256": "11c09d9bcd37e8b16cb7927fafec03393cee8c619a4cabb824ee62cf44a427fc",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "The original generator output from all five beta.10 CSS modules is bundled in the deferred wallpaper chunk. Native stage/media/dim/grain aliases and synchronized html attributes activate supported rules; the final native compatibility sheet preserves sidebar/browser ownership, exposure fallback and the 390px plaque anchor. Foreign .agy shell selectors remain inert rather than replacing Harness structure.",
+          "nativeFiles": [
+            "src/theme/client/styles/wallpaper-upstream.css"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/optics-css-theater.js",
@@ -71,8 +136,21 @@
       "nativeFiles": [
         "src/theme/client/styles/wallpaper-upstream.css"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "The original generator output from all five beta.10 CSS modules is bundled in the deferred wallpaper chunk. Native stage/media/dim/grain aliases and synchronized html attributes activate supported rules; the final native compatibility sheet preserves sidebar/browser ownership, exposure fallback and the 390px plaque anchor. Foreign .agy shell selectors remain inert rather than replacing Harness structure.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 92,
+          "sha256": "6284a1ba6a5bd8240615bb607ea49b2ba0e4d051d46d6fed26feb625425cb07a",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "The original generator output from all five beta.10 CSS modules is bundled in the deferred wallpaper chunk. Native stage/media/dim/grain aliases and synchronized html attributes activate supported rules; the final native compatibility sheet preserves sidebar/browser ownership, exposure fallback and the 390px plaque anchor. Foreign .agy shell selectors remain inert rather than replacing Harness structure.",
+          "nativeFiles": [
+            "src/theme/client/styles/wallpaper-upstream.css"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/optics-css-surfaces.js",
@@ -82,8 +160,21 @@
       "nativeFiles": [
         "src/theme/client/styles/wallpaper-upstream.css"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "The original generator output from all five beta.10 CSS modules is bundled in the deferred wallpaper chunk. Native stage/media/dim/grain aliases and synchronized html attributes activate supported rules; the final native compatibility sheet preserves sidebar/browser ownership, exposure fallback and the 390px plaque anchor. Foreign .agy shell selectors remain inert rather than replacing Harness structure.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 151,
+          "sha256": "f135b241e9601156a1468b87e9f98869fe5b85d8bdf1984935d25d08ba2d3a0a",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "The original generator output from all five beta.10 CSS modules is bundled in the deferred wallpaper chunk. Native stage/media/dim/grain aliases and synchronized html attributes activate supported rules; the final native compatibility sheet preserves sidebar/browser ownership, exposure fallback and the 390px plaque anchor. Foreign .agy shell selectors remain inert rather than replacing Harness structure.",
+          "nativeFiles": [
+            "src/theme/client/styles/wallpaper-upstream.css"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/optics-css-secondary.js",
@@ -93,8 +184,21 @@
       "nativeFiles": [
         "src/theme/client/styles/wallpaper-upstream.css"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "The original generator output from all five beta.10 CSS modules is bundled in the deferred wallpaper chunk. Native stage/media/dim/grain aliases and synchronized html attributes activate supported rules; the final native compatibility sheet preserves sidebar/browser ownership, exposure fallback and the 390px plaque anchor. Foreign .agy shell selectors remain inert rather than replacing Harness structure.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 67,
+          "sha256": "99087224e337ab170e4a7a81bf5e5d902aad84edde6b6f56a121bfa2535ce6e7",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "The original generator output from all five beta.10 CSS modules is bundled in the deferred wallpaper chunk. Native stage/media/dim/grain aliases and synchronized html attributes activate supported rules; the final native compatibility sheet preserves sidebar/browser ownership, exposure fallback and the 390px plaque anchor. Foreign .agy shell selectors remain inert rather than replacing Harness structure.",
+          "nativeFiles": [
+            "src/theme/client/styles/wallpaper-upstream.css"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/optics-css.js",
@@ -104,8 +208,21 @@
       "nativeFiles": [
         "src/theme/client/styles/wallpaper-upstream.css"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "The original generator output from all five beta.10 CSS modules is bundled in the deferred wallpaper chunk. Native stage/media/dim/grain aliases and synchronized html attributes activate supported rules; the final native compatibility sheet preserves sidebar/browser ownership, exposure fallback and the 390px plaque anchor. Foreign .agy shell selectors remain inert rather than replacing Harness structure.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 272,
+          "sha256": "69dbef567adcafd8fb23a340b2890cbed92bbfec16657623408d75a182eb779a",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "The original generator output from all five beta.10 CSS modules is bundled in the deferred wallpaper chunk. Native stage/media/dim/grain aliases and synchronized html attributes activate supported rules; the final native compatibility sheet preserves sidebar/browser ownership, exposure fallback and the 390px plaque anchor. Foreign .agy shell selectors remain inert rather than replacing Harness structure.",
+          "nativeFiles": [
+            "src/theme/client/styles/wallpaper-upstream.css"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/optics-layout.js",
@@ -115,8 +232,21 @@
       "nativeFiles": [
         "src/theme/client/runtime/wallpaper-upstream/optics-layout.cjs"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "Pinned layout math uses Harness conversation/composer/sidebar selectors and native backdrop origin. Resize subscriptions belong to the shared document broker.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 284,
+          "sha256": "56a6221f506e0403326b9e6c3575c0c5763e9230f8371ceefde7afd855cbcd53",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "Pinned layout math uses Harness conversation/composer/sidebar selectors and native backdrop origin. Resize subscriptions belong to the shared document broker.",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/optics-layout.cjs"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/mica-sampler.js",
@@ -127,8 +257,22 @@
         "src/theme/client/runtime/wallpaper-upstream/mica-sampler.cjs",
         "src/theme/client/runtime/wallpaper-live-renderer.ts"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "Retained five-zone downsample, color dirty-check and video frame pacing; native zone selectors and backdrop-relative crops replace foreign shells. Native pause policy ignores focus and follows measured occlusion. Worker RGBA or native media supplies pixels; same-decoder sampling survives theme transitions.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 714,
+          "sha256": "2cc69ff15227576fe2751434b5be0707287be465d0ba5a6c4c891515b0dbb396",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "Retained five-zone downsample, color dirty-check and video frame pacing; native zone selectors and backdrop-relative crops replace foreign shells. Native pause policy ignores focus and follows measured occlusion. Worker RGBA or native media supplies pixels; same-decoder sampling survives theme transitions.",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/mica-sampler.cjs",
+            "src/theme/client/runtime/wallpaper-live-renderer.ts"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/living-stage.js",
@@ -139,8 +283,22 @@
         "src/theme/client/runtime/wallpaper-upstream/living-stage.cjs",
         "src/theme/client/runtime/wallpaper-living.ts"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "Retained theater acts, scroll/parallax, Mica and ambient loops are wired through native callbacks and private imports. Native agent state drives thinking/breath and 12fps live throttling. Hover reveal, focus dim and completion ripple are inert in pinned beta.10; no extra behavior is claimed for them.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 536,
+          "sha256": "c58be23bd8f0f186de8e1f270140cdf4c33b5c2adc1a5ac3f6a47edbfea8e18c",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "Retained theater acts, scroll/parallax, Mica and ambient loops are wired through native callbacks and private imports. Native agent state drives thinking/breath and 12fps live throttling. Hover reveal, focus dim and completion ripple are inert in pinned beta.10; no extra behavior is claimed for them.",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/living-stage.cjs",
+            "src/theme/client/runtime/wallpaper-living.ts"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/home-plaque.js",
@@ -150,8 +308,21 @@
       "nativeFiles": [
         "src/theme/client/runtime/wallpaper-upstream/home-plaque.cjs"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "Retained source title, palette swatches, dismiss/restore, pointer/keyboard affordances and cleanup. Native dismiss persists through the revisioned service, and a final compatibility stylesheet anchors the plaque at 390px without covering the composer.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 512,
+          "sha256": "a6f6bedee4348340ba867f5df12e9e8c9317af4f6466f0990cdf18ceca4f28b0",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "Retained source title, palette swatches, dismiss/restore, pointer/keyboard affordances and cleanup. Native dismiss persists through the revisioned service, and a final compatibility stylesheet anchors the plaque at 390px without covering the composer.",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/home-plaque.cjs"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/webgl-stage.js",
@@ -161,8 +332,21 @@
       "nativeFiles": [
         "src/theme/client/runtime/wallpaper-upstream/webgl-stage.cjs"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "Retained WebGL2 Gaussian/Kawase blur, texture/depth rendering, interpolation and idle sleep; private binding only. Native adapter restores image/CSS blur when GL is unavailable/lost and releases textures at zero blur.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 699,
+          "sha256": "90d04d581b2ca0c13bc4886c567a872cb452d20b0d0bf702bae4411373fc703d",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "Retained WebGL2 Gaussian/Kawase blur, texture/depth rendering, interpolation and idle sleep; private binding only. Native adapter restores image/CSS blur when GL is unavailable/lost and releases textures at zero blur.",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/webgl-stage.cjs"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/master-shaders.js",
@@ -172,8 +356,21 @@
       "nativeFiles": [
         "src/theme/client/runtime/wallpaper-upstream/master-shaders.cjs"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "Retained procedural world/master shader registry; only private binding changes. The original AVIF/depth assets are separately byte-matched.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 383,
+          "sha256": "66ae6528b8ab8fa5d6129e360c15b08978ef4b0a7195888a1ae2f3e6102680e9",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "Retained procedural world/master shader registry; only private binding changes. The original AVIF/depth assets are separately byte-matched.",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/master-shaders.cjs"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/wallpaper-procedural.js",
@@ -184,8 +381,22 @@
         "src/theme/client/runtime/wallpaper-upstream/wallpaper-procedural.cjs",
         "src/theme/client/runtime/wallpaper-optics.ts"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "Retained built-in procedural engines/shaders; private dependency paths and native tier DPR input. Performance mode stops expensive atmosphere while static output remains available.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 319,
+          "sha256": "4eef4a9d0bef1cd4f857cd540c5243b1f975306c328851371acc82646066e2d5",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "Retained built-in procedural engines/shaders; private dependency paths and native tier DPR input. Performance mode stops expensive atmosphere while static output remains available.",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-procedural.cjs",
+            "src/theme/client/runtime/wallpaper-optics.ts"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/runtime-curator.js",
@@ -196,8 +407,22 @@
         "src/theme/client/runtime/wallpaper-upstream/runtime-curator.cjs",
         "src/theme/client/runtime/wallpaper-curator.ts"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "Retained color/DNA/director and recipe helpers use a private registry. Harness supplies agent signals, theme/layout and telemetry callbacks. Canonical artwork IDs differ from decoded-pixel cache IDs. Black first-frame retry and same-canvas hot-switch invalidate cover/live palettes. Only explicit reset curates saved stage, preserving user edits.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 791,
+          "sha256": "b2c989fc8a659cf6e1abb9e6fc1d027d82a514de2f50382c877943b480b72491",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "Retained color/DNA/director and recipe helpers use a private registry. Harness supplies agent signals, theme/layout and telemetry callbacks. Canonical artwork IDs differ from decoded-pixel cache IDs. Black first-frame retry and same-canvas hot-switch invalidate cover/live palettes. Only explicit reset curates saved stage, preserving user edits.",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/runtime-curator.cjs",
+            "src/theme/client/runtime/wallpaper-curator.ts"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/stage-bridge.js",
@@ -208,8 +433,22 @@
         "src/theme/client/runtime/wallpaper-upstream/stage-bridge.cjs",
         "src/theme/client/runtime/wallpaper-stage-dom.ts"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "Retained image/video/depth stage lifecycle and all three foreground paths. Native backdrop offsets and plaque-only foreground clipping protect Harness controls. Authenticated same-origin companion routes replace foreign URLs; native hooks restore GL presentation and zero-blur CPU foreground, resize and resource cleanup.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 582,
+          "sha256": "e9189f46fba52426b703b26930768e43f6ceac706e142ad3da6321cbcc217ebb",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "Retained image/video/depth stage lifecycle and all three foreground paths. Native backdrop offsets and plaque-only foreground clipping protect Harness controls. Authenticated same-origin companion routes replace foreign URLs; native hooks restore GL presentation and zero-blur CPU foreground, resize and resource cleanup.",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/stage-bridge.cjs",
+            "src/theme/client/runtime/wallpaper-stage-dom.ts"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/optics-vars-applier.js",
@@ -220,8 +459,22 @@
         "src/theme/client/runtime/wallpaper-upstream/optics-vars-applier.cjs",
         "src/theme/client/runtime/wallpaper-controller.ts"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "Native extracted surface solver retains pinned mathematical expressions; twelve profile/stage/mood oracle combinations compare actual variables against beta.10. Native selectors, light/dark output and reversible brand ownership replace foreign shell CSS. Vibe controls static scale and performance controls grain.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 222,
+          "sha256": "8434dfa410bd5c9b8aa5d3b2175947f9b869a5ebc99af24e35467f30278824a3",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "Native extracted surface solver retains pinned mathematical expressions; twelve profile/stage/mood oracle combinations compare actual variables against beta.10. Native selectors, light/dark output and reversible brand ownership replace foreign shell CSS. Vibe controls static scale and performance controls grain.",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/optics-vars-applier.cjs",
+            "src/theme/client/runtime/wallpaper-controller.ts"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/runtime-dom.js",
@@ -232,8 +485,22 @@
         "src/theme/client/runtime/wallpaper-controller.ts",
         "src/theme/client/runtime/wallpaper-optics.ts"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "See the dedicated 12 contiguous segment review (all 482 lines): CSS/DOM ownership, media mounting, first-frame retry, live replacement, procedural and image/video lifecycle are implemented by native controller, optics, surfaces, living and live renderer.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 482,
+          "sha256": "a8abc2c5d5f682f882ecec0bad7916dec1b87a25f265b4fec7468b68a24c9150",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "See the dedicated 12 contiguous segment review (all 482 lines): CSS/DOM ownership, media mounting, first-frame retry, live replacement, procedural and image/video lifecycle are implemented by native controller, optics, surfaces, living and live renderer.",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "src/theme/client/runtime/wallpaper-optics.ts"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/live-scene-worker-src.js",
@@ -244,8 +511,22 @@
         "src/theme/client/runtime/wallpaper-upstream/live-scene-worker-src.cjs",
         "src/theme/client/runtime/wallpaper-live-renderer.ts"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "Retained Worker program decodes authenticated loopback Annex B H.264 using WebCodecs and OffscreenCanvas, emits first-frame/Mica events and retires decoder buffers. Installed tests use actual synthetic color fields; that is not a fresh hardware-capture acceptance.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 36,
+          "sha256": "a09a8eb41f8ec7f856a26c902b20c5f278e3a75f85e4992003f4b7416689d459",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "Retained Worker program decodes authenticated loopback Annex B H.264 using WebCodecs and OffscreenCanvas, emits first-frame/Mica events and retires decoder buffers. Installed tests use actual synthetic color fields; that is not a fresh hardware-capture acceptance.",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/live-scene-worker-src.cjs",
+            "src/theme/client/runtime/wallpaper-live-renderer.ts"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/live-scene-stage.js",
@@ -256,8 +537,22 @@
         "src/theme/client/runtime/wallpaper-upstream/live-scene-stage.cjs",
         "src/theme/host/wallpaper-live-scene.ts"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "Retained transport/reconnect, Worker/main-thread fallback, canvas ownership, frame/sample readiness, viewport/pause and teardown. Native streaming/busy callbacks supplement foreign DOM fallback and syncThrottle applies the real Harness signal without global bus objects. Windows capture is a separate optional companion dependency.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 728,
+          "sha256": "22606fc229ed3b2b697d4043675ebfaa94cd6a487a9a816fec4313b6715e3f9a",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "Retained transport/reconnect, Worker/main-thread fallback, canvas ownership, frame/sample readiness, viewport/pause and teardown. Native streaming/busy callbacks supplement foreign DOM fallback and syncThrottle applies the real Harness signal without global bus objects. Windows capture is a separate optional companion dependency.",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/live-scene-stage.cjs",
+            "src/theme/host/wallpaper-live-scene.ts"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/wallpaper-admire.js",
@@ -268,8 +563,22 @@
         "src/theme/client/runtime/wallpaper-upstream/wallpaper-admire.cjs",
         "src/theme/client/runtime/wallpaper-controller.ts"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "Retained hold/double-click admire and keyboard cleanup; native editor/link ownership is protected and shortcuts release on blur/disable. Releasing an input gesture is independent of continuing ambient animation.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 123,
+          "sha256": "3755d7f564fe8147c71bf5417fd92c39d86d1010f4ede92d72b33b279498189d",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "Retained hold/double-click admire and keyboard cleanup; native editor/link ownership is protected and shortcuts release on blur/disable. Releasing an input gesture is independent of continuing ambient animation.",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-admire.cjs",
+            "src/theme/client/runtime/wallpaper-controller.ts"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/wallpaper-runtime.js",
@@ -280,30 +589,152 @@
         "src/theme/client/runtime/wallpaper-controller.ts",
         "src/theme/client/runtime/engines.ts"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "Native split controllers replace the foreign runtime factory and globals. The same lifecycle covers source/revision/preview transitions, image/video failure recovery, first frame, media replacement, layout, plaque/curator, admire/comparison and teardown. Harness streaming/busy signals feed both living acts and live decoder throttle. User-requested 80% measured coverage intentionally replaces upstream blur pause; focus alone never stops ambient effects.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 24,
+          "sha256": "67e86719ad6670c7c9fcccb82aa725c65e291e4242ac7a87f2c9d6adc389274f",
+          "behavior": "Dependency factory and private constants",
+          "mapping": "Native split controllers replace the foreign runtime factory and globals. The same lifecycle covers source/revision/preview transitions, image/video failure recovery, first frame, media replacement, layout, plaque/curator, admire/comparison and teardown. Harness streaming/busy signals feed both living acts and live decoder throttle. User-requested 80% measured coverage intentionally replaces upstream blur pause; focus alone never stops ambient effects.",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "status": "adapted-with-differences"
+        },
+        {
+          "startLine": 25,
+          "endLine": 67,
+          "sha256": "69b8f1c93659d8b004cf9843a54f322c2e76e7c2767455b3708fb2d0e252dbea",
+          "behavior": "Runtime state and dynamic pause policy",
+          "mapping": "Native split controllers replace the foreign runtime factory and globals. The same lifecycle covers source/revision/preview transitions, image/video failure recovery, first frame, media replacement, layout, plaque/curator, admire/comparison and teardown. Harness streaming/busy signals feed both living acts and live decoder throttle. User-requested 80% measured coverage intentionally replaces upstream blur pause; focus alone never stops ambient effects.",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "status": "adapted-with-differences"
+        },
+        {
+          "startLine": 68,
+          "endLine": 110,
+          "sha256": "2f7fe4adc164dad422bf7141f10cae18f69d97383e0a34a65701c493eace7052",
+          "behavior": "Deferred layout, scene viewport and peek",
+          "mapping": "Native split controllers replace the foreign runtime factory and globals. The same lifecycle covers source/revision/preview transitions, image/video failure recovery, first frame, media replacement, layout, plaque/curator, admire/comparison and teardown. Harness streaming/busy signals feed both living acts and live decoder throttle. User-requested 80% measured coverage intentionally replaces upstream blur pause; focus alone never stops ambient effects.",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "status": "adapted-with-differences"
+        },
+        {
+          "startLine": 111,
+          "endLine": 164,
+          "sha256": "060dba6fb164dbb3750ee537edddd56883e3cd4ed7f05e1989321ae0eab16c5a",
+          "behavior": "Curator, living, plaque, stage and parallax owners",
+          "mapping": "Native split controllers replace the foreign runtime factory and globals. The same lifecycle covers source/revision/preview transitions, image/video failure recovery, first frame, media replacement, layout, plaque/curator, admire/comparison and teardown. Harness streaming/busy signals feed both living acts and live decoder throttle. User-requested 80% measured coverage intentionally replaces upstream blur pause; focus alone never stops ambient effects.",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "status": "adapted-with-differences"
+        },
+        {
+          "startLine": 165,
+          "endLine": 241,
+          "sha256": "65a90b24d61ea27ec773625030197c0d56cd90115dca7d40266edf04a81cb964",
+          "behavior": "Playback, native activity and input listeners",
+          "mapping": "Native split controllers replace the foreign runtime factory and globals. The same lifecycle covers source/revision/preview transitions, image/video failure recovery, first frame, media replacement, layout, plaque/curator, admire/comparison and teardown. Harness streaming/busy signals feed both living acts and live decoder throttle. User-requested 80% measured coverage intentionally replaces upstream blur pause; focus alone never stops ambient effects.",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "status": "adapted-with-differences"
+        },
+        {
+          "startLine": 242,
+          "endLine": 288,
+          "sha256": "04245d163fb9f4909a1a6a728f91c9a8bf169efd2029757cb769a29cde4014bf",
+          "behavior": "Observation, subscriptions and cleanup",
+          "mapping": "Native split controllers replace the foreign runtime factory and globals. The same lifecycle covers source/revision/preview transitions, image/video failure recovery, first frame, media replacement, layout, plaque/curator, admire/comparison and teardown. Harness streaming/busy signals feed both living acts and live decoder throttle. User-requested 80% measured coverage intentionally replaces upstream blur pause; focus alone never stops ambient effects.",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "status": "adapted-with-differences"
+        },
+        {
+          "startLine": 289,
+          "endLine": 364,
+          "sha256": "cdb9fea50fa5e5ae9a6bb60ff82e1dfe36f75c6fcb94c8d65d9d003f1aa5c399",
+          "behavior": "Media mounting and loading failure recovery",
+          "mapping": "Native split controllers replace the foreign runtime factory and globals. The same lifecycle covers source/revision/preview transitions, image/video failure recovery, first frame, media replacement, layout, plaque/curator, admire/comparison and teardown. Harness streaming/busy signals feed both living acts and live decoder throttle. User-requested 80% measured coverage intentionally replaces upstream blur pause; focus alone never stops ambient effects.",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "status": "adapted-with-differences"
+        },
+        {
+          "startLine": 365,
+          "endLine": 404,
+          "sha256": "b7fcc85d9da616f5eda67c74956f44f218d52cfb26b796e37aed708869f02260",
+          "behavior": "Configuration revisions and visual preview",
+          "mapping": "Native split controllers replace the foreign runtime factory and globals. The same lifecycle covers source/revision/preview transitions, image/video failure recovery, first frame, media replacement, layout, plaque/curator, admire/comparison and teardown. Harness streaming/busy signals feed both living acts and live decoder throttle. User-requested 80% measured coverage intentionally replaces upstream blur pause; focus alone never stops ambient effects.",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "status": "adapted-with-differences"
+        },
+        {
+          "startLine": 405,
+          "endLine": 423,
+          "sha256": "480b9b068678b9f15cdf02d9c60e22ae2f607157ffb49efba1c6d7828e4c23ed",
+          "behavior": "HUD, stage, mood, depth, preset and curator commands",
+          "mapping": "Native split controllers replace the foreign runtime factory and globals. The same lifecycle covers source/revision/preview transitions, image/video failure recovery, first frame, media replacement, layout, plaque/curator, admire/comparison and teardown. Harness streaming/busy signals feed both living acts and live decoder throttle. User-requested 80% measured coverage intentionally replaces upstream blur pause; focus alone never stops ambient effects.",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "status": "adapted-with-differences"
+        },
+        {
+          "startLine": 424,
+          "endLine": 446,
+          "sha256": "dcbeb599480c681976df84c809cf1f82b6928b10e95a753022c7ab3fe1e03649",
+          "behavior": "Destroy and deferred factory exports",
+          "mapping": "Native split controllers replace the foreign runtime factory and globals. The same lifecycle covers source/revision/preview transitions, image/video failure recovery, first frame, media replacement, layout, plaque/curator, admire/comparison and teardown. Harness streaming/busy signals feed both living acts and live decoder throttle. User-requested 80% measured coverage intentionally replaces upstream blur pause; focus alone never stops ambient effects.",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-controller.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/masters/daylight-blinds.avif",
       "bytes": 11969,
       "sha256": "0f5fbf81e8de8e4917177ee144c784ac9c6e8ee1a602a8521a9edcc287154359",
-      "lines": 48,
       "nativeFiles": [
         "src/theme/client/runtime/wallpaper-upstream/masters/daylight-blinds.avif"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "retained-asset",
+      "note": "Original bundled asset byte hash equals pinned upstream; binary bytes have no source-line segment semantics.",
+      "assetByteMatch": true
     },
     {
       "file": "vendor/wallpaper/masters/daylight-blinds-depth.png",
       "bytes": 44740,
       "sha256": "9dfb5fc253b76378190f5f0c9442991237cf8ec573ba120cff9048d528d3da34",
-      "lines": 130,
       "nativeFiles": [
         "src/theme/client/runtime/wallpaper-upstream/masters/daylight-blinds-depth.png"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "retained-asset",
+      "note": "Original bundled asset byte hash equals pinned upstream; binary bytes have no source-line segment semantics.",
+      "assetByteMatch": true
     },
     {
       "file": "vendor/wallpaper/media-preset-store.mjs",
@@ -314,8 +745,22 @@
         "src/theme/shared/wallpaper-recipes.ts",
         "src/theme/host/wallpaper-service.ts"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "Both-slot framing and optics sanitize into bounded detached 64-entry maps. Identity projection precedes lookup/upsert/delete; destination preset follows recipe and precedes explicit edits. Conversation opacity is intentionally a global native view setting; dormant scale/sat/focal metadata still round-trips. Dedicated lifecycle segments retain exact line hashes.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 229,
+          "sha256": "bbf41d30dd744db5fd67a6e6c8fb06579aa588d6f9482d7bd03d8b115ca1815f",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "Both-slot framing and optics sanitize into bounded detached 64-entry maps. Identity projection precedes lookup/upsert/delete; destination preset follows recipe and precedes explicit edits. Conversation opacity is intentionally a global native view setting; dormant scale/sat/focal metadata still round-trips. Dedicated lifecycle segments retain exact line hashes.",
+          "nativeFiles": [
+            "src/theme/shared/wallpaper-recipes.ts",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/media-preset-lifecycle.mjs",
@@ -326,8 +771,22 @@
         "src/theme/shared/wallpaper-recipes.ts",
         "src/theme/host/wallpaper-service.ts"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "Source changes purge recognized aliases, resolve the destination preset/defaults, restore in upstream order and refresh only visited preset recency. Reset removes canonical and recognized builtin/local/Steam aliases. Explicit fields win; both slot eviction results are compared with the pinned source.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 58,
+          "sha256": "523f9d915c67fb2e65d2649c5350dbc516e1b7c154131be4765ba8edd32c558c",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "Source changes purge recognized aliases, resolve the destination preset/defaults, restore in upstream order and refresh only visited preset recency. Reset removes canonical and recognized builtin/local/Steam aliases. Explicit fields win; both slot eviction results are compared with the pinned source.",
+          "nativeFiles": [
+            "src/theme/shared/wallpaper-recipes.ts",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     },
     {
       "file": "vendor/wallpaper/recipe-store.mjs",
@@ -338,25 +797,46 @@
         "src/theme/shared/wallpaper-recipes.ts",
         "src/theme/host/wallpaper-config-file.ts"
       ],
-      "status": "mapped-for-review",
-      "note": "Candidate native owner; behavior and segment review are recorded separately."
+      "status": "adapted-with-differences",
+      "note": "V1/V2 defaults, BOM/bounded reads and atomic persistence, one-time light-to-dark migration, light/dark profile tuples, nested patch ordering and explicit overrides map to the native importer and revisioned service. See the dedicated 10-segment recipe-store review and export/consumer records.",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 573,
+          "sha256": "70fa2f5efd139d631dc3c135dfcaac304ee21ad9f965230e5e59b5d438504657",
+          "behavior": "Retained module and native binding differences",
+          "mapping": "V1/V2 defaults, BOM/bounded reads and atomic persistence, one-time light-to-dark migration, light/dark profile tuples, nested patch ordering and explicit overrides map to the native importer and revisioned service. See the dedicated 10-segment recipe-store review and export/consumer records.",
+          "nativeFiles": [
+            "src/theme/shared/wallpaper-recipes.ts",
+            "src/theme/host/wallpaper-config-file.ts"
+          ],
+          "status": "adapted-with-differences"
+        }
+      ]
     }
   ],
   "coverage": {
     "declared": 29,
     "mapped": true,
     "missing": [],
-    "behavioralClosure": false
+    "behavioralClosure": true,
+    "closureScope": "Reviewed native behavior with explicit owner and environment differences; not all-upstream parity."
   },
   "acceptance": [
-    "native-wallpaper-atmosphere",
-    "native-wallpaper-live-scene",
-    "native-wallpaper",
-    "wallpaper-runtime-dom-review"
+    "docs/upstream-evidence/native-v0.0.16.json",
+    "docs/upstream-evidence/wallpaper-runtime-dom-review.json",
+    "docs/upstream-evidence/wallpaper-recipe-store-review.json"
   ],
   "limits": [
     "The original Wallpaper Engine/WGC capture producer and cross-process H.264 transport remain an optional host-boundary integration.",
     "Harness owns sidebar, browser, sessions, permissions and shell routing.",
     "completeParity remains false because source mapping and selected installed acceptance do not prove every upstream environment or external daemon path."
+  ],
+  "reviewDate": "2026-12-12",
+  "boundaries": [
+    "Harness owns shell/theme/settings/session and browser resources; native scoped callbacks replace foreign globals.",
+    "Actual Wallpaper Engine/WGC capture requires the optional Windows environment and has separately dated evidence. Current final acceptance uses synthetic H.264 real Worker decoding.",
+    "Unknown hashed aliases without a trusted media path stay stored for later resolution. Dormant beta.10 fields are retained without fictitious visual controls.",
+    "Motion intentionally follows measured 80% overlap rather than upstream focus and idle gates."
   ]
 }
