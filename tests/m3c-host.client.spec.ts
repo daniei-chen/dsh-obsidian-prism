@@ -384,6 +384,9 @@ describe('M3C host omni-server & PrismHostGateway', () => {
     }), validSandbox.res)
     expect(validSandbox.status()).toBe(200)
     expect(validSandbox.headers()['Referrer-Policy']).toBe('no-referrer')
+    expect(validSandbox.headers()['X-Content-Type-Options']).toBe('nosniff')
+    expect(validSandbox.headers()['Content-Security-Policy']).toContain('sandbox allow-scripts')
+    expect(validSandbox.headers()['Content-Security-Policy']).not.toContain('allow-same-origin')
 
     const nonSandboxHtml = createMockRes()
     await gateway.handleHttpRequest(createMockReq({

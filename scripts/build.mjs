@@ -24,12 +24,16 @@ function cssPlugin() {
   return {
     name: 'prism-css',
     setup(builder) {
-      builder.onResolve({ filter: /\.css(?:\?inline)?$/ }, args => ({ path: join(args.resolveDir, args.path.replace(/\?inline$/, '')), namespace: args.path.endsWith('?inline') ? 'inline-css' : 'prism-css' }))
-      builder.onLoad({ filter: /.*/, namespace: 'inline-css' }, async args => ({ contents: `export default ${JSON.stringify((await readFile(args.path, 'utf8')))};`, loader: 'js' }))
+      builder.onResolve({ filter: /\.css(?:\?inline)?$/ }, args => {
+        const file = join(args.resolveDir, args.path.replace(/\?inline$/, ''))
+        return { path: relative(root, file).replaceAll('\\', '/'), pluginData: { file }, namespace: args.path.endsWith('?inline') ? 'inline-css' : 'prism-css' }
+      })
+      builder.onLoad({ filter: /.*/, namespace: 'inline-css' }, async args => ({ contents: `export default ${JSON.stringify((await readFile(args.pluginData.file, 'utf8')))};`, loader: 'js' }))
       builder.onLoad({ filter: /.*/, namespace: 'prism-css' }, async args => {
-        const result = transform({ filename: styleId(args.path), code: await readFile(args.path), cssModules: args.path.endsWith('.module.css'), minify: true })
+        const file = args.pluginData.file
+        const result = transform({ filename: styleId(file), code: await readFile(file), cssModules: file.endsWith('.module.css'), minify: true })
         const names = Object.fromEntries(Object.entries(result.exports ?? {}).sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0).map(([key, value]) => [key, value.name]))
-        return { contents: `__prismStyles.push([${JSON.stringify(styleId(args.path))},${JSON.stringify(result.code.toString())}]);export default ${JSON.stringify(names)};`, loader: 'js' }
+        return { contents: `__prismStyles.push([${JSON.stringify(styleId(file))},${JSON.stringify(result.code.toString())}]);export default ${JSON.stringify(names)};`, loader: 'js' }
       })
       builder.onResolve({ filter: /^prism:deferred-assets$/ }, () => ({ path: 'manifest', namespace: 'prism-manifest' }))
       builder.onLoad({ filter: /.*/, namespace: 'prism-manifest' }, () => ({ contents: `export default ${JSON.stringify(assets)};`, loader: 'js' }))
@@ -44,7 +48,7 @@ async function clientBuild(entry, deferred) {
   const result = await build({ entryPoints: [entry], bundle: true, write: false, format: 'cjs', platform: 'browser', target: ['chrome120'], jsx: 'automatic', sourcemap: false,
     external: ['react', 'react/*', 'react-dom', 'react-dom/*', '@deepseek-ai/dsh-client-store'],
     loader: { '.avif': 'dataurl', '.png': 'dataurl' },
-    plugins: [cssPlugin()], define: { 'process.env.NODE_ENV': '"production"' }, minify: false,
+    plugins: [cssPlugin()], define: { 'process.env.NODE_ENV': '"production"' }, minify: false, charset: 'utf8',
   })
   const body = result.outputFiles[0].text
   const base = `const __prismStyles=[];const require=__prismRequire;const module={exports:{}};const exports=module.exports;\n${body}\n${ensureStyles}\n`
@@ -58,6 +62,6 @@ for (const name of optional) {
   assets[name] = `./client.${name}.js`
 }
 await writeFile(join(plugin, 'lib/client.js'), await clientBuild(join(root, 'src/client.tsx'), false))
-await build({ entryPoints: [join(plugin, 'src/host.ts')], outfile: join(plugin, 'lib/index.js'), bundle: true, format: 'esm', platform: 'node', target: 'node24', external: ['@deepseek-ai/*', 'fflate'], sourcemap: false })
+await build({ entryPoints: [join(plugin, 'src/host.ts')], outfile: join(plugin, 'lib/index.js'), bundle: true, format: 'esm', platform: 'node', target: 'node24', external: ['@deepseek-ai/*', 'fflate'], sourcemap: false, charset: 'utf8' })
 await copyFile(join(plugin, 'assets/icon.svg'), join(plugin, 'lib/icon.svg'))
 console.log(`Built ${packageName}: one native plugin, ${optional.length} optional chunks, no Harness runtime or CLI.`)

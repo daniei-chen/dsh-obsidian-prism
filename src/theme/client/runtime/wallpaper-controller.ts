@@ -112,6 +112,8 @@ export class WallpaperController {
   private attached = false
   private rootEl: HTMLDivElement | null = null
   private videoEl: HTMLVideoElement | null = null
+  private videoPlayBlocked = false
+  private videoPlayPending = false
   private videoRecovery: { watch(): void; pause(): void; dispose(): void } | undefined
   private imageEl: HTMLImageElement | null = null
   private imageCompanions: WallpaperImageCompanions | undefined
@@ -204,6 +206,12 @@ export class WallpaperController {
     } else {
       this.resumeVideo()
     }
+  }
+
+  private readonly onPlaybackGesture = (event: Event): void => {
+    if (!event.isTrusted || !this.videoPlayBlocked) return
+    this.videoPlayBlocked = false
+    this.onFocusOrVisible()
   }
 
   constructor(config: WallpaperControllerConfig) {
@@ -399,6 +407,8 @@ export class WallpaperController {
     this.reducedMotion?.addEventListener?.('change', this.onFocusOrVisible)
     this.doc.addEventListener('keydown', this.onKeyDown)
     this.doc.addEventListener('keyup', this.onKeyUp)
+    this.doc.addEventListener('pointerdown', this.onPlaybackGesture, true)
+    this.doc.addEventListener('keydown', this.onPlaybackGesture, true)
     this.win.addEventListener('dsh:prism:wallpaper-peek', this.onPeek)
     this.win.addEventListener(WALLPAPER_COMPARE_TOGGLE, this.onCompareToggle)
     this.win.addEventListener(WALLPAPER_COMPARE_CLOSE, this.onCompareClose)
@@ -454,6 +464,8 @@ export class WallpaperController {
     this.reducedMotion?.removeEventListener?.('change', this.onFocusOrVisible)
     this.doc.removeEventListener('keydown', this.onKeyDown)
     this.doc.removeEventListener('keyup', this.onKeyUp)
+    this.doc.removeEventListener('pointerdown', this.onPlaybackGesture, true)
+    this.doc.removeEventListener('keydown', this.onPlaybackGesture, true)
     this.win.removeEventListener('dsh:prism:wallpaper-peek', this.onPeek)
     this.win.removeEventListener(WALLPAPER_COMPARE_TOGGLE, this.onCompareToggle)
     this.win.removeEventListener(WALLPAPER_COMPARE_CLOSE, this.onCompareClose)
@@ -691,10 +703,12 @@ export class WallpaperController {
     video.muted = true
     video.loop = true
     video.playsInline = true
-    video.autoplay = true
+    // Playback is admitted by the same policy as live scenes; an autoplay
+    // attribute would start a decoder before that policy has been consulted.
+    video.autoplay = false
     video.preload = 'metadata'
     video.defaultMuted = true
-    video.onplay = () => { this.syncPresentation(); this.videoRecovery?.watch() }
+    video.onplay = () => { this.onFocusOrVisible(); this.syncPresentation(); this.videoRecovery?.watch() }
     video.onpause = () => this.syncPresentation()
     video.style.objectFit = this.fit
     video.style.opacity = String(this.opacity)
@@ -812,15 +826,30 @@ export class WallpaperController {
   private resumeVideo(): void {
     if (isPrismMotionSuspended(this.doc) || this.doc.documentElement.hasAttribute('data-prism-theme-transition')
       || this.doc.documentElement.getAttribute('data-ag-prism-wallpaper-hole') === 'true') { this.pauseVideo(); return }
-    this.optical.pause(false)
     const html = this.doc.documentElement
     const motion = html.getAttribute('data-ag-cs-motion') || html.getAttribute('data-ag-cs-motion-level')
-    this.liveRenderer?.setPaused(motion === 'off' || motion === 'subtle'
+    const paused = motion === 'off' || motion === 'subtle'
       || html.getAttribute('data-ag-cs-perf-mode') === 'performance'
-      || html.getAttribute('data-ag-cs-ignore-rm') !== '1' && this.reducedMotion?.matches === true)
+      || html.getAttribute('data-ag-cs-ignore-rm') !== '1' && this.reducedMotion?.matches === true
+    if (paused) { this.pauseVideo(); return }
+    this.optical.pause(false)
+    this.liveRenderer?.setPaused(false)
     this.rootEl?.removeAttribute('data-paused')
-    if (this.videoEl) {
-      void Promise.resolve(this.videoEl.play()).catch(() => undefined)
+    if (this.videoEl && this.videoEl.paused && !this.videoPlayBlocked && !this.videoPlayPending) {
+      const video = this.videoEl
+      this.videoPlayPending = true
+      const rejected = (error: unknown) => {
+        if (this.videoEl !== video) return
+        // Only an explicit user gesture retries a policy rejection. Decoder
+        // errors keep the existing bounded load-recovery path.
+        if ((error as { name?: string })?.name === 'NotAllowedError') this.videoPlayBlocked = true
+      }
+      try {
+        void Promise.resolve(video.play()).catch(rejected).finally(() => {
+          if (this.videoEl !== video) return
+          this.videoPlayPending = false
+        })
+      } catch (error) { this.videoPlayPending = false; rejected(error) }
       this.videoRecovery?.watch()
     }
   }
@@ -839,6 +868,8 @@ export class WallpaperController {
   }
 
   private releaseMediaElements(): void {
+    this.videoPlayBlocked = false
+    this.videoPlayPending = false
     this.liveRenderer?.dispose()
     this.liveRenderer = null
     this.comparison.sync(undefined, undefined)

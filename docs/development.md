@@ -2,6 +2,42 @@
 
 English · [简体中文](development.zh.md)
 
+The next-version [peer source review](peer-source-review.md) records independent
+code inspection and report corrections. The reports are research leads; compare
+actual source and native contracts before adopting their implementation tasks.
+
+For **v0.0.17**, main integration reports **157 test files / 1,656 tests passed**
+and **10 installed settings + browser checks combined**. The **48-check wallpaper
+run remains in progress**. Main integration will supply the final installation
+receipt at `docs/upstream-evidence/native-v0.0.17.json`; that path is pending,
+and this status does not claim wallpaper acceptance or replace historical
+[v0.0.16 evidence](upstream-evidence/native-v0.0.16.json).
+
+The current source changes and their focused evidence are:
+
+- [Gallery lifecycle](upstream-evidence/thumbnail-lifecycle-review.json): four slots cover request and decode, with the existing eight-second deadline. Offscreen exits and unmount release source/listener/timer ownership; late decode and obsolete registrations cannot finish a newer attempt. Actual resized thumbnails, cache bounds and immediate browser/GPU memory reclamation are separate questions.
+- [Seasonal lifetime](upstream-evidence/seasonal-next-review.json): unavailable composers detach and retire main/shed frames plus size/visibility subscriptions. The next visible composer reuses the same renderer/canvas; callbacks from a retired attachment cannot resize or wake it. Existing date, cadence and visibility policy remain in force.
+- [Settings cache and cleanup](upstream-evidence/settings-scan-review.json): cache labels, focus destinations and grouped row keys from the mounted All-tab tree. Ordinary settings edits, queries and filters reuse metadata; relevant structural/identity/label or locale changes refresh it. Tab/locale changes and unmount release the scoped observer, row markers and highlight timer. Native slots and revision-aware configuration writes remain unchanged.
+- [Theme language aliases](upstream-evidence/i18n-core-review.json): `resolvePrismLocale` supports underscores, encoding/modifier suffixes, language names, Macau/Traditional Chinese, `jp`, `kr` and Cantonese aliases. Existing consumers use the resolver directly; dictionaries, explicit/auto priority, English fallback and Harness UI localization ownership are preserved.
+
+To reproduce the focused client coverage without a build or native Host, run:
+
+```sh
+node scripts/test.mjs tests/wallpaper-thumbnail-pool.client.spec.ts tests/seasonal-next-parity.client.spec.ts tests/settings-scan-lifecycle.client.spec.tsx tests/i18n-upstream-parity.spec.ts
+```
+
+The i18n oracle uses the pinned beta.10 fixture; set
+`PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1` to require it. Without the optional
+fixture, oracle tests explicitly skip while native alias assertions still run.
+These tests establish lifecycle and normalization behavior, not installed
+decoding, memory use or a hardware performance result.
+
+The [peer follow-up](peer-source-followup-20261212.md) supplies five bounded
+topics over four peer files and 34 hashed comparison ranges (13 peer, 21 native).
+Its recommendations are future work, including keyboard ownership checks;
+this pass adds no keyboard feature. Keep this theme work separate from IPv6/TUN
+compatibility. Source review and installed results remain distinct.
+
 ## Requirements
 
 Use Node.js 24+ and pnpm 11.7.0. An existing Harness `0.2.2-rc.5` installation is the verified integration target. No Harness source checkout or replacement CLI is required.
@@ -113,6 +149,17 @@ markdown/icon node ownership and disable/re-enable, blocks prompt submissions,
 restores settings and stops its owned Host. This does not measure real translation
 quality, OS paint time or end-to-end provider latency. Run sequentially with the
 other 5195 suites; set `PRISM_TRANSLATION_OUTPUT` for evidence.
+
+The translation runner also delays one new-revision response and verifies that
+the old readable overlay remains mounted until replacement, with the same native
+text/icon nodes and one new request. `node tests/native-browser-isolated.mjs
+--next-version` reuses one background Host for server-enforced HTML isolation,
+native context-vial uniforms, browser/sidebar controls and damaged-config refusal.
+It uses `PRISM_BROWSER_TEST_HOME`/`PRISM_BROWSER_OUTPUT`. The corruption check runs
+last, modifies only this owned synthetic profile and restores its exact bytes
+before the Host stops. The wallpaper runner additionally exercises real WebM
+pause/resume through native performance settings and a synthetic NotAllowedError
+followed by a trusted keyboard retry. All browser windows remain headless.
 
 Seasonal acceptance fixes the browser's date inside the original official
 holiday window, leaving animation time and the Host clock unchanged. It also

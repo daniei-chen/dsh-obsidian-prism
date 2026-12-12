@@ -20,9 +20,9 @@
   },
   "native": {
     "target": "DeepSeek Harness 0.2.2-rc.5",
-    "publishedBase": "v0.0.14",
-    "publishedCommit": "cdac65d6fa0571f65356ceb5244554dbaab436c5",
-    "observation": "The v0.0.15 release build has 72 installed functional checks on the same 18 JavaScript files: wallpaper 43, mascot 8, storage/terminal boundaries 12, synthetic WebCodecs 3 and native browser/sidebar 6. Earlier evidence records retain their own build and scope."
+    "publishedBase": "v0.0.16",
+    "publishedCommit": "e8cfdd2fc75e73a349deb3658b0cea8bc6144136",
+    "observation": "The v0.0.17 release candidate passes 157 test files / 1,656 tests and 92 same-build installed functional checks on 18 JavaScript files: wallpaper 48, settings 4, integration 20 (including browser 6), translation 7, mascot 8 and performance 5. Native Add Plugin and cold restart add four checks and verify all 30 archive files. Published base remains v0.0.16 until publication. Historical records retain their own scope."
   },
   "scope": {
     "includes": "Exactly static-spec + registry addon channels, declared files, builder-discovered lazy assets and selected backing services. Requirements are bounded behavior judgments, not channel-complete badges.",
@@ -1006,6 +1006,15 @@
       ],
       "scope": "Exact 30-file v0.0.16 archive, 18 installed JS hashes, 86 functional and four installation/restart checks.",
       "limit": "Closes the three reviewed native scopes only; no every-file/every-environment parity claim."
+    },
+    "native-v0017": {
+      "kind": "installed-native-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-v0.0.17.json",
+        "docs/upstream-evidence/release-v0.0.17.json"
+      ],
+      "scope": "The v0.0.17 release candidate passes 157 test files / 1,656 tests and 92 same-build installed functional checks on 18 JavaScript files: wallpaper 48, settings 4, integration 20 (including browser 6), translation 7, mascot 8 and performance 5. Native Add Plugin and cold restart add four checks and verify all 30 archive files. Published base remains v0.0.16 until publication. Historical records retain their own scope.",
+      "limit": "Named installed behaviors only. No complete upstream parity; controlled fixtures and excluded features remain explicit in the receipt."
     }
   },
   "channels": [

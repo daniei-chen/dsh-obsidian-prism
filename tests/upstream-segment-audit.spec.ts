@@ -1,0 +1,490 @@
+import { execFileSync, spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+import {
+  classifyBlob, COMMIT, coverLines, generateAudit, importReviewSegments,
+  inventoryDigest, NETWORK_NOTE, OUTPUTS, PENDING_FILE, renderMarkdown, REVIEW_DOCUMENTS, reviewSources,
+  serializeAudit, verifyOutputs,
+} from '../scripts/audit-upstream-segments.mjs'
+
+type Segment = {
+  startLine: number
+  endLine: number
+  state: 'reviewed' | 'unreviewed'
+  sha256?: string
+  evidence?: string
+  pointer?: string
+  sourceStatus?: string
+  sourcePointer?: string
+  hashMode?: 'source-bytes'
+}
+type FileRecord = {
+  path: string
+  mode: string
+  object: string
+  bytes: number
+  sha256: string
+  kind: 'text' | 'binary'
+  lines: number | null
+  reviewState: 'reviewed' | 'partially-reviewed' | 'unreviewed'
+  segments?: Segment[]
+  note?: string
+}
+const root = fileURLToPath(new URL('..', import.meta.url))
+const read = (file: string) => readFileSync(path.join(root, file), 'utf8')
+const record = JSON.parse(read(OUTPUTS[0]))
+const files: FileRecord[] = record.files
+const byPath = new Map(files.map(file => [file.path, file]))
+const hash = (bytes: Buffer | string) => createHash('sha256').update(bytes).digest('hex')
+const fixtureOverride = process.env.PRISM_UPSTREAM_SEGMENT_FIXTURE ?? process.env.PRISM_UPSTREAM_CHANNEL_FIXTURE
+const fixture = path.resolve(root, fixtureOverride ?? '.artifacts/upstream-prism-audit')
+const fixtureRequired = fixtureOverride !== undefined || process.env.PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE === '1'
+const fixturePresent = existsSync(path.join(fixture, '.git'))
+const git = (args: string[]) => execFileSync('git', ['-C', fixture, ...args], { maxBuffer: 64 * 1024 * 1024 })
+
+describe('exhaustive pinned upstream segment inventory', () => {
+  it('pins one sorted record per tracked path with an independently reconstructed inventory digest', () => {
+    expect(COMMIT).toBe('6a8919dd41ee5db907692d79cbf7094f18787456')
+    expect(record.upstream).toEqual({
+      commit: COMMIT, tree: '3fcceaed1818a91e3d1cfd575fd1f1d62522fa45',
+      fixtureRoot: '.artifacts/upstream-prism-audit', trackedPaths: 750,
+    })
+    expect(files).toHaveLength(750)
+    expect(byPath.size).toBe(750)
+    expect(files.map(file => file.path)).toEqual([...byPath.keys()].sort())
+    const digestInput = files.map(file => `${file.path}\0${file.mode}\0${file.object}\0${file.sha256}`
+      + `\0${file.bytes}\0${file.kind}\0${file.lines ?? '-'}`).join('\n')
+    expect(hash(digestInput)).toBe(record.inventorySha256)
+    expect(record.inventorySha256).toBe('36ca72b656d2345e01837fa1423d2d836b41d2894baab3b43e5ab4c500bfcf6f')
+    expect(record.completeParity).toBe(false)
+    for (const file of files) {
+      expect(file.path).not.toMatch(/\\|(?:^|\/)\.\.(?:\/|$)|^\//)
+      expect(file.mode).toMatch(/^(100644|100755|120000)$/)
+      expect(file.object).toMatch(/^[a-f0-9]{40}$/)
+      expect(file.sha256).toMatch(/^[a-f0-9]{64}$/)
+      expect(Number.isSafeInteger(file.bytes) && file.bytes >= 0).toBe(true)
+    }
+    const altered = structuredClone(files)
+    altered[0]!.sha256 = '0'.repeat(64)
+    expect(inventoryDigest(altered)).not.toBe(record.inventorySha256)
+    expect(inventoryDigest(files.slice(1))).not.toBe(record.inventorySha256)
+  })
+
+  it('covers every text line exactly once and independently reconciles byte, file and review totals', () => {
+    const totals = {
+      trackedPaths: files.length, bytes: 0, textFiles: 0, binaryFiles: 0, textLines: 0,
+      reviewedFiles: 0, partiallyReviewedFiles: 0, unreviewedFiles: 0,
+      reviewedSegments: 0, reviewedLines: 0, unreviewedLines: 0,
+    }
+    for (const file of files) {
+      totals.bytes += file.bytes
+      expect(['reviewed', 'partially-reviewed', 'unreviewed']).toContain(file.reviewState)
+      const segments = file.segments ?? []
+      if (file.kind === 'binary') {
+        totals.binaryFiles++
+        expect(file.lines).toBeNull()
+        expect(segments).toEqual([])
+        expect(file.reviewState).toBe('unreviewed')
+      } else {
+        expect(file.kind).toBe('text')
+        expect(Number.isSafeInteger(file.lines) && file.lines! >= 0).toBe(true)
+        totals.textFiles++
+        totals.textLines += file.lines!
+        let next = 1
+        for (const segment of segments) {
+          expect(segment.startLine, file.path).toBe(next)
+          expect(Number.isSafeInteger(segment.endLine) && segment.endLine >= next).toBe(true)
+          expect(['reviewed', 'unreviewed']).toContain(segment.state)
+          const count = segment.endLine - segment.startLine + 1
+          if (segment.state === 'reviewed') {
+            totals.reviewedSegments++
+            totals.reviewedLines += count
+            expect(segment.sha256).toMatch(/^[a-f0-9]{64}$/)
+            expect(segment.evidence).toBeTruthy()
+            expect(segment.pointer).toMatch(/^(?:(?:\/(?:sourceFiles|artworkLifecycle)\/\d+|\/upstream\/files\/\d+)?\/segments|\/(?:enhancerSegments|supportingSegments))\/\d+$/)
+          } else {
+            totals.unreviewedLines += count
+            expect(segment).toEqual({ startLine: next, endLine: segment.endLine, state: 'unreviewed' })
+          }
+          next = segment.endLine + 1
+        }
+        expect(next, file.path).toBe(file.lines! + 1)
+      }
+      const reviewed = segments.filter(segment => segment.state === 'reviewed')
+      const expectedState = reviewed.length === 0 ? 'unreviewed'
+        : reviewed.length === segments.length ? 'reviewed' : 'partially-reviewed'
+      expect(file.reviewState, file.path).toBe(expectedState)
+      if (expectedState === 'reviewed') totals.reviewedFiles++
+      else if (expectedState === 'partially-reviewed') totals.partiallyReviewedFiles++
+      else totals.unreviewedFiles++
+    }
+    expect(totals).toEqual(record.summary)
+    expect(totals.bytes).toBe(38_928_443)
+    expect(totals.textLines).toBe(totals.reviewedLines + totals.unreviewedLines)
+    expect(totals.trackedPaths).toBe(totals.textFiles + totals.binaryFiles)
+    expect(totals.trackedPaths).toBe(totals.reviewedFiles + totals.partiallyReviewedFiles + totals.unreviewedFiles)
+  })
+
+  it('binds each reviewed range to a specific hashed evidence document and exact source segment', () => {
+    expect(record.evidence.map((item: { id: string }) => item.id)).toEqual(REVIEW_DOCUMENTS)
+    const documents = new Map<string, any>()
+    for (const item of record.evidence) {
+      expect(item.path).toBe(`docs/upstream-evidence/${item.id}.json`)
+      const bytes = readFileSync(path.join(root, item.path))
+      expect(hash(bytes), item.id).toBe(item.sha256)
+      const document = JSON.parse(bytes.toString('utf8'))
+      expect(document.upstream?.commit ?? document.upstreamCommit).toBe(COMMIT)
+      documents.set(item.id, document)
+    }
+    for (const file of files) for (const segment of file.segments ?? []) {
+      if (segment.state !== 'reviewed') continue
+      const document = documents.get(segment.evidence!)
+      expect(document, file.path).toBeTruthy()
+      const parts = segment.pointer!.slice(1).split('/')
+      const original = parts.reduce((value, part) => value[part], document)
+      const source = segment.sourcePointer
+        ? segment.sourcePointer.slice(1).split('/').reduce((value, part) => value[part], document)
+        : parts.slice(0, -2).reduce((value, part) => value[part], document)
+      expect(source.file ?? source.upstream?.file, file.path).toBe(file.path)
+      expect(source.sha256 ?? source.upstream?.sha256).toBe(file.sha256)
+      expect(source.lines ?? source.lineCount ?? source.upstream?.lines).toBe(file.lines)
+      expect(original).toMatchObject({
+        startLine: segment.startLine, endLine: segment.endLine, sha256: segment.sha256,
+      })
+      expect(segment.sourceStatus).toBe(original.status)
+      expect((original.mapping ?? original.finding).trim().length).toBeGreaterThan(0)
+      if (segment.evidence !== 'seasonal-next-review') expect(original.nativeFiles.length).toBeGreaterThan(0)
+      for (const nativeFile of original.nativeFiles ?? []) expect(statSync(path.join(root, nativeFile)).isFile()).toBe(true)
+    }
+  })
+
+  it('keeps channel references and retained asset hashes from promoting unreviewed paths', () => {
+    const ledger = JSON.parse(read('docs/upstream-channels.json'))
+    const referenced = new Set<string>([
+      ...ledger.channels.flatMap((channel: any) => [channel.builder, ...channel.upstreamFiles, ...channel.supportFiles,
+        ...channel.requirements.flatMap((item: any) => item.upstreamFiles)]),
+      ...ledger.baseRuntime.flatMap((item: any) => item.upstreamFiles),
+    ])
+    const unreviewedReferences = [...referenced].filter(file => byPath.get(file)?.reviewState === 'unreviewed')
+    expect(unreviewedReferences.length).toBeGreaterThan(100)
+    for (const file of [
+      'src/runtime/ripple-worker.js', 'vendor/effort-slider/upstream-client.js',
+      'vendor/thought-translator/translator-service.mjs',
+    ]) {
+      expect(referenced.has(file)).toBe(true)
+      expect(byPath.get(file)?.reviewState).toBe('unreviewed')
+    }
+    for (const file of ['vendor/wallpaper/masters/daylight-blinds.avif', 'vendor/wallpaper/masters/daylight-blinds-depth.png']) {
+      expect(byPath.get(file)).toMatchObject({ kind: 'binary', lines: null, reviewState: 'unreviewed' })
+    }
+    expect(byPath.get(PENDING_FILE)).toMatchObject({
+      reviewState: 'unreviewed', note: NETWORK_NOTE,
+    })
+    expect(byPath.get(PENDING_FILE)?.segments).toEqual([
+      { startLine: 1, endLine: byPath.get(PENDING_FILE)?.lines, state: 'unreviewed' },
+    ])
+  })
+
+  it('selects finer existing partitions and preserves missing status without fabricating one', () => {
+    expect(byPath.get('vendor/wallpaper/recipe-store.mjs')?.segments).toHaveLength(10)
+    expect(byPath.get('vendor/wallpaper/media-preset-store.mjs')?.segments).toHaveLength(4)
+    const dom = byPath.get('vendor/wallpaper/runtime-dom.js')!.segments!
+    expect(dom).toHaveLength(12)
+    expect(dom.every(segment => segment.evidence === 'wallpaper-runtime-dom-review')).toBe(true)
+    expect(dom.every(segment => !Object.hasOwn(segment, 'sourceStatus'))).toBe(true)
+  })
+
+  it('imports the finalized i18n normalization fix while preserving native differences and unused helpers', () => {
+    const i18n = byPath.get('i18n-core.js')!
+    expect(i18n).toMatchObject({ lines: 122, reviewState: 'reviewed' })
+    expect(i18n.segments).toHaveLength(7)
+    expect(i18n.segments!.every(segment => segment.evidence === 'i18n-core-review')).toBe(true)
+    const normalization = i18n.segments!.find(segment => segment.startLine === 21)!
+    expect(normalization).toMatchObject({ endLine: 64, sourceStatus: 'adapted-with-differences' })
+    const review = JSON.parse(read('docs/upstream-evidence/i18n-core-review.json'))
+    const evidence = normalization.pointer!.slice(1).split('/').reduce((value, part) => value[part], review)
+    expect(evidence.id).toBe('normalization-and-aliases')
+    expect(evidence.mapping).toContain('resolvePrismLocale now implements upstream string normalization')
+    expect(evidence.mapping).toContain('English fallback remain deliberate differences')
+    expect(review.nativeNormalizationFix).toMatchObject({
+      file: 'src/theme/shared/i18n.ts', symbol: 'resolvePrismLocale',
+    })
+    expect(review.nativeNormalizationFix.nativeContract).toContain('string-only signature is unchanged')
+    expect(i18n.segments!.find(segment => segment.startLine === 79)?.sourceStatus).toBe('no-active-consumer')
+    expect(record.completeParity).toBe(false)
+    expect(record.scope).toContain('no whole-file port, runtime parity or native acceptance claim')
+  })
+
+  it('imports only exact seasonal support ranges and leaves the rest of those files unreviewed', () => {
+    const expected = new Map([
+      ['src/config/schema.cjs', [[1, 175]]],
+      ['smooth-caret.js', [[473, 543]]],
+      ['ui-runtime.js', [[790, 794], [2041, 2046], [2152, 2174]]],
+    ])
+    for (const [file, ranges] of expected) {
+      const entry = byPath.get(file)!
+      expect(entry.reviewState).toBe('partially-reviewed')
+      const reviewed = entry.segments!.filter(segment => segment.state === 'reviewed')
+      expect(reviewed.map(segment => [segment.startLine, segment.endLine])).toEqual(ranges)
+      for (const segment of reviewed) {
+        expect(segment.evidence).toBe('seasonal-next-review')
+        expect(segment.hashMode).toBe('source-bytes')
+        expect(segment.sourcePointer).toMatch(/^\/upstream\/files\/\d+$/)
+        expect(segment.sourceStatus).toBeUndefined()
+      }
+    }
+    // Seasonal's overlapping 11 enhancer ranges are validated without counting the same lines twice.
+    expect(byPath.get('src/runtime/holiday-snow-enhancer.js')!.segments!.every(segment =>
+      segment.evidence === 'snow-enhancer-source-review')).toBe(true)
+  })
+
+  it('allowlists thumbnail evidence without promoting narrative ranges to exact reviews', () => {
+    const review = JSON.parse(read('docs/upstream-evidence/thumbnail-lifecycle-review.json'))
+    const candidates = reviewSources(review, 'thumbnail-lifecycle-review')
+    expect(record.evidence.find((item: { id: string }) => item.id === 'thumbnail-lifecycle-review')?.candidateSources)
+      .toBe(candidates.length)
+    if (candidates.length === 0) {
+      for (const file of ['vendor/prism-dock/dock-wp-gallery-filter.js', 'vendor/prism-dock/dock-wp-gallery.js']) {
+        expect(byPath.get(file)?.reviewState).toBe('unreviewed')
+      }
+    }
+    const narrativeOnly = {
+      upstream: { commit: COMMIT, files: [{
+        file: 'sample.js', sha256: 'a'.repeat(64),
+        reviewedSections: ['source lines 1-100; entire behavior implemented'],
+      }] },
+    }
+    expect(reviewSources(narrativeOnly, 'thumbnail-lifecycle-review')).toEqual([])
+  })
+
+  it('keeps both generated documents canonical, compact and sensitive to tampering', () => {
+    expect(serializeAudit(record)).toBe(read(OUTPUTS[0]))
+    expect(renderMarkdown(record)).toBe(read(OUTPUTS[1]))
+    expect(() => verifyOutputs(record)).not.toThrow()
+    expect(Buffer.byteLength(read(OUTPUTS[0]))).toBeLessThan(350_000)
+    const altered = structuredClone(record)
+    altered.files[0].sha256 = '0'.repeat(64)
+    expect(() => verifyOutputs(altered)).toThrow('Stale docs/upstream-segment-audit.json')
+  })
+
+  it('rejects stale Markdown even when the machine record is unchanged', () => {
+    const auditTempBase = path.resolve(tmpdir())
+    const auditTemp = mkdtempSync(path.join(auditTempBase, 'prism-upstream-segment-'))
+    try {
+      mkdirSync(path.join(auditTemp, 'docs'))
+      writeFileSync(path.join(auditTemp, OUTPUTS[0]), serializeAudit(record))
+      writeFileSync(path.join(auditTemp, OUTPUTS[1]), 'Stale report.\n')
+      expect(() => verifyOutputs(record, auditTemp)).toThrow('Stale docs/upstream-segment-audit.md')
+      writeFileSync(path.join(auditTemp, OUTPUTS[1]), renderMarkdown(record))
+      expect(() => verifyOutputs(record, auditTemp)).not.toThrow()
+    } finally {
+      // Check the resolved deletion target remains a direct child of the intended test temp root.
+      const cleanupTarget = path.resolve(auditTemp)
+      expect(path.dirname(cleanupTarget)).toBe(auditTempBase)
+      rmSync(cleanupTarget, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('source line and review boundaries', () => {
+  it('reads future thumbnail exact segments without converting narrative sections or inventing source identity', () => {
+    const source = {
+      file: 'sample.js', sha256: hash('one\ntwo\n'), lines: 2,
+      segments: [{ startLine: 1, endLine: 1, sha256: hash('one'), mapping: 'Bounded exact finding.' }],
+      reviewedSections: ['Other lines mentioned but not explicitly hashed'],
+    }
+    const document = { upstream: { commit: COMMIT, files: [source] } }
+    const candidates = reviewSources(document, 'thumbnail-lifecycle-review')
+    expect(candidates).toHaveLength(1)
+    expect(candidates[0].pointer).toBe('/upstream/files/0')
+    const segments = importReviewSegments(Buffer.from('one\ntwo\n'), {
+      ...candidates[0], evidence: 'thumbnail-lifecycle-review',
+    })
+    expect(coverLines(2, segments)).toEqual([
+      expect.objectContaining({ startLine: 1, endLine: 1, state: 'reviewed', pointer: '/upstream/files/0/segments/0' }),
+      { startLine: 2, endLine: 2, state: 'unreviewed' },
+    ])
+    expect(() => reviewSources({ upstream: { commit: '0'.repeat(40) } }, 'thumbnail-lifecycle-review')).toThrow('Evidence commit')
+  })
+
+  it('requires the seasonal hash convention and source identity before adapting its ranges', () => {
+    const document = {
+      upstream: { commit: COMMIT, verification: 'including the final LF', files: [] },
+      supportingSegments: [{ file: 'unknown.js', startLine: 1, endLine: 1, sha256: hash('one\n'), finding: 'Explicit source finding.' }],
+    }
+    expect(() => reviewSources(document, 'seasonal-next-review')).toThrow('Missing seasonal source identity')
+    document.upstream.verification = 'undocumented'
+    expect(() => reviewSources(document, 'seasonal-next-review')).toThrow('Seasonal segment hash convention')
+  })
+
+  it.each([
+    ['', 0], ['\n', 1], ['a', 1], ['a\n', 1], ['a\n\n', 2],
+    ['\ufeffa\r\nb\r\n', 2], ['a\rb', 1], ['汉字\t\f\n', 1],
+  ])('counts original LF-delimited text lines for %j', (text, lines) => {
+    const content = classifyBlob(Buffer.from(text))
+    expect(content.kind).toBe('text')
+    expect(content.lines).toBe(lines)
+    if (text.startsWith('\ufeff')) expect(content.sourceLines[0]).toBe('\ufeffa\r')
+  })
+
+  it.each([Buffer.from([0xc3, 0x28]), Buffer.from('a\0b'), Buffer.from([0xff, 0xfe, 65, 0]), Buffer.from([1])])(
+    'rejects invalid UTF-8, NUL and binary control data: %j', bytes => {
+      expect(classifyBlob(bytes)).toEqual({ kind: 'binary', lines: null })
+    },
+  )
+
+  const bytes = Buffer.from('alpha\r\nbeta\ngamma\ndelta\n')
+  const source = () => ({
+    file: 'sample.js', evidence: 'explicit-review', pointer: '',
+    bytes: bytes.length, lines: 4, sha256: hash(bytes),
+    segments: [{ startLine: 2, endLine: 2, sha256: hash('beta'), mapping: 'An explicit bounded mapping.', status: 'host-specific' }],
+  })
+
+  it('preserves gaps before and after a valid review and keeps host exclusions separate from port claims', () => {
+    const segments = importReviewSegments(bytes, source())
+    expect(segments[0]).toMatchObject({ state: 'reviewed', sourceStatus: 'host-specific', pointer: '/segments/0' })
+    expect(coverLines(4, segments)).toEqual([
+      { startLine: 1, endLine: 1, state: 'unreviewed' },
+      segments[0],
+      { startLine: 3, endLine: 4, state: 'unreviewed' },
+    ])
+    expect(coverLines(4)).toEqual([{ startLine: 1, endLine: 4, state: 'unreviewed' }])
+    expect(coverLines(0)).toEqual([])
+  })
+
+  it.each([
+    ['file hash', (s: ReturnType<typeof source>) => { s.sha256 = '0'.repeat(64) }, /Evidence file hash/],
+    ['byte count', (s: ReturnType<typeof source>) => { s.bytes++ }, /Evidence bytes/],
+    ['line count', (s: ReturnType<typeof source>) => { s.lines++ }, /Evidence line count/],
+    ['segment hash', (s: ReturnType<typeof source>) => { s.segments[0]!.sha256 = '0'.repeat(64) }, /Evidence segment hash/],
+    ['mapping', (s: ReturnType<typeof source>) => { s.segments[0]!.mapping = '' }, /Missing mapping/],
+    ['ledger status', (s: ReturnType<typeof source>) => { s.segments[0]!.status = 'portable-implemented' }, /Unsupported source status/],
+    ['out of bounds', (s: ReturnType<typeof source>) => { s.segments[0]!.endLine = 5 }, /Invalid\/overlapping/],
+    ['fractional lines', (s: ReturnType<typeof source>) => { s.segments[0]!.startLine = 1.5 }, /Invalid\/overlapping/],
+    ['overlap', (s: ReturnType<typeof source>) => { s.segments.push({ ...s.segments[0]! }) }, /Invalid\/overlapping/],
+    ['empty reviews', (s: ReturnType<typeof source>) => { s.segments = [] }, /Empty evidence/],
+  ])('rejects invalid evidence: %s', (_name, mutate, expected) => {
+    const candidate = source()
+    mutate(candidate)
+    expect(() => importReviewSegments(bytes, candidate)).toThrow(expected)
+  })
+
+  it('hashes BOM and CR bytes exactly and omits only the source segment final LF', () => {
+    const exactBytes = Buffer.from('\ufeffalpha\r\nbeta\ngamma\ndelta\n')
+    const exact = {
+      ...source(), bytes: exactBytes.length, sha256: hash(exactBytes),
+      segments: [{ ...source().segments[0]!, startLine: 1, endLine: 1, sha256: hash('\ufeffalpha\r') }],
+    }
+    expect(importReviewSegments(exactBytes, exact)[0].sha256).toBe(hash('\ufeffalpha\r'))
+    exact.segments[0]!.sha256 = hash('\ufeffalpha')
+    expect(() => importReviewSegments(exactBytes, exact)).toThrow('Evidence segment hash')
+    exact.segments[0]!.sha256 = hash('alpha\r')
+    expect(() => importReviewSegments(exactBytes, exact)).toThrow('Evidence segment hash')
+    const binary = Buffer.from([0xff])
+    expect(() => importReviewSegments(binary, { ...source(), sha256: hash(binary), bytes: 1 })).toThrow('Line evidence requires text')
+  })
+
+  it('honors explicitly declared original source bytes, including final LF only where present', () => {
+    const exact = {
+      ...source(), hashMode: 'source-bytes',
+      segments: [{ ...source().segments[0]!, sha256: hash('beta\n') }],
+    }
+    expect(importReviewSegments(bytes, exact)[0]).toMatchObject({ sha256: hash('beta\n'), hashMode: 'source-bytes' })
+    expect(() => importReviewSegments(bytes, { ...exact, hashMode: 'lines-lf' })).toThrow('Evidence segment hash')
+    expect(() => importReviewSegments(bytes, { ...exact, hashMode: 'guess' })).toThrow('Unsupported segment hash convention')
+    const noFinalLf = Buffer.from('alpha\r\nbeta\ngamma\ndelta')
+    const last = {
+      ...exact, bytes: noFinalLf.length, sha256: hash(noFinalLf),
+      segments: [{ ...exact.segments[0]!, startLine: 4, endLine: 4, sha256: hash('delta') }],
+    }
+    expect(importReviewSegments(noFinalLf, last)[0].sha256).toBe(hash('delta'))
+    expect(() => importReviewSegments(Buffer.concat([noFinalLf, Buffer.from('\n')]), {
+      ...last, bytes: bytes.length, sha256: hash(bytes),
+    })).toThrow('Evidence segment hash')
+  })
+
+  it.each(['partial', 'no-active-consumer', 'native-owned', 'reviewed'])(
+    'preserves source review status %s without converting it into a port claim', status => {
+      const candidate = source()
+      candidate.segments[0]!.status = status
+      expect(importReviewSegments(bytes, candidate)[0]).toMatchObject({ state: 'reviewed', sourceStatus: status })
+    },
+  )
+
+  it('refuses overlapping or unreviewed input as explicit coverage', () => {
+    const reviewed = { startLine: 1, endLine: 2, state: 'reviewed' }
+    expect(() => coverLines(4, [reviewed, reviewed])).toThrow('Invalid/overlapping coverage range')
+    expect(() => coverLines(1, [reviewed])).toThrow('Invalid/overlapping coverage range')
+    expect(() => coverLines(4, [{ ...reviewed, state: 'unreviewed' }])).toThrow('Only explicit reviews')
+  })
+})
+
+describe('pinned Git object verification', () => {
+  it('fails explicitly for unavailable objects and incompatible write/check modes with short errors', () => {
+    const before = OUTPUTS.map((file: string) => hash(read(file)))
+    for (const args of [
+      ['--write', '--check'],
+      ['--check', '--fixture', path.join(root, '.artifacts', 'upstream-segment-fixture-missing')],
+    ]) {
+      const result = spawnSync(process.execPath, [path.join(root, 'scripts/audit-upstream-segments.mjs'), ...args], {
+        cwd: root, encoding: 'utf8', timeout: 30_000,
+      })
+      expect(result.error).toBeUndefined()
+      expect(result.status).toBe(1)
+      expect(result.stdout).toBe('')
+      expect(result.stderr).toContain('Upstream segment audit failed:')
+      expect(result.stderr.length).toBeLessThan(2_048)
+    }
+    expect(OUTPUTS.map((file: string) => hash(read(file)))).toEqual(before)
+  })
+
+  it.skipIf(!fixturePresent && !fixtureRequired)('reproduces the full record and checks tree membership and sampled blobs independently', () => {
+    expect(fixturePresent, 'Restore the pinned fixture or provide PRISM_UPSTREAM_SEGMENT_FIXTURE').toBe(true)
+    const generated = generateAudit({ fixture })
+    expect(serializeAudit(generated) === read(OUTPUTS[0]), 'Recomputed machine record').toBe(true)
+    expect(renderMarkdown(generated) === read(OUTPUTS[1]), 'Recomputed Markdown').toBe(true)
+    const tree = git(['ls-tree', '-r', '-z', COMMIT]).toString('utf8').split('\0').filter(Boolean).map(row => {
+      const [metadata, file] = row.split('\t')
+      const [mode, type, object] = metadata!.split(' ')
+      expect(type).toBe('blob')
+      return { path: file, mode, object }
+    }).sort((a, b) => a.path! < b.path! ? -1 : a.path! > b.path! ? 1 : 0)
+    expect(tree).toEqual(files.map(({ path: file, mode, object }) => ({ path: file, mode, object })))
+    for (const file of [
+      '.gitattributes', 'style.css', PENDING_FILE, 'src/runtime/dom-bus.js',
+      'i18n-core.js', 'src/config/schema.cjs', 'smooth-caret.js', 'ui-runtime.js',
+      'vendor/wallpaper/recipe-store.mjs', 'vendor/wallpaper/masters/daylight-blinds.avif',
+      'vendor/wallpaper/masters/daylight-blinds-depth.png',
+    ]) {
+      const bytes = git(['show', `${COMMIT}:${file}`])
+      const entry = byPath.get(file)!
+      expect(bytes.length, file).toBe(entry.bytes)
+      expect(hash(bytes), file).toBe(entry.sha256)
+      if (entry.kind === 'binary') continue
+      const lines = bytes.toString('utf8').split('\n')
+      if (lines.at(-1) === '') lines.pop()
+      expect(lines.length, file).toBe(entry.lines)
+      for (const segment of entry.segments ?? []) if (segment.state === 'reviewed') {
+        const suffix = segment.hashMode === 'source-bytes' && (segment.endLine < lines.length || bytes.at(-1) === 10) ? '\n' : ''
+        expect(hash(lines.slice(segment.startLine - 1, segment.endLine).join('\n') + suffix)).toBe(segment.sha256)
+      }
+    }
+  })
+
+  it.skipIf(!fixturePresent && !fixtureRequired)('verifies through the CLI with bounded output and no file writes', () => {
+    const before = OUTPUTS.map((file: string) => hash(read(file)))
+    const result = spawnSync(process.execPath, [
+      path.join(root, 'scripts/audit-upstream-segments.mjs'), '--check', '--fixture', fixture,
+    ], { cwd: root, encoding: 'utf8', timeout: 30_000 })
+    expect(result.error).toBeUndefined()
+    expect(result.status, result.stderr).toBe(0)
+    expect(result.stderr).toBe('')
+    expect(result.stdout).toMatch(/^Verified 750 paths;/)
+    expect(result.stdout.length).toBeLessThan(512)
+    expect(OUTPUTS.map((file: string) => hash(read(file)))).toEqual(before)
+  })
+})

@@ -1,3 +1,4 @@
+import { prismConfigPath } from './private-config-paths.ts'
 /**
  * Host-side Ghost Prompt Suggester Service (`suggester-service.ts`).
  *
@@ -13,7 +14,6 @@
 
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { atomicWriteFileExclusiveSync } from './path-guard.ts'
 import { getSettingsRevision, readSettingsMutationId, rejectSettingsConflict } from './settings-revision.ts'
@@ -242,9 +242,7 @@ export function parseSingleSuggestion(rawContent: string): string {
 }
 
 function defaultSuggesterConfigPath(): string {
-  const dshHome = process.env.DSH_HOME?.trim()
-  const baseDir = dshHome !== undefined && dshHome !== '' ? dshHome : path.join(os.homedir(), '.dsh')
-  return path.join(baseDir, 'ui-prism-suggester.json')
+  return prismConfigPath('suggester')
 }
 
 /** Options accepted by {@link PromptSuggesterService}. */

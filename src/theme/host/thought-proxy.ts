@@ -1,3 +1,4 @@
+import { prismConfigPath } from './private-config-paths.ts'
 /**
  * Host-side SSRF-hardened Thought & Title Translator Proxy (`thought-proxy.ts`).
  *
@@ -18,7 +19,6 @@ import fs from 'node:fs'
 import http from 'node:http'
 import https from 'node:https'
 import net from 'node:net'
-import os from 'node:os'
 import path from 'node:path'
 import { Readable } from 'node:stream'
 import tls from 'node:tls'
@@ -1446,9 +1446,7 @@ class TranslationCache {
 }
 
 function defaultThoughtConfigPath(): string {
-  const dshHome = process.env.DSH_HOME?.trim()
-  const baseDir = dshHome !== undefined && dshHome !== '' ? dshHome : path.join(os.homedir(), '.dsh')
-  return path.join(baseDir, 'ui-prism-thought.json')
+  return prismConfigPath('thought')
 }
 
 /**

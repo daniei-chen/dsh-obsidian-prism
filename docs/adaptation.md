@@ -1,8 +1,34 @@
 # Upstream adaptation and settings status
 
-The v0.0.16 build passes 86 installed functional checks on the same 18 JavaScript files. The three pending native compatibility scopes now have source-segment reviews and named acceptance; optional external capture and Harness resource ownership retain explicit differences. [Current installed evidence](upstream-evidence/native-v0.0.16.json).
+Next-version source work independently reviews nine peer ports and the two user
+reports. [Review and decisions](peer-source-review.md) distinguish improvements,
+existing coverage, intentional native differences and remaining work. Real
+context composition and pointer/keyboard selection now reach the retained vial
+shader; native semantic colors cover menu, card, tooltip and link surfaces.
+Translation keys include the Host settings revision and retain readable overlays
+during refresh. Video follows the actual motion/performance policy, with bounded
+autoplay recovery. Private path protection, server CSP, damaged-config refusal
+and startup rollback are checked separately from broader upstream parity.
+
+The v0.0.16 build passes 86 installed functional checks on the same 18 JavaScript files. The three pending native compatibility scopes now have source-segment reviews and named acceptance; optional external capture and Harness resource ownership retain explicit differences. [Historical v0.0.16 installed evidence](upstream-evidence/native-v0.0.16.json).
 
 English · [简体中文](adaptation.zh.md)
+
+The **v0.0.17 candidate** passes **157 test files / 1,656 tests** and **92 installed functional checks** on the same 18 JavaScript files: wallpaper 48, settings 4, integration 20 (including browser 6), translation 7, mascot 8 and performance 5. Native Add Plugin and cold restart add four checks and compare all 30 archive files. [Installed evidence](upstream-evidence/native-v0.0.17.json) records the exact build and limits; v0.0.16 results below remain historical.
+
+| v0.0.17 theme change | Behavior and evidence |
+| --- | --- |
+| Gallery decode and offscreen lifetime | The existing four slots remain occupied through `image.decode()` when available, within the eight-second deadline. Cards leaving the observation area release their source, listeners, timeout and active attempt; reentry can reload. Attempt identity rejects late decode completions and obsolete cleanup. This does not generate resized thumbnails or guarantee an immediate browser-cache/GPU memory release. [Review and focused tests](upstream-evidence/thumbnail-lifecycle-review.json). |
+| Seasonal composer lifetime | When the composer is hidden, removed or unavailable, snow detaches and cancels both main and shed frames, transient shed DOM and size/visibility subscriptions. A visible composer resumes the same renderer/canvas; attachment identity rejects retired callbacks. Existing seasonal dates, paint tiers and visibility policy remain. [Seasonal review](upstream-evidence/seasonal-next-review.json). |
+| Settings metadata cache and cleanup | The All tab indexes the actual mounted controls. Edits, queries, modified filtering and focus reuse metadata; relevant structure, field identity, label or locale changes refresh it. Section-local observation, row markers and highlight timers retire on tab/locale changes or unmount. Native settings slots and revision-aware writes remain authoritative. [Settings review](upstream-evidence/settings-scan-review.json). |
+| Theme locale aliases | The existing resolver accepts `zh_TW`, Macau/Traditional Chinese subtags, `jp`, `kr`, Cantonese variants and language names, including encoding/modifier suffixes. It preserves `auto`, explicit preference priority and English fallback, and rejects unrelated word prefixes. The nine dictionaries and Harness UI localization owner are unchanged. [Native alias evidence](upstream-evidence/i18n-core-review.json). |
+
+The [peer follow-up](peer-source-followup-20261212.md) records five bounded
+review topics across four peer files, with **34 hashed comparison ranges**
+(13 peer and 21 native). Its recommendations remain follow-up plans; no peer
+code was copied and no additional keyboard feature is implemented by this pass.
+This is theme work; IPv6/TUN compatibility is outside its scope. `completeParity`
+remains `false`.
 
 The source audit is pinned to [Obsidian Prism 1.0.9-beta.10](https://github.com/RMvdesi/obsidian-prism/tree/6a8919dd41ee5db907692d79cbf7094f18787456).
 All **81 upstream configuration keys** are classified exactly once in the [machine-readable ledger](upstream-coverage.json), with implementation and evidence paths. Chat now initializes Pure/Spark native file permissions and rejects agent-local replacements of authorized tool definitions. Additive native tab navigation, guide-entry preferences and read-only session-file statistics map three previously unsupported settings. **Sidebar Studio, vertical tabs and storage guard remain partial** for the explicit behavioral differences below. Four Antigravity-specific keys retain [native host boundaries](host-capabilities.md). See [Chat controls](chat-policies.md), the [implementation audit](upstream-audit.md) and [verification](verification.md); configuration coverage does not establish complete parity.

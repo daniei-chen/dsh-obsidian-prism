@@ -11,6 +11,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import path from 'node:path'
+import { harnessHome, isPrivateConfigName, PRISM_PRIVATE_DIRECTORY } from './private-config-paths.ts'
 
 /** Maximum accepted raw URI/path length. */
 export const MAX_URI_LENGTH = 2048
@@ -201,7 +202,7 @@ export function hasBlockedUncOrDevicePath(rawInput: string): boolean {
  */
 export function isSensitivePath(
   filePath: string,
-  options?: { extraBlockedDirs?: readonly string[]; allowGitRootSegment?: boolean; allowProgramFiles?: boolean },
+  options?: { extraBlockedDirs?: readonly string[]; allowGitRootSegment?: boolean; allowProgramFiles?: boolean; allowHarnessMedia?: boolean },
 ): boolean {
   if (filePath === '') return true
   let normalized = filePath.replaceAll('\\', '/')
@@ -213,6 +214,7 @@ export function isSensitivePath(
   const cleanBase = base.replace(/[. ]+$/, '')
   const basesToCheck = cleanBase !== '' && cleanBase !== base ? [base, cleanBase] : [base]
   for (const b of basesToCheck) {
+    if (isPrivateConfigName(b)) return true
     if (b.startsWith('.env')) return true
     if (b.endsWith('_history')) return true
     if (b.startsWith('obsidian-prism-thought') && (b.endsWith('.json') || b.endsWith('.json.tmp'))) {
@@ -255,7 +257,21 @@ export function isSensitivePath(
   }
 
   const segs = lower.split('/').filter(Boolean)
+  // Content previews may never expose a relocated Harness profile. Media callers
+  // opt out only after applying their own extension, signature and fd checks.
+  if (!options?.allowHarnessMedia) {
+    const configured = path.resolve(harnessHome())
+    let canonical = configured
+    try { canonical = fs.realpathSync(configured) } catch { /* Missing homes still protect their configured path. */ }
+    const absolute = path.resolve(filePath).replaceAll('\\', '/').replace(/[. ]+$/, '').toLowerCase()
+    for (const root of [configured, canonical]) {
+      const home = root.replaceAll('\\', '/').replace(/\/+$/, '').toLowerCase()
+      if (absolute === home || absolute.startsWith(`${home}/`)) return true
+    }
+    if (segs.some(seg => seg.replace(/[. ]+$/, '') === '.dsh')) return true
+  }
   for (const [i, seg] of segs.entries()) {
+    if (seg.replace(/[. ]+$/, '') === PRISM_PRIVATE_DIRECTORY || seg === 'settings-snapshots') return true
     if (SENSITIVE_DIR_SEGMENTS.has(seg)) return true
     if (options?.allowGitRootSegment !== true && i < segs.length - 1 && seg === '.git') return true
     if (seg === 'thought-translator' && basesToCheck.some(b => b.endsWith('.json'))) return true

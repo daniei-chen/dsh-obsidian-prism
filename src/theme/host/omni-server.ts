@@ -75,6 +75,7 @@ const MIME_BY_EXT: Readonly<Record<string, string>> = {
   '.bmp': 'image/bmp',
   '.html': 'text/html; charset=utf-8',
   '.htm': 'text/html; charset=utf-8',
+  '.xhtml': 'application/xhtml+xml; charset=utf-8',
   '.pdf': 'application/pdf',
   '.csv': 'text/csv; charset=utf-8',
   '.tsv': 'text/tab-separated-values; charset=utf-8',
@@ -629,10 +630,12 @@ export class OmniHostController {
       'Referrer-Policy': 'no-referrer',
       'X-Content-Type-Options': 'nosniff',
     }
-    if (isSandbox && (ext === '.html' || ext === '.htm')) {
-      delete headers['X-Content-Type-Options']
-    } else if (!isSandbox && (ext === '.html' || ext === '.htm' || ext === '.xhtml' || ext === '.svg')) {
-      headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+    if (['.html', '.htm', '.xhtml', '.svg'].includes(ext)) {
+      // Enforce an opaque document even when the scoped URL is opened directly.
+      // Keep relative preview assets usable; never grant allow-same-origin.
+      headers['Content-Security-Policy'] = isSandbox
+        ? "sandbox allow-scripts allow-forms allow-modals; object-src 'none'; base-uri 'none'"
+        : "default-src 'none'; style-src 'unsafe-inline'; sandbox"
     }
 
     const rangeInfo = parseHttpByteRange(

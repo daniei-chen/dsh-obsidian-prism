@@ -81,7 +81,15 @@ async function refreshRejectedToken(doc: Document, rejected: string, signal?: Ab
   const refreshed = getPrismApiToken(boot)
   if (!/^[a-f0-9]{64}$/i.test(refreshed)) return rejected
   // Another request may already have published a later boot while this read was pending.
-  if (getPrismApiToken(doc) === rejected) doc.querySelector(META_TOKEN_SELECTOR)?.setAttribute('content', refreshed)
+  if (getPrismApiToken(doc) === rejected) {
+    let meta = doc.querySelector(META_TOKEN_SELECTOR)
+    if (!meta) {
+      meta = doc.createElement('meta')
+      meta.setAttribute('name', 'dsh-prism-api-token')
+      doc.head.append(meta)
+    }
+    meta.setAttribute('content', refreshed)
+  }
   return getPrismApiToken(doc)
 }
 
@@ -116,7 +124,7 @@ export async function callPrismApi<T>(
     init.body = JSON.stringify(options.body)
   }
   let response = await fetch(url, init)
-  if (response.status === 401 && token !== '') {
+  if (response.status === 401) {
     let refreshed = token
     try {
       refreshed = await refreshRejectedToken(doc, token, options.signal)

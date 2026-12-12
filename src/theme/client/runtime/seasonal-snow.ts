@@ -25,6 +25,7 @@ export class SeasonalSnowController {
   private observation: PrismDomSubscription | undefined
   private resize: (() => void) | undefined
   private visibility: (() => void) | undefined
+  private attachmentEpoch = 0
   private intersecting = true
   private frame = 0
   private lastStep = 0
@@ -205,7 +206,7 @@ export class SeasonalSnowController {
     const route = this.activeSession?.()
     const cards = [...doc.querySelectorAll<HTMLElement>('[data-composer-card]')].filter(card => !card.closest('[hidden], [aria-hidden="true"]'))
     const card = cards.find(candidate => candidate.closest('[data-conversation-content]')?.getAttribute('data-conversation-session') === route) ?? cards[0]
-    if (!card) { this.stop(); return }
+    if (!card) { this.detachCard(); return }
     if (!this.root) {
       this.root = doc.createElement('div'); this.root.className = 'prism-seasonal-overlay'
       this.root.setAttribute('data-prism-seasonal-snow', ''); this.root.setAttribute('aria-hidden', 'true')
@@ -220,14 +221,14 @@ export class SeasonalSnowController {
       })
     }
     if (this.card !== card || this.root.parentElement !== card) {
-      this.shed?.clear()
-      this.composing = false
-      this.resize?.(); this.resize = undefined; this.visibility?.()
+      this.detachCard()
       this.card = card; card.append(this.root)
       this.previousLength = this.textLength()
       this.intersecting = true
+      const epoch = this.attachmentEpoch
+      const current = () => !this.destroyed && epoch === this.attachmentEpoch && this.card === card && this.root?.isConnected
       const receive = (entry: ResizeObserverEntry) => {
-        if (entry.target !== this.root || this.destroyed || !this.root?.isConnected) return
+        if (!current() || entry.target !== this.root) return
         const box = readPrismResizeBox(entry)
         if (!box) return
         this.updateWidth(box.width)
@@ -241,6 +242,7 @@ export class SeasonalSnowController {
       } else this.width = 0
       const watch = this.observeVisibility ?? createPrismDomObserver(doc).observeVisibility
       this.visibility = watch?.(card, ({ visible }) => {
+        if (!current()) return
         this.intersecting = visible
         if (visible) {
           this.syncPlayback()
@@ -283,12 +285,24 @@ export class SeasonalSnowController {
     this.start()
   }
 
-  private releaseCanvas(): void {
-    this.stop(); this.observation?.unsubscribe(); this.observation = undefined
-    this.shed?.destroy(); this.shed = undefined
+  /** Retire layout deliveries and transient FX while retaining the original ridge and flakes. */
+  private detachCard(): void {
+    this.attachmentEpoch++
+    this.stop()
+    this.shed?.clear()
     this.resize?.(); this.resize = undefined
     this.visibility?.(); this.visibility = undefined
-    this.root?.remove(); this.root = undefined
+    this.root?.remove()
+    this.card = undefined
+    this.intersecting = false
+    this.composing = false
+  }
+
+  private releaseCanvas(): void {
+    this.observation?.unsubscribe(); this.observation = undefined
+    this.detachCard()
+    this.shed?.destroy(); this.shed = undefined
+    this.root = undefined
     this.canvas = undefined; this.context = null; this.renderer = undefined; this.card = undefined; this.width = this.pixelRatio = 0
   }
 

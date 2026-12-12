@@ -150,9 +150,13 @@ describe('portable wallpaper optical adaptation', () => {
     document.documentElement.setAttribute('data-ag-cs-motion', 'off')
     controller.configure({})
     expect(root.dataset.prismWallpaperMotion).toBe('static')
+    expect(root.getAttribute('data-paused')).toBe('true')
     window.dispatchEvent(new Event('blur'))
     vi.spyOn(document, 'hasFocus').mockReturnValue(false)
     window.dispatchEvent(new Event('blur'))
+    expect(root.getAttribute('data-paused')).toBe('true') // Motion-off stays paused; blur does not override it.
+    document.documentElement.removeAttribute('data-ag-cs-motion')
+    controller.configure({})
     expect(root.hasAttribute('data-paused')).toBe(false)
     document.documentElement.setAttribute('data-prism-motion-occluded','1')
     window.dispatchEvent(new Event('dsh:prism:motion-visibility'))
@@ -203,7 +207,7 @@ describe('portable wallpaper optical adaptation', () => {
     expect(view.container.querySelector('[data-prism-wallpaper-optical-preset][aria-pressed="true"]')).toBeNull()
   })
 
-  it('pauses video for browser holes and theme capture, then resumes the same decoder and releases peek', () => {
+  it('pauses video for browser holes and theme capture, then resumes the same decoder and releases peek', async () => {
     const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
     const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
     vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {})
@@ -211,6 +215,7 @@ describe('portable wallpaper optical adaptation', () => {
     const root = document.querySelector<HTMLElement>('#ag-prism-wallpaper-root')!
     const video = root.querySelector('video')!
     expect(play).toHaveBeenCalled()
+    await new Promise(resolve => setTimeout(resolve, 0)) // Settle the initial mocked play before exercising pause/resume.
     document.documentElement.setAttribute('data-ag-prism-wallpaper-hole', 'true')
     window.dispatchEvent(new Event('focus'))
     expect(pause).toHaveBeenCalled()

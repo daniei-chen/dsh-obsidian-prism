@@ -1,5 +1,26 @@
 # Verification record
 
+## v0.0.17 release validation · December 12, 2026
+
+The pinned beta.10 fixture passes **1,656 tests across 157 files**, plus type checking, build and package registration checks. The same 18 JavaScript files pass **92 installed functional checks**: wallpaper 48, settings 4, integration 20 (including native sidebar/browser 6), translation 7, mascot 8 and host performance 5. The repeated browser suite is counted once. Native Add Plugin and cold restart add **four checks** and compare all **30 archive files**, preserving profile configuration.
+
+本版安装验证覆盖图库真实离屏释放和同元素重解码、输入栏隐藏后雪景停绘并在同一画布恢复、搜索索引扫描 1→1、上下文 shader 分段与选择、翻译配置刷新时旧译文持续可读、跨输入栏宠物两阶段跳跃、损坏壁纸配置保留，以及实际侧栏／浏览器。鼠标移出、失焦、闲置继续飘雪；覆盖率使用受控 79%／80%／20% 样本。全部后台隔离，不打开日常应用，不发送模型提示。没有新增 IPv6/TUN 传输功能。
+
+Package: `dsh-obsidian-prism-0.0.17.tgz` · 2,386,160 bytes · SHA-256 `3b2eaba8c0e5e37b79c8d9b1e8f0fa3b2aa42a1060476e88e88193f123a78b39`.
+
+[Release receipt](upstream-evidence/release-v0.0.17.json) · [Exact installed evidence](upstream-evidence/native-v0.0.17.json) · [Release notes](releases/v0.0.17.md) · [Source segment audit](upstream-segment-audit.md). Resized thumbnail generation, full peer-repository review and optional external capture are not established by these results; `completeParity:false` remains. v0.0.16 and earlier assets are preserved.
+
+## Historical pre-v0.0.17 source validation · December 12, 2026
+
+Independent code review covers nine peer ports and 17 files/sections, with local source hashes and bounded remote verification. The pinned beta.10 fixture passes **1,534 tests across 153 files**, plus type checking, build and package registration checks. The same 18 JavaScript files pass **86 installed functional checks**: combined HTML isolation/native telemetry/sidebar/browser/config refusal 20, translation 7, wallpaper 46, mascot 8 and host performance 5. Native Add Plugin and cold restart add **four checks** and compare all **30 archive files**.
+
+本轮验证真实用量分段进入 shader、翻译换配置期间旧译文持续可读、损坏配置原字节保留，以及实际 WebM 性能暂停与可信输入恢复。雪景保持失焦/闲置继续及受控 79%/80%/20% 覆盖规则。全部后台隔离，模型提交拦截。
+
+The local validation archive is **unreleased and not for publication**, retaining source manifest 0.0.16 until the next release is assigned. It does not replace v0.0.16 or any published asset. All JavaScript totals 8,421,101 bytes versus 8,803,160 in v0.0.16; archive bytes are 2,383,328 versus 2,404,360. Shared i18n chunks and the other recorded follow-ups remain open; completeParity stays false.
+
+[Source review and decisions](peer-source-review.md) · [Exact installed evidence and local archive receipt](upstream-evidence/next-version-source-validation.json)
+
+
 ## v0.0.16 release · December 12, 2026
 
 The pinned beta.10 fixture passes **1,520 tests across 152 files**, with type checking, build and package registration checks. The same 18 JavaScript files pass **86 installed functional checks**: wallpaper45, mascot8, storage/terminal12, queue7, synthetic live Worker3, native browser/sidebar6 and host performance5. Native Add Plugin and cold restart add **four checks** and compare all **30 archive files**, preserving profile configuration.

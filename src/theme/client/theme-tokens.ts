@@ -274,6 +274,15 @@ function buildDswMap(
     '--dsw-alias-label-secondary': palette.fgSecondary,
     '--dsw-alias-label-tertiary': palette.fgTertiary,
     '--dsw-alias-label-caption': palette.fgCaption,
+    '--dsw-alias-label-dimmed': palette.fgCaption,
+    '--dsw-alias-label-primary-dimmed': palette.fgSecondary,
+    '--dsw-alias-link': link,
+    '--dsw-alias-card-fill': palette.bgLayer1,
+    '--dsw-alias-card-fill-hover': palette.bgLayer2,
+    '--dsw-alias-card-tile-fill': palette.bgLayer2,
+    '--dsw-alias-tooltip-bg': isDark ? palette.bgLayer3 : palette.fgPrimary,
+    '--dsw-alias-tooltip-label': isDark ? palette.fgPrimary : palette.bgLayer1,
+    '--dsw-alias-menu-group-header-fill': palette.bgLayer2,
     '--dsw-alias-interactive-bg-hover': palette.hoverBg,
     '--dsw-alias-interactive-bg-hover-solid': palette.bgLayer2,
     '--dsw-alias-interactive-bg-active': palette.activeBg,
@@ -320,6 +329,7 @@ export function buildPrismTokenOverrides(settings: PrismSettings): ThemeTokenOve
       '--dsw-alias-state-business-primary': { light: accent.light.primary, dark: accent.dark.primary },
       '--dsw-alias-label-primary-bluish': { light: accent.light.link, dark: accent.dark.link },
       '--dsw-alias-label-primary-foreground': { light: accent.light.primaryFg, dark: accent.dark.primaryFg },
+      '--dsw-alias-link': { light: accent.light.link, dark: accent.dark.link },
     }
   }
 

@@ -36,6 +36,24 @@ async function restore(payload) {
   await page.waitForFunction(() => document.querySelector('[data-prism-config-status]')?.textContent === '配置已安全校验并导入')
 }
 try {
+  await page.addInitScript(() => {
+    const locations = new WeakMap()
+    const proto = WebGL2RenderingContext.prototype
+    const locate = proto.getUniformLocation, vector = proto.uniform3f, scalar = proto.uniform1f
+    proto.getUniformLocation = function(program, name) {
+      const location = locate.call(this, program, name)
+      if (location) locations.set(location, name)
+      return location
+    }
+    proto.uniform3f = function(location, x, y, z) {
+      if (locations.get(location) === 'u_ratios') this.canvas.dataset.testRatios = JSON.stringify([x, y, z])
+      return vector.call(this, location, x, y, z)
+    }
+    proto.uniform1f = function(location, value) {
+      if (locations.get(location) === 'u_hoverSlice') this.canvas.dataset.testHover = String(value)
+      return scalar.call(this, location, value)
+    }
+  })
   await page.route('**/api/session/prompt', route => route.abort())
   await page.goto(url, { waitUntil: 'domcontentloaded' })
   await page.locator('[data-sidebar-root]').waitFor()
@@ -69,6 +87,20 @@ try {
   assert.ok(!(await initialContext.innerText()).includes('未提供上下文容量'))
   assert.ok(Number(await initialContext.locator('[data-prism-context-bottle]').getAttribute('data-level')) > 0)
   assert.match(await initialContext.getByText('用量采样模型', { exact: true }).locator('..').innerText(), /deepseek/i)
+  const composition = initialContext.locator('[data-prism-context-composition] [data-layer-slice]')
+  assert.equal(await composition.count(), 3, 'The native contextBreakdown must expose system, message and tool rows')
+  const water = initialContext.locator('[data-prism-upstream-water]')
+  await page.waitForFunction(() => document.querySelector('[data-prism-upstream-water]')?.dataset.testRatios)
+  const ratios = JSON.parse(await water.getAttribute('data-test-ratios'))
+  const fill = Number(await initialContext.locator('[data-prism-context-bottle]').getAttribute('data-level'))
+  assert.ok(Math.abs(ratios.reduce((sum, value) => sum + value, 0) - fill) < 0.00001)
+  assert.ok(ratios.filter(value => value > 0).length > 1)
+  await composition.nth(2).hover()
+  await page.waitForFunction(() => document.querySelector('[data-prism-upstream-water]')?.dataset.testHover === '2')
+  await composition.nth(0).focus()
+  await page.waitForFunction(() => document.querySelector('[data-prism-upstream-water]')?.dataset.testHover === '0')
+  evidence.contextComposition = { ratios, fill, nativeRows: 3, pointerHover: 2, keyboardHover: 0 }
+  checks.push('real native contextBreakdown fractions reach WebGL u_ratios and trusted pointer/keyboard selection reaches u_hoverSlice')
   await initialContext.screenshot({ path: join(output, 'native-context-capacity.png') })
   await initialContext.getByRole('button', { name: '关闭数据面板', exact: true }).click()
   checks.push('real Harness contextPressure capacity paints a nonempty ring and whale bottle; modelSelection supplies the recorded model')

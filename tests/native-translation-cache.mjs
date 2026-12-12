@@ -69,6 +69,8 @@ const translated = text => `缓存回填验收译文：${text}`
 const startedAt = new Date().toISOString(), checks = [], evidence = { installedBytes }, errors = [], blockedRequests = [], rpc = [], cleanup = {}
 let host, hostClosed, hostEnded = false, startupTimer, logs = '', browserServer, browser, context, page, failure, restoreSettings
 let phase = 'setup', targetHash, acceptanceRpc, interrupted = false
+let fixtureRevision = 'translation-cache-fixture', releaseRefresh
+let refreshGate
 
 async function bounded(name, ms, action) {
   let timer
@@ -161,7 +163,7 @@ function observeNativeThinking({ contentSelector, bodySelector, sessionId, sourc
       rootView: document.documentElement.getAttribute('data-ag-prism-thought-view'),
       overlayPresent: Boolean(p.overlay), overlayReady: p.body?.textContent === source && text === expected
         && p.body?.getAttribute('data-ag-prism-thought-source') === source
-        && p.block?.getAttribute('data-ag-prism-thought-rendered') === `thought::machine::zh-CN::${source}`,
+        && p.block?.getAttribute('data-ag-prism-thought-rendered')?.endsWith(`::thought::machine::zh-CN::${source}`),
       sourceHTML: p.body?.innerHTML ?? null, icons: [...(p.row?.querySelectorAll('svg') ?? [])].map(svg => ({ id: id(svg), html: svg.outerHTML })) }
     if (css) result.css = {
       bodyDisplay: p.body ? getComputedStyle(p.body).display : null,
@@ -306,12 +308,14 @@ try {
     rpc.push(entry)
     if (body.action === 'get-config') {
       // Browser-local flags isolate thinking from sidebar titles/tools without modifying service configuration.
-      await route.fulfill({ json: { ok: true, revision: 'translation-cache-fixture', profiles: [], activeProfileId: '', translateTitles: false, translateToolSummaries: false } })
+      await route.fulfill({ json: { ok: true, revision: fixtureRevision, profiles: [], activeProfileId: '', translateTitles: false, translateToolSummaries: false } })
       entry.fulfilled = true; return
     }
     if (body.action === 'translate' && typeof body.text === 'string' && ['thought', 'title', 'toolSummary'].includes(body.kind)) {
       Object.assign(entry, { kind: body.kind, mode: body.mode, targetLang: body.targetLang, textLength: body.text.length, textSha256: digest(body.text) })
-      await route.fulfill({ json: { ok: true, translatedText: translated(body.text), engine: 'machine' } })
+      const refreshing = phase === 'revision-refresh'
+      if (refreshing) await refreshGate
+      await route.fulfill({ json: { ok: true, translatedText: translated(body.text) + (refreshing ? '（新配置）' : ''), engine: 'machine' } })
       entry.fulfilled = true; return
     }
     blockedRequests.push({ kind: 'unexpected-thought-action', action: entry.action, method: request.method(), url: target.pathname })
@@ -506,6 +510,27 @@ try {
   await page.waitForTimeout(180)
   assert.equal(counts().translations, warmCount + 1, 'Re-enable clears the disabled cache and warms exactly once')
   assert.equal(counts().targetTranslations, coldBefore.targetTranslations + 2)
+  await page.evaluate(() => window.__prismTranslationCacheAudit.remember('before-revision'))
+  phase = 'revision-refresh'
+  fixtureRevision = 'translation-cache-new-profile'
+  refreshGate = new Promise(resolve => { releaseRefresh = resolve })
+  const previousTranslations = counts().targetTranslations
+  await page.evaluate(revision => window.dispatchEvent(new CustomEvent('dsh:prism:thought-config', { detail: { revision } })), fixtureRevision)
+  await bounded('Revision must request a new translation', 5000, async () => {
+    while (counts().targetTranslations === previousTranslations) await page.waitForTimeout(25)
+  })
+  const pendingRefresh = await audit()
+  assert.equal(pendingRefresh.overlayId, reenabled.overlayId)
+  assert.equal(pendingRefresh.overlayText, reenabled.overlayText)
+  assert.equal(pendingRefresh.css.bodyDisplay, 'none')
+  releaseRefresh()
+  await page.waitForFunction(() => window.__prismTranslationCacheAudit.snapshot().overlayText?.endsWith('（新配置）'))
+  const refreshed = await audit()
+  assert.equal(refreshed.overlayId, reenabled.overlayId)
+  assert.equal(refreshed.css.bodyDisplay, 'none')
+  assert.ok(Object.values(await page.evaluate(() => window.__prismTranslationCacheAudit.ownership('before-revision'))).every(value => value === true))
+  assert.equal(counts().targetTranslations, previousTranslations + 1)
+  await record('revision/retains-readable-overlay-during-delayed-replacement-and-reuses-native-nodes', { pendingRefresh, refreshed })
   acceptanceRpc = counts()
   await record('lifecycle/re-enable-warms-again-without-replacing-native-nodes', { reenabled, reenabledOwnership, acceptanceRpc })
   assert.deepEqual(errors, [])
@@ -522,6 +547,7 @@ try {
       ['disclosure-cache', 'route-cache'].map(name => window.__prismTranslationCacheAudit?.sample(name)))).catch(() => undefined)
   }
 } finally {
+  releaseRefresh?.()
   phase = 'cleanup'; clearTimeout(startupTimer)
   const attempt = async (name, ms, action) => {
     try { await bounded(name, ms, action) }

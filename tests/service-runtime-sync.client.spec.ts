@@ -3,6 +3,22 @@ import { describe, expect, it, vi } from 'vitest'
 import { createPrismServiceRuntimeSync } from '../src/theme/client/runtime/service-runtime-sync.ts'
 
 describe('service runtime synchronization', () => {
+  it('coalesces foreground refreshes but supersedes a read after a named peer mutation', async () => {
+    const pending: Array<{ signal: AbortSignal; resolve: (state: string) => void }> = []
+    const read = vi.fn((_area, signal) => new Promise<string>(resolve => pending.push({ signal, resolve })))
+    const apply = vi.fn()
+    const sync = createPrismServiceRuntimeSync({ read, apply })
+    sync.refresh(); sync.refresh(); sync.refresh()
+    expect(read).toHaveBeenCalledTimes(3)
+    sync.refresh(['thought'])
+    expect(read).toHaveBeenCalledTimes(4)
+    expect(pending[0]!.signal.aborted).toBe(true)
+    pending[0]!.resolve('stale'); pending[3]!.resolve('new')
+    await vi.waitFor(() => expect(apply).toHaveBeenCalledExactlyOnceWith('thought', 'new'))
+    sync.dispose()
+    expect(pending[1]!.signal.aborted).toBe(true)
+    expect(pending[2]!.signal.aborted).toBe(true)
+  })
   it('applies peer settings without a settings panel, but never overwrites a newer local confirmation', async () => {
     const waiting: Array<(state: string) => void> = []
     const signals: AbortSignal[] = []

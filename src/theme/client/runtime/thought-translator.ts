@@ -18,6 +18,8 @@ import { BoundedTextCache } from './text-cache.ts'
 
 /** Configuration options for {@link ThoughtTranslatorController}. */
 export interface ThoughtTranslatorConfig {
+  /** Host-owned output settings revision, included in every client cache identity. */
+  settingsRevision?: string
   mode: PrismThoughtTranslate
   trigger: PrismThoughtTrigger
   view: PrismThoughtView
@@ -83,6 +85,7 @@ export class ThoughtTranslatorController {
   private translateToolSummaries = false
   private translateTitles = false
   private localeCode: PrismLocaleCode = 'en'
+  private settingsRevision = ''
   private onOpenOmni?: ((target: string) => void) | undefined
   private readonly doc: Document
   private readonly win: Window
@@ -138,6 +141,7 @@ export class ThoughtTranslatorController {
     const prevTrigger = this.trigger
     const prevToolSummaries = this.translateToolSummaries
     const prevTitles = this.translateTitles
+    const prevRevision = this.settingsRevision
     if (config.mode) this.mode = config.mode
     if (config.trigger) this.trigger = config.trigger
     if (config.view) this.view = config.view
@@ -148,6 +152,7 @@ export class ThoughtTranslatorController {
       this.translateTitles = config.translateTitles
     }
     if (config.localeCode) this.localeCode = config.localeCode
+    if (typeof config.settingsRevision === 'string') this.settingsRevision = config.settingsRevision
     const hadOpenAction = this.onOpenOmni !== undefined
     if ('onOpenOmni' in config) this.onOpenOmni = config.onOpenOmni
 
@@ -157,7 +162,8 @@ export class ThoughtTranslatorController {
     }
 
     const outputChanged = prevMode !== this.mode || prevLocale !== this.localeCode
-    if (outputChanged || prevTrigger !== this.trigger
+    const revisionChanged = prevRevision !== this.settingsRevision
+    if (outputChanged || revisionChanged || prevTrigger !== this.trigger
       || prevToolSummaries !== this.translateToolSummaries || prevTitles !== this.translateTitles) {
       this.cancelPendingTranslations()
       this.releaseViewportTargets()
@@ -166,6 +172,9 @@ export class ThoughtTranslatorController {
       this.clearCaches()
       this.restoreAllRenderedDom()
     }
+    // Keep the readable overlay while obtaining its replacement. The new key
+    // cannot reuse stale model/style output or accept a cancelled old response.
+    if (revisionChanged) this.clearCaches()
     if (hadOpenAction !== (this.onOpenOmni !== undefined)) this.syncFileActions()
     this.attach()
     if (!this.translateToolSummaries) this.restoreLabelsByKind('toolSummary')
@@ -452,7 +461,7 @@ export class ThoughtTranslatorController {
     forceRefresh: boolean,
     cacheOnly = false,
   ): void {
-    const cacheKey = `thought::${this.mode}::${this.localeCode}::${rawText}`
+    const cacheKey = `${this.settingsRevision}::thought::${this.mode}::${this.localeCode}::${rawText}`
     const rendered = this.renderedThoughts.get(block)
     if (!forceRefresh && rendered?.key === cacheKey && rendered.body === bodyEl && bodyEl.nextElementSibling === rendered.container
       && block.getAttribute('data-ag-prism-thought-rendered') === cacheKey
@@ -618,7 +627,7 @@ export class ThoughtTranslatorController {
       el.removeAttribute('data-ag-prism-label-key')
       el.setAttribute('data-ag-prism-label-kind', kind)
     }
-    const cacheKey = `${kind}::${this.mode}::${this.localeCode}::${original.trim()}`
+    const cacheKey = `${this.settingsRevision}::${kind}::${this.mode}::${this.localeCode}::${original.trim()}`
     if (el.getAttribute('data-ag-prism-label-key') === cacheKey && current === this.renderedLabels.get(el)) return
 
     const cache = this.caches[kind]

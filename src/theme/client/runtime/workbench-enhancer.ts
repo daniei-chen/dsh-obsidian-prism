@@ -93,6 +93,7 @@ export class WorkbenchEnhancer {
   private settings: PrismSettings
   private localeCode: PrismLocaleCode
   private domSubscription: PrismDomSubscription | null = null
+  private localObservation: ReturnType<typeof createPrismDomObserver> | undefined
   private observedSidebarRoot: HTMLElement | null = null
   private originalPlaceholders = new WeakMap<HTMLTextAreaElement, string>()
   private stampedPlaceholders = new WeakMap<HTMLTextAreaElement, string>()
@@ -244,7 +245,8 @@ export class WorkbenchEnhancer {
     if (this.observeDom !== undefined || typeof MutationObserver !== 'undefined') {
       this.domSubscription?.unsubscribe()
       this.observedSidebarRoot = null
-      const subscribe = this.observeDom ?? createPrismDomObserver(this.doc).subscribe
+      this.localObservation ??= this.observeDom ? undefined : createPrismDomObserver(this.doc)
+      const subscribe = this.observeDom ?? this.localObservation!.subscribe
       this.domSubscription = subscribe(this.domInterests(this.doc, null), (records) => {
         if (this.destroyed || !this.settings.enabled) return
         for (const record of records) {
@@ -404,6 +406,8 @@ export class WorkbenchEnhancer {
     this.cancelSmoothScroll()
     this.domSubscription?.unsubscribe()
     this.domSubscription = null
+    this.localObservation?.dispose()
+    this.localObservation = undefined
     if (this.blurTimer !== null) {
       clearTimeout(this.blurTimer)
       this.blurTimer = null

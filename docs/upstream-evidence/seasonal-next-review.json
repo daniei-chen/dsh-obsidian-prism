@@ -1,0 +1,209 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-12",
+  "kind": "independent-pinned-source-and-owned-lifecycle-review",
+  "completeParity": false,
+  "scope": "Seasonal settings, renderer, cadence, input bridge and composer lifetime. Reports were navigation hints; findings were checked against actual source. This is next-version source work, not fresh installed-host acceptance.",
+  "upstream": {
+    "version": "1.0.9-beta.10",
+    "commit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "verification": "Each listed fixture file was byte-compared with git show at the pinned commit; all matched. Segment hashes cover the inclusive UTF-8 source lines, including the final LF.",
+    "files": [
+      {
+        "file": "src/runtime/holiday-snow-enhancer.js",
+        "sha256": "c4b6e67040d1cb3e96b87dc8716380668a0e9290098788524be9ada1c1c0d14c",
+        "lines": 797,
+        "review": "All lines assigned below; constants, guards, scheduling, sampler, particles and lifetime read directly."
+      },
+      {
+        "file": "src/config/schema.cjs",
+        "sha256": "120134426aa9d0f7f24c1ef901cfa111336d30dc289612ce3a0bc5aae9a1b670",
+        "lines": 526,
+        "review": "Read lines 1-175 and evaluated the side-effect-free schema's complete DEFAULT_CONFIG key set. No snow/season/holiday/winter/frost setting exists."
+      },
+      {
+        "file": "smooth-caret.js",
+        "sha256": "323f0ba267618ea032e677e94f92c203032eaa045de85c43c755cf41262354c6",
+        "lines": 579,
+        "review": "Read createTypingShedBridge at lines 473-573; seasonal admission/caret segment is hashed below."
+      },
+      {
+        "file": "ui-runtime.js",
+        "sha256": "00760f7dca09d4e83d21dd34e8a7f045bfc14bc672a228b879f7c06d2b1ea5cb",
+        "lines": 2529,
+        "review": "Read seasonal call sites at 435-462, 790-794, 1158-1181, 2033-2050 and 2140-2174; not a whole-file parity claim."
+      },
+      {
+        "file": "test/holiday-snow-and-mascot-winter.test.mjs",
+        "sha256": "45c2acd3b467c6b79cd64342dbdb6a2a46b13ceb3b0f144573f484e9fe2fef30",
+        "lines": 796,
+        "review": "Inspected upstream seasonal expectations, particularly cadence 377-439, pointer guard 489-538 and overlay removal/pane isolation 540-574. These upstream tests were not run."
+      }
+    ]
+  },
+  "settingsAndCadence": {
+    "settings": "Pinned schema defaults motionLevel=ultra, performanceMode=balanced, ignoreReducedMotion=false and composerRestyle=true (composer=on alias). The enhancer mounts independently of composer restyling and reads motion/performance flags. Native client.tsx already maps seasonalTouches to enabled and off/subtle/performance to the static ridge; this caller is outside this ownership scope and was not edited. No extra seasonal setting was invented.",
+    "dateGate": "The retained Antigravity JDd permits December 2026 and all of January 1, 2027. The pinned Prism enhancer wraps a host-provided overlay and defines no alternative date gate. Native next-local-midnight resynchronization remains unchanged.",
+    "paintGapsMs": {
+      "interactive": 16,
+      "steady": 52,
+      "busyOrStreaming": 110,
+      "interactionWindow": 1200,
+      "admissionTolerance": 3
+    },
+    "nativeTiming": "Existing native tick retains these paint tiers, .05s maximum simulation delta and non-busy native-frame puffs. The shared busy callback supplies native streaming/scroll activity. Source docs mentioning only the original 33ms base component do not describe the current enhancer's 16/52/110ms tiers.",
+    "schedulerBoundary": "Pinned lines 231-284 use timer pre-wakes and a global foreign-callback slot map; native owns one RAF loop and gates paints directly. Paint tiers are represented, but timer wake-up parity and identical CPU cost are not claimed. No global RAF or listener monkey-patch was added.",
+    "explicitUserPolicy": "Pointer exit, window blur and idle continue motion. At least 80% measured opaque coverage, minimized/hidden state, offscreen visibility or an explicit reduced-motion/static preference suspend it. Upstream's 2500ms idle quiescence and focus-based freeze are intentionally not copied. Coverage measurement and the performance governor remain owned elsewhere."
+  },
+  "renderer": {
+    "file": "src/theme/client/runtime/antigravity-seasonal.js",
+    "retainedStatementsSha256": "2d1a59abcd57a9c58b6ee734d474d543efdc27b437d55ac66aa3f5094f5a7356",
+    "review": "Read and rehashed the retained routines; existing regression checks the exact statement bytes, deterministic 34 flakes, date gate, palettes, static ridge and puffs. The Google binary/complete embedded bundle was not freshly extracted or revalidated in this review.",
+    "geometry": "Owned canvas uses composerWidth+32 by 124, ridge {x:11,y:96,w:composerWidth+10}, DPR capped at 2. CSS remains under another owner.",
+    "decision": "Renderer and antigravity-seasonal.d.ts are unchanged; no renderer algorithm or public signature needed correction."
+  },
+  "enhancerSegments": [
+    {
+      "startLine": 1,
+      "endLine": 27,
+      "sha256": "5331fb4357f52a3f539dd3b15251a802c0d870e5cc9b0451aaf1119c278ba50a",
+      "mapping": "Retained sampler/particle constants and 1200ms interaction window. 2500ms idle freeze is superseded by explicit user policy. Foreign selectors/classifiers do not define native DOM contracts."
+    },
+    {
+      "startLine": 28,
+      "endLine": 63,
+      "sha256": "da01231e34423faffc4f02833983ef462443422f7781fc5a68214411aba4497f",
+      "mapping": "Foreign callback and pointer source-string classifiers are unnecessary for an owned renderer; no analogous interception is claimed."
+    },
+    {
+      "startLine": 64,
+      "endLine": 143,
+      "sha256": "4ba3396ac6787d4d07a76673a4ca42b7fbf30df8f8922f2b765a340d10073312",
+      "mapping": "Native upstream-snow-shed.cjs retains the 64-column origin-clean ridge pixel sampler and caret-local coverage formulas. Existing differential tests execute the pinned upstream sampler."
+    },
+    {
+      "startLine": 144,
+      "endLine": 194,
+      "sha256": "4389abe857f1277ee6836e45a66905d601963abdf381d99304b0ca7584de083b",
+      "mapping": "Native controller directly owns canvases, context and cancellation. Native streaming signals replace foreign DOM polling. Idle/focus suspension and frost initialization counters are not copied."
+    },
+    {
+      "startLine": 195,
+      "endLine": 230,
+      "sha256": "8d78bee2550c7186aada670e6c634146103a912303425821f1f7cedd1e83f2c2",
+      "mapping": "16/52/110ms paint tiers, interaction marks and DPR updates already mapped. Shared native size delivery replaces foreign rectangle-cache invalidation."
+    },
+    {
+      "startLine": 231,
+      "endLine": 284,
+      "sha256": "def62b0049e18ca752fca143a7f60ec483ba0374c370336228e0589dc2e156ed",
+      "mapping": "Foreign RAF interception and timer pre-wake slot scheduling are excluded. Native direct RAF ownership has different wake-up cost; paint-gap similarity does not prove scheduler parity."
+    },
+    {
+      "startLine": 285,
+      "endLine": 426,
+      "sha256": "6619188b1c0704bbb909eda98e63ad8f09ce9a7197d23b74d29d60e295ea3603",
+      "mapping": "Capture keyboard/pointerdown and bottom-260px pointermove already mapped. Native listeners are removed directly; foreign wrapper once/signal identity restoration is unnecessary. Blur/focus gating intentionally differs."
+    },
+    {
+      "startLine": 427,
+      "endLine": 587,
+      "sha256": "b3843e174505c9d624d4bd5ec3268c1ed0e74f1173cb9d8207bb6dc9f2ecd066",
+      "mapping": "Upstream prunes removed overlays and disconnects their observers. Native visible-composer selection and shared size/intersection observation replace foreign canvas/draw wrappers. Corrected native no-composer cleanup and rejected retired callbacks across route changes, including a return to the same element. Computed-style/frost/foreign-canvas interception is not copied."
+    },
+    {
+      "startLine": 588,
+      "endLine": 706,
+      "sha256": "dcf6600da04744bb6c42cd7c7bcfb137e2de9accfa1074cd31d9ff427ee02e2d",
+      "mapping": "Native shed already retains sprites, coverage-scaled mist/dust/flake counts, 128-particle cap, drag/gravity/fade, bounded DPR and empty-pool cleanup. No changes to this separate module."
+    },
+    {
+      "startLine": 707,
+      "endLine": 750,
+      "sha256": "3cd214ac56172fe91f370a1ca3f208b4899214d4119a912a904dbb4574a9ffc5",
+      "mapping": "Owned canvas/shell and width replace foreign overlay scanning. Suspension, containment, 0.04 coverage threshold, 80px width and independent 85/260ms type/burst admission already mapped; native first-input cooldown starts at negative infinity."
+    },
+    {
+      "startLine": 751,
+      "endLine": 797,
+      "sha256": "2030c94ef508ae41da605eb85865e5c061d7904054d3135f9de5619c5b2916ae",
+      "mapping": "Native configure/attach/destroy and shared observer subscription replace injected globals, foreign status counters and bus ownership. Attachment epochs now prevent callbacks from a retired subscription changing live geometry/playback."
+    }
+  ],
+  "supportingSegments": [
+    {
+      "file": "src/config/schema.cjs",
+      "startLine": 1,
+      "endLine": 175,
+      "sha256": "dd8620054a393a5dcf214cfb79a3c97eb262f85ebb865cc8fe8f757aa6ddb375",
+      "finding": "Settings defaults and aliases; complete exported default key set separately checked for seasonal keys."
+    },
+    {
+      "file": "smooth-caret.js",
+      "startLine": 473,
+      "endLine": 543,
+      "sha256": "89216d3345c3b70c88a1516bc224ff48740b0baed3b939d3d979e5c437ddcf46",
+      "finding": "Upstream heuristic per-editor counts, explicit edit-delta admission, 40ms IME duplicate suppression and optional smooth-caret transform. Native reads real textarea/contenteditable lengths and composition state; the complete foreign caret/IME event stream is not claimed equivalent."
+    },
+    {
+      "file": "ui-runtime.js",
+      "startLine": 790,
+      "endLine": 794,
+      "sha256": "62bdd9f0170ecc550a664cb0a290a13ffeecd276140eaab477c7cd57653513d1",
+      "finding": "Enhancer mounts independently and owns teardown; no separate seasonal config option here."
+    },
+    {
+      "file": "ui-runtime.js",
+      "startLine": 2041,
+      "endLine": 2046,
+      "sha256": "f7a021ce843c44c8eabb6384f9858073662e557be6e1e286c123131ff54b7d59",
+      "finding": "Foreign submit hook triggers a pre-clear burst. Harness owns submission; this review adds no synthetic send/clear hook and does not claim submission-event parity."
+    },
+    {
+      "file": "ui-runtime.js",
+      "startLine": 2152,
+      "endLine": 2174,
+      "sha256": "04763c898917813f1e7e2f0e9d7ab073174c04812ac16f2aaa1a9cb5fba2bcd3",
+      "finding": "Foreign input/compositionend bridge; native document capture listeners and actual active composer replace this integration."
+    }
+  ],
+  "implemented": [
+    {
+      "problem": "No visible composer only stopped the main RAF. Shed particles, old card ownership and size/visibility subscriptions survived; subsequent input could restart a connected but hidden canvas.",
+      "change": "Detach the unavailable composer, cancel main and shed frames, clear transient shed DOM, unsubscribe size/visibility and reset composition state. Preserve renderer, flakes/ridge and canvas for the next visible composer.",
+      "file": "src/theme/client/runtime/seasonal-snow.ts"
+    },
+    {
+      "problem": "A retired ResizeObserver delivery still matched the reused overlay and could resize the new composer. A retired visibility callback could suspend or wake it, including after disable.",
+      "change": "Invalidate an attachment epoch before cleanup; size/visibility callbacks require the current attachment and connected root. A later attachment of the same DOM card receives a new epoch.",
+      "file": "src/theme/client/runtime/seasonal-snow.ts"
+    }
+  ],
+  "ownerBoundaries": [
+    "Changed only seasonal-snow.ts, the new seasonal-next-parity.client.spec.ts and this review. Owned antigravity-seasonal.js and antigravity-seasonal.d.ts needed no edits.",
+    "client.tsx owns effective motion/settings projection, native session/submission and construction. Shared i18n, other tests, configuration, CSS, performance governor, window-coverage measurement and the shed module were inspected as needed but not edited.",
+    "The controller retains one renderer/canvas across visible composer changes. An unavailable composer suspends that surface; it is not a global pointer/idle/focus pause.",
+    "Foreign host frost surfaces, React shell/dismiss controls, global draw/listener/RAF interception, complete smooth-caret bridge and foreign submit ownership are not supplied by this port. Their existence does not justify copying those owners into Harness."
+  ],
+  "validation": {
+    "redBeforeFix": "New focused suite reproduced four failures: hidden and aria-hidden composers retained a scheduled shed frame; a removed composer retained a shed frame; a retired size callback resized the new canvas from 422 to 1232 pixels.",
+    "command": "node scripts/test.mjs tests/seasonal-next-parity.client.spec.ts tests/seasonal-snow.client.spec.ts tests/snow-shed.client.spec.ts tests/window-visibility.client.spec.ts",
+    "result": "4 files, 33 tests passed",
+    "newTests": 6,
+    "coverage": [
+      "Hidden/aria-hidden composer cleanup and same-canvas return without global-input restart.",
+      "Route gap cleanup of transient shed frames/DOM and same-canvas remount.",
+      "Retired size/visibility deliveries across route changes, same-card return and disable; listener/timer cleanup.",
+      "Actual paint calls after idle/pointer exit/blur, hidden pause and same-canvas resume.",
+      "Existing visibility owner with controlled 79%, 80%, below-threshold and minimized samples; no focus event needed.",
+      "Existing official renderer hash/date/determinism/static tests, native busy cadence, IME gating and pinned upstream coverage-sampler differential cases."
+    ],
+    "limits": [
+      "No full check/build, native acceptance, window launch or publication was run.",
+      "jsdom and controlled visibility replies prove the adapter paths; they are not fresh OS coverage, painted browser or hardware frame-rate measurements.",
+      "Prior installed idle/blur/79%/80% evidence remains separately dated. This review neither replaces it nor claims a new installed run.",
+      "Source segments and focused tests do not establish whole-upstream or foreign scheduler/input parity."
+    ]
+  }
+}

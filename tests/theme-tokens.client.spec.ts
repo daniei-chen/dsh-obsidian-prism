@@ -23,6 +23,21 @@ function contrast(a: string, b: string): number {
 }
 
 describe('ui-prism theme token overrides and html[data-ag-cs-*] sync', () => {
+  it('maps links, cards, tooltip pairs and menu headings through host tokens while leaving sidebar geometry to the native adapter', () => {
+    for (const palette of ['obsidian', 'warm'] as const) {
+      const map = buildPrismTokenOverrides({ ...DEFAULT_PRISM_SETTINGS, palette })
+      expect(map['--dsw-alias-link']).toEqual(map['--dsw-alias-label-primary-bluish'])
+      expect(map['--dsw-alias-card-fill']).toEqual(map['--dsw-alias-bg-layer-1'])
+      expect(map['--dsw-alias-menu-group-header-fill']).toEqual(map['--dsw-alias-bg-layer-2'])
+      for (const scheme of ['light', 'dark'] as const) {
+        expect(contrast(map['--dsw-alias-tooltip-label']![scheme], map['--dsw-alias-tooltip-bg']![scheme])).toBeGreaterThanOrEqual(4.5)
+      }
+      expect(map['--dsw-specific-sidebar-fill']).toBeUndefined()
+    }
+    const host = buildPrismTokenOverrides({ ...DEFAULT_PRISM_SETTINGS, palette: 'host', accentTone: 'iris' })
+    expect(host['--dsw-alias-link']).toEqual({ light: '#6D28D9', dark: '#BBA6FF' })
+    expect(host['--dsw-alias-card-fill']).toBeUndefined()
+  })
   it('gives native menus an opaque raised surface in both light presets and dark palettes', () => {
     for (const palette of ['obsidian', 'warm'] as const) {
       for (const lightPreset of ['crystal', 'alabaster'] as const) {

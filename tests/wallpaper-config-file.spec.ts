@@ -625,8 +625,33 @@ describe('native wallpaper config file compatibility', () => {
 
   it.each(['', '{', 'null', '[]', 'false', '"text"'])('retains defaults and original bytes for invalid root %j', text => {
     fs.writeFileSync(configPath, text)
-    expect(new WallpaperService({ configPath }).getConfig()).toMatchObject(DEFAULT_WALLPAPER_CONFIG)
+    const service = new WallpaperService({ configPath })
+    expect(service.getConfig()).toMatchObject({ ...DEFAULT_WALLPAPER_CONFIG, configLoadError: 'config-unreadable' })
+    expect(service.setConfig({ enabled: true, source: 'builtin' })).toMatchObject({ ok: false, code: 'config-unreadable' })
     expect(fs.readFileSync(configPath, 'utf8')).toBe(text)
+  })
+
+  it('preserves an oversized existing config on subsequent mutations, and permits explicit disk repair after restart', async () => {
+    const bytes = Buffer.alloc(MAX_WALLPAPER_CONFIG_BYTES + 1, 'x')
+    fs.writeFileSync(configPath, bytes)
+    const service = new WallpaperService({ configPath })
+    expect(service.setConfig({ opacity: 0.7 })).toMatchObject({ ok: false, code: 'config-unreadable' })
+    await expect(service.handleAction('clear-media')).rejects.toThrow('could not be read')
+    expect(fs.readFileSync(configPath)).toEqual(bytes)
+    fs.writeFileSync(configPath, '{"source":"builtin","enabled":true,"opacity":0.64}')
+    const repaired = new WallpaperService({ configPath })
+    expect(repaired.getConfig()).toMatchObject({ enabled: true, opacity: 0.64 })
+    expect(repaired.getConfig().configLoadError).toBeUndefined()
+    expect(repaired.setConfig({ opacity: 0.56 })).toMatchObject({ ok: true, opacity: 0.56 })
+  })
+
+  it('refuses replacement when a valid config becomes corrupt after boot', () => {
+    const service = new WallpaperService({ configPath })
+    service.setConfig({ source: 'builtin', enabled: true })
+    fs.writeFileSync(configPath, '{broken after boot')
+    expect(() => service.setConfig({ opacity: 0.72 })).toThrow('Original file preserved')
+    expect(fs.readFileSync(configPath, 'utf8')).toBe('{broken after boot')
+    expect(service.getConfig()).toMatchObject({ opacity: DEFAULT_WALLPAPER_CONFIG.opacity, configLoadError: 'config-unreadable' })
   })
 
   it('rejects oversized files before reading and uses the same UTF-8 byte limit for writes', () => {

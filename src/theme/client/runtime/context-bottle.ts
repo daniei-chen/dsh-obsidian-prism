@@ -13,6 +13,9 @@ export interface ContextBottleState {
   lightPreset: string
   targetFps: string
   running: boolean
+  /** Native system / message / tool token fractions, not estimates of text length. */
+  ratios?: readonly [number, number, number] | null
+  hoveredSlice?: number
 }
 
 /** Preserve the upstream solver/shader; add only the existing Deepy artwork and its spout. */
@@ -81,7 +84,7 @@ export function mountContextBottle(canvas: HTMLCanvasElement, getState: () => Co
       const state = getState()
       return { ...state, available: state.fraction !== null, fill: state.fraction ?? 0,
         streaming: state.fraction !== null && state.running && !reduced,
-        ratios: [0, 1, 0], hoveredSlice: -1 }
+        ratios: state.ratios ?? [0, state.fraction ?? 0, 0], hoveredSlice: state.hoveredSlice ?? -1 }
     },
     drawContents, onWake: wake,
   })

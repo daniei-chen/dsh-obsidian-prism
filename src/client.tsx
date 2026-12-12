@@ -13,6 +13,7 @@ import { PrismWhaleEmblem } from './theme/client/ui/PrismWhaleEmblem.tsx'
 import { PrismTelemetryView } from './theme/client/ui/PrismTelemetryBar.tsx'
 import { PrismHomeWidget } from './theme/client/ui/PrismHomeWidget.tsx'
 import { DeferredPrismOverlay } from './theme/client/deferred-overlay.tsx'
+import { PrismResourceScope } from './theme/client/runtime/resource-scope.ts'
 import { PrismEngines, type PrismBetaEngineState } from './theme/client/runtime/engines.ts'
 import { installPrismStyles } from './theme/client/styles.ts'
 import { buildPrismTokenOverrides, clearPrismRootAttributes, resolveEffectiveMotionLevel, syncPrismRootAttributes } from './theme/client/theme-tokens.ts'
@@ -145,14 +146,22 @@ function NativeBundleRelease({ useStore, releaseActions }) {
 
 /** Activate against the already-running application's services and release every contribution on unload. */
 export function apply(ctx: Context): void {
+  const startup = new PrismResourceScope(error => ctx.logger.error(error))
+  ctx.effect(() => () => startup.dispose(), 'Prism startup ownership')
+  try { applyOwned(ctx, startup) }
+  catch (error) { startup.dispose(); throw error }
+}
+
+function applyOwned(ctx: Context, startup: PrismResourceScope): void {
   const { slots, theme, locale } = ctx
   const form = ctx.configForms.get('ui-prism')
   const settings = new NativePrismSettings(form)
-  const customCss = new CustomCssController(document)
+  const customCss = startup.own(new CustomCssController(document))
   const layout = new NativePrismLayout(document, () => {
     ctx.get('pluginNavigation')?.openBundle('@deepseek-ai/dsh-experimental-auto-review')
   })
-  const chromeCopy = new NativeChromeCopy(document)
+  startup.add(() => layout.destroy())
+  const chromeCopy = startup.own(new NativeChromeCopy(document))
   const chatPreference = ctx.configForms.get('ui-chat')
   const releaseActions = createNativeReleaseActions({ currentVersion: VERSION, manager: ctx.remote.pluginManager })
   const nativeTheme = {
@@ -178,18 +187,19 @@ export function apply(ctx: Context): void {
     if (!result.ok) throw new Error(`Native command catalog unavailable: ${result.error.code}`)
     return result.value
   })
+  startup.add(() => commandAvailability.dispose())
   const autoUpdater = createPrismAutoUpdater({ actions: releaseActions,
     canInstall: () => !Object.values(ctx.sessions.list.getSnapshot().byId).some(row => row.running),
     onError: error => ctx.logger.warn('Prism automatic update failed; diagnostic details are available in the update card.', error),
   })
-  ctx.effect(() => () => autoUpdater.dispose(), 'Prism opt-in idle updates')
+  startup.add(() => autoUpdater.dispose())
   const workspace = () => ctx.sessions.list.getSnapshot().byId[currentId()]?.cwd
   const loadModule = loadDeferredFactory
   const reportError = error => { ctx.logger.error('Prism optional module failed'); ctx.logger.error(error) }
-  const handoff = new OmniPaneHandoff(window)
+  const handoff = startup.own(new OmniPaneHandoff(window))
   const betaState: PrismBetaEngineState = {}
   let engines: PrismEngines | undefined
-  const motionVisibility = new PrismWindowVisibility(document)
+  const motionVisibility = startup.own(new PrismWindowVisibility(document))
   let wallpaperHud: WallpaperHudController | undefined
   let wallpaperConfirmed: Record<string, unknown> = {}
   const applyWallpaperRuntime = (state: Record<string, unknown>, confirmed = true) => {
@@ -215,12 +225,12 @@ export function apply(ctx: Context): void {
   }
   const serviceRuntime = createPrismServiceRuntimeSync<Record<string, unknown>>({
     read: (area, signal) => callPrismApi(`/prism-api/${area}/rpc`, { body: { action: 'get-config' }, signal }),
-    version: state => state.ok === true ? wallpaperRuntimeVersion(state.revision, state.liveScene) : undefined,
+    version: (state, area) => state.ok === true ? area === 'wallpaper' ? wallpaperRuntimeVersion(state.revision, state.liveScene) : state.revision : undefined,
     apply: (area, state) => {
       if (state.ok !== true) return
       if (area === 'thought') {
-        betaState.thought = { toolSummaries: state.translateToolSummaries === true, titles: state.translateTitles === true }
-        engines?.clearThoughtCache()
+        betaState.thought = { toolSummaries: state.translateToolSummaries === true, titles: state.translateTitles === true,
+          revision: typeof state.revision === 'string' ? state.revision : undefined }
         engines?.configureOptional(settings.getSettings(), resolvePrismLocale(settings.getSettings().language, locale.getSnapshot().active))
       } else if (area === 'suggester') {
         const next = { enabled: state.enabled === true,
@@ -233,8 +243,10 @@ export function apply(ctx: Context): void {
       }
     },
   })
+  startup.add(() => serviceRuntime.dispose())
   let windowSync
   const mutations = createPrismSettingsMutationLane(areas => windowSync?.publish(areas))
+  startup.add(() => mutations.dispose())
   let wallpaperHudLoading: Promise<void> | undefined
   const ensureWallpaperHud = async () => {
     const factory = await loadModule('wallpaper') as typeof import('./theme/client/deferred/wallpaper.ts')
@@ -274,6 +286,7 @@ export function apply(ctx: Context): void {
   const readDraftContext = () => nativeDraft?.sessionId === currentId() ? nativeDraft : undefined
   let revision = 0
   const battery = upstreamBattery.mountBatteryPowerGuard({ doc: document, win: window, enabled: false, onStateChange: () => sync() })
+  startup.add(() => battery.destroy())
   const themeTransition = new NativeThemeTransition({
     doc: document, win: window, read: () => theme.getTheme(), write: preference => theme.setTheme(preference),
     onCommit: (target, previous) => wallpaperThemePause.onThemeCommit(target, previous),
@@ -283,6 +296,7 @@ export function apply(ctx: Context): void {
         && ['standard', 'ultra'].includes(resolveEffectiveMotionLevel(values, media.matches))
     },
   })
+  startup.add(() => themeTransition.dispose())
   const wallpaperThemePause = new WallpaperThemePause({
     doc: document,
     enabled: () => !disposed && settings.getSettings().enabled,
@@ -296,6 +310,7 @@ export function apply(ctx: Context): void {
     error: reportError,
   })
   let usageSnapshot = { records: [], activeCwd: '', loading: true, quotaLoading: false, quotaSnapshot: null, lastUpdatedAt: 0 }
+  startup.add(() => wallpaperThemePause.clear())
   const usageListeners = new Set<() => void>()
   const usage = { getSnapshot: () => usageSnapshot, subscribe: listener => { usageListeners.add(listener); return () => usageListeners.delete(listener) } }
 
@@ -355,8 +370,8 @@ export function apply(ctx: Context): void {
       const nextTokens = JSON.stringify(overrides)
       if (nextTokens !== tokenKey) {
         tokenKey = nextTokens
-        removeTokens?.()
-        removeTokens = Object.keys(overrides).length ? theme.overrideTokens(PACKAGE, overrides) : undefined
+        if (Object.keys(overrides).length) removeTokens = theme.overrideTokens(PACKAGE, overrides)
+        else { removeTokens?.(); removeTokens = undefined }
       }
       syncPrismRootAttributes(document.documentElement, values, colorScheme, media.matches)
       motionVisibility.configure(values.enabled && 'dshDesktop' in window)
@@ -417,6 +432,9 @@ export function apply(ctx: Context): void {
         if (actions) syncActions(actions)
         else actionRefs.delete(reference)
       }
+    } catch (error) {
+      engines?.destroy(); engines = undefined
+      reportError(error)
     } finally { syncing = false }
   }
 
@@ -427,24 +445,19 @@ export function apply(ctx: Context): void {
       const active = form.getSnapshot().status === 'ready' && values.enabled && values.contextMenu
       commandAvailability.setSession(active ? currentId() : undefined)
     }
-    const off = [form.subscribe(() => { sync(); syncCommands() }), locale.subscribe(sync), ctx.on('theme/change', sync),
-      current.subscribe(() => { syncUsage(); syncCommands(); engines?.bumpBusy(); engines?.syncWallpaperAgentSignals() }),
-      ctx.sessions.list.subscribe(syncUsage),
-      ctx.remote.$on('commands/change', () => commandAvailability.invalidate()),
-      ctx.remote.$on('agent-preset/selected', sessionId => commandAvailability.invalidate(sessionId)),
-      ctx.on('connection/reset', () => commandAvailability.invalidate()),
-      ctx.on('slots/changed', key => { if (key === 'conversation.view') sync() })]
+    const lifetime = new PrismResourceScope(reportError)
+
     const invalidate = areas => {
       for (const reference of actionRefs) reference.deref()?.invalidateServices?.()
       serviceRuntime.refresh(areas)
     }
-    windowSync = createPrismSettingsWindowSync(window, invalidate)
+
     const thought = event => {
-      const changed = serviceRuntime.confirmed('thought', event.detail?.revision)
+      serviceRuntime.confirmed('thought', event.detail?.revision)
       if (event.detail?.clearCache) { engines?.clearThoughtCache(); return }
-      if (changed) engines?.clearThoughtCache()
       const update = event.detail ?? {}
       betaState.thought = { ...betaState.thought,
+        ...(typeof update.revision === 'string' ? { revision: update.revision } : {}),
         ...(typeof update.translateToolSummaries === 'boolean' ? { toolSummaries: update.translateToolSummaries } : {}),
         ...(typeof update.translateTitles === 'boolean' ? { titles: update.translateTitles } : {}),
       }
@@ -466,30 +479,48 @@ export function apply(ctx: Context): void {
         ...(update.mediaKind !== undefined ? { mediaType: update.mediaKind } : {}),
       })
     }
-    window.addEventListener('dsh:prism:thought-config', thought)
-    window.addEventListener('dsh:prism:suggester-config', suggester)
-    window.addEventListener('dsh:prism:wallpaper-config', wallpaper)
-    media.addEventListener('change', sync)
-    sync(); syncUsage(); syncCommands()
-    return () => {
+    let cleaned = false
+    const cleanup = () => {
+      if (cleaned) return
+      cleaned = true
       disposed = true
-      for (const dispose of off) dispose()
-      media.removeEventListener('change', sync)
-      window.removeEventListener('dsh:prism:thought-config', thought)
-      window.removeEventListener('dsh:prism:suggester-config', suggester)
-      window.removeEventListener('dsh:prism:wallpaper-config', wallpaper)
-      mutations.dispose(); windowSync.dispose(); serviceRuntime.dispose(); handoff.destroy(); engines?.destroy(); removeTokens?.(); commandAvailability.dispose()
-      battery.destroy()
-      motionVisibility.destroy()
-      themeTransition.dispose()
-      wallpaperThemePause.clear()
-      wallpaperHud?.destroy(); wallpaperHud = undefined
-      customCss.destroy()
-      nativeAdaptation?.destroy()
-      clearPrismRootAttributes(document.documentElement); clearSpringCssVars(document.documentElement); clearCustomFontsStyle(document)
-      usageListeners.clear()
-      actionRefs.clear()
+      lifetime.add(() => { media.removeEventListener('change', sync) })
+      lifetime.add(() => { window.removeEventListener('dsh:prism:thought-config', thought) })
+      lifetime.add(() => { window.removeEventListener('dsh:prism:suggester-config', suggester) })
+      lifetime.add(() => { window.removeEventListener('dsh:prism:wallpaper-config', wallpaper) })
+      lifetime.add(() => { startup.dispose() })
+      lifetime.add(() => { windowSync?.dispose() })
+      lifetime.add(() => { engines?.destroy() })
+      lifetime.add(() => { removeTokens?.() })
+      lifetime.add(() => { wallpaperHud?.destroy(); wallpaperHud = undefined })
+      lifetime.add(() => { nativeAdaptation?.destroy() })
+      lifetime.add(() => { clearPrismRootAttributes(document.documentElement) })
+      lifetime.add(() => { clearSpringCssVars(document.documentElement) })
+      lifetime.add(() => { clearCustomFontsStyle(document) })
+      lifetime.add(() => { usageListeners.clear() })
+      lifetime.add(() => { actionRefs.clear() })
+      lifetime.dispose()
     }
+    startup.add(cleanup)
+    try {
+      lifetime.add(form.subscribe(() => { sync(); syncCommands() }))
+      lifetime.add(locale.subscribe(sync))
+      lifetime.add(ctx.on('theme/change', sync))
+      lifetime.add(current.subscribe(() => { syncUsage(); syncCommands(); engines?.bumpBusy(); engines?.syncWallpaperAgentSignals() }))
+      lifetime.add(ctx.sessions.list.subscribe(syncUsage))
+      lifetime.add(ctx.remote.$on('commands/change', () => commandAvailability.invalidate()))
+      lifetime.add(ctx.remote.$on('agent-preset/selected', sessionId => commandAvailability.invalidate(sessionId)))
+      lifetime.add(ctx.on('connection/reset', () => commandAvailability.invalidate()))
+      lifetime.add(ctx.on('slots/changed', key => { if (key === 'conversation.view') sync() }))
+      windowSync = createPrismSettingsWindowSync(window, invalidate)
+      window.addEventListener('dsh:prism:thought-config', thought)
+      window.addEventListener('dsh:prism:suggester-config', suggester)
+      window.addEventListener('dsh:prism:wallpaper-config', wallpaper)
+      media.addEventListener('change', sync)
+      sync(); syncUsage(); syncCommands()
+
+    } catch (error) { cleanup(); throw error }
+    return cleanup
   }, 'prism: native application lifetime')
 
   slots.inject('settings.section', () => slots.register({
@@ -575,8 +606,6 @@ export function apply(ctx: Context): void {
   slots.inject('conversation.hero.frame', () => slots.register({ name: 'conversation.hero.frame', id: 'prism-home-layout', order: 20, store,
     inject: actions => { syncActions(actions); return {} },
   }, NativeHomeFrame))
-  ctx.effect(() => () => layout.destroy(), 'Prism native layout markers')
-  ctx.effect(() => () => chromeCopy.destroy(), 'Prism project terminology')
   ctx.inject(['workspaces', 'uiWorkspace'], scope => {
     const organization = createNativeOrganizationStore(settings)
     const observe = source => ({ getSnapshot: () => source.getSnapshot(), subscribe: listener => source.subscribe(listener) })

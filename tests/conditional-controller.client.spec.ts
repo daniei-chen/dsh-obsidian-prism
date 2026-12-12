@@ -16,6 +16,37 @@ function fixture() {
 }
 
 describe('conditional controller ownership', () => {
+  it('contains synchronous factory failures and retries on the next explicit activation', () => {
+    const error = new Error('first construction failed')
+    const create = vi.fn().mockImplementationOnce(() => { throw error })
+      .mockReturnValue({ configure: vi.fn(), destroy: vi.fn() })
+    const report = vi.fn()
+    const owner = new ConditionalController({ enabled: false }, create, { onLoadError: report })
+    expect(() => owner.configure({ enabled: true })).not.toThrow()
+    expect(report).toHaveBeenCalledExactlyOnceWith(error)
+    expect(owner.current).toBeUndefined()
+    owner.configure({ enabled: false })
+    owner.configure({ enabled: true })
+    expect(owner.current).toBeDefined()
+    owner.destroy()
+  })
+
+  it('contains a cached deferred factory failure after re-enable and can recover', async () => {
+    const error = new Error('cached factory failed')
+    const create = vi.fn().mockReturnValueOnce({ configure: vi.fn(), destroy: vi.fn() })
+      .mockImplementationOnce(() => { throw error })
+      .mockReturnValue({ configure: vi.fn(), destroy: vi.fn() })
+    const report = vi.fn()
+    const owner = new ConditionalController({ enabled: false }, { load: async () => create }, { onLoadError: report })
+    owner.configure({ enabled: true })
+    await vi.waitFor(() => expect(owner.current).toBeDefined())
+    owner.configure({ enabled: false })
+    expect(() => owner.configure({ enabled: true })).not.toThrow()
+    expect(report).toHaveBeenCalledExactlyOnceWith(error)
+    owner.configure({ enabled: false }); owner.configure({ enabled: true })
+    expect(owner.current).toBeDefined()
+    owner.destroy()
+  })
   it('allocates nothing while disabled, reuses an enabled instance and releases each lifetime once', () => {
     const { owner, create } = fixture()
     owner.configure({ label: 'draft' })

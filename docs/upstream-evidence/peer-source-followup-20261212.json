@@ -1,0 +1,350 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-12",
+  "kind": "independent-local-peer-source-followup",
+  "completeParity": false,
+  "peerCodeCopied": false,
+  "productCodeChanged": false,
+  "snapshotRoot": "D:/AI/DeepSeek/DeepSeek 2/_refs",
+  "priorReview": "docs/peer-source-review.md",
+  "priorFileLedger": "docs/upstream-evidence/peer-source-review-20261212.json",
+  "priorReviewedFileCount": 17,
+  "selectedSectionCount": 5,
+  "selectedUniquePeerFiles": 4,
+  "reportRole": "Reports are navigation leads, not implementation instructions. Findings below come from actual local peer source and our current workspace.",
+  "revisionPolicy": "Selected snapshot directories have no .git metadata. repositoryRevision=null is intentional. Package version and raw file SHA-256 identify the local snapshot. Previously observed remote heads are historical context from the prior ledger; no selected source was verified against those commits.",
+  "hashPolicy": "Full-file SHA-256 uses raw bytes. Segment ranges are inclusive, one-based lines. sha256Lf normalizes CRLF to LF and appends one final LF. Git blob IDs are computed locally from the raw bytes, not remote verification.",
+  "repositories": [
+    {
+      "id": "xintao",
+      "repository": "https://github.com/Xintao-H/Obsidian-Prism4DSH",
+      "packageRepository": null,
+      "directory": "Xintao-H__Obsidian-Prism4DSH",
+      "repositoryRevision": null,
+      "previouslyObservedRemoteHead": "13a94f54c2af1c0470ed424ae9967395a22f4897",
+      "snapshotMatchesRevision": null,
+      "packageVersion": "0.3.5",
+      "license": "GPL-3.0-only",
+      "licenseBasis": "package.json license, GPL v3 LICENSE and NOTICE lines 1-10. THIRD_PARTY_NOTICES.md retains GPL/MIT provenance; selected file has no separate license override.",
+      "metadataSha256": {
+        "package.json": "3372af7d0a3e04b6778dff5b108d0973c36e6d8d6cee8871bb2014edd840910a",
+        "LICENSE": "ebdc0e5b7005f8b7597d69cdbf3d11a57d7c8b8fce39236e62e8b90882f4875c",
+        "NOTICE": "58587f7cc64c7c4c43fa9b7815df5948239f7d190b7f69de5c747315a6f0c807"
+      }
+    },
+    {
+      "id": "lumidouce",
+      "repository": "https://github.com/Lumid0uce/dsh-obsidian-prism",
+      "packageRepository": "https://github.com/Lumid0uce/dsh-obsidian-prism.git",
+      "repositoryIdentityNote": "Prior ledger and local package repository URLs differ. Preserve both identifiers without inferring an alias or verifying it over the network.",
+      "priorLedgerRepository": "https://github.com/Lumid0uce/dsh-obsidian-prism",
+      "directory": "Lumid0uce__dsh-obsidian-prism",
+      "repositoryRevision": null,
+      "previouslyObservedRemoteHead": "a474469e7684460558fc1b79fa1ad37b3e922d6a",
+      "snapshotMatchesRevision": null,
+      "packageVersion": "1.0.0-preview.15",
+      "license": "GPL-3.0-only",
+      "licenseBasis": "File header line 9, package.json license, GPL v3 LICENSE and NOTICE GPL section. THIRD_PARTY_NOTICES.md separately credits retained MIT origins.",
+      "metadataSha256": {
+        "package.json": "39dd6c0ff903c8a0f6199552b01a9e985489cca8e9d508d9d7b1da997be13559",
+        "LICENSE": "ebdc0e5b7005f8b7597d69cdbf3d11a57d7c8b8fce39236e62e8b90882f4875c",
+        "NOTICE": "2c6f50a6f4489770c6b1d3210573926d5e389503d7bf28d0b6c006fa31213b4e"
+      }
+    },
+    {
+      "id": "iuri",
+      "repository": "https://github.com/IuriX234/dsh-obsidian-prism",
+      "packageRepository": "git+https://github.com/IuriX234/dsh-obsidian-prism.git",
+      "repositoryIdentityNote": "Prior ledger and local package repository URLs differ. Preserve both identifiers without inferring an alias or verifying it over the network.",
+      "priorLedgerRepository": "https://github.com/IuriX234/dsh-obsidian-prism",
+      "directory": "IuriX234__dsh-obsidian-prism",
+      "repositoryRevision": null,
+      "previouslyObservedRemoteHead": "6d4ca95d48d4805f3e593da616427acf54ca2333",
+      "snapshotMatchesRevision": null,
+      "packageVersion": "2.0.0",
+      "license": "GPL-3.0-only",
+      "licenseBasis": "package.json license, GPL v3 LICENSE and NOTICE explicitly naming GPL-3.0-only; MIT notices identify separate vendored components, not a license override for src/main.js.",
+      "metadataSha256": {
+        "package.json": "3354386145627cdac6fcfddb0f619d045a2f12ffca8a92e1a850e2dd3a769d2c",
+        "LICENSE": "ebdc0e5b7005f8b7597d69cdbf3d11a57d7c8b8fce39236e62e8b90882f4875c",
+        "NOTICE": "b8445d2f122824872eaa0732ba557c00f566aea10d2cb5e2d7b50a60aee46b0f"
+      }
+    },
+    {
+      "id": "tirtrid",
+      "repository": "https://github.com/Tirtrid/dsh-obsidian-claudiho",
+      "packageRepository": "https://github.com/Tirtrid/dsh-obsidian-claudiho",
+      "directory": "Tirtrid__dsh-obsidian-claudiho",
+      "repositoryRevision": null,
+      "previouslyObservedRemoteHead": null,
+      "snapshotMatchesRevision": null,
+      "packageVersion": "1.2.0",
+      "license": "GPL-3.0-only",
+      "licenseBasis": "package.json license, GPL v3 LICENSE and NOTICE lines 1-4; NOTICE also identifies inherited GPL and MIT components. NOTICE's v1.0.0 label differs from package version and is not treated as revision evidence.",
+      "metadataSha256": {
+        "package.json": "36e403f756ddf428c67fd1bdf3d51ac4f4a26c79980a7cf721ec7269a2b6215d",
+        "LICENSE": "ebdc0e5b7005f8b7597d69cdbf3d11a57d7c8b8fce39236e62e8b90882f4875c",
+        "NOTICE": "f453d0fee9079811f0e715cba7295c73afd9ea55b978d284171d0fb91d7b19b7"
+      }
+    }
+  ],
+  "peerFiles": [
+    {
+      "id": "peer-conversation",
+      "repositoryId": "xintao",
+      "path": "src/conversation.js",
+      "previouslyReviewed": false,
+      "bytes": 14464,
+      "lines": 281,
+      "sha256": "0a697504b9a27ff6a5a79502722f545b7b06cb7d685a33983bc35dc55681c3f7",
+      "gitBlob": "d1feb863aa731b4b21397087c2b620515e06c643",
+      "actualReadScope": "Read the entire local file. Findings are limited to the exact segments below, not whole-file parity.",
+      "segments": [
+        { "id": "selectors", "startLine": 1, "endLine": 2, "sha256Lf": "6406588dae3123eb17616c7b9f3c64c9b4142c626d2b5e48c2ba1be28700f8fa" },
+        { "id": "turn-navigation", "startLine": 32, "endLine": 41, "sha256Lf": "aefc9eb4a45a5752331695c4128336af712cdf826acf72a14d7e2bbdd3e44f5f" },
+        { "id": "translation-source-and-transport", "startLine": 42, "endLine": 81, "sha256Lf": "9657a524f9eb0119b741b8bacd0712b55853673b0ef120fb802bf4a40efb0bb0" },
+        { "id": "translation-overlay", "startLine": 99, "endLine": 167, "sha256Lf": "13874db4751813fc11be982702b5d5baa755123148ec7ffa51a333c3584e557e" },
+        { "id": "transcript-observation", "startLine": 176, "endLine": 207, "sha256Lf": "ac93bc08a48b3a8e545107ed87152022bf20d4d3a2ce4fcf798d895e8f939752" },
+        { "id": "keyboard-and-cleanup", "startLine": 208, "endLine": 220, "sha256Lf": "e03ff9bdb65dcdd9063403196bd853d85edf629896f18e1465587e9d9f5c45eb" }
+      ]
+    },
+    {
+      "id": "peer-wallpaper",
+      "repositoryId": "lumidouce",
+      "path": "src/client/features/wallpaper.js",
+      "previouslyReviewed": false,
+      "bytes": 9146,
+      "lines": 283,
+      "sha256": "37e4491d4f306ba5361a0746413cc81dcc8365a4412fa2b84e4b31b7085b7dce",
+      "gitBlob": "3af8b06d51c004169bf09e68290aa76093ef2054",
+      "actualReadScope": "Read the complete local controller; decision addresses asynchronous media loading and ownership, not a nonexistent gallery implementation.",
+      "segments": [
+        { "id": "single-record-storage", "startLine": 20, "endLine": 66, "sha256Lf": "676ba57a158d234504ee165860e1a51c1f1ade2876d34d25ad9637c5582fb794" },
+        { "id": "hydrate-select-clear", "startLine": 180, "endLine": 239, "sha256Lf": "585462013b64b484023f61940dc537d78598eb8969aaf29886c5c8fe8df18ce4" },
+        { "id": "events-and-disposal", "startLine": 241, "endLine": 283, "sha256Lf": "6bc4fbfd5d08c57bcab2a35eb659c543d02d19dc992edc8cec7a00eadc561eab" }
+      ]
+    },
+    {
+      "id": "peer-runtime",
+      "repositoryId": "iuri",
+      "path": "src/main.js",
+      "previouslyReviewed": false,
+      "bytes": 23265,
+      "lines": 667,
+      "sha256": "8cb384c25a8b7c23cf08807c968ff6d57c3d9ff2753f8f99cc505cc1a50f5882",
+      "gitBlob": "db200f32345b9cfa8851f49323659e7ae838437d",
+      "actualReadScope": "Read constructor, controller sync, normal dispose and ctx.effect registration; not every slot/rendering factory.",
+      "segments": [
+        { "id": "startup", "startLine": 64, "endLine": 120, "sha256Lf": "f2f8ce365af6a892dcc18bbced1b14c95817647acab52234689033fed231e5c2" },
+        { "id": "controller-slot", "startLine": 222, "endLine": 230, "sha256Lf": "e59ac988f13b3f2a4f22586c1caea175f3cc5fa2efa1286447418eaf5e8530d6" },
+        { "id": "dispose-and-native-owner", "startLine": 449, "endLine": 489, "sha256Lf": "5c3c775e85773123ea1eb738264327a441b1fec58ddd0f65e40b07e3be4996e9" }
+      ]
+    },
+    {
+      "id": "peer-master-lifetime",
+      "repositoryId": "tirtrid",
+      "path": "src/client/index.js",
+      "previouslyReviewed": false,
+      "bytes": 1864,
+      "lines": 82,
+      "sha256": "f75e43806c654b098fe655cfd06ced1a9ba2f08f86e0479d2a4ed4babd091fd9",
+      "gitBlob": "9fcb6cb0d5fcfc324b1749217a541c8e2087b98d",
+      "actualReadScope": "Read the whole local entry. Findings address caller-level partial startup and cleanup exception behavior, not internal mount implementations.",
+      "segments": [
+        { "id": "mount-cleanup-entry", "startLine": 3, "endLine": 79, "sha256Lf": "0285a9c41e30a3bbe9a34bb10c83c72619dc72b573d030882230324c5e2513fb" }
+      ]
+    }
+  ],
+  "ours": {
+    "repository": "D:/AI/codex/dsh-prism-adaptation-v005",
+    "headAtRead": "e8cfdd2fc75e73a349deb3658b0cea8bc6144136",
+    "workingTreeContainsConcurrentEdits": true,
+    "identityLimit": "Our hashes identify source bytes at review time, including concurrent uncommitted work. They do not assert that HEAD alone contains these bytes or freeze future integration.",
+    "files": [
+      {
+        "id": "ours-workbench",
+        "path": "src/theme/client/runtime/workbench-enhancer.ts",
+        "sha256": "adc690056f7b12adb38127d9d637a51c5444b0c2401c526803528ca31e2f19bb",
+        "segments": [
+          { "startLine": 161, "endLine": 173, "sha256Lf": "0be5f33d4e3698dee656a3bd736785e009dd3fe5db1feb95c6043c1d84706a86" },
+          { "startLine": 237, "endLine": 276, "sha256Lf": "1de95338880c0ba8c1bf5fd2fea79afce9901cdeeb0b52f8203f61e084095a26" },
+          { "startLine": 303, "endLine": 330, "sha256Lf": "c3b2a251af0ddfaf440f6a35b562da056fac237377871caffd45c1546bfa6c2c" },
+          { "startLine": 835, "endLine": 842, "sha256Lf": "ea36278ed7f66c1efd8ee64b6d5fb51e62f48eb8fe32d7765b58cddf3575da28" }
+        ]
+      },
+      {
+        "id": "ours-gallery",
+        "path": "src/theme/client/ui/WallpaperGallery.tsx",
+        "sha256": "b52c7ad4be56c9ef62171022c513847aa68f354395e52420481fe811f5284201",
+        "segments": [
+          { "startLine": 50, "endLine": 54, "sha256Lf": "a8b02564ea10934e845cfbafbfd1de95b0e6f6147a90e12b93d6fe9c648c0d6a" },
+          { "startLine": 114, "endLine": 147, "sha256Lf": "e74ae7c9125903d4ae87d55abc7b763ef69636ba4c93461614abccc02a13fa9e" },
+          { "startLine": 237, "endLine": 261, "sha256Lf": "491cb0790066b87d650eee6e8fc13aa01ad468448d003cef6cd5c0cffcaf247e" }
+        ]
+      },
+      {
+        "id": "ours-thumbnail-pool",
+        "path": "src/theme/client/runtime/wallpaper-thumbnail-pool.ts",
+        "sha256": "5fa51b1d2b8df2bf083779e2d687e0b846b51075bcf11dde75cebdd4901b65e0",
+        "segments": [
+          { "startLine": 1, "endLine": 125, "sha256Lf": "5fa51b1d2b8df2bf083779e2d687e0b846b51075bcf11dde75cebdd4901b65e0" }
+        ]
+      },
+      {
+        "id": "ours-wallpaper",
+        "path": "src/theme/client/runtime/wallpaper-controller.ts",
+        "sha256": "4db68b41c56ca22e723b12bfa92cb072351a504d23a203d25f1e98233d33acfb",
+        "segments": [
+          { "startLine": 340, "endLine": 397, "sha256Lf": "2456de081b80ca94e5e4782986bd71754b71456a96822bca9f5b7716799b260b" },
+          { "startLine": 435, "endLine": 465, "sha256Lf": "cc064495959f749258d627b8c48d2d9e07916d9cbd65b9f87dc422f52cefd7e3" },
+          { "startLine": 514, "endLine": 528, "sha256Lf": "0d156a8dfb24cf27a65ce8d1b9cafaa0f6b2079428f09bebfef03466bba3bfd7" }
+        ]
+      },
+      {
+        "id": "ours-translation",
+        "path": "src/theme/client/runtime/thought-translator.ts",
+        "sha256": "0ce1415c571a2d4f164a3bb9c9989545a22bdd63813184e38ff676cc5451d7f7",
+        "segments": [
+          { "startLine": 164, "endLine": 177, "sha256Lf": "291ee0075cfc9ad96a69ac84837647f9c5a9e1323a4f5a2b46728f0ef813e462" },
+          { "startLine": 457, "endLine": 503, "sha256Lf": "5e84b74c43e924aceef6ca51b142b6b77732280ff32f9ef6e9d61da46424bdb9" },
+          { "startLine": 505, "endLine": 562, "sha256Lf": "cd3699ab555dd9166411694d23bec33316b8545ad987d4b0abff8e166b2f609f" },
+          { "startLine": 737, "endLine": 761, "sha256Lf": "eeebe834e665de380f9b7b89b28189c2f7112616012f09ab5d7ca9ee1776ba28" }
+        ]
+      },
+      {
+        "id": "ours-resource-scope",
+        "path": "src/theme/client/runtime/resource-scope.ts",
+        "sha256": "385de2799145fb96bdbf67f74ab0eae629fa7d78e4813b735e9cac3e3a336e32",
+        "segments": [
+          { "startLine": 1, "endLine": 27, "sha256Lf": "385de2799145fb96bdbf67f74ab0eae629fa7d78e4813b735e9cac3e3a336e32" }
+        ]
+      },
+      {
+        "id": "ours-engines",
+        "path": "src/theme/client/runtime/engines.ts",
+        "sha256": "b7b4f1c8625c6dcbfee47b66f9c874adc7a78ba85ee37e1a874b4ed72739017c",
+        "segments": [
+          { "startLine": 114, "endLine": 129, "sha256Lf": "bc4d9ab63a88adeb3328da6388bfe7986961e73f2ce0bc629660cf852eb7157b" },
+          { "startLine": 194, "endLine": 197, "sha256Lf": "2f8019e8c8366ca814411ad72c570fdee13a47018bcb3bd9cf8a878c5adb9137" },
+          { "startLine": 346, "endLine": 352, "sha256Lf": "970f3779844d42c7f7e572769ced2db2bb77a8c394a45694ad472889734c6313" }
+        ]
+      },
+      {
+        "id": "ours-conditional-controller",
+        "path": "src/theme/client/runtime/conditional-controller.ts",
+        "sha256": "fbb297bf1bed5d065817e2c88620995e0076db88b8f3f8ad8380966f02c9a47a",
+        "segments": [
+          { "startLine": 34, "endLine": 50, "sha256Lf": "4d7c037f2f9e0b97af76ab3657fcb8d6ee78a407fc98678fe2d00acb91c8477b" },
+          { "startLine": 107, "endLine": 141, "sha256Lf": "f611f14e94fe4ee0d6431be5c111802662605265dd54453313b2793a005677a7" }
+        ]
+      }
+    ]
+  },
+  "findings": [
+    {
+      "id": "outline-keyboard-scope",
+      "decision": "adopt",
+      "decisionScope": "Adopt the interaction constraint as a specific future task, not peer code or a completed implementation.",
+      "peerFileId": "peer-conversation",
+      "peerSegmentIds": ["selectors", "turn-navigation", "keyboard-and-cleanup"],
+      "oursFileIds": ["ours-workbench"],
+      "observation": "Peer attaches Alt+Arrow to the transcript root, excludes input/textarea/select/dialog/contenteditable, and prevents default only for an available target. It selects a target using viewport geometry.",
+      "comparison": "Our document listener rejects modifier combinations but lacks target/defaultPrevented checks and prevents default before finding a turn. Our extra outline is deliberately absent in the native host; that does not remove the independent document shortcut listener. Its current all-document turn list also differs from a transcript-scoped list.",
+      "nextAction": {
+        "owner": "Workbench/native navigation owner",
+        "action": "Confirm native navigation ownership; guard defaultPrevented/composition/editable/dialog/non-chat contexts and resolve the active conversation before intercepting Alt+Arrow. Preserve ordinary transcript navigation; do not copy geometry scanning or add a second outline rail.",
+        "validation": "Focused cases for input, textarea, contenteditable, dialog, already-consumed event, no turns, multiple/hidden conversations and a valid transcript target. Assert ignored events retain default behavior and do not scroll."
+      },
+      "limits": "Source finding only; no trusted keyboard/native behavior was executed. The previously reviewed outline-rail.js was excluded, so this is not a new full outline accessibility review."
+    },
+    {
+      "id": "gallery-loading-and-media-order",
+      "decision": "reject",
+      "decisionScope": "Reject treating the peer's single-active-media controller as an optimized gallery/thumbnail loader or replacing our native media contract.",
+      "peerFileId": "peer-wallpaper",
+      "peerSegmentIds": ["single-record-storage", "hydrate-select-clear", "events-and-disposal"],
+      "oursFileIds": ["ours-gallery", "ours-thumbnail-pool", "ours-wallpaper"],
+      "observation": "Peer stores one active Blob, hydrates it or the first Host list item, revokes an old Object URL on replacement, and removes listeners on disposal. No gallery paging or thumbnail queue exists in the selected controller. setFile resumes after an IndexedDB await without checking destroyed/latest operation; hydrate can race later user selection. These are branch observations, not executed reproductions.",
+      "comparison": "Our GalleryThumbnail registers a per-image cleanup, pool admits four loads through decode with an 8s deadline, exits release source and callbacks, and Workshop reads abort earlier requests. WallpaperController uses abort, request identity and render tokens. This is not complete equivalence to peer storage and does not prove bounded Host-generated thumbnails.",
+      "nextAction": {
+        "owner": "Wallpaper gallery and Host media owners",
+        "action": "Retain current request/decode ownership. Audit actual bounded-size thumbnail generation and canonical media/cache authorization separately; do not count the peer single-record loader as evidence those requirements are solved.",
+        "validation": "Future bounded-thumbnail review should verify decoded dimensions and byte limits, unchanged authorization, source-change invalidation and late replies after navigation. Existing thumbnail-pool tests are relevant regression references, not newly executed evidence."
+      },
+      "existingTestReferences": ["tests/wallpaper-thumbnail-pool.client.spec.ts", "tests/wallpaper-gallery.client.spec.ts"],
+      "limits": "No peer IndexedDB/media behavior, image decoding memory or browser cancellation timing was measured. Recent/Workshop card media URLs at read time are not claimed to be pre-generated size-limited thumbnails."
+    },
+    {
+      "id": "translation-overlay-and-cache-boundary",
+      "decision": "equivalent",
+      "decisionScope": "Equivalent in keeping translated output separate from the native source node; cache, refresh, accessibility and transport contracts are not declared equivalent.",
+      "peerFileId": "peer-conversation",
+      "peerSegmentIds": ["translation-source-and-transport", "translation-overlay", "transcript-observation", "keyboard-and-cleanup"],
+      "oursFileIds": ["ours-translation"],
+      "observation": "Peer inserts a separate translated div before the source, supports raw/translation/retranslate controls and aria-live=polite, caches source/text in a per-row WeakMap, tracks abort jobs and disconnects the root observer at teardown. The shown cache key contains neither model/settings revision nor target-language identity.",
+      "comparison": "Our separate reusable overlay preserves native source nodes, keys by settingsRevision/mode/locale/text and rejects old work identity, aborted responses and replaced/running source nodes. Revision refresh retains readable output while replacement arrives. The inspected overlay has no aria-live assignment; peer demonstrates a specific announcement idea, not evidence to weaken current fencing.",
+      "nextAction": {
+        "owner": "Thought translation accessibility owner",
+        "action": "Retain current source/cache/abort ownership. Evaluate a short completion/error status announcement separately, with one owner and duplicate suppression; do not copy a live region that re-announces an entire long translated body.",
+        "validation": "If adopted later, verify one announcement per relevant completion, no stale/cancelled announcement, no repeated narration during retranslate, readable originals on failure and unchanged native text/icon nodes. Retain revision-refresh and abort-ignored response tests."
+      },
+      "existingTestReferences": ["tests/thought-translator-lifecycle.client.spec.ts", "tests/native-translation-cache.mjs"],
+      "limits": "No screen reader, model endpoint or peer application was run. Peer error fallback and our overlay refresh semantics remain distinct."
+    },
+    {
+      "id": "native-runtime-disposer-ownership",
+      "decision": "equivalent",
+      "decisionScope": "Equivalent in normal native-owner teardown responsibility and per-cleanup exception isolation; constructor rollback is not proved for peer.",
+      "peerFileId": "peer-runtime",
+      "peerSegmentIds": ["startup", "controller-slot", "dispose-and-native-owner"],
+      "oursFileIds": ["ours-resource-scope", "ours-engines", "ours-conditional-controller"],
+      "observation": "Peer has named disposer slots, an idempotent disposed guard, individually caught controller/cleanup calls and ctx.effect registration after constructing PrismRuntime. Constructor starts the sleep monitor and applies visuals before the outer cleanup is registered.",
+      "comparison": "Our scope registers successful acquisitions immediately, reverses release order and isolates each failure; engines catch constructor failure and dispose earlier resources. ConditionalController already invalidates pending activation and contains retryable factory errors. No alternate registry is needed.",
+      "nextAction": {
+        "owner": "Runtime construction owner",
+        "action": "Keep the current scope and require every newly acquired worker/controller/subscription to register cleanup immediately. Preserve existing constructor-failure and throwing-disposer checks in main integration; no peer pattern needs a product patch here.",
+        "validation": "Existing engines-conditional constructor fault and throwing-disposal cases, plus conditional-controller factory retry and stale-activation cases. Test sources were inspected, not run in this sidecar."
+      },
+      "existingTestReferences": ["tests/engines-conditional.client.spec.ts", "tests/conditional-controller.client.spec.ts"],
+      "limits": "Only normal cleanup responsibilities are equivalent. No peer partial-startup fault injection or all-controller lifecycle audit was performed."
+    },
+    {
+      "id": "master-mount-partial-failure",
+      "decision": "reject",
+      "decisionScope": "Reject replacing staged native resource ownership with a global cleanup assigned only after all mounts succeed.",
+      "peerFileId": "peer-master-lifetime",
+      "peerSegmentIds": ["mount-cleanup-entry"],
+      "oursFileIds": ["ours-resource-scope", "ours-engines"],
+      "observation": "Peer sequentially mounts background, stage, vial, reveal, caret and panel, then assigns dsMounted. There is no caller-level rollback on a later mount failure. Cleanup calls stop methods directly and resets dsMounted last; an early throwing stop would prevent remaining calls and the reset.",
+      "comparison": "Our acquisition registration and reverse exception-isolated cleanup already address these specific caller-level paths. Internal peer mounts were not inspected deeply enough to claim any normally occurring fault or measured leak.",
+      "nextAction": {
+        "owner": "Runtime lifetime reviewers",
+        "action": "Retain staged acquisition and rollback. For future module integration, review both a later constructor throwing and one disposer throwing while requiring all earlier resources to be released; do not adopt the peer's global master singleton.",
+        "validation": "Use the existing fault-injection cases in engines-conditional.client.spec.ts as integration requirements. This review supplies source reasoning only and adds no product test or runtime result."
+      },
+      "existingTestReferences": ["tests/engines-conditional.client.spec.ts"],
+      "limits": "Conditional source-path analysis, not an executed reproduction of a peer leak. Internal mount failure handling is outside this bounded entrypoint review."
+    }
+  ],
+  "validation": {
+    "performed": [
+      "Read the prior review and its exact 17-file list; all four selected peer paths are new within their repositories.",
+      "Read actual local peer sources and package/license/notice context, plus named native implementation and existing test source references.",
+      "Validated JSON syntax, five decision records, repository/source/native references, real line-range bounds, raw SHA-256 and normalized segment hashes.",
+      "Verified only the two authorized follow-up documents were written by this sidecar."
+    ],
+    "productTestsRun": [],
+    "networkUsed": false,
+    "snapshotsUpdated": false,
+    "buildRun": false,
+    "nativeOrWindowLaunch": false,
+    "published": false,
+    "limits": [
+      "No local peer revision is asserted when Git metadata is absent.",
+      "No peer application, model request, screen reader or installed-host acceptance was executed.",
+      "Existing test references describe inspected coverage; they are not new passing-test claims.",
+      "Native hashes identify the working tree when read. Concurrent integration can legitimately change those files afterwards.",
+      "Five bounded decisions do not close all peer/report gaps or establish complete parity."
+    ]
+  }
+}

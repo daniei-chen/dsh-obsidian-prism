@@ -1,6 +1,6 @@
+import { prismPrivateDirectory } from './private-config-paths.ts'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { atomicWriteFileExclusiveSync, assertNoSymlink } from './path-guard.ts'
 
@@ -22,9 +22,7 @@ interface SnapshotRecord {
 }
 
 function defaultSnapshotsDirectory(): string {
-  const dshHome = process.env.DSH_HOME?.trim()
-  const root = dshHome || path.join(os.homedir(), '.dsh')
-  return path.join(root, 'ui-prism', 'settings-snapshots')
+  return prismPrivateDirectory('settings-snapshots')
 }
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {

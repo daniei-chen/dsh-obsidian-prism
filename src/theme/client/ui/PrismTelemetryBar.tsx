@@ -609,6 +609,14 @@ export function PrismTelemetryView({
                 <span>{rightReadout}</span>
               </div>}
             </div>}
+              {!illustratedContext && composition && <div data-prism-context-composition="">
+                {([0, 1, 2] as const).map(idx => <button key={idx} type="button"
+                  className={clsx(css.metaRow, css.detailButton)} data-layer-slice={idx}
+                  onPointerEnter={() => setHoveredSlice(idx)} onPointerLeave={() => setHoveredSlice(-1)}
+                  onFocus={() => setHoveredSlice(idx)} onBlur={() => setHoveredSlice(-1)}>
+                  <span>{sliceNames[idx]}</span><span className={css.metaValue}>~{formatTelemetryTokens(composition.tokens[idx])} tok</span>
+                </button>)}
+              </div>}
               <div className={css.metaRow}>
                 <span>{t('vialCardUsageModel')}</span>
                 <span className={css.metaValue} title={telemetry.model !== '' ? telemetry.model : undefined}>{telemetry.model !== '' ? telemetry.model : '—'}</span>
@@ -690,6 +698,7 @@ export function PrismTelemetryView({
               </section>
             )}>
               {!illustratedContext && <ContextBottle fraction={hasOccupancy ? telemetry.usedFraction : null}
+                ratios={composition?.ratios} hoveredSlice={hoveredSlice}
                 maxTokens={hasOccupancy ? capacity ?? 0 : 0} motion={effectiveMotion} critical={telemetry.critical}
                 isDark={isDark} accentTone={settings.accentTone} palette={settings.palette} lightPreset={settings.lightPreset}
                 targetFps={settings.targetFps} running={running} />}

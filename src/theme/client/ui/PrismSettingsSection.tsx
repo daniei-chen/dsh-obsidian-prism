@@ -10,7 +10,7 @@
  * GPL-3.0 Section 7 attribution to Obsidian Prism / @RMvdesi).
  */
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
 import type { PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
@@ -136,6 +136,13 @@ const SNAPSHOT_COPY: Record<PrismLocaleCode, readonly string[]> = {
 }
 
 interface SearchableSetting { key: keyof PrismSettings; label: string; modified: boolean }
+interface SettingsSearchTree {
+  fields: Array<Omit<SearchableSetting, 'modified'>>
+  rows: Map<HTMLElement, Set<keyof PrismSettings>>
+  fieldRows: Map<keyof PrismSettings, HTMLElement>
+}
+const SETTING_SELECTOR = '[data-prism-setting]'
+const SETTING_LABEL_SELECTOR = `.${css.rowTitle},.${css.rowHint},legend`
 type ThoughtProxyModeValue = 'auto' | 'custom' | 'direct'
 
 interface ThoughtProfileSummary {
@@ -191,6 +198,7 @@ interface SuggesterRpcState {
 }
 
 interface WallpaperRpcState extends Partial<WallpaperOptics> {
+  configLoadError?: string
   ok?: boolean
   revision?: string
   lastMutationId?: string
@@ -338,9 +346,10 @@ export function PrismSettingsSection({
   const [tab, setTab] = useState<TabId>('appearance')
   const [settingsQuery, setSettingsQuery] = useState('')
   const [modifiedOnly, setModifiedOnly] = useState(false)
-  const [searchIndex, setSearchIndex] = useState<SearchableSetting[]>([])
+  const [searchTree, setSearchTree] = useState<SettingsSearchTree | null>(null)
   const sectionRef = useRef<HTMLDivElement | null>(null)
   const searchFocusTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const searchFocusRow = useRef<HTMLElement | null>(null)
   const tabGroupId = useId()
   const tabButtons = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({})
   const [jsonBuffer, setJsonBuffer] = useState('')
@@ -384,6 +393,7 @@ export function PrismSettingsSection({
   const [suggesterModels, setSuggesterModels] = useState<string[]>([])
   const [suggesterTtlMinutes, setSuggesterTtlMinutes] = useState(15)
   const [wallpaperEnabled, setWallpaperEnabled] = useState(false)
+  const [wallpaperConfigUnreadable, setWallpaperConfigUnreadable] = useState(false)
   const [wallpaperPath, setWallpaperPath] = useState('')
   const [wallpaperOpacity, setWallpaperOpacity] = useState(0.28)
   const [wallpaperBlur, setWallpaperBlur] = useState(4)
@@ -444,12 +454,14 @@ export function PrismSettingsSection({
   const searchActive = settingsQuery.trim() !== '' || modifiedOnly
   const searchMatches = useMemo(() => {
     const terms = settingsQuery.trim().toLocaleLowerCase().split(/\s+/u).filter(Boolean)
-    return searchIndex.filter(field => {
+    return (searchTree?.fields ?? []).map(field => ({
+      ...field, modified: !Object.is(settings[field.key], DEFAULT_PRISM_SETTINGS[field.key]),
+    })).filter(field => {
       if (modifiedOnly && !field.modified) return false
       const searchable = (field.key + ' ' + field.label).toLocaleLowerCase()
       return terms.every(term => searchable.includes(term))
     })
-  }, [searchIndex, settingsQuery, modifiedOnly])
+  }, [searchTree, settings, settingsQuery, modifiedOnly])
   const resetSearchedField = <K extends keyof PrismSettings>(key: K): void => setField(key, DEFAULT_PRISM_SETTINGS[key])
   const settingOwner = (node: HTMLElement | null): HTMLElement | null => {
     const root = sectionRef.current
@@ -462,50 +474,98 @@ export function PrismSettingsSection({
   }
   const focusSearchedField = (key: keyof PrismSettings): void => {
     const root = sectionRef.current
-    if (!root) return
-    const control = [...root.querySelectorAll<HTMLElement>('[data-prism-setting]')].find(node => node.dataset.prismSetting === key)
-    const row = settingOwner(control ?? null)
-    if (!row || row === root) return
+    const row = searchTree?.fieldRows.get(key)
+    if (!root || !row || !root.contains(row)) return
+    clearTimeout(searchFocusTimer.current)
+    searchFocusRow.current?.removeAttribute('data-prism-search-focus')
+    searchFocusRow.current = row
     row.removeAttribute('hidden')
     row.dataset.prismSearchHidden = 'false'
     row.dataset.prismSearchFocus = '1'
     row.scrollIntoView?.({ block: 'center', behavior: effectiveMotion === 'off' ? 'auto' : 'smooth' })
     row.querySelector<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled)')?.focus({ preventScroll: true })
-    clearTimeout(searchFocusTimer.current)
-    searchFocusTimer.current = setTimeout(() => { row?.removeAttribute('data-prism-search-focus') }, 1600)
+    searchFocusTimer.current = setTimeout(() => {
+      row.removeAttribute('data-prism-search-focus')
+      searchFocusRow.current = null
+      searchFocusTimer.current = undefined
+    }, 1600)
   }
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = sectionRef.current
-    if (!root || tab !== 'all') { setSearchIndex([]); return }
-    const found = new Map<keyof PrismSettings, string>()
-    for (const control of root.querySelectorAll<HTMLElement>('[data-prism-setting]')) {
-      const rawKey = control.dataset.prismSetting
-      if (!rawKey || !Object.hasOwn(DEFAULT_PRISM_SETTINGS, rawKey)) continue
-      const key = rawKey as keyof PrismSettings
-      const row = settingOwner(control)
-      if (!row || row === root || found.has(key)) continue
-      const labels = [...row.querySelectorAll<HTMLElement>('*')]
-        .filter(node => node.classList.contains(css.rowTitle) || node.classList.contains(css.rowHint) || node.tagName === 'LEGEND')
-        .map(node => node.textContent?.trim() ?? '').filter(Boolean)
-      found.set(key, labels.join(' '))
+    if (!root || tab !== 'all') { setSearchTree(null); return }
+    // Index the actual mounted controls, including conditional/native rows. Value
+    // edits and search keystrokes reuse this metadata instead of reading DOM text.
+    let tree: SettingsSearchTree | undefined
+    const scan = (): void => {
+      const fields = new Map<keyof PrismSettings, string>()
+      const rows: SettingsSearchTree['rows'] = new Map()
+      const fieldRows: SettingsSearchTree['fieldRows'] = new Map()
+      const controls = [...root.querySelectorAll<HTMLElement>(SETTING_SELECTOR)]
+      for (const control of controls) {
+        const row = settingOwner(control)
+        if (row && row !== root) rows.set(row, new Set())
+      }
+      for (const control of controls) {
+        const rawKey = control.dataset.prismSetting
+        if (!rawKey || !Object.hasOwn(DEFAULT_PRISM_SETTINGS, rawKey)) continue
+        const key = rawKey as keyof PrismSettings
+        const row = settingOwner(control)
+        if (!row || row === root) continue
+        // Ancestor fieldsets must stay visible when a nested setting matches.
+        for (let owner: HTMLElement | null = row; owner && owner !== root; owner = owner.parentElement) rows.get(owner)?.add(key)
+        if (fields.has(key)) continue
+        const labels = [...row.querySelectorAll<HTMLElement>(SETTING_LABEL_SELECTOR)]
+          .map(node => node.textContent?.trim() ?? '').filter(Boolean)
+        fields.set(key, labels.join(' ') || String(key))
+        fieldRows.set(key, row)
+      }
+      for (const row of tree?.rows.keys() ?? []) {
+        if (!rows.has(row)) row.removeAttribute('data-prism-search-hidden')
+      }
+      if (searchFocusRow.current && !rows.has(searchFocusRow.current)) {
+        clearTimeout(searchFocusTimer.current)
+        searchFocusTimer.current = undefined
+        searchFocusRow.current.removeAttribute('data-prism-search-focus')
+        searchFocusRow.current = null
+      }
+      tree = { fields: [...fields].map(([key, label]) => ({ key, label })), rows, fieldRows }
+      setSearchTree(tree)
     }
-    setSearchIndex([...found.entries()].map(([key, label]) => ({ key, label: label || String(key), modified: !Object.is(settings[key], DEFAULT_PRISM_SETTINGS[key]) })))
-  }, [tab, settings, locale])
-  useEffect(() => {
-    const root = sectionRef.current
-    if (!root) return
+    scan()
+    const contains = (node: Node, selector: string): boolean => node.nodeType === 1
+      && ((node as Element).matches(selector) || (node as Element).querySelector(selector) !== null)
+    const observer = new MutationObserver(records => {
+      const relevant = records.some(record => {
+        if (record.type === 'attributes') return true
+        const target = record.target.nodeType === 1 ? record.target as HTMLElement : record.target.parentElement
+        const owner = settingOwner(target)
+        const indexedRow = owner !== null && tree?.rows.has(owner)
+        if (indexedRow && target?.closest(SETTING_LABEL_SELECTOR)) return true
+        return [...record.addedNodes, ...record.removedNodes].some(node => contains(node, SETTING_SELECTOR)
+          || (indexedRow && contains(node, SETTING_LABEL_SELECTOR)))
+      })
+      if (relevant) scan()
+    })
+    observer.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-prism-setting'] })
+    return () => {
+      observer.disconnect()
+      for (const row of tree?.rows.keys() ?? []) row.removeAttribute('data-prism-search-hidden')
+    }
+  }, [tab, locale])
+  useLayoutEffect(() => {
+    if (!searchTree || tab !== 'all') return
     const matches = new Set(searchMatches.map(field => field.key))
-    const rows = new Set<HTMLElement>()
-    for (const control of root.querySelectorAll<HTMLElement>('[data-prism-setting]')) {
-      const row = settingOwner(control)
-      if (row && row !== root) rows.add(row)
+    for (const [row, keys] of searchTree.rows) {
+      const hidden = searchActive && ![...keys].some(key => matches.has(key)) ? 'true' : 'false'
+      if (row.dataset.prismSearchHidden !== hidden) row.dataset.prismSearchHidden = hidden
     }
-    for (const row of rows) {
-      const keys = [...row.querySelectorAll<HTMLElement>('[data-prism-setting]')].map(node => node.dataset.prismSetting ?? '')
-      row.dataset.prismSearchHidden = searchActive && !keys.some(key => matches.has(key as keyof PrismSettings)) ? 'true' : 'false'
-    }
-    return () => { for (const row of rows) row.removeAttribute('data-prism-search-hidden') }
-  }, [tab, searchActive, searchMatches])
+  }, [tab, searchTree, searchActive, searchMatches])
+  useLayoutEffect(() => () => {
+    clearTimeout(searchFocusTimer.current)
+    searchFocusTimer.current = undefined
+    searchFocusRow.current?.removeAttribute('data-prism-search-focus')
+    searchFocusRow.current = null
+  }, [tab, locale])
 
   const revisionForWrite = async (area: PrismServiceArea, baseline: PrismServiceRevisionBaseline, signal: AbortSignal): Promise<string> => {
     const revisions = operations.current.revisions
@@ -1005,6 +1065,7 @@ export function PrismSettingsSection({
   }
 
   const applyWallpaperRpcState = (res: WallpaperRpcState, snapshot?: BetaSnapshot): void => {
+    setWallpaperConfigUnreadable(res.configLoadError === 'config-unreadable')
     const confirmed = { ...operations.current.confirmedWallpaper }
     for (const key of [...WALLPAPER_OPTICS_KEYS, 'enabled', 'mediaPath', 'path', 'mediaType', 'opacity', 'blurPx', 'dimOverlay', 'convOverlay', 'fit', 'pauseOnBlur', 'steamRoot', 'steamFilter', 'activeRecentId', 'steamSceneId', 'steamArtworkId'] as const) {
       const field = key === 'path' || key === 'mediaType' || key === 'activeRecentId'
@@ -3569,6 +3630,7 @@ export function PrismSettingsSection({
                   && (event.target as HTMLElement).closest('button')) markEdited('wallpaper')
               }}>
               <div className={css.wbTitle}>{t('wallpaperSectionTitle')}</div>
+              {wallpaperConfigUnreadable && <p role="alert" data-prism-wallpaper-config-unreadable="">{t('wallpaperConfigUnreadable')}</p>}
               {openWallpaperHud && <button type="button" className={css.actionBtn} data-prism-wallpaper-hud-open="" onClick={() => {
                 void openWallpaperHud().then(() => close?.()).catch(() => setBetaWbStatus({ error: t('operationError') }))
               }}>{t('wallpaperHudOpen')}</button>}

@@ -7,7 +7,7 @@ const AREAS: readonly PrismServiceArea[] = ['thought', 'suggester', 'wallpaper']
 export function createPrismServiceRuntimeSync<State>(options: {
   read: (area: PrismServiceArea, signal: AbortSignal) => Promise<State>
   apply: (area: PrismServiceArea, state: State) => void
-  version?: (state: State) => unknown
+  version?: (state: State, area: PrismServiceArea) => unknown
 }): {
   refresh: (areas?: readonly PrismServiceArea[]) => void
   confirmed: (area: PrismServiceArea, version?: unknown) => boolean
@@ -26,15 +26,18 @@ export function createPrismServiceRuntimeSync<State>(options: {
   }
   return {
     confirmed,
-    refresh(areas = AREAS) {
+    refresh(areas) {
       if (disposed) return
-      for (const area of new Set(areas)) {
+      for (const area of new Set(areas ?? AREAS)) {
+        // Foreground events share a read. Named mutation invalidations supersede
+        // it because that read may predate a peer save.
+        if (areas === undefined && requests.has(area)) continue
         confirmed(area)
         const request = new AbortController()
         requests.set(area, request)
         void options.read(area, request.signal).then(state => {
           if (disposed || request.signal.aborted || requests.get(area) !== request) return
-          const version = options.version?.(state)
+          const version = options.version?.(state, area)
           if (version !== undefined && versions.get(area) === version) return
           options.apply(area, state)
           if (version !== undefined) versions.set(area, version)

@@ -1,0 +1,100 @@
+{
+  "date": "2026-12-12",
+  "scope": "Bounded filesystem-only source audit of pinned net-guard.mjs:409-714 and an exact private atomic-temporary filename exclusion fix.",
+  "completeNetGuardCoverage": false,
+  "completeFilesystemParity": false,
+  "networkReviewedInThisSlice": false,
+  "implementationScope": "Only the confirmed leading-dot atomic temporary filename family and focused regressions. Darwin exceptions, Windows rename retries, async IO and cross-process lock/CAS remain unimplemented in this slice under user steering prioritizing theme work.",
+  "upstream": {
+    "commit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+    "file": ".artifacts/upstream-prism-audit/src/security/net-guard.mjs",
+    "sha256": "40d8b65f2c4c325dd32ad041103ca0d9a16821f9a9163c2ea7dc25dac1293ebb",
+    "gitBlob": "ed26597642d10638f35eb03033ee8ba46c498c17",
+    "workingFileMatchesPinnedBlob": true,
+    "reviewedLines": [409, 714]
+  },
+  "implemented": {
+    "file": "src/theme/host/private-config-paths.ts",
+    "lines": [25, 35],
+    "sha256": "c6b23a203177d5000b893645b8140939ccc2486e45149234681c3ad394cddbb4",
+    "priorSha256": "2132c63e821777a382d7013ef6bfac2caaae9f055808b99304ce6a28de7cc828",
+    "finding": "Existing filename exclusions omitted the leading dot emitted by the native atomic writer. Configured/canonical Harness-home exclusion still protects normal in-profile storage; copied or relocated temporaries need the basename exclusion too.",
+    "behavior": "Recognize .<protected basename>.<positive decimal PID>.<12 lowercase hex characters>.tmp. Preserve prior primary-file, backup and recovery exclusions. A basename already starting with a dot produces two leading dots.",
+    "protectedBasenames": [
+      "ui-prism-thought.json",
+      "ui-prism-suggester.json",
+      "ui-prism-wallpaper.json",
+      ".credentials.yaml"
+    ],
+    "nativeWriterFile": "src/theme/host/path-guard.ts",
+    "nativeWriterLines": [396, 422],
+    "nativeFilenameLines": [401, 404],
+    "upstreamFilenameLines": [474, 479],
+    "compatibility": "No public signature or storage format changes. The new exclusion requires the exact protected basename and generated suffix; similarly named workspace files retain their previous handling. Generic sensitive-path checks already lowercase basenames."
+  },
+  "filesystemComparison": [
+    {
+      "upstreamLines": [409, 467],
+      "nativeFile": "src/theme/host/path-guard.ts",
+      "nativeLines": [361, 388],
+      "status": "partial-existing",
+      "finding": "Native retains ancestor symlink rejection and regular-file/hardlink leaf checks. Verified Darwin /var, /tmp and /etc root symlink exceptions are absent and deferred."
+    },
+    {
+      "upstreamLines": [469, 500],
+      "nativeFile": "src/theme/host/path-guard.ts",
+      "nativeLines": [396, 422],
+      "status": "partial-existing",
+      "finding": "Native retains exclusive wx/0600 sibling temporary creation, target recheck, rename, failure cleanup and its additional chmod attempt. Upstream Windows EBUSY/EPERM/EACCES retries at lines 481-493 are absent and deferred. Neither implementation calls fsync."
+    },
+    {
+      "upstreamLines": [502, 529],
+      "status": "pending-not-implemented",
+      "finding": "Async atomic writer has no corresponding native export in the reviewed source. Current reviewed private-config writers use the synchronous helper."
+    },
+    {
+      "upstreamLines": [531, 714],
+      "status": "pending-not-implemented",
+      "finding": "No cross-process config lock was added. PID/nonce ownership, bounded contention, stale recovery and owner-checked release remain upstream-only in this comparison. A lock around final replacement alone would not prevent stale in-memory state overwrites."
+    }
+  ],
+  "wallpaperAudit": {
+    "reader": { "file": "src/theme/host/wallpaper-config-file.ts", "lines": [476, 516] },
+    "persistence": { "file": "src/theme/host/wallpaper-service.ts", "lines": [851, 882] },
+    "mutation": { "file": "src/theme/host/wallpaper-service.ts", "lines": [970, 985] },
+    "revision": { "file": "src/theme/host/settings-revision.ts", "lines": [4, 42] },
+    "finding": "The reader provides bounded single-descriptor reads and safety checks. Persistence rereads for parseability but discards the disk state; next comes from in-memory settings and revisions are process-local HMACs. Independent Hosts sharing a file can overwrite newer settings. No reproduction or persistence change was performed in this slice.",
+    "crossProcessLockAndDiskCas": "pending; explicitly outside this implementation"
+  },
+  "ownership": {
+    "sharedMutablePluginFiles": "Wallpaper, thought, suggester, enhancer and custom CSS require a lock spanning disk precondition/read-modify-write if independent Hosts share their paths; no lock or CAS implemented here.",
+    "nativeOwnedSettings": { "file": "src/settings.ts", "lines": [8, 31], "decision": "Preserve Harness form.mutate ownership; do not add a plugin sidecar lock around native persistence." },
+    "uniqueArtifacts": "UUID snapshots and per-process scene receipts retain their existing ownership mechanisms; no blanket config lock added."
+  },
+  "verification": {
+    "command": "node scripts/test.mjs tests/private-config-paths.spec.ts",
+    "exitCode": 0,
+    "testFilesPassed": 1,
+    "testsPassed": 16,
+    "regressionFile": "tests/private-config-paths.spec.ts",
+    "regressionLines": [33, 57],
+    "regressionSha256": "f7a25e97f501a2ea69047c1455b582b44eb5428612fc0191c497779a336ab60c",
+    "cases": [
+      "Exact generated spelling for each of the four existing protected basenames, including doubled-dot credential temporaries.",
+      "Generic preview exclusion outside the profile, including allowHarnessMedia and uppercase inputs.",
+      "Ten malformed or unrelated names remain outside the new rule.",
+      "Existing relocated DSH_HOME, backup, snapshot and workspace YAML behavior."
+    ],
+    "pathGuardRestoredToPreSliceSha256": "0609ef40891d5b8c24ca302e93c5e4af6172d8d18dd6d8c3154e5d8739ef5be9",
+    "pathGuardPriorDirtyEditsPreserved": true,
+    "newIoTestFileRetained": false,
+    "buildRun": false,
+    "nativeRun": false,
+    "fullCheckRun": false
+  },
+  "limits": [
+    "Source comparison and a focused filename regression do not establish whole-module coverage or native runtime acceptance.",
+    "Line references describe the inspected working files; concurrent unrelated work is outside this slice.",
+    "Only private-config-paths.ts, private-config-paths.spec.ts and this evidence file retain changes from this slice. Existing modified code was preserved."
+  ]
+}

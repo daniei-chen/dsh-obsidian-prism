@@ -42,6 +42,33 @@ function translated(block: HTMLElement): string | null {
 }
 
 describe('ThoughtTranslatorController request lifetimes', () => {
+  it('keeps the readable overlay during a revision refresh and cannot reuse an older model/style cache', async () => {
+    const requests = deferredTranslations()
+    const block = thought('original source')
+    const ctrl = start({ settingsRevision: 'profile-one' })
+    requests[0]!.succeed('first profile translation')
+    await vi.advanceTimersByTimeAsync(0)
+    const overlay = block.querySelector('.ag-prism-thought-translated')
+    expect(translated(block)).toBe('first profile translation')
+    ctrl.configure({ settingsRevision: 'profile-two' })
+    expect(translated(block)).toBe('first profile translation')
+    expect(block.querySelector('.ag-prism-thought-translated')).toBe(overlay)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(requests).toHaveLength(2)
+    ctrl.configure({ settingsRevision: 'profile-three' })
+    await vi.advanceTimersByTimeAsync(100)
+    expect(requests[1]!.signal.aborted).toBe(true)
+    requests[1]!.succeed('stale second profile')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(translated(block)).toBe('first profile translation')
+    requests[2]!.succeed('latest profile translation')
+    await vi.advanceTimersByTimeAsync(100)
+    expect(translated(block)).toBe('latest profile translation')
+    expect(block.querySelector('.ag-prism-thought-translated')).toBe(overlay)
+    ctrl.configure({ settingsRevision: 'profile-three' })
+    await vi.advanceTimersByTimeAsync(100)
+    expect(requests).toHaveLength(3)
+  })
   it('releases detached title nodes and cancels queued translations for removed conversations', async () => {
     const requests = deferredTranslations()
     const row = document.createElement('div')

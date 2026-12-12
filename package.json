@@ -1,6 +1,6 @@
 {
   "name": "dsh-obsidian-prism",
-  "version": "0.0.16",
+  "version": "0.0.17",
   "description": "Obsidian Prism optical theme and upstream companion stage for an existing DeepSeek Harness installation.",
   "type": "module",
   "license": "GPL-3.0-only",

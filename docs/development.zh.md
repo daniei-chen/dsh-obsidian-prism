@@ -2,6 +2,43 @@
 
 [English](development.md) · 简体中文
 
+下一版的[同行源码核查](peer-source-review.md)记录独立代码检查与报告修正。
+报告提供线索，实现前须核实实际源码与原生契约。
+
+**v0.0.17** 据主集成回报已通过 **157 个测试文件／1656 项测试**，以及
+**settings + browser 合计 10 项安装检查**；**wallpaper 48 项仍在运行**。
+最终安装回执 `docs/upstream-evidence/native-v0.0.17.json` 待主集成生成并补齐结果。
+这里不宣称 wallpaper 已通过，也不覆盖 [v0.0.16 历史证据](upstream-evidence/native-v0.0.16.json)。
+
+本轮源码改进及聚焦证据如下：
+
+- [图库生命周期](upstream-evidence/thumbnail-lifecycle-review.json)：四槽覆盖请求与 decode，沿用八秒截止时间；离屏和卸载释放来源、监听器及计时器，迟到 decode 与旧注册不能完成新尝试。真实有界缩略图生成、缓存上限和浏览器／GPU 内存立即回收仍需单独核实。
+- [雪景生命周期](upstream-evidence/seasonal-next-review.json)：输入栏不可用时解除挂载，退役主动画／碎雪帧及尺寸／可见性订阅；输入栏可见后复用同一绘制器和画布，旧挂载回调不能调整尺寸或唤醒。既有日期、绘制档位与可见性策略继续有效。
+- [设置缓存与清理](upstream-evidence/settings-scan-review.json)：从 All 页签实际挂载树缓存标签、聚焦目标和分组行键。普通设置编辑、查询和筛选复用元数据，仅相关结构／身份／标签或语言变化时刷新。页签／语言切换和卸载释放本区域 observer、行标记和高亮计时器；原生 slot 与带版本配置写入不变。
+- [主题语言别名](upstream-evidence/i18n-core-review.json)：`resolvePrismLocale` 支持下划线、编码／修饰后缀、语言名称、澳门／繁体、`jp`、`kr` 及粤语别名。既有调用方直接使用该 resolver；字典、显式／auto 优先级、英语回退和 Harness 界面本地化所有权保持原样。
+
+以下命令仅复现聚焦客户端覆盖，不构建或启动原生 Host：
+
+```sh
+node scripts/test.mjs tests/wallpaper-thumbnail-pool.client.spec.ts tests/seasonal-next-parity.client.spec.ts tests/settings-scan-lifecycle.client.spec.tsx tests/i18n-upstream-parity.spec.ts
+```
+
+i18n oracle 使用固定的 beta.10 fixture，可设置 `PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1`
+要求其存在。未提供可选 fixture 时，上游 oracle 明确跳过，原生别名断言仍运行。
+这些测试验证生命周期和规范化行为，不等同于安装态解码、内存测量或硬件性能结果。
+
+[同行补查](peer-source-followup-20261212.md)记录四个同行文件的五个审查主题、34 个带摘要
+比较行段（同行 13 个、本项目 21 个）。其中包括键盘所有权核实在内的建议均为后续计划，
+本轮不新增键盘功能。主题工作不扩展到 IPv6/TUN 兼容；源码审查与安装结果分别记录。
+
+下一版安装验收可运行 `node tests/native-browser-isolated.mjs --next-version`，
+设置 `PRISM_BROWSER_TEST_HOME` 与 `PRISM_BROWSER_OUTPUT` 为 `.artifacts` 内的隔离配置和输出。
+同一后台 Host 依次验证服务端 HTML 隔离、原生液体瓶 uniforms、侧栏/浏览器和配置损坏拒写。
+损坏用例最后执行，只修改自有合成配置，退出前恢复原字节；Host 随后关闭。
+翻译缓存 runner 增加延迟新版本回执，验证旧译文持续可读、复用同一容器及原生正文/图标节点。
+壁纸 runner 增加真实性能设置下 WebM 暂停/恢复，以及模拟 NotAllowedError 后仅可信键盘输入重试。
+沿用下文端口串行要求，全程 headless，不打开日常应用窗口。
+
 ## 环境要求
 
 使用 Node.js 24+ 与 pnpm 11.7.0。实际集成验收针对已安装的 Harness `0.2.2-rc.5`，无需克隆 Harness 源码或替换其 CLI。

@@ -1,0 +1,159 @@
+{
+  "date": "2026-12-12",
+  "kind": "bounded-source-review-and-focused-client-tests",
+  "completeParity": false,
+  "scope": "Native gallery thumbnail pool lifecycle only. Existing add(image, url) -> disposer API and gallery markup are preserved. This review does not close the separate thumbnail resizing/cache-retention work.",
+  "ownedFiles": [
+    "src/theme/client/runtime/wallpaper-thumbnail-pool.ts",
+    "tests/wallpaper-thumbnail-pool.client.spec.ts",
+    "docs/upstream-evidence/thumbnail-lifecycle-review.json"
+  ],
+  "reportLeads": [
+    {
+      "file": "docs/peer-source-review.md",
+      "section": "后续范围",
+      "lead": "Safe gallery thumbnails remain open; adding URL parameters does not produce bounded image dimensions.",
+      "assessment": "Confirmed by reading the actual gallery URLs and native validated media stream. Client lifecycle corrections are useful independently, but do not implement image resizing. The original research reports are represented here by the supplied repository review, not claimed as independently re-read in full."
+    },
+    {
+      "file": "docs/upstream-evidence/next-version-source-validation.json",
+      "section": "installed wallpaper checks and limits",
+      "lead": "Earlier installed acceptance reports decoded gallery thumbnails, while thumbnail/cache retention remains a scoped follow-up.",
+      "assessment": "Previous installed results are historical leads. They are not validation of this change and do not establish an image-memory bound."
+    }
+  ],
+  "upstream": {
+    "version": "1.0.9-beta.10",
+    "tag": "v1.0.9-beta.10",
+    "commit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+    "localCheckout": ".artifacts/upstream-prism-audit",
+    "identityVerification": "HEAD and exact tag checked. For each listed source, working-file git hash-object matches HEAD:path, with no scoped git status changes. SHA-256 identifies the whole file; reviewed sections below limit the actual comparison.",
+    "files": [
+      {
+        "file": "vendor/prism-dock/dock-wp-gallery-filter.js",
+        "gitBlob": "6fb47cd9f156bb990265902e4c016325cc3824ee",
+        "sha256": "df1b43d84cac018bbc99bde306f019c9bd82c9021c6e54b82a26b4b2159c14bd",
+        "reviewedSections": [
+          "MAX_T/THUMB_MS, P, doneT, pump, unobs, rstPl and attachThumb (lines 7-57)",
+          "buildCard and buildZone1 thumbnail consumers, including recent media URLs"
+        ],
+        "findings": [
+          "MAX_T=4 and THUMB_MS=8000 bound started image requests until load, error or timeout; there is no explicit image.decode() wait.",
+          "IntersectionObserver uses the supplied scroll root, rootMargin 120px 0px and threshold 0.01. Exiting the observation area removes only tasks that have not started.",
+          "unobs marks card tasks cancelled and removes queued/observed ownership, but does not immediately clear an active task's timer, source or active slot.",
+          "rstPl changes generation, disconnects the observer, drops queued work and clears active task sources/timers. Completed image sources/listeners are left to card DOM teardown.",
+          "attachThumb admits upstream loopback URLs and uses existing recent/Steam media routes; it does not implement a resized image by adding URL parameters."
+        ]
+      },
+      {
+        "file": "vendor/prism-dock/dock-wp-gallery.js",
+        "gitBlob": "cf965d92f61c3188fbd1f947f3111fc3efcd5ecb",
+        "sha256": "d7f826f2dcd5e92423ee6e9660ecfd78ec0d8f99139b6de9dfeaa880b7af7249",
+        "reviewedSections": [
+          "unobs/rstPl wrappers and disposeActive (lines 37-42)",
+          "mkSC/uSt replacement of Steam grids (lines 151-170)",
+          "renderGallery reset before DOM replacement (lines 192-199)"
+        ],
+        "finding": "Gallery disposal/rerender calls rstPl; partial grid replacement calls unobs before removing old cards. These are upstream lifecycle contracts, not proof of offscreen decoded-memory release."
+      },
+      {
+        "file": "vendor/prism-dock/dock-tab-wallpaper.js",
+        "gitBlob": "e06e64adaf64750c37ed8035e0d9bd1afe03c7b4",
+        "sha256": "9786c108671c13cf810f982834c07e2a5b3563394981ce589e130c35ac096bc4",
+        "reviewedSections": [
+          "rBase/rTok/thU/mU URL construction (lines 31-34)"
+        ],
+        "finding": "thU adds the upstream studio token to a loopback media route; no dimension transformation occurs in this URL builder. Native Host authorization remains the authority for native routes."
+      }
+    ]
+  },
+  "nativeSourceComparison": {
+    "readFiles": [
+      "src/theme/client/runtime/wallpaper-thumbnail-pool.ts",
+      "src/theme/client/ui/WallpaperGallery.tsx",
+      "src/theme/host/wallpaper-service.ts"
+    ],
+    "galleryContract": "GalleryThumbnail registers its existing img in a React effect and returns the pool disposer for URL changes/unmount. The gallery owns one pool. Recent images use buildPrismApiUrl('/prism-api/wallpaper/media/recent/<id>', true); Workshop previews use the protected catalog-version/item route.",
+    "mediaContract": "Reviewed native recent/Workshop handlers and streamValidatedMediaRequest. They validate/open existing media and stream its bytes/ranges, rather than resize it. This change does not modify Host files, media routes, validation, credentials, cache headers or URL parameters.",
+    "before": [
+      "Four requests and an eight-second timeout were already implemented. These were not missing upstream features.",
+      "A load event immediately freed a slot, without waiting for an exposed asynchronous decode promise.",
+      "Started/completed cards ignored subsequent intersection exits; completed cards were unobserved, retaining their src for the remainder of the mount.",
+      "Listeners were attached even to queued cards and remained on completed cards until unmount, retaining task/pool closures.",
+      "Re-registering an image overwrote the map entry without releasing the old task; the old disposer could delete and clear the replacement.",
+      "A disconnected observer callback could look up and start a newer registration after the pool reopened."
+    ]
+  },
+  "upstreamParityPreserved": [
+    "Four owned active slots, eight seconds from request start, FIFO admission, rootMargin 120px 0px and threshold 0.01.",
+    "Only intersecting cards enter the queue when IntersectionObserver is available; the bounded eager fallback remains available otherwise.",
+    "Load/error/timeout progression and gallery teardown release slots, queued work and observer ownership. Native error presentation continues to clear src and use prismThumbnailFailed.",
+    "The native viewport observer continues to account for gallery clipping; no upstream Dock root or loopback URL gate is substituted for the existing native gallery/Host contract."
+  ],
+  "nativeImprovements": [
+    {
+      "change": "Hold each slot through image.decode() when available, and call it at most once per attempt. Load remains the completion fallback when decode is unavailable.",
+      "classification": "Native improvement; pinned beta.10 completes directly on load.",
+      "tests": [
+        "keeps the four slots occupied through asynchronous decode and ignores duplicate load events",
+        "releases failed decodes and detaches their listeners before admitting another image",
+        "times out stalled decode, admits the next card and ignores late decode failure after unmount"
+      ]
+    },
+    {
+      "change": "On an observation-area exit, drop queued work, cancel an active attempt, detach listeners, clear its timeout and remove src. Loaded cards release src too. A mounted registration remains observable and can reload on reentry. Apply all exits before pumping an observer batch.",
+      "classification": "Native improvement; upstream cancels only not-yet-started tasks on exit.",
+      "tests": [
+        "cancels offscreen loads before pumping the remaining visible queue, then reloads on reentry",
+        "detaches completed listeners and releases a loaded offscreen source without losing its registration",
+        "ignores a cancelled decode rejection after the same image reenters and finishes a new attempt"
+      ]
+    },
+    {
+      "change": "Own listeners and timeouts per admitted attempt. Revoke the decode completion on success/failure/timeout/cancel so a pending browser promise retains only an empty completion token. Handle rejection after cancellation without applying stale effects.",
+      "classification": "Native lifecycle correction beyond the upstream load-only task model.",
+      "tests": [
+        "releases failed decodes and detaches their listeners before admitting another image",
+        "detaches completed listeners and releases a loaded offscreen source without losing its registration",
+        "does not let events on a queued or cancelled card finish work before it starts"
+      ]
+    },
+    {
+      "change": "Release a previous registration before replacing the same image; guard old disposers and disconnected observer callbacks by identity. Clear a stale failure marker on explicit registration.",
+      "classification": "Native ownership/race correction; this preserves the existing React-facing API.",
+      "tests": [
+        "replaces ownership of the same element and makes an older cleanup harmless",
+        "ignores a disconnected observer callback after reopening the pool",
+        "clears a previous failure on explicit re-registration and handles synchronous decode errors"
+      ]
+    }
+  ],
+  "validation": {
+    "node": "v24.19.0",
+    "focusedTests": {
+      "command": "node scripts/test.mjs tests/wallpaper-thumbnail-pool.client.spec.ts --reporter=dot",
+      "environment": "Vitest 4.1.8 / jsdom; controlled image events, deferred decode promises, IntersectionObserver callbacks and fake timers; no Host or network requests",
+      "files": 1,
+      "tests": 12,
+      "result": "passed",
+      "regressionEvidence": "Before the implementation, the original two tests passed and all ten new cases failed. The unsupported decode path also exposed an unhandled rejection in that intentionally failing run. The corrected implementation passes all twelve without unhandled errors."
+    },
+    "focusedTypecheck": {
+      "command": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --skipLibCheck --target ES2022 --module NodeNext --lib ES2022,DOM --allowImportingTsExtensions src/theme/client/runtime/wallpaper-thumbnail-pool.ts tests/wallpaper-thumbnail-pool.client.spec.ts",
+      "scope": "Only the pool and its focused tests; no project-wide check or build.",
+      "result": "passed"
+    },
+    "diffCheck": "Scoped git diff --check passed; evidence JSON parsed successfully.",
+    "buildRun": false,
+    "fullCheckRun": false,
+    "nativeAcceptanceRun": false,
+    "publishRun": false
+  },
+  "unresolvedRisks": [
+    "Four owned load/decode attempts do not bound source pixel dimensions, bytes per image or total decoded image/cache memory. Real protected thumbnail generation and its cache policy remain separate work.",
+    "Removing src releases the element's source ownership and requests browser cancellation; image.decode() has no AbortSignal. Browser decoder/network/cache/GPU release timing is implementation-dependent. Tests prove scheduling, stale-callback isolation and explicit listener/timer cleanup, not an immediate OS-memory drop or a hard bound on browser-internal work after cancellation.",
+    "The 120px observation margin intentionally keeps nearby cards loaded. Scrolling out and back can cause revalidation or another decode; network/paint impact has not been measured in an installed gallery.",
+    "Without IntersectionObserver, the existing four-slot eager fallback cannot infer offscreen visibility. Its sources release on disposer/unmount.",
+    "This is focused client evidence, not browser decoding, heap profiling, installation acceptance, a build receipt or complete upstream parity. Other contributors' existing changes were left in place."
+  ]
+}

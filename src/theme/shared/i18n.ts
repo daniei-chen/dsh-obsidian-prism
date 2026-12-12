@@ -420,6 +420,7 @@ export type PrismI18nKey = | 'settingsSearchTitle' | 'settingsSearchPlaceholder
   | 'suggesterTtlTitle'
   | 'suggesterClearCacheBtn'
   | 'suggesterAcceptHint'
+  | 'wallpaperConfigUnreadable'
   | 'wallpaperSectionTitle'
   | 'wallpaperHudOpen'
   | 'wallpaperEnableTitle'
@@ -906,6 +907,7 @@ const ZH_CN: PrismDictionary = {
   suggesterTtlTitle: '建议缓存 TTL (分钟)',
   suggesterClearCacheBtn: '清空预测缓存',
   suggesterAcceptHint: '按 Tab 采纳 · Esc 关闭',
+  wallpaperConfigUnreadable: "壁纸配置无法读取，原文件已保留。请修复或恢复该文件并重启后再保存。",
   wallpaperSectionTitle: '自定义壁纸工作室 (Beta)',
   wallpaperHudOpen: '打开悬浮光学栏',
   wallpaperEnableTitle: '启用自定义壁纸',
@@ -1390,6 +1392,7 @@ const ZH_TW: PrismDictionary = {
   suggesterTtlTitle: '建議快取 TTL (分鐘)',
   suggesterClearCacheBtn: '清除預測快取',
   suggesterAcceptHint: '按 Tab 採納 · Esc 關閉',
+  wallpaperConfigUnreadable: "桌布設定無法讀取，原檔案已保留。請修復或還原檔案並重新啟動後再儲存。",
   wallpaperSectionTitle: '自訂桌布工作室 (Beta)',
   wallpaperHudOpen: '開啟懸浮光學列',
   wallpaperEnableTitle: '啟用自訂桌布',
@@ -1874,6 +1877,7 @@ const EN: PrismDictionary = {
   suggesterTtlTitle: 'Cache TTL (Minutes)',
   suggesterClearCacheBtn: 'Clear Suggester Cache',
   suggesterAcceptHint: 'Tab to accept · Esc to dismiss',
+  wallpaperConfigUnreadable: "Wallpaper settings could not be read. The original file is preserved. Repair or restore it and restart before saving.",
   wallpaperSectionTitle: 'Custom Wallpaper Studio (Beta)',
   wallpaperHudOpen: 'Open floating optical controls',
   wallpaperEnableTitle: 'Enable Custom Wallpaper',
@@ -2358,6 +2362,7 @@ const JA: PrismDictionary = {
   suggesterTtlTitle: 'キャッシュ有効期限 (分)',
   suggesterClearCacheBtn: '予測キャッシュ消去',
   suggesterAcceptHint: 'Tab で採用 · Esc で閉じる',
+  wallpaperConfigUnreadable: "壁紙設定を読み込めません。元のファイルは保持されています。修復または復元して再起動してから保存してください。",
   wallpaperSectionTitle: 'カスタム壁紙スタジオ (Beta)',
   wallpaperHudOpen: 'フローティング光学バーを開く',
   wallpaperEnableTitle: 'カスタム壁紙を有効化',
@@ -2842,6 +2847,7 @@ const KO: PrismDictionary = {
   suggesterTtlTitle: '캐시 유효 시간 (분)',
   suggesterClearCacheBtn: '추천 캐시 비우기',
   suggesterAcceptHint: 'Tab으로 수락 · Esc로 닫기',
+  wallpaperConfigUnreadable: "배경 설정을 읽을 수 없습니다. 원본 파일은 보존됩니다. 파일을 복구하고 다시 시작한 후 저장하세요.",
   wallpaperSectionTitle: '사용자 지정 배경 스튜디오 (Beta)',
   wallpaperHudOpen: '플로팅 광학 도구 열기',
   wallpaperEnableTitle: '사용자 지정 배경 사용',
@@ -3326,6 +3332,7 @@ const ES: PrismDictionary = {
   suggesterTtlTitle: 'TTL de Cache (Minutos)',
   suggesterClearCacheBtn: 'Limpiar Cache Ghost',
   suggesterAcceptHint: 'Tab para aceptar · Esc para cerrar',
+  wallpaperConfigUnreadable: "No se pudieron leer los ajustes del fondo. Se conserva el archivo original. Repáralo o restáuralo y reinicia antes de guardar.",
   wallpaperSectionTitle: 'Estudio de Fondo Personalizado (Beta)',
   wallpaperHudOpen: 'Abrir controles ópticos flotantes',
   wallpaperEnableTitle: 'Activar Fondo Personalizado',
@@ -3810,6 +3817,7 @@ const FR: PrismDictionary = {
   suggesterTtlTitle: 'TTL du Cache (Minutes)',
   suggesterClearCacheBtn: 'Vider Cache Ghost',
   suggesterAcceptHint: 'Tab pour accepter · Esc pour fermer',
+  wallpaperConfigUnreadable: "Les réglages du fond sont illisibles. Le fichier original est conservé. Réparez-le ou restaurez-le puis redémarrez avant d’enregistrer.",
   wallpaperSectionTitle: 'Studio Fond d Ecran Personnalise (Beta)',
   wallpaperHudOpen: 'Ouvrir les contrôles optiques flottants',
   wallpaperEnableTitle: 'Activer Fond Personnalise',
@@ -4294,6 +4302,7 @@ const DE: PrismDictionary = {
   suggesterTtlTitle: 'Cache-TTL (Minuten)',
   suggesterClearCacheBtn: 'Ghost-Cache leeren',
   suggesterAcceptHint: 'Tab zum Uebernehmen · Esc zum Schliessen',
+  wallpaperConfigUnreadable: "Die Wallpaper-Einstellungen konnten nicht gelesen werden. Die Originaldatei bleibt erhalten. Vor dem Speichern reparieren oder wiederherstellen und neu starten.",
   wallpaperSectionTitle: 'Benutzerdefiniertes Wallpaper-Studio (Beta)',
   wallpaperHudOpen: 'Schwebende Optiksteuerung öffnen',
   wallpaperEnableTitle: 'Eigenes Hintergrundbild aktivieren',
@@ -4778,6 +4787,7 @@ const TR: PrismDictionary = {
   suggesterTtlTitle: 'Onbellek TTL (Dakika)',
   suggesterClearCacheBtn: 'Ghost Onbellegini Temizle',
   suggesterAcceptHint: 'Kabul icin Tab · Kapatmak icin Esc',
+  wallpaperConfigUnreadable: "Duvar kağıdı ayarları okunamadı. Asıl dosya korunuyor. Kaydetmeden önce dosyayı onarın veya geri yükleyin ve yeniden başlatın.",
   wallpaperSectionTitle: 'Ozel Duvar Kagidi Studyosu (Beta)',
   wallpaperHudOpen: 'Yüzen optik kontrolleri aç',
   wallpaperEnableTitle: 'Ozel Duvar Kagidini Etkinlestir',
@@ -4870,6 +4880,10 @@ export const PRISM_LOCALES: Readonly<Record<PrismLocaleCode, PrismDictionary>> =
 /**
  * Normalize a language tag or Prism `language` preference into one of the
  * 9 shipped Prism locale codes (`yue`/`zh-yue` maps to `zh-CN`).
+ * String aliases adapted from RMvdesi / Obsidian Prism i18n-core.js,
+ * commit 6a8919dd41ee5db907692d79cbf7094f18787456 (GPL-3.0-only).
+ * Source: https://github.com/RMvdesi/obsidian-prism
+ * Copyright (C) 2026 RMvdesi. Modified 2026-12-12: retain native auto/English fallback.
  * @param language - Prism `language` setting or BCP-47 tag.
  * @param hostLocale - Host locale fallback (`'zh' | 'en'` or navigator language).
  * @returns Resolved 9-language Prism locale code.
@@ -4879,15 +4893,23 @@ export function resolvePrismLocale(
   hostLocale?: string,
 ): PrismLocaleCode {
   const raw = language === 'auto' ? (hostLocale ?? 'en') : language
-  const lower = raw.trim().toLowerCase()
-  if (lower === 'zh-tw' || lower === 'zh-hk' || lower === 'zh-hant') return 'zh-TW'
-  if (lower === 'zh' || lower === 'zh-cn' || lower === 'zh-hans' || lower === 'yue' || lower === 'zh-yue') return 'zh-CN'
-  if (lower.startsWith('ja')) return 'ja'
-  if (lower.startsWith('ko')) return 'ko'
-  if (lower.startsWith('es')) return 'es'
-  if (lower.startsWith('fr')) return 'fr'
-  if (lower.startsWith('de')) return 'de'
-  if (lower.startsWith('tr')) return 'tr'
+  const clean = raw.trim().toLowerCase().replace(/_/g, '-').split(/[.@]/)[0]
+  if (clean === 'en' || clean.startsWith('en-') || clean === 'english') return 'en'
+  if (clean === 'ja' || clean.startsWith('ja-') || clean === 'jp' || clean === 'japanese') return 'ja'
+  if (clean === 'ko' || clean.startsWith('ko-') || clean === 'kr' || clean === 'korean') return 'ko'
+  if (clean === 'es' || clean.startsWith('es-') || clean === 'spanish' || clean === 'español' || clean === 'espanol') return 'es'
+  if (clean === 'fr' || clean.startsWith('fr-') || clean === 'french' || clean === 'français' || clean === 'francais') return 'fr'
+  if (clean === 'de' || clean.startsWith('de-') || clean === 'german' || clean === 'deutsch') return 'de'
+  if (clean === 'tr' || clean.startsWith('tr-') || clean === 'turkish' || clean === 'türkçe' || clean === 'turkce') return 'tr'
+  if (clean === 'yue' || clean.startsWith('yue-') || clean === 'zh-yue' || clean.includes('cantonese')) return 'zh-CN'
+  if (
+    clean === 'zh-hk' || clean.startsWith('zh-hk-') ||
+    clean === 'zh-mo' || clean.startsWith('zh-mo-') ||
+    clean === 'zh-tw' || clean.startsWith('zh-tw-') ||
+    clean === 'zh-hant' || clean.startsWith('zh-hant-') ||
+    clean === 'tw' || clean === 'hant'
+  ) return 'zh-TW'
+  if (clean === 'zh' || clean.startsWith('zh-')) return 'zh-CN'
   return 'en'
 }
 

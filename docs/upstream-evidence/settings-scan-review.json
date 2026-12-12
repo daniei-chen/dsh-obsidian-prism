@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-12",
+  "kind": "bounded-settings-source-and-component-review",
+  "completeParity": false,
+  "scope": "PrismSettingsSection mounted-tree search, modified filtering, observation and highlight timer lifetime. No changes to native DOM ownership, Host persistence, shared dictionaries or runtime modules.",
+  "reports": [
+    {
+      "file": "D:/AI/DeepSeek/DeepSeek 2/调研报告-DSH黑曜棱镜对齐与吸收.md",
+      "sha256": "6b984f8947ec667783b1c9fb8f2e0246e3432c619de46594427839f1cc3847f7",
+      "sectionsRead": ["native settings slot mapping", "11.3 reentrancy, observer-driven rendering and lifecycle recommendations"],
+      "assessment": "The report correctly identifies native settings slots as the existing integration. Its broad reentrancy/observer recommendations do not demonstrate a settings search feedback loop. Preserve native slot and form ownership; inspect the concrete effects before applying changes."
+    },
+    {
+      "file": "D:/AI/DeepSeek/DeepSeek 2/深度审读报告-源码级.md",
+      "sha256": "9ccfb1f4b01d4002df95187e4367f63e08f83c572d3f0039b982396fe877f970",
+      "sectionsRead": ["P2-6 settings panel repeated DOM scans", "9.3 observer ownership findings"],
+      "assessment": "P2-6 is confirmed in the current TypeScript source: All-tab edits rebuild DOM-derived field text, then a second effect scans controls and their rows again. Other tabs also scanned rows for inactive filtering and set a new empty index on each settings update. The memo was not universally ineffective as worded: stable dependencies still memoized it; settings edits invalidated the DOM-derived index unnecessarily.",
+      "correction": "A second static SETTING_SPECS table is not required. Cache metadata from the actual mounted tree so conditional custom fonts, telemetry controls and injected native/update rows stay authoritative. Derive modified state directly from current settings, refresh metadata only for relevant structural/label/field-identity changes, and filter/focus through cached rows."
+    }
+  ],
+  "nativeOwnership": {
+    "target": "DeepSeek Harness 0.2.2-rc.5",
+    "moduleSettingsMeaning": "Native plugin-entry namespace presentation and revision-fenced configuration, not a plugin-owned modal or DOM mutation layer.",
+    "sources": [
+      {
+        "file": "D:/应用/DeepSeek harness/resources/app/dsh/node_modules/@deepseek-ai/dsh-settings/src/index.ts",
+        "sha256": "850ebc83f03ca33555b1713143626d9de38500b491faf229c8728d86967f222f",
+        "reviewedLines": [260, 278, 362, 401],
+        "finding": "configure({ auto: false }, owner) controls one plugin instance's automatic settings page and returns a disposer. mutate/write operates on the named config-editor entry, validates volatile paths and rejects mismatched revisions."
+      },
+      {
+        "file": "D:/应用/DeepSeek harness/resources/app/dsh/node_modules/@deepseek-ai/dsh-client-ui-settings/src/client/config-form.ts",
+        "sha256": "2b5ef40f2bb06c1af50152d494aaf72c10b7127d563d86e7726b12342e3f8f5b",
+        "reviewedLines": [43, 101, 123, 178],
+        "finding": "ConfigFormController derives from the shared mirror, queues namespace writes with accepted/pending revisions and unsubscribes/waits for in-flight writes during disposal. Search must not replace this owner."
+      },
+      {
+        "file": "D:/应用/DeepSeek harness/resources/app/dsh/node_modules/@deepseek-ai/dsh-client-ui-settings/src/client/contract/slots.ts",
+        "sha256": "81cb6bc912379ffc71dfd46160c8bb41f5c0bc474a0878bf4434939d58820b28",
+        "reviewedLines": [1, 40, 127, 141],
+        "finding": "settings.section receives close; native shell owns visibility and navigation. Section data comes through its own injection and stores."
+      },
+      {
+        "file": "D:/应用/DeepSeek harness/resources/app/dsh/node_modules/@deepseek-ai/dsh-client-ui-settings-general/src/client/SettingsRoot.tsx",
+        "sha256": "1ac64bf90078d632f97bbfccd3aa6b9aba49435558b8b17dd77491cfacbbafb5",
+        "reviewedSections": ["SettingsPanel", "open && SettingsPanel"],
+        "finding": "The native portal/modal renders only the active section and unmounts the panel when closed. Panel-local observation and timers must retire with that React mount. The installed file also matches the local rc5 source snapshot hash."
+      }
+    ],
+    "adapterSources": [
+      "src/host.ts: custom settings page effect configures auto:false",
+      "src/client.tsx: configForms.get('ui-prism') and settings.section registration",
+      "src/settings.ts: NativePrismSettings delegates atomic writes to the native form"
+    ],
+    "decision": "Keep the seven Prism tabs, search-to-All behavior, grouped controls, modified/reset callbacks and native close/write ownership. The new observer sees only the Prism section subtree while All is mounted. No document/body observer, polling or native node changes are introduced."
+  },
+  "upstream": {
+    "version": "1.0.9-beta.10",
+    "commit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "trackedReviewedFilesUnchanged": true,
+    "sources": [
+      {
+        "file": "settings-panel.js",
+        "sha256": "311f4413b30fc53e5137711e0f61a58cee51278098f6141d2210975dedd851e4",
+        "reviewedLines": [1369, 1439, 2221, 2280],
+        "finding": "Casting-stage detach observers start only while open and disconnect on close; style-detach subscription and stage/service handles are disposed before replacing an existing panel. These are foreign panel lifetimes to map to React cleanup, not native DOM injection to copy."
+      },
+      {
+        "file": "vendor/prism-dock/dock-shell.js",
+        "sha256": "de9abc8f8ed7cb20395a33609c083da0ff53d35c07477ba3cd21bd6cd4ebc6c1",
+        "reviewedLines": [63, 90, 128, 145, 184, 217],
+        "finding": "Search/modified rendering delegates to helpers; tab cleanup retires retry and ghost work. Destroy closes immediately, clears query/retry/pending timers, empties the tracked timeout set, unsubscribes the store and removes listeners."
+      },
+      {
+        "file": "vendor/prism-dock/dock-host-trigger.js",
+        "sha256": "9a9a683d9363ea23b87dff7705153bf617805f1a26d96bb2dcf22cf09d80acba",
+        "reviewedLines": [131, 202],
+        "finding": "renderSearch reads module getSearchItems metadata; modified results use current/default state and existing reset callbacks. focusFieldIn tracks its 1800ms highlight timeout in the shell-owned timeout set and guards destruction. Native Prism retains its existing 1600ms duration and now cancels it on replacement, tab/locale change or unmount."
+      },
+      {
+        "file": "vendor/prism-dock/dock-ui-kit.js",
+        "sha256": "1aeaf4d1b183af6111f4145af7821a5d6b33f8ac43a35bac2ac857fd905936c8",
+        "reviewedLines": [39, 55],
+        "finding": "Reset visibility derives from current/default values and writes through existing store or patch callbacks. Retain native Prism Object.is/default and revision-safe setter semantics."
+      }
+    ]
+  },
+  "implementation": {
+    "files": [
+      "src/theme/client/ui/PrismSettingsSection.tsx",
+      "tests/settings-scan-lifecycle.client.spec.tsx",
+      "docs/upstream-evidence/settings-scan-review.json"
+    ],
+    "metadata": "One root control enumeration per All-tab mount/locale or relevant mutation batch builds field labels, first focus destinations and grouped row keys. Selected label queries replace wildcard descendant enumeration. Ancestor setting rows keep nested matches visible.",
+    "observation": "A section-local MutationObserver watches childList/characterData and only data-prism-setting attribute identity. It ignores value/pressed/hidden/highlight attributes, search-result DOM, unrelated messages and outside/native trees. No scan timer or idle polling. Conditional added/removed controls and changed labels refresh the actual tree; disconnected rows release their search markers.",
+    "updates": "Settings edits compute modified state without rereading DOM labels. Queries/filter/focus reuse cached metadata. Hidden attributes are written only when their value changes. Non-All tabs keep no index observer or filtering markers.",
+    "highlight": "A new result removes the previous highlight and cancels its timeout. Expiry clears the current row/ref. Tab/locale change, indexed row removal and unmount cancel the timer and clear owned row markers.",
+    "preservedUncommittedWork": "Existing wallpaper configLoadError state, unreadable-config handling and alert remain intact.",
+    "otherModulesNeeded": false
+  },
+  "verification": {
+    "command": "node scripts/test.mjs tests/settings-scan-lifecycle.client.spec.tsx tests/settings-accessibility.client.spec.tsx tests/settings-concurrency.client.spec.tsx tests/settings-remount.client.spec.tsx tests/mascot-settings.client.spec.tsx",
+    "status": "passed",
+    "passedTests": 113,
+    "regressions": [
+      "Zero root scans on inactive tabs; one initial scan on All; ordinary edits/queries/filter/focus cause no root rescan or row-label reread.",
+      "Modified-only results and reset callbacks track actual settings; grouped rows stay visible for a matching control.",
+      "Custom-font input and late local-font selector additions/removals refresh metadata once per structural batch.",
+      "Locale changes rebuild translated labels once; outside native controls remain untouched.",
+      "Changed labels/late rows/field identity changes refresh search; unrelated messages and search results do not.",
+      "Highlight replacement cancels its old timer; expiry, tab/locale change, row removal and unmount clear markers and observers.",
+      "StrictMode, tab departure and reopening retire old metadata and index the new control tree.",
+      "Existing settings accessibility, concurrent write/remount and mascot panel tests remain passing."
+    ],
+    "fullCheckRun": false,
+    "buildRun": false,
+    "nativeAcceptanceRun": false,
+    "published": false,
+    "limits": [
+      "jsdom component tests establish scan counts and lifecycle behavior; they do not measure installed-host frame rate, layout cost or hardware performance.",
+      "Source comparisons cover only the named settings/observation/lifecycle sections. Full Dock parity and the reports' unrelated runtime/Host findings are outside this change.",
+      "The first report's broad observer recommendations are not evidence that native settings need a document-wide observer or a replacement settings owner."
+    ]
+  }
+}

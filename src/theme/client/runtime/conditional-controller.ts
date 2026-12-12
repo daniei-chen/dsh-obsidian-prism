@@ -95,27 +95,39 @@ export class ConditionalController<Config extends { enabled: boolean }, Controll
 
   private activate(): void {
     if (this.factory !== undefined) {
-      this.instance = this.factory(this.config)
+      this.instantiate(this.factory)
       return
     }
     if (typeof this.create === 'function') {
-      this.instance = this.create(this.config)
+      this.instantiate(this.create)
       return
     }
     if (this.activation !== undefined) return
     const activation = {}
     this.activation = activation
-    void this.create.load().then((factory) => {
+    let loading: Promise<ControllerFactory<Config, Controller>>
+    try { loading = this.create.load() }
+    catch (error) { this.activation = undefined; this.report(error); return }
+    void loading.then((factory) => {
       if (this.activation !== activation) return
       this.factory = factory
-      this.instance = factory(this.config)
       this.activation = undefined
+      this.instantiate(factory)
     }).catch((error: unknown) => {
       if (this.activation !== activation) return
       this.activation = undefined
-      if (this.options.onLoadError !== undefined) this.options.onLoadError(error)
-      else console.error('Prism deferred controller could not load', error)
+      this.report(error)
     })
+  }
+
+  private instantiate(factory: ControllerFactory<Config, Controller>): void {
+    try { this.instance = factory(this.config) }
+    catch (error) { this.report(error) }
+  }
+
+  private report(error: unknown): void {
+    if (this.options.onLoadError !== undefined) this.options.onLoadError(error)
+    else console.error('Prism deferred controller could not load', error)
   }
 
   private release(): void {

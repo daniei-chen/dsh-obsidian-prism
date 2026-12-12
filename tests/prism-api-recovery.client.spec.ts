@@ -89,10 +89,11 @@ describe('Prism API authentication recovery', () => {
     expect(new Headers(fetcher.mock.calls[2]?.[1]?.headers).get('X-Prism-Token')).toBe(latestToken)
   })
 
-  it('does not probe for credentials when the page has no Prism boot token', async () => {
-    const fetcher = prepare().mockResolvedValueOnce(unauthorized())
+  it('recovers a missing boot token after an explicit 401 and retries only once', async () => {
+    const fetcher = prepare().mockResolvedValueOnce(unauthorized()).mockResolvedValueOnce(boot(newToken)).mockResolvedValueOnce(saved())
     document.head.innerHTML = ''
-    await expect(callPrismApi('/prism-api/thought/rpc', { body: { action: 'get-config' } })).rejects.toThrow('Unauthorized')
-    expect(fetcher).toHaveBeenCalledOnce()
+    await expect(callPrismApi('/prism-api/thought/rpc', { body: { action: 'get-config' } })).resolves.toMatchObject({ ok: true })
+    expect(fetcher).toHaveBeenCalledTimes(3)
+    expect(getPrismApiToken()).toBe(newToken)
   })
 })

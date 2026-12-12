@@ -4,6 +4,40 @@ import { WallpaperController } from '../src/theme/client/runtime/wallpaper-contr
 import { WALLPAPER_COMPARE_TOGGLE } from '../src/theme/client/runtime/wallpaper-comparison.ts'
 
 describe('WallpaperController', () => {
+  it('shares performance and reduced-motion decoder gates with live scenes', async () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+    document.documentElement.setAttribute('data-ag-cs-perf-mode', 'performance')
+    ctrl = new WallpaperController({ enabled: true, mediaPath: '/media/performance.webm', mediaKind: 'video' })
+    expect(document.querySelector('video')?.autoplay).toBe(false)
+    expect(play).not.toHaveBeenCalled()
+    expect(pause).toHaveBeenCalled()
+    document.documentElement.removeAttribute('data-ag-cs-perf-mode')
+    window.dispatchEvent(new Event('focus'))
+    await vi.waitFor(() => expect(play).toHaveBeenCalledTimes(1))
+    document.documentElement.setAttribute('data-ag-cs-motion', 'off')
+    await vi.waitFor(() => expect(document.querySelector('#ag-prism-wallpaper-root')?.getAttribute('data-paused')).toBe('true'))
+    expect(play).toHaveBeenCalledTimes(1)
+    document.documentElement.removeAttribute('data-ag-cs-motion')
+    window.dispatchEvent(new Event('focus'))
+    await vi.waitFor(() => expect(play).toHaveBeenCalledTimes(2))
+  })
+
+  it('does not retry an autoplay-policy rejection on every DOM mutation or focus event', async () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValue(new DOMException('Gesture required', 'NotAllowedError'))
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+    ctrl = new WallpaperController({ enabled: true, mediaPath: '/media/gesture.webm', mediaKind: 'video' })
+    await vi.waitFor(() => expect(play).toHaveBeenCalledTimes(1))
+    await Promise.resolve(); await Promise.resolve()
+    for (let index = 0; index < 6; index++) {
+      document.body.append(document.createElement('span'))
+      window.dispatchEvent(new Event('focus'))
+      await Promise.resolve()
+    }
+    expect(play).toHaveBeenCalledTimes(1)
+    ctrl.configure({ mediaPath: '/media/other.webm' })
+    await vi.waitFor(() => expect(play).toHaveBeenCalledTimes(2))
+  })
   it('mounts within the real native conversation layer and changes presentation without recreating the decoder', async () => {
     document.body.innerHTML = '<main data-prism-conversation-surface></main>'
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)

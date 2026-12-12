@@ -1,3 +1,4 @@
+import { prismConfigPath } from './private-config-paths.ts'
 /**
  * Host-side Custom Wallpaper Studio Beta Service (`wallpaper-service.ts`).
  *
@@ -570,7 +571,7 @@ function closeWallpaperFile(fd: number): void {
 
 function isBlockedWallpaperPath(value: string): boolean {
   return hasBlockedWinSegment(value) || hasRedlineSegment(value)
-    || isSensitivePath(value, { allowProgramFiles: isDefaultSteamWorkshopPath(value) })
+    || isSensitivePath(value, { allowHarnessMedia: true, allowProgramFiles: isDefaultSteamWorkshopPath(value) })
 }
 
 /**
@@ -725,9 +726,7 @@ function openWallpaperMedia(rawPath: string, workshopItemDir?: string): OpenWall
 }
 
 function defaultWallpaperConfigPath(): string {
-  const dshHome = process.env.DSH_HOME?.trim()
-  const baseDir = dshHome !== undefined && dshHome !== '' ? dshHome : path.join(os.homedir(), '.dsh')
-  return path.join(baseDir, 'ui-prism-wallpaper.json')
+  return prismConfigPath('wallpaper')
 }
 
 /** Configuration options accepted by {@link WallpaperService}. */
@@ -745,6 +744,7 @@ export class WallpaperService {
   readonly configPath: string
   private readonly pickMediaImpl: ((signal?: AbortSignal) => Promise<string | null>) | undefined
   private config: WallpaperConfig
+  private configLoadError: 'config-unreadable' | undefined
   private lastMutationId: string | undefined
   private picker: AbortController | null = null
   private readonly recentUndo = new Map<string, { entry: WallpaperRecentEntry; index: number; expiresAt: number; timer: ReturnType<typeof setTimeout> }>()
@@ -769,7 +769,7 @@ export class WallpaperService {
   private loadConfig(): WallpaperConfig {
     try {
       const parsed: unknown = JSON.parse(readWallpaperConfigText(this.configPath))
-      if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return { ...DEFAULT_WALLPAPER_CONFIG }
+      if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Invalid wallpaper config root')
       const stored = parsed as Record<string, unknown>
       const raw = projectUpstreamWallpaperConfig(stored) as Partial<WallpaperConfig>
       let mediaPath = typeof raw.mediaPath === 'string' ? raw.mediaPath.trim() : ''
@@ -842,12 +842,25 @@ export class WallpaperService {
       return this.restoreMediaSettings(originalLight && Object.hasOwn(originalLight, 'source')
         ? importInactiveArtwork(config, normalizeLegacyLightSlot(originalLight), raw.library)
         : config)
-    } catch {
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code !== 'ENOENT') this.configLoadError = 'config-unreadable'
       return { ...DEFAULT_WALLPAPER_CONFIG }
     }
   }
 
   private saveConfig(next: WallpaperConfig, mutationId?: string, retainScene = false): void {
+    if (this.configLoadError) throw new Error('Wallpaper configuration could not be read. Repair or restore the original file and restart before saving.')
+    // A file can become unreadable after boot too. Preserve its exact bytes and
+    // refuse replacement; never turn a failed read into a destructive reset.
+    try {
+      const current: unknown = JSON.parse(readWallpaperConfigText(this.configPath))
+      if (!current || typeof current !== 'object' || Array.isArray(current)) throw new Error('Invalid config root')
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code !== 'ENOENT') {
+        this.configLoadError = 'config-unreadable'
+        throw new Error('Wallpaper configuration could not be read. Original file preserved.', { cause: error })
+      }
+    }
     const committed = { ...next, mediaRecipes: sanitizeMediaRecipesMap(next.mediaRecipes),
       mediaPresets: sanitizeWallpaperMediaPresets(next.mediaPresets) }
     if (!committed.steamSceneId || !committed.steamRoot || committed.source !== 'local' || !committed.mediaPath
@@ -936,6 +949,7 @@ export class WallpaperService {
   getConfig(): Record<string, unknown> & WallpaperConfig & { ok: true; revision: string } {
     const { steamSceneProperties: _storedSceneProperties, ...state } = this.config
     return { ok: true, ...state, steamSceneId: this.config.steamSceneId ?? '', steamArtworkId: this.config.steamArtworkId ?? '',
+      ...(this.configLoadError ? { configLoadError: this.configLoadError } : {}),
       library: cloneWallpaperLibrary(this.config.library),
       ...(state.legacyLightSlot ? { legacyLightSlot: structuredClone(state.legacyLightSlot) } : {}),
       mediaRecipes: sanitizeMediaRecipesMap(this.config.mediaRecipes), mediaPresets: sanitizeWallpaperMediaPresets(this.config.mediaPresets),
@@ -955,6 +969,8 @@ export class WallpaperService {
    */
   setConfig(request: Record<string, unknown>): Record<string, unknown> {
     const state = this.getConfig()
+    if (this.configLoadError) return { ...state, ok: false, code: this.configLoadError,
+      error: 'Wallpaper configuration could not be read. Original file preserved; repair or restore it and restart before saving.' }
     const conflict = rejectSettingsConflict(request, state)
     if (conflict !== undefined) return conflict
     const patchesArtwork = Object.hasOwn(request, 'mediaRecipes') || Object.hasOwn(request, 'mediaPresets')

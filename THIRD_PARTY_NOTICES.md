@@ -116,7 +116,35 @@ Obsidian Prism and this DeepSeek Harness port acknowledge the UI/UX concepts, si
 - **Daylight Blinds media**: The pinned `vendor/wallpaper/masters/daylight-blinds.avif` and `daylight-blinds-depth.png` are retained byte for byte as Obsidian Prism GPL-3.0-only assets in `src/theme/client/runtime/wallpaper-upstream/masters/`. The optional wallpaper chunk embeds both files for the native WebGL stage. Harness supplies the settings and window lifecycle.
 - **Steam Workshop**. The native catalog adapts `steam-connector.mjs`, `steam-selection.mjs` and `wallpaper-actions-helper.mjs` at the same pin. `src/theme/host/wallpaper-upstream/steam-vdf.mjs` retains the parser from `src/daemon/wallpaper-we-vdf.mjs`. The settings gallery reads user-authorized local Workshop media through the Host.
 
+### 2.9 v0.0.17 theme normalization and lifecycle adaptations (`GPL-3.0-only`)
+
+- **Repository and author**: <https://github.com/RMvdesi/obsidian-prism>, Copyright (C) 2026 RMvdesi and contributors; beta.10 commit `6a8919dd41ee5db907692d79cbf7094f18787456`.
+- **Theme locale aliases, modified 2026-12-12**: `src/theme/shared/i18n.ts` adapts string normalization from `i18n-core.js` within `resolvePrismLocale`. Native `auto` selection, explicit preference priority, English fallback, existing exports and the nine dictionaries remain. This does not enable the upstream no-op DOM translator or transfer Harness UI localization ownership. [Source segments and native regression evidence](docs/upstream-evidence/i18n-core-review.json).
+- **Gallery lifetime, modified 2026-12-12**: `wallpaper-thumbnail-pool.ts` retains the four-slot/eight-second contract reviewed in `vendor/prism-dock/dock-wp-gallery-filter.js` and `dock-wp-gallery.js`. Waiting for exposed `image.decode()`, offscreen source release, per-attempt cleanup and stale-callback isolation are native improvements beyond the pinned load-only behavior. They do not establish resized thumbnail generation or immediate browser-cache/GPU memory release. [Bounded review](docs/upstream-evidence/thumbnail-lifecycle-review.json).
+- **Seasonal lifetime, modified 2026-12-12**: `seasonal-snow.ts` maps the reviewed seasonal ownership in `src/runtime/holiday-snow-enhancer.js` to the existing native adapter. Unavailable composers retire their frames, transient shed surface and subscriptions; a visible composer resumes the same renderer/canvas. The separately attributed Antigravity renderer remains unchanged; these cleanup changes do not relicense it. [Source and lifecycle review](docs/upstream-evidence/seasonal-next-review.json).
+- **Settings metadata and cleanup, modified 2026-12-12**: `PrismSettingsSection.tsx` caches metadata from its mounted controls and scopes observation/highlight cleanup to its React lifetime. The comparison covers `settings-panel.js` and the Prism Dock shell/trigger/UI helpers; native settings slots and revision-aware writes remain Harness-owned. This is a native lifecycle adaptation, not a copied Dock settings owner. [Settings review](docs/upstream-evidence/settings-scan-review.json).
+
 ---
+
+## Peer source review acknowledgments (2026-12-12)
+
+Independent source review of the Neflibata02, Lumid0uce, IuriX234, Xintao-H,
+sshanersshaner, xzjhhh, Tirtrid, twhiteriver5-dotcom and yhPrime Harness ports
+informed the native adapter review. IuriX234's real composition/selection wiring
+and Lumid0uce's semantic token coverage informed changes to our existing
+telemetry and theme adapters. No peer source or artwork was copied in this review.
+Repository links, reviewed sections, local hashes, license observations and
+adoption decisions are recorded in `docs/peer-source-review.md` and
+`docs/upstream-evidence/peer-source-review-20261212.json`. Existing notices for
+retained Obsidian Prism and its separately licensed modules remain applicable.
+
+The [bounded follow-up](docs/peer-source-followup-20261212.md) and its
+[source record](docs/upstream-evidence/peer-source-followup-20261212.json) cover
+five review topics over four peer files, with 34 hashed comparison ranges
+(13 peer and 21 native). These findings supply future plans, not additional
+copied code, artwork, keyboard features or installed acceptance. The snapshot
+license observations preserve inherited GPL/MIT provenance. The current theme
+work makes no IPv6/TUN compatibility claim.
 
 ## 3. Preserved Upstream MIT License Text
 

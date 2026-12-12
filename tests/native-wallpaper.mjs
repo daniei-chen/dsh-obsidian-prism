@@ -353,6 +353,19 @@ try {
     checks.push('an inactive beta.10 local-ID recipe imports at startup and the real native gallery restores its optics and framing when selected later')
   }
   const localPathInput = dialog.getByPlaceholder('本地图片或视频路径', { exact: true })
+  const thumbnail = card(`recent-${inactive.id}`).locator('img')
+  await thumbnail.scrollIntoViewIfNeeded()
+  await page.waitForFunction(image => image.hasAttribute('src') && image.complete && image.naturalWidth > 0, await thumbnail.elementHandle())
+  const thumbnailNode = await thumbnail.elementHandle()
+  await dialog.locator('[data-prism-settings-modified-only]').scrollIntoViewIfNeeded()
+  await page.waitForFunction(image => !image.hasAttribute('src'), thumbnailNode)
+  await thumbnail.scrollIntoViewIfNeeded()
+  await page.waitForFunction(image => image.hasAttribute('src') && image.complete && image.naturalWidth > 0, thumbnailNode)
+  assert.equal(await thumbnail.evaluate((image, previous) => image === previous, thumbnailNode), true)
+  evidence.thumbnailLifetime = { realIntersectionExit: true, sourceReleasedOffscreen: true, sameImageReloadedAndDecoded: true,
+    limits: 'Actual protected image and browser intersection/decode; does not measure immediate browser-cache or GPU memory reclamation.' }
+  checks.push('installed native gallery releases an offscreen protected thumbnail and decodes it again on the same image when scrolled back')
+  await thumbnailNode.dispose()
   const applyLocalPath = () => dialog.locator('[data-prism-wallpaper-apply]').click()
   assert.ok(!importedLegacy.library.recent.some(entry => entry.path === historicRealPath))
   await localPathInput.fill(historicMediaPath)
@@ -974,6 +987,15 @@ try {
   assert.equal((await rpc('get-config')).vibe, 'reactive')
   evidence.wallpaperActivity = { staticClearsPointer: true, staticStopsAmbilight: true, ambientRestoresBoth: true, reactiveSaved: true, sameVideo: true }
   checks.push('native wallpaper activity switches static, ambient and reactive through Host persistence and preserves the real WebM decoder')
+  await settings()
+  await dialog.locator('[data-prism-tab="all"]').click()
+  await selectPerformance('performance')
+  await page.waitForFunction(() => document.querySelector('#ag-prism-wallpaper-root video')?.paused === true)
+  assert.equal(await page.locator('#ag-prism-wallpaper-root video').evaluate((element, originalVideo) => element === originalVideo, video), true)
+  await selectPerformance('balanced')
+  await dialog.getByRole('button', { name: '关闭', exact: true }).first().click()
+  await page.waitForFunction(() => document.querySelector('#ag-prism-wallpaper-root video')?.paused === false)
+  checks.push('native performance mode pauses the actual WebM decoder and balanced mode resumes the same video element')
   await page.evaluate(() => {
     window.__prismWallpaperThemeEvidence = { animations: [], pauses: [] }
     const original = document.documentElement.animate
@@ -1004,12 +1026,53 @@ try {
   assert.equal(await page.locator('#ag-prism-wallpaper-root video').evaluate((element, originalVideo) => element === originalVideo, video), true)
   await page.waitForFunction(() => !document.documentElement.hasAttribute('data-ag-wp-mica')
     && !document.querySelector('#ag-prism-wallpaper-root video').__agRvfcHandle)
+  assert.equal(await page.locator('#ag-prism-wallpaper-root video').evaluate(element => element.paused), true)
   if (preference === 'system') await page.locator('[data-prism-theme-toggle]').click({ button: 'right' })
   // The second click restores an explicit starting preference; system needs its own command.
   await page.waitForFunction(() => !document.documentElement.hasAttribute('data-prism-theme-transition'))
   await page.evaluate(() => { window.__prismWallpaperCaptureObserver.disconnect() })
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   checks.push('real WebM shares Mica/ambient frame sampling and paints environment light; a 360ms native reveal pauses/resumes the same decoder and reduced motion releases the sampler')
+  await page.waitForFunction(() => document.querySelector('#ag-prism-wallpaper-root video')?.paused === false)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.waitForFunction(() => document.querySelector('#ag-prism-wallpaper-root video')?.paused === true)
+  await page.evaluate(() => {
+    const video = document.querySelector('#ag-prism-wallpaper-root video')
+    const originalPlay = video.play
+    window.__prismVideoPolicyProbe = { attempts: 0, rejected: 0, trusted: false }
+    video.play = function() {
+      const probe = window.__prismVideoPolicyProbe
+      probe.attempts++
+      if (probe.attempts === 1) {
+        probe.rejected++
+        return Promise.reject(new DOMException('Synthetic browser autoplay policy', 'NotAllowedError'))
+      }
+      return originalPlay.call(this)
+    }
+    const trustedKey = event => {
+      if (!event.isTrusted) return
+      window.__prismVideoPolicyProbe.trusted = true
+      document.removeEventListener('keydown', trustedKey, true)
+    }
+    document.addEventListener('keydown', trustedKey, true)
+  })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.waitForFunction(() => window.__prismVideoPolicyProbe.attempts === 1)
+  await page.evaluate(() => {
+    for (let i = 0; i < 4; i++) {
+      window.dispatchEvent(new Event('focus'))
+      document.body.setAttribute('data-prism-synthetic-mutation', String(i))
+    }
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Control', bubbles: true }))
+  })
+  await page.waitForTimeout(250)
+  assert.equal(await page.evaluate(() => window.__prismVideoPolicyProbe.attempts), 1)
+  await page.keyboard.press('Control')
+  await page.waitForFunction(() => document.querySelector('#ag-prism-wallpaper-root video')?.paused === false)
+  evidence.videoPlaybackPolicy = await page.evaluate(() => window.__prismVideoPolicyProbe)
+  assert.deepEqual(evidence.videoPlaybackPolicy, { attempts: 2, rejected: 1, trusted: true })
+  await page.evaluate(() => document.body.removeAttribute('data-prism-synthetic-mutation'))
+  checks.push('a synthetic NotAllowedError remains quiet across DOM/focus and untrusted events; a trusted keyboard gesture resumes real WebM playback once')
 
   // Exercise the portable static-image tier of upstream's depth sandwich with
   // a deterministic foreground silhouette that overlaps the native home plaque.
@@ -1415,6 +1478,18 @@ try {
       coverageFixture: { continuedAt79: true, pausedAt80: true, resumedAt20: true }, sameCanvas: true,
       limits: 'Installed controllers with a deterministic overlap response; real Win32 geometry is checked separately.' }
     checks.push('snow continues beyond idle and blur, pauses at 80% coverage and resumes below the threshold on the same canvas')
+    await snowCanvas.evaluate(canvas => { canvas.closest('[data-composer-card]').hidden = true })
+    await page.waitForFunction(canvas => !canvas.isConnected, snowCanvas)
+    const hiddenPaints = await snowCanvas.evaluate(canvas => window.__prismSnowDraws.get(canvas))
+    await page.waitForTimeout(160)
+    assert.equal(await snowCanvas.evaluate(canvas => window.__prismSnowDraws.get(canvas)), hiddenPaints)
+    await page.evaluate(() => { document.querySelector('[data-composer-card][hidden]').hidden = false })
+    await page.waitForFunction(({ canvas, hiddenPaints }) => canvas.isConnected && window.__prismSnowDraws.get(canvas) > hiddenPaints,
+      { canvas: snowCanvas, hiddenPaints })
+    assert.equal(await snow.evaluate((canvas, previous) => canvas === previous, snowCanvas), true)
+    evidence.seasonalAttachment = { hiddenComposerDetached: true, paintsStoppedWhileDetached: true, sameCanvasResumed: true,
+      limits: 'Installed shared observers react to a controlled hidden attribute on the actual composer, not OS occlusion.' }
+    checks.push('hiding the actual native composer detaches snow and stops painting; restoring it resumes the same canvas')
     await snowCanvas.dispose()
 
     const composerCard = page.locator('[data-composer-card]:visible').filter({

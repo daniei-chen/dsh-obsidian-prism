@@ -44,7 +44,7 @@ function safePath(value: string, isVdf = false): boolean {
   return path.isAbsolute(value) && value.length <= 4096 && !CONTROL_CHAR_RE.test(value)
     && !value.replace(/^[a-z]:/i, '').includes(':') && !hasDotDotPathSegment(value)
     && !hasBlockedUncOrDevicePath(value) && !hasBlockedWinSegment(value)
-    && !isSensitivePath(value, { allowProgramFiles: isDefaultSteamWorkshopPath(value) || isVdf && isDefaultSteamVdf(value) })
+    && !isSensitivePath(value, { allowHarnessMedia: true, allowProgramFiles: isDefaultSteamWorkshopPath(value) || isVdf && isDefaultSteamVdf(value) })
     && !/(?:^|[\\/])(?:conversations_archive|prism-knowledge-space|antigravity-spark)(?:[\\/]|$)/i.test(value)
 }
 

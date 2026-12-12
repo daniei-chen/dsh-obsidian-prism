@@ -23,6 +23,7 @@ import type { ThoughtTranslatorController, ThoughtTranslatorConfig } from './tho
 import type { GhostSuggesterController, GhostSuggesterConfig } from './prompt-suggester.ts'
 import type { WallpaperController, WallpaperControllerConfig } from './wallpaper-controller.ts'
 import { ConditionalController } from './conditional-controller.ts'
+import { PrismResourceScope } from './resource-scope.ts'
 import { callPrismApi, getPrismBootFlags } from './prism-api.ts'
 import { createPrismDomObserver, type PrismDomObservation } from './dom-observation.ts'
 import { normalizeWallpaperOptics } from '../../shared/wallpaper-optics.ts'
@@ -39,7 +40,7 @@ type DeferredFactories = {
 
 /** Retained host settings prevent stale boot flags from reviving a feature after the theme is re-enabled. */
 export interface PrismBetaEngineState {
-  thought?: { toolSummaries?: boolean; titles?: boolean }
+  thought?: { toolSummaries?: boolean; titles?: boolean; revision?: string }
   suggester?: Partial<GhostSuggesterConfig>
   wallpaper?: Partial<WallpaperControllerConfig>
 }
@@ -108,82 +109,92 @@ export class PrismEngines {
   private attached = false
   private destroyed = false
   private thoughtRead: AbortController | undefined
+  private readonly resources: PrismResourceScope
 
   /** @param options - Current settings and native host access for one enabled lifetime. */
   constructor(private readonly options: PrismEngineOptions) {
+    this.resources = new PrismResourceScope(options.onModuleError)
     const { doc, win, localeCode, settings, getSessions, getWorkspaceRoot, hasActiveSession } = options
-    this.domObservation = doc === undefined ? undefined : createPrismDomObserver(doc, undefined, { isStreaming: options.isStreamingActive })
-    const observeDom = this.domObservation?.subscribe
-    const observeSize = this.domObservation?.observeSize
-    const observeVisibility = this.domObservation?.observeVisibility
     this.localeCode = localeCode
-    this.inkStream = new InkStreamController(doc, observeDom)
-    const nativeHost = options.nativeHost === true
-    this.rippleWorker = nativeHost && win ? createRippleWorker(win) : undefined
-    this.motionChoreography = new MotionChoreographyController(doc, observeDom, nativeHost ? {
-      homeBurst: (rect) => { this.homeRipple.triggerLiftoffBurst(rect) },
-      homeReturn: () => { this.homeRipple.triggerTideSwell() },
-      conversationEbb: (now) => { this.convAura.triggerLiftoffEbb(now) },
-      conversationStart: () => { this.convAura.triggerStart() },
-      notifyMascot: (event, payload) => { this.deepyMascot.notify(event, payload) },
-    } : undefined, observeVisibility, this.domObservation ? { isSkipped: this.domObservation.isSkipped } : undefined)
-    this.smoothCaret = new SmoothCaretController(doc, this.domObservation)
-    this.rimCanvas = new PrismRimCanvasController(doc, true, observeDom, this.domObservation)
-    this.workbench = new WorkbenchEnhancer(settings, localeCode, doc, win, observeDom)
-    this.hostI18n = new HostI18nRuntime(doc, observeDom, this.domObservation?.tasks)
-    const getActiveSessionId = options.getActiveSessionId
-    this.seasonalSnow = new SeasonalSnowController(doc, observeDom, getActiveSessionId, observeSize, observeVisibility, this.domObservation?.isBusy)
-    this.deepyMascot = new DeepyMascotController(doc, getSessions, observeDom, getActiveSessionId, observeSize)
-    this.homeRipple = new HomeRippleController(doc, observeDom, getSessions, nativeHost, this.rippleWorker)
-    this.convAura = new ConvAuraController(doc, getSessions, observeDom, nativeHost, getActiveSessionId, this.rippleWorker)
-    this.modelGlyphs = new ModelGlyphController(doc, observeDom)
-    this.effortSlider = new EffortSliderController(doc)
-    this.effortMenu = new EffortMenuBridge({ doc, observeDom, enabled: false, label: '', reduceMotion: false, material: 'starfield' })
-    this.contextMenu = new ConditionalController<ContextMenuBtwConfig, ContextMenuBtwController>(
-      { enabled: false, localeCode, hasActiveSession, hasCommand: options.hasCommand, doc, win }, { load: () => this.loadFactory('context-menu') },
-      { release: (controller) => { controller.configure({ enabled: false }) }, onLoadError: options.onModuleError },
-    )
-    this.diff = new ConditionalController<InlineDiffControllerConfig, InlineDiffController>(
-      { enabled: false, localeCode, getWorkspaceRoot, doc, win }, { load: () => this.loadFactory('inline-diff') },
-      { release: (controller) => { controller.configure({ enabled: false }) }, onLoadError: options.onModuleError },
-    )
-    this.omni = new ConditionalController<OmniControllerConfig, OmniController>(
-      {
-        enabled: false, linkTarget: settings.linkTarget, localeCode, getWorkspaceRoot,
-        doc, win, observeDom, onOpenPane: options.onOpenOmniPane, onOpenWeb: options.onOpenWeb,
-      },
-      { load: () => this.loadFactory('omni') },
-      { release: (controller) => { controller.configure({ enabled: false }) }, onLoadError: options.onModuleError },
-    )
-    this.thought = new ConditionalController<ThoughtTranslatorConfig & { enabled: boolean }, ThoughtTranslatorController>({
-      enabled: false, mode: 'off', trigger: 'preload', view: 'immersive', translateToolSummaries: false,
-      translateTitles: false, localeCode, doc, win, observeDom, observeVisibility, tasks: this.domObservation?.tasks,
-    }, { load: () => this.loadFactory('thought') }, {
-      release: (controller) => { controller.configure({ mode: 'off' }) }, onLoadError: options.onModuleError,
-    })
-    this.suggester = new ConditionalController<GhostSuggesterConfig, GhostSuggesterController>({
-      enabled: false, localeCode, getSessionId: () => options.getActiveSessionId?.() ?? getSessions()?.list.getSnapshot().current,
-      isStreaming: options.isStreamingActive, doc, win, observeDom,
-    }, { load: () => this.loadFactory('suggester') }, {
-      onLoadError: options.onModuleError,
-      onUpdate: update => Object.assign(options.betaState.suggester ??= {}, update),
-    })
-    this.wallpaper = new ConditionalController<WallpaperControllerConfig, WallpaperController>({ enabled: false, doc, win, observeDom, observeSize,
-      isStreaming: options.isStreamingActive, isPerfBusy: this.domObservation?.isBusy, onOpticsEdit: options.onWallpaperEdit,
-      readAgentSignals: () => {
-        const streaming = options.isStreamingActive()
-        const phase = this.convAura.getPhase()
-        return {
-          phase: phase === 'awaiting-decision' ? 'approval' : phase === 'error-halted' ? 'error'
-            : phase === 'idle' && streaming ? 'running' : phase,
-          streaming, vialFill: options.readWallpaperContextFill?.() ?? 0,
-        }
-      } },
-      { load: () => this.loadFactory('wallpaper') }, {
+    try {
+      this.domObservation = doc === undefined ? undefined : createPrismDomObserver(doc, undefined, { isStreaming: options.isStreamingActive })
+      this.resources.add(() => this.domObservation?.dispose())
+      const observeDom = this.domObservation?.subscribe
+      const observeSize = this.domObservation?.observeSize
+      const observeVisibility = this.domObservation?.observeVisibility
+      this.localeCode = localeCode
+      this.inkStream = this.resources.own(new InkStreamController(doc, observeDom))
+      const nativeHost = options.nativeHost === true
+      this.rippleWorker = nativeHost && win ? createRippleWorker(win) : undefined
+      this.resources.add(() => this.rippleWorker?.disposeAll())
+      this.motionChoreography = this.resources.own(new MotionChoreographyController(doc, observeDom, nativeHost ? {
+        homeBurst: (rect) => { this.homeRipple.triggerLiftoffBurst(rect) },
+        homeReturn: () => { this.homeRipple.triggerTideSwell() },
+        conversationEbb: (now) => { this.convAura.triggerLiftoffEbb(now) },
+        conversationStart: () => { this.convAura.triggerStart() },
+        notifyMascot: (event, payload) => { this.deepyMascot.notify(event, payload) },
+      } : undefined, observeVisibility, this.domObservation ? { isSkipped: this.domObservation.isSkipped } : undefined))
+      this.smoothCaret = this.resources.own(new SmoothCaretController(doc, this.domObservation))
+      this.rimCanvas = this.resources.own(new PrismRimCanvasController(doc, true, observeDom, this.domObservation))
+      this.workbench = this.resources.own(new WorkbenchEnhancer(settings, localeCode, doc, win, observeDom))
+      this.hostI18n = this.resources.own(new HostI18nRuntime(doc, observeDom, this.domObservation?.tasks))
+      const getActiveSessionId = options.getActiveSessionId
+      this.seasonalSnow = this.resources.own(new SeasonalSnowController(doc, observeDom, getActiveSessionId, observeSize, observeVisibility, this.domObservation?.isBusy))
+      this.deepyMascot = this.resources.own(new DeepyMascotController(doc, getSessions, observeDom, getActiveSessionId, observeSize))
+      this.homeRipple = this.resources.own(new HomeRippleController(doc, observeDom, getSessions, nativeHost, this.rippleWorker))
+      this.convAura = this.resources.own(new ConvAuraController(doc, getSessions, observeDom, nativeHost, getActiveSessionId, this.rippleWorker))
+      this.modelGlyphs = this.resources.own(new ModelGlyphController(doc, observeDom))
+      this.effortSlider = this.resources.own(new EffortSliderController(doc))
+      this.effortMenu = this.resources.own(new EffortMenuBridge({ doc, observeDom, enabled: false, label: '', reduceMotion: false, material: 'starfield' }))
+      this.contextMenu = this.resources.own(new ConditionalController<ContextMenuBtwConfig, ContextMenuBtwController>(
+        { enabled: false, localeCode, hasActiveSession, hasCommand: options.hasCommand, doc, win }, { load: () => this.loadFactory('context-menu') },
+        { release: (controller) => { controller.configure({ enabled: false }) }, onLoadError: options.onModuleError },
+      ))
+      this.diff = this.resources.own(new ConditionalController<InlineDiffControllerConfig, InlineDiffController>(
+        { enabled: false, localeCode, getWorkspaceRoot, doc, win }, { load: () => this.loadFactory('inline-diff') },
+        { release: (controller) => { controller.configure({ enabled: false }) }, onLoadError: options.onModuleError },
+      ))
+      this.omni = this.resources.own(new ConditionalController<OmniControllerConfig, OmniController>(
+        {
+          enabled: false, linkTarget: settings.linkTarget, localeCode, getWorkspaceRoot,
+          doc, win, observeDom, onOpenPane: options.onOpenOmniPane, onOpenWeb: options.onOpenWeb,
+        },
+        { load: () => this.loadFactory('omni') },
+        { release: (controller) => { controller.configure({ enabled: false }) }, onLoadError: options.onModuleError },
+      ))
+      this.thought = this.resources.own(new ConditionalController<ThoughtTranslatorConfig & { enabled: boolean }, ThoughtTranslatorController>({
+        enabled: false, mode: 'off', trigger: 'preload', view: 'immersive', translateToolSummaries: false,
+        translateTitles: false, localeCode, doc, win, observeDom, observeVisibility, tasks: this.domObservation?.tasks,
+      }, { load: () => this.loadFactory('thought') }, {
+        release: (controller) => { controller.configure({ mode: 'off' }) }, onLoadError: options.onModuleError,
+      }))
+      this.suggester = this.resources.own(new ConditionalController<GhostSuggesterConfig, GhostSuggesterController>({
+        enabled: false, localeCode, getSessionId: () => options.getActiveSessionId?.() ?? getSessions()?.list.getSnapshot().current,
+        isStreaming: options.isStreamingActive, doc, win, observeDom,
+      }, { load: () => this.loadFactory('suggester') }, {
         onLoadError: options.onModuleError,
-        canActivate: config => config.source === 'builtin' || Boolean(config.mediaPath?.trim()),
-        onUpdate: update => Object.assign(options.betaState.wallpaper ??= {}, update),
-      })
+        onUpdate: update => Object.assign(options.betaState.suggester ??= {}, update),
+      }))
+      this.wallpaper = this.resources.own(new ConditionalController<WallpaperControllerConfig, WallpaperController>({ enabled: false, doc, win, observeDom, observeSize,
+        isStreaming: options.isStreamingActive, isPerfBusy: this.domObservation?.isBusy, onOpticsEdit: options.onWallpaperEdit,
+        readAgentSignals: () => {
+          const streaming = options.isStreamingActive()
+          const phase = this.convAura.getPhase()
+          return {
+            phase: phase === 'awaiting-decision' ? 'approval' : phase === 'error-halted' ? 'error'
+              : phase === 'idle' && streaming ? 'running' : phase,
+            streaming, vialFill: options.readWallpaperContextFill?.() ?? 0,
+          }
+        } },
+        { load: () => this.loadFactory('wallpaper') }, {
+          onLoadError: options.onModuleError,
+          canActivate: config => config.source === 'builtin' || Boolean(config.mediaPath?.trim()),
+          onUpdate: update => Object.assign(options.betaState.wallpaper ??= {}, update),
+        }))
+    } catch (error) {
+      this.resources.dispose()
+      throw error
+    }
   }
 
   private async loadFactory<Name extends keyof DeferredFactories>(name: Name): Promise<DeferredFactories[Name]> {
@@ -219,6 +230,7 @@ export class PrismEngines {
     })
     this.omni.configure({ enabled: omniEnabled, linkTarget: settings.linkTarget, localeCode })
     this.thought.configure({
+        settingsRevision: thoughtFlags?.revision,
       enabled: settings.thoughtTranslate !== 'off', mode: settings.thoughtTranslate,
       trigger: settings.thoughtTrigger, view: settings.thoughtView,
       translateToolSummaries: thoughtFlags?.toolSummaries ?? false, translateTitles: thoughtFlags?.titles ?? false, localeCode,
@@ -231,12 +243,12 @@ export class PrismEngines {
     } else if (!thoughtFlags && !this.thoughtRead) {
       const read = new AbortController()
       this.thoughtRead = read
-      void callPrismApi<{ translateToolSummaries?: boolean; translateTitles?: boolean }>('/prism-api/thought/rpc', {
+      void callPrismApi<{ translateToolSummaries?: boolean; translateTitles?: boolean; revision?: string }>('/prism-api/thought/rpc', {
         body: { action: 'get-config' }, signal: read.signal, doc: this.options.doc,
       }).then(state => {
         if (read.signal.aborted || this.destroyed || this.options.betaState.thought) return
-        this.options.betaState.thought = { toolSummaries: state.translateToolSummaries === true, titles: state.translateTitles === true }
-        this.thought.configure({ translateToolSummaries: state.translateToolSummaries === true, translateTitles: state.translateTitles === true })
+        this.options.betaState.thought = { toolSummaries: state.translateToolSummaries === true, titles: state.translateTitles === true, revision: state.revision }
+        this.thought.configure({ translateToolSummaries: state.translateToolSummaries === true, translateTitles: state.translateTitles === true, settingsRevision: state.revision })
       }).catch(() => { /* The normal settings panel can retry an unavailable optional service. */ })
         .finally(() => { if (this.thoughtRead === read) this.thoughtRead = undefined })
     }
@@ -336,26 +348,6 @@ export class PrismEngines {
     if (this.destroyed) return
     this.destroyed = true
     this.thoughtRead?.abort()
-    this.domObservation?.dispose()
-    this.inkStream.destroy()
-    this.motionChoreography.destroy()
-    this.smoothCaret.destroy()
-    this.rimCanvas.destroy()
-    this.workbench.destroy()
-    this.hostI18n.destroy()
-    this.deepyMascot.destroy()
-    this.homeRipple.destroy()
-    this.convAura.destroy()
-    this.rippleWorker?.disposeAll()
-    this.modelGlyphs.destroy()
-    this.effortSlider.destroy()
-    this.effortMenu.destroy()
-    this.seasonalSnow.destroy()
-    this.contextMenu.destroy()
-    this.diff.destroy()
-    this.omni.destroy()
-    this.thought.destroy()
-    this.suggester.destroy()
-    this.wallpaper.destroy()
+    this.resources.dispose()
   }
 }

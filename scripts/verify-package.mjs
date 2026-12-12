@@ -21,6 +21,13 @@ for (const obsolete of ['packages', 'apps', 'vendor', 'python', 'native', 'websi
 
 const expected = ['index.js', 'client.js', 'icon.svg', ...['context-menu', 'inline-diff', 'omni', 'thought', 'suggester', 'wallpaper', 'omni-pane', 'periodic', 'periodic-2d', 'adaptation', 'adaptation-focus', 'adaptation-performance', 'adaptation-context', 'adaptation-prompt', 'mascot-codex', 'mascot-stage'].map(name => `client.${name}.js`)]
 assert.deepEqual(readdirSync(join(root, 'lib')).sort(), expected.sort())
+for (const name of expected.filter(name => name.endsWith('.js'))) {
+  const content = read(`lib/${name}`)
+  assert.doesNotMatch(content, /(?:prism-css|inline-css):(?:[a-z]:[\\/]|\/)/i, `${name}: virtual CSS path must be relative`)
+  for (const localRoot of [root, root.replaceAll('\\', '/'), root.replaceAll('\\', '\\\\')]) {
+    assert.ok(!content.includes(localRoot), `${name}: build workspace path leaked`)
+  }
+}
 for (const name of expected.filter(name => name.startsWith('client.'))) {
   const registrations = []
   new Script(read(`lib/${name}`), { filename: name }).runInNewContext({ window: { __ModuleLoader__: { load: entry => registrations.push(entry) } } })

@@ -1,6 +1,6 @@
+import { prismPrivateDirectory } from './private-config-paths.ts'
 /** Original Prism prompt builders/output guards over the existing native endpoint profiles. */
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { assertNoSymlink, atomicWriteFileExclusiveSync } from './path-guard.ts'
 import { getSettingsRevision, readSettingsMutationId, rejectSettingsConflict } from './settings-revision.ts'
@@ -14,7 +14,7 @@ export class PromptEnhancerService {
   private lastMutationId: string | undefined
   private readonly inflight = new Map<AbortController, string>()
   constructor(private readonly thought: ThoughtProxyService,
-    private readonly file = path.join(process.env.DSH_HOME?.trim() || path.join(os.homedir(), '.dsh'), 'ui-prism', 'prompt-enhancer.json')) {
+    private readonly file = prismPrivateDirectory('prompt-enhancer.json')) {
     try {
       const safe = assertNoSymlink(file)
       if (fs.statSync(safe).size <= 32768) this.config = sanitizePromptEnhancerConfig(JSON.parse(fs.readFileSync(safe, 'utf8')))

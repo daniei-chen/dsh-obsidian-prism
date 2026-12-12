@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review",
+  "reviewDate": "2026-12-12",
+  "completeParity": false,
+  "upstream": {
+    "repository": "https://github.com/RMvdesi/obsidian-prism",
+    "author": "RMvdesi",
+    "version": "1.0.9-beta.10",
+    "commit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+    "file": "i18n-core.js",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "gitBlob": "4a39f2d60830b39318e61652725fd20282cf3818",
+    "sha256": "5a29b88b47f8599a32360b7efe7bde1588802ea5472d6e7daaf76f7d794fa68b",
+    "lines": 122,
+    "verifiedAgainstPinnedGitBlob": true
+  },
+  "scope": "All 122 pinned lines were read and assigned to contiguous segments. The native theme resolver now implements the upstream string aliases. Unconditional tests assert actual native results, and fixture tests compare them with verified upstream source. Duration and metadata oracle coverage does not imply those APIs were ported.",
+  "ownership": {
+    "nativeDictionaryAndResolver": "src/theme/shared/i18n.ts",
+    "nativeWriteScope": "resolvePrismLocale normalization and its attribution only; preserve all existing dictionary and export changes.",
+    "actualHostRuntime": "src/theme/client/runtime/host-i18n.ts",
+    "actualHostRuntimeChanged": false,
+    "integration": "Existing src/client.tsx and store imports already route theme language through resolvePrismLocale. The actual host runtime remains independently configured by hostLocalization and the native host locale.",
+    "decision": "Implement the string normalization gap directly in the existing theme resolver. Preserve native exact auto handling, explicit-language priority, English fallback, string-only API and every dictionary/export. Harness document/native UI localization ownership remains unchanged; no text-replacement behavior or unused helper is added."
+  },
+  "segments": [
+    {
+      "id": "module-binding",
+      "startLine": 1,
+      "endLine": 4,
+      "sha256": "fad3b17b8598629fa4fa7b8a2713b4867a798f9a34b1e93b14504fcff07af3c8",
+      "status": "host-specific",
+      "nativeFiles": ["src/theme/client/runtime/engines.ts"],
+      "mapping": "The pinned CommonJS and browser-global bindings expose the same eight exports. Harness uses existing native ES module imports; the foreign __agCsI18nCore global is not installed. Tests execute both bindings in isolated VM contexts."
+    },
+    {
+      "id": "nine-language-metadata",
+      "startLine": 5,
+      "endLine": 20,
+      "sha256": "76a6a8d97ec4449b5a2b3a4881cdff982b20f84bf9da695ef47beab842526f27",
+      "status": "adapted-with-differences",
+      "nativeFiles": ["src/theme/shared/i18n.ts"],
+      "mapping": "The native PRISM_LOCALE_CODES and dictionary map contain the same nine canonical locales in the same order. Upstream labels, HTML tags, Intl mappings and the four CJK IDs are tested against fixed expectations. LANG_OPTIONS freezes only the outer array, not each option object; no stronger immutability is claimed. Native UI dictionaries retain their own keys."
+    },
+    {
+      "id": "normalization-and-aliases",
+      "startLine": 21,
+      "endLine": 64,
+      "sha256": "36f2c249b2f2087c526cb05a75194a2154bf416ccd6743785985732b4276d98f",
+      "status": "adapted-with-differences",
+      "nativeFiles": ["src/theme/shared/i18n.ts"],
+      "mapping": "resolvePrismLocale now implements upstream string normalization: underscores, .encoding/@modifier stripping, language-name aliases, Macau/Traditional subtags and Cantonese variants. Exact or hyphen-prefixed language matches replace broad startsWith checks so unrelated words fall back to English. Tests assert native results for explicit and auto host selection and compare them with normalizeLanguage(input, 'en'). Native exact auto handling, explicit preference priority, string-only signature and English fallback remain deliberate differences from upstream booleans and arbitrary caller fallback."
+    },
+    {
+      "id": "locale-metadata-accessors",
+      "startLine": 65,
+      "endLine": 78,
+      "sha256": "7c997e593f698f5188d7995e9a58d8c2707553ad4f3d4010ac44d341f5caf9f7",
+      "status": "host-specific",
+      "nativeFiles": ["src/theme/shared/i18n.ts", "src/client.tsx"],
+      "mapping": "Tests cover all nine Intl and HTML tags and CJK classification through aliases and default normalization. The upstream runtime consumes CJK classification for its own root attributes. Harness owns document language and native locale state; there is no assigned live consumer requiring a duplicate shared metadata API."
+    },
+    {
+      "id": "duration-parser",
+      "startLine": 79,
+      "endLine": 103,
+      "sha256": "b3ba543a8d282ccfb28d7d0ed1374b4bd9b6101c99ad3373998f204fde877d2c",
+      "status": "no-active-consumer",
+      "nativeFiles": ["src/theme/client/runtime/host-i18n.ts"],
+      "mapping": "The export has no formatDuration call sites in the pinned JavaScript tree or native host localizer. Tests preserve the actual parser: lowercase integer English tokens only, complete-input validation, comma/and removal, original digit strings, single-token m/singleMin, truthy exact-unit then singular-unit then raw-token fallback, optional string joiner and reset regex state. No unused production parser or new duration DOM translation is introduced."
+    },
+    {
+      "id": "disabled-dom-translator",
+      "startLine": 104,
+      "endLine": 110,
+      "sha256": "a330017f58fe5d8db9745d464220b07c5e62005785aed27f3f8a1b65e04acfa3",
+      "status": "native-owned",
+      "nativeFiles": ["src/theme/client/runtime/host-i18n.ts", "src/theme/client/runtime/engines.ts", "src/client.tsx"],
+      "mapping": "createDomTranslator always returns null and reads no arguments, DOM, timers or observers. A guarded VM and real test DOM verify the no-op. The existing native HostI18nRuntime remains independently configured, skips native message content and restores its own chrome changes on destroy. Its active optional localization is not presented as upstream core translator parity."
+    },
+    {
+      "id": "exports-and-factory-close",
+      "startLine": 111,
+      "endLine": 122,
+      "sha256": "569c27d40205f6958b9ca8efbd454218b0bbd589ac69f9e64e2b2d9815c9e43b",
+      "status": "reviewed",
+      "nativeFiles": ["src/theme/shared/i18n.ts", "src/theme/client/runtime/host-i18n.ts"],
+      "mapping": "All eight pinned exports are exercised by the focused suite. Existing native export names and signatures remain unchanged; only resolvePrismLocale normalization is adapted. Segment hashes use UTF-8 lines joined with LF without adding a terminal newline; the full-file hash covers exact pinned bytes."
+    }
+  ],
+  "nativeResolverSnapshot": {
+    "state": "before the normalization fix; retained for comparison with the current implementation below",
+    "file": "src/theme/shared/i18n.ts",
+    "symbol": "resolvePrismLocale",
+    "startLine": 4887,
+    "endLine": 4902,
+    "sha256": "579ebbfa599bd0251fde61f5a1a1e7d3d52172d5dc1aa4e0bea85fc58c7997cb",
+    "hashScope": "Exact UTF-8 function declaration from export through its closing brace, excluding the following newline. Line numbers and observations identify the reviewed snapshot, not a requirement that concurrent native edits preserve gaps.",
+    "comparisonFallback": "en",
+    "observations": [
+      {"input": "zh_TW", "upstream": "zh-TW", "native": "en"},
+      {"input": "zh-MO", "upstream": "zh-TW", "native": "en"},
+      {"input": "zh-Hant-HK", "upstream": "zh-TW", "native": "en"},
+      {"input": "zh-Hans-CN", "upstream": "zh-CN", "native": "en"},
+      {"input": "jp", "upstream": "ja", "native": "en"},
+      {"input": "kr", "upstream": "ko", "native": "en"},
+      {"input": "spanish", "upstream": "es", "native": "en"},
+      {"input": "français", "upstream": "fr", "native": "fr"},
+      {"input": "german", "upstream": "de", "native": "en"},
+      {"input": "turkish", "upstream": "tr", "native": "en"},
+      {"input": "türkçe", "upstream": "tr", "native": "en"},
+      {"input": "cantonese", "upstream": "zh-CN", "native": "en"},
+      {"input": "yue-HK", "upstream": "zh-CN", "native": "en"},
+      {"input": "tw", "upstream": "zh-TW", "native": "en"},
+      {"input": "hant", "upstream": "zh-TW", "native": "en"},
+      {"input": "en_US.UTF-8", "upstream": "en", "native": "en"},
+      {"input": "jargon", "upstream": "en", "native": "ja"},
+      {"input": "kotlin", "upstream": "en", "native": "ko"},
+      {"input": "esperanto", "upstream": "en", "native": "es"},
+      {"input": "french", "upstream": "fr", "native": "fr"},
+      {"input": "deutsch", "upstream": "de", "native": "de"},
+      {"input": "traditional-cantonese", "upstream": "zh-CN", "native": "tr"}
+    ]
+  },
+  "nativeNormalizationFix": {
+    "file": "src/theme/shared/i18n.ts",
+    "symbol": "resolvePrismLocale",
+    "startLine": 4891,
+    "endLine": 4914,
+    "sha256": "d8624e550638744da43c70f549c991bf49174515ce92d39ab50939ae7739184e",
+    "behavior": "Every recorded string observation above now resolves to its upstream value with English fallback, through both explicit language and auto host selection. Existing theme consumers already use this function.",
+    "preservation": {
+      "scope": "UTF-8 bytes outside the normalization documentation/function, including all pre-existing uncommitted dictionary changes, verified unchanged against the before-edit snapshot.",
+      "prefixSha256": "6a9012fbdd8e95167fa0ea62d27f288e7c9e5dd41ec0fa4f0793316fa83410e6",
+      "suffixSha256": "2bb41da55436c34d3d5ca33bc80ffad6be38d31d92ee22a0acd3568478c710c6"
+    },
+    "nativeContract": "No new exports. The exact language === 'auto' branch selects hostLocale; an explicit preference takes priority. Empty or unsupported selected tags fall back to en. The existing string-only signature is unchanged; no boolean migration or arbitrary fallback API is added."
+  },
+  "remainingReview": [],
+  "evidence": ["tests/i18n-upstream-parity.spec.ts", "tests/i18n.client.spec.ts", "tests/host-i18n.client.spec.ts"],
+  "validation": {
+    "command": "node scripts/test.mjs tests/i18n-upstream-parity.spec.ts tests/i18n.client.spec.ts tests/host-i18n.client.spec.ts",
+    "result": {
+      "date": "2026-12-12",
+      "fixtureRequired": true,
+      "filesPassed": 3,
+      "testsPassed": 50,
+      "newReviewTestsPassed": 36,
+      "regressionProof": "Before the resolver edit, the added native assertions failed for jp, kr, Spanish/German/Turkish aliases, Cantonese/Traditional Chinese variants and unrelated-word fallback.",
+      "missingOptionalFixture": "13 native/evidence tests pass; 23 oracle tests explicitly skipped.",
+      "missingRequiredFixture": "Expected nonzero exit verified; the oracle suite reports Pinned i18n source required."
+    },
+    "fixtureRequirement": "PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1 requires the fixture; otherwise missing-fixture oracle tests are explicitly skipped. PRISM_UPSTREAM_CHANNEL_FIXTURE overrides its root. Native and evidence metadata tests always run.",
+    "limits": "Focused source/unit coverage only; no full check, build, installed native acceptance, release or publication. The before-fix observations remain historical evidence; actual native alias assertions now verify the resolved behavior."
+  },
+  "attribution": {
+    "license": "GPL-3.0-only",
+    "notices": ["NOTICE.upstream", "THIRD_PARTY_NOTICES.md"],
+    "change": "2026-12-12: upstream string aliases adapted within the existing native theme resolver, with GPL attribution in its normalization documentation. Downstream native regression tests and evidence updated; upstream source and notices remain unchanged."
+  }
+}

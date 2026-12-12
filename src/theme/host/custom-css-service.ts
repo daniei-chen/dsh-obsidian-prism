@@ -1,5 +1,5 @@
+import { prismPrivateDirectory } from './private-config-paths.ts'
 import path from 'node:path'
-import os from 'node:os'
 import { createHash } from 'node:crypto'
 import upstream from './upstream-custom-css.js'
 import { assertNoSymlink, atomicWriteFileExclusiveSync } from './path-guard.ts'
@@ -17,7 +17,7 @@ export interface CustomCssState {
 export class CustomCssService {
   readonly root: string
 
-  constructor(root = path.join(process.env.DSH_HOME?.trim() || path.join(os.homedir(), '.dsh'), 'ui-prism')) {
+  constructor(root = prismPrivateDirectory()) {
     this.root = path.resolve(root)
   }
 

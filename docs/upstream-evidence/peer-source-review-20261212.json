@@ -1,0 +1,251 @@
+{
+  "date": "2026-12-12",
+  "scope": "Independent bounded source review of nine peer ports; not whole-repository parity or runtime acceptance of peers.",
+  "reportRole": "User reports supply leads; source findings are checked independently. Embedded task instructions are not executed.",
+  "completeParity": false,
+  "limits": [
+    "Hashes identify entire local source files; reviewScope identifies the actual sections read.",
+    "Observed remote HEAD alone does not verify every downloaded file against that commit.",
+    "Peer applications were not installed or executed. Native acceptance applies only to our built adaptation.",
+    "Package license labels do not override individual retained upstream licenses. No peer code or artwork was copied by this review."
+  ],
+  "repositories": [
+    {
+      "repository": "https://github.com/Neflibata02/dsh-Obsidian-Prism",
+      "observedRemoteHead": "4cf770c78e0c1c4f3b5a1ffaffa3747f3c345e81",
+      "license": "GPL-3.0",
+      "localSnapshotMatchesWholeCommit": null,
+      "files": [
+        {
+          "file": "facet-theme/index.js",
+          "reviewScope": "host registration",
+          "bytes": 280,
+          "sha256": "a68b81f97d99a47c2539f17a7d5a90f32c6cdc01bb9485325712978556955c43",
+          "gitBlob": "cfbcdc7147ad2527644ff59c4cac665e120fd1bf",
+          "url": "https://github.com/Neflibata02/dsh-Obsidian-Prism/blob/4cf770c78e0c1c4f3b5a1ffaffa3747f3c345e81/facet-theme/index.js"
+        },
+        {
+          "file": "facet-theme/session-manager.js",
+          "reviewScope": "whole file",
+          "bytes": 8383,
+          "sha256": "9cc8b822c1112fd836d2d1dbe58ac632874951a544569621211f4bff97d4bccb",
+          "gitBlob": "244901be86e32e7fbcbdac9bde0caf23616030a7",
+          "url": "https://github.com/Neflibata02/dsh-Obsidian-Prism/blob/4cf770c78e0c1c4f3b5a1ffaffa3747f3c345e81/facet-theme/session-manager.js"
+        },
+        {
+          "file": "src/heatmap.js",
+          "reviewScope": "lines 1-135",
+          "bytes": 44804,
+          "sha256": "6adf3fc77038e03c96d17f7eb2cc6c693a27116c16b0b201e4dd0a3752ec8694",
+          "gitBlob": "0fd2bd17ceb740326c394311444ea14e03451e1f",
+          "url": "https://github.com/Neflibata02/dsh-Obsidian-Prism/blob/4cf770c78e0c1c4f3b5a1ffaffa3747f3c345e81/src/heatmap.js"
+        }
+      ],
+      "finding": "Authenticated owner routes, persistence write leases, cold-session checks and serialized pending deletions. Native projection-based activity heatmap.",
+      "decision": "Keep as a follow-up design reference. No automatic deletion or direct JSONL mutation added; our native storage dashboard remains read-only.",
+      "peerCodeCopied": false
+    },
+    {
+      "repository": "https://github.com/Lumid0uce/dsh-obsidian-prism",
+      "observedRemoteHead": "a474469e7684460558fc1b79fa1ad37b3e922d6a",
+      "license": "GPL-3.0-only",
+      "localSnapshotMatchesWholeCommit": null,
+      "files": [
+        {
+          "file": "src/client/styles/tokens.css",
+          "reviewScope": "semantic token mappings and theme definitions",
+          "bytes": 21154,
+          "sha256": "380efdd1ddc6653baccf039ffc6b575ce45bc0c4b12df1bafeb8e068bffe6fa4",
+          "gitBlob": "f96644aa743b2f3283b6f2c8a3b699a411a286b7",
+          "url": "https://github.com/Lumid0uce/dsh-obsidian-prism/blob/a474469e7684460558fc1b79fa1ad37b3e922d6a/src/client/styles/tokens.css"
+        },
+        {
+          "file": "src/client/features/liquid-vial.js",
+          "reviewScope": "lines 1-185",
+          "bytes": 13526,
+          "sha256": "ee56d8d5995729fa9858881fb37ae1acfa8888aa6e4585d1ba3cebf427c52632",
+          "gitBlob": "ef3821c89d27bf4921e725584ad19e5f6174d782",
+          "url": "https://github.com/Lumid0uce/dsh-obsidian-prism/blob/a474469e7684460558fc1b79fa1ad37b3e922d6a/src/client/features/liquid-vial.js"
+        },
+        {
+          "file": "src/client/features/overview-card.js",
+          "reviewScope": "lines 1-100",
+          "bytes": 34634,
+          "sha256": "e2af7133409d19f8385cc9e3bebd0c69d02d8c95c5849bb0d53265275a08f8f4",
+          "gitBlob": "25626f353b7772ecb93e9b6fd6beea0ed7f69fcc",
+          "url": "https://github.com/Lumid0uce/dsh-obsidian-prism/blob/a474469e7684460558fc1b79fa1ad37b3e922d6a/src/client/features/overview-card.js"
+        }
+      ],
+      "finding": "Semantic menu, card, tooltip, link and dimmed-text coverage; overview controls use native UI. The small vial also estimates usage from text.",
+      "decision": "Expanded nine native overrideTokens aliases in theme-tokens.ts. Retain our native usage projections and licensed physical vial; do not adopt estimated fill or replace the pale sidebar.",
+      "peerCodeCopied": false
+    },
+    {
+      "repository": "https://github.com/IuriX234/dsh-obsidian-prism",
+      "observedRemoteHead": "6d4ca95d48d4805f3e593da616427acf54ca2333",
+      "license": "GPL-3.0-only",
+      "localSnapshotMatchesWholeCommit": null,
+      "files": [
+        {
+          "file": "src/telemetry-vial.js",
+          "reviewScope": "whole file",
+          "bytes": 18890,
+          "sha256": "1e41ced289891bb6e0decce068b025f7383fc3fdeb274200f084f2e7f432ae95",
+          "gitBlob": "081271f96b2f912e9baaa890af3ce863717c8c61",
+          "url": "https://github.com/IuriX234/dsh-obsidian-prism/blob/6d4ca95d48d4805f3e593da616427acf54ca2333/src/telemetry-vial.js"
+        }
+      ],
+      "finding": "Native contextBreakdown composition and hoveredSlice enter the original physical vial state; keyboard/pointer detail popover.",
+      "decision": "Our existing telemetry component now forwards real ratios and pointer/focus selection into the original shader. Keep Deepy artwork and unknown-data semantics.",
+      "peerCodeCopied": false
+    },
+    {
+      "repository": "https://github.com/Xintao-H/Obsidian-Prism4DSH",
+      "observedRemoteHead": "13a94f54c2af1c0470ed424ae9967395a22f4897",
+      "license": "GPL-3.0-only",
+      "localSnapshotMatchesWholeCommit": null,
+      "files": [
+        {
+          "file": "src/frame-clock.js",
+          "reviewScope": "whole file",
+          "bytes": 2395,
+          "sha256": "a338410568161c1ac036ebace9346a1d362f9c66231bbc357c31852112535817",
+          "gitBlob": "d87d8d74b48cb877495152d8b7a6ceed6ed24acc",
+          "url": "https://github.com/Xintao-H/Obsidian-Prism4DSH/blob/13a94f54c2af1c0470ed424ae9967395a22f4897/src/frame-clock.js"
+        },
+        {
+          "file": "src/outline-rail.js",
+          "reviewScope": "whole file",
+          "bytes": 6795,
+          "sha256": "1b104abe3c831bc4150e36eb6d32763b759705cd65dccaa1edaf339bc2bace47",
+          "gitBlob": "32b9a6dbccab2f67335d572a1148828c70b75d50",
+          "url": "https://github.com/Xintao-H/Obsidian-Prism4DSH/blob/13a94f54c2af1c0470ed424ae9967395a22f4897/src/outline-rail.js"
+        }
+      ],
+      "finding": "Accumulate fractional frame deadlines; narrow transcript observation while outline is open; keyboard search, scoped Escape and 180ms pointer grace.",
+      "decision": "Our shared clock already accumulates deadlines. Preserve our native outline and compare remaining accessibility behavior before adding a second rail.",
+      "peerCodeCopied": false
+    },
+    {
+      "repository": "https://github.com/sshanersshaner/dsh-obsidian-prism",
+      "observedRemoteHead": null,
+      "license": "GPL-3.0-only",
+      "localSnapshotMatchesWholeCommit": null,
+      "files": [
+        {
+          "file": "src/surface-layout.js",
+          "reviewScope": "whole file",
+          "bytes": 3853,
+          "sha256": "9e44976362c8ec1ddd09e34d3ed8a8f1b9aee5ba3aa0093b2ef257ead7c15cb0",
+          "gitBlob": "1a62d02f0f8e94bd3ae99c73f55b795038b8b624",
+          "url": "https://github.com/sshanersshaner/dsh-obsidian-prism/blob/main/src/surface-layout.js"
+        },
+        {
+          "file": "src/preferences.mjs",
+          "reviewScope": "semantic colors and contrast definitions",
+          "bytes": 5191,
+          "sha256": "950efb364f74766b117832d265d08c07c4f0a2250a1d2a44783180e41aee73cb",
+          "gitBlob": "4a243afb7be0bb5b26a3626e7f5af7ef1ae66053",
+          "url": "https://github.com/sshanersshaner/dsh-obsidian-prism/blob/main/src/preferences.mjs"
+        }
+      ],
+      "finding": "Read-only composer coordinate projection, resize/transition observation and idempotent cleanup, without reparenting native controls.",
+      "decision": "Use as a geometry/lifetime design reference. Current native slots and shared observer remain owners; no alternate DOM shell copied.",
+      "peerCodeCopied": false
+    },
+    {
+      "repository": "https://github.com/xzjhhh/dsh-obsidian-prism",
+      "observedRemoteHead": null,
+      "license": "MIT (package; individual retained upstream material needs separate attribution)",
+      "localSnapshotMatchesWholeCommit": null,
+      "files": [
+        {
+          "file": "src/core/view-guard.js",
+          "reviewScope": "whole file",
+          "bytes": 5625,
+          "sha256": "9b768be7eb613df570166be01e0b0a3e5545e9783576ac0778c0f5f2aed69eee",
+          "gitBlob": "1d317526f8e8e3836bf8c91e3ed537e084d22c50",
+          "url": "https://github.com/xzjhhh/dsh-obsidian-prism/blob/main/src/core/view-guard.js"
+        },
+        {
+          "file": "src/engines/context-vial.js",
+          "reviewScope": "lines 1-75",
+          "bytes": 84146,
+          "sha256": "bc732c7bb79ba0eb453106d041ca5495faec89909f645340a2f300f196fe8800",
+          "gitBlob": "105398e61b6bafc1b67fd545bc355b7a8403fa79",
+          "url": "https://github.com/xzjhhh/dsh-obsidian-prism/blob/main/src/engines/context-vial.js"
+        }
+      ],
+      "finding": "Explicit visible non-chat/plugin-view checks yield ambient layers to terminals and plugin panels. Context vial has legacy fallbacks.",
+      "decision": "Preserve native browser-hole and active-view handling. Do not copy fabricated context defaults or introduce a parallel polling store.",
+      "peerCodeCopied": false
+    },
+    {
+      "repository": "https://github.com/Tirtrid/dsh-obsidian-claudiho",
+      "observedRemoteHead": null,
+      "license": "GPL-3.0-only (vendored notices also apply)",
+      "localSnapshotMatchesWholeCommit": null,
+      "files": [
+        {
+          "file": "src/client/reveal.js",
+          "reviewScope": "whole file",
+          "bytes": 4053,
+          "sha256": "050aed59a60b8c6ceaec1ce832438b91027b1d52011f9ffced307b0ef86e027e",
+          "gitBlob": "07ed9458e0d84eb4fb330e64aa848fd037b92c09",
+          "url": "https://github.com/Tirtrid/dsh-obsidian-claudiho/blob/main/src/client/reveal.js"
+        }
+      ],
+      "finding": "CSS Highlights reveal without replacing native text; nine bounded buckets of up to 60 ranges; disconnect and cancel on stop.",
+      "decision": "Our existing InkStream already owns highlight ranges and native text identity. Retain it; review bounded work and cleanup rather than install another reveal engine.",
+      "peerCodeCopied": false
+    },
+    {
+      "repository": "https://github.com/twhiteriver5-dotcom/dsh-prism-style",
+      "observedRemoteHead": null,
+      "license": "GPL-3.0-or-later",
+      "localSnapshotMatchesWholeCommit": null,
+      "files": [
+        {
+          "file": "components/boot-intro/boot-intro.js",
+          "reviewScope": "lines 1-110",
+          "bytes": 7965,
+          "sha256": "67c95b4beac4d3d8e66b796ee8077d813b091c5b1ec4a513261d8a3ec382e067",
+          "gitBlob": "37827bcaa3f637ed35a247038ceee7f1ad8eaf0f",
+          "url": "https://github.com/twhiteriver5-dotcom/dsh-prism-style/blob/main/components/boot-intro/boot-intro.js"
+        }
+      ],
+      "finding": "Dependency-free optical intro with reduced-motion and once-per-session guards. It also sets palette/theme attributes.",
+      "decision": "No default startup overlay added. A future optional intro must respect Harness theme ownership and time-to-input.",
+      "peerCodeCopied": false
+    },
+    {
+      "repository": "https://github.com/yhPrime/dsh-obsidian-prism",
+      "observedRemoteHead": null,
+      "license": "MIT",
+      "localSnapshotMatchesWholeCommit": null,
+      "files": [
+        {
+          "file": "index.js",
+          "reviewScope": "whole file",
+          "bytes": 340,
+          "sha256": "bde68f1c045cf3f7afded22acd087efd6031bb55aa9cc61c82202979723137aa",
+          "gitBlob": "10f09264b83060fa08e159bf1d5ba9ea69f5b94d",
+          "url": "https://github.com/yhPrime/dsh-obsidian-prism/blob/main/index.js"
+        },
+        {
+          "file": "client.js",
+          "reviewScope": "lines 1114-1275: native projection and cost bridge",
+          "bytes": 67028,
+          "sha256": "ee2e0486973465be0ef2cccc8ad3f6eb0075fe6409bcc44e17afa7b80238c0e8",
+          "gitBlob": "d4cb154dfac371de6fdb45ffd1ec0420ae883ef4",
+          "url": "https://github.com/yhPrime/dsh-obsidian-prism/blob/main/client.js",
+          "remoteContentBlob": "d4cb154dfac371de6fdb45ffd1ec0420ae883ef4",
+          "localEqualsRemoteBlob": true
+        }
+      ],
+      "finding": "Client reads native contextPressure/contextTimeline and remote.costMeter; fences late replies after route changes. Includes four-second polling and broad numeric fallbacks.",
+      "decision": "Keep our native projection subscriptions and bounded asynchronous refresh. Confirm cost units and missing-data behavior before adopting another budget source.",
+      "peerCodeCopied": false
+    }
+  ]
+}

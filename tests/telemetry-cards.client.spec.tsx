@@ -7,7 +7,11 @@ import type { TelemetryContextPressure } from '../src/theme/client/runtime/telem
 import type { ConversationNode } from '@deepseek-ai/dsh-client-runtime/client'
 import type { SessionDailyModelRollup } from '../src/theme/client/runtime/usage-core.ts'
 
-vi.mock('../src/theme/client/runtime/context-bottle.ts', () => ({ mountContextBottle: () => ({ wake: vi.fn(), dispose: vi.fn() }) }))
+const bottle = vi.hoisted(() => ({ read: undefined as undefined | (() => { ratios?: readonly number[] | null; hoveredSlice?: number }) }))
+vi.mock('../src/theme/client/runtime/context-bottle.ts', () => ({ mountContextBottle: (_canvas: unknown, read: typeof bottle.read) => {
+  bottle.read = read
+  return { wake: vi.fn(), dispose: vi.fn() }
+} }))
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
@@ -29,6 +33,24 @@ function fixture(contextWindow?: number, motionLevel: 'off' | 'standard' = 'stan
 }
 
 describe('native metric cards', () => {
+  it('passes the real system/message/tool composition and keyboard/pointer selection into the water renderer', () => {
+    const view = fixture(200000, 'off')
+    Object.assign(view.projections, { contextBreakdown: { systemTokens: 10000, messageTokens: 30000, toolsTokens: 10000 } })
+    view.refresh()
+    fireEvent.click(screen.getByRole('button', { name: /^上下文窗口/ }))
+    const panel = screen.getByRole('dialog', { name: '上下文窗口' })
+    expect(bottle.read?.().ratios).toEqual([0.09910000000000001, 0.2973, 0.09910000000000001])
+    const rows = panel.querySelectorAll('[data-layer-slice]')
+    expect(rows).toHaveLength(3)
+    fireEvent.pointerEnter(rows[2]!)
+    expect(bottle.read?.().hoveredSlice).toBe(2)
+    fireEvent.pointerLeave(rows[2]!)
+    expect(bottle.read?.().hoveredSlice).toBe(-1)
+    fireEvent.focus(rows[0]!)
+    expect(bottle.read?.().hoveredSlice).toBe(0)
+    fireEvent.blur(rows[0]!)
+    expect(bottle.read?.().hoveredSlice).toBe(-1)
+  })
   it('shows an unavailable latest rate instead of the aggregate when the latest sample is a short burst', () => {
     const burst = [{ kind: 'assistant', turn: 1, usage: { outputTokens: 900 },
       timing: { stepStartTime: 0, firstTokenTime: 1200, completedTime: 1500 } }] as unknown as ConversationNode[]

@@ -22,7 +22,21 @@ import { OmniPaneHandoff } from '../src/theme/client/runtime/omni-pane-handoff.t
 import { createPrismStore } from '../src/theme/client/store.ts'
 
 // Baseline optical engines are unrelated resource owners; optional controllers below run their real implementations.
-const { Base } = vi.hoisted(() => ({ Base: class { attach() {} destroy() {} } }))
+const { Base, faults } = vi.hoisted(() => {
+  const faults = { failAt: 0, count: 0, live: new Set<object>(), throwOnDestroy: false }
+  class Base {
+    constructor() {
+      if (++faults.count === faults.failAt) throw new Error('injected engine construction failure')
+      faults.live.add(this)
+    }
+    attach() {}
+    destroy() {
+      faults.live.delete(this)
+      if (faults.throwOnDestroy) throw new Error('injected engine disposal failure')
+    }
+  }
+  return { Base, faults }
+})
 vi.mock('../src/theme/client/runtime/ink-stream.ts', () => ({ InkStreamController: Base }))
 vi.mock('../src/theme/client/runtime/motion-choreography.ts', () => ({ MotionChoreographyController: Base }))
 vi.mock('../src/theme/client/runtime/smooth-caret.ts', () => ({ SmoothCaretController: Base }))
@@ -45,6 +59,7 @@ const moduleErrors: unknown[] = []
 afterEach(() => {
   for (const engines of active) engines.destroy()
   active.clear()
+  faults.failAt = 0; faults.count = 0; faults.live.clear(); faults.throwOnDestroy = false
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
   document.querySelector('meta[name="dsh-prism-boot-flags"]')?.remove()
@@ -85,6 +100,28 @@ function pendingFetch() {
 }
 
 describe('Prism optional engine allocation', () => {
+  it('rolls back previously acquired engines when a later constructor throws', () => {
+    faults.count = 0; faults.failAt = 6
+    expect(() => makeEngines()).toThrow('injected engine construction failure')
+    expect(faults.live.size).toBe(0)
+    faults.failAt = 0
+    const recovered = makeEngines()
+    expect(faults.live.size).toBeGreaterThan(0)
+    recovered.destroy()
+    expect(faults.live.size).toBe(0)
+  })
+
+  it('releases all peers even when one controller fails during disposal', () => {
+    const errors: unknown[] = []
+    const engines = makeEngines({}, { onModuleError: error => errors.push(error) })
+    faults.throwOnDestroy = true
+    engines.destroy()
+    expect(errors.length).toBeGreaterThan(0)
+    expect(faults.live.size).toBe(0)
+    const count = errors.length
+    engines.destroy()
+    expect(errors).toHaveLength(count)
+  })
   it('passes the live native session identity to suggestions when the retired session service is absent', async () => {
     const configure = vi.spyOn(GhostSuggesterController.prototype, 'configure')
     let session = 'native-a'
