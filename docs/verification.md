@@ -1,5 +1,19 @@
 # Verification record
 
+## v0.0.19 release validation · December 12, 2026
+
+The pinned-fixture full check passes **173 test files / 2,103 tests**, type checking, build and package verification. The same 18 JavaScript files pass **88 installed functional checks**: motion/caret/menu 13, native runtime 9, browser/sidebar 6, real local streaming 4, mascot 8 and wallpaper 48. A separate standalone Chromium geometry fixture passes four DPI cases. Native Add Plugin and cold restart pass **four further checks**, compare all **30 archive files** and retain profile configuration. [Installed receipt](upstream-evidence/native-v0.0.19.json) · [Archive receipt](upstream-evidence/release-v0.0.19.json).
+
+Package: `dsh-obsidian-prism-0.0.19.tgz` · 2,399,688 bytes · SHA-256 `079de366459248fa41eda4e456a88182e5a227e43b9ddad70c244fbcbbeaf596`.
+
+All native suites use serialized hidden Hosts and headless Chromium. Streaming admits exactly two marked user prompts to localhost:5192; native background provider requests are counted separately. Other user prompts are blocked. The motion/runtime/browser portion passed before a stream observation assertion failed; corrected observation then passed separately on unchanged product bytes. The first motion run corrected an idempotent-import test assumption. Failed runs are diagnostics, not accepted results. This 48-check wallpaper run used `--shared-size`; the alternate `--inactive-slot` import branch retains its separately dated receipt.
+
+本构建通过 88 项安装态功能检查和四项原生安装／冷启动检查，18 个 JS 哈希与最终归档一致。光标、Chromium IME、选区复制／草稿、原生面板图标和实际流式回复均已核实；宠物与壁纸另做同构建回归。雪景继续遵守闲置／失焦持续、受控 80% 覆盖暂停与恢复。未打开日常应用。物理输入法、OS 遮挡、完整图标重渲染矩阵、真实外部采集与硬件性能仍有独立边界。
+
+Continuous reviews cover **56 whole files and two partial files**, **447 hashed segments / 21,319 text lines out of 542,477** across the 750-path inventory. **692 files remain unreviewed**; documentation and tooling are also in that inventory. Review counts are not a product-completion percentage. Exact upstream sidebar FLIP and other segment-level differences remain; `completeParity:false`. Historical assets and receipts are preserved.
+
+[Release notes](releases/v0.0.19.md) · [Source segment audit](upstream-segment-audit.md).
+
 ## v0.0.18 release validation · December 12, 2026
 
 Validation passed **166 test files / 1,905 tests**, type checking, build and final package verification. The same 18 JavaScript files passed **109 installed functional checks** (wallpaper 49, reading 14, settings 11, controls 8, battery policy 3, native browser/sidebar 6, performance 10 and mascot 8). Native Add Plugin and cold restart passed **four further checks**, comparing all **30 archive files** and preserving profile configuration. All Hosts ran hidden with headless Chromium and isolated synthetic profiles; model submissions were blocked. See the [installed receipt](upstream-evidence/native-v0.0.18.json) and [archive receipt](upstream-evidence/release-v0.0.18.json).

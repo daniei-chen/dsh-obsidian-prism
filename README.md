@@ -15,7 +15,7 @@ An optical theme for **DeepSeek Harness**: a continuous horizon, a small compani
 [English](README.md) · [简体中文](README.zh.md)
 
 <p>
-  <a href="https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.18"><img src="https://img.shields.io/badge/release-v0.0.18-526EF0?style=flat-square" alt="Release v0.0.18"></a>
+  <a href="https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.19"><img src="https://img.shields.io/badge/release-v0.0.19-526EF0?style=flat-square" alt="Release v0.0.19"></a>
   <a href="docs/installation.md"><img src="https://img.shields.io/badge/Harness-0.2.2--rc.5-1688BC?style=flat-square" alt="Harness 0.2.2-rc.5 integration target"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-667085?style=flat-square" alt="GPL-3.0-only"></a>
   <a href="https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/plugin.yml"><img src="https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/plugin.yml/badge.svg" alt="Plugin checks"></a>
@@ -26,7 +26,7 @@ An optical theme for **DeepSeek Harness**: a continuous horizon, a small compani
   <a href="https://github.com/RMvdesi/obsidian-prism"><img src="https://img.shields.io/badge/built%20upon-RMvdesi%2Fobsidian--prism-3D78C4?style=flat-square" alt="Built upon RMvdesi/obsidian-prism"></a>
 </p>
 
-[Download](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.18) · [Install & update](#install) · [What's new](#v0018) · [Credits](#credits)
+[Download](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.19) · [Install & update](#install) · [What's new](#v0019) · [Credits](#credits)
 
 </div>
 
@@ -62,6 +62,21 @@ Static appearance preview from the published v0.0.17 assets.
 ![Native browser start page](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.17/docs/images/prism-browser.jpg)
 
 </details>
+
+<a id="v0019"></a>
+
+## What's new in v0.0.19
+
+**v0.0.19: caret, menu and streaming-motion adaptation.** The pinned-fixture full check passes 173 files / 2,103 tests; the same 18 JavaScript files pass 88 installed functional checks. [Validation and package details](docs/releases/v0.0.19.md#integration-status).
+
+- **Micro-interactions follow the intended control.** Delegated events resolve the nearest icon/control, press springs exclude native model, permission, send/stop and session controls, and button geometry is read before icon animation writes.
+- **Focus and theme changes keep one owner.** Completion handling follows the current composer's visible suggestions or linked portal, and Stop is distinct from Send. Native theme reveals gain bounded cleanup and cancellation settlement while Harness owns the preference.
+- **Caret geometry follows native selection.** Reference chips, line breaks, scroll/border offsets and device-pixel snapping receive focused parity work. IME composition or unusable selection restores the native caret; retired callbacks and disabled overlays release their effects.
+- **Stream effects follow live prose.** Native response markup joins the ink path, existing text is snapshotted before highlighting appended ranges, and pending batches, highlights and timed fallbacks retire on disable/detach. Completion accents target the native composer and diff headers.
+- **Animated icons gain the right rail.** Shared DOM/React descriptors and motion states add `panel-right`, with safer alias and absent-attribute handling. The actual native right-panel toggle now uses the right rail and still opens the native resource guide.
+- **Context menus respect native controls.** Selected quotes, copy, keyboard navigation, draft preservation and stale-menu cleanup are covered. Editors, links, model menus and resource panes retain native actions; commands appear only when the native catalog exposes them.
+
+Harness keeps ownership of input, sessions, models, permissions, layout and UI/terminal resources; the pale sidebar, white chat and companion artwork remain. Exact sidebar FLIP stays partial, `completeParity:false` remains, and the full-source audit is incomplete. [v0.0.19 source, evidence and integration status](docs/releases/v0.0.19.md)
 
 <a id="v0013"></a>
 
@@ -164,7 +179,7 @@ these differences are documented rather than exposed as working settings.
 
 ## Install and keep up to date
 
-1. Download [dsh-obsidian-prism-0.0.18.tgz](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.18/dsh-obsidian-prism-0.0.18.tgz).
+1. Download [dsh-obsidian-prism-0.0.19.tgz](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.19/dsh-obsidian-prism-0.0.19.tgz).
 2. In **Harness → Plugins → Add Plugin**, choose the file or paste its download URL, then enable **Prism Theme**.
 3. Open **Settings → Prism Theme** for appearance and companions. Update cards at the top of plugin details and theme settings check GitHub automatically; select **Install update** to upgrade in place.
 
@@ -174,9 +189,9 @@ Automatic installation is optional and off by default. Enable it in Prism
 settings to install while all sessions are idle; select Stable or Beta there.
 Harness reports whether the installed update needs a refresh or restart.
 
-**Coming from v0.0.1 or v0.0.2?** If the old update button fails, paste the v0.0.18 download URL into **Add Plugin** once. Keep the existing installation and profile settings. Since v0.0.4 the plugin explicitly declares the Remote service needed by its update card; published older clients cannot acquire that declaration retroactively.
+**Coming from v0.0.1 or v0.0.2?** If the old update button fails, paste the v0.0.19 download URL into **Add Plugin**. Keep the existing installation and profile settings. Since v0.0.4 the plugin explicitly declares the Remote service needed by its update card; published older clients cannot acquire that declaration retroactively.
 
-Integration target: **Harness 0.2.2-rc.5**. Declared compatibility: `>=0.2.2-rc.5 <0.3.0`. Harness owns profile settings and reports whether a refresh or restart is required. [Installation details](docs/installation.md) · [SHA-256 checksums](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.18/SHA256SUMS.txt)
+Integration target: **Harness 0.2.2-rc.5**. Declared compatibility: `>=0.2.2-rc.5 <0.3.0`. Harness owns profile settings and reports whether a refresh or restart is required. [Installation details](docs/installation.md) · [SHA-256 checksums](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.19/SHA256SUMS.txt)
 
 ## Develop the plugin
 

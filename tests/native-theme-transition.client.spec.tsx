@@ -118,6 +118,111 @@ describe('upstream theme reveal over native preferences', () => {
     expect(effects[0].skipTransition).toHaveBeenCalledOnce()
     expect(document.documentElement.hasAttribute('data-prism-theme-transition')).toBe(false)
   })
+
+  it.each(['before-update', 'after-update'] as const)('bounds a stalled browser transition to 900ms %s and ignores its late callback', async phase => {
+    vi.useFakeTimers()
+    const { runtime, writes, start, animate } = setup()
+    const pending = deferred()
+    let update!: () => void
+    const skipTransition = vi.fn()
+    start.mockImplementationOnce(callback => {
+      update = callback
+      if (phase === 'after-update') callback()
+      return { ready: pending.promise, updateCallbackDone: phase === 'after-update' ? Promise.resolve() : pending.promise,
+        finished: pending.promise, skipTransition } as ViewTransition
+    })
+    document.documentElement.setAttribute('data-prism-theme-transition', 'native-owner')
+    let completed = false
+    const done = runtime.set('dark').then(() => { completed = true })
+    await vi.advanceTimersByTimeAsync(899)
+    expect(completed).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(document.documentElement.getAttribute('data-prism-theme-transition')).toBe('native-owner')
+    expect(completed).toBe(true)
+    await done
+    expect(writes).toHaveBeenCalledExactlyOnceWith('dark')
+    expect(skipTransition).toHaveBeenCalledOnce()
+    update(); pending.resolve(); await microtasks()
+    expect(writes).toHaveBeenCalledOnce(); expect(animate).not.toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('settles cancellation even if the browser never settles its promises', async () => {
+    vi.useFakeTimers()
+    const { runtime, start, writes } = setup()
+    const pending = deferred(), skipTransition = vi.fn()
+    start.mockImplementationOnce(() => ({ ready: pending.promise, updateCallbackDone: pending.promise,
+      finished: pending.promise, skipTransition }) as ViewTransition)
+    let completed = false
+    const done = runtime.set('dark').then(() => { completed = true })
+    runtime.cancel(); await microtasks()
+    expect(completed).toBe(true)
+    await done
+    expect(writes).toHaveBeenCalledExactlyOnceWith('dark')
+    expect(skipTransition).toHaveBeenCalledOnce(); expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('reports a native write failure from the watchdog and releases its timer and marker', async () => {
+    vi.useFakeTimers()
+    const { runtime, start, writes } = setup()
+    const pending = deferred(), failure = new Error('Native write refused at deadline')
+    writes.mockImplementationOnce(() => { throw failure })
+    start.mockImplementationOnce(() => ({ ready: pending.promise, updateCallbackDone: pending.promise,
+      finished: pending.promise, skipTransition: vi.fn() }) as ViewTransition)
+    const rejected = expect(runtime.set('dark')).rejects.toBe(failure)
+    await vi.advanceTimersByTimeAsync(900)
+    await rejected
+    expect(writes).toHaveBeenCalledExactlyOnceWith('dark')
+    expect(document.documentElement.hasAttribute('data-prism-theme-transition')).toBe(false)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('retires the old deadline and callback when another preference supersedes a stalled update', async () => {
+    vi.useFakeTimers()
+    const { runtime, start, writes, effects } = setup()
+    const pending = deferred()
+    let oldUpdate!: () => void
+    start.mockImplementationOnce(update => {
+      oldUpdate = update
+      return { ready: pending.promise, updateCallbackDone: pending.promise, finished: pending.promise,
+        skipTransition: vi.fn() } as ViewTransition
+    })
+    const first = runtime.set('dark')
+    await vi.advanceTimersByTimeAsync(450)
+    const second = runtime.set('light')
+    await microtasks()
+    oldUpdate(); pending.resolve(); await first
+    await vi.advanceTimersByTimeAsync(450)
+    expect(document.documentElement.hasAttribute('data-prism-theme-transition')).toBe(true)
+    expect(writes.mock.calls.map(([value]) => value)).toEqual(['dark', 'light'])
+    effects[0].finish(); await second
+    expect(document.documentElement.hasAttribute('data-prism-theme-transition')).toBe(false)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('skips a reveal when the document becomes hidden before browser readiness', async () => {
+    const { runtime, animate, effects, writes } = setup()
+    const done = runtime.set('dark')
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true })
+    await microtasks()
+    expect(animate).not.toHaveBeenCalled()
+    expect(effects[0].skipTransition).toHaveBeenCalledOnce()
+    await done
+    expect(writes).toHaveBeenCalledExactlyOnceWith('dark')
+  })
+
+  it('contains a rejected browser finish while propagating the actual native write error', async () => {
+    const { runtime, start, writes } = setup()
+    const failure = new Error('Native write failed')
+    writes.mockImplementationOnce(() => { throw failure })
+    start.mockImplementationOnce(update => {
+      const updateCallbackDone = Promise.resolve().then(update)
+      return { ready: updateCallbackDone, updateCallbackDone, finished: updateCallbackDone, skipTransition: vi.fn() } as ViewTransition
+    })
+    await expect(runtime.set('dark')).rejects.toBe(failure)
+    expect(writes).toHaveBeenCalledExactlyOnceWith('dark')
+    expect(document.documentElement.hasAttribute('data-prism-theme-transition')).toBe(false)
+  })
 })
 
 describe('native quick theme control', () => {

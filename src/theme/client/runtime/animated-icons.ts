@@ -1,15 +1,19 @@
 /**
- * 21 Spring-Animated Lucide-style SVG Icons (Feature #21b-2).
+ * 22 Spring-Animated Lucide-style SVG Icons (Feature #21b-2).
  * Pure `document.createElementNS('http://www.w3.org/2000/svg', ...)` and
  * declarative React AST descriptors — ZERO raw HTML string sinks.
  * R2 compliant: zero crab/claude/legacy brand icons.
+ * SPDX-License-Identifier: GPL-3.0-only
+ * Adapted from RMvdesi / Obsidian Prism, pinned beta.10 animated-icons.js.
+ * Modified 2026-12-12: mirrored right panel, own-name lookup and absent attributes.
  */
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
-/** All 21 canonical animated icon identifiers ported from upstream `animated-icons.js`. */
+/** All 22 canonical animated icon identifiers ported from upstream `animated-icons.js`. */
 export const ANIMATED_ICON_NAMES = [
   'panel-left',
+  'panel-right',
   'sparkles-pen',
   'search',
   'pin',
@@ -95,7 +99,7 @@ export interface AnimatedIconRenderOptions {
   readonly strokeWidth?: number | undefined
   readonly active?: boolean | undefined
   readonly className?: string | undefined
-  readonly attrs?: Readonly<Record<string, string | number | boolean>> | undefined
+  readonly attrs?: Readonly<Record<string, string | number | boolean | null | undefined>> | undefined
 }
 
 const GEAR_PATH =
@@ -120,6 +124,13 @@ export const ICON_SPECS: Readonly<Record<AnimatedIconName, IconMotionSpec>> = {
     states: {
       collapse: [st('.ai-part-rail', '9.2px 12px', tx(-2.2))],
       expand: [st('.ai-part-rail', '9.2px 12px', tf('translateX(-2px)', 'translateX(2.2px)', 'translateX(0px)'))],
+    },
+  },
+  'panel-right': {
+    hover: [st('.ai-part-rail', '14.8px 12px', tx(-1.9))],
+    states: {
+      collapse: [st('.ai-part-rail', '14.8px 12px', tx(2.2))],
+      expand: [st('.ai-part-rail', '14.8px 12px', tf('translateX(2px)', 'translateX(-2.2px)', 'translateX(0px)'))],
     },
   },
   'sparkles-pen': {
@@ -242,7 +253,7 @@ const ANIMATED_ICON_SET = new Set<string>(ANIMATED_ICON_NAMES)
 export function resolveAnimatedIconName(name: string): AnimatedIconName | null {
   const raw = name.trim()
   if (ANIMATED_ICON_SET.has(raw)) return raw as AnimatedIconName
-  return ICON_ALIASES[raw] ?? null
+  return Object.hasOwn(ICON_ALIASES, raw) ? ICON_ALIASES[raw]! : null
 }
 
 /**
@@ -255,9 +266,10 @@ export function resolveAnimatedIconName(name: string): AnimatedIconName | null {
 export function getIconPrimitiveParts(id: AnimatedIconName, active = false): readonly SvgPrimitiveNode[] {
   switch (id) {
     case 'panel-left':
+    case 'panel-right':
       return [
         { tag: 'rect', className: 'ai-part-frame', attrs: { x: 3, y: 4, width: 18, height: 16, rx: 3 } },
-        { tag: 'path', className: 'ai-part-rail', attrs: { d: 'M9.2 4v16' } },
+        { tag: 'path', className: 'ai-part-rail', attrs: { d: id === 'panel-right' ? 'M14.8 4v16' : 'M9.2 4v16' } },
       ]
     case 'sparkles-pen':
       return [
@@ -501,7 +513,7 @@ export function createAnimatedIconSvg(
 
   if (opts.attrs !== undefined) {
     for (const [k, v] of Object.entries(opts.attrs)) {
-      if (v === false) continue
+      if (v == null || v === false) continue
       svg.setAttribute(k, v === true ? '' : String(v))
     }
   }

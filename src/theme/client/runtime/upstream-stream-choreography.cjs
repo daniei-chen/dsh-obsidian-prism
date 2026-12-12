@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // RMvdesi / Obsidian Prism stream-choreography.js, host selectors adapted for Harness, 2026-12-03.
+// 2026-12-12: map completion caustics and changed-file headers to native nodes.
 // Obsidian Prism — Route Choreography, Velvet Stream Feathering, Auto-Unfold & Lens Module (stream-choreography.js)
 (function (root) {
   'use strict';
@@ -26,7 +27,7 @@
   const HOME_SEL = '[data-phase="hero"]';
   const S_SUB = '[data-testid="subagent-tab-conversation"]', S_CV = '[data-conversation-content][data-content-phase="active"]', S_TKT = '[data-testid="thinking-collapsible-trigger"]';
   const S_WF = '[data-testid="worked-for-collapsible"]', S_SBR = '[role="treeitem"][data-row-key^="session:"]', S_IB = '[data-composer-card]', S_SLS = '[data-testid="status-loading-spinner"]';
-  const S_VP = '[data-conversation-scroll]', S_UMB = '[data-user-message]', S_CFH = '[data-testid="changed-files-card-header"]', S_OVP = '[data-testid="overview-panel"]', S_SC = '[data-composer-card]';
+  const S_VP = '[data-conversation-scroll]', S_UMB = '[data-user-message]', S_CFH = ':is(.ag-cs-inline-diff-card, [data-diff-header], [data-testid="changed-files-card-header"])', S_OVP = '[data-testid="overview-panel"]', S_SC = '[data-composer-card]';
 
   const isEl = (n) => !!(n && (n.nodeType === 1 || (n.nodeType === undefined && typeof n.tagName === 'string')));
   const tagOf = (n) => String(n?.tagName || '').toUpperCase();
@@ -837,7 +838,7 @@ states.push([r, run]);
             const dur = ps.t > 0 ? now - ps.t : 0;
             ps.t = 0;
             if (dur >= 6000 && isMotionUltra()) {
-              const c = qs(cv, `${S_IB} ${S_SC}`);
+              const c = qs(cv, S_SC);
               if (c && !isSub(c)) { applyCaustic(c); pCh = true; }
             }
           }
@@ -854,7 +855,7 @@ states.push([r, run]);
           convAuraCtl?.triggerErrorHalted?.(now);
           notifyMascot('streamDone', { error: true, durationMs: el });
         } else {
-          if (!pCh && el >= 6000 && isMotionUltra()) for (const c of qsa(d, `${S_IB} ${S_SC}`)) if (!isSub(c)) applyCaustic(c);
+          if (!pCh && el >= 6000 && isMotionUltra()) for (const c of qsa(d, `${S_CV} ${S_SC}`)) if (!isSub(c)) applyCaustic(c);
           if (el >= 15000) { convAuraCtl?.triggerLongTaskComplete?.(now); notifyMascot('aura-complete', { durationMs: el }); }
           else notifyMascot('complete', { durationMs: el });
           if (qs(d, '[data-ag-prism-pulse-bar][data-pv-warn="1"], #ag-prism-pulse-bar[data-pv-warn="1"]') && now - lastVialHighNotifyAt >= 600000) {

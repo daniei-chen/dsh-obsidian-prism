@@ -20,6 +20,7 @@ assert.ok(process.env.PRISM_BROWSER_TEST_HOME, 'Set PRISM_BROWSER_TEST_HOME; nev
 const home = await realpath(confined(process.env.PRISM_BROWSER_TEST_HOME)); confined(home)
 const output = confined(process.env.PRISM_BROWSER_OUTPUT ?? '.artifacts/native-browser-isolated')
 const suite = {
+  '--foundation-review': ['tests/native-foundation-review.mjs', 'foundation-review.json'],
   '--runtime-review': ['tests/native-runtime-review.mjs', 'runtime-review.json'],
   '--theme-followup': ['tests/native-theme-followup.mjs', 'theme-followup.json'],
   '--next-version': ['tests/native-next-version.mjs', 'next-version.json'],
@@ -31,6 +32,10 @@ const suite = {
   '--config-reset': ['tests/native-config-reset.mjs', 'config-reset.json'],
 }[process.argv[2] ?? ''] ?? ['tests/native-browser.mjs', 'browser-smoke.json']
 const [runner, receipt] = suite
+const isolatedEnv = { ...process.env }
+for (const key of Object.keys(isolatedEnv)) {
+  if (/^PRISM_(?:WALLPAPER_(?:ENGINE|SCENE_BRIDGE|FFMPEG)|ALLOW_VISIBLE_SCENE_TEST)/i.test(key)) delete isolatedEnv[key]
+}
 await mkdir(output, { recursive: true }); confined(await realpath(output))
 assert.ok(!within(home, output) && !within(output, home), 'Keep output and the test profile separate')
 const patchPath = join(home, 'profiles/web/cordis.patch.yml')
@@ -62,7 +67,7 @@ try {
   host = spawn(process.env.PRISM_DESKTOP_EXECUTABLE ?? 'D:/应用/DeepSeek harness/DeepSeek Harness.exe', [
     '--expose-internals', process.env.PRISM_DESKTOP_CLI ?? 'D:/应用/DeepSeek harness/resources/app/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js',
     'web', '--no-open', '--port', String(port),
-  ], { env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', DSH_HOME: home }, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+  ], { env: { ...isolatedEnv, ELECTRON_RUN_AS_NODE: '1', DSH_HOME: home }, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
   hostClosed = new Promise(resolveClosed => host.once('close', (code, signal) => resolveClosed({ code, signal })))
   const url = await new Promise((resolveHost, reject) => {
     let boot = ''
@@ -77,7 +82,7 @@ try {
     host.once('exit', code => reject(new Error(`Isolated browser Host exited before ready (${code})`)))
   })
   const child = spawn(process.execPath, [runner], {
-    env: { ...process.env, PRISM_PROBE_URL: url, PRISM_PROBE_OUTPUT: output }, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...isolatedEnv, PRISM_PROBE_URL: url, PRISM_PROBE_OUTPUT: output, PRISM_CONTENT_HOME: home }, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
   })
   child.stdout.on('data', chunk => process.stdout.write(sanitize(chunk.toString())))
   child.stderr.on('data', chunk => process.stderr.write(sanitize(chunk.toString())))

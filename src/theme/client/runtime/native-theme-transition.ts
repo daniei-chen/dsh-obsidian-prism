@@ -1,6 +1,7 @@
 /** Native preference ownership with the upstream 360ms circular theme reveal.
  * Motion adapted from RMvdesi/obsidian-prism src/runtime/theme-toggle.js
  * at 6a8919dd41ee5db907692d79cbf7094f18787456. GPL-3.0-only.
+ * Modified 2026-12-12: bounded reveal lifetime and native preference/error ownership.
  */
 import { isReducedMotion, observeReducedMotion } from './reduced-motion-guard.ts'
 
@@ -20,6 +21,9 @@ interface ThemeChange {
   commit: () => void
   transition?: ViewTransition
   animation?: Animation
+  timeout?: number
+  finish: () => void
+  fail: (error: unknown) => void
 }
 
 /** One owner for both settings changes and the header's quick switch. */
@@ -58,7 +62,9 @@ export class NativeThemeTransition {
     if (read().active.colorScheme === resolved) { commitPreference(); return }
     const generation = ++this.generation
     let committed = false
-    const change: ThemeChange = { target, commit: () => {
+    let finish!: () => void, fail!: (error: unknown) => void
+    const released = new Promise<void>((resolve, reject) => { finish = resolve; fail = reject })
+    const change: ThemeChange = { target, finish, fail, commit: () => {
       if (committed || generation !== this.generation) return
       committed = true
       commitPreference()
@@ -72,10 +78,13 @@ export class NativeThemeTransition {
       try { transition = doc.startViewTransition(change.commit) }
       catch { change.commit(); return }
       change.transition = transition
+      // Observe both browser promises immediately: an update failure can also
+      // reject finished, before a sequential await has a chance to consume it.
+      const browserDone = Promise.all([transition.updateCallbackDone, transition.finished.catch(() => {})]).then(() => {})
       // A skipped transition must still commit the preference; only visual readiness is optional.
       void transition.ready.then(() => {
         if (this.active !== change) return
-        if (!animate() || isReducedMotion(doc, win) || !root.animate) { transition.skipTransition(); return }
+        if (doc.hidden || !animate() || isReducedMotion(doc, win) || !root.animate) { transition.skipTransition(); return }
         const width = win.innerWidth, height = win.innerHeight
         const x = Math.max(0, Math.min(width, Number.isFinite(origin?.x) ? origin!.x : width - 110))
         const y = Math.max(0, Math.min(height, Number.isFinite(origin?.y) ? origin!.y : 48))
@@ -84,8 +93,15 @@ export class NativeThemeTransition {
           duration: 360, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)',
         })
       }).catch(() => { /* Browser skips, overlap and hidden pages can reject visual readiness. */ })
-      await transition.updateCallbackDone
-      await transition.finished.catch(() => {})
+      if (this.active === change) {
+        // Upstream also bounds transition cleanup to 900ms. A stalled browser
+        // must not retain the marker or prevent a later native preference write.
+        change.timeout = win.setTimeout(() => {
+          try { this.cancel() }
+          catch (error) { change.fail(error) }
+        }, 900)
+      }
+      await Promise.race([browserDone, released])
     } finally {
       if (this.active === change) this.release()
     }
@@ -96,20 +112,26 @@ export class NativeThemeTransition {
     const change = this.active
     if (!change) return
     try { change.commit() }
+    catch (error) { change.fail(error); throw error }
     finally {
       this.generation++
-      change.transition?.skipTransition()
-      change.animation?.cancel()
-      this.release()
+      try { change.transition?.skipTransition() }
+      finally {
+        try { change.animation?.cancel() }
+        finally { this.release() }
+      }
     }
   }
 
   private release(): void {
+    const change = this.active
     this.active = undefined
+    this.options.win.clearTimeout(change?.timeout)
     const root = this.options.doc.documentElement
     if (this.previousMarker === null) root.removeAttribute('data-prism-theme-transition')
     else root.setAttribute('data-prism-theme-transition', this.previousMarker)
     this.previousMarker = null
+    change?.finish()
   }
 
   dispose(): void {

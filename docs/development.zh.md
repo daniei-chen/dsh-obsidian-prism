@@ -1,5 +1,9 @@
 # 插件开发
 
+v0.0.19 已通过 **173 文件／2,103 项测试**及类型、构建和包注册校验；相同 18 个 JavaScript 文件通过 **88 项安装态检查**：动效／输入／菜单 13、增强器／焦点／运行时 9、原生侧栏／浏览器 6、本地真实流式 4、宠物 8、壁纸 48。[安装回执](upstream-evidence/native-v0.0.19.json)记录精确哈希与夹具范围。保留原生资源所有权、浅灰侧栏、白色聊天区和基于覆盖率的动态策略。
+
+六份新审查覆盖八个固定上游文件的连续哈希行段：[动效](upstream-evidence/motion-engine-runtime-review.json)、[焦点／主题](upstream-evidence/focus-theme-runtime-review.json)、[光标](upstream-evidence/caret-runtime-review.json)、[流式](upstream-evidence/stream-runtime-review.json)、[图标／模型](upstream-evidence/animated-icons-runtime-review.json)、[右键菜单](upstream-evidence/context-menu-runtime-review.json)。完整审查与完整移植分别计量，每段保留原生映射及差异；精确侧栏 FLIP、部分光标缓存／桥接和流式／图标策略仍为部分适配。保持 **completeParity:false**。
+
 [English](development.md) · 简体中文
 
 v0.0.18 的[同行源码核查](peer-source-review.md)记录独立代码检查与报告修正。
@@ -338,3 +342,5 @@ v0.0.18 的公开发布资产必须命名为 **`dsh-obsidian-prism-0.0.18.tgz`**
 动效不再按鼠标位置、失焦或闲置暂停。Windows Host 懒启动一个隐藏、只读的 Win32 几何助手，唯一主窗口的上层不透明窗口按裁剪后并集面积计算覆盖率；达到 80% 时暂停。多窗口归属不明确或平台不可用时不猜测，继续遵守真实 hidden/minimized 和减少动态偏好。特殊透明/异形窗口与 Chromium 合成器调度不能等同于精确像素遮挡率。
 
 执行 `node tests/window-visibility.win32.mjs` 验证自有非激活离屏窗口的 79%/80%/恢复和焦点不变。`test:native:wallpaper` 验证安装态持续飘雪与同画布暂停/恢复；OS 样本在该套件中受控。`test:native:host-perf` 检查失焦继续、覆盖状态暂停 CSS 和活动输入豁免。所有 Host 必须后台、隔离且串行运行；仅队列套件允许 localhost:5192 的具名 fixture 请求。
+
+v0.0.19 基础安装验收使用一台隐藏 Host 串行验证动效、原生运行时、浏览器和本地流式；设置 `PRISM_BROWSER_TEST_HOME`、`PRISM_BROWSER_OUTPUT` 后运行 `pnpm run test:native:browser:isolated --foundation-review`。仅两条带标记的用户提示允许提交到 localhost:5192，宿主内部请求另行计数；其余用户提示被拦截。`PRISM_FOUNDATION_STREAM_ONLY=1` 可只重跑流式组。所有 profile/output 必须位于 `.artifacts`，不启动日常应用。

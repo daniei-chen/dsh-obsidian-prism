@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // RMvdesi/obsidian-prism 264a4d1fbe5298734c4f0ed73a3944fe7a606d24; native adapters recorded in NOTICE.
+// Reviewed against beta.10 6a8919dd41ee5db907692d79cbf7094f18787456 on 2026-12-12.
+// Native modifications: scope completion ownership and distinguish native Stop from Send.
 // 输入框防自动抢焦点守卫（W11-U2）：仅放行显式点击/触摸与带修饰键快捷键，阻断程序化 .focus() / focusin 抢焦与发后回焦
 (function (root, factory) {
   const api = factory(root);
@@ -79,6 +81,7 @@
   }
   function isComposerSendButton(target, container) {
     return Boolean(walkAncestors(target, 16, (cur) => {
+      if (getAttr(cur, 'data-composer-stop') !== null) return false;
       if (getAttr(cur, 'data-composer-submit') !== null || SEND_TIDS.has(getTid(cur))) return true;
       if (getTag(cur) === 'BUTTON') {
         const type = String(cur.type || getAttr(cur, 'type') || '').toLowerCase(), aria = String(getAttr(cur, 'aria-label') || '');
@@ -93,11 +96,20 @@
     return FOCUS_SHORTCUT_KEYS.has(key) || FOCUS_SHORTCUT_CODES.has(String(ev.code || ''));
   }
   const isPromptEnhancerControl = (target) => Boolean(walkAncestors(target, 10, (cur) => { const tid = getTid(cur); if (tid === 'prism-prompt-enhancer-btn' || tid === 'prism-prompt-enhancer-restore' || tid === 'prism-prompt-enhancer-replace') return true; }));
-  const isSlashMenuTarget = (target) => Boolean(walkAncestors(target, 12, (cur) => { const tid = getTid(cur), id = getId(cur), role = getAttr(cur, 'role'); if (tid === 'slash-command-menu' || tid.includes('slash') || tid.includes('typeahead') || (role === 'option' && (id.startsWith('typeahead-item-') || getAttr(parentOf(cur), 'role') === 'listbox'))) return true; }));
+  const isSlashMenuTarget = (target) => Boolean(walkAncestors(target, 12, (cur) => { const tid = getTid(cur), id = getId(cur), role = getAttr(cur, 'role'); if (getAttr(cur, 'data-trigger-menu') !== null || tid === 'slash-command-menu' || tid.includes('slash') || tid.includes('typeahead') || (role === 'option' && (id.startsWith('typeahead-item-') || getAttr(parentOf(cur), 'role') === 'listbox'))) return true; }));
   const hasSlashMenuOpen = (doc, activeEl) => {
-    if (doc?.querySelector?.('[data-composer-suggestions], [role="listbox"], [role="menu"]')) return true;
     if (activeEl && (getAttr(activeEl, 'aria-activedescendant') || getAttr(activeEl, 'aria-expanded') === 'true')) return true;
-    try { const menuNode = doc?.querySelector?.('[data-testid="slash-command-menu"],[id^="typeahead-item-"][role="option"]'); return Boolean(menuNode && menuNode.hidden !== true); } catch { return false; }
+    // Generic host menus belong to their own controls. Only this composer's
+    // visible suggestions, or its explicitly linked portal, own completion Enter.
+    const visible = (node) => Boolean(node && node.isConnected !== false && !walkAncestors(node, 32, (cur) =>
+      (cur.hidden === true || getAttr(cur, 'hidden') !== null || getAttr(cur, 'aria-hidden') === 'true' || getAttr(cur, 'inert') !== null ? true : undefined)));
+    try {
+      const container = findComposerContainer(activeEl);
+      if (Array.from(container?.querySelectorAll?.('[data-trigger-menu],[data-composer-suggestions]') || []).some(visible)) return true;
+      const controls = String(getAttr(activeEl, 'aria-controls') || '').trim().split(/\s+/);
+      if (controls.some((id) => id && visible(doc?.getElementById?.(id)))) return true;
+      return Array.from(doc?.querySelectorAll?.('[data-testid="slash-command-menu"],[id^="typeahead-item-"][role="option"]') || []).some(visible);
+    } catch { return false; }
   };
 
   function mountStrictInputFocus(opts = {}) {

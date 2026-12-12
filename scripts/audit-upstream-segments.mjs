@@ -19,6 +19,12 @@ export const RUNTIME_REVIEW_DOCUMENTS = [
   'visual-accents-runtime-review',
   'window-chrome-runtime-review',
   'reading-runtime-review',
+  'motion-engine-runtime-review',
+  'focus-theme-runtime-review',
+  'stream-runtime-review',
+  'animated-icons-runtime-review',
+  'caret-runtime-review',
+  'context-menu-runtime-review',
 ]
 // This is an explicit evidence allowlist, independent of channel/requirement status.
 export const REVIEW_DOCUMENTS = [

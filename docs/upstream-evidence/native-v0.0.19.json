@@ -1,0 +1,1172 @@
+{
+  "date": "2026-12-12",
+  "version": "0.0.19",
+  "kind": "installed-native-acceptance",
+  "completeParity": false,
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 86140,
+      "sha256": "95f3cce0143b3383b4b25a73735b80466048d2f4e4e3fd37cfbe5f0175130120"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28780,
+      "sha256": "1cdbe094209c34a222d479a986a16117f754c88279d5fc871424f4ad1d176946"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 86383,
+      "sha256": "c6985dc9b0918e7c8c7b214bce0f1048268cd6bac86115ae0a830ae4cd1b833b"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8626,
+      "sha256": "4a739c9c3ba8f4b54ecd92c99243399340c45dc2981c163dc9d8a7d1cd3cf30c"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 249140,
+      "sha256": "72f1d4ef60ce0f76632726c51e73abc00df94ec97544c9941ea77c9448b9375d"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 253677,
+      "sha256": "124a7e383634e76033417e74a370e3e6403ef6155ef4f9c968758a842fccfe0d"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3005070,
+      "sha256": "61d4f59eda799a75a5f00751ce93a66cc60b240dcf34b534d836b7b89f531188"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 42971,
+      "sha256": "075c764b065100480e67580bd41b083d340a43aab4fd5523c8a5d7524de51c0e"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30725,
+      "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 257858,
+      "sha256": "bc4489f0331bb96c6c9522c5c7ab3a041d6ad6d0f12a3e3bcdeccefdfed3a7c1"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 270062,
+      "sha256": "cd24f8e7664b6e4030313eaa2debac66af28994a7c87a149d04160d013a04884"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 344712,
+      "sha256": "a217abad006d84dc057344870cf75d7887a8e15a047c0b08416c4ffbb6a275fb"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1755210,
+      "sha256": "a4797afc559a25dec8ae0ae5f65653aee64a306f425ce4fd3f8e1d3a5d47db96"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 262472,
+      "sha256": "08d6a2202b6892534f94c41111c092a8974f74f09bc9d6b44ab66760ee49f3d6"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 276066,
+      "sha256": "de70bb0cbc48d480762c50a0ae0635f60e417737cbfc6fd0339087db2fcd9c96"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 879244,
+      "sha256": "bc2a84ce881cd403b2612dce69600730a34982f44088b09a0dd369c87c4f9387"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 548193,
+      "sha256": "5a16c1927b56b6239d72f44b3c7328cbc98477e1d29ce5442fbfa5ae29dfe2d1"
+    }
+  ],
+  "fullCheck": {
+    "files": 173,
+    "tests": 2103,
+    "pinnedFixtureRequired": true,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true
+  },
+  "groups": {
+    "motion": {
+      "checks": [
+        "trusted native model and permission menu clicks retain their actions without a duplicate 0.965 button spring",
+        "trusted send-button press and cancelled release leave native send ownership intact with zero model submissions",
+        "an ordinary account-menu button still gets the analytical press spring and opens the original native menu",
+        "the installed caret tracks a real Lexical trailing-space insertion, hides for a noncollapsed selection and leaves editor text unchanged",
+        "Chromium IME composition hides the custom caret and a real committed insert restores it without intercepting input",
+        "native smooth-caret settings retire owned DOM and restore it on re-enable while retaining the resident draft",
+        "empty and multiline native drafts keep the actual insertion edge within the editor after a real scroll-to-end",
+        "the native editor and custom caret remain usable at 390px with no horizontal overflow",
+        "a Chromium reduced-motion change retires the custom caret and the explicit native override restores it without changing the draft",
+        "trusted transcript context-menu keyboard navigation copies the selected native prose; model controls retain their own context-menu behavior",
+        "every available native context command prepares a quoted editable draft (compact stays bare); nonempty drafts and Escape dismissal are preserved with zero submissions",
+        "trusted native theme switches finish their transition and retain the Harness preference owner",
+        "theme disable removes delegated spring behavior and caret while preserving the original native account action"
+      ],
+      "errors": [],
+      "evidence": {
+        "caret": {
+          "x": 663.0032958984375,
+          "y": 899,
+          "height": 19,
+          "editor": {
+            "x": 478.296875,
+            "y": 890,
+            "right": 1234.6875,
+            "bottom": 930
+          }
+        },
+        "multiline": {
+          "caret": {
+            "x": 567.9892578125,
+            "y": 905.2160034179688,
+            "height": 19
+          },
+          "host": {
+            "x": 478.296875,
+            "y": 398,
+            "right": 1234.6875,
+            "bottom": 942
+          }
+        },
+        "contextCommands": [
+          "copy",
+          "plan",
+          "compact"
+        ]
+      },
+      "rawReceiptSha256": "4e800f5f8e51a26b404194d16ce4a84d16c119ff74eda3e2b8ec627ace155d51"
+    },
+    "runtime": {
+      "checks": [
+        "all four upstream runtime controls save through native settings; independent enhancer model and countdown threshold are persisted",
+        "original upstream enhance and restore buttons change the real native editor and preserve its draft pipeline",
+        "the original enhancer remains inside the real native composer at 390px without a floating overlay",
+        "a response arriving after manual edits opens the original preview and preserves the newer draft",
+        "strict focus blocks unsolicited composer focus while actual pointer focus and keyboard editing remain functional",
+        "the installed context guard reads real native capacity and stays idle below its configured threshold",
+        "the original clean-restart command opens a native blank chat with an editable conversation brief and no model request",
+        "runtime choices, independent enhancer settings and context threshold survive reload",
+        "disabling removes original enhancer controls, focus interception and host animation markers without a page restart"
+      ],
+      "errors": [],
+      "evidence": {
+        "cleanRestartDraft": "【轻量重开】- 目标: Prism 本地发布验收 4：请用简短中文确认主题、光效、模型和项目的正常显示。请直接继续。"
+      },
+      "rawReceiptSha256": "b9504d4279da6a595f779de6ef85fd91727dfedc0819c993b24020411f1723e6"
+    },
+    "browser": {
+      "checks": [
+        "white native caption sampler and start page, with the near-white sidebar kept separate",
+        "search focus has no blue outer glow or duplicate rectangular inner outline",
+        "start-page search opens the actual native terminal",
+        "guide URL opens a working native browser with compact controls, rather than an Omni preview",
+        "ordinary transcript links follow both native default destinations without an empty URL pane",
+        "visited websites do not create recent history; native tools fit a 390px guide without horizontal overflow"
+      ],
+      "errors": [],
+      "evidence": {
+        "rightToggle": {
+          "icons": 1,
+          "nativeAction": true
+        },
+        "surfaces": {
+          "captionColor": "rgb(255, 255, 255)",
+          "guideColor": "rgb(255, 255, 255)",
+          "sidebarColor": "rgb(252, 252, 252)"
+        },
+        "focus": {
+          "innerOutline": "none",
+          "innerShadow": "none",
+          "outerColor": "rgb(148, 150, 154)",
+          "outerShadow": "rgba(0, 0, 0, 0.02) 0px 3px 16px 0px"
+        },
+        "narrow": {
+          "left": 1,
+          "right": 390,
+          "viewport": 390,
+          "scroll": 389,
+          "width": 389
+        }
+      },
+      "rawReceiptSha256": "e9be6a0fd64e69f6f4b474e64e88e2c93e8e041af3fddcd891ddcfc66c2096f6"
+    },
+    "stream": {
+      "checks": [
+        "a real local native response enters multiple original ink-highlight buckets; ranges exclude reasoning/code/controls and fully retire after completion",
+        "highlight stream preserves original native response text, send/stop lifecycle and resident composer",
+        "without the Highlight API a real local native response receives temporary block fading, then retires all owned classes",
+        "fallback stream preserves original native response text, send/stop lifecycle and resident composer"
+      ],
+      "errors": [],
+      "evidence": {
+        "highlights": {
+          "prompts": 1,
+          "rangeAdds": 56,
+          "buckets": [
+            "ag-stream-f0",
+            "ag-stream-f4",
+            "ag-stream-f1",
+            "ag-stream-f2",
+            "ag-stream-f3"
+          ],
+          "allResponse": true,
+          "allUnexcluded": true,
+          "allocations": 15,
+          "allocationsLiveAndNonempty": true
+        },
+        "fallback": {
+          "prompts": 1,
+          "ranges": [],
+          "fallbackClasses": [
+            {
+              "text": "RC8",
+              "native": true
+            },
+            {
+              "text": "这是一",
+              "native": true
+            }
+          ]
+        },
+        "localProvider": {
+          "origin": "http://127.0.0.1:5192",
+          "requests": 4,
+          "userPromptSubmissions": 2
+        },
+        "settingsRestored": true
+      },
+      "rawReceiptSha256": "e7accc8b2d23dfb9f27748d4541b971d634684b1aaad9bff4e883eb7befb40e4"
+    },
+    "mascot": {
+      "checks": [
+        "actual native chat navigation retains the same companion stage, four actors and their canvases; hop timing remains covered by the focused transition suite",
+        "real new-session navigation unmounts the old editor, plays painted dive-out and pop-in on the same stage/actors/canvases, and releases the temporary viewport overlay",
+        "the seasonal switch removes and restores painted upstream winter layers without replacing the actors",
+        "the beta.10 Star Tavern chunk loads on demand, renders the injected upstream cast, persists a slot edit across native surfaces, fits 390px and releases its canvas on close",
+        "trusted keyboard interaction earns real XP; the original styled Codex chunk loads only on request and releases the hidden stage canvas",
+        "returning from Codex restores the painted stage; native roster edits persist, and stage Escape flushes Bond while keeping settings open",
+        "Bond discoveries and XP survive a native page reload and the real Codex pet filters fit at 390px",
+        "disable removes the live stage, Codex view and owned styles; re-enable keeps the persisted Bond progress"
+      ],
+      "errors": [],
+      "evidence": {
+        "installedFiles": 18,
+        "hopPhases": [
+          "pop-in"
+        ],
+        "navigationAnchor": {
+          "retainedComposer": false,
+          "previousComposerConnected": true,
+          "retainedConversationNode": true
+        },
+        "newSessionNavigation": {
+          "distinctComposer": true,
+          "previousComposerConnected": false,
+          "stageRetained": true,
+          "actorsRetained": true,
+          "canvasesRetained": true,
+          "phases": [
+            "dive-out",
+            "pop-in"
+          ],
+          "frames": [
+            {
+              "phase": "dive-out",
+              "connected": true,
+              "overlay": true,
+              "position": "fixed",
+              "rect": {
+                "x": 470.296875,
+                "y": 797,
+                "width": 772.390625,
+                "height": 84
+              },
+              "animations": [
+                "ag-prism-mascot-dive-out",
+                "ag-prism-mascot-dive-out",
+                "ag-prism-mascot-dive-out",
+                "ag-prism-mascot-dive-out"
+              ]
+            },
+            {
+              "phase": "pop-in",
+              "connected": true,
+              "overlay": false,
+              "position": "absolute",
+              "rect": {
+                "x": 493.5,
+                "y": 801,
+                "width": 726,
+                "height": 84
+              },
+              "animations": [
+                "ag-prism-mascot-pop-in",
+                "ag-prism-mascot-pop-in",
+                "ag-prism-mascot-pop-in",
+                "ag-prism-mascot-pop-in"
+              ]
+            }
+          ],
+          "overlayResidue": 0
+        },
+        "winter": {
+          "onRedPixels": 78,
+          "offRedPixels": 0,
+          "restoredRedPixels": 78,
+          "season": "2026-12-09 browser calendar; real Host and animation clocks"
+        },
+        "theaterNarrowFrame": {
+          "x": 29,
+          "y": 309.640625,
+          "width": 334,
+          "height": 188.75
+        },
+        "bondXpAfterInteraction": 14,
+        "codexChunkRequests": [
+          "/plugins/dsh-obsidian-prism/client.mascot-codex.js"
+        ],
+        "bondXpAfterReload": 14,
+        "narrowCards": [
+          {
+            "left": 16,
+            "right": 192,
+            "width": 176
+          },
+          {
+            "left": 198,
+            "right": 374,
+            "width": 176
+          },
+          {
+            "left": 16,
+            "right": 192,
+            "width": 176
+          },
+          {
+            "left": 198,
+            "right": 374,
+            "width": 176
+          }
+        ],
+        "disabledResidue": {
+          "codexView": 0,
+          "codexStyle": 0,
+          "hopStyle": 0
+        }
+      },
+      "rawReceiptSha256": "213374c053d5719e338b0d4a20df204bd5dc5711ed3a35f006b6c976bd6db187"
+    },
+    "wallpaper": {
+      "checks": [
+        "native Host startup imports BOM-prefixed beta.10 V2 config, migrates the one-time custom light source, and restores its local recipe and framing",
+        "an inactive beta.10 local-ID recipe imports at startup and the real native gallery restores its optics and framing when selected later",
+        "installed native gallery releases an offscreen protected thumbnail and decodes it again on the same image when scrolled back",
+        "manual selection restores a hash-only recipe outside recent history, and reset survives selecting the file again",
+        "authenticated native Host applies the beta.10 nested preset tuple, honors explicit fields and rejects a stale revision",
+        "native Host honors flat exposure precedence and resets the active recipe through its beta.10 builtin alias",
+        "revisioned beta.10 artwork map patches merge partial values, restore from the real gallery and delete through historical aliases",
+        "actual native settings select a procedural builtin, favorite it and filter/search the gallery",
+        "saved static vibe reaches the native surface solver and removes the parallax scale",
+        "native performance preferences resize a running procedural canvas at device pixel ratio 2 and make performance mode static",
+        "the upstream procedural atmosphere paints real pixels, detaches in performance mode and releases the layer when selecting a local image",
+        "builtin-to-local path selection persists a real PNG, decodes its queued thumbnail and serves authenticated byte ranges",
+        "the real Host returns the exact configured PNG via the bounded Blob fallback and serves HEAD metadata without a body",
+        "real static Mica textures decode with painted pixels and apply to the native header, sidebar, editor and reading surface",
+        "native blur paints with the original WebGL2 stage and sleeps at idle; unavailable WebGL retains the image, and zero blur deletes every allocated texture",
+        "a delayed real remove response retains Undo while a later favorite is queued, and restores the recent item",
+        "the original split curtain reveals the actual still image without clipping native controls, accepts pointer and keyboard input, and removes the preview without saving",
+        "the native stage follows real pointer motion, clears the shift for peek and reduced motion, and holds Alt+Shift+P outside the editor until the modifier releases",
+        "upstream floating HUD changes real optics, peeks without saving, folds/expands and can re-enable its own wallpaper",
+        "native home plaque swatches and dismissal persist, the HUD restores it, it fits 390px and hides in chats; trusted admire keys release cleanly",
+        "a second real Harness window receives HUD saves and changes its renderer through peer invalidation",
+        "390px gallery/search and HUD stay in the viewport; optics and favorites survive reload without auto-opening the toolbar",
+        "native wallpaper activity switches static, ambient and reactive through Host persistence and preserves the real WebM decoder",
+        "native performance mode pauses the actual WebM decoder and balanced mode resumes the same video element",
+        "real WebM shares Mica/ambient frame sampling and paints environment light; a 360ms native reveal pauses/resumes the same decoder and reduced motion releases the sampler",
+        "a synthetic NotAllowedError remains quiet across DOM/focus and untrusted events; a trusted keyboard gesture resumes real WebM playback once",
+        "the original four-gate static depth paints a plaque-clipped foreground, keeps native controls clear, honors its real HUD switch and releases the canvas on chat navigation",
+        "protected same-name PNG companions give explicit foreground priority, reject an invalid foreground and paint the real 16-bit depth fallback",
+        "the bundled Daylight Blinds AVIF and depth PNG paint through upstream WebGL, preserve a procedural fallback, and release the stage on source change",
+        "the real curator HUD resets only the active artwork recipe and restores the other artwork customization on return",
+        "individual and whole-preset resets use upstream defaults while retaining the selected artwork and the other saved presets",
+        "real settings and gallery restore each artwork fit and dimming while retaining native conversation opacity",
+        "the opt-in Light switch persists a wallpaper pause, offers native restore, and rejects a stale restore after a separate edit",
+        "seasonal snow, wallpaper and the native composer rim share one ResizeObserver, and releasing wallpaper leaves snow active",
+        "trusted native wheel input limits snow paint during activity and the same canvas recovers after the scroll window",
+        "snow continues beyond idle and blur, pauses at 80% coverage and resumes below the threshold on the same canvas",
+        "hiding the actual native composer detaches snow and stops painting; restoring it resumes the same canvas",
+        "the original beta.10 snow-coverage sampler paints a caret-local mist/dust canvas at 390px and releases it after its particles fade",
+        "shared viewport observation releases the detached home surface after native chat navigation",
+        "the native Workshop gallery remembers its saved filter and decodes a video with the preset saved under its upstream Steam artwork ID",
+        "an inactive Workshop scene alias refreshes its preset, restores the saved recipe and framing on native gallery selection, and resets the same artwork by its legacy ID",
+        "the real Steam gallery connects a local library, guards its thumbnails, filters and favorites work, video decodes, scene cover renders at 390px, and disconnect closes the catalog",
+        "a real video retry recovers from a failed media response; repeated failure paints a temporary procedural fallback and preserves the saved artwork",
+        "a blocked image stream automatically decodes the selected PNG through the real bounded Host fallback and rejects requests for another artwork",
+        "the beta.10 director replaces a real black startup palette with a decoded color frame in at most three retries on the same decoder",
+        "the native video stage waits for decode, paints the 350ms reveal and retains beta.10 exposure at 95% after reload",
+        "original beta.10 focus/balanced/airy runtime presets apply their optical tuples atomically through Host and survive reload",
+        "independent brand resonance persists through native settings, HUD and reload; all five original tokens drive actual CSS while adaptive spectrum stays independent, and mascot resonance retains its upstream rim attribute without a fabricated render effect"
+      ],
+      "errors": [],
+      "evidence": {
+        "installedFiles": 18,
+        "consoleErrors": [
+          "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+          "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+          "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+          "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+          "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+          "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+          "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+          "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+        ],
+        "legacyConfigImport": {
+          "bom": true,
+          "migratedLightSourceOnce": true,
+          "source": "local",
+          "migratedPath": "D:\\AI\\codex\\.dsh-prism-test-temp\\native-wallpaper-VCXvcC\\legacy-light.png",
+          "preservedRecipeAndFraming": true,
+          "retainedNativeThemeOwner": true
+        },
+        "inactiveRecipeImport": {
+          "selectedFromGallery": true,
+          "recipeRestored": true,
+          "framingRestored": true,
+          "decoded": true,
+          "opacity": 0.74,
+          "sourceWasInactiveAtStartup": true
+        },
+        "thumbnailLifetime": {
+          "realIntersectionExit": true,
+          "sourceReleasedOffscreen": true,
+          "sameImageReloadedAndDecoded": true,
+          "limits": "Actual protected image and browser intersection/decode; does not measure immediate browser-cache or GPU memory reclamation."
+        },
+        "hashOnlyRecipeImport": {
+          "restoredOpacity": 0.71,
+          "restoredFit": "contain",
+          "restoredDim": 0.26,
+          "consumedAlias": true,
+          "resetAfterReselection": true
+        },
+        "legacyNestedPreset": {
+          "opacity": 0.43,
+          "blurPx": 10,
+          "readingMask": 0.92,
+          "sidebarTrans": 0.51,
+          "staleEditRejected": true
+        },
+        "legacyExposureAndReset": {
+          "exposureOverridesOpacity": true,
+          "resetThroughBuiltinAlias": true
+        },
+        "legacyArtworkMapPatch": {
+          "revisionRequired": true,
+          "staleEditRejected": true,
+          "inactiveArtworkStayedInactive": true,
+          "aliasMapped": true,
+          "partialFieldsPreserved": true,
+          "galleryRestored": true,
+          "deletedThroughAlias": true
+        },
+        "staticVibe": {
+          "scale": 1,
+          "restoredVibe": "ambient"
+        },
+        "proceduralPerformance": [
+          {
+            "mode": "performance",
+            "width": 1037,
+            "height": 720,
+            "renderer": "webgl2",
+            "devicePixelRatio": 2,
+            "motion": "static"
+          },
+          {
+            "mode": "balanced",
+            "width": 1296,
+            "height": 900,
+            "renderer": "webgl2",
+            "devicePixelRatio": 2,
+            "motion": "standard"
+          },
+          {
+            "mode": "quality",
+            "width": 1296,
+            "height": 900,
+            "renderer": "webgl2",
+            "devicePixelRatio": 2,
+            "motion": "standard"
+          }
+        ],
+        "performanceGrainHidden": true,
+        "proceduralAtmosphere": {
+          "width": 1620,
+          "height": 1080,
+          "paintedPixels": 193
+        },
+        "upstreamStageDom": {
+          "stagePosition": "absolute",
+          "stageContainsMedia": true,
+          "dimIsRootChild": true,
+          "rootState": {
+            "data-ag-wp-live": "dark",
+            "data-ag-prism-wp-stage": "melt",
+            "data-ag-prism-wp-scene": "home",
+            "data-ag-wp-surface": "clear",
+            "data-ag-wp-mood": "auto",
+            "data-ag-wp-act": "home-editorial",
+            "data-ag-wp-depth-sandwich": "off"
+          }
+        },
+        "stream": {
+          "denied": 401,
+          "status": 206,
+          "type": "image/png"
+        },
+        "mediaRead": {
+          "blobMatchesFixture": true,
+          "head": {
+            "status": 200,
+            "bytes": 12321,
+            "bodyBytes": 0
+          }
+        },
+        "staticMica": [
+          {
+            "zone": "--ag-wp-mica-top",
+            "width": 580,
+            "height": 24,
+            "painted": true,
+            "applied": true
+          },
+          {
+            "zone": "--ag-wp-mica-side",
+            "width": 140,
+            "height": 500,
+            "painted": true,
+            "applied": true
+          },
+          {
+            "zone": "--ag-wp-mica-input",
+            "width": 365,
+            "height": 50,
+            "painted": true,
+            "applied": true
+          },
+          {
+            "zone": "--ag-wp-mica-read",
+            "width": 580,
+            "height": 477,
+            "painted": true,
+            "applied": true
+          }
+        ],
+        "webglStage": {
+          "geometry": {
+            "x": -15.5599365234375,
+            "y": -11.949981689453125,
+            "width": 1471.679931640625,
+            "height": 1021.9999084472656
+          },
+          "idleDraws": 0,
+          "peekRevealsSameImage": true,
+          "unsupportedFallback": "same decoded native image with CSS blur",
+          "resources": {
+            "draws": 16,
+            "painted": true,
+            "textures": 3,
+            "deleted": 3,
+            "lost": 0
+          }
+        },
+        "comparison": {
+          "pointer": 70,
+          "keyboard": [
+            10,
+            90
+          ],
+          "beforeCut": [
+            [
+              21,
+              40,
+              49,
+              255
+            ],
+            [
+              44,
+              63,
+              99,
+              255
+            ],
+            [
+              52,
+              105,
+              86,
+              255
+            ]
+          ],
+          "afterCut": [
+            [
+              34,
+              59,
+              82,
+              255
+            ],
+            [
+              44,
+              63,
+              99,
+              255
+            ],
+            [
+              52,
+              105,
+              86,
+              255
+            ]
+          ],
+          "focusRestored": true,
+          "persisted": false,
+          "narrow": {
+            "x": 24,
+            "y": 407,
+            "width": 32,
+            "height": 32
+          }
+        },
+        "parallaxAndPeek": {
+          "parallaxLeft": "translate3d(2.16px, 2.02px, 0px) scale(1.022)",
+          "parallaxRight": "translate3d(-2.44px, -1.62px, 0px) scale(1.022)",
+          "reducedMotionClearsShift": true,
+          "shortcutReleasedOnModifier": true,
+          "editorKeepsFocus": true
+        },
+        "homePlaque": {
+          "desktop": {
+            "x": 296,
+            "y": 916.484375,
+            "width": 196,
+            "height": 65.515625
+          },
+          "background": {
+            "wallpaper": "true",
+            "active": "on",
+            "root": {
+              "x": 0,
+              "y": 0,
+              "width": 1440,
+              "height": 1000,
+              "top": 0,
+              "right": 1440,
+              "bottom": 1000,
+              "left": 0
+            },
+            "media": {
+              "x": 0,
+              "y": 0,
+              "width": 1440,
+              "height": 1000,
+              "top": 0,
+              "right": 1440,
+              "bottom": 1000,
+              "left": 0
+            },
+            "opacity": "0.55",
+            "position": "fixed"
+          },
+          "narrow": {
+            "x": 90,
+            "y": 56,
+            "width": 196,
+            "height": 65.515625
+          }
+        },
+        "narrowSearch": {
+          "width": 318,
+          "height": 31,
+          "left": 36,
+          "right": 354
+        },
+        "videoSamples": {
+          "ambient": 1,
+          "mica": 1,
+          "ambientPainted": true,
+          "sharedFrame": true
+        },
+        "wallpaperActivity": {
+          "staticClearsPointer": true,
+          "staticStopsAmbilight": true,
+          "ambientRestoresBoth": true,
+          "reactiveSaved": true,
+          "sameVideo": true
+        },
+        "theme": {
+          "animations": [
+            {
+              "keyframes": {
+                "clipPath": [
+                  "circle(0px at 1342px 25px)",
+                  "circle(1658.7914275158284px at 1342px 25px)"
+                ]
+              },
+              "options": {
+                "duration": 360,
+                "easing": "cubic-bezier(0.22, 1, 0.36, 1)",
+                "pseudoElement": "::view-transition-new(root)"
+              }
+            }
+          ],
+          "pauses": [
+            {
+              "capture": true,
+              "paused": true
+            },
+            {
+              "capture": true,
+              "paused": true
+            },
+            {
+              "capture": true,
+              "paused": true
+            },
+            {
+              "capture": false,
+              "paused": false
+            }
+          ]
+        },
+        "videoPlaybackPolicy": {
+          "attempts": 2,
+          "rejected": 1,
+          "trusted": true
+        },
+        "depthSandwich": {
+          "width": 1440,
+          "height": 1000,
+          "painted": true,
+          "rootState": "on",
+          "state": {
+            "active": true,
+            "tier": "tier2-auto",
+            "reason": "4gate-passed",
+            "overlapRatio": 0.2857,
+            "confidence": 1
+          },
+          "clip": "inset(916.484px 947.5px 18px 296px)",
+          "pointerEvents": "none",
+          "transform": "",
+          "clipRight": 492.5,
+          "composerLeft": 492.5,
+          "plaque": {
+            "x": 296,
+            "y": 916.484375,
+            "width": 213.25,
+            "height": 65.515625,
+            "top": 916.484375,
+            "right": 509.25,
+            "bottom": 982,
+            "left": 296
+          },
+          "lifecycle": {
+            "nativeToggleOff": true,
+            "nativeToggleOn": true,
+            "releasedOnChat": true
+          }
+        },
+        "companionDepth": {
+          "kinds": "fg,depth",
+          "denied": 401,
+          "range": 206,
+          "stale": 404,
+          "png": [
+            137,
+            80,
+            78,
+            71,
+            13,
+            10,
+            26,
+            10
+          ],
+          "foregroundPreferred": true,
+          "invalidForegroundFallsBack": true,
+          "depthPainted": {
+            "foreground": true,
+            "background": true
+          }
+        },
+        "daylightMaster": {
+          "avif": true,
+          "depth": true,
+          "painted": true,
+          "fallbackVisible": true,
+          "releasedOnSourceChange": true
+        },
+        "recipeReset": {
+          "appliedRecommendation": true,
+          "removedActiveRecipe": true,
+          "keptOtherRecipe": true,
+          "restoredOtherRecipe": true,
+          "curatorCustomizesOnlyStoredRecipe": true
+        },
+        "presetResets": {
+          "singleFieldKeptDimming": true,
+          "presetRemoved": true,
+          "otherPresetRetained": true,
+          "opacity": 0.36,
+          "blurPx": 0
+        },
+        "artworkFraming": {
+          "builtinFit": "cover",
+          "artworkFit": "contain",
+          "builtinDim": 0.45,
+          "artworkDim": 0.3,
+          "conversationSurfacePreserved": true
+        },
+        "lightThemePause": {
+          "optIn": true,
+          "previousPreference": "dark",
+          "wallpaperRestored": true,
+          "sourceRetained": true,
+          "staleRestoreRejected": true
+        },
+        "sharedSize": {
+          "desktop": 758,
+          "narrow": 381,
+          "rimSharesObserver": true,
+          "wallpaperReleased": true,
+          "snowRetained": true
+        },
+        "snowScrollPacing": {
+          "trustedWheels": 10,
+          "busyGaps": [
+            114.5,
+            118,
+            115.90000000596046,
+            122.29999999701977
+          ],
+          "recoveredGaps": [
+            17.200000002980232,
+            16.099999994039536,
+            16.80000000447035,
+            15.799999997019768,
+            17,
+            17.399999998509884,
+            17.200000002980232,
+            15.100000001490116,
+            16.600000001490116,
+            18,
+            15.899999998509884,
+            18.19999999552965,
+            15.100000001490116,
+            16.399999998509884,
+            16.400000005960464,
+            16.799999997019768,
+            17.200000002980232,
+            19
+          ]
+        },
+        "seasonalIdle": {
+          "idlePaints": 563,
+          "continuedAfterIdle": true,
+          "continuedAfterBlur": true,
+          "coverageFixture": {
+            "continuedAt79": true,
+            "pausedAt80": true,
+            "resumedAt20": true
+          },
+          "sameCanvas": true,
+          "limits": "Installed controllers with a deterministic overlap response; real Win32 geometry is checked separately."
+        },
+        "seasonalAttachment": {
+          "hiddenComposerDetached": true,
+          "paintsStoppedWhileDetached": true,
+          "sameCanvasResumed": true,
+          "limits": "Installed shared observers react to a controlled hidden attribute on the actual composer, not OS occlusion."
+        },
+        "shedProbe": {
+          "coverageColumns": 56,
+          "coverage": 0.875,
+          "nativeEditorTextLength": 24,
+          "mode": "standard",
+          "performance": "balanced"
+        },
+        "snowShed": {
+          "bounds": {
+            "x": 17,
+            "y": 706,
+            "width": 349,
+            "height": 112
+          },
+          "width": 349,
+          "height": 112,
+          "painted": 2894,
+          "coverage": {
+            "coverageColumns": 56,
+            "coverage": 0.875,
+            "nativeEditorTextLength": 24,
+            "mode": "standard",
+            "performance": "balanced"
+          },
+          "released": true
+        },
+        "visibility": {
+          "homeSurfaceObserved": true,
+          "releasedOnNavigation": true
+        },
+        "workshopVideoIdentity": {
+          "selectedFromGallery": true,
+          "artworkId": "31001",
+          "exposure": 0.69,
+          "fit": "contain",
+          "savedPreset": {
+            "opacity": 0.42,
+            "exposure": 0.69,
+            "convOverlay": 0.39
+          },
+          "nativeConversationOpacityRetained": true,
+          "filterSurvivedReload": true,
+          "decoded": true
+        },
+        "workshopPresetCompatibility": {
+          "retainedActiveVideo": true,
+          "lightPresetRefreshedOnSelection": true,
+          "selectedSceneFromGallery": true,
+          "restoredExposure": 0.61,
+          "restoredScale": 1.6,
+          "restoredFocalX": 0.64,
+          "resetByLegacyAlias": true
+        },
+        "workshop": {
+          "importedVideoAndSceneCover": true,
+          "protectedPreview": {
+            "unauthorized": 401,
+            "range": 206,
+            "revoked": 404
+          },
+          "skipsWebAndEscapes": true,
+          "tagSearchAndFavorites": true,
+          "narrowWidth": 390,
+          "localSelectionSurvivesDisconnect": true
+        },
+        "videoRecovery": {
+          "transientRecovered": true,
+          "blockedAttempts": 2,
+          "fallbackTemporary": true,
+          "nativeSelectionPreserved": true
+        },
+        "imageRecovery": {
+          "decodedHostBlob": true,
+          "originalBytes": true,
+          "staleSourceRejected": true
+        },
+        "videoPaletteRecovery": {
+          "samples": [
+            {
+              "time": 0.000691,
+              "brightest": 0
+            },
+            {
+              "time": 0.249842,
+              "brightest": 0
+            },
+            {
+              "time": 0.539612,
+              "brightest": 227
+            }
+          ],
+          "decoderCount": 1,
+          "paletteApplied": true
+        },
+        "firstFrameReveal": {
+          "heldBeforeDecode": true,
+          "opacity": 0.205742,
+          "duration": "0.35s, 0.26s",
+          "reloadedExposure": 0.95
+        },
+        "brandResonance": {
+          "brandOn": {
+            "enabled": "1",
+            "tint": "1",
+            "hex": "#b13d0b",
+            "primary": "#b13d0b",
+            "fg": "#ffffff",
+            "soft": "rgba(177,61,11,0.12)",
+            "border": "rgba(177,61,11,0.32)",
+            "rgb": "177,61,11",
+            "spectrum": "#ff784a",
+            "alias": "#b13d0b",
+            "rootAccent": "#b13d0b"
+          },
+          "brandOff": {
+            "enabled": null,
+            "tint": "1",
+            "hex": "",
+            "primary": "",
+            "fg": "",
+            "soft": "",
+            "border": "",
+            "rgb": "",
+            "spectrum": "#ff784a",
+            "alias": "",
+            "rootAccent": ""
+          },
+          "tintOff": {
+            "enabled": null,
+            "tint": "0",
+            "hex": "",
+            "primary": "",
+            "fg": "",
+            "soft": "",
+            "border": "",
+            "rgb": "",
+            "spectrum": "",
+            "alias": "",
+            "rootAccent": ""
+          },
+          "brandReset": {
+            "brandResonance": true
+          },
+          "savedBeforeReload": {
+            "brandResonance": false,
+            "adaptiveTint": true
+          },
+          "savedIndependently": true,
+          "hudAndSettingsAgree": true,
+          "afterReload": {
+            "enabled": null,
+            "tint": "1",
+            "hex": "",
+            "primary": "",
+            "fg": "",
+            "soft": "",
+            "border": "",
+            "rgb": "",
+            "spectrum": "#ff784a",
+            "alias": "",
+            "rootAccent": ""
+          },
+          "mascotRimAttribute": {
+            "disabled": true,
+            "enabled": true,
+            "noVisualConsumerInPinnedSource": true
+          }
+        },
+        "runtimeOpticalPresets": {
+          "appliedPresets": [
+            {
+              "preset": "focus",
+              "opacity": 0.22,
+              "blurPx": 0,
+              "dimOverlay": 0.56,
+              "zonalReadingMask": 0.94,
+              "zonalSidebarTrans": 0.44,
+              "live": {
+                "imageOpacity": 0.22,
+                "savedDimOverlay": 0.56,
+                "renderedReadingScrimAlpha": 0.049
+              }
+            },
+            {
+              "preset": "balanced",
+              "opacity": 0.4,
+              "blurPx": 0,
+              "dimOverlay": 0.42,
+              "zonalReadingMask": 0.9,
+              "zonalSidebarTrans": 0.64,
+              "live": {
+                "imageOpacity": 0.4,
+                "savedDimOverlay": 0.42,
+                "renderedReadingScrimAlpha": 0.045
+              }
+            },
+            {
+              "preset": "airy",
+              "opacity": 0.62,
+              "blurPx": 0,
+              "dimOverlay": 0.26,
+              "zonalReadingMask": 0.86,
+              "zonalSidebarTrans": 0.78,
+              "live": {
+                "imageOpacity": 0.62,
+                "savedDimOverlay": 0.26,
+                "renderedReadingScrimAlpha": 0.04
+              }
+            }
+          ],
+          "persistedAcrossReload": true,
+          "differsFromRecipeStoreProfiles": true,
+          "manualEditClearsSelection": true,
+          "narrow": {
+            "left": 127,
+            "right": 172,
+            "width": 45
+          },
+          "persistedZonalFieldsAcrossReload": {
+            "readingMask": 0.86,
+            "sidebarTrans": 0.78
+          },
+          "note": "dimOverlay and the two zonal fields are saved from the original runtime tuple. Pinned beta.10 has no vars-applier consumer for the persisted zonal fields; the native V2 reading veil remains solver-derived."
+        }
+      },
+      "rawReceiptSha256": "af150efe40ac76263d6f853cd620cd45edc3ee52f9f4bc2762fd55035fc1a472"
+    }
+  },
+  "nativeFunctionalChecks": 88,
+  "nativeGroups": {
+    "motion": 13,
+    "runtime": 9,
+    "browser": 6,
+    "stream": 4,
+    "mascot": 8,
+    "wallpaper": 48
+  },
+  "scope": "Serialized hidden Hosts, headless Chromium and isolated synthetic profiles; same 18 JS bytes. All user prompt submissions blocked except the two marked localhost stream prompts. Each named suite counted once.",
+  "limits": [
+    "Named same-build installed behaviors only. completeParity:false. Source-review coverage is not full upstream port or visual-equivalence coverage.",
+    "Motion/runtime/browser groups completed in one combined hidden run; that run later failed a stream test-script assertion. Stream was rerun separately after correcting observation and request-count assumptions. Product JavaScript did not change; all groups match the same 18 installed files.",
+    "Stream uses exactly two marked user prompt submissions to localhost:5192. Native background provider requests are counted separately. Both CSS Highlights and the no-Highlight fallback use real native replies; no external provider is used.",
+    "The native command catalog exposes plan and compact here. Installed quoting, copy, keyboard navigation, nonempty-draft preservation and zero submissions are verified. Learn/grill-me/btw selection contracts have focused tests; no native availability is fabricated.",
+    "Chromium CDP IME composition/commit is exercised in the real Lexical editor. This does not establish every physical IME, reference chip, zoom, RTL or input-method layout; those other geometry branches retain focused fixtures.",
+    "Native theme toggles and transition cleanup are real. Stalled browser promises and 900ms watchdog/cancellation use focused controller tests; no physical OS rendering-performance result is claimed.",
+    "Installed native right-panel toggle has exactly one panel-right SVG and still opens the actual native resource guide/browser. Replaced/detached SVG repair and original-marker restoration have focused tests, not an exhaustive installed rerender matrix.",
+    "Snow continues idle, pointer exit and blur, pauses at controlled 80% opaque coverage and resumes below the threshold. Controlled coverage/visibility signals are not a pixel-perfect OS occlusion result. Hidden/minimized and explicit reduced-motion safeguards remain.",
+    "Exact upstream sidebar chat/composer FLIP remains partial under native layout ownership. Caret caches/fragment heuristics and its snow/mascot bridge; stream entry pinning, auto-unfold, code/table and multi-pane effects; deferred icon classification; same-URL reused-session context-menu identity and global simultaneous-menu coordination retain explicit differences.",
+    "Other suites retain their separately dated receipts unless named here. No new physical Wallpaper Engine/WGC capture, GPU/FPS, CPU savings, whole peer-repository parity, IPv6 or TUN claim."
+  ],
+  "browserCaret": {
+    "kind": "standalone-Chromium-geometry-fixture",
+    "cases": 4,
+    "deviceScaleFactors": [
+      1,
+      1.25,
+      1.5,
+      2
+    ],
+    "errors": [],
+    "scope": "Real Chromium geometry for reference chips and trailing whitespace; controller compiled from current source. Separate from installed Harness acceptance; no model request or editor mutation."
+  }
+}

@@ -1,6 +1,9 @@
 /**
  * Feature #19 — Conversation Right-Click `/btw` Context Menu Controller.
  * Zero DOM/listener footprint when disabled; preserves Shift+Right-Click native menu.
+ * SPDX-License-Identifier: GPL-3.0-only
+ * Upstream behavior: Copyright (C) 2026 RMvdesi / Obsidian Prism.
+ * Modified 2026-12-12: native target/selection ownership, menu keyboard and lifetime fixes.
  */
 
 import { translatePrism, type PrismLocaleCode } from '../../shared/i18n.ts'
@@ -30,6 +33,7 @@ const CONVERSATION_TARGET_SELECTOR = [
   '[data-user-message]',
   '[data-user-bubble]',
   '[data-conversation-scroll]',
+  '[data-conversation-content]',
   '[data-message-id]',
   '[data-testid="conversation-view"]',
   '[data-testid="message-list"]',
@@ -44,6 +48,37 @@ const SKIP_SPECIALIZED_SELECTOR = [
   '.ag-omni-autolink',
 ].join(',')
 
+const CONVERSATION_ROOT_SELECTOR = [
+  '[data-chat-flow]', '[data-conversation-content]', '[data-conversation-scroll]',
+  '[data-testid="conversation-view"]', '[data-testid="message-list"]',
+].join(',')
+
+const NATIVE_PANE_SELECTOR = [
+  'aside', '[role="dialog"]', '[role="menu"]', '[role="listbox"]',
+  '[data-resource-pane]', '[data-sidebar-root]', '[data-slot="sidebar"]',
+  '[data-side-panel-focus-scope="true"]', '[data-testid="side-question-panel"]',
+  '[data-testid="conversation-row-sidebar"]', '[hidden]', '[inert]', '[aria-hidden="true"]',
+].join(',')
+
+const NATIVE_TARGET_SELECTOR = [
+  NATIVE_PANE_SELECTOR, SKIP_SPECIALIZED_SELECTOR,
+  'input', 'textarea', 'select', '[contenteditable]:not([contenteditable="false"])',
+  '[role="textbox"]', '.monaco-editor', '.cm-editor', '[data-composer-root]', '[data-composer-card]',
+  'a[href]', 'button', '[role="button"]', 'summary', '[role="option"]',
+  '[data-testid="diff-line-count"]', '[data-ag-diff-chip="1"]',
+  'img', 'video', 'audio', 'canvas', 'iframe', '.agy-selection-pill',
+  '[data-ag-prism-root]', '.agy-overlay', '[data-ag-zh-widget]', '.ag-zh-widget',
+].join(',')
+
+interface MenuContext {
+  x: number
+  y: number
+  text: string
+  selectedText: string
+  source: Element
+  route: string
+}
+
 /** Controller managing the conversation right-click `/btw` quick-action menu. */
 export class ContextMenuBtwController {
   private enabled = false
@@ -56,22 +91,23 @@ export class ContextMenuBtwController {
   private menuEl: HTMLDivElement | null = null
   private toastEl: HTMLDivElement | null = null
   private toastTimer: number | null = null
+  private menuContext: MenuContext | null = null
 
   private readonly onContextMenu = (ev: MouseEvent): void => {
     /* v8 ignore next -- listener bound only while enabled */
     if (!this.enabled) return
-    if (ev.shiftKey) return
-    const target = ev.target
-    if (!(target instanceof Element)) return
-    if (isEditableTarget(target)) return
-    if (target.closest(SKIP_SPECIALIZED_SELECTOR)) return
-    if (!target.closest(CONVERSATION_TARGET_SELECTOR)) return
+    const target = ev.target instanceof Element ? ev.target : ev.target instanceof Node ? ev.target.parentElement : null
+    if (ev.shiftKey || ev.defaultPrevented || target === null || isEditableTarget(target)
+      || target.closest(NATIVE_TARGET_SELECTOR) || !target.closest(CONVERSATION_TARGET_SELECTOR)) {
+      this.closeMenu()
+      return
+    }
 
     ev.preventDefault()
     ev.stopPropagation()
 
-    const selectionText = this.readSelectionText(target)
-    this.openMenu(ev.clientX, ev.clientY, selectionText)
+    const { text, selectedText } = this.readSelectionText(target)
+    this.openMenu({ x: ev.clientX, y: ev.clientY, text, selectedText, source: target, route: this.win.location.href })
   }
 
   private readonly onDismissPointer = (ev: Event): void => {
@@ -82,9 +118,40 @@ export class ContextMenuBtwController {
   }
 
   private readonly onKeyDown = (ev: KeyboardEvent): void => {
-    if (ev.key === 'Escape') {
-      this.closeMenu()
+    const menu = this.menuEl
+    if (menu === null || ev.defaultPrevented || ev.isComposing || ev.keyCode === 229
+      || ev.ctrlKey || ev.altKey || ev.metaKey || ev.shiftKey) return
+    const target = ev.target
+    if (target instanceof Node && !menu.contains(target) && target !== this.doc
+      && target !== this.doc.body && target !== this.doc.documentElement
+      && (!(target instanceof Element) || target.closest(NATIVE_TARGET_SELECTOR)
+        || !target.closest(CONVERSATION_TARGET_SELECTOR))) return
+    if (ev.key === 'Tab') { this.closeMenu(); return }
+    const items = [...menu.querySelectorAll<HTMLButtonElement>('[data-prism-ctx-action]')]
+    const active = items.findIndex(item => item === this.doc.activeElement)
+    const navigation: Record<string, number> = {
+      Home: 0, End: items.length - 1,
+      ArrowDown: active < 0 ? 0 : active + 1,
+      ArrowUp: active < 0 ? items.length - 1 : active - 1,
     }
+    if (ev.key === 'Escape') {
+      ev.preventDefault()
+      ev.stopPropagation()
+      this.closeMenu()
+    } else if (Object.hasOwn(navigation, ev.key) && items.length > 0) {
+      ev.preventDefault()
+      ev.stopPropagation()
+      this.setActiveItem(items, navigation[ev.key]!)
+    } else if ((ev.key === 'Enter' || ev.key === ' ') && active >= 0) {
+      ev.preventDefault()
+      ev.stopPropagation()
+      items[active]!.click()
+    }
+  }
+
+  private readonly onDismissScroll = (ev: Event): void => {
+    if (ev.target instanceof Node && this.menuEl?.contains(ev.target)) return
+    this.closeMenu()
   }
 
   private readonly onDismissScrollOrBlur = (): void => {
@@ -104,6 +171,7 @@ export class ContextMenuBtwController {
    * @param config - Partial configuration update.
    */
   configure(config: Partial<ContextMenuBtwConfig>): void {
+    const previousLocale = this.localeCode
     if (config.localeCode) this.localeCode = config.localeCode
     if (config.hasActiveSession) this.hasActiveSession = config.hasActiveSession
     if (config.hasCommand) this.hasCommand = config.hasCommand
@@ -115,47 +183,63 @@ export class ContextMenuBtwController {
         this.destroy()
       }
     }
+    if (this.menuContext !== null && this.localeCode !== previousLocale) this.openMenu(this.menuContext)
   }
 
-  /** Attach capture-phase context-menu and dismissal listeners to the document. */
+  /** Attach the enabled-only context-menu listener; dismissal binds only while open. */
   attach(): void {
     if (!this.enabled || this.attached) return
     this.doc.addEventListener('contextmenu', this.onContextMenu, true)
-    this.doc.addEventListener('pointerdown', this.onDismissPointer, true)
-    this.doc.addEventListener('keydown', this.onKeyDown, true)
-    this.win.addEventListener('blur', this.onDismissScrollOrBlur)
-    this.doc.addEventListener('scroll', this.onDismissScrollOrBlur, true)
     this.attached = true
   }
 
   /** Close any active menu/toast and detach all registered listeners. */
   destroy(): void {
+    this.enabled = false
     this.closeMenu()
     this.clearToast()
     if (!this.attached) return
     this.doc.removeEventListener('contextmenu', this.onContextMenu, true)
-    this.doc.removeEventListener('pointerdown', this.onDismissPointer, true)
-    this.doc.removeEventListener('keydown', this.onKeyDown, true)
-    this.win.removeEventListener('blur', this.onDismissScrollOrBlur)
-    this.doc.removeEventListener('scroll', this.onDismissScrollOrBlur, true)
     this.attached = false
   }
 
-  private readSelectionText(target: Element): string {
-    const sel = this.win.getSelection()?.toString() ?? ''
-    if (sel.trim().length > 0) return sel
+  private readSelectionText(target: Element): { text: string; selectedText: string } {
+    const selection = this.win.getSelection()
+    const text = selection?.toString() ?? ''
+    const root = target.closest(CONVERSATION_ROOT_SELECTOR) ?? target.closest(CONVERSATION_TARGET_SELECTOR)!
+    const endpoints = [selection?.anchorNode, selection?.focusNode].filter((node): node is Node => node != null)
+    const belongsToConversation = endpoints.every(node => {
+      const element = node instanceof Element ? node : node.parentElement
+      return element !== null && root.contains(element) && !element.closest(NATIVE_TARGET_SELECTOR)
+    })
+    const range = selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null
+    const crossesNativeControl = range !== null && [...root.querySelectorAll(NATIVE_TARGET_SELECTOR)]
+      .some(element => range.intersectsNode(element))
+    if (text.trim() && selection?.isCollapsed !== true && belongsToConversation && !crossesNativeControl) {
+      return { text, selectedText: selection?.isCollapsed === false ? text : '' }
+    }
     const msg = target.closest(
       '[data-user-bubble], [data-user-message], [data-assistant-markdown], [data-chat-flow-key], [data-message-id]',
     )
-    return msg ? msg.textContent.trim() : ''
+    // A message fallback must not collect nested native buttons, editors or resource panes.
+    const walker = msg ? this.doc.createTreeWalker(msg, 4) : null
+    let fallback = ''
+    for (let node = walker?.nextNode(); node; node = walker?.nextNode()) {
+      if (!node.parentElement?.closest(NATIVE_TARGET_SELECTOR)) fallback += node.textContent
+    }
+    return { text: fallback.trim(), selectedText: '' }
   }
 
-  private openMenu(clientX: number, clientY: number, selectionText: string): void {
+  private openMenu(context: MenuContext): void {
     this.closeMenu()
+    if (!this.enabled || !this.doc.body || !context.source.isConnected) return
+    const selectionText = context.text
     const menu = this.doc.createElement('div')
     menu.className = 'ag-cs-ctx-menu'
     menu.setAttribute('role', 'menu')
     menu.setAttribute('data-testid', 'prism-context-menu')
+    this.markOwnedOverlay(menu)
+    menu.addEventListener('mousedown', ev => ev.preventDefault())
 
     const items: Array<{ id: string; command?: string; icon: AnimatedIconName; label: string; action: () => void }> = [
       {
@@ -171,35 +255,35 @@ export class ContextMenuBtwController {
         command: 'btw',
         icon: 'sparkles-pen',
         label: translatePrism(this.localeCode, 'ctxMenuAskBtw'),
-        action: () =>{  this.insertPrefixedCommand('/btw', selectionText, true) },
+        action: () => { this.insertPrefixedCommand('/btw', selectionText, true) },
       },
       {
         id: 'plan',
         command: 'plan',
         icon: 'layers-stack',
         label: translatePrism(this.localeCode, 'ctxMenuPlanSelection'),
-        action: () =>{  this.insertPrefixedCommand('/plan', selectionText, true) },
+        action: () => { this.insertPrefixedCommand('/plan', selectionText, true) },
       },
       {
         id: 'compact',
         command: 'compact',
         icon: 'zap-bolt',
         label: translatePrism(this.localeCode, 'ctxMenuCompact'),
-        action: () =>{  this.insertPrefixedCommand('/compact', '', false) },
+        action: () => { this.insertPrefixedCommand('/compact', '', false) },
       },
       {
         id: 'learn',
         command: 'learn',
         icon: 'search',
         label: translatePrism(this.localeCode, 'ctxMenuLearn'),
-        action: () =>{  this.insertPrefixedCommand('/learn', '', false) },
+        action: () => { this.insertPrefixedCommand('/learn', context.selectedText, false) },
       },
       {
         id: 'grill-me',
         command: 'grill-me',
         icon: 'alert-triangle',
         label: translatePrism(this.localeCode, 'ctxMenuGrillMe'),
-        action: () =>{  this.insertPrefixedCommand('/grill-me', '', false) },
+        action: () => { this.insertPrefixedCommand('/grill-me', context.selectedText, false) },
       },
     ]
 
@@ -210,6 +294,7 @@ export class ContextMenuBtwController {
       btn.className = 'ag-cs-ctx-menu-item'
       btn.setAttribute('role', 'menuitem')
       btn.setAttribute('data-prism-ctx-action', item.id)
+      btn.tabIndex = -1
       const svg = createAnimatedIconSvg(this.doc, item.icon, { size: 13 })
       /* v8 ignore next -- canonical icon name always produces svg */
       if (svg !== null) btn.appendChild(svg)
@@ -217,15 +302,49 @@ export class ContextMenuBtwController {
       btn.addEventListener('click', (ev) => {
         ev.preventDefault()
         ev.stopPropagation()
+        if (!this.enabled || this.menuEl !== menu || !menu.isConnected) return
+        if (!context.source.isConnected || context.route !== this.win.location.href
+          || context.source.closest(NATIVE_TARGET_SELECTOR)) { this.closeMenu(); return }
         this.closeMenu()
         item.action()
+      })
+      btn.addEventListener('mouseenter', () => {
+        if (this.menuEl !== menu) return
+        const items = [...menu.querySelectorAll<HTMLButtonElement>('[data-prism-ctx-action]')]
+        this.setActiveItem(items, items.indexOf(btn))
       })
       menu.appendChild(btn)
     }
 
     this.doc.body.appendChild(menu)
-    this.positionFloating(menu, clientX, clientY)
+    this.positionFloating(menu, context.x, context.y)
     this.menuEl = menu
+    this.menuContext = context
+    this.doc.addEventListener('pointerdown', this.onDismissPointer, true)
+    this.doc.addEventListener('keydown', this.onKeyDown, true)
+    this.doc.addEventListener('scroll', this.onDismissScroll, true)
+    this.win.addEventListener('blur', this.onDismissScrollOrBlur)
+    this.win.addEventListener('resize', this.onDismissScrollOrBlur)
+  }
+
+  private setActiveItem(items: HTMLButtonElement[], index: number): void {
+    const active = ((index % items.length) + items.length) % items.length
+    items.forEach((item, i) => {
+      item.tabIndex = i === active ? 0 : -1
+      if (i === active) item.setAttribute('data-active', '1')
+      else item.removeAttribute('data-active')
+    })
+    items[active]?.focus({ preventScroll: true })
+  }
+
+  private markOwnedOverlay(element: HTMLElement): void {
+    element.setAttribute('data-ag-prism-root', '')
+    element.setAttribute('translate', 'no')
+    element.setAttribute('data-no-translate', 'true')
+    element.setAttribute('data-ag-localization-skip', 'true')
+    element.setAttribute('data-agy-no-translate', 'true')
+    element.setAttribute('data-antigravity-zh-skip', '1')
+    element.setAttribute('data-ag-no-i18n', '1')
   }
 
   private positionFloating(el: HTMLElement, x: number, y: number): void {
@@ -255,17 +374,18 @@ export class ContextMenuBtwController {
       return
     }
     const composer = findComposerInput(this.doc)
-    const composerDraft = composer === null
-      ? ''
-      : composer instanceof HTMLTextAreaElement ? composer.value : composer.textContent
+    if (composer === null || !composer.isConnected || composer.closest(NATIVE_PANE_SELECTOR)
+      || composer.closest('[aria-disabled="true"], [contenteditable="false"]')
+      || composer.matches(':disabled, [readonly]')) return
+    const composerDraft = (composer instanceof HTMLTextAreaElement ? composer.value : composer.textContent) ?? ''
     const hasDraft = composerDraft.trim().length > 0
       || this.doc.querySelector('[data-composer-card][data-has-draft="true"], [data-composer-draft="true"]') !== null
     if (hasDraft) {
       this.showToast(translatePrism(this.localeCode, 'ctxToastDraftNotEmpty'))
       return
     }
-    if (requiresSelection) {
-      const block = formatSelectionBlock(selectionText)
+    const block = formatSelectionBlock(selectionText)
+    if (requiresSelection || block) {
       if (!block) {
         this.showToast(translatePrism(this.localeCode, 'ctxToastEmptySelection'))
         return
@@ -293,7 +413,9 @@ export class ContextMenuBtwController {
     const toast = this.doc.createElement('div')
     toast.className = 'ag-cs-ctx-toast'
     toast.setAttribute('role', 'status')
+    toast.setAttribute('aria-live', 'polite')
     toast.setAttribute('data-testid', 'prism-ctx-toast')
+    this.markOwnedOverlay(toast)
     toast.textContent = message
     this.doc.body.appendChild(toast)
     this.toastEl = toast
@@ -315,8 +437,14 @@ export class ContextMenuBtwController {
 
   private closeMenu(): void {
     if (this.menuEl) {
+      this.doc.removeEventListener('pointerdown', this.onDismissPointer, true)
+      this.doc.removeEventListener('keydown', this.onKeyDown, true)
+      this.doc.removeEventListener('scroll', this.onDismissScroll, true)
+      this.win.removeEventListener('blur', this.onDismissScrollOrBlur)
+      this.win.removeEventListener('resize', this.onDismissScrollOrBlur)
       this.menuEl.remove()
       this.menuEl = null
     }
+    this.menuContext = null
   }
 }

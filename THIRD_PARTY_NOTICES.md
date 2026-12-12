@@ -126,6 +126,19 @@ Obsidian Prism and this DeepSeek Harness port acknowledge the UI/UX concepts, si
 
 ---
 
+### 2.10 v0.0.19 motion, input and stream adaptations (`GPL-3.0-only`)
+
+RMvdesi / Obsidian Prism 1.0.9-beta.10, fixed commit
+`6a8919dd41ee5db907692d79cbf7094f18787456`: `motion-engine.js`,
+`animated-icons.js`, `model-glyph-crystal.js`, `smooth-caret.js`,
+`stream-choreography.js`, `context-menu-btw.js`, `src/runtime/strict-input-focus.js`
+and `src/runtime/theme-toggle.js`. Native adapters retain original attribution,
+apply Harness selectors and lifecycle ownership, and preserve existing branded
+artwork and native actions. Complete hashed line reviews, actual mappings and
+differences are recorded in `docs/upstream-evidence/*-runtime-review.json`.
+These bounded adaptations do not establish whole-upstream parity or change
+the licenses of retained upstream components.
+
 ## Peer source review acknowledgments (2026-12-12)
 
 Independent source review of the Neflibata02, Lumid0uce, IuriX234, Xintao-H,

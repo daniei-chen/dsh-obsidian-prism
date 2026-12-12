@@ -49,6 +49,8 @@ const git = (args: string[]) => execFileSync('git', ['-C', fixture, ...args], { 
 const expectedRuntimeReviews = [
   'font-runtime-review', 'battery-runtime-review', 'performance-runtime-review',
   'visual-accents-runtime-review', 'window-chrome-runtime-review', 'reading-runtime-review',
+  'motion-engine-runtime-review', 'focus-theme-runtime-review', 'stream-runtime-review',
+  'animated-icons-runtime-review', 'caret-runtime-review', 'context-menu-runtime-review',
 ]
 
 describe('exhaustive pinned upstream segment inventory', () => {
@@ -227,7 +229,6 @@ describe('exhaustive pinned upstream segment inventory', () => {
   it('imports only exact seasonal support ranges and leaves the rest of those files unreviewed', () => {
     const expected = new Map([
       ['src/config/schema.cjs', [[1, 175]]],
-      ['smooth-caret.js', [[473, 543]]],
       ['ui-runtime.js', [[790, 794], [2041, 2046], [2152, 2174]]],
     ])
     for (const [file, ranges] of expected) {
@@ -245,6 +246,9 @@ describe('exhaustive pinned upstream segment inventory', () => {
     // Seasonal's overlapping 11 enhancer ranges are validated without counting the same lines twice.
     expect(byPath.get('src/runtime/holiday-snow-enhancer.js')!.segments!.every(segment =>
       segment.evidence === 'snow-enhancer-source-review')).toBe(true)
+    // The complete caret review supersedes this earlier bounded supporting range.
+    expect(byPath.get('smooth-caret.js')).toMatchObject({ reviewState: 'reviewed', lines: 579 })
+    expect(byPath.get('smooth-caret.js')!.segments!.every(segment => segment.evidence === 'caret-runtime-review')).toBe(true)
   })
 
   it('allowlists thumbnail evidence without promoting narrative ranges to exact reviews', () => {
@@ -270,7 +274,7 @@ describe('exhaustive pinned upstream segment inventory', () => {
     expect(serializeAudit(record)).toBe(read(OUTPUTS[0]))
     expect(renderMarkdown(record)).toBe(read(OUTPUTS[1]))
     expect(() => verifyOutputs(record)).not.toThrow()
-    expect(Buffer.byteLength(read(OUTPUTS[0]))).toBeLessThan(350_000)
+    expect(Buffer.byteLength(read(OUTPUTS[0]))).toBeLessThan(450_000)
     const altered = structuredClone(record)
     altered.files[0].sha256 = '0'.repeat(64)
     expect(() => verifyOutputs(altered)).toThrow('Stale docs/upstream-segment-audit.json')
@@ -446,7 +450,7 @@ describe('runtime review importer contracts', () => {
   const imported = (candidate: ReturnType<typeof document>, id = 'font-runtime-review') =>
     importReviewSegments(bytes, { ...reviewSources(candidate, id)[0], evidence: id })
 
-  it('requires all six runtime evidence IDs exactly once', () => {
+  it('requires each runtime evidence ID exactly once', () => {
     expect(RUNTIME_REVIEW_DOCUMENTS).toEqual(expectedRuntimeReviews)
     for (const id of expectedRuntimeReviews) expect(REVIEW_DOCUMENTS.filter(value => value === id)).toHaveLength(1)
   })

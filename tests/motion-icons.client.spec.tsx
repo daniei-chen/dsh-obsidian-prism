@@ -30,7 +30,7 @@ import {
   MotionChoreographyController,
 } from '../src/theme/client/runtime/motion-choreography.ts'
 
-describe('Feature #21b-1 & #21b-2: 4-Tier Motion Engine, Choreography & 21 Animated Icons', () => {
+describe('Feature #21b-1 & #21b-2: 4-Tier Motion Engine, Choreography & 22 Animated Icons', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     document.head.replaceChildren()
@@ -628,8 +628,8 @@ describe('Feature #21b-1 & #21b-2: 4-Tier Motion Engine, Choreography & 21 Anima
     expect(stagger(null, [])).toHaveLength(0)
   })
 
-  it('builds all 21 animated SVG icons via createElementNS and React AnimatedIcon cleanly', () => {
-    expect(ANIMATED_ICON_NAMES).toHaveLength(21)
+  it('builds all 22 animated SVG icons via createElementNS and React AnimatedIcon cleanly', () => {
+    expect(ANIMATED_ICON_NAMES).toHaveLength(22)
     for (const [alias, target] of Object.entries(ICON_ALIASES)) {
       expect(resolveAnimatedIconName(alias)).toBe(target)
     }
@@ -660,7 +660,7 @@ describe('Feature #21b-1 & #21b-2: 4-Tier Motion Engine, Choreography & 21 Anima
         <AnimatedIcon name="unknown-icon" />
       </>,
     )
-    expect(container.querySelectorAll('svg.ag-anim-icon')).toHaveLength(21)
+    expect(container.querySelectorAll('svg.ag-anim-icon')).toHaveLength(22)
     expect(container.querySelector('[data-anim-icon="copy-check"]')?.getAttribute('data-icon-state')).toBe('check')
 
     rerender(<AnimatedIcon name="copy-check" active={false} motionLevel="off" />)

@@ -1,0 +1,714 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-focused-animated-icons-runtime-regression",
+  "reviewDate": "2026-12-12",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "nativeBaseline": {
+    "commit": "c4fb3fce8e1306dc687d121abeeb1b7a21161a90",
+    "version": "0.0.18",
+    "scope": "Assigned icon descriptor/builder and focused tests only. Concurrent edits in other files are not reverted or attributed to this task."
+  },
+  "completeParity": false,
+  "upstream": {
+    "repository": "https://github.com/RMvdesi/obsidian-prism",
+    "author": "RMvdesi",
+    "version": "1.0.9-beta.10",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "identityVerification": "Read all 471 animated-icons.js lines and all 198 model-glyph-crystal.js lines. Fixture HEAD is upstreamCommit. Compared each entire working-file Buffer with git show at that commit; both matched exact bytes, before any newline normalization. This review does not claim the delegated orch-crystal-panel.js or entire motion subsystem is ported."
+  },
+  "hashConvention": "Raw file sha256 and bytes use the entire original Buffer. Source lines split on LF; remove only the last empty token when present. Inclusive one-based segments hash their selected lines joined with LF, without adding a final LF. Every source line belongs to exactly one continuous, disjoint segment.",
+  "sourceFiles": [
+    {
+      "file": "animated-icons.js",
+      "sha256": "31397e1d78318163c4dc53735d2d1bdc28c90eb956a1b54dea67e10a44501973",
+      "bytes": 27981,
+      "lines": 471,
+      "segments": [
+        {
+          "id": "factory-and-global-exports",
+          "startLine": 1,
+          "endLine": 7,
+          "behavior": "Constructs one strict factory API, assigns a root global and optionally exports CommonJS.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/animated-icons.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "Native modules use direct TypeScript imports and one ResourceScope-owned controller lifetime. No __agAnimatedIcons global or second host controller is installed.",
+          "tests": [
+            "tests/animated-icons-runtime-parity.client.spec.tsx"
+          ],
+          "sha256": "cbbac41ed592bd0bb1f1c5a2329ab9ec756c5058b31531d247f1bda229fb2c7d"
+        },
+        {
+          "id": "colors-escaping-and-extra-attributes",
+          "startLine": 8,
+          "endLine": 32,
+          "behavior": "Defines the five Google color tokens, escapes text for HTML strings and skips null/undefined/false extra attributes.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/animated-icons.ts",
+            "src/theme/client/runtime/model-glyphs.ts"
+          ],
+          "mapping": "Native creates namespaced SVG nodes and uses setAttribute instead of an HTML string emitter. Corrected the existing DOM builder to omit null and undefined as upstream does; zero, true and literal special characters survive. The existing model spark already uses the pinned palette. No new palette/helper export is added.",
+          "tests": [
+            "tests/animated-icons-runtime-parity.client.spec.tsx"
+          ],
+          "sha256": "c4c271c55a6d859d5dc4dffbb7ea8926f06ed77870509db8a14f2303b4858c17"
+        },
+        {
+          "id": "tiered-spark-artwork",
+          "startLine": 33,
+          "endLine": 75,
+          "behavior": "Draws the official spark path, mono low-opacity/fixed lock states, a single clipped four-color blurred mesh and the xhigh outer path.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/model-glyphs.ts"
+          ],
+          "mapping": "The already integrated createModelGlyphSvgElement antigravity branch contains this geometry, palette, one blur group, tier states and lock. Differential checks cover six tiers times two mono choices. Native explicitly writes fill-opacity=1 for the colored core; upstream inherits it. Native glyph SVG lacks data-anim-icon=google-spark-orbit, so this is artwork equivalence in jsdom, not spark hover-motion parity or browser raster acceptance.",
+          "tests": [
+            "tests/animated-icons-runtime-parity.client.spec.tsx"
+          ],
+          "sha256": "7daf2f2e8638ec7e8b57efe963a42dd92395a0300897c4273ed0c5149df93168"
+        },
+        {
+          "id": "spark-data-uri-export",
+          "startLine": 76,
+          "endLine": 81,
+          "behavior": "Serializes the spark as a URI-encoded SVG image with xmlns, no animation hook and default size 32.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/animated-icons.ts",
+            "src/theme/client/runtime/model-glyphs.ts"
+          ],
+          "mapping": "Native line icons and model marks render as SVG nodes. No reviewed native consumer requests the upstream spark data URI. The export is not copied merely to increase port coverage.",
+          "tests": [
+            "tests/animated-icons-runtime-parity.client.spec.tsx"
+          ],
+          "sha256": "d9ea1d9f99f921edfb868a3475db29831c947594289451099bfd595d5a1d2683"
+        },
+        {
+          "id": "line-icon-templates",
+          "startLine": 82,
+          "endLine": 135,
+          "behavior": "Defines the gear path and all 22 line-icon templates including mirrored panel-right, copy/check opacity and themed slider knobs.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/animated-icons.ts",
+            "src/theme/client/ui/AnimatedIcon.tsx"
+          ],
+          "mapping": "Added the missing panel-right name and right rail M14.8 4v16 while sharing the frame with panel-left. Both existing DOM and React renderers consume the shared descriptors. All 22 templates are compared in active/inactive states. The deliberate slider-knob fill uses the Harness --dsw-alias-bg-layer-1 fallback rather than upstream --card/--bg-elevated; tests explicitly account for that one geometry-tree attribute difference.",
+          "tests": [
+            "tests/animated-icons-runtime-parity.client.spec.tsx"
+          ],
+          "sha256": "e8d58bfa94c51b643ae2ed291f5e0b3d3246c27c00ac4bd9e06884f4813318e4"
+        },
+        {
+          "id": "aliases-and-transform-builders",
+          "startLine": 136,
+          "endLine": 149,
+          "behavior": "Defines the 18 shorthand aliases and helpers for transform, horizontal/vertical excursions and animation-step descriptors.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/animated-icons.ts"
+          ],
+          "mapping": "Existing aliases and transform helper semantics match the actual pinned runtime. Oracle checks compare the alias map and every line-icon motion specification, including keyframes, origin, spring parameters and delays.",
+          "tests": [
+            "tests/animated-icons-runtime-parity.client.spec.tsx"
+          ],
+          "sha256": "f0ea368f90096508381a930844a1eff181c740e1133ff249bbbfbdf923527db0"
+        },
+        {
+          "id": "spark-and-panel-motion",
+          "startLine": 150,
+          "endLine": 170,
+          "behavior": "Defines spark-core hover motion and left/right panel rail hover/collapse/expand spring sequences.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/animated-icons.ts",
+            "src/theme/client/runtime/motion-engine.ts",
+            "src/theme/client/runtime/model-glyphs.ts"
+          ],
+          "mapping": "Added the exact panel-right hover/collapse/expand specifications, including 14.8px origin and mirrored excursions. A test drives the real existing triggerIcon path with a controlled animate callback and checks motion-off suppression. The upstream spark-only registry entry is deliberately still absent: the native spark has no animation marker and an unused spec would not connect it.",
+          "tests": [
+            "tests/animated-icons-runtime-parity.client.spec.tsx"
+          ],
+          "sha256": "f1d35614221e7397db00ab4673a9ef8d802a45baa00c772c4b04bbcd70458707"
+        },
+        {
+          "id": "remaining-line-icon-motion",
+          "startLine": 171,
+          "endLine": 245,
+          "behavior": "Defines hover and state choreography for the other 20 line icons including stroke-drawn check, held chevrons, delayed dots and tune knobs.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/animated-icons.ts",
+            "src/theme/client/runtime/motion-engine.ts"
+          ],
+          "mapping": "The existing native table already matches these pinned spring/keyframe definitions. Complete line-icon spec equality is checked through the real VM-loaded source; existing motion tests exercise trigger, stroke, cancellation and tier behavior. No engine edit is made by this task.",
+          "tests": [
+            "tests/animated-icons-runtime-parity.client.spec.tsx",
+            "tests/motion-icons.client.spec.tsx"
+          ],
+          "sha256": "0ad54c8ef1593e89664917e6c72a1fc219020fdd4c552774ecb6dd7dfd85ab99"
+        },
+        {
+          "id": "name-resolution-and-svg-root",
+          "startLine": 246,
+          "endLine": 268,
+          "behavior": "Enumerates templates, resolves names/aliases and renders size/stroke/state/class/root metadata plus extra attributes.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/animated-icons.ts",
+            "src/theme/client/ui/AnimatedIcon.tsx"
+          ],
+          "mapping": "Native keeps typed string/number options and null for unknown names, with namespaced node construction. Fixed inherited-property alias lookup: constructor, __proto__, toString and similar keys now return null through DOM and React consumers. This is an intentional correction of behavior also present upstream, whose plain-object template lookup admits inherited names. Native className trims outer whitespace; upstream keeps it. Canonical sizes/state/metadata match for tested supported options.",
+          "tests": [
+            "tests/animated-icons-runtime-parity.client.spec.tsx"
+          ],
+          "sha256": "3296a8952404eaa3ab8f6e23c9d4629d89e9eda11048adf4aa71dc716abc5451"
+        },
+        {
+          "id": "host-controller-dependencies-and-state",
+          "startLine": 269,
+          "endLine": 310,
+          "behavior": "Defines foreign UI exclusions, icon/original markers, test-id mappings, dependency adapters and two weak signature maps.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-choreography.ts",
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/client/runtime/dom-observation.ts"
+          ],
+          "mapping": "Native MotionChoreographyController uses explicit Harness selector rules and the shared DOM observer under the existing engine lifetime. Foreign Antigravity test IDs, global lookup and extra UI ownership are not imported. Native has no equivalent pair of button-signature weak maps; that optimization remains a main-owned integration consideration.",
+          "tests": [
+            "tests/motion-icons.client.spec.tsx"
+          ],
+          "sha256": "9dc6dd990ab6bbf68b58ef1e9e7d5576b595b585c61db239ff1d9d15d37955d1"
+        },
+        {
+          "id": "original-host-svg-discovery",
+          "startLine": 311,
+          "endLine": 319,
+          "behavior": "Finds the first descendant SVG that is not an animated line icon.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "Native additionally excludes its protected whale emblem and sidebar.brand.mark descendants before selecting an original SVG. These protections belong to the live native injector. This source review does not assert identical behavior for every nested foreign button.",
+          "tests": [
+            "tests/motion-icons.client.spec.tsx"
+          ],
+          "sha256": "073dcc912d3f68ebbe3bb9c0f9229cb761a6b73a4e941dffd50078184b945dd1"
+        },
+        {
+          "id": "host-target-detection-and-exclusions",
+          "startLine": 320,
+          "endLine": 344,
+          "behavior": "Excludes models/stop/dialogs/isolated thought areas, recognizes explicit right/sidebar/send/search/new-chat targets and applies conservative copy/settings/attachment heuristics.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-choreography.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Native rules currently cover send, new session, scroll-to-bottom, sidebar toggle, message copy and detail close. They do not port the full heuristic detector, right-panel mapping, search/settings/attachment coverage or every upstream exclusion. The oracle confirms upstream model/stop exclusions and toggle-aux-sidebar -> panel-right. Main must bind any additional icon only to observed native controls and preserve model/stop ownership; this task changes no injector rules.",
+          "tests": [
+            "tests/animated-icons-runtime-parity.client.spec.tsx"
+          ],
+          "sha256": "ae3f3fe2379ec05eb0810c2c69df8500fc4c3629bee8ddd9962ecff1781a1e47"
+        },
+        {
+          "id": "apply-original-hide-and-clone",
+          "startLine": 345,
+          "endLine": 370,
+          "behavior": "Checks connected ownership, records original display, hides the original, clones/parses or falls back to an icon node, inserts it and records a signature.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-choreography.ts",
+            "src/theme/client/runtime/animated-icons.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "Native directly builds the complete SVG tree, marks only its injected node and hides the original through scoped CSS on data-ag-cs-orig-svg. It does not rewrite inline display/hidden or depend on a string parser/prototype cache. Native may inject into a known selector with no original SVG. There is no claim of the upstream clone/deferred scheduling behavior.",
+          "tests": [
+            "tests/motion-icons.client.spec.tsx"
+          ],
+          "sha256": "a74dcbc9a1fcba7444418ed07a627f56a092040774ffc2dc21f2a492fcfc722d"
+        },
+        {
+          "id": "restore-owned-host-icons",
+          "startLine": 371,
+          "endLine": 389,
+          "behavior": "Removes animated descendants, restores original display/hidden attributes, clears markers and pending signatures, and restores all buttons.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-choreography.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "Native removes only data-ag-cs-injected-icon nodes and its injection/original markers; original inline display is never changed. Existing tests cover tier downgrade and disable/destroy restoration. Upstream broader descendant removal and inline display restoration are unnecessary for this CSS-based owner.",
+          "tests": [
+            "tests/motion-icons.client.spec.tsx"
+          ],
+          "sha256": "24175c9c3a303a93d2a2c11008f1a541a9894783cabae287c6c98bb674d2936e"
+        },
+        {
+          "id": "incremental-root-scanning",
+          "startLine": 390,
+          "endLine": 420,
+          "behavior": "Recognizes button-like roots, skips nested duplicate/disconnected/isolated roots and supports full or incremental candidate collection.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-choreography.ts",
+            "src/theme/client/runtime/dom-observation.ts",
+            "src/theme/client/runtime/mutation-scope.ts"
+          ],
+          "mapping": "Native shared DOM observation filters assistant churn and coalesces a requestAnimationFrame sync pass, but host icon sync still queries each fixed selector across the document. It has no equivalent roots argument or root-deduplication algorithm. No performance result or incremental parity is claimed.",
+          "tests": [
+            "tests/motion-icons.client.spec.tsx"
+          ],
+          "sha256": "f9583bc8f851f071b848b71ab9f6be47f1aff0847b80e3749dc7c47549964ae6"
+        },
+        {
+          "id": "signature-revalidation-and-original-size",
+          "startLine": 421,
+          "endLine": 441,
+          "behavior": "Revalidates metadata, parent and original SVG identity; repairs removed/replaced icons and admits original widths between 12 and 20.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "The native loop currently skips when its button marker already names the requested icon and uses a fixed size per rule. It does not perform upstream signature/original-identity validation or size inference. Main should cover React replacement/removal and send/stop transitions before extending injection. These gaps cannot be fixed safely inside the assigned descriptor/builder file.",
+          "tests": [
+            "tests/motion-icons.client.spec.tsx"
+          ],
+          "sha256": "26ab47c48df5bb4c8bf995dd0a8923143c6e8f8f6bc5d9bd72ab4779436a20ec"
+        },
+        {
+          "id": "bounded-immediate-and-deferred-injection",
+          "startLine": 442,
+          "endLine": 456,
+          "behavior": "Applies up to 20 pending icons immediately; larger batches apply the last 16 and delegate the rest to an optional deferred queue.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-choreography.ts",
+            "src/theme/client/runtime/dom-observation.ts"
+          ],
+          "mapping": "Native icon injection is synchronous within its coalesced pass. No 20/16 threshold or deferred icon queue is implemented in this scope. Main should measure actual candidate bursts before adding another scheduler to the shared observation lifetime; no timing or throughput claim is made.",
+          "tests": [
+            "tests/motion-icons.client.spec.tsx"
+          ],
+          "sha256": "02ca43180f451d74df754eff514341e3e74587c353c9a8138e6a8db3a49dd092"
+        },
+        {
+          "id": "public-icon-api",
+          "startLine": 457,
+          "endLine": 471,
+          "behavior": "Returns the frozen palette/template/alias/spec/render/data-URI/controller API.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/animated-icons.ts",
+            "src/theme/client/runtime/motion-engine.ts",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "Only the existing native typed exports are retained and the line-icon registry gains panel-right. Spark artwork already has a live renderer elsewhere. No unused UMD API, global, data-URI function or duplicate host controller is introduced.",
+          "tests": [
+            "tests/animated-icons-runtime-parity.client.spec.tsx"
+          ],
+          "sha256": "437d562f5d441ee91ce8dff13a4d8a12243f3a6bec587d6bea5ed48df90971de"
+        }
+      ]
+    },
+    {
+      "file": "model-glyph-crystal.js",
+      "sha256": "5e4bf5c075be7e5897550b6ee93e04cb78f7a0e23c8e40c03d1ac2991da4fc71",
+      "bytes": 10919,
+      "lines": 198,
+      "segments": [
+        {
+          "id": "model-header-and-global-lifetime",
+          "startLine": 1,
+          "endLine": 7,
+          "behavior": "Labels the runtime and initializes a strict global-root wrapper with an absent-root guard.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/model-glyphs.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "Harness imports ModelGlyphController directly and owns attach/configure/destroy through its native engine scope. No __agPrismModelGlyphCrystal global is required.",
+          "tests": [
+            "tests/animated-icons-runtime-parity.client.spec.tsx"
+          ],
+          "sha256": "c95a44541478d0ea3a1f46bb595a6b9ea3c8638da6062f643c0175ee7090058c"
+        },
+        {
+          "id": "translated-effort-normalization",
+          "startLine": 8,
+          "endLine": 15,
+          "behavior": "Strips recognized Chinese parenthesized effort suffixes or maps them to English effort tokens.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/model-glyphs.ts"
+          ],
+          "mapping": "The native internal normalizer already covers these suffixes, with an explicit native effortHint taking precedence during classification. Oracle samples cover Chinese high/medium/low/xhigh forms through public classification. Standalone compatibility exports are unnecessary.",
+          "tests": [
+            "tests/animated-icons-runtime-parity.client.spec.tsx"
+          ],
+          "sha256": "f9c731a48d4e8a1ef1ec8eef795bd667ea7df047727e83bdd197d9464a346f3c"
+        },
+        {
+          "id": "button-label-excluding-decoration",
+          "startLine": 16,
+          "endLine": 34,
+          "behavior": "Walks model button text while excluding glyph/keycap/icon descendants, then falls back to data-model-label or unlocked aria text.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/model-glyphs.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx"
+          ],
+          "mapping": "Under the user-expanded model-glyphs.ts ownership, added an internal reader consumed immediately by the existing trigger fallback. It excludes Prism glyphs, periodic mini-keycaps and model-selector-icon subtrees, prefers readable label text, and falls back to data-model-label or locked aria text. Native model-brand icons are also excluded. Existing dedicated label-node and model/provider/effort metadata precedence remain. data-model-label and aria-label changes join the existing observer attribute filter; async tests confirm real observation. The actual VM-loaded upstream reader and native fallback controller agree for decorated labels. No unused export or helper module is introduced.",
+          "tests": [
+            "tests/animated-icons-runtime-parity.client.spec.tsx"
+          ],
+          "sha256": "a8a5ffa1745756f3c01654289cab9aa0c6e26c70abb5f374d51e751f1d735c93"
+        },
+        {
+          "id": "brand-and-tier-classification",
+          "startLine": 35,
+          "endLine": 59,
+          "behavior": "Classifies Claude/Zcode/DeepSeek/OpenAI/Antigravity/Gemini and fixed/xhigh/high/low/medium/auto tiers with a Claude-or-Gemini camp.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/model-glyphs.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx"
+          ],
+          "mapping": "Native keeps R2 zero-Claude glyph identity, default DeepSeek, explicit model/provider precedence and recognized effort-id precedence. It maps max to xhigh rather than upstream high, recognizes explicit auto even for non-orchestrators, and treats Antigravity Gemini differently. Tests assert both aligned samples and these deliberate differences. Model directories, locks and selections stay with Harness.",
+          "tests": [
+            "tests/animated-icons-runtime-parity.client.spec.tsx"
+          ],
+          "sha256": "5f64ca1890a82b50a3dca97a9dec52d4eebb675bc6916dd3f30dbe9cddc3d270"
+        },
+        {
+          "id": "mascot-camp-classification",
+          "startLine": 60,
+          "endLine": 64,
+          "behavior": "Resolves Claude/DeepSeek/GPT/Gemini mascot camps independently of trigger glyph brand.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/deepy-mascot.ts",
+            "src/theme/client/runtime/model-glyphs.ts"
+          ],
+          "mapping": "The existing syncComposerModel reads committed native provider/model/effort metadata and maps working-actor camps including licensed Claude actor behavior separately from the zero-Claude glyph union. This task does not edit mascot code or claim complete mascot behavior from this helper.",
+          "tests": [
+            "tests/model-glyphs-crystal.client.spec.ts"
+          ],
+          "sha256": "25cefc03d7dbba08e5cfc69ef07e3e1e3cc8153e3734a3a1d256e69011ff736d"
+        },
+        {
+          "id": "model-controller-state-and-dom-adapters",
+          "startLine": 65,
+          "endLine": 78,
+          "behavior": "Creates overlay/panel-module references, a prototype map and local attribute/query helpers.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/model-glyphs.ts",
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "Native keeps glyph and effort controller lifetimes separate, uses explicit Document dependencies and existing shared observation, and does not construct a foreign global DOM utility or duplicate panel owner.",
+          "tests": [
+            "tests/animated-icons-runtime-parity.client.spec.tsx",
+            "tests/model-glyphs-crystal.client.spec.ts"
+          ],
+          "sha256": "24af2c14eda54a4b725a21b4baeb5fbd24199cae5109b9bea5924b3de5cb8c23"
+        },
+        {
+          "id": "model-menu-overlay-markers",
+          "startLine": 79,
+          "endLine": 92,
+          "behavior": "Marks the document and active agy overlay while removing stale overlay/menu markers on close.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "NativeModelOptions mounts inside conversation.input.model.options and marks its closest native menu with data-prism-model-menu in an effect, releasing that marker on unmount. The foreign agy overlay and root marker are not native menu ownership contracts. Installed portal/focus behavior remains for main acceptance.",
+          "tests": [
+            "tests/native-effort-color.client.spec.ts"
+          ],
+          "sha256": "5186dd7a0c40bd7bf33c8e474d0e67198df52511f33ec5f7d031831b1ef3b63e"
+        },
+        {
+          "id": "svg-mount-parser-and-prototype-cache",
+          "startLine": 93,
+          "endLine": 123,
+          "behavior": "Mounts replacement nodes, parses SVG with DOMParser or a tag fallback, publishes global SVG utilities and caches cloned prototypes.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/animated-icons.ts",
+            "src/theme/client/runtime/model-glyphs.ts"
+          ],
+          "mapping": "Native renders namespaced elements directly and replaces only Prism-owned glyph children when metadata changes. No reviewed consumer needs the arbitrary SVG string parser or __agPrismSvgUtil. There is no parser/cache port and no duplicate helper module.",
+          "tests": [
+            "tests/animated-icons-runtime-parity.client.spec.tsx"
+          ],
+          "sha256": "c6ffe98f6f7703a1fdf37e1c4df9abdfd807433a25527c79c06a7dbc3a43b291"
+        },
+        {
+          "id": "trigger-info-and-brand-mark-rendering",
+          "startLine": 124,
+          "endLine": 137,
+          "behavior": "Combines decoration-free label parsing, optional Claude orchestrator override and spark rendering with accent/brand monochrome policy.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/model-glyphs.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx"
+          ],
+          "mapping": "Native modelInfo prefers committed model/provider metadata and explicit effort; native catalog marks remain authored in React. Its existing antigravity spark renderer matches the pinned full renderer for tested tiers/mono settings, but native other-brand marks retain their own identity instead of using the same spark universally. The low-fidelity string fallback and foreign data-ces-orch-b override are not installed.",
+          "tests": [
+            "tests/animated-icons-runtime-parity.client.spec.tsx"
+          ],
+          "sha256": "02b316219cfee046b9dd3ae925e1d49de1282b1c7a40670527545c1bb622a8f2"
+        },
+        {
+          "id": "retired-trigger-and-row-glyphs",
+          "startLine": 138,
+          "endLine": 147,
+          "behavior": "Actively removes legacy trigger glyphs/effort-badge decoration and clears all panel-row glyphs instead of injecting replacements.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/model-glyphs.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx"
+          ],
+          "mapping": "The pinned source retires legacy injection; it is not evidence that every native model row should gain a spark. Native already yields wherever a data-model-brand-icon exists, keeps the native effort caption/text/focus/handler, and retains a fallback glyph only for older hosts without a native mark. The oracle confirms upstream retirement; a native test checks untouched marked trigger nodes through sync, disable and destroy. Also corrected native effort-marker ownership: each sync reconciles the currently recognized caption set, releasing markers when a still-connected caption empties or moves outside its model seat. No native text nodes or handlers are replaced.",
+          "tests": [
+            "tests/animated-icons-runtime-parity.client.spec.tsx"
+          ],
+          "sha256": "c08bdddc507cafcbfb6729292bf7e6c514c0fe08113c4c33629c6a63258d20b7"
+        },
+        {
+          "id": "delegated-crystal-panel-module",
+          "startLine": 148,
+          "endLine": 159,
+          "behavior": "Finds or requires orch-crystal-panel, reuses one matching module controller and tears down on disappearance or replacement.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx"
+          ],
+          "mapping": "Actual crystal/starfield behavior lives in the native EffortSliderController and its existing canvas renderer, driven by native directory snapshots. The reviewed 198-line file delegates rather than containing the full upstream crystal implementation. No whole-crystal or orch-crystal-panel equivalence claim is made here.",
+          "tests": [
+            "tests/model-glyphs-crystal.client.spec.ts"
+          ],
+          "sha256": "c226e37b4e2764246dcfa52a6cd25ea6e47f39f74f8ebecd3319f3a3ea360ff1"
+        },
+        {
+          "id": "panel-fallback-and-teardown",
+          "startLine": 160,
+          "endLine": 185,
+          "behavior": "Tears down the delegated panel, clears stale glyph/menu state, chooses a connected open panel when no module exists and removes an off-state effort bar.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "Native controller syncDom checks its explicit model-selector panel, open snapshot, pane and browsing/current provider relationship; unmountSection releases animation/canvas and returns native effort controls. Native menu effect owns portal cleanup. Main retains effort memory, locked provider previews and disable/off behavior rather than copying foreign panel discovery.",
+          "tests": [
+            "tests/model-glyphs-crystal.client.spec.ts",
+            "tests/native-effort-color.client.spec.ts"
+          ],
+          "sha256": "91cb4f9600ec0dc289aeb1cbaf9531c7f1b5062c3b8e69a7731fea9e43a3d6a9"
+        },
+        {
+          "id": "model-controller-and-module-api",
+          "startLine": 186,
+          "endLine": 198,
+          "behavior": "Exposes parsing/SVG/glyph/panel helpers and delegates active-track/pointer APIs, then exports globally/CommonJS.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/model-glyphs.ts",
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "The installed native engine already connects its model/effort controllers and renderer pointer ownership. Existing public TypeScript APIs are preserved. No unused parsing/global compatibility surface is added to claim a port.",
+          "tests": [
+            "tests/animated-icons-runtime-parity.client.spec.tsx",
+            "tests/model-glyphs-crystal.client.spec.ts"
+          ],
+          "sha256": "12d5e99f32dda6e514f23c6b902faeef6764f8424f96e75cf5c839a91cfa3756"
+        }
+      ]
+    }
+  ],
+  "changedFiles": [
+    {
+      "file": "src/theme/client/runtime/animated-icons.ts",
+      "scope": "Add panel-right to the existing typed name, primitive and motion registries; reject inherited alias keys; omit absent extra attributes. Keep direct SVG construction and native consumers."
+    },
+    {
+      "file": "src/theme/client/runtime/model-glyphs.ts",
+      "scope": "Expanded ownership explicitly authorized by the user. Add one internal label reader used by existing trigger fallback, observe fallback label metadata and reconcile live native effort-caption markers. Preserve all brand paths and native marks/selection/menu ownership."
+    },
+    {
+      "file": "tests/animated-icons-runtime-parity.client.spec.tsx",
+      "scope": "Focused rendering/motion/native model ownership regressions; actual pinned VM oracle for templates/specs/spark/classification/legacy retirement; exact source evidence verification. Includes three red-before-fix native model regressions for decorated fallback labels, metadata-only/locked aria labels and stale connected-caption markers, plus an upstream label-reader differential through the live controller."
+    },
+    {
+      "file": "docs/upstream-evidence/animated-icons-runtime-review.json",
+      "scope": "Complete 669-line review partition, exact hashes, mappings, differences, focused validation and pending main integration."
+    }
+  ],
+  "resolvedFindings": [
+    {
+      "id": "missing-mirrored-right-panel-template",
+      "status": "adapted-with-differences",
+      "resolution": "The existing shared SVG descriptor path now renders panel-right and exposes the exact mirrored hover/collapse/expand motion. Both React and DOM construction and the actual triggerIcon engine path are tested. Native host-button mapping remains a separate pending main integration."
+    },
+    {
+      "id": "inherited-alias-name-lookup",
+      "status": "adapted-with-differences",
+      "resolution": "Object.hasOwn confines alias resolution to declared names. Previously constructor and similar names returned inherited non-string values, causing invalid geometry iteration in DOM/React consumers. The native correction deliberately improves on the same plain-object issue in the pinned upstream resolver."
+    },
+    {
+      "id": "absent-extra-attribute-values",
+      "status": "adapted",
+      "resolution": "The DOM builder and its public options now permit and omit null/undefined values, preserving upstream false/true/zero behavior and literal setAttribute text."
+    },
+    {
+      "id": "decorative-text-contaminates-model-fallback",
+      "status": "adapted-with-differences",
+      "resolution": "A Gemini (low) fallback trigger containing an o3/high mini-keycap or GPT/high SVG title was classified as OpenAI/high. Added the upstream-style decoration exclusion directly in the live controller; metadata-only labels and locked aria fallback are also handled and observed. Explicit native model/provider/effort precedence and existing paths stay intact."
+    },
+    {
+      "id": "stale-connected-native-effort-marker",
+      "status": "adapted-with-differences",
+      "resolution": "The old cleanup only retired disconnected captions, so a connected empty or moved caption retained data-prism-effort-tier. Each sync now reconciles the exact active caption set and removes only the Prism marker from retired captions, preserving their original text nodes. Disable/destroy still release all remaining owned markers."
+    }
+  ],
+  "alreadyIntegrated": [
+    "All 21 preexisting line-icon templates and corresponding motion specs already matched pinned geometry/specs, with the intentional native slider-knob surface fill. Adding panel-right brings the line-icon registry to all 22 upstream templates.",
+    "The actual native model-glyphs.ts already contains the complete tiered spark mesh/mono/xhigh/fixed artwork. It passed differential checks at all 12 tier/mono combinations; no duplicate helper or dead renderer was added.",
+    "Native catalog marks, native directory selection, effort-id precedence and native menu ownership are retained. The pinned model file actively retires legacy glyph injection and delegates crystal behavior to another runtime."
+  ],
+  "remaining": [
+    {
+      "id": "shared-regression-icon-count",
+      "status": "pending-main-integration",
+      "ownerFiles": [
+        "tests/motion-icons.client.spec.tsx",
+        "src/theme/client/ui/AnimatedIcon.tsx"
+      ],
+      "nextAction": "Per user instruction, this task leaves the shared motion regression file unchanged. Main must update its existing two hardcoded 21-icon assertions to 22 when integrating this registry addition, and can refresh the React component count comments. The new dedicated file independently checks all 22 DOM/React icons. No ICON_SPECS shape change: it remains Record<AnimatedIconName, IconMotionSpec>; panel-right is the sole added key, with no google-spark-orbit entry."
+    },
+    {
+      "id": "native-right-panel-and-additional-button-mapping",
+      "status": "pending-main-integration",
+      "ownerFiles": [
+        "src/theme/client/runtime/motion-choreography.ts",
+        "src/client.tsx"
+      ],
+      "nextAction": "Use actual installed native DOM/slot identity to map the right-panel toggle to panel-right, if that toggle is decorated. Do not assume the foreign toggle-aux-sidebar data-testid exists in Harness. Evaluate search/settings/attachment targets separately, retaining model/stop/dialog exclusions. Renderer support is complete; automatic host mapping is not claimed."
+    },
+    {
+      "id": "original-svg-replacement-and-signature-revalidation",
+      "status": "pending-main-review",
+      "ownerFiles": [
+        "src/theme/client/runtime/motion-choreography.ts"
+      ],
+      "nextAction": "Add focused native-controller coverage for removal of an injected icon, native React replacing the original SVG within the same button and send/stop role changes. Current same-name marker shortcut does not implement the upstream original/signature repair. Keep original inline display/hidden and native model controls owned by Harness."
+    },
+    {
+      "id": "incremental-scan-and-deferred-icon-batch",
+      "status": "partial",
+      "ownerFiles": [
+        "src/theme/client/runtime/motion-choreography.ts",
+        "src/theme/client/runtime/dom-observation.ts"
+      ],
+      "nextAction": "Existing observer coalesces work, but there is no roots/signature cache or 20/16 deferred-icon algorithm. Main should establish actual candidate-burst costs before integrating this optimization into the existing scheduler; no performance gain is claimed."
+    },
+    {
+      "id": "spark-hover-hook",
+      "status": "partial",
+      "ownerFiles": [
+        "src/theme/client/runtime/model-glyphs.ts",
+        "src/theme/client/runtime/motion-engine.ts"
+      ],
+      "nextAction": "Native spark artwork still lacks the upstream animation marker/spec pair. No live consumer currently requires that marker, and the existing controller preserves its native paths. If main elects to enable spark hover, connect both registry and marker within existing native glyph ownership and test disable/reduced-motion. No unused spark spec was added. The decorated-label reader gap is now fixed inside the live model controller under explicit expanded ownership."
+    },
+    {
+      "id": "installed-acceptance",
+      "status": "not-run",
+      "nextAction": "Main serializes all Hosts. After integration/build/install, byte-check all installed JavaScript, then run the existing relevant native suites and add actual icon checks described below. This task starts no Host and asserts no native accepted result."
+    }
+  ],
+  "validation": {
+    "command": "pnpm test tests/animated-icons-runtime-parity.client.spec.tsx tests/model-glyphs-crystal.client.spec.ts tests/native-effort-color.client.spec.ts tests/resident-dom-observation.client.spec.ts",
+    "status": "passed",
+    "redBeforeFix": {
+      "command": "pnpm test tests/animated-icons-runtime-parity.client.spec.tsx",
+      "testsFailed": 6,
+      "testsPassed": 4,
+      "scope": "Six failures in the original 10 dedicated tests: missing panel-right in DOM/React/name table/template oracle, inherited alias lookup and absent attribute omission (native and oracle cases). Existing native model ownership, spark artwork, classification and upstream retirement checks already passed. Three more tests were added after the fix for exhaustive local consumer coverage, actual motion-engine consumption and evidence coverage."
+    },
+    "fixture": "Actual raw upstream files are hash-verified before VM evaluation. PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1 requires both; an absent optional default fixture skips only the oracle/evidence group. PRISM_UPSTREAM_CHANNEL_FIXTURE may override the fixture root.",
+    "noFullCheck": true,
+    "noBuild": true,
+    "noNativeAcceptance": true,
+    "noHosts": true,
+    "noPublish": true,
+    "limits": "jsdom comparisons verify SVG trees after parsing upstream HTML, not browser paint/filter quality or hardware performance. Attribute order and CSS serialization whitespace are normalized; the native slider-knob fill and explicit colored spark opacity are accounted for explicitly. The engine path uses a controlled animate callback, not real WAAPI playback. Native model ownership uses a synthetic DOM fixture. No installed browser, persistence, model-submission or GPU result is claimed.",
+    "sharedRegression": "Per user instruction, tests/motion-icons.client.spec.tsx is unchanged by this task. The earlier exploratory 4-file pass (46 tests) used temporary 22-count edits which were removed. Final validation uses the new focused file and existing model/resident-observer suites; main owns reconciling the two shared 21-count assertions when integrating panel-right.",
+    "filesPassed": 4,
+    "testsPassed": 54,
+    "newDedicatedTestsPassed": 17,
+    "fixtureRequired": true,
+    "log": ".artifacts/animated-icons-runtime-focused-20261212.log",
+    "modelRedBeforeFix": {
+      "command": "pnpm test tests/animated-icons-runtime-parity.client.spec.tsx",
+      "testsFailed": 3,
+      "testsPassed": 13,
+      "scope": "The three newly added model tests failed before model-glyphs.ts edits: decorated fallback read OpenAI instead of Gemini, metadata-only fallback read OpenAI instead of Zcode, and an emptied connected caption retained its effort marker. A subsequent oracle label-reader test and async observer assertions extend coverage after the fix."
+    }
+  },
+  "suggestedInstalledChecks": [
+    {
+      "existingCommand": "pnpm run test:native:browser:isolated --effort-settings",
+      "purpose": "After exact installed-byte checks, retain the actual native model menu/effort slider, Shift+F10/long-press settings, Escape focus, reload and 390px bounds. This existing runner does not establish panel-right mapping or line-icon paint."
+    },
+    {
+      "existingCommand": "pnpm run test:native:adaptation",
+      "purpose": "Under main-owned isolated 5189/5193 fixture, check actual native catalog browsing/selection, periodic keyboard commit and effort choice. Existing runner requires the native synthetic model catalog; no external prompts are needed."
+    },
+    {
+      "existingCommand": "pnpm run test:native:host-perf",
+      "purpose": "Main-owned isolated 5195 runner retains real CSS motion pause/resume and disable behavior. It is not a measurement of the unimplemented icon cache/deferred algorithm."
+    },
+    {
+      "newInstalledAssertions": "Observe the actual right-panel toggle and confirm the intended right rail, one injected SVG at most, original SVG untouched/restored, keyboard and pointer toggle behavior, standard/ultra motion and off/subtle/reduced-motion cleanup. Exercise native rerenders, new/old session routes, repeated enable/disable and 390px. Verify native model icon/text nodes, menu focus, model locks, provider previews and stop/send controls stay usable. Add these assertions to main-owned acceptance only after wiring actual native selectors; existing suites alone do not claim these new checks. Include native periodic mini-keycap/accessible SVG title decoration and model-label/aria metadata changes without misclassifying fallback model identity; empty/move a native effort caption and confirm stale Prism color markers disappear while its text node is retained."
+    }
+  ],
+  "attribution": "Retains RMvdesi / Obsidian Prism GPL-3.0-only attribution with a dated modification notice in the changed icon runtime and new focused tests. Existing repository license/notice files are unchanged.",
+  "releaseIntegration": {
+    "version": "0.0.19",
+    "evidence": "docs/upstream-evidence/native-v0.0.19.json",
+    "fullCheck": {
+      "files": 173,
+      "tests": 2103,
+      "pinnedFixtureRequired": true,
+      "typecheck": true,
+      "build": true,
+      "packageVerification": true
+    },
+    "nativeGroups": {
+      "motion": 13,
+      "runtime": 9,
+      "browser": 6,
+      "stream": 4,
+      "mascot": 8,
+      "wallpaper": 48
+    },
+    "scope": "Main integration acceptance after worker freeze. Only named same-build groups and behaviors are accepted; worker validation/suggestions retain their original separate scopes.",
+    "completeParity": false
+  }
+}

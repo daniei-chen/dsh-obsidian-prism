@@ -20,9 +20,9 @@
   },
   "native": {
     "target": "DeepSeek Harness 0.2.2-rc.5",
-    "publishedBase": "v0.0.17",
-    "publishedCommit": "8a44665a37512790b0ba3bd4403b9f5ac2bffbb1",
-    "observation": "v0.0.18 passes 166 test files / 1,905 tests, typecheck/build and final package verification; 109 named installed functional checks use the same 18 JavaScript files. Add Plugin and cold restart pass four further checks over all 30 archive files. Published v0.0.17 remains historical and its assets are protected."
+    "publishedBase": "v0.0.18",
+    "publishedCommit": "c4fb3fce8e1306dc687d121abeeb1b7a21161a90",
+    "observation": "v0.0.19 passes 173 test files / 2,103 tests, typecheck/build/package verification and 88 named same-build installed checks: motion 13, runtime 9, browser 6, stream 4, mascot 8, wallpaper 48. All match 18 JS hashes. Published v0.0.18 and older receipts retain their exact historical scopes and immutable assets."
   },
   "scope": {
     "includes": "Exactly static-spec + registry addon channels, declared files, builder-discovered lazy assets and selected backing services. Requirements are bounded behavior judgments, not channel-complete badges.",
@@ -1080,6 +1080,62 @@
       ],
       "scope": "v0.0.18 passes 166 test files / 1,905 tests, typecheck/build and final package verification; 109 named installed functional checks use the same 18 JavaScript files. Add Plugin and cold restart pass four further checks over all 30 archive files. Published v0.0.17 remains historical and its assets are protected.",
       "limit": "Named installed scopes only; controlled hardware/coverage fixtures and incomplete upstream review remain explicit. completeParity:false."
+    },
+    "native-v0019": {
+      "kind": "native-runtime",
+      "files": [
+        "docs/upstream-evidence/native-v0.0.19.json"
+      ],
+      "scope": "v0.0.19 passes 173 test files / 2,103 tests, typecheck/build/package verification and 88 named same-build installed checks: motion 13, runtime 9, browser 6, stream 4, mascot 8, wallpaper 48. All match 18 JS hashes. Published v0.0.18 and older receipts retain their exact historical scopes and immutable assets.",
+      "limit": "Named same-build installed behaviors only. completeParity:false. Source-review coverage is not full upstream port or visual-equivalence coverage. Motion/runtime/browser groups completed in one combined hidden run; that run later failed a stream test-script assertion. Stream was rerun separately after correcting observation and request-count assumptions. Product JavaScript did not change; all groups match the same 18 installed files. Stream uses exactly two marked user prompt submissions to localhost:5192. Native background provider requests are counted separately. Both CSS Highlights and the no-Highlight fallback use real native replies; no external provider is used. The native command catalog exposes plan and compact here. Installed quoting, copy, keyboard navigation, nonempty-draft preservation and zero submissions are verified. Learn/grill-me/btw selection contracts have focused tests; no native availability is fabricated. Chromium CDP IME composition/commit is exercised in the real Lexical editor. This does not establish every physical IME, reference chip, zoom, RTL or input-method layout; those other geometry branches retain focused fixtures. Native theme toggles and transition cleanup are real. Stalled browser promises and 900ms watchdog/cancellation use focused controller tests; no physical OS rendering-performance result is claimed. Installed native right-panel toggle has exactly one panel-right SVG and still opens the actual native resource guide/browser. Replaced/detached SVG repair and original-marker restoration have focused tests, not an exhaustive installed rerender matrix. Snow continues idle, pointer exit and blur, pauses at controlled 80% opaque coverage and resumes below the threshold. Controlled coverage/visibility signals are not a pixel-perfect OS occlusion result. Hidden/minimized and explicit reduced-motion safeguards remain. Exact upstream sidebar chat/composer FLIP remains partial under native layout ownership. Caret caches/fragment heuristics and its snow/mascot bridge; stream entry pinning, auto-unfold, code/table and multi-pane effects; deferred icon classification; same-URL reused-session context-menu identity and global simultaneous-menu coordination retain explicit differences. Other suites retain their separately dated receipts unless named here. No new physical Wallpaper Engine/WGC capture, GPU/FPS, CPU savings, whole peer-repository parity, IPv6 or TUN claim."
+    },
+    "motion-engine-runtime-review": {
+      "kind": "source-segment-review",
+      "files": [
+        "docs/upstream-evidence/motion-engine-runtime-review.json"
+      ],
+      "scope": "Complete continuous hashed line review of the named pinned beta.10 source(s), native mapping and differences; final main integration references the current release receipt.",
+      "limit": "Source review is distinct from full port or installed parity. Per-segment differences and named native acceptance limits remain."
+    },
+    "focus-theme-runtime-review": {
+      "kind": "source-segment-review",
+      "files": [
+        "docs/upstream-evidence/focus-theme-runtime-review.json"
+      ],
+      "scope": "Complete continuous hashed line review of the named pinned beta.10 source(s), native mapping and differences; final main integration references the current release receipt.",
+      "limit": "Source review is distinct from full port or installed parity. Per-segment differences and named native acceptance limits remain."
+    },
+    "caret-runtime-review": {
+      "kind": "source-segment-review",
+      "files": [
+        "docs/upstream-evidence/caret-runtime-review.json"
+      ],
+      "scope": "Complete continuous hashed line review of the named pinned beta.10 source(s), native mapping and differences; final main integration references the current release receipt.",
+      "limit": "Source review is distinct from full port or installed parity. Per-segment differences and named native acceptance limits remain."
+    },
+    "stream-runtime-review": {
+      "kind": "source-segment-review",
+      "files": [
+        "docs/upstream-evidence/stream-runtime-review.json"
+      ],
+      "scope": "Complete continuous hashed line review of the named pinned beta.10 source(s), native mapping and differences; final main integration references the current release receipt.",
+      "limit": "Source review is distinct from full port or installed parity. Per-segment differences and named native acceptance limits remain."
+    },
+    "animated-icons-runtime-review": {
+      "kind": "source-segment-review",
+      "files": [
+        "docs/upstream-evidence/animated-icons-runtime-review.json"
+      ],
+      "scope": "Complete continuous hashed line review of the named pinned beta.10 source(s), native mapping and differences; final main integration references the current release receipt.",
+      "limit": "Source review is distinct from full port or installed parity. Per-segment differences and named native acceptance limits remain."
+    },
+    "context-menu-runtime-review": {
+      "kind": "source-segment-review",
+      "files": [
+        "docs/upstream-evidence/context-menu-runtime-review.json"
+      ],
+      "scope": "Complete continuous hashed line review of the named pinned beta.10 source(s), native mapping and differences; final main integration references the current release receipt.",
+      "limit": "Source review is distinct from full port or installed parity. Per-segment differences and named native acceptance limits remain."
     }
   },
   "channels": [
@@ -2405,7 +2461,9 @@
             "src/theme/client/runtime/prism-api.ts"
           ],
           "evidence": [
-            "context-menu-specs"
+            "context-menu-specs",
+            "context-menu-runtime-review",
+            "native-v0019"
           ],
           "limitation": "Draft preparation only; no model submission or host execution semantics inferred from a string."
         },
@@ -2423,7 +2481,9 @@
           ],
           "evidence": [
             "command-review",
-            "context-menu-specs"
+            "context-menu-specs",
+            "context-menu-runtime-review",
+            "native-v0019"
           ],
           "limitation": "The public per-session command catalog is fail-closed until loaded and refreshed on command/preset changes or reconnect. This does not recreate upstream skill discovery or implement command handlers."
         }
@@ -3332,7 +3392,9 @@
         "src/theme/client/deferred/adaptation-focus.ts"
       ],
       "evidence": [
-        "base-runtime-specs"
+        "base-runtime-specs",
+        "focus-theme-runtime-review",
+        "native-v0019"
       ],
       "limitation": "Harness selector ownership and deferred loading differ from Antigravity injection."
     },
@@ -3365,7 +3427,10 @@
         "src/theme/client/runtime/animated-icons.ts"
       ],
       "evidence": [
-        "base-visual-specs"
+        "base-visual-specs",
+        "motion-engine-runtime-review",
+        "animated-icons-runtime-review",
+        "native-v0019"
       ],
       "limitation": "The adapters target native controls and preserve the saved Harness motion preference. Upstream Antigravity element selectors are host-specific."
     },
@@ -3381,7 +3446,9 @@
         "src/theme/client/runtime/motion-choreography.ts"
       ],
       "evidence": [
-        "base-visual-specs"
+        "base-visual-specs",
+        "stream-runtime-review",
+        "native-v0019"
       ],
       "limitation": "Harness owns scroll anchoring and native bottom following. The upstream direct-scroll entry pin uses a different viewport contract."
     },
@@ -3418,7 +3485,9 @@
         "src/theme/client/runtime/smooth-caret.ts"
       ],
       "evidence": [
-        "base-visual-specs"
+        "base-visual-specs",
+        "caret-runtime-review",
+        "native-v0019"
       ],
       "limitation": "Harness editor and textarea mirror supply selection geometry. Focused tests and the caret browser harness cover the supported renderer paths."
     }

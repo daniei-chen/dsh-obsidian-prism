@@ -1,5 +1,9 @@
 # 上游适配与设置验收
 
+v0.0.19 已通过 **173 文件／2,103 项测试**及类型、构建和包注册校验；相同 18 个 JavaScript 文件通过 **88 项安装态检查**：动效／输入／菜单 13、增强器／焦点／运行时 9、原生侧栏／浏览器 6、本地真实流式 4、宠物 8、壁纸 48。[安装回执](upstream-evidence/native-v0.0.19.json)记录精确哈希与夹具范围。保留原生资源所有权、浅灰侧栏、白色聊天区和基于覆盖率的动态策略。
+
+六份新审查覆盖八个固定上游文件的连续哈希行段：[动效](upstream-evidence/motion-engine-runtime-review.json)、[焦点／主题](upstream-evidence/focus-theme-runtime-review.json)、[光标](upstream-evidence/caret-runtime-review.json)、[流式](upstream-evidence/stream-runtime-review.json)、[图标／模型](upstream-evidence/animated-icons-runtime-review.json)、[右键菜单](upstream-evidence/context-menu-runtime-review.json)。完整审查与完整移植分别计量，每段保留原生映射及差异；精确侧栏 FLIP、部分光标缓存／桥接和流式／图标策略仍为部分适配。保持 **completeParity:false**。
+
 发布后源码工作已独立查看九个同行项目，并复核两份用户报告。
 [核查与取舍](peer-source-review.md)区分新增改进、既有覆盖、原生差异和后续范围。
 真实上下文分段与鼠标/键盘选择已接入保留的液体瓶 shader；补齐菜单、卡片、提示和链接的语义颜色。

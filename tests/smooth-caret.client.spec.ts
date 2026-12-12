@@ -67,7 +67,7 @@ describe('ui-prism FastDOM smooth typing caret', () => {
     const controller = new SmoothCaretController(document)
     controller.syncNow()
     const caret = host.querySelector<HTMLElement>('.ag-cs-smooth-caret')!
-    expect(caret.style.transform).toBe('translate3d(129px, 2px, 0)')
+    expect(caret.style.transform).toBe('translate3d(129px, 3px, 0)')
     expect(editor.innerHTML).toBe(unchanged)
     controller.destroy()
   })
@@ -212,6 +212,10 @@ describe('ui-prism FastDOM smooth typing caret', () => {
     ctrl.attach()
     ce.focus()
     Object.defineProperty(document, 'activeElement', { value: ce, configurable: true })
+    const range = document.createRange()
+    range.setStart(ce.firstChild!, 3); range.collapse(true)
+    Object.assign(range, { getBoundingClientRect: () => ({ left: 24, top: 4, right: 24, bottom: 24, width: 0, height: 20 }) })
+    vi.spyOn(document, 'getSelection').mockReturnValue({ rangeCount: 1, getRangeAt: () => range } as never)
 
     ce.dispatchEvent(new Event('input', { bubbles: true }))
     vi.advanceTimersByTime(32)

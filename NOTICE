@@ -262,6 +262,23 @@ Source pin: 6a8919dd41ee5db907692d79cbf7094f18787456, RMvdesi/obsidian-prism.
   media during capture; preserve native browser holes and decoder identity.
 All retained GPL notices remain. Published release tags and assets are unchanged.
 
+2026-12-12 beta.10 motion, input and stream source follow-up:
+Source pin: 6a8919dd41ee5db907692d79cbf7094f18787456, RMvdesi/obsidian-prism.
+- Adapt motion-engine.js event-target resolution, protected press admission and
+  geometry-before-animation ordering to the native Harness control slots.
+- Retain animated-icons.js right-panel artwork and mirrored motion descriptors;
+  native builders use DOM/React descriptors and retain existing model brands.
+- Adapt smooth-caret.js selection, IME, geometry and lifetime behavior without
+  modifying native editor text, selection or submission ownership.
+- Adapt stream-choreography.js ink admission, bounds and retirement to native
+  response markup; strict-input-focus.js and theme-toggle.js retain native
+  completion/preference owners with bounded cancellation and cleanup.
+- Adapt context-menu-btw.js selection, keyboard, dismissal and action lifetime
+  to the native conversation and cached command capabilities.
+Each source range, native mapping and retained difference is recorded in the
+corresponding docs/upstream-evidence runtime-review. Original attribution and
+all applicable MIT/GPL notices remain; no historical release is replaced.
+
 2026-12-10 post-v0.0.12 Steam Workshop media adaptation (Obsidian Prism beta.10):
 - Adapt vendor/wallpaper/steam-connector.mjs, steam-selection.mjs and the folder
   authorization/scan actions into the native settings gallery and Host.

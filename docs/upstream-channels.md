@@ -1,5 +1,9 @@
 # beta.10 上游通道覆盖审计
 
+v0.0.19 已通过 **173 文件／2,103 项测试**及类型、构建和包注册校验；相同 18 个 JavaScript 文件通过 **88 项安装态检查**：动效／输入／菜单 13、增强器／焦点／运行时 9、原生侧栏／浏览器 6、本地真实流式 4、宠物 8、壁纸 48。[安装回执](upstream-evidence/native-v0.0.19.json)记录精确哈希与夹具范围。保留原生资源所有权、浅灰侧栏、白色聊天区和基于覆盖率的动态策略。
+
+六份新审查覆盖八个固定上游文件的连续哈希行段：[动效](upstream-evidence/motion-engine-runtime-review.json)、[焦点／主题](upstream-evidence/focus-theme-runtime-review.json)、[光标](upstream-evidence/caret-runtime-review.json)、[流式](upstream-evidence/stream-runtime-review.json)、[图标／模型](upstream-evidence/animated-icons-runtime-review.json)、[右键菜单](upstream-evidence/context-menu-runtime-review.json)。完整审查与完整移植分别计量，每段保留原生映射及差异；精确侧栏 FLIP、部分光标缓存／桥接和流式／图标策略仍为部分适配。保持 **completeParity:false**。
+
 宿主目标为 **DeepSeek Harness 0.2.2-rc.5**，已发布基线为 native **v0.0.17**，本轮审查产品已冻结的 **v0.0.18** 源码；上游固定为 Prism **1.0.9-beta.10**（`6a8919dd41ee5db907692d79cbf7094f18787456`，2026-12-08）。本清单按 `src/channels/channel-specs.cjs` 和 `registry.cjs` 的静态规格与实际 registry 逐项审计，分母是 **26 个通道**，不是 81 个 config keys。清单及独立 fixture contract 测试：[JSON](upstream-channels.json) · [测试](../tests/upstream-channels.spec.ts)。
 
 历史 v0.0.16 的同构建验收通过 **86 项安装态功能检查**：壁纸 45、宠物 8、存储／终端 12、队列 7、合成实时 Worker 3、侧栏与浏览器 6、性能策略 5。两个隔离安装均与构建的 18 个 JavaScript 文件一致；152 个测试文件中的 1,520 项测试通过。此前三个 pending 项在已声明的 Harness 支持范围完成逐段审查与验收；外部采集环境和宿主资源所有权保留明确边界。[v0.0.16 历史安装证据](upstream-evidence/native-v0.0.16.json) · [版本验证](verification.md)

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 /**
  * 5-step CSS Highlights ink streaming choreography (`ag-stream-f0..f4`).
  * Coalesces rapid streaming token ranges within 64ms on the same TextNode,
@@ -7,6 +8,13 @@
  */
 
 import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
+import { NATIVE_ASSISTANT_PROSE } from './mutation-scope.ts'
+
+// RMvdesi / Obsidian Prism beta.10 stream lifetime adapted for native prose, 2026-12-12.
+const STREAM_SELECTOR = `[data-assistant-markdown][data-streaming="true"], ${NATIVE_ASSISTANT_PROSE}[data-streaming="true"]`
+const EXCLUDED_SELECTOR = 'pre, code, .md-code-block, script, style, button, input, textarea, select, svg, [role="button"], [contenteditable], [data-composer-card], [data-reasoning-content], [data-variant="think"], [data-turn-process-hidden="true"], [hidden], [aria-hidden="true"], [data-conversation-content][data-content-phase]:not([data-content-phase="active"]), .ag-prism-thought-overlay'
+const FALLBACK_CLASS = 'ag-cs-stream-chunk'
+const hasVisibleInk = (raw: string): boolean => /[^\x00-\x20\u00a0\u200b\ufeff]/u.test(raw)
 
 /** Ordered CSS Custom Highlight names for the 5-step ink fade. */
 export const INK_HIGHLIGHT_NAMES = [
@@ -50,8 +58,9 @@ interface HighlightRegistryLike {
 /** Controller managing 5-step ink streaming highlights and block fallback animations. */
 export class InkStreamController {
   private readonly items: FadeItem[] = []
-  private readonly textLengths = new WeakMap<Text, number>()
-  private readonly animatedBlocks = new WeakSet<Element>()
+  private textLengths = new WeakMap<Text, number>()
+  private animatedBlocks = new WeakSet<Element>()
+  private readonly fallbackTimers = new Map<Element, ReturnType<typeof setTimeout>>()
   private buckets: HighlightLike[] | null = null
   private domSubscription: PrismDomSubscription | null = null
   private batchTimer: ReturnType<typeof setTimeout> | null = null
@@ -61,6 +70,7 @@ export class InkStreamController {
   private pendingTargets = new Set<Node>()
   private enabled = true
   private destroyed = false
+  private observedRoot: Element | null = null
 
   /**
    * @param doc - Document instance (defaults to global `document` if present).
@@ -77,9 +87,12 @@ export class InkStreamController {
    * @param nextEnabled - Whether ink streaming should be active.
    */
   setEnabled(nextEnabled: boolean): void {
+    if (nextEnabled && !this.enabled && this.observedRoot !== null) this.snapshotText(this.observedRoot)
     this.enabled = nextEnabled
     if (!nextEnabled) {
+      this.clearPending()
       this.clearFade()
+      this.clearFallbacks()
     }
   }
 
@@ -93,6 +106,8 @@ export class InkStreamController {
     const target = root ?? this.doc.body
     if (this.observeDom === undefined && typeof MutationObserver === 'undefined') return
     this.detach()
+    this.observedRoot = target
+    this.snapshotText(target)
     const subscribe = this.observeDom ?? createPrismDomObserver(this.doc).subscribe
     this.domSubscription = subscribe([{ target, options: { childList: true, subtree: true, characterData: true } }], (records) => {
       /* v8 ignore next -- observer disconnects on destroy; disabled returns early */
@@ -120,11 +135,47 @@ export class InkStreamController {
   detach(): void {
     this.domSubscription?.unsubscribe()
     this.domSubscription = null
+    this.observedRoot = null
+    this.clearPending()
+    this.clearFade()
+    this.clearFallbacks()
+  }
+
+  private clearPending(): void {
     if (this.batchTimer !== null) {
       clearTimeout(this.batchTimer)
       this.batchTimer = null
     }
     this.pendingTargets.clear()
+    this.textLengths = new WeakMap()
+  }
+
+  // beta.10 snapshots the last 24 prose text nodes when attaching a stream root.
+  // Keep this local: the shared observer intentionally does not retain oldValue.
+  private snapshotText(root: Element): void {
+    const streams = root.closest(STREAM_SELECTOR) !== null ? [root] : root.querySelectorAll(STREAM_SELECTOR)
+    for (const stream of streams) {
+      let remaining = 24
+      const visit = (node: Node): void => {
+        if (remaining === 0) return
+        if (node.nodeType === 3) {
+          this.textLengths.set(node as Text, (node as Text).length)
+          remaining -= 1
+        } else {
+          for (let child = node.lastChild; child !== null && remaining > 0; child = child.previousSibling) visit(child)
+        }
+      }
+      visit(stream)
+    }
+  }
+
+  private clearFallbacks(): void {
+    for (const [element, timer] of this.fallbackTimers) {
+      clearTimeout(timer)
+      element.classList.remove(FALLBACK_CLASS)
+    }
+    this.fallbackTimers.clear()
+    this.animatedBlocks = new WeakSet()
   }
 
   /**
@@ -148,7 +199,7 @@ export class InkStreamController {
     if (buckets === null) return false
 
     const raw = textNode.data
-    if (endOffset > raw.length || !/\S/.test(raw.slice(startOffset, endOffset))) return false
+    if (endOffset > raw.length || !hasVisibleInk(raw.slice(startOffset, endOffset))) return false
 
     const prev = this.items.length > 0 ? this.items[this.items.length - 1] : undefined
     if (
@@ -277,30 +328,30 @@ export class InkStreamController {
    * @param nodes - Iterable of mutated nodes.
    */
   processNodes(nodes: Iterable<Node>): void {
+    if (!this.enabled || this.destroyed || this.doc === undefined || this.doc.hidden) return
     const now = this.now()
+    let newBlocks = 0
+    const processText = (text: Text): void => {
+      const parent = text.parentElement
+      if (parent === null || parent.closest(STREAM_SELECTOR) === null || parent.closest(EXCLUDED_SELECTOR) !== null) return
+      if (this.processTextNode(text, parent, now, newBlocks < 4)) newBlocks += 1
+    }
     for (const node of nodes) {
       if (!node.isConnected) continue
-      const el = node.nodeType === 1 ? (node as Element) : node.parentElement
-      /* v8 ignore next -- connected Text/Comment nodes always have parentElement */
-      if (el === null) continue
-      const streamContainer = el.closest('[data-assistant-markdown][data-streaming="true"]')
-      if (streamContainer === null) continue
-      if (el.closest('pre, code, .md-code-block') !== null) continue
-
       if (node.nodeType === 3) {
-        this.processTextNode(node as Text, el, now)
+        processText(node as Text)
       /* v8 ignore next -- only Element (1) or Text (3) inside streaming containers */
       } else if (node.nodeType === 1) {
-        const walker = this.doc?.createTreeWalker(node, 4 /* NodeFilter.SHOW_TEXT */)
-        /* v8 ignore next 2 -- createTreeWalker always exists when doc is defined */
-        let cur = walker?.nextNode() ?? null
-        while (cur !== null) {
-          const parent = cur.parentElement
-          if (parent !== null && parent.closest('pre, code, .md-code-block') === null) {
-            this.processTextNode(cur as Text, parent, now)
+        const element = node as Element
+        if (element.closest(EXCLUDED_SELECTOR) !== null) continue
+        const roots = element.closest(STREAM_SELECTOR) !== null ? [element] : element.querySelectorAll(STREAM_SELECTOR)
+        for (const root of roots) {
+          const walker = this.doc.createTreeWalker(root, 4 /* NodeFilter.SHOW_TEXT */)
+          let cur = walker.nextNode()
+          while (cur !== null) {
+            processText(cur as Text)
+            cur = walker.nextNode()
           }
-          /* v8 ignore next */
-          cur = walker?.nextNode() ?? null
         }
       }
     }
@@ -313,18 +364,24 @@ export class InkStreamController {
     this.clearFade()
   }
 
-  private processTextNode(textNode: Text, container: Element, now: number): void {
+  private processTextNode(textNode: Text, container: Element, now: number, allowFallback: boolean): boolean {
     const prevLen = this.textLengths.get(textNode) ?? 0
     const nextLen = textNode.data.length
     this.textLengths.set(textNode, nextLen)
     /* v8 ignore next -- handles shrinking text during reconciliation */
-    if (nextLen <= prevLen) return
+    if (nextLen <= prevLen || !hasVisibleInk(textNode.data.slice(prevLen, nextLen))) return false
 
     const applied = this.enqueueFadeRange(textNode, prevLen, nextLen, now)
-    if (!applied && !this.animatedBlocks.has(container)) {
+    if (!applied && allowFallback && !this.animatedBlocks.has(container) && !container.classList.contains(FALLBACK_CLASS)) {
       this.animatedBlocks.add(container)
-      container.classList.add('ag-cs-stream-chunk')
+      container.classList.add(FALLBACK_CLASS)
+      this.fallbackTimers.set(container, setTimeout(() => {
+        this.fallbackTimers.delete(container)
+        container.classList.remove(FALLBACK_CLASS)
+      }, 310))
+      return true
     }
+    return false
   }
 
   private flushPending(): void {

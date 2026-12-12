@@ -3,6 +3,9 @@
  * Classifies active models into `deepseek | openai | gemini | antigravity | zcode`
  * and reasoning tiers (`low | medium | high | xhigh | auto | fixed`), constructing
  * SVG elements purely via `document.createElementNS` (zero raw HTML injection).
+ * SPDX-License-Identifier: GPL-3.0-only
+ * Adapted from RMvdesi / Obsidian Prism model-glyph-crystal.js (GPL-3.0-only).
+ * Modified 2026-12-12: exclude decorative label text and retire stale effort markers.
  */
 
 import { WHALE_BODY_PATH } from '../ui/PrismWhaleEmblem.tsx'
@@ -50,6 +53,25 @@ function normalizeModelEffortLabel(rawText: string): string {
     if (t === '自动') return ' (auto)'
     return ' (high)'
   })
+}
+
+// Read only the model's label; periodic badges and SVG titles are decoration.
+// Keep the existing native model/provider/effort metadata precedence at the call site.
+function readModelLabelWithoutGlyph(element: Element): string {
+  const parts: string[] = []
+  const visit = (node: Node): void => {
+    if (node.nodeType === 3) {
+      parts.push(node.nodeValue ?? '')
+      return
+    }
+    if (node.nodeType !== 1) return
+    if ((node as Element).matches('.ag-cs-model-glyph, .ag-pp-mini-keycap, [data-testid="model-selector-icon"], [data-model-brand-icon]')) return
+    for (const child of node.childNodes) visit(child)
+  }
+  visit(element)
+  return parts.join(' ').trim()
+    || element.getAttribute('data-model-label')?.trim()
+    || (element.getAttribute('aria-label') ?? '').replace(/,\s*(?:model )?cannot be changed.*$/i, '').trim()
 }
 
 function modelBrand(raw: string): ModelBrand | undefined {
@@ -329,7 +351,7 @@ export class ModelGlyphController {
         characterData: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ['data-model-id', 'data-provider-id', 'data-effort-id', 'data-selected', 'data-model-selector-pane'],
+        attributeFilter: ['data-model-id', 'data-provider-id', 'data-effort-id', 'data-selected', 'data-model-selector-pane', 'data-model-label', 'aria-label'],
       } }], (mutations) => {
         const relevant = mutations.some((mutation) => {
           const target = mutation.target.nodeType === 1
@@ -372,6 +394,7 @@ export class ModelGlyphController {
 
     const isMono = this.config.accentTone === 'mono'
     const monoStr = isMono ? '1' : '0'
+    const nextEffortLabels = new Set<HTMLElement>()
 
     // Harness marks the model seat with data-slot; the Antigravity attributes below only
     // exist on the forked host. Prefer whichever the running host actually renders so the
@@ -393,7 +416,7 @@ export class ModelGlyphController {
       if (effortLabel instanceof HTMLElement && effortLabel.tagName === 'SPAN' && effortText) {
         const tier = parseModelBrandAndTier('', effortText).tier
         if (effortLabel.getAttribute('data-prism-effort-tier') !== tier) effortLabel.setAttribute('data-prism-effort-tier', tier)
-        this.effortLabels.add(effortLabel)
+        nextEffortLabels.add(effortLabel)
       }
       // Native catalog marks remain available when Prism is disabled.
       if (btn.querySelector('[data-model-brand-icon]') !== null) {
@@ -403,7 +426,7 @@ export class ModelGlyphController {
       const modelId = btn.getAttribute('data-model-id') ?? ''
       const effortId = btn.getAttribute('data-effort-id') ?? ''
       const labelEl = btn.querySelector('[data-model-label]')
-      const labelText = (labelEl !== null ? labelEl.textContent : btn.textContent)
+      const labelText = readModelLabelWithoutGlyph(labelEl ?? btn)
       const providerId = btn.getAttribute('data-provider-id')
         ?? (this.modelState?.current?.model === modelId ? this.modelState.current.provider : '')
       const info = this.modelInfo(modelId, providerId, labelText, effortId)
@@ -446,8 +469,9 @@ export class ModelGlyphController {
     }
 
     for (const label of this.effortLabels) {
-      if (!label.isConnected) { label.removeAttribute('data-prism-effort-tier'); this.effortLabels.delete(label) }
+      if (!nextEffortLabels.has(label)) label.removeAttribute('data-prism-effort-tier')
     }
+    this.effortLabels = nextEffortLabels
 
     const rows = this.doc.querySelectorAll<HTMLElement>(
       '[data-model-selector-panel] [data-model-option]',

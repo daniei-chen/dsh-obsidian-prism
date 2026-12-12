@@ -1,5 +1,9 @@
 # Upstream adaptation and settings status
 
+The v0.0.19 full check passes **173 files / 2,103 tests**, typecheck, build and package verification. The same 18 JavaScript files pass **88 installed checks**: motion/input/menu 13, enhancer/focus/runtime 9, native browser/sidebar 6, real local streaming 4, mascot 8 and wallpaper 48. [Installed receipt](upstream-evidence/native-v0.0.19.json) records exact hashes and fixture limits. Native resources, the pale sidebar, white chat and existing coverage-based motion policy remain owned by their current controllers.
+
+Six new reviews cover eight pinned upstream files in continuous hashed line segments: [motion](upstream-evidence/motion-engine-runtime-review.json), [focus/theme](upstream-evidence/focus-theme-runtime-review.json), [caret](upstream-evidence/caret-runtime-review.json), [stream](upstream-evidence/stream-runtime-review.json), [icons/model glyphs](upstream-evidence/animated-icons-runtime-review.json) and [context menu](upstream-evidence/context-menu-runtime-review.json). Complete review is distinct from complete port: every segment retains its native mapping and differences. Exact sidebar FLIP, several caret caches/bridges and stream/icon heuristics remain partial. **completeParity:false**.
+
 Post-release source work independently reviews nine peer ports and the two user
 reports. [Review and decisions](peer-source-review.md) distinguish improvements,
 existing coverage, intentional native differences and remaining work. Real

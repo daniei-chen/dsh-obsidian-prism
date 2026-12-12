@@ -1,5 +1,9 @@
 # Plugin development
 
+The v0.0.19 full check passes **173 files / 2,103 tests**, typecheck, build and package verification. The same 18 JavaScript files pass **88 installed checks**: motion/input/menu 13, enhancer/focus/runtime 9, native browser/sidebar 6, real local streaming 4, mascot 8 and wallpaper 48. [Installed receipt](upstream-evidence/native-v0.0.19.json) records exact hashes and fixture limits. Native resources, the pale sidebar, white chat and existing coverage-based motion policy remain owned by their current controllers.
+
+Six new reviews cover eight pinned upstream files in continuous hashed line segments: [motion](upstream-evidence/motion-engine-runtime-review.json), [focus/theme](upstream-evidence/focus-theme-runtime-review.json), [caret](upstream-evidence/caret-runtime-review.json), [stream](upstream-evidence/stream-runtime-review.json), [icons/model glyphs](upstream-evidence/animated-icons-runtime-review.json) and [context menu](upstream-evidence/context-menu-runtime-review.json). Complete review is distinct from complete port: every segment retains its native mapping and differences. Exact sidebar FLIP, several caret caches/bridges and stream/icon heuristics remain partial. **completeParity:false**.
+
 English · [简体中文](development.zh.md)
 
 The v0.0.18 [peer source review](peer-source-review.md) records independent
@@ -497,3 +501,5 @@ The shared DOM adapter now exposes a monotonic busy lease for structural draft/s
 Pointer exit, blur and idle no longer suspend ambient motion. A lazy hidden, read-only Win32 helper measures the union of clipped opaque windows above one unambiguous native owner; coverage at or above 80% suspends motion. Unknown owner/platform measurements do not infer coverage from focus. Real hidden/minimized and reduced-motion preferences still apply. Shaped/transparent windows and Chromium compositor scheduling are not exact pixel-occlusion guarantees.
 
 Run `node tests/window-visibility.win32.mjs` for owned nonactivating offscreen windows at 79%/80%/resume with unchanged foreground. Installed wallpaper acceptance exercises continuous snow and same-canvas pause/resume with controlled OS sample replies. Host-perf acceptance checks continued CSS under blur and coverage-based suspension with active-input exemptions. Use serial background isolated Hosts; only the queue suite admits its named localhost:5192 prompts.
+
+The v0.0.19 foundation acceptance reuses one hidden Host sequentially for motion, native runtime, browser and real local streaming. Set `PRISM_BROWSER_TEST_HOME`/`PRISM_BROWSER_OUTPUT`, then run `pnpm run test:native:browser:isolated --foundation-review`. Only two marked user submissions are admitted to localhost:5192; native background requests are counted separately. Other user prompts are blocked. Set `PRISM_FOUNDATION_STREAM_ONLY=1` to rerun only streaming. Profiles/output must remain under `.artifacts`; the everyday application is never launched.

@@ -1,10 +1,13 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Adapted from RMvdesi / Obsidian Prism motion-engine.js at
+// 6a8919dd41ee5db907692d79cbf7094f18787456. Native event/press ownership changes, 2026-12-12.
 /**
  * 4-Tier Analytical Damped Spring Motion Engine (Feature #21b-1).
- * Faithfully ports upstream `motion-engine.js` with analytical 40-sample CSS
+ * Adapts upstream `motion-engine.js` with analytical 40-sample CSS
  * `linear(...)` spring solver, 64-entry bounded cache, `cubic-bezier(0.22, 1.25, 0.36, 1)`
  * fallback, WAAPI `spring` / `stagger` / `glideIndicator` / `drawStroke` /
  * `triggerIcon` / `bindMicroInteractions`, and `ignoreReducedMotion`-aware
- * `getMotionTier` (`motionLevel="off"` ALWAYS wins).
+ * `getMotionTier` (native effective root policy, with explicit per-call overrides).
  */
 
 import type { PrismMotionLevel } from '../../shared/schema.ts'
@@ -244,7 +247,7 @@ export function prefersReducedMotion(override?: boolean): boolean {
 
 /**
  * Resolve active motion tier, reading `html[data-ag-cs-motion]` first so
- * `ignoreReducedMotion` works seamlessly while `motionLevel="off"` ALWAYS wins.
+ * `ignoreReducedMotion` works seamlessly; explicit tier options override that policy.
  * @param override - Optional explicit tier (`'off'|'subtle'|'standard'|'ultra'`) or `reducedMotion` boolean.
  * @returns Effective {@link PrismMotionLevel}.
  */
@@ -761,30 +764,29 @@ export function drawStroke(root: Element | null | undefined, opts: DrawStrokeOpt
   )
 }
 
-function findTarget(el: Element | null | undefined): {
+function findTarget(el: Element | null | undefined, fromEvent = false): {
   iconEl: Element
   svgEl: Element
   hostEl: Element
   iconName: string
 } | null {
-  if (el === null || el === undefined || isThoughtExcluded(el)) return null
+  if (el === null || el === undefined || typeof el.getAttribute !== 'function' || isThoughtExcluded(el)) return null
   const elem = el as Element & { closest?: Element['closest']; querySelector?: Element['querySelector'] }
   let ic: Element | null = el.getAttribute('data-anim-icon') ? el : null
   let host: Element | null = ic !== null ? (typeof elem.closest === 'function' ? (elem.closest(HOST_SEL) ?? el) : el) : null
   if (ic === null && typeof elem.closest === 'function') {
-    ic = elem.closest('[data-anim-icon]')
-    if (ic !== null) host = (ic as { closest?: Element['closest'] }).closest?.(HOST_SEL) ?? ic
+    const hit = elem.closest(`[data-anim-icon], ${HOST_SEL}`)
+    if (hit?.hasAttribute('data-anim-icon')) {
+      ic = hit
+      host = hit.closest(HOST_SEL) ?? hit
+    } else if (hit !== null) {
+      ic = hit.querySelector('[data-anim-icon]')
+      if (ic !== null) host = hit
+    }
   }
-  if (ic === null && typeof (elem as { querySelector?: unknown }).querySelector === 'function') {
+  if (ic === null && !fromEvent && typeof (elem as { querySelector?: unknown }).querySelector === 'function') {
     ic = elem.querySelector('[data-anim-icon]')
     if (ic !== null) host = el
-  }
-  if (ic === null && typeof elem.closest === 'function') {
-    const b = elem.closest(HOST_SEL)
-    if (b !== null) {
-      ic = b.querySelector('[data-anim-icon]')
-      if (ic !== null) host = b
-    }
   }
   if (ic === null || isThoughtExcluded(ic)) return null
   const svg = ic.tagName.toLowerCase() === 'svg' ? ic : (ic.querySelector('[data-anim-icon], svg') ?? ic)
@@ -911,6 +913,9 @@ function findPressBtn(target: Element | null): Element | null {
     if (isEditable(cur) || cur.getAttribute('data-no-press-spring') !== null || isThoughtExcluded(cur)) {
       return null
     }
+    if (cur.matches('[data-slot="conversation.input.model"], [data-slot="conversation.input.permission"], [role="treeitem"][data-row-key^="session:"]')) {
+      return null
+    }
     if (hit === null) {
       const tag = cur.tagName.toUpperCase()
       if (tag === 'BUTTON' || cur.getAttribute('role') === 'button') {
@@ -918,7 +923,11 @@ function findPressBtn(target: Element | null): Element | null {
         const tid = cur.getAttribute('data-testid') ?? ''
         const cls = cur.getAttribute('class') ?? ''
         if (
-          tid === 'agent-input-box'
+          /^(?:model-selector-trigger|permissions-selector-trigger|input-send-button|send-button|input-cancel-button|stop-button|conversation-row-sidebar)$/.test(tid)
+          || /\bag-pp2d-/.test(cls)
+          || cur.hasAttribute('data-composer-submit')
+          || cur.hasAttribute('data-composer-stop')
+          || tid === 'agent-input-box'
           || tid === 'conversation-view'
           || cur.hasAttribute('data-composer-card')
           || /\b(surface-composer-card|monaco-editor|cm-editor|ag-prism-thought-raw-toggle|ag-prism-thought-overlay)\b/.test(cls)
@@ -969,9 +978,9 @@ export function bindMicroInteractions(
   const onOver = (e: Event): void => {
     const tier = resolveMotionTier(opts)
     if (tier === 'off' || tier === 'subtle') return
-    const target = e.target as Element | null
+    const target = e.target instanceof Element ? e.target : null
     if (isThoughtExcluded(target)) return
-    const t = findTarget(target)
+    const t = findTarget(target, true)
     const rel = (e as PointerEvent).relatedTarget as Node | null
     if (t === null || isDis(t.hostEl) || (rel !== null && t.hostEl.contains(rel))) return
     if (gate(t.hostEl)) triggerIcon(t.hostEl, 'hover', opts)
@@ -980,13 +989,13 @@ export function bindMicroInteractions(
   const onFocus = (e: Event): void => {
     const tier = resolveMotionTier(opts)
     if (tier === 'off' || tier === 'subtle') return
-    const target = e.target as Element | null
+    const target = e.target instanceof Element ? e.target : null
     if (target === null || isThoughtExcluded(target)) return
     try {
       if (!target.matches(':focus-visible')) return
     /* v8 ignore next -- jsdom :focus-visible fallback */
     } catch {}
-    const t = findTarget(target)
+    const t = findTarget(target, true)
     if (t !== null && !isDis(t.hostEl) && gate(t.hostEl)) {
       triggerIcon(t.hostEl, 'hover', opts)
     }
@@ -997,8 +1006,10 @@ export function bindMicroInteractions(
     if ((typeof pe.button === 'number' && pe.button !== 0) || isThoughtExcluded(pe.target)) return
     const tier = resolveMotionTier(opts)
     if (tier !== 'standard' && tier !== 'ultra') return
-    const target = pe.target as Element | null
-    const t = findTarget(target)
+    const target = pe.target instanceof Element ? pe.target : null
+    // Read the host geometry before icon animation writes invalidate layout.
+    const btn = findPressBtn(target)
+    const t = findTarget(target, true)
     if (t !== null && !isDis(t.hostEl)) {
       spring(t.svgEl, [{ transform: 'scale(1)' }, { transform: 'scale(0.9)' }, { transform: 'scale(1)' }], {
         stiffness: 520,
@@ -1011,7 +1022,6 @@ export function bindMicroInteractions(
         slot: 'press',
       })
     }
-    const btn = findPressBtn(target)
     if (btn !== null) {
       const tf = (btn as { style?: CSSStyleDeclaration }).style?.transform.trim() ?? ''
       const kf = tf !== '' && tf !== 'none' && !/^scale\([^)]+\)$/.test(tf)

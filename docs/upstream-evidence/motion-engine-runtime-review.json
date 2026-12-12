@@ -1,0 +1,347 @@
+{
+  "schemaVersion": 1,
+  "kind": "pinned-source-segment-review-and-motion-regression",
+  "reviewDate": "2026-12-12",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "repository": "https://github.com/RMvdesi/obsidian-prism",
+    "author": "RMvdesi",
+    "version": "1.0.9-beta.10",
+    "license": "GPL-3.0-only",
+    "identityVerification": "Read the complete pinned motion-engine.js and native TypeScript implementation. Source identity is read from git show at the fixed commit; hashes use those exact bytes."
+  },
+  "hashConvention": "Whole file uses raw bytes. Inclusive one-based LF lines omit only a final empty token; each segment hashes joined LF lines without an added final LF.",
+  "sourceFiles": [
+    {
+      "file": "motion-engine.js",
+      "bytes": 19329,
+      "lines": 328,
+      "sha256": "a15c900aade2b5faf393183015edc537aae9e0a3ec14dd93306b350fa636f872",
+      "segments": [
+        {
+          "id": "factory-and-spring-presets",
+          "startLine": 1,
+          "endLine": 9,
+          "sha256": "3456de98afb3e43617e8be0b6ceb453fc3c786e4c86305ab416aa0c4d23c2ce5",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-engine.ts",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "The six exact physical presets remain exported from the imported native TypeScript module; no foreign window-global initialization owner.",
+          "tests": [
+            "tests/motion-engine-parity.client.spec.ts",
+            "tests/motion-icons.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "state-caches-and-invalidation",
+          "startLine": 10,
+          "endLine": 20,
+          "sha256": "7d6106891b0fe0c2d6f2a2ca0d0b744425f306ddd84845ddc7129b315a31833f",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-engine.ts",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "Native caches the 64 solved curves and per-element animation slots, root bindings, cooldowns, icon timers and 48ms thought exclusions. It deliberately does not retain the upstream two-second no-icon negative cache or capability caches: newly mounted native controls must be immediately eligible; event-only target resolution avoids the unrelated subtree query. No native performance-equivalence claim.",
+          "tests": [
+            "tests/motion-engine-parity.client.spec.ts",
+            "tests/motion-icons.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "thought-exclusion-walk",
+          "startLine": 21,
+          "endLine": 36,
+          "sha256": "bf6e87ca7e8cc6b237cd4075f4c4cee6229a109d1d23368fe41648cd1190649e",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-engine.ts",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "The existing 48ms WeakMap ancestor walk checks data-prism-ignore and both translator classes, keys parent/class/ignore identity and supports explicit epoch invalidation.",
+          "tests": [
+            "tests/motion-engine-parity.client.spec.ts",
+            "tests/motion-icons.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "motion-preference-and-tier",
+          "startLine": 37,
+          "endLine": 52,
+          "sha256": "53bbceec84e67b35aae7b77aa2681ae123dffb502794b4cd34f7e08ec850ef33",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-engine.ts",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "Native effective root data-ag-cs-motion is already computed by the settings/reduced-motion owner, so it wins over a second OS probe. Explicit tier/boolean options remain deliberate per-call overrides; off is not claimed to win over explicit tier overrides. No second foreign reduced-motion global owner.",
+          "tests": [
+            "tests/motion-engine-parity.client.spec.ts",
+            "tests/motion-icons.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "option-resolution-and-css-support",
+          "startLine": 53,
+          "endLine": 62,
+          "sha256": "311ee89de9e0c931ae4916178214310e43eaf93838604c42e537138ab7992a24",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-engine.ts",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "Boolean reduced-motion and optional tier resolution are retained; CSS.supports linear timing fallback is evaluated directly rather than caching per CSS object.",
+          "tests": [
+            "tests/motion-engine-parity.client.spec.ts",
+            "tests/motion-icons.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "analytical-spring-and-bounded-cache",
+          "startLine": 63,
+          "endLine": 99,
+          "sha256": "416189b3ef683e74672e3521d516b61143fe0acbff34f3ea82d6482e990c6173",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-engine.ts",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "All six presets and under/critical/overdamped branches match actual pinned outputs, including rounded samples, duration, solveAt, 240Hz settling search and 64-entry FIFO eviction. Native NaN clamp safety remains stricter; no LRU recency claim.",
+          "tests": [
+            "tests/motion-engine-parity.client.spec.ts",
+            "tests/motion-icons.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "noop-and-final-keyframes",
+          "startLine": 100,
+          "endLine": 109,
+          "sha256": "3da012a4361a63346c075e8be692b0d70c594894409531cb3f755253ec74a831",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-engine.ts",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "Resolved no-op handles and array/property-indexed final-frame writes skip offset/easing/composite and handle absent values.",
+          "tests": [
+            "tests/motion-engine-parity.client.spec.ts",
+            "tests/motion-icons.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "waapi-slots-interruption-and-fallback",
+          "startLine": 110,
+          "endLine": 140,
+          "sha256": "eee7e38f3eeff1b7832c518aa8ced429d3f0e9f2d5cfa6e51ea674e907cfae4b",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-engine.ts",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "Per-element named slots interrupt previous animations; subtle uses 120ms ease-out and endpoint frames; off optionally commits final values. WAAPI retry uses cubic-bezier and bounded duration, missing WAAPI commits retained fills; finish/cancel removes only the current slot.",
+          "tests": [
+            "tests/motion-engine-parity.client.spec.ts",
+            "tests/motion-icons.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "group-and-tier-stagger",
+          "startLine": 141,
+          "endLine": 157,
+          "sha256": "9c8fd4e7c87e76951739dbf55b4073a69103c989ff61f0e0744fb2994b96b05d",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-engine.ts",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "Nonenumerable finished/cancelAll plus selector/list inputs retain tier-aware steps, initial delay and maximum delay.",
+          "tests": [
+            "tests/motion-engine-parity.client.spec.ts",
+            "tests/motion-icons.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "rect-and-indicator-flip",
+          "startLine": 158,
+          "endLine": 182,
+          "sha256": "bb0d709c35c3cb795af7ea6a2d2abfdbc15595132f9fd1fa1a4278cbb2e5d70b",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-engine.ts",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "Element/rect overloads, invalid geometry, small-delta suppression, fallback fade, optional axis scale and indicator spring are retained. Harness remains layout owner; no sidebar FLIP parity is claimed.",
+          "tests": [
+            "tests/motion-engine-parity.client.spec.ts",
+            "tests/motion-icons.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "stroke-drawing",
+          "startLine": 183,
+          "endLine": 202,
+          "sha256": "93c71e9f7003836ddd6746359feffce982ecb61072196efa81ee04660cb22730",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-engine.ts",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "Length measurement/data-path-length/28 fallback, dash setup, reduced final state, per-node staggering and committed stroke slots remain in drawStroke.",
+          "tests": [
+            "tests/motion-engine-parity.client.spec.ts",
+            "tests/motion-icons.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "icon-event-vs-explicit-target",
+          "startLine": 203,
+          "endLine": 215,
+          "sha256": "5dcfe70c949149fc1ab2df6b57052fd87dce0ed70cc4782d1ee0f3f08fb1956c",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-engine.ts",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "Event delegation now stops at the closest icon/control and never queries arbitrary wrapper descendants. Explicit triggerIcon(container) retains subtree lookup. Native guards non-element event notifications.",
+          "tests": [
+            "tests/motion-engine-parity.client.spec.ts",
+            "tests/motion-icons.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "icon-state-steps-and-copy-revert",
+          "startLine": 216,
+          "endLine": 253,
+          "sha256": "b40d7facc99d3ae91550ce7d5d9837f5cecb7f9f82ae08c3288ca02b63f6abaa",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-engine.ts",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "The native imported icon registry supplies per-part states, strokes, transforms and fallback pulse. Copy/check visibility and optional delayed revert remain. Native uses typed registry overrides rather than an upstream global object.",
+          "tests": [
+            "tests/motion-engine-parity.client.spec.ts",
+            "tests/motion-icons.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "editable-and-press-admission",
+          "startLine": 254,
+          "endLine": 283,
+          "sha256": "3079f422b1b97a30c981877c82f0615156281f99babc2fd3bfcf7020c49e5f7f",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-engine.ts",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "Native mirrors the upstream protected testids and periodic-picker classes, and adds Harness submit/stop markers plus model/permission slot and session treeitem ancestors. Editable descendants, disabled/no-press/translator zones and oversized targets remain excluded. Native data-composer-card is protected instead of Antigravity agy-home ownership.",
+          "tests": [
+            "tests/motion-engine-parity.client.spec.ts",
+            "tests/motion-icons.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "root-binding-and-hover-admission",
+          "startLine": 284,
+          "endLine": 301,
+          "sha256": "5de8d33aafb1cdac5530ae053b92cbd5de4c3322a188a906c0b8db909d52b730",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-engine.ts",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "One binding per root, 40..1000ms cooldown and standard/ultra admission remain. Native omits the two-second negative cache as documented above and resolves events through the nearest native host.",
+          "tests": [
+            "tests/motion-engine-parity.client.spec.ts",
+            "tests/motion-icons.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "hover-focus-and-related-target",
+          "startLine": 302,
+          "endLine": 307,
+          "sha256": "beb2227801a1b1ba88dfc223f5f6c9f6da86bcf819b74b2d5a5aa66c936ff7c3",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-engine.ts",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "Disabled and internal related-target moves are ignored, focus-visible gates keyboard entry, and cooldowns prevent repeated hover state launches.",
+          "tests": [
+            "tests/motion-engine-parity.client.spec.ts",
+            "tests/motion-icons.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "primary-press-and-transform-ownership",
+          "startLine": 308,
+          "endLine": 321,
+          "sha256": "26729355433853b8d10abc506a66706699c810b060a73daf823010880767e479",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-engine.ts",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "The candidate host is now measured before any icon animation writes. Native-owned primary controls receive no second button-scale animation, admitted ordinary buttons retain the 0.965 spring; existing non-scale transforms use the independent scale property.",
+          "tests": [
+            "tests/motion-engine-parity.client.spec.ts",
+            "tests/motion-icons.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "passive-binding-disposal-and-exports",
+          "startLine": 322,
+          "endLine": 328,
+          "sha256": "8e38cf9f7ab02273491c47ad5d8741607c91dd0a0f6d59269dfc4169134be210",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-engine.ts",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "Native passive document listeners are removed by the binding unbind disposer; the controller lifetime owns binding release. Functions are imported directly, with no frozen foreign global API registration.",
+          "tests": [
+            "tests/motion-engine-parity.client.spec.ts",
+            "tests/motion-icons.client.spec.tsx"
+          ]
+        }
+      ]
+    }
+  ],
+  "validation": {
+    "command": "PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1 pnpm test tests/motion-engine-parity.client.spec.ts tests/motion-icons.client.spec.tsx",
+    "files": 2,
+    "tests": 27,
+    "passed": true,
+    "scope": "Focused jsdom admission/ordering/cleanup and pinned analytical solver oracle. Installed host checks will be recorded separately."
+  },
+  "limits": [
+    "This is one foundational theme module; no whole-upstream parity claim.",
+    "Native motion tier root is owned by the settings/reduced-motion integration; explicit per-call overrides are preserved.",
+    "No hardware performance, 300Hz throughput, exact sidebar FLIP or installed control acceptance is inferred from focused tests."
+  ],
+  "releaseIntegration": {
+    "version": "0.0.19",
+    "evidence": "docs/upstream-evidence/native-v0.0.19.json",
+    "fullCheck": {
+      "files": 173,
+      "tests": 2103,
+      "pinnedFixtureRequired": true,
+      "typecheck": true,
+      "build": true,
+      "packageVerification": true
+    },
+    "nativeGroups": {
+      "motion": 13,
+      "runtime": 9,
+      "browser": 6,
+      "stream": 4,
+      "mascot": 8,
+      "wallpaper": 48
+    },
+    "scope": "Main integration acceptance after worker freeze. Only named same-build groups and behaviors are accepted; worker validation/suggestions retain their original separate scopes.",
+    "completeParity": false
+  }
+}

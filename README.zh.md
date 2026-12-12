@@ -15,7 +15,7 @@
 [English](README.md) · [简体中文](README.zh.md)
 
 <p>
-  <a href="https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.18"><img src="https://img.shields.io/badge/release-v0.0.18-526EF0?style=flat-square" alt="正式版 v0.0.18"></a>
+  <a href="https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.19"><img src="https://img.shields.io/badge/release-v0.0.19-526EF0?style=flat-square" alt="正式版 v0.0.19"></a>
   <a href="docs/installation.zh.md"><img src="https://img.shields.io/badge/Harness-0.2.2--rc.5-1688BC?style=flat-square" alt="集成目标 Harness 0.2.2-rc.5"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-667085?style=flat-square" alt="GPL-3.0-only"></a>
   <a href="https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/plugin.yml"><img src="https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/plugin.yml/badge.svg" alt="插件检查"></a>
@@ -26,7 +26,7 @@
   <a href="https://github.com/RMvdesi/obsidian-prism"><img src="https://img.shields.io/badge/built%20upon-RMvdesi%2Fobsidian--prism-3D78C4?style=flat-square" alt="基于 RMvdesi/obsidian-prism"></a>
 </p>
 
-[下载正式版](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.18) · [安装与升级](#install) · [本版更新](#v0018) · [上游致谢](#credits)
+[下载正式版](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.19) · [安装与升级](#install) · [本版更新](#v0019) · [上游致谢](#credits)
 
 </div>
 
@@ -62,6 +62,21 @@
 ![原生浏览器起始页](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.17/docs/images/prism-browser.jpg)
 
 </details>
+
+<a id="v0019"></a>
+
+## v0.0.19 更新
+
+**v0.0.19：光标、菜单与流式动效适配。** 通过固定上游夹具的 173 文件／2,103 项测试，以及相同 18 个 JavaScript 文件的 88 项安装态功能检查。[验证与安装包信息](docs/releases/v0.0.19.md#integration-status)。
+
+- **微交互跟随目标控件。** 委托事件定位最近的图标／控件，按压弹簧排除原生模型、权限、发送／停止和会话控件，并在图标动画写入前读取按钮几何。
+- **焦点与主题切换保留单一所有者。** 补全判断跟随当前输入框可见的建议或关联浮层，停止与发送分别识别。原生主题渐显补齐有时限的清理和取消结算，偏好继续由 Harness 管理。
+- **光标几何跟随原生选区。** 针对引用标签、换行、滚动／边框偏移和设备像素对齐继续补齐适配。IME 组合或选区不可用时恢复原生光标，过期回调和已关闭的覆盖层释放效果。
+- **流式效果跟随实时正文。** 墨迹路径识别原生回复结构，先记录既有文字，再高亮追加范围；关闭／分离时清理待处理批次、高亮和限时回退。完成点缀定位原生输入框与差异标题。
+- **动画图标补齐右侧栏线。** DOM／React 共用描述和动效状态加入 `panel-right`，安全处理别名与缺省属性；实际原生右面板按钮已接入右侧栏线，并继续打开原生资源入口。
+- **右键菜单保护原生操作。** 选区引用、复制、键盘导航、草稿保留与失效清理补齐；编辑器、链接、模型菜单和资源面板保留原生操作。命令只在原生目录可用时出现。
+
+输入、会话、模型、权限、布局和 UI／终端资源继续由 Harness 管理，保留浅灰侧栏、白色聊天区及伙伴美术。精确侧栏 FLIP 仍为部分完成，保留 `completeParity:false`，全量源码审计尚未完成。[v0.0.19 源码、证据与集成状态](docs/releases/v0.0.19.md)
 
 <a id="v0013"></a>
 
@@ -162,7 +177,7 @@
 
 ## 安装与持续升级
 
-1. 下载 [dsh-obsidian-prism-0.0.18.tgz](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.18/dsh-obsidian-prism-0.0.18.tgz)。
+1. 下载 [dsh-obsidian-prism-0.0.19.tgz](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.19/dsh-obsidian-prism-0.0.19.tgz)。
 2. 在 **Harness → 插件 → 添加插件** 中选择文件或粘贴下载地址，然后启用 **Prism 主题**。
 3. 进入 **设置 → Prism 主题** 调整外观与伙伴。插件详情和主题设置顶部的升级卡会自动检查 GitHub，发现后续正式版后点击 **安装更新**，通过原生管理器原地升级。
 
@@ -171,9 +186,9 @@
 自动安装默认关闭，可在 Prism 设置中开启，等待所有会话空闲时安装，
 并选择 Stable 或 Beta 渠道。刷新或重启要求由 Harness 提示。
 
-**从 v0.0.1 或 v0.0.2 升级？** 如果旧版按钮失败，在 **添加插件** 中粘贴 v0.0.18 下载地址覆盖安装一次即可，保留现有主题和 profile 配置。自 v0.0.4 起已显式声明升级卡所需的 Remote 服务；已发布的旧版客户端无法事后获得该声明。是否需要刷新或重启，由 Harness 提示。
+**从 v0.0.1 或 v0.0.2 升级？** 如果旧版按钮失败，在 **添加插件** 中粘贴其下载地址覆盖安装一次即可，保留现有主题和 profile 配置。自 v0.0.4 起已显式声明升级卡所需的 Remote 服务；已发布的旧版客户端无法事后获得该声明。是否需要刷新或重启，由 Harness 提示。
 
-集成目标为 **Harness 0.2.2-rc.5**，声明兼容范围为 `>=0.2.2-rc.5 <0.3.0`。配置仍由 Harness 的 profile 管理，需要刷新或重启时会提示。[安装详情](docs/installation.zh.md) · [SHA-256 校验文件](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.18/SHA256SUMS.txt)
+集成目标为 **Harness 0.2.2-rc.5**，声明兼容范围为 `>=0.2.2-rc.5 <0.3.0`。配置仍由 Harness 的 profile 管理，需要刷新或重启时会提示。[安装详情](docs/installation.zh.md) · [SHA-256 校验文件](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.19/SHA256SUMS.txt)
 
 ## 开发插件
 

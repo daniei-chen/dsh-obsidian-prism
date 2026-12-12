@@ -56,7 +56,14 @@ try {
   await page.locator('[data-sidebar-root]').waitFor()
   await revealDemonstrationChats(page)
   await page.locator('[data-sidebar-workspaces] [data-row-key^="session:"]').filter({ hasText: /RC8/ }).first().click()
-  await page.locator('[data-sidebar-right-expand]').click()
+  const rightToggle = page.locator('[data-sidebar-right-expand]')
+  await rightToggle.locator('svg[data-anim-icon="panel-right"]').waitFor()
+  evidence.rightToggle = await rightToggle.evaluate(node => ({
+    icons: node.querySelectorAll('svg[data-anim-icon="panel-right"]').length,
+    nativeAction: node.hasAttribute('data-sidebar-right-expand'),
+  }))
+  assert.deepEqual(evidence.rightToggle, { icons: 1, nativeAction: true })
+  await rightToggle.click()
   const guide = page.locator('[data-prism-native-guide]')
   await guide.waitFor()
   assert.equal(await guide.getByRole('textbox').count(), 1)

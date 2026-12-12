@@ -1,0 +1,952 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-focused-native-stream-runtime-regression",
+  "reviewDate": "2026-12-12",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "repository": "https://github.com/RMvdesi/obsidian-prism",
+    "author": "RMvdesi",
+    "version": "1.0.9-beta.10",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "gitBlob": "0993106ecba3cef741c3aa851186e5ff255a64a4",
+    "identityVerification": "Read all 1340 source lines in continuous ranges. Compared the entire working-file Buffer with git show at upstreamCommit; all 66424 bytes matched. Full-file SHA-256 and Git blob identify the source independently from segment hashes. This reviews this runtime, not the complete upstream motion/composer/route subsystem."
+  },
+  "nativeBase": {
+    "head": "c4fb3fce8e1306dc687d121abeeb1b7a21161a90",
+    "version": "0.0.18",
+    "workingTree": "Shared checkout; other agents concurrently own motion-engine, icons, caret and theme transition. Their edits are preserved. No shared class/interface, central ledger or release/version edit belongs to this task."
+  },
+  "hashConvention": "Raw file sha256 and bytes use the entire original Buffer. Source lines split on LF; remove only the last empty token when present. Inclusive one-based segments hash their selected lines joined with LF, without adding a final LF. Every source line belongs to exactly one continuous, disjoint segment.",
+  "sourceFiles": [
+    {
+      "file": "stream-choreography.js",
+      "sha256": "cf887a221d1bb1aa9186922c611c34750a47eccd2a4a585b6472585e0e571341",
+      "bytes": 66424,
+      "lines": 1340,
+      "segments": [
+        {
+          "id": "binding-constants-selectors-and-portal",
+          "startLine": 1,
+          "endLine": 65,
+          "behavior": "Binds the IIFE/global root, stream/stop constants and DOM helpers, and creates a fixed pointer-transparent overlay portal.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/motion-choreography.ts",
+            "src/theme/client/runtime/ink-stream.ts"
+          ],
+          "mapping": "The retained controller maps hero, active conversation, composer, scrollport, user turns and session tree rows to native selectors. Native ink separately uses the same five highlight names and timing constants. This task corrects native response admission without adding foreign routes or replacing session/composer ownership. Portal visuals remain theme-owned; no claim of complete upstream selector equivalence is made.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts"
+          ],
+          "sha256": "d7be2a4342714540eba6f0a6cada5fcb2ce400ab67913bf1fca90df367dd0c79"
+        },
+        {
+          "id": "factory-animation-completion-and-queues",
+          "startLine": 66,
+          "endLine": 102,
+          "behavior": "Injects motion/running/thought/icon/mascot dependencies, forwards animation completion geometry signals and creates deferred work queues.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/motion-choreography.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "PrismEngines supplies the existing ripple, aura and mascot actors. Motion injects spring/stagger/glide, running from the native stop marker, and the geometry-dirty callback. Thought/icon hooks are not injected because the wrapper does not call those entrypoints. The existing geometry-completion test was executed; unused injected APIs are not counted as native behavior.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts",
+            "tests/upstream-beta10-optics.client.spec.ts"
+          ],
+          "sha256": "110cfdf0397499e957aa59e4dc1764a9ca4dfb17239e08c5b91c245a94c6fa55"
+        },
+        {
+          "id": "entry-pin-state",
+          "startLine": 103,
+          "endLine": 107,
+          "behavior": "Defines the 1400ms conversation entry bottom-pin deadline and viewport/resize/input cancellation state.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "The adaptation omits this state and its pin APIs. Harness owns scroll anchoring and history positions; the separate existing tail controller remains unchanged. The focused native selection check asserts unchanged scrollTop and node identity, not equivalence to the omitted entry-pin algorithm.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts"
+          ],
+          "sha256": "b4ef8c03da708a3b219cca6bc846d9171a1608b826dcffb79eb3f4c75b3688d2"
+        },
+        {
+          "id": "route-run-sidebar-stream-fade-state",
+          "startLine": 108,
+          "endLine": 158,
+          "behavior": "Stores route/model/send intent, sidebar run holds, stream roots, pane state, text/block caches and highlight/class lifetimes.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/motion-choreography.ts",
+            "src/theme/client/runtime/ink-stream.ts"
+          ],
+          "mapping": "Route/sidebar state remains retained while native ink has a separate local lifetime. Disable/detach/destroy now retire pending batches and owned fallback timers; text history and fallback seen sets reset. Motion release resets firstSendPending so abandoned first-send intent cannot cross disable/re-enable. Existing native sessions and pet actor objects are untouched.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts"
+          ],
+          "sha256": "d15aa6eca28407fa568de85b83faef8b7211999e3c6ab44f2812ff88b8fdb588"
+        },
+        {
+          "id": "mutation-guard-and-motion-policy",
+          "startLine": 159,
+          "endLine": 173,
+          "behavior": "Suppresses observer feedback around theme mutations, gates stream/GPU/sidebar motion and avoids duplicate attribute writes.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/ink-stream.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "Native client settings resolve effective motion before configuring resident owners; the retained GPU gate excludes performance/eco. Ink receives the existing animated setting and now guards direct and delayed processing when disabled/destroyed/hidden. No shared motion-engine interface or policy change is introduced, and all native tier/performance decisions are not claimed equivalent to upstream.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts"
+          ],
+          "sha256": "9f4fff512d492e151377909c348da118262faf56d681e458b1b021be24afb94b"
+        },
+        {
+          "id": "highlight-buckets-scheduler-retirement",
+          "startLine": 174,
+          "endLine": 230,
+          "behavior": "Creates/reconciles five CSS Highlight buckets, steps every 60ms and retires disconnected, shortened or 300ms-old ranges.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/ink-stream.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "Native ink keeps the five-bucket/48-range state and an existing timer fallback when RAF is absent; upstream clears if no RAF can be scheduled. Actual upstream and retained mutation APIs are compared for coalescing/steps/retirement. Existing ink tests cover the TypeScript cap and scheduler. New release tests prove only this controller's ranges are removed from shared buckets.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts",
+            "tests/ink-stream.client.spec.ts"
+          ],
+          "sha256": "cdfcd98f3c594ca56d1c1538d07d9c1fc9067d01961ccef0ea183b739c3896ef"
+        },
+        {
+          "id": "range-admission-coalescing-text-snapshots",
+          "startLine": 231,
+          "endLine": 261,
+          "behavior": "Rejects blank ranges, coalesces contiguous same-node additions within 64ms, caps at 48 and snapshots bounded text lengths.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/ink-stream.ts"
+          ],
+          "mapping": "Native now uses the pinned visible-ink predicate including zero-width space exclusion. It snapshots the last 24 text nodes per streaming root at attach/re-enable, so the next update fades its suffix. This uses the unchanged shared observer, which does not retain characterData oldValue. Upstream also snapshots at stream-root changes/block scans; that broader lifecycle is not copied. New response subtrees preserve their original Text nodes.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts",
+            "tests/ink-stream.client.spec.ts"
+          ],
+          "sha256": "338ff0f31df263d5a8e81e011a835b28706d304dbb8b6bb311753910238c8553"
+        },
+        {
+          "id": "expiring-classes-and-transient-timers",
+          "startLine": 262,
+          "endLine": 285,
+          "behavior": "Sweeps expired classes at their deadlines and owns guarded transient timers.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/ink-stream.ts"
+          ],
+          "mapping": "Native no-Highlight fallback now removes its own prose class after 310ms over the existing 300ms CSS animation. It uses one timer per admitted fallback block with a four-new-block batch limit; upstream pools class deadlines in one sweep. Disable/detach/destroy cancel batches/fades/fallbacks. Pre-existing classes and unrelated highlight ranges remain owned by their original consumers.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts"
+          ],
+          "sha256": "63f6ed71d46e93bbd9b9e7a12d61450270e46ffc49dacceb1729f387e90f1434"
+        },
+        {
+          "id": "conversation-entry-bottom-pin",
+          "startLine": 286,
+          "endLine": 334,
+          "behavior": "Pins entry to the bottom with a bounded ResizeObserver lease, refuses mid-history takeover and yields to wheel/pointer/touch.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "No native armConvEntryBottomPin/isConvEntryPinActive API or caller is added. Those scroll writes and resize/input leases would compete with Harness history/follow ownership. The selection regression verifies native scrollTop stays fixed; it does not assert upstream pin parity or installed scroll-follow behavior.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts"
+          ],
+          "sha256": "1b1ef1c373d0e37250315a9e82ad23bd930caecc565853404814cf491c64d1ff"
+        },
+        {
+          "id": "transient-and-deferred-cancellation",
+          "startLine": 335,
+          "endLine": 354,
+          "behavior": "Invalidates entry/swap generations, cancels timers/animations and drops deferred spark/icon/unfold work and pin leases.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/motion-choreography.ts",
+            "src/theme/client/runtime/ink-stream.ts"
+          ],
+          "mapping": "Motion release invokes retained suppression/disconnect/deferred/transient cleanup, then releases its reference and portal. New first-send reset prevents intent crossing that boundary. Native ink independently retires work while shared peers remain subscribed. Missing entry-pin cleanup corresponds to intentionally absent entry-pin ownership. Two resident ink assertions now check the active window then expiration after settle.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts",
+            "tests/resident-dom-observation.client.spec.ts"
+          ],
+          "sha256": "370564bb50f77164984e89c745dcfc32fe0d2fc10c423036f1aa0eac21b418c8"
+        },
+        {
+          "id": "spark-dom-budgeted-icon-hydration",
+          "startLine": 355,
+          "endLine": 384,
+          "behavior": "Builds branded thought sparks and drains deferred spark/icon queues with an 18-item frame budget.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/motion-choreography.ts",
+            "src/theme/client/runtime/model-glyphs.ts"
+          ],
+          "mapping": "The live wrapper never calls syncThinkingSparks/enqueueDeferredIcons and supplies no corresponding SVG hooks. Native model glyph and TypeScript host-icon paths are separate existing owners. Their presence is not evidence of upstream spark DOM or the 18-item queue running. The named focused test verifies reviewed source coverage for this segment, not unused hydration parity.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts"
+          ],
+          "sha256": "3caa0d1d03a5cb5312ee9ebaf220b8bac271abe701caf1c00c97e8d582a11abb"
+        },
+        {
+          "id": "thought-streaming-brand-reconciliation",
+          "startLine": 385,
+          "endLine": 427,
+          "behavior": "Detects streaming thought labels, resolves per-pane brands and caches completed sparks with deferred large updates.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/thought-translator.ts",
+            "src/theme/client/runtime/model-glyphs.ts"
+          ],
+          "mapping": "No native caller starts this reconciler. Reasoning translation and model glyphs retain separate native ownership. This task excludes reasoning from prose ink and adds no synthetic thought trigger/disclosure rewrites. Boundary tests and source hashes do not prove the uncalled brand cache/deferred spark algorithm is active.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts"
+          ],
+          "sha256": "eb6053732a7e9093807bacff4d8dd9e16e5f8e4bc675cb2819f62ee61604e065"
+        },
+        {
+          "id": "auto-unfold-scroll-focus-yield",
+          "startLine": 428,
+          "endLine": 471,
+          "behavior": "Snapshots bottom-follow around grouped disclosure clicks, blurs only newly focused clicked controls and yields after scroll movement.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "The adaptation omits clickGroupWithScrollSync and does not invoke remaining auto-unfold APIs. It adds no disclosure click, focus blur, bottom-follow correction or substitute scroll owner. Tests preserve native control state and scroll position; those assertions establish ownership boundaries rather than migration of the pinned grouped-click algorithm.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts"
+          ],
+          "sha256": "f559532c6bf418dd485dfc884becbcc28a1dbc54e121248e3db6c28dede4ae2e"
+        },
+        {
+          "id": "budgeted-worked-for-auto-unfold",
+          "startLine": 472,
+          "endLine": 545,
+          "behavior": "Pumps two disclosure clicks per frame, tracks outer/inner work groups, finds dirty groups and debounces click synchronization.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "Retained helpers are not called by the native wrapper and still use foreign worked-for/tool-group IDs. Harness controls process disclosure lifetime. No callbacks, test IDs or automatic toggles are fabricated for native groups. The focused disclosure identity/state case is an ownership regression, not an auto-unfold parity test.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts"
+          ],
+          "sha256": "95e79bd3c1d892df023f816163f1c2d89d985689d41a435413ab1d842f67db05"
+        },
+        {
+          "id": "formal-views-home-composer-measurement",
+          "startLine": 546,
+          "endLine": 566,
+          "behavior": "Finds visible formal conversations excluding home/subagent content, prefers focused views and caches home composer geometry.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/motion-choreography.ts",
+            "src/native-layout.ts"
+          ],
+          "mapping": "Formal views map to active native content roots; home uses the existing data-phase hero adapter. The live pass supplies formalConv/inHome, while sidebar helpers query mapped formal roots. Installed ConversationContent source confirms its native root/scrollport and retained composer seat. Synthetic ownership checks do not prove real pane visibility or measured geometry.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts"
+          ],
+          "sha256": "dae84f59f2a3f8375c802bdb4d1af4194b490c7da976c2ba0dd27f2c855ff8d7"
+        },
+        {
+          "id": "wallpaper-liftoff-home-return",
+          "startLine": 567,
+          "endLine": 627,
+          "behavior": "Suppresses liftoff overlays over wallpaper, bursts home ripples, springs the dock, marks the first bubble and staggers home return.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/motion-choreography.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "Existing ripple/aura/mascot objects receive retained callbacks. Native allowLiftoff requires captured submit intent so existing-history navigation from home avoids first-send effects. The new release reset prevents stale intent crossing disable/re-enable. These effects were retained before this task; jsdom assertions establish no installed spring pixels or wallpaper timing result.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts"
+          ],
+          "sha256": "5ec59084570690c61d154df71e1713101477ddc1c0f8aeacf2efa6d81e866784"
+        },
+        {
+          "id": "sidebar-running-and-hold",
+          "startLine": 628,
+          "endLine": 705,
+          "behavior": "Distinguishes stop controls from pin/menu/delete actions and holds session/row running state across brief DOM gaps for 450ms.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "Native treeitems and session-prefixed row keys supply row identity; the 450ms hold and capped identity map remain retained. Actual native running-control markup can differ from upstream stop/spinner heuristics. Selection tests reach the row snapshot path but do not claim full classifier parity or installed running-marker continuity. No new native session state owner is added.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts"
+          ],
+          "sha256": "66b07fa0c11d5d3dd2d0cae6f81ff24340777c07c5517ce7d13237f121b85fad"
+        },
+        {
+          "id": "sidebar-selection-measurement",
+          "startLine": 706,
+          "endLine": 735,
+          "behavior": "Batches running scans and measures selected row/list geometry, reusing cached rects and skipped-content hints.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/motion-choreography.ts",
+            "src/theme/client/runtime/dom-observation.ts"
+          ],
+          "mapping": "The active path reads native aria-selected/row-key values instead of foreign selection/cascade state. Existing observation.isSkipped remains injected. The focused sidebar test supplies synthetic rects and changes selection while retaining composer/pet/session nodes and scrollTop. It does not measure browser layout cost or establish complete running heuristics.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts"
+          ],
+          "sha256": "090b8c492a25905f19ef2053af8dcc7f42050a22f264ec78fdf526176e51a4a2"
+        },
+        {
+          "id": "waapi-keyframes-tracking-play",
+          "startLine": 736,
+          "endLine": 768,
+          "behavior": "Builds translate/scale/opacity keyframes, tracks cancellation and optionally defers play by a frame with 120ms fallback.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "Helpers support retained theme-owned effects. Pinned beta.10 starts existing conversation layers immediately at opacity .92; the dormant non-native adaptation still defers from opacity zero. Native viewport swap motion stays suppressed, so activating this difference is not useful native parity work. Existing optics coverage checks geometry notification after animation completion; it does not claim compositor timing.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts",
+            "tests/upstream-beta10-optics.client.spec.ts"
+          ],
+          "sha256": "fe231375e542be4278f66da03708a91311d5e8828f8d20365cef838e7dc9ca67"
+        },
+        {
+          "id": "press-exit-split",
+          "startLine": 769,
+          "endLine": 812,
+          "behavior": "Animates row press/recovery, starts directional conversation exit with timeout recovery and enters a secondary split pane.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "Native pointer handling retains row dips. Native click handling skips conversation exit and never calls split transition. Harness owns session/split layout; exact foreign exit/split choreography remains partial. Main separately owns motion-engine press exclusions and geometry changes. The focused native ownership case verifies no viewport swap animation; this task does not edit shared motion-engine/icon tests.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts"
+          ],
+          "sha256": "bf278c966a05bca11e6ca0d5fa5afe6a2c528ff9087d364a9f025fe26f954d3f"
+        },
+        {
+          "id": "send-launch-fresh-bubble",
+          "startLine": 813,
+          "endLine": 830,
+          "behavior": "Springs card/button on send, snapshots old user bubbles and animates a fresh bubble during a 950ms window.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "Native submit clicks and eligible Enter route to retained launch with existing stop/disabled checks. Mapped native card/view/user-message selectors replace upstream shell identities. New release reset prevents abandoned home-send intent triggering later history liftoff. Native submission/queue acceptance and rejected-send semantics still need main integration validation; source intent is not proof a native request was accepted.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts"
+          ],
+          "sha256": "9ad280d157e0d6a4f7abc99d8d0b758c25272b72dcd016bedcc5b0ed3a9a2250"
+        },
+        {
+          "id": "sidebar-pill-conversation-glide",
+          "startLine": 831,
+          "endLine": 882,
+          "behavior": "Reconciles running markers and selection direction, creates a temporary pill and animates viewports with ultra stage markers.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "Native retains the decorative pill but the existing native-shell guard suppresses viewport translation/opacity and stage-glide attributes. Session, scroll history, composer and pet actor identities stay native. Exact upstream sidebar chat/composer FLIP remains partial. The regression asserts no viewport.animate call and unchanged nodes/scrollTop; it does not install a foreign route owner.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts"
+          ],
+          "sha256": "8c2e1c0eb0be786e444d9fcf8ac748634161bd2c79ee438cdc4f745d97b4a365"
+        },
+        {
+          "id": "diff-header-visibility-caustics",
+          "startLine": 883,
+          "endLine": 916,
+          "behavior": "Finds newly visible changed-file headers, projects open state, applies an ultra caustic and notifies files-changed once.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/motion-choreography.ts",
+            "src/theme/client/runtime/inline-diff-client.ts"
+          ],
+          "mapping": "The live retained selector formerly recognized only foreign changed-files-card-header although the native fallback already recognized inline-diff cards/data-diff-header. It now includes those existing surfaces. Tests verify one files-changed notification, caustic marking and unchanged disclosure button/state. Sibling-based header-open inference remains retained and is not claimed an exact native disclosure projection.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts"
+          ],
+          "sha256": "51599e00a84a150f5ca306953a13917931519066ffc3d760ae491292ce34d16e"
+        },
+        {
+          "id": "pane-global-run-completion",
+          "startLine": 917,
+          "endLine": 966,
+          "behavior": "Tracks run intervals, applies six-second completion caustics, distinguishes errors/long tasks and rate-limits high-vial mascot events.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/motion-choreography.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "Fixed the impossible nested-card query caused by mapping both upstream input-box and card to data-composer-card. Per-pane lookup now finds its single card; global completion uses cards in active native conversations excluding subagents. Actual pinned/native equivalents verify the six-second threshold, 920ms caustic and ordinary mascot notification. Foreign per-pane/error selectors and absent injected error/long-task aura hooks remain differences; complete error/long-task/multi-pane parity is not claimed.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts"
+          ],
+          "sha256": "ba2bf4267df24257acb63c67a9613780cd8c4aebf337174553818003f9f13296"
+        },
+        {
+          "id": "model-fiber-turn-sonar",
+          "startLine": 967,
+          "endLine": 999,
+          "behavior": "Pulses model-brand borders for 480ms and maps navigator indices to a 720ms turn sonar.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/motion-choreography.ts",
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "Native model-state events use the existing TypeScript fiber pulse and native brand parser, retaining DeepSeek and other brands instead of upstream fallback-to-gemini. The retained sonar API has no live caller in MotionChoreographyController. Native navigation remains with its current owner; source coverage does not claim this navigator behavior is migrated.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts"
+          ],
+          "sha256": "ef167f240e2bf61a84484df3285dc4385365c191f53d633dbb50f39761965103"
+        },
+        {
+          "id": "route-reconciliation-first-send",
+          "startLine": 1000,
+          "endLine": 1027,
+          "behavior": "Reconciles home/formal route transitions, pending bubble markers, sidebar selection and completion effects.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "This is the live retained synchronization entrypoint. Native supplies home/formal nodes, allowLiftoff from captured submit intent and the native sidebar snapshot. Existing history entry is guarded; new release reset clears stale intent. Theme seat/wrap markers do not reparent composer/pets. Focused tests cover abandoned intent, native completion and selection identity, not complete route migration.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts"
+          ],
+          "sha256": "2e6e16708c856bb2cf225bae353656f3e1ca76c30f7364a350ec713c86aa4b9b"
+        },
+        {
+          "id": "code-context-artifact-flush",
+          "startLine": 1028,
+          "endLine": 1059,
+          "behavior": "Recognizes code/table ancestors and flushes highlight/classes/ultra markers and animations on policy changes or teardown.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/motion-choreography.ts",
+            "src/theme/client/runtime/ink-stream.ts"
+          ],
+          "mapping": "Retained flush remains on motion release; native text effects now retire independently on disable/detach/destroy. Native ink excludes pre/code/.md-code-block and does not activate upstream code/table scan classes. Tests preserve another owner's highlight range and pre-existing fallback class while canceling this controller's work. Retained broad flushing does not establish exclusive ownership of native ink artifacts.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts"
+          ],
+          "sha256": "76dff2f4aff5ce9309825fbce392ede0461822951a5f78336aa43f867ab6387e"
+        },
+        {
+          "id": "thought-body-leaf-class-helpers",
+          "startLine": 1060,
+          "endLine": 1099,
+          "behavior": "Defines upstream prose selectors, finds expanded thought bodies and bounds leaf fading and temporary class deadlines.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/ink-stream.ts",
+            "src/theme/client/runtime/thought-translator.ts"
+          ],
+          "mapping": "The retained thought/prose observer is not wired to native streaming. Live TypeScript ink now accepts actual response-group/data-streaming=true markup and legacy test markers, excludes reasoning/process/editor/control content and never wraps/moves text. Fallback budget/lifetime is adopted independently. Reasoning translation remains native; no thought-chunk or exact per-leaf traversal parity is asserted.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts"
+          ],
+          "sha256": "a77fcca36ada83a02bdc3ae5c29bd577f89342d74ceef403b2767e5a586641e3"
+        },
+        {
+          "id": "stream-filters-character-data",
+          "startLine": 1100,
+          "endLine": 1133,
+          "behavior": "Filters isolated/owned/skipped mutations, finds prose/thought context and admits growing text with an unknown-node 28-character guard.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/ink-stream.ts",
+            "src/theme/client/runtime/mutation-scope.ts"
+          ],
+          "mapping": "Actual pinned and retained mutation APIs are exercised for suffix coalescing and bucket steps. Live native ink batches nodes for 52ms, snapshots existing prose at attach/re-enable and guards pending/direct processing by enabled/destroyed/hidden state. It has native code/control/reasoning/composer exclusions but lacks the upstream unknown-node 28-character heuristic and injected isSkipped hint. Those differences are explicit.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts",
+            "tests/ink-stream.client.spec.ts"
+          ],
+          "sha256": "c5997f9239515ce66c8ddb0c83fb42ef48c8735335368a7dbab7aed6163fce43"
+        },
+        {
+          "id": "structural-prose-thought-code-table",
+          "startLine": 1134,
+          "endLine": 1168,
+          "behavior": "Limits new blocks to four, fades inline leaves, marks thought blocks and scans code/table rows with a 52ms cadence.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/ink-stream.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "Native prose fallback now shares the four-new-block batch cap and 310ms lifetime and reaches new response descendants. Existing CSS renders that fallback and five highlight buckets. Upstream thought/code/table scan cadence, per-leaf budgets and thought timing remain inactive; native code stays excluded. A 100-paragraph fixture verifies the fallback cap/expiry without implying scan migration.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts"
+          ],
+          "sha256": "699636c8bad98d31da38ec58787937e4caece9c87ec306f814a682c18ae327ce"
+        },
+        {
+          "id": "stream-active-dual-root-subscription",
+          "startLine": 1169,
+          "endLine": 1205,
+          "behavior": "Publishes active-stream state, marks streaming thought bodies and subscribes formal views with newest-response snapshots.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/ink-stream.ts",
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/client/runtime/dom-observation.ts"
+          ],
+          "mapping": "Native motion does not invoke syncDualStreamEngine. Ink subscribes through the existing shared owner; engine/options already supply the broker's native streaming signal. This task adds no foreign active-stream global, DOM bus, thought marker or second observer. Local attachment snapshots preserve the shared contract. Resident tests check explicit roots, peer continuity and complete owned lifetime cleanup.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts",
+            "tests/resident-dom-observation.client.spec.ts"
+          ],
+          "sha256": "dd826c8c02736cab60953f7af5a76377b39c39a0423fb0c6c28ec55849615788"
+        },
+        {
+          "id": "lens-origins-stagger-overview",
+          "startLine": 1206,
+          "endLine": 1266,
+          "behavior": "Expires trigger coordinates, measures fresh overlays, clamps origins, staggers 12 items and marks overview shells.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "Native motion never calls syncLensOverlayOrigins or populates upstream trigger origin. Retained foreign overlay/fastpick/overview selectors stay inactive. Existing native row stagger has its own broad selector without per-overlay origin or full upstream grouping. The source partition test covers reviewed lines only; no lens effect or foreign overlay ownership is claimed installed.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts"
+          ],
+          "sha256": "696c8fcacf2ad2918c73d0732a335b6183113084bf713024fb7fba5f2d03263d"
+        },
+        {
+          "id": "deferred-entry-disconnect",
+          "startLine": 1267,
+          "endLine": 1280,
+          "behavior": "Schedules generation-checked deferred entry/second frame and disconnects the stream observer with artifact flush.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/motion-choreography.ts",
+            "src/theme/client/runtime/ink-stream.ts"
+          ],
+          "mapping": "Deferred entry remains retained but uncalled by the native pass. Motion release invokes disconnect/deferred/transient cleanup. Live ink now immediately cancels batches/highlights/fallbacks on disable/detach/destroy while preserving peers. Focused and resident tests establish native retirement contracts, not unused foreign deferred-entry timing.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts",
+            "tests/resident-dom-observation.client.spec.ts"
+          ],
+          "sha256": "1d549425c5e1598bf2646a1fa05932db5fd3b169afe6a54c97500ac52a082f5c"
+        },
+        {
+          "id": "public-controller-surface",
+          "startLine": 1281,
+          "endLine": 1318,
+          "behavior": "Exports state and callable spark/unfold/pin/view/route/send/sidebar/stream/lens/deferred-entry operations.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/motion-choreography.ts",
+            "src/theme/client/runtime/ink-stream.ts"
+          ],
+          "mapping": "Native facade omits the two bottom-pin APIs and the wrapper calls a bounded subset: route, sidebar snapshot/press, send/home burst and release helpers. Native streaming uses InkStreamController. No new shared interface/export/caller is introduced. Uncalled exports are retained source and are not counted as completed native migration.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts"
+          ],
+          "sha256": "b4625247b97a53a298cdaa05e78a3286217f580ab5849b3d9385152caf57ca0b"
+        },
+        {
+          "id": "suppression-diagnostics-exports-close",
+          "startLine": 1319,
+          "endLine": 1340,
+          "behavior": "Suppresses pending entry motion, exposes stream/fade diagnostics and exports factory/constants through CommonJS and the global root.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-stream-choreography.cjs",
+            "src/theme/client/runtime/motion-choreography.ts",
+            "src/theme/client/runtime/ink-stream.ts"
+          ],
+          "mapping": "Suppression/diagnostics remain available and tests use real native/upstream APIs for bounded comparisons. Live native imports CommonJS through the existing motion lifetime. This record proves the full 1340-line review denominator with whole-file/segment hashes, separately from behavior coverage. No installed result, release or whole upstream migration is inferred from source partition tests.",
+          "tests": [
+            "tests/stream-runtime-review.client.spec.ts"
+          ],
+          "sha256": "c10f8355dd186658c7f84fe809cab50637e5b3b2a0aa771a972c306661bc61e9"
+        }
+      ]
+    }
+  ],
+  "liveNativeUsage": {
+    "readFiles": [
+      "src/client.tsx",
+      "src/theme/client/runtime/engines.ts",
+      "src/theme/client/runtime/upstream-stream-choreography.cjs",
+      "src/theme/client/runtime/motion-choreography.ts",
+      "src/theme/client/runtime/ink-stream.ts",
+      "src/theme/client/runtime/mutation-scope.ts",
+      "src/theme/client/runtime/dom-observation.ts",
+      "src/native-layout.ts",
+      "src/theme/client/runtime/inline-diff-client.ts",
+      "src/theme/client/runtime/thought-translator.ts",
+      "src/theme/client/runtime/conv-aura-controller.ts",
+      "src/theme/client/runtime/deepy-mascot.ts",
+      "src/theme/client/styles/prism-core.css"
+    ],
+    "construction": "PrismEngines constructs resident ink/motion controllers and supplies existing shared observation and native ripple/aura/mascot signals. Client settings configure effective motion and ink enablement; engine attach starts both. No actor, session or composer ownership is replaced.",
+    "activeRetainedCalls": [
+      "syncHeroRouteChoreography",
+      "measureSidebarSelectionSnapshot",
+      "prepareConvPressDip",
+      "triggerHomeLiftoffRippleBurst",
+      "triggerSendLaunch",
+      "suppressEntryMotion",
+      "disconnectStreamObserver",
+      "cancelDeferredHydration",
+      "clearTransientTimers"
+    ],
+    "nativeGuard": "prepareConvSwitchExit is skipped for the native root marker; retained selection glide also suppresses native viewport swap and stage-glide writes.",
+    "noNativeCalls": [
+      "syncThinkingSparks",
+      "enqueueDeferredIcons",
+      "syncWorkedForAutoUnfold",
+      "scheduleWorkedForClickSync",
+      "syncDualStreamEngine",
+      "syncLensOverlayOrigins",
+      "triggerSplitTransition",
+      "triggerHeroESonar",
+      "scheduleDeferredConvEntry"
+    ],
+    "installedSourcesRead": [
+      {
+        "package": "@deepseek-ai/dsh-client-ui-chat",
+        "version": "0.2.2-rc.5",
+        "file": "src/client/chat/ChatNodeSeat.tsx",
+        "ranges": [
+          [
+            148,
+            178
+          ]
+        ],
+        "behavior": "Native node seat stamps response/process group and flow identity.",
+        "sha256": "e3184a591fb0e2d71f6cf64031a36a4a6599edc90c15dd9ed55357d16e7ea754",
+        "bytes": 8513
+      },
+      {
+        "package": "@deepseek-ai/dsh-client-ui-chat",
+        "version": "0.2.2-rc.5",
+        "file": "src/client/chat/AssistantMarkdown.tsx",
+        "ranges": [
+          [
+            147,
+            159
+          ]
+        ],
+        "behavior": "The native root emits data-streaming={streaming || undefined}, without data-assistant-markdown.",
+        "sha256": "07f1fde40b63cfa4723bd049692d2e8ed705a3223ff67cfe6584e65f11a46e51",
+        "bytes": 7497
+      },
+      {
+        "package": "@deepseek-ai/dsh-client-ui-conversation",
+        "version": "0.2.2-rc.5",
+        "file": "src/client/skeleton/ConversationContent.tsx",
+        "ranges": [
+          [
+            179,
+            215
+          ]
+        ],
+        "behavior": "Native active root and scrollport retain the composer seat inside the frame.",
+        "sha256": "7186bfddd4247173db76f407526f63bd206e383a8b257ab9e3347be2de57e93e",
+        "bytes": 9464
+      },
+      {
+        "package": "@deepseek-ai/dsh-client-ui-conversation",
+        "version": "0.2.2-rc.5",
+        "file": "src/client/skeleton/InputBar.tsx",
+        "ranges": [
+          [
+            454,
+            468
+          ],
+          [
+            541,
+            575
+          ]
+        ],
+        "behavior": "A single native composer card contains labeled stop/send buttons; foreign input-box/card nesting is absent.",
+        "sha256": "6832d81a8c45e515a41a0ef481b70441f433f26d1e858ac2647ab5dd8adb52a7",
+        "bytes": 31614
+      }
+    ],
+    "limits": "Installed package source inspection was read-only. No Host started, profile/settings/session mutated, installed behavior measured or model request submitted. Native rendering/compositor/queue validation belongs to main integration."
+  },
+  "changes": [
+    {
+      "file": "src/theme/client/runtime/ink-stream.ts",
+      "scope": "Actual native response admission and new-subtree traversal; bounded attachment/re-enable text baselines; native control/reasoning/composer/code exclusions; upstream whitespace predicate; four-block fallback cap, 310ms expiry and owned pending/fade/class cleanup."
+    },
+    {
+      "file": "src/theme/client/runtime/upstream-stream-choreography.cjs",
+      "scope": "Single native completion-card lookup inside active conversations and existing native inline-diff/header selectors. Preserve native viewport guard and absent foreign entry pin."
+    },
+    {
+      "file": "src/theme/client/runtime/motion-choreography.ts",
+      "scope": "Reset firstSendPending on release; add existing native [data-sidebar-right-expand] panel-right rule; reconcile owned icon/original SVG identity after native replacements and detach, including mutations inside sidebar filters; restore only tracked markers/icons, preserving prior original-marker values and unrelated owners. No shared interface changes."
+    },
+    {
+      "file": "tests/stream-runtime-review.client.spec.ts",
+      "scope": "NEW focused native-markup, suffix, boundary, lifetime, cap, highlight ownership, completion/diff, stale intent, session/composer/pet/scroll identity, pinned VM oracle and full-source segment tests. Three additional icon cases reproduce missing panel-right wiring, removed-icon blank-control risk and native SVG replacement/foreign-marker restoration. Shared motion-icons tests remain main-owned."
+    },
+    {
+      "file": "tests/resident-dom-observation.client.spec.ts",
+      "scope": "Only two existing ink assertions now observe the active window before asserting expiration after settle. Preserve peer observer/subscription assertions."
+    },
+    {
+      "file": "docs/upstream-evidence/stream-runtime-review.json",
+      "scope": "NEW complete sourceFiles partition, exact identities, live-call map, differences and native handoff points."
+    }
+  ],
+  "resolvedFindings": [
+    {
+      "id": "native-response-selector",
+      "before": "Ink required data-assistant-markdown, absent from actual rc.5 AssistantMarkdown.",
+      "after": "Native response-group/data-streaming=true descendants and newly mounted response subtrees reach existing ink without replacing/wrapping native Text nodes."
+    },
+    {
+      "id": "completion-card-nesting",
+      "before": "Both upstream input-box/card selectors mapped to one attribute but completion still queried card inside card.",
+      "after": "Single active native composer card receives the original six-second/920ms completion effect and ordinary mascot notification."
+    },
+    {
+      "id": "fallback-pending-lifetime",
+      "before": "Fallback classes persisted indefinitely; queued batches could animate after disable and detach left effects alive.",
+      "after": "Four-new-block budget, 310ms expiry and immediate owned pending/fade/fallback cancellation on disable/detach/destroy preserve peer ranges/classes/subscriptions."
+    },
+    {
+      "id": "initial-baseline-whitespace",
+      "before": "First characterData update could replay existing history; zero-width-only text consumed a range.",
+      "after": "Upstream-style bounded tail snapshot establishes suffix baseline; whitespace admission follows the pinned visible-ink rule."
+    },
+    {
+      "id": "native-diff-caustic",
+      "before": "Active retained path queried only foreign changed-files-card-header.",
+      "after": "Existing inline-diff/data-diff-header surfaces receive one files-changed notification and retain disclosure controls/state."
+    },
+    {
+      "id": "stale-first-send-intent",
+      "before": "Pending first-send intent survived retained-controller release.",
+      "after": "Release clears intent so disable/re-enable followed by history navigation does not receive stale liftoff/ebb."
+    },
+    {
+      "id": "native-panel-right-and-icon-restoration",
+      "before": "No rule reached the existing right-panel expand control. An unchanged host marker skipped repair after native icon replacement or injected-node removal; global restoration could touch another owner and ignored detached native originals.",
+      "after": "The explicit native rule reaches panel-right. Owned handles reconcile original and injected SVG identity, repair removals/replacements inside sidebar chrome, restore detached originals and preserve unrelated markers. Native listeners/buttons/styles remain intact.",
+      "tests": [
+        "tests/stream-runtime-review.client.spec.ts"
+      ],
+      "redBeforeFix": "pnpm test tests/stream-runtime-review.client.spec.ts -t panel-right|removed injected|replacement SVG: all three cases failed before the rule/ownership implementation."
+    }
+  ],
+  "remaining": [
+    {
+      "id": "history-follow-disclosures",
+      "status": "native-owned",
+      "detail": "Entry bottom pin and grouped auto-unfold are deliberately not installed; Harness owns scrolling/follow, process disclosures and focus."
+    },
+    {
+      "id": "sidebar-conversation-motion",
+      "status": "partial",
+      "detail": "Native retains pill/row press effects but suppresses foreign viewport swap/opacity/stage-glide. Exact sidebar chat/composer FLIP remains partial."
+    },
+    {
+      "id": "thought-code-table-lens",
+      "status": "partial",
+      "detail": "No upstream spark/unfold stream, code/table scan cadence, per-leaf budget or lens origin wiring. Native ink excludes code/reasoning; row stagger remains separate."
+    },
+    {
+      "id": "sampling-policy-differences",
+      "status": "partial",
+      "detail": "Native snapshots at attach/re-enable and batches through the shared owner. Upstream also snapshots at root/run transitions, guards unknown >28-character text and has skipped-content hints. Native retains its timer fallback without RAF. Exact observation and native tier/performance policy parity are not claimed."
+    },
+    {
+      "id": "error-long-task-multipane",
+      "status": "partial",
+      "detail": "Per-pane/error selectors still include upstream IDs; injected native aura facade lacks error/long-task/getInstance hooks. Ordinary stop completion is covered; complete error/long-task/multi-pane effects remain unproven."
+    },
+    {
+      "id": "installed-acceptance",
+      "status": "pending",
+      "detail": "Main owns serialized Hosts, full checks, build and exact installed-byte validation. No installed or release result is added by this task."
+    }
+  ],
+  "nativeValidationPoints": [
+    {
+      "id": "native-prose",
+      "owner": "main-integration",
+      "action": "Build/install exact integration bytes, stream through the isolated local native provider/queue and verify actual response-group/data-streaming markup. Confirm appended prose paints five-step ink with original text/composer nodes and unchanged draft/selection; exclude process/reasoning/code/controls. Inspect Chromium paint and 300ms retirement."
+    },
+    {
+      "id": "fallback-policy-release",
+      "owner": "main-integration",
+      "action": "Suppress CSS Highlight availability in the isolated browser fixture; verify at most four new fallback blocks per batch and 310ms expiry. Disable/re-enable, change motion policy and detach/remount during pending batches; verify no stale effect and intact input ownership."
+    },
+    {
+      "id": "completion-diff",
+      "owner": "main-integration",
+      "action": "Use native local runs below/above six seconds; verify eligible completion reaches the single composer card and expires at 920ms. Check real diff surfaces notify once and keep disclosure focus/state. Inspect actual error/long-task/multi-pane contracts before claiming them."
+    },
+    {
+      "id": "route-pets",
+      "owner": "main-integration",
+      "action": "Use serialized native mascot/queue acceptance to compare same actor/canvas IDs across existing-session navigation, first-send and disable/re-enable with pending intent. Preserve session selection, scroll history, composer and pets; history entry must not borrow liftoff or foreign viewport animation."
+    },
+    {
+      "id": "integration",
+      "owner": "main-integration",
+      "action": "Run full pnpm wrapper/check when main is ready with its motion-engine/icons/caret work. Native Hosts remain serialized by main; focused source tests alone imply no full-suite, build or installed result."
+    },
+    {
+      "id": "native-right-panel-icons",
+      "owner": "main-integration",
+      "action": "In the existing isolated browser/sidebar run verify the real right-expand button contains panel-right and remains clickable. Exercise native SVG rerender/removal and theme disable/re-enable, checking exactly one animated icon while enabled, original SVG restored when disabled, unchanged listeners/native styles, and unchanged whale/pet actors. No Host execution is claimed by this worker."
+    }
+  ],
+  "validation": {
+    "command": "PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1 pnpm test tests/stream-runtime-review.client.spec.ts tests/ink-stream.client.spec.ts tests/resident-dom-observation.client.spec.ts tests/upstream-beta10-optics.client.spec.ts tests/motion-icons.client.spec.tsx",
+    "status": "passed",
+    "fixtureRequired": true,
+    "redBeforeFix": "The initial focused pnpm wrapper run reproduced 9 failures / 1 pass before edits: native prose admission/suffix/boundaries, fallback expiry, disable/detach/destroy cleanup, zero-width whitespace and single-card completion. Stale-intent/diff/cap/ownership/oracle tests were added separately.",
+    "fixture": "Actual full source SHA-256 is verified before VM evaluation. PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1 requires the fixture; absent optional defaults skip only the oracle group. PRISM_UPSTREAM_CHANNEL_FIXTURE can override its root.",
+    "noFullCheck": true,
+    "noBuild": true,
+    "noNativeAcceptance": true,
+    "noPublish": true,
+    "limits": "Focused jsdom DOM/range/timer contracts and VM comparisons do not establish installed rendering, compositor scheduling, OS motion behavior, native queue dispatch, error/long-task choreography, GPU performance or complete upstream migration.",
+    "filesPassed": 5,
+    "testsPassed": 51,
+    "newDedicatedTestsPassed": 22,
+    "latestPassedRun": "2026-12-12 17:20 Asia/Shanghai; final evidence-inclusive wrapper run passed 5 files / 51 tests, pinned fixture required. Shared motion-icons count updates are main-owned and were already present."
+  },
+  "attribution": "Retained RMvdesi / Obsidian Prism GPL-3.0-only attribution and dated modification notices. Ink explicitly records GPL SPDX and the dated algorithm adaptation. No license/version/release artifact or central ledger change.",
+  "coverage": {
+    "sourceFiles": 1,
+    "reviewedLines": 1340,
+    "segments": 35,
+    "continuous": true,
+    "implementationParity": "partial",
+    "installedValidation": "not-run"
+  },
+  "ownedNativeFileIdentities": [
+    {
+      "file": "src/theme/client/runtime/ink-stream.ts",
+      "bytes": 17821,
+      "sha256": "309b3d581d623be0a6b1e6245978f77ae0ee92cbc208fb59bfce99a6a28d3aa7"
+    },
+    {
+      "file": "src/theme/client/runtime/upstream-stream-choreography.cjs",
+      "bytes": 62072,
+      "sha256": "9a56e72c19a9da22aa9572039af046f62ec7563b5591c4eb57a1cb96612375fe"
+    },
+    {
+      "file": "src/theme/client/runtime/motion-choreography.ts",
+      "bytes": 30108,
+      "sha256": "81e0240e2296be6a217b91ad099eb6ad998015a3584908eb67f724281df3079e"
+    }
+  ],
+  "supplementalNativeIconIntegration": {
+    "authorization": "User explicitly requested right-panel HOST_ICON_RULES integration and inspection of product-relevant replacement/restoration gaps after the icon worker finished. Main owns the two shared 21-to-22 count edits and all motion-engine changes.",
+    "nativeContract": "Existing [data-sidebar-right-expand] is exercised by tests/native-browser.mjs:59. This task reads that runner but does not run a native Host.",
+    "supportingPinnedSource": {
+      "file": "animated-icons.js",
+      "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+      "sha256": "31397e1d78318163c4dc53735d2d1bdc28c90eb956a1b54dea67e10a44501973",
+      "bytes": 27981,
+      "lines": 471,
+      "reviewedRange": {
+        "startLine": 269,
+        "endLine": 471,
+        "sha256": "8d0293916d994cba6e59fc766bb3469afa323cf2df1508f073e9c225eaeec7d8"
+      },
+      "mapping": "Bounded supporting read only; the complete stream review denominator remains sourceFiles[0]. Upstream host detection maps toggle-aux-sidebar to panel-right (line 329); apply/restore owns hidden/display state (345-388); sync validates original identity and presence of the animated node before treating a cached injection as valid (425-435). Native uses its existing typed factory and marker CSS, retaining button/listener/native SVG ownership without copying foreign classifiers or inline display rewrites."
+    },
+    "differences": [
+      "Native preserves whale/brand-slot exclusions and uses explicit Harness selector rules; it does not copy the complete foreign label/test-id classifier or deferred icon hydration.",
+      "Native tracks only this controller owned handles and original marker values, including detached originals. Upstream restoreAll scans marked connected document controls and modifies hidden/display state."
+    ],
+    "tests": [
+      "tests/stream-runtime-review.client.spec.ts"
+    ],
+    "installedAcceptance": "Native actual right-panel mapping and action passed; see releaseIntegration. Focused repair/restoration cases passed; no exhaustive installed rerender matrix."
+  },
+  "productFreeze": {
+    "date": "2026-12-12",
+    "scope": "Runtime product frozen after the 51-test wrapper pass. Subsequent edits only complete this evidence record; native full checks/installation are owned by main.",
+    "nativeHostsStartedByThisWorker": 0
+  },
+  "releaseIntegration": {
+    "version": "0.0.19",
+    "evidence": "docs/upstream-evidence/native-v0.0.19.json",
+    "fullCheck": {
+      "files": 173,
+      "tests": 2103,
+      "pinnedFixtureRequired": true,
+      "typecheck": true,
+      "build": true,
+      "packageVerification": true
+    },
+    "nativeGroups": {
+      "motion": 13,
+      "runtime": 9,
+      "browser": 6,
+      "stream": 4,
+      "mascot": 8,
+      "wallpaper": 48
+    },
+    "scope": "Main integration acceptance after worker freeze. Only named same-build groups and behaviors are accepted; worker validation/suggestions retain their original separate scopes.",
+    "completeParity": false
+  }
+}

@@ -1,0 +1,691 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-focused-context-menu-runtime-regression",
+  "reviewDate": "2026-12-12",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "repository": "https://github.com/RMvdesi/obsidian-prism",
+    "author": "RMvdesi",
+    "version": "1.0.9-beta.10",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "identityVerification": "Read all 559 source lines using git show at upstreamCommit:context-menu-btw.js via execFileSync with encoding:null. The entire returned Buffer matches the working fixture exactly. Hashes use those raw bytes, not shell-redirection output. This is one runtime review, not whole-upstream or installed parity."
+  },
+  "hashConvention": "Raw file sha256 and bytes use the entire original Buffer. Source lines split on LF; remove only the last empty token when present. Inclusive one-based segments hash their selected lines joined with LF, without adding a final LF. Every source line belongs to exactly one continuous, disjoint segment.",
+  "sourceFiles": [
+    {
+      "file": "context-menu-btw.js",
+      "sha256": "6fbef8b8a6b939874e1e6c395affb1cb93c9d44638fde42108d77b218df7f247",
+      "bytes": 28477,
+      "lines": 559,
+      "segments": [
+        {
+          "id": "binding-and-root",
+          "startLine": 1,
+          "endLine": 6,
+          "behavior": "Creates a strict root-scoped runtime and returns without a global owner.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts",
+            "src/theme/client/deferred/context-menu.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "Harness instantiates the existing TypeScript controller through its deferred factory and engine lifetime. No foreign singleton is acquired or replaced; enabling and disabling remain native-owned.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts",
+            "tests/context-menu-btw.client.spec.ts"
+          ],
+          "sha256": "573d30d45cae5d6f16ea760430f73b8137c66f9c09fdf4b503acc3157e30baa0"
+        },
+        {
+          "id": "host-selectors-and-command-set",
+          "startLine": 7,
+          "endLine": 21,
+          "behavior": "Defines commands, foreign transcript/composer/side-panel selectors, excluded targets, slash options, send buttons and a shared portal ID.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts",
+            "src/native-command-availability.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "Native transcript attributes replace foreign selectors. Context targets now exclude links, nested buttons/SVG, editor/composer areas, native menus/listboxes/dialogs/resource panes, diff/omni, media and hidden/inert trees. The same five candidate commands are filtered/rechecked through the native catalog. Foreign slash/send/panel selectors are mapped separately below.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts",
+            "tests/native-command-availability.spec.ts"
+          ],
+          "sha256": "4387660c2ff25def807c61f5d70689d2c206447c20c6461e6b7409dcdef860ff"
+        },
+        {
+          "id": "icon-specification",
+          "startLine": 22,
+          "endLine": 31,
+          "behavior": "Supplies six static 16px SVG path definitions for menu actions.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts",
+            "src/theme/client/runtime/animated-icons.ts"
+          ],
+          "mapping": "Existing menu rows retain createAnimatedIconSvg with established names, aria-hidden and 13px size. The animated-icons module is owned by another worker and is untouched by this review. No path-for-path icon parity is claimed.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts",
+            "tests/context-menu-btw.client.spec.ts"
+          ],
+          "sha256": "efd801c1718f55ac2bb8bddc617442caf29679608407ae99d8df5b5e75e8b1fa"
+        },
+        {
+          "id": "localized-action-labels",
+          "startLine": 32,
+          "endLine": 45,
+          "behavior": "Declares nine dictionaries for plain/selected btw, actions, copied/draft/session/composer feedback and a Shift native-menu hint.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/runtime/host-i18n.ts"
+          ],
+          "mapping": "Existing translatePrism labels and nine native locales remain. Owned overlays now carry translation-skip attributes and data-ag-prism-root, which HostI18nRuntime actually excludes. Plain side-chat labels, copied-success and missing-composer messages, and the Shift footer are not added to dictionaries outside this ownership scope.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts",
+            "tests/context-menu-btw.client.spec.ts"
+          ],
+          "sha256": "f50d7b119c25034a3b58d75c0acc3e4f794c88f611175752b5a57c1a6ff80ddc"
+        },
+        {
+          "id": "helpers-language-and-translation-markers",
+          "startLine": 46,
+          "endLine": 68,
+          "behavior": "Provides safe event helpers, field detection, language alias resolution and no-translation attribute setup.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts",
+            "src/theme/shared/i18n.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "Native locale resolution supplies localeCode before controller configuration. No second auto-language owner or blanket safe wrapper is installed. Menu/status nodes receive the pinned translation-skip attributes plus the native exclusion marker; only admitted context/menu events are consumed.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts",
+            "tests/context-menu-btw.client.spec.ts"
+          ],
+          "sha256": "6990be269889cefe2df99b68976a391f8368af66188c67396ffe8c4788c155eb"
+        },
+        {
+          "id": "selection-normalization-and-node-conversion",
+          "startLine": 69,
+          "endLine": 75,
+          "behavior": "Normalizes CR/LF, trims and clips text to 8000 or 1200 characters, and resolves text-node targets to elements.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts",
+            "src/theme/client/runtime/prism-api.ts"
+          ],
+          "mapping": "Text-node context targets now resolve to parents. Native clipboard text remains lossless and commands use formatSelectionBlock, retaining message fallback without upstream clipping. Both selection endpoints and intersected controls are checked; fallback walks text while omitting native/excluded descendants.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts",
+            "tests/prism-api-composer.client.spec.ts"
+          ],
+          "sha256": "3eb6fdc465a6618aedbe4ef9d8254074b51526ccb73d87181917fb92d5b18e84"
+        },
+        {
+          "id": "environment-and-schedulers",
+          "startLine": 76,
+          "endLine": 90,
+          "behavior": "Resolves document/window/navigator, query/selection functions, timer/step delays and frame scheduling.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts",
+            "src/theme/client/runtime/prism-api.ts"
+          ],
+          "mapping": "The adapter retains injected doc/win and its owning-window clipboard and 2600ms toast deadline. Native draft preparation has no slash polling, focus retry or deferred submission scheduler. Timer ownership is verified without claiming browser frame behavior.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts",
+            "tests/context-menu-btw.client.spec.ts"
+          ],
+          "sha256": "85cfe90235d09ab193728f50336aeeab317b3a6f1628e5fc6b4feb8cd9c9b986"
+        },
+        {
+          "id": "controller-state-language-and-motion",
+          "startLine": 91,
+          "endLine": 113,
+          "behavior": "Tracks enabled/destroyed/listener/slash state, language/motion, menu/toast handles, selection, rows, index and coordinates.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "Native enabled/attached state now includes one captured MenuContext holding text, explicit selection, source, route and position. Keyboard index derives from actual filtered row focus. Locale refresh reuses that context. Motion remains native CSS/settings-owned; upstream motionLevel is metadata without an animation consumer in this file.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts",
+            "tests/context-menu-btw.client.spec.ts"
+          ],
+          "sha256": "422e67722f8b191d9c94bf5ebd3196b71e9c2b9332cbf3c58f272a783c1e3afd"
+        },
+        {
+          "id": "deferred-cleanup-and-step-waits",
+          "startLine": 114,
+          "endLine": 129,
+          "behavior": "Defines failure helpers, side-panel admission and cancellable timeout/frame/step waits in a cleanup set.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts",
+            "src/native-command-availability.ts"
+          ],
+          "mapping": "Native preparation is synchronous, so no slash-step promises or async lock are acquired. Toast replacement/disable/destroy clears the only timer. The existing native command directory separately fences its asynchronous catalog reads on session change, invalidation and disposal.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts",
+            "tests/native-command-availability.spec.ts"
+          ],
+          "sha256": "3074c7b0eb11c5ea9cdd345d6e0344c63026a1de487a9dd25f863a68e1b1c80a"
+        },
+        {
+          "id": "shared-overlay-portal",
+          "startLine": 130,
+          "endLine": 141,
+          "behavior": "Creates/reuses a fixed shared overlay portal with containment and pointer-event rules.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "The established native adapter appends fixed overlays to body with existing prism-core styles. It does not acquire a foreign portal identity or remove another owner container. Cleanup uses exact element handles; an independent matching-class menu survives the regression test.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts"
+          ],
+          "sha256": "1ba0253c73f04ab367f4afe404c9ed37de722b2e049d08b725adfd28e808110a"
+        },
+        {
+          "id": "toast-lifetime-and-feedback",
+          "startLine": 142,
+          "endLine": 157,
+          "behavior": "Cancels/replaces an owned toast, adds status/live/tone attributes and retires the matching toast after a deadline.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts"
+          ],
+          "mapping": "Existing localized session/draft/command/selection guards remain. Status now has aria-live polite and translation protection. Exact owned toast/timer cleanup is retained. Copied-success and data-tone variants remain absent; clipboard denial does not attempt a permission or selection workaround.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts",
+            "tests/context-menu-btw.client.spec.ts"
+          ],
+          "sha256": "788afd124929e5c4716582a73ca683026dbec7d2699486c94efccb60cba7f3ee"
+        },
+        {
+          "id": "foreign-react-store-discovery",
+          "startLine": 158,
+          "endLine": 190,
+          "behavior": "Traverses React Fiber ancestors then a bounded breadth-first subtree to find a foreign Redux store with dispatch/getState.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts",
+            "src/native-command-availability.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "This specific foreign operation maps to injected hasActiveSession and the native command cache. currentId comes from uiSession.adapter.current; public commands.list(sessionId) populates the cache outside this controller. No memoizedProps/pendingProps discovery or Redux dispatch is imported. Other menu/clipboard/selection behavior remains active.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts",
+            "tests/native-command-availability.spec.ts"
+          ],
+          "sha256": "645d0d78ad5fd79247b612c6968c5296b5c07d054a9e3a5cf01b26001373ef72"
+        },
+        {
+          "id": "foreign-cascade-identity",
+          "startLine": 191,
+          "endLine": 198,
+          "behavior": "Reads a foreign cascade ID from /c/ navigation or the selected foreign sidebar row.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts",
+            "src/native-command-availability.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "Harness owns actual session identity through currentId and the command cache. Menu activation additionally fences location.href changes, disconnected sources and excluded/hidden sources. No /c/ parser or foreign cascade attribute is adopted. Same-URL switches reusing a source cannot be fully fenced by the current boolean-only session callback; that limit is recorded below.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts",
+            "tests/native-command-availability.spec.ts"
+          ],
+          "sha256": "3e92771c0eb7189840f0ddb2d02fb14cc29e177e21f9201fcc4f9871d6bd3d88"
+        },
+        {
+          "id": "composer-discovery-and-draft-guard",
+          "startLine": 199,
+          "endLine": 210,
+          "behavior": "Finds an empty main composer outside the foreign side-question panel and strips zero-width draft placeholders.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts",
+            "src/theme/client/runtime/prism-api.ts"
+          ],
+          "mapping": "findComposerInput and existing text/attachment draft markers remain authoritative. The adapter now refuses missing/disconnected/disabled/readonly/aria-disabled editors, hidden/excluded panes and configuration-dialog textareas. Native zero-width semantics stay stricter; drafts are never cleared. Missing-composer feedback is unavailable in the owned dictionary scope, so no write occurs without a false success message.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts",
+            "tests/context-menu-btw.client.spec.ts",
+            "tests/prism-api-composer.client.spec.ts"
+          ],
+          "sha256": "bef4a3715ae8c742ca12d344234893a6f593ae63a6e187de185807a7c2d6d644"
+        },
+        {
+          "id": "editor-event-pipeline",
+          "startLine": 211,
+          "endLine": 245,
+          "behavior": "Builds fallback events and inserts text through a native value setter or contenteditable insertText/input pipeline.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts",
+            "src/theme/client/runtime/prism-api.ts"
+          ],
+          "mapping": "The existing applyDraftToComposer bridge first emits dsh:prism:apply-draft, then uses a textarea setter or contenteditable insertText/input fallback. Native framework acceptance, focus and undo remain bridge-owned. This review supplies guarded draft text and leaves the bridge untouched; it adds no synthetic Enter or send click.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts",
+            "tests/prism-api-composer.client.spec.ts"
+          ],
+          "sha256": "7431b7ebb64d7e26137b00c33a469ade42f90eb69748b981615fd482456e602a"
+        },
+        {
+          "id": "btw-action-native-mapping",
+          "startLine": 246,
+          "endLine": 281,
+          "behavior": "Opens a foreign side-question panel with scoped Redux actions, queues a quote, retries focus, or falls back to a selection button/main composer.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts",
+            "src/theme/client/runtime/prism-api.ts",
+            "src/native-command-availability.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "panelScope/cascadeId maps to native session checks. sidePanelV2/setContent, sidePanel/setContent and sidePanel/setSidePanelOpen remain foreign effects with no dispatch into Harness. enqueueDraftSideQuestionQuote maps to an editable quoted /btw draft only when the current native catalog exposes btw. No foreign selection button or delayed side-editor focus is used. Native selected/message fallback and empty guard remain, so plain unquoted side-chat opening is an explicit difference. Models and sessions remain native-owned.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts",
+            "tests/context-menu-btw.client.spec.ts",
+            "tests/native-command-availability.spec.ts"
+          ],
+          "sha256": "d77781f6bd04c36eb798efe4a6523ee357aed9348cb686984b44a5875847fe11"
+        },
+        {
+          "id": "slash-command-admission-and-quote",
+          "startLine": 282,
+          "endLine": 300,
+          "behavior": "Normalizes supported slash commands, serializes actions, checks composer/session, and includes a quote for every command except compact.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts",
+            "src/theme/client/runtime/prism-api.ts",
+            "src/native-command-availability.ts"
+          ],
+          "mapping": "Native rows keep exact command names, filter/recheck the current native cache and guard session/draft. Plan/btw retain selected/message fallback; learn/grill-me now carry an explicitly admitted browser selection and otherwise remain bare. Compact always stays bare. Preparation is synchronous and closes the live row first, so no asynchronous slashBusy owner is needed.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts",
+            "tests/context-menu-btw.client.spec.ts",
+            "tests/native-command-availability.spec.ts"
+          ],
+          "sha256": "18a588484c327a9b95578e93692d5c88125f1df3ef3bb666ba40d4112e5ae62d"
+        },
+        {
+          "id": "foreign-slash-typeahead",
+          "startLine": 301,
+          "endLine": 328,
+          "behavior": "Polls foreign typeahead/listbox options ten times, skips disabled categories, clicks a match and detects duplicate fallback commands.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts",
+            "src/native-command-availability.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "Public native commands Remote populates createNativeCommandAvailability. Menu hasCommand is synchronous and starts no RPC. The editable slash draft leaves completion/parsing/execution to the native composer. Foreign typeahead IDs/category clicks and polling are not imported. Native listboxes/model menus retain their context and keyboard ownership.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts",
+            "tests/native-command-availability.spec.ts"
+          ],
+          "sha256": "a4f20fe2f3a662fb4bf28e84ffc9c234b4d65c8e1f1f3f10f93c9700ebdb7e1a"
+        },
+        {
+          "id": "quote-session-guard-and-auto-send",
+          "startLine": 329,
+          "endLine": 357,
+          "behavior": "Appends a quote, rechecks editor/session state, then clicks a send button or synthesizes Enter and releases the async slash lock.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts",
+            "src/theme/client/runtime/prism-api.ts",
+            "src/native-command-availability.ts"
+          ],
+          "mapping": "formatSelectionBlock prepares an editable quote through the existing bridge. Menu identity, enabled state, source connection/exclusion and route are checked before action, followed by current catalog/session/draft checks. No send lookup/click, synthetic Enter, model RPC or session creation is added. Native installed acceptance must block submissions and assert zero attempts.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts",
+            "tests/context-menu-btw.client.spec.ts",
+            "tests/prism-api-composer.client.spec.ts"
+          ],
+          "sha256": "a65ab2bd67d6e60ed083e2987376cfa176d3fbe0bf51c524b7a0185d05eece99"
+        },
+        {
+          "id": "clipboard-and-fallback",
+          "startLine": 358,
+          "endLine": 373,
+          "behavior": "Copies through an injected function/browser clipboard, shows success and falls back to hidden textarea plus execCommand copy.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts"
+          ],
+          "mapping": "Only the explicit Copy action calls browser clipboard.writeText with captured admitted text. Denied/absent clipboard is caught without retries, hidden textareas, selection rewrite, execCommand copy or permission changes. This preserves native selection/composer ownership. Empty feedback remains; success/denial feedback is not added beyond the owned i18n scope.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts",
+            "tests/context-menu-btw.client.spec.ts"
+          ],
+          "sha256": "c9b39afdb9df9b4f394f3ab4a56b06980ccc5479cbd74e5fe01e47459e352b63"
+        },
+        {
+          "id": "active-row-and-action-dispatch",
+          "startLine": 374,
+          "endLine": 390,
+          "behavior": "Wraps/focuses the active row, marks data-active, closes the menu and dispatches the captured action/selection.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts"
+          ],
+          "mapping": "Navigation now wraps actual filtered rows with roving tabindex/data-active. Hover/Home/End/arrows focus with preventScroll; Enter/Space share live button actions. Mousedown preserves selection. Detached/superseded/disabled rows cannot execute or close a newer menu. Commands remain editable native drafts; clipboard stays an independent explicit action.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts",
+            "tests/context-menu-btw.client.spec.ts"
+          ],
+          "sha256": "bd5b22af877c365e498dec21ee958cda11cb0433ffe599c49fdd570c100bbd06"
+        },
+        {
+          "id": "cross-feature-menu-coordination",
+          "startLine": 391,
+          "endLine": 404,
+          "behavior": "Closes on another context source and announces opening through a foreign inline-diff global and window ctx-open event.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts",
+            "src/theme/client/runtime/inline-diff-client.ts"
+          ],
+          "mapping": "Native pointer dismissal and rejected context events close the conversation menu when interaction belongs to diff/omni/native controls. No foreign __agPrismInlineDiff global is called. Native inline-diff has no shared ctx-open contract; simultaneous programmatic openings without pointer/context events remain uncoordinated. A shared overlay contract requires coordinated ownership beyond this file.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts",
+            "tests/context-menu-btw.client.spec.ts"
+          ],
+          "sha256": "d34286a8e32f4d71c3baed041a544f9fe01bf2b8d273665fe3b77455d3193aad"
+        },
+        {
+          "id": "open-only-dismissal-and-close",
+          "startLine": 405,
+          "endLine": 427,
+          "behavior": "Binds outside mouse/key/scroll/blur/resize/other-menu listeners only while open and resets menu state on close.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts"
+          ],
+          "mapping": "The adapter now binds pointerdown/key/capture-scroll/blur/resize only while its menu is open and removes exact callbacks on close/replacement/disable/destroy. Pointerdown replaces upstream mousedown outside dismissal. Internal menu scroll remains open; outside scroll dismisses. Close clears captured context. Only contextmenu remains enabled while closed; disabled has zero acquired footprint.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts",
+            "tests/context-menu-btw.client.spec.ts"
+          ],
+          "sha256": "7630ee1128f6fcbdaeb5da5d13f8debb3eee0801d59e4edf7845f6803afcee29"
+        },
+        {
+          "id": "open-selection-and-overlay-ownership",
+          "startLine": 428,
+          "endLine": 448,
+          "behavior": "Captures explicit/browser selection, excludes editable anchors, creates menu metadata and prevents selection collapse on mousedown.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts",
+            "src/theme/client/runtime/prism-api.ts"
+          ],
+          "mapping": "Both real selection endpoints must belong to the originating conversation and avoid excluded targets; ranges intersecting native controls are rejected. Fallback excludes those descendants. Existing partial Selection test doubles retain toString compatibility; real DOM ranges prove provenance. Captured text survives mouse interaction and locale refresh. Preview paragraph/mode/lang metadata is not required by existing native CSS.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts",
+            "tests/context-menu-btw.client.spec.ts"
+          ],
+          "sha256": "61c64b4dfc1170638bde4d1c26f963ce2915337c33ceb5d41350d368741432b2"
+        },
+        {
+          "id": "menu-spec-and-row-rendering",
+          "startLine": 449,
+          "endLine": 475,
+          "behavior": "Renders selection-dependent copy/plan, plain/selected btw, separators, command hints, hover/click actions and a Shift footer.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "The adapter keeps its established six candidates and message fallback, then filters command rows through the current native cache. Existing classes, translated labels and animated icons remain. Selection-dependent hiding, preview, separators/kbd hints and footer remain presentation differences. The actual native Shift bypass stays active and tested.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts",
+            "tests/context-menu-btw.client.spec.ts"
+          ],
+          "sha256": "c7ef23ba584f58ac5706f40ab8b67a295fcf1a71cbe05f24a0dfc0b1b2728a11"
+        },
+        {
+          "id": "viewport-positioning",
+          "startLine": 476,
+          "endLine": 489,
+          "behavior": "Measures the menu, fits/flips within eight-pixel viewport margins and selects a transform origin.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "Existing native positionFloating measures/clamps left/top to an eight-pixel margin with its own fallback dimensions. Resize now dismisses stale placement. Cursor-relative flipping, transform origin and selection-dependent fallback heights remain different. Main must inspect actual 390px/long-locale geometry; jsdom is not rendered layout evidence.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts",
+            "tests/context-menu-btw.client.spec.ts"
+          ],
+          "sha256": "6c2d598757168710d2e4f3b5eaa16c6f8f1c7c59f7092d7f955b1441b9bb0909"
+        },
+        {
+          "id": "context-event-admission",
+          "startLine": 490,
+          "endLine": 504,
+          "behavior": "Admits unconsumed/unshifted conversation events outside exclusions, allowing inline diff only with selected text.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts",
+            "src/theme/client/runtime/inline-diff-client.ts"
+          ],
+          "mapping": "defaultPrevented, Shift, editor/control/media/pane and hidden/inert ownership are now checked before consuming the event; text-node prose targets work. Harness transcript selectors replace the foreign conversation-view-only selector. Native specialized inline-diff-card menus stay exclusively owned by their existing controller even with selection, preserving the integration contract.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts",
+            "tests/context-menu-btw.client.spec.ts"
+          ],
+          "sha256": "d24aaad913c301f01e898e63c89263360126e7986f4e4daaa0f1f8b00e46c0ab"
+        },
+        {
+          "id": "outside-scroll-and-key-events",
+          "startLine": 505,
+          "endLine": 516,
+          "behavior": "Dismisses outside clicks/scroll and handles Escape, wrapping Arrow/Home/End and Enter/Space activation.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts"
+          ],
+          "mapping": "Native open-only pointer/scroll/blur/resize handles dismissal, excluding internal scroll. Keyboard now supports upstream navigation/activation and Tab dismissal without trapping focus. Consumed/composition/229/modified keys and native editors/resources/dialogs/unrelated controls retain ownership. Admitted menu keys stop propagation to prevent native submission/shortcut handling.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts",
+            "tests/context-menu-btw.client.spec.ts"
+          ],
+          "sha256": "8baeb132e5b50f3ca3a6912c892883690bc675f2f97a8cc1aa0da4de05858f38"
+        },
+        {
+          "id": "binding-state-and-config-sync",
+          "startLine": 517,
+          "endLine": 538,
+          "behavior": "Manages the enabled context listener and public state/sync; language changes reopen the menu with captured selection.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "Native configure/attach remains idempotent. Open-menu locale changes now preserve captured text/source/route/coordinates; disable removes acquired resources. Native settings own language and motion normalization. No foreign getState/sync facade or root-attribute auto-locale owner is added.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts",
+            "tests/context-menu-btw.client.spec.ts"
+          ],
+          "sha256": "05608904bac5e28ec6ef7b4cfc681191c57af42be57c71473e0bf65245b854b6"
+        },
+        {
+          "id": "destroy-and-controller-api",
+          "startLine": 539,
+          "endLine": 552,
+          "behavior": "Permanently destroys the foreign controller, cancels deferred work, sweeps matching overlays/empty portal and exposes methods.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts",
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/client/deferred/context-menu.ts"
+          ],
+          "mapping": "Native destroy now retires enabled state, timeout, listeners and exact owned elements idempotently. Retained rows cannot revive actions. Configure can explicitly re-enable a reused controller, retaining native lifetime compatibility. No broad matching-class sweep or foreign portal removal occurs; independent overlays survive.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts",
+            "tests/context-menu-btw.client.spec.ts"
+          ],
+          "sha256": "ea54918e3a9612f61cfda18e0029700487170312a094554650e3f531a5cf157b"
+        },
+        {
+          "id": "global-singleton-installation",
+          "startLine": 553,
+          "endLine": 559,
+          "behavior": "Destroys a prior global controller, immediately creates/publishes a root/window singleton and CommonJS export.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/context-menu-btw.ts",
+            "src/theme/client/deferred/context-menu.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "The existing native deferred ES factory/resource scope owns initialization. No other host/global owner is destroyed and no __agPrismContextMenu alias or ambient second runtime is installed. Native plugin disable/re-enable remains the only lifetime owner.",
+          "tests": [
+            "tests/context-menu-runtime-review.client.spec.ts",
+            "tests/context-menu-btw.client.spec.ts"
+          ],
+          "sha256": "9c154168a277bae65042e7cf65762d438e4eb786a0086f230715486e41ff39f3"
+        }
+      ]
+    }
+  ],
+  "nativeContractsRead": {
+    "commands": "src/client.tsx reads public ctx.remote.commands.list(currentId) into createNativeCommandAvailability. Session/command/preset/connection changes invalidate the fail-closed cache. Supplied hasCommand is synchronous; its existing optional compatibility default is unchanged.",
+    "composer": "Existing applyDraftToComposer emits dsh:prism:apply-draft, then uses the native textarea setter or contenteditable insertText/input path. This task leaves that helper untouched and only supplies guarded editable text.",
+    "ownership": "Profiles, sessions, model selection, permissions, command execution/submission and clipboard permission remain native/browser-owned. No foreign store, cascade/session setter, panel dispatch, direct model RPC, send click or synthetic Enter is installed."
+  },
+  "changes": [
+    {
+      "file": "src/theme/client/runtime/context-menu-btw.ts",
+      "scope": "Native target/selection guards, filtered keyboard/hover navigation, selection-safe mousedown, explicit learn/grill-me quote drafts, stale menu/source/route guards, composer ownership checks, open-only resize/dismissal lifetime, localized overlay ownership and live locale refresh."
+    },
+    {
+      "file": "tests/context-menu-runtime-review.client.spec.ts",
+      "scope": "Focused DOM/range/key/listener/draft/route/clipboard lifetime regressions; actual pinned upstream controller comparison and independent exact git-show Buffer/hash/continuous sourceFiles validation."
+    },
+    {
+      "file": "docs/upstream-evidence/context-menu-runtime-review.json",
+      "scope": "Complete hashed 559-line review with explicit foreign/native mappings and pending installed acceptance; prepared as the sixth importer entry. Shared importer/ledger remains main-owned and untouched."
+    }
+  ],
+  "resolvedFindings": [
+    {
+      "id": "native-target-ownership",
+      "resolution": "Preserve native nested controls, editors, menus, resources, media, diff/omni and hidden trees; respect consumed context events and support ordinary text-node prose targets."
+    },
+    {
+      "id": "selection-provenance",
+      "resolution": "Reject editor/other-pane/other-transcript selections and ranges crossing controls; fallback omits native descendants while retaining native message context."
+    },
+    {
+      "id": "accessible-filtered-menu",
+      "resolution": "Arrow/Home/End wrapping, hover, Enter/Space, selection-safe mousedown and nontrapping Tab; native/modified/composition/consumed keys retain ownership."
+    },
+    {
+      "id": "learn-grill-selection",
+      "resolution": "Forward an explicit admitted selection into editable learn/grill-me drafts; compact stays bare and no send action is added."
+    },
+    {
+      "id": "stale-action-and-composer-guards",
+      "resolution": "Fence detached/replaced/disabled rows and removed/excluded/route-changed sources; recheck catalog/session/draft and reject disabled/readonly/configuration editors."
+    },
+    {
+      "id": "open-only-lifetime-and-locale",
+      "resolution": "Dismissal listeners exist only while open, including resize. Destroy retires enabled state/timer/exact owned nodes. Locale refresh preserves captured context; overlays avoid retranslation."
+    }
+  ],
+  "remaining": [
+    {
+      "id": "installed-context-menu-acceptance",
+      "status": "pending",
+      "nextAction": "Main runs same-Host installed checks after product freeze. No Host is launched by this task. Native requirements are listed below."
+    },
+    {
+      "id": "same-url-session-switch",
+      "status": "partial",
+      "nextAction": "Only hasActiveSession boolean and hasCommand are supplied. Route/source/cache fencing is covered; same-URL identity change with source reuse and identical commands requires main contract review before threading a session getter through engines/client. That case is not claimed."
+    },
+    {
+      "id": "programmatic-cross-menu-coordination",
+      "status": "partial",
+      "nextAction": "Native inline-diff has no shared ctx-open contract. Pointer/context dismissal is covered; simultaneous programmatic openings without events need coordinated overlay ownership beyond this file."
+    },
+    {
+      "id": "retained-presentation-and-feedback",
+      "status": "adapted-with-differences",
+      "nextAction": "Native message fallback, lossless clipboard/no quote caps, rows/labels/icons and body-overlay CSS remain. Plain side chat, copied/missing-composer feedback, preview/separators/hints/footer and cursor-relative flip remain differences. Dictionary/style work is outside this ownership."
+    }
+  ],
+  "nativeAcceptanceSuggestions": {
+    "owner": "main",
+    "launch": "deferred-until-product-freeze",
+    "modelRequests": "Block native prompt/model endpoints; assert zero submission attempts. Prepare quotes/drafts only.",
+    "checks": [
+      "Select real transcript text; navigate available cached rows with ArrowUp/Down wrapping, Home/End, hover, Enter and Space. Plan/learn/grill-me prepare quoted editable text; compact is bare. Exercise btw only when the actual native session catalog exposes it.",
+      "Assert no request/submission attempt and unchanged native model/session identity after every action. Do not press Enter again in the composer.",
+      "Right-click links, nested button/SVG controls, composer, model/listbox menus, dialogs, resource/sidebar panes and diff controls; retain native context behavior. Verify Shift+right-click on prose stays native.",
+      "Select composer/resource/other-transcript text then right-click transcript prose; copy/quote must not use unrelated selection. Include a range crossing a native control. Nonempty text and attachment drafts remain intact.",
+      "Invalidate/remove an available command while its row is open; it must not insert. Open then navigate/retire the source; retained old row handles must not insert. Same-URL/source-reuse identity is a documented remaining contract limit.",
+      "Menu mousedown preserves selection. Escape/Tab/outside pointerdown/transcript scroll/resize/blur dismiss; internal menu scroll stays open. Native editor/composition/modified keys remain native-owned.",
+      "Change locale while open, preserving quote and refreshing labels. Disable/re-enable cleans menu/toast and prevents detached-row actions. Inspect actual menu bounds and focus at 390px, including long translations.",
+      "Use explicit Copy with real granted clipboard and controlled denial/missing API. No hidden textarea, selection rewrite, draft change or permission retry. Success/failure toast feedback is not claimed."
+    ],
+    "limits": "jsdom cannot establish trusted input/selection, real clipboard permissions, native catalog contents, rendered narrow layout, IME integration or same-build installed acceptance."
+  },
+  "validation": {
+    "command": "pnpm test tests/context-menu-runtime-review.client.spec.ts tests/context-menu-btw.client.spec.ts tests/prism-api-composer.client.spec.ts tests/native-command-availability.spec.ts",
+    "status": "passed",
+    "redBeforeFix": "Initial focused native regressions against the unchanged adapter reported 31 failed / 3 passed; two source-oracle cases were deliberately excluded from that baseline command. Failures reproduced target interception, missing keyboard/selection behavior, stale rows, selection leakage, quote loss, editor ownership, overlay markers, listener lifetime and locale refresh.",
+    "fixtureRequired": true,
+    "fixture": "Source tests invoke git show with encoding:null, verify raw SHA-256 and exact working-fixture Buffer equality, then evaluate pinned source in an isolated VM. PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1 requires it; without an optional fixture only oracle tests explicitly skip. PRISM_UPSTREAM_CHANNEL_FIXTURE overrides the repository root.",
+    "noFullCheck": true,
+    "noBuild": true,
+    "noNativeAcceptance": true,
+    "noPublish": true,
+    "limits": "Focused native DOM tests and actual upstream controller/source comparisons establish only named bounded contracts. Whole-file parity, installed behavior, hardware performance, browser permissions and release acceptance remain unclaimed.",
+    "filesPassed": 4,
+    "testsPassed": 53,
+    "newDedicatedTestsPassed": 39,
+    "existingContextMenuTestsPassed": 4,
+    "composerBridgeTestsPassed": 7,
+    "nativeCommandCacheTestsPassed": 3,
+    "oracleTestsPassed": 2,
+    "testsSkipped": 0,
+    "freeze": "Product and focused tests frozen for main full check plus serialized same-Host installed acceptance. No build, Host launch, global ledger/importer, manifest/version or release mutation by this task."
+  },
+  "attribution": "RMvdesi / Obsidian Prism GPL-3.0-only behavior attribution and dated modification notice are retained. This task edits only the adapter, new focused test and this evidence; other workers, shared ledger/importer, version, build and release files are untouched.",
+  "releaseIntegration": {
+    "version": "0.0.19",
+    "evidence": "docs/upstream-evidence/native-v0.0.19.json",
+    "fullCheck": {
+      "files": 173,
+      "tests": 2103,
+      "pinnedFixtureRequired": true,
+      "typecheck": true,
+      "build": true,
+      "packageVerification": true
+    },
+    "nativeGroups": {
+      "motion": 13,
+      "runtime": 9,
+      "browser": 6,
+      "stream": 4,
+      "mascot": 8,
+      "wallpaper": 48
+    },
+    "scope": "Main integration acceptance after worker freeze. Only named same-build groups and behaviors are accepted; worker validation/suggestions retain their original separate scopes.",
+    "completeParity": false
+  }
+}

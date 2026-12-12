@@ -13,21 +13,23 @@
 | 原生控制 | 当前供应商的模型、推理等级、项目访问模式，以及原有的文件、终端和浏览器工具。 |
 | 清晰的统计 | 速度、缓存和上下文各有独立卡片，使用真实会话采样；缺少容量时明确说明。 |
 
-## 安装 v0.0.18
+## 安装 v0.0.19
 
-在 **插件 → 添加插件** 中选择已下载的 `.tgz` 或粘贴发布包地址，然后启用 **Prism 主题**。集成目标为 Harness `0.2.2-rc.5`。[下载 v0.0.18](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.18) · [SHA-256 校验文件](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.18/SHA256SUMS.txt)
+v0.0.19 的[安装态回执](upstream-evidence/native-v0.0.19.json)记录相同 18 个 JavaScript 文件通过的 88 项功能检查。安装包、SHA-256 和原生添加插件／冷启动验证见[本版发布记录](releases/v0.0.19.md#integration-status)。
+
+在 **插件 → 添加插件** 中选择已下载的 `.tgz` 或粘贴发布包地址，然后启用 **Prism 主题**。集成目标为 Harness `0.2.2-rc.5`。[下载 v0.0.19](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.19) · [SHA-256 校验文件](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.19/SHA256SUMS.txt)
 
 ```powershell
-dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.18.tgz"
+dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.19.tgz"
 ```
 
 Web 版使用 `web` profile。激活方式和重启提示由 Harness 决定。
 
-## v0.0.18 改进
+## v0.0.19 改进
 
-阅读快捷键和中键滚动遵循活跃对话与原生输入控件边界；季节雪景识别真实编辑和 IME 提交，不再重复响应无变化通知。自定义字体统一校验并安全回退，保留预设与连字。
+在 [v0.0.18](releases/v0.0.18.md) 之后，当前改动继续校准委托微交互的目标、原生控件按压排除，以及动画写入前的几何读取。严格焦点区分补全、发送与停止的所有权；单一原生主题过渡所有者为停滞渐显设置清理时限，并完成取消结算。
 
-节能、减少动态效果过渡和性能清理尊重当前原生设置；Bond 保存失败后保留可重试进度，用户气泡与复用的权限图标保持正确作用范围。输入、会话、权限、布局及 UI／终端偏好仍由 Harness 管理。[完整 v0.0.18 说明与验证状态](releases/v0.0.18.md)。
+光标补查覆盖原生选区回退、IME、引用／换行几何、滚动和过期回调。流式效果识别原生实时正文，高亮追加范围，并在关闭／分离时清理待处理效果。动画图标描述加入 `panel-right`，实际原生右面板按钮已接入右侧栏线，并保留原生操作。输入、会话、模型、权限、布局及 UI／终端资源继续由 Harness 管理。[完整 v0.0.19 源码与验证](releases/v0.0.19.md)。
 
 <a id="missing-package-files"></a>
 
@@ -36,21 +38,21 @@ Web 版使用 `web` profile。激活方式和重启提示由 Harness 决定。
 `failed to import ... lib/index.js` 或 `scandir ... locale` 表示 Harness 正在读取的安装目录缺少这些文件。
 例如报错指向 `Desktop\prism-install\package\package` 时，需要检查实际依赖来源；目录名本身不是损坏证据。
 请安装包含入口、图标、延迟模块与语言文件的完整发行包，并使用同一发行版的
-`SHA256SUMS.txt` 核对 SHA-256。[已发布 v0.0.17 安装回执](upstream-evidence/native-v0.0.17.json)
-保留为历史记录，不验证 v0.0.18 安装包。
+`SHA256SUMS.txt` 核对 SHA-256。[v0.0.19 安装回执](upstream-evidence/native-v0.0.19.json)
+仅验证相同构建中具名通过的行为。
 
 1. 保留当前 profile、会话、设置及其他插件，在 **插件 → 添加插件** 中直接粘贴下方 `.tgz` 地址。
 2. 安装完成后启用 **Prism 主题**。如果启动失败或仍显示旧路径，**完全退出 Harness（包括托盘进程）再重新打开**；只刷新网页不能保证清除宿主模块缓存。
-3. 确认插件页显示 **Prism 主题 / 0.0.18**，原来的缺文件诊断消失。不要继续从不完整的解压目录加载。
+3. 安装 v0.0.19 后，确认插件页显示 **Prism 主题 / 0.0.19**，原来的缺文件诊断消失。不要继续从不完整的解压目录加载。
 
 ```text
-https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.18/dsh-obsidian-prism-0.0.18.tgz
+https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.19/dsh-obsidian-prism-0.0.19.tgz
 ```
 
 也可通过 Harness 自带的 CLI 修复同一桌面 profile 的依赖来源：
 
 ```powershell
-dsh plugin --profile desktop add "https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.18/dsh-obsidian-prism-0.0.18.tgz"
+dsh plugin --profile desktop add "https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.19/dsh-obsidian-prism-0.0.19.tgz"
 ```
 
 随后完整重启。以上恢复流程在 v0.0.9 已覆盖全新安装、缺少文件的本地目录覆盖修复和冷重启，
@@ -94,7 +96,7 @@ profile 和配置，不必卸载。之后的更新可以直接使用主题升级
 
 速度、缓存和上下文取自 Harness 的会话采样信息。缺少容量时只显示已知值，上下文瓶保持空瓶。DS Bot 0.4.7 保留自己的输入栏和语音控件，不额外添加 Prism 指标按钮。壁纸、思考翻译、建议和文件预览由本插件通过 Harness 原生 HTTP 接口提供本地服务。平台差异及已验证设置见[适配核对表](adaptation.zh.md)。
 
-保留 `completeParity:false`。上游精确的 sidebar chat／composer FLIP 仍为部分完成，布局继续由原生宿主管理。本地字体可用性取决于浏览器支持和权限；受控字体／电池夹具不代表真实 OS 字体权限或物理电池已经验收。
+保留 `completeParity:false`。上游精确的 sidebar chat／composer FLIP 仍为部分完成，布局继续由原生宿主管理，[全量源码分段审计](upstream-segment-audit.md)尚未完成。保留浅灰侧栏、白色聊天区和伙伴美术。本地字体可用性取决于浏览器支持和权限；受控字体／电池夹具不代表真实 OS 字体权限或物理电池已经验收。光标、流式、主题、图标与菜单的安装态检查以 v0.0.19 回执中的具名行为和夹具为界；右键命令只准备草稿，不提交。物理输入法、OS 绘制与全部图标重渲染分支保留独立边界。
 
 ## 上游与许可
 

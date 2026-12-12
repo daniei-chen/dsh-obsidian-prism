@@ -1,0 +1,731 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-focused-focus-theme-runtime-regression",
+  "reviewDate": "2026-12-12",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "repository": "https://github.com/RMvdesi/obsidian-prism",
+    "author": "RMvdesi",
+    "version": "1.0.9-beta.10",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "identityVerification": "Read all 226 strict-input-focus.js lines and all 253 theme-toggle.js lines, then compared each complete working-file Buffer against git show at upstreamCommit: both matched exactly. Tests verify hard-coded whole-file hashes before VM evaluation. Native mappings below come from behavior and call-site inspection, not filename matching."
+  },
+  "hashConvention": "Raw file sha256 and bytes use the entire original Buffer. Source lines split on LF; remove only the last empty token when present. Inclusive one-based segments hash their selected lines joined with LF, without adding a final LF. Every source line belongs to exactly one continuous, disjoint segment.",
+  "sourceFiles": [
+    {
+      "file": "src/runtime/strict-input-focus.js",
+      "segments": [
+        {
+          "id": "binding-and-factory",
+          "startLine": 1,
+          "endLine": 9,
+          "behavior": "Creates one API and exposes root/window globals and CommonJS within a strict factory.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/strict-input-focus.cjs",
+            "src/theme/client/deferred/adaptation-focus.ts"
+          ],
+          "mapping": "The retained licensed CJS factory is the live implementation. The native deferred feature imports its API directly; global registration remains a retained artifact rather than the native initialization path.",
+          "tests": [
+            "tests/strict-input-focus.client.spec.ts"
+          ],
+          "sha256": "4b747efa82d59085eb2ece6bb94b24c12eabdd96468397d9b0627352e826da60"
+        },
+        {
+          "id": "selectors-and-policy-identities",
+          "startLine": 10,
+          "endLine": 24,
+          "behavior": "Defines legacy composer selectors, container/pane/exclusion identities, input and role classes, shortcuts and registries.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/strict-input-focus.cjs",
+            "src/theme/client/runtime/native-adaptation.ts",
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "Native live classifiers additionally use data-composer-card and data-composer-submit; exported legacy selector strings remain compatibility API. Native feature mounting requires enabled and strictInputFocus=on, with the existing default off. No feature default changes.",
+          "tests": [
+            "tests/strict-input-focus.client.spec.ts",
+            "tests/native-safety.client.spec.ts"
+          ],
+          "sha256": "d9e4c9e8127ab9fd8b863d016a0806a605bc241bdae766c9b750291b7e08b5a1"
+        },
+        {
+          "id": "node-normalization-and-traversal",
+          "startLine": 25,
+          "endLine": 48,
+          "behavior": "Normalizes text nodes and performs bounded ancestor, class, attribute and containment inspection.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/strict-input-focus.cjs"
+          ],
+          "mapping": "The retained helpers actively feed native classification. Existing traversal bounds remain; no document observer, draft rewrite, selection rewrite or second editor owner is added.",
+          "tests": [
+            "tests/strict-input-focus.client.spec.ts"
+          ],
+          "sha256": "f9c856df64c25fde081fa4962487546c122c5a4dac6b078c2bf7acaa785471c1"
+        },
+        {
+          "id": "exclusions-and-editability",
+          "startLine": 49,
+          "endLine": 60,
+          "behavior": "Excludes dock/settings/dialog/enhancer surfaces and recognizes enabled text controls, contenteditable and textbox roles.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/strict-input-focus.cjs"
+          ],
+          "mapping": "Existing exclusions and Lexical/contenteditable recognition are retained. Native search fields outside composers still focus normally. Real input/beforeinput/composition events remain unconsumed and draft text is preserved; coverage is bounded to these classifiers, not every possible host editor.",
+          "tests": [
+            "tests/strict-input-focus.client.spec.ts"
+          ],
+          "sha256": "65730aa4d3ce3616845969843ac3dc83f7e7285b72d66151fbb1f63b4999264e"
+        },
+        {
+          "id": "composer-and-editor-discovery",
+          "startLine": 61,
+          "endLine": 77,
+          "behavior": "Finds the outer composer inside pane boundaries and admits editable controls or standalone ProseMirror/Lexical editors.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/strict-input-focus.cjs",
+            "src/theme/client/runtime/prism-api.ts"
+          ],
+          "mapping": "Native data-composer-card augments the legacy container test while data-lexical-editor remains the existing editor fallback. The separate native draft helpers locate the same Harness editor without replacing DOM, input state or pane ownership.",
+          "tests": [
+            "tests/strict-input-focus.client.spec.ts"
+          ],
+          "sha256": "72c3f4c85d08d627e5e69d172376f610411f313bc2011812074c00d8d387a9d5"
+        },
+        {
+          "id": "send-and-focus-shortcuts",
+          "startLine": 78,
+          "endLine": 92,
+          "behavior": "Classifies ancestor Send controls and permits Ctrl/Meta L/K/I/Slash shortcuts without Alt.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/strict-input-focus.cjs",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "Native choreography stamps data-composer-submit and data-composer-stop on the existing primary button. Fixed Stop rejection before Send checks so the same button changing mode does not create a false post-send interval. Shortcut policy and native event defaults stay intact.",
+          "tests": [
+            "tests/strict-input-focus.client.spec.ts"
+          ],
+          "sha256": "d7548d774a6d67982e68bd7df1301a4e225c77504847ce33c92781dc2732c785"
+        },
+        {
+          "id": "completion-and-enhancer-detection",
+          "startLine": 93,
+          "endLine": 98,
+          "behavior": "Recognizes enhancer/slash targets and suppresses Enter-send inference for editor ARIA or legacy slash/typeahead completion.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/strict-input-focus.cjs"
+          ],
+          "mapping": "Fixed the native global any-menu/listbox test. Current-composer data-trigger-menu/data-composer-suggestions, an explicitly aria-controls-linked node, retained editor ARIA or named legacy slash/typeahead fallback qualifies instead. Queried hidden/aria-hidden/inert ancestry is rejected without layout measurement. Added native data-trigger-menu ancestry for breadcrumb pointer gestures. The actual rc.5 listbox owns aria-activedescendant, so editor ARIA alone is insufficient. Generic CSS visibility and all legacy fallback identities are not claimed exhaustive.",
+          "tests": [
+            "tests/strict-input-focus.client.spec.ts"
+          ],
+          "sha256": "95a447f43d28260308249c9ca17417ad0a49d4cefeaa67b1dd74ec387c16c231"
+        },
+        {
+          "id": "mount-and-state-initialization",
+          "startLine": 99,
+          "endLine": 117,
+          "behavior": "Resolves document/window/clock, retires a previous guard and initializes intent windows and lifecycle state.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/strict-input-focus.cjs",
+            "src/theme/client/deferred/adaptation-focus.ts",
+            "src/theme/client/runtime/native-adaptation.ts"
+          ],
+          "mapping": "Native independent feature loading supplies document/window and destroys the controller on disable/unload. The original 1000ms pointer, 500ms shortcut and 1200ms post-send windows remain. Remount tests verify prior guard retirement and removal of listeners/prototype records.",
+          "tests": [
+            "tests/strict-input-focus.client.spec.ts"
+          ],
+          "sha256": "5b45bcdb39e0e893279a7c2dae6e9592ef1c493e33b5c4e7279bcb3619b8c7d4"
+        },
+        {
+          "id": "authorization-and-one-use-return",
+          "startLine": 118,
+          "endLine": 141,
+          "behavior": "Grants/revokes intent and gates focus by one-use return, post-send time, scoped container and active editor.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/strict-input-focus.cjs",
+            "src/theme/client/deferred/adaptation-prompt.ts",
+            "src/theme/client/runtime/native-adaptation.ts"
+          ],
+          "mapping": "Native enhancer return delegates to the retained allowReturnFocus API through the feature owner. Tests cover blocked unsolicited focus, shortcut intent, scoped pointer grants, a temporary return and expiry. The guard does not replace native editor focus navigation or grant all composers from a pointer on one card.",
+          "tests": [
+            "tests/strict-input-focus.client.spec.ts"
+          ],
+          "sha256": "237fed961e85b2318d0253da0a69a35402fb64964ef477df5ae4f91b5e5fb489"
+        },
+        {
+          "id": "pointer-intent-classification",
+          "startLine": 142,
+          "endLine": 171,
+          "behavior": "Classifies input, Send, auxiliary, outside, slash and enhancer gestures and grants or revokes scoped focus intent.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/strict-input-focus.cjs"
+          ],
+          "mapping": "The retained pointer/touch/mouse paths consume native card/primary markers. Native trigger-menu breadcrumbs now use the completion allowance as options do. Auxiliary controls still revoke intent; no pointer default is prevented and the guard never calls native submit.",
+          "tests": [
+            "tests/strict-input-focus.client.spec.ts"
+          ],
+          "sha256": "4938d35648cde96fe0491289e82e6a91fb4fdb44bc93bf7ee74746172aec7118"
+        },
+        {
+          "id": "keyboard-and-composition",
+          "startLine": 172,
+          "endLine": 182,
+          "behavior": "Deduplicates keys, admits Tab, protects IME/229 and modified Enter, detects plain Enter-send and explicit focus shortcuts.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/strict-input-focus.cjs"
+          ],
+          "mapping": "Lexical and the native trigger service retain keyboard editing, completion and submission ownership. The guard only changes focus authorization. New tests preserve real input/composition defaults and text while scoped completion detection keeps unrelated menus from disabling post-send protection.",
+          "tests": [
+            "tests/strict-input-focus.client.spec.ts",
+            "tests/native-safety.client.spec.ts"
+          ],
+          "sha256": "e2497affb61d096e6d958afe05df63dd98675c51c1f195dcc12321dbe5ca0966"
+        },
+        {
+          "id": "focus-events-and-listeners",
+          "startLine": 183,
+          "endLine": 195,
+          "behavior": "Admits Tab and authorized focusin, blurs unauthorized composer focus, retires focusout intent and defines capture/passive listeners.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/strict-input-focus.cjs"
+          ],
+          "mapping": "The focusin/focusout fallback and passive capture semantics are retained. Native additionally has the pre-existing trusted Files drop lease, absent upstream; it remains unchanged and still needs installed Explorer OLE acceptance. Native therefore has eleven listeners versus ten upstream. The Tab test uses the original focus method to model browser default focus bypassing the JS wrapper.",
+          "tests": [
+            "tests/strict-input-focus.client.spec.ts",
+            "tests/native-safety.client.spec.ts"
+          ],
+          "sha256": "1f724d4ba0515e72a7ffbe01ced09a55b840f7dc6f7df4c53a01c885947733b4"
+        },
+        {
+          "id": "focus-prototype-interception",
+          "startLine": 196,
+          "endLine": 212,
+          "behavior": "Wraps eligible element focus descriptors and restores originals without overwriting a later prototype owner.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/strict-input-focus.cjs"
+          ],
+          "mapping": "The existing wrapper only gates composer targets and delegates permitted focus with original arguments. Tests check exact prototype identity after disable/remount/teardown. Native editor methods, selection and Host runtime ownership remain unchanged.",
+          "tests": [
+            "tests/strict-input-focus.client.spec.ts",
+            "tests/native-safety.client.spec.ts"
+          ],
+          "sha256": "bbcb0ae90220c5e53aa980df5eb5b581147acc7fe8aba8f399adb778e094c95f"
+        },
+        {
+          "id": "enable-disable-and-destroy",
+          "startLine": 213,
+          "endLine": 220,
+          "behavior": "Manages listeners/wrappers, resets transient state and exposes idempotent enable/destroy and diagnostics.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/strict-input-focus.cjs",
+            "src/theme/client/deferred/adaptation-focus.ts",
+            "src/theme/client/runtime/native-adaptation.ts"
+          ],
+          "mapping": "Native feature lifetime delegates destroy to this guard independently from prompt/context/performance. Remount and disable tests assert activeListeners=0 and patchedPrototypes=0 followed by ordinary focus working again. No client entry change is required.",
+          "tests": [
+            "tests/strict-input-focus.client.spec.ts"
+          ],
+          "sha256": "9301e1cdb694b0a4ac36f6749e9316b4393335dd05a59c08caf15fdf9af3d685"
+        },
+        {
+          "id": "return-dispose-and-exports",
+          "startLine": 221,
+          "endLine": 226,
+          "behavior": "Exports classifiers, temporary per-document return, mount and explicit disposal, then closes the factory.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/strict-input-focus.cjs",
+            "src/theme/client/deferred/adaptation-focus.ts"
+          ],
+          "mapping": "CJS exports and the existing native feature interface remain stable. The factory global remains a retained artifact, while native code imports it. No new global focus facade, client registration or compatibility layer is introduced.",
+          "tests": [
+            "tests/strict-input-focus.client.spec.ts"
+          ],
+          "sha256": "16ced752b663f992726bdfb920ef48a2880ddbbf336429e0df3bf3718699db14"
+        }
+      ],
+      "sha256": "92f8aad0d1304b25c6b726958889fd62eefe62f77b2a2ffd1035815c532cf469",
+      "bytes": 21642,
+      "lines": 226
+    },
+    {
+      "file": "src/runtime/theme-toggle.js",
+      "segments": [
+        {
+          "id": "binding-and-factory",
+          "startLine": 1,
+          "endLine": 9,
+          "behavior": "Publishes the upstream controller factory via root/window globals and CommonJS.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-theme-transition.ts",
+            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Native imports the typed transition owner and React control through existing slots. The product installs neither __agPrismThemeToggle nor __agPrismToggleTheme. Only the isolated test oracle evaluates the actual upstream factory.",
+          "tests": [
+            "tests/strict-input-focus.client.spec.ts",
+            "tests/native-theme-transition.client.spec.tsx"
+          ],
+          "sha256": "130d79e64751b2cf44e6bb1ce8cf69ef69f43bc2096ae7b49f2aa2e1aedb89bf"
+        },
+        {
+          "id": "localization-and-dom-identities",
+          "startLine": 10,
+          "endLine": 24,
+          "behavior": "Defines nine locale strings, foreign theme class aliases, no-transitions and color-scheme identities.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/shared/wallpaper-theme-copy.ts",
+            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/theme/client/styles/wallpaper-theme-pause.css"
+          ],
+          "mapping": "Existing native dictionaries cover the nine locale families with native labels and wallpaper copy. Toast CSS is owned and static. Foreign class aliases are not written; all upstream string wording and nine rendered locale layouts are not claimed equivalent.",
+          "tests": [
+            "tests/native-theme-transition.client.spec.tsx",
+            "tests/wallpaper-theme-pause.client.spec.ts"
+          ],
+          "sha256": "69959fcece0a90ae1da4bf3077f8bd3b622050f3ab009fc19b295c0a246884fa"
+        },
+        {
+          "id": "controller-state-and-darkness",
+          "startLine": 25,
+          "endLine": 47,
+          "behavior": "Captures callbacks/timers and tracks generation/pending state, snapshots foreign classes and treats wallpaper as dark optics.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-theme-transition.ts",
+            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Native target selection uses theme preference and active.colorScheme, including the in-flight target for rapid toggles. Wallpaper remains independent and cannot force native dark preference or replace the pale/sidebar layout. Generation and motion subscription belong to NativeThemeTransition.",
+          "tests": [
+            "tests/native-theme-transition.client.spec.tsx",
+            "tests/window-chrome-runtime.client.spec.ts"
+          ],
+          "sha256": "fa43fcac4156bd4a0b0d874c8d6fc36a645c56da5bcd724868ed98722004f648"
+        },
+        {
+          "id": "foreign-dom-override-and-auto-restore",
+          "startLine": 48,
+          "endLine": 70,
+          "behavior": "Snapshots/restores body/root theme classes and color-scheme, follows OS changes and adjusts a nested foreign dark wrapper.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-theme-transition.ts",
+            "src/client.tsx",
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "Direct foreign DOM theme rewriting is deliberately not ported. Harness owns light/dark/system and its palette; plugin token projection retains scoped ownership. Native transition changes only its own temporary marker and reveal. Existing window-chrome tests retain pale conversation/sidebar fills, caption/browser nodes and unfocused animation behavior.",
+          "tests": [
+            "tests/window-chrome-runtime.client.spec.ts",
+            "tests/native-theme-transition.client.spec.tsx"
+          ],
+          "sha256": "60667f85008677de2722257cd3edaf04d0aa40d320d184d4efc5d2f1e6354d8f"
+        },
+        {
+          "id": "button-label-synchronization",
+          "startLine": 71,
+          "endLine": 78,
+          "behavior": "Updates a connected upstream button override marker and accessible labels using current mode or wallpaper optics.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "The React control reads the native theme snapshot and locale, exposing existing data-preference and native accessible labels. It does not reinterpret wallpaper optics as the saved native preference. Rejected native operations use the existing error label.",
+          "tests": [
+            "tests/native-theme-transition.client.spec.tsx"
+          ],
+          "sha256": "b361daba0ded52b67b7ac5f181685ad05a217e802766a800519754ef91695d75"
+        },
+        {
+          "id": "wallpaper-client-and-save-bridges",
+          "startLine": 79,
+          "endLine": 102,
+          "behavior": "Optimistically syncs an upstream wallpaper client and saves enabled/preWallpaperTheme through global bridge fallbacks with response generations.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-theme-pause.ts",
+            "src/theme/client/runtime/wallpaper-hud.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "WallpaperThemePause uses the existing native edit callback. WallpaperHudController.editIf refreshes confirmed config and persists through revision/expectedRevision checks, returning only a confirmed revision. No global bridges or optimistic live-marker clearing are added. Existing pauseOnLightTheme remains opt-in.",
+          "tests": [
+            "tests/wallpaper-theme-pause.client.spec.ts"
+          ],
+          "sha256": "d30b4b4bea4119b47a20c6e7c2c6bb9e3be2f999f4fa8d1733f404932c109f63"
+        },
+        {
+          "id": "toast-and-six-second-restore",
+          "startLine": 103,
+          "endLine": 139,
+          "behavior": "Builds safe localized theme/restore toast, restores previous override and wallpaper, expires Restore at six seconds or Auto hint at 1800ms.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-theme-pause.ts",
+            "src/theme/shared/wallpaper-theme-copy.ts",
+            "src/theme/client/styles/wallpaper-theme-pause.css"
+          ],
+          "mapping": "Native implements the six-second wallpaper restore with textContent/status/button. Restore requires exact pause revision, enabled=false and pauseOnLightTheme=true, then restores the previous native preference only after a confirmed save and current intent. Tests cover eligibility, expiry, detached action, newer state, stale responses and failures. The 1800ms Auto hint and dynamic inline toast optics remain unported.",
+          "tests": [
+            "tests/wallpaper-theme-pause.client.spec.ts"
+          ],
+          "sha256": "3946660cfcec6e5aee9b09e58b09ee348f669b40c02b95bc6f8cadf6d048e84c"
+        },
+        {
+          "id": "target-pending-state-and-origin",
+          "startLine": 140,
+          "endLine": 157,
+          "behavior": "Selects explicit/auto/toggle target, wallpaper pause detail and previous override, pending darkness and viewport/button reveal origin.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-theme-transition.ts",
+            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/theme/client/runtime/wallpaper-theme-pause.ts"
+          ],
+          "mapping": "Native toggles from active target or actual native colorScheme; upstream auto maps conceptually to native system. Existing control supplies button center and runtime clamps finite coordinates before computing the covering radius. Pause is opt-in after a native write; no second themeOverride preference or forced wallpaper-dark setting is added.",
+          "tests": [
+            "tests/native-theme-transition.client.spec.tsx",
+            "tests/wallpaper-theme-pause.client.spec.ts"
+          ],
+          "sha256": "a02782490d7a57d6ae6204f3e1ca501d479c33485bec47224ac7f1237ea4389c"
+        },
+        {
+          "id": "commit-and-switch-notification",
+          "startLine": 158,
+          "endLine": 167,
+          "behavior": "Commits an allowed generation, pauses wallpaper, updates rendering and emits forceSlotSync theme event and restore toast.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-theme-transition.ts",
+            "src/theme/client/runtime/wallpaper-theme-pause.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "Native commits exactly once through the injected Harness setter and invokes onCommit for the separate wallpaper owner. Cancelled visuals finish the accepted native write before generation advances. Native settings/theme subscriptions supply synchronization; foreign switch events and forceSlotSync are not emitted.",
+          "tests": [
+            "tests/native-theme-transition.client.spec.tsx",
+            "tests/wallpaper-theme-pause.client.spec.ts"
+          ],
+          "sha256": "ee5a5eadd01d5c09a94373d4b338fbda3de4b55a2613d000167edad9e0171f29"
+        },
+        {
+          "id": "circle-completion-and-watchdog",
+          "startLine": 168,
+          "endLine": 189,
+          "behavior": "Finishes transition once, persists after frame scheduling, reveals a 360ms circle and bounds cleanup at 900ms with optional 400ms fallback.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-theme-transition.ts",
+            "src/theme/client/runtime/reduced-motion-guard.ts"
+          ],
+          "mapping": "Retains exact 360ms cubic-bezier(0.22,1,0.36,1) new-root circle geometry and native policy. Fixed missing 900ms bound: stalled update/finish settles, commits the accepted native preference once, skips/cancels visuals and restores prior marker. Cancellation settles independently of browser promises. finished rejection is observed immediately alongside updateCallbackDone; write/update errors still propagate. Hidden state is rechecked at readiness. The actual pinned factory oracle executes its circle and watchdog. Native persistence remains in the update callback, not after visual completion; optional nonstandard missing-finished fallback is not copied.",
+          "tests": [
+            "tests/strict-input-focus.client.spec.ts",
+            "tests/native-theme-transition.client.spec.tsx",
+            "tests/window-chrome-runtime.client.spec.ts"
+          ],
+          "sha256": "d65c0032686a37eb4d1e65e5aaea27034576a08694f90684aca2d1dc108c515b"
+        },
+        {
+          "id": "button-mount-and-affordances",
+          "startLine": 190,
+          "endLine": 215,
+          "behavior": "Creates SVG toggle, handles 550ms hold/right-click Auto, suppresses the hold click and inserts into a foreign title toolbar.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Existing React quick control uses native slot/store, right-click System and 550ms hold with suppressed trailing click. Existing component tests cover ordinary/keyboard clicks, context menu, hold and unmount cleanup. Foreign toolbar placement, dock trigger order and SVG classes remain native replacements.",
+          "tests": [
+            "tests/native-theme-transition.client.spec.tsx"
+          ],
+          "sha256": "a45552c611046adf8fc6d2d9731c423c9f603d7f0ef52f6e765b6d90312bd812"
+        },
+        {
+          "id": "stop-dispose-and-global-toggle",
+          "startLine": 216,
+          "endLine": 232,
+          "behavior": "Clears transition/toast/hold timers and pending state, removes owned controls, restores foreign Auto DOM and removes toggle global.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-theme-transition.ts",
+            "src/theme/client/runtime/wallpaper-theme-pause.ts",
+            "src/theme/client/ui/NativeThemeToggle.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Native dispose settles/cancels its accepted transition, releases watchdog/visuals, restores its prior marker and disconnects motion observation. Wallpaper clear invalidates generation/timer/toast; React unmount clears hold. Native preference survives disable/unload instead of restoring a stale class snapshot. There is no product global toggle to remove.",
+          "tests": [
+            "tests/native-theme-transition.client.spec.tsx",
+            "tests/window-chrome-runtime.client.spec.ts",
+            "tests/wallpaper-theme-pause.client.spec.ts"
+          ],
+          "sha256": "fb9313bb5edce475a8764cbe260efea5660e8f3dba520eff0002ce93bf0b9337"
+        },
+        {
+          "id": "dock-config-adapter",
+          "startLine": 233,
+          "endLine": 250,
+          "behavior": "Wires dock config, locale, reduced motion, persistence, wallpaper forced-dark rendering and host-enhancer synchronization.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/native-theme-transition.ts",
+            "src/theme/client/runtime/wallpaper-theme-pause.ts",
+            "src/theme/client/runtime/reduced-motion-guard.ts",
+            "src/theme/client/runtime/wallpaper-hud.ts"
+          ],
+          "mapping": "Read existing native wiring: getTheme/setTheme, native settings/battery/motion policy, onCommit to WallpaperThemePause and edit to WallpaperHudController.editIf. Native settings and revision lanes remain owners. No dock-config takeover, host-enhancer call or client signature/registration change is required.",
+          "tests": [
+            "tests/native-theme-transition.client.spec.tsx",
+            "tests/window-chrome-runtime.client.spec.ts",
+            "tests/wallpaper-theme-pause.client.spec.ts"
+          ],
+          "sha256": "02c3b116cc92a1a1794a8e0aa3f76379d3f142fad6ffe40ebcb110749aae0e2b"
+        },
+        {
+          "id": "exports-and-close",
+          "startLine": 251,
+          "endLine": 253,
+          "behavior": "Exports createThemeToggleController and mountForDock and closes the factory.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-theme-transition.ts",
+            "src/theme/client/runtime/wallpaper-theme-pause.ts",
+            "src/theme/client/ui/NativeThemeToggle.tsx"
+          ],
+          "mapping": "Native keeps its existing typed classes and React control without an unused compatibility facade. Full source coverage ends here; completeParity remains false because foreign DOM rewriting, bridges, globals, toast optics and persistence timing differ.",
+          "tests": [
+            "tests/strict-input-focus.client.spec.ts",
+            "tests/native-theme-transition.client.spec.tsx"
+          ],
+          "sha256": "f2fc91560dddf93d4d383b12905db30388bb2b2cdbcf8c9a1e77ed0e1af6a93b"
+        }
+      ],
+      "sha256": "e6c2e15a46a38651831dc62f443ec84237e3895ade9327d16d070eeace0de922",
+      "bytes": 15934,
+      "lines": 253
+    }
+  ],
+  "nativeOwnership": {
+    "installedSourcesRead": [
+      {
+        "package": "@deepseek-ai/dsh-client-ui-conversation",
+        "version": "0.2.2-rc.5",
+        "file": "src/client/skeleton/InputBar.tsx",
+        "ranges": [
+          [
+            426,
+            627
+          ]
+        ],
+        "behavior": "Read native card, overlay slot, focus-preserving native controls and submit/stop render branches. Plugin motion-choreography supplies shared submit/stop markers without replacing those native buttons."
+      },
+      {
+        "package": "@deepseek-ai/dsh-client-ui-input-trigger",
+        "file": "src/client/MenuView.tsx",
+        "fullFile": true,
+        "behavior": "Read the full file: data-trigger-menu inside composer overlay; closed state null; listbox owns aria-activedescendant; option and breadcrumb mousedown prevent default and pick through the native service without moving editor focus.",
+        "version": "0.2.2-rc.5"
+      },
+      {
+        "package": "@deepseek-ai/dsh-client-ui-theme",
+        "version": "0.2.2-rc.5",
+        "file": "src/client/index.ts",
+        "ranges": [
+          [
+            205,
+            230
+          ],
+          [
+            249,
+            269
+          ]
+        ],
+        "behavior": "Read system query and immutable native snapshot; setTheme validates registration, updates native preference, writes native settings scope and publishes accepted state."
+      }
+    ],
+    "focus": "Opt-in guard only. Native editing, submit/stop and Tab defaults remain authoritative. Existing trusted Files drop lease is retained; synthetic DOM tests do not establish trusted OLE focus behavior.",
+    "theme": "Only native preference API and one temporary reveal marker/pseudo-element animation. No foreign class rewrite, palette force, wallpaper dark override, sidebar replacement, caption/browser mutation or native Host launch.",
+    "wallpaper": "Existing pauseOnLightTheme default is false. New callback tests use synthetic confirmed revisions; actual authenticated persistence and protected media paths remain with the existing HUD/native revision lane. WallpaperThemePause implementation needed no change."
+  },
+  "resolvedFindings": [
+    {
+      "id": "unrelated-menu-disables-post-send-protection",
+      "ownerFiles": [
+        "src/theme/client/runtime/adaptation-upstream/strict-input-focus.cjs"
+      ],
+      "resolution": "Scope completion to current native trigger/suggestions or explicitly linked portals and retain named legacy signals. Reject queried hidden/aria-hidden/inert ancestry and preserve actual native breadcrumb refocus."
+    },
+    {
+      "id": "native-stop-classified-as-send",
+      "ownerFiles": [
+        "src/theme/client/runtime/adaptation-upstream/strict-input-focus.cjs"
+      ],
+      "resolution": "Check data-composer-stop before Send/submit classification to avoid a false post-send interval when native primary control changes mode."
+    },
+    {
+      "id": "unbounded-transition-and-cancel-wait",
+      "ownerFiles": [
+        "src/theme/client/runtime/native-theme-transition.ts"
+      ],
+      "resolution": "Apply the upstream 900ms cleanup bound; settle stalled/cancelled requests independently of browser promises, preserve exactly one accepted native write and invalidate late callbacks."
+    },
+    {
+      "id": "hidden-readiness-and-unhandled-finish-rejection",
+      "ownerFiles": [
+        "src/theme/client/runtime/native-theme-transition.ts"
+      ],
+      "resolution": "Recheck document.hidden at readiness; observe browser finished rejection immediately alongside update completion. Preserve actual write failure propagation and marker cleanup."
+    }
+  ],
+  "changes": [
+    {
+      "file": "src/theme/client/runtime/adaptation-upstream/strict-input-focus.cjs",
+      "scope": "Scoped native completion ownership and Stop/Send distinction; existing APIs, native input and drop ownership retained."
+    },
+    {
+      "file": "src/theme/client/runtime/native-theme-transition.ts",
+      "scope": "900ms watchdog, cancellation settlement, hidden readiness and immediate browser rejection handling."
+    },
+    {
+      "file": "tests/strict-input-focus.client.spec.ts",
+      "scope": "Native intent/Tab/IME/send/menu/stop/remount regressions, actual pinned function oracles and complete source segment/hash verification."
+    },
+    {
+      "file": "tests/native-theme-transition.client.spec.tsx",
+      "scope": "Stalled before/after update, cancellation settlement, hidden readiness and native write/finish rejection regressions."
+    },
+    {
+      "file": "tests/wallpaper-theme-pause.client.spec.ts",
+      "scope": "Opt-in/live conditions, six-second action, previous native preference, exact revision refusal, late responses, cleanup and failures."
+    },
+    {
+      "file": "docs/upstream-evidence/focus-theme-runtime-review.json",
+      "scope": "Complete 479-line review partition, actual native mappings, explicit differences and bounded validation."
+    }
+  ],
+  "retainedDifferences": [
+    "Harness owns native preferences and palette; existing theme settings and user pale conversation/sidebar layout remain authoritative. Upstream wallpaper-forces-dark and foreign DOM class snapshot restoration are deliberately not adopted.",
+    "Focus retains native card/primary markers and trusted Files drop lease in addition to beta.10. Legacy selector exports/global artifact, bounded ancestry and legacy completion fallback remain. Generic CSS visibility and every possible host editor are not proven.",
+    "Native preference commits through Harness in the update callback, with exactly-once fallback on cancel/watchdog. Upstream persists override after visual completion. Native auto is system; no duplicate themeOverride field or global toggle is introduced.",
+    "Native toast retains native wording/CSS and only the applicable wallpaper Restore action. Upstream Auto hint, wallpaper optics labels, bridge fallbacks, forceSlotSync events and dynamic inline toast optics remain unported.",
+    "Native expects the standard ViewTransition promise shape. Upstream optional 400ms missing-finished fallback is not copied; actual browser rendering still requires installed acceptance."
+  ],
+  "validation": {
+    "command": "PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1 pnpm test tests/strict-input-focus.client.spec.ts tests/native-theme-transition.client.spec.tsx tests/wallpaper-theme-pause.client.spec.ts tests/native-safety.client.spec.ts tests/window-chrome-runtime.client.spec.ts",
+    "status": "passed",
+    "fixtureRequired": true,
+    "redBeforeFix": {
+      "command": "pnpm test tests/strict-input-focus.client.spec.ts tests/native-theme-transition.client.spec.tsx tests/wallpaper-theme-pause.client.spec.ts -t 'strict focus over|upstream theme reveal|native wallpaper'",
+      "filesFailed": 2,
+      "filesPassed": 1,
+      "testsFailed": 10,
+      "testsPassed": 31,
+      "testsSkippedByFilter": 8,
+      "unhandledRejections": 1,
+      "scope": "Six focus assertions failed for unrelated/hidden menus and Stop. Four theme assertions failed for two watchdog phases, cancellation settlement and hidden readiness; browser finished rejection was unhandled. All 16 wallpaper tests passed."
+    },
+    "intermediateAfterFix": {
+      "filesPassed": 3,
+      "testsPassed": 41,
+      "testsSkippedByFilter": 8,
+      "scope": "The same filtered command passed with initial fixes before final actual rc.5 DOM, oracle and evidence additions."
+    },
+    "noFullCheck": true,
+    "noBuild": true,
+    "noNativeAcceptance": true,
+    "noPublish": true,
+    "limits": "jsdom proves the named DOM/state/callback contracts and VM oracles selected pinned behavior. These checks do not establish trusted browser key/composition delivery, installed circle rendering, Explorer OLE focus, video/GPU behavior, real persistence receipts or OS window focus. Existing native acceptance code was read, not run.",
+    "filesPassed": 5,
+    "testsPassed": 90,
+    "testsSkipped": 0,
+    "newFocusedFiles": {
+      "tests/strict-input-focus.client.spec.ts": 18,
+      "tests/wallpaper-theme-pause.client.spec.ts": 16
+    },
+    "extendedThemeFile": {
+      "file": "tests/native-theme-transition.client.spec.tsx",
+      "testsPassed": 20,
+      "addedRegressionCases": 7
+    },
+    "typecheck": {
+      "command": "pnpm run typecheck:core",
+      "status": "passed"
+    },
+    "fixture": "Both full working-file Buffers compared equal to git show at the pinned commit. Oracle setup verifies hard-coded full hashes before VM evaluation; the evidence test verifies bytes, lines and all 29 continuous hashed segments. PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1 was set for this run. Missing optional fixtures explicitly skip only the oracle group unless required.",
+    "diffCheck": {
+      "command": "git diff --check",
+      "status": "passed"
+    },
+    "powershellInvocation": "$env:PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE = '1'; pnpm test tests/strict-input-focus.client.spec.ts tests/native-theme-transition.client.spec.tsx tests/wallpaper-theme-pause.client.spec.ts tests/native-safety.client.spec.ts tests/window-chrome-runtime.client.spec.ts"
+  },
+  "nativeAcceptanceSuggestions": [
+    {
+      "owner": "main",
+      "runner": "tests/native-runtime-adaptation.mjs through the existing isolated serialized Host workflow",
+      "checks": "With strictInputFocus on, verify real native completion and breadcrumb picks, unrelated model/settings menus, pointer/Tab/IME/post-send focus, Stop versus Send, enhancer return and disable cleanup. Block model submissions."
+    },
+    {
+      "owner": "main",
+      "runner": "tests/native-wallpaper.mjs",
+      "checks": "Serial installed byte-verified run: real 360ms reveal, rapid toggle/cancel/hidden readiness, motion/performance bypass, unchanged pale/sidebar layout, opted-in Light pause/restore and stale revision refusal. Retain the same WebM player and saved preferences."
+    },
+    {
+      "owner": "main",
+      "runner": "tests/native-desktop-attachments.mjs",
+      "checks": "Retain trusted Explorer OLE/drop acceptance with strict focus on. Focused synthetic tests do not replace installed attachment/focus results."
+    },
+    {
+      "owner": "main",
+      "runner": "tests/native-motion-foundation.mjs plus the same shared hiddenHost aggregator",
+      "status": "suggested-not-authored-or-run-here",
+      "checks": [
+        "After real pointer/IME/native-control checks, enable strict focus and verify actual data-trigger-menu command Enter and breadcrumb picks retain editor focus. Close it; leave an unrelated model/settings menu mounted while dispatching a controlled composer Enter plus unsolicited refocus and verify post-send rejection.",
+        "For controlled browser API acceptance, save the real startViewTransition descriptor and install a temporary pending update/finish fixture. Assert accepted native preference writes once and marker clears by the 900ms deadline; run the saved stale callback after a later toggle and assert no rollback. Restore the descriptor in finally.",
+        "Delay readiness, provide a controlled document.hidden=true before resolving it and assert no circle animation is allocated. Inject update/finished rejection for a refused native write and assert caller error, no residual marker and no unhandled page rejection. Restore every injected API/property.",
+        "Exercise the same native primary control in Send and Stop modes; keep native cancel action/draft/selection. Exact false post-send interval for Stop is established by the focused controller test, not inferred from a native click alone."
+      ]
+    }
+  ],
+  "attribution": "Retained RMvdesi / Obsidian Prism GPL-3.0-only attribution with dated modification notices in the two changed runtimes. No release/version/build/global ledger or network/TUN changes.",
+  "releaseIntegration": {
+    "version": "0.0.19",
+    "evidence": "docs/upstream-evidence/native-v0.0.19.json",
+    "fullCheck": {
+      "files": 173,
+      "tests": 2103,
+      "pinnedFixtureRequired": true,
+      "typecheck": true,
+      "build": true,
+      "packageVerification": true
+    },
+    "nativeGroups": {
+      "motion": 13,
+      "runtime": 9,
+      "browser": 6,
+      "stream": 4,
+      "mascot": 8,
+      "wallpaper": 48
+    },
+    "scope": "Main integration acceptance after worker freeze. Only named same-build groups and behaviors are accepted; worker validation/suggestions retain their original separate scopes.",
+    "completeParity": false
+  }
+}

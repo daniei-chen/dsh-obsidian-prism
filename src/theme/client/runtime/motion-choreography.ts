@@ -42,6 +42,7 @@ const HOST_ICON_RULES: ReadonlyArray<{
   { selector: '[data-sidebar-new-session]', icon: 'sparkles-pen', size: 15 },
   { selector: '[data-scroll-to-bottom]', icon: 'chevron-down', size: 16 },
   { selector: '[data-sidebar-toggle]', icon: 'panel-left', size: 15, excludeSelector: '[data-sidebar-new-session]' },
+  { selector: '[data-sidebar-right-expand]', icon: 'panel-right', size: 15 },
   { selector: '[data-message-copy], [data-testid="copy-button"]', icon: 'copy-check', size: 14 },
   { selector: '[data-details-close], [data-testid="details-close"]', icon: 'x-close', size: 15 },
 ]
@@ -77,6 +78,12 @@ export class MotionChoreographyController {
   private seenUserMessages = new WeakSet<Element>()
   private transientTimers = new Set<ReturnType<typeof setTimeout>>()
   private microBinding: MicroInteractionBinding | null = null
+  private readonly hostIcons = new Map<HTMLElement, {
+    name: AnimatedIconName
+    icon: SVGSVGElement
+    original: SVGElement | null
+    originalMarker: string | null
+  }>()
   private lastPhase: 'hero' | 'active' | '' = ''
   private lastHeroRect: DOMRect | null = null
   private wasRunning = false
@@ -231,6 +238,11 @@ export class MotionChoreographyController {
         if (mutations.every((record) => {
           if (isAssistantTranscriptChurn(record)) return true
           const target = record.target.nodeType === 1 ? record.target as Element : record.target.parentElement
+          if (record.type === 'childList') {
+            const host = target?.closest<HTMLElement>('[data-ag-cs-icon-injected]')
+            if (host !== null && host !== undefined && this.hostIcons.has(host)) return false
+            if ([...record.removedNodes].some(node => [...this.hostIcons.keys()].some(owned => node.contains(owned)))) return false
+          }
           return target?.closest('[data-sidebar-root]') != null && record.attributeName !== 'aria-selected'
         })) return
         /* v8 ignore next -- detached/disabled guard */
@@ -332,9 +344,7 @@ export class MotionChoreographyController {
       // This marker is observed by this controller and the optical/session
       // adapters. Rewriting an unchanged value schedules the same pass again.
       if (!next.hasAttribute('data-composer-stop')) next.setAttribute('data-composer-stop', '')
-      next.querySelector('[data-ag-cs-injected-icon="1"]')?.remove()
-      next.querySelector('[data-ag-cs-orig-svg]')?.removeAttribute('data-ag-cs-orig-svg')
-      next.removeAttribute('data-ag-cs-icon-injected')
+      this.restoreHostIcon(next)
     } else {
       next.removeAttribute('data-composer-stop')
     }
@@ -405,6 +415,7 @@ export class MotionChoreographyController {
   }
 
   private releaseUpstream(): void {
+    this.firstSendPending = false
     this.upstream?.suppressEntryMotion(0)
     this.upstream?.disconnectStreamObserver()
     this.upstream?.cancelDeferredHydration()
@@ -604,26 +615,30 @@ export class MotionChoreographyController {
   private syncHostAnimatedIcons(): void {
     /* v8 ignore next -- SSR guard */
     if (this.doc === undefined) return
+    const eligible = new Set<HTMLElement>()
     for (const rule of HOST_ICON_RULES) {
       const buttons = this.doc.querySelectorAll<HTMLElement>(rule.selector)
       for (const btn of buttons) {
         if (rule.excludeSelector !== undefined && btn.matches(rule.excludeSelector)) continue
-        if (btn.getAttribute('data-ag-cs-icon-injected') === rule.icon) continue
         if (btn.closest('[data-ag-prism-root]') !== null) continue
-        if (btn.querySelector('[data-ag-cs-injected-icon="1"]') !== null) continue
-
+        eligible.add(btn)
         const origSvg = Array.from(
           btn.querySelectorAll<SVGElement>('svg:not(.ag-anim-icon):not([data-ag-prism-whale-emblem])'),
         ).find(svg => svg.closest('[data-slot="sidebar.brand.mark"]') === null) ?? null
-        if (origSvg !== null) {
-          origSvg.setAttribute('data-ag-cs-orig-svg', '1')
-        }
+        const owned = this.hostIcons.get(btn)
+        if (owned !== undefined && owned.name === rule.icon && btn.contains(owned.icon)
+          && owned.original === origSvg && btn.getAttribute('data-ag-cs-icon-injected') === rule.icon) continue
+        this.restoreHostIcon(btn)
+        // A marker without our handle belongs to another owner; do not acquire it.
+        if (btn.hasAttribute('data-ag-cs-icon-injected') || btn.querySelector('[data-ag-cs-injected-icon="1"]') !== null) continue
         const iconSvg = createAnimatedIconSvg(this.doc, rule.icon, {
           size: rule.size,
           attrs: { 'data-ag-cs-injected-icon': '1' },
         })
         /* v8 ignore next -- createAnimatedIconSvg only returns null for unknown names */
         if (iconSvg === null) continue
+        this.hostIcons.set(btn, { name: rule.icon, icon: iconSvg, original: origSvg, originalMarker: origSvg?.getAttribute('data-ag-cs-orig-svg') ?? null })
+        origSvg?.setAttribute('data-ag-cs-orig-svg', '1')
         btn.setAttribute('data-ag-cs-icon-injected', rule.icon)
         if (origSvg !== null) {
           origSvg.insertAdjacentElement('afterend', iconSvg)
@@ -632,20 +647,25 @@ export class MotionChoreographyController {
         }
       }
     }
+    for (const btn of this.hostIcons.keys()) {
+      if (!eligible.has(btn)) this.restoreHostIcon(btn)
+    }
+  }
+
+  private restoreHostIcon(host: HTMLElement): void {
+    const owned = this.hostIcons.get(host)
+    if (owned === undefined) return
+    this.hostIcons.delete(host)
+    owned.icon.remove()
+    if (owned.original?.getAttribute('data-ag-cs-orig-svg') === '1') {
+      if (owned.originalMarker === null) owned.original.removeAttribute('data-ag-cs-orig-svg')
+      else owned.original.setAttribute('data-ag-cs-orig-svg', owned.originalMarker)
+    }
+    if (host.getAttribute('data-ag-cs-icon-injected') === owned.name) host.removeAttribute('data-ag-cs-icon-injected')
   }
 
   private restoreHostIcons(): void {
-    /* v8 ignore next -- SSR guard */
-    if (this.doc === undefined) return
-    for (const icon of this.doc.querySelectorAll('[data-ag-cs-injected-icon="1"]')) {
-      icon.remove()
-    }
-    for (const orig of this.doc.querySelectorAll('svg[data-ag-cs-orig-svg]')) {
-      orig.removeAttribute('data-ag-cs-orig-svg')
-    }
-    for (const host of this.doc.querySelectorAll('[data-ag-cs-icon-injected]')) {
-      host.removeAttribute('data-ag-cs-icon-injected')
-    }
+    for (const host of this.hostIcons.keys()) this.restoreHostIcon(host)
   }
 
   private restoreSubmitAnchor(): void {

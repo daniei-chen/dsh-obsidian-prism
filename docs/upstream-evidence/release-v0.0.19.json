@@ -1,0 +1,154 @@
+{
+  "date": "2026-12-12",
+  "version": "0.0.19",
+  "package": "dsh-obsidian-prism",
+  "file": "dsh-obsidian-prism-0.0.19.tgz",
+  "status": "verified-release-candidate",
+  "buildFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 86140,
+      "sha256": "95f3cce0143b3383b4b25a73735b80466048d2f4e4e3fd37cfbe5f0175130120"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28780,
+      "sha256": "1cdbe094209c34a222d479a986a16117f754c88279d5fc871424f4ad1d176946"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 86383,
+      "sha256": "c6985dc9b0918e7c8c7b214bce0f1048268cd6bac86115ae0a830ae4cd1b833b"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8626,
+      "sha256": "4a739c9c3ba8f4b54ecd92c99243399340c45dc2981c163dc9d8a7d1cd3cf30c"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 249140,
+      "sha256": "72f1d4ef60ce0f76632726c51e73abc00df94ec97544c9941ea77c9448b9375d"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 253677,
+      "sha256": "124a7e383634e76033417e74a370e3e6403ef6155ef4f9c968758a842fccfe0d"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3005070,
+      "sha256": "61d4f59eda799a75a5f00751ce93a66cc60b240dcf34b534d836b7b89f531188"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 42971,
+      "sha256": "075c764b065100480e67580bd41b083d340a43aab4fd5523c8a5d7524de51c0e"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30725,
+      "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 257858,
+      "sha256": "bc4489f0331bb96c6c9522c5c7ab3a041d6ad6d0f12a3e3bcdeccefdfed3a7c1"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 270062,
+      "sha256": "cd24f8e7664b6e4030313eaa2debac66af28994a7c87a149d04160d013a04884"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 344712,
+      "sha256": "a217abad006d84dc057344870cf75d7887a8e15a047c0b08416c4ffbb6a275fb"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1755210,
+      "sha256": "a4797afc559a25dec8ae0ae5f65653aee64a306f425ce4fd3f8e1d3a5d47db96"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 262472,
+      "sha256": "08d6a2202b6892534f94c41111c092a8974f74f09bc9d6b44ab66760ee49f3d6"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 276066,
+      "sha256": "de70bb0cbc48d480762c50a0ae0635f60e417737cbfc6fd0339087db2fcd9c96"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 879244,
+      "sha256": "bc2a84ce881cd403b2612dce69600730a34982f44088b09a0dd369c87c4f9387"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 548193,
+      "sha256": "5a16c1927b56b6239d72f44b3c7328cbc98477e1d29ce5442fbfa5ae29dfe2d1"
+    }
+  ],
+  "fullCheck": {
+    "files": 173,
+    "tests": 2103,
+    "pinnedFixtureRequired": true,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true
+  },
+  "nativeFunctionalChecks": 88,
+  "nativeGroups": {
+    "motion": 13,
+    "runtime": 9,
+    "browser": 6,
+    "stream": 4,
+    "mascot": 8,
+    "wallpaper": 48
+  },
+  "completeParity": false,
+  "sha256": "079de366459248fa41eda4e456a88182e5a227e43b9ddad70c244fbcbbeaf596",
+  "bytes": 2399688,
+  "files": 30,
+  "nativeInstallation": [
+    {
+      "phase": "first",
+      "checks": [
+        "Native Add Plugin installs the complete archive without manual extraction",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": [],
+      "rawReceiptSha256": "30e61284f11b65b40c6bb4f9f1278f3113b08e1cfe4d7210e128d47b5e754747"
+    },
+    {
+      "phase": "cold",
+      "checks": [
+        "Cold restart activates the package with no stale path or locale diagnostic",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": [],
+      "rawReceiptSha256": "7daeca56879c92b4edece8ce98a7a3db78a0fac04d53393f65bbc48b914e0e71"
+    }
+  ],
+  "nativeFunctionalEvidence": "docs/upstream-evidence/native-v0.0.19.json",
+  "limits": [
+    "Named same-build installed behaviors only. completeParity:false. Source-review coverage is not full upstream port or visual-equivalence coverage.",
+    "Motion/runtime/browser groups completed in one combined hidden run; that run later failed a stream test-script assertion. Stream was rerun separately after correcting observation and request-count assumptions. Product JavaScript did not change; all groups match the same 18 installed files.",
+    "Stream uses exactly two marked user prompt submissions to localhost:5192. Native background provider requests are counted separately. Both CSS Highlights and the no-Highlight fallback use real native replies; no external provider is used.",
+    "The native command catalog exposes plan and compact here. Installed quoting, copy, keyboard navigation, nonempty-draft preservation and zero submissions are verified. Learn/grill-me/btw selection contracts have focused tests; no native availability is fabricated.",
+    "Chromium CDP IME composition/commit is exercised in the real Lexical editor. This does not establish every physical IME, reference chip, zoom, RTL or input-method layout; those other geometry branches retain focused fixtures.",
+    "Native theme toggles and transition cleanup are real. Stalled browser promises and 900ms watchdog/cancellation use focused controller tests; no physical OS rendering-performance result is claimed.",
+    "Installed native right-panel toggle has exactly one panel-right SVG and still opens the actual native resource guide/browser. Replaced/detached SVG repair and original-marker restoration have focused tests, not an exhaustive installed rerender matrix.",
+    "Snow continues idle, pointer exit and blur, pauses at controlled 80% opaque coverage and resumes below the threshold. Controlled coverage/visibility signals are not a pixel-perfect OS occlusion result. Hidden/minimized and explicit reduced-motion safeguards remain.",
+    "Exact upstream sidebar chat/composer FLIP remains partial under native layout ownership. Caret caches/fragment heuristics and its snow/mascot bridge; stream entry pinning, auto-unfold, code/table and multi-pane effects; deferred icon classification; same-URL reused-session context-menu identity and global simultaneous-menu coordination retain explicit differences.",
+    "Other suites retain their separately dated receipts unless named here. No new physical Wallpaper Engine/WGC capture, GPU/FPS, CPU savings, whole peer-repository parity, IPv6 or TUN claim."
+  ],
+  "manifestNormalization": "pnpm pack omits packageManager and prepack; all remaining manifest fields match source. The other 29 archive files match source bytes."
+}

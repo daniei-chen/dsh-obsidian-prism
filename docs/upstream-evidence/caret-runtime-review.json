@@ -1,0 +1,543 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-focused-caret-runtime-regression",
+  "reviewDate": "2026-12-12",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "nativeBaseline": {
+    "commit": "c4fb3fce8e1306dc687d121abeeb1b7a21161a90",
+    "version": "0.0.18",
+    "scope": "Entire native SmoothCaretController read and compared; working alongside independent concurrent changes, which are not reverted or incorporated into caret claims."
+  },
+  "upstream": {
+    "repository": "https://github.com/RMvdesi/obsidian-prism",
+    "author": "RMvdesi",
+    "version": "1.0.9-beta.10",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "identityVerification": "Read all 579 source lines in numbered ranges 1-200, 201-400 and 401-579 and the entire native controller. Compared the full working-file Buffer with git show at upstreamCommit:smooth-caret.js; exact bytes match.",
+    "gitBlob": "dd51c46b02497537bd09e12b68069006325a4d92"
+  },
+  "hashConvention": "Raw file sha256 and bytes use the entire original Buffer. Source lines split on LF; remove only the last empty token when present. Inclusive one-based segments hash their selected lines joined with LF, without adding a final LF. Every source line belongs to exactly one continuous, disjoint segment.",
+  "sourceFiles": [
+    {
+      "file": "smooth-caret.js",
+      "sha256": "323f0ba267618ea032e677e94f92c203032eaa045de85c43c755cf41262354c6",
+      "bytes": 29624,
+      "lines": 579,
+      "segments": [
+        {
+          "id": "binding-and-dom-primitives",
+          "startLine": 1,
+          "endLine": 47,
+          "sha256": "17402ad710e32547dbef4606dd4b63505a64c4f3083af71df71dcb3508db39a0",
+          "behavior": "Strict global factory, attribute identities, foreign layout selectors, guarded DOM helpers and block/decorator/zero-width text predicates.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "Native ES imports and PrismEngines resource ownership replace the global factory. The existing attribute/class identities remain; BLOCK_RE, BLANK_RE, isBlock and isDecorator now drive live selection fallbacks. Native selectors remain [data-composer-card] with textarea/contenteditable support. Foreign sidebar-split/aux-pane/agy-sheet selectors and global bus lookup are not installed. Native Range exceptions are contained per editor in measureAll.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.client.spec.ts"
+          ]
+        },
+        {
+          "id": "device-grid-snapping",
+          "startLine": 48,
+          "endLine": 52,
+          "sha256": "aeff449909b0e0aed72503bada2d1e15ac30261f8b1dee851fe09075a1d695bf",
+          "behavior": "Rounds coordinates to a device grid with finite positive DPR capped at four and three decimal digits.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "snapDevicePx matches the actual upstream function for finite numeric coordinates and the tested DPRs. Native intentionally maps nonfinite coordinates to zero while upstream preserves Infinity; strings are outside the native typed API. applyAll uses the supplied Document defaultView devicePixelRatio and now snaps height as well as x/y. Geometry validation releases the native cursor before nonfinite rectangles can be painted.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.client.spec.ts"
+          ]
+        },
+        {
+          "id": "controller-state-and-layout-target-lifetime",
+          "startLine": 53,
+          "endLine": 78,
+          "sha256": "dd403637be2d6645c9503dfb23f2b741c21ed06970fb112ae7476199926ed69c",
+          "behavior": "Creates controller epochs/caches, tracks editor/layout observers, prunes disconnected targets and cancels its pending frame.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts",
+            "src/theme/client/runtime/dom-observation.ts"
+          ],
+          "mapping": "SmoothCaretController uses its existing explicit Document and injected keyed scheduler. Native now tracks only acquired caret nodes and previous marker values, releases detached hosts, and retires measure/mutate/RAF/transition work with paintEpoch. watchEditorSize pools subscriptions through the existing optional observeSize API, otherwise uses one ResizeObserver. It watches the focused editor, host, native scroll container and composer card, rather than foreign split panes. No 500ms prune interval, editor-list cache or additional DOM observation owner is introduced.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.client.spec.ts"
+          ]
+        },
+        {
+          "id": "geometry-invalidation-and-observation",
+          "startLine": 79,
+          "endLine": 124,
+          "sha256": "23a503695de73969df349cb707866bbbd87bc0c92d6516c86caafa5c728b20a2",
+          "behavior": "Invalidates rectangle epochs on size, layout, scroll, resize and composer geometry notifications; binds window listeners and shared/native observers.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts",
+            "src/theme/client/runtime/dom-observation.ts"
+          ],
+          "mapping": "attach retains document capture scroll and selection/focus/input events plus window resize and ag-prism-composer-geom-dirty. Native now registers visibilitychange and guards attachment idempotence. watchEditorSize subscribes through the actual shared observer when supplied and releases it on focus/disable/destroy. sizeEpoch rejects callbacks from an earlier attachment even if the same editor is re-enabled. Failed/unsupported ResizeObserver registration degrades to event-driven fresh reads. Unlike upstream, no cached-box tolerance or foreign layout target registry is copied.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.client.spec.ts"
+          ]
+        },
+        {
+          "id": "rectangle-cache",
+          "startLine": 125,
+          "endLine": 136,
+          "sha256": "c5b610d5ef33d1b34baf4bf7a34c5bb9db8acdeacd69b32c56312bc729f92fa2",
+          "behavior": "Caches editor/host geometry for 250ms using rectangle epochs, scroll signatures and child counts.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "measureAll deliberately reads the current host and editor geometry on each admitted pass, with no 250ms cache or stale-rectangle healing heuristic. Each host/editor rectangle is read once in the ordinary contenteditable path; all border/client/scroll values needed for conversion are captured before applyAll. Native correctness and the no-layout-read mutation contract are tested. The upstream one-read-per-typing-burst optimization is not implemented or claimed; no performance-equivalence or forced-reflow benchmark is supplied.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.client.spec.ts"
+          ]
+        },
+        {
+          "id": "empty-editor-and-real-content-classification",
+          "startLine": 137,
+          "endLine": 172,
+          "sha256": "6284954ae9bbe1d848426eb2444b6c61f3daadb02744ad58cc32c3124685ce70",
+          "behavior": "Distinguishes simple blank editor structures from real text/decorators with a bounded 64-node traversal.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "hasContent now bounds its native traversal to 64 nodes, treats zero-width/BOM-only text and BR wrappers as empty, and treats textless contenteditable=false or data-lexical-decorator atoms as content. Nonempty editors with missing/unusable selection geometry retain their native caret. The upstream separate three-level qEmp shortcut and empty-position cache are not retained because native reads geometry afresh; whitespace remains meaningful text.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.client.spec.ts"
+          ]
+        },
+        {
+          "id": "teardown-and-cache-epochs",
+          "startLine": 173,
+          "endLine": 193,
+          "sha256": "33d18265cafe8ebb3176da2392e7b84fa66bcb209e0d12001f44005a0951b866",
+          "behavior": "Cancels timer/frame state, unbinds observers and window listeners, removes caret DOM and exposes metric/selection/layout invalidators.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts",
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/client/runtime/resource-scope.ts"
+          ],
+          "mapping": "destroy and setEnabled(false) cancel pending paint, typing and transition restoration; watchEditorSize releases every subscription. clearDom/releaseHost/restoreEditor now touch only nodes and markers acquired by this instance and restore previous marker values, including detached DOM. Late callbacks fail epoch/enabled/destroyed checks after re-enable. Native public schedule/syncNow APIs replace the foreign bumpMetricsEpoch/invalidateSelection/invalidateLayout API; no unused compatibility exports are added.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.client.spec.ts"
+          ]
+        },
+        {
+          "id": "font-and-empty-caret-metrics",
+          "startLine": 194,
+          "endLine": 205,
+          "sha256": "d0c17ffd40c43d913de4ffa4cb3a5775e250e765cf1111f4f69a6c546205f665",
+          "behavior": "Caches font/padding metrics, derives 16..24px glyph height and vertically centers the empty caret within bounded line height.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts",
+            "src/theme/client/runtime/font-customizer.ts"
+          ],
+          "mapping": "measureCaretBox now uses the font-derived glyph height and vertical centering for truly empty content and inline atoms. It reads computed style each pass, so font changes need no new external metrics-epoch integration. Native zero padding is respected rather than replaced by upstream parseFloat(value)||8; existing native no-style defaults remain 16px left/4px top and 22px line height. Font runtime ownership is read-only context. Native selection rectangles still supply their own measured heights.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.client.spec.ts"
+          ]
+        },
+        {
+          "id": "visible-bounds-and-inline-element-measurement",
+          "startLine": 206,
+          "endLine": 234,
+          "sha256": "ecb547bc2cd323a0b5335ef5aa6b2a43b624087152702319c3d28fbbe3fade2a",
+          "behavior": "Clips scrolled carets and clamps horizontal position against editor/host client area, right padding and scrollbar; measures inline atom edges.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "checkBounds now intersects editor, host and native data-input-scroll client areas, accounts for borders, scrollbar width and right padding, and keeps the two-pixel stroke within the left bound even in narrow inputs. The existing -4/+6 vertical-scroll tolerances remain. elementEdge uses the atom own client rectangles before descendant glyph rectangles and centers a font-derived glyph-height caret. Native validates finite rectangles and retains RTL edge support, whereas pinned upstream atom edges use the right side.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.client.spec.ts"
+          ]
+        },
+        {
+          "id": "bounded-previous-fragment-search",
+          "startLine": 235,
+          "endLine": 275,
+          "sha256": "967ce785fea9d69d96aa342988abe695a92136717f423afdda93ea36ad47fb56",
+          "behavior": "Searches at most 24 nodes within a block for preceding inline elements/text, trimming zero-width tails and measuring previous text end.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "measureSelectionEdge now follows preceding siblings/inline ancestors for empty/zero-width or offset-zero anchors, with a 24-step bound and block/BR barriers. It uses a cloned Range or an element own box, never marker insertion or live Selection writes. Native retains direction-aware edges and neighboring character fragment measurement. It does not copy the upstream fake-DOM previousSibling compatibility loop or exact collapsed-end-then-last-character probe sequence. Unmeasurable nonempty positions restore the native caret.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.client.spec.ts"
+          ]
+        },
+        {
+          "id": "selection-decorators-linebreaks-and-empty-fallback",
+          "startLine": 276,
+          "endLine": 318,
+          "sha256": "4f9803a0081a74e4750870d56d18a95607413417a730cde079e6775738baeb60",
+          "behavior": "Rejects expanded selections, resolves decorator/preceding inline padding, managed and ordinary BR positions, neighboring text and genuinely empty fallback.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "measureCaretBox now rejects missing, external, expanded, throwing, zero and invalid selection geometry on nonempty content; an actual native-caret recovery test covers each failure. It resolves an enclosing decorator or preceding inline atom before an unreliable collapsed glyph rectangle, corrects an overlapping nonzero anchor box, handles current BR and preceding managed/ordinary BR, and respects new block boundaries. Native empty fallback uses current metrics; upstream saved empty-relative positions are not cached. RTL is retained and finite origin/negative positions are allowed rather than upstream positive-screen-coordinate heuristics.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.client.spec.ts"
+          ]
+        },
+        {
+          "id": "editor-discovery-and-observer-pruning",
+          "startLine": 319,
+          "endLine": 333,
+          "sha256": "60fe9f44d4cc085ce207676c4d6bce8f318311e01821390826cd96f33919994b",
+          "behavior": "Caches foreign agent-input contenteditables for 1200ms, refreshes after active editor changes and prunes obsolete observer targets.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "measureAll queries the native composer textarea/contenteditable selector each pass instead of adopting the foreign test-id selector or 1200ms editor list. isEligible excludes hidden/inert/readonly/disabled/disconnected editors and focused native controls inside decorators. applyAll prunes owned hosts/editors missing from the new measurement and revalidates focus, parent, editing state and composition before hiding any native caret. No native editor, selection, route or session ownership is acquired.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.client.spec.ts"
+          ]
+        },
+        {
+          "id": "read-snapshot-and-stale-cache-healing",
+          "startLine": 334,
+          "endLine": 395,
+          "sha256": "c12dbf0044a6b4b44ca7db048b9f2580832e7d6e7fb839e52c400c1e6fe18df6",
+          "behavior": "Builds focused editor snapshots with selection/structure/scroll signatures, cached geometry, anomaly healing and all host conversion values.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts",
+            "src/theme/client/runtime/dom-observation.ts"
+          ],
+          "mapping": "measureAll captures viewport caret coordinates, host client border and scroll offsets, plus scroll signatures in Phase A. applyAll performs no layout reads and revalidates ownership before Phase B. Exceptions fail closed to native-caret visibility, independently per editor. Native intentionally omits the upstream epoch/signature selection cache, 48px/36px jump healing and 250ms retry/TTL path; fresh geometry avoids that stale-cache class but has a different read cost. The source partition is complete; this algorithm is not represented as fully equivalent. Selection endpoint/count/collapsed snapshots are also rechecked without layout reads immediately before paint; a changed selection releases the overlay until a fresh admitted update.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.client.spec.ts"
+          ]
+        },
+        {
+          "id": "caret-mutation-and-blink-lifetime",
+          "startLine": 396,
+          "endLine": 440,
+          "sha256": "c77d6469196fe28bfaa918da252a8b4f2b5ba698c19cf5c0e8fa1b5e776228cb",
+          "behavior": "Creates/reuses aria-hidden untranslated caret nodes, applies border/scroll-corrected snapped transforms/heights, skips identical writes and pauses blink for typing/movement.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "applyAll now converts with host border/scroll offsets, snaps height with minimum 15px, guards identical transform/height/attribute writes, and adds data-ag-no-i18n to owned nodes. First appearance, transition to empty text and scroll changes snap with a tracked, cancellable transition-restoration frame. Typing pauses for 420ms; movement pauses for 220ms subject to the upstream 60ms gate. Native clears the old typing tag on focus transfer/hide instead of leaving an orphaned tag behind. Visibility remains explicit 0/1 because existing native CSS hides only value 0; upstream removes the visibility attribute. Native creates its own nodes rather than adopting unrelated nodes or globally deleting them.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.client.spec.ts"
+          ]
+        },
+        {
+          "id": "sync-and-keyed-queue",
+          "startLine": 441,
+          "endLine": 471,
+          "sha256": "acfe6972567b0a01e6f158147f05a190a7f89619ca788cef3c74d0c80dd97385",
+          "behavior": "Synchronously drains pending flags or coalesces shared measure/mutate work with a RAF fallback and dead/enabled checks.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts",
+            "src/theme/client/runtime/dom-observation.ts"
+          ],
+          "mapping": "schedule coalesces pending reads through the actual injected Symbol-keyed scheduler and preserves typing when selectionchange supersedes a measured input frame. syncNow retires prior queued work. Each read/write and RAF callback checks paintEpoch plus enabled/destroyed state, so copied cancelled callbacks cannot revive the caret after disable, destroy, composition or a newer synchronous sync. Native also provides a synchronous no-RAF fallback. isComposing/inputComposition steps suppress the overlay even if compositionstart was missed; document events are observed without preventDefault/stopPropagation or Selection edits.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.client.spec.ts"
+          ]
+        },
+        {
+          "id": "typing-shed-bridge-and-type-tail",
+          "startLine": 472,
+          "endLine": 495,
+          "sha256": "0c17e1864b289ea6f63c42c1ae87b68c18280e478f2a834b5d712ee8ebcc4247",
+          "behavior": "Creates a separate snow/mascot typing bridge, reads up to four trailing input/selection characters and tracks reduction/disposal dependencies.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/seasonal-snow.ts",
+            "src/theme/client/runtime/deepy-mascot.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "This is a second upstream factory, not part of native SmoothCaretController. SeasonalSnowController owns its existing input/composition admission; DeepyMascotController.onComposerInput sends current native editor text to onUserType. PrismEngines owns both lifetimes separately. Native does not share the upstream four-character tail extractor or foreign shell selector. These read-only mappings have real live consumers but are not a complete bridge parity claim and are outside the authorized edit scope.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.client.spec.ts"
+          ]
+        },
+        {
+          "id": "typing-shed-caret-ratio",
+          "startLine": 496,
+          "endLine": 515,
+          "sha256": "06d45d454f89a3cbfc1070f272222a0e3fd49e8f48d2a2d8fd14f848d811f264",
+          "behavior": "Estimates snow origin from smooth-caret transform and shell width, then selection offset or count with bounded fallback.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/seasonal-snow.ts",
+            "src/theme/client/runtime/smooth-caret.ts"
+          ],
+          "mapping": "SeasonalSnowController.caretRatio reads native textarea selectionStart/value length or the selection offset within its mounted card, then falls back to text length, clamped to .06..94. Its contenteditable fallback uses the same .08+(offset%44)/44*.8 expression. It does not read smooth-caret transforms or a foreign shell width. No second snow-origin owner is installed in the caret controller. This distinct live mapping remains partial and unchanged under current ownership.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.client.spec.ts"
+          ]
+        },
+        {
+          "id": "snow-edit-and-ime-admission",
+          "startLine": 516,
+          "endLine": 544,
+          "sha256": "ff728dfa7581ab9f1029dc028d0fbacae6f571ca3e3e4b798439cffeff4f2b6e",
+          "behavior": "Tracks heuristic editor counts, detects input/composition deltas and clear bursts, suppresses final IME duplicates for 40ms and invokes reduced-motion-aware snow shedding.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/seasonal-snow.ts",
+            "src/theme/client/runtime/upstream-snow-shed.cjs"
+          ],
+          "mapping": "SeasonalSnowController.syncTextLength/isCompositionInput compare actual native text and explicit edit types, retain equal-length edits, clear bursts and 40ms unchanged-final-input suppression, including admitted empty commits. Its reducedMotion/intersecting/native visibility policy gates effects. The prior seasonal review records those implemented differences; this task changes none of them. SmoothCaretController only observes IME to restore the native cursor and never synthesizes native edits or invokes snow/mascot callbacks.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.client.spec.ts"
+          ]
+        },
+        {
+          "id": "mascot-punctuation-and-trailing-throttle",
+          "startLine": 545,
+          "endLine": 566,
+          "sha256": "d48e39b1b4a8e4f1d5ee33b693258e083161038969851c01df75ac53cded6e17",
+          "behavior": "Delivers punctuation immediately and coalesces other four-character mascot tails with a 60ms trailing timer.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/deepy-mascot.ts",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "DeepyMascotController.onComposerInput filters to its mounted native card, rejects composition/deletion, and calls onUserType with current editor text; that delegates to upstream-dual-mascot-rig.js onUserType. The rig independently derives a trimmed last-four-character tail from up to the final 16 characters and chooses question/exclamation animation only when punctuation ends that tail. This is different from the bridge cursor-tail/event-data extractor and punctuation-anywhere immediate admission. There is no bridge-level 60ms trailing-tail timer in the native controller. These are live mapped consumers, not equivalent admission; review of that owner is outside caret ownership.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.client.spec.ts"
+          ]
+        },
+        {
+          "id": "typing-bridge-disposal",
+          "startLine": 567,
+          "endLine": 574,
+          "sha256": "911b4f11b7f61c381222bc3baade4ec955c647bd245e22bac88dfa0c992f918c",
+          "behavior": "Marks the typing bridge disposed, cancels its pending mascot-tail timer and returns its public queue/ratio/dispose API.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/seasonal-snow.ts",
+            "src/theme/client/runtime/deepy-mascot.ts",
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/client/runtime/resource-scope.ts"
+          ],
+          "mapping": "Native PrismEngines/PrismResourceScope destroy the independent seasonal and mascot controllers, whose own listeners, renderer and timers remain theirs. There is no native bridge timer corresponding to upstream mascotTypeTm, so the caret does not add a no-op facade or clear another owner state. This segment describes lifetime ownership; it does not erase the bridge behavior differences in preceding segments.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.client.spec.ts"
+          ]
+        },
+        {
+          "id": "exports-and-factory-close",
+          "startLine": 575,
+          "endLine": 579,
+          "sha256": "91e7dee68cb88f5ad33ff6a01f7ce7b742c0cc4e121fe1e3208003161f60ee0d",
+          "behavior": "Exports both upstream factories plus snapDevicePx through CommonJS and the global __agPrismSmoothCaret namespace.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/smooth-caret.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "The native module keeps its existing SmoothCaretController and snapDevicePx ES exports. PrismEngines constructs and destroys the controller through its resource lifetime. No foreign global/CommonJS facade, standalone typing bridge export, Host launch, client wiring edit or release metadata change is introduced. Exact full-file identity and segment hashes establish source inspection coverage, not full implementation parity.",
+          "tests": [
+            "tests/caret-runtime-review.client.spec.ts",
+            "tests/smooth-caret.client.spec.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "nativeOwnership": {
+    "inputAndIme": "Harness retains editor text, input/composition event delivery, focus, selection and submission ownership. Caret only reads native state and changes its owned sibling overlay/markers. No marker insertion, preventDefault, stopPropagation, live Range writes, synthetic input or editor content edits.",
+    "effectiveMotion": "src/client.tsx already computes resolveEffectiveMotionLevel(settings, media.matches) and calls smoothCaret.setEnabled(composerRestyle && smoothCaret && motion !== off). The focused reduced-motion test exercises that existing decision and the actual controller cancellation/re-enable contract; it is not an installed media-query acceptance run.",
+    "construction": "src/theme/client/runtime/engines.ts passes the existing PrismDomObservation structurally to the constructor. Its optional observeSize field is now consumed without an engines.ts or src/client.tsx change.",
+    "readOnlyContext": [
+      "src/client.tsx",
+      "src/theme/client/runtime/engines.ts",
+      "src/theme/client/runtime/dom-observation.ts",
+      "src/theme/client/runtime/seasonal-snow.ts",
+      "src/theme/client/runtime/deepy-mascot.ts",
+      "src/theme/client/theme-tokens.ts",
+      "src/theme/client/styles/prism-core.css",
+      "tests/smooth-caret.browser.mjs",
+      ".artifacts/upstream-prism-audit/test/smooth-caret.test.mjs",
+      "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+    ]
+  },
+  "changes": [
+    {
+      "file": "src/theme/client/runtime/smooth-caret.ts",
+      "scope": "Applicable geometry, conservative native-caret failure fallback, pooled size observation, cancellable frame/typing lifetime and precise owned-node cleanup."
+    },
+    {
+      "file": "tests/caret-runtime-review.client.spec.ts",
+      "scope": "Dedicated behavioral regressions, real pinned-upstream differential geometry/snapping and full-source evidence validation."
+    },
+    {
+      "file": "tests/smooth-caret.client.spec.ts",
+      "scope": "Give the existing scheduling fixture valid collapsed selection geometry and update the reference-chip assertion for font-derived centered height."
+    },
+    {
+      "file": "docs/upstream-evidence/caret-runtime-review.json",
+      "scope": "This exact-byte 579-line full source partition, live native mappings, differences and bounded validation."
+    }
+  ],
+  "validation": {
+    "command": "PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1 pnpm test tests/caret-runtime-review.client.spec.ts tests/smooth-caret.client.spec.ts tests/dom-observation.client.spec.ts tests/engines-observation.client.spec.ts",
+    "status": "passed",
+    "redBeforeFix": {
+      "command": "pnpm test tests/caret-runtime-review.client.spec.ts",
+      "testsFailed": 25,
+      "testsPassed": 1,
+      "scope": "Initial 26 regressions before runtime edits. Failures include native-caret release, stale writes/reads, effective-motion cancellation, typing ownership, detached cleanup, host/clamp/fragment/reference/BR geometry."
+    },
+    "fixture": "PRISM_UPSTREAM_CHANNEL_FIXTURE overrides the fixture root. Missing optional fixture explicitly skips only the oracle describe; PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1 requires it. Exact 29624-byte SHA-256 is checked before VM evaluation. A Git-backed fixture also compares every byte to git show at the pinned commit.",
+    "noBuild": true,
+    "noFullCheck": true,
+    "noNativeAcceptance": true,
+    "noHostLaunch": true,
+    "noBrowserOrGpuLaunch": true,
+    "noPublish": true,
+    "limits": "jsdom proves state, DOM mutation, event delivery, cancellation and specified synthetic geometry contracts. VM comparisons execute actual pinned functions for bounded cases. Neither tests nor source correspondence prove installed Lexical/OS IME geometry, hardware rendering/performance, native media-query delivery or full file parity.",
+    "filesPassed": 4,
+    "testsPassed": 78,
+    "testsSkipped": 0,
+    "caretFocused": {
+      "filesPassed": 2,
+      "testsPassed": 49,
+      "dedicatedTestsPassed": 43,
+      "nativeBehaviorTestsPassed": 34,
+      "exactPinnedComparisonTestsPassed": 9,
+      "existingTestsPassed": 6
+    },
+    "sharedObservationAndEngineIntegration": {
+      "filesPassed": 2,
+      "testsPassed": 29
+    },
+    "standaloneRuntimeTypecheck": {
+      "command": "pnpm exec tsc --ignoreConfig --noEmit --target ES2024 --module ESNext --moduleResolution Bundler --allowImportingTsExtensions --strict --skipLibCheck src/theme/client/runtime/smooth-caret.ts",
+      "status": "passed",
+      "scope": "Explicitly includes this runtime; the normal core tsconfig does not directly list smooth-caret.ts."
+    },
+    "diffWhitespace": {
+      "command": "git diff --check -- src/theme/client/runtime/smooth-caret.ts tests/smooth-caret.client.spec.ts tests/caret-runtime-review.client.spec.ts docs/upstream-evidence/caret-runtime-review.json",
+      "status": "passed"
+    }
+  },
+  "remaining": [
+    {
+      "id": "geometry-cache-and-selection-cache",
+      "status": "intentional-difference",
+      "scope": "Native recomputes geometry/style and discovers editors each pass. Upstream 250ms rectangle cache, 1200ms discovery cache, epochs/signature skips and anomaly healing remain unported; no throughput/read-count parity is claimed."
+    },
+    {
+      "id": "empty-position-cache-and-exact-fragment-heuristics",
+      "status": "adapted-with-differences",
+      "scope": "Native uses fresh empty metrics, zero-padding semantics, finite rectangle validation and RTL support. Upstream saved empty-relative position and exact previous-fragment/positive-coordinate heuristics differ."
+    },
+    {
+      "id": "independent-typing-shed-and-mascot-bridge",
+      "status": "partial-outside-ownership",
+      "ownerFiles": [
+        "src/theme/client/runtime/seasonal-snow.ts",
+        "src/theme/client/runtime/deepy-mascot.ts"
+      ],
+      "scope": "Existing live owners supply snow and mascot reactions. Smooth-caret-transform snow origin and four-character punctuation/60ms trailing-tail admission are not implemented by native caret; do not infer complete bridge parity."
+    },
+    {
+      "id": "installed-native-acceptance",
+      "status": "bounded-native-acceptance",
+      "scope": "Chromium CDP IME composition/commit is exercised in the real Lexical editor. This does not establish every physical IME, reference chip, zoom, RTL or input-method layout; those other geometry branches retain focused fixtures."
+    }
+  ],
+  "integration": {
+    "requiredSourceEdits": "None outside the permitted files. Existing constructor and setEnabled wiring remain compatible; optional shared observeSize is consumed from the already-passed observation object.",
+    "mainChecks": [
+      "Run the full pnpm test wrapper and normal typecheck/build/verify after combining concurrent branches.",
+      "Main alone should run pnpm run test:browser:caret to check real Chromium reference-chip/trailing-space geometry at 100/125/150/200% DPR.",
+      "In the serialized isolated native Host, check real Lexical typing, arrow/Home/End movement, selection expansion/collapse, pasted/wrapped/multiline text and reference chips before/after zero-width anchors.",
+      "Exercise Chinese/Japanese IME start/update/commit/cancel, focus transfer, route/composer replacement and readonly/hidden/disable during queued paint; verify native text, selection and submission remain owned.",
+      "Change OS reduced motion and Prism motion/ignoreReducedMotion settings during typing; verify immediate native-caret restoration, no stale overlay revival, and fresh re-enable.",
+      "Check real input/outer-host scrollbars, nonzero border/scroll offsets, sidebar resizing, zoom and native font changes without typing; verify clipping/snap and cleanup."
+    ],
+    "mainPreparedRunner": "Main reports a prepared real installed runner covering visible Lexical trailing spaces, Ctrl+A hiding, ArrowRight restoration with unchanged text, CDP Input.imeSetComposition hiding and Input.insertText restoration, smoothCaret off/re-enable and 390px. Preparation is not recorded as a pass here.",
+    "criticalAdditionsToPreparedRunner": [
+      "Reference chips before/after native zero-width anchor text, including nonzero collapsed rectangles inside chip padding; ordinary versus managed linebreaks and clear-to-empty placement.",
+      "Overflowing multiline composer with actual editor/outer-host scrollbars and nonzero host border/scroll offsets; resize the sidebar or change font/zoom without typing and verify updated clipping/position.",
+      "Cancel IME, blur or replace the composer/route while work is queued, and toggle off during composition before re-enable; assert native selection/text unchanged and no old-overlay revival.",
+      "Deliver an OS reduced-motion change during typing or a queued update; verify native-caret restoration, then explicit ignoreReducedMotion override recovery."
+    ]
+  },
+  "attribution": "Retains GPL-3.0-only and RMvdesi / Obsidian Prism attribution with a dated modification notice in the changed runtime and dedicated tests. No release/version or global evidence ledger changes.",
+  "releaseIntegration": {
+    "version": "0.0.19",
+    "evidence": "docs/upstream-evidence/native-v0.0.19.json",
+    "fullCheck": {
+      "files": 173,
+      "tests": 2103,
+      "pinnedFixtureRequired": true,
+      "typecheck": true,
+      "build": true,
+      "packageVerification": true
+    },
+    "nativeGroups": {
+      "motion": 13,
+      "runtime": 9,
+      "browser": 6,
+      "stream": 4,
+      "mascot": 8,
+      "wallpaper": 48
+    },
+    "scope": "Main integration acceptance after worker freeze. Only named same-build groups and behaviors are accepted; worker validation/suggestions retain their original separate scopes.",
+    "completeParity": false,
+    "browserCaret": {
+      "kind": "standalone-Chromium-geometry-fixture",
+      "cases": 4,
+      "deviceScaleFactors": [
+        1,
+        1.25,
+        1.5,
+        2
+      ],
+      "errors": [],
+      "scope": "Real Chromium geometry for reference chips and trailing whitespace; controller compiled from current source. Separate from installed Harness acceptance; no model request or editor mutation."
+    }
+  }
+}
