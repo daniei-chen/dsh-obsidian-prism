@@ -14,6 +14,8 @@ const ATTR_HOP_MODE = 'data-ag-mascot-hop-mode';
 const ATTR_HOP_SELF = 'data-ag-mascot-hop-self';
 const IGNORE_RM_ATTR = 'data-ag-cs-ignore-rm';
 const MOTION_ATTR = 'data-ag-cs-motion';
+const OCCLUDED_ATTR = 'data-prism-motion-occluded';
+const VISIBILITY_EVENT = 'dsh:prism:motion-visibility';
 const ownedDocs = new Set();
 const owner = {};
 
@@ -34,7 +36,7 @@ const HOP_CSS = [
 '.ag-cs-dual-stage:is([data-ag-mascot-hop="hop-up"],[data-ag-mascot-hop="gravity-land"]) .ag-v2-mascot-canvas{transform-origin:50% 88%}',
 '.ag-cs-dual-stage[data-ag-mascot-hop] .ag-v2-mini-crab-canvas{transition:none!important;will-change:transform,opacity;transform-origin:20px 26px;pointer-events:none!important}',
 '.ag-cs-dual-stage[data-ag-mascot-hop] .ag-v2-habitat-prop{will-change:transform,opacity;transform-origin:50% 100%}',
-'.ag-cs-dual-stage[data-ag-mascot-hop="dive-out"] .ag-v2-mascot-actor::after{opacity:0!important;transition:opacity 90ms ease-out!important}',
+'.ag-cs-dual-stage[data-ag-mascot-hop="dive-out"] .ag-v2-mascot-actor::after{animation:ag-prism-hop-shadow-out 90ms ease-out both;transition:none!important}',
 '.ag-cs-dual-stage[data-ag-mascot-hop="pop-in"] .ag-v2-mascot-actor::after{animation:ag-prism-hop-shadow-in var(--ag-prism-hop-dur,280ms) ease-out var(--ag-prism-hop-delay,0ms) both}',
 '.ag-cs-dual-stage:is([data-ag-mascot-hop="hop-up"],[data-ag-mascot-hop="gravity-land"]) .ag-v2-mascot-actor::after{animation:ag-prism-roof-shadow var(--ag-prism-hop-dur,360ms) ease-out var(--ag-prism-hop-delay,0ms) both}',
 '.ag-cs-dual-stage[data-ag-mascot-hop="dive-out"][data-ag-mascot-hop-mode="full"] .ag-v2-mascot-canvas{animation:ag-prism-mascot-dive-out var(--ag-prism-hop-dur,220ms) cubic-bezier(.32,0,.67,.22) var(--ag-prism-hop-delay,0ms) both}',
@@ -87,8 +89,12 @@ const HOP_CSS = [
 '@keyframes ag-prism-prop-pop-in{0%{transform:translate3d(0,16px,0) scale(.82);opacity:0}65%{transform:translate3d(0,-3px,0) scale(1.04);opacity:1}100%{transform:translate3d(0,0,0) scale(1);opacity:1}}',
 '@keyframes ag-prism-prop-hop-up{0%{transform:translate3d(0,var(--ag-prism-roof-dy,48px),0) scale(1.04,.94)}68%{transform:translate3d(0,-4px,0) scale(.98,1.03)}100%{transform:translate3d(0,0,0) scale(1,1)}}',
 '@keyframes ag-prism-prop-gravity-land{0%{transform:translate3d(0,calc(-1 * var(--ag-prism-roof-dy,48px)),0) scale(.97,1.03)}64%{transform:translate3d(0,2px,0) scale(1.08,.9)}84%{transform:translate3d(0,-1px,0) scale(.98,1.02)}100%{transform:translate3d(0,0,0) scale(1,1)}}',
+'@keyframes ag-prism-hop-shadow-out{from{opacity:1}to{opacity:0}}',
 '@keyframes ag-prism-hop-shadow-in{0%,55%{opacity:0}85%{opacity:1}100%{opacity:1}}',
 '@keyframes ag-prism-roof-shadow{0%,45%{opacity:.18;transform:translateX(-50%) scale(.72)}64%{opacity:1;transform:translateX(-50%) scale(1.14)}100%{opacity:1;transform:translateX(-50%) scale(1)}}',
+// Covers delayed actors, habitat, self and pseudo-element shadows, including
+// animations first created while the document is already suspended.
+'.ag-cs-crab[data-ag-mascot-hop-self="1"],.ag-cs-dual-stage[data-ag-mascot-hop] :is(.ag-v2-mascot-canvas,.ag-v2-mini-crab-canvas,.ag-v2-habitat-prop),.ag-cs-dual-stage[data-ag-mascot-hop] .ag-v2-mascot-actor::after{animation-play-state:var(--ag-prism-hop-play,running)!important}',
 ].join('');
 
 const isFn = (v) => typeof v === 'function';
@@ -293,19 +299,72 @@ gen: 0, phase: 'idle', mode: 'off', dir: 1,
 stageEl: null, fromAnchor: null, toAnchor: null, fromRect: null, toRect: null,
 onCommitAnchor: null, onComplete: null, touchedNodes: [],
 };
+let paused = false, visibilityDoc = null, visibilityWin = null, unwatchVisibility = null;
+const timerNow = () => visibilityWin?.performance?.now?.() ?? Date.now();
+const isSuspended = () => visibilityDoc?.hidden === true || safeAttr(visibilityDoc?.documentElement, OCCLUDED_ATTR) === '1';
+
+function clearTimer(rec) {
+if (rec.id !== null) {
+try { (rec.win && isFn(rec.win.clearTimeout) ? rec.win.clearTimeout.bind(rec.win) : clearTimeout)(rec.id); } catch {}
+rec.id = null;
+}
+}
+
+function armTimer(rec) {
+if (paused || rec.id !== null) return;
+const st = rec.win && isFn(rec.win.setTimeout) ? rec.win.setTimeout.bind(rec.win) : setTimeout;
+rec.due = timerNow() + rec.remaining;
+const arm = ++rec.arm;
+rec.id = st(() => {
+if (!activeTimers.has(rec) || rec.arm !== arm) return;
+syncPause();
+if (paused) return;
+rec.id = null; activeTimers.delete(rec); rec.fn();
+}, rec.remaining);
+}
+
+function syncPause() {
+const next = isSuspended();
+if (next) setCssVar(state.stageEl, '--ag-prism-hop-play', 'paused');
+else removeCssVar(state.stageEl, '--ag-prism-hop-play');
+if (paused === next) return;
+paused = next;
+if (paused) {
+const now = timerNow();
+for (const rec of activeTimers) {
+if (rec.id !== null) rec.remaining = Math.max(0, rec.due - now);
+clearTimer(rec);
+}
+} else for (const rec of activeTimers) armTimer(rec);
+}
+
+function watchVisibility(doc, win) {
+if (doc !== visibilityDoc || win !== visibilityWin) {
+unwatchVisibility?.();
+visibilityDoc = doc; visibilityWin = win;
+const onVisibility = () => syncPause();
+doc?.addEventListener?.('visibilitychange', onVisibility);
+win?.addEventListener?.(VISIBILITY_EVENT, onVisibility);
+const MO = win?.MutationObserver;
+const observer = MO && doc?.documentElement ? new MO(onVisibility) : null;
+observer?.observe(doc.documentElement, { attributes: true, attributeFilter: [OCCLUDED_ATTR] });
+unwatchVisibility = () => {
+doc?.removeEventListener?.('visibilitychange', onVisibility);
+win?.removeEventListener?.(VISIBILITY_EVENT, onVisibility);
+observer?.disconnect();
+};
+}
+syncPause();
+}
 
 function scheduleTimer(win, ms, fn) {
-const st = win && isFn(win.setTimeout) ? win.setTimeout.bind(win) : setTimeout;
-const rec = { id: 0, win };
-rec.id = st(() => { activeTimers.delete(rec); fn(); }, Math.max(0, Math.round(ms)));
-activeTimers.add(rec);
+const rec = { id: null, win, fn, arm: 0, remaining: Math.max(0, Math.round(ms)), due: 0 };
+activeTimers.add(rec); armTimer(rec);
 return rec;
 }
 
 function clearAllTimers() {
-for (const rec of activeTimers) {
-try { (rec.win && isFn(rec.win.clearTimeout) ? rec.win.clearTimeout.bind(rec.win) : clearTimeout)(rec.id); } catch {}
-}
+for (const rec of activeTimers) clearTimer(rec);
 activeTimers.clear();
 }
 
@@ -316,6 +375,7 @@ removeCssVar(stageEl, '--ag-prism-hop-dir');
 removeCssVar(stageEl, '--ag-prism-hop-dur');
 removeCssVar(stageEl, '--ag-prism-hop-delay');
 removeCssVar(stageEl, '--ag-prism-roof-dy');
+removeCssVar(stageEl, '--ag-prism-hop-play');
 }
 for (const node of touchedNodes) {
 removeCssVar(node, '--ag-prism-hop-delay');
@@ -324,8 +384,9 @@ removeCssVar(node, '--ag-prism-hop-by');
 }
 }
 
-function applyPhaseToStage(stageEl, phaseAttr, profile, dir, extraDurMs = 0) {
+function applyPhaseToStage(stageEl, phaseAttr, profile, dir, doc, win, extraDurMs = 0) {
 if (!stageEl) return { maxDelayMs: 0, touched: [] };
+watchVisibility(doc, win);
 const touched = [];
 const durMs = extraDurMs > 0
 ? extraDurMs
@@ -372,6 +433,8 @@ clearStageHopStyles(state.stageEl, state.touchedNodes);
 state.phase = 'idle'; state.mode = 'off';
 state.stageEl = state.fromAnchor = state.toAnchor = state.onCommitAnchor = state.onComplete = null;
 state.touchedNodes = [];
+unwatchVisibility?.(); unwatchVisibility = null;
+visibilityDoc = visibilityWin = null; paused = false;
 }
 
 function cancelActiveTransition() {
@@ -420,7 +483,7 @@ ensureStyle(doc);
 state.phase = 'hop-pop-in'; state.mode = profile.mode; state.dir = revDir;
 state.stageEl = stageEl; state.fromAnchor = actualParent; state.toAnchor = toAnchor;
 state.onCommitAnchor = null; state.onComplete = onComplete;
-const { maxDelayMs, touched } = applyPhaseToStage(stageEl, 'pop-in', profile, revDir);
+const { maxDelayMs, touched } = applyPhaseToStage(stageEl, 'pop-in', profile, revDir, doc, win);
 state.touchedNodes = touched;
 scheduleTimer(win, profile.popMs + maxDelayMs, () => {
 if (state.gen !== myGen) return;
@@ -461,7 +524,7 @@ state.stageEl = stageEl; state.fromAnchor = effectiveFrom; state.toAnchor = toAn
 state.fromRect = { ...fromRect }; state.toRect = { ...toRect };
 state.onCommitAnchor = onCommitAnchor; state.onComplete = onComplete;
 
-const diveMeta = applyPhaseToStage(stageEl, 'dive-out', profile, dir);
+const diveMeta = applyPhaseToStage(stageEl, 'dive-out', profile, dir, doc, win);
 state.touchedNodes = diveMeta.touched;
 scheduleTimer(win, profile.diveMs + diveMeta.maxDelayMs, () => {
 if (state.gen !== myGen) return;
@@ -474,7 +537,7 @@ if (isFn(commitCb)) { try { committed = commitCb() !== false; } catch { committe
 else if (isFn(toAnchor.appendChild)) { try { toAnchor.appendChild(stageEl); } catch { committed = false; } }
 if (!committed || state.gen !== myGen) { if (state.gen === myGen) resetStateToIdle(); return; }
 state.phase = 'hop-pop-in';
-const popMeta = applyPhaseToStage(stageEl, 'pop-in', profile, dir);
+const popMeta = applyPhaseToStage(stageEl, 'pop-in', profile, dir, doc, win);
 state.touchedNodes = popMeta.touched;
 scheduleTimer(win, profile.popMs + popMeta.maxDelayMs, () => {
 if (state.gen !== myGen) return;
@@ -505,7 +568,7 @@ state.phase = phaseAttr; state.mode = profile.mode; state.dir = phaseAttr === 'h
 state.stageEl = stageEl; state.fromAnchor = opts.fromAnchor || null; state.toAnchor = toAnchor || stageEl.parentElement || null;
 state.fromRect = state.toRect = state.onCommitAnchor = null; state.onComplete = onComplete;
 setCssVar(stageEl, '--ag-prism-roof-dy', `${clampedDy}px`);
-const meta = applyPhaseToStage(stageEl, phaseAttr, profile, state.dir, durMs);
+const meta = applyPhaseToStage(stageEl, phaseAttr, profile, state.dir, doc, win, durMs);
 state.touchedNodes = meta.touched;
 scheduleTimer(win, durMs + meta.maxDelayMs, () => {
 if (state.gen !== myGen) return;

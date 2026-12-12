@@ -1,0 +1,487 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review",
+  "reviewDate": "2026-12-13",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "scope": "Turkish UI vocabulary and applicability of the source table. Host-only actions keep their existing owners. Some runtime surfaces have their own dictionaries.",
+  "attribution": "RMvdesi and Obsidian Prism contributors, GPL-3.0-only, 1.0.9-beta.10.",
+  "sourceFiles": [
+    {
+      "file": "src/runtime/i18n-tr-locale.js",
+      "bytes": 21872,
+      "lines": 357,
+      "sha256": "e9fa7267848faf434f4b46e2dc21548a9205fc70bf5a46192759c3b52f70fcfa",
+      "segments": [
+        {
+          "id": "locale-module",
+          "startLine": 1,
+          "endLine": 10,
+          "sha256": "29d91cc91c688da7d744c19ade54cb0ff4f9d79688a1eddcb2f513a51d6fe8f1",
+          "behavior": "Exports the frozen Turkish dictionary through global and CommonJS bindings at locale index eight.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "The typed TR dictionary is imported through PRISM_LOCALES and selected by resolvePrismLocale. No shared global is installed."
+        },
+        {
+          "id": "section",
+          "startLine": 11,
+          "endLine": 15,
+          "sha256": "7dcfefc12b0d7b723ea6a90d379dea19b0a36aea81a1c2f36b04acb8722a557b",
+          "behavior": "Section identity, folded hints and credits.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Native navTitle, panelTitle, panelSubtitle and tabConfig name the Harness section. Folding belongs to the native settings dialog."
+        },
+        {
+          "id": "repository",
+          "startLine": 16,
+          "endLine": 21,
+          "sha256": "85d5518c4fcf900e93023ef402830ef9d8e954fc3bbf3899ea874fa402e0451e",
+          "behavior": "Git checkout status and synchronization.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Native updates use plugin manager releases. The plugin cannot safely update a foreign application checkout."
+        },
+        {
+          "id": "updates",
+          "startLine": 22,
+          "endLine": 35,
+          "sha256": "721e1a94c789c5e5e55ed620c7bbaeb71cb3e3146bcc84b57cd518c7bb2b0467",
+          "behavior": "Stable or preview selection and manual, automatic and live-update messages.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Native updateChannelTitle, updateStable, updateBeta and autoUpdateTitle follow the versioned archive channel. Installer and hot-refresh promises would misdescribe the Harness owner."
+        },
+        {
+          "id": "storage",
+          "startLine": 36,
+          "endLine": 47,
+          "sha256": "011cab9537e32d3cd695b9263caff53658536adb1236aeb2f1a57e253c2b5b9f",
+          "behavior": "Database health, archive advice, summary placeholders and storage guard scheduling.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Harness exposes read-only usage samples and manual refresh through NativeStorageSettings. The Antigravity database and preservation estimates have no native contract."
+        },
+        {
+          "id": "archive",
+          "startLine": 48,
+          "endLine": 63,
+          "sha256": "cbb47339a38c0d150d8d63496977b3eb0074ce57fad2141242f4eb2bf4b26002",
+          "behavior": "Automatic exit archiving, delayed moves, restart confirmation and batch restoration.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "No automatic moves of Harness sessions are attached to these labels. Restoration and application exit stay under native ownership."
+        },
+        {
+          "id": "memory",
+          "startLine": 64,
+          "endLine": 72,
+          "sha256": "4cd244b51c6514b422b68eefe62db916367a17951c34176feda6d3f617c3579c",
+          "behavior": "GOMEMLIMIT status, apply, clear and restart hints.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Harness does not expose the referenced Go service. A theme must leave the user environment unchanged."
+        },
+        {
+          "id": "credits",
+          "startLine": 73,
+          "endLine": 81,
+          "sha256": "61a552d2febb767ef9375ea16195f4435445932dee50468fba061760c5f9a069",
+          "behavior": "Attribution, license, uninstall, purge and completion messages.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Native credits and license summary identify this independent distribution. Harness owns uninstallation and its storage options."
+        },
+        {
+          "id": "studio",
+          "startLine": 82,
+          "endLine": 95,
+          "sha256": "e25621f55788e3c000c19afb00f76df68a5266f7693f72ed8c08e4bb7fee6d25",
+          "behavior": "Studio prompt, overview, models, usage, subagents and token labels.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "The native Studio uses the projected session data and translated labels. Subagent and token counts retain the native definition."
+        },
+        {
+          "id": "quota-cache",
+          "startLine": 96,
+          "endLine": 108,
+          "sha256": "57b44aea6b87bb67a18bdd40e06f195457436072ccb5a654028aacc4db21aa84",
+          "behavior": "Time, thinking, cache, quota windows, refresh and effort.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "The Turkish dictionary includes cache, telemetry and effort vocabulary. Quota windows require real data and a refresh capability."
+        },
+        {
+          "id": "groups",
+          "startLine": 109,
+          "endLine": 118,
+          "sha256": "f9f2a83f482bc893c7ad61c3919445d5cec4f484f859269c7c8245de22f2eeb3",
+          "behavior": "Appearance, interaction, modules and beta groups, toggle labels and UI language.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Typed tabs use Görünüm and Çalışma alanı. Native preference selection and the section locale follow the same setting."
+        },
+        {
+          "id": "host-language",
+          "startLine": 119,
+          "endLine": 127,
+          "sha256": "25a7e6a8a000644fa6fef54945059158837684afd0b309cc39f430c904353e71",
+          "behavior": "Automatic language handoff, enforcement, yield and third-party conflict messages.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Prism localizes its own settings. Native workbench language remains under Harness control and the Antigravity conflict manager has no equivalent."
+        },
+        {
+          "id": "theme",
+          "startLine": 128,
+          "endLine": 145,
+          "sha256": "62baaf6e4905fcf079063c6153f700568641f252f2a58c0f0287c44ff1b86379",
+          "behavior": "Home layout, palette names, light preset options and conditional hints.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Native homeLayout, palette and preset values retain plugin choices, including the custom light colors. The native theme setter owns active preference."
+        },
+        {
+          "id": "model",
+          "startLine": 146,
+          "endLine": 153,
+          "sha256": "65a98c3561de3c909ea83e7b661613e60a114fe9d096769b31aa699e2181c862",
+          "behavior": "Telemetry, reasoning effort memory and periodic keyboard options.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Native effort and periodic controls name the model directory capabilities. The separate settings extension supplies the high-load label. An external planner is not inferred."
+        },
+        {
+          "id": "links",
+          "startLine": 154,
+          "endLine": 165,
+          "sha256": "1b6c921eaa57fc3c8ba083473ef9759572b3082468ff663b048c6fd564753207",
+          "behavior": "Omni, link targets, studio and logo ink.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Turkish navigation labels describe the native resources and the supported Omni commands. Harness resolves link destinations."
+        },
+        {
+          "id": "input",
+          "startLine": 166,
+          "endLine": 178,
+          "sha256": "efecc0602e13d2c00bf9dbc1d045c17b312f856594a91f4b0b7ac871aa6fb4e1",
+          "behavior": "Sidebar, compact spacing, composer, placeholder, caret and quick menu.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Labels retain the theme settings and native input ownership. Unsupported foreign slash actions are not added by a translation."
+        },
+        {
+          "id": "motion",
+          "startLine": 179,
+          "endLine": 190,
+          "sha256": "bdf1432f37c9097dfa8deaf9f85fffe106f92f4820431926f9e0b6f89ffed7d4",
+          "behavior": "Motion levels and target frame-rate tiers.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Native translated off, subtle, standard and ultra levels use the same tier identities. Effective motion remains subject to the visibility and accessibility policy."
+        },
+        {
+          "id": "roster",
+          "startLine": 191,
+          "endLine": 204,
+          "sha256": "4e76035c3d363cc48cc317ea2aeba1d1a13db4baa2b41749b49fd6e1d30bdf6b",
+          "behavior": "Species, miniature and quartet roster, custom count and off state.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Turkish species names share the Bond spellings across the picker and the Codex. The count preserves its {n} substitution."
+        },
+        {
+          "id": "casting",
+          "startLine": 205,
+          "endLine": 214,
+          "sha256": "9e83c6985ad25244ded7098d70a93c047ead4b12933551133a1b060b3d87fb0a",
+          "behavior": "Casting invitation, stage title, hint, slots and active states.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "The native casting stage receives language-specific labels. Localized stage and Codex data refresh through the settings subscription."
+        },
+        {
+          "id": "ripple",
+          "startLine": 215,
+          "endLine": 222,
+          "sha256": "b0cdbc018d470b32e6bbc0e164a5b5a1d27d708570fb0c34f850d6c13a5b6401",
+          "behavior": "Home and conversation matrix ripple and strength choices.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "The plugin keeps Home and conversation controls separate and localizes the preset names."
+        },
+        {
+          "id": "thought-modes",
+          "startLine": 223,
+          "endLine": 237,
+          "sha256": "df38d0c3a13d5d54ae8220961aaeda1cbc3f7786c861bc682812e09a457b8bb8",
+          "behavior": "Translation mode, trigger, style and custom prompt.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "The native thought controls provide translated mode, preload or expand and style choices. The translation service retains its own settings."
+        },
+        {
+          "id": "thought-profile",
+          "startLine": 238,
+          "endLine": 248,
+          "sha256": "bf6aac616c4701a8c2d30409ac0ffa2adc128f468b1c9c8e63893662484d72dd",
+          "behavior": "Profile management, endpoint fields, model list, test and privacy.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Profile and model field names follow the Host editor. Native privacy text describes local storage and sanitized export without making a blanket remote-service promise."
+        },
+        {
+          "id": "workspaces",
+          "startLine": 249,
+          "endLine": 258,
+          "sha256": "0abce0ab3281230d8b235302539c98e877c75da0787ca892e954f023d050d375",
+          "behavior": "Workspace filter, active and historical scopes, local tag and unavailable quota copy.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Home Studio uses the current workspace and known native session records. An archive state is not inferred from the language table."
+        },
+        {
+          "id": "presets",
+          "startLine": 259,
+          "endLine": 269,
+          "sha256": "4e4260b48803f808f25f5c8673b7e8dcde2b284013f01427f066ccd4b9ae68c7",
+          "behavior": "Scene preset bar and settings tab captions.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "The Turkish tabs and preset captions use native labels and preserve appearance, workspace, thought, module, beta and configuration navigation."
+        },
+        {
+          "id": "accents",
+          "startLine": 270,
+          "endLine": 281,
+          "sha256": "1c7857ee13639188e30f602bfc5752805162fa29f43a1f162e973de183bdaca2",
+          "behavior": "Accent choices and corner shapes.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Native accent and corners keys label the existing options, leaving the custom layout intact."
+        },
+        {
+          "id": "scroll",
+          "startLine": 282,
+          "endLine": 285,
+          "sha256": "31e40ce45c719a14484923d78c7a0aefb062334f8c722e07cdba173c41abc8cb",
+          "behavior": "Smooth or instant scroll to the bottom.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "The localized setting describes the native scroll behavior and its instant fallback."
+        },
+        {
+          "id": "diff",
+          "startLine": 286,
+          "endLine": 296,
+          "sha256": "135b0b17e76e423651af09e4bdca3c52c4b3235a5dbe94f80ef6240edfceff24",
+          "behavior": "Diff menu actions, loading, binary and incomplete views, large hunks and file path copying.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "The native inline view and side pane have their own availability and loading states. This review does not certify every inline diff translation."
+        },
+        {
+          "id": "sidebar",
+          "startLine": 297,
+          "endLine": 302,
+          "sha256": "24f73ebb42cf2fbdde2894cea9b972d8b2cfe0620c5060863d84b031d824ffea",
+          "behavior": "More and less navigation and folded-sidebar explanations.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "The native sidebar retains resource entry points. The upstream fixed three-item inventory cannot be assumed."
+        },
+        {
+          "id": "code",
+          "startLine": 303,
+          "endLine": 308,
+          "sha256": "ebc2dbfd9c501158965696c31b4275da6b31e710c2864eaf84288516e1af300d",
+          "behavior": "Code font, default and SF Mono choices and programming ligatures.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Turkish code typography uses its own monospace example and font role, separate from native terminal fonts."
+        },
+        {
+          "id": "material",
+          "startLine": 309,
+          "endLine": 324,
+          "sha256": "f1f66acdc602e52ca1abd17b0fb973e48fff187bd7688fd212c5a799e3cb71c5",
+          "behavior": "Ambient opacity percentages, dark material and horizon intensity.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Controls use the native ambient and aura labels and presets. The light theme remains independently owned."
+        },
+        {
+          "id": "backup",
+          "startLine": 325,
+          "endLine": 339,
+          "sha256": "ac88ebcdd383e7f1d59ad8c4e686ceefa4184cb62f5904194b724993ad05e6f5",
+          "behavior": "Thought reading modes, configuration backup, validation, restore, reset and cache actions.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Native settings import validates recognized keys and strips secret material. Turkish confirmations describe the local form operation."
+        },
+        {
+          "id": "omni",
+          "startLine": 340,
+          "endLine": 355,
+          "sha256": "05110ae6034c7d75ad3bb8843b06330082ba1ea57b5ac35865d64ec436e2bafb",
+          "behavior": "File, preview, external and browser actions, paths and mention, diagram zoom and navigation.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Omni actions follow the available native file and link handlers. Some action text is supplied by separate view modules."
+        },
+        {
+          "id": "closure",
+          "startLine": 356,
+          "endLine": 357,
+          "sha256": "8bd577f4329e1505e6f47fee2d4e43a5185e012019de3cd331d90629fcdfb401",
+          "behavior": "Closes the Turkish table and factory.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Typed native table is compiled directly without the upstream factory lifetime."
+        }
+      ]
+    }
+  ],
+  "checks": {
+    "sourceKeys": 345,
+    "nativeDictionaryKeys": 482,
+    "installedRunner": "tests/native-settings-compat.mjs",
+    "limits": "Only selected visible labels, reload and switching language are exercised in the native fixture."
+  }
+}

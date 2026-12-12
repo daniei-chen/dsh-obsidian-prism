@@ -7,9 +7,120 @@ import assert from 'node:assert/strict'
 import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
+import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { revealDemonstrationChats } from './fixtures/native-navigation.mjs'
 
+// Importable without launching a browser/Host. Input failure remains failure even if
+// the independent receipt/projection observers subsequently prove a native commit.
+export async function observeSelectionAttempt({ action, observeRequest, observeProjection, timing, now = Date.now }) {
+  Object.assign(timing, { inputStartedAt: now(), inputAt: null, requestAt: null, responseAt: null, projectionAt: null, inputStatus: 'pending' })
+  const receipt = Promise.resolve().then(observeRequest).then(async record => {
+    timing.requestAt = record.requestAt
+    try { return await record.receipt }
+    finally { timing.responseAt = record.responseAt }
+  })
+  const projection = Promise.resolve().then(observeProjection).then(value => {
+    timing.projectionAt = value.at
+    return value
+  })
+  const input = Promise.resolve().then(action).then(() => {
+    timing.inputStatus = 'completed'
+    timing.inputCompletedAt = now()
+  }, error => {
+    timing.inputStatus = 'failed'
+    timing.inputCompletedAt = now()
+    timing.inputError = String(error.message)
+    throw error
+  })
+  const settled = await Promise.allSettled([input, receipt, projection])
+  for (const result of settled) if (result.status === 'rejected') throw result.reason
+  return settled[1].value
+}
+
+// A quiet interval is an observation, not permission to replay an uncertain write.
+// Drain every admitted request first; a request without a complete receipt blocks restoration.
+export async function observeSelectionQuiet({ records, drain, quietMs = 1500, timeoutMs = 30_000, now = Date.now,
+  pause = ms => new Promise(resolve => setTimeout(resolve, ms)) }) {
+  const startedAt = now()
+  let count = -1, quietAt = null
+  while (now() - startedAt < timeoutMs) {
+    const snapshot = records().slice()
+    await drain(snapshot)
+    if (now() - startedAt >= timeoutMs) break
+    if (records().length !== snapshot.length) { quietAt = null; continue }
+    if (quietAt === null || records().length !== count) { count = records().length; quietAt = now() }
+    if (now() - quietAt >= quietMs) return { startedAt, endedAt: now(), quietMs, requestCount: count }
+    await pause(Math.min(100, quietMs - (now() - quietAt)))
+  }
+  throw new Error('Native writes did not drain and remain quiet before the recovery deadline')
+}
+
+export function createRecoverySelectionFence() {
+  let engaged = false, permit = null
+  return {
+    engage() { engaged = true; permit = null },
+    allowOnce(page, selection) { assert.ok(engaged); permit = { page, selection } },
+    admit(page, selection) {
+      if (!engaged) return true
+      if (!permit || page !== permit.page || !isDeepStrictEqual(selection, permit.selection)) return false
+      permit = null
+      return true
+    },
+  }
+}
+
+// Runs in each page before product scripts. Timestamps are captured before event
+// handlers and at DOM mutations, regardless of when Playwright's input RPC returns.
+export function installPeriodicObservation() {
+  window.__periodicFollowup = { revision: 0, state: null, projections: [], inputs: [] }
+  const observe = () => {
+    const state = window.__periodicFollowup
+    const active = document.querySelector('[data-conversation-content][data-content-phase="active"]')
+    const trigger = active?.querySelector('[data-composer-card] button[aria-haspopup="menu"]:has([data-provider-id][data-model-id])')
+    const label = trigger?.querySelector('[data-provider-id][data-model-id]')
+    const projection = { sessionId: active?.getAttribute('data-conversation-session'), provider: label?.getAttribute('data-provider-id'),
+      model: label?.getAttribute('data-model-id'), label: trigger?.getAttribute('aria-label'),
+      ready: !!trigger && !trigger.disabled && trigger.getAttribute('aria-busy') === 'false' }
+    const signature = JSON.stringify(projection)
+    if (signature === state.signature) return
+    state.signature = signature
+    const value = { ...projection, at: Date.now() }
+    state.projections.push(value)
+    void window.__periodicFollowupProjection?.(value)?.catch(() => {})
+  }
+  new MutationObserver(observe).observe(document, { childList: true, subtree: true, attributes: true,
+    attributeFilter: ['data-provider-id', 'data-model-id', 'data-conversation-session', 'data-content-phase', 'aria-label', 'aria-busy', 'disabled'] })
+  const input = event => {
+    const periodic = event.type === 'keydown' && event.code === 'Space'
+      && event.target.closest?.('#ag-prism-periodic-picker-root button[data-aux-id], #ag-prism-periodic-picker-root button[data-ag-pp-effort]')
+    const native = event.type === 'dsh:prism:select-model' && event.target.matches?.('[data-prism-native-model]')
+    if (!periodic && !native) return
+    const value = { at: Date.now(), kind: periodic ? 'Space keydown' : 'native selection event' }
+    window.__periodicFollowup.inputs.push(value)
+    void window.__periodicFollowupInput?.(value)?.catch(() => {})
+  }
+  document.addEventListener('keydown', input, true)
+  document.addEventListener('dsh:prism:select-model', input, true)
+  document.addEventListener('dsh:prism:model-state', event => {
+    if (!event.detail?.open) return
+    window.__periodicFollowup.state = JSON.parse(JSON.stringify(event.detail))
+    window.__periodicFollowup.revision++
+  }, true)
+  document.addEventListener('click', event => {
+    const button = event.target.closest?.('button[data-aux-id]')
+    const picker = button?.closest('#ag-prism-periodic-picker-root')
+    if (!picker) return
+    window.__periodicFollowup.activation = {
+      at: Date.now(),
+      id: button.getAttribute('data-aux-id'),
+      sessionBanner: picker.querySelector('[data-testid="ag-pp-session-banner"]')?.textContent,
+      previewEffort: picker.querySelector('button[data-ag-pp-effort][aria-checked="true"]')?.getAttribute('data-ag-pp-effort'),
+    }
+  }, true)
+}
+
+async function run() {
 const url = new URL(process.env.PRISM_PROBE_URL)
 assert.equal(url.origin, 'http://127.0.0.1:5193')
 const output = process.env.PRISM_PROBE_OUTPUT
@@ -29,59 +140,108 @@ await mkdir(output, { recursive: true })
 const outputReal = await realpath(output)
 assert.ok(outputReal !== home && !within(home, outputReal) && !within(outputReal, home), 'Keep output separate from the synthetic profile')
 
-const checks = [], errors = [], evidence = { phase: 'startup', settingsImports: [], modes: {}, selectionTimings: [], controlledFixtures: [], limits: [
+const checks = [], errors = [], evidence = { phase: 'startup', settingsImports: [], modes: {}, selectionTimings: [], inputs: [], projections: [], controlledFixtures: [], limits: [
   'No fabricated model, effort, benchmark, token count, capacity, rate or pulse. The catalog is read from the actual Host.',
   'Catalog refresh uses actual settings/document-updated invalidation and an unmodified modelCatalog response. A changing provider roster is not manufactured.',
   'Controlled rejection tests a real native pending/error path but does not certify an actual permission denial or provider outage.',
+  'Epoch milliseconds: inputStartedAt is the input command invocation; inputAt is captured before the DOM Space/native selection handler; requestAt/responseAt are independent Playwright network events; projectionAt is the first matching settled native DOM mutation in the browser. Null means unobserved. Deadlines remain correctness failures, not performance improvements.',
 ] }
 const cleanup = { settingsRestored: false, modelRestored: false, navigationRestored: false }
 let prompts = 0, original, originalSelection, originalSessionKey, failure, catalogLoads = 0
 const selections = []
+const writes = []
+const activeTimings = new Map()
 const selectionRequest = request => request.postDataJSON().payload.args.request
 const sanitize = value => String(value).replace(/([?&]token=)[^&\s"'<>]+/g, '$1[redacted]')
 const ROOT = '#ag-prism-periodic-picker-root'
 const ACTIVE = '[data-conversation-content][data-content-phase="active"]'
 const TRIGGER = `${ACTIVE} [data-composer-card] button[aria-haspopup="menu"]:has([data-provider-id][data-model-id])`
 const SELECT = '/api/session/selectModel'
+const MUTATE = '/api/settings/mutate'
 const isSelection = request => new URL(request.url()).pathname === SELECT
 const browser = await chromium.launch({ headless: true })
-const context = await browser.newContext({ viewport: { width: 1120, height: 760 }, serviceWorkers: 'block', reducedMotion: 'no-preference' })
-context.setDefaultTimeout(15000)
-await context.addInitScript(() => {
-  window.__periodicFollowup = { revision: 0, state: null }
-  document.addEventListener('dsh:prism:model-state', event => {
-    if (!event.detail?.open) return
-    window.__periodicFollowup.state = JSON.parse(JSON.stringify(event.detail))
-    window.__periodicFollowup.revision++
-  }, true)
-  // Capture before the picker handles Space. A native refresh can land between focus and click.
-  document.addEventListener('click', event => {
-    const button = event.target.closest?.('button[data-aux-id]')
-    const picker = button?.closest('#ag-prism-periodic-picker-root')
-    if (!picker) return
-    window.__periodicFollowup.activation = {
-      id: button.getAttribute('data-aux-id'),
-      sessionBanner: picker.querySelector('[data-testid="ag-pp-session-banner"]')?.textContent,
-      previewEffort: picker.querySelector('button[data-ag-pp-effort][aria-checked="true"]')?.getAttribute('data-ag-pp-effort'),
+const contextOptions = { viewport: { width: 1120, height: 760 }, serviceWorkers: 'block', reducedMotion: 'no-preference' }
+const context = await browser.newContext(contextOptions)
+const requestRecords = new Map()
+const recoveryFence = createRecoverySelectionFence()
+let recovering = false, settingsOwner = null
+let page
+async function configureContext(target) {
+  target.setDefaultTimeout(15000)
+  await target.exposeBinding('__periodicFollowupInput', ({ page: owner }, input) => {
+    evidence.inputs.push({ ...input, page: owner === page ? 'picker' : 'control' })
+    const timing = activeTimings.get(owner)
+    if (timing && timing.inputAt === null) timing.inputAt = input.at
+  })
+  await target.exposeBinding('__periodicFollowupProjection', ({ page: owner }, projection) => {
+    evidence.projections.push({ ...projection, page: owner === page ? 'picker' : 'control' })
+  })
+  await target.addInitScript(installPeriodicObservation)
+  await target.route('**/*', async route => {
+    const target = new URL(route.request().url())
+    if (/\/api\/session\/prompt(?:\/|$)/.test(target.pathname)) { prompts++; await route.abort(); return }
+    if (target.pathname === SELECT && recovering) {
+      const request = route.request(), record = requestRecords.get(request)
+      const allowed = recoveryFence.admit(request.frame().page(), selectionRequest(request))
+      if (record) record.blockedDuringRecovery = !allowed
+      if (!allowed) { await route.abort(); return }
     }
-  }, true)
-})
-await context.route('**/*', async route => {
-  const target = new URL(route.request().url())
-  if (/\/api\/session\/prompt(?:\/|$)/.test(target.pathname)) { prompts++; await route.abort(); return }
-  if (target.origin !== url.origin && !['data:', 'blob:', 'about:'].includes(target.protocol)) { await route.abort(); return }
-  await route.continue()
-})
-const page = await context.newPage()
+    if (target.pathname === MUTATE && recovering) {
+      const request = route.request(), allowed = request.frame().page() === settingsOwner
+      const record = requestRecords.get(request)
+      if (record) record.blockedDuringRecovery = !allowed
+      if (!allowed) { await route.abort(); return }
+      settingsOwner = null
+    }
+    if (target.origin !== url.origin && !['data:', 'blob:', 'about:'].includes(target.protocol)) { await route.abort(); return }
+    await route.continue()
+  })
+  target.on('request', request => {
+    const path = new URL(request.url()).pathname
+    if (path !== SELECT && path !== MUTATE) return
+    const record = { request, path, page: request.frame().page(), requestAt: Date.now(), responseAt: null }
+    writes.push(record); requestRecords.set(request, record)
+    if (path === SELECT) {
+      selections.push(record)
+      const timing = activeTimings.get(record.page)
+      if (timing && timing.requestAt === null) { record.timing = timing; timing.requestAt = record.requestAt }
+    }
+    // Start reading now, even when a keyboard command has not returned. Keep failures
+    // handled until a consumer/drain observes them; never leave a rejected task orphaned.
+    record.receipt = request.response().then(async response => {
+      if (!response) throw new Error(`${path} failed: ${request.failure()?.errorText ?? 'missing response'}`)
+      record.responseAt ??= Date.now()
+      assert.equal(response.status(), 200)
+      const envelope = await response.json()
+      record.completedAt = Date.now()
+      return envelope
+    })
+    record.receipt.catch(error => { record.receiptError = sanitize(error.message) })
+  })
+  target.on('response', response => {
+    const record = requestRecords.get(response.request())
+    if (record) {
+      record.responseAt = Date.now()
+      if (record.timing) record.timing.responseAt = record.responseAt
+    }
+    if (new URL(response.url()).pathname === '/api/session/modelCatalog' && response.ok()) catalogLoads++
+  })
+}
+await configureContext(context)
+page = await context.newPage()
 page.on('pageerror', error => errors.push(sanitize(error.message)))
-page.on('request', request => {
-  if (isSelection(request)) selections.push({ request, at: Date.now() })
+page.on('console', message => {
+  if (message.type() === 'error') (evidence.consoleErrors ??= []).push(sanitize(message.text()))
 })
-page.on('response', response => { if (new URL(response.url()).pathname === '/api/session/modelCatalog' && response.ok()) catalogLoads++ })
-let controlPage
-const picker = () => page.locator(ROOT)
-const trigger = () => page.locator(TRIGGER)
-const nativeOptions = () => page.locator('[data-prism-native-model]')
+page.on('requestfailed', request => {
+  if (new URL(request.url()).pathname.includes('client.periodic')) {
+    ;(evidence.chunkFailures ??= []).push({ path: new URL(request.url()).pathname, reason: request.failure()?.errorText })
+  }
+})
+let controlPage, controlContext
+const picker = (target = page) => target.locator(ROOT)
+const trigger = (target = page) => target.locator(TRIGGER)
+const nativeOptions = (target = page) => target.locator('[data-prism-native-model]')
 
 async function settings(target = page) {
   const dialog = target.getByRole('dialog', { name: '设置', exact: true })
@@ -119,67 +279,76 @@ async function apply(values, target = page) {
   // independently of a controlled textarea's React draft from an earlier mount.
   const receipt = target.waitForResponse(response => new URL(response.url()).pathname === '/api/settings/mutate')
     .then(response => ({ response }), error => ({ error }))
-  await dialog.locator('[data-prism-import-file]').setInputFiles({ name: 'periodic-followup-settings.json', mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify({ settings: values })) })
-  const settled = await receipt
-  if (settled.error) {
-    record.status = 'failed'
-    record.visibleStatus = await dialog.locator('[data-prism-config-status]').evaluateAll(nodes => nodes[0]?.textContent ?? null)
-    throw new Error(`${evidence.phase}: ${settled.error.message}; UI status=${record.visibleStatus ?? 'absent'}`)
-  }
-  const response = settled.response
-  assert.equal(response.status(), 200); await response.finished()
-  const body = await response.json()
-  assert.equal(body.result.ok, true, JSON.stringify(body.result.error))
-  // These are the actual nine Prism import-success captions, including the restored locale.
-  await target.waitForFunction(() => [
-    '配置已安全校验并导入', '設定已安全驗證並匯入', 'Configuration validated and imported',
-    '設定を検証して読み込みました', '구성이 검증되어 적용되었습니다', 'Configuracion validada e importada',
-    'Configuration validee et importee', 'Konfiguration geprueft und importiert', 'Yapilandirma dogrulandi ve ice aktarildi',
-  ].includes(document.querySelector('[data-prism-config-status]')?.textContent ?? ''))
-  await dialog.locator('[data-prism-export]').click()
-  const saved = JSON.parse(await dialog.locator('textarea').inputValue()).settings
-  for (const [key, value] of Object.entries(values)) assert.deepEqual(saved[key], value, `saved setting ${key}`)
-  record.status = 'accepted-and-export-verified'
-  await dialog.getByRole('button', { name: '关闭', exact: true }).first().click()
+  if (recovering) settingsOwner = target
+  try {
+    await dialog.locator('[data-prism-import-file]').setInputFiles({ name: 'periodic-followup-settings.json', mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify({ settings: values })) })
+    const settled = await receipt
+    if (settled.error) {
+      record.status = 'failed'
+      record.visibleStatus = await dialog.locator('[data-prism-config-status]').evaluateAll(nodes => nodes[0]?.textContent ?? null)
+      throw new Error(`${evidence.phase}: ${settled.error.message}; UI status=${record.visibleStatus ?? 'absent'}`)
+    }
+    const response = settled.response
+    assert.equal(response.status(), 200); await response.finished()
+    const body = await response.json()
+    assert.equal(body.result.ok, true, JSON.stringify(body.result.error))
+    // These are the actual nine Prism import-success captions, including the restored locale.
+    await target.waitForFunction(() => [
+      '配置已安全校验并导入', '設定已安全驗證並匯入', 'Configuration validated and imported',
+      '設定を検証して読み込みました', '구성이 검증되어 적용되었습니다', 'Configuracion validada e importada',
+      'Configuration validee et importee', 'Konfiguration geprueft und importiert', 'Yapilandirma dogrulandi ve ice aktarildi',
+    ].includes(document.querySelector('[data-prism-config-status]')?.textContent ?? ''))
+    await dialog.locator('[data-prism-export]').click()
+    const saved = JSON.parse(await dialog.locator('textarea').inputValue()).settings
+    for (const [key, value] of Object.entries(values)) assert.deepEqual(saved[key], value, `saved setting ${key}`)
+    record.status = 'accepted-and-export-verified'
+    await dialog.getByRole('button', { name: '关闭', exact: true }).first().click()
+  } finally { settingsOwner = null }
 }
-async function closePicker() {
-  await page.keyboard.press('Escape')
-  await picker().waitFor({ state: 'detached' })
+async function closePicker(target = page) {
+  await target.keyboard.press('Escape')
+  await picker(target).waitFor({ state: 'detached' })
 }
-async function closeNativeMenu() {
+async function closeNativeMenu(target = page) {
   // ModelSelect owns the portal. Pending can blur a disabled row and close it already.
-  if (await trigger().getAttribute('aria-expanded') === 'true') await trigger().press('Escape')
-  await page.locator(`${TRIGGER}[aria-expanded="false"]`).waitFor({ state: 'attached' })
-  await nativeOptions().waitFor({ state: 'detached' })
+  if (await trigger(target).getAttribute('aria-expanded') === 'true') await trigger(target).press('Escape')
+  await target.locator(`${TRIGGER}[aria-expanded="false"]`).waitFor({ state: 'attached' })
+  await nativeOptions(target).waitFor({ state: 'detached' })
 }
-async function openNativeMenu() {
-  if (await picker().count()) await closePicker()
-  await page.locator(`${TRIGGER}:enabled[aria-busy="false"]`).waitFor({ state: 'visible' })
-  assert.equal(await page.locator(ACTIVE).getAttribute('data-conversation-session'), originalSessionKey.slice('session:'.length))
-  await closeNativeMenu()
-  const revision = await page.evaluate(() => window.__periodicFollowup.revision)
-  await trigger().click()
-  await page.waitForFunction(({ previous, trigger }) => {
+async function openNativeMenu(target = page) {
+  if (await picker(target).count()) await closePicker(target)
+  await target.locator(`${TRIGGER}:enabled[aria-busy="false"]`).waitFor({ state: 'visible' })
+  assert.equal(await target.locator(ACTIVE).getAttribute('data-conversation-session'), originalSessionKey.slice('session:'.length))
+  await closeNativeMenu(target)
+  const revision = await target.evaluate(() => window.__periodicFollowup.revision)
+  await trigger(target).click()
+  await target.waitForFunction(({ previous, trigger }) => {
     const button = document.querySelector(trigger)
     const { revision, state } = window.__periodicFollowup
     return button?.getAttribute('aria-expanded') === 'true' && document.querySelector('[role="menu"] [data-prism-native-model]')
       && revision > previous && state.current && state.groups.length && !state.locked && !state.selecting
   }, { previous: revision, trigger: TRIGGER })
-  await nativeOptions().waitFor({ state: 'visible' })
-  return page.evaluate(() => window.__periodicFollowup.state)
+  await nativeOptions(target).waitFor({ state: 'visible' })
+  return target.evaluate(() => window.__periodicFollowup.state)
 }
-async function readNativeState() {
+async function readNativeState(target = page) {
   evidence.phase = 'read actual native model popup/catalog'
-  const state = await openNativeMenu()
-  await closeNativeMenu()
+  const state = await openNativeMenu(target)
+  await closeNativeMenu(target)
   return state
 }
 async function openPicker(mode) {
   evidence.phase = `open ${mode} from actual native model popup`
   await openNativeMenu()
+  const startedAt = Date.now()
   await page.getByRole('button', { name: mode === 'standard' ? '元素周期表 · 2D' : '元素周期表 · 3D 模型键盘', exact: true }).click()
-  await picker().waitFor({ state: 'visible' })
+  const timing = { mode, dispatchMs: Date.now() - startedAt }
+  ;(evidence.openTimings ??= []).push(timing)
+  // Cold software WebGL initialization can exceed the ordinary UI deadline.
+  // Keep its measured cost separate; a longer observation is not a speedup.
+  await picker().waitFor({ state: 'visible', timeout: 60_000 })
+  timing.visibleMs = Date.now() - startedAt
   assert.equal(await page.locator('html').getAttribute('data-ag-pp-open'), '1')
   await page.waitForFunction(mode => {
     const status = window.__agPrismPeriodicPicker?.getStatus()
@@ -211,15 +380,17 @@ async function effortButton(id) {
   assert.ok(handle.asElement(), `Missing full native effort ID ${id}`)
   return handle.asElement()
 }
-async function waitNativeSelection(selection, models) {
+async function waitNativeSelection(selection, models, target = page, since = 0) {
   const model = models.find(model => model.provider === selection.provider && model.id === selection.model)
   const effort = model.reasoning?.efforts.find(effort => effort.id === selection.reasoningEffort)
-  await page.waitForFunction(({ selection, effort, trigger }) => {
-    const button = document.querySelector(trigger)
-    const label = button?.querySelector('[data-provider-id][data-model-id]')
-    return button && !button.disabled && button.getAttribute('aria-busy') === 'false' && label?.getAttribute('data-provider-id') === selection.provider
-      && label.getAttribute('data-model-id') === selection.model && (!effort || button.getAttribute('aria-label')?.includes(effort))
-  }, { selection, effort: effort?.name, trigger: TRIGGER })
+  const handle = await target.waitForFunction(({ selection, effort, sessionId, since, trigger }) => {
+    const button = document.querySelector(trigger), label = button?.querySelector('[data-provider-id][data-model-id]')
+    if (!button || button.disabled || button.getAttribute('aria-busy') !== 'false' || label?.getAttribute('data-provider-id') !== selection.provider
+      || label.getAttribute('data-model-id') !== selection.model || (effort && !button.getAttribute('aria-label')?.includes(effort))) return false
+    return window.__periodicFollowup.projections.find(value => value.at >= since && value.ready && value.sessionId === sessionId
+      && value.provider === selection.provider && value.model === selection.model && (!effort || value.label?.includes(effort)))
+  }, { selection, effort: effort?.name, sessionId: originalSelection.sessionId, since, trigger: TRIGGER })
+  try { return await handle.jsonValue() } finally { await handle.dispose() }
 }
 async function boundedSelectionWait(promise, stage) {
   let timer
@@ -230,40 +401,49 @@ async function boundedSelectionWait(promise, stage) {
   } finally { clearTimeout(timer) }
 }
 async function selectionResponse(request) {
-  // Playwright retains the response on its Request even if WebGL delayed the keyboard action.
-  const receipt = await boundedSelectionWait(request.response(), 'selectModel response')
-  if (!receipt) throw new Error(`selectModel failed: ${request.failure()?.errorText ?? 'missing response'}`)
-  assert.equal(receipt.status(), 200)
-  return boundedSelectionWait(receipt.json(), 'selectModel response body')
+  return boundedSelectionWait(requestRecords.get(request).receipt, 'selectModel response body')
 }
-async function commit(action, expected, models) {
+async function commit(action, expected, models, target = page, projectPicker = false) {
   evidence.phase = typeof expected === 'function' ? 'native model return' : `native select ${JSON.stringify(expected)}`
-  const start = selections.length, startedAt = Date.now()
-  const timing = { requestNumber: start + 1 }
+  const start = selections.length
+  const timing = { requestNumber: start + 1, page: target === page ? 'picker' : 'control' }
   evidence.selectionTimings.push(timing)
-  await action()
-  timing.actionMs = Date.now() - startedAt
-  if (typeof expected === 'function') {
-    expected = expected(await page.evaluate(() => window.__periodicFollowup.activation))
-    evidence.phase = `native select ${JSON.stringify(expected)}`
-  }
-  // The listener predates the action. Give a late dispatch its own deadline and never replay a key.
-  if (!selections[start]) await page.waitForRequest(isSelection, { timeout: 30_000 })
-  const { request, at } = selections[start]
-  timing.requestAfterMs = at - startedAt
-  const envelope = await selectionResponse(request)
-  timing.receiptAfterMs = Date.now() - startedAt
-  assert.deepEqual(selectionRequest(request), { sessionId: originalSelection.sessionId, ...expected })
+  activeTimings.set(target, timing)
+  const envelope = await observeSelectionAttempt({ action, timing,
+    observeRequest: async () => {
+      // Context listeners predate the action. A timed-out input is never replayed.
+      if (!selections[start]) await target.waitForRequest(isSelection, { timeout: 30_000 })
+      const record = selections[start]
+      assert.equal(record.page, target, 'The request must belong to this input page')
+      return { requestAt: record.requestAt, get responseAt() { return record.responseAt }, receipt: selectionResponse(record.request) }
+    },
+    observeProjection: async () => {
+      if (typeof expected === 'function') {
+        const activation = await target.waitForFunction(since => {
+          const value = window.__periodicFollowup.activation
+          return value?.at >= since && value
+        }, timing.inputStartedAt)
+        try { expected = expected(await activation.jsonValue()) } finally { await activation.dispose() }
+      }
+      const projection = await waitNativeSelection(expected, models, target, timing.inputStartedAt)
+      // The native projection timestamp is retained even if the picker fails to catch up.
+      timing.projectionAt = projection.at
+      if (projectPicker) {
+        await waitPickerSelection(expected)
+        timing.pickerObservedAt = Date.now()
+      }
+      return projection
+    },
+  })
+  activeTimings.delete(target)
+  assert.deepEqual(selectionRequest(selections[start].request), { sessionId: originalSelection.sessionId, ...expected })
   assert.equal(envelope.result.ok, true, JSON.stringify(envelope.result.error))
   assert.deepEqual(envelope.result.value.selected, expected)
-  await waitNativeSelection(expected, models)
   assert.equal(selections.length - start, 1, 'Each selection must send exactly one selectModel request')
   return { request: expected, accepted: envelope.result.value.selected }
 }
 async function commitPicker(action, expected, models) {
-  const submission = await commit(action, expected, models)
-  await waitPickerSelection(submission.accepted)
-  return submission
+  return commit(action, expected, models, page, true)
 }
 function sessionLabel(selection) {
   const group = evidence.actualCatalog.find(group => group.id === selection.provider)
@@ -455,33 +635,100 @@ async function liveRefresh(values, mode) {
     catalogReloads: catalogLoads - beforeLoads, catalogModels: body.result.value.groups.flatMap(group => group.models.map(model => [group.id, model.id])),
     disabled, enabled, sameOpenPicker: true, rosterMutation: 'not attempted; no fabricated provider metadata' }
 }
-async function restoreModel(models) {
+async function restoreModel(models, target) {
   evidence.phase = 'restore original Session selection from the native menu'
-  await page.bringToFront()
-  const state = await openNativeMenu()
+  await target.bringToFront()
+  const state = await openNativeMenu(target)
   const expected = originalSelection.selection
   if (!isDeepStrictEqual(state.current, expected)) {
     // Match ModelSelect.submit: keep focus on the trigger while pending disables menu rows.
-    await trigger().focus()
-    evidence.restoreSubmission = await commit(() => nativeOptions().evaluate((element, selection) => {
+    await trigger(target).focus()
+    recoveryFence.allowOnce(target, { sessionId: originalSelection.sessionId, ...expected })
+    evidence.restoreSubmission = await commit(() => nativeOptions(target).evaluate((element, selection) => {
       element.dispatchEvent(new CustomEvent('dsh:prism:select-model', { bubbles: true, detail: selection }))
-    }, expected), expected, models)
-    await closeNativeMenu()
-    assert.deepEqual((await readNativeState()).current, expected)
-  } else await closeNativeMenu()
-  cleanup.modelRestored = true
-}
-async function navigate(key) {
-  if (await page.locator(`${ROOT}[data-stage-mode="fullscreen"]`).count()) {
-    await picker().locator('[data-testid="ag-pp-stage-mode-btn"]').click()
-    await page.waitForFunction(() => document.querySelector('#ag-prism-periodic-picker-root')?.getAttribute('data-stage-mode') === 'drawer')
+    }, expected), expected, models, target)
   }
-  const rows = page.locator('[data-sidebar-workspaces] [data-row-key^="session:"]:visible')
+  await closeNativeMenu(target)
+  assert.deepEqual((await readNativeState(target)).current, expected, 'Restore the full native provider/model/effort tuple')
+}
+async function navigate(key, target = page) {
+  if (await target.locator(`${ROOT}[data-stage-mode="fullscreen"]`).count()) {
+    await picker(target).locator('[data-testid="ag-pp-stage-mode-btn"]').click()
+    await target.waitForFunction(() => document.querySelector('#ag-prism-periodic-picker-root')?.getAttribute('data-stage-mode') === 'drawer')
+  }
+  const rows = target.locator('[data-sidebar-workspaces] [data-row-key^="session:"]:visible')
   const keys = await rows.evaluateAll(elements => elements.map(element => element.getAttribute('data-row-key')))
   assert.ok(keys.includes(key), 'Saved synthetic native Session route must be visible')
   await rows.nth(keys.indexOf(key)).click()
-  await page.waitForFunction(sessionId => document.querySelector('[data-conversation-content][data-content-phase="active"]')?.getAttribute('data-conversation-session') === sessionId,
+  await target.waitForFunction(sessionId => document.querySelector('[data-conversation-content][data-content-phase="active"]')?.getAttribute('data-conversation-session') === sessionId,
     key.slice('session:'.length))
+}
+
+async function createControlPage() {
+  // A separate context keeps recovery off the picker's document/renderer and input queue.
+  controlContext = await browser.newContext(contextOptions)
+  await configureContext(controlContext)
+  controlPage = await controlContext.newPage()
+  controlPage.on('pageerror', error => errors.push(sanitize(error.message)))
+  await controlPage.goto(url.href, { waitUntil: 'domcontentloaded' })
+  await controlPage.locator('[data-sidebar-root]').waitFor()
+  return controlPage
+}
+
+async function quietWrites() {
+  return observeSelectionQuiet({ records: () => writes, drain: drainWrites })
+}
+
+async function drainWrites(records = writes) {
+  await boundedSelectionWait(Promise.all(records.map(async record => {
+    try { await record.receipt }
+    catch (error) { if (!record.blockedDuringRecovery) throw error }
+  })), 'all admitted selection/settings receipts before page retirement')
+}
+
+async function recover() {
+  recovering = true
+  recoveryFence.engage() // Fence queued/late writes before touching either page.
+  const recovery = evidence.recovery = { startedAt: Date.now(), steps: [] }
+  let target = controlPage && !controlPage.isClosed() ? controlPage : await createControlPage()
+  try {
+    await apply({ enabled: true, language: 'zh-CN', lang: 'zh-CN', periodicModelPicker: 'off' }, target)
+    recovery.steps.push('periodic disabled through independent native settings control page')
+  } catch (error) {
+    // Closing the old page below still retires its input queue. Never send Escape,
+    // model changes, or settings changes into a renderer that already timed out.
+    recovery.disableError = sanitize(error.message)
+    errors.push('recovery disable: ' + sanitize(error.message))
+  }
+  // Preserve receipt evidence before closing the source page (closing may abort an
+  // in-flight response while its Host write is still running). An uncertain receipt
+  // fails recovery rather than racing an original-selection write against it.
+  await drainWrites()
+  await page.close({ runBeforeUnload: false })
+  recovery.steps.push('picker page closed; old input queue retired')
+  await context.close()
+  if (recovery.disableError) {
+    // The failed settings input may still be queued on this document. Retire it
+    // too before restoring anything, then use a fresh authenticated native page.
+    await controlContext.close()
+    target = await createControlPage()
+    recovery.steps.push('failed control document retired; fresh control page loaded')
+  }
+  recovery.beforeRestore = await quietWrites()
+  if (originalSelection) {
+    await revealDemonstrationChats(target)
+    await navigate(originalSessionKey, target)
+    cleanup.navigationRestored = true
+    const models = evidence.actualCatalog.flatMap(group => group.models.map(model => ({ ...model, provider: group.id })))
+    await restoreModel(models, target)
+    const count = selections.length
+    recovery.afterRestore = await quietWrites()
+    assert.equal(selections.length, count, 'No queued/late selection may follow native restoration')
+    const verified = (await readNativeState(target)).current
+    assert.deepEqual(verified, originalSelection.selection, 'Exact native selection must survive the quiet interval')
+    recovery.verifiedSelection = verified
+    cleanup.modelRestored = true
+  }
 }
 
 try {
@@ -510,9 +757,7 @@ try {
   const reasoner = [...models].sort((a, b) => (b.reasoning?.efforts.length ?? 0) - (a.reasoning?.efforts.length ?? 0))[0]
   assert.ok(reasoner.reasoning?.efforts.length >= 2, 'Require a real native model with multiple advertised reasoning efforts')
   const other = models.find(model => model.provider !== reasoner.provider || model.id !== reasoner.id)
-  controlPage = await context.newPage()
-  controlPage.on('pageerror', error => errors.push(sanitize(error.message)))
-  await controlPage.goto(url.href, { waitUntil: 'domcontentloaded' }); await controlPage.locator('[data-sidebar-root]').waitFor()
+  await createControlPage()
   await page.bringToFront()
 
   for (const mode of ['standard', 'keyboard3d']) {
@@ -570,35 +815,59 @@ try {
   await navigate(originalSessionKey)
   await trigger().waitFor({ state: 'visible' })
   cleanup.navigationRestored = true
-  await restoreModel(models)
   assert.equal(prompts, 0, 'The probe must never attempt a model prompt')
   assert.deepEqual(errors, [])
 } catch (error) {
   failure = error
   evidence.failure = { phase: evidence.phase, stack: sanitize(error.stack) }
+  let probeTimer
+  try {
+    evidence.failure.dom = await Promise.race([page.evaluate(() => {
+      const root = document.getElementById('ag-prism-periodic-picker-root')
+      return { root: root ? { rect: root.getBoundingClientRect().toJSON(), open: root.getAttribute('data-open'),
+        display: getComputedStyle(root).display, visibility: getComputedStyle(root).visibility } : null,
+        status: window.__agPrismPeriodicPicker?.getStatus?.(),
+        chunks: performance.getEntriesByType('resource').filter(item => item.name.includes('client.periodic')).map(item => ({ path: new URL(item.name).pathname, duration: item.duration })),
+      }
+    }), new Promise(resolve => { probeTimer = setTimeout(() => resolve({ unavailable: 'Page evaluation exceeded 3000ms' }), 3000) })])
+  } finally { clearTimeout(probeTimer) }
   errors.push(sanitize(error.message))
-  await page.screenshot({ path: join(output, 'periodic-followup-failure.png') }).catch(() => {})
+  await page.screenshot({ path: join(output, 'periodic-followup-failure.png'), timeout: 3000 }).catch(() => {})
 } finally {
-  if (originalSelection && !cleanup.modelRestored) {
-    // Restore with the same enabled native options slot before importing any saved settings.
-    try {
-      await page.bringToFront()
-      if (await picker().count()) await closePicker()
-      if (await page.getByRole('dialog', { name: '设置', exact: true }).isVisible()) await page.keyboard.press('Escape')
-      const active = await page.evaluate(selector => document.querySelector(selector)?.getAttribute('data-conversation-session'), ACTIVE)
-      if (active !== originalSelection.sessionId) await navigate(originalSessionKey)
-      cleanup.navigationRestored = true
-    } catch (error) { errors.push('navigation restore: ' + sanitize(error.message)) }
-    await restoreModel(evidence.actualCatalog.flatMap(group => group.models.map(model => ({ ...model, provider: group.id })))).catch(error => {
-      errors.push('model restore: ' + sanitize(error.message))
+  if (original) {
+    await recover().catch(error => {
+      errors.push('recovery: ' + sanitize(error.message))
       evidence.restoreFailure = { phase: evidence.phase, stack: sanitize(error.stack) }
     })
-  }
-  if (original) {
-    const target = controlPage && !controlPage.isClosed() ? controlPage : page
-    await apply(original.settings, target).then(() => { cleanup.settingsRestored = true }).catch(error => errors.push('settings restore: ' + sanitize(error.message)))
+    // Retire the old document even when drainage was uncertain; restoration must
+    // never enqueue more work there. An uncertain model receipt stays a failure.
+    if (!page.isClosed()) await page.close({ runBeforeUnload: false }).catch(error => errors.push('picker page close: ' + sanitize(error.message)))
+    if (controlPage && !controlPage.isClosed()) {
+      // A failed model restore must not prevent saved settings restoration. Retire
+      // its document (including any timed-out input/import) and drain receipts first.
+      let settingsTarget
+      try {
+        await drainWrites()
+        await controlContext.close()
+        const candidate = await createControlPage()
+        await quietWrites()
+        settingsTarget = candidate
+      } catch (error) { errors.push('settings recovery preparation: ' + sanitize(error.message)) }
+      if (settingsTarget) {
+        await apply(original.settings, settingsTarget).then(async () => {
+          const count = selections.length
+          evidence.recovery.afterSettingsRestore = await quietWrites()
+          assert.equal(selections.length, count, 'Restoring settings must not admit any late selectModel write')
+          cleanup.settingsRestored = true
+        }).catch(error => errors.push('settings restore: ' + sanitize(error.message)))
+      } else errors.push('settings restore skipped: native write receipts remain uncertain')
+    } else errors.push('settings restore skipped: no responsive control page')
   }
   evidence.selections = selections.map(({ request }) => selectionRequest(request))
+  evidence.selectionReceipts = selections.map(({ request, page: owner, requestAt, responseAt, completedAt, receiptError, blockedDuringRecovery }) => ({
+    page: owner === page ? 'picker' : 'control', selection: selectionRequest(request), requestAt, responseAt, completedAt, receiptError, blockedDuringRecovery,
+  }))
+  if (prompts) errors.push(`The probe attempted ${prompts} blocked model prompt(s)`)
   await browser.close().catch(error => errors.push('browser close: ' + sanitize(error.message)))
   await writeFile(join(output, 'periodic-followup.json'), JSON.stringify({ status: failure || errors.length ? 'failed' : 'passed', checks, errors, evidence, prompts, cleanup }, null, 2))
 }
@@ -606,3 +875,6 @@ if (failure) throw new Error(sanitize(failure.message))
 assert.deepEqual(errors, [])
 assert.ok(cleanup.settingsRestored && cleanup.modelRestored && cleanup.navigationRestored)
 console.log(JSON.stringify({ checks, errors, prompts, cleanup, receipt: 'periodic-followup.json' }, null, 2))
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await run()

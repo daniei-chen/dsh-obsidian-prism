@@ -1,0 +1,267 @@
+{
+  "schemaVersion": 1,
+  "kind": "partial-source-review-and-native-input-scheduling",
+  "reviewDate": "2026-12-12",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "scope": "Bounded post-v0.0.20 review of animation scheduling, short-effect clocks and renderer creation. Unlisted shader, geometry, physics and layout ranges remain outside this review.",
+  "hashConvention": "Raw pinned Git blob file hashes. Inclusive original LF lines joined with LF and no appended newline for segment hashes.",
+  "sourceFiles": [
+    {
+      "file": "vendor/periodic-picker/keyboard-3d-gl.js",
+      "bytes": 571967,
+      "lines": 12519,
+      "sha256": "5e4c7d024256a85cf150746cc54ab72e9dbb3452fc44070b568a42ab1c4543f9",
+      "segments": [
+        {
+          "startLine": 8570,
+          "endLine": 8578,
+          "sha256": "692ebb12125399c587da361ddeeaa8690a5adca72a743b875bfc2eebd78f3fab",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/periodic-upstream/keyboard-3d-gl.cjs"
+          ],
+          "mapping": "Separate effect elapsed time from the retained <=50ms spring integration step. Native elapsedAnimationTime is explicit and defaults off for generic callers.",
+          "tests": [
+            "tests/periodic-render-scheduling.client.spec.ts",
+            "tests/periodic-picker-scheduling.client.spec.ts"
+          ]
+        },
+        {
+          "startLine": 8703,
+          "endLine": 8775,
+          "sha256": "16c0e32412e1cd630bf6a070c001ab9c178958183d4cf9d6504543a12dd0df84",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/periodic-upstream/keyboard-3d-gl.cjs"
+          ],
+          "mapping": "Retain intro wake, key ripples, auxiliary page waves and energy pulse artwork/easing while advancing their deadlines by actual active elapsed time.",
+          "tests": [
+            "tests/periodic-render-scheduling.client.spec.ts",
+            "tests/periodic-picker-scheduling.client.spec.ts"
+          ]
+        },
+        {
+          "startLine": 8822,
+          "endLine": 8836,
+          "sha256": "71a291dc0968cad912c3819cfaf7e75f3d4443672b3407c856b822d43ac2ab08",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/periodic-upstream/keyboard-3d-gl.cjs"
+          ],
+          "mapping": "Retain zero-G envelope and flux phases. Active elapsed time ends obsolete effects; paused wall time is excluded by the retained loop reset.",
+          "tests": [
+            "tests/periodic-render-scheduling.client.spec.ts",
+            "tests/periodic-picker-scheduling.client.spec.ts"
+          ]
+        },
+        {
+          "startLine": 9135,
+          "endLine": 9148,
+          "sha256": "3128752b5afeb60ad1ca0acd9a6358810f3b71980de1fa793c7e79880e61d13e",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/periodic-upstream/keyboard-3d-gl.cjs"
+          ],
+          "mapping": "Retain auxiliary shake shape and reduced-motion settlement, using elapsed active time for the bounded shake progress.",
+          "tests": [
+            "tests/periodic-render-scheduling.client.spec.ts",
+            "tests/periodic-picker-scheduling.client.spec.ts"
+          ]
+        },
+        {
+          "startLine": 10502,
+          "endLine": 10563,
+          "sha256": "6cb3e374ac087db1d62dd671870c25da7f86dd7ec99631158b87c4a515317bb6",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/periodic-upstream/periodic-picker.cjs",
+            "src/theme/client/runtime/periodic-upstream/keyboard-3d-gl.cjs"
+          ],
+          "mapping": "Retains cancellation, frame pacing and one pending callback. Native elapsedAnimationTime catches springs up in at most ten <=50ms CPU substeps and submits one draw, while effect deadlines skip expired intermediate frames. Generic timing remains frame-clamped. Pauses reset elapsed time.",
+          "tests": [
+            "tests/periodic-render-scheduling.client.spec.ts",
+            "tests/native-periodic-followup.mjs",
+            "tests/periodic-picker-scheduling.client.spec.ts"
+          ]
+        },
+        {
+          "startLine": 10564,
+          "endLine": 10673,
+          "sha256": "c5d73e02c78b26e5a61f1322471e5e2498ec9dd698abdbce2aa2c55a1701c51d",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/periodic-upstream/periodic-picker.cjs",
+            "src/theme/client/runtime/periodic-upstream/keyboard-3d-gl.cjs"
+          ],
+          "mapping": "Retains explicit/visibility/native attribute pause and reduced-motion static updates; existing native coverage policy is owned elsewhere.",
+          "tests": [
+            "tests/periodic-render-scheduling.client.spec.ts",
+            "tests/native-periodic-followup.mjs",
+            "tests/periodic-picker-scheduling.client.spec.ts"
+          ]
+        },
+        {
+          "startLine": 10674,
+          "endLine": 10714,
+          "sha256": "30413abe239264d01f8618721c14b0b8b063fe7bb82c4c509207cf37f004c67b",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/periodic-upstream/periodic-picker.cjs",
+            "src/theme/client/runtime/periodic-upstream/keyboard-3d-gl.cjs"
+          ],
+          "mapping": "Native opt-in defers input drawing until the next frame after bootstrap, while preserving immediate reduced-motion/static rendering and current picking transforms. The generic default remains synchronous.",
+          "tests": [
+            "tests/periodic-render-scheduling.client.spec.ts",
+            "tests/native-periodic-followup.mjs",
+            "tests/periodic-picker-scheduling.client.spec.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "vendor/periodic-picker/periodic-picker.js",
+      "bytes": 312342,
+      "lines": 6263,
+      "sha256": "6fa58f7256dada4656de9c7893591625e0ee37f6c2e8b45803cc06a28cf9fe56",
+      "segments": [
+        {
+          "startLine": 4880,
+          "endLine": 4893,
+          "sha256": "eb28aed4c79f783b003232c40d394eea2f5738bc8fcd1acc3db939b80d8ef83e",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/periodic-upstream/periodic-picker.cjs",
+            "src/theme/client/runtime/periodic-upstream/keyboard-3d-gl.cjs"
+          ],
+          "mapping": "Passes the explicit native scheduling option to the retained renderer; native model catalog and layout ownership remain unchanged.",
+          "tests": [
+            "tests/periodic-render-scheduling.client.spec.ts",
+            "tests/native-periodic-followup.mjs",
+            "tests/periodic-picker-scheduling.client.spec.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "validation": {
+    "focused": "9 renderer scheduling regressions and 10 real-picker/mock-factory integration regressions cover low-frame-rate settlement, paused time exclusion, a one-hour active stall, opt-in/default forwarding and lifecycle.",
+    "native": "Current elapsed-animation build passed 8 functional installed checks, real native model/effort commits and full model/settings/navigation restoration. Exact 18-file manifest and performance limits retained in currentIntegration.",
+    "interimInstalled": {
+      "scope": "Post-v0.0.20 diagnostic build before native Home cache wiring. 8 checks passed with WebGL2 and 18 installed JavaScript byte comparisons.",
+      "visible3dColdMs": 17600,
+      "visible3dWarmMs": 4141,
+      "selection3dReceiptMs": [
+        22336,
+        10615,
+        9835,
+        9468,
+        6924,
+        6648
+      ],
+      "limits": "Uncontrolled headless software-rendering observations; no hardware performance or final-build acceptance claim."
+    },
+    "runnerRegression": {
+      "file": "tests/native-periodic-runner.spec.ts",
+      "tests": 9,
+      "status": "passed",
+      "scope": "Independent input/network/native projection timing, no replay after uncertain input, gated recovery writes and receipt/quiet drainage. No Host or browser launched by the helper suite."
+    },
+    "currentProductFullCheck": {
+      "testFiles": 194,
+      "tests": 2576,
+      "pinnedFixtureRequired": true,
+      "typecheck": true,
+      "build": true,
+      "packageVerification": true
+    },
+    "currentIntegration": {
+      "record": "docs/upstream-evidence/native-post-v0.0.20-elapsed-animation.json",
+      "buildId": "post-v0020-elapsed-animation-r3-18js",
+      "receipt": ".artifacts/post-v0020-studio-runtime-20261212-elapsed-r3-periodic/result.json",
+      "checks": 8,
+      "cleanup": {
+        "settingsRestored": true,
+        "modelRestored": true,
+        "navigationRestored": true
+      },
+      "openTimings": [
+        {
+          "mode": "standard",
+          "dispatchMs": 300,
+          "visibleMs": 426
+        },
+        {
+          "mode": "standard",
+          "dispatchMs": 338,
+          "visibleMs": 340
+        },
+        {
+          "mode": "keyboard3d",
+          "dispatchMs": 310,
+          "visibleMs": 6300
+        },
+        {
+          "mode": "keyboard3d",
+          "dispatchMs": 2079,
+          "visibleMs": 3636
+        },
+        {
+          "mode": "standard",
+          "dispatchMs": 366,
+          "visibleMs": 378
+        }
+      ],
+      "derived3dTimings": [
+        {
+          "inputToResponseMs": 875,
+          "inputToNativeProjectionMs": 2589,
+          "inputToPickerMs": 4353
+        },
+        {
+          "inputToResponseMs": 4260,
+          "inputToNativeProjectionMs": 5921,
+          "inputToPickerMs": 6824
+        },
+        {
+          "inputToResponseMs": 913,
+          "inputToNativeProjectionMs": 3531,
+          "inputToPickerMs": 5270
+        },
+        {
+          "inputToResponseMs": 4125,
+          "inputToNativeProjectionMs": 5800,
+          "inputToPickerMs": 5848
+        },
+        {
+          "inputToResponseMs": 2520,
+          "inputToNativeProjectionMs": 4263,
+          "inputToPickerMs": 6044
+        },
+        {
+          "inputToResponseMs": 3406,
+          "inputToNativeProjectionMs": 5152,
+          "inputToPickerMs": 6924
+        }
+      ],
+      "limits": "Current 8 checks and full model/settings/navigation restoration passed without extending input deadlines. 3D remains slower than 2D; hardware performance and whole-renderer parity are not claimed."
+    },
+    "failedPriorIntegration": {
+      "receipt": ".artifacts/post-v0020-studio-runtime-20261212-r2-studio/periodic-followup-attempt-1/periodic-followup.json",
+      "checksCompleted": 4,
+      "modelRestored": false,
+      "status": "failed",
+      "limits": "The preceding build had a 30-second input timeout. Retained as failure; no action replay or extension converts it to acceptance."
+    }
+  },
+  "limits": [
+    "The one-key Canvas2D mock proves scheduling semantics, not GPU performance or the entire renderer.",
+    "Headless software WebGL timings cannot establish physical GPU performance.",
+    "Published v0.0.20 archive and native receipts retain their original bytes and scope.",
+    "Bounded CPU catch-up advances at most 0.5 seconds of spring simulation per rendered frame; a longer active stall skips obsolete effect deadlines and settles remaining springs on subsequent frames. Shader/material quality is unchanged; single-frame software rasterization cost remains."
+  ]
+}

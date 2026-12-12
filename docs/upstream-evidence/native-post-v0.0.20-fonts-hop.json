@@ -1,0 +1,555 @@
+{
+  "date": "2026-12-13",
+  "kind": "installed-native-acceptance",
+  "publishedBase": "0.0.20",
+  "publishedAssetsReplaced": false,
+  "releaseTagCreated": false,
+  "completeParity": false,
+  "archive": {
+    "file": "dsh-obsidian-prism-0.0.20.tgz",
+    "bytes": 2434186,
+    "sha256": "8b489154c0ea95ef31cb91c87165e21ba25b21808470e738c6f29365a2512087",
+    "fileCount": 30
+  },
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 86140,
+      "sha256": "95f3cce0143b3383b4b25a73735b80466048d2f4e4e3fd37cfbe5f0175130120"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28780,
+      "sha256": "1cdbe094209c34a222d479a986a16117f754c88279d5fc871424f4ad1d176946"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 86383,
+      "sha256": "c6985dc9b0918e7c8c7b214bce0f1048268cd6bac86115ae0a830ae4cd1b833b"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8626,
+      "sha256": "4a739c9c3ba8f4b54ecd92c99243399340c45dc2981c163dc9d8a7d1cd3cf30c"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 249140,
+      "sha256": "72f1d4ef60ce0f76632726c51e73abc00df94ec97544c9941ea77c9448b9375d"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 253677,
+      "sha256": "124a7e383634e76033417e74a370e3e6403ef6155ef4f9c968758a842fccfe0d"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3093551,
+      "sha256": "202839b110f2f4ffb0aa59ed4ff580134d28925fd7851684823d21539536612e"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 47475,
+      "sha256": "0198e557b8a9c9efbf93433de80fbb1f4f886d6a296aa6db4dee9533027dda7e"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30725,
+      "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 257858,
+      "sha256": "bc4489f0331bb96c6c9522c5c7ab3a041d6ad6d0f12a3e3bcdeccefdfed3a7c1"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 270062,
+      "sha256": "cd24f8e7664b6e4030313eaa2debac66af28994a7c87a149d04160d013a04884"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 352613,
+      "sha256": "be2d751ef1851438bb1ec2331d37ac383537f69b04320b7144fc14549c6241f9"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1761964,
+      "sha256": "957d1a772a06daa206df4ce64b6a5620177cf6e0e884976173d682addd675839"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 272410,
+      "sha256": "c091098245875ca3c2a97ba8117b23d748c030ab32456661d1c23b4c3a08f2b5"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 276066,
+      "sha256": "de70bb0cbc48d480762c50a0ae0635f60e417737cbfc6fd0339087db2fcd9c96"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 879244,
+      "sha256": "bc2a84ce881cd403b2612dce69600730a34982f44088b09a0dd369c87c4f9387"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 550515,
+      "sha256": "e0a98ba440377a9804802414f2e72384512d68256f63dbe6bca595dbfd8fed49"
+    }
+  ],
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "sourceReview": {
+    "trackedPaths": 750,
+    "bytes": 38928443,
+    "textFiles": 741,
+    "binaryFiles": 9,
+    "textLines": 542477,
+    "reviewedFiles": 70,
+    "partiallyReviewedFiles": 13,
+    "unreviewedFiles": 667,
+    "reviewedSegments": 827,
+    "reviewedLines": 32052,
+    "unreviewedLines": 510425
+  },
+  "fullCheck": {
+    "pinnedFixture": true,
+    "files": 198,
+    "passed": 2639,
+    "failed": 0,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true
+  },
+  "checks": {
+    "settings-compat": [
+      "local fonts are queried only by explicit input; installed settings report the filtered, deduplicated successful count",
+      "installed font settings distinguish permission denial, empty results and unsupported API without changing font preferences",
+      "two rapid edits immediately preview sanitized composer typography and persist a single normalized change without a duplicate Enter or blur write",
+      "the installed chat font reset persists default mode and an empty stack in one native write",
+      "the installed code font reset persists default mode and an empty stack in one native write",
+      "both font resets survive a real native page reload",
+      "the installed adapter presents a single explicit Auto effort as a status without slider ARIA or model selections"
+    ],
+    "effort-settings": [
+      "trusted keyboard input opens the localized settings, preserves edited focus, copies actual diagnostics and closes back to the native model slider",
+      "trusted dragging previews without selecting, release commits once through the native model owner, and controlled blur cancels the next gesture",
+      "a stationary native pointer press opens settings; reset survives reload and all controls fit the 390px model menu"
+    ],
+    "browser-smoke": [
+      "white native caption sampler and start page, with the near-white sidebar kept separate",
+      "search focus has no blue outer glow or duplicate rectangular inner outline",
+      "start-page search opens the actual native terminal",
+      "guide URL opens a working native browser with compact controls, rather than an Omni preview",
+      "ordinary transcript links follow both native default destinations without an empty URL pane",
+      "visited websites do not create recent history; native tools fit a 390px guide without horizontal overflow"
+    ],
+    "mascot": [
+      "actual native chat navigation retains the same companion stage, four actors and their canvases; hop timing remains covered by the focused transition suite",
+      "the installed visibility poller keeps mascot canvases drawing after blur and pointer exit at 79% coverage, and stops drawing at 80%",
+      "a real new-session hop holds its CSS animation and dive timer while 80% covered, then resumes at 20% on the same actors without skipping either phase",
+      "real new-session navigation unmounts the old editor, plays painted dive-out and pop-in on the same stage/actors/canvases, and releases the temporary viewport overlay",
+      "the seasonal switch removes and restores painted upstream winter layers without replacing the actors",
+      "the beta.10 Star Tavern chunk loads on demand, renders the injected upstream cast, persists a slot edit across native surfaces, fits 390px and releases its canvas on close",
+      "trusted keyboard interaction earns real XP; the original styled Codex chunk loads only on request and releases the hidden stage canvas",
+      "returning from Codex restores the painted stage; native roster edits persist, and stage Escape flushes Bond while keeping settings open",
+      "Bond discoveries and XP survive a native page reload and the real Codex pet filters fit at 390px",
+      "disable removes the live stage, Codex view and owned styles; re-enable keeps the persisted Bond progress"
+    ],
+    "queue": [
+      "the first local send retains the whole mascot stage and canvases and settles on the conversation composer without a leftover overlay",
+      "a real native localhost session switches the existing wallpaper into thinking and breathing without editing its configuration",
+      "a native queued message raises the same mascot rig above the visible queue without covering its controls",
+      "expanding and collapsing a multi-item native queue moves the same rig by the measured roof difference",
+      "at 390px and reduced motion the roof follows the native queue without animation, and its delete action removes only the selected message",
+      "a high-rate localhost:5192 fixture reply is classified short-burst from real settled native timing without retaining transcript text",
+      "native queue completion lands on the original composer with the same stage, actors and canvases",
+      "a committed native model selection cues the DeepSeek whale and records the original Bond discovery on the same rig"
+    ],
+    "addPlugin": [
+      "Native Add Plugin installs the complete archive without manual extraction",
+      "All 30 installed files match the inspected archive; configuration is unchanged"
+    ],
+    "coldRestart": [
+      "Cold restart activates the package with no stale path or locale diagnostic",
+      "All 30 installed files match the inspected archive; configuration is unchanged"
+    ]
+  },
+  "functionalChecks": 34,
+  "installationChecks": 4,
+  "errors": [],
+  "fontAndAuto": {
+    "fixtureLimits": "Headless native Harness; controlled font API outcomes and model metadata. No physical font permission, OS rendering performance or provider Auto capability claim.",
+    "fontQuery": {
+      "explicitQueries": 3,
+      "successfulFamilies": [
+        "Courier New",
+        "Inter"
+      ],
+      "denied": true,
+      "empty": true,
+      "unsupported": true
+    },
+    "fontPreview": {
+      "family": "\"Times New Roman\", \"Google Sans Flex\", \"Google Sans\", \"Google Sans Text\", Inter, \"Segoe UI Variable\", \"PingFang SC\", \"Noto Sans SC\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+      "unsafe": false,
+      "max": 160,
+      "retainedFocus": true,
+      "fontWrites": 1
+    },
+    "autoEffort": {
+      "source": "Controlled one-Auto directory snapshot delivered to the installed adapter; actual native model identity retained.",
+      "role": "status",
+      "selections": 0
+    }
+  },
+  "mascot": {
+    "coverage": {
+      "below79": 102,
+      "afterBlur79": 107,
+      "at80": 107,
+      "coveredDraws": 0,
+      "scope": "Controlled Desktop endpoint samples through the installed visibility poller; pointer exit and DOM blur. No OS coverage measurement.",
+      "initialHop": {
+        "stageConnected": true,
+        "suspended": "1",
+        "play": "paused",
+        "animations": [
+          {
+            "name": "ag-prism-mini-dive-out",
+            "state": "paused",
+            "time": 0
+          },
+          {
+            "name": "ag-prism-mini-dive-out",
+            "state": "paused",
+            "time": 0
+          },
+          {
+            "name": "ag-prism-mini-dive-out",
+            "state": "paused",
+            "time": 0
+          },
+          {
+            "name": "ag-prism-hop-shadow-out",
+            "state": "paused",
+            "time": 0
+          },
+          {
+            "name": "ag-prism-mascot-dive-out",
+            "state": "paused",
+            "time": 0
+          },
+          {
+            "name": "ag-prism-hop-shadow-out",
+            "state": "paused",
+            "time": 0
+          },
+          {
+            "name": "ag-prism-mascot-dive-out",
+            "state": "paused",
+            "time": 0
+          },
+          {
+            "name": "ag-prism-hop-shadow-out",
+            "state": "paused",
+            "time": 0
+          },
+          {
+            "name": "ag-prism-mascot-dive-out",
+            "state": "paused",
+            "time": 0
+          },
+          {
+            "name": "ag-prism-hop-shadow-out",
+            "state": "paused",
+            "time": 0
+          },
+          {
+            "name": "ag-prism-mascot-dive-out",
+            "state": "paused",
+            "time": 0
+          },
+          {
+            "name": "ag-prism-prop-dive-out",
+            "state": "paused",
+            "time": 0
+          },
+          {
+            "name": "ag-prism-hab-breath",
+            "state": "paused",
+            "time": 0
+          },
+          {
+            "name": "ag-prism-hab-breath",
+            "state": "paused",
+            "time": 0
+          }
+        ]
+      },
+      "hop": {
+        "heldMs": 1300,
+        "pausedHop": {
+          "stageConnected": true,
+          "suspended": "1",
+          "play": "paused",
+          "animations": [
+            {
+              "name": "ag-prism-mini-dive-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-mini-dive-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-mini-dive-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-hop-shadow-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-mascot-dive-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-hop-shadow-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-mascot-dive-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-hop-shadow-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-mascot-dive-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-hop-shadow-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-mascot-dive-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-prop-dive-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-hab-breath",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-hab-breath",
+              "state": "paused",
+              "time": 0
+            }
+          ]
+        },
+        "heldHop": {
+          "phase": "dive-out",
+          "overlay": true,
+          "phases": [
+            "dive-out"
+          ],
+          "animations": [
+            {
+              "name": "ag-prism-mini-dive-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-mini-dive-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-mini-dive-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-hop-shadow-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-mascot-dive-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-hop-shadow-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-mascot-dive-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-hop-shadow-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-mascot-dive-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-hop-shadow-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-mascot-dive-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-prop-dive-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-hab-breath",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-hab-breath",
+              "state": "paused",
+              "time": 0
+            }
+          ]
+        },
+        "resumedAt20": true,
+        "phases": [
+          "dive-out",
+          "pop-in"
+        ]
+      }
+    },
+    "anchor": {
+      "retainedComposer": true,
+      "previousComposerConnected": true,
+      "retainedConversationNode": true
+    },
+    "newSession": {
+      "distinctComposer": true,
+      "previousComposerConnected": false,
+      "stageRetained": true,
+      "actorsRetained": true,
+      "canvasesRetained": true,
+      "phases": [
+        "dive-out",
+        "pop-in"
+      ],
+      "frames": [
+        {
+          "phase": "dive-out",
+          "connected": true,
+          "overlay": true,
+          "position": "fixed",
+          "rect": {
+            "x": 470.296875,
+            "y": 797,
+            "width": 772.390625,
+            "height": 84
+          },
+          "animations": [
+            "ag-prism-mascot-dive-out",
+            "ag-prism-mascot-dive-out",
+            "ag-prism-mascot-dive-out",
+            "ag-prism-mascot-dive-out"
+          ]
+        },
+        {
+          "phase": "pop-in",
+          "connected": true,
+          "overlay": false,
+          "position": "absolute",
+          "rect": {
+            "x": 493.5,
+            "y": 801,
+            "width": 726,
+            "height": 84
+          },
+          "animations": [
+            "ag-prism-mascot-pop-in",
+            "ag-prism-mascot-pop-in",
+            "ag-prism-mascot-pop-in",
+            "ag-prism-mascot-pop-in"
+          ]
+        }
+      ],
+      "overlayResidue": 0
+    },
+    "winter": {
+      "onRedPixels": 69,
+      "offRedPixels": 0,
+      "restoredRedPixels": 78,
+      "season": "2026-12-09 browser calendar; real Host and animation clocks"
+    },
+    "disabledResidue": {
+      "codexView": 0,
+      "codexStyle": 0,
+      "hopStyle": 0
+    }
+  },
+  "firstSend": {
+    "sameStage": true,
+    "retainedAnchor": true,
+    "sameActors": true,
+    "sameCanvases": true,
+    "phases": [],
+    "overlayReleased": true
+  },
+  "queue": {
+    "animations": [
+      "ag-prism-mascot-hop-up",
+      "ag-prism-mascot-gravity-land"
+    ],
+    "geometry": {
+      "queueAboveCard": true,
+      "sharesSeat": true,
+      "queueTop": 840,
+      "cardTop": 877,
+      "queueHeight": 40,
+      "stageBottom": 843,
+      "fitsViewport": true
+    }
+  },
+  "limits": [
+    "The queue test submitted fixed fixture prompts only to a loopback model. Other functional suites blocked prompt submission.",
+    "Window visibility, single Auto metadata and font API outcomes were controlled. These checks used real installed UI, CSS animation timelines, canvas calls, native form mutations and native browser and terminal resources.",
+    "The first send kept the existing composer. Only new-session navigation replaced its anchor. Physical overlap measurement, an actual Auto-only provider, OS font permission and full upstream parity remain unverified."
+  ]
+}

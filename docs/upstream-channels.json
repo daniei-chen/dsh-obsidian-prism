@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "auditDate": "2026-12-12",
+  "auditDate": "2026-12-13",
   "completeParity": false,
   "upstream": {
     "version": "1.0.9-beta.10",
@@ -20,8 +20,8 @@
   },
   "native": {
     "target": "DeepSeek Harness 0.2.2-rc.5",
-    "publishedBase": "v0.0.19",
-    "publishedCommit": "2b8a58b0dc911e418a7471d1a5c938d6cc28c406",
+    "publishedBase": "v0.0.20",
+    "publishedCommit": "907ced81cc8c130048b192123743d27e4b28909f",
     "observation": "184 files and 2,407 tests passed with the pinned beta.10 fixture required. Type checking, build and package verification passed. The same 18 JavaScript files passed 104 installed checks covering code folding (4), effort (3), telemetry (11), suggestion drafts (8), periodic models (8), sidebar motion (8), browser and sidebar resources (6), companions (8) and wallpaper (48). Four additional checks verified native Add Plugin and cold restart, all 30 archive files and unchanged profile configuration."
   },
   "scope": {
@@ -1200,6 +1200,111 @@
       ],
       "scope": "184 files and 2,407 tests passed with the pinned beta.10 fixture required. Type checking, build and package verification passed. The same 18 JavaScript files passed 104 installed checks covering code folding (4), effort (3), telemetry (11), suggestion drafts (8), periodic models (8), sidebar motion (8), browser and sidebar resources (6), companions (8) and wallpaper (48). Four additional checks verified native Add Plugin and cold restart, all 30 archive files and unchanged profile configuration.",
       "limit": "Only the named behaviors are verified. The source inventory includes documentation, assets and tooling. Full code and visual parity remain unverified. The installed periodic catalog contains two native models with a shared effort ladder. More-than-six-model pagination and distinct effort identities use focused controller regressions; their full catalog variants are not installed acceptance. Suggestions use a controlled response with real Chromium Lexical, settings and composition events. No provider quality or physical IME claims. The accepted draft does not submit a prompt. Periodic models and successful selections use the real synthetic profile catalog. A controlled pending and refusal response exercises rejection without a provider outage. Blur is a controlled event for the effort gesture. The WebGL loss extension is a controlled trigger in Chromium. The 3D selection timings are recorded in the periodic evidence and include automation and headless rendering. No hardware performance, OS visibility or external capture result is implied. Stable chat columns are covered by the native width drag and sidebar checks. Unsupported layouts and narrow drawers retain host behavior. The --shared-size wallpaper run is separate from the historical --inactive-slot import branch. Older smoke, motion, real streaming, storage and other version-specific suites retain their own receipts. Previously failed diagnostic attempts are excluded."
+    },
+    "home-studio-runtime-review": {
+      "kind": "source-segment-review",
+      "files": [
+        "docs/upstream-evidence/home-studio-runtime-review.json"
+      ],
+      "scope": "684 continuous pinned source lines cover expansion and storage. Native quota capability, cache record identity and host ownership differences remain explicit.",
+      "limit": "Source review and focused regression do not establish full migration or hardware behavior. Current installed receipts are separate and published v0.0.20 evidence is preserved."
+    },
+    "mascot-codex-runtime-review": {
+      "kind": "source-segment-review",
+      "files": [
+        "docs/upstream-evidence/mascot-codex-runtime-review.json"
+      ],
+      "scope": "688 continuous pinned source lines cover deferred/stage/standalone Codex rendering, locale, focus and owned disposal.",
+      "limit": "Source review and focused regression do not establish full migration or hardware behavior. Current installed receipts are separate and published v0.0.20 evidence is preserved."
+    },
+    "ripple-worker-runtime-review": {
+      "kind": "source-segment-review",
+      "files": [
+        "docs/upstream-evidence/ripple-worker-runtime-review.json"
+      ],
+      "scope": "333 continuous pinned source lines cover worker protocol, readiness, pending command order, fallback and cancellation.",
+      "limit": "Source review and focused regression do not establish full migration or hardware behavior. Current installed receipts are separate and published v0.0.20 evidence is preserved."
+    },
+    "periodic-render-scheduling-review": {
+      "kind": "source-segment-review",
+      "files": [
+        "docs/upstream-evidence/periodic-render-scheduling-review.json"
+      ],
+      "scope": "Bounded renderer scheduling and factory creation ranges only. Native opt-in coalesces eligible input draws; static reduced-motion and generic upstream defaults remain.",
+      "limit": "Source review and focused regression do not establish full migration or hardware behavior. Current installed receipts are separate and published v0.0.20 evidence is preserved."
+    },
+    "native-post-v0020-elapsed-animation": {
+      "kind": "installed-acceptance-bounded-previous-candidate",
+      "files": [
+        "docs/upstream-evidence/native-post-v0.0.20-elapsed-animation.json"
+      ],
+      "scope": "Exact previous post-v0020-elapsed-animation-r3-18js build: 84 functional checks (Home 6, Worker 8, browser/sidebar 6, mascot/Codex 8, periodic 8, wallpaper 48) and 4 installation checks. Fixed beta.10 fixture full check: 194 files / 2576 tests; typecheck/build/package verification.",
+      "limit": "These hashes do not accept later production changes. Periodic 3D opening was 3.636/6.300 seconds and six selection input-to-picker observations were 4.35–6.92 seconds in software rendering; no hardware performance or whole-renderer parity claim. Loading cache hydration and first paint were not exercised. Coverage/messageerror fixtures are controlled, not physical OS/GPU faults. completeParity remains false; published v0.0.20 receipts retain original scope."
+    },
+    "host-style-runtime-review": {
+      "kind": "source-segment-review",
+      "files": [
+        "docs/upstream-evidence/host-style-runtime-review.json"
+      ],
+      "scope": "The current Harness uses hashed sheets and has no compiled_tailwind.css or applicable group selectors.",
+      "limit": "Full-file source review with bounded native mappings. Refer to installation receipts for runtime checks."
+    },
+    "settings-extension-runtime-review": {
+      "kind": "source-segment-review",
+      "files": [
+        "docs/upstream-evidence/settings-extension-runtime-review.json"
+      ],
+      "scope": "Nine-language settings help, native font preview, IME, delayed save, explicit enumeration and reset.",
+      "limit": "Full-file source review with bounded native mappings. Refer to installation receipts for runtime checks."
+    },
+    "turkish-locale-runtime-review": {
+      "kind": "source-segment-review",
+      "files": [
+        "docs/upstream-evidence/turkish-locale-runtime-review.json"
+      ],
+      "scope": "357 lines and 345 Turkish source keys with host-only boundaries.",
+      "limit": "Full-file source review with bounded native mappings. Refer to installation receipts for runtime checks."
+    },
+    "mascot-bond-locale-runtime-review": {
+      "kind": "source-segment-review",
+      "files": [
+        "docs/upstream-evidence/mascot-bond-locale-runtime-review.json"
+      ],
+      "scope": "Localized species names, hints and safe lookup in the nine Bond locales.",
+      "limit": "Full-file source review with bounded native mappings. Refer to installation receipts for runtime checks."
+    },
+    "mascot-hop-runtime-review": {
+      "kind": "source-segment-review",
+      "files": [
+        "docs/upstream-evidence/mascot-hop-runtime-review.json"
+      ],
+      "scope": "Visible time in hop phases, lighting, owner and overlay lifetimes.",
+      "limit": "Full-file source review with bounded native mappings. Refer to installation receipts for runtime checks."
+    },
+    "orch-crystal-runtime-review": {
+      "kind": "source-segment-review",
+      "files": [
+        "docs/upstream-evidence/orch-crystal-runtime-review.json"
+      ],
+      "scope": "A sole explicit native Auto effort is displayed as a status. The Orchestrator host contract is unavailable.",
+      "limit": "Full-file source review with bounded native mappings. Refer to installation receipts for runtime checks."
+    },
+    "native-post-v0020-fonts-hop": {
+      "kind": "installed-acceptance-bounded-previous-candidate",
+      "files": [
+        "docs/upstream-evidence/native-post-v0.0.20-fonts-hop.json"
+      ],
+      "scope": "Previous font and hop candidate only. 34 installed functional checks and four installation checks on matching bytes.",
+      "limit": "Controlled font API, visibility and Auto metadata. This preceded Turkish and Codex copy changes."
+    },
+    "native-v0021": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-v0.0.21.json",
+        "docs/upstream-evidence/release-v0.0.21.json"
+      ],
+      "scope": "v0.0.21. 199 files, 2666 tests, 106 installed functional checks and 4 fresh installation and cold restart checks. All 30 package files matched.",
+      "limit": "Controlled coverage, local font and single Auto inputs. First send reused the anchor. Slow software-rendered 3D picker. Full upstream migration remains open."
     }
   },
   "channels": [
@@ -1939,7 +2044,8 @@
           "evidence": [
             "periodic-specs",
             "periodic-runtime-review",
-            "native-v0020"
+            "native-v0020",
+            "periodic-render-scheduling-review"
           ],
           "limitation": "Real native provider/model/effort IDs; modules/selection specs are not exhaustive installed 3D/audio/GPU/locale acceptance. Native lazy loading replaces CDP stub; retained badge is not working Orchestrator."
         },
@@ -1961,7 +2067,8 @@
           ],
           "evidence": [
             "periodic-native-gap-specs",
-            "periodic-runtime-review"
+            "periodic-runtime-review",
+            "periodic-render-scheduling-review"
           ],
           "limitation": "The exact upstream nine-locale detail module is loaded by both native lazy renderers; the Prism language preference supplies the resolver. Unit coverage verifies packs/locale selection, but installed renderer-language acceptance is pending."
         },
@@ -1985,7 +2092,8 @@
             "periodic-native-gap-specs",
             "telemetry-specs",
             "periodic-runtime-review",
-            "native-v0020"
+            "native-v0020",
+            "periodic-render-scheduling-review"
           ],
           "limitation": "Passes only already-derived native context, cache and speed observations through a per-session in-memory bridge. Capacity remains unavailable/offline when the native projection omits it; no capacity, pulse series or quota is fabricated. Installed Bento projection acceptance is pending."
         },
@@ -2002,7 +2110,8 @@
           ],
           "evidence": [
             "host-boundary-review",
-            "periodic-runtime-review"
+            "periodic-runtime-review",
+            "periodic-render-scheduling-review"
           ],
           "limitation": "No matching native Orchestrator contract. A bundled badge module, native subagent count or placeholder does not establish this capability."
         }
@@ -2057,11 +2166,18 @@
             "src/theme/client/ui/RuntimeSettings.tsx",
             "src/theme/client/ui/NativeTypographySettings.tsx",
             "src/theme/shared/i18n.ts",
-            "src/client.tsx"
+            "src/client.tsx",
+            "src/theme/shared/settings-extension-copy.ts",
+            "src/theme/shared/font-settings-copy.ts",
+            "src/theme/client/ui/useCustomFontEditor.ts",
+            "src/theme/client/runtime/font-customizer.ts"
           ],
           "evidence": [
             "settings-specs",
-            "assets-specs"
+            "assets-specs",
+            "settings-extension-runtime-review",
+            "turkish-locale-runtime-review",
+            "native-v0021"
           ],
           "limitation": "Native forms/theme setters replace CDP panel injection. Bounded settings behavior is not every Dock submodule."
         },
@@ -2145,7 +2261,9 @@
             "native-mascot-queue",
             "native-v0015",
             "winter-bond-runtime-review",
-            "native-v0020"
+            "native-v0020",
+            "mascot-hop-runtime-review",
+            "native-v0021"
           ],
           "limitation": "Installed Windows Harness verifies both dive-out and pop-in CSS phases after the real new-session route unmounts the source editor, retaining the same stage, actors and canvases and leaving no temporary overlay. Focused tests cover bounded navigation gaps, expired geometry, resize invalidation, rapid redirection, missing targets, visibility, reduced motion and owner cleanup. Installed queue acceptance covers vertical rise/landing, expansion, collapse, native deletion and reduced motion at 390px; the winter switch removes and restores real painted pixels. The native right-side chat registers subagentchat; upstream excludes subagent composers from stage transfers and the adapter preserves that boundary."
         }
@@ -2188,7 +2306,10 @@
           "evidence": [
             "mascot-work-specs",
             "native-mascot",
-            "winter-bond-runtime-review"
+            "winter-bond-runtime-review",
+            "mascot-codex-runtime-review",
+            "mascot-bond-locale-runtime-review",
+            "native-v0021"
           ],
           "limitation": "Installed native acceptance covers on-demand Codex loading, real trusted interaction and XP/discovery persistence across page reload, 390px filtering, stage canvas release, disable cleanup and Bond retention. Harness owns the page/session lifecycle; the plugin does not replace native sessions or permissions."
         }
@@ -2270,14 +2391,17 @@
             "src/theme/client/runtime/usage-core.ts",
             "src/theme/client/runtime/upstream-home-expand.cjs",
             "src/theme/client/ui/NativeStorageSettings.tsx",
-            "src/theme/host/native-storage.ts"
+            "src/theme/host/native-storage.ts",
+            "src/theme/client/runtime/home-studio-storage.ts",
+            "src/theme/client/runtime/native-home-cache.ts"
           ],
           "evidence": [
             "home-specs",
             "native-studio",
             "native-boundaries",
             "native-layout-current",
-            "usage-runtime-review"
+            "usage-runtime-review",
+            "home-studio-runtime-review"
           ],
           "limitation": "Native current-file stats differ from Antigravity storage analysis: no attachments/old generations, auto archive/deletion or fabricated process/provider metrics."
         },
@@ -2428,7 +2552,9 @@
             "effort-specs",
             "native-effort-settings",
             "effort-runtime-review",
-            "native-v0020"
+            "native-v0020",
+            "orch-crystal-runtime-review",
+            "native-v0021"
           ],
           "limitation": "Native reasoning remains owned by Harness. Retained nine-language settings provide motion/tick hints, selected state and diagnostic copy. Installed keyboard, stationary long press, reset/reload, nested Escape, connected focus and 390px checks passed. This is not the upstream Orchestrator Auto panel."
         },
@@ -2496,7 +2622,8 @@
             "reading-runtime-review",
             "workbench-code-runtime-review",
             "sidebar-flip-followup",
-            "native-v0020"
+            "native-v0020",
+            "host-style-runtime-review"
           ],
           "limitation": "Native selectors/geometry owners replace Antigravity style-index/fiber routes; not blanket pixel/behavior parity."
         },
@@ -3465,7 +3592,8 @@
       ],
       "evidence": [
         "base-runtime-specs",
-        "native-ripple-workers"
+        "native-ripple-workers",
+        "ripple-worker-runtime-review"
       ],
       "limitation": "Per-instance worker lifetime. Windows native code exercised all three renderers, blocked-worker fallback and disable cleanup. Other consumers and hardware performance remain separate."
     },

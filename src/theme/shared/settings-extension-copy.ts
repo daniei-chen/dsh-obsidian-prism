@@ -1,0 +1,143 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 RMvdesi and Obsidian Prism contributors.
+// Selected nine-language strings from src/runtime/i18n-ext-beta4.js at
+// 6a8919dd41ee5db907692d79cbf7094f18787456. Partition help follows Harness.
+import type { PrismLocaleCode } from './i18n.ts'
+
+export const EXTENSION_COPY = {
+  "zh-CN": {
+    "performance": "无损调节运行期帧率上限、渲染分辨率与瞬态模糊，不改写您的动效、波纹或宠物设置，随时切回原样恢复。",
+    "override": "关闭 Windows/macOS 系统动画时，仍允许 Prism 按所选动效档位播放；「动效关闭」仍完全禁用全部动效。",
+    "chat": "自定义会话消息正文与输入框字体，不干扰代码等宽字体与界面图标，缺失字形自动回退系统字体。",
+    "system-sans": "系统无衬线",
+    "noto-sans": "思源黑体 (Noto Sans)",
+    "inter": "Inter",
+    "harmony": "鸿蒙黑体 (HarmonyOS Sans)",
+    "chatExample": "输入字体名称，多个以逗号分隔（如 LXGW WenKai, PingFang SC）",
+    "codeExample": "输入等宽字体名，逗号分隔（如 Maple Mono, Fira Code）",
+    "glow": "首页底部的柔和棱镜地平线光晕，可独立于字符点阵波纹单独开启。",
+    "highLoad": "3D 键盘（高占用）",
+    "quota": "控制输入框底部栏配额槽位：紧凑单槽仅显示更吃紧的窗口（5h 或周），悬停或点击即可查看全部详情；双槽模式在宽度充裕时同时显示 5h 与周。",
+    "partition": "在侧栏创建自定义分区，按项目整理会话。"
+  },
+  "zh-TW": {
+    "performance": "無損調節執行期影格率上限、渲染解析度與瞬態模糊，不改寫您的動效、波紋或寵物設定，隨時切回原樣恢復。",
+    "override": "關閉 Windows/macOS 系統動畫時，仍允許 Prism 依所選動效檔位播放；「動效關閉」仍會完全停用所有動效。",
+    "chat": "自訂對話訊息正文與輸入框字型，不影響程式碼等寬字型與介面圖示，缺少字形時自動回退系統字型。",
+    "system-sans": "系統無襯線",
+    "noto-sans": "思源黑體 (Noto Sans)",
+    "inter": "Inter",
+    "harmony": "鴻蒙黑體 (HarmonyOS Sans)",
+    "chatExample": "輸入字型名稱，多個以逗號分隔（如 LXGW WenKai, PingFang TC）",
+    "codeExample": "輸入等寬字型名，逗號分隔（如 Maple Mono, Fira Code）",
+    "glow": "首頁底部的柔和稜鏡地平線光暈，可獨立於字元點陣波紋單獨開啟。",
+    "highLoad": "3D 鍵盤（高佔用）",
+    "quota": "控制輸入框底部欄配額槽位：精簡單槽僅顯示較吃緊的視窗（5h 或週），懸停或點擊即可檢視完整詳情；雙槽模式在寬度充裕時同時顯示 5h 與週。",
+    "partition": "在側欄建立自訂分區，依專案整理對話。"
+  },
+  "en": {
+    "performance": "Losslessly caps runtime FPS, render DPR, and heavy blur without altering your motion, ripple, or mascot settings; switch back anytime to restore.",
+    "override": "Allow Prism animations to play at the selected Motion Level even when OS animations are disabled. Motion Level \"Off\" always disables all animations.",
+    "chat": "Customize chat message body and input font without affecting monospace code blocks or UI icons. Missing glyphs fall back automatically.",
+    "system-sans": "System Sans",
+    "noto-sans": "Noto Sans",
+    "inter": "Inter",
+    "harmony": "HarmonyOS Sans",
+    "chatExample": "Font family names, comma-separated (e.g. Inter, Segoe UI)",
+    "codeExample": "Monospace font families, comma-separated (e.g. Maple Mono, Fira Code)",
+    "glow": "Soft prismatic horizon glow at the bottom of the home screen; works independently from the character matrix ripple.",
+    "highLoad": "3D Keyboard (High Load)",
+    "quota": "Controls quota slots in the composer footer: Compact shows only the tighter window (5h or Weekly) with full details on hover/click; Both shows 5h and Weekly side by side when space allows.",
+    "partition": "Organize project conversations in custom sidebar groups."
+  },
+  "ja": {
+    "performance": "モーション・波紋・マスコット設定を変更せず、実行時の FPS 上限・DPR・高負荷ブラーを非破壊で調整します。いつでも元に戻せます。",
+    "override": "Windows/macOS のシステムアニメーションが無効でも、選択したモーション強度で Prism アニメーションを再生します。「オフ」時は常に完全無効です。",
+    "chat": "チャット本文と入力欄のフォントを設定します。コード等幅フォントやアイコンには影響せず、不足グリフは自動でフォールバックします。",
+    "system-sans": "システム Sans",
+    "noto-sans": "Noto Sans",
+    "inter": "Inter",
+    "harmony": "HarmonyOS Sans",
+    "chatExample": "フォント名を入力（カンマ区切り、例: BIZ UDPGothic, Inter）",
+    "codeExample": "等幅フォント名を入力（カンマ区切り、例: HackGen, Fira Code）",
+    "glow": "ホーム画面下部の柔らかなプリズム地平線グロー。文字リップルとは独立して有効化できます。",
+    "highLoad": "3D キーボード（高負荷）",
+    "quota": "入力欄フッターの枠表示を制御します。コンパクトは残量が少ない窓（5h または週）のみを表示し、ホバー／クリックで全詳細を確認できます。両方表示は幅に余裕がある時に 5h と週を同時表示します。",
+    "partition": "サイドバーのカスタム区分でプロジェクトの会話を整理します。"
+  },
+  "ko": {
+    "performance": "모션, 물결, 마스코트 설정을 덮어쓰지 않고 실행 시 FPS 상한, DPR 및 무거운 블러를 무손실로 조절합니다. 언제든 원래대로 복원됩니다.",
+    "override": "Windows/macOS 시스템 애니메이션이 꺼져 있어도 선택한 모션 강도로 Prism 애니메이션을 재생합니다. 모션 강도 \"끄기\"는 항상 모든 애니메이션을 비활성화합니다.",
+    "chat": "코드 고정폭 글꼴과 UI 아이콘에 영향을 주지 않고 채팅 본문과 입력창 글꼴을 설정합니다. 없는 글리프는 시스템 글꼴로 자동 대체됩니다.",
+    "system-sans": "시스템 산세리프",
+    "noto-sans": "Noto Sans",
+    "inter": "Inter",
+    "harmony": "HarmonyOS Sans",
+    "chatExample": "글꼴 이름 입력, 쉼표로 구분 (예: Pretendard, Inter)",
+    "codeExample": "고정폭 글꼴 이름 입력, 쉼표로 구분 (예: D2Coding, Fira Code)",
+    "glow": "홈 화면 하단의 부드러운 프리즘 지평선 글로우입니다. 문자 리플과 독립적으로 켤 수 있습니다.",
+    "highLoad": "3D 키보드 (고부하)",
+    "quota": "입력창 하단 할당량 슬롯을 제어합니다. 간략 모드는 더 빠듯한 창(5h 또는 주간)만 표시하며 호버/클릭 시 전체 세부 정보를 봅니다. 모두 표시는 너비가 충분할 때 5h와 주간을 함께 표시합니다.",
+    "partition": "사이드바의 사용자 지정 그룹에서 프로젝트 대화를 정리합니다."
+  },
+  "es": {
+    "performance": "Ajusta sin pérdidas el límite de FPS, DPR y desenfoque intenso en ejecución sin modificar tus ajustes de movimiento, ondas ni mascota.",
+    "override": "Permite reproducir animaciones de Prism según el nivel elegido aunque el sistema operativo las desactive. El nivel \"Desactivado\" siempre las deshabilita por completo.",
+    "chat": "Personaliza la fuente del texto y del cuadro de entrada sin afectar bloques de código ni iconos. Los glifos faltantes usan respaldo automático.",
+    "system-sans": "Sans del sistema",
+    "noto-sans": "Noto Sans",
+    "inter": "Inter",
+    "harmony": "HarmonyOS Sans",
+    "chatExample": "Nombres de fuentes separados por comas (ej. Inter, Segoe UI)",
+    "codeExample": "Fuentes monoespaciadas separadas por comas (ej. Maple Mono, Fira Code)",
+    "glow": "Suave resplandor prismático en la base de la pantalla de inicio; funciona de forma independiente a la onda matricial.",
+    "highLoad": "Teclado 3D (alta carga)",
+    "quota": "Controla las cuotas en la barra inferior: Compacto muestra solo la ventana más ajustada (5h o Semanal) con detalles al pasar o hacer clic; Ambas muestra 5h y Semanal cuando hay espacio.",
+    "partition": "Organiza las conversaciones de proyectos en grupos de la barra lateral."
+  },
+  "fr": {
+    "performance": "Ajuste sans perte la limite de FPS, le DPR et le flou intense sans modifier vos réglages d’animation, d’onde ou de mascotte.",
+    "override": "Autorise les animations Prism selon le niveau choisi même lorsque les animations système sont désactivées. Le niveau « Désactivé » coupe toujours toute animation.",
+    "chat": "Personnalise la police des messages et de la saisie sans altérer le code ni les icônes. Les glyphes manquants basculent automatiquement.",
+    "system-sans": "Sans système",
+    "noto-sans": "Noto Sans",
+    "inter": "Inter",
+    "harmony": "HarmonyOS Sans",
+    "chatExample": "Noms de polices séparés par des virgules (ex. Inter, Segoe UI)",
+    "codeExample": "Polices à chasse fixe séparées par des virgules (ex. Maple Mono, Fira Code)",
+    "glow": "Douce lueur prismatique en bas de l’écran d’accueil ; fonctionne indépendamment de l’onde matricielle.",
+    "highLoad": "Clavier 3D (charge élevée)",
+    "quota": "Contrôle l’affichage du quota en bas : Compact n’affiche que la fenêtre la plus tendue (5h ou Hebdo) avec détails au survol/clic ; Les deux affiche 5h et Hebdo côte à côte si la largeur suffit.",
+    "partition": "Classez les conversations des projets dans des groupes de la barre latérale."
+  },
+  "de": {
+    "performance": "Begrenzt FPS, DPR und starken Weichzeichner verlustfrei zur Laufzeit, ohne Animations-, Wellen- oder Maskottchen-Einstellungen zu überschreiben.",
+    "override": "Erlaubt Prism-Animationen gemäß gewählter Animationsstufe, auch wenn OS-Animationen deaktiviert sind. Die Stufe „Aus“ deaktiviert Animationen weiterhin vollständig.",
+    "chat": "Passt die Schriftart für Chat-Nachrichten und Eingabefeld an, ohne Codeblöcke oder Symbole zu verändern. Fehlende Glyphen nutzen automatischen Fallback.",
+    "system-sans": "System-Sans",
+    "noto-sans": "Noto Sans",
+    "inter": "Inter",
+    "harmony": "HarmonyOS Sans",
+    "chatExample": "Schriftartnamen, kommagetrennt (z. B. Inter, Segoe UI)",
+    "codeExample": "Monospace-Schriftarten, kommagetrennt (z. B. Maple Mono, Fira Code)",
+    "glow": "Sanftes prismatisches Horizontglühen am unteren Rand der Startseite; unabhängig von der Matrixwelle nutzbar.",
+    "highLoad": "3D-Tastatur (hohe Last)",
+    "quota": "Steuert Kontingent-Anzeigen in der Fußleiste: Kompakt zeigt nur das knappere Fenster (5h oder Woche) mit Details bei Hover/Klick; Beide zeigt 5h und Woche bei genug Breite nebeneinander.",
+    "partition": "Projektgespräche in eigenen Gruppen in der Seitenleiste organisieren."
+  },
+  "tr": {
+    "performance": "Hareket, dalga veya maskot ayarlarınızı değiştirmeden çalışma zamanı FPS sınırını, DPR ve yoğun bulanıklığı kayıpsız ayarlar; istediğiniz zaman geri dönebilirsiniz.",
+    "override": "İşletim sistemi animasyonları kapalı olsa bile Prism animasyonlarının seçilen hareket düzeyinde oynatılmasına izin verir. \"Kapalı\" düzeyi her zaman tüm animasyonları devre dışı bırakır.",
+    "chat": "Eş aralıklı kod bloklarını veya arayüz simgelerini etkilemeden sohbet metni ve giriş kutusu yazı tipini özelleştirir. Eksik glifler otomatik olarak sistem yazı tipine döner.",
+    "system-sans": "Sistem Sans",
+    "noto-sans": "Noto Sans",
+    "inter": "Inter",
+    "harmony": "HarmonyOS Sans",
+    "chatExample": "Virgülle ayrılmış yazı tipi adları (örn. Inter, Segoe UI)",
+    "codeExample": "Virgülle ayrılmış eş aralıklı yazı tipleri (örn. Maple Mono, Fira Code)",
+    "glow": "Ana ekranın altındaki yumuşak prizmatik ufuk parıltısı; karakter matrisi dalgasından bağımsız çalışır.",
+    "highLoad": "3D Klavye (Yüksek Yük)",
+    "quota": "Alt çubuktaki kota yuvalarını denetler: Kompakt yalnızca daha sıkışık pencereyi (5s veya Haftalık) gösterir ve üzerine gelince/tıklayınca tüm ayrıntıları açar; İkisi birden yer varsa 5s ve Haftalık değerlerini yan yana gösterir.",
+    "partition": "Proje görüşmelerini kenar çubuğundaki özel gruplarda düzenleyin."
+  }
+} as const satisfies Record<PrismLocaleCode, Record<string, string>>

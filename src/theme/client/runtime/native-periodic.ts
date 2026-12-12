@@ -14,6 +14,6 @@ export type { PeriodicSelection, PeriodicDirectory, NativePeriodicOptions } from
 
 export function createNativePeriodicPicker(options: NativePeriodicOptions) {
   const { doc, win, bridge, bind } = createNativePeriodicBridge(options)
-  const controller = upstream.mountPeriodicPicker({ root: win, doc, hostBridge: bridge, mode: 'on', initialStageMode: 'fullscreen' })
+  const controller = upstream.mountPeriodicPicker({ root: win, doc, hostBridge: bridge, mode: 'on', initialStageMode: 'fullscreen', deferInputRendering: true, elapsedAnimationTime: true })
   return bind(controller)
 }

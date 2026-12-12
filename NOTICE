@@ -8,6 +8,18 @@ The beta.10 effort settings dictionary is retained as a private module. Its
 native settings adapter provides keyboard and stationary-press access, copying
 current diagnostics and restoring slider focus.
 
+2026-12-12 post-v0.0.20 maintenance retains beta.10 Home Studio expansion/storage,
+mascot Codex and ripple Worker attribution. Native adapters own their cache and
+asynchronous UI lifetimes; Harness continues to own sessions, models, permissions
+and resource panes. Periodic input scheduling preserves the original artwork,
+geometry and animation while merging eligible draws into one requested frame.
+Native elapsed-time scheduling separates effect deadlines from stable spring
+integration so slow frames do not extend short effects; pause time is excluded.
+The settings follow-up adapts beta.10 settings-ext-beta4.js and selected
+i18n-ext-beta4.js translations for custom font previews and setting help.
+The retained companion rig and hop transition use visible time to pause
+animation and choreography during measured window coverage.
+
 2026-12-08 beta.10 source follow-up (6a8919dd41ee5db907692d79cbf7094f18787456):
 - Ported middle-button hold/cruise, scoped native context-shield admission,
   prepaint translation cache hydration and independent bounded translation pools.

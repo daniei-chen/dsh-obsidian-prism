@@ -1,0 +1,772 @@
+{
+  "date": "2026-12-13",
+  "version": "0.0.21",
+  "completeParity": false,
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "sourceReview": {
+    "trackedPaths": 750,
+    "bytes": 38928443,
+    "textFiles": 741,
+    "binaryFiles": 9,
+    "textLines": 542477,
+    "reviewedFiles": 72,
+    "partiallyReviewedFiles": 13,
+    "unreviewedFiles": 665,
+    "reviewedSegments": 881,
+    "reviewedLines": 32718,
+    "unreviewedLines": 509759
+  },
+  "fullCheck": {
+    "files": 199,
+    "tests": 2666,
+    "pinnedFixtureRequired": true,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true
+  },
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 86140,
+      "sha256": "95f3cce0143b3383b4b25a73735b80466048d2f4e4e3fd37cfbe5f0175130120"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28780,
+      "sha256": "1cdbe094209c34a222d479a986a16117f754c88279d5fc871424f4ad1d176946"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 86383,
+      "sha256": "c6985dc9b0918e7c8c7b214bce0f1048268cd6bac86115ae0a830ae4cd1b833b"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8626,
+      "sha256": "4a739c9c3ba8f4b54ecd92c99243399340c45dc2981c163dc9d8a7d1cd3cf30c"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 252425,
+      "sha256": "5bdfe79bfd98bdb5f8269363b361517169c1edbc4a782bae2b100f386173759e"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 256962,
+      "sha256": "e97f2b870c547d55a5c90b173a6f7f96cc9b7fbd4f87b3237c8e457b9a73cd30"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3099515,
+      "sha256": "293ccec1854da1ad6bbce2fca14c1b928ce3089592559541a4174cc6dcc58778"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 47823,
+      "sha256": "1032c1f4fba028f6d38b302a9c805f46c77d509f52b0c7b1f11fb3f93a79ea52"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30725,
+      "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 261143,
+      "sha256": "daf344eca47aaea9b6420e77863625abbc20132ef363f7a345accb2a275aaab6"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 273347,
+      "sha256": "c3150cacc21cc7bdb98555b04d1c8456a768d143a21004a34f95488e5f418af2"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 352613,
+      "sha256": "be2d751ef1851438bb1ec2331d37ac383537f69b04320b7144fc14549c6241f9"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1761964,
+      "sha256": "957d1a772a06daa206df4ce64b6a5620177cf6e0e884976173d682addd675839"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 275695,
+      "sha256": "27d07d87e10d2003f9a03c4ecda693be5fc23f9b97d7c516bc67e5b211f3b278"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 279351,
+      "sha256": "c8b128de42f1aaf8be1786eb25f9e1f2892fb201f18e4c1745c875afa8493fda"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 879244,
+      "sha256": "bc2a84ce881cd403b2612dce69600730a34982f44088b09a0dd369c87c4f9387"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 550515,
+      "sha256": "e0a98ba440377a9804802414f2e72384512d68256f63dbe6bca595dbfd8fed49"
+    }
+  ],
+  "nativeFunctionalChecks": 106,
+  "nativeGroups": {
+    "mascot": 11,
+    "compat": 17,
+    "queue": 8,
+    "home": 6,
+    "worker": 8,
+    "periodic": 8,
+    "wallpaper": 48
+  },
+  "groups": {
+    "mascot": {
+      "checks": [
+        "actual native chat navigation retains the same companion stage, four actors and their canvases; hop timing remains covered by the focused transition suite",
+        "the installed visibility poller keeps mascot canvases drawing after blur and pointer exit at 79% coverage, and stops drawing at 80%",
+        "a real new-session hop holds its CSS animation and dive timer while 80% covered, then resumes at 20% on the same actors without skipping either phase",
+        "real new-session navigation unmounts the old editor, plays painted dive-out and pop-in on the same stage/actors/canvases, and releases the temporary viewport overlay",
+        "the seasonal switch removes and restores painted upstream winter layers without replacing the actors",
+        "the beta.10 Star Tavern chunk loads on demand, renders the injected upstream cast, persists a slot edit across native surfaces, fits 390px and releases its canvas on close",
+        "trusted press-and-hold, right click and Alt-click discover petting, donut and coffee with matching Codex instructions",
+        "trusted keyboard interaction earns real XP; the original styled Codex chunk loads only on request and releases the hidden stage canvas",
+        "returning from Codex restores the painted stage; native roster edits persist, and stage Escape flushes Bond while keeping settings open",
+        "Bond discoveries and XP survive a native page reload and the real Codex pet filters fit at 390px",
+        "disable removes the live stage, Codex view and owned styles; re-enable keeps the persisted Bond progress"
+      ],
+      "errors": [],
+      "rawReceiptSha256": "1709575e3a66ef4ac3b0ad9d16d5d24ee5e347aed940ee29a615e8fb85506010"
+    },
+    "compat": {
+      "checks": [
+        "Turkish workspace and font labels, distinct examples and localized query feedback update on selection, persist through reload and return to Chinese inside the native settings dialog",
+        "local fonts are queried only by explicit input; installed settings report the filtered, deduplicated successful count",
+        "installed font settings distinguish permission denial, empty results and unsupported API without changing font preferences",
+        "two rapid edits immediately preview sanitized composer typography and persist a single normalized change without a duplicate Enter or blur write",
+        "the installed chat font reset persists default mode and an empty stack in one native write",
+        "the installed code font reset persists default mode and an empty stack in one native write",
+        "both font resets survive a real native page reload",
+        "the installed adapter presents a single explicit Auto effort as a status without slider ARIA or model selections",
+        "trusted keyboard input opens the localized settings, preserves edited focus, copies actual diagnostics and closes back to the native model slider",
+        "trusted dragging previews without selecting, release commits once through the native model owner, and controlled blur cancels the next gesture",
+        "a stationary native pointer press opens settings; reset survives reload and all controls fit the 390px model menu",
+        "white native caption sampler and start page, with the near-white sidebar kept separate",
+        "search focus has no blue outer glow or duplicate rectangular inner outline",
+        "start-page search opens the actual native terminal",
+        "guide URL opens a working native browser with compact controls, rather than an Omni preview",
+        "ordinary transcript links follow both native default destinations without an empty URL pane",
+        "visited websites do not create recent history; native tools fit a 390px guide without horizontal overflow"
+      ],
+      "errors": [],
+      "rawReceiptSha256": "7f165704b35e59b8cb92b3baf00dbb471d73254d7313ed1a02630d751273f4a9"
+    },
+    "queue": {
+      "checks": [
+        "the first local send retains the whole mascot stage and canvases and settles on the conversation composer without a leftover overlay",
+        "a real native localhost session switches the existing wallpaper into thinking and breathing without editing its configuration",
+        "a native queued message raises the same mascot rig above the visible queue without covering its controls",
+        "expanding and collapsing a multi-item native queue moves the same rig by the measured roof difference",
+        "at 390px and reduced motion the roof follows the native queue without animation, and its delete action removes only the selected message",
+        "a high-rate localhost:5192 fixture reply is classified short-burst from real settled native timing without retaining transcript text",
+        "native queue completion lands on the original composer with the same stage, actors and canvases",
+        "a committed native model selection cues the DeepSeek whale and records the original Bond discovery on the same rig"
+      ],
+      "errors": [],
+      "rawReceiptSha256": "9d5b433e3b05dafb08169adbc984f7da420cbb9788a8338b4a5500cc584fbe22"
+    },
+    "home": {
+      "checks": [
+        "Actual desktop Home Studio expands/collapses with matching ARIA, two columns and a named div region outside aside",
+        "Two trusted focused-button Space activations overlap the actual collapse-out delay; final expanded view, ARIA and preference agree with no inline animation residue",
+        "Installed native no-capability state survives Inspect and reload without a refresh control, pool, meter, reset ETA or fictional quota percentage",
+        "Actual 390px panel uses one column, stays inside the viewport and has no internal horizontal overflow",
+        "Actual installed native home source commits matching local and IDB snapshots with at least one existing Host Session independent of this runner's real empty creations/drafts",
+        "Actual committed IDB/local snapshots and rendered native usage survive reload with authoritative ready production; product loading hydration is explicitly unaccepted because no full-tier read was needed/observed"
+      ],
+      "errors": [],
+      "rawReceiptSha256": "5122333856dacb265cf914db2a633a807d9fa934514fa32caebc69f6eba38aa6"
+    },
+    "worker": {
+      "checks": [
+        "the real native home renders its light and glyph field in OffscreenCanvas WebGL2 workers",
+        "native chat navigation renders the installed conversation glow in its own worker",
+        "visible conversation workers continue drawing after controlled blur and trusted pointer exit below the native 80% coverage threshold",
+        "the installed visibility poller pauses real Worker draw posts at controlled 80% coverage and resumes at 20% without focus or pointer input",
+        "worker construction rejection keeps the native home rendered on ordinary canvases",
+        "a controlled messageerror on a real Worker replaces its canvas, paints nontransparent fallback pixels, terminates the failed worker and revokes its URL",
+        "disabling Prism terminates the render workers and revokes every observed worker URL",
+        "disabling Prism removes the controlled-messageerror fallback canvas and leaves its draw counter unchanged"
+      ],
+      "errors": [],
+      "rawReceiptSha256": "57296d539dd0c5c3145e7c78d13fcf953c3b25ca1e5d4980da15da3e8f2966b3"
+    },
+    "periodic": {
+      "checks": [
+        "actual native popup/catalog read from the installed Host; original Session selection saved",
+        "standard: exact real native model catalog, full reasoning ladder/labels, actual native commits, controlled refusal recovery, open catalog/telemetry refresh",
+        "standard Escape: picker and hold/open markers removed",
+        "standard mode off: picker and hold/open markers removed",
+        "keyboard3d: exact real native model catalog, full reasoning ladder/labels, actual native commits, controlled refusal recovery, open catalog/telemetry refresh",
+        "keyboard3d Escape: picker and hold/open markers removed",
+        "keyboard3d mode off: picker and hold/open markers removed",
+        "native Session navigation: picker and hold/open markers removed"
+      ],
+      "errors": [],
+      "rawReceiptSha256": "31c116c520ccbb8df67eae8452d3dc3a23abddba982fe2b7509d59a6f32798b9"
+    },
+    "wallpaper": {
+      "checks": [
+        "native Host startup imports BOM-prefixed beta.10 V2 config, migrates the one-time custom light source, and restores its local recipe and framing",
+        "an inactive beta.10 local-ID recipe imports at startup and the real native gallery restores its optics and framing when selected later",
+        "installed native gallery releases an offscreen protected thumbnail and decodes it again on the same image when scrolled back",
+        "manual selection restores a hash-only recipe outside recent history, and reset survives selecting the file again",
+        "authenticated native Host applies the beta.10 nested preset tuple, honors explicit fields and rejects a stale revision",
+        "native Host honors flat exposure precedence and resets the active recipe through its beta.10 builtin alias",
+        "revisioned beta.10 artwork map patches merge partial values, restore from the real gallery and delete through historical aliases",
+        "actual native settings select a procedural builtin, favorite it and filter/search the gallery",
+        "saved static vibe reaches the native surface solver and removes the parallax scale",
+        "native performance preferences resize a running procedural canvas at device pixel ratio 2 and make performance mode static",
+        "the upstream procedural atmosphere paints real pixels, detaches in performance mode and releases the layer when selecting a local image",
+        "builtin-to-local path selection persists a real PNG, decodes its queued thumbnail and serves authenticated byte ranges",
+        "the real Host returns the exact configured PNG via the bounded Blob fallback and serves HEAD metadata without a body",
+        "real static Mica textures decode with painted pixels and apply to the native header, sidebar, editor and reading surface",
+        "native blur paints with the original WebGL2 stage and sleeps at idle; unavailable WebGL retains the image, and zero blur deletes every allocated texture",
+        "a delayed real remove response retains Undo while a later favorite is queued, and restores the recent item",
+        "the original split curtain reveals the actual still image without clipping native controls, accepts pointer and keyboard input, and removes the preview without saving",
+        "the native stage follows real pointer motion, clears the shift for peek and reduced motion, and holds Alt+Shift+P outside the editor until the modifier releases",
+        "upstream floating HUD changes real optics, peeks without saving, folds/expands and can re-enable its own wallpaper",
+        "native home plaque swatches and dismissal persist, the HUD restores it, it fits 390px and hides in chats; trusted admire keys release cleanly",
+        "a second real Harness window receives HUD saves and changes its renderer through peer invalidation",
+        "390px gallery/search and HUD stay in the viewport; optics and favorites survive reload without auto-opening the toolbar",
+        "native wallpaper activity switches static, ambient and reactive through Host persistence and preserves the real WebM decoder",
+        "native performance mode pauses the actual WebM decoder and balanced mode resumes the same video element",
+        "real WebM shares Mica/ambient frame sampling and paints environment light; a 360ms native reveal pauses/resumes the same decoder and reduced motion releases the sampler",
+        "a synthetic NotAllowedError remains quiet across DOM/focus and untrusted events; a trusted keyboard gesture resumes real WebM playback once",
+        "the original four-gate static depth paints a plaque-clipped foreground, keeps native controls clear, honors its real HUD switch and releases the canvas on chat navigation",
+        "protected same-name PNG companions give explicit foreground priority, reject an invalid foreground and paint the real 16-bit depth fallback",
+        "the bundled Daylight Blinds AVIF and depth PNG paint through upstream WebGL, preserve a procedural fallback, and release the stage on source change",
+        "the real curator HUD resets only the active artwork recipe and restores the other artwork customization on return",
+        "individual and whole-preset resets use upstream defaults while retaining the selected artwork and the other saved presets",
+        "real settings and gallery restore each artwork fit and dimming while retaining native conversation opacity",
+        "the opt-in Light switch persists a wallpaper pause, offers native restore, and rejects a stale restore after a separate edit",
+        "seasonal snow, wallpaper and the native composer rim share one ResizeObserver, and releasing wallpaper leaves snow active",
+        "trusted native wheel input limits snow paint during activity and the same canvas recovers after the scroll window",
+        "snow continues beyond idle and blur, pauses at 80% coverage and resumes below the threshold on the same canvas",
+        "hiding the actual native composer detaches snow and stops painting; restoring it resumes the same canvas",
+        "the original beta.10 snow-coverage sampler paints a caret-local mist/dust canvas at 390px and releases it after its particles fade",
+        "shared viewport observation releases the detached home surface after native chat navigation",
+        "the native Workshop gallery remembers its saved filter and decodes a video with the preset saved under its upstream Steam artwork ID",
+        "an inactive Workshop scene alias refreshes its preset, restores the saved recipe and framing on native gallery selection, and resets the same artwork by its legacy ID",
+        "the real Steam gallery connects a local library, guards its thumbnails, filters and favorites work, video decodes, scene cover renders at 390px, and disconnect closes the catalog",
+        "a real video retry recovers from a failed media response; repeated failure paints a temporary procedural fallback and preserves the saved artwork",
+        "a blocked image stream automatically decodes the selected PNG through the real bounded Host fallback and rejects requests for another artwork",
+        "the beta.10 director replaces a real black startup palette with a decoded color frame in at most three retries on the same decoder",
+        "the native video stage waits for decode, paints the 350ms reveal and retains beta.10 exposure at 95% after reload",
+        "original beta.10 focus/balanced/airy runtime presets apply their optical tuples atomically through Host and survive reload",
+        "independent brand resonance persists through native settings, HUD and reload; all five original tokens drive actual CSS while adaptive spectrum stays independent, and mascot resonance retains its upstream rim attribute without a fabricated render effect"
+      ],
+      "errors": [],
+      "rawReceiptSha256": "4f1b1b85c3cb4af96669d2342b364b3eb56abfdb4d92b2c5422b380dbc55e466"
+    }
+  },
+  "observations": {
+    "fontAndAuto": {
+      "fixtureLimits": "Headless native Harness; controlled font API outcomes and model metadata. No physical font permission, OS rendering performance or provider Auto capability claim.",
+      "language": {
+        "saved": "tr",
+        "restored": "zh-CN",
+        "fontFeedback": "2 yerel yazı tipi ailesi yüklendi.",
+        "hostDialogLanguage": "zh-CN"
+      },
+      "fontQuery": {
+        "explicitQueries": 3,
+        "successfulFamilies": [
+          "Courier New",
+          "Inter"
+        ],
+        "denied": true,
+        "empty": true,
+        "unsupported": true
+      },
+      "fontPreview": {
+        "family": "\"Times New Roman\", \"Google Sans Flex\", \"Google Sans\", \"Google Sans Text\", Inter, \"Segoe UI Variable\", \"PingFang SC\", \"Noto Sans SC\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+        "unsafe": false,
+        "max": 160,
+        "retainedFocus": true,
+        "fontWrites": 1
+      },
+      "autoEffort": {
+        "source": "Controlled one-Auto directory snapshot delivered to the installed adapter; actual native model identity retained.",
+        "role": "status",
+        "selections": 0
+      }
+    },
+    "mascot": {
+      "coverage": {
+        "below79": 121,
+        "afterBlur79": 128,
+        "at80": 128,
+        "coveredDraws": 0,
+        "scope": "Controlled Desktop endpoint samples through the installed visibility poller; pointer exit and DOM blur. No OS coverage measurement.",
+        "initialHop": {
+          "stageConnected": true,
+          "suspended": "1",
+          "play": "paused",
+          "animations": [
+            {
+              "name": "ag-prism-mini-dive-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-mini-dive-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-mini-dive-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-hop-shadow-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-mascot-dive-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-hop-shadow-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-mascot-dive-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-hop-shadow-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-mascot-dive-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-hop-shadow-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-mascot-dive-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-prop-dive-out",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-hab-breath",
+              "state": "paused",
+              "time": 0
+            },
+            {
+              "name": "ag-prism-hab-breath",
+              "state": "paused",
+              "time": 0
+            }
+          ]
+        },
+        "hop": {
+          "heldMs": 1300,
+          "pausedHop": {
+            "stageConnected": true,
+            "suspended": "1",
+            "play": "paused",
+            "animations": [
+              {
+                "name": "ag-prism-mini-dive-out",
+                "state": "paused",
+                "time": 0
+              },
+              {
+                "name": "ag-prism-mini-dive-out",
+                "state": "paused",
+                "time": 0
+              },
+              {
+                "name": "ag-prism-mini-dive-out",
+                "state": "paused",
+                "time": 0
+              },
+              {
+                "name": "ag-prism-hop-shadow-out",
+                "state": "paused",
+                "time": 0
+              },
+              {
+                "name": "ag-prism-mascot-dive-out",
+                "state": "paused",
+                "time": 0
+              },
+              {
+                "name": "ag-prism-hop-shadow-out",
+                "state": "paused",
+                "time": 0
+              },
+              {
+                "name": "ag-prism-mascot-dive-out",
+                "state": "paused",
+                "time": 0
+              },
+              {
+                "name": "ag-prism-hop-shadow-out",
+                "state": "paused",
+                "time": 0
+              },
+              {
+                "name": "ag-prism-mascot-dive-out",
+                "state": "paused",
+                "time": 0
+              },
+              {
+                "name": "ag-prism-hop-shadow-out",
+                "state": "paused",
+                "time": 0
+              },
+              {
+                "name": "ag-prism-mascot-dive-out",
+                "state": "paused",
+                "time": 0
+              },
+              {
+                "name": "ag-prism-prop-dive-out",
+                "state": "paused",
+                "time": 0
+              },
+              {
+                "name": "ag-prism-hab-breath",
+                "state": "paused",
+                "time": 0
+              },
+              {
+                "name": "ag-prism-hab-breath",
+                "state": "paused",
+                "time": 0
+              }
+            ]
+          },
+          "heldHop": {
+            "phase": "dive-out",
+            "overlay": true,
+            "phases": [
+              "dive-out"
+            ],
+            "animations": [
+              {
+                "name": "ag-prism-mini-dive-out",
+                "state": "paused",
+                "time": 0
+              },
+              {
+                "name": "ag-prism-mini-dive-out",
+                "state": "paused",
+                "time": 0
+              },
+              {
+                "name": "ag-prism-mini-dive-out",
+                "state": "paused",
+                "time": 0
+              },
+              {
+                "name": "ag-prism-hop-shadow-out",
+                "state": "paused",
+                "time": 0
+              },
+              {
+                "name": "ag-prism-mascot-dive-out",
+                "state": "paused",
+                "time": 0
+              },
+              {
+                "name": "ag-prism-hop-shadow-out",
+                "state": "paused",
+                "time": 0
+              },
+              {
+                "name": "ag-prism-mascot-dive-out",
+                "state": "paused",
+                "time": 0
+              },
+              {
+                "name": "ag-prism-hop-shadow-out",
+                "state": "paused",
+                "time": 0
+              },
+              {
+                "name": "ag-prism-mascot-dive-out",
+                "state": "paused",
+                "time": 0
+              },
+              {
+                "name": "ag-prism-hop-shadow-out",
+                "state": "paused",
+                "time": 0
+              },
+              {
+                "name": "ag-prism-mascot-dive-out",
+                "state": "paused",
+                "time": 0
+              },
+              {
+                "name": "ag-prism-prop-dive-out",
+                "state": "paused",
+                "time": 0
+              },
+              {
+                "name": "ag-prism-hab-breath",
+                "state": "paused",
+                "time": 0
+              },
+              {
+                "name": "ag-prism-hab-breath",
+                "state": "paused",
+                "time": 0
+              }
+            ]
+          },
+          "resumedAt20": true,
+          "phases": [
+            "dive-out",
+            "pop-in"
+          ]
+        }
+      },
+      "newSession": {
+        "distinctComposer": true,
+        "previousComposerConnected": false,
+        "stageRetained": true,
+        "actorsRetained": true,
+        "canvasesRetained": true,
+        "phases": [
+          "dive-out",
+          "pop-in"
+        ],
+        "frames": [
+          {
+            "phase": "dive-out",
+            "connected": true,
+            "overlay": true,
+            "position": "fixed",
+            "rect": {
+              "x": 470.296875,
+              "y": 797,
+              "width": 772.390625,
+              "height": 84
+            },
+            "animations": [
+              "ag-prism-mascot-dive-out",
+              "ag-prism-mascot-dive-out",
+              "ag-prism-mascot-dive-out",
+              "ag-prism-mascot-dive-out"
+            ]
+          },
+          {
+            "phase": "pop-in",
+            "connected": true,
+            "overlay": false,
+            "position": "absolute",
+            "rect": {
+              "x": 493.5,
+              "y": 801,
+              "width": 726,
+              "height": 84
+            },
+            "animations": [
+              "ag-prism-mascot-pop-in",
+              "ag-prism-mascot-pop-in",
+              "ag-prism-mascot-pop-in",
+              "ag-prism-mascot-pop-in"
+            ]
+          }
+        ],
+        "overlayResidue": 0
+      },
+      "gestures": {
+        "pet": "按住主宠 360 毫秒，期间不要拖动。",
+        "feed_donut": "右键点击主宠，喂它吃甜甜圈。",
+        "feed_coffee": "按住 Alt 键，左键点击主宠，给它送上热咖啡。"
+      },
+      "winter": {
+        "onRedPixels": 69,
+        "offRedPixels": 0,
+        "restoredRedPixels": 78,
+        "season": "2026-12-09 browser calendar; real Host and animation clocks"
+      },
+      "disabledResidue": {
+        "codexView": 0,
+        "codexStyle": 0,
+        "hopStyle": 0
+      }
+    },
+    "firstSend": {
+      "sameStage": true,
+      "retainedAnchor": true,
+      "sameActors": true,
+      "sameCanvases": true,
+      "phases": [],
+      "overlayReleased": true
+    },
+    "roofAnimations": [
+      "ag-prism-mascot-hop-up",
+      "ag-prism-mascot-gravity-land"
+    ],
+    "seasonalIdle": {
+      "idlePaints": 507,
+      "continuedAfterIdle": true,
+      "continuedAfterBlur": true,
+      "coverageFixture": {
+        "continuedAt79": true,
+        "pausedAt80": true,
+        "resumedAt20": true
+      },
+      "sameCanvas": true,
+      "limits": "Installed controllers with a deterministic overlap response; real Win32 geometry is checked separately."
+    },
+    "worker": [
+      {
+        "name": "blur",
+        "ms": 5527,
+        "hidden": false,
+        "focused": false,
+        "winBlur": null,
+        "occluded": null
+      },
+      {
+        "name": "focus",
+        "ms": 7133,
+        "hidden": false,
+        "focused": true,
+        "winBlur": "1",
+        "occluded": null
+      },
+      {
+        "name": "pointer-exit",
+        "ms": 7176,
+        "hidden": false,
+        "focused": true,
+        "winBlur": null,
+        "occluded": null
+      },
+      {
+        "name": "mouseleave",
+        "ms": 7176,
+        "hidden": false,
+        "focused": true,
+        "winBlur": null,
+        "occluded": null
+      },
+      {
+        "name": "motion-visibility",
+        "ms": 8152,
+        "hidden": false,
+        "focused": true,
+        "winBlur": null,
+        "occluded": "1"
+      },
+      {
+        "name": "motion-visibility",
+        "ms": 9170,
+        "hidden": false,
+        "focused": true,
+        "winBlur": null,
+        "occluded": null
+      }
+    ],
+    "periodic": {
+      "openTimings": [
+        {
+          "mode": "standard",
+          "dispatchMs": 282,
+          "visibleMs": 390
+        },
+        {
+          "mode": "standard",
+          "dispatchMs": 302,
+          "visibleMs": 306
+        },
+        {
+          "mode": "keyboard3d",
+          "dispatchMs": 271,
+          "visibleMs": 4848
+        },
+        {
+          "mode": "keyboard3d",
+          "dispatchMs": 1770,
+          "visibleMs": 3088
+        },
+        {
+          "mode": "standard",
+          "dispatchMs": 333,
+          "visibleMs": 335
+        }
+      ],
+      "selectionStartToPickerMs": [
+        139,
+        373,
+        119,
+        145,
+        286,
+        136,
+        4523,
+        7818,
+        3570,
+        7011,
+        4520,
+        8519
+      ]
+    }
+  },
+  "nativeInstallation": [
+    {
+      "phase": "first",
+      "checks": [
+        "Native Add Plugin installs the complete archive without manual extraction",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": [],
+      "rawReceiptSha256": "8260d3c554113a803bdfe881c6d08c6fa821f5dddee691a5ffbf04955b743461"
+    },
+    {
+      "phase": "cold",
+      "checks": [
+        "Cold restart activates the package with no stale path or locale diagnostic",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": [],
+      "rawReceiptSha256": "98ee91ae49da665d023259ee176d9724006232e89809e72d763eb839f58a1948"
+    }
+  ],
+  "limits": [
+    "Visibility uses controlled coverage samples with installed rendering and timing. Physical desktop overlap was not measured during this run.",
+    "Font availability, denied access and a single Auto option use controlled inputs. No external provider or actual OS font permission dialog was exercised.",
+    "First send kept the original editor. New session navigation replaced its editor. Only fixed queue prompts reached the loopback fixture.",
+    "Software rendering showed noticeable latency for 3D model selection. Home loading-cache first paint and physical GPU faults remain unverified.",
+    "The source inventory includes tools, assets and documentation. Reviewed ranges record explicit differences and do not establish complete upstream migration."
+  ]
+}

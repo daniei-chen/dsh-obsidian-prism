@@ -140,9 +140,40 @@ try {
   }
   const submit = page.locator('[data-composer-submit]:visible').first()
   await editor.fill(first)
+  await page.waitForFunction(() => {
+    const stage = document.querySelector('[data-mascot-stage]')
+    return stage?.closest('[data-composer-card]') && !stage.hasAttribute('data-ag-mascot-hop') && stage.querySelectorAll('[data-mascot-id]').length === 4
+  })
+  await page.evaluate(() => {
+    const stage = document.querySelector('[data-mascot-stage]')
+    const phases = []
+    const observer = new MutationObserver(records => {
+      for (const { oldValue } of records) if (oldValue && phases.at(-1) !== oldValue) phases.push(oldValue)
+    })
+    observer.observe(stage, { attributes: true, attributeOldValue: true, attributeFilter: ['data-ag-mascot-hop'] })
+    window.__prismFirstSend = { stage, anchor: stage.closest('[data-composer-card]'), phases, observer,
+      actors: [...stage.querySelectorAll('[data-mascot-id]')], canvases: [...stage.querySelectorAll('canvas')] }
+  })
   await submit.click({ noWaitAfter: true })
   await page.getByText(`Fixture received ${first}`, { exact: true }).waitFor({ timeout: 30000 })
   await page.locator('[data-composer-stop]:visible').waitFor()
+  await page.waitForFunction(() => {
+    const stage = document.querySelector('[data-mascot-stage]')
+    return stage?.closest('[data-composer-card]') && !stage.hasAttribute('data-ag-mascot-hop')
+  })
+  evidence.firstSend = await page.evaluate(() => {
+    const before = window.__prismFirstSend
+    before.observer.disconnect()
+    const stage = document.querySelector('[data-mascot-stage]')
+    return { sameStage: before.stage === stage, retainedAnchor: before.anchor === stage.closest('[data-composer-card]'),
+      sameActors: before.actors.every(actor => stage.contains(actor)),
+      sameCanvases: before.canvases.length > 0 && before.canvases.every(canvas => stage.contains(canvas)),
+      phases: before.phases, overlayReleased: !document.querySelector('[data-prism-mascot-hop-overlay]') }
+  })
+  const firstSend = evidence.firstSend
+  assert.ok(firstSend.sameStage && firstSend.sameActors && firstSend.sameCanvases && firstSend.overlayReleased)
+  if (!firstSend.retainedAnchor) assert.deepEqual(firstSend.phases, ['dive-out', 'pop-in'])
+  checks.push('the first local send retains the whole mascot stage and canvases and settles on the conversation composer without a leftover overlay')
   await page.waitForFunction(() => document.documentElement.getAttribute('data-ag-wp-act') === 'agentic-thinking'
     && document.documentElement.getAttribute('data-ag-prism-wp-breath') === '1')
   evidence.wallpaperAgentSignals = { nativeRunning: true, act: 'agentic-thinking', breathing: true, configEditDuringStream: false }

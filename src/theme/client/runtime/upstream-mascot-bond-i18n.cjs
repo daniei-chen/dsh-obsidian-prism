@@ -2,7 +2,7 @@
 // Copyright (C) 2026 RMvdesi and Obsidian Prism contributors.
 // Adapted from Obsidian Prism commit 6a8919dd41ee5db907692d79cbf7094f18787456.
 // Native Harness adaptation: private CommonJS exports and explicit dependencies.
-// Mascot Bond & Interaction Codex 9-language locale pack (0 HTML-sinks, 0 yue, 0 forbidden terms)
+// Modified 2026-12-13: describe native mascot gestures and restrict lookup to own locale keys.
 module.exports = (() => {
   'use strict';
 
@@ -55,39 +55,39 @@ module.exports = (() => {
     ],
     mc_pet_t: ['连环抚摸', '連環撫摸', 'Cozy Petting', 'なでなで', '쓰다듬기', 'Mimos', 'Caresses', 'Streicheln', 'Okşama'],
     mc_pet_h: [
-      '鼠标在桌宠身上来回轻扫触发开心呼噜',
-      '滑鼠在桌寵身上來回輕掃觸發開心呼嚕',
-      'Move cursor back and forth over a mascot',
-      'マスコットの上でカーソルを往復させる',
-      '마스코트 위에서 커서를 좌우로 움직이세요',
-      'Mueve el cursor sobre una mascota',
-      'Passez le curseur d’avant en arrière',
-      'Fahre mit der Maus hin und her',
-      'İmleci maskotun üzerinde gezdirin',
+      '按住主宠 360 毫秒，期间不要拖动。',
+      '按住主寵 360 毫秒，期間不要拖曳。',
+      'Press and hold a main mascot for 360 ms without dragging.',
+      'メインのマスコットをドラッグせずに360ミリ秒間押し続けます。',
+      '메인 마스코트를 끌지 말고 360밀리초 동안 누르세요.',
+      'Mantén pulsada una mascota principal durante 360 ms sin arrastrarla.',
+      'Gardez le bouton de la souris appuyé sur une mascotte principale pendant 360 ms sans la déplacer.',
+      'Halte die Maustaste auf einem Hauptmaskottchen 360 ms lang gedrückt, ohne es zu ziehen.',
+      'Ana maskotlardan birini sürüklemeden 360 ms basılı tutun.',
     ],
     mc_feed_donut_t: ['甜甜圈加餐', '甜甜圈加餐', 'Donut Treat', 'ドーナツ差し入れ', '도넛 간식', 'Dona dulce', 'Pause donut', 'Donut-Snack', 'Donut İkramı'],
     mc_feed_donut_h: [
-      '通过投喂互动或斜杠指令喂它吃甜甜圈',
-      '透過投餵互動或斜線指令餵牠吃甜甜圈',
-      'Feed a donut via /donut or treat action',
-      '/donut やおやつ操作でドーナツをあげる',
-      '/donut 또는 간식 상호작용으로 도넛 주기',
-      'Dale una dona con /donut o interacción',
-      'Offrez un donut via /donut ou interaction',
-      'Gib einen Donut per /donut oder Aktion',
-      '/donut veya ikramla donut verin',
+      '右键点击主宠，喂它吃甜甜圈。',
+      '用滑鼠右鍵點選主寵，餵牠吃甜甜圈。',
+      'To give a main mascot a donut, right-click it.',
+      'メインのマスコットを右クリックしてドーナツをあげます。',
+      '메인 마스코트를 마우스 오른쪽 버튼으로 클릭해 도넛을 주세요.',
+      'Haz clic con el botón derecho en una mascota principal para darle una dona.',
+      'Faites un clic droit sur une mascotte principale pour lui offrir un donut.',
+      'Mit einem Rechtsklick auf ein Hauptmaskottchen gibst du ihm einen Donut.',
+      'Ana maskotlardan birine donut vermek için üzerine sağ tıklayın.',
     ],
     mc_feed_coffee_t: ['热咖啡续命', '熱咖啡續命', 'Coffee Break', 'ホットコーヒー', '커피 타임', 'Café caliente', 'Pause café', 'Kaffeepause', 'Kahve Molası'],
     mc_feed_coffee_h: [
-      '通过 /coffee 或咖啡互动为桌宠端上热咖啡',
-      '透過 /coffee 或咖啡互動為桌寵端上熱咖啡',
-      'Serve coffee via /coffee or drink action',
-      '/coffee やドリンク操作でコーヒーを渡す',
-      '/coffee 또는 음료 상호작용으로 커피 주기',
-      'Sirve café con /coffee o interacción',
-      'Servez un café via /coffee ou interaction',
-      'Serviere Kaffee per /coffee oder Aktion',
-      '/coffee veya içecek eylemiyle kahve verin',
+      '按住 Alt 键，左键点击主宠，给它送上热咖啡。',
+      '按住 Alt 鍵，用滑鼠左鍵點選主寵，為牠送上熱咖啡。',
+      'Hold Alt and left-click a main mascot to serve coffee.',
+      'Altキーを押しながらメインのマスコットを左クリックしてコーヒーをあげます。',
+      'Alt 키를 누른 채 메인 마스코트를 마우스 왼쪽 버튼으로 클릭해 커피를 주세요.',
+      'Mantén pulsada la tecla Alt y haz clic izquierdo en una mascota principal para darle café.',
+      'Maintenez Alt et faites un clic gauche sur une mascotte principale pour lui servir un café.',
+      'Halte Alt gedrückt und klicke mit der linken Maustaste auf ein Hauptmaskottchen, um ihm Kaffee zu geben.',
+      'Alt tuşunu basılı tutup ana maskotlardan birine sol tıklayarak kahve ikram edin.',
     ],
     mc_sleep_wake_t: ['唤醒打盹', '喚醒打盹', 'Sleepy Wake', 'お昼寝起こし', '졸음 깨우기', 'Despertar', 'Réveil doux', 'Sanft wecken', 'Uykudan Uyandır'],
     mc_sleep_wake_h: [
@@ -127,15 +127,15 @@ module.exports = (() => {
     ],
     mc_chroma_cat_t: ['七彩星虹猫', '七彩星虹貓', 'Chroma Resonance', '虹色レゾナンス', '크로마 캣', 'Resonancia croma', 'Résonance chroma', 'Chroma-Resonanz', 'Kroma Kedisi'],
     mc_chroma_cat_h: [
-      '快速双击 Gemini 猫切换七彩幻光共振',
-      '快速雙擊 Gemini 貓切換七彩幻光共振',
-      'Double-click Gemini Cat to toggle Chroma Resonance',
-      'Gemini ネコを素早くダブルクリックする',
-      'Gemini 캣을 빠르게 더블클릭하세요',
-      'Haz doble clic rápido en Gato Gemini',
-      'Double-cliquez vite sur Chat Gemini',
-      'Doppelklicke schnell auf die Gemini-Katze',
-      'Gemini Kedisine hızlıca çift tıklayın',
+      '开启前，切换模型并等一次回复完成。让猫咪和另一只桌宠叠在一起，2.6 秒内点击猫咪 4 次即可切换彩虹效果。',
+      '開啟前，切換模型並等一次回覆完成。讓貓咪和另一隻桌寵疊在一起，2.6 秒內點選貓咪 4 次即可切換彩虹效果。',
+      'To activate, switch models and let a reply finish. To toggle the rainbow, stack the cat with another mascot and click the cat 4 times within 2.6 seconds.',
+      '有効にするにはモデルを切り替え、返信が終わるまで待ちます。ネコをほかのマスコットと重ね、2.6秒以内にネコを4回クリックすると虹色の効果が切り替わります。',
+      '활성화하려면 모델을 바꾸고 답변이 끝날 때까지 기다리세요. 고양이와 다른 마스코트를 쌓은 뒤 2.6초 안에 고양이를 4번 클릭하면 무지개 효과가 켜지거나 꺼집니다.',
+      'Para activarlo, cambia de modelo y espera a que termine una respuesta. Forma una torre con el gato y otra mascota. Haz clic en el gato 4 veces en 2,6 segundos para alternar el efecto arcoíris.',
+      'Pour activer l’effet, changez de modèle et attendez la fin d’une réponse. Formez une tour avec le chat et une autre mascotte. Cliquez 4 fois sur le chat en 2,6 secondes pour activer ou désactiver l’arc-en-ciel.',
+      'Wechsle zum Aktivieren das Modell und warte, bis eine Antwort fertig ist. Bilde mit der Katze und einem weiteren Maskottchen einen Turm. Klicke in 2,6 Sekunden 4 Mal auf die Katze, um den Regenbogeneffekt umzuschalten.',
+      'Etkinleştirmek için modeli değiştirin ve bir yanıtın bitmesini bekleyin. Kediyle başka bir maskotu üst üste koyup bir kule oluşturun. Gökkuşağı efektini açıp kapatmak için 2,6 saniye içinde kediye 4 kez tıklayın.',
     ],
     mc_chroma_cat_clue: [
       '某只紫色猫咪身上似乎藏着彩虹秘密…',
@@ -174,15 +174,15 @@ module.exports = (() => {
     ],
     mc_slash_theater_t: ['斜杠小剧场', '斜槓小劇場', 'Slash Theater', 'スラッシュ劇場', '슬래시 극장', 'Teatro slash', 'Théâtre slash', 'Slash-Theater', 'Eğik Çizgi Sahnesi'],
     mc_slash_theater_h: [
-      '输入 /boost、/dance、/flip 等斜杠彩蛋指令',
-      '輸入 /boost、/dance、/flip 等斜線彩蛋指令',
-      'Trigger /boost, /dance, /flip or /coffee commands',
-      '/boost や /dance などのコマンドを実行する',
-      '/boost, /dance, /flip 같은 슬래시 명령 실행',
-      'Ejecuta comandos como /boost, /dance o /flip',
-      'Lancez des commandes comme /boost ou /dance',
-      'Führe Befehle wie /boost oder /dance aus',
-      '/boost, /dance veya /flip komutlarını çalıştırın',
+      '桌宠收到支持的斜杠指令时会表演。无需向模型发送指令。',
+      '桌寵收到支援的斜線指令時會表演。無須向模型傳送指令。',
+      'Mascots perform when they receive a supported slash command. No chat message is needed.',
+      '対応するスラッシュコマンドを受け取ると、マスコットが演じます。チャットへの送信は不要です。',
+      '지원하는 슬래시 명령을 받으면 마스코트가 공연합니다. 채팅으로 보낼 필요는 없습니다.',
+      'Las mascotas actúan al recibir un comando de barra compatible. No hace falta enviarlo al chat.',
+      'Les mascottes jouent une scène à la réception d’une commande à barre oblique reconnue. Inutile de l’envoyer dans le chat.',
+      'Die Maskottchen treten auf, wenn sie einen unterstützten Slash-Befehl erhalten. Du musst ihn nicht im Chat senden.',
+      'Maskotlar desteklenen bir eğik çizgi komutu aldığında gösteri yapar. Komutu sohbete göndermeniz gerekmez.',
     ],
     mc_camp_handoff_t: ['阵营交接', '陣營交接', 'Camp Handoff', '陣営交代', '진영 교대', 'Relevo de bando', 'Relais de camp', 'Lagerwechsel', 'Kamp Devri'],
     mc_camp_handoff_h: [
@@ -292,8 +292,8 @@ module.exports = (() => {
   }
 
   function t(lang, key) {
+    if (!Object.hasOwn(TABLE, key)) return String(key || '');
     const row = TABLE[key];
-    if (!row) return String(key || '');
     const idx = LOCALE_INDEX[normalizeLocale(lang)] ?? 2;
     return row[idx] !== undefined ? row[idx] : row[2];
   }

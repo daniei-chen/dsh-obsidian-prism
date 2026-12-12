@@ -179,7 +179,8 @@
       return n;
     }
     const swG = () => setGc(swapCv(gc, GCLS, GTID, 1)), swF = () => setCv(swapCv(cv, RCLS));
-    const lostG = () => onLost(0), lostF = () => onLost(1);
+    // Worker failures already replace the transferred canvas via onFallbackDone.
+    const lostG = (e) => { if (!e?.fromWorker) onLost(0); }, lostF = (e) => { if (!e?.fromWorker) onLost(1); };
     const setCvSz = (cols, rows, skip) => { if (!skip && !isW(fl)) { cv.width = pw; cv.height = ph; } cv.style.width = `${cols * CW}px`; cv.style.height = `${rows * CH}px`; };
     const resyncG = () => { if (hasDim()) { syncG(sw0, sh0); wake(true); } };
 

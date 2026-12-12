@@ -1,0 +1,325 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-focused-mascot-codex-regressions",
+  "reviewDate": "2026-12-12",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "upstream": {
+    "version": "1.0.9-beta.10",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "license": "GPL-3.0-only",
+    "author": "RMvdesi and Obsidian Prism contributors",
+    "identityVerification": "All 688 lines read. git show with encoding:null supplies the raw pinned blob; exact Buffer equality with the checked-out fixture is verified by the dedicated suite."
+  },
+  "completeParity": false,
+  "scope": "Complete source review of this single 688-line Codex UI file, with bounded native behavior fixes. Source coverage is independent of port completeness, other mascot runtimes, settings integration and installed acceptance.",
+  "hashConvention": "Whole-file bytes and SHA-256 cover the original Git blob Buffer. Lines split only on LF, removing only a final empty token; CR bytes would be preserved. Each inclusive one-based segment hashes its original lines joined with LF, without adding a terminal LF. Continuous disjoint segments cover all 688 lines.",
+  "sourceFiles": [
+    {
+      "file": "src/runtime/mascot-codex-ui.js",
+      "bytes": 36706,
+      "lines": 688,
+      "sha256": "7a4ca0c074520aa58e9474f79d257bad70c4e877be07c42165ce76676d5f179c",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 8,
+          "sha256": "8b3687db787bb866a13ebdc5ba4cd2312d6dbc393f44d03776c86444cf29cbfe",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs",
+            "src/theme/client/runtime/mascot-codex.ts"
+          ],
+          "mapping": "Replaces the eager UMD/global root/window export with the existing private dependency-injected CommonJS factory. Native settings explicitly request the deferred UI; no foreign singleton, root takeover or host settings owner is installed."
+        },
+        {
+          "startLine": 9,
+          "endLine": 45,
+          "sha256": "026ab46b9d7a5592bb4da7f701dd28cce2a17d844ce64f97991193a2247fb6b3",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs"
+          ],
+          "mapping": "Retains exact style/storage/event identifiers, four pet species, their colors/slots, five fallback level thresholds, eighteen fallback catalog entries including the cat-only secret, and three category definitions. The actual injected Bond module remains the record and XP authority."
+        },
+        {
+          "startLine": 46,
+          "endLine": 74,
+          "sha256": "846b27a0c4b73082289bf3d3f30cdfb8ea33322f70c7243cf5a2da36f3819f02",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs"
+          ],
+          "mapping": "Retains the original complete CODEX_CSS string byte for byte after evaluation, including responsive grids, badges, colors, dialog geometry and transitions. The nine-locale pinned oracle compares the evaluated CSS as well as rendered data; jsdom does not establish visual or responsive layout acceptance."
+        },
+        {
+          "startLine": 75,
+          "endLine": 89,
+          "sha256": "191963889f63673dcfea82f4260ddd2e6ba7767d32f4044c0267254501d04dc6",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs"
+          ],
+          "mapping": "Keeps private active-instance ownership and the attribute helpers/filter normalization, including all-to-null, crab-to-clawd and unknown-to-null. Explicit injected Bond/i18n dependencies replace ambient globals. Style leases and dialog order now span factories of this loaded module, while disposal remains private to each factory."
+        },
+        {
+          "startLine": 90,
+          "endLine": 129,
+          "sha256": "be278ca92ef2f28c1e7d98eddcbf41833e0b49145a423afd688b8537cff7aa5c",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs"
+          ],
+          "mapping": "Retains fallback level resolution and best-effort V1 storage parsing from the pinned UI. The native public factory requires private Bond/i18n modules and normally uses the canonical core readers and level resolver; these defensive legacy branches are reviewed, not claimed as separately exercised native runtime paths."
+        },
+        {
+          "startLine": 130,
+          "endLine": 139,
+          "sha256": "2c2d51dd81a9e20d832c145e28dddaf087c68663c010d4af163ff3db9ccfd367",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs"
+          ],
+          "mapping": "Retains catalog/data resolution and explicit caller-supplied snapshot overrides. Default reads use the resident injected Bond core, including live unsaved deltas, without loading a duplicate state owner. Update event details are deliberately ignored in the event handlers so forged snapshots cannot replace the canonical state."
+        },
+        {
+          "startLine": 140,
+          "endLine": 147,
+          "sha256": "d1bf082181d4fc652c3d3b44cd4d9d9adb4fb47734da3e265f0b550105eb8bd5",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs",
+            "src/theme/client/runtime/mascot-codex.ts"
+          ],
+          "mapping": "Preserves getLang-to-private-i18n-to-uiText-to-fallback translation ordering and existing nine-locale regional normalization. Native settings still own language and refresh timing. No document locale observer, global locale mutation or shared dictionary change is introduced. Owned panel and modal nodes carry data-ag-prism-root to avoid host retranslation."
+        },
+        {
+          "startLine": 148,
+          "endLine": 183,
+          "sha256": "69efce450ae92cd8a5ad90bdba93a48cc0edb46981f45a5c63c19c50b262db2c",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs"
+          ],
+          "mapping": "Retains document/shadow-root style acquisition and release. Reference counts now span factories from this module, and stage mounts also acquire shadow CSS. Disposal no longer force-removes peer CSS or sweeps matching modal nodes. Added focus helpers resolve shadow active elements and skip disconnected, disabled, hidden or inert destinations. Separately evaluated duplicate bundles do not share these module WeakMaps."
+        },
+        {
+          "startLine": 184,
+          "endLine": 210,
+          "sha256": "64754bb6286b83f0297fa41b523d71b70cd2c0dcc8508764e95c68097f9c538b",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs"
+          ],
+          "mapping": "Retains createElement/textContent/append-only DOM helpers, native button activation, click propagation guards, all-pets and toggled species filters, and exact removal of bound filter listeners. No innerHTML sink, idle animation or polling loop is added."
+        },
+        {
+          "startLine": 211,
+          "endLine": 280,
+          "sha256": "d916bae1fe0290ec311a4b4b5c6ea2caba601fd33fb091d9efc1178cccd8255d",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs"
+          ],
+          "mapping": "Retains panel structure: optional hint and close button, all-pets toolbar/count, four persistent pet buttons with level/progress bars, and three category grids. Adds the native translation ownership marker without altering the artwork, CSS classes or semantic button structure."
+        },
+        {
+          "startLine": 281,
+          "endLine": 305,
+          "sha256": "dab87e1bd5d63d5c3251d36947a09500790cfaf6ea697158e829d928ebac93c0",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs"
+          ],
+          "mapping": "Retains live hint/close/all-pets translations, selected-pet attributes and aria-pressed states, species names, Lv labels, localized tier/MAX labels, XP fractions and progress widths. Filter buttons persist across rerenders so focus survives locale/data refreshes. Nine locales are compared directly against the pinned implementation at level and maximum boundaries."
+        },
+        {
+          "startLine": 306,
+          "endLine": 368,
+          "sha256": "6ad739866bb338ff8900b3b9bbc7ec340509b0382bfb0963e4836ec59104e539",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs"
+          ],
+          "mapping": "Retains category/species filtering and totals, global-versus-per-pet discovery, count and XP pills, masked secret title/clue until discovery, species unlock dots/colors and empty-category hiding. Pinned oracle checks text, discovered/unlocked/pressed states, progress and secret remasking across all/cat/whale/crab/unknown filters. Catalog trigger wiring and every possible XP value are not covered by this UI comparison."
+        },
+        {
+          "startLine": 369,
+          "endLine": 412,
+          "sha256": "3230a71a66dd15d85b7956d4cb2cb78e6b21c7d3f1c784334de2cd2a5ca27e10",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs"
+          ],
+          "mapping": "Retains standalone reusable panel mounting, inlineHost alias, initial filter normalization, explicit sync/setSelectedPet, close callback and idempotent listener/DOM/style disposal. Event updates reread the resident Bond owner rather than trusting detail.snapshot; disposal flushes but never disposes that owner. Initial render failures now clean partial panels. A private syncShell callback refreshes owned standalone headings together with panel translations."
+        },
+        {
+          "startLine": 413,
+          "endLine": 452,
+          "sha256": "8374e5804e6c14cbdfb646557fb7b5ca4f602c5e694328ffbb8f91f4d1073be1",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs"
+          ],
+          "mapping": "Retains host-provided openModal as the first opening mode, passing native title/content/action/onClose/onCancel options without taking host focus ownership. Cleans panel/listener/style resources on a thrown opener, retires a handle returned after synchronous cancellation, and guarantees cleanup after an action result callback even when the host omits onClose. Closed actions are inert. Host-owned title/action labels remain the initial translations because its callback contract exposes no live update API."
+        },
+        {
+          "startLine": 453,
+          "endLine": 472,
+          "sha256": "9abeebc1ecbc06e5ef81d119e6ca4b8c695332c44d9cca4a66fb4a7d13604e16",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs"
+          ],
+          "mapping": "Retains inline opening as the second mode, unhiding a supplied target, selected pet, optional close button and once-only onClose/dispose semantics. Inline content does not acquire a focus trap or replace the host settings lifetime. Removed filter/close controls cannot revive a disposed panel."
+        },
+        {
+          "startLine": 473,
+          "endLine": 525,
+          "sha256": "709d67e4bd5fff007a23a2fc13265b2e6de065888e3910d49dcadc71d6a72831",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs"
+          ],
+          "mapping": "Retains the body/documentElement dialog shell, translated heading/close label, aria dialog/modal semantics, exact-target backdrop dismissal, close button and Escape closure. Adds initial close-button focus, Tab wrapping, connected visible opener restoration, top-Codex-only dismissal and guards for consumed/composing/modified keys and keys in independent native dialog/menu/listbox controls. Panel sync updates owned heading and accessible labels with the current native language while preserving explicit titles and selection. All acquired key/button/backdrop listeners and style leases are released. No global inert or native modal manager replacement is installed."
+        },
+        {
+          "startLine": 526,
+          "endLine": 578,
+          "sha256": "b29f06b6c767dedb5d6679f5190c740ebc774210d70edc3a038f4b4a28fde792",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs",
+            "src/theme/client/runtime/mascot-codex.ts"
+          ],
+          "mapping": "Retains the embedded stage toggle, species level badges and initially hidden codex view. Native stage/header/slots and pause/sync callbacks remain the owners of actual stage settings and rendering. Visibility is now captured when entering Codex, instead of at attachment, preserving newer native display/hidden values and display priority. Stage shadow roots receive matching CSS."
+        },
+        {
+          "startLine": 579,
+          "endLine": 608,
+          "sha256": "b0cba8641467097e0f372b8a8b37a3c8cfc30d5cea8eda770aa9b99d6381a2d5",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs",
+            "src/theme/client/runtime/mascot-codex.ts"
+          ],
+          "mapping": "Retains canonical global discovery totals, stage/codex button labels and pressed/active flags, level badges, data-ag-stage-mode and localized hint/content sync only in Codex mode. Existing native stage refresh calls this controller through the resident wrapper, so language changes do not create another locale subscription or load the deferred UI early."
+        },
+        {
+          "startLine": 609,
+          "endLine": 642,
+          "sha256": "690c8d5612325f92c1e5ea43cf7ba7f6f19e4ef99e5793afb01af4ba962a282e",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs"
+          ],
+          "mapping": "Retains Codex-owned pause/release pairing, native api.sync on return, exact hidden/display restoration and mode transitions. Captures/restores the native stage hint around Codex; native sync can then supply the latest locale. Focus in content about to be hidden moves to the persistent stage toggle. No unrelated pause getter exists in the current stage API, so broader pause arbitration remains the native owner contract."
+        },
+        {
+          "startLine": 643,
+          "endLine": 658,
+          "sha256": "850f7527603aecba8daf5cf04322e96eb159b3962e7a569a867764ea0115942c",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs",
+            "src/theme/client/runtime/mascot-codex.ts"
+          ],
+          "mapping": "Retains open-only Bond updates, toggle/filter clicks, selected-pet reset and stage mode on close. onOpen is now idempotent and does not reset an already open Codex/filter. Event details remain untrusted. Closing flushes live records and removes the subscribed update handler; native stage close/detach owns when this happens."
+        },
+        {
+          "startLine": 659,
+          "endLine": 677,
+          "sha256": "c891e613c8ee3db4ccd2c998f1c9c9f256111a5d3b568065ff0dd3fe9b4197c5",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs",
+            "src/theme/client/runtime/mascot-codex.ts"
+          ],
+          "mapping": "Retains idempotent controller disposal and removal of exact toggles/views/badges/filter listeners/styles, including cleanup after an initial language/render failure. Keeps the native showCodex facade for explicit deferred activation. The resident wrapper fences closed/disposed pending loads, retains successful chunk reuse, retries failures only on click, rolls back failed activation, and hands launcher focus to the loaded toggle only if focus has not moved elsewhere."
+        },
+        {
+          "startLine": 678,
+          "endLine": 688,
+          "sha256": "38f012119d2804d08b2347da7a6da69ebe5ab56bd47d4975a9d50a9c7045200a",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs"
+          ],
+          "mapping": "Retains per-document or all-owned-instance disposal and the private public UI facade. Removes the upstream matching-node sweep and forced stylesheet deletion because those could destroy independently owned native/peer UI. Each registered instance releases its own listeners, nodes and style leases. No browser/global API is published."
+        }
+      ]
+    }
+  ],
+  "changedFiles": [
+    "src/theme/client/runtime/upstream-mascot-codex-ui.cjs",
+    "src/theme/client/runtime/mascot-codex.ts",
+    "tests/mascot-codex-runtime-review.client.spec.ts",
+    "docs/upstream-evidence/mascot-codex-runtime-review.json"
+  ],
+  "resolvedFindings": [
+    "Standalone dialog initial focus, Tab/Shift+Tab boundaries, conditional opener restoration and top-dialog-only Escape with consumed/IME/native-control guards.",
+    "Live standalone heading and accessible close/dialog labels refresh with panel.sync; explicit native titles and selected species persist.",
+    "Host-modal open exceptions, synchronous cancellation and action callbacks clean exact panel/listener/style resources idempotently.",
+    "Disposal respects independent factories/documents and avoids selector-based modal sweeps; module-wide style leases keep peers styled.",
+    "Stage shadow CSS, current visibility/display-priority restoration, hint restoration, repeated onOpen and focus before hiding stage/panel content.",
+    "Deferred activation rolls back a partially activated controller, permits explicit retry and transfers launcher focus without stealing moved focus.",
+    "Initial panel/stage locale-render failures release partial DOM, listeners and style leases."
+  ],
+  "preservedContracts": [
+    "Original CSS and pet artwork, eighteen-entry catalog, species gates, secret masking, categories, levels/progress and nine-language content.",
+    "Resident Bond core remains the sole statistics owner; UI reads live pending records, ignores forged event snapshots, flushes on close and never disposes actor stores.",
+    "Native settings own locale, roster, enablement, stage lifetime, rendering and pause/sync callbacks. No shared schema/i18n, global export or native session/model/permission mutation.",
+    "Codex implementation and CSS still load only after explicit use. No timer, requestAnimationFrame loop or auto-retry is introduced."
+  ],
+  "knownBoundaries": [
+    "The original focused validation phase ran no application, native browser, build, fullcheck or release command. Separate r2 installed receipts accept eight mascot/Codex checks only on the specific previous 18-JavaScript build recorded below. Full standalone focus traversal, assistive technology and GPU/animation performance remain unaccepted; later renderer/build changes require fresh receipts.",
+    "Host modal title and action labels are translated at opening; its existing callback interface has no live label/update API. Host modal focus, closure mechanics and locale remount remain native-owned.",
+    "Standalone and reusable-panel locale updates require the native caller to invoke panel.sync or receive a Bond update. No second locale observer is installed; the current stage owner already explicitly refreshes its controller.",
+    "Full-file source review does not establish all mascot event production, Bond persistence algorithms, rig artwork, stage-panel behavior or whole beta.10 parity. Those owners are unchanged.",
+    "Style leases and dialog stack coordinate factories of this evaluated module. Independently bundled duplicate module copies or foreign code reusing the same style ID are not claimed to coordinate.",
+    "Legacy UI fallbacks are retained and reviewed but normal native use requires injected canonical Bond/i18n modules. The pinned oracle compares panel behavior for named snapshots/filters/locales, not every fallback or XP value.",
+    "No page-wide inert state is introduced. Native modal/menu/listbox events keep ownership. Installed acceptance covers the named trusted keyboard XP and stage Escape flows; exhaustive overlay ordering, standalone Tab/Shift+Tab/Escape and host-modal exception/locale matrices remain focused-test coverage.",
+    "The existing stage API exposes setPaused and sync without pause-state introspection. Codex balances only its own pause/release pair; broader native pause arbitration is outside this file."
+  ],
+  "validation": {
+    "command": "pnpm test tests/mascot-codex-runtime-review.client.spec.ts",
+    "status": "passed",
+    "filesPassed": 2,
+    "dedicatedTestsPassed": 28,
+    "existingCodexTestsPassed": 16,
+    "totalTestsPassed": 44,
+    "testsFailed": 0,
+    "existingCodexTestsSkipped": 1,
+    "existingRegressionCommand": "pnpm test tests/mascot-codex.client.spec.ts -t '^(?!.*separately bundled)'",
+    "skipReason": "The existing separately bundled panel case invokes esbuild internally. It was deliberately excluded to honor the task's no-build restriction. The dedicated suite has no skipped tests and uses no bundler.",
+    "baseline": "Before fixes, the new native behavior cases reported 11 failed / 4 passed. Oracle/evidence cases were excluded from that baseline. The initial post-fix behavior run passed all 15 selected cases.",
+    "fixtureRequired": true,
+    "noBuild": true,
+    "noFullCheck": true,
+    "noNativeAcceptance": true,
+    "noApplicationLaunch": true,
+    "noRelease": true,
+    "testScope": "Dedicated Codex DOM/Bond/deferred-lifetime regressions, nine-locale direct pinned-source panel/CSS oracle and independent raw-blob continuous-segment validation. No build/bundling step exists in this focused suite.",
+    "phaseScope": "The noBuild/noNativeAcceptance/noApplicationLaunch flags and counts describe the original focused validation phase; separate previous-build installed acceptance is recorded below."
+  },
+  "nativeAcceptance": {
+    "status": "accepted-on-specific-previous-build",
+    "runner": "tests/native-mascot.mjs",
+    "receipt": ".artifacts/post-v0020-studio-runtime-20261212-r2-mascot/result.json",
+    "integrationRecord": "docs/upstream-evidence/native-post-v0.0.20-studio-runtime.json",
+    "installedFilesRef": "docs/upstream-evidence/native-post-v0.0.20-studio-runtime.json#/installedFiles",
+    "installedManifestReceipt": ".artifacts/post-v0020-studio-runtime-20261212-r2-mascot/installed.json",
+    "buildId": "post-v0020-studio-runtime-20261212-r2-18js",
+    "buildScope": "All 18 installed file/byte/SHA-256 entries match the Studio manifest. Acceptance belongs only to this specific previous build; later renderer or build changes require new installed receipts.",
+    "checksPassed": 8,
+    "errors": [],
+    "scope": "Native chat/new-session actor and canvas continuity, painted transition phases and winter layers, lazy Star Tavern/Codex chunks, trusted keyboard XP, stage restoration, native roster/Bond persistence through page reload, 390px filters and disable/re-enable cleanup.",
+    "limits": "The browser calendar is fixed to the winter fixture while Host and animation clocks stay real. Ordinary chat navigation retained its composer and recorded no hop phases; new-session navigation exercised painted dive-out/pop-in. Full standalone focus/assistive-technology, host-modal exception/locale, independent module-copy style arbitration and hardware performance matrices remain outside these eight checks. This receipt adds no full-suite, periodic or aggregate-runner acceptance."
+  },
+  "currentBuildFollowup": {
+    "record": "docs/upstream-evidence/native-post-v0.0.20-elapsed-animation.json",
+    "buildId": "post-v0020-elapsed-animation-r3-18js",
+    "checksPassed": 8,
+    "status": "accepted-with-bounded-scopes",
+    "limits": "Previous r2 receipts above retain their original bytes and scope. This follow-up accepts only the named current-build group; periodic is recorded separately."
+  }
+}

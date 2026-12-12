@@ -1,0 +1,465 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-focused-orch-crystal-runtime-regression",
+  "reviewDate": "2026-12-12",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "repository": "https://github.com/RMvdesi/obsidian-prism",
+    "author": "RMvdesi",
+    "version": "1.0.9-beta.10",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "identityVerification": "Read all 260 lines from git show at upstreamCommit. Verified the Git blob ID and compared the raw bytes with the fixture file. They match. Only src/runtime/orch-crystal-panel.js contributes reviewed lines here."
+  },
+  "hashConvention": "Whole-file bytes and SHA-256 include the final LF. Split the UTF-8 source on LF, preserving CR and removing only the last empty token. Each one-based inclusive segment hashes its lines joined with LF without adding a final LF.",
+  "reviewCoverage": {
+    "sourceFiles": 1,
+    "sourceLines": 260,
+    "segments": 19,
+    "continuous": true,
+    "disjoint": true,
+    "remainingSourceLines": 0,
+    "meaning": "Every line of the panel controller was reviewed. Segment statuses describe native implementation differences independently of source coverage."
+  },
+  "sourceFiles": [
+    {
+      "file": "src/runtime/orch-crystal-panel.js",
+      "gitBlob": "7afafe4416ed8893e17d2717b80b42d18019b3b8",
+      "sha256": "a0b135a954a6fbc4887480f0eb554f5d3f3b792fa7668f75d1cfde5d109ee3d1",
+      "bytes": 16264,
+      "lines": 260,
+      "segments": [
+        {
+          "id": "controller-factory-and-state",
+          "startLine": 1,
+          "endLine": 19,
+          "sha256": "13bfcc23c1b036c1422d90191dc38fb4048b89196b2bb2e13bbf7d406b61b314",
+          "behavior": "The Ch14 factory accepts the host lifecycle, theme, pointer, menu and label helpers. It resolves the crystal core lazily through a getter with an injected fallback. Each controller tracks its panel, bar, canvas, renderer, two frame requests, wake listener, mode and geometry caches.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/crystal-prism-bar.ts"
+          ],
+          "mapping": "The engine owns one EffortSliderController and attaches it to the document. The controller imports mountCrystalPrismBar directly and holds the active controls, handle, motion state and frame subscription. There is no separately loaded panel controller.",
+          "tests": [
+            "tests/effort-crystal-interaction.client.spec.ts",
+            "tests/effort-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "dom-and-translation-helpers",
+          "startLine": 20,
+          "endLine": 52,
+          "sha256": "e1592aabd082672c0ff5ef2ae55b20877a0191d49c1d9b03deb9ad7c4f8bf505",
+          "behavior": "Defines row, canvas and menu attributes, guarded DOM operations, geometry and frame helpers. markNoTr delegates to the effort slider when available, otherwise sets five translation attributes and the notranslate class.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/effort-menu-bridge.ts"
+          ],
+          "mapping": "The catalog controller creates elements in its own document. The .ces-ag-section carries data-ag-owned, data-ag-prism-root, data-ag-i18n-skip and translate=no. The separate radio bridge also marks its section. Neither calls the upstream global helper on each child.",
+          "tests": [
+            "tests/effort-crystal-interaction.client.spec.ts",
+            "tests/effort-menu-ownership.client.spec.ts"
+          ]
+        },
+        {
+          "id": "accent-module-and-ambient-inputs",
+          "startLine": 53,
+          "endLine": 67,
+          "sha256": "9798687dce6424fec969f3a4afc6e3b0b058e723a90f0f8bb30c089e37d944e8",
+          "behavior": "Reads root attributes. Explicit mono, cobalt, iris and amber win. Warm and claude palettes or light obsidian with alabaster resolve to warm. Either root or config can switch the slider off. Ambient parsing delegates to Ripple or handles fractions, percentages, a zero floor and a default of one.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/crystal-prism-bar.ts"
+          ],
+          "mapping": "The client supplies the color scheme, effective motion, target FPS, module, material and ambient percentage divided by 100. The slider maps follow with warm to warm and otherwise passes accentTone to the renderer. It does not duplicate the root parser or infer warm from claude or the light preset. Module auto can yield to an external slider independently of the Auto effort label.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts",
+            "tests/model-glyphs-crystal.client.spec.ts",
+            "tests/effort-crystal-interaction.client.spec.ts"
+          ]
+        },
+        {
+          "id": "row-selection-fallback",
+          "startLine": 68,
+          "endLine": 69,
+          "sha256": "cd8e6518a5aa8dc7ac875808c9a6127d953144d93ba601346c2eb5288b84acd3",
+          "behavior": "Positive data-selected, aria-checked or checked data-state wins. Otherwise a present data-ces-model-selected decides before the foreground versus secondary-foreground class heuristic.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "NativeModelOptions derives the selected row from provider and model IDs. The controller reads the directory snapshot rather than inferring the active model from row styling. Browsing another provider may supply a separate read-only preview.",
+          "tests": [
+            "tests/native-model-preview.client.spec.tsx",
+            "tests/effort-crystal-interaction.client.spec.ts"
+          ]
+        },
+        {
+          "id": "wake-detach-and-overlay-cleanup",
+          "startLine": 70,
+          "endLine": 90,
+          "sha256": "7ae468ea160b2832884181517821b0e1c9f427bc041f824a4936737fd016f76a",
+          "behavior": "Detaches the remembered pointerdown listener. Distinguishes normal effort rows from the dedicated bar. On marked rows it removes the overlay flag, track class, marked canvases and knob pointer properties.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/crystal-prism-bar.ts"
+          ],
+          "mapping": "The native track and canvas belong to one replaceable row. Replacement cancels the pending press, drag and animation and disposes the old handle. Event guards check the mounted controls and connection. There is no borrowed slider track to strip or independent overlay listener to transfer.",
+          "tests": [
+            "tests/effort-crystal-interaction.client.spec.ts"
+          ]
+        },
+        {
+          "id": "knob-cache-and-fill-geometry",
+          "startLine": 91,
+          "endLine": 112,
+          "sha256": "1bebf5adbaeb619269fb5f9ca4236777e023a6a5c0113b0d7161384348a8fbec",
+          "behavior": "Reuses a connected knob inside the track. Caches usable width above 4 px with client, rect and 220 px fallbacks. Reads --ces-fill as an inset calc or numeric prefix, then tries positive offsetLeft and an ARIA ratio with 14 px insets. Clamps valid ratios and otherwise returns one.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/crystal-prism-bar.ts"
+          ],
+          "mapping": "knobOffsetOf writes the 14 px inset calc for knob and CSS fill. Crystal state receives normalized motionState.x directly for multiple choices and -1 for a single choice. Native zero and one therefore need not align with upstream inset pixel ratios. No foreign CSS, knob offset or ARIA value is parsed back into renderer state.",
+          "tests": [
+            "tests/effort-crystal-interaction.client.spec.ts",
+            "tests/effort-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "knob-local-pointer-highlight",
+          "startLine": 113,
+          "endLine": 126,
+          "sha256": "e3f8503d332efbb464193a4291b291e59e21158efd1b67fed94aefdd5522671d",
+          "behavior": "Only the slider overlay exposes a knob. Reduced motion, ambient at or below 0.001 or a missing pointer clears a hot highlight to -9999px. A fill change or age over 120 ms refreshes the knob rect. A width of at least 4 px and distance within 56 px enable one-decimal local --knob-px and --knob-py values.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/crystal-prism-bar.ts"
+          ],
+          "mapping": "Track events feed canvas proximity through setPointerClient. The renderer measures the visible surface and uses a 105 px proximity radius with motion and ambient gates. The separate knob-local CSS highlight, its 56 px threshold and its cache are absent. Hover tests observe canvas drawing only.",
+          "tests": [
+            "tests/effort-crystal-interaction.client.spec.ts",
+            "tests/model-glyphs-crystal.client.spec.ts"
+          ]
+        },
+        {
+          "id": "stop-and-teardown",
+          "startLine": 127,
+          "endLine": 146,
+          "sha256": "a4e9fe80dc94f7de04ffe9f001fe1d2fef8c9a231954d864355069ea029e17a3",
+          "behavior": "Cancels pending mount and step frames, detaches wake, disposes the renderer, clears overlay and panel flags, restores ordinary rows, removes the dedicated bar and resets references, timing and geometry. Full teardown also clears connected panel and global row glyphs and resets menu attributes.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/crystal-prism-bar.ts",
+            "src/theme/client/runtime/frame-clock.ts",
+            "src/theme/client/runtime/model-glyphs.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx"
+          ],
+          "mapping": "unmountSection cancels the press and drag, stops frames, disposes the handle and removes the owned section. It restores the previous hidden state on data-model-native-effort and returns held focus to a connected visible fallback. destroy removes controller listeners. The renderer releases its drawing surfaces and the separate glyph controller owns glyph cleanup.",
+          "tests": [
+            "tests/effort-crystal-interaction.client.spec.ts",
+            "tests/model-glyphs-crystal.client.spec.ts",
+            "tests/effort-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "orchestrator-detection-precedence",
+          "startLine": 147,
+          "endLine": 160,
+          "sha256": "b062ab56b6fadbc69798877fd115c5a998764e33ea9e390f4d32e8c569707128",
+          "behavior": "A data-ces-model-selected=true node takes priority. Its own or nested model-selector-orchestrator test ID or its cleaned label decides immediately. Next comes an explicit boolean isOrchestrator fallback, then a selected or checked row or a menu item, option or button found by the selection helper. Label matching strips glyphs and translated effort suffixes and accepts the word Orchestrator, 编排 or 调度器. Otherwise detection fails.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/model-glyphs.ts"
+          ],
+          "mapping": "Harness supplies provider and model IDs and reasoning.efforts. parseModelBrandAndTier recognizes Orchestrator for glyphs only. isReadOnlyAutoEffort examines the final effort list. It requires exactly one entry with a defined ID and an ID or name equal to auto after trimming and lowercasing. A provider name, model label, glyph tier or substring cannot trigger this status.",
+          "tests": [
+            "tests/effort-crystal-interaction.client.spec.ts",
+            "tests/model-glyphs-crystal.client.spec.ts"
+          ]
+        },
+        {
+          "id": "step-loop-and-fill-snapshot",
+          "startLine": 161,
+          "endLine": 172,
+          "sha256": "9fdc90b798ea59d12ddf7e0ccd3f3345b47b1af8ec67e5ee7b2887ce7acc81c6",
+          "behavior": "Starts with prismStrength 1. A frame requires a live controller, renderer, connected panel and Orchestrator mode. The minimum gap rises to at least 32 ms when isMotionHot returns false. An early retry needs motion and visibility. The first step uses 16 ms and subsequent deltas clamp to 2–50 ms. It samples fill or -1, updates the knob pointer, clears the sample even on step failure and reschedules while visible and nonidle.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/frame-clock.ts",
+            "src/theme/client/runtime/crystal-prism-bar.ts"
+          ],
+          "mapping": "PrismFrameClock admits work at targetFps. One shared window frame advances the knob and crystal with a 50 ms owner cap. The subscription ends when both settle or the section becomes inactive. Visibility changes stop frames and clear pointer state, then resync on return. Reduced motion permits immediate static draws. There is no isMotionHot gap override.",
+          "tests": [
+            "tests/effort-crystal-interaction.client.spec.ts",
+            "tests/model-glyphs-crystal.client.spec.ts"
+          ]
+        },
+        {
+          "id": "panel-discovery-and-replacement",
+          "startLine": 173,
+          "endLine": 186,
+          "sha256": "bf57e0a1c1ee200e12b68f882331e552301ffa133aeda0a59094a82487bc4d3c",
+          "behavior": "Looks for model-selector-panel by test ID, defers to the model sync helper when available and otherwise checks the first candidate for connection, hidden, inert, aria-hidden and closed state. Sync updates menu attributes, tears down a missing or replaced panel and clears row glyphs on the current panel.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/model-glyphs.ts"
+          ],
+          "mapping": "syncDom finds the first open data-model-selector-panel, including ancestor and inline visibility checks. It needs an open snapshot outside the model pane, a compatible browsing provider or matching preview, and declared efforts. A panel change retires the old section. The options component owns its menu attribute and emits a closed snapshot on cleanup.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts",
+            "tests/native-model-preview.client.spec.tsx",
+            "tests/effort-crystal-interaction.client.spec.ts"
+          ]
+        },
+        {
+          "id": "off-switch-effort-slot-and-normal-models",
+          "startLine": 187,
+          "endLine": 192,
+          "sha256": "df4c1e600ecc757bd8f5e3893af333646763df8300b875c27ceaec8cba4da4a1",
+          "behavior": "When disabled, removes all dedicated bars in the panel and stops the crystal. Otherwise reads data-ces-orch-tunable for an Orchestrator, marks an existing .ces-ag-section as the effort slot, tracks its separator and falls back to the panel. Normal models exit before bar allocation and stop any previous bar or renderer.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/client/runtime/effort-menu-bridge.ts"
+          ],
+          "mapping": "The native slider removes its section on disable, module off or an external owner in module auto. Memory can still operate with the slider off. Any supported native model can receive an owned effort slot. There is no separator probe or Orchestrator-only gate. EffortMenuBridge separately excludes the embedded catalog and needs at least two menu radios.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts",
+            "tests/effort-menu-ownership.client.spec.ts",
+            "tests/native-model-preview.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "dedicated-auto-status-bar",
+          "startLine": 193,
+          "endLine": 203,
+          "sha256": "e4ab074c7e9999316f31ab316f57c5184db53438e7a19de3bbb4ed7ad5f5ee16",
+          "behavior": "Creates a translation-protected, owned orchestrator-effort-bar on demand or moves it into the active slot. Its title is 推理等级 or Reasoning Effort. The value is Auto, the track has role=status and aria-label=\"Orchestrator Auto\", and the marked canvas is aria-hidden.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx"
+          ],
+          "mapping": "The native title is localized and the exact effort name supplies both value and accessible label. A read-only Auto track has role=status, tabindex=-1 for focus handoff, no range or aria-disabled attributes, no knob and no ticks. Another sole tier retains a disabled slider with tabindex=0 and maximum zero. Both singletons use the bar test ID. Only crystal material creates a decorative canvas.",
+          "tests": [
+            "tests/effort-crystal-interaction.client.spec.ts"
+          ]
+        },
+        {
+          "id": "tunable-track-overlay-and-wake",
+          "startLine": 204,
+          "endLine": 217,
+          "sha256": "ca41c424c166a2ed18cf069aec9aac26a329f36ba0eb62b75a4da465aa924448",
+          "behavior": "The overlay requires an Orchestrator, data-ces-orch-tunable=true and an ordinary effort row with a .ces-track. It marks the row and track, reuses or prepends an owned decorative canvas and binds a passive pointerdown listener once per track. A press invalidates knob geometry, updates proximity and can restart a visible renderer. Missing any slider prerequisite selects the dedicated bar and clears the overlay.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/theme/client/runtime/effort-menu-bridge.ts"
+          ],
+          "mapping": "The catalog creates its own track. More than one effective choice sets hideLock and enables a knob, optional ticks, drag and keyboard handlers. A locked or preview ladder still has this shape but blocks commits. The control can wake on an unlocked primary press without a new selection. The separate radio bridge clicks enabled host radios and uses a CSS fill and knob without a crystal canvas.",
+          "tests": [
+            "tests/effort-crystal-interaction.client.spec.ts",
+            "tests/native-model-preview.client.spec.tsx",
+            "tests/effort-menu-ownership.client.spec.ts",
+            "tests/effort-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "canvas-change-and-row-visibility",
+          "startLine": 218,
+          "endLine": 225,
+          "sha256": "db8f3157c3b570f27e0131188e63e8b91e087e8080e7f497cbe423353f858c5f",
+          "behavior": "On a change of canvas with a mounted instance, cancels both frames and disposes that instance. A new track resets geometry caches. Dedicated mode sets data-ag-cs-orch-active and hides ordinary rows. Overlay mode clears the flag and hides the dedicated bar instead. Both data-row-hidden and aria-hidden reflect the choice. The controller records entry into Orchestrator mode.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/theme/client/runtime/crystal-prism-bar.ts"
+          ],
+          "mapping": "A matching panel and structural signature preserve the current track and update its label in place. Changes to the ladder, preview mode, material or other structural inputs replace the row and retire the renderer. The controller hides the native fallback while mounted and transfers track focus across replacements. It maintains a single Prism row, without the upstream pair of inversely hidden rows.",
+          "tests": [
+            "tests/effort-crystal-interaction.client.spec.ts",
+            "tests/native-model-preview.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "mount-guards-and-renderer-state",
+          "startLine": 226,
+          "endLine": 231,
+          "sha256": "5d4752360df3fb36c8028a2b048dbc2c9beee9e869b2af141d51ab0aa97d7a9d",
+          "behavior": "The mount callback rechecks destruction, the off switch, Orchestrator mode, panel identity and connection, and canvas presence. It resolves the core, gates mounting on a usable canvas and tolerates a failed mount. The renderer reads dark mode, ambient intensity, accent, motion, lock visibility and the sampled or live fill from shared state.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/crystal-prism-bar.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "For crystal material the controller mounts the imported renderer synchronously after inserting the row. The renderer handles WebGL2 and 2D fallback, disposes unusable surfaces and can return null. Its state uses prismStrength 1 and native config. Singletons pass hideLock=false and fillRatio=-1. Starfield omits the canvas and a single tier also omits the particle layer.",
+          "tests": [
+            "tests/effort-crystal-interaction.client.spec.ts",
+            "tests/model-glyphs-crystal.client.spec.ts"
+          ]
+        },
+        {
+          "id": "initial-paint-and-deferred-kick",
+          "startLine": 232,
+          "endLine": 242,
+          "sha256": "5acdb6cb51de165028b3dfa21c5d9fe6abb9f27c3795f321cd70b9b49441331b",
+          "behavior": "Refreshes reduced motion and fill, forwards a valid last pointer or clears knob proximity, and wakes on first mount or mode entry when motion is allowed and ambient exceeds 0.001. Steps once at 0.016 seconds and clears the sample. Idle or hidden cancels stepping. Existing instances run immediately, while first mount uses one queued animation frame with synchronous fallback.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/frame-clock.ts",
+            "src/theme/client/runtime/crystal-prism-bar.ts"
+          ],
+          "mapping": "renderCrystal invalidates and draws through the frame clock when visible. Explicit wake comes from a press or effort change. Native mounting has no separate deferred kick or replay of a global pointer. Resize and context changes request an immediate redraw. Hidden state suspends work and visible state resynchronizes the current controls.",
+          "tests": [
+            "tests/effort-crystal-interaction.client.spec.ts",
+            "tests/model-glyphs-crystal.client.spec.ts"
+          ]
+        },
+        {
+          "id": "active-track-and-pointer-api",
+          "startLine": 243,
+          "endLine": 255,
+          "sha256": "0643502780df3d61bdbceff79ca68f0745d1d2d968fdd74c01376bb2769b6685",
+          "behavior": "Returns panel sync and teardown, an active Orchestrator track getter that rejects disconnected tracks, and a pointer setter. The setter updates the knob, forwards coordinates to the renderer and restarts a stopped loop only in active, connected, visible, nonreduced and nonidle conditions.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/crystal-prism-bar.ts"
+          ],
+          "mapping": "The native controller listens for track enter, move, leave, cancel and press events. It checks ownership, visibility, panel state and motion before updating the renderer. Leave and cancel clear proximity. The read-only status keeps hover and settings access while effort gestures are restricted to multiple choices. No public cross-controller track getter is exposed.",
+          "tests": [
+            "tests/effort-crystal-interaction.client.spec.ts"
+          ]
+        },
+        {
+          "id": "module-publication",
+          "startLine": 256,
+          "endLine": 260,
+          "sha256": "b87b39d754b4a5b38e92901ef0026a66a943376fd16665e061425c8f209d9f5e",
+          "behavior": "Publishes createOrchCrystalPanelController through CommonJS when present and through __agOrchCrystalPanel on the resolved global root.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "The native client configures and attaches the engine-owned TypeScript controller. There is no __agOrchCrystalPanel registration or requirement for the upstream channel loader.",
+          "tests": [
+            "tests/effort-crystal-interaction.client.spec.ts",
+            "tests/native-model-preview.client.spec.tsx"
+          ]
+        }
+      ]
+    }
+  ],
+  "nativeBridge": {
+    "catalog": "src/client.tsx binds the conversation.input.model.options slot to the session directory. NativeModelOptions publishes dsh:prism:model-state with the current selection, groups, effective effort, pending and lock state, pane and any preview. The effective effort falls back to the active model default. A preview uses the browsed model default and cannot change selection or replay memory.",
+    "choices": "getActiveModelEfforts returns no row for an empty ladder. If defaultEffort is undefined it prepends a provider-default choice with an undefined ID. Even a sole declared Auto then has two choices. Selecting the default omits reasoningEffort from the event. Auto alongside another tier remains selectable.",
+    "selection": "For adjustable tiers, the controller sends dsh:prism:select-model to the selector root. NativeModelOptions checks the current lock, pending selection and catalog membership before calling directory.select. Read-only Auto has no range key or drag handlers and commitIndex also rejects it. Settings and programmatic focus remain available. The native model buttons have their own selection path.",
+    "memory": "handleEffortMemoryOnSwitch bypasses replay for read-only Auto. With memory enabled, an eligible snapshot can still store a supported effective effort or delete the entry when the effective effort is undefined. The Auto switch tests assert no selection event. They do not assert unchanged storage.",
+    "radioMenu": "EffortMenuBridge skips menus containing or inside the embedded catalog. It adapts a separate labeled effort menu with at least two menuitemradio elements and disables the track with fewer than two enabled radios. This path has no single-Auto status detector."
+  },
+  "focusedAutoTests": {
+    "file": "tests/effort-crystal-interaction.client.spec.ts",
+    "suite": "explicit single native Auto effort status",
+    "testsPassed": 19,
+    "coverage": [
+      {
+        "lines": [
+          135,
+          184
+        ],
+        "tests": 8,
+        "finding": "Four exact ID or name matches retain the original label, status, focus policy and decorative canvas across updates. Range keys, click and pointer input issue no selection. Four other sole tiers stay disabled sliders even with Auto or Orchestrator in unrelated labels."
+      },
+      {
+        "lines": [
+          186,
+          215
+        ],
+        "tests": 2,
+        "finding": "End and Home select high and Auto on a multi-tier ladder. With no declared default, the same keys distinguish explicit Auto from an omitted reasoningEffort even when the provider-default label is Auto."
+      },
+      {
+        "lines": [
+          217,
+          232
+        ],
+        "tests": 2,
+        "finding": "Preloaded effort memory produces no selection on a switch to a sole Auto ID or Auto name, including pending and acknowledged snapshots."
+      },
+      {
+        "lines": [
+          234,
+          290
+        ],
+        "tests": 3,
+        "finding": "Checks hover, reduced motion, hidden suspension, density changes on resume, idle, settings focus, crystal to static starfield and back, and native focus restoration."
+      },
+      {
+        "lines": [
+          292,
+          362
+        ],
+        "tests": 4,
+        "finding": "Checks Auto to adjustable and back during a gesture, plus disable, close and destroy. Retired frames, context events and detached input cannot revive disposed work or submit effort."
+      }
+    ]
+  },
+  "remaining": [
+    {
+      "id": "orchestrator-host-contract",
+      "status": "host-specific",
+      "finding": "Harness exposes no equivalent selected Orchestrator row or data-ces-orch-tunable contract. The native Auto status covers a narrower capability case. The bar test ID and data-orch-crystal-canvas marker alone cannot establish upstream panel behavior."
+    },
+    {
+      "id": "visual-and-timing-differences",
+      "status": "partial",
+      "finding": "Knob-local highlights, pixel-derived fill, palette fallback, global pointer replay, initial wake and cold-frame timing differ. The tests do not compare rendered pixels or animation timing with the upstream panel."
+    }
+  ],
+  "validation": {
+    "command": "node scripts/test.mjs --no-cache --configLoader runner --reporter=json tests/effort-crystal-interaction.client.spec.ts tests/native-model-preview.client.spec.tsx tests/effort-menu-ownership.client.spec.ts tests/effort-runtime-review.client.spec.ts tests/model-glyphs-crystal.client.spec.ts",
+    "status": "passed",
+    "filesPassed": 5,
+    "testsPassed": 126,
+    "testsByFile": {
+      "tests/effort-crystal-interaction.client.spec.ts": 58,
+      "tests/native-model-preview.client.spec.tsx": 1,
+      "tests/effort-menu-ownership.client.spec.ts": 1,
+      "tests/effort-runtime-review.client.spec.ts": 40,
+      "tests/model-glyphs-crystal.client.spec.ts": 26
+    },
+    "noFullCheck": true,
+    "noBuild": true,
+    "noNativeAcceptance": true,
+    "noPublish": true,
+    "limits": "The 19 Auto cases are included in the 58 interaction tests. They run the native controller and renderer in jsdom with mocked 2D drawing, geometry, frame timing and visibility. Segment test links identify related native coverage. Upstream code was read without executing it."
+  },
+  "installedFollowup": {
+    "receipt": "docs/upstream-evidence/native-post-v0.0.20-fonts-hop.json",
+    "scope": "Installed status semantics and zero selections were verified with a controlled one-Auto snapshot in a native model menu. No live single-tier provider was exercised."
+  }
+}

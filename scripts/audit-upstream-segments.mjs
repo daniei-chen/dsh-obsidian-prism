@@ -28,6 +28,15 @@ export const RUNTIME_REVIEW_DOCUMENTS = [
   'usage-runtime-review',
   'context-vial-runtime-review',
   'prompt-suggester-runtime-review',
+  'home-studio-runtime-review',
+  'mascot-codex-runtime-review',
+  'ripple-worker-runtime-review',
+  'host-style-runtime-review',
+  'orch-crystal-runtime-review',
+  'mascot-hop-runtime-review',
+  'settings-extension-runtime-review',
+  'turkish-locale-runtime-review',
+  'mascot-bond-locale-runtime-review',
 ]
 // This is an explicit evidence allowlist, independent of channel/requirement status.
 export const REVIEW_DOCUMENTS = [
@@ -44,6 +53,7 @@ export const REVIEW_DOCUMENTS = [
   'workbench-code-runtime-review',
   'effort-runtime-review',
   'periodic-runtime-review',
+  'periodic-render-scheduling-review',
   'sidebar-flip-followup',
   'winter-bond-runtime-review',
 ]
@@ -338,7 +348,7 @@ export function generateAudit({ root = ROOT, fixture = path.resolve(root, FIXTUR
     }
   }
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     upstream: { commit: COMMIT, tree, fixtureRoot: FIXTURE_ROOT, trackedPaths: TRACKED_PATHS },
     completeParity: false,
     scope: 'Exhaustive pinned-tree inventory. Audited source counts only; no whole-file port, runtime parity or native acceptance claim.',
@@ -348,10 +358,26 @@ export function generateAudit({ root = ROOT, fixture = path.resolve(root, FIXTUR
 }
 
 export function serializeAudit(audit) {
-  // One object per path keeps the machine record readable and avoids thousands of pretty-print lines.
+  // A wholly unreviewed file has one unambiguous range. Keep that implicit
+  // on disk and retain every explicit range for partial and complete reviews.
   const { files, ...header } = audit
   return JSON.stringify(header, null, 2).slice(0, -2) + ',\n  "files": [\n'
-    + files.map(file => '    ' + JSON.stringify(file)).join(',\n') + '\n  ]\n}\n'
+    + files.map(({ segments, ...file }) => {
+      if (file.reviewState !== 'unreviewed') return JSON.stringify({ ...file, segments })
+      assert.deepEqual(segments ?? [], file.lines ? coverLines(file.lines) : [], `Unexpected implicit segment: ${file.path}`)
+      return JSON.stringify(file)
+    }).join(',\n') + '\n  ]\n}\n'
+}
+
+export function parseAudit(json) {
+  const audit = JSON.parse(json)
+  assert.equal(audit.schemaVersion, 2)
+  for (const file of audit.files) {
+    if (file.reviewState === 'unreviewed' && file.lines && !Object.hasOwn(file, 'segments')) {
+      file.segments = coverLines(file.lines)
+    }
+  }
+  return audit
 }
 
 export function renderMarkdown(audit) {
@@ -374,6 +400,8 @@ The [machine record](upstream-segment-audit.json) inventories all **${s.trackedP
 | Unreviewed files | ${s.unreviewedFiles} |
 | Imported reviewed segments | ${s.reviewedSegments} |
 | Reviewed / unreviewed text lines | ${s.reviewedLines} / ${s.unreviewedLines} |
+
+Schema 2 omits the redundant full-length range for entirely unreviewed text files. Use \`parseAudit\` to expand it to lines 1 through the recorded line count. Partial reviews retain explicit gaps and all reviewed segments retain their evidence and hashes.
 
 **Review coverage describes existing source evidence. It does not establish that a file is fully ported.** \`completeParity\` remains \`false\`. The existing [channel ledger](upstream-channels.json), matching filenames, native module names, whole-file hashes and installed acceptance alone do not grant reviewed status. No state from that ledger is imported or changed.
 

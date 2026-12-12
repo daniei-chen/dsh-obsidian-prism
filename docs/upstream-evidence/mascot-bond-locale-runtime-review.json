@@ -1,0 +1,634 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-focused-mascot-bond-locale-regression",
+  "reviewDate": "2026-12-13",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "repository": "https://github.com/RMvdesi/obsidian-prism",
+    "author": "RMvdesi",
+    "version": "1.0.9-beta.10",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "identityVerification": "Read all 309 lines from the pinned Git object. Recomputed the Git blob ID and SHA-256. The fixture file matches the entire blob byte for byte."
+  },
+  "scope": "Only the pinned locale pack contributes reviewed lines. The native settings, Codex, Bond core and rig establish how the labels are selected and which gestures the hints describe.",
+  "hashConvention": "The whole-file SHA-256 includes the final LF. Split UTF-8 on LF, remove only the last empty token and preserve CR. Hash each inclusive one-based range joined with LF without adding a trailing LF.",
+  "sourceFiles": [
+    {
+      "file": "src/runtime/mascot-bond-i18n.js",
+      "gitBlob": "9599f42a7d418749fff1103e376ad088cde309a4",
+      "sha256": "473408d77c8bd1a7ab39f1dc3129b28435710b1cdb277d601a6853df8eb3003b",
+      "bytes": 20003,
+      "lines": 309,
+      "segments": [
+        {
+          "id": "binding-and-dependencies",
+          "startLine": 1,
+          "endLine": 9,
+          "sha256": "b07556e3534e75b5da31b92dcabb709d47c710936cf89fe42564597480f814c7",
+          "behavior": "Creates one API and publishes it to the root, a distinct window and CommonJS when available. The factory runs in strict mode.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-i18n.cjs",
+            "src/theme/client/runtime/upstream-mascot-bond-i18n.d.cts",
+            "src/theme/client/runtime/mascot-codex.ts",
+            "src/theme/client/deferred/mascot-codex.ts"
+          ],
+          "mapping": "The attributed native module exports a private CommonJS singleton. The launcher imports it and passes it with the resident Bond store to the deferred UI factory. The native module installs no __agPrismMascotBondI18n global.",
+          "tests": [
+            "tests/mascot-codex.client.spec.ts",
+            "tests/mascot-settings.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "ordered-locale-columns",
+          "startLine": 10,
+          "endLine": 14,
+          "sha256": "ca71ea558013a4a7fa1a2e5008520f2ab5006211f2db53a15000bb7302d42999",
+          "behavior": "Freezes the nine locale codes, derives a frozen zero-based index and opens a shallowly frozen table. Each row follows the declared column order.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-i18n.cjs",
+            "src/theme/client/runtime/upstream-mascot-bond-i18n.d.cts",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "The private pack and BondLocale declaration use the same nine codes. The native table has the same 57 ordered keys and nine nonempty strings per row. English occupies index 2. The settings dictionary independently defines its own keys.",
+          "tests": [
+            "tests/mascot-codex.client.spec.ts"
+          ]
+        },
+        {
+          "id": "launcher-dialog-and-navigation",
+          "startLine": 15,
+          "endLine": 18,
+          "sha256": "12dca954d37acee9edb6508e0f12aa324db602ca0cb0df378cc141ad86de1509",
+          "behavior": "Supplies the launcher caption, dialog title, close text and return-to-stage text.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-i18n.cjs",
+            "src/theme/client/runtime/mascot-codex.ts",
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs",
+            "src/theme/client/deferred/mascot-codex.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The launcher shows mascotCodexBtn and the discovery count before loading the UI. attachToStage switches between that caption and mascotCodexBack. The standalone dialog uses mascotCodexTitle and mascotCodexClose, including accessible labels. The embedded stage uses its own heading and disables the inline close button.",
+          "tests": [
+            "tests/mascot-codex.client.spec.ts",
+            "tests/mascot-codex-runtime-review.client.spec.ts",
+            "tests/mascot-settings.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "composer-and-filter-hint",
+          "startLine": 19,
+          "endLine": 29,
+          "sha256": "5db40cf39dbccdf7e3917cc1e641d7f27e99304a70dd61864c2f3655cc72c146",
+          "behavior": "Explains earning Bond XP by interacting with composer mascots and filtering entries by pet card.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-i18n.cjs",
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The stage reuses its hint element in Codex mode. The standalone panel renders its own hint when requested. Refresh reads getLang again and renders the selected filter. Returning to the stage restores its controls and resynchronizes the stage hint.",
+          "tests": [
+            "tests/mascot-codex.client.spec.ts",
+            "tests/mascot-codex-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "filters-categories-max-and-secret",
+          "startLine": 30,
+          "endLine": 35,
+          "sha256": "9edabf2178ba748f2fa1bb23603bd6fe2d44a942b61d44b7930e7a23bb35b8f8",
+          "behavior": "Names the all-pets filter, three sections, maximum level and locked secret.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-i18n.cjs",
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs",
+            "src/theme/client/runtime/upstream-mascot-bond-core.cjs"
+          ],
+          "mapping": "renderBody reads the all-pets and category labels, shows MAX when there is no next threshold and masks an undiscovered secret with ??? and mascotCodexSecret. The selected pet changes entry eligibility and discovery counts.",
+          "tests": [
+            "tests/mascot-codex.client.spec.ts",
+            "tests/mascot-codex-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "species-names",
+          "startLine": 36,
+          "endLine": 39,
+          "sha256": "29a9a1657d76b915fc5ec0e53b5d9c8e9f7c69e208836c468494559cc0402886",
+          "behavior": "Provides localized names for the crab, cat, dragon and whale.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-i18n.cjs",
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "The four private names remain available for standalone use. Codex now gives priority to each nonblank own species label supplied by the casting stage through uiText. All 36 displayed dock and Codex names matched during the nine-language stage probe.",
+          "tests": [
+            "tests/mascot-codex-runtime-review.client.spec.ts",
+            "tests/mascot-settings.client.spec.tsx",
+            "tests/mascot-bond-locale.client.spec.ts"
+          ]
+        },
+        {
+          "id": "bond-level-names",
+          "startLine": 40,
+          "endLine": 44,
+          "sha256": "822c6af917153508380d69d4104a9a3ae7c23708b38b08e54f335b61b930f594",
+          "behavior": "Supplies mascotBondLv1 through mascotBondLv5.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-i18n.cjs",
+            "src/theme/client/runtime/upstream-mascot-bond-core.cjs",
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs"
+          ],
+          "mapping": "The Bond core returns a titleKey at 0, 30, 90, 200 and 360 XP. Codex pet cards translate that key beside the numeric level and XP. The compact stage badges use the literal Lv. prefix and number only.",
+          "tests": [
+            "tests/mascot-bond.client.spec.ts",
+            "tests/mascot-codex.client.spec.ts",
+            "tests/mascot-codex-runtime-review.client.spec.ts"
+          ]
+        },
+        {
+          "id": "poke-and-pet",
+          "startLine": 45,
+          "endLine": 68,
+          "sha256": "89d4cb810260d29c3fc1f591411ca712cd43b841773005bdb05f637af8dbd0fb",
+          "behavior": "Titles and hints describe a click for poke and back-and-forth cursor movement for petting.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-i18n.cjs",
+            "src/theme/client/runtime/upstream-mascot-bond-core.cjs",
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "The native poke hint is retained. The nine pet hints now describe a stationary 360 ms press on a main mascot. A drag cancels the timer. Moving the cursor without pressing did not record pet.",
+          "tests": [
+            "tests/mascot-bond.client.spec.ts",
+            "tests/mascot-codex.client.spec.ts",
+            "tests/mascot-bond-locale.client.spec.ts"
+          ]
+        },
+        {
+          "id": "donut-and-coffee",
+          "startLine": 69,
+          "endLine": 92,
+          "sha256": "41893552ddb565400c1218335762c853facb55f62481fd02ef8dcc2dc04834d4",
+          "behavior": "Both feeding entries describe a treat or drink interaction and a command. The two Chinese donut hints mention a slash command without spelling it out. The other seven name /donut. All nine coffee hints name /coffee.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-i18n.cjs",
+            "src/theme/client/runtime/upstream-mascot-bond-core.cjs",
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "The native hints describe right-clicking a main mascot for a donut and holding Alt while left-clicking for coffee. These actions reach feedDonut and feedCoffee. The rig has no slash handler for either treat.",
+          "tests": [
+            "tests/mascot-bond.client.spec.ts",
+            "tests/mascot-codex.client.spec.ts",
+            "tests/mascot-bond-locale.client.spec.ts"
+          ]
+        },
+        {
+          "id": "wake-stack-and-fling",
+          "startLine": 93,
+          "endLine": 128,
+          "sha256": "7bd47c148eb2d0edfe30a18053f761b20f81ff75b5b411245e3e29162cfb2cef",
+          "behavior": "Describes waking a sleeping mascot, stacking one on another and flinging the same mascot at least three times.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-i18n.cjs",
+            "src/theme/client/runtime/upstream-mascot-bond-core.cjs",
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "The rig distinguishes a sleeping pointer target from a normal poke, credits members of a successful stack and records toss_angry at landing after three throws. A gap over eight seconds between throws resets the count.",
+          "tests": [
+            "tests/mascot-bond.client.spec.ts",
+            "tests/mascot-codex.client.spec.ts"
+          ]
+        },
+        {
+          "id": "chroma-secret-and-clue",
+          "startLine": 129,
+          "endLine": 151,
+          "sha256": "31a9f9742e61fa008d556685b75b74184dc730ecb8bb52c24d636a9f833558fe",
+          "behavior": "The Chroma title and hint describe double-clicking the cat. A separate clue hints at a rainbow secret.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-i18n.cjs",
+            "src/theme/client/runtime/upstream-mascot-bond-core.cjs",
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "The locked card retains the original secret label and clue in every locale. The revealed hint gives one activation route through a model change and a completed reply. The cat must be stacked with another mascot and poked four times within 2600 ms. The rig also accepts other signals for the two gates. An active coat bypasses both gates.",
+          "tests": [
+            "tests/mascot-bond.client.spec.ts",
+            "tests/mascot-codex.client.spec.ts",
+            "tests/mascot-bond-locale.client.spec.ts"
+          ]
+        },
+        {
+          "id": "punctuation-and-send",
+          "startLine": 152,
+          "endLine": 175,
+          "sha256": "ffaa95b14272f28c1b7983a34b130645a66a231836189be43c5462bd8e092df0",
+          "behavior": "Describes punctuation at the end of composer input and a salute on message send.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-i18n.cjs",
+            "src/theme/client/runtime/upstream-mascot-bond-core.cjs",
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js",
+            "src/theme/client/runtime/deepy-mascot.ts"
+          ],
+          "mapping": "Active composer input reaches onUserType, which also accepts full-width question and exclamation marks. The send handler records send_salute. The focused tests exercise send through rig.notify.",
+          "tests": [
+            "tests/mascot-bond.client.spec.ts",
+            "tests/mascot-codex.client.spec.ts"
+          ]
+        },
+        {
+          "id": "slash-theater",
+          "startLine": 176,
+          "endLine": 187,
+          "sha256": "d3ef36e1637209592966dc10befc135058697c4bdf8ec5bf84665c94f5589b16",
+          "behavior": "Gives slash command examples including /boost and /dance. Some columns add /flip and the English column also lists /coffee.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-i18n.cjs",
+            "src/theme/client/runtime/upstream-mascot-bond-core.cjs",
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "The nine native hints describe the performance on receipt of a supported slash command and say no chat submission is needed. They give no command examples. The slash-cmd notification falls back to send when the rig lacks a handler.",
+          "tests": [
+            "tests/mascot-bond.client.spec.ts",
+            "tests/mascot-codex.client.spec.ts",
+            "tests/mascot-bond-locale.client.spec.ts"
+          ]
+        },
+        {
+          "id": "handoff-copy-and-ripple",
+          "startLine": 188,
+          "endLine": 223,
+          "sha256": "475b7cf2d32d98c99d596c1936ad26461f98f5a050a2bbbadfc199d4020f307b",
+          "behavior": "Names model or agent handoff, copying code and triggering a background ripple.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-i18n.cjs",
+            "src/theme/client/runtime/upstream-mascot-bond-core.cjs",
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js",
+            "src/theme/client/runtime/deepy-mascot.ts"
+          ],
+          "mapping": "The catalog translates all three entries. The native model path can notify model-shift. The rig handles code-copied and ripple with a finite x coordinate. Tests dispatch those notifications directly. Native event delivery for the advertised copy and background gestures remains unverified.",
+          "tests": [
+            "tests/mascot-bond.client.spec.ts",
+            "tests/mascot-codex.client.spec.ts"
+          ]
+        },
+        {
+          "id": "completion-and-file-watch",
+          "startLine": 224,
+          "endLine": 247,
+          "sha256": "cd220c70654956f5ae442a1199649cc83fc50fa81663ef16de4187a78ab1842d",
+          "behavior": "Describes response completion and file edits or creation.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-i18n.cjs",
+            "src/theme/client/runtime/upstream-mascot-bond-core.cjs",
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js",
+            "src/theme/client/runtime/upstream-stream-choreography.cjs"
+          ],
+          "mapping": "Stream choreography can notify complete or aura-complete after a successful stream and files-changed on detected changes. The rig and Bond core map those signals to task_complete and files_changed. The error branch of streamDone skips task completion.",
+          "tests": [
+            "tests/mascot-bond.client.spec.ts",
+            "tests/mascot-codex.client.spec.ts"
+          ]
+        },
+        {
+          "id": "social-encounters-and-mini-crabs",
+          "startLine": 248,
+          "endLine": 273,
+          "sha256": "3c6e3956c1c34a611d6c731de43cb7ed06d7da5d315075d6c1d15dfbb288cc2f",
+          "behavior": "Names drag greetings and miniature crab interactions, then closes the table.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-i18n.cjs",
+            "src/theme/client/runtime/upstream-mascot-bond-core.cjs",
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "The social mapping resolves species from encounters such as dragBump or dragPass. Miniature taps and crab events can credit mini_crabs. The native catalog supplies both title and hint keys for each entry.",
+          "tests": [
+            "tests/mascot-bond.client.spec.ts",
+            "tests/mascot-codex.client.spec.ts"
+          ]
+        },
+        {
+          "id": "chinese-and-default-selection",
+          "startLine": 274,
+          "endLine": 278,
+          "sha256": "2abe2f097c3077e637b50f1a0a1b048e215b47892a346684c29b34a61d2959ff",
+          "behavior": "Trims and lowercases string input and replaces underscores with hyphens. Empty, non-string and auto select English. Exact zh-TW, zh-HK, zh-MO and zh-Hant or its subtags select Traditional Chinese. Other zh and yue tags select Simplified Chinese.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-i18n.cjs",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "The pack retains this order. Settings pass the resolved locale from the store. resolvePrismLocale handles auto using the host locale and accepts additional Traditional Chinese aliases before the private pack receives a canonical code.",
+          "tests": [
+            "tests/mascot-codex.client.spec.ts"
+          ]
+        },
+        {
+          "id": "other-languages-and-fallback",
+          "startLine": 279,
+          "endLine": 287,
+          "sha256": "a04493bf72d384c69e85d83d7ff3c1de3ab55018d25f7b04894ed1520bd1c55a",
+          "behavior": "Recognizes ja, ko, es, fr, de and tr with optional hyphenated suffixes. Turkish also accepts turkish, türkçe and turkce. Remaining inputs fall back to English.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-i18n.cjs",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The private normalizer matches the pinned implementation. Native settings additionally accept aliases such as jp and strip encoding suffixes. The two functions operate at different stages of language selection.",
+          "tests": [
+            "tests/mascot-codex.client.spec.ts"
+          ]
+        },
+        {
+          "id": "bulk-lookup",
+          "startLine": 288,
+          "endLine": 294,
+          "sha256": "0dd3efea4158dccab5eed278a9d6f593ef9f9254d912a0dd8df7ee882a57f9f6",
+          "behavior": "getStrings constructs a fresh object by selecting the normalized column of each own table key. The fallback index is 2. It does not repair individual absent cells.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-i18n.cjs",
+            "src/theme/client/runtime/upstream-mascot-bond-i18n.d.cts",
+            "src/theme/client/runtime/mascot-codex.ts",
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs"
+          ],
+          "mapping": "The native module exports and declares getStrings. All nine returned dictionaries matched the pinned results. The active launcher and panel call t for individual keys."
+        },
+        {
+          "id": "single-key-lookup",
+          "startLine": 295,
+          "endLine": 301,
+          "sha256": "aaa1873cb6394ad422ad0024e9d2756ed6d199daee4484776c827b64406fff0e",
+          "behavior": "t looks up the row directly. A falsy row returns the string form of the key or an empty string. An undefined cell falls back to the English cell.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-i18n.cjs",
+            "src/theme/client/runtime/upstream-mascot-bond-i18n.d.cts",
+            "src/theme/client/runtime/mascot-codex.ts",
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs"
+          ],
+          "mapping": "The native pack checks Object.hasOwn before indexing TABLE. Unknown and inherited names use the string fallback. The UI also checks ownership and ignores blank values in the supplied dictionary. Only species names take precedence over the private translations.",
+          "tests": [
+            "tests/mascot-codex.client.spec.ts",
+            "tests/mascot-codex-runtime-review.client.spec.ts",
+            "tests/mascot-bond-locale.client.spec.ts"
+          ]
+        },
+        {
+          "id": "exported-api",
+          "startLine": 302,
+          "endLine": 309,
+          "sha256": "56db212776a389a176e6094d623bb2e6164ea9d3645f7e901018d4399c5e6e82",
+          "behavior": "Returns LOCALES, TABLE, normalizeLocale, getStrings and t and closes the factory.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-i18n.cjs",
+            "src/theme/client/runtime/upstream-mascot-bond-i18n.d.cts",
+            "src/theme/client/runtime/mascot-codex.ts",
+            "src/theme/client/deferred/mascot-codex.ts",
+            "src/theme/client/runtime/upstream-mascot-codex-ui.cjs"
+          ],
+          "mapping": "The same five members are available through the private CommonJS export. The deferred entry receives the existing dependencies and constructs the UI with them. The native wrapper closes with a direct invocation.",
+          "tests": [
+            "tests/mascot-codex.client.spec.ts",
+            "tests/mascot-settings.client.spec.tsx"
+          ]
+        }
+      ]
+    }
+  ],
+  "nativeComparison": {
+    "file": "src/theme/client/runtime/upstream-mascot-bond-i18n.cjs",
+    "localeOrder": [
+      "zh-CN",
+      "zh-TW",
+      "en",
+      "ja",
+      "ko",
+      "es",
+      "fr",
+      "de",
+      "tr"
+    ],
+    "keys": 57,
+    "cellsCompared": 513,
+    "cellMismatches": 45,
+    "emptyCells": 0,
+    "normalizationCases": 30,
+    "normalizationMismatches": 0,
+    "method": "Verified the pinned source digest before evaluating the Git blob in a separate Node VM context. Compared ordered keys, TABLE, getStrings and t for every locale. Exactly five hints changed in all nine languages. The original secret clue, titles and fallback species names are unchanged.",
+    "catalog": "All 18 title and hint pairs and five Bond level keys resolve. The remaining 16 keys cover 11 Codex interface labels, four species and the locked Chroma clue.",
+    "localeFlow": "src/client.tsx resolves the settings language and host locale before syncEnvironment. PrismSettingsSection reads localeCode, forwards it through getLang and refreshes the stage on locale changes. With host zh-TW, auto resolves to zh-TW through settings and to en when passed directly to the pack. The pack maps zh-HK-x to zh-CN while the settings resolver maps it to zh-TW.",
+    "consumerFlow": "The casting stage attaches a deferred launcher which passes the resident Bond store and private locale pack to the Codex chunk. For pet names, the panel first checks the same uiText labels as the dock. The private pack supplies missing names and remains the primary source for other keys.",
+    "supportingUpstream": "At the same commit, dual-mascot-rig.js lines 2988–2991, 3570 and 3972–4051 show the tower and four-poke checks, held pet timer and slash handler list with send fallback. These handlers explain why the five native hints depart from the original copy.",
+    "unchangedCells": 468,
+    "changedKeys": [
+      "mc_pet_h",
+      "mc_feed_donut_h",
+      "mc_feed_coffee_h",
+      "mc_chroma_cat_h",
+      "mc_slash_theater_h"
+    ]
+  },
+  "resolvedFindings": [
+    {
+      "id": "species-labels-across-views",
+      "status": "resolved",
+      "previousDifferences": [
+        {
+          "lang": "ko",
+          "stageKey": "mascotDragon",
+          "codexKey": "mascotSpeciesDragon",
+          "stage": "GPT 백룡",
+          "codex": "GPT 드래곤"
+        },
+        {
+          "lang": "tr",
+          "stageKey": "mascotClawd",
+          "codexKey": "mascotSpeciesCrab",
+          "stage": "Claude Crab",
+          "codex": "Claude Yengeci"
+        },
+        {
+          "lang": "tr",
+          "stageKey": "mascotCat",
+          "codexKey": "mascotSpeciesCat",
+          "stage": "Gemini Cat",
+          "codex": "Gemini Kedisi"
+        },
+        {
+          "lang": "tr",
+          "stageKey": "mascotDragon",
+          "codexKey": "mascotSpeciesDragon",
+          "stage": "GPT Dragon",
+          "codex": "GPT Ejderi"
+        },
+        {
+          "lang": "tr",
+          "stageKey": "mascotWhale",
+          "codexKey": "mascotSpeciesWhale",
+          "stage": "DeepSeek Whale",
+          "codex": "DeepSeek Balinası"
+        }
+      ],
+      "steps": "Use createMascotCastingStage with getLang and the four translatePrism species mappings from PrismSettingsSection. Open the deferred Codex, refresh for each locale, read .ag-cs-codex-pet-name on each pet card, then return to the dock and compare [data-ag-mascot-label] for c, k, d and w.",
+      "nativeFiles": [
+        "src/theme/client/ui/PrismSettingsSection.tsx",
+        "src/theme/shared/i18n.ts",
+        "src/theme/client/runtime/upstream-dual-mascot-rig.js",
+        "src/theme/client/runtime/upstream-mascot-codex-ui.cjs"
+      ],
+      "before": "Five of 36 names differ. Korean uses different words for the dragon. Turkish uses English species names in the dock and Turkish names in the Codex. The dock reads the shared dictionary, while makeTranslator prefers Bond translations.",
+      "resolution": "The stage-supplied species names now win. A live refresh and return to the dock in every language produced zero differences across the 36 displayed pairs. Tests cover a supplied custom name and fallback for missing, inherited and blank values.",
+      "tests": [
+        "tests/mascot-bond-locale.client.spec.ts"
+      ]
+    },
+    {
+      "id": "pet-hint",
+      "status": "resolved",
+      "keys": [
+        "mc_pet_h"
+      ],
+      "steps": "On a fresh quad-minis stage, move the pointer back and forth over the cat six times without pressing. Then hold a primary pointer down for 405 ms and release without dragging. Read getBondState().codex.pet after each step.",
+      "nativeFiles": [
+        "src/theme/client/runtime/upstream-dual-mascot-rig.js",
+        "src/theme/client/runtime/upstream-mascot-bond-core.cjs"
+      ],
+      "before": "The first action left pet absent. The second recorded one pet. The hint describes moving the cursor. The handler arms a 360 ms timer on pointerdown and cancels it on drag.",
+      "resolution": "All nine hints describe holding a main mascot for 360 ms without dragging. The rig probe counted zero pets after pointer movement and one after a 405 ms hold.",
+      "tests": [
+        "tests/mascot-bond.client.spec.ts",
+        "tests/mascot-bond-locale.client.spec.ts"
+      ]
+    },
+    {
+      "id": "chroma-hint",
+      "status": "resolved",
+      "keys": [
+        "mc_chroma_cat_h",
+        "mc_chroma_cat_clue"
+      ],
+      "steps": "Start with the coat off. Notify model-shift and code-copied to set both gates. Call stackOnto with whale and cat. Poke the cat four times 80 ms apart, checking codex.chroma_cat.n after each poke and counting an absent record as zero.",
+      "nativeFiles": [
+        "src/theme/client/runtime/upstream-dual-mascot-rig.js",
+        "src/theme/client/runtime/upstream-mascot-bond-core.cjs",
+        "src/theme/client/runtime/upstream-mascot-codex-ui.cjs"
+      ],
+      "before": "The counts were 0, 0, 0, 1. The rig requires a tower of at least two and four qualifying pokes within 2600 ms. An already active coat bypasses the two gates. The Codex masks the entry before discovery and then shows the double-click hint.",
+      "resolution": "All nine locales keep the original clue until discovery. After discovery the card describes one way to satisfy both gates and the four-click tower gesture. The probe recorded discovery only on the fourth qualifying poke.",
+      "tests": [
+        "tests/mascot-bond.client.spec.ts",
+        "tests/mascot-codex.client.spec.ts",
+        "tests/mascot-bond-locale.client.spec.ts"
+      ]
+    },
+    {
+      "id": "command-examples",
+      "status": "resolved",
+      "keys": [
+        "mc_feed_donut_h",
+        "mc_feed_coffee_h",
+        "mc_slash_theater_h"
+      ],
+      "steps": "On a quad-minis rig call notify with slash-cmd and a cmd field for each example. Compare the entry counts before and after each notification.",
+      "changedEntryIds": {
+        "boost": [
+          "slash_theater"
+        ],
+        "dance": [
+          "send_salute"
+        ],
+        "flip": [
+          "send_salute"
+        ],
+        "coffee": [
+          "send_salute"
+        ],
+        "donut": [
+          "send_salute"
+        ]
+      },
+      "nativeFiles": [
+        "src/theme/client/runtime/upstream-dual-mascot-rig.js",
+        "src/theme/client/runtime/upstream-mascot-bond-core.cjs"
+      ],
+      "before": "Only boost increased slash_theater. The other four examples reached the send fallback. Neither feeding count increased. A context menu and Alt plus pointerdown are covered feeding paths. These results describe the rig notification boundary. No chat commands were submitted.",
+      "resolution": "The feeding hints use pointer actions. The theater hint explains the supported notification and omits example commands. The rig dispatch table and fallback behavior are unchanged.",
+      "tests": [
+        "tests/mascot-bond.client.spec.ts",
+        "tests/mascot-bond-locale.client.spec.ts"
+      ]
+    },
+    {
+      "id": "inherited-key-lookup",
+      "status": "resolved",
+      "steps": "Call t in English with missing, constructor, toString and __proto__ in the pinned and native modules.",
+      "nativeFiles": [
+        "src/theme/client/runtime/upstream-mascot-bond-i18n.cjs",
+        "src/theme/client/runtime/upstream-mascot-bond-i18n.d.cts",
+        "src/theme/client/runtime/upstream-mascot-codex-ui.cjs"
+      ],
+      "before": "Both return missing for the ordinary unknown key and undefined for the three inherited names. The declaration promises a string. No built-in catalog key collides with these names.",
+      "resolution": "The own-key check returns the supplied unknown key as text for constructor, toString, __proto__ and hasOwnProperty. The panel also ignores inherited labels from uiText.",
+      "tests": [
+        "tests/mascot-bond-locale.client.spec.ts"
+      ]
+    }
+  ],
+  "remaining": [
+    {
+      "id": "native-event-delivery",
+      "status": "unverified",
+      "scope": "Rig probes use synthetic input and direct notifications. Live command, clipboard and background event delivery in an installed Host remains unverified."
+    }
+  ],
+  "validation": {
+    "command": "node scripts/test.mjs --no-cache --configLoader runner --reporter=json tests/mascot-bond-locale.client.spec.ts tests/mascot-bond.client.spec.ts tests/mascot-codex.client.spec.ts tests/mascot-codex-runtime-review.client.spec.ts tests/mascot-settings.client.spec.tsx",
+    "status": "passed",
+    "filesPassed": 5,
+    "testsPassed": 93,
+    "testsByFile": {
+      "tests/mascot-bond-locale.client.spec.ts": 21,
+      "tests/mascot-bond.client.spec.ts": 21,
+      "tests/mascot-codex-runtime-review.client.spec.ts": 28,
+      "tests/mascot-codex.client.spec.ts": 17,
+      "tests/mascot-settings.client.spec.tsx": 6
+    },
+    "testReview": "The existing pinned Codex UI comparison injects the same native i18n module on both sides. The independent locale comparison above checks the original strings directly.",
+    "probes": "Ran the native casting stage and deferred Codex in jsdom with the settings species mapping, reduced motion and no canvas context. Compared the four pet labels in each of nine languages. Exercised the rig with synthetic input and direct notifications. Probes used in-memory bundles.",
+    "limits": "Direct rig notifications do not verify delivery from a live composer, clipboard or background. No native Host, installed package, full build or release verification was run.",
+    "noNativeAcceptance": true,
+    "focusedBeforeFix": "All 21 cases in mascot-bond-locale.client.spec.ts failed on the original native implementation and passed after the locale and label changes."
+  }
+}

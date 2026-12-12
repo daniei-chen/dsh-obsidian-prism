@@ -19,9 +19,11 @@ import {
   CODE_FONT_PRESETS,
   resolveChatFontStack,
   resolveCodeFontStack,
-  sanitizeCustomFontInput,
 } from '../../shared/fonts.ts'
 import { translatePrism, type PrismI18nKey, type PrismLocaleCode } from '../../shared/i18n.ts'
+import { useCustomFontEditor, type PreviewFont } from './useCustomFontEditor.ts'
+import { FONT_SETTINGS_COPY } from '../../shared/font-settings-copy.ts'
+import { EXTENSION_COPY } from '../../shared/settings-extension-copy.ts'
 import { PRISM_RELEASE } from '../../shared/prism-release.ts'
 import {
   MAX_CONFIG_IMPORT_BYTES,
@@ -62,6 +64,7 @@ import { NativeTypographySettings, type NativeTypographyActions } from './Native
 import type { NativeAppearance } from '../../shared/native-appearance.ts'
 import { PrismReleaseCard, type PrismReleaseActions } from './PrismPluginTab.tsx'
 import { callPrismApi } from '../runtime/prism-api.ts'
+import type { LocalFontQueryResult } from '../runtime/font-customizer.ts'
 import type { RunPrismSettingsOperation, PrismSettingsRevisionCallbacks } from '../runtime/settings-mutation-lane.ts'
 import type { PrismServiceArea } from '../runtime/settings-window-sync.ts'
 import type { PrismServiceSettingsRevisions, PrismServiceRevisionBaseline } from '../runtime/service-settings-revisions.ts'
@@ -98,8 +101,9 @@ export interface PrismSettingsInjected extends PrismSettingsRevisionCallbacks {
   importConfig: (jsonText: string) => Promise<ConfigImportResult>
   /** Reset all Prism settings back to defaults. */
   resetDefaults: (signal?: AbortSignal) => Promise<void>
-  /** Query local installed fonts safely. */
-  loadLocalFonts: () => Promise<string[]>
+  /** Query local fonts with native status, or accept a prefiltered list from an injected provider. */
+  previewFont?: PreviewFont
+  loadLocalFonts: () => Promise<LocalFontQueryResult | string[]>
 }
 
 /** Full props for {@link PrismSettingsSection}. */
@@ -109,6 +113,8 @@ export type PrismSettingsSectionComponentProps =
   & PrismSettingsInjected
 
 type TabId = 'appearance' | 'workspace' | 'thought' | 'modules' | 'beta' | 'config' | 'all'
+type FontRole = 'chat' | 'code'
+type FontQueryFeedback = LocalFontQueryResult | { status: 'loading'; families: string[] }
 const SETTINGS_TABS = [
   ['appearance', 'tabAppearance', 'sun-moon'],
   ['workspace', 'tabWorkspace', 'sliders-tune'],
@@ -329,6 +335,7 @@ export function PrismSettingsSection({
   importConfig,
   resetDefaults,
   loadLocalFonts,
+  previewFont,
   loadMascotCodex,
   loadMascotStage,
   openWallpaperHud,
@@ -336,6 +343,8 @@ export function PrismSettingsSection({
 }: PrismSettingsSectionComponentProps) {
   const settings = useStore(s => s.settings)
   const locale = useStore(s => s.localeCode)
+  const extension = EXTENSION_COPY[locale]
+  const glowInactive = settings.motionLevel === 'off' || settings.homeLayout === 'off'
   const colorScheme = useStore(s => s.colorScheme)
   const osReducedMotion = useStore(s => s.osReducedMotion)
   const batterySaving = useStore(s => s.batterySaving)
@@ -363,9 +372,10 @@ export function PrismSettingsSection({
   const [saveError, setSaveError] = useState(false)
   const saveFeedbackVersion = useRef(0)
   const [localFonts, setLocalFonts] = useState<string[]>([])
-  const [fontWarning, setFontWarning] = useState(false)
-  const [chatFontDraft, setChatFontDraft] = useState(settings.chatFontCustom)
-  const chatFontEditingRef = useRef(false)
+  const [fontQueryFeedback, setFontQueryFeedback] = useState<Record<FontRole, FontQueryFeedback | null>>({ chat: null, code: null })
+  const [fontQueryPending, setFontQueryPending] = useState<FontRole | null>(null)
+  const fontQueryRequest = useRef<symbol | null>(null)
+  const fontResetPending = useRef<Record<FontRole, symbol | null>>({ chat: null, code: null })
   const [thoughtProfiles, setThoughtProfiles] = useState<ThoughtProfileSummary[]>([])
   const [thoughtActiveProfileId, setThoughtActiveProfileId] = useState('')
   const [thoughtProfileName, setThoughtProfileName] = useState('')
@@ -411,8 +421,6 @@ export function PrismSettingsSection({
   const [wallpaperUndo, setWallpaperUndo] = useState<{ token: string; id: string; expiresAt: number } | undefined>(undefined)
   const [betaWbStatus, setBetaWbStatus] = useState<string | { error: string } | null>(null)
   const [betaConflict, setBetaConflict] = useState<BetaArea | null>(null)
-  const [codeFontDraft, setCodeFontDraft] = useState(settings.codeFontCustom)
-  const codeFontEditingRef = useRef(false)
   const mascotRoster = parsePrismMascotRoster(settings.mascot) as PrismMascotRoster
   const castingContainerRef = useRef<HTMLDivElement | null>(null)
   const castingControlsRef = useRef<HTMLDivElement | null>(null)
@@ -603,7 +611,7 @@ export function PrismSettingsSection({
 
   useEffect(() => {
     operations.current.active = true
-    return () => { operations.current.active = false }
+    return () => { operations.current.active = false; fontQueryRequest.current = null }
   }, [])
 
   const isCurrent = (ticket: SettingsTicket, area: SettingsArea): boolean =>
@@ -729,17 +737,6 @@ export function PrismSettingsSection({
       },
     }))
   }
-
-  // Re-seed the drafts when the stored value changes from outside, but never while the
-  // user is mid-edit: a blur commit updates the setting, and echoing it back into the
-  // draft during an overlapping edit would discard what was just typed.
-  useEffect(() => {
-    if (!chatFontEditingRef.current) setChatFontDraft(settings.chatFontCustom)
-  }, [settings.chatFontCustom])
-
-  useEffect(() => {
-    if (!codeFontEditingRef.current) setCodeFontDraft(settings.codeFontCustom)
-  }, [settings.codeFontCustom])
 
   useEffect(() => {
     const container = castingContainerRef.current
@@ -1416,28 +1413,80 @@ export function PrismSettingsSection({
     return () => controller.abort()
   }, [tab])
 
-  const commitCustomFont = (field: 'chatFontCustom' | 'codeFontCustom', raw: string): void => {
-    const clean = sanitizeCustomFontInput(raw)
-    setFontWarning(clean.hadRejected)
-    if (field === 'chatFontCustom') {
-      setChatFontDraft(clean.normalized)
-    } else {
-      setCodeFontDraft(clean.normalized)
+  const saveFont = async (field: 'chatFontCustom' | 'codeFontCustom', value: string) => {
+    const version = ++saveFeedbackVersion.current
+    try {
+      await persistField(field, value)
+      if (operations.current.active && version === saveFeedbackVersion.current) setSaveError(false)
+    } catch (error) {
+      if (operations.current.active && version === saveFeedbackVersion.current) setSaveError(true)
+      throw error
     }
-    setField(field, clean.normalized)
   }
+  const chatEditor = useCustomFontEditor('chatFontCustom', settings.chatFontCustom, settings.chatFont === 'custom',
+    value => saveFont('chatFontCustom', value), previewFont)
+  const codeEditor = useCustomFontEditor('codeFontCustom', settings.codeFontCustom, settings.codeFont === 'custom',
+    value => saveFont('codeFontCustom', value), previewFont)
 
   const clearCustomFont = (field: 'chatFontCustom' | 'codeFontCustom'): void => {
-    setFontWarning(false)
-    if (field === 'chatFontCustom') setChatFontDraft('')
-    else setCodeFontDraft('')
-    setField(field, '')
+    const role = field === 'chatFontCustom' ? 'chat' : 'code'
+    const request = Symbol()
+    fontResetPending.current[role] = request
+    const editor = role === 'chat' ? chatEditor : codeEditor
+    editor.reset()
+    if (fontQueryPending === role) {
+      fontQueryRequest.current = null
+      setFontQueryPending(null)
+    }
+    setFontQueryFeedback(previous => ({ ...previous, [role]: null }))
+    // This injected entry validates a sparse patch and calls NativePrismSettings.patch once.
+    // Never spread the rendered settings snapshot: other fields may already have newer writes.
+    const patch = role === 'chat' ? { chatFont: 'default', chatFontCustom: '' } : { codeFont: 'default', codeFontCustom: '' }
+    persistSetting(async () => {
+      try {
+        const result = await importConfig(JSON.stringify({ settings: patch }))
+        if (!result.ok) throw new Error(result.error)
+      } catch (error) {
+        if (operations.current.active && fontResetPending.current[role] === request) {
+          editor.restore()
+        }
+        throw error
+      } finally {
+        if (fontResetPending.current[role] === request) fontResetPending.current[role] = null
+      }
+    })
   }
 
-  const onLoadLocalFonts = (): void => {
-    void loadLocalFonts().then((families) => {
-      setLocalFonts(families)
-    })
+  const onLoadLocalFonts = (role: FontRole): void => {
+    if (fontQueryRequest.current !== null) return
+    const request = Symbol()
+    fontQueryRequest.current = request
+    setFontQueryPending(role)
+    setFontQueryFeedback(previous => ({ ...previous, [role]: { status: 'loading', families: [] } }))
+    const complete = (result: LocalFontQueryResult): void => {
+      if (!operations.current.active || fontQueryRequest.current !== request) return
+      fontQueryRequest.current = null
+      setFontQueryPending(null)
+      setLocalFonts(result.families)
+      setFontQueryFeedback(previous => ({ ...previous, [role]: result }))
+    }
+    try {
+      void loadLocalFonts().then(result => {
+        complete(Array.isArray(result) ? { status: result.length > 0 ? 'success' : 'empty', families: result } : result)
+      }, () => { complete({ status: 'error', families: [] }) })
+    } catch {
+      complete({ status: 'error', families: [] })
+    }
+  }
+
+  const renderFontQueryStatus = (role: FontRole) => {
+    const result = fontQueryFeedback[role]
+    if (result === null) return null
+    const copy = FONT_SETTINGS_COPY[locale]
+    return <span className={css.rowHint} role="status" aria-live="polite"
+      data-prism-font-query-status={role} data-prism-font-query-result={result.status}>
+      {result.status === 'success' ? copy.success(result.families.length) : copy[result.status]}
+    </span>
   }
 
   const buildThoughtExportBlock = (): ExportedThoughtConfig | undefined => {
@@ -1550,7 +1599,7 @@ export function PrismSettingsSection({
       if (signal.aborted) return
       if (canUpdateDraft(ticket, 'config')) {
         setJsonBuffer('')
-        setFontWarning(false)
+        setFontQueryFeedback({ chat: null, code: null })
         setStatusNote(t('resetSuccess'))
       }
       if (nativeHost) await refreshConfigSnapshots(signal).catch(() => {})
@@ -2066,6 +2115,7 @@ export function PrismSettingsSection({
             <div className={css.row}>
               <div className={css.rowLabel}>
                 <span className={css.rowTitle}>{t('perfModeTitle')}</span>
+                <span className={css.rowHint}>{extension.performance}</span>
               </div>
               <div className={css.segmented}>
                 {([
@@ -2115,9 +2165,10 @@ export function PrismSettingsSection({
               </div>
             </div>
 
-            <div className={css.row}>
+            <div className={clsx(css.row, settings.motionLevel === 'off' && css.rowDimmed)} data-ag-cs-dimmed={settings.motionLevel === 'off' ? '1' : undefined}>
               <div className={css.rowLabel}>
                 <span className={css.rowTitle}>{t('ignoreReducedMotionTitle')}</span>
+                <span className={css.rowHint}>{extension.override}</span>
               </div>
               <div className={css.segmented}>
                 {([true, false] as const).map(val => (
@@ -2273,9 +2324,10 @@ export function PrismSettingsSection({
               </div>
             </div>
 
-            <div className={css.row}>
+            <div className={clsx(css.row, glowInactive && css.rowDimmed)} data-ag-cs-dimmed={glowInactive ? '1' : undefined}>
               <div className={css.rowLabel}>
                 <span className={css.rowTitle}>{t('homeGlowTitle')}</span>
+                <span className={css.rowHint}>{extension.glow}</span>
               </div>
               <div className={css.segmented}>
                 {([true, false] as const).map(val => (
@@ -2390,7 +2442,10 @@ export function PrismSettingsSection({
             {nativeHost && settings.promptEnhancer === 'on' && <EnhancerSettings locale={locale} />}
             {nativeHost && <CustomCssSettings settings={settings} locale={locale} setField={setField} />}
             {nativeHost && (['projectPartitions', 'sidebarStudio'] as const).map(field => <div className={css.row} key={field}>
-              <span className={css.rowTitle}>{t(field === 'projectPartitions' ? 'partitionsSettingTitle' : 'studioSettingTitle')}</span>
+              <div className={css.rowLabel}>
+                <span className={css.rowTitle}>{t(field === 'projectPartitions' ? 'partitionsSettingTitle' : 'studioSettingTitle')}</span>
+                {field === 'projectPartitions' && <span className={css.rowHint}>{extension.partition}</span>}
+              </div>
               <div className={css.segmented}>
                 {(['off', 'on'] as const).map(value => <button key={value} type="button"
                   className={clsx(css.segBtn, settings[field] === value && css.segBtnActive)} aria-pressed={settings[field] === value}
@@ -2411,7 +2466,9 @@ export function PrismSettingsSection({
             <div className={css.row}>
               <div className={css.rowLabel}>
                 <span className={css.rowTitle}>{t('chatFontTitle')}</span>
-                {fontWarning && <span className={css.warnMsg}>{t('fontInvalidHint')}</span>}
+                <span className={css.rowHint}>{extension.chat}</span>
+                {chatEditor.warning && <span className={css.warnMsg}>{t('fontInvalidHint')}</span>}
+                {renderFontQueryStatus('chat')}
               </div>
               <div className={css.actionRow}>
                 <select
@@ -2425,7 +2482,7 @@ export function PrismSettingsSection({
                 >
                   {CHAT_FONT_PRESETS.map(preset => (
                     <option key={preset} value={preset}>
-                      {preset === 'default' ? t('chatFontDefault') : preset === 'custom' ? t('chatFontCustom') : preset}
+                      {preset === 'default' ? t('chatFontDefault') : preset === 'custom' ? t('chatFontCustom') : extension[preset]}
                     </option>
                   ))}
                 </select>
@@ -2434,20 +2491,13 @@ export function PrismSettingsSection({
                     <input
                       type="text"
                       className={css.textInput}
-                      data-prism-setting="chatFontCustom" data-prism-setting-value={chatFontDraft}
-                      value={chatFontDraft}
-                      placeholder={t('customFontPlaceholder')}
+                      data-prism-setting="chatFontCustom" data-prism-setting-value={chatEditor.draft}
+                      {...chatEditor.input}
+                      placeholder={extension.chatExample}
                       aria-label={`${t('chatFontTitle')} ${t('chatFontCustom')}`}
-                      onFocus={() => { chatFontEditingRef.current = true }}
-                      onChange={(e) => { setChatFontDraft(e.target.value) }}
-                      onBlur={() => { chatFontEditingRef.current = false; commitCustomFont('chatFontCustom', chatFontDraft) }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          commitCustomFont('chatFontCustom', chatFontDraft)
-                        }
-                      }}
                     />
-                    <button type="button" className={css.actionBtn} onClick={onLoadLocalFonts}>
+                    <button type="button" className={css.actionBtn} data-prism-chat-load-fonts=""
+                      disabled={fontQueryPending !== null} onClick={() => { onLoadLocalFonts('chat') }}>
                       {t('fontLoadLocal')}
                     </button>
                     <button
@@ -2456,7 +2506,7 @@ export function PrismSettingsSection({
                       data-prism-clear-chat-font=""
                       onClick={() => { clearCustomFont('chatFontCustom') }}
                     >
-                      {t('fontClearBtn')}
+                      {FONT_SETTINGS_COPY[locale].resetDefault}
                     </button>
                   </>
                 )}
@@ -2487,6 +2537,8 @@ export function PrismSettingsSection({
             <div className={css.row}>
               <div className={css.rowLabel}>
                 <span className={css.rowTitle}>{t('codeFontTitle')}</span>
+                {codeEditor.warning && <span className={css.warnMsg}>{t('fontInvalidHint')}</span>}
+                {renderFontQueryStatus('code')}
               </div>
               <div className={css.actionRow}>
                 <select
@@ -2509,20 +2561,13 @@ export function PrismSettingsSection({
                     <input
                       type="text"
                       className={css.textInput}
-                      data-prism-setting="codeFontCustom" data-prism-setting-value={codeFontDraft}
-                      value={codeFontDraft}
-                      placeholder={t('customFontPlaceholder')}
+                      data-prism-setting="codeFontCustom" data-prism-setting-value={codeEditor.draft}
+                      {...codeEditor.input}
+                      placeholder={extension.codeExample}
                       aria-label={`${t('codeFontTitle')} ${t('codeFontCustom')}`}
-                      onFocus={() => { codeFontEditingRef.current = true }}
-                      onChange={(e) => { setCodeFontDraft(e.target.value) }}
-                      onBlur={() => { codeFontEditingRef.current = false; commitCustomFont('codeFontCustom', codeFontDraft) }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          commitCustomFont('codeFontCustom', codeFontDraft)
-                        }
-                      }}
                     />
-                    <button type="button" className={css.actionBtn} data-prism-code-load-fonts="" onClick={onLoadLocalFonts}>
+                    <button type="button" className={css.actionBtn} data-prism-code-load-fonts=""
+                      disabled={fontQueryPending !== null} onClick={() => { onLoadLocalFonts('code') }}>
                       {`${t('fontLoadLocal')} (${t('codeFontTitle')})`}
                     </button>
                     <button
@@ -2531,7 +2576,7 @@ export function PrismSettingsSection({
                       data-prism-clear-code-font=""
                       onClick={() => { clearCustomFont('codeFontCustom') }}
                     >
-                      {t('fontClearBtn')}
+                      {FONT_SETTINGS_COPY[locale].resetDefault}
                     </button>
                   </>
                 )}
@@ -2856,7 +2901,7 @@ export function PrismSettingsSection({
             <TelemetrySettings settings={settings} locale={locale} nativeHost={nativeHost} setField={setField} />
 
             {!nativeHost && <div className={css.row}>
-              <span className={css.rowTitle}>{t('telemetryQuotaModeTitle')}</span>
+              <div className={css.rowLabel}><span className={css.rowTitle}>{t('telemetryQuotaModeTitle')}</span><span className={css.rowHint}>{extension.quota}</span></div>
               <div className={css.segmented}>
                 {([
                   ['compact', 'telemetryQuotaCompact'],
@@ -2966,7 +3011,7 @@ export function PrismSettingsSection({
             </div>
 
             {nativeHost && <div className={css.row}>
-              <div className={css.rowLabel}><span className={css.rowTitle}>{t('periodicPickerTitle')}</span><span className={css.rowHint}>{t('periodicPickerDesc')}</span></div>
+              <div className={css.rowLabel}><span className={css.rowTitle}>{t('periodicPickerTitle')}</span><span className={css.rowHint}>{t('periodicPickerDesc')} · {extension.highLoad}</span></div>
               <div className={css.segmented}>
                 {(['off', 'standard', 'keyboard3d'] as const).map(value => <button key={value} type="button"
                   className={clsx(css.segBtn, settings.periodicModelPicker === value && css.segBtnActive)} aria-pressed={settings.periodicModelPicker === value}

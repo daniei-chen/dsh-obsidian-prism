@@ -1,0 +1,300 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-native-host-applicability",
+  "reviewDate": "2026-12-12",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "author": "RMvdesi",
+    "version": "1.0.9-beta.10",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "identityVerification": "Read all 76 source lines. Read the pinned Git blob with a binary-safe subprocess, verified its Git object identity and raw SHA-256, and compared its complete bytes with the working fixture; they match. Supporting upstream caller ranges are identified separately and do not grant additional full-file review coverage."
+  },
+  "hashConvention": "Raw file SHA-256 and bytes use the entire original Buffer. Source lines split on LF; remove only the last empty token when present, preserving any CR bytes. Inclusive one-based segments hash their selected lines joined with LF, without adding a final LF. Every source line belongs to exactly one continuous, disjoint segment.",
+  "reviewCoverage": {
+    "sourceFiles": 1,
+    "sourceLines": 76,
+    "segments": 9,
+    "continuous": true,
+    "disjoint": true,
+    "remainingSourceLines": 0,
+    "meaning": "Complete source reading and native applicability review of this one file. Neither source coverage nor a host-specific classification establishes a native implementation, installed acceptance or performance improvement."
+  },
+  "sourceFiles": [
+    {
+      "file": "src/runtime/host-style-index.js",
+      "gitBlob": "2191e7379c807e15b1ce4f0e4ceb12940b7c3ed5",
+      "sha256": "18ce62e91b081bf0f6aea70bd39763e699ac37233b026de696e7893fd0034579",
+      "bytes": 3090,
+      "lines": 76,
+      "segments": [
+        {
+          "id": "invalidation-contract",
+          "startLine": 1,
+          "endLine": 3,
+          "sha256": "05183c7994370f89ae6f8f189a9bb275d5b1198841820022a7953cc9f10e5e18",
+          "behavior": "Documents a Chromium style-invalidation optimization: rewrite nested &:is(A *) to A & while intending to preserve specificity, declarations and cascade order.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "This is an upstream host stylesheet optimization, not settings search, a general selector-correctness repair or a theme preference index. The inspected Harness rc.5 static styles contain neither .group nor ampersands, and the native style inventories contain no supported group prefix. Existing Prism CSS remains owned by its stylesheet installer; no native optimization or semantic-equivalence measurement is claimed."
+        },
+        {
+          "id": "binding-and-factory",
+          "startLine": 4,
+          "endLine": 10,
+          "sha256": "2eb3847f58912648bd0fe9d882c0c5aae1b982b496ef41e6aff1b782a7f76c9f",
+          "behavior": "Constructs the strict factory API, exposes CommonJS exports when available and publishes __agPrismHostStyleIndex on the root global. Publication alone does not create a document controller.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx"
+          ],
+          "mapping": "The pinned upstream workbench enhancer consumes this foreign global through create(doc), sync and destroy. Harness uses its native plugin entry and ownership scopes. No equivalent global or unconditional startup controller is required without an applicable native stylesheet consumer. The mapped native file records the integration boundary, not a port of these lines."
+        },
+        {
+          "id": "selector-shape-and-ancestor",
+          "startLine": 11,
+          "endLine": 18,
+          "sha256": "88a34635d8d06d36a4290b3beed83fe26fcd09bc308469858cb2642a525b9bf0",
+          "behavior": "Accepts only strings starting with &:is(:where(.group and ending with a space, asterisk and closing parenthesis. Extracts the ancestor and requires :where(.group) or a named group with an escaped slash and a word/hyphen name before examining the state suffix.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/styles.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "No supported prefix was found in the actual frontend CSS, 177 native source CSS files or 166 compiled native client JavaScript files. The existing plugin stylesheet installer supplies inline CSS and does not need a dormant selector converter. Ordinary class names containing group are not evidence for this exact nested-rule contract."
+        },
+        {
+          "id": "state-grammar-and-rewrite",
+          "startLine": 19,
+          "endLine": 28,
+          "sha256": "1ae610f40bca0892799234945af4fbb96d060e85e21a8d812c27e8d11bfdf9ac",
+          "behavior": "Allows one restricted data-/aria- attribute state, optionally with a double-quoted alphanumeric/underscore/hyphen value, or a pseudo-state expression beginning with a lowercase letter and limited to ASCII letters, digits, colons, parentheses and hyphens. Rejects negative or unbalanced parenthesis depth and emits ancestor plus a space and ampersand. This is a lexical guard, not a general CSS parser.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "The constrained grammar does not authorize rewriting arbitrary native focus, hover, attribute, selector-list or CSS-module rules. No installed Harness rule requiring this transform was identified. Do not widen the grammar or change native CSS to manufacture an applicable consumer."
+        },
+        {
+          "id": "controller-and-sheet-identity",
+          "startLine": 29,
+          "endLine": 37,
+          "sha256": "1bcd692276536ccc8a34423af98587747feaecec7d6588db52be25d859cb196c",
+          "behavior": "Creates an edit Map, a stopped flag and a scanned WeakSet. A stylesheet is eligible only with a truthy href, the same origin as doc.baseURI and the exact pathname /compiled_tailwind.css; URL failures are contained. Query strings do not change the pathname check.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/styles.ts"
+          ],
+          "mapping": "The installed Harness frontend instead links ./assets/vendor-DV2921Zo.css and ./assets/index-CSAdOBx6.css. Its static owner serves existing dist files and returns 404 for absent targets; no compiled_tailwind alias was found. Native module and Prism inline style sheets have null href and are excluded by this guard. Preserve native stylesheet ownership rather than substituting a broad all-stylesheets scan."
+        },
+        {
+          "id": "recursive-cssom-edits",
+          "startLine": 38,
+          "endLine": 49,
+          "sha256": "4d56c9810975f2c47a62ed93713d0a93b1ad128f3da5065b127bce9017ec34e2",
+          "behavior": "Recursively visits rule.cssRules, applies supported selectorText replacements and records an edit only when reading selectorText back yields exactly the requested value. Individual selector assignment failures are swallowed; nested rule access or traversal failures propagate to the sheet-level sync catch.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/styles.ts"
+          ],
+          "mapping": "Harness and each plugin retain ownership of their CSSOM and style nodes. No applicable rc.5 host rule was found, so adding a second owner that edits native selectors has no demonstrated native benefit. This review does not execute CSSOM mutation or certify browser serialization, visual equivalence or invalidation performance."
+        },
+        {
+          "id": "scan-and-read-failure-lifetime",
+          "startLine": 50,
+          "endLine": 56,
+          "sha256": "2e76d68d063864b60939c97405eda69c707d163421fe379733c015b0ba7cc99a",
+          "behavior": "sync exits after stop or without a document, enumerates document.styleSheets, skips already scanned or ineligible sheets, and marks a sheet scanned only after visit completes. A failed read/traversal can be retried by a later sync. A successfully scanned sheet is not revisited for later in-place rule changes.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/styles.ts"
+          ],
+          "mapping": "The real native runtime mounts and retires its own style tags. There is no supported host sheet for this scanner to index in the inspected installation. Do not claim automatic tracking of all native style changes, constructed/adopted stylesheets, module hot updates or settings metadata from this one-pass WeakSet design."
+        },
+        {
+          "id": "link-load-initial-sync-and-api",
+          "startLine": 57,
+          "endLine": 62,
+          "sha256": "0afe107dc3c3a2b9fc09fe15f244f01585c66bd1f3ec64f0f5a26e710e56b60c",
+          "behavior": "Installs a capture-phase document load listener that calls sync only for LINK targets, synchronizes immediately, and exposes sync plus indexedRules equal to edits.size.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/styles.ts"
+          ],
+          "mapping": "An unconditional native registration would add a listener and stylesheet enumeration while indexing no identified Harness rules. Native inline style insertion does not become an eligible linked sheet. indexedRules would count tracked assignments, not measured performance or currently visible rules. No registration, locale subscription, search index or runtime statistics surface is added by this review."
+        },
+        {
+          "id": "owned-restore-and-exports",
+          "startLine": 63,
+          "endLine": 76,
+          "sha256": "c11ecd9099ff384f6d292b70d357f53f3f89d80d354d39a4a9006cef5cb4939a",
+          "behavior": "destroy is idempotent, marks stopped, removes the capture listener, restores only selectors still exactly equal to its recorded replacement, catches stale-rule failures, clears edits and replaces the WeakSet. Returns the reindexSelector/create API; sync cannot reactivate a stopped controller.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/styles.ts"
+          ],
+          "mapping": "The conditional restoration correctly avoids overwriting a subsequent host selector update, but it is not a reason to install an unused controller. Existing Harness and Prism ctx.effect cleanup owns their style tags. Main owns withdrawal of the temporary adapter and registration of this evidence; this task changes neither the native entry nor cleanup code."
+        }
+      ]
+    }
+  ],
+  "supportingUpstreamCallers": [
+    {
+      "file": "host-workbench-enhancer.js",
+      "sha256": "d4d71325b153fd4c6a8c5b9acd660a354446eede5d497d51de3e64f158e0dab2",
+      "bytes": 84543,
+      "reviewedRanges": [[269, 283], [1494, 1503], [1516, 1527]],
+      "mapping": "The actual upstream consumer creates the controller at line 280, calls sync at 1499 and destroy at 1524. The no-active-consumer classification in this review concerns Harness rc.5, not absence of an upstream caller. These supporting ranges grant no additional whole-file coverage."
+    },
+    {
+      "file": "src/channels/builders-runtime.cjs",
+      "sha256": "0e19466c907fd14691903fab1ccfa9178e0db6fc785fadbfffeb32833596528a",
+      "bytes": 24513,
+      "reviewedRanges": [[235, 240], [256, 266]],
+      "mapping": "The upstream workbench channel bundles this runtime before its enhancer and removes its global during channel cleanup; mounting is guarded by the upstream host/channel contract. This does not establish a Harness stylesheet or consumer."
+    }
+  ],
+  "harnessStyleEvidence": {
+    "method": "Read installed application files and native serving/style-owner source only. Paths below are relative to the installed application resource root; no private installation paths or authenticated URLs are retained. No live document.styleSheets capture was performed.",
+    "version": "0.2.2-rc.5",
+    "package": {
+      "file": "dsh/node_modules/@deepseek-ai/dsh-web-frontend/package.json",
+      "sha256": "32acd9fad25356393c853e680e7b173b550dbdf655cd262376335113610e97f1",
+      "bytes": 2800,
+      "reviewedRanges": [[1, 5]]
+    },
+    "entry": {
+      "file": "dsh/node_modules/@deepseek-ai/dsh-web-frontend/dist/index.html",
+      "sha256": "271698ef62d4cc9a10a5f0aa28d0f4f6cd5e16fe04734908c3eab477a8da0ec1",
+      "bytes": 1009,
+      "stylesheetHrefs": [
+        "./assets/vendor-DV2921Zo.css",
+        "./assets/index-CSAdOBx6.css"
+      ]
+    },
+    "staticCss": [
+      {
+        "file": "dsh/node_modules/@deepseek-ai/dsh-web-frontend/dist/assets/index-CSAdOBx6.css",
+        "sha256": "d487cca8d8a97f1e0cc5eca02343528c873e544eb7ec3a5b323a0f035553551d",
+        "bytes": 92252,
+        "groupSubstringCount": 0,
+        "ampersandCount": 0,
+        "supportedPrefixCount": 0
+      },
+      {
+        "file": "dsh/node_modules/@deepseek-ai/dsh-web-frontend/dist/assets/vendor-DV2921Zo.css",
+        "sha256": "4cea59483551208ce61ff27251da83d5f7a0893ef34cfe4b808d61be6e13ebc7",
+        "bytes": 27312,
+        "groupSubstringCount": 0,
+        "ampersandCount": 0,
+        "supportedPrefixCount": 0
+      }
+    ],
+    "absenceChecks": {
+      "compiledTailwindFilenameGlob": "*compiled_tailwind*",
+      "filenameSearchScope": "Entire installed application resource tree, including hidden and ignored files",
+      "matchingFiles": 0,
+      "textSearchScope": "dsh/node_modules/@deepseek-ai, recursively including hidden and ignored .js, .ts, .css and .html files",
+      "literalPatterns": [
+        "compiled_tailwind",
+        "&:is(:where(.group",
+        ":where(.group"
+      ],
+      "matchingFilesPerPattern": [0, 0, 0],
+      "interpretation": "No installed file, link or source alias for compiled_tailwind.css and no literal supported nested-group consumer were identified in this bounded installation. These are artifact/source absence checks, not an HTTP request or a live CSSOM measurement."
+    },
+    "nativeStyleInventories": [
+      {
+        "scope": "dsh/node_modules/@deepseek-ai/dsh-client*/src/**/*.css",
+        "files": 177,
+        "bytes": 776031,
+        "inventorySha256": "b33c24de9fd9cc8efdefed7a2c22a10692d2b893e9506a054c47cd30893fa4c8",
+        "supportedPrefixCount": 0,
+        "whereGroupCount": 0,
+        "compiledTailwindFilenameLiteralCount": 0
+      },
+      {
+        "scope": "dsh/node_modules/@deepseek-ai/{dsh-client*,dsh-experimental-client*}/lib/*.js",
+        "files": 166,
+        "bytes": 21533713,
+        "inventorySha256": "0ac8017c866788d2461e5c9e70fe355c8daddfe534caad6fe329d014f647f952",
+        "supportedPrefixCount": 0,
+        "whereGroupCount": 0,
+        "compiledTailwindFilenameLiteralCount": 0
+      }
+    ],
+    "inventoryHashConvention": "Sort the selected files lexically by their POSIX path relative to dsh/node_modules/@deepseek-ai. Each manifest row is the application-resource-relative POSIX file path, TAB, raw SHA-256, TAB, decimal raw byte count. Join rows with LF, with no final LF, encode as UTF-8 and SHA-256 the resulting bytes. Inventory totals and literal counts describe only the stated file selections, not all possible runtime-generated CSS."
+  },
+  "hostOwnershipSources": [
+    {
+      "file": "dsh/node_modules/@deepseek-ai/dsh-web-app/src/index.ts",
+      "sha256": "3f0afba1922c1dc25fbb5528a29e83639956846f8b9f054b90fd4f7a6b37ab51",
+      "bytes": 11300,
+      "reviewedRanges": [[116, 131], [186, 206]],
+      "mapping": "Resolves the frontend package's dist/index.html and mounts the native FrontendStatic owner with that path. The stylesheet paths are taken from this real installed entry, not inferred from an upstream filename."
+    },
+    {
+      "file": "dsh/node_modules/@deepseek-ai/dsh-host-frontend-static/src/index.ts",
+      "sha256": "d10693ae942859163d91daf72ceefee2ac4f830b1e81c21e30306060f59ac905",
+      "bytes": 7675,
+      "reviewedRanges": [[93, 125], [133, 135], [152, 166]],
+      "mapping": "Serves URL paths from the resolved dist directory, returns 404 for missing/non-file targets and inserts a relative base into the rendered index. The inspected static owner supplies no special /compiled_tailwind.css mapping."
+    },
+    {
+      "file": "dsh/node_modules/@deepseek-ai/dsh-client-ui-theme/src/client/styles.ts",
+      "sha256": "6ea7b87e00e8071cd26f3de6ded25418285139830e0b9effd8d755d9edeff3b1",
+      "bytes": 2685,
+      "reviewedRanges": [[1, 23], [54, 64]],
+      "mapping": "Imports native theme CSS inline, creates style tags with data-plugin and data-plugin-css, and removes each owned tag through ctx.effect cleanup. Those inline sheets have no linked href for the upstream host-sheet guard."
+    },
+    {
+      "file": "dsh/node_modules/@deepseek-ai/dsh-client-modules/src/client/system.ts",
+      "sha256": "f3333fc85ca0a454327ebe3eb705346130a53d51f177597583134c2d93c57ca5",
+      "bytes": 22377,
+      "reviewedRanges": [[66, 86], [300, 319]],
+      "mapping": "Inventories module-created style tags under their materializing plugin and preserves pre-existing untagged tags. Native style ownership and module cleanup remain authoritative; this is not an upstream linked Tailwind sheet."
+    }
+  ],
+  "nativeBoundary": {
+    "decision": "Do not retain a production host-style-index adapter or startup registration for the inspected Harness rc.5 installation. Keep this as host-specific source review with no identified active native consumer.",
+    "reason": "Neither required condition is established: the exact eligible /compiled_tailwind.css sheet is absent, and actual static/dynamic native style artifacts have no supported nested-group pattern. Pointing the converter at other native sheets would change its scope without evidence of a matching rule or benefit.",
+    "mappingConvention": "sourceFiles[].segments[].nativeFiles point to existing native entry/CSS-owner boundaries. They are not assertions that the upstream selector rewrite was implemented in those files.",
+    "stylesheetOwnership": "Harness serves its frontend assets and owns module style materialization. Prism installPrismStyles mounts and retires only its own inline styles with ctx.effect. No host CSSOM replacement, broad stylesheet observer or foreign global is introduced.",
+    "settingsAndLocale": "This runtime contains no settings search, label cache, settings row index, translation or locale listener. Its use of index refers to CSS selector invalidation, not the settings search/index lifecycle.",
+    "cleanup": "Upstream owns one capture listener and conditional restoration of its recorded selector edits. Existing native plugin scopes retain their current cleanup; there is no reason to add an otherwise unused listener solely to reproduce upstream disposal.",
+    "mainIntegration": "Main owns removal of the temporary adapter and registration of this review in the audit allowlist. At the review snapshot the temporary TypeScript adapter and test file were absent and src/client.tsx had no host-style-index import or creation reference. This task did not remove or edit them.",
+    "reconsideration": "Reassess for a future Harness build only after identifying its actual stylesheet owner, proving a supported nested selector exists in the actual browser CSSOM, and measuring the relevant focus/style invalidation behavior with visual and cleanup validation."
+  },
+  "changedNativeFiles": [],
+  "validation": {
+    "status": "source-and-artifact-consistency-verified",
+    "method": "Read-only, binary-safe pinned Git/installed artifact inspection plus JSON, source identity, segment coverage/hash, native mapping existence and existing runtime-review importer consistency checks. The importer is used in memory without modifying audit registration or generated outputs.",
+    "sourceFilesVerified": 1,
+    "sourceLinesVerified": 76,
+    "segmentHashesVerified": 9,
+    "pinnedWorkingFixtureBytesMatch": true,
+    "unitTestsRun": false,
+    "browserRun": false,
+    "liveCssomCapture": false,
+    "nativeRun": false,
+    "hostStarted": false,
+    "buildRun": false,
+    "fullCheckRun": false,
+    "performanceMeasured": false,
+    "published": false
+  },
+  "limits": [
+    "The 76 reviewed lines and nine segments establish complete reading of this source file only; completeParity remains false.",
+    "Installed file and source inspection establishes the bounded rc.5 applicability finding. It does not capture a running document, prove all future/dynamically generated stylesheet shapes absent or measure CSSOM serialization, layout, rendering or Chromium invalidation cost.",
+    "The upstream comments describe intended semantic preservation and performance motivation; neither is relabeled as measured native acceptance.",
+    "No aggregate runner, periodic group, elapsed-animation acceptance or new installed check is claimed by this source review. Existing receipts retain their own exact-build scope.",
+    "Only this new evidence JSON is authored by this task. Audit scripts, generated ledgers, the main entry, product code, other documentation and test files remain under their existing owners."
+  ]
+}

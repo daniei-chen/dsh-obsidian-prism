@@ -1,0 +1,880 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review",
+  "reviewDate": "2026-12-12",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "upstreamVersion": "1.0.9-beta.10",
+  "completeParity": false,
+  "scope": "All 523 expand and 161 storage lines from the fixed Git blobs are read and mapped to retained/private/native behavior. The scope includes the active src/client.tsx -> NativeHomeUsageCache -> HomeStudioStorage path, native list normalization, authoritative ready replacement and its focused integration tests. Browser cache IO requires ready settings with enabled && homeLayout === 'studio'; settings changes actively sync that gate while native usage remains available for telemetry. The separate history UsageCollector is not constructed by this native entry. Six mandatory installed Home cases are accepted on the specific previous r2 18-JavaScript build recorded in native-post-v0.0.20-studio-runtime.json. The raw Home receipt remains scoped: loading cache hydration was not exercised. Later renderer/source/build changes require fresh installed acceptance; completeParity remains false.",
+  "hashMethod": {
+    "file": "SHA-256 over exact git show <commit>:<file> bytes, including terminal LF; no working-tree text or CRLF conversion.",
+    "segments": "Split raw Git UTF-8 blob on LF; remove only the terminal empty token; take inclusive 1-based line range; join with LF and hash with no added trailing LF.",
+    "coverage": "684/684 source lines covered exactly once by contiguous disjoint segments in each file."
+  },
+  "sourceFiles": [
+    {
+      "file": "src/runtime/home-studio-expand.js",
+      "bytes": 31403,
+      "lines": 523,
+      "sha256": "51422b780dd0b516a5a7c5ad6f7573290c347fcd47baff23e162830eb1b69964",
+      "partialReview": false,
+      "reviewedLines": 523,
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 12,
+          "behavior": "UMD wrapper, storage key, compact width and animation timing constants.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-expand.cjs",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "Exact retained animation constants and key remain private CommonJS imports. React owns panel lifetime and attributes; the upstream global installation is intentionally omitted.",
+          "tests": [
+            "tests/home-studio-runtime-source-review.spec.ts"
+          ],
+          "sha256": "78ee942af4ad2603c2a4816b92c9935d7388f3e0c072746b3122cc33060fc852"
+        },
+        {
+          "startLine": 13,
+          "endLine": 31,
+          "behavior": "Frozen nine-locale expansion, quota, inspect and pool-count dictionaries.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-expand.cjs",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "All nine pinned dictionaries match the raw Git blob. Native React uses shared native expansion labels and consumes the retained inspect, loading, empty and pool-count strings.",
+          "tests": [
+            "tests/home-studio-runtime-source-review.spec.ts",
+            "tests/home-studio-runtime-review.client.spec.tsx"
+          ],
+          "sha256": "c40c77e00faa02ea44d2bd2ba11a8dde69a4c6b69a0d36199e1554762a0515e5"
+        },
+        {
+          "startLine": 32,
+          "endLine": 47,
+          "behavior": "Language normalization, upstream-core optional hook and English fallback.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-expand.cjs",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "The exact normalization helper remains exported privately; native localeCode is already normalized. Alias and fallback results are compared against the actual pinned VM functions.",
+          "tests": [
+            "tests/home-studio-runtime-source-review.spec.ts"
+          ],
+          "sha256": "26b4922c0ca97946a256a78697d68802a0258621cff3c6c97c6b26db09e64c1a"
+        },
+        {
+          "startLine": 48,
+          "endLine": 122,
+          "behavior": "Compact/expanded panel, quota tracks, thresholds, responsive layout and motion CSS.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-expand.cjs",
+            "src/theme/client/ui/HomeStudio.module.css"
+          ],
+          "mapping": "EXPAND_CSS is byte-equivalent as a retained export but not injected. Scoped native CSS implements 1.58:1 columns, 680px container/media fallbacks, bars/compact entrance and off/performance/battery/reduced-motion guards. Native tokens, scroll constraints and KPI layout remain; brand-specific camp palettes and exact optical paint are not ported.",
+          "tests": [
+            "tests/home-studio-runtime-source-review.spec.ts",
+            "tests/home-studio-runtime-review.client.spec.tsx"
+          ],
+          "sha256": "c38323d6cd632bddb688dd7b254dc52e1556b8ff395b8126d1be7848f6e175cc"
+        },
+        {
+          "startLine": 123,
+          "endLine": 136,
+          "behavior": "Exception-safe persistent expanded preference reading and writing.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-expand.cjs",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "Retains exact getItem/setItem guards and 1/0 encoding. Native React also synchronizes localStorage events/clear and rejects sessionStorage events; loading the preference does not write it.",
+          "tests": [
+            "tests/home-studio-runtime-source-review.spec.ts",
+            "tests/home-studio-runtime-review.client.spec.tsx",
+            "tests/home-expansion.client.spec.tsx"
+          ],
+          "sha256": "c3de3aa0f416b314a79496bec1cfc306c134820d30e42dc6ded12954cf032623"
+        },
+        {
+          "startLine": 137,
+          "endLine": 152,
+          "behavior": "Motion/performance/battery/reduced-motion detection and explicit ignore override.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-expand.cjs",
+            "src/theme/client/ui/HomeStudio.module.css",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "The native toggle invokes the unchanged upstream guard. Scoped CSS now applies matching entrance/track guards; native motionLevel=off immediately settles an already pending collapse.",
+          "tests": [
+            "tests/home-studio-runtime-source-review.spec.ts",
+            "tests/home-studio-runtime-review.client.spec.tsx"
+          ],
+          "sha256": "093eeda52ca69cf1cbb0fa73392648b85de6fad3abe15d794e4ff50dd6008642"
+        },
+        {
+          "startLine": 153,
+          "endLine": 160,
+          "behavior": "Expanded attribute synchronization for panel and upstream seat.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-expand.cjs",
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/ui/HomeStudio.module.css"
+          ],
+          "mapping": "The helper remains available but React controls the native panel data-expanded attribute. Native seat centering remains independent and the panel expands to available width without replacing native frame/input ownership.",
+          "tests": [
+            "tests/home-studio-runtime-review.client.spec.tsx",
+            "tests/home-expansion.client.spec.tsx"
+          ],
+          "sha256": "94d9c9e9e22650188aa6dac889872c32092bd27960ed30d07e7b1070f8dc551e"
+        },
+        {
+          "startLine": 161,
+          "endLine": 172,
+          "behavior": "WeakMap per-panel animation state and fallback state allocation.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-expand.cjs",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "Unchanged per-panel sequence/timer/frame ownership is used by React. No singleton global panel owner or native session state is introduced.",
+          "tests": [
+            "tests/home-studio-runtime-source-review.spec.ts",
+            "tests/home-studio-runtime-review.client.spec.tsx"
+          ],
+          "sha256": "4f62571eec1e45ba31476ccd7f78ca395819439477810f24567e13530132f4e0"
+        },
+        {
+          "startLine": 173,
+          "endLine": 184,
+          "behavior": "Inline animation property and phase attribute reset.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-expand.cjs",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "Retained reset clears only its panel transition, transform, transformOrigin, clipPath and willChange. React cleanup and preference synchronization invoke cancellation on the owned node.",
+          "tests": [
+            "tests/home-studio-runtime-source-review.spec.ts",
+            "tests/home-studio-runtime-review.client.spec.tsx"
+          ],
+          "sha256": "46bbbba1d63b6dc31bc96f4fb65869309775ce0e82151386e5af1af4e3611913"
+        },
+        {
+          "startLine": 185,
+          "endLine": 204,
+          "behavior": "Sequence-fenced timer/frame cancellation and panel reset.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-expand.cjs",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "Original cancellation remains the sole animation cleanup primitive. Rapid reversal, external preference synchronization, motion-off settlement and unmount retire stale timer/frame callbacks.",
+          "tests": [
+            "tests/home-studio-runtime-source-review.spec.ts",
+            "tests/home-studio-runtime-review.client.spec.tsx"
+          ],
+          "sha256": "81a0631d5da237de1631603023167af90beabad0663418315b1e15f668bdcd5b"
+        },
+        {
+          "startLine": 205,
+          "endLine": 211,
+          "behavior": "Optional Prism rim synchronization after panel geometry changes.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-expand.cjs",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "The existing optional __agPrismRimSync hook is called only when present and remains exception-safe. This review changes no shared rim implementation or global initialization.",
+          "tests": [
+            "tests/home-studio-runtime-source-review.spec.ts"
+          ],
+          "sha256": "54b2873d45e3a9931062e64609a8e47eec89597d569465037aab5039cdb9f645"
+        },
+        {
+          "startLine": 212,
+          "endLine": 227,
+          "behavior": "Geometry/frame availability checks and instant DOM commit fallback.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-expand.cjs",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "The retained animator commits synchronously when geometry, RAF or motion allowance is absent. Native commit changes only the optional dashboard state and its browser preference.",
+          "tests": [
+            "tests/home-studio-runtime-source-review.spec.ts",
+            "tests/home-expansion.client.spec.tsx"
+          ],
+          "sha256": "541d359febf5cdc2b7070acc88a6d45a6548d8f5b2f1addd942237357a370ef2"
+        },
+        {
+          "startLine": 228,
+          "endLine": 262,
+          "behavior": "FLIP translation/clip expansion, 240ms easing and delayed cleanup.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-expand.cjs",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "Exact expansion geometry, transform/clip easing, RAF sequence guard and 385ms cleanup remain. Private factory body equivalence and executable VM motion comparisons cover the retained choreography.",
+          "tests": [
+            "tests/home-studio-runtime-source-review.spec.ts",
+            "tests/home-studio-runtime-review.client.spec.tsx"
+          ],
+          "sha256": "be7d007e298fd8ea1257a3b16110e7ae8c29dbf8d79b877ddea26d48d5e8f1ad"
+        },
+        {
+          "startLine": 263,
+          "endLine": 295,
+          "behavior": "Early collapse ARIA, DOM commit, rim sync and 190ms compact settle.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-expand.cjs",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "Retained choreography changes ARIA before delayed collapse. React now tracks the latest requested target and explicitly repairs ARIA when an interrupted collapse re-expands without a state-value change; native session state is untouched.",
+          "tests": [
+            "tests/home-studio-runtime-source-review.spec.ts",
+            "tests/home-studio-runtime-review.client.spec.tsx"
+          ],
+          "sha256": "54a0a6357d83b9ed75b73872664a10394bdb3d643d4a81fe893c4bad9e568383"
+        },
+        {
+          "startLine": 296,
+          "endLine": 320,
+          "behavior": "110ms side fade/clip, 118ms delayed commit and compact collapse fallback.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-expand.cjs",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "Native side region retains ag-cs-hs-side so the unchanged 520px clipping and delayed commit paths remain active. Scoped CSS restores compact entrance; cancellation prevents superseded collapse commits.",
+          "tests": [
+            "tests/home-studio-runtime-source-review.spec.ts",
+            "tests/home-studio-runtime-review.client.spec.tsx"
+          ],
+          "sha256": "0ac330daf43a60eeb21be4fec58e6b950392f107ccbc7862d750c896e9b34b8f"
+        },
+        {
+          "startLine": 321,
+          "endLine": 344,
+          "behavior": "Safe text/attribute DOM element creation and decorative SVG factory.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-expand.cjs",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "Exact helper exports remain in the dormant DOM renderer. The active native panel uses React text escaping and owned inline SVGs; no upstream arbitrary markup renderer is mounted.",
+          "tests": [
+            "tests/home-studio-runtime-source-review.spec.ts"
+          ],
+          "sha256": "f9f809a580adf4bc9fd13988181310663c69e125a55cc88bae480b5924e038c6"
+        },
+        {
+          "startLine": 345,
+          "endLine": 363,
+          "behavior": "Accessible localized expand button with icon and toggle listener.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-expand.cjs",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "Native React button retains its own icon, native translated label, title, aria-controls and aria-expanded while invoking the retained animator. Both tab semantics and the native close/restore feature remain.",
+          "tests": [
+            "tests/home-studio-runtime-source-review.spec.ts",
+            "tests/home-studio-runtime-review.client.spec.tsx",
+            "tests/home-expansion.client.spec.tsx"
+          ],
+          "sha256": "5d94babce35104e909e46b2e09c3ed0c7af849d9f836fee8e096bfb1298610f2"
+        },
+        {
+          "startLine": 364,
+          "endLine": 378,
+          "behavior": "Available quota-window resolution, clamped remaining and forecast reset ETA.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-expand.cjs",
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/runtime/usage-core.ts"
+          ],
+          "mapping": "The retained resolver is oracle-tested with native quota helpers; React now renders finite available tracks, precise bar widths and localized reset ETA. Native provider-reported remaining remains authoritative across elapsed resets; no fictional reset-to-100% is introduced.",
+          "tests": [
+            "tests/home-studio-runtime-source-review.spec.ts",
+            "tests/home-studio-runtime-review.client.spec.tsx"
+          ],
+          "sha256": "8cf36eb4469e4efe50da27a3f29127123da81b893c08c1945d9ec3d15da54d6f"
+        },
+        {
+          "startLine": 379,
+          "endLine": 385,
+          "behavior": "Idle, 15% low, 35% tight and healthy remaining-amount badges.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-expand.cjs",
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/ui/HomeStudio.module.css"
+          ],
+          "mapping": "Native tracks now apply exact 15%/35% visual warning thresholds. Native burn-forecast group pace is preserved instead of replacing it with amount-only badge semantics. Existing pace text uses native status identifiers; nine-locale upstream pace labels are not claimed.",
+          "tests": [
+            "tests/home-studio-runtime-source-review.spec.ts",
+            "tests/home-studio-runtime-review.client.spec.tsx"
+          ],
+          "sha256": "a1e99849fe8347098f25121660fabffa4c678bc18be151225f027803c3a55589"
+        },
+        {
+          "startLine": 386,
+          "endLine": 409,
+          "behavior": "Expanded overview main column and named div region instead of aside.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/ui/HomeStudio.module.css",
+            "src/theme/client/runtime/upstream-home-expand.cjs"
+          ],
+          "mapping": "Native expanded overview now uses div role=region and preserves its left overview content. This removes the actual aside match in the existing rim SB_SEL while retaining native dashboard tabs, scope, ranges and keyboard controls.",
+          "tests": [
+            "tests/home-studio-runtime-review.client.spec.tsx",
+            "tests/home-expansion.client.spec.tsx"
+          ],
+          "sha256": "8b114e9c6cc27d7d9a731be19e31e17fb2e5544a479e99f469885c3c55ab0706"
+        },
+        {
+          "startLine": 410,
+          "endLine": 416,
+          "behavior": "Pending-aware real-provider quota refresh control.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/runtime/upstream-home-expand.cjs"
+          ],
+          "mapping": "Native refresh is now present both with empty and existing pools, remains absent without a callback capability, blocks duplicate requests and fences retired provider failures/unmount state updates.",
+          "tests": [
+            "tests/home-studio-runtime-review.client.spec.tsx",
+            "tests/home-quota-capability.client.spec.tsx"
+          ],
+          "sha256": "ec5fc4c8bcec7593f648ca2e545ddf3dcb73ce352d3baf30161516a182698e57"
+        },
+        {
+          "startLine": 417,
+          "endLine": 430,
+          "behavior": "Pool filtering, available-window collection and worst remaining resolution.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/runtime/usage-core.ts"
+          ],
+          "mapping": "Pools without any real available remaining value are omitted. Native groupQuotaPace still computes burn-rate severity while the footer counts only displayed real pools; no overall amount-only badge is manufactured.",
+          "tests": [
+            "tests/home-studio-runtime-review.client.spec.tsx",
+            "tests/home-studio-runtime-source-review.spec.ts"
+          ],
+          "sha256": "19e78a3507d594facd7662a153fceac6ec39a12c3be7277df6ba7755ee1f16b8"
+        },
+        {
+          "startLine": 431,
+          "endLine": 478,
+          "behavior": "Empty/pending quota states, safe pool labels, warning tracks, percentage and reset time.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/ui/HomeStudio.module.css",
+            "src/theme/client/runtime/upstream-home-expand.cjs"
+          ],
+          "mapping": "Native surface distinguishes no provider, connected empty and loading. Each real track has an accessible meter, clamped value, precise width, warning color and Intl reset countdown/title. Provider names are rendered as text; brand inference from foreign model lists and camp palettes remain out of scope.",
+          "tests": [
+            "tests/home-studio-runtime-review.client.spec.tsx",
+            "tests/home-studio-runtime-source-review.spec.ts"
+          ],
+          "sha256": "5210ab68486647cc496fef88c2f91ae4142bc30bb9062c117743eb70fd5ace46"
+        },
+        {
+          "startLine": 479,
+          "endLine": 504,
+          "behavior": "Quota footer count/status and Inspect navigation action.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/runtime/upstream-home-expand.cjs"
+          ],
+          "mapping": "Native footer now shows localized real pool count. Inspect switches to the existing Quotas tab, focuses its native tab button and preserves expansion. Upstream overall min-remaining status dot and chevron treatment remain visual differences.",
+          "tests": [
+            "tests/home-studio-runtime-review.client.spec.tsx"
+          ],
+          "sha256": "61695b9562356230a5209cf7be9064110c02e77a38cf4906cc560c3a2e75fadc"
+        },
+        {
+          "startLine": 505,
+          "endLine": 523,
+          "behavior": "CommonJS API export and upstream global registration.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-home-expand.cjs",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "All original API functions remain private CommonJS exports with the exact body. The native integration deliberately omits __agPrismHomeExpand registration and does not auto-mount the upstream DOM renderer.",
+          "tests": [
+            "tests/home-studio-runtime-source-review.spec.ts"
+          ],
+          "sha256": "8aaa231dee8c5078c44eb7cf879838ebc44e4bdbd6289c75128123f50d702a62"
+        }
+      ]
+    },
+    {
+      "file": "src/runtime/home-studio-storage.js",
+      "bytes": 9483,
+      "lines": 161,
+      "sha256": "020be915961028d34d84605451aa0730577425d81cae1bfc9b47b01e1cc21140",
+      "partialReview": false,
+      "reviewedLines": 161,
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 4,
+          "behavior": "Layered usage storage module wrapper and defensive global guard.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/runtime/home-studio-storage.ts"
+          ],
+          "mapping": "The active native client constructs NativeHomeUsageCache and binds the existing list/current subscriptions. That utility owns a private HomeStudioStorage, connection-reset fencing and disposal. The separate history UsageCollector remains helper/unit coverage and is not constructed by src/client.tsx. No global upstream factory is installed.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/home-studio-storage.client.spec.ts"
+          ],
+          "sha256": "eb3aa1e4e25829ffbbbefd91ce93beeeacbeb9ad603fe56ee999fe76c26efd6c"
+        },
+        {
+          "startLine": 5,
+          "endLine": 12,
+          "behavior": "72000-character budget, cold identity, protected keys and browser storage access.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/runtime/home-studio-storage.ts",
+            "src/theme/client/runtime/native-task-usage.ts"
+          ],
+          "mapping": "The private backend retains the 72000-character local budget and exception-safe browser access. Active native cache reads reuse buildNativeUsageRecords normalization and accept only exact matching records with native Session ID, positive timestamp, workspace and numeric projection evidence. Untrusted values, extra fields and catalog-only identities never authorize restoration.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/home-studio-storage.client.spec.ts",
+            "tests/home-studio-runtime-source-review.spec.ts"
+          ],
+          "sha256": "6bce3be4e01f8ad317d600f436d11051f89ecce1e6079c335f037ff74cfdc74b"
+        },
+        {
+          "startLine": 13,
+          "endLine": 23,
+          "behavior": "Token, hourly and model aggregation for compacted/cold day buckets.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/runtime/native-task-usage.ts",
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/runtime/home-studio-storage.ts"
+          ],
+          "mapping": "The active path preserves the exact normalized native summary day/model/hour and missing-cache coverage fields. It does not fold synthetic cold Sessions or manufacture history checkpoints; every ready publication is generated anew from the current native list. The separate helper cache can retain detailed history records but cannot make those records authoritative in this native entry.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/home-studio-storage.client.spec.ts"
+          ],
+          "sha256": "a6c486c5e0d5f1d9d45a915832e41deae212fcc0223fb0c2eab66e2dcafcd1a0"
+        },
+        {
+          "startLine": 24,
+          "endLine": 30,
+          "behavior": "Record compaction, timestamp normalization and JSON-safe source fields.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/runtime/native-task-usage.ts",
+            "src/theme/client/runtime/home-studio-storage.ts"
+          ],
+          "mapping": "Active cached records must equal the existing native projection mapper output, including identity, timestamp, normalized workspace, lineage, origin and all usage quantities. The validator returns native-normalized objects, not parsed browser objects. Legacy/history-only extras or changed quantities are rejected during loading, and ready always replaces them with current native facts.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/home-studio-storage.client.spec.ts",
+            "tests/home-studio-runtime-source-review.spec.ts"
+          ],
+          "sha256": "49c8de32975c6e21c9c2763d26a22e6299323b2999fb2d898e1a12e699819da8"
+        },
+        {
+          "startLine": 31,
+          "endLine": 41,
+          "behavior": "Bounded record selection, main-chat preference, recency sorting and eviction IDs.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/runtime/home-studio-storage.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "The backend retains main-chat priority, recency order and the existing 600-record native persistence cap rather than upstream 1200. Only persistence entries are bounded; the active ready snapshot contains every current native mapped record. Saving an empty ready list retires prior browser cache contents without deleting native Sessions.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/home-studio-storage.client.spec.ts",
+            "tests/home-studio-runtime-source-review.spec.ts",
+            "tests/usage-history.client.spec.ts"
+          ],
+          "sha256": "6758e1fad6bb2685640e765ab3df29f46a1c0ee32ca950be764b7530f677e43a"
+        },
+        {
+          "startLine": 42,
+          "endLine": 55,
+          "behavior": "Cold grouping by workspace/archive/subagent and old-day/model/hour folding.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/runtime/home-studio-storage.ts",
+            "src/theme/client/runtime/native-task-usage.ts"
+          ],
+          "mapping": "Foreign cold workspace/archive/subagent buckets and old-day folding remain unported. The native entry cannot treat an aggregate ID as a Session. Only records exactly matching current loading native identities/projections may restore from either tier; ready replaces the full display from the native list. No offline recovery from an empty/unmatched list or lossless cold statistics is claimed.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/home-studio-storage.client.spec.ts"
+          ],
+          "sha256": "bdc6b0e5535e73bebd6fe66ed4ec3e9523c8e2eda98abfbf296742dfb1bcfe75"
+        },
+        {
+          "startLine": 56,
+          "endLine": 66,
+          "behavior": "Progressive hot-window reduction to the local character budget and full-entry result.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/runtime/home-studio-storage.ts"
+          ],
+          "mapping": "The backend keeps local JSON at most 72000 JS characters, selecting at most 120 hot records when oversized and keeping full selected records in IDB. Active list-ready publications save actual normalized native records; loading restoration may use only the matching subset of either tier. No cold summary or additional native Session is synthesized.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/home-studio-storage.client.spec.ts",
+            "tests/home-studio-runtime-source-review.spec.ts"
+          ],
+          "sha256": "7399ba9fdd7e2045a807c77a03893275cc66c4cdc45b6739ee672c2a1fd9706a"
+        },
+        {
+          "startLine": 67,
+          "endLine": 86,
+          "behavior": "Lazy IndexedDB database/store creation, full-scope put/get and failure fallback.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/runtime/home-studio-storage.ts"
+          ],
+          "mapping": "Private dsh-prism-home-studio-v1/scopes stores the current native usage key with serialized writes, transaction/abort handling and 2500ms deadlines. readFull checks the current local manifest; the native utility additionally revalidates every record against current native facts and the captured local snapshot. No foreign IDB database is read or migrated.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/home-studio-storage.client.spec.ts"
+          ],
+          "sha256": "7b33596c2dbdd904d7ffc318d4df4d1635543642ca5437bd91c798bfe03804ab"
+        },
+        {
+          "startLine": 87,
+          "endLine": 95,
+          "behavior": "Scope cache dirty/healed/cold state, scheduled-work cancellation and cold removal.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/runtime/home-studio-storage.ts"
+          ],
+          "mapping": "NativeHomeUsageCache owns the active observable, reset sequence and subscriber lifetime; src/client.tsx registers disposal and connection-reset fencing. Ready settings with enabled && homeLayout === 'studio' gate all new browser cache IO, and existing settings subscriptions actively sync the gate. Late reads cannot overwrite ready, reset, errored, opted-out or disposed publications. The backend may finish already captured private writes; no native Session/config/permission writer is called.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/home-studio-storage.client.spec.ts"
+          ],
+          "sha256": "8b5895aa82f00d8dc4052454910ca5374faed2811a4f22517967e5bfda472383"
+        },
+        {
+          "startLine": 96,
+          "endLine": 105,
+          "behavior": "Flush gating, local payload persistence, record eviction and async full-tier write.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/runtime/home-studio-storage.ts"
+          ],
+          "mapping": "With ready settings and enabled && homeLayout === 'studio', changed native list-ready mappings are saved through HomeStudioStorage, including empty and zero/unknown-use records; identical publications avoid duplicate writes. Disabled/classic syncs publish native usage for telemetry without browser reads or new saves. Reentrant opt-out after publication also prevents new IO. Native display is replaced before cache work and is never merged with stale browser quantities. Only an opted-in authoritative ready save replaces oversized, obsolete or deleted records in the private cache.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/home-studio-storage.client.spec.ts",
+            "tests/usage-history.client.spec.ts"
+          ],
+          "sha256": "201a220091abbc754c60ae5819f9f8eb874d0156ac542062684d21f95812a6d5"
+        },
+        {
+          "startLine": 106,
+          "endLine": 108,
+          "behavior": "Cache control API, dirty/healed queries and cold-aware record counts.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/runtime/home-studio-storage.ts",
+            "src/theme/client/runtime/native-task-usage.ts"
+          ],
+          "mapping": "The active public observable exposes getSnapshot/subscribe/sync/reset/dispose and reports actual native records. It does not implement cold _sc count aliases or the foreign minified API. Internal readFull/save/close remain backend cache operations only; no runtime collector or native history RPC is needed.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/home-studio-storage.client.spec.ts"
+          ],
+          "sha256": "515965f082560b6ced2d4a3749894c917b309d82c1649c41e7eed19b7a3b7cf9"
+        },
+        {
+          "startLine": 109,
+          "endLine": 125,
+          "behavior": "Local scope load, record repair, oversized migration marking and initial result.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/runtime/native-task-usage.ts",
+            "src/theme/client/runtime/home-studio-storage.ts"
+          ],
+          "mapping": "While the enabled studio cache gate is open and the native list is loading, local browser JSON is parsed defensively, checked against the existing native mapper output and exposed only for known timestamped/workspace identities with matching projections. Missing IDs, unknown projections, stale quantities, unsafe fields and history-only extras do not restore. Ready and empty-ready lists exactly replace display; only the enabled studio path persists them. Disabled/classic publishes native usage without browser cache access.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/home-studio-storage.client.spec.ts",
+            "tests/usage-history.client.spec.ts"
+          ],
+          "sha256": "c93695cd6306f9498e2cce87ba4eaa2a5603a0ac8ac27ff65deef9135f94d140"
+        },
+        {
+          "startLine": 126,
+          "endLine": 141,
+          "behavior": "Async scope hydration, stale/dead guards, real-record merge and render notification.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/runtime/native-task-usage.ts",
+            "src/theme/client/runtime/home-studio-storage.ts"
+          ],
+          "mapping": "The active native utility asynchronously calls readFull only while loading with the enabled studio gate open, checks local-manifest continuity, rereads the current native list and normalizes exact matching records. Sequence/reset/opt-out/dispose guards reject late reads; a retired read cannot clear a newer opt-in read lifetime. Any ready publication overrides cache immediately and requires no full-tier read. There is no separate history collector construction, offline empty-list hydration, foreign scope bridge or cold merge in the active native entry.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/home-studio-storage.client.spec.ts",
+            "tests/usage-history.client.spec.ts"
+          ],
+          "sha256": "9c310dc7344d2298727b03452553e0f7425c936257a401e02ec3e171764f0195"
+        },
+        {
+          "startLine": 142,
+          "endLine": 148,
+          "behavior": "1200ms debounce and idle callback persistence scheduling with dead/local blocking.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/runtime/home-studio-storage.ts"
+          ],
+          "mapping": "Existing native list/current subscriptions drive publication; ready list changes are the persistence trigger and unchanged records are deduplicated. Loading/errored lists do not save. The backend queues IDB work after bounded local writes; no independent 1200ms idle scheduler or foreign local bridge block flag is introduced.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/home-studio-storage.client.spec.ts",
+            "tests/usage-history.client.spec.ts"
+          ],
+          "sha256": "fa47cc396d979e7186f1dea32c00622b14167e1cb3e236b732eda69fe0db2b31"
+        },
+        {
+          "startLine": 149,
+          "endLine": 156,
+          "behavior": "Drop cold caches when archived/older bridge records make aggregates stale.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/runtime/native-task-usage.ts",
+            "src/theme/client/runtime/home-studio-storage.ts"
+          ],
+          "mapping": "There is no foreign cold/archive bridge in the active entry. Current native identity/projection validation rejects unmatched cached records while loading, and ready list replacement removes deleted/changed/zero-use quantities without cold invalidation or native deletion. Empty-ready saves only an empty owned browser cache.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/home-studio-storage.client.spec.ts"
+          ],
+          "sha256": "726d9bcdc82fdbdcaf0a769fda53851a7a47c236c1723618fcde53b17614f5b6"
+        },
+        {
+          "startLine": 157,
+          "endLine": 161,
+          "behavior": "Public/global storage exports and test-only IDB helpers.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/runtime/home-studio-storage.ts"
+          ],
+          "mapping": "Private TypeScript modules and the native entry replace the upstream global factory API. The native client constructs the list-driven cache utility; the old RPC/history collector remains unconstructed. Reset/disposal only fence publication and close owned browser resources, with no native state mutation.",
+          "tests": [
+            "tests/native-home-cache.client.spec.tsx",
+            "tests/home-studio-storage.client.spec.ts",
+            "tests/home-studio-runtime-source-review.spec.ts"
+          ],
+          "sha256": "8a3bb74d8f0da5e1308659f6a205fc88d3288ffc2b3a92a131cc94e24ba992aa"
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "native-quotas-region",
+      "resolution": "Replaces the real aside/rim sidebar collision with a named div region and restores Inspect navigation into the existing native tab with focus."
+    },
+    {
+      "id": "quota-capability-and-track-surface",
+      "resolution": "Real provider refresh works with existing and empty pools, duplicate/retired requests are fenced, unavailable windows do not count, reset ETA/meter/warning tracks and localized pool count are visible."
+    },
+    {
+      "id": "rapid-reversal-and-aria",
+      "resolution": "Latest requested expansion target survives delayed collapse, interrupted no-op React commits repair early ARIA mutation, foreign sessionStorage events are ignored, motion-off settles pending collapse."
+    },
+    {
+      "id": "tiered-native-cache",
+      "resolution": "The active src/client.tsx entry constructs NativeHomeUsageCache, drives it from native list/current subscriptions and saves actual ready records to HomeStudioStorage. Local JSON is bounded to 72000 characters, full selected records persist in private IDB and late/mismatched hydration cannot overwrite native state."
+    },
+    {
+      "id": "native-ownership-and-features",
+      "resolution": "Native ready data owns the whole snapshot, including empty/zero/unknown-use states and deletions. Loading cache may restore only exact native mapper matches; absent identity/projection evidence restores nothing. Main-session cache priority, native live records, dashboard controls and provider quota authority remain. The native entry never constructs the separate history UsageCollector or writes Session/config/permission data."
+    },
+    {
+      "id": "native-entry-focused-integration",
+      "resolution": "Focused tests exercise the real native cache observable, HomeStudioStorage writes/reads, HomeStudioPanel updates, zero/deleted/changed records and reset/dispose fencing. runtime-foundation waits for list dispatch with vi.waitFor while preserving abort/late-response assertions. These are deterministic tests, not installed Host acceptance."
+    },
+    {
+      "id": "enabled-studio-cache-lifetime",
+      "resolution": "The native entry gates browser reads and new saves on ready settings with enabled && homeLayout === 'studio'. Existing settings synchronization actively calls usage.sync. Disabled/classic still publish actual native usage for telemetry, fence pending hydration and permit a fresh save/read after opt-in. Focused regressions cover disabled/classic startup, native updates while off, on/off/on, reentrant subscriber opt-out and stale read completion. Already captured backend writes may finish; opting out does not delete cache or write native state."
+    }
+  ],
+  "remaining": [
+    {
+      "id": "cold-folding-without-idb",
+      "status": "partial",
+      "boundary": "Foreign cold buckets, workspace collapsing and 1970 day folding remain unported. Active loading restoration accepts only current native identity/projection matches from available tiers; missing/unmatched/empty native lists restore nothing. Ready data always replaces browser cache. No lossless cold statistics or offline empty-list recovery is claimed."
+    },
+    {
+      "id": "persistence-retention",
+      "status": "adapted-with-differences",
+      "boundary": "The existing native 600-record full persistence cap stays; upstream defaults to 1200. Current ready display contains all native list records. Only the selected bounded set is persisted, and loading may restore only its subset with exact current native identity/projection matches. This is not a backup of every historical native Session."
+    },
+    {
+      "id": "scope-and-lifecycle",
+      "status": "native-owned",
+      "boundary": "The actual entry is src/client.tsx -> NativeHomeUsageCache -> HomeStudioStorage. Existing native list/current subscriptions, settings sync and connection-reset/dispose own its lifetime. Browser reads and new saves require ready settings with enabled && homeLayout === 'studio'; disabled/classic still publish native telemetry and fence late hydration. Already captured private backend writes can finish. No foreign scope bridge/database migration, archive inference, independent history collector or 1200ms idle scheduler is introduced. Only opted-in authoritative ready saves replace browser persistence."
+    },
+    {
+      "id": "quota-visual-and-language-differences",
+      "status": "adapted-with-differences",
+      "boundary": "Native group pace stays burn-based and exposes its existing status IDs. Overall amount-only badge/dot, nine-locale pace strings, provider camp inference/colors and exact optical paint are not ported. Reset ETA uses Intl rather than upstream shortEta."
+    },
+    {
+      "id": "no-provider",
+      "status": "native-owned",
+      "boundary": "Harness has no default live quota provider. No refresh action or fictional remaining is created without a supplied adapter callback/snapshot; elapsed reset metadata alone cannot invent capacity."
+    },
+    {
+      "id": "installed-acceptance",
+      "status": "accepted-with-limits-on-previous-build",
+      "boundary": "The r2 Home attempt 2 receipt records six mandatory cases passed with no errors, raw status scoped and exit code 0; the aggregate runner still records accepted:false. Acceptance is limited to the exact previous 18-JavaScript manifest in native-post-v0.0.20-studio-runtime.json. Actual product local/committed IDB writes, native Session records, desktop/390px behavior and same-context reload with ready authority are checked. No product full-tier read was observed, so loading hydration/early first paint remain unaccepted. Unmodified native UI/lifecycle may create or reuse real empty Sessions only in the confined synthetic profile; prompt/fork/model/permission/delete mutations remain blocked. Cross-window, browser-process/OS restart, hardware performance and later renderer/build acceptance remain outside this result."
+    },
+    {
+      "id": "browser-cache-availability",
+      "status": "adapted-with-differences",
+      "boundary": "Denied/missing browser storage cannot change native ready publication. Browser data never authorizes quantities without current native identity/projection matches. If initialization already has a ready native list, the enabled studio path uses/saves native records directly and need not hydrate. The previous-build installed receipt verifies actual product writes, committed IDB persistence and native ready authority. Its ready-only reload observed no product full-tier reads; loading hydration remains unaccepted and no extra product IO was forced. Storage denial, overflow/cold pressure and stale hydration remain focused-test coverage."
+    }
+  ],
+  "validation": {
+    "status": "passed",
+    "command": "pnpm test tests/home-studio-runtime-source-review.spec.ts tests/native-home-cache.client.spec.tsx tests/runtime-foundation.client.spec.ts tests/native-task-usage.client.spec.ts tests/home-studio-storage.client.spec.ts tests/usage-history.client.spec.ts tests/usage-runtime-review.client.spec.ts tests/home-studio-runtime-review.client.spec.tsx tests/home-expansion.client.spec.tsx tests/home-widget.client.spec.tsx tests/home-quota-capability.client.spec.tsx",
+    "noFullSuite": true,
+    "noBuild": true,
+    "noNative": true,
+    "noWindow": true,
+    "noPublish": true,
+    "fixture": "Raw Git blobs from .artifacts/upstream-prism-audit; PRISM_UPSTREAM_CHANNEL_FIXTURE overrides root. PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1 makes missing fixture a failure.",
+    "environment": {
+      "PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE": "1"
+    },
+    "verification": "11 named focused test files passed, including enabled/classic cache lifetime, opt-out/reentrant and re-enable races, active native entry utility, HomeStudioStorage integration, runtime-foundation abort behavior and pinned source VM/evidence oracles. All 41 segments and 684 original source lines remain covered with exact raw Git identities. This focused validation phase used runner syntax/static checks only; no native runner, Host, browser window, full suite, build or publication was executed in that phase. Separate previous-build installed receipts are recorded under nativeIntegration.nativeAcceptance.",
+    "phaseScope": "The noBuild/noNative/noWindow flags and counts describe the original focused validation phase, independently of the imported installed receipts.",
+    "filesPassed": 11,
+    "testsPassed": 152,
+    "testsSkipped": 0,
+    "newDedicatedTestsPassed": 65,
+    "existingFocusedTestsPassed": 87,
+    "sourceOracleAndEvidenceTestsPassed": 5,
+    "isolatedCssParserTestsPassed": 1,
+    "runnerStatic": {
+      "command": "node --check tests/native-home-studio-followup.mjs",
+      "status": "passed",
+      "executed": false
+    }
+  },
+  "changedFiles": [
+    "src/theme/client/runtime/home-studio-storage.ts",
+    "src/theme/client/runtime/usage-collector.ts",
+    "src/theme/client/runtime/upstream-home-expand.cjs",
+    "src/theme/client/ui/HomeStudioPanel.tsx",
+    "src/theme/client/ui/HomeStudio.module.css",
+    "tests/home-studio-storage.client.spec.ts",
+    "tests/home-studio-runtime-review.client.spec.tsx",
+    "tests/home-studio-runtime-source-review.spec.ts",
+    "tests/home-expansion.client.spec.tsx",
+    "tests/usage-history.client.spec.ts",
+    "docs/upstream-evidence/home-studio-runtime-review.json",
+    "src/client.tsx",
+    "src/theme/client/runtime/native-home-cache.ts",
+    "tests/native-home-cache.client.spec.tsx",
+    "tests/runtime-foundation.client.spec.ts",
+    "tests/native-home-studio-followup.mjs"
+  ],
+  "attribution": "Pinned RMvdesi / Obsidian Prism GPL-3.0-only behavior remains attributed. Existing private CJS body is unchanged except its verified beta.10 provenance header; native adaptations retain browser-only cache ownership.",
+  "nativeIntegration": {
+    "entry": "src/client.tsx",
+    "utility": "src/theme/client/runtime/native-home-cache.ts",
+    "normalization": "src/theme/client/runtime/native-task-usage.ts",
+    "backend": "src/theme/client/runtime/home-studio-storage.ts",
+    "activeSource": "Harness sessions.list; ready snapshots fully replace records and save actual values, loading accepts only exact current native identity/projection matches",
+    "cacheGate": "Ready native settings && enabled && homeLayout === 'studio'. Existing form/settings sync actively calls usage.sync. Disabled/classic publishes native usage for telemetry without browser reads or new saves; pending hydration is fenced. Already captured private writes may finish. No new IO is added solely to satisfy runner acceptance.",
+    "historyCollector": "src/theme/client/runtime/usage-collector.ts remains a separately tested helper and is not constructed by the native entry",
+    "focusedTests": [
+      "tests/native-home-cache.client.spec.tsx",
+      "tests/native-task-usage.client.spec.ts",
+      "tests/runtime-foundation.client.spec.ts"
+    ],
+    "nativeAcceptance": {
+      "status": "accepted-with-limits-on-previous-build",
+      "runner": "tests/native-home-studio-followup.mjs",
+      "receipt": ".artifacts/post-v0020-studio-runtime-20261212-r2-studio/home-studio-followup-attempt-2/home-studio-followup.json",
+      "integrationRecord": "docs/upstream-evidence/native-post-v0.0.20-studio-runtime.json",
+      "installedFilesRef": "docs/upstream-evidence/native-post-v0.0.20-studio-runtime.json#/installedFiles",
+      "installedManifestReceipt": ".artifacts/post-v0020-studio-runtime-20261212-r2-studio/installed.json",
+      "buildId": "post-v0020-studio-runtime-20261212-r2-18js",
+      "buildScope": "Accepted only on the specific previous build identified by all 18 recorded file/byte/SHA-256 entries. Later renderer or build changes require new installed receipts.",
+      "rawStatus": "scoped",
+      "checksPassed": 6,
+      "errors": [],
+      "mandatoryCasesPassed": true,
+      "aggregateRunnerAccepted": false,
+      "loadingCacheHydrationExercised": false,
+      "requiredCacheChecks": [
+        "Committed actual product local and IDB writes",
+        "At least one real Host Session; empty local drafts cannot satisfy the fixture",
+        "Actual committed IDB snapshots across reload; any observed product full-tier read must match the baseline before inspector reads",
+        "Exact native local/full records and rendered usage after reload"
+      ],
+      "localDraft": "Only unmodified native UI/lifecycle create requests for empty Sessions are allowed in the confined synthetic .artifacts profile. Five observed create/reuse responses returned one empty Session, verified blank and not running; it is excluded from the independent existing-Session comparison and retained without deletion. Prompt/fork/model/permission/delete mutations remain blocked; no direct create API was invoked by the runner.",
+      "cleanup": "Receipt confirms settings, settings draft, expansion preference and navigation restored; browser closed; forbidden native writes and prompts were zero. Native-created empty Sessions may remain only in the confined synthetic profile.",
+      "limits": "Six mandatory cases passed with raw scoped status. Ready-only reload observed zero product full-tier reads, so loading cache hydration and early first paint were not exercised or accepted. Persistence is same-context page reload, not browser-process/OS restart, cross-window concurrency or a native backup. Quota acceptance covers actual no-capability absence, not a live provider. The aggregate runner and periodic suite did not pass."
+    },
+    "currentBuildFollowup": {
+      "record": "docs/upstream-evidence/native-post-v0.0.20-elapsed-animation.json",
+      "buildId": "post-v0020-elapsed-animation-r3-18js",
+      "checksPassed": 6,
+      "status": "accepted-with-bounded-scopes",
+      "limits": "Previous r2 receipts above retain their original bytes and scope. This follow-up accepts only the named current-build group; periodic is recorded separately."
+    }
+  }
+}

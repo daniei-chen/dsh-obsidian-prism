@@ -26,6 +26,8 @@ const checks = [], errors = [], stageChunkRequests = [], codexChunkRequests = []
 const sanitize = value => String(value).replace(/([?&]token=)[^&\s"'<>]+/g, '$1[redacted]')
 const bondKey = 'ag-prism:mascot-bond-v1'
 let host, browser, page, dialog, original, originalBond, timer, logs = ''
+let coveredRatio = 0.79
+const coverageSamples = []
 
 async function startHost() {
   host = spawn(process.env.PRISM_DESKTOP_EXECUTABLE ?? 'D:/应用/DeepSeek harness/DeepSeek Harness.exe', [
@@ -98,7 +100,24 @@ try {
   browser = await chromium.launch({ headless: true })
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } })
   await context.route('**/api/session/prompt', route => route.abort())
+  await context.route('**/prism-api/window-visibility', route => {
+    const sample = { available: true, coveredRatio, minimized: false }
+    coverageSamples.push(sample)
+    return route.fulfill({ contentType: 'application/json', body: JSON.stringify(sample) })
+  })
   await context.addInitScript(() => {
+    // Enables only the installed Desktop visibility poller. Coverage itself is
+    // a controlled endpoint fixture, not a physical OS overlap measurement.
+    window.dshDesktop = { protocolVersion: 1 }
+    window.__prismMascotDraws = new WeakMap()
+    const clear = CanvasRenderingContext2D.prototype.clearRect
+    CanvasRenderingContext2D.prototype.clearRect = function (...args) {
+      const canvas = this.canvas
+      if (canvas.closest?.('[data-mascot-stage]')) {
+        window.__prismMascotDraws.set(canvas, (window.__prismMascotDraws.get(canvas) ?? 0) + 1)
+      }
+      return clear.apply(this, args)
+    }
     window.__prismCodexInput = []
     for (const type of ['pointerdown', 'pointerup', 'click']) document.addEventListener(type, event => {
       const button = event.target.closest?.('[data-ag-stage-codex-load]')
@@ -165,6 +184,29 @@ try {
   }), true)
   checks.push('actual native chat navigation retains the same companion stage, four actors and their canvases; hop timing remains covered by the focused transition suite')
 
+  const companionDraws = () => page.evaluate(() => window.__prismMascotIdentity.canvases
+    .reduce((sum, canvas) => sum + (window.__prismMascotDraws.get(canvas) ?? 0), 0))
+  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-prism-motion-occluded'))
+  const below79 = await companionDraws()
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+  // Includes time outside the viewport; neither input nor focus establishes
+  // coverage. Actual drawing must continue on the existing actor canvases.
+  await page.mouse.move(-10, -10)
+  await page.waitForFunction(before => window.__prismMascotIdentity.canvases
+    .reduce((sum, canvas) => sum + (window.__prismMascotDraws.get(canvas) ?? 0), 0) > before, below79)
+  const afterBlur79 = await companionDraws()
+  assert.ok(coverageSamples.some(sample => sample.coveredRatio === 0.79))
+  coveredRatio = 0.8
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-prism-motion-occluded') === '1')
+  await page.waitForTimeout(100)
+  const at80 = await companionDraws()
+  await page.waitForTimeout(400)
+  assert.equal(await companionDraws(), at80, 'Mascot draws stop even when a clip is active at 80% coverage')
+  evidence.coverage = { below79, afterBlur79, at80, coveredDraws: 0,
+    scope: 'Controlled Desktop endpoint samples through the installed visibility poller; pointer exit and DOM blur. No OS coverage measurement.' }
+  checks.push('the installed visibility poller keeps mascot canvases drawing after blur and pointer exit at 79% coverage, and stops drawing at 80%')
+
   await page.evaluate(() => {
     window.__prismMascotNewSessionSource = window.__prismMascotIdentity.stage.closest('[data-composer-card]')
     window.__prismMascotHopPhases = []
@@ -186,6 +228,35 @@ try {
     window.__prismMascotHopObserver.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['data-ag-mascot-hop'] })
   })
   await page.locator('[data-sidebar-new-session]').first().click({ noWaitAfter: true })
+  await page.waitForFunction(() => window.__prismMascotIdentity.stage.getAttribute('data-ag-mascot-hop') === 'dive-out')
+  const pausedHop = await page.evaluate(async () => {
+    await new Promise(requestAnimationFrame)
+    await new Promise(requestAnimationFrame)
+    const stage = window.__prismMascotIdentity.stage
+    return { stageConnected: stage.isConnected, suspended: document.documentElement.getAttribute('data-prism-motion-occluded'),
+      play: getComputedStyle(stage).getPropertyValue('--ag-prism-hop-play'),
+      animations: stage.getAnimations({ subtree: true }).filter(animation => animation.animationName?.startsWith('ag-prism-'))
+        .map(animation => ({ name: animation.animationName, state: animation.playState, time: animation.currentTime })) }
+  })
+  evidence.coverage.initialHop = pausedHop
+  assert.ok(pausedHop.animations.some(animation => animation.name === 'ag-prism-mascot-dive-out'), 'The real hop has CSS animations to pause')
+  assert.ok(pausedHop.animations.every(animation => animation.state === 'paused'))
+  await page.waitForTimeout(1_300)
+  const heldHop = await page.evaluate(() => {
+    const stage = window.__prismMascotIdentity.stage
+    return { phase: stage.getAttribute('data-ag-mascot-hop'), overlay: stage.hasAttribute('data-prism-mascot-hop-overlay'),
+      phases: [...window.__prismMascotHopPhases],
+      animations: stage.getAnimations({ subtree: true }).filter(animation => animation.animationName?.startsWith('ag-prism-'))
+        .map(animation => ({ name: animation.animationName, state: animation.playState, time: animation.currentTime })) }
+  })
+  assert.equal(heldHop.phase, 'dive-out', 'Covered hop must not commit the new anchor or finish on wall time')
+  assert.equal(heldHop.overlay, true)
+  assert.deepEqual(heldHop.phases, ['dive-out'])
+  assert.deepEqual(heldHop.animations, pausedHop.animations)
+  assert.equal(await companionDraws(), at80)
+  coveredRatio = 0.2
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-prism-motion-occluded'))
   await page.waitForFunction(() => window.__prismMascotHopPhases.includes('pop-in'), undefined, { timeout: 10_000 })
   await page.waitForFunction(() => {
     const stage = window.__prismMascotIdentity.stage
@@ -215,6 +286,8 @@ try {
   assert.ok(dive.animations.every(name => name === 'ag-prism-mascot-dive-out'))
   assert.equal(pop.connected && !pop.overlay && pop.position === 'absolute', true)
   assert.ok(pop.animations.every(name => name === 'ag-prism-mascot-pop-in'))
+  evidence.coverage.hop = { heldMs: 1300, pausedHop, heldHop, resumedAt20: true, phases: evidence.newSessionNavigation.phases }
+  checks.push('a real new-session hop holds its CSS animation and dive timer while 80% covered, then resumes at 20% on the same actors without skipping either phase')
   checks.push('real new-session navigation unmounts the old editor, plays painted dive-out and pop-in on the same stage/actors/canvases, and releases the temporary viewport overlay')
 
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -278,11 +351,26 @@ try {
 
   const cat = page.locator('[data-mascot-stage] [data-mascot-id="cat"]')
   await cat.focus(); await page.keyboard.press('Enter')
+  await cat.click({ delay: 500 })
+  await cat.click({ button: 'right' })
+  await cat.click({ modifiers: ['Alt'] })
   await openStage()
   assert.equal(codexChunkRequests.length, 0)
-  await dialog.locator('[data-ag-stage-codex-load]').click()
+  await dialog.locator('[data-ag-stage-codex-load]').focus()
+  await page.keyboard.press('Space')
   await dialog.locator('[data-ag-mascot-codex-view]').waitFor({ state: 'visible' })
+  assert.equal(await dialog.locator('[data-ag-stage-codex-toggle]').evaluate(button => button === button.ownerDocument.activeElement), true,
+    'Deferred keyboard activation hands focus to the mounted toggle')
   assert.equal(await dialog.locator('[data-ag-codex-entry="poke"]').getAttribute('data-discovered'), '1')
+  evidence.trustedGestures = {}
+  for (const [id, hint] of [['pet', /360/], ['feed_donut', /右键/], ['feed_coffee', /Alt/]]) {
+    const entry = dialog.locator(`[data-ag-codex-entry="${id}"]`)
+    assert.equal(await entry.getAttribute('data-discovered'), '1', `Real ${id} interaction must be recorded`)
+    const text = await entry.locator('.ag-cs-codex-entry-desc').innerText()
+    assert.match(text, hint)
+    evidence.trustedGestures[id] = text
+  }
+  checks.push('trusted press-and-hold, right click and Alt-click discover petting, donut and coffee with matching Codex instructions')
   const codexXpText = await dialog.locator('[data-ag-codex-pet="cat"]').innerText()
   const codexXp = Number(codexXpText.match(/(?:^|\n)(\d+)(?:\/| · )/)?.[1] ?? 0)
   assert.ok(codexXp >= 4, `Expected the trusted interaction to grant XP, got: ${codexXpText}`)
@@ -292,6 +380,7 @@ try {
   evidence.codexChunkRequests = [...codexChunkRequests]
   assert.deepEqual(await dialog.locator('[data-ag-mascot-stage-canvas]').evaluate(canvas => [canvas.width, canvas.height]), [0, 0])
   await dialog.locator('[data-ag-codex-pet="cat"]').click()
+  assert.equal(await dialog.locator('[data-ag-codex-pet="cat"]').evaluate(button => button === button.ownerDocument.activeElement), true)
   assert.equal(await dialog.locator('[data-ag-mascot-codex-view]').getAttribute('data-ag-codex-filter-pet'), 'cat')
   await page.screenshot({ path: join(output, 'codex-desktop.png') })
   checks.push('trusted keyboard interaction earns real XP; the original styled Codex chunk loads only on request and releases the hidden stage canvas')
@@ -381,6 +470,7 @@ try {
   if (page && !page.isClosed()) await page.screenshot({ path: join(output, 'failure.png') }).catch(() => {})
   throw error
 } finally {
+  coveredRatio = 0.2
   if (dialog && !page?.isClosed()) {
     const theaterClose = dialog.locator('[data-prism-mascot-theater-close]')
     if (await theaterClose.count().catch(() => 0)) await theaterClose.click({ timeout: 2_000 }).catch(() => {})

@@ -3,6 +3,9 @@
 // Adapted from Obsidian Prism commit 6a8919dd41ee5db907692d79cbf7094f18787456.
 // Native Harness adaptation: private CommonJS exports and explicit dependencies.
 // Mascot Bond & Interaction Codex UI (reusable panel, modal shell & Casting Stage compat; 0 innerHTML, 0 idle rAF)
+// Leases and dialog order span factories from this module; instances remain private.
+const styleRefCounts = new WeakMap();
+const dialogStacks = new WeakMap();
 module.exports = function createMascotCodexUi(dependencies) {
   'use strict';
   const { bond, i18n } = dependencies;
@@ -73,7 +76,6 @@ module.exports = function createMascotCodexUi(dependencies) {
     '.ag-cs-codex-dialog-body{padding:14px 16px;overflow-y:auto;}.ag-cs-codex-modal-body{min-width:0;}',
   ].join('\n');
 
-  const styleRefCounts = new WeakMap();
   const activeInstances = new Set();
   const sa = (el, k, v = '') => el?.setAttribute?.(k, String(v));
   const ra = (el, k) => el?.removeAttribute?.(k);
@@ -138,12 +140,23 @@ module.exports = function createMascotCodexUi(dependencies) {
     return { catalog, resolveLv, pets: rawSnap?.pets || {}, codex: rawSnap?.codex || {} };
   };
 
+  // Modified 2026-12-13: use the casting dock's live labels for pet names.
+  const readUiLabel = (uiText, lang, key) => {
+    const labels = typeof uiText === 'function' ? uiText(lang) : null;
+    const value = labels && Object.hasOwn(labels, key) ? labels[key] : null;
+    return typeof value === 'string' && value.trim() ? value : '';
+  };
+
   const makeTranslator = (win, getLang, uiText) => (key, fb) => {
     const l = typeof getLang === 'function' ? getLang() : 'en';
+    const species = key.startsWith('mascotSpecies');
+    if (species) {
+      const name = readUiLabel(uiText, l, key);
+      if (name) return name;
+    }
     const mod = resolveI18nMod(win);
     if (mod && typeof mod.t === 'function') { const v = mod.t(l, key); if (v && v !== key) return v; }
-    if (typeof uiText === 'function') { const u = uiText(l); if (u && typeof u[key] === 'string' && u[key]) return u[key]; }
-    return fb || String(key);
+    return (!species && readUiLabel(uiText, l, key)) || fb || String(key);
   };
 
   const ensureStyleInRoot = (doc, rootTarget) => {
@@ -162,9 +175,9 @@ module.exports = function createMascotCodexUi(dependencies) {
     host.appendChild(st);
   };
 
-  const releaseStyleInRoot = (doc, rootTarget, force = false) => {
+  const releaseStyleInRoot = (doc, rootTarget) => {
     if (!rootTarget) return;
-    const next = force ? 0 : Math.max(0, (styleRefCounts.get(rootTarget) || 0) - 1);
+    const next = Math.max(0, (styleRefCounts.get(rootTarget) || 0) - 1);
     if (next > 0) { styleRefCounts.set(rootTarget, next); return; }
     styleRefCounts.delete(rootTarget);
     try {
@@ -181,6 +194,22 @@ module.exports = function createMascotCodexUi(dependencies) {
       return rn && rn !== doc && rn.host && typeof rn.appendChild === 'function' ? rn : null;
     } catch { return null; }
   };
+
+  const activeElement = (doc) => {
+    let el = doc?.activeElement;
+    while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+    return el;
+  };
+  const canFocus = (el) => {
+    if (!el?.isConnected || el.disabled || typeof el.focus !== 'function') return false;
+    for (let node = el; node; node = node.parentElement || node.getRootNode?.()?.host) {
+      if (node.hidden || node.hasAttribute?.('inert') || node.style?.display === 'none' || node.style?.visibility === 'hidden') return false;
+      const style = node.ownerDocument?.defaultView?.getComputedStyle?.(node);
+      if (style?.display === 'none' || style?.visibility === 'hidden') return false;
+    }
+    return true;
+  };
+  const focus = (el) => { if (canFocus(el)) try { el.focus({ preventScroll: true }); } catch {} };
 
   const makeDomHelpers = (doc) => ({
     mk: (tag, cls, txt) => {
@@ -214,6 +243,7 @@ module.exports = function createMascotCodexUi(dependencies) {
     const rootEl = mk('div', 'ag-cs-codex-panel');
     sa(rootEl, 'data-ag-mascot-codex-panel', '1');
     sa(rootEl, 'data-ag-mascot-codex-view', '1');
+    sa(rootEl, 'data-ag-prism-root', '1');
 
     const hintEl = showHint ? mk('p', 'ag-cs-codex-hint') : null;
     if (hintEl) sa(hintEl, 'data-ag-codex-hint', '1');
@@ -367,7 +397,7 @@ module.exports = function createMascotCodexUi(dependencies) {
     return { rootEl, allFilterBtn, closeBtn, petCardRefs, renderBody };
   };
 
-  function mountCodexPanel(opts = {}) {
+  function mountCodexPanel(opts = {}, syncShell) {
     const container = opts.container || opts.inlineHost || null;
     const doc = opts.doc || container?.ownerDocument || opts.win?.document || (typeof document !== 'undefined' ? document : null);
     const win = opts.win || doc?.defaultView || null;
@@ -383,7 +413,11 @@ module.exports = function createMascotCodexUi(dependencies) {
     container.appendChild(ui.rootEl);
 
     let selectedPet = normalizePetFilter(opts.selectedPet), disposed = false;
-    const sync = (snap) => { if (!disposed) ui.renderBody(selectedPet, snap ? getCatalogAndData(win, snap) : undefined); };
+    const sync = (snap) => {
+      if (disposed) return;
+      ui.renderBody(selectedPet, snap ? getCatalogAndData(win, snap) : undefined);
+      syncShell?.();
+    };
     const setSelectedPet = (pet) => { if (!disposed) { selectedPet = normalizePetFilter(pet); sync(); } return selectedPet; };
     const onBondUpdated = () => sync();
     const onCloseClick = (ev) => { ev?.stopPropagation?.(); try { opts.onClose?.(); } catch {} };
@@ -408,7 +442,7 @@ module.exports = function createMascotCodexUi(dependencies) {
 
     const record = { doc, dispose: disposePanel };
     activeInstances.add(record);
-    sync();
+    try { sync(); } catch (error) { disposePanel(); throw error; }
     return { el: ui.rootEl, sync, getSelectedPet: () => selectedPet, setSelectedPet, dispose: disposePanel };
   }
 
@@ -427,6 +461,7 @@ module.exports = function createMascotCodexUi(dependencies) {
       const contentEl = doc.createElement('div');
       contentEl.className = 'ag-cs-codex-modal-body';
       sa(contentEl, 'data-ag-mascot-codex-modal', '1');
+      sa(contentEl, 'data-ag-prism-root', '1');
       const panel = mountCodexPanel({
         doc, win, container: contentEl, getLang: opts.getLang, uiText: opts.uiText, selectedPet: opts.selectedPet, showClose: false,
       });
@@ -442,13 +477,21 @@ module.exports = function createMascotCodexUi(dependencies) {
       };
       const record = { doc, dispose: () => cleanup(true) };
       activeInstances.add(record);
-      modalHandle = opts.openModal({
-        title: titleText,
-        content: contentEl,
-        actions: [{ label: closeText, variant: 'primary', onClick: (c) => (typeof c === 'function' ? c(true) : cleanup(true)) }],
-        onClose: () => cleanup(false),
-        onCancel: () => cleanup(false),
-      });
+      try {
+        const result = opts.openModal({
+          title: titleText,
+          content: contentEl,
+          actions: [{ label: closeText, variant: 'primary', onClick: (c) => {
+            if (closed) return;
+            try { if (typeof c === 'function') c(true); } finally { cleanup(true); }
+          } }],
+          onClose: () => cleanup(false),
+          onCancel: () => cleanup(false),
+        });
+        // A native host may cancel synchronously before returning its handle.
+        if (closed) { try { result?.close?.(); } catch {} }
+        else modalHandle = result;
+      } catch (error) { cleanup(false); throw error; }
       return { ok: true, mode: 'modal-callback', close: () => cleanup(true), dispose: () => cleanup(true), panel, modalHandle };
     }
 
@@ -479,28 +522,55 @@ module.exports = function createMascotCodexUi(dependencies) {
     const { mk, ap } = makeDomHelpers(doc);
     const overlay = mk('div', 'ag-cs-codex-backdrop');
     sa(overlay, 'data-ag-mascot-codex-modal', '1');
+    sa(overlay, 'data-ag-prism-root', '1');
     const dialog = mk('div', 'ag-cs-codex-dialog');
     sa(dialog, 'role', 'dialog');
     sa(dialog, 'aria-modal', 'true');
     sa(dialog, 'aria-label', titleText);
+    sa(dialog, 'tabindex', '-1');
 
     const closeBtn = mk('button', 'ag-cs-codex-close-btn', '×');
     closeBtn.type = 'button';
     sa(closeBtn, 'data-ag-codex-modal-close', '1');
     sa(closeBtn, 'aria-label', closeText);
     const bodyEl = mk('div', 'ag-cs-codex-dialog-body');
-    ap(dialog, ap(mk('div', 'ag-cs-codex-dialog-hdr'), mk('h3', 'ag-cs-codex-dialog-title', titleText), closeBtn), bodyEl);
+    const titleEl = mk('h3', 'ag-cs-codex-dialog-title', titleText);
+    ap(dialog, ap(mk('div', 'ag-cs-codex-dialog-hdr'), titleEl, closeBtn), bodyEl);
     ap(overlay, dialog);
+    const previousFocus = activeElement(doc);
     hostParent.appendChild(overlay);
 
-    const panel = mountCodexPanel({
-      doc, win, container: bodyEl, getLang: opts.getLang, uiText: opts.uiText, selectedPet: opts.selectedPet, showClose: false,
-    });
+    let panel;
+    try {
+      panel = mountCodexPanel({
+        doc, win, container: bodyEl, getLang: opts.getLang, uiText: opts.uiText, selectedPet: opts.selectedPet, showClose: false,
+      }, () => {
+        titleEl.textContent = opts.title || tr('mascotCodexTitle', 'Mascot Bond & Codex');
+        sa(dialog, 'aria-label', titleEl.textContent);
+        sa(closeBtn, 'aria-label', tr('mascotCodexClose', 'Close'));
+      });
+    } catch (error) { overlay.remove?.(); releaseStyleInRoot(doc, doc); throw error; }
 
     let closed = false;
+    const stack = dialogStacks.get(doc) || [];
+    dialogStacks.set(doc, stack);
+    stack.push(overlay);
     const onBackdropClick = (ev) => { if (!ev || ev.target === overlay) closeDialog(); };
     const onCloseBtnClick = (ev) => { ev?.stopPropagation?.(); closeDialog(); };
-    const onKeyDown = (ev) => { if (ev && (ev.key === 'Escape' || ev.code === 'Escape')) { ev.preventDefault?.(); closeDialog(); } };
+    const onKeyDown = (ev) => {
+      if (!ev || closed || stack.at(-1) !== overlay || ev.defaultPrevented || ev.isComposing || ev.keyCode === 229 || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      const target = ev.composedPath?.()[0] || ev.target;
+      if (!dialog.contains(target) && target?.closest?.('dialog,[role="dialog"],[role="menu"],[role="listbox"]')) return;
+      if (ev.key === 'Escape' || ev.code === 'Escape') {
+        ev.preventDefault?.(); ev.stopPropagation?.(); closeDialog();
+      } else if (ev.key === 'Tab') {
+        const controls = [...dialog.querySelectorAll('button,[href],input,select,textarea,[tabindex]')].filter(el => el.tabIndex >= 0 && canFocus(el));
+        const first = controls[0] || dialog, last = controls.at(-1) || dialog, current = activeElement(doc);
+        if (!dialog.contains(current) || (ev.shiftKey ? current === first : current === last)) {
+          ev.preventDefault?.(); ev.stopPropagation?.(); focus(ev.shiftKey ? last : first);
+        }
+      }
+    };
 
     overlay.addEventListener?.('click', onBackdropClick);
     closeBtn.addEventListener?.('click', onCloseBtnClick);
@@ -510,6 +580,10 @@ module.exports = function createMascotCodexUi(dependencies) {
     function closeDialog() {
       if (closed) return;
       closed = true;
+      const currentFocus = activeElement(doc), restoreFocus = overlay.contains(currentFocus) || currentFocus === doc.body;
+      const index = stack.indexOf(overlay);
+      if (index >= 0) stack.splice(index, 1);
+      if (!stack.length) dialogStacks.delete(doc);
       activeInstances.delete(record);
       overlay.removeEventListener?.('click', onBackdropClick);
       closeBtn.removeEventListener?.('click', onCloseBtnClick);
@@ -517,17 +591,21 @@ module.exports = function createMascotCodexUi(dependencies) {
       panel?.dispose?.();
       overlay.remove?.();
       releaseStyleInRoot(doc, doc);
+      if (restoreFocus) focus(previousFocus);
       try { opts.onClose?.(); } catch {}
     }
 
     const record = { doc, dispose: closeDialog };
     activeInstances.add(record);
+    focus(closeBtn);
     return { ok: true, mode: 'dialog', el: overlay, dialog, close: closeDialog, dispose: closeDialog, panel };
   }
 
   function attachToStage({ doc, win, view, hdrRight, api, getLang, uiText }) {
     if (!doc || !view || !hdrRight) return null;
+    const shadowRoot = resolveShadowRoot(doc, view);
     ensureStyleInRoot(doc, doc);
+    if (shadowRoot) ensureStyleInRoot(doc, shadowRoot);
 
     const { mk, ap } = makeDomHelpers(doc);
     const q = (sel) => (typeof view.querySelector === 'function' ? view.querySelector(sel) : null);
@@ -538,7 +616,7 @@ module.exports = function createMascotCodexUi(dependencies) {
     const presetRow = q('[data-ag-stage-presets="1"]');
     const hintEl = q('[data-ag-stage-hint="1"]');
     const savedVis = new Map();
-    for (const el of [stageFrame, dockGrid, presetRow]) {
+    const saveStageVisibility = () => { for (const el of [stageFrame, dockGrid, presetRow]) {
       if (!el) continue;
       savedVis.set(el, {
         hidden: Boolean(el.hidden),
@@ -547,7 +625,8 @@ module.exports = function createMascotCodexUi(dependencies) {
         displayVal: el.style?.getPropertyValue?.('display') || el.style?.display || '',
         displayPrio: el.style?.getPropertyPriority?.('display') || '',
       });
-    }
+    } };
+    let savedHint = null;
 
     const tr = makeTranslator(win, getLang, uiText);
     const toggleBtn = mk('button', 'ag-cs-codex-toggle');
@@ -634,12 +713,26 @@ module.exports = function createMascotCodexUi(dependencies) {
       if (disposed) return;
       const target = nextMode === 'codex' ? 'codex' : 'stage';
       if (mode === target && !fromClose) return;
+      const wasCodex = mode === 'codex';
+      const currentFocus = activeElement(doc);
+      const movesFocus = target === 'codex'
+        ? [stageFrame, dockGrid, presetRow].some(el => el?.contains(currentFocus))
+        : codexView.contains(currentFocus);
+      if (target === 'codex' && !wasCodex) {
+        saveStageVisibility();
+        savedHint = hintEl?.textContent ?? null;
+      }
       mode = target;
       const isCodex = mode === 'codex';
       applyStageVisibility(isCodex);
       if (isCodex) { if (!fromClose && !pausedByCodex) { api?.setPaused?.(true); pausedByCodex = true; } }
-      else releasePause();
+      else {
+        if (wasCodex && hintEl && savedHint !== null) hintEl.textContent = savedHint;
+        savedVis.clear();
+        releasePause();
+      }
       syncCodex();
+      if (movesFocus) focus(toggleBtn);
     };
 
     const onBondUpdated = () => syncCodex();
@@ -648,11 +741,12 @@ module.exports = function createMascotCodexUi(dependencies) {
     toggleBtn.addEventListener('click', onToggleClick);
 
     const onOpen = () => {
-      if (disposed) return;
+      if (disposed || listening) return;
       if (!listening && win?.addEventListener) { win.addEventListener(EVENT_NAME, onBondUpdated); listening = true; }
       setMode('stage', true);
     };
     const onClose = () => {
+      if (disposed) return;
       if (listening && win?.removeEventListener) { win.removeEventListener(EVENT_NAME, onBondUpdated); listening = false; }
       selectedPet = null;
       setMode('stage', true);
@@ -660,20 +754,22 @@ module.exports = function createMascotCodexUi(dependencies) {
     };
     const disposeCtrl = () => {
       if (disposed) return;
-      onClose();
-      disposed = true;
-      activeInstances.delete(record);
-      toggleBtn.removeEventListener?.('click', onToggleClick);
-      unbindFilters();
-      toggleBtn.remove?.();
-      codexView.remove?.();
-      for (const b of Object.values(lvBadges)) b?.remove?.();
-      releaseStyleInRoot(doc, doc);
+      try { onClose(); } finally {
+        disposed = true;
+        activeInstances.delete(record);
+        toggleBtn.removeEventListener?.('click', onToggleClick);
+        unbindFilters();
+        toggleBtn.remove?.();
+        codexView.remove?.();
+        for (const b of Object.values(lvBadges)) b?.remove?.();
+        releaseStyleInRoot(doc, doc);
+        if (shadowRoot) releaseStyleInRoot(doc, shadowRoot);
+      }
     };
 
     const record = { doc, dispose: disposeCtrl };
     activeInstances.add(record);
-    syncCodex();
+    try { syncCodex(); } catch (error) { disposeCtrl(); throw error; }
     return { sync: syncCodex, onOpen, onClose, dispose: disposeCtrl, getMode: () => mode, showCodex: () => setMode('codex') };
   }
 
@@ -682,8 +778,6 @@ module.exports = function createMascotCodexUi(dependencies) {
     for (const inst of [...activeInstances]) {
       if (!doc || inst.doc === targetDoc) try { inst.dispose(); } catch {}
     }
-    try { targetDoc?.querySelectorAll?.('[data-ag-mascot-codex-modal="1"]')?.forEach?.((n) => n.remove?.()); } catch {}
-    if (targetDoc) releaseStyleInRoot(targetDoc, targetDoc, true);
   }
 
   return { STYLE_ID, STORAGE_KEY, EVENT_NAME, PET_META, attachToStage, mountCodexPanel, openCodex, dispose };

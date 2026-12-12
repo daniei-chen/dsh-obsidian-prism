@@ -152,6 +152,15 @@ The individual `docs/upstream-evidence/` reviews distinguish exact hashed source
 ranges, differences, focused regression and installed acceptance. Unlisted ranges
 and the whole upstream migration remain incomplete.
 
+Post-v0.0.20 source maintenance also reviews all pinned lines of
+`src/runtime/home-studio-expand.js`, `home-studio-storage.js`,
+`mascot-codex-ui.js` and `ripple-worker.js`. Their private native adapters retain
+the GPL notices and distinguish native cache/session identity, focus ownership
+and coverage-based motion policy from foreign host contracts. Bounded periodic
+renderer scheduling ranges retain the original graphics and choreography. The
+corresponding source reviews record remaining differences; installed receipts
+certify only their named build and checks.
+
 ## Peer source review acknowledgments (2026-12-12)
 
 Independent source review of the Neflibata02, Lumid0uce, IuriX234, Xintao-H,
@@ -201,3 +210,4 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+- The December 12 settings follow-up adapts `src/runtime/settings-ext-beta4.js` and the nine-language text from `src/runtime/i18n-ext-beta4.js` into `useCustomFontEditor.ts`, `PrismSettingsSection.tsx` and `settings-extension-copy.ts`. The native font owner validates family names before preview and persistence. The retained `mascot-hop-transition.js` choreography and companion rig now pause on native coverage signals. Source attribution belongs to RMvdesi and Obsidian Prism contributors at beta.10 commit `6a8919dd41ee5db907692d79cbf7094f18787456` under GPL-3.0-only.

@@ -1,5 +1,33 @@
 # 插件开发
 
+**v0.0.21 · 2026-12-13**　固定 beta.10 上游夹具下，199 个测试文件、2,666 项测试全部通过。相同的 18 个 JavaScript 文件通过 106 项安装态功能检查，另有 4 项添加插件和冷启动检查。安装的 30 个文件逐一匹配，配置保持原值。[安装记录](upstream-evidence/native-v0.0.21.json) · [归档校验](upstream-evidence/release-v0.0.21.json)
+
+窗口失焦后宠物继续运行。受控 79% → 80% → 20% 遮挡测试中，14 个场景动画在新会话切换时暂停 1.3 秒，随后在原画布完成潜入和弹出。图鉴的抚摸、右键喂食、Alt 单击喂食均用真实指针动作验证。字体支持即时预览和 180 毫秒延迟保存。字体访问、单档 Auto 和遮挡比例使用受控输入。无头软件渲染环境中 3D 模式打开耗时 3.088 至 4.848 秒，仍有明显延迟。
+
+固定上游的 `src/runtime` 目录 26 个文件均已逐段审查。[全仓 750 个路径](upstream-segment-audit.md)中 72 个完成逐行审查、13 个部分审查、665 个待审，含工具、测试和文档。完整适配仍在推进，`completeParity:false`。
+
+用 `.artifacts` 内独立的 `PRISM_BROWSER_TEST_HOME` 和 `PRISM_BROWSER_OUTPUT` 运行 `node tests/native-browser-isolated.mjs --compat-followup`，同一隐藏 Host 会依次检查设置、思考强度和侧栏。受控字体和 Auto 用例不触发系统授权或模型提交。
+
+**上一轮 elapsed-animation 构建 · 候选 0.0.20。** [精确构建回执](upstream-evidence/native-post-v0.0.20-elapsed-animation.json)记录构建 `post-v0020-elapsed-animation-r3-18js`：固定 beta.10 夹具下通过 **194 个文件／2,576 项测试**，类型检查、构建和包校验通过。相同 18 个 JavaScript 文件通过 **84 项具名安装态检查**：主页 6、Worker 8、侧栏／浏览器 6、宠物图鉴 8、周期表 8、壁纸 48；Add Plugin 与冷启动另通过 **4 项安装检查**（各 2 项），回执合计 **84 + 4**。回执保留哈希和夹具边界。主页验证真实 localStorage／IndexedDB 写入与 ready 后重载一致；尚未触发 loading 缓存首屏。Worker 验证实际 Chromium messageerror 监听、回退画布绘制、释放和受控 79%／80%／20% 暂停恢复。
+
+上述结果仅属于上一轮 elapsed-animation 构建。之后的产品变化，包括 Auto 单档状态语义及任何 `host-style-index` 生产入口调整，均需在新构建上独立验收，不计入既有 **84 + 4**。`host-style-index` 调查仅保留源码审读边界：当前 Harness 使用 hashed CSS Modules，没有 `compiled_tailwind.css`，该上游入口不能证明有效的生产适配。
+
+该构建的周期表加入 `elapsedAnimationTime:true`：短动效按未暂停的实际时间结束，弹簧最多十个 50ms 子步、每帧一次绘制，避免低帧率把过时动画拉长。保留完整 shader／美术和原生模型写入。9 项 renderer 与 10 项 picker 集成回归通过；回执中的周期表安装组通过 8 项功能检查，并完成模型、设置和导航恢复。无头软件渲染中，两次 3D 打开耗时为 **3.636 和 6.300 秒**，6 次 3D 选择从输入到 picker 的观测为 **4.35–6.92 秒**；合并开窗数据中的 0.34 秒最小值属于 standard 模式。功能验收保留明确延迟限制，不证明硬件性能或完整 renderer 等效性；旧 r2 超时／模型恢复失败仍作为诊断保留。上述结果不代表全部上游代码移植完成；**completeParity:false**。
+
+**候选 0.0.20 的源码状态。** beta.10 commit `6a8919dd41ee5db907692d79cbf7094f18787456` 上的完整连续行段审读覆盖：[Home Studio](upstream-evidence/home-studio-runtime-review.json) 的展开 523 行与存储 161 行，共 **684 行／41 段**；[Codex](upstream-evidence/mascot-codex-runtime-review.json) **688 行／22 段**；[Ripple Worker](upstream-evidence/ripple-worker-runtime-review.json) **333 行／19 段**。每份审查保留原始源码身份、片段哈希、native 映射与差异。源码覆盖不等于完整实现或安装态全量通过；上方具名安装结果仅属于上一轮 elapsed-animation 构建，其周期表保留软件渲染延迟边界。保留 **completeParity:false**。下方 v0.0.20 及更早段落仅保留各自历史构建的范围。
+
+Home 工作覆盖保留的展开／取消编排、快速反向切换 ARIA、偏好同步、动效关闭结算、真实配额轨道及有能力时的刷新。有效缓存链路为 `src/client.tsx` → `NativeHomeUsageCache` → `HomeStudioStorage`，使用有界 localStorage／IndexedDB。浏览器读取和发起新保存要求原生设置 ready 且 `enabledStudio`（`enabled && homeLayout === 'studio'`）。disabled／classic 仍发布原生遥测并阻止迟到 hydration 发布；已经捕获的私有写入可以完成。Harness `sessions.list` 为权威：ready 记录替换缓存内容，loading 只接纳与当前原生身份／投影精确匹配的数据，列表已 ready 时无需强制缓存读取。此入口不使用独立 history collector，也不引入外来 session／scope bridge、cold 折叠或归档语义。上一轮安装回执验证了实际缓存写入与 ready 后重载一致；loading hydration／首屏仍未触发。
+
+Codex 保留美术、CSS 和懒加载，修正焦点／Tab／Escape、外壳语言标签、宿主 modal 异常、独立实例／样式清理、舞台恢复及激活重试；宿主 modal 标签更新仍受接口限制。Worker 修正 probe／重试代际、ready 前命令与 cell 快照、首帧通知、初始化回退和销毁。native CPU 模拟、调度与遮挡所有权保留；聚焦 VM／jsdom 测试不证明真实 GPU 行为或这些改动的整合安装结果。
+
+周期表 native adapter 仅对本插件启用 `deferInputRendering:true` 与 `elapsedAnimationTime:true`。输入绘制共享 rAF；短效按未暂停经过时间推进，弹簧每帧最多十个 50ms 稳定子步、只绘制一次。隐藏／显式暂停不累计时间；通用 renderer 默认仍保留 beta.10 时序。保留 shader、美术及原生模型写入所有权。[renderer 套件](../tests/periodic-render-scheduling.client.spec.ts)检查绘制契约；[picker 集成套件](../tests/periodic-picker-scheduling.client.spec.ts)运行真实 adapter／mount／open，只替换 renderer factory，检查选项透传、resize／state／intro 后开窗可达、连续更新保留开窗回调、暂停及清理。两者不测量 GL 或布局延迟，可在不构建、不启动 Host 的情况下复现：
+
+```sh
+pnpm test tests/periodic-render-scheduling.client.spec.ts tests/periodic-picker-scheduling.client.spec.ts
+```
+
+旧 r2 headless 超时／模型恢复失败仍保留为历史诊断；上一轮 elapsed-animation 构建通过 8 项 2D／3D 周期表功能检查并完成设置、模型和导航恢复。该构建两次无头软件渲染 3D 打开为 **3.636 和 6.300 秒**、6 次选择从输入到 picker 为 **4.35–6.92 秒**；这些功能时序观测**不构成可靠 A/B、硬件性能或完整 renderer 等效性证据，3D 仍有可见延迟**。
+
 [v0.0.20 安装验证](upstream-evidence/native-v0.0.20.json) · [侧栏动效审查](upstream-evidence/sidebar-flip-followup.json)。固定上游夹具下通过 184 个文件的 2,407 项测试，类型检查、构建和包校验通过。相同 18 个 JavaScript 文件通过 **104 项安装态功能检查**。原生添加插件和冷启动另通过 4 项检查，30 个安装文件逐一匹配，配置保持不变。
 
 v0.0.20 补充长代码折叠、用量、上下文水瓶、思考强度、模型周期表和建议提示的有界源码审查与回归。[当前集成记录](verification.md)区分本构建与已发布 v0.0.19 的证据。设置 `PRISM_BROWSER_TEST_HOME` 和 `PRISM_BROWSER_OUTPUT` 为 `.artifacts` 内两个独立路径后，运行 `node tests/native-browser-isolated.mjs --port-followup`，在同一个隐藏 Host 中串行验收；启动前逐一比对所有安装 JS，使用 headless Chromium、拦截用户模型提交，并恢复原 profile patch。各子回执区分受控信号与真实原生操作。源码证据不能代替安装验证；保留 **completeParity:false**。

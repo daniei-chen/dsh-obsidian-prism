@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 RMvdesi / Obsidian Prism.
-// Source: e9c528f54a6511e625d9781b1ab0a2849725ab94 src/runtime/home-studio-expand.js.
+// Source: 6a8919dd41ee5db907692d79cbf7094f18787456 src/runtime/home-studio-expand.js (beta.10; retained body verified).
 // Modified 2026-12-08: private CommonJS export for the native React dashboard.
 // Obsidian Prism Home Studio Expandable Two-Column Mode & 300Hz GPU Motion
 (function (G) {

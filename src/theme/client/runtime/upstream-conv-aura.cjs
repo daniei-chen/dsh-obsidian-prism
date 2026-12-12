@@ -511,6 +511,8 @@
 
       function onLost(e) {
         e?.preventDefault?.();
+        // The worker fallback owns canvas replacement; do not mark its successor lost.
+        if (e?.fromWorker) return;
         if (isDestroyed() || convAura !== state) return;
         gLost = true;
         if (glowCanvas?.style) glowCanvas.style.display = 'none';
@@ -561,6 +563,8 @@
         wake(true);
       }
 
+      // Synchronous transfer/Worker rejection must see the new native owner too.
+      convAura = state;
       mountGlow(0, 0);
 
       const clearResizeTimer = () => { if (state.resizeTimer) { clearTimeout(state.resizeTimer); state.resizeTimer = 0; } };
@@ -843,7 +847,6 @@
       }
 
       state.applySize = applySize;
-      convAura = state;
       if (initW > 0 && initH > 0) applySize(initW, initH);
       else layout(true);
       wake(true);

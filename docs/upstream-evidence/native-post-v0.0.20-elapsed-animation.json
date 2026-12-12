@@ -1,0 +1,864 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-12",
+  "kind": "post-release-source-candidate-installed-acceptance",
+  "publishedBase": "0.0.20",
+  "completeParity": false,
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "build": {
+    "id": "post-v0020-elapsed-animation-r3-18js",
+    "installedFileCount": 18,
+    "allGroupManifestsMatch": true
+  },
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 86140,
+      "sha256": "95f3cce0143b3383b4b25a73735b80466048d2f4e4e3fd37cfbe5f0175130120"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28780,
+      "sha256": "1cdbe094209c34a222d479a986a16117f754c88279d5fc871424f4ad1d176946"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 86383,
+      "sha256": "c6985dc9b0918e7c8c7b214bce0f1048268cd6bac86115ae0a830ae4cd1b833b"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8626,
+      "sha256": "4a739c9c3ba8f4b54ecd92c99243399340c45dc2981c163dc9d8a7d1cd3cf30c"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 249140,
+      "sha256": "72f1d4ef60ce0f76632726c51e73abc00df94ec97544c9941ea77c9448b9375d"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 253677,
+      "sha256": "124a7e383634e76033417e74a370e3e6403ef6155ef4f9c968758a842fccfe0d"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3059564,
+      "sha256": "82f8237eb22abf1b727aaf3ac510351972cfdc8e378a2a46059cd38f719aaa4e"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 47475,
+      "sha256": "0198e557b8a9c9efbf93433de80fbb1f4f886d6a296aa6db4dee9533027dda7e"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30725,
+      "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 257858,
+      "sha256": "bc4489f0331bb96c6c9522c5c7ab3a041d6ad6d0f12a3e3bcdeccefdfed3a7c1"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 270062,
+      "sha256": "cd24f8e7664b6e4030313eaa2debac66af28994a7c87a149d04160d013a04884"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 352613,
+      "sha256": "be2d751ef1851438bb1ec2331d37ac383537f69b04320b7144fc14549c6241f9"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1761964,
+      "sha256": "957d1a772a06daa206df4ce64b6a5620177cf6e0e884976173d682addd675839"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 272410,
+      "sha256": "c091098245875ca3c2a97ba8117b23d748c030ab32456661d1c23b4c3a08f2b5"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 276066,
+      "sha256": "de70bb0cbc48d480762c50a0ae0635f60e417737cbfc6fd0339087db2fcd9c96"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 879244,
+      "sha256": "bc2a84ce881cd403b2612dce69600730a34982f44088b09a0dd369c87c4f9387"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 550515,
+      "sha256": "e0a98ba440377a9804802414f2e72384512d68256f63dbe6bca595dbfd8fed49"
+    }
+  ],
+  "fullCheck": {
+    "files": 194,
+    "tests": 2576,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true,
+    "pinnedFixtureRequired": true,
+    "log": ".artifacts/check-post-v0020-elapsed-animation-20261212.log"
+  },
+  "totalChecks": 84,
+  "groups": {
+    "home": {
+      "receipt": ".artifacts/post-v0020-studio-runtime-20261212-elapsed-r3-home/result.json",
+      "sha256": "97436c6fa3a241298338dd8c79a06328105ed0a2b612fa97debeecd70d39b054",
+      "status": "passed-with-bounded-scope",
+      "checks": [
+        "Actual desktop Home Studio expands/collapses with matching ARIA, two columns and a named div region outside aside",
+        "Two trusted focused-button Space activations overlap the actual collapse-out delay; final expanded view, ARIA and preference agree with no inline animation residue",
+        "Installed native no-capability state survives Inspect and reload without a refresh control, pool, meter, reset ETA or fictional quota percentage",
+        "Actual 390px panel uses one column, stays inside the viewport and has no internal horizontal overflow",
+        "Actual installed native home source commits matching local and IDB snapshots with at least one existing Host Session independent of this runner's real empty creations/drafts",
+        "Actual committed IDB/local snapshots and rendered native usage survive reload with authoritative ready production; product loading hydration is explicitly unaccepted because no full-tier read was needed/observed"
+      ],
+      "errors": [],
+      "limits": [
+        "Six mandatory Home cases passed; native ready-only page reload did not exercise loading cache hydration or early first paint. No browser-process restart/cross-window backup claim.",
+        "Real quota-capability absence only; no fabricated live-provider quota. Native empty Session lifecycle remains confined to synthetic profile."
+      ],
+      "cleanup": {
+        "settingsRestored": true,
+        "settingsDraftRestored": true,
+        "expansionPreferenceRestored": true,
+        "navigationRestored": true,
+        "browserClosed": true,
+        "browserCache": "fresh disposable context; no shared browser profile",
+        "localDraft": "unsubmitted local drafts end with the browser context; native-created empty Sessions may remain in the isolated profile",
+        "nativeBlankSessions": {
+          "profile": "native-browser-home-20261209",
+          "policy": "retain actual created/reused empty Sessions in the confined synthetic profile; never delete Sessions",
+          "returnedIds": [
+            "session-6e831c79-74d3-4fe2-a7a5-6c77501996ce"
+          ],
+          "responses": [
+            {
+              "returnedSessionId": "session-6e831c79-74d3-4fe2-a7a5-6c77501996ce",
+              "status": "accepted-created-or-reused"
+            },
+            {
+              "returnedSessionId": "session-6e831c79-74d3-4fe2-a7a5-6c77501996ce",
+              "status": "accepted-created-or-reused"
+            },
+            {
+              "returnedSessionId": "session-6e831c79-74d3-4fe2-a7a5-6c77501996ce",
+              "status": "accepted-created-or-reused"
+            },
+            {
+              "returnedSessionId": "session-6e831c79-74d3-4fe2-a7a5-6c77501996ce",
+              "status": "accepted-created-or-reused"
+            },
+            {
+              "returnedSessionId": "session-6e831c79-74d3-4fe2-a7a5-6c77501996ce",
+              "status": "accepted-created-or-reused"
+            }
+          ],
+          "listBlankVerification": [
+            {
+              "sessionId": "session-6e831c79-74d3-4fe2-a7a5-6c77501996ce",
+              "observed": {
+                "blank": true,
+                "running": false
+              }
+            }
+          ]
+        },
+        "nativeSessionModelPermissionWrites": 5,
+        "forbiddenNativeWrites": 0,
+        "restoreDocumentReloaded": true,
+        "restorePageReady": true
+      },
+      "rawStatus": "passed",
+      "scopes": [
+        {
+          "id": "loading-cache-hydration",
+          "reason": "Reload exposed native ready replacement and committed new cache writes without a product full-tier read. Actual IDB persistence and native authority are checked; loading cache hydration/early first paint are not accepted. No extra IO or network delay was introduced."
+        }
+      ],
+      "cases": [
+        {
+          "id": "desktop-toggle",
+          "status": "passed",
+          "detail": "Actual desktop Home Studio expands/collapses with matching ARIA, two columns and a named div region outside aside"
+        },
+        {
+          "id": "rapid-aria",
+          "status": "passed",
+          "detail": "Two trusted focused-button Space activations overlap the actual collapse-out delay; final expanded view, ARIA and preference agree with no inline animation residue"
+        },
+        {
+          "id": "quota-absence",
+          "status": "passed",
+          "detail": "Installed native no-capability state survives Inspect and reload without a refresh control, pool, meter, reset ETA or fictional quota percentage"
+        },
+        {
+          "id": "narrow-390",
+          "status": "passed",
+          "detail": "Actual 390px panel uses one column, stays inside the viewport and has no internal horizontal overflow"
+        },
+        {
+          "id": "native-cache-persistence",
+          "status": "passed",
+          "detail": "Actual installed native home source commits matching local and IDB snapshots with at least one existing Host Session independent of this runner's real empty creations/drafts"
+        },
+        {
+          "id": "native-cache-reload",
+          "status": "passed",
+          "detail": "Actual committed IDB/local snapshots and rendered native usage survive reload with authoritative ready production; product loading hydration is explicitly unaccepted because no full-tier read was needed/observed"
+        }
+      ]
+    },
+    "worker": {
+      "receipt": ".artifacts/post-v0020-studio-runtime-20261212-elapsed-r3-worker/result.json",
+      "sha256": "3768b47a7c1d74ed16f1af2c446142b913dcfdac5a91771eba4424e190129d48",
+      "status": "passed-with-bounded-scope",
+      "checks": [
+        "the real native home renders its light and glyph field in OffscreenCanvas WebGL2 workers",
+        "native chat navigation renders the installed conversation glow in its own worker",
+        "visible conversation workers continue drawing after controlled blur and trusted pointer exit below the native 80% coverage threshold",
+        "the installed visibility poller pauses real Worker draw posts at controlled 80% coverage and resumes at 20% without focus or pointer input",
+        "worker construction rejection keeps the native home rendered on ordinary canvases",
+        "a controlled messageerror on a real Worker replaces its canvas, paints nontransparent fallback pixels, terminates the failed worker and revokes its URL",
+        "disabling Prism terminates the render workers and revokes every observed worker URL",
+        "disabling Prism removes the controlled-messageerror fallback canvas and leaves its draw counter unchanged"
+      ],
+      "errors": [],
+      "limits": [
+        "Actual Chromium Worker/WebGL canvas and messageerror receiver recovery; controlled focus/coverage and receiver event do not establish physical OS occlusion or a GPU driver failure."
+      ],
+      "settingsRestored": true,
+      "coverageSamples": [
+        {
+          "available": true,
+          "coveredRatio": 0.79,
+          "minimized": false,
+          "at": 1797085903442
+        },
+        {
+          "available": true,
+          "coveredRatio": 0.79,
+          "minimized": false,
+          "at": 1797085905271
+        },
+        {
+          "available": true,
+          "coveredRatio": 0.79,
+          "minimized": false,
+          "at": 1797085906282
+        },
+        {
+          "available": true,
+          "coveredRatio": 0.79,
+          "minimized": false,
+          "at": 1797085907287
+        },
+        {
+          "available": true,
+          "coveredRatio": 0.79,
+          "minimized": false,
+          "at": 1797085908767
+        },
+        {
+          "available": true,
+          "coveredRatio": 0.79,
+          "minimized": false,
+          "at": 1797085909348
+        },
+        {
+          "available": true,
+          "coveredRatio": 0.79,
+          "minimized": false,
+          "at": 1797085910355
+        },
+        {
+          "available": true,
+          "coveredRatio": 0.79,
+          "minimized": false,
+          "at": 1797085910969
+        },
+        {
+          "available": true,
+          "coveredRatio": 0.8,
+          "minimized": false,
+          "at": 1797085911980
+        },
+        {
+          "available": true,
+          "coveredRatio": 0.2,
+          "minimized": false,
+          "at": 1797085912987
+        },
+        {
+          "available": true,
+          "coveredRatio": 0.2,
+          "minimized": false,
+          "at": 1797085913993
+        },
+        {
+          "available": true,
+          "coveredRatio": 0.2,
+          "minimized": false,
+          "at": 1797085914708
+        },
+        {
+          "available": true,
+          "coveredRatio": 0.2,
+          "minimized": false,
+          "at": 1797085914999
+        },
+        {
+          "available": true,
+          "coveredRatio": 0.2,
+          "minimized": false,
+          "at": 1797085916015
+        },
+        {
+          "available": true,
+          "coveredRatio": 0.2,
+          "minimized": false,
+          "at": 1797085917056
+        },
+        {
+          "available": true,
+          "coveredRatio": 0.2,
+          "minimized": false,
+          "at": 1797085917547
+        },
+        {
+          "available": true,
+          "coveredRatio": 0.2,
+          "minimized": false,
+          "at": 1797085918076
+        },
+        {
+          "available": true,
+          "coveredRatio": 0.2,
+          "minimized": false,
+          "at": 1797085919088
+        },
+        {
+          "available": true,
+          "coveredRatio": 0.2,
+          "minimized": false,
+          "at": 1797085921154
+        }
+      ],
+      "messageerror": {
+        "workerId": 3,
+        "oldCanvasId": 4,
+        "oldCanvasConnected": true,
+        "injectedType": "messageerror",
+        "trusted": false,
+        "before": {
+          "draws": 145,
+          "messageerrors": 0
+        },
+        "result": "replacement-painted",
+        "fallbackPaint": {
+          "id": 5,
+          "className": "ag-cs-conv-glow",
+          "context": "webgl2",
+          "draws": 1,
+          "readbacks": 1,
+          "nonTransparent": true,
+          "readbackError": null,
+          "width": 580,
+          "height": 160,
+          "connected": true
+        },
+        "failedWorker": {
+          "id": 3,
+          "url": "blob:http://127.0.0.1:5193/7b7d65cf-3b4a-4d34-bd2a-f753700f4002",
+          "urlRevoked": true,
+          "canvasId": 4,
+          "mode": "glow",
+          "ready": true,
+          "firstFrame": true,
+          "probeOk": false,
+          "draws": 145,
+          "sleeps": 1,
+          "clears": 0,
+          "releases": 0,
+          "resizes": 1,
+          "messageerrors": 1,
+          "terminated": true,
+          "events": [
+            {
+              "name": "init",
+              "ms": 47
+            },
+            {
+              "name": "ready",
+              "ms": 450
+            },
+            {
+              "name": "resize",
+              "ms": 450
+            },
+            {
+              "name": "sleep",
+              "ms": 3459
+            },
+            {
+              "name": "messageerror",
+              "trusted": false,
+              "ms": 9797
+            },
+            {
+              "name": "terminate",
+              "ms": 9797
+            }
+          ]
+        },
+        "cleanup": {
+          "before": {
+            "id": 5,
+            "className": "ag-cs-conv-glow",
+            "context": "webgl2",
+            "draws": 18,
+            "readbacks": 1,
+            "nonTransparent": true,
+            "readbackError": null,
+            "connected": false,
+            "width": 580,
+            "height": 160
+          },
+          "after": {
+            "id": 5,
+            "className": "ag-cs-conv-glow",
+            "context": "webgl2",
+            "draws": 18,
+            "readbacks": 1,
+            "nonTransparent": true,
+            "readbackError": null,
+            "connected": false
+          }
+        }
+      }
+    },
+    "browser": {
+      "receipt": ".artifacts/post-v0020-studio-runtime-20261212-elapsed-r3-browser/result.json",
+      "sha256": "3cff11a9273d8971f98a6f24dd5bfc1003aa07cef89c5dcc5b9d7a86be65438b",
+      "status": "passed-with-bounded-scope",
+      "checks": [
+        "white native caption sampler and start page, with the near-white sidebar kept separate",
+        "search focus has no blue outer glow or duplicate rectangular inner outline",
+        "start-page search opens the actual native terminal",
+        "guide URL opens a working native browser with compact controls, rather than an Omni preview",
+        "ordinary transcript links follow both native default destinations without an empty URL pane",
+        "visited websites do not create recent history; native tools fit a 390px guide without horizontal overflow"
+      ],
+      "errors": [],
+      "limits": [
+        "Real native terminal/browser resources and narrow layout in the Chinese synthetic fixture; no daily profile used."
+      ]
+    },
+    "mascot": {
+      "receipt": ".artifacts/post-v0020-studio-runtime-20261212-elapsed-r3-mascot/result.json",
+      "sha256": "f6f3d17fe5aab71f77b30a5966a6d7c5431ff450120bc634fcb43a58c294c8a4",
+      "status": "passed-with-bounded-scope",
+      "checks": [
+        "actual native chat navigation retains the same companion stage, four actors and their canvases; hop timing remains covered by the focused transition suite",
+        "real new-session navigation unmounts the old editor, plays painted dive-out and pop-in on the same stage/actors/canvases, and releases the temporary viewport overlay",
+        "the seasonal switch removes and restores painted upstream winter layers without replacing the actors",
+        "the beta.10 Star Tavern chunk loads on demand, renders the injected upstream cast, persists a slot edit across native surfaces, fits 390px and releases its canvas on close",
+        "trusted keyboard interaction earns real XP; the original styled Codex chunk loads only on request and releases the hidden stage canvas",
+        "returning from Codex restores the painted stage; native roster edits persist, and stage Escape flushes Bond while keeping settings open",
+        "Bond discoveries and XP survive a native page reload and the real Codex pet filters fit at 390px",
+        "disable removes the live stage, Codex view and owned styles; re-enable keeps the persisted Bond progress"
+      ],
+      "errors": [],
+      "limits": [
+        "Controlled composer anchors and trusted keyboard input; native owner retains session/composer lifecycle."
+      ]
+    },
+    "wallpaper": {
+      "receipt": ".artifacts/post-v0020-elapsed-r3-wallpaper/result.json",
+      "sha256": "15a14616e56c530b1fd050785e163714efaba40ad99e935738f3a906414ce5ea",
+      "status": "passed-with-bounded-scope",
+      "checks": [
+        "native Host startup imports BOM-prefixed beta.10 V2 config, migrates the one-time custom light source, and restores its local recipe and framing",
+        "an inactive beta.10 local-ID recipe imports at startup and the real native gallery restores its optics and framing when selected later",
+        "installed native gallery releases an offscreen protected thumbnail and decodes it again on the same image when scrolled back",
+        "manual selection restores a hash-only recipe outside recent history, and reset survives selecting the file again",
+        "authenticated native Host applies the beta.10 nested preset tuple, honors explicit fields and rejects a stale revision",
+        "native Host honors flat exposure precedence and resets the active recipe through its beta.10 builtin alias",
+        "revisioned beta.10 artwork map patches merge partial values, restore from the real gallery and delete through historical aliases",
+        "actual native settings select a procedural builtin, favorite it and filter/search the gallery",
+        "saved static vibe reaches the native surface solver and removes the parallax scale",
+        "native performance preferences resize a running procedural canvas at device pixel ratio 2 and make performance mode static",
+        "the upstream procedural atmosphere paints real pixels, detaches in performance mode and releases the layer when selecting a local image",
+        "builtin-to-local path selection persists a real PNG, decodes its queued thumbnail and serves authenticated byte ranges",
+        "the real Host returns the exact configured PNG via the bounded Blob fallback and serves HEAD metadata without a body",
+        "real static Mica textures decode with painted pixels and apply to the native header, sidebar, editor and reading surface",
+        "native blur paints with the original WebGL2 stage and sleeps at idle; unavailable WebGL retains the image, and zero blur deletes every allocated texture",
+        "a delayed real remove response retains Undo while a later favorite is queued, and restores the recent item",
+        "the original split curtain reveals the actual still image without clipping native controls, accepts pointer and keyboard input, and removes the preview without saving",
+        "the native stage follows real pointer motion, clears the shift for peek and reduced motion, and holds Alt+Shift+P outside the editor until the modifier releases",
+        "upstream floating HUD changes real optics, peeks without saving, folds/expands and can re-enable its own wallpaper",
+        "native home plaque swatches and dismissal persist, the HUD restores it, it fits 390px and hides in chats; trusted admire keys release cleanly",
+        "a second real Harness window receives HUD saves and changes its renderer through peer invalidation",
+        "390px gallery/search and HUD stay in the viewport; optics and favorites survive reload without auto-opening the toolbar",
+        "native wallpaper activity switches static, ambient and reactive through Host persistence and preserves the real WebM decoder",
+        "native performance mode pauses the actual WebM decoder and balanced mode resumes the same video element",
+        "real WebM shares Mica/ambient frame sampling and paints environment light; a 360ms native reveal pauses/resumes the same decoder and reduced motion releases the sampler",
+        "a synthetic NotAllowedError remains quiet across DOM/focus and untrusted events; a trusted keyboard gesture resumes real WebM playback once",
+        "the original four-gate static depth paints a plaque-clipped foreground, keeps native controls clear, honors its real HUD switch and releases the canvas on chat navigation",
+        "protected same-name PNG companions give explicit foreground priority, reject an invalid foreground and paint the real 16-bit depth fallback",
+        "the bundled Daylight Blinds AVIF and depth PNG paint through upstream WebGL, preserve a procedural fallback, and release the stage on source change",
+        "the real curator HUD resets only the active artwork recipe and restores the other artwork customization on return",
+        "individual and whole-preset resets use upstream defaults while retaining the selected artwork and the other saved presets",
+        "real settings and gallery restore each artwork fit and dimming while retaining native conversation opacity",
+        "the opt-in Light switch persists a wallpaper pause, offers native restore, and rejects a stale restore after a separate edit",
+        "seasonal snow, wallpaper and the native composer rim share one ResizeObserver, and releasing wallpaper leaves snow active",
+        "trusted native wheel input limits snow paint during activity and the same canvas recovers after the scroll window",
+        "snow continues beyond idle and blur, pauses at 80% coverage and resumes below the threshold on the same canvas",
+        "hiding the actual native composer detaches snow and stops painting; restoring it resumes the same canvas",
+        "the original beta.10 snow-coverage sampler paints a caret-local mist/dust canvas at 390px and releases it after its particles fade",
+        "shared viewport observation releases the detached home surface after native chat navigation",
+        "the native Workshop gallery remembers its saved filter and decodes a video with the preset saved under its upstream Steam artwork ID",
+        "an inactive Workshop scene alias refreshes its preset, restores the saved recipe and framing on native gallery selection, and resets the same artwork by its legacy ID",
+        "the real Steam gallery connects a local library, guards its thumbnails, filters and favorites work, video decodes, scene cover renders at 390px, and disconnect closes the catalog",
+        "a real video retry recovers from a failed media response; repeated failure paints a temporary procedural fallback and preserves the saved artwork",
+        "a blocked image stream automatically decodes the selected PNG through the real bounded Host fallback and rejects requests for another artwork",
+        "the beta.10 director replaces a real black startup palette with a decoded color frame in at most three retries on the same decoder",
+        "the native video stage waits for decode, paints the 350ms reveal and retains beta.10 exposure at 95% after reload",
+        "original beta.10 focus/balanced/airy runtime presets apply their optical tuples atomically through Host and survive reload",
+        "independent brand resonance persists through native settings, HUD and reload; all five original tokens drive actual CSS while adaptive spectrum stays independent, and mascot resonance retains its upstream rim attribute without a fabricated render effect"
+      ],
+      "errors": [],
+      "options": [
+        "--shared-size"
+      ],
+      "installedFilesCompared": 18,
+      "limits": [
+        "Runner compared every installed JS byte to build before boot. Recorded manifest was independently rechecked against the same isolated profile after suite.",
+        "Actual image/video decode, WebGL/Mica and fixture Workshop media; synthetic coverage signals and composer anchors do not prove physical OS occlusion or external capture.",
+        "The alternate --inactive-slot branch retains its own historical receipt and was not run in this current shared-size suite."
+      ]
+    },
+    "periodic": {
+      "receipt": ".artifacts/post-v0020-studio-runtime-20261212-elapsed-r3-periodic/result.json",
+      "sha256": "0afdd8333a6a446543ec88ca09a3b4ff0d9bfbeec5720f6c3ff4cf444e1cd0fd",
+      "status": "passed-with-bounded-scope",
+      "checks": [
+        "actual native popup/catalog read from the installed Host; original Session selection saved",
+        "standard: exact real native model catalog, full reasoning ladder/labels, actual native commits, controlled refusal recovery, open catalog/telemetry refresh",
+        "standard Escape: picker and hold/open markers removed",
+        "standard mode off: picker and hold/open markers removed",
+        "keyboard3d: exact real native model catalog, full reasoning ladder/labels, actual native commits, controlled refusal recovery, open catalog/telemetry refresh",
+        "keyboard3d Escape: picker and hold/open markers removed",
+        "keyboard3d mode off: picker and hold/open markers removed",
+        "native Session navigation: picker and hold/open markers removed"
+      ],
+      "errors": [],
+      "cleanup": {
+        "settingsRestored": true,
+        "modelRestored": true,
+        "navigationRestored": true
+      },
+      "openTimings": [
+        {
+          "mode": "standard",
+          "dispatchMs": 300,
+          "visibleMs": 426
+        },
+        {
+          "mode": "standard",
+          "dispatchMs": 338,
+          "visibleMs": 340
+        },
+        {
+          "mode": "keyboard3d",
+          "dispatchMs": 310,
+          "visibleMs": 6300
+        },
+        {
+          "mode": "keyboard3d",
+          "dispatchMs": 2079,
+          "visibleMs": 3636
+        },
+        {
+          "mode": "standard",
+          "dispatchMs": 366,
+          "visibleMs": 378
+        }
+      ],
+      "selectionTimings": [
+        {
+          "requestNumber": 1,
+          "page": "picker",
+          "inputStartedAt": 1797086459951,
+          "inputAt": 1797086459963,
+          "requestAt": 1797086460012,
+          "responseAt": 1797086460024,
+          "projectionAt": 1797086460089,
+          "inputStatus": "completed",
+          "inputCompletedAt": 1797086460024,
+          "pickerObservedAt": 1797086460128
+        },
+        {
+          "requestNumber": 2,
+          "page": "picker",
+          "inputStartedAt": 1797086460128,
+          "inputAt": 1797086460163,
+          "requestAt": 1797086460224,
+          "responseAt": 1797086460270,
+          "projectionAt": 1797086460364,
+          "inputStatus": "completed",
+          "inputCompletedAt": 1797086460271,
+          "pickerObservedAt": 1797086460514
+        },
+        {
+          "requestNumber": 3,
+          "page": "picker",
+          "inputStartedAt": 1797086460556,
+          "inputAt": 1797086460566,
+          "requestAt": 1797086460593,
+          "responseAt": 1797086460607,
+          "projectionAt": 1797086460673,
+          "inputStatus": "completed",
+          "inputCompletedAt": 1797086460607,
+          "pickerObservedAt": 1797086460713
+        },
+        {
+          "requestNumber": 4,
+          "page": "picker",
+          "inputStartedAt": 1797086460714,
+          "inputAt": 1797086460755,
+          "requestAt": 1797086460783,
+          "responseAt": 1797086460836,
+          "projectionAt": 1797086460861,
+          "inputStatus": "completed",
+          "inputCompletedAt": 1797086460798,
+          "pickerObservedAt": 1797086460936
+        },
+        {
+          "requestNumber": 5,
+          "page": "picker",
+          "inputStartedAt": 1797086460936,
+          "inputAt": 1797086460948,
+          "requestAt": 1797086460976,
+          "responseAt": 1797086461036,
+          "projectionAt": 1797086461135,
+          "inputStatus": "completed",
+          "inputCompletedAt": 1797086460985,
+          "pickerObservedAt": 1797086461284
+        },
+        {
+          "requestNumber": 6,
+          "page": "picker",
+          "inputStartedAt": 1797086461284,
+          "inputAt": 1797086461318,
+          "requestAt": 1797086461341,
+          "responseAt": 1797086461352,
+          "projectionAt": 1797086461414,
+          "inputStatus": "completed",
+          "inputCompletedAt": 1797086461351,
+          "pickerObservedAt": 1797086461455
+        },
+        {
+          "requestNumber": 8,
+          "page": "picker",
+          "inputStartedAt": 1797086481178,
+          "inputAt": 1797086481185,
+          "requestAt": 1797086481220,
+          "responseAt": 1797086482053,
+          "projectionAt": 1797086483767,
+          "inputStatus": "completed",
+          "inputCompletedAt": 1797086482053,
+          "pickerObservedAt": 1797086485531
+        },
+        {
+          "requestNumber": 9,
+          "page": "picker",
+          "inputStartedAt": 1797086485532,
+          "inputAt": 1797086488886,
+          "requestAt": 1797086488917,
+          "responseAt": 1797086489792,
+          "projectionAt": 1797086491453,
+          "inputStatus": "completed",
+          "inputCompletedAt": 1797086489792,
+          "pickerObservedAt": 1797086492356
+        },
+        {
+          "requestNumber": 10,
+          "page": "picker",
+          "inputStartedAt": 1797086492378,
+          "inputAt": 1797086492385,
+          "requestAt": 1797086492410,
+          "responseAt": 1797086493291,
+          "projectionAt": 1797086495909,
+          "inputStatus": "completed",
+          "inputCompletedAt": 1797086493291,
+          "pickerObservedAt": 1797086497648
+        },
+        {
+          "requestNumber": 11,
+          "page": "picker",
+          "inputStartedAt": 1797086497648,
+          "inputAt": 1797086500103,
+          "requestAt": 1797086500952,
+          "responseAt": 1797086501773,
+          "projectionAt": 1797086503448,
+          "inputStatus": "completed",
+          "inputCompletedAt": 1797086501773,
+          "pickerObservedAt": 1797086503496
+        },
+        {
+          "requestNumber": 12,
+          "page": "picker",
+          "inputStartedAt": 1797086503496,
+          "inputAt": 1797086504336,
+          "requestAt": 1797086505168,
+          "responseAt": 1797086506016,
+          "projectionAt": 1797086507759,
+          "inputStatus": "completed",
+          "inputCompletedAt": 1797086506016,
+          "pickerObservedAt": 1797086509540
+        },
+        {
+          "requestNumber": 13,
+          "page": "picker",
+          "inputStartedAt": 1797086509540,
+          "inputAt": 1797086512034,
+          "requestAt": 1797086512057,
+          "responseAt": 1797086512946,
+          "projectionAt": 1797086514692,
+          "inputStatus": "completed",
+          "inputCompletedAt": 1797086512946,
+          "pickerObservedAt": 1797086516464
+        }
+      ],
+      "derived3dTimings": [
+        {
+          "inputToResponseMs": 875,
+          "inputToNativeProjectionMs": 2589,
+          "inputToPickerMs": 4353
+        },
+        {
+          "inputToResponseMs": 4260,
+          "inputToNativeProjectionMs": 5921,
+          "inputToPickerMs": 6824
+        },
+        {
+          "inputToResponseMs": 913,
+          "inputToNativeProjectionMs": 3531,
+          "inputToPickerMs": 5270
+        },
+        {
+          "inputToResponseMs": 4125,
+          "inputToNativeProjectionMs": 5800,
+          "inputToPickerMs": 5848
+        },
+        {
+          "inputToResponseMs": 2520,
+          "inputToNativeProjectionMs": 4263,
+          "inputToPickerMs": 6044
+        },
+        {
+          "inputToResponseMs": 3406,
+          "inputToNativeProjectionMs": 5152,
+          "inputToPickerMs": 6924
+        }
+      ],
+      "recovery": {
+        "startedAt": 1797086548860,
+        "steps": [
+          "periodic disabled through independent native settings control page",
+          "picker page closed; old input queue retired"
+        ],
+        "beforeRestore": {
+          "startedAt": 1797086550680,
+          "endedAt": 1797086552187,
+          "quietMs": 1500,
+          "requestCount": 24
+        },
+        "afterRestore": {
+          "startedAt": 1797086553140,
+          "endedAt": 1797086554641,
+          "quietMs": 1500,
+          "requestCount": 24
+        },
+        "verifiedSelection": {
+          "provider": "deepseek-official",
+          "model": "deepseek-flash",
+          "reasoningEffort": "max"
+        },
+        "afterSettingsRestore": {
+          "startedAt": 1797086559652,
+          "endedAt": 1797086561162,
+          "quietMs": 1500,
+          "requestCount": 25
+        }
+      },
+      "limits": [
+        "No fabricated model, effort, benchmark, token count, capacity, rate or pulse. The catalog is read from the actual Host.",
+        "Catalog refresh uses actual settings/document-updated invalidation and an unmodified modelCatalog response. A changing provider roster is not manufactured.",
+        "Controlled rejection tests a real native pending/error path but does not certify an actual permission denial or provider outage.",
+        "Epoch milliseconds: inputStartedAt is the input command invocation; inputAt is captured before the DOM Space/native selection handler; requestAt/responseAt are independent Playwright network events; projectionAt is the first matching settled native DOM mutation in the browser. Null means unobserved. Deadlines remain correctness failures, not performance improvements.",
+        "Functional deadlines passed in headless Chromium; these uncontrolled software-rendering observations do not establish physical GPU performance or a reliable A/B.",
+        "Controlled refusal/pending responses are fixtures. Successful model/effort selections and native settings restoration used actual Host APIs/UI."
+      ]
+    }
+  },
+  "periodic": {
+    "status": "accepted-functional-with-performance-limits",
+    "olderFailure": ".artifacts/post-v0020-studio-runtime-20261212-r2-studio/periodic-followup-attempt-1/periodic-followup.json",
+    "olderFailurePreserved": true,
+    "currentResultRef": "#/groups/periodic",
+    "limits": "Current 8 checks and full model/settings/navigation restoration passed without extending input deadlines. 3D remains slower than 2D; hardware performance and whole-renderer parity are not claimed."
+  },
+  "limits": [
+    "Current receipts accept only named checks, not every upstream code segment.",
+    "Pinned source inventory: 65 fully reviewed files, 13 partial, 672 unreviewed; review counts are not a migration percentage.",
+    "Published v0.0.20 and earlier release assets remain unchanged. All test profiles under .artifacts, hidden no-open Hosts and headless Chromium, synthetic localhost providers and prompt submission blocked."
+  ],
+  "archive": {
+    "file": "dsh-obsidian-prism-0.0.20.tgz",
+    "bytes": 2419664,
+    "sha256": "de183c39409c2eed82266d32d1f83cf2ea0a732ab7f25de447d4c06a6cfbb460",
+    "fileCount": 30
+  },
+  "installation": {
+    "totalChecks": 4,
+    "groups": {
+      "first": {
+        "receipt": ".artifacts/native-install-first-post-v0020-elapsed-20261212/result.json",
+        "sha256": "2bc51206e4187cbf91c8c1039f6bb7c8459bced0e75644cded2fd45311c8cfe9",
+        "checks": [
+          "Native Add Plugin installs the complete archive without manual extraction",
+          "All 30 installed files match the inspected archive; configuration is unchanged"
+        ],
+        "errors": []
+      },
+      "cold": {
+        "receipt": ".artifacts/native-install-cold-post-v0020-elapsed-20261212/result.json",
+        "sha256": "f640b7603edb8d14cd845538b4a81d6fad081b424b2f96b5ab58deed7fed77f0",
+        "checks": [
+          "Cold restart activates the package with no stale path or locale diagnostic",
+          "All 30 installed files match the inspected archive; configuration is unchanged"
+        ],
+        "errors": []
+      }
+    }
+  },
+  "additionalFocusedCheck": {
+    "file": "tests/native-periodic-runner.spec.ts",
+    "tests": 9,
+    "scope": "After the recorded full check; runner-only recovery helpers, no product changes."
+  }
+}

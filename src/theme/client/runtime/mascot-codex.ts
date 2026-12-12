@@ -19,6 +19,11 @@ export function attachDeferredMascotCodex(options: MascotCodexStageOptions & { l
   let controller: MascotCodexStage | null = null
   let pending: Promise<MascotCodexUi> | null = null
   let opened = false, disposed = false, generation = 0
+  const activeElement = () => {
+    let el = doc.activeElement
+    while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement
+    return el
+  }
 
   const sync = () => {
     if (disposed) return
@@ -33,6 +38,7 @@ export function attachDeferredMascotCodex(options: MascotCodexStageOptions & { l
   const activate = async () => {
     if (disposed || !opened || !loadCodex || controller) return
     const ticket = ++generation
+    const hadFocus = activeElement() === button
     button.disabled = true
     button.setAttribute('aria-busy', 'true')
     try {
@@ -41,11 +47,20 @@ export function attachDeferredMascotCodex(options: MascotCodexStageOptions & { l
       if (disposed || !opened || ticket !== generation) return
       controller = ui.attachToStage(options)
       if (!controller) throw new Error('Mascot Codex stage could not mount')
-      win?.removeEventListener(bond.EVENT_NAME, sync)
-      button.hidden = true
       controller.onOpen()
       controller.showCodex()
+      win?.removeEventListener(bond.EVENT_NAME, sync)
+      const moveFocus = hadFocus && (activeElement() === button || activeElement() === doc.body)
+      button.hidden = true
+      if (moveFocus) hdrRight.querySelector<HTMLElement>('[data-ag-stage-codex-toggle]')?.focus({ preventScroll: true })
     } catch {
+      if (!disposed && ticket === generation) {
+        controller?.dispose()
+        controller = null
+        button.hidden = false
+        if (opened) win?.addEventListener(bond.EVENT_NAME, sync)
+        sync()
+      }
       pending = null // The next explicit click retries a failed chunk load.
     } finally {
       if (!disposed && ticket === generation) {

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as crystal from '../src/theme/client/runtime/crystal-prism-bar.ts'
-import { EffortSliderController, knobOffsetOf, writeEffortSliderSettings, type EffortSliderConfig, type ModelBridgeSnapshot } from '../src/theme/client/runtime/effort-slider.ts'
+import { EffortSliderController, knobOffsetOf, rememberModelEffort, writeEffortSliderSettings, type EffortSliderConfig, type ModelBridgeEffort, type ModelBridgeSnapshot } from '../src/theme/client/runtime/effort-slider.ts'
 import { EFFORT_SETTINGS_I18N } from '../src/theme/client/runtime/upstream-effort-i18n.cjs'
 
 const config: EffortSliderConfig = {
@@ -18,6 +18,33 @@ function snapshot(singleEffort = false): ModelBridgeSnapshot {
       reasoning: { defaultEffort: 'high', efforts: singleEffort ? [{ id: 'high', name: 'High' }] : [{ id: 'low', name: 'Low' }, { id: 'high', name: 'High' }] },
     }] }],
   }
+}
+
+function effortSnapshot(efforts: readonly ModelBridgeEffort[]): ModelBridgeSnapshot {
+  const first = efforts[0]!
+  return {
+    ...snapshot(),
+    current: { provider: 'deepseek', model: 'deepseek-v4-pro', reasoningEffort: first.id },
+    effectiveEffort: first.id,
+    groups: [{ id: 'deepseek', name: 'DeepSeek', models: [{
+      id: 'deepseek-v4-pro', name: 'DeepSeek V4 Pro', reasoning: { defaultEffort: first.id, efforts },
+    }] }],
+  }
+}
+
+function emit(state: ModelBridgeSnapshot): void {
+  document.dispatchEvent(new CustomEvent('dsh:prism:model-state', { detail: state }))
+}
+
+function expectAutoStatus(track: HTMLElement, name: string): void {
+  expect(track.getAttribute('role')).toBe('status')
+  expect(track.tabIndex).toBe(-1)
+  expect(track.getAttribute('aria-label')).toBe(name)
+  expect(track.closest('.ces-ag-effort-row')?.querySelector('.ces-ag-effort-value')?.textContent).toBe(name)
+  for (const attribute of ['aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext', 'aria-disabled']) {
+    expect(track.hasAttribute(attribute), attribute).toBe(false)
+  }
+  expect(track.querySelector('.ces-knob, .ces-ticks')).toBeNull()
 }
 
 function mock2D(): CanvasRenderingContext2D {
@@ -62,23 +89,31 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function mount(singleEffort = false, overrides: Partial<EffortSliderConfig> = {}) {
+function mount(singleEffort = false, overrides: Partial<EffortSliderConfig> = {}, state = snapshot(singleEffort)) {
   const mountSpy = vi.spyOn(crystal, 'mountCrystalPrismBar')
   document.body.replaceChildren()
   const root = document.createElement('div')
   root.setAttribute('data-model-selector-root', '')
+  const select = vi.fn()
+  root.addEventListener('dsh:prism:select-model', select)
   const panel = document.createElement('div')
   panel.setAttribute('data-model-selector-panel', '')
+  const nativeEffort = document.createElement('div')
+  nativeEffort.setAttribute('data-model-native-effort', '')
+  const nativeButton = document.createElement('button')
+  nativeButton.textContent = 'Native effort'
+  nativeEffort.appendChild(nativeButton)
+  panel.appendChild(nativeEffort)
   document.body.append(root, panel)
   const controller = new EffortSliderController(document, localStorage)
   controllers.push(controller)
   controller.configure({ ...config, ...overrides })
   controller.attach()
-  document.dispatchEvent(new CustomEvent('dsh:prism:model-state', { detail: snapshot(singleEffort) }))
+  emit(state)
   const track = panel.querySelector<HTMLElement>('.ces-track')!
   const handle = mountSpy.mock.results.at(-1)?.value as crystal.CrystalPrismHandle | null | undefined
   if (handle == null) throw new Error('Expected a real crystal renderer')
-  return { controller, panel, track, handle, mountSpy }
+  return { controller, panel, track, handle, mountSpy, select, nativeEffort, nativeButton }
 }
 
 function pointer(track: HTMLElement, type: string, clientX = 205): void {
@@ -96,6 +131,235 @@ function settle(): void {
   for (let count = 0; frames.size > 0 && count < 4000; count++) tick()
   expect(frames.size).toBe(0)
 }
+
+describe('explicit single native Auto effort status', () => {
+  it.each([
+    { id: 'auto', name: '由服务商决定' },
+    { id: ' AUTO ', name: 'Native adaptive tier' },
+    { id: 'provider-managed', name: 'Auto' },
+    { id: 'opaque', name: ' aUtO ' },
+  ])('uses the native label for $id / $name without exposing or selecting a range', effort => {
+    const state = effortSnapshot([effort])
+    const { controller, panel, track, handle, select } = mount(false, {}, state)
+    expectAutoStatus(track, effort.name)
+    expect(track.querySelector('canvas')?.getAttribute('aria-hidden')).toBe('true')
+    expect(handle.getDebugState().drawCount).toBeGreaterThan(0)
+    for (const key of ['Home', 'End', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'Enter']) {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+      track.dispatchEvent(event)
+      expect(event.defaultPrevented).toBe(false)
+    }
+    pointer(track, 'pointerdown', 14)
+    pointer(track, 'pointermove', 205)
+    pointer(track, 'pointerup', 205)
+    track.click()
+    emit({ ...state, locked: true, selecting: true })
+    emit(state)
+    controller.configure(config)
+    expect(panel.querySelector('.ces-track')).toBe(track)
+    expectAutoStatus(track, effort.name)
+    expect(select).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    { id: 'high', name: 'High' },
+    { id: 'BudgetAUTO', name: 'Automatic' },
+    { id: 'automatic', name: 'Auto (recommended)' },
+    { id: 'auto-high', name: 'Auto High' },
+  ])('preserves the disabled slider for other sole native tiers: $id', effort => {
+    const base = effortSnapshot([effort])
+    const state = { ...base, providerDefaultLabel: 'Auto', groups: base.groups.map(group => ({
+      ...group, name: 'Auto', models: group.models.map(model => ({ ...model, name: 'Auto Orchestrator' })),
+    })) }
+    const { track, select } = mount(false, {}, state)
+    expect(track.getAttribute('role')).toBe('slider')
+    expect(track.tabIndex).toBe(0)
+    expect(track.getAttribute('aria-valuetext')).toBe(effort.name)
+    expect(track.getAttribute('aria-valuemax')).toBe('0')
+    expect(track.getAttribute('aria-disabled')).toBe('true')
+    track.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }))
+    pointer(track, 'pointerdown', 14)
+    pointer(track, 'pointerup', 205)
+    expect(select).not.toHaveBeenCalled()
+  })
+
+  it('keeps multiple native efforts including Auto selectable through the native bridge', () => {
+    const { track, select } = mount(false, {}, effortSnapshot([{ id: 'auto', name: 'Native Auto' }, { id: 'high', name: 'High' }]))
+    expect(track.getAttribute('role')).toBe('slider')
+    expect(track.getAttribute('aria-valuemax')).toBe('1')
+    expect(track.getAttribute('aria-disabled')).toBe('false')
+    for (const key of ['End', 'Home']) track.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+    expect(select.mock.calls.map(([event]) => (event as CustomEvent).detail)).toEqual([
+      { provider: 'deepseek', model: 'deepseek-v4-pro', reasoningEffort: 'high' },
+      { provider: 'deepseek', model: 'deepseek-v4-pro', reasoningEffort: 'auto' },
+    ])
+  })
+
+  it('retains a separate provider-default choice when a sole Auto effort has no declared default', () => {
+    const efforts = [{ id: 'auto', name: 'Native Auto' }]
+    const base = effortSnapshot(efforts)
+    const state: ModelBridgeSnapshot = {
+      ...base, current: { provider: 'deepseek', model: 'deepseek-v4-pro' }, effectiveEffort: undefined,
+      providerDefaultLabel: 'Auto', groups: base.groups.map(group => ({
+        ...group, models: group.models.map(model => ({ ...model, reasoning: { efforts } })),
+      })),
+    }
+    const { track, select } = mount(false, {}, state)
+    expect(track.getAttribute('role')).toBe('slider')
+    expect(track.getAttribute('aria-valuemax')).toBe('1')
+    for (const key of ['End', 'Home']) track.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+    expect(select.mock.calls.map(([event]) => (event as CustomEvent).detail)).toEqual([
+      { provider: 'deepseek', model: 'deepseek-v4-pro', reasoningEffort: 'auto' },
+      { provider: 'deepseek', model: 'deepseek-v4-pro' },
+    ])
+  })
+
+  it.each([{ id: 'auto', name: 'Native adaptive tier' }, { id: 'opaque', name: 'Auto' }])(
+    'does not replay effort memory into a read-only $id tier on a native model switch', effort => {
+      rememberModelEffort('deepseek', 'native-auto', effort.id)
+      const { panel, select } = mount(false, { effortMemory: 'on' })
+      const base = effortSnapshot([effort])
+      const state: ModelBridgeSnapshot = {
+        ...base, current: { provider: 'deepseek', model: 'native-auto' }, effectiveEffort: undefined,
+        groups: base.groups.map(group => ({ ...group, models: group.models.map(model => ({ ...model, id: 'native-auto' })) })),
+      }
+      emit(state)
+      emit({ ...state, locked: true, selecting: true })
+      emit({ ...state, effectiveEffort: effort.id })
+      expectAutoStatus(panel.querySelector<HTMLElement>('.ces-track')!, effort.name)
+      expect(select).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each([false, true])('keeps the Auto canvas responsive to visibility and density with reduced motion %s', reduceMotion => {
+    const name = 'Native adaptive tier'
+    const { track, handle, select } = mount(false, { reduceMotion }, effortSnapshot([{ id: 'auto', name }]))
+    const canvas = track.querySelector('canvas')!
+    expect([canvas.width, canvas.height]).toEqual([220, 28])
+    settle()
+    const before = handle.getDebugState().drawCount
+    pointer(track, 'pointerenter', 110)
+    tick()
+    expect(handle.getDebugState().drawCount > before).toBe(!reduceMotion)
+    expect(frames.size).toBe(reduceMotion ? 0 : 1)
+    hidden = true
+    document.dispatchEvent(new Event('visibilitychange'))
+    const suspended = handle.getDebugState().drawCount
+    vi.stubGlobal('devicePixelRatio', 2)
+    window.dispatchEvent(new Event('resize'))
+    tick()
+    expect(frames.size).toBe(0)
+    expect(handle.getDebugState().drawCount).toBe(suspended)
+    expect([canvas.width, canvas.height]).toEqual([220, 28])
+    hidden = false
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect([canvas.width, canvas.height]).toEqual([440, 56])
+    expectAutoStatus(track, name)
+    settle()
+    expect(handle.isIdle()).toBe(true)
+    expect(select).not.toHaveBeenCalled()
+  })
+
+  it('preserves settings focus and status when switching between crystal and static starfield', () => {
+    const name = 'Native adaptive tier'
+    const { controller, panel, track, handle, select, nativeEffort, nativeButton } = mount(false, {}, effortSnapshot([{ id: 'auto', name }]))
+    const dispose = vi.spyOn(handle, 'dispose')
+    track.dispatchEvent(new KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true, cancelable: true }))
+    panel.querySelector<HTMLButtonElement>('[data-ces-setting="quick"]')!.click()
+    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    const updated = panel.querySelector<HTMLElement>('.ces-track')!
+    expectAutoStatus(updated, name)
+    expect(document.activeElement).toBe(updated)
+    controller.configure({ ...config, effortSliderMaterial: 'starfield', reduceMotion: true })
+    const stars = panel.querySelector<HTMLElement>('.ces-track')!
+    expectAutoStatus(stars, name)
+    expect(stars.querySelector('canvas')).toBeNull()
+    expect(document.activeElement).toBe(stars)
+    expect(dispose).toHaveBeenCalledOnce()
+    expect(frames.size).toBe(0)
+    controller.configure(config)
+    const restored = panel.querySelector<HTMLElement>('.ces-track')!
+    expectAutoStatus(restored, name)
+    expect(restored.querySelector('canvas')).not.toBeNull()
+    expect(document.activeElement).toBe(restored)
+    expect(nativeEffort.hidden).toBe(true)
+    controller.destroy()
+    expect(nativeEffort.hidden).toBe(false)
+    expect(document.activeElement).toBe(nativeButton)
+    expect(select).not.toHaveBeenCalled()
+  })
+
+  it('retires Auto and adjustable canvases across native capability changes without late gesture writes', () => {
+    const auto = effortSnapshot([{ id: 'auto', name: 'Native adaptive tier' }])
+    const { controller, panel, track, handle, mountSpy, select } = mount(false, {}, auto)
+    track.focus()
+    pointer(track, 'pointerenter', 110)
+    const retiredFrames = [...frames.values()]
+    const canvas = track.querySelector('canvas')!
+    const dispose = vi.spyOn(handle, 'dispose')
+    emit(effortSnapshot([{ id: 'auto', name: 'Native adaptive tier' }, { id: 'high', name: 'High' }]))
+    const slider = panel.querySelector<HTMLElement>('.ces-track')!
+    const adjustable = mountSpy.mock.results.at(-1)!.value as crystal.CrystalPrismHandle
+    const step = vi.spyOn(adjustable, 'step')
+    const disposeAdjustable = vi.spyOn(adjustable, 'dispose')
+    expect(slider.getAttribute('role')).toBe('slider')
+    expect(document.activeElement).toBe(slider)
+    expect(dispose).toHaveBeenCalledOnce()
+    expect([canvas.width, canvas.height]).toEqual([0, 0])
+    for (const callback of retiredFrames) callback(clock + 16)
+    canvas.dispatchEvent(new Event('webglcontextrestored'))
+    pointer(track, 'pointerdown', 14)
+    pointer(track, 'pointerup', 205)
+    expect(step).not.toHaveBeenCalled()
+    pointer(slider, 'pointerdown', 14)
+    pointer(slider, 'pointermove', 205)
+    emit(auto)
+    pointer(slider, 'pointerup', 205)
+    slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }))
+    const status = panel.querySelector<HTMLElement>('.ces-track')!
+    expectAutoStatus(status, 'Native adaptive tier')
+    expect(document.activeElement).toBe(status)
+    expect(disposeAdjustable).toHaveBeenCalledOnce()
+    expect(select).not.toHaveBeenCalled()
+    controller.destroy()
+    expect(dispose).toHaveBeenCalledOnce()
+    expect(disposeAdjustable).toHaveBeenCalledOnce()
+    expect(frames.size).toBe(0)
+  })
+
+  it.each(['disabled', 'closed', 'destroyed'])('releases the Auto canvas and restores native controls when %s', ending => {
+    vi.useFakeTimers()
+    try {
+      const state = effortSnapshot([{ id: 'auto', name: 'Native adaptive tier' }])
+      const { controller, panel, track, handle, select, nativeEffort, nativeButton } = mount(false, {}, state)
+      const canvas = track.querySelector('canvas')!
+      const dispose = vi.spyOn(handle, 'dispose')
+      track.focus()
+      pointer(track, 'pointerdown', 110)
+      const retiredFrames = [...frames.values()]
+      if (ending === 'disabled') controller.configure({ ...config, enabled: false })
+      if (ending === 'closed') emit({ ...state, open: false })
+      if (ending === 'destroyed') controller.destroy()
+      expect(dispose).toHaveBeenCalledOnce()
+      expect([canvas.width, canvas.height]).toEqual([0, 0])
+      expect(nativeEffort.hidden).toBe(false)
+      expect(document.activeElement).toBe(nativeButton)
+      const step = vi.spyOn(handle, 'step')
+      vi.advanceTimersByTime(500)
+      for (const callback of retiredFrames) callback(clock + 16)
+      canvas.dispatchEvent(new Event('webglcontextrestored'))
+      pointer(track, 'pointermove', 205)
+      pointer(track, 'pointerup', 205)
+      track.dispatchEvent(new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true }))
+      expect(step).not.toHaveBeenCalled()
+      expect(panel.querySelector('.ces-ag-section')).toBeNull()
+      expect(frames.size).toBe(0)
+      expect(select).not.toHaveBeenCalled()
+      controller.destroy()
+      expect(dispose).toHaveBeenCalledOnce()
+    } finally { vi.useRealTimers() }
+  })
+})
 
 describe('real effort crystal pointer wake and lifetime', () => {
   it.each(Object.keys(EFFORT_SETTINGS_I18N))('uses the upstream %s settings labels, hints and selected state', language => {

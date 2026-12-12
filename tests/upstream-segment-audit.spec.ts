@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import {
   classifyBlob, COMMIT, coverLines, generateAudit, importReviewSegments,
   inventoryDigest, NETWORK_NOTE, OUTPUTS, PENDING_FILE, renderMarkdown, REVIEW_DOCUMENTS, reviewSources,
-  readReviews, RUNTIME_REVIEW_DOCUMENTS, serializeAudit, verifyOutputs, mergeReviewedSources,
+  readReviews, RUNTIME_REVIEW_DOCUMENTS, serializeAudit, parseAudit, verifyOutputs, mergeReviewedSources,
 } from '../scripts/audit-upstream-segments.mjs'
 
 type Segment = {
@@ -36,7 +36,7 @@ type FileRecord = {
 }
 const root = fileURLToPath(new URL('..', import.meta.url))
 const read = (file: string) => readFileSync(path.join(root, file), 'utf8')
-const record = JSON.parse(read(OUTPUTS[0]))
+const record = parseAudit(read(OUTPUTS[0]))
 const files: FileRecord[] = record.files
 const byPath = new Map(files.map(file => [file.path, file]))
 const hash = (bytes: Buffer | string) => createHash('sha256').update(bytes).digest('hex')
@@ -54,6 +54,15 @@ const expectedRuntimeReviews = [
   'usage-runtime-review',
   'context-vial-runtime-review',
   'prompt-suggester-runtime-review',
+  'home-studio-runtime-review',
+  'mascot-codex-runtime-review',
+  'ripple-worker-runtime-review',
+  'host-style-runtime-review',
+  'orch-crystal-runtime-review',
+  'mascot-hop-runtime-review',
+  'settings-extension-runtime-review',
+  'turkish-locale-runtime-review',
+  'mascot-bond-locale-runtime-review',
 ]
 
 describe('exhaustive pinned upstream segment inventory', () => {
@@ -195,7 +204,6 @@ describe('exhaustive pinned upstream segment inventory', () => {
     const unreviewedReferences = [...referenced].filter(file => byPath.get(file)?.reviewState === 'unreviewed')
     expect(unreviewedReferences.length).toBeGreaterThan(100)
     for (const file of [
-      'src/runtime/ripple-worker.js',
       'vendor/thought-translator/translator-service.mjs',
     ]) {
       expect(referenced.has(file)).toBe(true)
@@ -293,6 +301,10 @@ describe('exhaustive pinned upstream segment inventory', () => {
     expect(renderMarkdown(record)).toBe(read(OUTPUTS[1]))
     expect(() => verifyOutputs(record)).not.toThrow()
     expect(Buffer.byteLength(read(OUTPUTS[0]))).toBeLessThan(450_000)
+    const changed = structuredClone(record)
+    const implicit = changed.files.find((file: FileRecord) => file.reviewState === 'unreviewed' && file.lines)!
+    implicit.segments[0].endLine++
+    expect(() => serializeAudit(changed)).toThrow(/Unexpected implicit segment/)
     const altered = structuredClone(record)
     altered.files[0].sha256 = '0'.repeat(64)
     expect(() => verifyOutputs(altered)).toThrow('Stale docs/upstream-segment-audit.json')

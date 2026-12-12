@@ -17,7 +17,7 @@ import { PrismResourceScope } from './theme/client/runtime/resource-scope.ts'
 import { PrismEngines, type PrismBetaEngineState } from './theme/client/runtime/engines.ts'
 import { installPrismStyles } from './theme/client/styles.ts'
 import { buildPrismTokenOverrides, clearPrismRootAttributes, resolveEffectiveMotionLevel, syncPrismRootAttributes } from './theme/client/theme-tokens.ts'
-import { clearCustomFontsStyle, queryLocalFontsSafe, syncCustomFontsStyle } from './theme/client/runtime/font-customizer.ts'
+import { createFontPreview, queryLocalFontFamilies } from './theme/client/runtime/font-customizer.ts'
 import { applyNativeAppearance, sanitizeNativeAppearance } from './theme/shared/native-appearance.ts'
 import { clearSpringCssVars, syncSpringCssVars } from './theme/client/runtime/motion-engine.ts'
 import { createPrismSettingsMutationLane } from './theme/client/runtime/settings-mutation-lane.ts'
@@ -28,7 +28,7 @@ import { callPrismApi } from './theme/client/runtime/prism-api.ts'
 import { resolvePrismLocale, translatePrism } from './theme/shared/i18n.ts'
 import { createNativeReleaseActions } from './native-release.ts'
 import { OmniPaneHandoff } from './theme/client/runtime/omni-pane-handoff.ts'
-import { buildNativeUsageRecords } from './theme/client/runtime/native-task-usage.ts'
+import { NativeHomeUsageCache } from './theme/client/runtime/native-home-cache.ts'
 import { PrismWindowVisibility } from './theme/client/runtime/window-visibility.ts'
 import { createNativeRateSource } from './theme/client/runtime/native-rate-source.ts'
 import { NativePrismSettings } from './settings.ts'
@@ -200,6 +200,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
   const betaState: PrismBetaEngineState = {}
   let engines: PrismEngines | undefined
   const motionVisibility = startup.own(new PrismWindowVisibility(document))
+  const fontPreview = startup.own(createFontPreview(document, () => settings.getSettings()))
   let wallpaperHud: WallpaperHudController | undefined
   let wallpaperConfirmed: Record<string, unknown> = {}
   const applyWallpaperRuntime = (state: Record<string, unknown>, confirmed = true) => {
@@ -309,10 +310,10 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
     },
     error: reportError,
   })
-  let usageSnapshot = { records: [], activeCwd: '', loading: true, quotaLoading: false, quotaSnapshot: null, lastUpdatedAt: 0 }
   startup.add(() => wallpaperThemePause.clear())
-  const usageListeners = new Set<() => void>()
-  const usage = { getSnapshot: () => usageSnapshot, subscribe: listener => { usageListeners.add(listener); return () => usageListeners.delete(listener) } }
+  const usage = new NativeHomeUsageCache({ getList: () => ctx.sessions.list.getSnapshot(), getActiveCwd: workspace,
+    isCacheEnabled: () => form.getSnapshot().status === 'ready' && settings.getSettings().enabled && settings.getSettings().homeLayout === 'studio' })
+  startup.add(() => usage.dispose())
 
   const syncActions = actions => {
     if (actions && !knownActions.has(actions)) {
@@ -324,12 +325,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
     actions.syncSettings(values, 'host', revision)
     actions.syncEnvironment(resolvePrismLocale(values.language, locale.getSnapshot().active), theme.getTheme().active.colorScheme, media.matches, battery.isSaving())
   }
-  const syncUsage = () => {
-    const list = ctx.sessions.list.getSnapshot()
-    const records = buildNativeUsageRecords(list)
-    usageSnapshot = { ...usageSnapshot, records, activeCwd: workspace() ?? '', loading: list.phase !== 'ready', lastUpdatedAt: Date.now() }
-    for (const listener of usageListeners) listener()
-  }
+  const syncUsage = usage.sync
 
   const sync = () => {
     if (disposed || syncing || form.getSnapshot().status !== 'ready') return
@@ -337,6 +333,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
     try {
       revision++
       const preferences = settings.getSettings()
+      usage.sync()
       customCss.configure(preferences.enabled && preferences.customCss === 'on', preferences.pollIntervalMs)
       battery.updateBaseline(preferences)
       battery.setEnabled(preferences.enabled && preferences.batterySaver === 'on')
@@ -377,7 +374,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
       motionVisibility.configure(values.enabled && 'dshDesktop' in window)
       layout.configure(values.enabled, [...slots.entries('conversation.view')].length, hostLocale, values.permissionIconTone)
       chromeCopy.configure(values.enabled && hostLocale.toLowerCase().startsWith('zh'))
-      syncCustomFontsStyle(document, values)
+      fontPreview.sync(values)
       if (values.enabled && motion !== 'off') syncSpringCssVars(document.documentElement)
       else clearSpringCssVars(document.documentElement)
       handoff.configure(values.enabled && values.omniModule === 'on')
@@ -496,8 +493,6 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
       lifetime.add(() => { nativeAdaptation?.destroy() })
       lifetime.add(() => { clearPrismRootAttributes(document.documentElement) })
       lifetime.add(() => { clearSpringCssVars(document.documentElement) })
-      lifetime.add(() => { clearCustomFontsStyle(document) })
-      lifetime.add(() => { usageListeners.clear() })
       lifetime.add(() => { actionRefs.clear() })
       lifetime.dispose()
     }
@@ -510,7 +505,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
       lifetime.add(ctx.sessions.list.subscribe(syncUsage))
       lifetime.add(ctx.remote.$on('commands/change', () => commandAvailability.invalidate()))
       lifetime.add(ctx.remote.$on('agent-preset/selected', sessionId => commandAvailability.invalidate(sessionId)))
-      lifetime.add(ctx.on('connection/reset', () => commandAvailability.invalidate()))
+      lifetime.add(ctx.on('connection/reset', () => { commandAvailability.invalidate(); usage.reset() }))
       lifetime.add(ctx.on('slots/changed', key => { if (key === 'conversation.view') sync() }))
       windowSync = createPrismSettingsWindowSync(window, invalidate)
       window.addEventListener('dsh:prism:thought-config', thought)
@@ -548,7 +543,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
           }
           await settings.resetDefaults()
         },
-        loadLocalFonts: () => queryLocalFontsSafe(window), pluginVersion: VERSION,
+        loadLocalFonts: () => queryLocalFontFamilies(window), previewFont: fontPreview.preview, pluginVersion: VERSION,
         nativeHost: true,
         openWallpaperHud,
         loadMascotCodex: async dependencies => {

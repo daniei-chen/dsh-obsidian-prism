@@ -24,6 +24,7 @@ import {
   HOME_MODEL_RANGES,
   HOME_OVERVIEW_RANGES,
   quotaRemaining,
+  quotaForecast,
   quotaWindows,
   type HeatmapCell,
   type HomeRangeId,
@@ -95,24 +96,41 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
   const [expanded, setExpanded] = useState(() => {
     try { return homeExpand.readExpandedPref(window.localStorage) } catch { return false }
   })
+  const expandedTarget = useRef(expanded)
   useEffect(() => {
     const node = panel.current
     const win = node?.ownerDocument.defaultView
     if (!win) return
     const syncPreference = (event: StorageEvent) => {
       if (event.key !== homeExpand.EXPAND_STORAGE_KEY && event.key !== null) return
+      try { if (event.storageArea && event.storageArea !== win.localStorage) return } catch { return }
       homeExpand.cancelPanelAnim(node, win)
-      try { setExpanded(homeExpand.readExpandedPref(win.localStorage)) } catch { /* private storage */ }
+      try {
+        expandedTarget.current = homeExpand.readExpandedPref(win.localStorage)
+        setExpanded(expandedTarget.current)
+        node?.querySelector('[data-ag-hs-expand]')?.setAttribute('aria-expanded', String(expandedTarget.current))
+      } catch { /* private storage */ }
     }
     win.addEventListener('storage', syncPreference)
     return () => { win.removeEventListener('storage', syncPreference); homeExpand.cancelPanelAnim(node, win) }
   }, [])
+  useEffect(() => {
+    const node = panel.current
+    if (motionLevel !== 'off' || !node) return
+    homeExpand.cancelPanelAnim(node, node.ownerDocument.defaultView)
+    if (expanded === expandedTarget.current) return
+    setExpanded(expandedTarget.current)
+    try { homeExpand.writeExpandedPref(node.ownerDocument.defaultView?.localStorage, expandedTarget.current) } catch { /* private storage */ }
+  }, [motionLevel])
   const toggleExpanded = () => {
     const node = panel.current
     if (!node) return
-    const next = !expanded
+    const next = !expandedTarget.current
+    expandedTarget.current = next
     const commit = () => {
       flushSync(() => setExpanded(next))
+      // An interrupted collapse changes ARIA before React's state changes.
+      node.querySelector('[data-ag-hs-expand]')?.setAttribute('aria-expanded', String(next))
       try { homeExpand.writeExpandedPref(node.ownerDocument.defaultView?.localStorage, next) } catch { /* keep the current view usable */ }
     }
     if (motionLevel === 'off') {
@@ -561,13 +579,23 @@ export function HomeStudioPanel({ snapshot, refreshQuotas, localeCode, motionLev
           )}
         </div>
       ))}
-      {expanded && tab === 'overview' && <aside className={clsx(css.expandedSide, 'ag-cs-hs-side')} data-prism-home-quota-side="" aria-label={t('homeTabQuotas')}>
+      {expanded && tab === 'overview' && <div role="region" className={clsx(css.expandedSide, 'ag-cs-hs-side')} data-prism-home-quota-side="" aria-label={t('homeTabQuotas')}>
         <div className={css.heatHeader}><strong>{t('homeTabQuotas')}</strong></div>
         <HomeStudioQuotas snapshot={snapshot} refreshQuotas={refreshQuotas} localeCode={localeCode} />
-      </aside>}
+        <button type="button" className={css.refreshBtn} data-ag-hs-inspect="" onClick={() => {
+          setTab('quotas')
+          tabRefs.current.quotas?.focus()
+        }}>{homeExpand.getExpandStrings(localeCode).inspect}</button>
+      </div>}
       </div>
     </section>
   )
+}
+
+function quotaResetEta(ms: number, locale: PrismLocaleCode): string {
+  const unit = ms >= 86_400_000 ? 'day' : ms >= 3_600_000 ? 'hour' : 'minute'
+  const divisor = unit === 'day' ? 86_400_000 : unit === 'hour' ? 3_600_000 : 60_000
+  return new Intl.RelativeTimeFormat(locale, { style: 'narrow', numeric: 'always' }).format(Math.ceil(ms / divisor), unit)
 }
 
 /** Shared live quota surface for the compact tab and expanded side column. */
@@ -575,44 +603,72 @@ function HomeStudioQuotas({ snapshot, refreshQuotas, localeCode }: Pick<HomeStud
   const t = (key: PrismI18nKey) => translatePrism(localeCode, key)
   const [refreshing, setRefreshing] = useState(false)
   const [failed, setFailed] = useState(false)
+  const request = useRef(0)
+  const refreshingRef = useRef(false)
+  useEffect(() => {
+    request.current += 1
+    refreshingRef.current = false
+    setRefreshing(false); setFailed(false)
+    return () => { request.current += 1 }
+  }, [refreshQuotas])
   const refresh = async () => {
+    if (!refreshQuotas || refreshingRef.current || snapshot.quotaLoading) return
+    refreshingRef.current = true
+    const seq = ++request.current
     setRefreshing(true); setFailed(false)
-    try { await refreshQuotas?.() } catch { setFailed(true) } finally { setRefreshing(false) }
+    try { await refreshQuotas() } catch { if (request.current === seq) setFailed(true) } finally {
+      if (request.current === seq) { refreshingRef.current = false; setRefreshing(false) }
+    }
   }
-  return <>
+  const now = Date.now()
+  const pools = (snapshot.quotaSnapshot?.groups ?? []).map(group => ({ group, tracks: quotaWindows(group, now) }))
+    .filter(pool => pool.tracks.length > 0)
+  const strings = homeExpand.getExpandStrings(localeCode)
+  return <div aria-busy={refreshing || snapshot.quotaLoading}>
     {failed && <p role="alert">{t('operationError')}</p>}
-    {snapshot.quotaSnapshot === null || snapshot.quotaSnapshot.groups.length === 0 ? (
+    {refreshQuotas !== undefined && <button type="button" className={css.refreshBtn} data-ag-hs-sync=""
+      disabled={refreshing || snapshot.quotaLoading} onClick={() => { void refresh() }}>
+      {t('homeQuotaRefresh')}
+    </button>}
+    {pools.length === 0 ? (
       <div className={css.emptyState} data-prism-home-empty="quotas">
-        <span>{t('homeEmptyQuotas')}</span>
-        <span className={css.emptySub}>{t('homeQuotaHint')}</span>
-        {refreshQuotas !== undefined && <button type="button" className={css.refreshBtn}
-          disabled={refreshing || snapshot.quotaLoading} onClick={() => { void refresh() }}>
-          {t('homeQuotaRefresh')}
-        </button>}
+        <span>{snapshot.quotaLoading ? strings.loading : refreshQuotas ? strings.empty : t('homeEmptyQuotas')}</span>
+        {refreshQuotas === undefined && <span className={css.emptySub}>{t('homeQuotaHint')}</span>}
       </div>
     ) : (
       <div className={css.quotaGrid}>
-        {snapshot.quotaSnapshot.groups.map(group => {
-          const pace = groupQuotaPace(group)
+        {pools.map(({ group, tracks }) => {
+          const pace = groupQuotaPace(group, now)
           return <div key={group.id} className={css.quotaCard} data-prism-quota-card={group.id}>
             <div className={css.quotaCardHead}>
-              <span className={css.quotaName}>{group.name}</span>
+              <span className={css.quotaName} title={group.name}>{group.name}</span>
               <span className={css.quotaPace} data-pace={pace.status}>{pace.status}</span>
             </div>
-            {quotaWindows(group).map(([window, bucket]) => {
-              /* v8 ignore next -- quotaWindows pre-filters non-null remaining */
-              const pct = Math.round((quotaRemaining(bucket) ?? 0) * 100)
-              return <div key={window}>
+            {tracks.map(([window, bucket]) => {
+              const remaining = quotaRemaining(bucket, now)!
+              const pct = Math.round(remaining * 100)
+              const forecast = quotaForecast(bucket, window, now)
+              const reset = forecast?.resetAtMs
+              return <div key={window} data-win={window} data-warn={remaining <= .15 ? '2' : remaining <= .35 ? '1' : undefined}>
                 <div className={css.quotaWinRow}>
                   <span>{window === '5h' ? t('homeQuota5h') : t('homeQuotaWeekly')}</span>
                   <span>{`${t('homeQuotaRemaining')} ${pct}%`}</span>
                 </div>
-                <div className={css.quotaTrack}><div className={css.quotaFill} style={{ width: `${pct}%` }} /></div>
+                {reset != null && (forecast?.resetInMs ?? 0) > 0 && <time className={css.quotaEta}
+                  data-prism-quota-reset="" dateTime={new Date(reset).toISOString()}
+                  title={new Intl.DateTimeFormat(localeCode, { dateStyle: 'medium', timeStyle: 'short' }).format(reset)}>
+                  {quotaResetEta(forecast!.resetInMs, localeCode)}
+                </time>}
+                <div className={css.quotaTrack} role="meter" aria-label={`${group.name} · ${window === '5h' ? t('homeQuota5h') : t('homeQuotaWeekly')}`}
+                  aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+                  <div className={clsx(css.quotaFill, 'ag-cs-hs-fill')} style={{ width: `${(remaining * 100).toFixed(1)}%` }} />
+                </div>
               </div>
             })}
           </div>
         })}
       </div>
     )}
-  </>
+    {pools.length > 0 && <div className={css.quotaSummary} data-prism-home-pool-count="">{strings.poolCount.replace('{n}', String(pools.length))}</div>}
+  </div>
 }

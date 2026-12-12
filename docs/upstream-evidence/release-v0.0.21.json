@@ -1,0 +1,149 @@
+{
+  "date": "2026-12-13",
+  "version": "0.0.21",
+  "package": "dsh-obsidian-prism",
+  "file": "dsh-obsidian-prism-0.0.21.tgz",
+  "status": "verified-release-candidate",
+  "buildFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 86140,
+      "sha256": "95f3cce0143b3383b4b25a73735b80466048d2f4e4e3fd37cfbe5f0175130120"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28780,
+      "sha256": "1cdbe094209c34a222d479a986a16117f754c88279d5fc871424f4ad1d176946"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 86383,
+      "sha256": "c6985dc9b0918e7c8c7b214bce0f1048268cd6bac86115ae0a830ae4cd1b833b"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8626,
+      "sha256": "4a739c9c3ba8f4b54ecd92c99243399340c45dc2981c163dc9d8a7d1cd3cf30c"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 252425,
+      "sha256": "5bdfe79bfd98bdb5f8269363b361517169c1edbc4a782bae2b100f386173759e"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 256962,
+      "sha256": "e97f2b870c547d55a5c90b173a6f7f96cc9b7fbd4f87b3237c8e457b9a73cd30"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3099515,
+      "sha256": "293ccec1854da1ad6bbce2fca14c1b928ce3089592559541a4174cc6dcc58778"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 47823,
+      "sha256": "1032c1f4fba028f6d38b302a9c805f46c77d509f52b0c7b1f11fb3f93a79ea52"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30725,
+      "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 261143,
+      "sha256": "daf344eca47aaea9b6420e77863625abbc20132ef363f7a345accb2a275aaab6"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 273347,
+      "sha256": "c3150cacc21cc7bdb98555b04d1c8456a768d143a21004a34f95488e5f418af2"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 352613,
+      "sha256": "be2d751ef1851438bb1ec2331d37ac383537f69b04320b7144fc14549c6241f9"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1761964,
+      "sha256": "957d1a772a06daa206df4ce64b6a5620177cf6e0e884976173d682addd675839"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 275695,
+      "sha256": "27d07d87e10d2003f9a03c4ecda693be5fc23f9b97d7c516bc67e5b211f3b278"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 279351,
+      "sha256": "c8b128de42f1aaf8be1786eb25f9e1f2892fb201f18e4c1745c875afa8493fda"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 879244,
+      "sha256": "bc2a84ce881cd403b2612dce69600730a34982f44088b09a0dd369c87c4f9387"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 550515,
+      "sha256": "e0a98ba440377a9804802414f2e72384512d68256f63dbe6bca595dbfd8fed49"
+    }
+  ],
+  "fullCheck": {
+    "files": 199,
+    "tests": 2666,
+    "pinnedFixtureRequired": true,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true
+  },
+  "nativeFunctionalChecks": 106,
+  "nativeGroups": {
+    "mascot": 11,
+    "compat": 17,
+    "queue": 8,
+    "home": 6,
+    "worker": 8,
+    "periodic": 8,
+    "wallpaper": 48
+  },
+  "completeParity": false,
+  "sha256": "7fb0f23d33a7a8cf26a35fc3929ea0d2f5cdee1e7f27d418c7828a56fd337ed3",
+  "bytes": 2442019,
+  "files": 30,
+  "nativeInstallation": [
+    {
+      "phase": "first",
+      "checks": [
+        "Native Add Plugin installs the complete archive without manual extraction",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": [],
+      "rawReceiptSha256": "8260d3c554113a803bdfe881c6d08c6fa821f5dddee691a5ffbf04955b743461"
+    },
+    {
+      "phase": "cold",
+      "checks": [
+        "Cold restart activates the package with no stale path or locale diagnostic",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": [],
+      "rawReceiptSha256": "98ee91ae49da665d023259ee176d9724006232e89809e72d763eb839f58a1948"
+    }
+  ],
+  "nativeFunctionalEvidence": "docs/upstream-evidence/native-v0.0.21.json",
+  "limits": [
+    "Visibility uses controlled coverage samples with installed rendering and timing. Physical desktop overlap was not measured during this run.",
+    "Font availability, denied access and a single Auto option use controlled inputs. No external provider or actual OS font permission dialog was exercised.",
+    "First send kept the original editor. New session navigation replaced its editor. Only fixed queue prompts reached the loopback fixture.",
+    "Software rendering showed noticeable latency for 3D model selection. Home loading-cache first paint and physical GPU faults remain unverified.",
+    "The source inventory includes tools, assets and documentation. Reviewed ranges record explicit differences and do not establish complete upstream migration."
+  ]
+}

@@ -1,0 +1,479 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-focused-ripple-worker-runtime-regression",
+  "reviewDate": "2026-12-12",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "author": "RMvdesi",
+    "version": "1.0.9-beta.10",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "identityVerification": "All 333 original source lines were read via git show at the pinned commit. Raw bytes match the working fixture. Original Git blob, byte count, raw sha256 and each segment hash are independently verified in the focused test."
+  },
+  "hashConvention": "File bytes/sha256 use the entire original Git blob Buffer, including its original final LF. Split UTF-8 text on LF, remove only the last empty token if present, then hash inclusive one-based segments joined with LF without a trailing LF. Continuous disjoint segments cover lines 1 through 333 exactly once.",
+  "reviewCoverage": {
+    "fullSourceRead": true,
+    "readLines": 333,
+    "reviewedLines": 333,
+    "newlyPortedWholeFile": false,
+    "claim": "Full read and line mapping are distinct from implementation coverage. Most portable render/probe behavior was already retained. This change fixes observed queue/lifecycle/native-bridge gaps and adds focused regressions; it does not claim a new 333-line port or complete upstream/installed parity."
+  },
+  "sourceFiles": [
+    {
+      "file": "src/runtime/ripple-worker.js",
+      "gitBlob": "f983af54907a980ad94fb5926b28c7cc550a0a95",
+      "bytes": 28734,
+      "lines": 333,
+      "sha256": "a9c2c174be92a818658c9137d28e7a1307a2a2922a273a3891fa5921095c0033",
+      "segments": [
+        {
+          "id": "module-ownership",
+          "startLine": 1,
+          "endLine": 7,
+          "sha256": "002421983145373603b05a269e462e183a2519c8a179d9c969a29f46d1da9acf",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-ripple-worker.cjs"
+          ],
+          "mapping": "Fully read the UMD wrapper and strict-mode boundary. Existing native CommonJS factory replaces the upstream global singleton with one worker/probe owner per enabled plugin lifetime. This task extends that adaptation; it does not newly port the entire file or add a global owner.",
+          "tests": [
+            "tests/ripple-worker-runtime-review.spec.ts",
+            "tests/ripple-worker-bridge.client.spec.ts"
+          ]
+        },
+        {
+          "id": "constants-profiles-and-state",
+          "startLine": 8,
+          "endLine": 17,
+          "sha256": "e46dc27ed50d5f130f197d7ba19d93a12997ee62daffdc7ffdffa29065d4768f",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-ripple-worker.cjs"
+          ],
+          "mapping": "Retain upstream probe/init/retry/idle constants, immutable balanced/performance/quality profiles and conversation pixel budget. Existing cancellable per-owner probe state remains; add probe generation fences to invalidate settled callbacks on reset/dispose. No native settings/schema changes.",
+          "tests": [
+            "tests/ripple-worker-runtime-review.spec.ts",
+            "tests/ripple-worker-bridge.client.spec.ts"
+          ]
+        },
+        {
+          "id": "api-helpers-and-dpr",
+          "startLine": 18,
+          "endLine": 41,
+          "sha256": "b6cdbabee5f91eea7edcfe5dc22bda797895b6b5141af5c33b9ed9cf60fb9d75",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-ripple-worker.cjs",
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+            "src/theme/client/runtime/upstream-conv-aura.cjs"
+          ],
+          "mapping": "Retain finite clamp, document perf lookup, ripple DPR maxima 1/1.5/2, mode-specific glow scales and the 460800 conversation pixel target with upstream 0.5 minimum DPR. Home and conversation bridges keep their existing additional scales and host frame gaps. Tests check actual backing sizes and performance/quality caps. The 0.5 floor means the area target is not an absolute cap for arbitrarily large CSS canvases.",
+          "tests": [
+            "tests/ripple-worker-runtime-review.spec.ts",
+            "tests/ripple-worker-bridge.client.spec.ts"
+          ]
+        },
+        {
+          "id": "host-pause-policy",
+          "startLine": 42,
+          "endLine": 46,
+          "sha256": "82e68af9fa3091b1c504b5d941a39a91df6c9bdbbddfeb88cdcd4a9575e50eea",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-ripple-worker.cjs",
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+            "src/theme/client/runtime/upstream-conv-aura.cjs"
+          ],
+          "mapping": "Replace upstream win-blur gating with the existing native data-prism-motion-occluded owner flag; hidden documents and the performance/eco panel gate remain. Do not compute or change the native 80% threshold in this module. Tests demonstrate blur alone still draws, occlusion sleeps/drops pending animation, and removal permits fresh draw.",
+          "tests": [
+            "tests/ripple-worker-runtime-review.spec.ts",
+            "tests/ripple-worker-bridge.client.spec.ts"
+          ]
+        },
+        {
+          "id": "probe-worker-program",
+          "startLine": 47,
+          "endLine": 48,
+          "sha256": "d92bd5d075abfaca66d30da6c2adedaf6c48029356a1a36fd73ea76bdada9815",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-ripple-worker.cjs"
+          ],
+          "mapping": "Retain the 1x1 OffscreenCanvas WebGL2 probe program, ready/ack/result messages, explicit antialias:false and context release. Execute this exact embedded program in the focused VM test with a simulated context; no real GPU support claim.",
+          "tests": [
+            "tests/ripple-worker-runtime-review.spec.ts",
+            "tests/ripple-worker-bridge.client.spec.ts"
+          ]
+        },
+        {
+          "id": "render-worker-resource-and-atlas-setup",
+          "startLine": 49,
+          "endLine": 60,
+          "sha256": "42dee2b3df4a0fb8ccc82a79abcbeaf728223641dc39ba4c6e1283cefc24c1bf",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-ripple-worker.cjs",
+            "src/theme/client/runtime/upstream-ripple-core.cjs"
+          ],
+          "mapping": "Retain embedded Worker program setup, shader program/texture helpers, uniform tables, field cell texture and glyph atlas cache keyed by font/DPR. Shader strings and CPU simulation continue to come from the retained ripple core. Focused VM assertions cover atlas reuse and rebuild plus grid texture reallocation. No wallpaper shader code is involved.",
+          "tests": [
+            "tests/ripple-worker-runtime-review.spec.ts",
+            "tests/ripple-worker-bridge.client.spec.ts"
+          ]
+        },
+        {
+          "id": "worker-glow-field-and-frame-loop",
+          "startLine": 61,
+          "endLine": 63,
+          "sha256": "e97fa8e76aff6ba10ccf463865685526f44443ee004ccc306e88ed2905cc491b",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-ripple-worker.cjs",
+            "src/theme/client/runtime/upstream-ripple-core.cjs"
+          ],
+          "mapping": "Retain glow/field uniform dispatch, cell texture upload and optional glow RAF loop with speed integration, 0.1s timestep cap, maxFps gap and idle/continuous behavior. The native copy already adds a one-time field first-frame notification (upstream line 62 only draws); this task wires that existing notification to the field mount callback. Managed native sessions keep worker auto-loop off, so host scheduling and wave simulation remain authoritative. VM tests exercise explicit auto-loop mode and no-RAF behavior.",
+          "tests": [
+            "tests/ripple-worker-runtime-review.spec.ts",
+            "tests/ripple-worker-bridge.client.spec.ts"
+          ]
+        },
+        {
+          "id": "worker-message-protocol",
+          "startLine": 64,
+          "endLine": 71,
+          "sha256": "34212e4084995d8ec88466215520e93bdd62398ce4634a2cbed4d39be8f7a1a9",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-ripple-worker.cjs"
+          ],
+          "mapping": "Read and retain init, resize, draw, clear, sleep/release and dispose dispatch; WebGL context loss cancels Worker RAF and reports to the owner. Resize updates backing/grid, paused resize avoids sync paint, release zeros backing and dispose releases program/textures/context and closes. VM tests execute both programs and these transitions, including compilation and field draw error messages.",
+          "tests": [
+            "tests/ripple-worker-runtime-review.spec.ts",
+            "tests/ripple-worker-bridge.client.spec.ts"
+          ]
+        },
+        {
+          "id": "worker-construction-and-api-scope",
+          "startLine": 72,
+          "endLine": 82,
+          "sha256": "26288405225f7a7c03424d97260603db41e90f78da070fcbec3b2d6eb7d9d328",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-ripple-worker.cjs"
+          ],
+          "mapping": "Native API lookup intentionally uses only the supplied window capabilities instead of upstream globalThis fallback. Blob URLs are revoked on construction rejection; new channel ordering constructs the Worker before irreversibly transferring a native canvas. Transfer failure also terminates the constructed Worker and revokes its URL.",
+          "tests": [
+            "tests/ripple-worker-runtime-review.spec.ts",
+            "tests/ripple-worker-bridge.client.spec.ts"
+          ]
+        },
+        {
+          "id": "bounded-probe-retry",
+          "startLine": 83,
+          "endLine": 92,
+          "sha256": "e0f0b975c9bc1521e680dee0f1e6b8eb09af93afd06e5945fa3decbdbf7c6e91",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-ripple-worker.cjs"
+          ],
+          "mapping": "Retain one timeout retry, delay and callback Set deduplication. Add owner/generation checks for callbacks already captured by a retry. Reset/disable cancels pending retry work; callback exceptions remain isolated. Focused tests cover retry success, terminal second timeout, deduplication and disable between retry settlement and callback execution.",
+          "tests": [
+            "tests/ripple-worker-runtime-review.spec.ts",
+            "tests/ripple-worker-bridge.client.spec.ts"
+          ]
+        },
+        {
+          "id": "probe-caching-diagnostics-and-reset",
+          "startLine": 93,
+          "endLine": 134,
+          "sha256": "6a428972319da2e3402aed1d1f7a23d1ece083f43a3f44ac3a8c12e733a051cd",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-ripple-worker.cjs"
+          ],
+          "mapping": "Retain ready/ack timeout diagnostics no-ready/no-ack/gpu-hang, cache/status and retry accounting. Preserve existing native single pending Promise even for force, synchronous construction failure settlement and cancellation settlement on reset/disable. Add messageerror failure/cleanup. Reset increments generation so a previously resolved success cannot upgrade a replacement session. Follow-up Chromium reproduction established that onmessageerror is not an IDL handler there. Product now binds/removes a real messageerror event listener, with property compatibility only for legacy non-EventTarget doubles.",
+          "tests": [
+            "tests/ripple-worker-runtime-review.spec.ts",
+            "tests/ripple-worker-bridge.client.spec.ts",
+            "tests/ripple-worker-messageerror.chromium.spec.ts"
+          ]
+        },
+        {
+          "id": "probe-upgrade-gate",
+          "startLine": 135,
+          "endLine": 146,
+          "sha256": "034f0c2e97fce4c4cf5a09132f53428c845bb4e30cddd10774a9265575c81ba9",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-ripple-worker.cjs"
+          ],
+          "mapping": "Retain opportunistic main-renderer fallback while probing and upgrade/retry callbacks. Suppress successful callbacks after owner disposal or probe reset. Managed mounts additionally fence callbacks to the returned renderer lifetime, preventing an older main renderer from upgrading after replacement on the same native host.",
+          "tests": [
+            "tests/ripple-worker-runtime-review.spec.ts",
+            "tests/ripple-worker-bridge.client.spec.ts"
+          ]
+        },
+        {
+          "id": "render-channel-lifecycle",
+          "startLine": 147,
+          "endLine": 187,
+          "sha256": "8e5d00e89d542cfd0685f206149afcd28b28b6d75dfc124e5b319ebc474a3ec6",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-ripple-worker.cjs",
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+            "src/theme/client/runtime/upstream-conv-aura.cjs"
+          ],
+          "mapping": "Return the actual init post result; a synchronous post failure no longer yields a dead worker session that can overwrite its fallback. Construct before transfer; tear down once on init timeout, worker error, post error, messageerror or context loss. Ignore duplicate ready/first-frame and late callbacks, clear ready on disposal, revoke URLs and remove active entries. Core mount exceptions use the same failure path. Native bridges let onFallbackDone replace the transferred canvas and ignore its later fromWorker context-lost notification, preventing a second recovery against the successor. Follow-up Chromium reproduction established that onmessageerror is not an IDL handler there. Product now binds/removes a real messageerror event listener, with property compatibility only for legacy non-EventTarget doubles.",
+          "tests": [
+            "tests/ripple-worker-runtime-review.spec.ts",
+            "tests/ripple-worker-bridge.client.spec.ts",
+            "tests/ripple-worker-messageerror.chromium.spec.ts"
+          ]
+        },
+        {
+          "id": "glow-session-queue-pause-and-backing",
+          "startLine": 188,
+          "endLine": 235,
+          "sha256": "c40e4f0afbf3ff8e954b6a4ce06486ff92086c14fd0b70810d5674495afdda11",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-ripple-worker.cjs",
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+            "src/theme/client/runtime/upstream-conv-aura.cjs",
+            "src/theme/client/runtime/upstream-ripple-core.cjs"
+          ],
+          "mapping": "Retain glow external-renderer contract and DPR buffer reporting. Coalesce pre-ready resize/draw, preserve release/clear/sleep controls, drop stale animations, retain a settled static snapshot across ordinary pre-ready sleep and send its sleep after painting. Suppress paused resize painting and redundant resize paint when a queued draw follows. Recheck native host pause at ready/draw, release backing even before ready, resume with a fresh host draw and reject post-disposal mutations. Clear queued data on failure/disposal.",
+          "tests": [
+            "tests/ripple-worker-runtime-review.spec.ts",
+            "tests/ripple-worker-bridge.client.spec.ts"
+          ]
+        },
+        {
+          "id": "awaited-probe-mount",
+          "startLine": 236,
+          "endLine": 241,
+          "sha256": "103dc096154c2187b30506f5c6e2e461f43abbc58b4d63742bef71e38ad92dd7",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-ripple-worker.cjs"
+          ],
+          "mapping": "Retain the awaited probe convenience API. Add disposal/reset generation check after await, so neither mount nor fallback callback can fire into an invalidated owner. Production native bridges use managed synchronous mounts instead.",
+          "tests": [
+            "tests/ripple-worker-runtime-review.spec.ts",
+            "tests/ripple-worker-bridge.client.spec.ts"
+          ]
+        },
+        {
+          "id": "managed-glow-and-native-fallback",
+          "startLine": 242,
+          "endLine": 267,
+          "sha256": "844767edb7d3672181ae385a89d3bcad6badb7206f8e9cfe41afbdc85de32f51",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-ripple-worker.cjs",
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+            "src/theme/client/runtime/upstream-conv-aura.cjs"
+          ],
+          "mapping": "Retain synchronous nested glow fallback selection and balanced/quality 2D fallback through a fresh canvas; performance mode still declines CPU 2D fallback. Fence probe upgrades to main-renderer disposal. Register the new conversation state before starting its first Worker, allowing synchronous init rejection to reach the native fallback owner. Focused bridge tests verify the successor stays connected and visible, original native view remains owned by Harness, and worker context loss replaces the canvas only once.",
+          "tests": [
+            "tests/ripple-worker-runtime-review.spec.ts",
+            "tests/ripple-worker-bridge.client.spec.ts"
+          ]
+        },
+        {
+          "id": "field-session-queue-grid-and-transfer",
+          "startLine": 268,
+          "endLine": 301,
+          "sha256": "7a3decdc6ce63d8aad367d404e9b82a590af0a21d31f8ec4c7b51285cd547189",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-ripple-worker.cjs",
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+            "src/theme/client/runtime/upstream-ripple-core.cjs"
+          ],
+          "mapping": "Retain field external renderer, CPU cell ownership and transferable copied snapshots. Preserve the most recent uploaded cells through subsequent pre-ready no-upload draws; retain data on DPR-only resize and update pending draw DPR. Drop old-grid draws on grid changes and force the first new-grid upload. Queue release before ready, drop covered pending draws and force upload on resume. Add first-frame callback wiring, core mount error teardown, and queue disposal without detaching renderer-owned data.",
+          "tests": [
+            "tests/ripple-worker-runtime-review.spec.ts",
+            "tests/ripple-worker-bridge.client.spec.ts"
+          ]
+        },
+        {
+          "id": "managed-field-and-native-fallback",
+          "startLine": 302,
+          "endLine": 317,
+          "sha256": "87fae0878368673f679b90e5965938024501727f5405b7da9395b6b09846377c",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-ripple-worker.cjs",
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs"
+          ],
+          "mapping": "Retain native field canvas replacement and 2D fallback restrictions. Forward field document/probe/init timeout and first-frame options; gate upgrades to the returned session lifetime. Focused native home tests exercise synchronous first-mount field init failure without overwriting its working fallback. Native wave field and host session routing remain outside the Worker.",
+          "tests": [
+            "tests/ripple-worker-runtime-review.spec.ts",
+            "tests/ripple-worker-bridge.client.spec.ts"
+          ]
+        },
+        {
+          "id": "owner-dispose-stats-and-exports",
+          "startLine": 318,
+          "endLine": 333,
+          "sha256": "8f89429f2ebff691d40ede1be132d2af45a414c7a1a40e8dffd4dfbafb6c5439",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-ripple-worker.cjs",
+            "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+            "src/theme/client/runtime/upstream-conv-aura.cjs"
+          ],
+          "mapping": "Preserve native terminal disposeAll: cancel/settle the active probe, clear retries, dispose all active render channels and reject future mounts from this owner. Add generation invalidation to suppress microtasks already queued by success. Fresh plugin lifetime creates a fresh owner. Keep original public constants/helpers/mount/stats exports; no shared client registration, setting, native permission or application state ownership is changed.",
+          "tests": [
+            "tests/ripple-worker-runtime-review.spec.ts",
+            "tests/ripple-worker-bridge.client.spec.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "changedNativeFiles": [
+    "src/theme/client/runtime/upstream-ripple-worker.cjs",
+    "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+    "src/theme/client/runtime/upstream-conv-aura.cjs"
+  ],
+  "dedicatedTests": [
+    "tests/ripple-worker-runtime-review.spec.ts",
+    "tests/ripple-worker-bridge.client.spec.ts",
+    "tests/ripple-worker-messageerror.chromium.spec.ts"
+  ],
+  "validation": {
+    "command": "pnpm test tests/ripple-worker-messageerror.chromium.spec.ts tests/ripple-worker-runtime-review.spec.ts tests/ripple-worker-bridge.client.spec.ts tests/ripple-worker.spec.ts",
+    "result": "passed",
+    "testFiles": 4,
+    "tests": 50,
+    "skipped": 0,
+    "durationSeconds": 1.51,
+    "method": "Focused tests only. Standalone headless Chromium about:blank executes the exact current product factory on real Worker/EventTarget objects with a controlled probe/ready protocol and a controlled 2D fallback. Existing VM and jsdom regressions also pass. This focused validation phase ran no Host, build, fullcheck or installed native rerun; separate previous-build installed receipts are recorded under nativeAcceptance."
+  },
+  "preservedBoundaries": [
+    "Native existing 80% occlusion owner remains authoritative; only its flag is consumed. No threshold, settings schema, i18n or shared src/client.tsx change.",
+    "Harness keeps sessions, routing, application DOM and permissions. Worker owns only transferred render canvases, GL resources and optional opt-in glow scheduling; native CPU wave simulation/managed scheduling remain authoritative.",
+    "The original worker source/focused-test phase did not change wallpaper shaders, mascot, periodic tasks, ledger/audit scripts, README, version or release files. Installed evidence integration is recorded separately below.",
+    "No full test run, build, typecheck/native run, application launch, publish, commit or release operation was performed in the original focused validation phase or this receipt-integration update."
+  ],
+  "remainingBoundaries": [
+    "Standalone about:blank Chromium verifies real Worker event dispatch and the source factory lifecycle with a controlled protocol Worker and controlled 2D fallback. Separate r2 installed acceptance records eight checks on the specific previous 18-JavaScript build, including real OffscreenCanvas WebGL2 first frames and painted messageerror fallback. Later renderer/build changes, other drivers and comprehensive visual parity require fresh acceptance. VM and jsdom retain the broader render-program and native-bridge focused coverage.",
+    "Installed construction rejection and messageerror are controlled injections; coverage and blur are controlled signals, not measured OS occlusion/foreground behavior. Natural CSP/transfer/GPU failures, context loss, rendering speed and first-frame-before-ready sleep/release races are not established by these eight checks. Optional Worker RAF absence still permits explicit host-driven draws; it cannot supply an autonomous loop.",
+    "The conversation pixel budget retains the upstream 0.5 DPR floor, which can exceed the target on very large CSS surfaces. Native conversation scaling and performance mode no-2D-fallback policy remain.",
+    "Full source review does not import upstream global singleton, globalThis API escape hatch, foreign focus ownership or duplicate native scheduling. Wallpaper shaders, mascot/periodic features and unrelated shared audit coverage are outside this review."
+  ],
+  "nativeFileIdentities": [
+    {
+      "file": "src/theme/client/runtime/upstream-ripple-worker.cjs",
+      "bytes": 33001,
+      "sha256": "0478de84652cc2ef5d3d0ebc7c5bad9399f7e2d04342db1233262568d52e1cc9"
+    },
+    {
+      "file": "src/theme/client/runtime/upstream-home-ripple-host.cjs",
+      "bytes": 33126,
+      "sha256": "a164081fb2aa4c0ba124609422aa439516041ccd5df56465e64240466f029a5a"
+    },
+    {
+      "file": "src/theme/client/runtime/upstream-conv-aura.cjs",
+      "bytes": 48598,
+      "sha256": "2239254a2cc7eedc9b90858a31c704b79cc2173f6dfacc9b89a4867f36789c88"
+    },
+    {
+      "file": "tests/ripple-worker-runtime-review.spec.ts",
+      "bytes": 27412,
+      "sha256": "5a128d43b8f24c80b581608c193eeee42e76a2ba581e694ca81db6bd6508b34b"
+    },
+    {
+      "file": "tests/ripple-worker-bridge.client.spec.ts",
+      "bytes": 7554,
+      "sha256": "1042f63dd77a164f6757e17b70fe527e0c60e4f909d5c622c3a9ad51a988efa9"
+    },
+    {
+      "file": "tests/ripple-worker-messageerror.chromium.spec.ts",
+      "bytes": 9255,
+      "sha256": "d1983c67d3a81d2b1cd9f63f3b7caf7243d43d887c2a2c6bd340403ece455e12"
+    }
+  ],
+  "previousFocusedValidation": {
+    "command": "pnpm test tests/ripple-worker-bridge.client.spec.ts tests/ripple-worker-runtime-review.spec.ts tests/ripple-worker.spec.ts tests/ripple-aura.client.spec.ts tests/horizon-lifetime.client.spec.ts tests/aura-route-continuity.client.spec.ts",
+    "result": "passed",
+    "method": "Focused Vitest only: deterministic worker/probe controls, execution of exact embedded Worker JS against simulated WebGL2/RAF, actual retained core sessions, jsdom native home/conversation bridges and existing aura/lifetime/route regressions.",
+    "testFiles": 6,
+    "tests": 55,
+    "skipped": 0,
+    "durationSeconds": 2.3,
+    "scopedDiffCheck": "passed"
+  },
+  "messageErrorFollowup": {
+    "date": "2026-12-12",
+    "installedFailureEvidence": ".artifacts/post-v0020-studio-runtime-20261212-studio/ripple-workers-attempt-1/ripple-workers.json",
+    "installedObservation": "Worker id 3 received one untrusted messageerror in the test observer, remained unterminated with its URL unreclaimed, reached 393 draw posts and had no replacement canvas. The failure occurs before pixel sampling.",
+    "chromium": "149.0.7827.55",
+    "page": "about:blank",
+    "minimalReproduction": {
+      "beforeAssignment": {
+        "inInstance": false,
+        "inPrototype": false,
+        "prototypeDescriptor": false
+      },
+      "afterDispatch": {
+        "propertyCalls": 0,
+        "listenerCalls": 1,
+        "ownProperty": true,
+        "assignedValueReadable": true
+      },
+      "afterListenerRemovalAndSecondDispatch": {
+        "propertyCalls": 0,
+        "listenerCalls": 1
+      },
+      "conclusion": "Worker.onmessageerror assignment is an ordinary readable expando in this Chromium, not an IDL event handler. Event dispatch invokes addEventListener subscriptions."
+    },
+    "implementation": "Both probe and render channels use addEventListener(messageerror) and remove the exact listener on settlement, failure, cancellation or disposal. Only legacy injected Worker doubles lacking EventTarget add/remove APIs use the property fallback. Browser and EventTarget regressions dispatch events rather than directly invoking an assigned property.",
+    "regression": {
+      "file": "tests/ripple-worker-messageerror.chromium.spec.ts",
+      "beforeFix": "3 failing cases: probe resolved ok after ignoring the event; glow/field remained active after dispatch.",
+      "afterFix": "All 6 standalone Chromium cases pass: capability/dispatch comparison, probe failure, glow fallback, field fallback, render disposal and probe cancellation.",
+      "assertions": "Listener count 1 before dispatch and 0 after cleanup; fallback once; failed Worker terminated once; Blob URL revoked; duplicate events ignored by product; controlled replacement canvas painted [10,20,30,255] and removed on explicit fallback disposal."
+    },
+    "deploymentBoundary": "The later r2 installed receipt accepts controlled messageerror recovery on the specific previous build recorded in native-post-v0.0.20-studio-runtime.json: the failed real Worker terminates, its Blob URL is revoked, a replacement canvas paints nontransparent WebGL2 pixels, and disable removes that fallback without further draws. The original failed receipt remains historical evidence. This receipt-integration update launched no Host; later renderer/build changes and natural GPU/context failures require fresh acceptance."
+  },
+  "nativeAcceptance": {
+    "status": "accepted-on-specific-previous-build",
+    "runner": "tests/native-ripple-workers.mjs",
+    "receipt": ".artifacts/post-v0020-studio-runtime-20261212-r2-studio/ripple-workers-attempt-1/ripple-workers.json",
+    "integrationRecord": "docs/upstream-evidence/native-post-v0.0.20-studio-runtime.json",
+    "installedFilesRef": "docs/upstream-evidence/native-post-v0.0.20-studio-runtime.json#/installedFiles",
+    "installedManifestReceipt": ".artifacts/post-v0020-studio-runtime-20261212-r2-studio/installed.json",
+    "buildId": "post-v0020-studio-runtime-20261212-r2-18js",
+    "buildScope": "Accepted only on the specific previous build identified by all 18 recorded file/byte/SHA-256 entries. Later renderer or build changes require new installed receipts.",
+    "checksPassed": 8,
+    "errors": [],
+    "scope": "Real installed home glow/glyph and conversation OffscreenCanvas WebGL2 workers, continued drawing through controlled blur and trusted pointer exit, installed poller pause/resume at controlled 80%/20% coverage, controlled construction rejection, painted messageerror fallback and disable cleanup.",
+    "messageerror": {
+      "controlled": true,
+      "trusted": false,
+      "result": "replacement-painted",
+      "replacementContext": "webgl2",
+      "nonTransparentPixels": true,
+      "failedWorkerTerminated": true,
+      "failedWorkerUrlRevoked": true,
+      "fallbackRemovedOnDisable": true,
+      "drawsBeforeAndAfterDisable": [
+        44,
+        44
+      ]
+    },
+    "limits": "A controlled Desktop marker enables the installed visibility poller in headless Chromium. Coverage replies, blur, construction rejection and messageerror are controlled; pointer exit uses trusted Chromium input. The messageerror event is untrusted and does not induce shader failure, context loss or GPU damage. Sleep/release counters are successful posts rather than Worker acknowledgements; early ready races remain unit-only. No OS/hardware performance, full-suite, periodic or aggregate-runner pass is claimed."
+  },
+  "currentBuildFollowup": {
+    "record": "docs/upstream-evidence/native-post-v0.0.20-elapsed-animation.json",
+    "buildId": "post-v0020-elapsed-animation-r3-18js",
+    "checksPassed": 8,
+    "status": "accepted-with-bounded-scopes",
+    "limits": "Previous r2 receipts above retain their original bytes and scope. This follow-up accepts only the named current-build group; periodic is recorded separately."
+  }
+}

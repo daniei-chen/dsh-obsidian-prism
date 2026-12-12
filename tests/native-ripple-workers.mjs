@@ -11,26 +11,109 @@ const output = process.env.PRISM_PROBE_OUTPUT
 const browser = await chromium.launch({ headless: true })
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'no-preference' })
 await context.route('**/api/session/prompt', route => route.abort())
+// Controlled desktop marker: enables the installed client's Desktop-only visibility poller.
+// As in native-wallpaper.mjs, this supplies no real Desktop bridge or OS measurement.
+await context.addInitScript(() => { window.dshDesktop = { protocolVersion: 1 } })
+// Exercise the installed poller/threshold without claiming real OS window coverage.
+let coveredRatio = 0.79
+const coverageSamples = []
+await context.route('**/prism-api/window-visibility', route => {
+  const sample = { available: true, coveredRatio, minimized: false }
+  coverageSamples.push({ ...sample, at: Date.now() })
+  return route.fulfill({ contentType: 'application/json', body: JSON.stringify(sample) })
+})
 const page = await context.newPage()
 await page.addInitScript(() => {
   const nativeWorker = window.Worker
   const records = window.__prismWorkerRecords = []
   const objects = window.__prismWorkerFiles = new Set()
+  const instances = window.__prismWorkerInstances = new Map()
+  const canvases = window.__prismWorkerCanvases = new Map()
+  const paints = window.__prismCanvasPaintRecords = []
+  const canvasIds = new WeakMap(), offscreenIds = new WeakMap(), wrappedContexts = new WeakSet()
+  const targetCanvas = canvas => canvas?.matches?.('.ag-cs-brand-glow,.ag-cs-ripple-canvas,.ag-cs-conv-glow')
+  const canvasId = canvas => {
+    if (!canvasIds.has(canvas)) {
+      const id = paints.length
+      canvasIds.set(canvas, id); canvases.set(id, canvas)
+      paints.push({ id, className: canvas.className, context: '', draws: 0, readbacks: 0, nonTransparent: false, readbackError: null })
+    }
+    return canvasIds.get(canvas)
+  }
+  const transfer = HTMLCanvasElement.prototype.transferControlToOffscreen
+  if (transfer) HTMLCanvasElement.prototype.transferControlToOffscreen = function (...args) {
+    const offscreen = transfer.apply(this, args)
+    if (targetCanvas(this)) offscreenIds.set(offscreen, canvasId(this))
+    return offscreen
+  }
+  const getContext = HTMLCanvasElement.prototype.getContext
+  HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+    const ctx = getContext.call(this, type, ...args)
+    if (!ctx || !targetCanvas(this) || wrappedContexts.has(ctx)) return ctx
+    wrappedContexts.add(ctx)
+    const record = paints[canvasId(this)]
+    record.context = type
+    for (const name of type === '2d' ? ['fillText', 'fillRect', 'drawImage', 'putImageData'] : ['drawArrays', 'drawElements']) {
+      if (typeof ctx[name] !== 'function') continue
+      const draw = ctx[name]
+      ctx[name] = function (...drawArgs) {
+        const result = draw.apply(this, drawArgs)
+        record.draws++
+        // Only the controlled fallback stage opts into synchronous pixel readback.
+        const canvas = this.canvas
+        if (window.__prismSampleFallbackPixels && !record.nonTransparent && record.readbacks < 24 && canvas.width > 0 && canvas.height > 0) {
+          record.readbacks++
+          try {
+            let pixels
+            if (type === '2d') pixels = this.getImageData(0, 0, canvas.width, canvas.height).data
+            else {
+              pixels = new Uint8Array(canvas.width * canvas.height * 4)
+              this.readPixels(0, 0, canvas.width, canvas.height, this.RGBA, this.UNSIGNED_BYTE, pixels)
+            }
+            for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 0) { record.nonTransparent = true; break }
+          } catch (error) { record.readbackError = String(error.message || error) }
+        }
+        return result
+      }
+    }
+    return ctx
+  }
+  window.__prismMotionObservations = []
+  const motionState = name => window.__prismMotionObservations.push({
+    name, ms: Math.round(performance.now()), hidden: document.hidden, focused: document.hasFocus(),
+    winBlur: document.documentElement.getAttribute('data-ag-cs-win-blur'),
+    occluded: document.documentElement.getAttribute('data-prism-motion-occluded'),
+  })
+  window.addEventListener('blur', () => motionState('blur'))
+  window.addEventListener('focus', () => motionState('focus'))
+  window.addEventListener('dsh:prism:motion-visibility', () => motionState('motion-visibility'))
+  document.addEventListener('mouseleave', () => motionState('mouseleave'))
+  window.__prismPointerExits = 0
+  document.addEventListener('mouseout', event => {
+    if (event.relatedTarget === null && event.isTrusted) { window.__prismPointerExits++; motionState('pointer-exit') }
+  })
   const nativeCreate = URL.createObjectURL.bind(URL), nativeRevoke = URL.revokeObjectURL.bind(URL)
   URL.createObjectURL = blob => {
     const url = nativeCreate(blob)
     if (blob.type === 'application/javascript') objects.add(url)
     return url
   }
-  URL.revokeObjectURL = url => { objects.delete(url); return nativeRevoke(url) }
+  URL.revokeObjectURL = url => {
+    objects.delete(url)
+    for (const record of records) if (record.url === url) record.urlRevoked = true
+    return nativeRevoke(url)
+  }
   window.Worker = class extends nativeWorker {
     constructor(url, options) {
       super(url, options)
       if (!objects.has(String(url))) return
-      const record = { mode: '', ready: false, firstFrame: false, probeOk: false, draws: 0, terminated: false, events: [] }
+      const record = { id: records.length, url: String(url), urlRevoked: false, canvasId: null,
+        mode: '', ready: false, firstFrame: false, probeOk: false, draws: 0,
+        sleeps: 0, clears: 0, releases: 0, resizes: 0, messageerrors: 0, terminated: false, events: [] }
       const started = performance.now()
       const note = name => record.events.push({ name, ms: Math.round(performance.now() - started) })
       records.push(record)
+      instances.set(record.id, this)
       this.addEventListener('message', ({ data }) => {
         if (data.type === 'ready') { record.ready = true; note('ready') }
         if (data.type === 'first-frame') record.firstFrame = true
@@ -38,18 +121,35 @@ await page.addInitScript(() => {
         if (data.type === 'error' || data.type === 'contextlost') note(data.reason || data.type)
       })
       this.addEventListener('error', event => note(event.message || 'worker-error'))
+      this.addEventListener('messageerror', event => {
+        record.messageerrors++
+        record.events.push({ name: 'messageerror', trusted: event.isTrusted, ms: Math.round(performance.now() - started) })
+      })
       const send = this.postMessage.bind(this), terminate = this.terminate.bind(this)
       this.postMessage = (data, transfer) => {
-        if (data.type === 'init') { record.mode = data.mode; note('init') }
+        const result = send(data, transfer)
+        if (data.type === 'init') { record.mode = data.mode; record.canvasId = offscreenIds.get(data.canvas) ?? null; note('init') }
         if (data.type === 'dispose') note('dispose')
         if (data.type === 'draw') record.draws++
-        return send(data, transfer)
+        for (const [type, counter] of [['sleep', 'sleeps'], ['clear', 'clears'], ['release', 'releases'], ['resize', 'resizes']]) {
+          if (data.type === type) { record[counter]++; note(type) }
+        }
+        return result
       }
-      this.terminate = () => { record.terminated = true; note('terminate'); terminate() }
+      this.terminate = () => { record.terminated = true; instances.delete(record.id); note('terminate'); terminate() }
     }
   }
 })
-const errors = [], checks = [], evidence = {}
+const errors = [], checks = [], evidence = {
+  controlledFixtures: {
+    desktopMarker: 'Injects window.dshDesktop = { protocolVersion: 1 } before client startup to enable the installed Desktop-only motionVisibility poller in headless Chromium. This is a controlled marker, not a real Desktop bridge or hardware/OS coverage claim.',
+    coverage: 'Intercepts only /prism-api/window-visibility with 0.79 → 0.80 → 0.20. The installed poller, native pause flags and real Worker protocol remain under observation; OS coverage is not measured.',
+    blur: 'Temporarily makes document.hasFocus() return false and dispatches synthetic blur while the document stays visible, observing for 1600ms across the existing 1200ms blur debounce. Restores the original getter and dispatches focus afterward. Pointer exit uses Chromium mouse input. No native pause attribute is written; neither focus nor coverage fixtures establish OS foreground-window behavior.',
+    messageerror: 'Dispatches an untrusted MessageEvent(messageerror) on a real ready render Worker. No invalid shader, context loss or GPU damage is induced. Success requires actual replacement-canvas draw calls and nontransparent pixel readback.',
+    timing: 'Sleep/release counters are successful main-to-Worker posts, not Worker acknowledgements. First-frame-before-ready sleep/release races remain unit-only; this installed fixture does not force their timing.',
+  },
+  coverageSamples,
+}
 let original
 page.on('pageerror', error => errors.push(error.message))
 page.setDefaultTimeout(15000)
@@ -69,6 +169,23 @@ async function importSettings(settings) {
   await dialog.locator('[data-prism-import]').click()
   await page.waitForFunction(() => document.querySelector('[data-prism-config-status]')?.textContent === '配置已安全校验并导入')
   await dialog.getByRole('button', { name: '关闭', exact: true }).first().click()
+}
+async function workerObservation(id, durationMs = 0) {
+  return page.evaluate(async ({ id, durationMs }) => {
+    if (durationMs) await new Promise(resolve => setTimeout(resolve, durationMs))
+    const record = window.__prismWorkerRecords[id]
+    return { id, draws: record.draws, sleeps: record.sleeps, clears: record.clears, releases: record.releases,
+      terminated: record.terminated, hidden: document.hidden, focused: document.hasFocus(),
+      winBlur: document.documentElement.getAttribute('data-ag-cs-win-blur'),
+      occluded: document.documentElement.getAttribute('data-prism-motion-occluded') }
+  }, { id, durationMs })
+}
+function assertContinues(before, after, label) {
+  assert.equal(after.hidden, false, label + ': visible document')
+  assert.notEqual(after.occluded, '1', label + ': below coverage threshold')
+  assert.equal(after.terminated, false, label + ': same live worker')
+  assert.ok(after.draws > before.draws, label + ': host keeps posting draws')
+  for (const key of ['sleeps', 'clears', 'releases']) assert.equal(after[key], before[key], label + ': no ' + key)
 }
 try {
   await page.goto(url.href, { waitUntil: 'domcontentloaded' })
@@ -97,7 +214,70 @@ try {
   evidence.workers = await page.evaluate(() => window.__prismWorkerRecords)
   checks.push('native chat navigation renders the installed conversation glow in its own worker')
 
+  // Quality-mode chat idle motion is continuous; home has a legitimate 1200ms idle sleep.
+  const conversationWorkerId = await page.evaluate(count => window.__prismWorkerRecords.slice(count)
+    .find(w => w.mode === 'glow' && w.firstFrame && !w.terminated)?.id, evidence.home)
+  assert.ok(Number.isInteger(conversationWorkerId))
+  await page.waitForFunction(() => !document.hidden && document.documentElement.getAttribute('data-prism-motion-occluded') !== '1')
+  assert.ok(coverageSamples.some(sample => sample.coveredRatio === 0.79), 'installed visibility poll reaches the controlled 79% sample')
+  const belowBefore = await workerObservation(conversationWorkerId)
+  const belowAfter = await workerObservation(conversationWorkerId, 350)
+  assertContinues(belowBefore, belowAfter, '79% coverage fixture')
+
+  const blurBefore = await workerObservation(conversationWorkerId)
+  let blurAfter
+  try {
+    await page.evaluate(() => {
+      window.__prismOriginalHasFocus = Object.getOwnPropertyDescriptor(document, 'hasFocus')
+      Object.defineProperty(document, 'hasFocus', { configurable: true, value: () => false })
+      window.dispatchEvent(new Event('blur'))
+    })
+    blurAfter = await workerObservation(conversationWorkerId, 1600)
+    assert.equal(blurAfter.focused, false, 'controlled blur actually reaches unfocused getter paths')
+  } finally {
+    await page.evaluate(() => {
+      if (window.__prismOriginalHasFocus) Object.defineProperty(document, 'hasFocus', window.__prismOriginalHasFocus)
+      else delete document.hasFocus
+      delete window.__prismOriginalHasFocus
+      window.dispatchEvent(new Event('focus'))
+    })
+  }
+  assertContinues(blurBefore, blurAfter, 'synthetic blur below 80% coverage')
+
+  await page.mouse.move(900, 450)
+  const exitsBefore = await page.evaluate(() => window.__prismPointerExits)
+  const leaveBefore = await workerObservation(conversationWorkerId)
+  await page.mouse.move(-20, -20)
+  await page.waitForFunction(count => window.__prismPointerExits > count, exitsBefore)
+  const leaveAfter = await workerObservation(conversationWorkerId, 350)
+  assertContinues(leaveBefore, leaveAfter, 'trusted pointer exit below 80% coverage')
+  checks.push('visible conversation workers continue drawing after controlled blur and trusted pointer exit below the native 80% coverage threshold')
+
+  const coveredBefore = await workerObservation(conversationWorkerId)
+  coveredRatio = 0.8
+  // No focus/pointer event or manual root-attribute write: the installed poller publishes.
+  await page.waitForFunction(({ id, sleeps }) => document.documentElement.getAttribute('data-prism-motion-occluded') === '1'
+    && window.__prismWorkerRecords[id].sleeps > sleeps, { id: conversationWorkerId, sleeps: coveredBefore.sleeps })
+  const coveredStart = await workerObservation(conversationWorkerId)
+  const coveredAfter = await workerObservation(conversationWorkerId, 500)
+  assert.equal(coveredAfter.hidden, false)
+  assert.equal(coveredAfter.occluded, '1')
+  assert.ok(coveredAfter.sleeps > coveredBefore.sleeps, '80% native publication posts sleep')
+  assert.equal(coveredAfter.draws, coveredStart.draws, 'draw posts stop while coverage remains at 80%')
+  assert.equal(coveredAfter.terminated, false, 'coverage pause keeps the render Worker alive')
+  coveredRatio = 0.2
+  await page.waitForFunction(({ id, draws }) => document.documentElement.getAttribute('data-prism-motion-occluded') !== '1'
+    && window.__prismWorkerRecords[id].draws > draws, { id: conversationWorkerId, draws: coveredAfter.draws })
+  const resumed = await workerObservation(conversationWorkerId)
+  const resumedAfter = await workerObservation(conversationWorkerId, 350)
+  assertContinues(resumed, resumedAfter, '20% coverage recovery without focus or pointer input')
+  evidence.motion = { conversationWorkerId, belowBefore, belowAfter, blurBefore, blurAfter, leaveBefore, leaveAfter,
+    coveredBefore, coveredStart, coveredAfter, resumed, resumedAfter,
+    observations: await page.evaluate(() => window.__prismMotionObservations) }
+  checks.push('the installed visibility poller pauses real Worker draw posts at controlled 80% coverage and resumes at 20% without focus or pointer input')
+
   const fallback = await context.newPage()
+  fallback.on('pageerror', error => errors.push(error.message))
   try {
     await fallback.addInitScript(() => {
       window.__prismBlockedBlobWorkers = 0
@@ -123,17 +303,84 @@ try {
   } finally { await fallback.close(); await page.bringToFront() }
   checks.push('worker construction rejection keeps the native home rendered on ordinary canvases')
 
+  const foregroundDraws = (await workerObservation(conversationWorkerId)).draws
+  await page.waitForFunction(({ id, draws }) => !document.hidden && window.__prismWorkerRecords[id].draws > draws
+    && !window.__prismWorkerRecords[id].terminated, { id: conversationWorkerId, draws: foregroundDraws })
+  // The browser still owns a healthy real Worker. Inject only its receiver error event.
+  const fixture = await page.evaluate(id => {
+    const record = window.__prismWorkerRecords[id], worker = window.__prismWorkerInstances.get(id)
+    const canvas = window.__prismWorkerCanvases.get(record.canvasId)
+    if (!worker || record.terminated || !record.ready || !canvas?.isConnected) throw new Error('messageerror fixture needs a ready installed render Worker and its canvas')
+    window.__prismSampleFallbackPixels = true
+    const event = new MessageEvent('messageerror')
+    const detail = { workerId: id, oldCanvasId: record.canvasId, oldCanvasConnected: canvas.isConnected,
+      injectedType: event.type, trusted: event.isTrusted, before: { draws: record.draws, messageerrors: record.messageerrors } }
+    worker.dispatchEvent(event)
+    return detail
+  }, conversationWorkerId)
+  evidence.messageerror = { ...fixture, result: 'pending' }
+  await page.waitForFunction(({ workerId, oldCanvasId }) => {
+    const record = window.__prismWorkerRecords[workerId]
+    const oldCanvas = window.__prismWorkerCanvases.get(oldCanvasId)
+    const next = document.querySelector('canvas.ag-cs-conv-glow')
+    const paint = window.__prismCanvasPaintRecords.find(p => window.__prismWorkerCanvases.get(p.id) === next)
+    return record.messageerrors > 0 && record.terminated && record.urlRevoked && !oldCanvas?.isConnected
+      && next?.isConnected && next.width > 0 && next.height > 0 && getComputedStyle(next).display !== 'none'
+      && getComputedStyle(next).visibility !== 'hidden' && paint?.draws > 0 && paint.nonTransparent
+  }, fixture)
+  const fallbackPaint = await page.evaluate(() => {
+    window.__prismSampleFallbackPixels = false
+    const canvas = document.querySelector('canvas.ag-cs-conv-glow')
+    const paint = window.__prismCanvasPaintRecords.find(p => window.__prismWorkerCanvases.get(p.id) === canvas)
+    return { ...paint, width: canvas.width, height: canvas.height, connected: canvas.isConnected }
+  })
+  assert.notEqual(fallbackPaint.id, fixture.oldCanvasId, 'fallback paints a new native canvas')
+  evidence.messageerror = { ...fixture, result: 'replacement-painted', fallbackPaint,
+    failedWorker: await page.evaluate(id => window.__prismWorkerRecords[id], conversationWorkerId) }
+  checks.push('a controlled messageerror on a real Worker replaces its canvas, paints nontransparent fallback pixels, terminates the failed worker and revokes its URL')
+
   await importSettings({ ...original, enabled: false })
-  await page.waitForFunction(() => window.__prismWorkerRecords.every(w => w.terminated) && !window.__prismWorkerFiles.size)
+  await page.waitForFunction(() => window.__prismWorkerRecords.every(w => w.terminated)
+    && !window.__prismWorkerFiles.size && !window.__prismWorkerInstances.size)
+  const cleanupBefore = await page.evaluate(id => {
+    const canvas = window.__prismWorkerCanvases.get(id)
+    return { ...window.__prismCanvasPaintRecords[id], connected: canvas.isConnected, width: canvas.width, height: canvas.height }
+  }, fallbackPaint.id)
+  assert.equal(cleanupBefore.connected, false, 'disable removes the fallback canvas')
+  const cleanupAfter = await page.evaluate(async id => {
+    await new Promise(resolve => setTimeout(resolve, 350))
+    const canvas = window.__prismWorkerCanvases.get(id)
+    return { ...window.__prismCanvasPaintRecords[id], connected: canvas.isConnected }
+  }, fallbackPaint.id)
+  assert.equal(cleanupAfter.draws, cleanupBefore.draws, 'no fallback draw after disable')
+  evidence.messageerror.cleanup = { before: cleanupBefore, after: cleanupAfter }
+  evidence.workers = await page.evaluate(() => window.__prismWorkerRecords)
   evidence.cleaned = true
   checks.push('disabling Prism terminates the render workers and revokes every observed worker URL')
+  checks.push('disabling Prism removes the controlled-messageerror fallback canvas and leaves its draw counter unchanged')
   assert.deepEqual(errors, [])
 } catch (error) {
+  errors.push(String(error.message))
   evidence.workers = await page.evaluate(() => window.__prismWorkerRecords).catch(() => undefined)
+  evidence.diagnostics = await page.evaluate(() => ({ paints: window.__prismCanvasPaintRecords,
+    motion: window.__prismMotionObservations, workerFiles: [...window.__prismWorkerFiles],
+    hidden: document.hidden, focused: document.hasFocus(),
+    winBlur: document.documentElement.getAttribute('data-ag-cs-win-blur'),
+    occluded: document.documentElement.getAttribute('data-prism-motion-occluded') })).catch(() => undefined)
   await page.screenshot({ path: join(output, 'failure.png'), timeout: 3000 }).catch(() => {})
   throw error
 } finally {
-  if (original) await importSettings(original).catch(error => errors.push(String(error.message)))
+  coveredRatio = 0.2
+  if (original) {
+    try {
+      await importSettings(original)
+      const dialog = await config()
+      await dialog.locator('[data-prism-export]').click()
+      assert.deepEqual(JSON.parse(await dialog.locator('textarea').inputValue()).settings, original)
+      await dialog.getByRole('button', { name: '关闭', exact: true }).first().click()
+      evidence.settingsRestored = true
+    } catch (error) { errors.push('settings restore: ' + String(error.message)) }
+  }
   await browser.close()
   await writeFile(join(output, 'ripple-workers.json'), JSON.stringify({ checks, errors, evidence }, null, 2))
   console.log(JSON.stringify({ checks, errors, evidence }, null, 2))

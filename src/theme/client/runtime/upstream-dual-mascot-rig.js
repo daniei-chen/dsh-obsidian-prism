@@ -7,6 +7,7 @@ import mascotBond from './upstream-mascot-bond-core.cjs';
 import winterDecor from './upstream-mascot-winter-decor.cjs';
 import createMascotHopTransition from './upstream-mascot-hop-transition.cjs';
 import { attachDeferredMascotCodex } from './mascot-codex.ts';
+import { isPrismMotionSuspended, MOTION_OCCLUDED_ATTRIBUTE, MOTION_VISIBILITY_EVENT } from '../../shared/window-visibility.ts';
 const upstreamDualMascotRig = (() => {
   'use strict';
   const G = typeof globalThis !== 'undefined' ? globalThis : window;
@@ -24,7 +25,22 @@ const upstreamDualMascotRig = (() => {
   const isFin = Number.isFinite;
   const isFn = (v) => typeof v === 'function';
   const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-  const nowMs = () => performance.now();
+  // Keep clip deadlines and physics on the same visible-time clock per stage.
+  const createStageClock = (doc) => {
+    const realNow = () => typeof performance !== 'undefined' ? performance.now() : Date.now();
+    let stoppedAt = null, elapsedPause = 0;
+    return {
+      now: () => (stoppedAt ?? realNow()) - elapsedPause,
+      get paused() { return stoppedAt !== null; },
+      sync() {
+        const paused = isPrismMotionSuspended(doc);
+        if (paused === this.paused) return false;
+        if (paused) stoppedAt = realNow();
+        else { elapsedPause += realNow() - stoppedAt; stoppedAt = null; }
+        return true;
+      },
+    };
+  };
 
   const OFFICIAL_OPEN_REF = [
     '..############..',
@@ -66,6 +82,7 @@ const upstreamDualMascotRig = (() => {
       .split('|').map((s) => { const [k, v] = s.split(':'); return [k, v.split(';')]; })
   );
   const HABITAT_LIGHT_STYLE_ID = 'ag-prism-habitat-light-css';
+  const HABITAT_PAUSED = 'data-ag-habitat-paused';
   const HABITAT_MODES = Object.freeze('lamp,lantern,candle,campfire,crystal,starjar,cactus,hourglass,coffee,books,vinyl'.split(','));
   const HABITAT_LIGHT_KIND = Object.freeze({ lamp: 'warm', lantern: 'warm', candle: 'warm', campfire: 'warm', crystal: 'prism', starjar: 'prism' });
   const HABITAT_POOLS = Object.freeze({
@@ -83,13 +100,15 @@ const upstreamDualMascotRig = (() => {
   };
   const HABITAT_LIGHT_CSS = (() => {
     const H = '.ag-v2-habitat-prop', L = H + '[data-habitat-light]', W = H + '[data-habitat-light="warm"]', P = H + '[data-habitat-light="prism"]';
-    const LT = 'html[data-ag-cs-theme="light"]', Z = 'html:is([data-ag-cs-perf-mode="performance"],[data-ag-cs-perf-mode="eco"],[data-ag-cs-motion="off"],[data-ag-cs-win-blur="1"],[data-ag-pp-open="1"])';
+    const LT = 'html[data-ag-cs-theme="light"]', Z = 'html:is([data-ag-cs-perf-mode="performance"],[data-ag-cs-perf-mode="eco"],[data-ag-cs-motion="off"],[data-ag-pp-open="1"])';
     const cv = (k, o = 0) => '--ag-prism-hc0:' + RIM_PALS[k][o] + ';--ag-prism-hc1:' + RIM_PALS[k][o + 1];
     const rg = (c, a) => 'rgba(var(--ag-prism-hc' + c + '),' + (a === 0 ? '0' : 'var(--ag-prism-' + a + ')') + ')';
     return (
       H + '{position:absolute;overflow:visible;pointer-events:none!important}' +
       L + '{--ag-prism-ha0:.32;--ag-prism-ha1:.15;--ag-prism-ha2:.048;--ag-prism-ga0:.26;--ag-prism-ga1:.1;--ag-prism-hd:4.8s}' +
       L + '::before,' + L + '::after{content:"";position:absolute;left:50%;pointer-events:none!important;z-index:-1;will-change:opacity;animation:ag-prism-hab-breath var(--ag-prism-hd) ease-in-out infinite}' +
+      // Moving the stage into the hop overlay recreates both pseudo-element animations.
+      `${L}[${HABITAT_PAUSED}]::before,${L}[${HABITAT_PAUSED}]::after{animation-play-state:paused!important}` +
       L + '::before{top:38%;width:48px;height:46px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle closest-side at 50% 50%,' + rg(0, 'ha0') + ' 0%,' + rg(0, 'ha1') + ' 34%,' + rg(1, 'ha2') + ' 62%,' + rg(1, 0) + ' 90%)}' +
       L + '::after{bottom:3px;width:58px;height:8px;transform:translateX(-50%);background:radial-gradient(ellipse closest-side at 50% 50%,' + rg(0, 'ga0') + ' 0%,' + rg(1, 'ga1') + ' 44%,' + rg(1, 0) + ' 82%)}' +
       W + '{' + cv('amber') + '}' + H + ':is([data-habitat-mode="candle"],[data-habitat-mode="campfire"]){--ag-prism-hd:4.3s}' +
@@ -1273,26 +1292,17 @@ const upstreamDualMascotRig = (() => {
     let winter = !!options.winter;
     const hopApi = options.hopApi || createMascotHopTransition();
     let inspectState = null;
-    let wb = false;
-    const WB = 'data-ag-cs-win-blur';
     const PM = 'data-ag-prism-mode';
     const PP_OPEN = 'data-ag-pp-open';
     const PERF_M = 'data-ag-cs-perf-mode';
     const isDocHidden = () => !!(doc?.hidden);
+    const isMotionSuspended = () => isPrismMotionSuspended(doc);
+    const clock = createStageClock(doc), nowMs = clock.now;
     const isPerf = () => {
       const r = doc?.documentElement, pm = String(r?.dataset?.agCsPerfMode || r?.getAttribute?.(PERF_M) || '').trim().toLowerCase();
       return pm === 'performance' || pm === 'eco';
     };
     const isPpOpen = () => doc?.documentElement?.getAttribute?.(PP_OPEN) === '1' && isPerf();
-    const isAttrB = () => {
-      const root = doc?.documentElement;
-      if (!root) return false;
-      const val = isFn(root.getAttribute) ? root.getAttribute(WB) : null;
-      if (val === '1') return true;
-      if (val === '0') return false;
-      return Boolean(isFn(root.hasAttribute) && root.hasAttribute(WB));
-    };
-    const isWindowBlurred = () => Boolean(isDocHidden() || doc?.documentElement?.getAttribute?.('data-prism-motion-occluded') === '1' || (options.pauseOnBlur !== false && (isAttrB() || wb)));
     const isHostSleeping = () => {
       if (hostSleep) return true;
       const root = doc?.documentElement;
@@ -1341,13 +1351,25 @@ const upstreamDualMascotRig = (() => {
 
     // 统一托管的延时器（剧目分镜 / 起跳预备），dispose 时全部清理
     const pendingTimers = new Set();
+    const clearLater = (rec) => {
+      if (!rec) return;
+      clearTimeout(rec.id); rec.id = null;
+      pendingTimers.delete(rec);
+    };
+    const armLater = (rec) => {
+      if (disposed || clock.paused || rec.id !== null) return;
+      rec.id = setTimeout(() => {
+        rec.id = null;
+        if (!pendingTimers.has(rec) || disposed) return;
+        syncMotionPause();
+        if (clock.paused) return;
+        pendingTimers.delete(rec); rec.fn();
+      }, max(0, rec.due - nowMs()));
+    };
     const later = (ms, fn) => {
-      const id = setTimeout(() => {
-        pendingTimers.delete(id);
-        if (!disposed) fn();
-      }, ms);
-      pendingTimers.add(id);
-      return id;
+      const rec = { id: null, ms, due: nowMs() + ms, fn };
+      pendingTimers.add(rec); armLater(rec);
+      return rec;
     };
 
     const fillKeys = (o, keys, val) => { for (const k of keys.split(',')) o[k] = val; return o; };
@@ -1426,11 +1448,58 @@ const upstreamDualMascotRig = (() => {
       fillKeys(mc, 'stackedOn,leap,act,lastDomX,lastDomY,lastDomZ,lastFrameKey', null);
     });
 
-    const rAF =
+    const requestFrame =
       (win && isFn(win.requestAnimationFrame) && win.requestAnimationFrame.bind(win)) ||
       (typeof requestAnimationFrame === 'function'
         ? requestAnimationFrame
-        : (fn) => later(16, () => fn(nowMs())));
+        : (fn) => setTimeout(fn, 16));
+    const cancelFrame =
+      (win && isFn(win.cancelAnimationFrame) && win.cancelAnimationFrame.bind(win)) ||
+      (typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame : clearTimeout);
+    const pendingFrames = new Set(), pausedAnimations = new Set();
+    const armFrame = (rec) => {
+      if (disposed || clock.paused || rec.id !== null) return;
+      rec.id = requestFrame(() => {
+        rec.id = null;
+        if (!pendingFrames.has(rec) || disposed) return;
+        syncMotionPause();
+        if (clock.paused) return;
+        pendingFrames.delete(rec); rec.fn(nowMs());
+      });
+    };
+    const rAF = (fn) => {
+      const rec = { id: null, fn };
+      pendingFrames.add(rec); armFrame(rec);
+      return rec;
+    };
+    const cAF = (rec) => {
+      if (!rec) return;
+      if (rec.id !== null) cancelFrame(rec.id);
+      rec.id = null; pendingFrames.delete(rec);
+    };
+    function syncMotionPause() {
+      if (!clock.sync()) return;
+      if (clock.paused) {
+        habitatEl.setAttribute(HABITAT_PAUSED, '1');
+        for (const rec of pendingTimers) { clearTimeout(rec.id); rec.id = null; }
+        for (const rec of pendingFrames) { if (rec.id !== null) cancelFrame(rec.id); rec.id = null; }
+        // Hop and habitat use CSS. Only resume animations we paused ourselves.
+        for (const anim of hostEl.getAnimations?.({ subtree: true }) || []) {
+          if (anim.animationName === 'ag-prism-hab-breath' || /^ag-prism-(mascot|mini|prop|hop|roof)-/.test(anim.animationName || '')) continue;
+          if (anim.playState === 'running' || anim.pending && anim.playState !== 'paused') {
+            anim.pause(); pausedAnimations.add(anim);
+          }
+        }
+      } else {
+        habitatEl.removeAttribute(HABITAT_PAUSED);
+        for (const anim of pausedAnimations) {
+          if (anim.playState === 'paused') anim.play();
+        }
+        pausedAnimations.clear();
+        for (const rec of pendingTimers) armLater(rec);
+        for (const rec of pendingFrames) armFrame(rec);
+      }
+    }
 
     const CHROMA_STORE_KEY = '__op_chroma_v1';
     const getStorage = () => {
@@ -1698,7 +1767,7 @@ const upstreamDualMascotRig = (() => {
       return (habSvgCache[mode] = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="30" viewBox="0 0 24 30" shape-rendering="crispEdges">${rects.join('')}</svg>`)}")`);
     };
     const renderHabitatProp = (force = false) => {
-      if (isVramSleepState()) return;
+      if (isVramSleepState() || isMotionSuspended()) return;
       if (!force && tickIdx - habCheckTick < 10 && lastHabitatKey) return;
       habCheckTick = tickIdx;
       const mode = resolveHabitatMode(force);
@@ -1766,6 +1835,7 @@ const upstreamDualMascotRig = (() => {
     const maxTowerDepthAllowed = () => activeMainActors().length + (miniPileEnabled ? miniCrabs.length : 0);
 
     const syncStageDpr = () => {
+      if (isMotionSuspended()) return false;
       const nextDpr = readDpr();
       if (nextDpr === dpr) return false;
       dpr = nextDpr;
@@ -1803,6 +1873,7 @@ const upstreamDualMascotRig = (() => {
       return abs(v) < 0.05 ? 0 : round(v * 100) / 100;
     };
     const applyMiniTransform = (mc, tx, ty, tz, rot = 0) => {
+      if (isMotionSuspended()) return;
       const dom = mc.canvas || mc.el;
       if (!dom || !dom.style) return;
       const nextRot = snapRot(rot);
@@ -1822,14 +1893,14 @@ const upstreamDualMascotRig = (() => {
         dom.style.zIndex = tz;
       }
     };
-    const clearReboundTm = () => { if (reboundTm) { clearTimeout(reboundTm); pendingTimers.delete(reboundTm); reboundTm = null; } };
+    const clearReboundTm = () => { if (reboundTm) { clearLater(reboundTm); reboundTm = null; } };
     if (win && isFn(win.addEventListener)) {
       const onPd = () => { pdOn = true; }, onPu = () => { pdOn = false; }, pOpt = { capture: true, passive: true };
       const winEvs = [['pointerdown', onPd, pOpt], ['pointerup', onPu, pOpt], ['pointercancel', onPu, pOpt], ['blur', onPu]];
       for (const [ev, fn, op] of winEvs) win.addEventListener(ev, fn, op);
       cleanups.push(() => {
         clearReboundTm();
-        if (resizeRaf) { try { win.cancelAnimationFrame?.(resizeRaf); } catch {} resizeRaf = 0; }
+        if (resizeRaf) { cAF(resizeRaf); resizeRaf = 0; }
         for (const [ev, fn, op] of winEvs) win.removeEventListener(ev, fn, op);
       });
     }
@@ -1968,8 +2039,7 @@ const upstreamDualMascotRig = (() => {
         pendPrevW = pendNextW = 0;
         handleStageWidthResize(p, n);
       };
-      if (win && isFn(win.requestAnimationFrame)) resizeRaf = win.requestAnimationFrame(flush);
-      else flush();
+      resizeRaf = rAF(flush);
     };
     if (!isMockHostWidth && typeof ResizeObserver === 'function' && hostEl?.nodeType === 1) {
       try {
@@ -2266,6 +2336,7 @@ const upstreamDualMascotRig = (() => {
     const snapCoord = (v, direct) => (direct ? round(v * 100) / 100 : round(v));
 
     const applyActorTransform = (actor, now = nowMs()) => {
+      if (isMotionSuspended()) return;
       if (!actor.el) return;
       let yPx = actor.y;
       if (actor.stackedOn) {
@@ -2589,7 +2660,9 @@ const upstreamDualMascotRig = (() => {
       return [lv, lv > 0 ? clamp(round(-dx / 75), -2, 2) : 0];
     };
     const renderAllFrames = (now = nowMs()) => {
+      syncMotionPause();
       if (isVramSleepState()) { reclaimStageVram(); return; }
+      if (isMotionSuspended()) return;
       restoreStageVram();
       syncStageDpr();
       renderHabitatProp(false);
@@ -3182,7 +3255,7 @@ const upstreamDualMascotRig = (() => {
       const spec = specFn({ mains, now });
       const serial = (duetSerial += 1);
       duetUntil = now + (spec.dur || 2500);
-      const alive = () => serial === duetSerial && !disposed && !stageBusy() && !reducedMotion && !isHostSleeping() && !isWindowBlurred();
+      const alive = () => serial === duetSerial && !disposed && !stageBusy() && !reducedMotion && !isHostSleeping() && !isMotionSuspended();
       const exec = (step) => {
         const [, who, pose, dur, opts] = step;
         if (who === 'crabsWave') crabsWave();
@@ -3197,7 +3270,7 @@ const upstreamDualMascotRig = (() => {
       renderAllFrames(now);
     };
 
-    const canTheater = () => !disposed && !dozing && !parked && !isHostDetached() && !isDocHidden() && !isHostSleeping() && !isWindowBlurred() && !isPpOpen();
+    const canTheater = () => !disposed && !dozing && !reducedMotion && !parked && !isHostDetached() && !isHostSleeping() && !isPpOpen();
     const pickNextTheater = () => {
       if (disposed || isHostDetached() || parked) { theaterTimer = 0; return; }
       if (!stageBusy() && !reducedMotion && canTheater()) {
@@ -3236,13 +3309,12 @@ const upstreamDualMascotRig = (() => {
           }
         }
       }
-      theaterTimer = canTheater() ? setTimeout(pickNextTheater, 4600 + round(random() * 2600)) : 0;
+      scheduleTheater();
     };
     const scheduleTheater = (delayMs) => {
-      clearTimeout(theaterTimer);
-      theaterTimer = canTheater() ? setTimeout(pickNextTheater, delayMs ?? 4600 + round(random() * 2600)) : 0;
+      clearLater(theaterTimer);
+      theaterTimer = canTheater() ? later(delayMs ?? 4600 + round(random() * 2600), pickNextTheater) : null;
     };
-    scheduleTheater(3800);
 
     const trySnapOntoTower = (mover, now = nowMs()) => {
       if (!mover || mover.dragging) return false;
@@ -3495,9 +3567,6 @@ const upstreamDualMascotRig = (() => {
     const dragReleaseHooks = [];
     let dragRafPending = false, dragRafId = 0, typeRaf = 0;
     const schedTypeRender = () => { if (!disposed && !typeRaf) typeRaf = rAF(() => { typeRaf = 0; if (!disposed) renderAllFrames(); }); };
-    const cAF =
-      (win && isFn(win.cancelAnimationFrame) && win.cancelAnimationFrame.bind(win)) ||
-      (typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame : null);
     const scheduleDragRender = () => {
       if (dragRafPending || disposed) return;
       dragRafPending = true;
@@ -3575,8 +3644,8 @@ const upstreamDualMascotRig = (() => {
         }
         markActivity(); rstEnt(ent);
         if (!mini) {
-          clearTimeout(petTimer);
-          petTimer = setTimeout(() => { if (!moved && !disposed) { petTriggered = true; startClip(ent, 'pet', 1100, { sym: 'heart' }); rb('pet', ent.kind); renderAllFrames(); } }, 360);
+          clearLater(petTimer);
+          petTimer = later(360, () => { if (!moved && !disposed) { petTriggered = true; startClip(ent, 'pet', 1100, { sym: 'heart' }); rb('pet', ent.kind); renderAllFrames(); } });
         }
       };
       const onMove = (evt) => {
@@ -3584,7 +3653,7 @@ const upstreamDualMascotRig = (() => {
         const dxTotal = evt.clientX - downX, dyTotal = evt.clientY - downY;
         let justStarted = false;
         if (!moved && Math.hypot(dxTotal, dyTotal) > dragThreshold) {
-          moved = justStarted = true; clearTimeout(petTimer); detachWithGravitySettle(ent.id);
+          moved = justStarted = true; clearLater(petTimer); detachWithGravitySettle(ent.id);
           if (!mini) { ent.sideEdgeSnap = false; ent.sidePushOriginX = null; ent.sideEdgeDirectUntil = 0; }
           ent.ballisticActive = false; ent.dragging = true;
           syncDirectMotionDomAttr(ent, domNode); syncMascotDragRootAttr();
@@ -3627,7 +3696,7 @@ const upstreamDualMascotRig = (() => {
       };
       const onUp = (evt) => {
         if (lastMoveT === 0) return;
-        clearTimeout(petTimer);
+        clearLater(petTimer);
         try { ent.el.releasePointerCapture?.(evt.pointerId); } catch {}
         const prevMoveT = lastMoveT; lastMoveT = 0;
         if (moved) {
@@ -3645,7 +3714,7 @@ const upstreamDualMascotRig = (() => {
       };
       const cancelDragOnBlur = () => {
         if (lastMoveT === 0 && !ent.dragging) return;
-        clearTimeout(petTimer); lastMoveT = 0;
+        clearLater(petTimer); lastMoveT = 0;
         if (moved || ent.dragging) {
           moved = ent.dragging = ent.ballisticActive = false; ent.vx = ent.vy = ent.rot = 0;
           syncMascotDragRootAttr(); syncDirectMotionDomAttr(ent, domNode);
@@ -3666,7 +3735,7 @@ const upstreamDualMascotRig = (() => {
       for (const [ev, fn] of ptrEvs) ent.el.addEventListener(ev, fn);
       if (!mini && options.keyboardAccess) ent.el.addEventListener('keydown', onKeyDown);
       const unbind = () => {
-        clearTimeout(petTimer);
+        clearLater(petTimer);
         const idx = dragReleaseHooks.indexOf(cancelDragOnBlur);
         if (idx >= 0) dragReleaseHooks.splice(idx, 1);
         if (ent.el) for (const [ev, fn] of ptrEvs) ent.el.removeEventListener(ev, fn);
@@ -3729,30 +3798,23 @@ const upstreamDualMascotRig = (() => {
       [...activeMainActors(), ...miniCrabs].some(
         (e) => e.dragging || e.ballisticActive || e.leap || e.y < -0.4 || abs(e.vy) > 0.01
       ) || !!reboundTm;
-    const canDrawNow = () => !isVramSleepState() && !isWindowBlurred() && !isPpOpen();
+    const canDrawNow = () => !isVramSleepState() && !isMotionSuspended() && !isPpOpen();
     const syncPwr = () => {
       if (disposed) return;
-      if (isHostDetached() || parked || isDocHidden() || isHostSleeping()) { syncHeartbeat(); reclaimStageVram(); return; }
-      if (!isAttrB()) { wb = false; if (dozing) { wakeUp(); return; } }
       syncHeartbeat();
-      if (!theaterTimer && currentTickMs > 0 && !dozing && !reducedMotion) scheduleTheater();
       if (canDrawNow()) renderAllFrames();
     };
     const onWBlur = () => {
       if (disposed) return;
-      wb = true;
       for (let i = 0; i < dragReleaseHooks.length; i++) dragReleaseHooks[i]();
-      syncHeartbeat();
     };
-    const onWFocus = () => { wb = false; syncPwr(); };
     if (win && isFn(win.addEventListener)) {
       win.addEventListener('blur', onWBlur);
-      win.addEventListener('focus', onWFocus);
-      win.addEventListener('dsh:prism:motion-visibility', syncPwr);
-      cleanups.push(() => { win.removeEventListener?.('blur', onWBlur); win.removeEventListener?.('focus', onWFocus); win.removeEventListener?.('dsh:prism:motion-visibility', syncPwr); });
+      win.addEventListener(MOTION_VISIBILITY_EVENT, syncPwr);
+      cleanups.push(() => { win.removeEventListener?.('blur', onWBlur); win.removeEventListener?.(MOTION_VISIBILITY_EVENT, syncPwr); });
     }
     const HAB_THEME_ATTRS = ['data-ag-cs-theme', 'data-ag-cs-accent', 'data-ag-cs-palette', 'data-ag-cs-light-preset'];
-    const rootAttrs = [WB, PM, PP_OPEN, PERF_M, RESIZE_ATTR, IGN_RM, MOT_A, ...HAB_THEME_ATTRS];
+    const rootAttrs = [MOTION_OCCLUDED_ATTRIBUTE, PM, PP_OPEN, PERF_M, RESIZE_ATTR, IGN_RM, MOT_A, ...HAB_THEME_ATTRS];
     if (doc?.documentElement) {
       let wasResizingAttr = Boolean(doc.documentElement.getAttribute?.(RESIZE_ATTR) === '1');
       const onRootMut = (records) => {
@@ -3762,7 +3824,7 @@ const upstreamDualMascotRig = (() => {
         wasResizingAttr = nowResizingAttr;
         if (resizeEnded) onStageResizeReleased();
         if (Array.isArray(records) && records.some((r) => r && (r.attributeName === IGN_RM || r.attributeName === MOT_A))) onReducedChange(reducedMq);
-        if (!Array.isArray(records) || records.some((r) => !r || !r.attributeName || r.attributeName === WB || r.attributeName === PM || r.attributeName === PP_OPEN || r.attributeName === PERF_M)) syncPwr();
+        if (!Array.isArray(records) || records.some((r) => !r || !r.attributeName || r.attributeName === MOTION_OCCLUDED_ATTRIBUTE || r.attributeName === PM || r.attributeName === PP_OPEN || r.attributeName === PERF_M)) syncPwr();
         else if (records.some((r) => r && HAB_THEME_ATTRS.includes(r.attributeName)) && canDrawNow()) renderAllFrames();
       };
       const dBus = win && (win.__agDomBus || win.__agPrismDomBus);
@@ -3791,24 +3853,28 @@ const upstreamDualMascotRig = (() => {
     const faceToward = (from, to) => (!from || !to || to.x >= from.x ? 'right' : 'left');
 
     const isQS = (now = nowMs()) => dozing && !stageBusy() && !hasDozeTransition(now) && dAt > 0 && now - dAt >= qMs;
-    const isHbPaused = (now = nowMs()) => isHostDetached() || parked || isDocHidden() || isHostSleeping() || isPpOpen() || (isWindowBlurred() && (dozing || !inTrans())) || (reducedMotion && !inTrans()) || (isQS(now) && !inTrans());
+    const isHbPaused = (now = nowMs()) => isHostDetached() || parked || clock.paused || isHostSleeping() || isPpOpen() || (reducedMotion && !inTrans()) || (isQS(now) && !inTrans());
     const onHeartbeat = () => {
+      tickTimer = null;
       if (disposed) return;
       const now = nowMs();
       if (isHbPaused(now)) { syncHeartbeat(now); if (isVramSleepState()) reclaimStageVram(); return; }
       tickIdx += 1; updateBalance(); ecoTick(now); renderAllFrames(now); syncHeartbeat(now);
     };
     function syncHeartbeat(now = nowMs()) {
+      syncMotionPause();
+      if (isVramSleepState()) reclaimStageVram();
+      // Keep both deadlines while hidden, even if the owner also parks the rig.
+      if (clock.paused) { currentTickMs = 0; return; }
       let targetMs = TICK;
       if (disposed || isHbPaused(now)) targetMs = 0;
       else if (dozing && !stageBusy() && !hasDozeTransition(now)) targetMs = DOZE_TICK;
-      if (targetMs === 0 || dozing || reducedMotion) { clearTimeout(theaterTimer); theaterTimer = 0; }
+      if (targetMs === 0 || dozing || reducedMotion) { clearLater(theaterTimer); theaterTimer = null; }
       else if (!theaterTimer) scheduleTheater();
-      if (isVramSleepState()) reclaimStageVram();
-      if (targetMs === currentTickMs) return;
-      if (tickTimer !== null) { clearInterval(tickTimer); tickTimer = null; }
       currentTickMs = targetMs;
-      if (targetMs > 0) { tickTimer = setInterval(onHeartbeat, targetMs); if (tickTimer && isFn(tickTimer.unref)) tickTimer.unref(); }
+      if (tickTimer?.ms === targetMs) return;
+      clearLater(tickTimer);
+      tickTimer = targetMs > 0 ? later(targetMs, onHeartbeat) : null;
     }
     function wakeUp() {
       if (!dozing) return;
@@ -3820,9 +3886,8 @@ const upstreamDualMascotRig = (() => {
       renderAllFrames();
     }
     function markActivity() {
-      if (!isAttrB()) wb = false;
       lastActivityAt = nowMs();
-      if (dozing && !isHostSleeping() && !isWindowBlurred()) wakeUp(); else syncHeartbeat();
+      if (dozing && !isHostSleeping() && !isMotionSuspended()) wakeUp(); else syncHeartbeat();
     }
     function startDoze(skipYawn) {
       if (dozing) return;
@@ -4155,7 +4220,7 @@ const upstreamDualMascotRig = (() => {
         for (const a of activeMainActors()) if (!a.dragging && !a.seq) startClip(a, 'squash', 240);
       },
     };
-    const syncVis = () => { syncHeartbeat(); if (isVramSleepState()) reclaimStageVram(); else if (!isWindowBlurred()) renderAllFrames(); };
+    const syncVis = syncPwr;
     const handleNotify = (event, payload) => {
       if (disposed) return;
       const fn = hasOwn(NOTIFY, event) ? NOTIFY[event] : null;
@@ -4224,6 +4289,7 @@ const upstreamDualMascotRig = (() => {
 
     syncPeekInteractivity();
     renderAllFrames();
+    scheduleTheater(3800);
     syncHeartbeat();
 
     const stVec = () => [popoverRightWidth, camp, streaming, streamTier, hasError, yieldMode, leapOffsetY, miniPileEnabled, quadEnabled, orchestrator, reducedMotion, mascotSpec, leftReserveWidth, rightReserveWidth, winter];
@@ -4287,7 +4353,7 @@ const upstreamDualMascotRig = (() => {
           enforceGroundSeparation();
         }
         if (yieldMode !== prev[5] || leapOffsetY !== prev[6]) syncPeekInteractivity();
-        if ((streaming || hasError) && dozing && !isHostSleeping() && !isWindowBlurred()) { dozing = false; dAt = 0; lastActivityAt = nowMs(); }
+        if ((streaming || hasError) && dozing && !isHostSleeping() && !isMotionSuspended()) { dozing = false; dAt = 0; lastActivityAt = nowMs(); }
         if (reducedMotion !== prev[10] || streaming !== prev[2] || hasError !== prev[4] || yieldMode !== prev[5] || orchestrator !== prev[9] || mascotSpec !== prev[11]) syncHeartbeat();
         renderAllFrames();
       },
@@ -4450,13 +4516,13 @@ const upstreamDualMascotRig = (() => {
             } else { sc.typeWriteUntil = now + 1200; sc.typeWriteTick = tickIdx; }
           }
           for (const w of workers) { w.nodY = PX; w.nodUntil = now + 140; w.eyeScan = 0; }
-          clearTimeout(pauseTimer);
-          pauseTimer = setTimeout(() => {
+          clearLater(pauseTimer);
+          pauseTimer = later(450, () => {
             if (disposed) return;
             for (const w of workingActors()) w.eyeScan = tickIdx % 2 ? -1 : 1;
             schedTypeRender();
             later(500, () => { for (const w of activeMainActors()) w.eyeScan = 0; });
-          }, 450);
+          });
         }
         schedTypeRender();
       },
@@ -4485,7 +4551,7 @@ const upstreamDualMascotRig = (() => {
           habitat: { mode: habMode, lightKind: HABITAT_LIGHT_KIND[habMode] || null, poolSize: HABITAT_MODES.length, clawdLightStrength: habLight.strength, scheduleActive: getWallNow() < scheduleWatchUntil },
           towers: listAllTowers(),
           chromaResonance: { active: prismaticCoat, tuned: chromaGates.tuned, forged: chromaGates.forged, sparkCount: chromaSparks.length },
-          perf: { timerIntervalMs: currentTickMs, timerPaused: isHostDetached() || parked || isWindowBlurred() || isHostSleeping() || currentTickMs === 0, quietPaused: isQS(), vramReclaimed, ...perfStats },
+          perf: { timerIntervalMs: currentTickMs, timerPaused: isHostDetached() || parked || isMotionSuspended() || isHostSleeping() || currentTickMs === 0, quietPaused: isQS(), vramReclaimed, ...perfStats },
           lastInteraction: { ...lastInteraction },
           minis: miniCrabs.map((mc) => ({ id: mc.id, act: mc.act && tickIdx >= mc.act.start ? mc.act.type : null, x: round(mc.lastX), y: round(mc.stackedOn ? footYOf(mc) : mc.y || 0), worldCx: round(entCx(mc)), dir: mc.dir, stackedOn: mc.stackedOn, leap: !!mc.leap })),
           actors: activeMainIds().map((id) => {
@@ -4516,12 +4582,12 @@ const upstreamDualMascotRig = (() => {
         const liveMains = activeMainActors();
         for (const e of [...liveMains, ...miniCrabs]) if (e) { e.dragging = e.ballisticActive = false; e.rot = 0; }
         syncMascotDragRootAttr();
-        if (tickTimer !== null) { clearInterval(tickTimer); tickTimer = null; }
         currentTickMs = 0;
         for (const id of [dragRafId, typeRaf, resizeRaf]) if (id && cAF) try { cAF(id); } catch {}
         dragRafId = typeRaf = resizeRaf = 0; dragRafPending = false;
-        clearTimeout(pauseTimer); clearTimeout(theaterTimer);
-        pendingTimers.forEach((t) => clearTimeout(t)); pendingTimers.clear();
+        for (const rec of pendingTimers) clearLater(rec);
+        for (const rec of pendingFrames) cAF(rec);
+        pausedAnimations.clear();
         try { reducedMq?.removeEventListener?.('change', onReducedChange) ?? reducedMq?.removeListener?.(onReducedChange); } catch {}
         pairCooldowns.clear();
         try { reclaimStageVram(); zeroCv(fxCanvas, 1); for (const e of [...liveMains, ...miniCrabs]) if (e) { e._ctx = null; zeroCv(e.canvas, 1); } } catch {}
@@ -6544,7 +6610,7 @@ void main() {
       if (txt !== undefined) el.textContent = txt;
       return el;
     };
-    const nowMs = () => (typeof performance !== 'undefined' && isFn(performance.now) ? performance.now() : Date.now());
+    const clock = createStageClock(doc), nowMs = clock.now;
     const reqAF = (fn) => (win && isFn(win.requestAnimationFrame) ? win.requestAnimationFrame(fn) : typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fn) : setTimeout(() => fn(nowMs()), 33));
     const canAF = (id) => {
       if (!id) return;
@@ -7035,10 +7101,12 @@ void main() {
     };
 
     const drawStageFrame = (now, force = false) => {
+      clock.sync();
       if (!isOpen || disposed || codexPaused || doc.hidden || view.isConnected === false) {
         reclaimStageVram();
         return;
       }
+      if (clock.paused) { stopLoop(); return; }
       if (!force && now - lastDrawAt < FRAME_GAP_MS) return;
       const dt = lastStepAt ? Math.min(80, Math.max(8, now - lastStepAt)) : 33;
       lastStepAt = now;
@@ -7396,7 +7464,7 @@ void main() {
       canvas.height = 0;
     };
 
-    const stepLoop = (ts) => {
+    const stepLoop = () => {
       rafId = 0;
       if (!isOpen || disposed || codexPaused || view.isConnected === false) {
         if (codexPaused) { reclaimStageVram(); return; }
@@ -7404,12 +7472,8 @@ void main() {
         else reclaimStageVram();
         return;
       }
-      if (doc.hidden) {
-        reclaimStageVram();
-        return;
-      }
-      drawStageFrame(ts || nowMs(), false);
-      if (isOpen && !disposed && !doc.hidden && !isReducedMotion()) {
+      drawStageFrame(nowMs(), false);
+      if (isOpen && !disposed && !clock.paused && !isReducedMotion()) {
         rafId = reqAF(stepLoop);
       }
     };
@@ -7425,16 +7489,23 @@ void main() {
     };
     const onDocVisChange = () => {
       if (!isOpen) return;
+      clock.sync();
       if (codexPaused) { reclaimStageVram(); return; }
       if (view.isConnected === false) { closeStage(); return; }
       if (doc.hidden) {
         reclaimStageVram();
+      } else if (clock.paused) {
+        stopLoop();
       } else {
         drawStageFrame(nowMs(), true);
         if (!rafId && !isReducedMotion()) rafId = reqAF(stepLoop);
       }
     };
 
+    let visibilityObserver = null;
+    const onCoverageChange = () => {
+      if (clock.paused !== isPrismMotionSuspended(doc)) onDocVisChange();
+    };
     let detachMos = [];
     const stopDetachObserver = () => {
       if (!detachMos.length) return;
@@ -7477,8 +7548,13 @@ void main() {
       codexController?.onOpen();
       doc.addEventListener?.('keydown', onDocKeyDown, true);
       doc.addEventListener?.('visibilitychange', onDocVisChange);
+      win?.addEventListener?.(MOTION_VISIBILITY_EVENT, onCoverageChange);
+      if (win?.MutationObserver && doc.documentElement) {
+        visibilityObserver = new win.MutationObserver(onCoverageChange);
+        visibilityObserver.observe(doc.documentElement, { attributes: true, attributeFilter: [MOTION_OCCLUDED_ATTRIBUTE] });
+      }
       startDetachObserver();
-      if (!doc.hidden) { drawStageFrame(nowMs(), true); if (!isReducedMotion()) rafId = reqAF(stepLoop); }
+      onDocVisChange();
     };
 
     const closeStage = () => {
@@ -7491,6 +7567,8 @@ void main() {
       reclaimStageVram();
       doc.removeEventListener?.('keydown', onDocKeyDown, true);
       doc.removeEventListener?.('visibilitychange', onDocVisChange);
+      win?.removeEventListener?.(MOTION_VISIBILITY_EVENT, onCoverageChange);
+      visibilityObserver?.disconnect(); visibilityObserver = null;
       view.hidden = true; sa(view, 'hidden', '');
       if (view.style) view.style.display = 'none';
       for (const blk of getMainBlocks()) {

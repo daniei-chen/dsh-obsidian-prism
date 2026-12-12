@@ -159,6 +159,33 @@ describe('the original winter layers follow the existing seasonal setting and of
 })
 
 describe('private upstream Hop transition ownership', () => {
+  it('keeps an occluded detached overlay through navigation scroll and the orphan deadline, then finishes on the new card', () => {
+    const { controller, first, second, route } = liveController()
+    const stage = first.querySelector<HTMLElement>('[data-mascot-stage]')!
+    const canvas = stage.querySelector('canvas')
+    try {
+      document.documentElement.setAttribute('data-prism-motion-occluded', '1')
+      window.dispatchEvent(new Event('dsh:prism:motion-visibility'))
+      first.closest('main')!.remove(); route('b')
+      document.dispatchEvent(new Event('scroll'))
+      window.dispatchEvent(new Event('resize'))
+      vi.advanceTimersByTime(2_100)
+      expect(stage.parentElement).toBe(document.body)
+      expect(stage.getAttribute('data-ag-mascot-hop')).toBe('dive-out')
+      document.documentElement.removeAttribute('data-prism-motion-occluded')
+      window.dispatchEvent(new Event('dsh:prism:motion-visibility'))
+      vi.advanceTimersByTime(400)
+      expect(stage.parentElement).toBe(second)
+      expect(stage.getAttribute('data-ag-mascot-hop')).toBe('pop-in')
+      vi.advanceTimersByTime(1_100)
+      expect(stage.hasAttribute('data-ag-mascot-hop')).toBe(false)
+      expect(stage.querySelector('canvas')).toBe(canvas)
+    } finally {
+      document.documentElement.removeAttribute('data-prism-motion-occluded')
+      controller.destroy()
+    }
+  })
+
   it('plays both phases from cached geometry after the native editor unmounts, retaining the same actors and canvases', () => {
     const { controller, rig, first, second, route } = liveController()
     const stage = first.querySelector<HTMLElement>('[data-mascot-stage]')!

@@ -8567,9 +8567,10 @@
         );
       }
 
-      function advanceSprings(dtRaw) {
+      function advanceSprings(dtRaw, elapsedRaw) {
         var dt = clamp(Number(dtRaw) || 0.016, 0.001, 0.05);
-        animClockMs += dt * 1000.0;
+        var elapsed = Number.isFinite(elapsedRaw) && elapsedRaw >= 0 ? elapsedRaw : dt;
+        animClockMs += elapsed * 1000.0;
         var reduced = isMotionReduced();
         var slamGlobal = isConfirmSlamActiveGlobal();
 
@@ -8707,7 +8708,7 @@
             introElapsed = INTRO_WAKE_DURATION;
             sweepWaveWeight = 0.0;
           } else {
-            introElapsed += dt;
+            introElapsed += elapsed;
             if (introElapsed >= INTRO_WAKE_DURATION) {
               introActive = false;
               introElapsed = INTRO_WAKE_DURATION;
@@ -8728,7 +8729,7 @@
             waveRipples.length = 0;
           } else {
             for (var rIdx = waveRipples.length - 1; rIdx >= 0; rIdx--) {
-              waveRipples[rIdx].elapsed += dt;
+              waveRipples[rIdx].elapsed += elapsed;
               if (waveRipples[rIdx].elapsed >= WAVE_RIPPLE_DURATION) {
                 waveRipples.splice(rIdx, 1);
               } else {
@@ -8743,7 +8744,7 @@
             auxPageWaveActive = false;
             auxPageWaveElapsed = 0;
           } else {
-            auxPageWaveElapsed += dt;
+            auxPageWaveElapsed += elapsed;
             if (auxPageWaveElapsed >= AUX_PAGE_WAVE_DURATION) {
               auxPageWaveActive = false;
               auxPageWaveElapsed = 0;
@@ -8759,7 +8760,7 @@
             energyPulseActive = false;
             energyPulseVal = 0.0;
           } else {
-            energyPulseElapsed += dt;
+            energyPulseElapsed += elapsed;
             if (energyPulseElapsed >= ENERGY_PULSE_DURATION) {
               energyPulseActive = false;
               energyPulseElapsed = 0;
@@ -8820,17 +8821,17 @@
           gyroYawCur = gY[0]; gyroYawVel = gY[1]; maxErr = Math.max(maxErr, gY[2]);
 
           if (zeroGRemainSec > 0) {
-            zeroGRemainSec = Math.max(0, zeroGRemainSec - dt);
+            zeroGRemainSec = Math.max(0, zeroGRemainSec - elapsed);
             zeroGEnvCur = smootherstepScalar(0.0, 0.68, zeroGRemainSec);
-            zeroGPhase += dt * (0.45 + 0.55 * zeroGEnvCur);
-            fluxPhase += dt * (0.85 + effortTierCur * 0.16 + energyPulseVal * 1.6);
+            zeroGPhase += elapsed * (0.45 + 0.55 * zeroGEnvCur);
+            fluxPhase += elapsed * (0.85 + effortTierCur * 0.16 + energyPulseVal * 1.6);
             if (zeroGRemainSec > 0) {
               zeroGKeepAlive = true;
             }
           } else {
             zeroGEnvCur = 0;
             if (energyPulseActive || introActive || orbitMode !== 'idle') {
-              fluxPhase += dt * (0.95 + effortTierCur * 0.16 + energyPulseVal * 1.6);
+              fluxPhase += elapsed * (0.95 + effortTierCur * 0.16 + energyPulseVal * 1.6);
             }
           }
         }
@@ -9137,7 +9138,7 @@
             auxShakeProgress = 1.0;
             auxShakeActiveIdx = -1;
           } else {
-            auxShakeProgress += dt * 6.4;
+            auxShakeProgress += elapsed * 6.4;
             if (auxShakeProgress >= 1.0) {
               auxShakeProgress = 1.0;
               auxShakeActiveIdx = -1;
@@ -10529,12 +10530,27 @@
           return;
         }
 
-        var dt = lastFrameMs > 0 && ts > lastFrameMs ? clamp((ts - lastFrameMs) / 1000, 0.001, 0.05) : 1 / 60;
+        var dt = lastFrameMs > 0 && ts > lastFrameMs ? (ts - lastFrameMs) / 1000 : 1 / 60;
         lastFrameMs = ts;
         lastDrawAt = ts;
         pendingRenderWhilePaused = false;
 
-        advanceSprings(dt);
+        if (opts.elapsedAnimationTime === true) {
+          // Harness modification, 2026-12-12: a slow software GPU must not
+          // stretch a short effect across dozens of expensive rendered frames.
+          // Advance effect deadlines by elapsed active time, but integrate
+          // springs in at most ten stable <=50ms substeps before ONE draw.
+          // A very long active stall skips obsolete effects without an
+          // unbounded physics catch-up. Pause/resume resets lastFrameMs above.
+          var springSpan = Math.min(dt, 0.5);
+          var steps = Math.max(1, Math.ceil(springSpan / 0.05));
+          var springStep = springSpan / steps;
+          for (var si = 0; si < steps; si++) {
+            advanceSprings(springStep, si === 0 ? dt - springSpan + springStep : springStep);
+          }
+        } else {
+          advanceSprings(dt);
+        }
         renderFrame();
 
         if (!idle && !isEffectivelyPaused()) {
@@ -10687,6 +10703,13 @@
         onlyZeroGActive = false;
         recomputePointerTargets();
         updateTransforms();
+        // Harness modification, 2026-12-12: native selection/hover/pulse updates
+        // share the next frame. Keep state and picking geometry current without
+        // submitting several identical WebGL frames inside one input dispatch.
+        if (opts.deferInputRendering === true && hasInitialRender && root && typeof root.requestAnimationFrame === 'function') {
+          scheduleAnimLoop(false);
+          return;
+        }
         renderFrame();
         scheduleAnimLoop(false);
       }

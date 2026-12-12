@@ -13,6 +13,7 @@
 
 import type { ConnectionHandle } from '@deepseek-ai/dsh-api-remotes/client'
 import type { ISessions, IWorkspaces, SessionId } from '@deepseek-ai/dsh-client-runtime/client'
+import { HomeStudioStorage } from './home-studio-storage.ts'
 export { deriveUsageSubagentSplit } from './native-task-usage.ts'
 import {
   buildSummaryFallbackRollup,
@@ -97,6 +98,8 @@ export class UsageCollector {
   private cachedSnapshot: UsageCollectorSnapshot
 
   private readonly storage: Pick<Storage, 'getItem' | 'setItem'> | undefined
+  private readonly homeStorage: HomeStudioStorage
+  private cacheHydrated = false
 
   /**
    * @param deps - Service getters and optional storage/quota provider overrides.
@@ -107,8 +110,9 @@ export class UsageCollector {
       this.storage = deps.storage
     } else {
       /* v8 ignore next -- SSR localStorage guard */
-      this.storage = typeof localStorage === 'undefined' ? undefined : localStorage
+      try { this.storage = typeof localStorage === 'undefined' ? undefined : localStorage } catch { this.storage = undefined }
     }
+    this.homeStorage = new HomeStudioStorage(this.storage, USAGE_CACHE_STORAGE_KEY)
     this.loadFromCache()
     this.syncActiveWorkspace()
     this.cachedSnapshot = this.buildSnapshot()
@@ -276,11 +280,6 @@ export class UsageCollector {
     this.refreshAgain = false
 
     const run = async (): Promise<void> => {
-      const conn = this.deps.getConnection()
-      if (conn === undefined || typeof conn.api.sessions.list !== 'function') {
-        return
-      }
-
       this.inflightAbort?.abort()
       const abort = new AbortController()
       const isStopped = (): boolean => this.destroyed || abort.signal.aborted
@@ -289,6 +288,15 @@ export class UsageCollector {
       this.emit()
 
       try {
+        if (!this.cacheHydrated) {
+          const full = await this.homeStorage.readFull()
+          if (isStopped()) return
+          if (full !== null) this.loadFromCache(full)
+          this.cacheHydrated = true
+          this.emit()
+        }
+        const conn = this.deps.getConnection()
+        if (conn === undefined || typeof conn.api.sessions.list !== 'function') return
         const listRes = await conn.api.sessions.list({}, abort.signal)
         /* v8 ignore next -- aborted/destroyed guard */
         if (isStopped()) return
@@ -454,6 +462,7 @@ export class UsageCollector {
   destroy(): void {
     this.setEnabled(false)
     this.destroyed = true
+    this.homeStorage.close()
     this.listeners.clear()
   }
 
@@ -482,10 +491,10 @@ export class UsageCollector {
     this.activeCwd = ''
   }
 
-  private loadFromCache(): void {
+  private loadFromCache(full?: string): void {
     if (this.storage === undefined) return
     try {
-      const raw = this.storage.getItem(USAGE_CACHE_STORAGE_KEY)
+      const raw = full ?? this.storage.getItem(USAGE_CACHE_STORAGE_KEY)
       if (raw === null || raw === '') return
       const parsed: unknown = JSON.parse(raw)
       if (!isPlainObject(parsed)) return
@@ -559,12 +568,7 @@ export class UsageCollector {
   private saveToCache(): void {
     if (this.storage === undefined) return
     try {
-      const entries = [...this.records.entries()]
-      // beta.7 keeps main-chat history when a burst of subagent work fills the cache.
-      if (entries.length > 600) entries.sort((a, b) => Number(a[1].subagent) - Number(b[1].subagent) || b[1].updatedAt - a[1].updatedAt)
-      entries.splice(600)
-      entries.sort((a, b) => b[1].updatedAt - a[1].updatedAt)
-      this.storage.setItem(USAGE_CACHE_STORAGE_KEY, JSON.stringify(Object.fromEntries(entries)))
+      this.homeStorage.save(this.records)
     } catch {
       // Ignore storage quota restrictions.
     }

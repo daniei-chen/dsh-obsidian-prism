@@ -4927,6 +4927,8 @@
               activeRenderer = kbFactory.createKeyboard3DRenderer({
                 canvas: canvasEl, doc: doc, root: root, slots: ELEMENTS_90,
                 auxModels: auxSlots, auxPage: activeAuxPage, auxPageCount: auxPageCount,
+                deferInputRendering: opts.deferInputRendering === true,
+                elapsedAnimationTime: opts.elapsedAnimationTime === true,
               });
             } catch (e) { activeRenderer = null; }
           }

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { UsageCollector, USAGE_CACHE_STORAGE_KEY } from '../src/theme/client/runtime/usage-collector.ts'
+import { HOME_STUDIO_LOCAL_CHAR_BUDGET } from '../src/theme/client/runtime/home-studio-storage.ts'
 import { aggregateUsageRollup, extractUsageFromEvents, homeDayKey, type UsageHistoryEntry, type UsageSessionSummary } from '../src/theme/client/runtime/usage-core.ts'
 
 const now = Date.now()
@@ -55,8 +56,11 @@ describe('usage history progress and complete pagination', () => {
     const { collector } = setup({ list: async () => ok({ items }), history: async () => ok({ events: [], hasMore: false }) })
     try {
       await collector.refresh()
-      const saved = JSON.parse(localStorage.getItem(USAGE_CACHE_STORAGE_KEY)!)
-      expect(Object.keys(saved)).toHaveLength(600)
+      const local = localStorage.getItem(USAGE_CACHE_STORAGE_KEY)!
+      const saved = JSON.parse(local)
+      expect(local.length).toBeLessThanOrEqual(HOME_STUDIO_LOCAL_CHAR_BUDGET)
+      expect(Object.keys(saved).length).toBeGreaterThan(1)
+      expect(Object.keys(saved).length).toBeLessThanOrEqual(120)
       expect(saved['main-chat']).toMatchObject({ subagent: false })
       expect(saved['subagent-1']).toBeUndefined()
       expect(saved['subagent-602']).toMatchObject({ subagent: true })

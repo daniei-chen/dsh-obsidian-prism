@@ -20,6 +20,11 @@ assert.ok(process.env.PRISM_BROWSER_TEST_HOME, 'Set PRISM_BROWSER_TEST_HOME; nev
 const home = await realpath(confined(process.env.PRISM_BROWSER_TEST_HOME)); confined(home)
 const output = confined(process.env.PRISM_BROWSER_OUTPUT ?? '.artifacts/native-browser-isolated')
 const suite = {
+  '--compat-followup': ['tests/native-compat-followup.mjs', 'compat-followup.json'],
+  '--settings-compat': ['tests/native-settings-compat.mjs', 'settings-compat.json'],
+  '--studio-runtime-followup': ['tests/native-port-followup.mjs', 'port-followup.json', '--studio-runtime'],
+  '--home-studio-followup': ['tests/native-home-studio-followup.mjs', 'home-studio-followup.json'],
+  '--periodic-followup': ['tests/native-periodic-followup.mjs', 'periodic-followup.json'],
   '--port-followup': ['tests/native-port-followup.mjs', 'port-followup.json'],
   '--workbench-code': ['tests/native-workbench-code.mjs', 'workbench-code.json'],
   '--foundation-review': ['tests/native-foundation-review.mjs', 'foundation-review.json'],
@@ -33,7 +38,7 @@ const suite = {
   '--telemetry-preferences': ['tests/native-telemetry-preferences.mjs', 'telemetry-preferences.json'],
   '--config-reset': ['tests/native-config-reset.mjs', 'config-reset.json'],
 }[process.argv[2] ?? ''] ?? ['tests/native-browser.mjs', 'browser-smoke.json']
-const [runner, receipt] = suite
+const [runner, receipt, ...runnerArgs] = suite
 const isolatedEnv = { ...process.env }
 for (const key of Object.keys(isolatedEnv)) {
   if (/^PRISM_(?:WALLPAPER_(?:ENGINE|SCENE_BRIDGE|FFMPEG)|ALLOW_VISIBLE_SCENE_TEST)/i.test(key)) delete isolatedEnv[key]
@@ -83,7 +88,7 @@ try {
     host.once('error', reject)
     host.once('exit', code => reject(new Error(`Isolated browser Host exited before ready (${code})`)))
   })
-  const child = spawn(process.execPath, [runner], {
+  const child = spawn(process.execPath, [runner, ...runnerArgs], {
     env: { ...isolatedEnv, PRISM_PROBE_URL: url, PRISM_PROBE_OUTPUT: output, PRISM_CONTENT_HOME: home }, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
   })
   child.stdout.on('data', chunk => process.stdout.write(sanitize(chunk.toString())))

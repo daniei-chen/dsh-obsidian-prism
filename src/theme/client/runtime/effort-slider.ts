@@ -562,6 +562,13 @@ export function getRememberedModelEffort(
   return loadEffortMemory(storage).models[key]
 }
 
+function isReadOnlyAutoEffort(efforts: readonly { id: string | undefined; name: string }[]): boolean {
+  const effort = efforts[0]
+  // A provider-default entry is a separate native choice, even if its label says Auto.
+  return efforts.length === 1 && effort?.id !== undefined
+    && [effort.id, effort.name].some(value => value.trim().toLowerCase() === 'auto')
+}
+
 interface MountedEffortControls {
   panel: HTMLElement
   valueEl: HTMLElement
@@ -848,7 +855,8 @@ export class EffortSliderController {
     const modelKey = `${info.provider}/${info.model}`
     const currentEffort = this.modelState?.effectiveEffort
     // The first snapshot belongs to the host's current selection, not a user model switch.
-    if (this.lastAppliedModelKey === '' || this.lastAppliedModelKey === modelKey) {
+    // A sole native Auto tier is descriptive; never replay memory as a selection.
+    if (this.lastAppliedModelKey === '' || this.lastAppliedModelKey === modelKey || isReadOnlyAutoEffort(info.efforts)) {
       this.lastAppliedModelKey = modelKey
       if (currentEffort !== undefined && info.efforts.some(e => e.id === currentEffort)) {
         rememberModelEffort(info.provider, info.model, currentEffort, this.storage)
@@ -1094,6 +1102,7 @@ export class EffortSliderController {
     const targetPct = pctFromIndex(info.currentIdx, count)
     const t = (k: Parameters<typeof translatePrism>[1]): string => translatePrism(this.config.localeCode, k)
     const hideLock = count > 1
+    const readOnlyAuto = isReadOnlyAutoEffort(info.efforts)
     const structSig = `${info.provider}/${info.model}:${JSON.stringify(info.efforts)}|${sliderSettings.motion}|${sliderSettings.ticks}|${this.config.reduceMotion ? 1 : 0}|${this.config.localeCode}|${this.config.effortSliderMaterial}|${this.modelState.preview ? 'preview' : 'active'}`
 
     if (
@@ -1158,15 +1167,20 @@ export class EffortSliderController {
 
     const track = this.doc.createElement('div')
     track.className = 'ces-track ag-cs-orch-track'
-    track.setAttribute('role', 'slider')
-    track.setAttribute('tabindex', '0')
-    track.setAttribute('aria-label', t('effortSliderTitle'))
-    track.setAttribute('aria-valuemin', '0')
-    track.setAttribute('aria-valuemax', String(Math.max(0, count - 1)))
-    track.setAttribute('aria-valuenow', String(info.currentIdx))
-    /* v8 ignore next -- activeEffort name fallback */
-    track.setAttribute('aria-valuetext', activeEffort?.name ?? '')
-    track.setAttribute('aria-disabled', String(this.modelState.locked || this.modelState.preview !== undefined || count < 2))
+    track.setAttribute('role', readOnlyAuto ? 'status' : 'slider')
+    // Keep programmatic focus for native-menu/settings handoff without advertising a tab-stop control.
+    track.setAttribute('tabindex', readOnlyAuto ? '-1' : '0')
+    if (readOnlyAuto) {
+      track.setAttribute('aria-label', activeEffort?.name ?? '')
+    } else {
+      track.setAttribute('aria-label', t('effortSliderTitle'))
+      track.setAttribute('aria-valuemin', '0')
+      track.setAttribute('aria-valuemax', String(Math.max(0, count - 1)))
+      track.setAttribute('aria-valuenow', String(info.currentIdx))
+      /* v8 ignore next -- activeEffort name fallback */
+      track.setAttribute('aria-valuetext', activeEffort?.name ?? '')
+      track.setAttribute('aria-disabled', String(this.modelState.locked || this.modelState.preview !== undefined || count < 2))
+    }
     track.style.setProperty('--ces-fill', knobOffsetOf(this.motionState.x))
 
     const cv = this.config.effortSliderMaterial === 'crystal' ? this.doc.createElement('canvas') : null
@@ -1259,7 +1273,7 @@ export class EffortSliderController {
       dragging: false,
       cancelDrag: () => { controls.dragging = false },
       commitIndex: (nextIdx: number, submit = true): void => {
-        if (this.destroyed || this.mountedControls !== controls || !track.isConnected
+        if (readOnlyAuto || this.destroyed || this.mountedControls !== controls || !track.isConnected
           || this.modelState?.locked === true || this.modelState?.preview) return
         const curInfo = controls.info
         const curCount = curInfo.efforts.length
@@ -1298,7 +1312,7 @@ export class EffortSliderController {
       syncInPlace: (nextInfo, nextTargetPct, nextSliderSettings): void => {
         controls.info = nextInfo
         controls.sliderSettings = nextSliderSettings
-        track.setAttribute('aria-disabled', String(this.modelState?.locked === true || this.modelState?.preview !== undefined || nextInfo.efforts.length < 2))
+        if (!readOnlyAuto) track.setAttribute('aria-disabled', String(this.modelState?.locked === true || this.modelState?.preview !== undefined || nextInfo.efforts.length < 2))
         if (this.modelState?.locked === true) controls.cancelDrag()
         // Pending native acknowledgements must not pull an active gesture back
         // to the previously rendered tier. Final success/failure reconciles it.
@@ -1316,8 +1330,12 @@ export class EffortSliderController {
         /* v8 ignore next -- nextEffort name fallback */
         const nextLabel = nextEffort?.name ?? ''
         valueEl.textContent = nextLabel
-        track.setAttribute('aria-valuenow', String(visibleIdx))
-        track.setAttribute('aria-valuetext', nextLabel)
+        if (readOnlyAuto) {
+          track.setAttribute('aria-label', nextLabel)
+        } else {
+          track.setAttribute('aria-valuenow', String(visibleIdx))
+          track.setAttribute('aria-valuetext', nextLabel)
+        }
         for (let i = 0; i < tickEls.length; i += 1) {
           const tick = tickEls[i]
           /* v8 ignore next -- i < tickEls.length */

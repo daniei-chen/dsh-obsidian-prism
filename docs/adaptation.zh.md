@@ -1,5 +1,30 @@
 # 上游适配与设置验收
 
+**v0.0.21 · 2026-12-13**　固定 beta.10 上游夹具下，199 个测试文件、2,666 项测试全部通过。相同的 18 个 JavaScript 文件通过 106 项安装态功能检查，另有 4 项添加插件和冷启动检查。安装的 30 个文件逐一匹配，配置保持原值。[安装记录](upstream-evidence/native-v0.0.21.json) · [归档校验](upstream-evidence/release-v0.0.21.json)
+
+窗口失焦后宠物继续运行。受控 79% → 80% → 20% 遮挡测试中，14 个场景动画在新会话切换时暂停 1.3 秒，随后在原画布完成潜入和弹出。图鉴的抚摸、右键喂食、Alt 单击喂食均用真实指针动作验证。字体支持即时预览和 180 毫秒延迟保存。字体访问、单档 Auto 和遮挡比例使用受控输入。无头软件渲染环境中 3D 模式打开耗时 3.088 至 4.848 秒，仍有明显延迟。
+
+固定上游的 `src/runtime` 目录 26 个文件均已逐段审查。[全仓 750 个路径](upstream-segment-audit.md)中 72 个完成逐行审查、13 个部分审查、665 个待审，含工具、测试和文档。完整适配仍在推进，`completeParity:false`。
+
+**上一轮 elapsed-animation 构建 · 候选 0.0.20。** [精确构建回执](upstream-evidence/native-post-v0.0.20-elapsed-animation.json)记录构建 `post-v0020-elapsed-animation-r3-18js`：固定 beta.10 夹具下通过 **194 个文件／2,576 项测试**，类型检查、构建和包校验通过。相同 18 个 JavaScript 文件通过 **84 项具名安装态检查**：主页 6、Worker 8、侧栏／浏览器 6、宠物图鉴 8、周期表 8、壁纸 48；Add Plugin 与冷启动另通过 **4 项安装检查**（各 2 项），回执合计 **84 + 4**。回执保留哈希和夹具边界。主页验证真实 localStorage／IndexedDB 写入与 ready 后重载一致；尚未触发 loading 缓存首屏。Worker 验证实际 Chromium messageerror 监听、回退画布绘制、释放和受控 79%／80%／20% 暂停恢复。
+
+上述结果仅属于上一轮 elapsed-animation 构建。之后的产品变化，包括 Auto 单档状态语义及任何 `host-style-index` 生产入口调整，均需在新构建上独立验收，不计入既有 **84 + 4**。`host-style-index` 调查仅保留源码审读边界：当前 Harness 使用 hashed CSS Modules，没有 `compiled_tailwind.css`，该上游入口不能证明有效的生产适配。
+
+该构建的周期表加入 `elapsedAnimationTime:true`：短动效按未暂停的实际时间结束，弹簧最多十个 50ms 子步、每帧一次绘制，避免低帧率把过时动画拉长。保留完整 shader／美术和原生模型写入。9 项 renderer 与 10 项 picker 集成回归通过；回执中的周期表安装组通过 8 项功能检查，并完成模型、设置和导航恢复。无头软件渲染中，两次 3D 打开耗时为 **3.636 和 6.300 秒**，6 次 3D 选择从输入到 picker 的观测为 **4.35–6.92 秒**；合并开窗数据中的 0.34 秒最小值属于 standard 模式。功能验收保留明确延迟限制，不证明硬件性能或完整 renderer 等效性；旧 r2 超时／模型恢复失败仍作为诊断保留。上述结果不代表全部上游代码移植完成；**completeParity:false**。
+
+**候选 0.0.20 的源码状态。** 以下完整源码审读固定到 beta.10 commit `6a8919dd41ee5db907692d79cbf7094f18787456`，连续、无重叠的哈希行段保留 native 映射与明确差异。源码覆盖不等于完整移植；上方具名安装结果仅属于上一轮 elapsed-animation 构建，其周期表通过功能组但保留明确的软件渲染延迟边界。保留 **completeParity:false**。下方 v0.0.20 及更早段落仅保留各自历史构建的范围。
+
+| post-v0.0.20 范围 | 源码审读与局部改进 |
+| --- | --- |
+| [Home Studio](upstream-evidence/home-studio-runtime-review.json) | 展开 523 行与存储 161 行，共 **684 行／41 段**完整审读。保留编排，补快速反向切换的 ARIA、偏好同步和动效关闭结算；真实配额轨道、有能力时的刷新及有界 localStorage／IndexedDB 缓存接入原生列表。外来 cold 聚合、完整营地配色和精确光学呈现仍有差异。 |
+| [伙伴图鉴 Codex](upstream-evidence/mascot-codex-runtime-review.json) | **688 行／22 段**完整审读。补弹窗焦点／Tab／Escape、语言标签刷新、宿主 modal 失败清理、实例／样式隔离、舞台恢复和懒加载激活重试。保留美术、CSS、按需加载、native 设置及 Bond 所有权；宿主 modal 自有标签的实时更新仍受接口限制。 |
+| [Ripple Worker](upstream-evidence/ripple-worker-runtime-review.json) | **333 行／19 段**完整审读。局部修正 probe／重试代际、ready 前命令与 cell 快照、首帧通知、同步初始化失败回退和销毁。保留 native CPU 模拟、调度和遮挡所有权；模拟 Worker／WebGL 检查不证明真实 GPU 或安装态行为。 |
+| 周期表绘制 | native adapter 透传 `deferInputRendering:true` 与 `elapsedAnimationTime:true`。输入绘制合并到已有 rAF；短效按未暂停经过时间推进，弹簧最多十个 50ms 稳定子步、每帧一次绘制；暂停不累计时间，通用 renderer 默认保留原时序。保留完整 shader／美术和原生模型写入所有权。9 项 renderer 与 10 项 picker 集成回归覆盖这些契约。上一轮 elapsed-animation 构建通过 8 项功能检查并准确恢复模型、设置和导航；两次无头软件渲染 3D 开窗为 3.636 和 6.300 秒，6 次选择从输入到 picker 为 4.35–6.92 秒。功能验收仍保留 3D 延迟限制，不证明硬件性能。[回执](upstream-evidence/native-post-v0.0.20-elapsed-animation.json) |
+
+Home 浏览器缓存只在原生设置 ready 且 `enabledStudio`（`enabled && homeLayout === 'studio'`）时读取和发起新保存。disabled／classic 仍发布原生遥测并阻止迟到 hydration 发布；已经捕获的私有写入可以完成。Harness `sessions.list` 为权威：ready 快照替换全部缓存记录，loading 只接纳与当前原生身份／投影精确匹配的数据。原生列表已 ready 时无需强制缓存读取。此入口不引入外来 session／scope bridge、cold 折叠、归档推断或独立 history collector。
+
+旧 r2 headless 超时／模型恢复失败仍保留为历史诊断；上一轮 elapsed-animation 构建通过 8 项周期表功能检查并完成设置、模型和导航恢复。该构建两次无头软件渲染 3D 打开为 **3.636 和 6.300 秒**、6 次选择从输入到 picker 为 **4.35–6.92 秒**；这些功能时序观测**不构成可靠 A/B、硬件性能或完整 renderer 等效性证据，3D 仍有可见延迟**。
+
 [v0.0.20 安装验证](upstream-evidence/native-v0.0.20.json) · [侧栏动效审查](upstream-evidence/sidebar-flip-followup.json)。固定上游夹具下通过 184 个文件的 2,407 项测试，类型检查、构建和包校验通过。相同 18 个 JavaScript 文件通过 **104 项安装态功能检查**。原生添加插件和冷启动另通过 4 项检查，30 个安装文件逐一匹配，配置保持不变。
 
 v0.0.20 补查[代码折叠](upstream-evidence/workbench-code-runtime-review.json)、[用量](upstream-evidence/usage-runtime-review.json)、[上下文水瓶](upstream-evidence/context-vial-runtime-review.json)、[思考强度](upstream-evidence/effort-runtime-review.json)、[模型周期表](upstream-evidence/periodic-runtime-review.json)与[建议提示](upstream-evidence/prompt-suggester-runtime-review.json)。明确的源码行段分别映射到原生滚动区、模型／effort 目录、会话投影和草稿／输入所有者；部分审查保留未审缺口，整文件审查也保留实现差异。本构建安装结果和归档验证单独记录于[验证文档](verification.md)，下方 v0.0.19 回执保持历史范围。**completeParity:false**。

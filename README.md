@@ -15,7 +15,7 @@ An optical theme for **DeepSeek Harness**: a continuous horizon, a small compani
 [English](README.md) · [简体中文](README.zh.md)
 
 <p>
-  <a href="https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.20"><img src="https://img.shields.io/badge/release-v0.0.20-526EF0?style=flat-square" alt="Release v0.0.20"></a>
+  <a href="https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.21"><img src="https://img.shields.io/badge/release-v0.0.21-526EF0?style=flat-square" alt="Release v0.0.21"></a>
   <a href="docs/installation.md"><img src="https://img.shields.io/badge/Harness-0.2.2--rc.5-1688BC?style=flat-square" alt="Harness 0.2.2-rc.5 integration target"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-667085?style=flat-square" alt="GPL-3.0-only"></a>
   <a href="https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/plugin.yml"><img src="https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/plugin.yml/badge.svg" alt="Plugin checks"></a>
@@ -26,7 +26,7 @@ An optical theme for **DeepSeek Harness**: a continuous horizon, a small compani
   <a href="https://github.com/RMvdesi/obsidian-prism"><img src="https://img.shields.io/badge/built%20upon-RMvdesi%2Fobsidian--prism-3D78C4?style=flat-square" alt="Built upon RMvdesi/obsidian-prism"></a>
 </p>
 
-[Download](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.20) · [Install & update](#install) · [What's new](#v0020) · [Credits](#credits)
+[Download](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.21) · [Install & update](#install) · [What's new](#v0021) · [Credits](#credits)
 
 </div>
 
@@ -62,6 +62,16 @@ Static appearance preview from the published v0.0.17 assets.
 ![Native browser start page](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.17/docs/images/prism-browser.jpg)
 
 </details>
+
+<a id="v0021"></a>
+
+## What's new in v0.0.21
+
+- Mascots keep moving when the pointer leaves or focus changes. At 80% measured coverage, a jump pauses along with the scene lights. It resumes on the same actors and canvases.
+- Preview chat and code fonts while typing. Each field saves after 180 ms of quiet and resets its mode and custom stack together. Local font access reports permission and availability separately.
+- The Codex explains how to pet and feed companions. A single Auto effort is shown as a read-only status. Turkish labels, Home Studio caching, Worker recovery and periodic picker timing also received updates.
+
+[Release details and verification](docs/releases/v0.0.21.md#integration-status)
 
 <a id="v0020"></a>
 
@@ -191,7 +201,7 @@ these differences are documented rather than exposed as working settings.
 
 ## Install and keep up to date
 
-1. Download [dsh-obsidian-prism-0.0.20.tgz](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.20/dsh-obsidian-prism-0.0.20.tgz).
+1. Download [dsh-obsidian-prism-0.0.21.tgz](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.21/dsh-obsidian-prism-0.0.21.tgz).
 2. In **Harness → Plugins → Add Plugin**, choose the file or paste its download URL, then enable **Prism Theme**.
 3. Open **Settings → Prism Theme** for appearance and companions. Update cards at the top of plugin details and theme settings check GitHub automatically; select **Install update** to upgrade in place.
 
@@ -201,9 +211,9 @@ Automatic installation is optional and off by default. Enable it in Prism
 settings to install while all sessions are idle; select Stable or Beta there.
 Harness reports whether the installed update needs a refresh or restart.
 
-**Coming from v0.0.1 or v0.0.2?** If the old update button fails, paste the v0.0.20 download URL into **Add Plugin**. Keep the existing installation and profile settings. Since v0.0.4 the plugin explicitly declares the Remote service needed by its update card; published older clients cannot acquire that declaration retroactively.
+**Coming from v0.0.1 or v0.0.2?** If the old update button fails, paste the v0.0.21 download URL into **Add Plugin**. Keep the existing installation and profile settings. Since v0.0.4 the plugin explicitly declares the Remote service needed by its update card; published older clients cannot acquire that declaration retroactively.
 
-Integration target: **Harness 0.2.2-rc.5**. Declared compatibility: `>=0.2.2-rc.5 <0.3.0`. Harness owns profile settings and reports whether a refresh or restart is required. [Installation details](docs/installation.md) · [SHA-256 checksums](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.20/SHA256SUMS.txt)
+Integration target: **Harness 0.2.2-rc.5**. Declared compatibility: `>=0.2.2-rc.5 <0.3.0`. Harness owns profile settings and reports whether a refresh or restart is required. [Installation details](docs/installation.md) · [SHA-256 checksums](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.21/SHA256SUMS.txt)
 
 ## Develop the plugin
 

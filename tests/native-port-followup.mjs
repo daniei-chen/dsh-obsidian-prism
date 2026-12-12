@@ -7,7 +7,12 @@ import { setTimeout as delay } from 'node:timers/promises'
 
 const output = process.env.PRISM_PROBE_OUTPUT
 assert.ok(output)
-const cases = [
+const cases = process.argv.includes('--studio-runtime') ? [
+  ['tests/native-home-studio-followup.mjs', 'home-studio-followup.json'],
+  ['tests/native-ripple-workers.mjs', 'ripple-workers.json'],
+  ['tests/native-periodic-followup.mjs', 'periodic-followup.json'],
+  ['tests/native-browser.mjs', 'browser-smoke.json'],
+] : [
   ['tests/native-periodic-followup.mjs', 'periodic-followup.json'],
   ['tests/native-prompt-followup.mjs', 'prompt-followup.json'],
   ['tests/native-sidebar-flip.mjs', 'sidebar-flip.json'],
@@ -33,6 +38,7 @@ async function run([runner, receipt]) {
   const code = await new Promise((resolve, reject) => { child.once('error', reject); child.once('close', resolve) })
   const result = await readFile(join(childOutput, receipt), 'utf8').then(JSON.parse).catch(() => null)
   const accepted = code === 0 && result?.checks.length > 0 && result.errors.length === 0
+    && (name !== 'home-studio-followup' || result.status === 'passed')
   attempts.push({ name, attempt, code, accepted: Boolean(accepted), directory: `${name}-attempt-${attempt}` })
   evidence[name] = result ?? { checks: [], errors: [`${runner}: exit ${code}, missing receipt`] }
   if (!accepted && !evidence[name].errors.length) evidence[name].errors.push(`${runner}: exit ${code}`)

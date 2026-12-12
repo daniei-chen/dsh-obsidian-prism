@@ -13,7 +13,7 @@ module.exports = function createRippleWorker(G) {
   });
   const active = new Set(), retryCbs = new Set();
   let cancelProbe = null, pCache = null, pPend = null, fallbacks = 0, pRetries = 0, pRetryAt = 0, pTimer = 0, mgDepth = 0, lastNested = null;
-  let disposed = false;
+  let disposed = false, probeEpoch = 0;
 
   const isF = (v) => typeof v === 'function';
   const cl = (v, lo, hi) => { const n = Number(v); return Number.isFinite(n) ? M.max(lo, M.min(hi, n)) : lo; };
@@ -41,7 +41,8 @@ module.exports = function createRippleWorker(G) {
   }
   function isHostPaused(doc) {
     const d = getDoc(doc), h = d?.documentElement;
-    return Boolean(d && (d.hidden === true || ga(h, 'data-ag-cs-win-blur') === '1' || (ga(h, 'data-ag-pp-open') === '1' && /^(performance|eco)$/.test(rawPerf(d)))));
+    // The native motion owner sets this only after its existing 80% occlusion check.
+    return Boolean(d && (d.hidden === true || ga(h, 'data-prism-motion-occluded') === '1' || (ga(h, 'data-ag-pp-open') === '1' && /^(performance|eco)$/.test(rawPerf(d)))));
   }
 
   const PROBE_WORKER_SRC = "'use strict';var p=m=>self.postMessage(m);p({type:'probe-ready'});self.onmessage=e=>{var d=e?.data;if(d?.type!=='probe'||!d.canvas)return p({type:'probe',ok:false,reason:'bad-probe-msg'});p({type:'probe-ack'});try{var g=d.canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false}),ok=Boolean(g&&!g.isContextLost?.());g&&g.getExtension('WEBGL_lose_context')?.loseContext();p({type:'probe',ok,reason:ok?'ok':'webgl2-null'})}catch(x){p({type:'probe',ok:false,reason:String(x?.message||x||'probe-err')})}};";
@@ -79,16 +80,27 @@ module.exports = function createRippleWorker(G) {
     try { return { worker: new W(url), url }; } catch (e) { revoke(url); throw e; }
   }
   const hasOff = () => Boolean(gApi('OffscreenCanvas') && gApi('Worker') && gApi('Blob') && gApi('URL')?.createObjectURL);
+  function listenMessageError(worker, listener) {
+    // Chromium can accept onmessageerror as an expando without dispatching to it.
+    if (isF(worker.addEventListener) && isF(worker.removeEventListener)) {
+      worker.addEventListener('messageerror', listener);
+      return () => worker.removeEventListener('messageerror', listener);
+    }
+    // Compatibility for older injected Worker doubles without EventTarget APIs.
+    worker.onmessageerror = listener;
+    return () => { if (worker.onmessageerror === listener) worker.onmessageerror = null; };
+  }
   const clrRetry = () => { if (pTimer) { clearTimeout(pTimer); pTimer = 0; } retryCbs.clear(); };
   function schedRetry(o = {}, cb) {
     if (disposed) return;
     if (isF(cb)) retryCbs.add(cb);
     if (pTimer || !pCache || pCache.ok || !pCache.retryable) return;
+    const epoch = probeEpoch;
     pTimer = setTimeout(() => {
       pTimer = 0;
       const cbs = [...retryCbs]; retryCbs.clear();
       if (!pCache || pCache.ok || !pCache.retryable) return;
-      probeWorkerWebGL2({ force: true, timeoutMs: o.timeoutMs }).then((r) => { if (r?.ok) for (const fn of cbs) try { fn(r); } catch {} }).catch(() => {});
+      probeWorkerWebGL2({ force: true, timeoutMs: o.timeoutMs }).then((r) => { for (const fn of cbs) { if (disposed || epoch !== probeEpoch) break; if (r?.ok) try { fn(r); } catch {} } }).catch(() => {});
     }, o.retryDelayMs !== undefined ? M.max(0, Number(o.retryDelayMs)) : M.max(0, pRetryAt - Date.now()));
   }
   function probeWorkerWebGL2(o = {}) {
@@ -102,10 +114,11 @@ module.exports = function createRippleWorker(G) {
     const probe = new Promise(resolve => { resolveProbe = resolve; });
     pPend = probe;
     {
-      let done = false, tm = 0, w = null, url = '', sr = 0, sa = 0;
+      let done = false, tm = 0, w = null, url = '', sr = 0, sa = 0, unMessageError = null;
       const fin = (ok, reason) => {
         if (done) return; done = true;
         if (tm) { clearTimeout(tm); tm = 0; }
+        if (unMessageError) { try { unMessageError(); } catch {} unMessageError = null; }
         if (w) { try { w.onmessage = w.onerror = null; w.terminate(); } catch {} w = null; }
         if (url) { revoke(url); url = ''; }
         cancelProbe = pPend = null;
@@ -126,6 +139,7 @@ module.exports = function createRippleWorker(G) {
           else if (t === 'probe') fin(Boolean(d.ok), d.reason || (d.ok ? 'ok' : 'webgl2-null'));
         };
         w.onerror = (e) => fin(false, e?.message || 'worker-error');
+        unMessageError = listenMessageError(w, () => fin(false, 'worker-messageerror'));
         tm = setTimeout(() => fin(false, 'timeout'), tMs);
         w.postMessage({ type: 'probe', canvas: cv }, [cv]);
       } catch (e) { fin(false, e?.message || 'csp-blocked'); }
@@ -135,17 +149,19 @@ module.exports = function createRippleWorker(G) {
   const warmProbe = (o) => { try { probeWorkerWebGL2(o).catch(() => {}); } catch {} };
   const getProbeStatus = () => { const c = pCache, r = c ? c.reason : pPend ? 'probing' : 'unprobed'; return { probed: !!c, ok: !!c?.ok, reason: r, detail: c?.detail || r }; };
   function resetProbeCache() {
+    probeEpoch += 1;
     clrRetry();
     cancelProbe?.();
     pCache = pPend = null; pRetries = pRetryAt = 0;
   }
   function checkProbe(o) {
     if (disposed) return false;
+    const epoch = probeEpoch;
     const ro = { timeoutMs: o.probeTimeoutMs, retryDelayMs: o.probeRetryDelayMs };
     if (!pCache || (!pCache.ok && pCache.retryable && Date.now() >= pRetryAt)) {
       warmProbe(ro);
       if (isF(o.onProbeReady) && pPend) {
-        pPend.then((r) => { if (r?.ok) try { o.onProbeReady(r); } catch {} else if (r?.retryable) schedRetry(ro, o.onProbeReady); });
+        pPend.then((r) => { if (disposed || epoch !== probeEpoch) return; if (r?.ok) try { o.onProbeReady(r); } catch {} else if (r?.retryable) schedRetry(ro, o.onProbeReady); });
       }
       return false;
     }
@@ -154,9 +170,10 @@ module.exports = function createRippleWorker(G) {
   }
   function mkChan(ref, o, hk) {
     const iMs = M.max(20, Number(o.initTimeoutMs) || INIT_TIMEOUT_MS);
-    let w = null, url = '', tm = 0, ready = false, failed = false, disposed = false, contextLost = false, notified = false, postMessageCount = 0;
+    let w = null, url = '', tm = 0, ready = false, failed = false, disposed = false, contextLost = false, notified = false, firstFrame = false, postMessageCount = 0, unMessageError = null;
     const drop = () => {
       if (tm) { clearTimeout(tm); tm = 0; }
+      if (unMessageError) { try { unMessageError(); } catch {} unMessageError = null; }
       if (w) { try { w.onmessage = w.onerror = null; w.terminate(); } catch {} w = null; }
       if (url) { revoke(url); url = ''; }
       active.delete(ref);
@@ -174,23 +191,24 @@ module.exports = function createRippleWorker(G) {
     };
     const start = (cv, msg) => {
       try {
-        const off = cv.transferControlToOffscreen(), cr = mkBlobW(RENDER_WORKER_SRC);
+        const cr = mkBlobW(RENDER_WORKER_SRC);
         w = cr.worker; url = cr.url; active.add(ref);
+        const off = cv.transferControlToOffscreen();
         w.onmessage = (e) => {
           const d = e?.data; if (!d || disposed || failed) return;
-          if (d.type === 'ready') { if (tm) { clearTimeout(tm); tm = 0; } ready = true; hk.onReady?.(); }
-          else if (d.type === 'first-frame') hk.onFirstFrame?.();
-          else if (d.type === 'slept') hk.onSlept?.();
+          if (d.type === 'ready' && !ready) { if (tm) { clearTimeout(tm); tm = 0; } ready = true; hk.onReady?.(); }
+          else if (d.type === 'first-frame' && ready && !firstFrame) { firstFrame = true; hk.onFirstFrame?.(); }
+          else if (d.type === 'slept' && ready) hk.onSlept?.();
           else if (d.type === 'contextlost' || d.type === 'error') fail(d.type === 'contextlost' ? 'contextlost' : d.reason || 'worker-error');
         };
         w.onerror = (e) => fail('worker-onerror', e);
+        unMessageError = listenMessageError(w, (e) => fail('worker-messageerror', e));
         tm = setTimeout(() => { if (!ready && !disposed && !failed) fail('init-timeout'); }, iMs);
-        post({ ...msg, canvas: off }, [off]);
-        return true;
+        return post({ ...msg, canvas: off }, [off]);
       } catch (e) { fail('transfer-or-construct-error', e); return false; }
     };
-    const dispose = () => { if (disposed) return; disposed = true; if (w && !failed) try { w.postMessage({ type: 'dispose' }); } catch {} drop(); };
-    return { start, post, dispose, state: () => ({ ready, failed, disposed, contextLost, postMessageCount }) };
+    const dispose = () => { if (disposed) return; disposed = true; ready = false; if (w && !failed) try { w.postMessage({ type: 'dispose' }); } catch {} drop(); };
+    return { start, post, dispose, fail, state: () => ({ ready, failed, disposed, contextLost, postMessageCount }) };
   }
 
   function mountGlowWorker(cv, o = {}) {
@@ -200,57 +218,86 @@ module.exports = function createRippleWorker(G) {
     if (!fs || !vs || !isF(core?.mountBrandHorizonGlow) || !checkProbe(o)) return null;
     const doc = cv.ownerDocument || getDoc(o.doc), iMs = M.max(200, Number(o.idleTimeoutMs) || IDLE_SLEEP_MS);
     const isConvGlow = o.conv !== undefined ? !!o.conv : /\bag-cs-conv-glow\b/.test(String(cv?.className || ''));
-    let paused = false, sleeping = false, pR = null, pD = null, cW = M.max(0, Number(o.width ?? 0)), cH = M.max(0, Number(o.height ?? 0));
+    let paused = false, sleeping = false, pR = null, pD = null, pCtrl = null, cW = M.max(0, Number(o.width ?? 0)), cH = M.max(0, Number(o.height ?? 0));
     let dpr = capGlowDpr(cW, cH, o.dpr, isConvGlow), pw = cW > 0 ? M.max(1, M.round(cW * dpr)) : 0, ph = cH > 0 ? M.max(1, M.round(cH * dpr)) : 0;
     const ext = { mode: 'worker-webgl2' };
     const ch = mkChan(ext, o, {
-      onFail: () => { sleeping = paused = true; },
+      onFail: () => { sleeping = paused = true; pR = pD = pCtrl = null; },
       onSlept: () => { sleeping = true; },
-      onReady: () => { if (pR) { ch.post(pR); pR = null; } if (pD && !paused) { ch.post(pD); pD = null; } if (paused) ch.post({ type: 'sleep' }); },
+      onReady: () => {
+        if (isHostPaused(doc)) { paused = sleeping = true; pD = null; }
+        if (pCtrl) { ch.post({ type: pCtrl }); pCtrl = null; }
+        if (pR) { ch.post({ ...pR, syncDraw: !paused && !pD }); pR = null; }
+        // A settled native aura may request its only static frame before ready.
+        if (pD && (!paused || pD.still)) ch.post(pD);
+        pD = null;
+        if (paused) ch.post({ type: 'sleep' });
+      },
       onFirstFrame: () => { try { o.onFirstFrame?.(); } catch {} },
     });
     const ok = () => { const s = ch.state(); return s.ready && !s.disposed && !s.failed; };
-    const setPaused = (flag) => { const s = ch.state(); if (s.disposed || s.failed) return; if (flag) { if (!paused) { paused = sleeping = true; if (s.ready) ch.post({ type: 'sleep' }); } } else paused = false; };
+    const setPaused = (flag) => { const s = ch.state(); if (s.disposed || s.failed) return; if (flag) { if (!pD?.still) pD = null; if (!paused) { paused = sleeping = true; if (s.ready) ch.post({ type: 'sleep' }); else pCtrl = pCtrl || 'sleep'; } } else paused = false; };
     Object.assign(ext, {
       isContextLost: () => { const s = ch.state(); return s.contextLost || s.failed; },
       isSleeping: () => sleeping || paused, getBufferSize: () => ({ width: pw, height: ph, dpr }),
       canDraw: () => { const s = ch.state(); if (isHostPaused(doc)) { setPaused(true); return false; } return !s.disposed && !s.failed && pw > 0 && ph > 0; },
       resize(nwIn, nhIn, ndIn) {
+        const s = ch.state(); if (s.disposed || s.failed) return false;
         const nw = M.max(0, Number(nwIn || 0)), nh = M.max(0, Number(nhIn || 0));
         const nd = capGlowDpr(nw, nh, ndIn ?? dpr, isConvGlow);
         const npw = nw > 0 ? M.max(1, M.round(nw * nd)) : 0, nph = nh > 0 ? M.max(1, M.round(nh * nd)) : 0;
         if (nw === cW && nh === cH && nd === dpr && npw === pw && nph === ph) return false;
         cW = nw; cH = nh; dpr = nd; pw = npw; ph = nph;
-        const m = { type: 'resize', pw, ph, dpr, syncDraw: true };
+        const m = { type: 'resize', pw, ph, dpr, syncDraw: !paused && !isHostPaused(doc) };
         if (ok()) ch.post(m); else pR = m;
         return true;
       },
-      clear() { sleeping = paused = true; if (ok()) ch.post({ type: 'clear' }); },
-      releaseBackingStore() { pw = ph = 0; sleeping = paused = true; pR = pD = null; if (ok()) ch.post({ type: 'release' }); },
+      clear() { const s = ch.state(); if (s.disposed || s.failed) return; sleeping = paused = true; pD = null; if (ok()) ch.post({ type: 'clear' }); else pCtrl = pCtrl === 'release' ? pCtrl : 'clear'; },
+      releaseBackingStore() { const s = ch.state(); if (s.disposed || s.failed) return; pw = ph = 0; sleeping = paused = true; pR = pD = null; if (ok()) ch.post({ type: 'release' }); else pCtrl = 'release'; },
       draw(_w, _h, _d, timeSec, dark, intensity, presence, reach, prism, surge, speed, spec, sem, meta) {
-        sleeping = Boolean(meta?.still); if (!sleeping) paused = false;
+        const s = ch.state(); if (s.disposed || s.failed || pw <= 0 || ph <= 0) return;
+        if (isHostPaused(doc)) { setPaused(true); return; }
+        sleeping = Boolean(meta?.still); paused = false;
         const hu = core.computeHorizonUniforms?.(Boolean(dark), presence, prism, surge, speed, spec, sem) || null;
         const m = { type: 'draw', dark: Boolean(dark), intensity, presence, reach, prism, surge, speed, spec, sem, hu, timeSec, still: sleeping, anim: Boolean(!sleeping && o.workerAutoLoop === true), continuous: Boolean(meta?.continuous), maxFps: getPerfProfile(doc).maxFps };
-        if (ch.state().ready) ch.post(m); else pD = m;
+        if (s.ready) ch.post(m); else pD = m;
       },
-      dispose() { sleeping = paused = true; ch.dispose(); },
+      dispose() { sleeping = paused = true; pR = pD = pCtrl = null; ch.dispose(); },
     });
     if (!ch.start(cv, { type: 'init', mode: 'glow', vs, fs, pw, ph, dpr, idleTimeoutMs: iMs, maxFps: getPerfProfile(doc).maxFps })) return null;
-    const sess = core.mountBrandHorizonGlow(cv, { ...o, externalRenderer: ext });
+    let sess;
+    try { sess = core.mountBrandHorizonGlow(cv, { ...o, externalRenderer: ext }); }
+    catch (e) { ch.fail('core-mount-error', e); return null; }
     sess.setPaused = setPaused; sess.getStats = () => ({ ...ch.state(), paused, sleeping });
     return sess;
   }
 
   async function mountGlowWorkerWithProbe(cv, o = {}) {
+    const epoch = probeEpoch;
     const r = await probeWorkerWebGL2({ timeoutMs: o.probeTimeoutMs, force: o.forceProbe });
+    if (disposed || epoch !== probeEpoch) return null;
     if (!r?.ok) { if (r?.retryable) fallbacks += 1; try { o.onFallback?.(r ? r.reason : 'probe-failed'); } catch {} return null; }
     return mountGlowWorker(cv, o);
+  }
+
+  // A probe can finish after a direct renderer has been replaced on the same host.
+  function mountLifetime() {
+    let live = true;
+    return {
+      current: () => live && !disposed,
+      own(session) {
+        const dispose = session.dispose;
+        session.dispose = function (...args) { live = false; return dispose?.apply(this, args); };
+        return session;
+      },
+    };
   }
 
   function mountManagedGlow(cfg = {}) {
     const { getCanvas, swapCanvas, rippleCore, doc, prefer2D, allowWorker = true, onContextLost, onFallbackDone, onUpgradeReady, onFirstFrame } = cfg;
     const cv0 = isF(getCanvas) ? getCanvas() : null, noop = { mode: 'none', resize() {}, clear() {}, draw() {}, drawStaticSnapshot() {}, dispose() {} };
-    if (!cv0 || !rippleCore?.mountBrandHorizonGlow) return noop;
+    if (disposed || !cv0 || !rippleCore?.mountBrandHorizonGlow) return noop;
+    const life = mountLifetime();
     mgDepth += 1;
     try {
       if (!prefer2D && allowWorker) {
@@ -258,18 +305,18 @@ module.exports = function createRippleWorker(G) {
         const prevN = lastNested; lastNested = null;
         const w = mountGlowWorker(cv0, {
           rippleCore, doc, width: 0, height: 0, probeTimeoutMs: cfg.probeTimeoutMs, probeRetryDelayMs: cfg.probeRetryDelayMs, initTimeoutMs: cfg.initTimeoutMs, onContextLost, onFirstFrame,
-          onFallback: (r) => { if (inSync && isF(onFallbackDone)) syncFb = true; try { syncRet = onFallbackDone?.(r); } catch {} },
-          onProbeReady: (r) => { try { onUpgradeReady?.(r); } catch {} },
+          onFallback: (r) => { if (!life.current()) return; if (inSync && isF(onFallbackDone)) syncFb = true; try { syncRet = onFallbackDone?.(r); } catch {} },
+          onProbeReady: (r) => { if (life.current()) try { onUpgradeReady?.(r); } catch {} },
         });
         inSync = false; const inner = lastNested; lastNested = prevN;
-        if (w) return w;
+        if (w) return life.own(w);
         if (syncFb) { const res = inner || (syncRet && typeof syncRet === 'object' ? syncRet : noop); if (mgDepth > 1) lastNested = res; return res; }
       }
       const mk = (u) => rippleCore.mountBrandHorizonGlow(getCanvas(), { prefer2D: !!u, width: 0, height: 0, onContextLost });
       let g = mk(prefer2D);
       if (g?.mode === 'none' && !prefer2D && getPerfMode(doc || cv0?.ownerDocument) !== 'performance' && isF(swapCanvas)) { try { g.dispose?.(true); } catch {} swapCanvas(); g = mk(true); }
       if (mgDepth > 1) lastNested = g;
-      return g;
+      return life.own(g);
     } finally { mgDepth -= 1; }
   }
 
@@ -278,53 +325,71 @@ module.exports = function createRippleWorker(G) {
     const core = o.rippleCore || G?.__agCsRippleCore || null, ws = core?.WORKER_SHADERS;
     const vs = ws?.fieldVs || core?.VERTEX_SHADER, fs = ws?.fieldFs || core?.FRAGMENT_SHADER;
     if (!vs || !fs || !isF(core?.createGlyphField) || !checkProbe(o)) return null;
-    const R = core.RIPPLE;
+    const R = core.RIPPLE, doc = cv.ownerDocument || getDoc(o.doc);
     let cN = cols, rN = rows, dpr = cl(o.dpr || 1, 0.5, 2), pw = M.round(cN * R.cellWidth * dpr), ph = M.round(rN * R.cellHeight * dpr);
-    let data = new Uint8Array(cN * rN * 4), pR = null, pD = null;
+    let data = new Uint8Array(cN * rN * 4), pR = null, pD = null, pRelease = false, needsUpload = true;
     const ext = { mode: 'worker-webgl2', gpuIdleMod: true, data };
-    const ch = mkChan(ext, o, { onReady: () => { if (pR) { ch.post(pR); pR = null; } if (pD) { const b = pD.cellsBuf; ch.post(pD, b ? [b] : undefined); pD = null; } } });
+    const ch = mkChan(ext, o, {
+      onFail: () => { pR = pD = null; pRelease = false; },
+      onFirstFrame: () => { try { o.onFirstFrame?.(); } catch {} },
+      onReady: () => {
+        if (pRelease) { ch.post({ type: 'release' }); pRelease = false; }
+        if (pR) { ch.post(pR); pR = null; }
+        if (pD && !isHostPaused(doc)) { const b = pD.cellsBuf; ch.post(pD, b ? [b] : undefined); }
+        else if (pD) needsUpload = true;
+        pD = null;
+      },
+    });
     Object.assign(ext, {
       isContextLost: () => { const s = ch.state(); return s.contextLost || s.failed; },
       getBufferSize: () => ({ width: pw, height: ph, dpr }),
-      releaseBackingStore() { pw = ph = 0; pR = pD = null; if (ch.state().ready) ch.post({ type: 'release' }); },
+      releaseBackingStore() { const s = ch.state(); if (s.disposed || s.failed) return; pw = ph = 0; pR = pD = null; needsUpload = true; if (s.ready) ch.post({ type: 'release' }); else pRelease = true; },
       resize(nc, nr, nd) {
         const s = ch.state(); if (s.disposed || s.failed || nc <= 0 || nr <= 0) return false;
+        if (nc !== cN || nr !== rN) { data = ext.data = new Uint8Array(nc * nr * 4); pD = null; needsUpload = true; }
         cN = nc; rN = nr; if (nd > 0) dpr = cl(nd, 0.5, 2);
         pw = M.round(cN * R.cellWidth * dpr); ph = M.round(rN * R.cellHeight * dpr);
-        data = ext.data = new Uint8Array(cN * rN * 4);
+        if (pD) pD.params = { ...pD.params, dpr };
         const m = { type: 'resize', cols: cN, rows: rN, pw, ph, dpr };
         if (s.ready) ch.post(m); else pR = m;
         return true;
       },
       draw(pal, d, upload) {
         const s = ch.state(); if (s.disposed || s.failed || pw <= 0 || ph <= 0) return;
-        const buf = upload !== false ? data.slice().buffer : null, m = { type: 'draw', params: core.packFieldDrawParams(pal, d > 0 ? d : dpr), cellsBuf: buf };
+        if (isHostPaused(doc)) { pD = null; needsUpload = true; return; }
+        const buf = upload !== false || needsUpload ? data.slice().buffer : pD?.cellsBuf || null;
+        needsUpload = false;
+        const m = { type: 'draw', params: core.packFieldDrawParams(pal, d > 0 ? cl(d, 0.5, 2) : dpr), cellsBuf: buf };
         if (s.ready) ch.post(m, buf ? [buf] : undefined); else pD = m;
       },
-      dispose() { ch.dispose(); },
+      dispose() { pR = pD = null; pRelease = false; ch.dispose(); },
     });
     if (!ch.start(cv, { type: 'init', mode: 'field', vs, fs, cols: cN, rows: rN, pw, ph, dpr, cellW: R.cellWidth, cellH: R.cellHeight, fontSize: R.fontSize, glyphs: core.GLYPHS, cloudScale: R.cloudScale, breathScale: R.breathScale })) return null;
-    return core.createGlyphField(cv, cN, rN, waves, { externalRenderer: ext, calmZones: o.calmZones, onContextLost: o.onContextLost });
+    try { return core.createGlyphField(cv, cN, rN, waves, { externalRenderer: ext, calmZones: o.calmZones, onContextLost: o.onContextLost }); }
+    catch (e) { ch.fail('core-mount-error', e); return null; }
   }
 
   function mountManagedField(cfg = {}) {
     const { getCanvas, swapCanvas, cols, rows, dpr, waves, rippleCore, prefer2D, allowWorker = true, onContextLost, onFallbackDone, onUpgradeReady } = cfg;
     const cv0 = isF(getCanvas) ? getCanvas() : null;
+    if (disposed) return { mode: 'none', dispose() {}, invalidate() {}, draw() {}, needsDraw: () => false, busy: () => false };
     if (!cv0 || !rippleCore?.createGlyphField || cols <= 0 || rows <= 0) return rippleCore?.createGlyphField ? rippleCore.createGlyphField(cv0, cols, rows, waves, { prefer2D: !!prefer2D, onContextLost }) : { mode: 'none', dispose() {}, invalidate() {}, draw() {}, needsDraw: () => false, busy: () => false };
+    const life = mountLifetime();
     if (!prefer2D && allowWorker) {
       let syncFb = false, syncRet = null;
-      const w = mountFieldWorker(cv0, cols, rows, waves, { rippleCore, dpr, onContextLost, onFallback: (r) => { syncFb = true; try { syncRet = onFallbackDone?.(r); } catch {} }, onProbeReady: (r) => { try { onUpgradeReady?.(r); } catch {} } });
-      if (w) return w;
+      const w = mountFieldWorker(cv0, cols, rows, waves, { rippleCore, dpr, doc: cfg.doc, probeTimeoutMs: cfg.probeTimeoutMs, probeRetryDelayMs: cfg.probeRetryDelayMs, initTimeoutMs: cfg.initTimeoutMs, onContextLost, onFirstFrame: cfg.onFirstFrame, onFallback: (r) => { if (!life.current()) return; syncFb = true; try { syncRet = onFallbackDone?.(r); } catch {} }, onProbeReady: (r) => { if (life.current()) try { onUpgradeReady?.(r); } catch {} } });
+      if (w) return life.own(w);
       if (syncFb && syncRet && typeof syncRet === 'object') return syncRet;
     }
     const mk = (u) => rippleCore.createGlyphField(getCanvas(), cols, rows, waves, { prefer2D: !!u, onContextLost });
     let f = mk(prefer2D);
     if (f?.mode === 'none' && !prefer2D && getPerfMode(cfg.doc || cv0?.ownerDocument) !== 'performance' && isF(swapCanvas)) { try { f.dispose?.(true); } catch {} swapCanvas(); f = mk(true); }
-    return f;
+    return life.own(f);
   }
 
   function disposeAll() {
     disposed = true;
+    probeEpoch += 1;
     clrRetry();
     for (const s of [...active]) try { s.dispose(); } catch {}
     active.clear();

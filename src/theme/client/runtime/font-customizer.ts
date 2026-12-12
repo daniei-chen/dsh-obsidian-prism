@@ -20,6 +20,12 @@ interface LocalFontMetadata {
 
 type QueryLocalFontsFn = () => Promise<readonly LocalFontMetadata[]>
 
+/** Result of an explicit local-font request, after filtering unsafe family names. */
+export interface LocalFontQueryResult {
+  status: 'unsupported' | 'denied' | 'empty' | 'success' | 'error'
+  families: string[]
+}
+
 // Local font metadata contains one family name, not a custom font-family list.
 const UNSAFE_LOCAL_FONT_RE = /[;{}()\\<>`$\r\n\0\x01-\x1f\x7f]|url\s*\(|expression\s*\(|@import|@charset|@font-face|@media|@layer|javascript:|data:/i
 const SAFE_LOCAL_FONT_RE = /^[\p{L}\p{N} ._-]+$/u
@@ -67,14 +73,14 @@ export function clearCustomFontsStyle(doc: Document): void {
 
 /**
  * Safely query locally installed font families via `window.queryLocalFonts()`.
- * Returns a deduplicated sorted list (or empty array if unsupported or denied).
+ * Distinguishes missing API, blocked access, an empty safe list and runtime errors.
  * @param win - Window-like host object.
- * @returns Deduplicated sorted array of sanitized font family names.
+ * @returns Request status and deduplicated sorted sanitized font family names.
  */
-export async function queryLocalFontsSafe(
+export async function queryLocalFontFamilies(
   win: { queryLocalFonts?: QueryLocalFontsFn } | undefined,
-): Promise<string[]> {
-  if (typeof win?.queryLocalFonts !== 'function') return []
+): Promise<LocalFontQueryResult> {
+  if (typeof win?.queryLocalFonts !== 'function') return { status: 'unsupported', families: [] }
   try {
     const fonts = await win.queryLocalFonts()
     const families = new Map<string, string>()
@@ -84,8 +90,48 @@ export async function queryLocalFontsSafe(
       const key = family.toLowerCase()
       if (!families.has(key)) families.set(key, family)
     }
-    return [...families.values()].sort((a, b) => a.localeCompare(b))
-  } catch {
-    return []
+    const sorted = [...families.values()].sort((a, b) => a.localeCompare(b))
+    return { status: sorted.length > 0 ? 'success' : 'empty', families: sorted }
+  } catch (error) {
+    // SecurityError includes policy/context restrictions; other failures are not permission denials.
+    const name = error !== null && typeof error === 'object' && 'name' in error ? error.name : undefined
+    return { status: name === 'NotAllowedError' || name === 'SecurityError' ? 'denied' : 'error', families: [] }
+  }
+}
+
+/** List-only contract for embedded callers that have no feedback UI. */
+export async function queryLocalFontsSafe(win: { queryLocalFonts?: QueryLocalFontsFn } | undefined): Promise<string[]> {
+  return (await queryLocalFontFamilies(win)).families
+}
+
+export type FontField = 'chatFontCustom' | 'codeFontCustom'
+
+/** Compose transient edits with the newest native snapshot, including theme/ligature changes. */
+export function createFontPreview(doc: Document, read: () => PrismSettings) {
+  const drafts = new Map<FontField, { value: string }>()
+  let disposed = false
+  function sync(settings = read()): void {
+    if (disposed) return
+    const patch: Partial<PrismSettings> = {}
+    for (const [field, draft] of drafts) {
+      if (settings.enabled && settings[field === 'chatFontCustom' ? 'chatFont' : 'codeFont'] === 'custom') patch[field] = draft.value
+      else drafts.delete(field)
+    }
+    syncCustomFontsStyle(doc, { ...settings, ...patch })
+  }
+  return {
+    sync,
+    preview(field: FontField, value: string) {
+      if (disposed) return () => {}
+      const lease = { value }
+      drafts.set(field, lease)
+      sync()
+      return () => {
+        if (drafts.get(field) !== lease) return
+        drafts.delete(field)
+        sync()
+      }
+    },
+    destroy() { disposed = true; drafts.clear(); clearCustomFontsStyle(doc) },
   }
 }

@@ -1,0 +1,930 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-native-mascot-hop-test-mapping",
+  "reviewDate": "2026-12-12",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "repository": "https://github.com/RMvdesi/obsidian-prism",
+    "author": "RMvdesi and Obsidian Prism contributors",
+    "version": "1.0.9-beta.10",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "gitBlob": "ae9b0060e6bb3c08151e855a8a21484a03bd4f87",
+    "identityVerification": "Read all 539 lines of the pinned runtime. The fixture file matched the raw git show output at upstreamCommit byte for byte. No upstream module was executed."
+  },
+  "scope": "This review covers one upstream runtime. Each mapping describes the current native implementation. The tests arrays point to related test source, including cases that exercise the native alternative. They do not imply execution or coverage of every branch.",
+  "hashConvention": "File bytes and SHA-256 include the entire Git blob, including its final LF. Split UTF-8 text on LF and remove only the final empty token. Hash the inclusive one-based lines of each segment joined with LF, preserving CR and adding no final LF. The segments cover every line exactly once.",
+  "sourceFiles": [
+    {
+      "file": "src/runtime/mascot-hop-transition.js",
+      "sha256": "e1aa6a65089724b1951dda7f8fe5810100b460ee7a896ea2e9806a936cee918e",
+      "bytes": 40768,
+      "lines": 539,
+      "segments": [
+        {
+          "id": "factory-and-binding",
+          "startLine": 1,
+          "endLine": 11,
+          "sha256": "d633bd1b3a69af9c3e63ce4dcb073b1aeb01ecadba341e3348531327b5ac0dee",
+          "behavior": "Creates a single strict factory result, exports it through CommonJS and publishes __agPrismMascotHop on the root and, when distinct, its window.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/deepy-mascot.ts",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "The GPL-attributed CJS exports createMascotHopTransition without installing a global. DeepyMascotController creates one instance and injects it as hopApi when mounting the rig. The rig exposes getHopBridge and creates its own instance only when none is supplied. The engine owns the controller.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts",
+            "tests/mascot-motion-suspension.client.spec.ts"
+          ]
+        },
+        {
+          "id": "style-and-motion-identities",
+          "startLine": 12,
+          "endLine": 19,
+          "sha256": "4ae29486fe9b15b858eee80d21719adbd0d2a7228b4014f9c277eecd0cfc19f4",
+          "behavior": "Defines the style ID, orphan layer class, three stage attributes and the root motion and ignore-reduction attributes.",
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/deepy-mascot.ts",
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "The identifiers survive. A module WeakMap tracks style users per document. Each factory has an owner token and an ownedDocs set. The native overlay has its own data-prism-mascot-hop-overlay marker. The theme supplies the motion attributes.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts",
+            "tests/mascot-motion-suspension.client.spec.ts"
+          ]
+        },
+        {
+          "id": "focus-selector-vocabulary",
+          "startLine": 20,
+          "endLine": 28,
+          "sha256": "7bf5978fd4f58c779e458eb6701aa683469c3ca53a2a83ff91fa8a88af082b92",
+          "behavior": "Defines ignored overlays, takeover and composer boxes, input fields, side panels, subagent tabs and pane boundaries.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/deepy-mascot.ts"
+          ],
+          "mapping": "CJS adds [data-composer-card] to COMPOSER_BOX_SEL and [data-conversation-content] to PANE_SCOPE_SEL. The fallback card query inside shouldTransferMascotFocus still uses .surface-composer-card. Deepy queries native composer cards independently.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts"
+          ]
+        },
+        {
+          "id": "stage-clipping-and-hit-testing",
+          "startLine": 29,
+          "endLine": 36,
+          "sha256": "2c4743198076cb0c48561feb097550b099a8229b094d3e1056ed1aa29240b995",
+          "behavior": "Clips the dive and pop below the baseline, removes clipping for vertical moves, suppresses interaction and sets separate transform origins for the main canvases, minis and prop.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/deepy-mascot.ts",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "Deepy mounts .ag-cs-dual-stage. The rig supplies the actor buttons, both canvas classes and the habitat prop. The hop rules override normal pointer and transition behavior during a phase. prism-core.css supplies the resting geometry.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts",
+            "tests/mascot-hop-suspension.chromium.spec.ts",
+            "tests/native-mascot.mjs"
+          ]
+        },
+        {
+          "id": "actor-shadow-phases",
+          "startLine": 37,
+          "endLine": 39,
+          "sha256": "51e325f636ff2df322491253c83b3b55626d9c013bf63b59972ce75fb8051c3d",
+          "behavior": "Fades the dive shadow with a 90 ms opacity transition and runs duration-dependent shadow animations on pop and roof motion.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "CJS replaces the dive transition with the 90 ms ag-prism-hop-shadow-out animation so its timeline can pause. Pop and roof keep the original bindings. The native actor shadow is a ::after pseudo-element. The rig leaves these named animation timelines to Hop.",
+          "tests": [
+            "tests/mascot-hop-suspension.chromium.spec.ts"
+          ]
+        },
+        {
+          "id": "main-canvas-bindings",
+          "startLine": 40,
+          "endLine": 47,
+          "sha256": "82cc9132c45e8ff844837eb6d160f935335acb8e946679eba3d5e094a8ac6515",
+          "behavior": "Assigns full and subtle dive, pop, hop-up and gravity-land animations, including duration, delay, easing and animation-fill-mode set to both.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "The eight bindings still target the actor canvas. The rig positions the parent actor separately. The installed runners inspect main-canvas animation names for new-session and queue moves. They do not sample each easing curve.",
+          "tests": [
+            "tests/mascot-hop-suspension.chromium.spec.ts",
+            "tests/native-mascot.mjs",
+            "tests/native-mascot-queue.mjs"
+          ]
+        },
+        {
+          "id": "mini-canvas-bindings",
+          "startLine": 48,
+          "endLine": 55,
+          "sha256": "874ffea442a605580e4fe4f716149aa7cc263f19b0ca0704d165ad86010a782c",
+          "behavior": "Selects eight miniature crab animations by phase and mode, using the phase duration and each mini delay.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "The rig mounts .ag-v2-mini-crab-canvas in the mini pile for enabled minis. Each canvas receives its own delay and translation basis. The Chromium fixture includes a mini. Native quad-minis identity checks alone cannot establish its trajectory.",
+          "tests": [
+            "tests/mascot-hop-suspension.chromium.spec.ts",
+            "tests/native-mascot.mjs"
+          ]
+        },
+        {
+          "id": "habitat-bindings",
+          "startLine": 56,
+          "endLine": 59,
+          "sha256": "d6719810ce880386ca29db85ed6351c4022429d620fea83f36c15cb16f61c748",
+          "behavior": "Maps the four phases to prop animations with a shared duration and no per-actor delay or separate subtle names.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "The rig provides .ag-v2-habitat-prop. Its phase uses the stage duration even in subtle mode. The prop does not contribute to the maximum stagger delay.",
+          "tests": [
+            "tests/mascot-hop-suspension.chromium.spec.ts"
+          ]
+        },
+        {
+          "id": "single-crab-fallback",
+          "startLine": 60,
+          "endLine": 69,
+          "sha256": "9745d48dca9139a722acd6f3a9658992bb73cc8858ede6573ce7948e94dbdb6e",
+          "behavior": "Uses data-ag-mascot-hop-self on .ag-cs-crab to animate the element itself in either motion mode.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/deepy-mascot.ts",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "CJS retains these selectors. The controller always creates a dual stage, even for one main actor. A canvas-free test element can receive the self attribute without matching .ag-cs-crab. No live single-crab renderer or installed self-animation assertion was found.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts"
+          ]
+        },
+        {
+          "id": "main-keyframes",
+          "startLine": 70,
+          "endLine": 77,
+          "sha256": "9ae5b299e6cf2a6671aded990ff3af5f977f6c3268df97e0b64a7b54fd1bb312",
+          "behavior": "Defines direction-sensitive diving and popping with rotation and squash, plus height-dependent upward and landing rebounds in full and subtle variants.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "The eight original keyframe definitions are retained. The controller supplies anchor geometry through Hop, which sets --ag-prism-hop-dir or --ag-prism-roof-dy. The rig keeps drawing into the same actor canvases.",
+          "tests": [
+            "tests/mascot-hop-suspension.chromium.spec.ts",
+            "tests/native-mascot.mjs",
+            "tests/native-mascot-queue.mjs"
+          ]
+        },
+        {
+          "id": "mini-keyframes",
+          "startLine": 78,
+          "endLine": 85,
+          "sha256": "a9613c3b669468759dc388514c823eb31ae0a87f473e1e3cf64be1625e44c318",
+          "behavior": "Composes each full or subtle miniature trajectory with its saved X and Y translation. Roof moves use the same height variable with miniature-specific overshoot.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "All eight miniature keyframes keep the --ag-prism-hop-bx and --ag-prism-hop-by basis. The rig writes translate3d in applyMiniTransform. Hop samples that inline position per phase, independently of the rig's sprite motion.",
+          "tests": [
+            "tests/mascot-hop-suspension.chromium.spec.ts"
+          ]
+        },
+        {
+          "id": "prop-and-shadow-keyframes",
+          "startLine": 86,
+          "endLine": 93,
+          "sha256": "0cf2b65970b82d9cef6d2ebf333eeae2bdcaea7f3ee8ae4ddfdf66c8fef9f0b7",
+          "behavior": "Defines four habitat transforms, pop shadow opacity and roof shadow scaling, then concatenates the stylesheet.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "CJS keeps these six definitions, adds a 1-to-0 dive shadow and uses --ag-prism-hop-play to pause the self animation, main and mini canvases, habitat prop and actor ::after. The rig skips the Hop animation name families in its own pause loop. Unrelated descendants are outside this play-state rule.",
+          "tests": [
+            "tests/mascot-hop-suspension.chromium.spec.ts",
+            "tests/mascot-motion-suspension.client.spec.ts"
+          ]
+        },
+        {
+          "id": "dom-guards",
+          "startLine": 94,
+          "endLine": 112,
+          "sha256": "9360258a69743d92aee23dd86f9939b705f45ac80d309a29eaafa11cb6e1e5f6",
+          "behavior": "Resolves document and window fallbacks. Wraps attribute, closest, containment and query operations, including text node promotion and manual parent traversal.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/deepy-mascot.ts"
+          ],
+          "mapping": "The native window resolver uses an explicit window or the resolved document’s defaultView, then null. It drops the ambient window and factory root fallback. The document and defensive DOM helpers remain. Deepy supplies its document and defaultView for each transition.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts",
+            "tests/mascot-motion-suspension.client.spec.ts"
+          ]
+        },
+        {
+          "id": "reduced-motion-precedence",
+          "startLine": 113,
+          "endLine": 126,
+          "sha256": "2914ea37851c528cffea2a2836d92528a3d023f2b5db006885e47718e2f64ba2",
+          "behavior": "An explicit off level wins. The root ignore flag then takes precedence over a boolean override, the window helper and the reduced-motion media query.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/deepy-mascot.ts",
+            "src/client.tsx",
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "CJS drops the __agPrismReducedMotion hook. The client passes effective motion and the OS preference filtered by ignoreReducedMotion. Deepy supplies the level and an explicit reduction flag for a card hop. It checks motion before a roof call, where the CJS media fallback still applies.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts",
+            "tests/native-mascot-queue.mjs"
+          ]
+        },
+        {
+          "id": "phase-profiles",
+          "startLine": 127,
+          "endLine": 139,
+          "sha256": "a7cbfbbc2ba97d30c180be600e6fb15b6b600c3fb1f2b62cad55293fd934abd0",
+          "behavior": "Off zeros every duration and stagger. Subtle selects 140/170/180/210 ms for dive/pop/rise/land and 24/16 ms for mini/actor stagger. Other enabled levels select 220/280/320/380 and 42/28 ms respectively.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/upstream-mascot-hop-transition.d.cts",
+            "src/theme/client/runtime/deepy-mascot.ts"
+          ],
+          "mapping": "resolveHopMotionProfile keeps all three profiles. Standard and ultra both select full here. Native settings can suppress motion before these values reach a phase. The phase duration excludes per-canvas delays.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts",
+            "tests/mascot-motion-suspension.client.spec.ts",
+            "tests/native-mascot-queue.mjs"
+          ]
+        },
+        {
+          "id": "side-panel-detection",
+          "startLine": 140,
+          "endLine": 160,
+          "sha256": "4dd8778e412e4e95a0c4acdc0f19c535773157e5d84ba11e1a79df89e76d1467",
+          "behavior": "Checks explicit side selectors and up to 24 ancestors for ID, test ID, class or non-primary auxiliary split placement outside the main body.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/deepy-mascot.ts"
+          ],
+          "mapping": "The helper remains available inside CJS. Native card selection excludes [data-sidebar-chat] outright. Deepy never runs this ancestor heuristic to transfer the stage into a sidebar.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts"
+          ]
+        },
+        {
+          "id": "takeover-pane-boundary",
+          "startLine": 161,
+          "endLine": 173,
+          "sha256": "92449b1b3190aac3e465da2ef6f3a99089ac0b75a5d4d5ca16d572f751ad2f29",
+          "behavior": "Requires matching subagent ancestors and compatible pane scopes. With no pane, searches up to five ancestors for a common container, stopping at split boundaries.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/deepy-mascot.ts"
+          ],
+          "mapping": "The private helper can see the extra native conversation scope. No controller call uses it to associate takeovers with an anchor. Deepy marks supported approval and question panels for clearance separately.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts"
+          ]
+        },
+        {
+          "id": "composer-input-classification",
+          "startLine": 174,
+          "endLine": 190,
+          "sha256": "b0aa85f2d15276c7e850b73a8395cffbd6abb6e3599d166f94924e0747a754df",
+          "behavior": "Accepts the target card subtree, its enclosing input box or same-pane takeover. Without a card it uses composer and input ancestors.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/upstream-mascot-hop-transition.d.cts",
+            "src/theme/client/runtime/deepy-mascot.ts"
+          ],
+          "mapping": "The CJS helper is declared but the controller uses onComposerInput. It checks the mounted card and a textarea or editable native composer, skips composition and deletion, then forwards typing to the rig. Typing never selects a destination card here.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts"
+          ]
+        },
+        {
+          "id": "live-and-primary-cards",
+          "startLine": 191,
+          "endLine": 209,
+          "sha256": "ed3cade7a5563e440f9d30a4d0b60afb9a9c81ec2dba76b3f98ba80d4adb5ad7",
+          "behavior": "Deduplicates connected candidates, discards hidden, inline display-none and subagent entries, then prefers a main-body non-side card or the first non-side card.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/deepy-mascot.ts"
+          ],
+          "mapping": "Deepy uses querySelectorAll on the document, excludes [hidden], [aria-hidden=\"true\"] and [data-sidebar-chat] ancestors, then prefers the active session. This policy has no equivalent explicit inline display-none check or main-body ranking.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts"
+          ]
+        },
+        {
+          "id": "focus-guards-and-candidates",
+          "startLine": 210,
+          "endLine": 223,
+          "sha256": "96634deb38271dd3fd2d6dfa864b95d8df3821910818c32a0711544da5893bc1",
+          "behavior": "Rejects missing targets, ignored overlays and subagent cards. Uses supplied cards or a document query and can add a connected target back to the candidate list.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/deepy-mascot.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "shouldTransferMascotFocus stays in CJS without a production caller in the controller or rig. Session subscriptions and observed DOM changes drive syncStageState. If no editor is available, Deepy temporarily parks the existing rig, releases its roof and cancels the stage hop.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts",
+            "tests/native-mascot.mjs"
+          ]
+        },
+        {
+          "id": "cross-pane-decisions",
+          "startLine": 224,
+          "endLine": 243,
+          "sha256": "b04a584c73b3b2bd05785a5bc359f06c9ca322f1d92fc0c04d2026a24f13c8a2",
+          "behavior": "Allows a single main pane or the same card. Primary body clicks may return to main. Transfers to side or secondary split panes require composer input. Returns allow, transfer and reason.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/deepy-mascot.ts",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "Harness chooses a [data-composer-card] by the route matching data-conversation-session on [data-conversation-content], falling back to the first eligible card. The rig receives the selected stage. Native session switches do not exercise the upstream click decision matrix.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts",
+            "tests/native-mascot.mjs",
+            "tests/native-smoke.mjs"
+          ]
+        },
+        {
+          "id": "stylesheet-acquisition",
+          "startLine": 244,
+          "endLine": 261,
+          "sha256": "bf0cca3c14d56c045122d8f622c3dbc321f06b40c73fcffac4620a85c165b38c",
+          "behavior": "Reuses the element by ID and repairs stale text, or creates a marked style under head, documentElement or body. Missing APIs and insertion errors can return null.",
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js",
+            "src/theme/client/runtime/deepy-mascot.ts"
+          ],
+          "mapping": "ensureStyle first registers one owner per document and factory. Calls reuse the shared ID across stages. Existing elements are still selected by ID without checking their ownership marker. The last owner handles removal on disposal.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts",
+            "tests/mascot-motion-suspension.client.spec.ts",
+            "tests/native-mascot.mjs"
+          ]
+        },
+        {
+          "id": "anchor-measurement",
+          "startLine": 262,
+          "endLine": 276,
+          "sha256": "dd2c06d87c6e2ddee02934ca85646f0076da010a5ecc52afef839309e07d57ff",
+          "behavior": "Reads a bounding box with finite left/top and positive dimensions. Derives missing right/bottom, the horizontal center and a vertical origin at the top edge.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/deepy-mascot.ts",
+            "src/theme/shared/window-visibility.ts"
+          ],
+          "mapping": "Deepy caches finite, positive card and stage rectangles while idle and motion-enabled. It uses the card for direction and the stage for fixed positioning after detachment. Scroll and resize invalidate detached geometry. During occlusion neither event cancels the overlay. Scroll returns early and resize still synchronizes stage state. When visible, either event settles an active overlay.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts",
+            "tests/native-mascot.mjs"
+          ]
+        },
+        {
+          "id": "mini-translation-and-css-variables",
+          "startLine": 277,
+          "endLine": 284,
+          "sha256": "924fb8dca8c9dd084d6a2b40afd508c759491d81c3f823bd6f6820b2b8d41121",
+          "behavior": "Parses the first two translate3d components as pixel offsets with a zero fallback. Sets and removes custom properties defensively.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "applyMiniTransform writes pixel translations with an optional rotation. Hop reads the inline X/Y components only. It leaves the original transform in place and clears the temporary variables after each phase.",
+          "tests": [
+            "tests/mascot-hop-suspension.chromium.spec.ts",
+            "tests/mascot-winter-hop.client.spec.ts"
+          ]
+        },
+        {
+          "id": "transition-state",
+          "startLine": 285,
+          "endLine": 291,
+          "sha256": "d3554cbaadcba5fb89df296e40f5129afe082b22d58278b1aaffb8d961db5392",
+          "behavior": "Tracks active timeouts, generation, phase, mode, direction, stage, anchors, rectangle snapshots, callbacks and touched nodes.",
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/deepy-mascot.ts",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "Each factory owns a separate state and timer set. The controller and its injected rig share that state across route changes. Horizontal hops and vertical roof transitions compete for the same generation within a single owner.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts",
+            "tests/mascot-motion-suspension.client.spec.ts"
+          ]
+        },
+        {
+          "id": "phase-timer-lifetime",
+          "startLine": 292,
+          "endLine": 306,
+          "sha256": "f0fc218f9f2da08693339894dfb47b07bdb13c95f1ae76ad3f22bdebfeefc92a",
+          "behavior": "Arms a rounded nonnegative timeout on the supplied window or a fallback timer. Removes the record on firing and clears every outstanding handle on cancellation.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js",
+            "src/theme/client/runtime/window-visibility.ts",
+            "src/theme/shared/window-visibility.ts",
+            "src/theme/client/runtime/deepy-mascot.ts"
+          ],
+          "mapping": "The native clock stores remaining time, due time and an arm counter. An active record can have no armed handle while suspended. A firing callback checks membership, arm and visibility. A hidden document or data-prism-motion-occluded=\"1\" pauses the clock. Visibility events and attribute observation resume it when both reasons clear. The rig manages its own drawing clock. Deepy can separately cancel a hidden stage.",
+          "tests": [
+            "tests/mascot-motion-suspension.client.spec.ts",
+            "tests/mascot-hop-suspension.chromium.spec.ts",
+            "tests/mascot-winter-hop.client.spec.ts",
+            "tests/native-mascot.mjs"
+          ]
+        },
+        {
+          "id": "clear-phase-styles",
+          "startLine": 307,
+          "endLine": 321,
+          "sha256": "ff44155b9cd5ae5f35d2d4d7a00bb7c2ad1ddfefcf03c8f4b664d0d2537ca829",
+          "behavior": "Clears phase, mode and self markers, direction, duration, delay and roof displacement, plus delay and miniature offsets on touched nodes.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/deepy-mascot.ts"
+          ],
+          "mapping": "The CJS also clears --ag-prism-hop-play. Deepy separately owns --ag-cs-mascot-roof-offset and the fixed overlay styles. Clearing the temporary animation displacement does not discard the resting queue offset.",
+          "tests": [
+            "tests/mascot-motion-suspension.client.spec.ts",
+            "tests/mascot-winter-hop.client.spec.ts",
+            "tests/native-mascot-queue.mjs"
+          ]
+        },
+        {
+          "id": "phase-attributes",
+          "startLine": 322,
+          "endLine": 335,
+          "sha256": "4e19978bbcc1869e716e537fd8fdb0d76758961f568b0b5696caac332821aa98",
+          "behavior": "Selects a positive override or profile duration for the phase and writes the phase, mode, direction and duration to the stage.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "The CJS phase helper additionally receives doc and win. watchVisibility synchronizes the play state before phase attributes can start an animation, including the first frame of an already covered stage. The duration still represents visible phase time before stagger.",
+          "tests": [
+            "tests/mascot-motion-suspension.client.spec.ts",
+            "tests/mascot-hop-suspension.chromium.spec.ts",
+            "tests/native-mascot.mjs"
+          ]
+        },
+        {
+          "id": "actor-stagger",
+          "startLine": 336,
+          "endLine": 349,
+          "sha256": "9f13d6035dec1c2d6567c06a4e773da14f500c51ae473731dac665f68f5f3213",
+          "behavior": "Finds main and mini canvases. Sets the self marker only when neither exists. Otherwise applies zero-based actor delays, tracks touched canvases and accumulates the largest delay.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js",
+            "src/theme/client/runtime/deepy-mascot.ts"
+          ],
+          "mapping": "The dual stage uses canvas DOM order, irrespective of actor species. Four main canvases in full mode have delays of 0, 28, 56 and 84 ms. The self marker alone does not supply the .ag-cs-crab class.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts",
+            "tests/mascot-hop-suspension.chromium.spec.ts",
+            "tests/native-mascot.mjs"
+          ]
+        },
+        {
+          "id": "mini-stagger",
+          "startLine": 350,
+          "endLine": 363,
+          "sha256": "b7adc3ecc087e4c0b2b9ea760097ac63f404105c810d5b9fa4b4e9ea876b29da",
+          "behavior": "Starts minis at min(24 ms, actor stagger) when mains exist, otherwise zero. Adds the per-mini interval, captures translate3d offsets and returns the maximum delay and touched nodes.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "With four mains and three minis at full motion the mini delays are 24, 66 and 108 ms. The 108 ms maximum extends each phase once, so dive and pop are scheduled for 328 and 388 ms. These are derived delays, without browser scheduling overhead.",
+          "tests": [
+            "tests/mascot-hop-suspension.chromium.spec.ts",
+            "tests/native-mascot.mjs"
+          ]
+        },
+        {
+          "id": "idle-and-generation-invalidation",
+          "startLine": 364,
+          "endLine": 377,
+          "sha256": "5e63e013e94e1eff2d9daf01e38ce3cef5a45ea36ebdc016ff6f2b31a3f0dee8",
+          "behavior": "Resets timers, styles, phase, mode, stage, anchors, callbacks and touched nodes. Cancellation also advances the generation.",
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/deepy-mascot.ts"
+          ],
+          "mapping": "The native reset also removes both visibility listeners, disconnects the attribute observer, releases document and window references and clears paused state. As upstream, the last direction and rectangle snapshots can survive idle.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts",
+            "tests/mascot-motion-suspension.client.spec.ts"
+          ]
+        },
+        {
+          "id": "cancel-by-stage",
+          "startLine": 378,
+          "endLine": 384,
+          "sha256": "0f31b3e520fc36286a4a1e6d499a085d5c4e2181a38e56ea43c90664adbda3cb",
+          "behavior": "Cancels a matching active stage. For another stage it scrubs that element and its main and mini canvas variables and returns false.",
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js",
+            "src/theme/client/runtime/deepy-mascot.ts"
+          ],
+          "mapping": "Rig disposal calls cancelForStage on its own host. Deepy also cancels on missing editors, motion disable or hidden documents and can immediately settle the stage on the current connected card. The nonmatching branch still acts on the supplied DOM node.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts",
+            "tests/mascot-motion-suspension.client.spec.ts",
+            "tests/visible-window-pets.client.spec.ts"
+          ]
+        },
+        {
+          "id": "orphan-layer-sweep",
+          "startLine": 385,
+          "endLine": 390,
+          "sha256": "215dfd649cb96e59110dd8a588008dd0484f8067c5238b1f47d853654a958095",
+          "behavior": "Removes every matching legacy hop layer in the document, tolerating removal failures.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/deepy-mascot.ts",
+            "src/theme/shared/window-visibility.ts"
+          ],
+          "mapping": "The legacy layer sweep remains document-wide. Deepy moves the existing stage to document.body with data-prism-mascot-hop-overlay and subscribes checkOverlayLifetime to MOTION_VISIBILITY_EVENT. releaseHopOverlay removes the listener, clears the timeout, restores inline values and priorities and removes the marker.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts",
+            "tests/native-mascot.mjs"
+          ]
+        },
+        {
+          "id": "start-and-reuse",
+          "startLine": 391,
+          "endLine": 406,
+          "sha256": "43c9b9c8b551d44d6b4b1ebb35f4a099136b8345684ced591ea83b72c3bae58a",
+          "behavior": "Cancels for a missing stage or destination. Repeated requests for the same stage and target during dive or pop can replace callable callbacks and reuse the generation and snapshots.",
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/deepy-mascot.ts"
+          ],
+          "mapping": "The CJS reuse check precedes profile resolution. Deepy returns the connected stage immediately when mountedCard already matches. The installed first send kept that composer and recorded no hop phases. This path can bypass the CJS reuse branch entirely.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts",
+            "tests/native-mascot.mjs",
+            "tests/native-mascot-queue.mjs"
+          ]
+        },
+        {
+          "id": "reverse-to-parent",
+          "startLine": 407,
+          "endLine": 434,
+          "sha256": "86bb410a6e0e43e489a8fef897bb784753f943c28fd448034af167b0e42e7d5f",
+          "behavior": "If the destination is the actual parent during an enabled dive, advances the generation, cancels old work and plays a reverse pop without another anchor commit. Other same-parent requests cancel for that stage.",
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/deepy-mascot.ts"
+          ],
+          "mapping": "Deepy permits a return to the attached source during an active hop. CJS negates the direction and schedules pop plus stagger on the visibility-aware clock. For a detached overlay the actual parent is document.body, so selecting a composer is a new destination.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts"
+          ]
+        },
+        {
+          "id": "motion-and-geometry-guards",
+          "startLine": 435,
+          "endLine": 445,
+          "sha256": "63252101b787bc6ef433308713ee47e46a0e7976db9ed5d4d1a9897128dd54bd",
+          "behavior": "Rejects disabled motion, missing sources, invisible anchors and moves with both center-X and top-Y differences within 2 px. Explicit rectangles take precedence over measurements.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/deepy-mascot.ts"
+          ],
+          "mapping": "Deepy can supply the cached source card rectangle after the editor unmounts. It skips the transition without a usable source or while hidden. A nonanimated result cancels stage work, releases the overlay and appends the stage to the selected card immediately.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts",
+            "tests/native-mascot.mjs"
+          ]
+        },
+        {
+          "id": "new-dive-direction",
+          "startLine": 446,
+          "endLine": 458,
+          "sha256": "55f2c7d60a7ad39ea0b06c968ece47eff591ff5afa3b6e1089f1712fb0c56670",
+          "behavior": "Invalidates old work, clears prior styles, removes legacy layers, ensures CSS and records the new callbacks and anchor snapshots. Direction follows horizontal displacement above 4 px in magnitude, otherwise vertical displacement.",
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/deepy-mascot.ts"
+          ],
+          "mapping": "The controller keeps the same stage and rig on redirection. The CJS copies the source and target rectangles and chooses direction from them even if the native fixed stage has already moved to the body. Generation checks protect the latest destination.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts",
+            "tests/native-mascot.mjs"
+          ]
+        },
+        {
+          "id": "dive-and-commit",
+          "startLine": 459,
+          "endLine": 470,
+          "sha256": "ce01b6bd0473f8d09b293b367319a23fb3dc8e95f6e99cfc5d65b4fc515d990a",
+          "behavior": "Applies dive-out, waits for the dive and maximum stagger, checks the generation and destination connection, then calls the commit hook or appends directly. A false result, exception or changed generation prevents the old pop.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/deepy-mascot.ts",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js",
+            "src/theme/shared/window-visibility.ts"
+          ],
+          "mapping": "Deepy commits only to the current connected card while the controller is live. It releases the overlay, reparents the stage and synchronizes the roof. A disconnected destination can end the CJS dive without a callback. Deepy clears the previous orphan timeout on each visibility event and leaves it disarmed while motion is suspended and the target remains connected. On resume it arms a fresh 1000 ms timeout. The callback rechecks the owner, stage, overlay and suspension before cancelling and removes the stage if its destination is gone.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts",
+            "tests/mascot-motion-suspension.client.spec.ts",
+            "tests/mascot-hop-suspension.chromium.spec.ts",
+            "tests/native-mascot.mjs"
+          ]
+        },
+        {
+          "id": "pop-and-completion",
+          "startLine": 471,
+          "endLine": 483,
+          "sha256": "3bccecf51990061e067abf15d997d3093c6fbb7663e0684635622b836fd0c1f4",
+          "behavior": "Applies pop-in with fresh canvas delays after a successful commit. The matching generation resets to idle before notifying completion. The initial result reports base durations and rectangle copies.",
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/deepy-mascot.ts"
+          ],
+          "mapping": "CJS uses the remaining visible time for pop. Deepy captures new geometry after completion. Installed new-session navigation replaced the composer and completed dive-out then pop-in on the same stage, actors and canvases after coverage cleared. The fixed overlay was gone at pop-in.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts",
+            "tests/mascot-motion-suspension.client.spec.ts",
+            "tests/mascot-hop-suspension.chromium.spec.ts",
+            "tests/native-mascot.mjs"
+          ]
+        },
+        {
+          "id": "roof-input-and-clamp",
+          "startLine": 484,
+          "endLine": 494,
+          "sha256": "e0c36ee7afda9ecb722437df03dd9fa61238898b5d5cf78478d2ba80ce59082c",
+          "behavior": "Defaults to gravity-land unless hop-up is requested. Missing stages and disabled profiles cancel. The positive finite delta defaults to 48 px when invalid, then rounds within 24 to 128 px.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/deepy-mascot.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "Deepy measures the card top minus the visible sibling queue dock top, rounded and floored at zero. The resting CSS offset follows that measurement. Only the transient animation distance is clamped. A new card or session settles without a jump. Between two positive offsets a change below 12 px updates layout without starting another animation.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts",
+            "tests/native-mascot-queue.mjs"
+          ]
+        },
+        {
+          "id": "start-roof-phase",
+          "startLine": 495,
+          "endLine": 504,
+          "sha256": "838b7716b1c7e6430399dc524f01690cee7ba41d244f0bf2f372b6e3c94586e1",
+          "behavior": "Starts a new generation with directional duration and sign, resets earlier phase work, records stage and anchors, clears rectangle and commit state and applies --ag-prism-roof-dy.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/deepy-mascot.ts",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "Deepy keeps the stage on the composer. It can interrupt an earlier vertical phase but suppresses vertical starts during a card hop, sleep or disabled motion. The dock size observer drives geometry changes. Approval panel clearance is independent of the queue height.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts",
+            "tests/native-mascot-queue.mjs",
+            "tests/mascot-hop-suspension.chromium.spec.ts"
+          ]
+        },
+        {
+          "id": "finish-roof-phase",
+          "startLine": 505,
+          "endLine": 513,
+          "sha256": "dc28edc109b257aab317bfef549b2e235efb575fcb1d7d3fcc403662524ba21f",
+          "behavior": "Waits for duration plus maximum delay, ignores stale generations, resets state and reports the completed phase. Returns the clamped displacement, duration and maximum delay.",
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/deepy-mascot.ts",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "Both vertical directions use the same pausable timer. On a negative offset change Deepy sends roof-land after completion. The rig can squash eligible main actors for 240 ms unless reduced motion, dozing, peek or the rig sleep state suppresses it.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts",
+            "tests/mascot-motion-suspension.client.spec.ts",
+            "tests/mascot-hop-suspension.chromium.spec.ts",
+            "tests/native-mascot-queue.mjs"
+          ]
+        },
+        {
+          "id": "state-snapshot",
+          "startLine": 514,
+          "endLine": 521,
+          "sha256": "88552c23813e08a7ebea7583c8b510f0f4928fcaa31c7c129dfe9f587e0896b0",
+          "behavior": "Exposes generation, phase, mode, direction, activity, copied rectangles, target anchor and the size of the timer set.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/upstream-mascot-hop-transition.d.cts",
+            "src/theme/client/runtime/deepy-mascot.ts",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "The runtime keeps the snapshot fields. timersCount includes paused records even when no timeout is armed. The declaration exposes only active, phase, timersCount and toAnchor. Deepy checks active and phase, and the rig provides access through getHopBridge.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts",
+            "tests/mascot-motion-suspension.client.spec.ts"
+          ]
+        },
+        {
+          "id": "dispose-and-release",
+          "startLine": 522,
+          "endLine": 532,
+          "sha256": "9a5b13229891543ef7e0821e871023c9afe924251c20eb5ffcb65c3e75c45444",
+          "behavior": "Cancels the active generation, removes the stylesheet and orphan layers, then scrubs hop attributes and canvas variables throughout the document.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/deepy-mascot.ts",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "CJS releases the requested document or all documents registered by this owner. Shared CSS and legacy layer cleanup wait for the last owner. It omits the document-wide marked-stage sweep. Deepy disposes its API and releases the overlay, cache and roof before destroying the rig. A standalone rig also disposes its own API.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts",
+            "tests/mascot-motion-suspension.client.spec.ts",
+            "tests/native-mascot.mjs"
+          ]
+        },
+        {
+          "id": "api-surface",
+          "startLine": 533,
+          "endLine": 539,
+          "sha256": "a7d1a78447ca849d7ee12c02c0d4788f92de7e88dc04446b26f984a29d65b96c",
+          "behavior": "Returns constants, motion and pane helpers, both transition runners, state, cancellation, style installation and disposal from the factory.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-hop-transition.cjs",
+            "src/theme/client/runtime/upstream-mascot-hop-transition.d.cts",
+            "src/theme/client/runtime/deepy-mascot.ts",
+            "src/theme/client/runtime/upstream-dual-mascot-rig.js"
+          ],
+          "mapping": "The runtime result keeps these members on a private factory instance. The typed surface omits HOP_LAYER_CLASS, ensureStyle and several focus helpers. getHopBridge exposes the instance to rig users. No root or window API is registered.",
+          "tests": [
+            "tests/mascot-winter-hop.client.spec.ts",
+            "tests/mascot-hop-suspension.chromium.spec.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "testReview": [
+    {
+      "file": "tests/mascot-winter-hop.client.spec.ts",
+      "scope": "The controller regression dispatches scroll and resize after the source editor detaches. With simulated occlusion and 2100 ms of fake time, the stage stays on document.body in dive-out. After visibility returns it pops on the new card and retains the same canvas. Other cases cover redirection, reversal, expired geometry, missing targets, hidden or disabled settlement, owner isolation and queue resizing."
+    },
+    {
+      "file": "tests/mascot-motion-suspension.client.spec.ts",
+      "scope": "Direct CJS tests use fake clocks for initial, overlapping and repeated pauses during both card and roof phases. They check remaining time, attribute-only changes, peer isolation and cleanup. Separate rig tests cover drawing and physics."
+    },
+    {
+      "file": "tests/mascot-hop-suspension.chromium.spec.ts",
+      "scope": "The about:blank Chromium cases inspect CSS timelines and callbacks under simulated coverage or document visibility. The lit rig case manually moves the stage to body. It bypasses the Deepy overlay expiry timer."
+    },
+    {
+      "file": "tests/native-mascot.mjs",
+      "scope": "The runner compares installed JavaScript with the build and checks existing-chat continuity. The visibility endpoint supplies controlled 79%, 80% and 20% coverage samples. During new-session navigation it compares CSS animation snapshots 1300 ms apart, checks the fixed dive overlay and subsequent absolute pop on the replacement composer, then checks overlay cleanup and hop style removal on disable."
+    },
+    {
+      "file": "tests/native-mascot-queue.mjs",
+      "scope": "Before clicking submit, the runner saves the idle stage, anchor, actors and canvases and observes old values of data-ag-mascot-hop. It reads the phase history after the first loopback response starts and the stage settles. It checks identity and overlay cleanup, requiring dive-out then pop-in only if the anchor changed. A separate observer checks queue entry, expansion, collapse and drain, alignment within 5 px and reduced-motion behavior at 390 px."
+    },
+    {
+      "file": "tests/native-installation.mjs",
+      "scope": "The installation runner verifies archive contents, activation and cold restart. It contains no hop phase assertions."
+    }
+  ],
+  "remaining": [
+    {
+      "id": "first-send-with-replaced-anchor",
+      "status": "pending",
+      "tests": [
+        "tests/native-mascot-queue.mjs"
+      ],
+      "nextAction": "Observe a first send that replaces the composer. The installed first send retained its anchor, so the conditional two-phase assertion did not run. The recorded anchor replacement occurred during new-session navigation."
+    },
+    {
+      "id": "physical-window-coverage",
+      "status": "pending",
+      "tests": [
+        "tests/native-mascot.mjs"
+      ],
+      "nextAction": "Measure physical window overlap separately. The installed visibility poller consumed controlled endpoint samples. Frame-by-frame visual equivalence remains unverified."
+    }
+  ],
+  "validation": {
+    "scope": "The source review verifies the pinned file and segment hashes. Installed results come from the linked receipt. This mapping update did not start a Host or rerun the suites.",
+    "sourceLines": 539,
+    "sourceSegments": 45,
+    "installedExecution": "documented-in-receipt"
+  },
+  "nativeAcceptance": {
+    "status": "passed",
+    "date": "2026-12-13",
+    "receipt": "docs/upstream-evidence/native-post-v0.0.20-fonts-hop.json",
+    "archiveSha256": "8b489154c0ea95ef31cb91c87165e21ba25b21808470e738c6f29365a2512087",
+    "tests": [
+      "tests/native-mascot.mjs",
+      "tests/native-mascot-queue.mjs"
+    ],
+    "sameBuildChecks": {
+      "mascot": 10,
+      "queue": 8,
+      "total": 18
+    },
+    "scope": "The 18 checks span both installed suites on the same build, including checks outside Hop. The results below describe the observed mascot transitions.",
+    "newSession": {
+      "distinctComposer": true,
+      "heldMs": 1300,
+      "pausedAnimations": 14,
+      "heldPhase": "dive-out",
+      "overlayHeld": true,
+      "resumedAt20": true,
+      "phases": [
+        "dive-out",
+        "pop-in"
+      ],
+      "overlayResidue": 0,
+      "observation": "At 80% controlled coverage, all 14 animation timelines stayed paused at time zero for 1300 ms, beyond the 1000 ms orphan timeout. They included four main canvases, three minis, four shadows, one prop and two habitat lights. At 20% coverage the same stage, actors and canvases completed the transfer."
+    },
+    "firstSend": {
+      "sameStage": true,
+      "retainedAnchor": true,
+      "sameActors": true,
+      "sameCanvases": true,
+      "phases": [],
+      "overlayReleased": true
+    },
+    "queueAnimations": [
+      "ag-prism-mascot-hop-up",
+      "ag-prism-mascot-gravity-land"
+    ],
+    "limits": "The first send used the installed composer and a loopback model. Its unchanged anchor produced no observed hop. First send with a different anchor and physical OS overlap measurement remain unverified. Complete upstream parity is not claimed."
+  }
+}

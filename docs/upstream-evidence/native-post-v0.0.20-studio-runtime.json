@@ -1,0 +1,564 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-12",
+  "kind": "installed-native-acceptance-with-bounded-scopes",
+  "status": "accepted-on-specific-previous-build",
+  "completeParity": false,
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "build": {
+    "id": "post-v0020-studio-runtime-20261212-r2-18js",
+    "scope": "Specific previous post-v0.0.20 r2 build identified by the exact 18 installed file/byte/SHA-256 entries below. These are historical accepted receipts; later source, renderer or build changes require refreshed installed acceptance.",
+    "installedFileCount": 18,
+    "manifestReceipts": [
+      {
+        "receipt": ".artifacts/post-v0020-studio-runtime-20261212-r2-studio/installed.json",
+        "sha256": "b6387faa22a26274df988afe9d2933c1563a05ad810cff60b6a3ba6158856ab4"
+      },
+      {
+        "receipt": ".artifacts/post-v0020-studio-runtime-20261212-r2-mascot/installed.json",
+        "sha256": "b6387faa22a26274df988afe9d2933c1563a05ad810cff60b6a3ba6158856ab4"
+      }
+    ],
+    "studioAndMascotManifestsMatch": true,
+    "currentWorkingTreeOrLaterBuildAccepted": false
+  },
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 86140,
+      "sha256": "95f3cce0143b3383b4b25a73735b80466048d2f4e4e3fd37cfbe5f0175130120"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28780,
+      "sha256": "1cdbe094209c34a222d479a986a16117f754c88279d5fc871424f4ad1d176946"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 86383,
+      "sha256": "c6985dc9b0918e7c8c7b214bce0f1048268cd6bac86115ae0a830ae4cd1b833b"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8626,
+      "sha256": "4a739c9c3ba8f4b54ecd92c99243399340c45dc2981c163dc9d8a7d1cd3cf30c"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 249140,
+      "sha256": "72f1d4ef60ce0f76632726c51e73abc00df94ec97544c9941ea77c9448b9375d"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 253677,
+      "sha256": "124a7e383634e76033417e74a370e3e6403ef6155ef4f9c968758a842fccfe0d"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3059564,
+      "sha256": "82f8237eb22abf1b727aaf3ac510351972cfdc8e378a2a46059cd38f719aaa4e"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 47475,
+      "sha256": "0198e557b8a9c9efbf93433de80fbb1f4f886d6a296aa6db4dee9533027dda7e"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30725,
+      "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 257858,
+      "sha256": "bc4489f0331bb96c6c9522c5c7ab3a041d6ad6d0f12a3e3bcdeccefdfed3a7c1"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 270062,
+      "sha256": "cd24f8e7664b6e4030313eaa2debac66af28994a7c87a149d04160d013a04884"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 352613,
+      "sha256": "be2d751ef1851438bb1ec2331d37ac383537f69b04320b7144fc14549c6241f9"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1761293,
+      "sha256": "9410184679479e825dd60a7a553921068c036b0723302371af0bc897bc041efa"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 272410,
+      "sha256": "c091098245875ca3c2a97ba8117b23d748c030ab32456661d1c23b4c3a08f2b5"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 276066,
+      "sha256": "de70bb0cbc48d480762c50a0ae0635f60e417737cbfc6fd0339087db2fcd9c96"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 879244,
+      "sha256": "bc2a84ce881cd403b2612dce69600730a34982f44088b09a0dd369c87c4f9387"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 550515,
+      "sha256": "e0a98ba440377a9804802414f2e72384512d68256f63dbe6bca595dbfd8fed49"
+    }
+  ],
+  "totalChecks": 28,
+  "countScope": "6 Home mandatory cases + 8 Worker checks + 6 native browser/sidebar checks + 8 mascot/Codex checks = 28 accepted bounded checks on the same recorded build. This sum is not an aggregate-runner, periodic, full-suite or release pass.",
+  "groups": {
+    "homeStudio": {
+      "status": "accepted-with-limits-on-specific-previous-build",
+      "receipt": ".artifacts/post-v0020-studio-runtime-20261212-r2-studio/home-studio-followup-attempt-2/home-studio-followup.json",
+      "sha256": "427dbdc233e86c2421ff43a7e2b97760e0ec59039453b80e68faf9860df83361",
+      "checksPassed": 6,
+      "checks": [
+        "Actual desktop Home Studio expands/collapses with matching ARIA, two columns and a named div region outside aside",
+        "Two trusted focused-button Space activations overlap the actual collapse-out delay; final expanded view, ARIA and preference agree with no inline animation residue",
+        "Installed native no-capability state survives Inspect and reload without a refresh control, pool, meter, reset ETA or fictional quota percentage",
+        "Actual 390px panel uses one column, stays inside the viewport and has no internal horizontal overflow",
+        "Actual installed native home source commits matching local and IDB snapshots with at least one existing Host Session independent of this runner's real empty creations/drafts",
+        "Actual committed IDB/local snapshots and rendered native usage survive reload with authoritative ready production; product loading hydration is explicitly unaccepted because no full-tier read was needed/observed"
+      ],
+      "errors": [],
+      "rawStatus": "scoped",
+      "mandatoryCases": [
+        {
+          "id": "desktop-toggle",
+          "status": "passed",
+          "detail": "Actual desktop Home Studio expands/collapses with matching ARIA, two columns and a named div region outside aside"
+        },
+        {
+          "id": "rapid-aria",
+          "status": "passed",
+          "detail": "Two trusted focused-button Space activations overlap the actual collapse-out delay; final expanded view, ARIA and preference agree with no inline animation residue"
+        },
+        {
+          "id": "quota-absence",
+          "status": "passed",
+          "detail": "Installed native no-capability state survives Inspect and reload without a refresh control, pool, meter, reset ETA or fictional quota percentage"
+        },
+        {
+          "id": "narrow-390",
+          "status": "passed",
+          "detail": "Actual 390px panel uses one column, stays inside the viewport and has no internal horizontal overflow"
+        },
+        {
+          "id": "native-cache-persistence",
+          "status": "passed",
+          "detail": "Actual installed native home source commits matching local and IDB snapshots with at least one existing Host Session independent of this runner's real empty creations/drafts"
+        },
+        {
+          "id": "native-cache-reload",
+          "status": "passed",
+          "detail": "Actual committed IDB/local snapshots and rendered native usage survive reload with authoritative ready production; product loading hydration is explicitly unaccepted because no full-tier read was needed/observed"
+        }
+      ],
+      "mandatoryCasesPassed": true,
+      "aggregateRunnerAccepted": false,
+      "observedCache": {
+        "producerLocalWriteCount": 1,
+        "producerIdbWriteCount": 1,
+        "idbWritesCommitted": true,
+        "nativeSessionIdsObserved": 43,
+        "beforeReload": {
+          "localChars": 26167,
+          "localRecords": 43,
+          "localSha256": "56cae52b8cf521cbd11bdd47364fbd638e230e3f979fb31d7e1472257b81d4ed",
+          "fullRecords": 43,
+          "fullSha256": "59ca9c9dd98aa7cf9714fc3481bf01fd6c48868792489e6d0beee5b326a9a0d1",
+          "manifestMatches": true,
+          "nativeRecordIdsSha256": "1812deef0fdc7056828500a15730d45576a66d2b8f3316e83e446e1a4d748e4d",
+          "localDraftsExcludedFromNativeCount": 0
+        },
+        "afterReload": {
+          "localChars": 26167,
+          "localRecords": 43,
+          "localSha256": "56cae52b8cf521cbd11bdd47364fbd638e230e3f979fb31d7e1472257b81d4ed",
+          "fullRecords": 43,
+          "fullSha256": "59ca9c9dd98aa7cf9714fc3481bf01fd6c48868792489e6d0beee5b326a9a0d1",
+          "manifestMatches": true
+        },
+        "nativeFullBeforeSha256": "50ff75d92f10d8fa02b53623b5e4544e38bccd98791ebbbc7d943b98795e7e8d",
+        "nativeFullAfterSha256": "50ff75d92f10d8fa02b53623b5e4544e38bccd98791ebbbc7d943b98795e7e8d",
+        "usageBeforeSha256": "67bccc611e9fb36662869b3acf26d2a3fcc2ca633815e9f5511d2c1140716819",
+        "usageAfterSha256": "67bccc611e9fb36662869b3acf26d2a3fcc2ca633815e9f5511d2c1140716819",
+        "observedPath": "native-ready-replacement",
+        "productFullTierReadCount": 0,
+        "productReadVerified": false,
+        "loadingCacheHydrationExercised": false,
+        "loadingCacheHydrationAccepted": false,
+        "browserRestart": false
+      },
+      "nativeEmptySessionCreates": {
+        "policy": "Only unmodified native UI/lifecycle empty-Session create/reuse requests are permitted in the confined synthetic .artifacts profile; no direct runner create API, fabricated Session or probe cache write.",
+        "requestCount": 5,
+        "distinctReturnedSessionCount": 1,
+        "allVerifiedBlankAndNotRunning": true,
+        "comparison": "UI-created empty Sessions and local drafts are separately attributed and excluded from the independent existing-native-Session comparison; created Sessions are retained without deletion only in the synthetic profile.",
+        "prompts": 0,
+        "forbiddenNativeWrites": 0,
+        "blockedMutations": [
+          "prompt",
+          "fork",
+          "model",
+          "permission",
+          "delete"
+        ]
+      },
+      "cleanup": {
+        "settingsRestored": true,
+        "settingsDraftRestored": true,
+        "expansionPreferenceRestored": true,
+        "navigationRestored": true,
+        "browserClosed": true,
+        "restoreDocumentReloaded": true,
+        "restorePageReady": true
+      },
+      "scopes": [
+        {
+          "id": "loading-cache-hydration",
+          "reason": "Reload exposed native ready replacement and committed new cache writes without a product full-tier read. Actual IDB persistence and native authority are checked; loading cache hydration/early first paint are not accepted. No extra IO or network delay was introduced."
+        }
+      ],
+      "limits": [
+        "Existing synthetic Host and actual native Session data only. Native UI lifecycle/New Session may create or reuse real empty Sessions in the confined .artifacts profile. Only unmodified browser create requests with native identity/location/preset fields are allowed; prompt/fork/model/permission/delete mutations remain blocked. No compiler/module injection, test collector or forged quota/cache/Session/response.",
+        "Storage wrappers forward the exact receiver/arguments/result; observations are bounded and the inspector excludes its own IDB gets. No cache data is seeded or written by the probe.",
+        "Overflow/cold-tier pressure, failures and stale hydration remain unit coverage; the runner does not create usage to reach them.",
+        "Persistence means reload in the same fresh Chromium context, not browser-process/OS restart, cross-window concurrency or durable native backup.",
+        "The quota check accepts real no-capability absence only; live provider refresh/quotas are not installed acceptance.",
+        "All six mandatory cases passed, while the raw receipt remains scoped and the aggregate runner records the retry as unaccepted. Loading hydration and early first paint were not exercised."
+      ]
+    },
+    "rippleWorkers": {
+      "status": "accepted-on-specific-previous-build",
+      "receipt": ".artifacts/post-v0020-studio-runtime-20261212-r2-studio/ripple-workers-attempt-1/ripple-workers.json",
+      "sha256": "f74ab0b384a98901234071c0888cade1ade70b1e0482b0159dab37bbd979ccbd",
+      "checksPassed": 8,
+      "checks": [
+        "the real native home renders its light and glyph field in OffscreenCanvas WebGL2 workers",
+        "native chat navigation renders the installed conversation glow in its own worker",
+        "visible conversation workers continue drawing after controlled blur and trusted pointer exit below the native 80% coverage threshold",
+        "the installed visibility poller pauses real Worker draw posts at controlled 80% coverage and resumes at 20% without focus or pointer input",
+        "worker construction rejection keeps the native home rendered on ordinary canvases",
+        "a controlled messageerror on a real Worker replaces its canvas, paints nontransparent fallback pixels, terminates the failed worker and revokes its URL",
+        "disabling Prism terminates the render workers and revokes every observed worker URL",
+        "disabling Prism removes the controlled-messageerror fallback canvas and leaves its draw counter unchanged"
+      ],
+      "errors": [],
+      "controlledFixtures": {
+        "desktopMarker": "Injects window.dshDesktop = { protocolVersion: 1 } before client startup to enable the installed Desktop-only motionVisibility poller in headless Chromium. This is a controlled marker, not a real Desktop bridge or hardware/OS coverage claim.",
+        "coverage": "Intercepts only /prism-api/window-visibility with 0.79 → 0.80 → 0.20. The installed poller, native pause flags and real Worker protocol remain under observation; OS coverage is not measured.",
+        "blur": "Temporarily makes document.hasFocus() return false and dispatches synthetic blur while the document stays visible, observing for 1600ms across the existing 1200ms blur debounce. Restores the original getter and dispatches focus afterward. Pointer exit uses Chromium mouse input. No native pause attribute is written; neither focus nor coverage fixtures establish OS foreground-window behavior.",
+        "messageerror": "Dispatches an untrusted MessageEvent(messageerror) on a real ready render Worker. No invalid shader, context loss or GPU damage is induced. Success requires actual replacement-canvas draw calls and nontransparent pixel readback.",
+        "timing": "Sleep/release counters are successful main-to-Worker posts, not Worker acknowledgements. First-frame-before-ready sleep/release races remain unit-only; this installed fixture does not force their timing."
+      },
+      "messageerror": {
+        "trusted": false,
+        "result": "replacement-painted",
+        "fallbackPaint": {
+          "id": 5,
+          "className": "ag-cs-conv-glow",
+          "context": "webgl2",
+          "draws": 1,
+          "readbacks": 1,
+          "nonTransparent": true,
+          "readbackError": null,
+          "width": 580,
+          "height": 160,
+          "connected": true
+        },
+        "failedWorkerTerminated": true,
+        "failedWorkerUrlRevoked": true,
+        "cleanup": {
+          "before": {
+            "id": 5,
+            "className": "ag-cs-conv-glow",
+            "context": "webgl2",
+            "draws": 44,
+            "readbacks": 1,
+            "nonTransparent": true,
+            "readbackError": null,
+            "connected": false,
+            "width": 580,
+            "height": 160
+          },
+          "after": {
+            "id": 5,
+            "className": "ag-cs-conv-glow",
+            "context": "webgl2",
+            "draws": 44,
+            "readbacks": 1,
+            "nonTransparent": true,
+            "readbackError": null,
+            "connected": false
+          }
+        }
+      },
+      "workersCleaned": true,
+      "settingsRestored": true,
+      "limits": [
+        "Coverage replies 0.79/0.80/0.20, Desktop marker, blur, Worker construction rejection and messageerror are controlled. Pointer exit uses trusted Chromium input; no actual OS foreground/occlusion measurement is claimed.",
+        "Real installed OffscreenCanvas/WebGL2 first frames and nontransparent fallback pixels are observed on this build. The untrusted messageerror does not induce natural transfer failure, GPU damage or context loss.",
+        "Sleep/release counters are successful main-to-Worker posts rather than acknowledgements. First-frame-before-ready sleep/release races remain unit-only. No hardware performance or cross-driver guarantee."
+      ]
+    },
+    "browser": {
+      "status": "accepted-on-specific-previous-build",
+      "receipt": ".artifacts/post-v0020-studio-runtime-20261212-r2-studio/browser-smoke-attempt-1/browser-smoke.json",
+      "sha256": "e9be6a0fd64e69f6f4b474e64e88e2c93e8e041af3fddcd891ddcfc66c2096f6",
+      "checksPassed": 6,
+      "checks": [
+        "white native caption sampler and start page, with the near-white sidebar kept separate",
+        "search focus has no blue outer glow or duplicate rectangular inner outline",
+        "start-page search opens the actual native terminal",
+        "guide URL opens a working native browser with compact controls, rather than an Omni preview",
+        "ordinary transcript links follow both native default destinations without an empty URL pane",
+        "visited websites do not create recent history; native tools fit a 390px guide without horizontal overflow"
+      ],
+      "errors": [],
+      "evidence": {
+        "rightToggle": {
+          "icons": 1,
+          "nativeAction": true
+        },
+        "surfaces": {
+          "captionColor": "rgb(255, 255, 255)",
+          "guideColor": "rgb(255, 255, 255)",
+          "sidebarColor": "rgb(252, 252, 252)"
+        },
+        "focus": {
+          "innerOutline": "none",
+          "innerShadow": "none",
+          "outerColor": "rgb(148, 150, 154)",
+          "outerShadow": "rgba(0, 0, 0, 0.02) 0px 3px 16px 0px"
+        },
+        "narrow": {
+          "left": 1,
+          "right": 390,
+          "viewport": 390,
+          "scroll": 389,
+          "width": 389
+        }
+      },
+      "limits": [
+        "Six native browser/sidebar regressions on the same previous Studio build; no general renderer, OS-browser, provider or performance acceptance."
+      ]
+    },
+    "mascotCodex": {
+      "status": "accepted-on-specific-previous-build",
+      "receipt": ".artifacts/post-v0020-studio-runtime-20261212-r2-mascot/result.json",
+      "sha256": "c4bc8e34fcf7978b962e1cb0fbfa3940fe12478073946326357cc8d4b6771a77",
+      "checksPassed": 8,
+      "checks": [
+        "actual native chat navigation retains the same companion stage, four actors and their canvases; hop timing remains covered by the focused transition suite",
+        "real new-session navigation unmounts the old editor, plays painted dive-out and pop-in on the same stage/actors/canvases, and releases the temporary viewport overlay",
+        "the seasonal switch removes and restores painted upstream winter layers without replacing the actors",
+        "the beta.10 Star Tavern chunk loads on demand, renders the injected upstream cast, persists a slot edit across native surfaces, fits 390px and releases its canvas on close",
+        "trusted keyboard interaction earns real XP; the original styled Codex chunk loads only on request and releases the hidden stage canvas",
+        "returning from Codex restores the painted stage; native roster edits persist, and stage Escape flushes Bond while keeping settings open",
+        "Bond discoveries and XP survive a native page reload and the real Codex pet filters fit at 390px",
+        "disable removes the live stage, Codex view and owned styles; re-enable keeps the persisted Bond progress"
+      ],
+      "errors": [],
+      "evidence": {
+        "installedFiles": 18,
+        "hopPhases": [],
+        "navigationAnchor": {
+          "retainedComposer": true,
+          "previousComposerConnected": true,
+          "retainedConversationNode": true
+        },
+        "newSessionNavigation": {
+          "distinctComposer": true,
+          "previousComposerConnected": false,
+          "stageRetained": true,
+          "actorsRetained": true,
+          "canvasesRetained": true,
+          "phases": [
+            "dive-out",
+            "pop-in"
+          ],
+          "frames": [
+            {
+              "phase": "dive-out",
+              "connected": true,
+              "overlay": true,
+              "position": "fixed",
+              "rect": {
+                "x": 470.296875,
+                "y": 797,
+                "width": 772.390625,
+                "height": 84
+              },
+              "animations": [
+                "ag-prism-mascot-dive-out",
+                "ag-prism-mascot-dive-out",
+                "ag-prism-mascot-dive-out",
+                "ag-prism-mascot-dive-out"
+              ]
+            },
+            {
+              "phase": "pop-in",
+              "connected": true,
+              "overlay": false,
+              "position": "absolute",
+              "rect": {
+                "x": 493.5,
+                "y": 801,
+                "width": 726,
+                "height": 84
+              },
+              "animations": [
+                "ag-prism-mascot-pop-in",
+                "ag-prism-mascot-pop-in",
+                "ag-prism-mascot-pop-in",
+                "ag-prism-mascot-pop-in"
+              ]
+            }
+          ],
+          "overlayResidue": 0
+        },
+        "winter": {
+          "onRedPixels": 69,
+          "offRedPixels": 0,
+          "restoredRedPixels": 78,
+          "season": "2026-12-09 browser calendar; real Host and animation clocks"
+        },
+        "bondXpAfterInteraction": 4,
+        "codexChunkRequests": [
+          "/plugins/dsh-obsidian-prism/client.mascot-codex.js"
+        ],
+        "bondXpAfterReload": 4,
+        "narrowCards": [
+          {
+            "left": 16,
+            "right": 192,
+            "width": 176
+          },
+          {
+            "left": 198,
+            "right": 374,
+            "width": 176
+          },
+          {
+            "left": 16,
+            "right": 192,
+            "width": 176
+          },
+          {
+            "left": 198,
+            "right": 374,
+            "width": 176
+          }
+        ],
+        "disabledResidue": {
+          "codexView": 0,
+          "codexStyle": 0,
+          "hopStyle": 0
+        }
+      },
+      "limits": [
+        "Browser calendar is fixed to 2026-12-09 for winter layers while Host and animation clocks stay real; prompts are blocked and settings/Bond are restored by the runner.",
+        "Ordinary chat navigation retains its composer and records no hop phases; painted dive-out/pop-in and overlay cleanup are observed during real new-session navigation.",
+        "Eight mascot/Codex installed checks do not certify the full standalone focus/Tab/Escape, assistive-technology, host-modal exception/locale or module-copy style matrix, other mascot runtimes or GPU performance."
+      ]
+    }
+  },
+  "aggregateRunner": {
+    "receipt": ".artifacts/post-v0020-studio-runtime-20261212-r2-studio/port-followup.json",
+    "sha256": "ca7573f8e1a54442f675e9955e555493e3439836ef6b1393ef458ca4a67e5cee",
+    "status": "not-passed",
+    "passed": false,
+    "errorCount": 3,
+    "recordedCheckCount": 24,
+    "attempts": [
+      {
+        "name": "home-studio-followup",
+        "attempt": 1,
+        "code": 1,
+        "accepted": false,
+        "directory": "home-studio-followup-attempt-1"
+      },
+      {
+        "name": "ripple-workers",
+        "attempt": 1,
+        "code": 0,
+        "accepted": true,
+        "directory": "ripple-workers-attempt-1"
+      },
+      {
+        "name": "periodic-followup",
+        "attempt": 1,
+        "code": 1,
+        "accepted": false,
+        "directory": "periodic-followup-attempt-1"
+      },
+      {
+        "name": "browser-smoke",
+        "attempt": 1,
+        "code": 0,
+        "accepted": true,
+        "directory": "browser-smoke-attempt-1"
+      },
+      {
+        "name": "home-studio-followup",
+        "attempt": 2,
+        "code": 0,
+        "accepted": false,
+        "directory": "home-studio-followup-attempt-2"
+      }
+    ],
+    "interpretation": "The aggregate retains a rejected first Home attempt, periodic timeouts and Home retry accepted:false despite exit code 0/raw status scoped. The six retry cases are accepted here only within their explicit bounded scope. Do not describe the aggregate as passed or count its 24 mixed partial checks as the accepted total."
+  },
+  "periodic": {
+    "receipt": ".artifacts/post-v0020-studio-runtime-20261212-r2-studio/periodic-followup-attempt-1/periodic-followup.json",
+    "sha256": "2cd0b734298013590b62cce764c16728f9053ece1a223c5990003fb09bf71e31",
+    "rawStatus": "failed",
+    "passed": false,
+    "recordedPartialCheckCount": 4,
+    "checksIncludedInTotal": 0,
+    "errorCount": 2,
+    "limits": "The receipt records a Space keypress timeout and model-restore timeout. Its four partial checks and separate earlier timing diagnostics do not establish periodic acceptance or extend these 28 checks."
+  },
+  "sourceReviews": [
+    {
+      "record": "docs/upstream-evidence/home-studio-runtime-review.json",
+      "sourceLines": 684,
+      "segments": 41
+    },
+    {
+      "record": "docs/upstream-evidence/mascot-codex-runtime-review.json",
+      "sourceLines": 688,
+      "segments": 22
+    },
+    {
+      "record": "docs/upstream-evidence/ripple-worker-runtime-review.json",
+      "sourceLines": 333,
+      "segments": 19
+    }
+  ],
+  "fullCheck": {
+    "claimed": false,
+    "scope": "These installed receipts do not establish a new full-suite, typecheck, build-verification or release result. Existing focused validation counts retain their original phases."
+  },
+  "integrationMethod": "Read existing receipts only. This evidence update launched no Host and ran no native browser suite, build or product mutation. Exact raw-receipt hashes and repository-relative paths are retained; private absolute locations, authentication URLs and native Session/workspace identities are omitted.",
+  "remainingLimits": [
+    "completeParity remains false. Full upstream source review, bounded installed checks and implementation completeness are distinct.",
+    "Home loading cache hydration/early first paint was not exercised: native-ready replacement required no product full-tier read. Same-context reload is not browser-process/OS restart, cross-window concurrency or a native backup.",
+    "Controlled empty-Session create/reuse is confined to the synthetic fixture, independently attributed and excluded from the required pre-existing Session comparison; prompts and forbidden mutations remain blocked.",
+    "Worker coverage/blur/messageerror and winter calendar fixtures bound the observations. Natural GPU/context failures, actual OS foreground/occlusion and hardware performance remain unaccepted.",
+    "The recorded manifest remains authoritative for these previous-build results. A later renderer or rebuilt package must receive new receipts before acceptance is extended.",
+    "Aggregate runner and periodic suite did not pass; no full-suite, publication, release or complete-parity claim is made."
+  ]
+}

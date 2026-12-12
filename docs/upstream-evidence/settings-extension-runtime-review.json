@@ -1,0 +1,1109 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-settings-extension-runtime-and-i18n",
+  "reviewDate": "2026-12-12",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "repository": "https://github.com/RMvdesi/obsidian-prism",
+    "author": "RMvdesi",
+    "version": "1.0.9-beta.10",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "identityVerification": "Read both runtime files from Git blobs at upstreamCommit in the specified fixture. File and segment hashes refer to that pinned source. No upstream module was executed."
+  },
+  "scope": "All lines of the two beta.4 extension modules compared with the native settings section, its injected actions and the dictionaries used by the controls. Status describes the implementation of each range. Full line coverage makes no installed behavior or complete parity claim.",
+  "hashConvention": "File byte counts and SHA-256 cover each entire Git blob. Split UTF-8 text on LF and omit only the last empty token after a final LF. Hash each inclusive one-based range joined with LF without appending a final LF. Contiguous ranges cover every line once.",
+  "sourceFiles": [
+    {
+      "file": "src/runtime/settings-ext-beta4.js",
+      "sha256": "b7ec483837d832ff362bd2f407124898229de5cc9681051620c1bc54850acd64",
+      "bytes": 34820,
+      "lines": 743,
+      "segments": [
+        {
+          "id": "settings-factory",
+          "startLine": 1,
+          "endLine": 14,
+          "sha256": "67edeb7972d7e9f5ba363dae4a4784be95d09bd79cd029e1c3b1f33b91e35e18",
+          "behavior": "Exposes one strict settings extension through globalThis, a separate window and CommonJS for an already built settings panel.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The client registers PrismSettingsSection in the Harness settings.section slot with injected actions and a store. React owns the section. There is no __agPrismSettingsExtBeta4 entry point."
+        },
+        {
+          "id": "mode-identities-and-options",
+          "startLine": 15,
+          "endLine": 37,
+          "sha256": "ba9c9df20da7b22190a19aabaa975be1a78d89a101ef6b06ed49ae79bee883ba",
+          "behavior": "Names the style and datalist and maps three performance, two quota and six chat values to extension string keys.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/schema.ts",
+            "src/theme/shared/fonts.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/shared/settings-extension-copy.ts"
+          ],
+          "mapping": "PRISM_PERFORMANCE_MODES, PRISM_TELEMETRY_QUOTA_MODES and CHAT_FONT_PRESETS preserve the values and order. EXTENSION_COPY supplies four chat preset labels. The quota row remains hidden on nativeHost."
+        },
+        {
+          "id": "font-control-css",
+          "startLine": 38,
+          "endLine": 53,
+          "sha256": "695aa3651c6e3b09b3f4cd9f30bf0f87a0cead42e8d94feaf4efdbdeffd2316a",
+          "behavior": "Defines select, custom box, wrapping row, input, action, focus, light theme and warning rules.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "PrismSettings.module.css supplies select, textInput, actionBtn, rowHint and warnMsg using Harness theme tokens. The native input has a 220px minimum versus 140px upstream. The extension box and its exact dimensions and light overrides are absent."
+        },
+        {
+          "id": "dom-primitives",
+          "startLine": 54,
+          "endLine": 64,
+          "sha256": "642b634b20d9af956bb6f7bdf994faf615a440281c5fa2bebdc691f939f6822f",
+          "behavior": "Wraps attribute reads and writes, removal, queries and creation of nodes with textContent.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "JSX renders labels, options, status text and data-prism-setting attributes. React owns these nodes and their events. There is no extension HTML template or manual row builder."
+        },
+        {
+          "id": "optional-ui-merge",
+          "startLine": 65,
+          "endLine": 72,
+          "sha256": "a8dfa34c6bcbbc20c3a2cadd3804dc58a7301bd6664529a5bae374f5c7d36749",
+          "behavior": "Uses mergeIntoUiStrings from the optional extension module or returns a shallow copy of the base vocabulary.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/shared/font-settings-copy.ts",
+            "src/theme/shared/settings-extension-copy.ts"
+          ],
+          "mapping": "PrismSettingsSection reads translatePrism(locale, key), EXTENSION_COPY[locale] and FONT_SETTINGS_COPY[locale] directly. No optional global or base dictionary merge is required."
+        },
+        {
+          "id": "extension-style-installation",
+          "startLine": 73,
+          "endLine": 85,
+          "sha256": "50c66567df4bc93b65bd89ae44768444d5adc2cf801052659a2fea0423724687",
+          "behavior": "Adds one fixed-ID stylesheet to head when available and repairs differing text on a later pass.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/font-customizer.ts"
+          ],
+          "mapping": "The controls import a CSS module. syncCustomFontsStyle separately owns ag-prism-custom-fonts-style for actual text and code overrides. It does not install the extension control sheet."
+        },
+        {
+          "id": "shared-local-suggestions",
+          "startLine": 86,
+          "endLine": 107,
+          "sha256": "8ad48b9995e78b38b76e01973e8821f35427fb1d73cd4a6b2b27f052663bf491",
+          "behavior": "Finds or mounts a shared datalist and replaces its children with one option per returned family.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/font-customizer.ts"
+          ],
+          "mapping": "The section shares localFonts across two conditional select elements. Picking a family writes the corresponding custom field. There is no list attribute or inline datalist completion, and an empty result removes the selects."
+        },
+        {
+          "id": "effective-setting-read",
+          "startLine": 108,
+          "endLine": 123,
+          "sha256": "85daab22acc204be7df5179d445c6108e3540309642700df38b16db4cae0757f",
+          "behavior": "Reads effVal(key, lang), then an own cfg property from getState, then the caller fallback, tolerating lookup errors.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/settings.ts",
+            "src/theme/shared/schema.ts",
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "NativePrismSettings.getSettings normalizes the Harness form snapshot. The panel reads store settings and a separately resolved locale. Defaulting and migration happen in normalizePrismSettings."
+        },
+        {
+          "id": "live-font-patch",
+          "startLine": 124,
+          "endLine": 133,
+          "sha256": "b9d0aae1fa859064669c168a87db8857f3f0c72a3f281c675fdb8583258028a4",
+          "behavior": "Overlays a font patch on current global settings and calls the font customizer against the target document.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/font-customizer.ts",
+            "src/theme/client/ui/useCustomFontEditor.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The client injects createFontPreview(...).preview and synchronizes it on settings changes. Each field can hold a transient value while enabled in custom mode. Releasing an older preview cannot clear a newer value. The sample card separately resolves stacks from settings."
+        },
+        {
+          "id": "custom-font-controls",
+          "startLine": 134,
+          "endLine": 169,
+          "sha256": "5ac1e4a86a418ef332ed617d6b56d5d9cc578e3c715c3fcdf7d968aa03b9647d",
+          "behavior": "Builds the role-specific mode and custom keys, 160-character text input, list association, load and reset buttons and initially hidden hint.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/useCustomFontEditor.ts",
+            "src/theme/shared/fonts.ts"
+          ],
+          "mapping": "Both custom modes render labelled text inputs with useCustomFontEditor input props and MAX_CUSTOM_FONT_LENGTH of 160. Load and reset actions belong to the corresponding role. Warnings and query feedback render separately beside the titles."
+        },
+        {
+          "id": "input-limit-and-warning",
+          "startLine": 170,
+          "endLine": 186,
+          "sha256": "bf078ae2cbe294295db47d5c22eecfc4e6c460885d0c2b8d7c898d286659b7cc",
+          "behavior": "Clips input to 160 UTF-16 code units and shows or clears the warning according to the optional sanitizer, leaving other hint tones alone.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/useCustomFontEditor.ts",
+            "src/theme/shared/fonts.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "The hook keeps the editable draft, runs sanitizeCustomFontInput outside composition and reports hadRejected separately for chat and code. The helper clips at 160 before parsing, applies per-family and count limits and can flag clipping. Warnings use fontInvalidHint and can coexist with query status."
+        },
+        {
+          "id": "input-preview-and-save",
+          "startLine": 187,
+          "endLine": 198,
+          "sha256": "06229c0191dc648443c9f18916d2b1de51aaca4c83fa8ffc62a9d2a9fc3dab51",
+          "behavior": "Previews custom mode with the clipped raw value, cancels the previous timer, saves that raw field after 180 ms on input and immediately on change.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/useCustomFontEditor.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/runtime/font-customizer.ts",
+            "src/settings.ts",
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "Each editor previews and saves clean.normalized via previewFont and saveFont. A changed normalized draft schedules a 180 ms flush. An equivalent dirty draft does not restart the timer. Blur and non-composing Enter flush pending work. IME composition defers processing. The form also sanitizes the patch, so rejected fragments are not stored as typed."
+        },
+        {
+          "id": "explicit-font-enumeration",
+          "startLine": 199,
+          "endLine": 222,
+          "sha256": "876c5115513d0b6d934cba930c6e95658572f5b790a591d3b1b934a544259dfa",
+          "behavior": "On a load click shows loading, checks the provider, populates suggestions on success and formats the count, denial or unsupported hint.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/runtime/font-customizer.ts",
+            "src/theme/shared/font-settings-copy.ts"
+          ],
+          "mapping": "Both load buttons share a pending role and a request token. queryLocalFontFamilies filters, deduplicates and sorts names. NotAllowedError and SecurityError map to denied. Empty and other errors have separate outcomes. Only the current request on a mounted panel can replace the shared list and role feedback. An accepted failure clears the list, while upstream only populates it on success."
+        },
+        {
+          "id": "reset-custom-role",
+          "startLine": 223,
+          "endLine": 243,
+          "sha256": "d8211d185d751774fe71405998989f3177e0eb24cd57ca85bd6342cddf569795",
+          "behavior": "Cancels the timer, clears the field and hint, previews default plus empty custom text, then batch-saves both keys or falls back to two writes and resyncs.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/useCustomFontEditor.ts",
+            "src/theme/client/runtime/font-customizer.ts",
+            "src/settings.ts",
+            "src/theme/shared/schema.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "clearCustomFont resets the selected editor and its feedback. When fontQueryPending matches that role it clears fontQueryRequest.current and the pending role. The completion guard then ignores the old result, including its family list. A query for the other role stays valid. importConfig validates the default mode and empty custom field as one sparse patch. A separate per-role reset token guards draft restoration on failure. Preview release uses the current snapshot until the form updates. No two-write fallback is used."
+        },
+        {
+          "id": "performance-normalization",
+          "startLine": 244,
+          "endLine": 252,
+          "sha256": "630867b0097540eb2ee2d75772aed05c84da6c9fd7641f344f2cf39e8e8e7951",
+          "behavior": "Delegates to DomBus or trims and lowercases the input, maps eco to performance, recognizes quality and defaults to balanced.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/schema.ts",
+            "src/settings.ts"
+          ],
+          "mapping": "sanitizePrismKeyVal accepts exact mode strings, migrates eco to performance and auto to balanced. Invalid entries are omitted from patches. Full normalization starts from balanced and does not case-fold or trim this field."
+        },
+        {
+          "id": "apply-performance",
+          "startLine": 253,
+          "endLine": 262,
+          "sha256": "c48f85f685f11788dd0e41ac94a24133789c35cc1464e5798ced21b35abe3f6a",
+          "behavior": "Calls the bus immediately or writes the performance mode on the document root.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "Client synchronization publishes data-ag-cs-perf and data-ag-cs-perf-mode and configures the rendering controllers. Battery saving can supply an effective performance override without changing the stored selection."
+        },
+        {
+          "id": "apply-motion-override",
+          "startLine": 263,
+          "endLine": 267,
+          "sha256": "65e7b3e5ba96a863f1de2bcbe26a20415d06de438c48822997e9cc0f9cf5537e",
+          "behavior": "Delegates live reduced-motion override to an optional global hook.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "resolveEffectiveMotionLevel honors motion off and battery saving ahead of the OS preference. The client monitors media state and sets data-ag-cs-ignore-rm through theme tokens."
+        },
+        {
+          "id": "apply-quota",
+          "startLine": 268,
+          "endLine": 277,
+          "sha256": "96712e7ea8f8f3716010a8c60c4d6f1a48da949a39acaf1e62d9283d3138e282",
+          "behavior": "Sets data-ag-cs-telemetry-quota and asks the global telemetry module to sync with the patched configuration.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts",
+            "src/client.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/runtime/native-home-cache.ts"
+          ],
+          "mapping": "Theme tokens publish the attribute. PrismTelemetryView can derive tighter or both windows from quotaSnapshot groups. The client supplies NativeHomeUsageCache, which initializes quotaSnapshot to null and publishes usage records without quota windows. No live quota provider is established here."
+        },
+        {
+          "id": "anchored-row-builder",
+          "startLine": 278,
+          "endLine": 299,
+          "sha256": "2e5882e61d4cea78d33cc9654b2cca3f6fac86451bd582ca98d2c69d19d91223",
+          "behavior": "Creates owned rows with title, description and control columns, inserting before or after a named anchor.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The panel declares row, rowLabel, rowTitle, rowHint and segmented controls in JSX. Section order and visibility follow the selected tab and host flags. Rows do not require another owner to have built anchor elements."
+        },
+        {
+          "id": "performance-buttons",
+          "startLine": 300,
+          "endLine": 325,
+          "sha256": "885c572b9b98ef5dcf8909584b19b5df7f768eae7ade56b1cf72f22eff762f90",
+          "behavior": "Reuses or inserts a performance group before motion with three buttons that apply, save and resync.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/settings.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "The three buttons also precede motion. Each calls setField for performanceMode alone. The normalized form snapshot drives subsequent runtime application and pressed state."
+        },
+        {
+          "id": "switch-builder",
+          "startLine": 326,
+          "endLine": 348,
+          "sha256": "1284e8f469129745a8bb75f476f9481d9eec7295d2540472ef59b334b3faea7f",
+          "behavior": "Builds or reuses a two-choice group after its anchor, with a decorative thumb and serialized values for a pick callback.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "React maps typed choices to segmented buttons with aria-pressed and data-prism-setting-value. There is no injected thumb or JSON parsing of button values."
+        },
+        {
+          "id": "ignore-reduced-motion-control",
+          "startLine": 349,
+          "endLine": 356,
+          "sha256": "02532160c56c333e4fce1cdc4e22bb988a32b539ff3e9cc3fd60e3851dcb3438",
+          "behavior": "Adds the boolean override after motion level and applies it before saving and resynchronizing.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/theme-tokens.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "The adjacent ignoreReducedMotion buttons persist a boolean through setField. Effective motion follows the native settings subscription and OS media state."
+        },
+        {
+          "id": "home-glow-control",
+          "startLine": 357,
+          "endLine": 363,
+          "sha256": "54366fc68594f3f57d58c5387c799f8756f308551a3794b9b66aabde161cb2fd",
+          "behavior": "Adds an independent boolean homeGlow switch after homeRipple and saves the choice.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/runtime/home-ripple-controller.ts"
+          ],
+          "mapping": "The separate homeGlow buttons follow homeRipple. The client passes both flags to HomeRippleController, which can keep glow when ripple is off, subject to motion, visibility and ambient intensity."
+        },
+        {
+          "id": "project-partitions-control",
+          "startLine": 364,
+          "endLine": 370,
+          "sha256": "a176d1abb606c2b89e67b60dae35c71681e727d921e51e0921f50d05c9f05304",
+          "behavior": "Inserts a projectPartitions switch after sidebarNavFold and saves the strings on and off.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/native-organization.tsx",
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "Harness exposes off then on alongside sidebarStudio when nativeHost is true. Native organization reads the on value to enable partition grouping. Placement does not depend on a sidebarNavFold element."
+        },
+        {
+          "id": "switch-state-and-focus",
+          "startLine": 371,
+          "endLine": 393,
+          "sha256": "8fb9b80416dd9654079a88bfe12dd162d1745b971100c39a9ba31cf7448e98aa",
+          "behavior": "Updates title and description, optional dimming, thumb state, localized On and Off labels, aria-pressed and tab order with the active button removed from the tab sequence.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/shared/i18n.ts",
+            "src/theme/shared/settings-extension-copy.ts"
+          ],
+          "mapping": "The native pairs use localized labels, active classes and aria-pressed. The override and glow rows apply rowDimmed and data-ag-cs-dimmed=\"1\" at the upstream conditions. CSS sets opacity to 0.55 without disabling the buttons. Both choices retain normal tab order and there is no switch thumb."
+        },
+        {
+          "id": "chat-preset-selector",
+          "startLine": 394,
+          "endLine": 419,
+          "sha256": "b80b0bd1c307dba78b7fb72804140825559c057e31ca4b3eef22aac433efcb74",
+          "behavior": "Inserts a six-option chat select before code and previews the selected mode with the current input before saving only the mode.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/fonts.ts",
+            "src/client.tsx",
+            "src/theme/client/ui/useCustomFontEditor.ts"
+          ],
+          "mapping": "CHAT_FONT_PRESETS supplies the same six options before code. The select saves chatFont through setField. The custom input mounts for custom mode and previewFont handles edits. Mode selection itself follows the form update."
+        },
+        {
+          "id": "code-custom-choice",
+          "startLine": 420,
+          "endLine": 452,
+          "sha256": "e70568dba89f1340779844c254753ef0d0f5ee4135513c2d1c2d33028c6a6fa3",
+          "behavior": "Adds one custom button to the code group, adjusts sibling pressed state and previews the current custom code stack before saving the mode.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/fonts.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "The code select includes custom alongside default, jetbrains, cascadia and sfmono. It saves codeFont and uses the selected option for active state. There is no manual update of sibling buttons or pre-save mode preview."
+        },
+        {
+          "id": "code-custom-editor",
+          "startLine": 453,
+          "endLine": 462,
+          "sha256": "95d47691351e1b32baba9e9f5dd0d467888b780bb013e0b8438cf263e291b643",
+          "behavior": "Creates and caches a code editor on the existing code row, returning the row, optional button and editor.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/useCustomFontEditor.ts"
+          ],
+          "mapping": "A separate useCustomFontEditor instance handles codeFontCustom. The panel renders its input only in custom mode and keeps the hook at section scope."
+        },
+        {
+          "id": "quota-selector",
+          "startLine": 463,
+          "endLine": 488,
+          "sha256": "3d890ae7b03cc48d60618d2989f837c8964f904e4c72751d802b970d63c38fca",
+          "behavior": "Inserts compact and both after telemetryModule. Each click immediately applies the value, persists it and asks for resync.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/ui/TelemetrySettings.tsx"
+          ],
+          "mapping": "PrismSettingsSection contains both buttons behind !nativeHost. The client passes nativeHost=true. TelemetrySettings also omits auto, five and week from the native metric choices. The active Harness panel offers no equivalent quota switch."
+        },
+        {
+          "id": "sync-context",
+          "startLine": 489,
+          "endLine": 498,
+          "sha256": "bb81d8a386901ba5977ca70e81d8fc69cc8c02ea4fa0e38f6f62a696cc54e41b",
+          "behavior": "Requires a built root and document, resolves window, language and merged UI, and chooses guarded or direct mutation.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "Slot registration supplies the store and actions. React handles mounting and rendering. The resolved locale comes from the settings preference and active Harness locale. No data-body-built gate or runGuardedMut callback is needed."
+        },
+        {
+          "id": "effective-values",
+          "startLine": 499,
+          "endLine": 513,
+          "sha256": "5d6cc9f613d12b3516db51b0a18733814f62575b8a3e161d1cef545c54384e40",
+          "behavior": "Reads modes and custom strings, tests motion, home and telemetry dependencies, and handles boolean or string aliases for selected switches.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/settings.ts",
+            "src/theme/shared/schema.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "normalizePrismSettings starts from balanced, ultra, default fonts, compact quota, auto telemetry, glow on and partitions off. The native home fallback is classic versus studio here. coerceBool and coerceOnOff also accept numeric and string 0 and 1."
+        },
+        {
+          "id": "signature-and-mount",
+          "startLine": 514,
+          "endLine": 533,
+          "sha256": "4a141780a3a273c91d4de359510acb35d35e2aa375229c88c54eaa281c06e402",
+          "behavior": "Skips a repeat signature when required controls still exist. Resync invalidates it and a guarded pass ensures styles and a datalist.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The client subscribes to form and locale changes. React reconciles the registered component and its conditional controls. There is no concatenated root signature or DOM repair scan for these settings."
+        },
+        {
+          "id": "performance-row-sync",
+          "startLine": 534,
+          "endLine": 558,
+          "sha256": "7d9f4582b0686344f95af336907a056754a085f0a01d4cab196b25bdb6d3891a",
+          "behavior": "Writes the performance heading, explanatory copy, three labels and selected button state without changing other settings.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/shared/settings-extension-copy.ts"
+          ],
+          "mapping": "perfModeTitle and the three localized perfPerformance, perfBalanced and perfQuality buttons accompany extension.performance. The hint describes the reversible limits. settings.performanceMode drives aria-pressed."
+        },
+        {
+          "id": "dependent-switch-sync",
+          "startLine": 559,
+          "endLine": 590,
+          "sha256": "8d2086ed255bb1e3af6ab51e23fbc433eabad73d1a4767e234697d163b745654",
+          "behavior": "Dims the override when motion is off, dims glow when motion or home is off and always leaves partitions undimmed. Supplies descriptions and resync callbacks.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/shared/settings-extension-copy.ts",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The override row dims when motionLevel is off. glowInactive dims the glow row when motionLevel or homeLayout is off. Both use rowDimmed and data-ag-cs-dimmed. The native projectPartitions row stays undimmed. The three hints use extension.override, extension.glow and the Harness-specific extension.partition."
+        },
+        {
+          "id": "chat-title-and-presets",
+          "startLine": 591,
+          "endLine": 612,
+          "sha256": "b93045aecc68a86a5c5429faa3c94dbfab63ae0163dc7c00fbad3b480d5c3aa6",
+          "behavior": "Refreshes the chat heading, description and translated options, falling back to default for unknown mode values.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/shared/fonts.ts",
+            "src/theme/shared/schema.ts",
+            "src/theme/shared/settings-extension-copy.ts"
+          ],
+          "mapping": "The panel shows chatFontTitle and extension.chat. The select uses chatFontDefault, chatFontCustom and extension[preset] for the four named families. Schema normalization supplies a valid selected mode."
+        },
+        {
+          "id": "chat-input-sync",
+          "startLine": 613,
+          "endLine": 630,
+          "sha256": "56232eecdf22377ce01565dd7d78a2e6d1ecd20145ee991ea56fb2574976546a",
+          "behavior": "Shows the chat box only for custom, updates unfocused input text, and refreshes placeholder, load and reset captions.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/useCustomFontEditor.ts",
+            "src/theme/shared/i18n.ts",
+            "src/theme/shared/font-settings-copy.ts",
+            "src/theme/shared/settings-extension-copy.ts"
+          ],
+          "mapping": "The custom chat input uses extension.chatExample. The editor preserves a focused or dirty draft across saved-value updates. The buttons use fontLoadLocal and resetDefault. Query feedback sits beside the title outside the conditional input."
+        },
+        {
+          "id": "code-input-sync",
+          "startLine": 631,
+          "endLine": 660,
+          "sha256": "fb7b7d43697bae0a3699d799cb440fb268bbb1d9a5d481726380ca54c72c2f9a",
+          "behavior": "Refreshes custom-button state and code editor visibility, protects a focused value and sets a monospace placeholder and action captions.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/useCustomFontEditor.ts",
+            "src/theme/shared/i18n.ts",
+            "src/theme/shared/font-settings-copy.ts",
+            "src/theme/shared/settings-extension-copy.ts"
+          ],
+          "mapping": "The controlled codeFont select marks the active option. Its custom editor preserves edits and uses extension.codeExample for the localized monospace example. The load caption adds codeFontTitle and the reset caption comes from FONT_SETTINGS_COPY."
+        },
+        {
+          "id": "quota-row-sync",
+          "startLine": 661,
+          "endLine": 689,
+          "sha256": "56638d8ffef3fc4ca151547098db4b154ed4336ef9092106208e9633694b933f",
+          "behavior": "Localizes quota title, description and both choices. Dims the row at telemetry off and updates pressed state.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/client.tsx",
+            "src/theme/shared/settings-extension-copy.ts"
+          ],
+          "mapping": "Only the !nativeHost branch renders telemetryQuotaModeTitle, extension.quota and the two localized choices with aria-pressed. This row lacks telemetry-off dimming. The separate TelemetrySettings fieldset disables its own controls when telemetry is off."
+        },
+        {
+          "id": "changed-settings-replay",
+          "startLine": 690,
+          "endLine": 704,
+          "sha256": "eeb896adff2bb4920218a8e21d28a3b5349d8ed9b2450cb50c776d5fdb0a691b",
+          "behavior": "After the first pass, compares prior values to reapply changed performance, motion override, fonts and quota. Saves the signature and previous values on the root.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/settings.ts",
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/runtime/font-customizer.ts",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "Client synchronization reads form state on startup and on updates, including locale and environment changes. fontPreview.sync combines saved settings and active edits. Theme attributes and telemetry derive from settings independently of the panel lifetime."
+        },
+        {
+          "id": "three-part-summary",
+          "startLine": 705,
+          "endLine": 711,
+          "sha256": "9d372251791baeda4e1fee90f3ab76cefc1e716cab5f23bc47052a28d372215a",
+          "behavior": "Formats a localized palette, light preset and motion summary separated by middle dots, with defaults for unknown values.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismGeneralRow.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "PrismGeneralRow uses quickTitle, quickDesc and scene presets. The settings preview badge displays palette and accentTone. Neither surface builds the three-part summary."
+        },
+        {
+          "id": "row-active-value",
+          "startLine": 712,
+          "endLine": 718,
+          "sha256": "d5a09acda2734e8be5ebb379fd03a4181ce2216ff68773f243d44006d09be480",
+          "behavior": "Returns resolved language directly, treats raw dual as crab and otherwise reads the selected key from normalized config.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/schema.ts",
+            "src/theme/shared/i18n.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "migrateMascot parses the dual roster and encodePrismMascotRoster returns crab. The select binds settings.language, including auto, while translated labels use the separately resolved localeCode."
+        },
+        {
+          "id": "active-button-comparison",
+          "startLine": 719,
+          "endLine": 722,
+          "sha256": "a020d61f4d57dfcf0e6d82e2fa2c3c368c3423f90c2a5a3e51342299da954ec4",
+          "behavior": "Matches JSON-encoded values and treats warm and claude as interchangeable palette choices.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "sanitizePrismKeyVal migrates claude to warm when settings are read. Buttons compare typed values directly. The UI does not serialize values for matching or render a separate claude option."
+        },
+        {
+          "id": "extension-disposal",
+          "startLine": 723,
+          "endLine": 730,
+          "sha256": "727e615ed2924b25b3549e0b276bfc9a3a84cd58fc9fecf42109f9cb22a60417",
+          "behavior": "Removes the control sheet, shared datalist, extension-owned rows, buttons and custom boxes from the document.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/useCustomFontEditor.ts",
+            "src/client.tsx",
+            "src/theme/client/runtime/font-customizer.ts"
+          ],
+          "mapping": "React removes the controls on unmount and the section invalidates its pending query. Each editor flushes eligible edits and cancels its timer on cleanup. The client owns the font preview and removes the custom font style on destruction."
+        },
+        {
+          "id": "settings-exports",
+          "startLine": 731,
+          "endLine": 743,
+          "sha256": "dd53dce9786039a198c74e528d1250c857ec3b99b261192ee59c4256bf12701d",
+          "behavior": "Exports style and datalist IDs, mode lists, sync, summary, selection helpers and dispose.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/schema.ts",
+            "src/theme/shared/fonts.ts"
+          ],
+          "mapping": "TypeScript modules export the shared presets and schema. The client registers and disposes the native settings surface. No consumer requires the combined extension API or its DOM IDs."
+        }
+      ]
+    },
+    {
+      "file": "src/runtime/i18n-ext-beta4.js",
+      "sha256": "274df4abbfa12b63c205f716b8511b3812d0dde1c9bf608d87c13bb0dc036766",
+      "bytes": 23659,
+      "lines": 452,
+      "segments": [
+        {
+          "id": "dictionary-factory",
+          "startLine": 1,
+          "endLine": 14,
+          "sha256": "3ae7544a83879a48def782132b2f39d9c4b557426717915d9c8d59dc408ffc06",
+          "behavior": "Publishes an independent nine-language dictionary through globals and CommonJS. The header states language and script restrictions.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/shared/font-settings-copy.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/settings-extension-copy.ts"
+          ],
+          "mapping": "PrismSettingsSection imports the core dictionary helpers, EXTENSION_COPY and FONT_SETTINGS_COPY. There is no __agPrismI18nExtBeta4 global."
+        },
+        {
+          "id": "locale-order-and-table",
+          "startLine": 15,
+          "endLine": 19,
+          "sha256": "9b9fb6a641e058cf94db79487939577b35224d60bdac34f64717123c8fcf703b",
+          "behavior": "Freezes a nine-code sequence, a locale-to-column map and the outer table of translations.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/shared/font-settings-copy.ts",
+            "src/theme/shared/settings-extension-copy.ts"
+          ],
+          "mapping": "PRISM_LOCALE_CODES follows the same order. PRISM_LOCALES, EXTENSION_COPY and FONT_SETTINGS_COPY use locale codes as keys. EXTENSION_COPY contains 12 selected upstream strings and one Harness partition hint per locale."
+        },
+        {
+          "id": "performance-copy",
+          "startLine": 20,
+          "endLine": 41,
+          "sha256": "3bd3dd38c4a210293ef3266e96e5507796b8ebb68751a2059344ff15320fa5c4",
+          "behavior": "Provides setPerformanceModeTitle and setPerformanceModeDesc. The description explains reversible limits on FPS, render resolution and blur while preserving motion, ripple and mascot preferences.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/settings-extension-copy.ts"
+          ],
+          "mapping": "The title comes from perfModeTitle. The row hint uses EXTENSION_COPY[locale].performance, matching setPerformanceModeDesc in all nine locales. The native title wording differs in Spanish and French."
+        },
+        {
+          "id": "performance-labels",
+          "startLine": 42,
+          "endLine": 74,
+          "sha256": "87760d457e4263ec8ed8bce121bd354159238c3ac57491349e4e95276b0dacb1",
+          "behavior": "Provides optPerfPerformance, optPerfBalanced and optPerfQuality in all nine columns.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The buttons use perfPerformance, perfBalanced and perfQuality. For example, the simplified Chinese first choice says 性能优先 where upstream says 极速省电."
+        },
+        {
+          "id": "reduced-motion-copy",
+          "startLine": 75,
+          "endLine": 96,
+          "sha256": "765080148e2c07c51fb00587fb4a12d1df1e8747fec23e183e5fd1c4fe95c3a6",
+          "behavior": "Provides setIgnoreReducedMotionTitle and setIgnoreReducedMotionDesc, including the priority of an explicit Off setting.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/shared/settings-extension-copy.ts"
+          ],
+          "mapping": "The row uses ignoreReducedMotionTitle and shared onLabel and offLabel. extension.override preserves all nine descriptions, including the priority of an explicit Off setting."
+        },
+        {
+          "id": "chat-font-scope",
+          "startLine": 97,
+          "endLine": 118,
+          "sha256": "eac6ec9a7c6c3018d0be783af26d2ae2f44ae4bc50adb83221166d190a885fe0",
+          "behavior": "Provides setChatFontTitle and setChatFontDesc covering message and composer text, code and icon isolation, and fallback glyphs.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/fonts.ts",
+            "src/theme/shared/settings-extension-copy.ts"
+          ],
+          "mapping": "The native chatFontTitle appears with extension.chat. The nine descriptions preserve the upstream guidance on message and input fonts, code and icons, and missing glyphs."
+        },
+        {
+          "id": "chat-default-and-named-options",
+          "startLine": 119,
+          "endLine": 173,
+          "sha256": "93c0e064b91f1be6f1ea5f619d0314fc97a91e01c80b6b5f3f6e1b0d5a5e2b98",
+          "behavior": "Localizes optChatFontDefault, optChatFontSystemSans, optChatFontNotoSans, optChatFontInter and optChatFontHarmony.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/fonts.ts",
+            "src/theme/shared/settings-extension-copy.ts"
+          ],
+          "mapping": "The panel reads extension[preset] for system-sans, noto-sans, inter and harmony. All four display names match upstream across nine locales. chatFontDefault retains native wording in Spanish, French, German and Turkish."
+        },
+        {
+          "id": "shared-custom-option",
+          "startLine": 174,
+          "endLine": 184,
+          "sha256": "c9c4179a1a0eb097aa34eba563d15098c59f51689757d748921656946b6af4f5",
+          "behavior": "Defines optFontCustom once for both font roles.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The two select elements use separate chatFontCustom and codeFontCustom keys. English chat uses Custom Stack."
+        },
+        {
+          "id": "role-specific-placeholders",
+          "startLine": 185,
+          "endLine": 206,
+          "sha256": "177eb83e272d45fc82fc38ed88e84441354b15f15abfb66d9ed4c1025f1a3dbb",
+          "behavior": "Provides chatFontCustomPlaceholder and codeFontCustomPlaceholder with locale-specific examples for proportional and monospace families.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/settings-extension-copy.ts"
+          ],
+          "mapping": "The chat and code inputs use extension.chatExample and extension.codeExample respectively. All 18 strings match their upstream role and locale, including the monospace examples."
+        },
+        {
+          "id": "load-and-reset-labels",
+          "startLine": 207,
+          "endLine": 228,
+          "sha256": "fb8405a2bb7e481dfa8899e270d1a248ec73a6c50f1d95edd937c055c79daf01",
+          "behavior": "Defines btnLoadLocalFonts and btnResetFontDefault.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/shared/font-settings-copy.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The load buttons use fontLoadLocal. Code adds codeFontTitle in parentheses. The dedicated reset buttons use FONT_SETTINGS_COPY[locale].resetDefault for the selected role."
+        },
+        {
+          "id": "query-progress-and-count",
+          "startLine": 229,
+          "endLine": 250,
+          "sha256": "0188c07fe8843e74dc36cc5008b4a25d23b5dd57d861e92e43c317616447bca9",
+          "behavior": "Defines fontLocalLoading and fontLocalLoaded with a single {n} placeholder and autocomplete wording in some locales.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/font-settings-copy.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/font-customizer.ts"
+          ],
+          "mapping": "renderFontQueryStatus uses loading and success(result.families.length) in a polite status region. It formats the count in the current locale on render. The results feed separate selects."
+        },
+        {
+          "id": "query-fallbacks",
+          "startLine": 251,
+          "endLine": 272,
+          "sha256": "080999739c0ac7a4a6da34b3f7ec6cba29a4db4da486d7164f4929c58f2843be",
+          "behavior": "Defines fontLocalUnsupported and fontLocalDenied with manual input guidance.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/font-settings-copy.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/font-customizer.ts"
+          ],
+          "mapping": "The nine copy records distinguish unsupported and denied. They also handle empty results and other errors. Manual entry remains available. The query wrapper distinguishes a missing API, permission or policy restrictions and other failures."
+        },
+        {
+          "id": "filter-warning",
+          "startLine": 273,
+          "endLine": 283,
+          "sha256": "716c03a16081acc6d6a74ebdcd2ddcc24b20040a4a57c245c336ba386824bb81",
+          "behavior": "Defines fontSanitizedNotice explaining removal of unsafe input and use of valid families.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/useCustomFontEditor.ts"
+          ],
+          "mapping": "fontInvalidHint renders per editor when the shared sanitizer reports a rejection. Native copy also covers invalid tokens. Query feedback has its own state and does not replace this warning."
+        },
+        {
+          "id": "quota-title-and-description",
+          "startLine": 284,
+          "endLine": 305,
+          "sha256": "59252d6ec1fa80668fbc901270effb6f1855f33549524a81dcee53b0a4f64919",
+          "behavior": "Defines setTelemetryQuotaModeTitle and setTelemetryQuotaModeDesc. Compact shows the tighter window with details on interaction. Both shows 5h and weekly when space permits.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/client.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/shared/settings-extension-copy.ts",
+            "src/theme/client/runtime/native-home-cache.ts"
+          ],
+          "mapping": "The !nativeHost row combines telemetryQuotaModeTitle and extension.quota. All nine descriptions match setTelemetryQuotaModeDesc. Harness hides this row and its injected usage cache supplies no live quota windows."
+        },
+        {
+          "id": "quota-option-copy",
+          "startLine": 306,
+          "endLine": 327,
+          "sha256": "f17e22f0ef71e07e2f9957bd3a670351b21f22117f3702868ff9621676044592",
+          "behavior": "Provides optQuotaCompact and optQuotaBoth, including localized window abbreviations.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/shared/telemetry-presentation.ts"
+          ],
+          "mapping": "telemetryQuotaCompact and telemetryQuotaBoth label the non-native choices. The native metric fieldset excludes quota choices. Default metric selection can still use the stored mode."
+        },
+        {
+          "id": "glow-copy",
+          "startLine": 328,
+          "endLine": 349,
+          "sha256": "db33df03a4035474c426f2160ac6bd91693a1148011552debb151d5f07ff7f99",
+          "behavior": "Defines setHomeGlowTitle and setHomeGlowDesc, explaining that horizon glow works independently of the character ripple.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/runtime/home-ripple-controller.ts",
+            "src/theme/shared/settings-extension-copy.ts"
+          ],
+          "mapping": "The homeGlowTitle row uses extension.glow in all nine locales to explain the independent glow and ripple settings. The controller accepts separate flags."
+        },
+        {
+          "id": "partition-copy",
+          "startLine": 350,
+          "endLine": 371,
+          "sha256": "cba60c8399e9548be56e36f98daf16199c4d5153e4412919ea3a4b255876f7e2",
+          "behavior": "Defines setProjectPartitionsLabel and setProjectPartitionsDesc for project menu assignment and a three-level sidebar hierarchy.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/native-organization.tsx",
+            "src/theme/shared/settings-extension-copy.ts"
+          ],
+          "mapping": "The native projectPartitions row pairs partitionsSettingTitle with extension.partition. All nine hints describe organizing project conversations in custom sidebar groups. They omit the upstream project menu and placement alongside Projects."
+        },
+        {
+          "id": "periodic-picker-guidance",
+          "startLine": 372,
+          "endLine": 382,
+          "sha256": "c35e5f53ae1f9e82aeb457dcc696e5556497e58961c4830d630e67394e1ff690",
+          "behavior": "setPeriodicPickerDesc describes long press, the default standard table, optional high-load 3D keyboard and the native list on short click.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/shared/schema.ts",
+            "src/client.tsx",
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/theme/shared/settings-extension-copy.ts"
+          ],
+          "mapping": "The Harness row appends extension.highLoad to periodicPickerDesc. It describes holding the model button or using its menu and warns about the 3D keyboard load. It omits the short-click instruction and the upstream standard default. Native periodicModelPicker defaults to off."
+        },
+        {
+          "id": "periodic-picker-labels",
+          "startLine": 383,
+          "endLine": 417,
+          "sha256": "b84b3d5aa2dc057b2f7499c34db4fefcb2fef57aefe52bd2a01cc8ed2b3f1e84",
+          "behavior": "Defines optPeriodicOff, optPeriodicStandard and optPeriodic3d, explicitly marking the default and higher load. Closes the 36-key table.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/shared/schema.ts",
+            "src/theme/shared/settings-extension-copy.ts"
+          ],
+          "mapping": "extension.highLoad reproduces optPeriodic3d in the row hint in all nine locales. The buttons still use offLabel and literal 2D and 3D. The standard choice has no default annotation."
+        },
+        {
+          "id": "locale-normalization",
+          "startLine": 418,
+          "endLine": 431,
+          "sha256": "fbce056e357856847478a3dd67771d2db6425f7b832c24bde9f0bdb60ae35201",
+          "behavior": "Trims, folds case and normalizes underscores. Resolves traditional Chinese tags before general zh and yue, handles regional forms and Turkish aliases, and falls back to English for auto or unsupported input.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/shared/schema.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "resolvePrismLocale uses the active host locale for auto. It accepts additional aliases such as jp and locale suffixes. Both map yue-HK to zh-CN. Native zh-HK-extra maps to zh-TW while the extension reaches its general zh branch. Stored language validation is separate."
+        },
+        {
+          "id": "dictionary-projection",
+          "startLine": 432,
+          "endLine": 440,
+          "sha256": "e87e650a64d3fa28de6b4edd7d7f2a374d5c22791d9d5d48c85104044e4def9a",
+          "behavior": "Computes the normalized column index with English fallback and copies every table key to a new object.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/shared/font-settings-copy.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/settings-extension-copy.ts"
+          ],
+          "mapping": "The section selects EXTENSION_COPY[locale] once per render, translates individual keys from PRISM_LOCALES and formats query feedback from FONT_SETTINGS_COPY. It does not project the upstream table into a new object."
+        },
+        {
+          "id": "overlay-precedence",
+          "startLine": 441,
+          "endLine": 444,
+          "sha256": "b10ad50532032601b982beb4ddb3cac3a20e0d2dee2f9590bc48d4426e014d4c",
+          "behavior": "Copies the base UI, then replaces colliding properties with the selected extension strings.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/font-settings-copy.ts",
+            "src/theme/shared/settings-extension-copy.ts"
+          ],
+          "mapping": "The section chooses each core translation, extension string or font feedback field explicitly. These imports do not override arbitrary base keys."
+        },
+        {
+          "id": "dictionary-exports",
+          "startLine": 445,
+          "endLine": 452,
+          "sha256": "1d11443773f11a614c8a20d905a02884a8bacc5e9ef0ecc892c700ac9a95baf5",
+          "behavior": "Exports the locale list, raw table, normalization, projection and merge helpers.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/shared/font-settings-copy.ts",
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/settings-extension-copy.ts"
+          ],
+          "mapping": "The client resolves the locale. PrismSettingsSection imports EXTENSION_COPY alongside translatePrism and FONT_SETTINGS_COPY. It requires neither the upstream TABLE export nor the global merge API."
+        }
+      ]
+    }
+  ],
+  "localeChecks": {
+    "locales": [
+      "zh-CN",
+      "zh-TW",
+      "en",
+      "ja",
+      "ko",
+      "es",
+      "fr",
+      "de",
+      "tr"
+    ],
+    "upstreamKeys": 36,
+    "upstreamCells": 324,
+    "nativeKeys": [
+      "perfModeTitle",
+      "perfPerformance",
+      "perfBalanced",
+      "perfQuality",
+      "ignoreReducedMotionTitle",
+      "chatFontTitle",
+      "codeFontTitle",
+      "chatFontDefault",
+      "codeFontDefault",
+      "chatFontCustom",
+      "codeFontCustom",
+      "fontLoadLocal",
+      "fontInvalidHint",
+      "telemetryQuotaModeTitle",
+      "telemetryQuotaCompact",
+      "telemetryQuotaBoth",
+      "homeGlowTitle",
+      "partitionsSettingTitle",
+      "periodicPickerDesc",
+      "onLabel",
+      "offLabel"
+    ],
+    "fontSettingsCopy": [
+      "resetDefault",
+      "loading",
+      "success",
+      "unsupported",
+      "denied",
+      "empty",
+      "error"
+    ],
+    "method": "Compared the 12 selected extension fields against the pinned table by locale. All 108 values matched. Reviewed the nine Harness partition hints separately. Checked nonempty core translations and font feedback, including success(17), and traced the settings controls that display each group.",
+    "extensionCopy": {
+      "file": "src/theme/shared/settings-extension-copy.ts",
+      "upstreamKeys": {
+        "performance": "setPerformanceModeDesc",
+        "override": "setIgnoreReducedMotionDesc",
+        "chat": "setChatFontDesc",
+        "system-sans": "optChatFontSystemSans",
+        "noto-sans": "optChatFontNotoSans",
+        "inter": "optChatFontInter",
+        "harmony": "optChatFontHarmony",
+        "chatExample": "chatFontCustomPlaceholder",
+        "codeExample": "codeFontCustomPlaceholder",
+        "glow": "setHomeGlowDesc",
+        "highLoad": "optPeriodic3d",
+        "quota": "setTelemetryQuotaModeDesc"
+      },
+      "matchingCells": 108,
+      "adaptedKey": "partition",
+      "adaptedCells": 9
+    }
+  },
+  "remaining": [
+    {
+      "id": "font-edit-and-copy",
+      "status": "adapted-with-differences",
+      "finding": "Native preview and persistence use sanitized, normalized families. Preset changes follow form updates and local suggestions use selects. The code preset selector and separate role-specific custom labels remain native."
+    },
+    {
+      "id": "settings-explanations",
+      "status": "partial",
+      "finding": "The partition explanation follows Harness. The periodic picker puts the 3D load warning in the hint, keeps 2D and 3D button labels and defaults to off. It omits the upstream short-click guidance. The switches keep normal tab order and omit the thumb."
+    },
+    {
+      "id": "native-quota",
+      "status": "partial",
+      "finding": "The Harness branch hides compact and both. Its injected usage cache supplies no quota windows. Stored values, dictionary entries and conditional rendering do not establish live quota display."
+    }
+  ],
+  "validation": {
+    "method": "Source inspection, pinned Git blob checks, runtime review schema and line hash checks, native file existence and locale value checks.",
+    "noNativeAcceptance": true,
+    "noBuild": true,
+    "limits": "The source review ran without a Host or build. The separate installed receipt below covers only its settings-compat group."
+  },
+  "attribution": "RMvdesi / Obsidian Prism 1.0.9-beta.10, GPL-3.0-only. Source comparison dated 2026-12-12.",
+  "nativeIntegration": {
+    "date": "2026-12-13",
+    "installedEvidence": "docs/upstream-evidence/native-post-v0.0.20-fonts-hop.json",
+    "group": "settings-compat",
+    "checksPointer": "/checks/settings-compat",
+    "checksPassed": 7,
+    "scope": "The first six checks cover explicit font enumeration and the filtered count, denied/empty/unsupported outcomes, sanitized preview and a single normalized write for rapid edits, one two-field write for each of chat and code reset, and persistence of both resets across a page reload. The seventh covers a single Auto effort shown as a status without slider ARIA or model selections.",
+    "limits": "Headless installed Harness used controlled font API results and Auto metadata. The seven checks do not verify the late-query reset guard, all nine locales, dimming, exact debounce timing, live quotas, OS font permission or an actual Auto-only provider."
+  }
+}

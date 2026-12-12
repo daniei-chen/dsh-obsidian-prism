@@ -7,6 +7,7 @@ import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscripti
 import { isTranscriptBodyChurn } from './mutation-scope.ts'
 import type { BondSnapshot } from './upstream-mascot-bond-core.cjs'
 import { isOfficialSnowSeason } from './antigravity-seasonal.js'
+import { isPrismMotionSuspended, MOTION_VISIBILITY_EVENT } from '../../shared/window-visibility.ts'
 import createMascotHopTransition from './upstream-mascot-hop-transition.cjs'
 import { parseModelBrandAndTier, type ModelTier } from './model-glyphs.ts'
 
@@ -161,6 +162,24 @@ export class DeepyMascotController {
   private overlayStyle: Array<{ name: string; value: string; priority: string }> | null = null
   private overlayExpiry: ReturnType<typeof setTimeout> | undefined
 
+  private readonly checkOverlayLifetime = (): void => {
+    clearTimeout(this.overlayExpiry)
+    this.overlayExpiry = undefined
+    if (!this.overlayStyle || !this.stageEl) return
+    const stage = this.stageEl
+    // A covered hop still owns its overlay. Let the phase timer commit the
+    // anchor on resume, while keeping the orphan watchdog for removed cards.
+    if (isPrismMotionSuspended(this.doc) && this.mountedCard?.isConnected) return
+    this.overlayExpiry = setTimeout(() => {
+      this.overlayExpiry = undefined
+      if (this.destroyed || this.stageEl !== stage || !this.overlayStyle) return
+      if (isPrismMotionSuspended(this.doc) && this.mountedCard?.isConnected) return
+      this.cancelHop()
+      if (!this.mountedCard?.isConnected) stage.remove()
+      this.clearAnchorGeometry()
+    }, ANCHOR_GRACE_MS)
+  }
+
   private readonly onVisibilityOrAttr = (): void => {
     if (!this.destroyed) this.syncStageState()
   }
@@ -170,7 +189,7 @@ export class DeepyMascotController {
     // A cached viewport position must not survive scrolling or resizing while
     // its native editor is detached. Settle an in-flight overlay immediately.
     if (!this.anchorGeometry?.card.isConnected) this.clearAnchorGeometry()
-    if (this.overlayStyle) this.cancelHop()
+    if (this.overlayStyle && !isPrismMotionSuspended(this.doc)) this.cancelHop()
     this.syncStageState()
   }
 
@@ -178,6 +197,7 @@ export class DeepyMascotController {
     if (this.destroyed) return
     if (!this.anchorGeometry?.card.isConnected) this.clearAnchorGeometry()
     if (this.overlayStyle) {
+      if (isPrismMotionSuspended(this.doc)) return
       this.cancelHop()
       this.syncStageState()
       return
@@ -454,14 +474,12 @@ export class DeepyMascotController {
     this.doc.body.appendChild(stage)
     // The upstream state machine abandons a removed target without a completion
     // callback. Bound the native overlay even when no subsequent DOM sync runs.
-    this.overlayExpiry = setTimeout(() => {
-      this.cancelHop()
-      if (!this.mountedCard?.isConnected) stage.remove()
-      this.clearAnchorGeometry()
-    }, ANCHOR_GRACE_MS)
+    this.doc.defaultView?.addEventListener(MOTION_VISIBILITY_EVENT, this.checkOverlayLifetime)
+    this.checkOverlayLifetime()
   }
 
   private releaseHopOverlay(): void {
+    this.doc?.defaultView?.removeEventListener(MOTION_VISIBILITY_EVENT, this.checkOverlayLifetime)
     clearTimeout(this.overlayExpiry)
     this.overlayExpiry = undefined
     if (!this.overlayStyle) return
