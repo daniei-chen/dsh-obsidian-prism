@@ -39,6 +39,13 @@ function fixture() {
   const options: NativePeriodicOptions = { getState: () => state, select, onError, sessionId: 'periodic-review', doc: document, win: window, getLocale: () => 'tr' }
   return { state, select, onError, options }
 }
+function distinctEffortsFixture() {
+  const result = fixture()
+  result.state.groups = [result.state.groups[0]!, { id: 'b', name: 'Provider B', models: [{ id: 'm', name: 'Different model', reasoning: {
+    defaultEffort: 'b:/deep', efforts: [{ id: 'b:/quick', name: 'B quick' }, { id: 'b:/deep', name: 'B deep' }, { id: 'b:/max', name: 'B maximum' }],
+  } }] }]
+  return result
+}
 const root = () => document.querySelector<HTMLElement>('#ag-prism-periodic-picker-root')!
 const auxId = (provider: string) => 'native:' + JSON.stringify([provider, 'm'])
 function auxButton(provider: string) {
@@ -146,7 +153,7 @@ describe('periodic native selection contracts', () => {
 })
 
 describe('periodic retained renderer behavior', () => {
-  it('ends a 2D keyboard preview on blur without detaching shared effort controls or overriding pointer preview', () => {
+  it('keeps a 2D keyboard preview through shared effort controls and submits the previewed model', () => {
     const { options, state, select } = fixture()
     const reasoning = state.groups[0]!.models[0]!.reasoning!
     state.groups = state.groups.map(group => ({ ...group, models: [{ ...group.models[0]!, reasoning }] }))
@@ -160,9 +167,130 @@ describe('periodic retained renderer behavior', () => {
     expect(document.activeElement).toBe(low)
     expect(select).not.toHaveBeenCalled()
     low.click()
-    expect(select).toHaveBeenCalledExactlyOnceWith({ provider: 'a', model: 'm', reasoningEffort: 'low' })
+    expect(title.textContent).toContain('Provider B')
+    expect(select).toHaveBeenCalledExactlyOnceWith({ provider: 'b', model: 'm', reasoningEffort: 'low' })
     auxButton('b').dispatchEvent(new Event('pointerenter'))
     expect(title.textContent).toContain('Provider B')
+  })
+
+  it('keeps the browsed 3D page and focused model through identical native refreshes, then follows an external selection', async () => {
+    const { options, state, select } = fixture()
+    state.groups = Array.from({ length: 8 }, (_, i) => ({ id: `p${i + 1}`, name: `Provider ${i + 1}`, models: [{ id: 'm', name: `Model ${i + 1}` }] }))
+    state.current = { provider: 'p1', model: 'm' }
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    const picker = create3d(options); cleanups.push(() => picker.destroy())
+    expect(picker.open()).toBe(true)
+    root().querySelector<HTMLButtonElement>('[data-page-index="1"]')!.click()
+    const p7 = auxButton('p7')
+    p7.focus()
+    // Includes the first bridge poll and further same-signature refreshes for pending/telemetry.
+    await vi.advanceTimersByTimeAsync(700)
+    state.pending = { external: true }
+    await vi.advanceTimersByTimeAsync(700)
+    state.pending = null
+    cleanups.push(publishNativePeriodicTelemetry(window, options.sessionId!, { usedTokens: 100, maxTokens: 8000, cacheHitRate: null, tps: null }))
+    await vi.advanceTimersByTimeAsync(700)
+    expect(picker.getStatus()).toMatchObject({ auxPage: 1, selectedAuxIndex: 0 })
+    expect(document.activeElement).toBe(p7)
+    expect(p7.getAttribute('data-aux-id')).toBe(auxId('p7'))
+    expect(select).not.toHaveBeenCalled()
+    p7.click()
+    expect(select).toHaveBeenCalledExactlyOnceWith({ provider: 'p7', model: 'm' })
+    // The host can reject a dispatched request by continuing to project p1.
+    await vi.advanceTimersByTimeAsync(700)
+    expect(picker.getStatus()).toMatchObject({ auxPage: 1, selectedAuxIndex: 0 })
+    state.current = { provider: 'p2', model: 'm' }
+    await vi.advanceTimersByTimeAsync(700)
+    expect(picker.getStatus()).toMatchObject({ auxPage: 0, selectedAuxIndex: 1 })
+    expect(auxButton('p2').getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it.each(['relatedTarget', 'no-relatedTarget'] as const)('keeps distinct 2D preview efforts attached across Tab/ShiftTab and clears on real blur (%s)', async mode => {
+    const { options, select } = distinctEffortsFixture()
+    if (mode === 'no-relatedTarget') {
+      vi.spyOn(FocusEvent.prototype, 'relatedTarget', 'get').mockReturnValue(null)
+      const suppressFocusout = (event: Event) => event.stopImmediatePropagation()
+      document.addEventListener('focusout', suppressFocusout, true)
+      cleanups.push(() => document.removeEventListener('focusout', suppressFocusout, true))
+      const matches = Element.prototype.matches
+      vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector: string) {
+        if (selector === ':hover') throw new Error('Hover matching unavailable')
+        return matches.call(this, selector)
+      })
+    }
+    const picker = create2d(options); cleanups.push(() => picker.destroy())
+    expect(picker.open()).toBe(true)
+    const title = root().querySelector('[data-testid="ag-pp-well-title"]')!
+    const b = auxButton('b')
+    const close = root().querySelector<HTMLButtonElement>('[data-testid="ag-pp-close-btn"]')!
+    const moveFocus = (from: HTMLElement, to: HTMLElement, backwards = false) => {
+      from.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: backwards, bubbles: true }))
+      // jsdom does not implement Tab navigation; focus() supplies the browser events.
+      to.focus()
+    }
+    b.focus()
+    const quick = root().querySelector<HTMLButtonElement>('[data-ag-pp-effort="b:/quick"]')!
+    moveFocus(b, quick)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(quick.isConnected).toBe(true)
+    expect(document.activeElement).toBe(quick)
+    expect(title.textContent).toContain('Provider B')
+    root().querySelector('.ag-pp2d-aux-list')!.dispatchEvent(new Event('pointerleave'))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(document.activeElement).toBe(quick)
+    moveFocus(quick, b, true)
+    expect(title.textContent).toContain('Provider B')
+    expect(quick.isConnected).toBe(true)
+    moveFocus(b, quick)
+    moveFocus(quick, close)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(title.textContent).toContain('Provider A')
+    expect(root().querySelector('[data-ag-pp-effort="b:/quick"]')).toBeNull()
+    expect(select).not.toHaveBeenCalled()
+    b.focus()
+    const max = root().querySelector<HTMLButtonElement>('[data-ag-pp-effort="b:/max"]')!
+    moveFocus(b, max)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(document.activeElement).toBe(max)
+    max.click()
+    expect(select).toHaveBeenCalledExactlyOnceWith({ provider: 'b', model: 'm', reasoningEffort: 'b:/max' })
+  })
+
+  it.each(['pointer', 'mouse'] as const)('keeps pointer previews through the effort bar and clears after leaving it (%s events)', async source => {
+    const { options, select } = distinctEffortsFixture()
+    if (source === 'mouse') {
+      const matches = Element.prototype.matches
+      vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector: string) {
+        if (selector === ':hover') throw new Error('Hover matching unavailable')
+        return matches.call(this, selector)
+      })
+    }
+    const picker = create2d(options); cleanups.push(() => picker.destroy())
+    expect(picker.open()).toBe(true)
+    const title = root().querySelector('[data-testid="ag-pp-well-title"]')!
+    const list = root().querySelector('.ag-pp2d-aux-list')!
+    const bar = root().querySelector('[data-testid="ag-pp-effort-bar"]')!
+    const enter = source === 'pointer' ? 'pointerenter' : 'mouseenter'
+    const leave = source === 'pointer' ? 'pointerleave' : 'mouseleave'
+    const pointerToEffort = () => {
+      auxButton('b').dispatchEvent(new MouseEvent(enter))
+      const quick = root().querySelector<HTMLButtonElement>('[data-ag-pp-effort="b:/quick"]')!
+      list.dispatchEvent(new MouseEvent(leave, { relatedTarget: source === 'pointer' ? quick : null }))
+      bar.dispatchEvent(new MouseEvent(enter))
+      return quick
+    }
+    let quick = pointerToEffort()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(title.textContent).toContain('Provider B')
+    expect(quick.isConnected).toBe(true)
+    expect(select).not.toHaveBeenCalled()
+    bar.dispatchEvent(new MouseEvent(leave, { relatedTarget: source === 'pointer' ? document.querySelector('textarea') : null }))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(title.textContent).toContain('Provider A')
+    quick = pointerToEffort()
+    await vi.advanceTimersByTimeAsync(0)
+    quick.click()
+    expect(select).toHaveBeenCalledExactlyOnceWith({ provider: 'b', model: 'm', reasoningEffort: 'b:/quick' })
   })
 
   it.each([['2D', create2d], ['3D', create3d]] as const)('%s releases the open marker on Escape and can reopen without blocking other effects', async (_mode, create) => {
@@ -261,6 +389,9 @@ describe('periodic retained renderer behavior', () => {
     expect(root().querySelector('[data-testid="ag-pp-well-sub"]')?.textContent).toContain('1k / 8k')
     expect(root().querySelectorAll('[data-aux-id]')).toHaveLength(1)
     expect(select).not.toHaveBeenCalled()
+    auxButton('a').focus()
+    await vi.advanceTimersByTimeAsync(0) // Flush jsdom selectionchange timers before testing our cleanup.
+    auxButton('a').dispatchEvent(new FocusEvent('blur')) // Leave a deferred preview clear pending at destroy.
     picker.destroy()
     expect(document.querySelector('#ag-prism-periodic-picker-root')).toBeNull()
     expect(vi.getTimerCount()).toBe(0)

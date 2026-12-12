@@ -3,6 +3,7 @@
 // Upstream behavior: RMvdesi / Obsidian Prism. Native adaptation review, 2026-12-12.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GhostSuggesterController } from '../src/theme/client/runtime/prompt-suggester.ts'
+import { ConditionalController } from '../src/theme/client/runtime/conditional-controller.ts'
 
 let controller: GhostSuggesterController | undefined
 const overlay = () => document.querySelector<HTMLElement>('[data-testid="prism-ghost-overlay"]')
@@ -447,7 +448,7 @@ describe('prompt suggester native ownership and lifecycle review', () => {
     await vi.advanceTimersByTimeAsync(750)
     control.dismissCurrent()
     fetch.mockResolvedValue(result('Second'))
-    control.configure({ enabled: true, ttlMinutes: 1 })
+    control.configure({ enabled: true, ttlMinutes: 2 })
     await vi.advanceTimersByTimeAsync(750)
     expect(overlay()?.textContent).toContain('Second')
     control.configure({ enabled: false })
@@ -457,6 +458,35 @@ describe('prompt suggester native ownership and lifecycle review', () => {
     await vi.advanceTimersByTimeAsync(750)
     expect(overlay()?.textContent).toContain('Third')
     expect(fetch).toHaveBeenCalledTimes(3)
+  })
+
+  it('keeps an Escape dismissal through full configuration refreshes from the optional owner', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => result('First'))
+    const owner = new ConditionalController({ enabled: false, localeCode: 'en' as const, ttlMinutes: 1,
+      getSessionId: () => 'A', isStreaming: () => false }, config => {
+      controller = new GhostSuggesterController(config)
+      return controller
+    })
+    try {
+      owner.configure({ enabled: true })
+      await vi.advanceTimersByTimeAsync(750)
+      expect(overlay()).not.toBeNull()
+      const input = document.querySelector('textarea')!
+      input.focus()
+      expect(key(input, { key: 'Escape' }).defaultPrevented).toBe(true)
+      expect(overlay()).toBeNull()
+      owner.configure({ localeCode: 'en' })
+      owner.configure({ enabled: true, ttlMinutes: 1.2 })
+      await vi.advanceTimersByTimeAsync(2000)
+      expect(fetch).toHaveBeenCalledOnce()
+      expect(overlay()).toBeNull()
+      // A confirmed service revision still retires the old cache explicitly.
+      owner.current!.clearCache()
+      owner.configure({ localeCode: 'en' })
+      await vi.advanceTimersByTimeAsync(750)
+      expect(fetch).toHaveBeenCalledTimes(2)
+      expect(overlay()).not.toBeNull()
+    } finally { owner.destroy() }
   })
 
   it.each([false, 123, { text: 'invalid' }])('ignores failed or malformed responses: %j', async suggestion => {

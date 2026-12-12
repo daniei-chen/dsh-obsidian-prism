@@ -440,6 +440,24 @@ try {
   assert.equal(await dialog.locator('textarea').inputValue(), '{"keep":"prompt followup settings draft"}')
   checks.push('the native settings JSON editor retains its own draft and Tab ownership')
 
+  stage = 'dismissal-through-theme-refresh'
+  await closeSettings()
+  await ghost()
+  await editor().focus()
+  await page.keyboard.press('Escape')
+  await noGhost()
+  const beforeThemeRefresh = requests.length
+  const refreshedTheme = await exportTheme()
+  const motionLevel = refreshedTheme.settings.motionLevel === 'subtle' ? 'ultra' : 'subtle'
+  await importTheme({ ...refreshedTheme, settings: { ...refreshedTheme.settings, motionLevel } })
+  await closeSettings()
+  await unchangedFor(1600)
+  await noGhost()
+  assert.equal(requests.length, beforeThemeRefresh, 'Unrelated theme settings must retain the dismissed turn')
+  evidence.dismissalRefresh = { trustedEscape: true, changedSetting: 'motionLevel', observationMs: 1600,
+    additionalRequests: requests.length - beforeThemeRefresh, overlayRevived: false }
+  checks.push('trusted Escape dismissal survives an actual theme setting save without another suggestion request')
+
   stage = 'late-reply-after-disable'
   await enabled(false)
   mode = 'hold'

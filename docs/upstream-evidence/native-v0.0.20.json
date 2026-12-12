@@ -67,18 +67,18 @@
     },
     {
       "file": "lib/client.periodic-2d.js",
-      "bytes": 350511,
-      "sha256": "d192d380b6603bb3f04d0444a06c954464f99b6cca768c763105db60832bd025"
+      "bytes": 352613,
+      "sha256": "be2d751ef1851438bb1ec2331d37ac383537f69b04320b7144fc14549c6241f9"
     },
     {
       "file": "lib/client.periodic.js",
-      "bytes": 1760939,
-      "sha256": "83e4cc799e23f7737c07fcd6d65fdfa96a024c8f95c0c0e3ca350a375864e446"
+      "bytes": 1760982,
+      "sha256": "0121871a7a3d6e8076a66f2082ff961f87c1c689d2f455e31f8ae3e26a909c43"
     },
     {
       "file": "lib/client.suggester.js",
-      "bytes": 272309,
-      "sha256": "07d98551c5fcf6846daf18488df27ab5dd32c268d218f102d7e8062721e9c810"
+      "bytes": 272410,
+      "sha256": "c091098245875ca3c2a97ba8117b23d748c030ab32456661d1c23b4c3a08f2b5"
     },
     {
       "file": "lib/client.thought.js",
@@ -98,7 +98,7 @@
   ],
   "fullCheck": {
     "files": 184,
-    "tests": 2401,
+    "tests": 2407,
     "pinnedFixtureRequired": true,
     "typecheck": true,
     "build": true,
@@ -162,13 +162,13 @@
           "modelMenuRetained": true
         },
         "dragCommit": {
-          "startingIndex": 3,
-          "destination": 0,
+          "startingIndex": 0,
+          "destination": 3,
           "committed": [
             {
               "provider": "deepseek-official",
               "model": "deepseek-flash",
-              "reasoningEffort": "off"
+              "reasoningEffort": "max"
             }
           ],
           "previewSubmissions": 0,
@@ -187,7 +187,7 @@
           }
         }
       },
-      "rawReceiptSha256": "b567a5943bfa99bd0845fd8e2db47acfa0065b9897cd66919ad59ca161f81308"
+      "rawReceiptSha256": "f05b4d66929cfe885d82fcdaada3005859e18118a4f727d5a8f99e07803bfcfa"
     },
     "telemetry": {
       "checks": [
@@ -290,7 +290,7 @@
           }
         ]
       },
-      "rawReceiptSha256": "2a0f5b0cdf262167ea4e3dae8917d3d8dacce73d5832415930bd4ceb0a7b9b31"
+      "rawReceiptSha256": "942b7987e657592e3fea16649e994dd7452ab44e519ef2f43e4685713f04ac7b"
     },
     "suggester": {
       "checks": [
@@ -300,6 +300,7 @@
         "Chromium IME composition hides the ghost, blocks sampling and preserves the native committed text",
         "actual native account menu suppresses the ghost and retains Tab without draft insertion",
         "the native settings JSON editor retains its own draft and Tab ownership",
+        "trusted Escape dismissal survives an actual theme setting save without another suggestion request",
         "a held synthetic suggest released after confirmed native disable cannot revive a ghost or draft"
       ],
       "errors": [],
@@ -307,7 +308,7 @@
         "timing": {
           "configuredSettleMs": 750,
           "noRequestAtMs": 600,
-          "observedRequestAfterInputMs": 757.3999999985099,
+          "observedRequestAfterInputMs": 772.1000000014901,
           "lowerBoundToleranceMs": 25,
           "usesRealBrowserTimers": true
         },
@@ -328,10 +329,17 @@
           "observationMs": 1600,
           "overlayRevived": false
         },
+        "dismissalRefresh": {
+          "trustedEscape": true,
+          "changedSetting": "motionLevel",
+          "observationMs": 1600,
+          "additionalRequests": 0,
+          "overlayRevived": false
+        },
         "requests": 2,
         "promptRequests": 0
       },
-      "rawReceiptSha256": "6f691954e91f512e6fc65a902b2a4051bb94cac232c13f813a1b6308f247bdd2"
+      "rawReceiptSha256": "a8a69ca112889fd8b8f0f32ddfe2a6a86ca9c4715d8c757956849844f3e88371"
     },
     "periodic": {
       "checks": [
@@ -349,81 +357,81 @@
         "selectionTimings": [
           {
             "requestNumber": 1,
-            "actionMs": 69,
-            "requestAfterMs": 61,
-            "receiptAfterMs": 145
+            "actionMs": 70,
+            "requestAfterMs": 64,
+            "receiptAfterMs": 136
           },
           {
             "requestNumber": 2,
-            "actionMs": 129,
-            "requestAfterMs": 93,
-            "receiptAfterMs": 180
+            "actionMs": 136,
+            "requestAfterMs": 98,
+            "receiptAfterMs": 171
           },
           {
             "requestNumber": 3,
-            "actionMs": 44,
-            "requestAfterMs": 37,
-            "receiptAfterMs": 132
+            "actionMs": 58,
+            "requestAfterMs": 39,
+            "receiptAfterMs": 123
           },
           {
             "requestNumber": 4,
             "actionMs": 90,
-            "requestAfterMs": 78,
-            "receiptAfterMs": 167
+            "requestAfterMs": 81,
+            "receiptAfterMs": 179
           },
           {
             "requestNumber": 5,
-            "actionMs": 66,
-            "requestAfterMs": 59,
-            "receiptAfterMs": 169
+            "actionMs": 52,
+            "requestAfterMs": 45,
+            "receiptAfterMs": 150
           },
           {
             "requestNumber": 6,
-            "actionMs": 66,
-            "requestAfterMs": 40,
-            "receiptAfterMs": 131
+            "actionMs": 68,
+            "requestAfterMs": 61,
+            "receiptAfterMs": 159
           },
           {
             "requestNumber": 8,
-            "actionMs": 10513,
-            "requestAfterMs": 8343,
-            "receiptAfterMs": 11376
+            "actionMs": 27230,
+            "requestAfterMs": 18190,
+            "receiptAfterMs": 33566
           },
           {
             "requestNumber": 9,
-            "actionMs": 11517,
-            "requestAfterMs": 9305,
-            "receiptAfterMs": 12392
+            "actionMs": 10797,
+            "requestAfterMs": 8608,
+            "receiptAfterMs": 12394
           },
           {
             "requestNumber": 10,
-            "actionMs": 10650,
-            "requestAfterMs": 8074,
-            "receiptAfterMs": 15226
+            "actionMs": 9513,
+            "requestAfterMs": 7388,
+            "receiptAfterMs": 10340
           },
           {
             "requestNumber": 11,
-            "actionMs": 11305,
-            "requestAfterMs": 8802,
-            "receiptAfterMs": 12341
+            "actionMs": 9160,
+            "requestAfterMs": 7030,
+            "receiptAfterMs": 10708
           },
           {
             "requestNumber": 12,
-            "actionMs": 10597,
+            "actionMs": 10127,
             "requestAfterMs": 8005,
-            "receiptAfterMs": 11631
+            "receiptAfterMs": 11005
           },
           {
             "requestNumber": 13,
-            "actionMs": 4356,
-            "requestAfterMs": 103,
-            "receiptAfterMs": 6222
+            "actionMs": 9242,
+            "requestAfterMs": 7061,
+            "receiptAfterMs": 10070
           },
           {
             "requestNumber": 15,
-            "actionMs": 60,
-            "requestAfterMs": 59,
-            "receiptAfterMs": 355
+            "actionMs": 55,
+            "requestAfterMs": 54,
+            "receiptAfterMs": 253
           }
         ],
         "viewport": [
@@ -844,7 +852,7 @@
           "navigationRestored": true
         }
       },
-      "rawReceiptSha256": "2bb7125107bd5e33dc0169cb14643de957ae8f39c90a4445933e5e39455897cd"
+      "rawReceiptSha256": "fe89bb168992f9190319c62c71fc714088f7b5d368f389a1343b2210b04546a5"
     },
     "sidebar": {
       "checks": [
@@ -964,7 +972,7 @@
           "errors": []
         }
       },
-      "rawReceiptSha256": "1fa86d927043663a9a579dfad4a7a3b584a1b8bc2843ec6ea61b1739048a3c91"
+      "rawReceiptSha256": "dfaf94a074d99e5846a3de02ec6b251dbe631cc6a1ccbddc9f145bcb3df5bad8"
     },
     "browser": {
       "checks": [
@@ -1271,7 +1279,7 @@
         "proceduralAtmosphere": {
           "width": 1620,
           "height": 1080,
-          "paintedPixels": 220
+          "paintedPixels": 203
         },
         "upstreamStageDom": {
           "stagePosition": "absolute",
@@ -1402,6 +1410,28 @@
             "width": 32,
             "height": 32
           }
+        },
+        "hudReopen": {
+          "requests": [
+            "get-config",
+            "get-config",
+            "get-config"
+          ],
+          "events": [
+            {
+              "type": "pointerdown",
+              "connected": true
+            },
+            {
+              "type": "pointerup",
+              "connected": true
+            },
+            {
+              "type": "click",
+              "connected": true
+            }
+          ],
+          "hudPresent": true
         },
         "parallaxAndPeek": {
           "parallaxLeft": "translate3d(2.16px, 2.02px, 0px) scale(1.022)",
@@ -1609,32 +1639,33 @@
         "snowScrollPacing": {
           "trustedWheels": 10,
           "busyGaps": [
-            115.30000000447035,
-            116.5,
+            116.89999999850988,
             118.89999999850988,
-            115.60000000149012
+            114.10000000149012,
+            117.79999999701977,
+            115.5
           ],
           "recoveredGaps": [
-            18,
-            16.399999998509884,
-            16.30000000447035,
-            17.19999999552965,
+            17.200000002980232,
+            16.799999997019768,
             15,
-            17.899999998509884,
-            16.900000005960464,
-            15.599999994039536,
+            17.400000005960464,
+            20.399999998509884,
+            13,
+            16.600000001490116,
+            16.5,
+            16.19999999552965,
+            17.5,
+            16.600000001490116,
+            17.399999998509884,
             16.700000002980232,
-            16.700000002980232,
-            17.099999994039536,
-            16.100000001490116,
-            16.80000000447035,
-            18,
-            17.599999994039536,
-            14.600000001490116
+            15,
+            18.399999998509884,
+            15.100000001490116
           ]
         },
         "seasonalIdle": {
-          "idlePaints": 514,
+          "idlePaints": 525,
           "continuedAfterIdle": true,
           "continuedAfterBlur": true,
           "coverageFixture": {
@@ -1652,8 +1683,8 @@
           "limits": "Installed shared observers react to a controlled hidden attribute on the actual composer, not OS occlusion."
         },
         "shedProbe": {
-          "coverageColumns": 55,
-          "coverage": 0.859375,
+          "coverageColumns": 54,
+          "coverage": 0.84375,
           "nativeEditorTextLength": 24,
           "mode": "standard",
           "performance": "balanced"
@@ -1667,10 +1698,10 @@
           },
           "width": 349,
           "height": 112,
-          "painted": 2830,
+          "painted": 3215,
           "coverage": {
-            "coverageColumns": 55,
-            "coverage": 0.859375,
+            "coverageColumns": 54,
+            "coverage": 0.84375,
             "nativeEditorTextLength": 24,
             "mode": "standard",
             "performance": "balanced"
@@ -1730,15 +1761,15 @@
         "videoPaletteRecovery": {
           "samples": [
             {
-              "time": 0.002945,
+              "time": 0.002468,
               "brightest": 0
             },
             {
-              "time": 0.270421,
+              "time": 0.276607,
               "brightest": 0
             },
             {
-              "time": 0.566326,
+              "time": 0.563006,
               "brightest": 227
             }
           ],
@@ -1747,7 +1778,7 @@
         },
         "firstFrameReveal": {
           "heldBeforeDecode": true,
-          "opacity": 0.205499,
+          "opacity": 0.20558,
           "duration": "0.35s, 0.26s",
           "reloadedExposure": 0.95
         },
@@ -1876,27 +1907,28 @@
           "note": "dimOverlay and the two zonal fields are saved from the original runtime tuple. Pinned beta.10 has no vars-applier consumer for the persisted zonal fields; the native V2 reading veil remains solver-derived."
         }
       },
-      "rawReceiptSha256": "0e5dbc385c802e9f6f73db58709f7f6820333a7ada196a3d1965605895aaef80"
+      "rawReceiptSha256": "b09fa89ee30526551f90dbf36c7585b1eed6e51e3e16efe13ee945f552875a3a"
     }
   },
   "nativeGroups": {
     "workbench": 4,
     "effort": 3,
     "telemetry": 11,
-    "suggester": 7,
+    "suggester": 8,
     "periodic": 8,
     "sidebar": 8,
     "browser": 6,
     "mascot": 8,
     "wallpaper": 48
   },
-  "nativeFunctionalChecks": 103,
+  "nativeFunctionalChecks": 104,
   "scope": "One isolated hidden Host for the seven interaction groups. Companion and wallpaper regressions ran serially in a separate synthetic profile. The same 18 installed scripts were checked before each suite. User prompt submissions blocked.",
   "limits": [
     "Only the named behaviors are verified. The source inventory includes documentation, assets and tooling. Full code and visual parity remain unverified.",
+    "The installed periodic catalog contains two native models with a shared effort ladder. More-than-six-model pagination and distinct effort identities use focused controller regressions; their full catalog variants are not installed acceptance.",
     "Suggestions use a controlled response with real Chromium Lexical, settings and composition events. No provider quality or physical IME claims. The accepted draft does not submit a prompt.",
     "Periodic models and successful selections use the real synthetic profile catalog. A controlled pending and refusal response exercises rejection without a provider outage. Blur is a controlled event for the effort gesture.",
-    "The WebGL loss extension is a controlled trigger in Chromium. The six 3D selections took 6.2–15.3 seconds through the recorded receipt in headless Chromium during this run. These timings include automation and rendering. No hardware performance, OS visibility or external capture result is implied.",
+    "The WebGL loss extension is a controlled trigger in Chromium. The 3D selection timings are recorded in the periodic evidence and include automation and headless rendering. No hardware performance, OS visibility or external capture result is implied.",
     "Stable chat columns are covered by the native width drag and sidebar checks. Unsupported layouts and narrow drawers retain host behavior. The --shared-size wallpaper run is separate from the historical --inactive-slot import branch.",
     "Older smoke, motion, real streaming, storage and other version-specific suites retain their own receipts. Previously failed diagnostic attempts are excluded."
   ]

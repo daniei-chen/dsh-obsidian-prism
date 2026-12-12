@@ -176,13 +176,16 @@ export class GhostSuggesterController {
   configure(config: Partial<GhostSuggesterConfig>): void {
     this.bootRequest?.abort()
     this.bootRequest = null
-    if (this.enabled && (typeof config.enabled === 'boolean' || config.ttlMinutes !== undefined
+    const ttlMinutes = typeof config.ttlMinutes === 'number' && Number.isFinite(config.ttlMinutes)
+      ? Math.max(1, Math.min(120, Math.round(config.ttlMinutes))) : this.ttlMinutes
+    // ConditionalController forwards the complete configuration on ordinary theme updates.
+    // Keep dismissed turns and cached offers unless their actual inputs changed.
+    if (this.enabled && (ttlMinutes !== this.ttlMinutes
       || (config.localeCode !== undefined && config.localeCode !== this.localeCode)
-      || config.getSessionId !== undefined || config.collectRecentTurns !== undefined)) this.clearCache()
+      || (config.getSessionId !== undefined && config.getSessionId !== this.getSessionId)
+      || (config.collectRecentTurns !== undefined && config.collectRecentTurns !== this.collectRecentTurns))) this.clearCache()
     if (config.localeCode) this.localeCode = config.localeCode
-    if (typeof config.ttlMinutes === 'number' && Number.isFinite(config.ttlMinutes)) {
-      this.ttlMinutes = Math.max(1, Math.min(120, Math.round(config.ttlMinutes)))
-    }
+    this.ttlMinutes = ttlMinutes
     if (config.getSessionId) this.getSessionId = config.getSessionId
     if (config.isStreaming) this.isStreaming = config.isStreaming
     if (config.collectRecentTurns) this.collectRecentTurns = config.collectRecentTurns

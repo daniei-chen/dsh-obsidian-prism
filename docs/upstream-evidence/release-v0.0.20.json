@@ -67,18 +67,18 @@
     },
     {
       "file": "lib/client.periodic-2d.js",
-      "bytes": 350511,
-      "sha256": "d192d380b6603bb3f04d0444a06c954464f99b6cca768c763105db60832bd025"
+      "bytes": 352613,
+      "sha256": "be2d751ef1851438bb1ec2331d37ac383537f69b04320b7144fc14549c6241f9"
     },
     {
       "file": "lib/client.periodic.js",
-      "bytes": 1760939,
-      "sha256": "83e4cc799e23f7737c07fcd6d65fdfa96a024c8f95c0c0e3ca350a375864e446"
+      "bytes": 1760982,
+      "sha256": "0121871a7a3d6e8076a66f2082ff961f87c1c689d2f455e31f8ae3e26a909c43"
     },
     {
       "file": "lib/client.suggester.js",
-      "bytes": 272309,
-      "sha256": "07d98551c5fcf6846daf18488df27ab5dd32c268d218f102d7e8062721e9c810"
+      "bytes": 272410,
+      "sha256": "c091098245875ca3c2a97ba8117b23d748c030ab32456661d1c23b4c3a08f2b5"
     },
     {
       "file": "lib/client.thought.js",
@@ -98,18 +98,18 @@
   ],
   "fullCheck": {
     "files": 184,
-    "tests": 2401,
+    "tests": 2407,
     "pinnedFixtureRequired": true,
     "typecheck": true,
     "build": true,
     "packageVerification": true
   },
-  "nativeFunctionalChecks": 103,
+  "nativeFunctionalChecks": 104,
   "nativeGroups": {
     "workbench": 4,
     "effort": 3,
     "telemetry": 11,
-    "suggester": 7,
+    "suggester": 8,
     "periodic": 8,
     "sidebar": 8,
     "browser": 6,
@@ -117,8 +117,8 @@
     "wallpaper": 48
   },
   "completeParity": false,
-  "sha256": "f5aefdbd6e17f1fa95052389c28cdcc47bdcf4594652805aabb2861421837ee8",
-  "bytes": 2414040,
+  "sha256": "92bf725d218f8c0e7b9cddec9b1c4f7d459f3a6477f5284120b1a04b34e4f4c1",
+  "bytes": 2414387,
   "files": 30,
   "nativeInstallation": [
     {
@@ -128,7 +128,7 @@
         "All 30 installed files match the inspected archive; configuration is unchanged"
       ],
       "errors": [],
-      "rawReceiptSha256": "a7edffb511804fee53459d8bbafaa8289a9d6634ab69f5fda160dc74e67683aa"
+      "rawReceiptSha256": "b509df4e77ca71031040c96d3a70b4e924aaa78b849b79ed82ce4dd33980f996"
     },
     {
       "phase": "cold",
@@ -137,15 +137,16 @@
         "All 30 installed files match the inspected archive; configuration is unchanged"
       ],
       "errors": [],
-      "rawReceiptSha256": "b9243610f269f2169f2c01eb1f678bc2d72031431ed3b3e085985897c0c796e7"
+      "rawReceiptSha256": "773b61c895c976e06a78d5c06d69c5b92e1e5880322c55ed9860cc7e25cb3bc4"
     }
   ],
   "nativeFunctionalEvidence": "docs/upstream-evidence/native-v0.0.20.json",
   "limits": [
     "Only the named behaviors are verified. The source inventory includes documentation, assets and tooling. Full code and visual parity remain unverified.",
+    "The installed periodic catalog contains two native models with a shared effort ladder. More-than-six-model pagination and distinct effort identities use focused controller regressions; their full catalog variants are not installed acceptance.",
     "Suggestions use a controlled response with real Chromium Lexical, settings and composition events. No provider quality or physical IME claims. The accepted draft does not submit a prompt.",
     "Periodic models and successful selections use the real synthetic profile catalog. A controlled pending and refusal response exercises rejection without a provider outage. Blur is a controlled event for the effort gesture.",
-    "The WebGL loss extension is a controlled trigger in Chromium. The six 3D selections took 6.2–15.3 seconds through the recorded receipt in headless Chromium during this run. These timings include automation and rendering. No hardware performance, OS visibility or external capture result is implied.",
+    "The WebGL loss extension is a controlled trigger in Chromium. The 3D selection timings are recorded in the periodic evidence and include automation and headless rendering. No hardware performance, OS visibility or external capture result is implied.",
     "Stable chat columns are covered by the native width drag and sidebar checks. Unsupported layouts and narrow drawers retain host behavior. The --shared-size wallpaper run is separate from the historical --inactive-slot import branch.",
     "Older smoke, motion, real streaming, storage and other version-specific suites retain their own receipts. Previously failed diagnostic attempts are excluded."
   ],

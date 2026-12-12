@@ -173,12 +173,52 @@
     var els90 = cat && Array.isArray(cat.ELEMENTS_90) ? cat.ELEMENTS_90 : [];
     var cellByZ = new Map(), cellByRC = new Map(), rcByZ = new Map(), nearCells = [];
     var curMotion = 'standard', fxTimers = new Set(), spotRaf = 0, spotHideTm = 0, shellRect = null, pendX = 0, pendY = 0;
-    var swapFlip = false, auxBtnByIdx = new Map(), focusedPreview = null;
+    var swapFlip = false, auxBtnByIdx = new Map(), previewTarget = null, pointerPreview = null, previewClearTm = 0;
 
     function trackTimer(fn, ms) {
       var id = setT(function () { fxTimers.delete(id); fn(); }, ms);
       fxTimers.add(id); return id;
     }
+    function isPreviewInteraction(node) {
+      return Boolean(previewTarget && node && (node === previewTarget || (node.nodeType && effBar.contains(node))));
+    }
+    function cancelPreviewClear() {
+      if (previewClearTm) { clrT(previewClearTm); fxTimers.delete(previewClearTm); previewClearTm = 0; }
+    }
+    function clearPreview() {
+      cancelPreviewClear(); previewTarget = null; pointerPreview = null;
+      if (cb.onHoverClear) cb.onHoverClear();
+    }
+    function schedulePreviewClear(checkHover) {
+      cancelPreviewClear();
+      // blur fires before activeElement settles. Do not rebuild the incoming radio
+      // during Tab/ShiftTab, including hosts without focusout or relatedTarget.
+      previewClearTm = trackTimer(function () {
+        previewClearTm = 0;
+        if (!previewTarget || pointerPreview === previewTarget || isPreviewInteraction(doc.activeElement)) return;
+        if (checkHover) {
+          try { if (previewTarget.matches(':hover') || effBar.matches(':hover')) return; } catch (_e) {}
+        }
+        clearPreview();
+      }, 0);
+    }
+    function leavePreview(ev) {
+      if (isPreviewInteraction(ev && ev.relatedTarget)) return;
+      pointerPreview = null;
+      if (isPreviewInteraction(doc.activeElement)) return;
+      if (!ev || !ev.relatedTarget) schedulePreviewClear(true);
+      else clearPreview();
+    }
+    function bindPreview(node, show) {
+      var onEnter = function () { cancelPreviewClear(); previewTarget = node; pointerPreview = node; show(); };
+      node.addEventListener('pointerenter', onEnter); node.addEventListener('mouseenter', onEnter);
+      node.addEventListener('focus', function () { cancelPreviewClear(); previewTarget = node; show(); });
+    }
+    // Capture blur also works where the bubbling focusout event is unavailable.
+    rootEl.addEventListener('blur', function () { if (previewTarget) schedulePreviewClear(false); }, true);
+    var onEffortEnter = function () { cancelPreviewClear(); pointerPreview = previewTarget; };
+    effBar.addEventListener('pointerenter', onEffortEnter); effBar.addEventListener('mouseenter', onEffortEnter);
+    effBar.addEventListener('pointerleave', leavePreview); effBar.addEventListener('mouseleave', leavePreview);
     function setPrismReflect(active) {
       if (active) { sa(shellEl, 'data-ag-cs-prism-box', '1'); sa(shellEl, 'data-ag-cs-prism-reflect', 'top'); }
       else { shellEl.removeAttribute('data-ag-cs-prism-box'); }
@@ -234,11 +274,10 @@
         c.appendChild(mkEl(doc, 'span', 'ag-pp2d-num', sl.numLabel || String(sl.z)));
         c.appendChild(mkEl(doc, 'span', 'ag-pp2d-sym', sl.symbol));
         var onH = function () {
-          focusedPreview = null;
           updateNear(sl.z, c.getAttribute('data-available') !== '1' && c.getAttribute('data-orch-locked') !== '1');
           if (cb.onElementHover) cb.onElementHover(sl.z);
         };
-        c.addEventListener('pointerenter', onH); c.addEventListener('focus', onH);
+        bindPreview(c, onH);
         c.addEventListener('click', function (ev) { if (ev && ev.stopPropagation) ev.stopPropagation(); if (cb.onElementClick) cb.onElementClick(sl.z); });
         cellByZ.set(sl.z, c); cellByRC.set(sl.row + ':' + sl.col, { cell: c, z: sl.z }); rcByZ.set(sl.z, { row: sl.row, col: sl.col });
         gridEl.appendChild(c);
@@ -250,7 +289,8 @@
       queueSpot(ev);
     });
     gridEl.addEventListener('pointermove', queueSpot);
-    gridEl.addEventListener('pointerleave', function () { hideSpot(); clearNear(); if (cb.onHoverClear) cb.onHoverClear(); });
+    var onGridLeave = function (ev) { hideSpot(); clearNear(); leavePreview(ev); };
+    gridEl.addEventListener('pointerleave', onGridLeave); gridEl.addEventListener('mouseleave', onGridLeave);
 
     var auxRail = mkEl(doc, 'div', 'ag-pp2d-aux-rail'); sa(auxRail, 'data-testid', 'ag-pp-aux-rail');
     var auxList = mkEl(doc, 'div', 'ag-pp2d-aux-list'), auxMeta = mkEl(doc, 'div', 'ag-pp2d-aux-meta');
@@ -258,7 +298,7 @@
     closeBtn.type = 'button'; sa(closeBtn, 'data-testid', 'ag-pp-close-btn'); closeBtn.appendChild(mkCloseSvg(doc, mkSvg));
     closeBtn.addEventListener('click', function (ev) { if (ev && ev.stopPropagation) ev.stopPropagation(); if (cb.onClose) cb.onClose(); });
     auxMeta.appendChild(closeBtn); auxRail.appendChild(auxList); auxRail.appendChild(auxMeta);
-    auxList.addEventListener('pointerleave', function () { if (cb.onHoverClear) cb.onHoverClear(); });
+    auxList.addEventListener('pointerleave', leavePreview); auxList.addEventListener('mouseleave', leavePreview);
     shellEl.appendChild(veilEl); shellEl.appendChild(spotEl); shellEl.appendChild(gridEl); shellEl.appendChild(auxRail);
     drawerEl.appendChild(shellEl); rootEl.appendChild(drawerEl);
 
@@ -332,16 +372,10 @@
           if (isO) { sa(b, 'data-latched', orch ? '1' : '0'); sa(b, 'aria-pressed', orch ? 'true' : 'false'); if (orch) b.classList.add('is-orch-latched'); }
           else if (isLk) { b.classList.add('is-orch-locked'); sa(b, 'aria-disabled', 'true'); }
           else { if (isS) b.classList.add('is-selected'); sa(b, 'aria-pressed', isS ? 'true' : 'false'); }
-          var onAh = function (ev) {
-            focusedPreview = ev.type === 'focus' && !b.matches(':hover') ? b : null;
+          var onAh = function () {
             clearNear(); if (cb.onAuxHover) cb.onAuxHover(idx);
           };
-          b.addEventListener('pointerenter', onAh); b.addEventListener('focus', onAh);
-          if (sl.defaultOption && sl.defaultOption.nativeSelection) b.addEventListener('blur', function () {
-            if (focusedPreview !== b) return;
-            focusedPreview = null;
-            if (cb.onHoverClear) cb.onHoverClear();
-          });
+          bindPreview(b, onAh);
           b.addEventListener('click', function (ev) { if (ev && ev.stopPropagation) ev.stopPropagation(); if (cb.onAuxClick) cb.onAuxClick(idx); });
           auxBtnByIdx.set(idx, b); auxList.appendChild(b);
         })(vis[k].slot, vis[k].idx);
@@ -358,8 +392,8 @@
       }
       var wasHidden = effBar.hidden;
       effRow.hidden = false; effNote.hidden = true; effBar.hidden = false; sa(effBar, 'aria-label', pk.thinkAria);
-      // Native buttons dispatch only an effort ID. Keep the focused radio attached
-      // when leaving a preview for a model with the same IDs and captions.
+      // Native buttons dispatch only an effort ID. Shared layouts can keep their
+      // radios attached while the preview target changes.
       var sig = stEffortSignature(levels, pk, levels[0].option && levels[0].option.nativeSelection ? 'native' : key);
       var rebuilt = sig !== lastEffSig;
       if (rebuilt) {
@@ -463,7 +497,8 @@
     }
 
     function stopFx() {
-      hideSpot(true); clearNear(); cancelCursorRaf();
+      hideSpot(true); clearNear(); cancelCursorRaf(); cancelPreviewClear();
+      previewTarget = null; pointerPreview = null;
       fxTimers.forEach(function (id) { clrT(id); });
       fxTimers.clear(); rootEl.removeAttribute('data-enter'); rootEl.removeAttribute('data-spot');
     }

@@ -932,6 +932,7 @@
     "regression": "tests/prompt-suggester-runtime-review.client.spec.ts",
     "native": "tests/native-prompt-followup.mjs",
     "acceptance": "Installed results and limitations are recorded separately in the v0.0.20 receipt.",
-    "nativeText": "Traverse boxless display:contents text slots even when Chromium checkVisibility returns false for the wrapper. Keep hidden, cached and excluded owners blocked. Ignore cosmetic canvas style writes in the suggestion observer. The timer follows the real draft clearing mutation, including native Lexical Backspace."
+    "nativeText": "Traverse boxless display:contents text slots even when Chromium checkVisibility returns false for the wrapper. Keep hidden, cached and excluded owners blocked. Ignore cosmetic canvas style writes in the suggestion observer. The timer follows the real draft clearing mutation, including native Lexical Backspace.",
+    "settingsRefresh": "The optional controller forwards complete settings on ordinary appearance refresh. Compare effective locale, normalized TTL and getter identities before invalidating. Preserve an Escape-dismissed turn on unchanged settings. Confirmed service revisions and explicit cache clear still invalidate through the existing native event handler. Regression exercises both controller layers; installed acceptance changes motionLevel after trusted Escape."
   }
 }

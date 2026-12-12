@@ -796,8 +796,32 @@ try {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await hud('close').click()
   await divider.waitFor({ state: 'detached' })
+  // Record delivery across settings hydration/viewport reflow separately from
+  // the async Host refresh, so a missed pointer activation cannot look like a HUD failure.
+  const reopenRequests = []
+  const recordReopen = request => {
+    if (request.url().endsWith('/prism-api/wallpaper/rpc')) reopenRequests.push(request.postDataJSON()?.action)
+  }
+  page.on('request', recordReopen)
+  await page.evaluate(() => {
+    window.__prismHudReopenEvents = []
+    window.__prismHudReopenCapture = event => {
+      const button = event.target.closest?.('[data-prism-wallpaper-hud-open]')
+      if (button) window.__prismHudReopenEvents.push({ type: event.type, connected: button.isConnected })
+    }
+    for (const type of ['pointerdown', 'pointerup', 'click']) document.addEventListener(type, window.__prismHudReopenCapture, true)
+  })
   await (await settings()).locator('[data-prism-wallpaper-hud-open]').click()
-  await hud('peek').waitFor({ state: 'visible' })
+  try {
+    await dialog.waitFor({ state: 'hidden' })
+    await hud('peek').waitFor({ state: 'visible' })
+  } finally {
+    page.off('request', recordReopen)
+    evidence.hudReopen = { requests: reopenRequests, ...await page.evaluate(() => {
+      for (const type of ['pointerdown', 'pointerup', 'click']) document.removeEventListener(type, window.__prismHudReopenCapture, true)
+      return { events: window.__prismHudReopenEvents, hudPresent: Boolean(document.querySelector('[data-testid="prism-wallpaper-hud"]')) }
+    }) }
+  }
   checks.push('the original split curtain reveals the actual still image without clipping native controls, accepts pointer and keyboard input, and removes the preview without saving')
 
   const parallaxStage = page.locator('#ag-prism-wallpaper-root > .ag-prism-wp-stage')

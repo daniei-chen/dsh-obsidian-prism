@@ -527,6 +527,7 @@
     "regression": "tests/periodic-runtime-review.client.spec.ts",
     "native": "tests/native-periodic-followup.mjs",
     "acceptance": "Installed results and limitations are recorded separately in the v0.0.20 receipt.",
-    "markerLifecycle": "The original setOpenTooltipSuppression and setHoldTooltipSuppression callbacks only maintain the shared document markers. Retain them to clear 3D on Escape and to coordinate 2D open state with companion, ripple and wallpaper controllers. Two new regressions failed on the old adapter and passed after restoring the original callbacks."
+    "markerLifecycle": "The original setOpenTooltipSuppression and setHoldTooltipSuppression callbacks only maintain the shared document markers. Retain them to clear 3D on Escape and to coordinate 2D open state with companion, ripple and wallpaper controllers. Two new regressions failed on the old adapter and passed after restoring the original callbacks.",
+    "navigationRefresh": "Keep the user-browsed 3D auxiliary page when an unchanged native model context refreshes, preserving focused button identity. In 2D keep a keyboard model preview while focus moves into its effort controls. Clear the preview when focus leaves the model/effort interaction. Distinct effort identifiers and labels have dedicated regressions."
   }
 }

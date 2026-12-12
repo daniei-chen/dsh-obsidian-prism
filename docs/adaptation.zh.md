@@ -1,6 +1,6 @@
 # 上游适配与设置验收
 
-[v0.0.20 安装验证](upstream-evidence/native-v0.0.20.json) · [侧栏动效审查](upstream-evidence/sidebar-flip-followup.json)。固定上游夹具下通过 184 个文件的 2,401 项测试，类型检查、构建和包校验通过。相同 18 个 JavaScript 文件通过 **103 项安装态功能检查**。原生添加插件和冷启动另通过 4 项检查，30 个安装文件逐一匹配，配置保持不变。
+[v0.0.20 安装验证](upstream-evidence/native-v0.0.20.json) · [侧栏动效审查](upstream-evidence/sidebar-flip-followup.json)。固定上游夹具下通过 184 个文件的 2,407 项测试，类型检查、构建和包校验通过。相同 18 个 JavaScript 文件通过 **104 项安装态功能检查**。原生添加插件和冷启动另通过 4 项检查，30 个安装文件逐一匹配，配置保持不变。
 
 v0.0.20 补查[代码折叠](upstream-evidence/workbench-code-runtime-review.json)、[用量](upstream-evidence/usage-runtime-review.json)、[上下文水瓶](upstream-evidence/context-vial-runtime-review.json)、[思考强度](upstream-evidence/effort-runtime-review.json)、[模型周期表](upstream-evidence/periodic-runtime-review.json)与[建议提示](upstream-evidence/prompt-suggester-runtime-review.json)。明确的源码行段分别映射到原生滚动区、模型／effort 目录、会话投影和草稿／输入所有者；部分审查保留未审缺口，整文件审查也保留实现差异。本构建安装结果和归档验证单独记录于[验证文档](verification.md)，下方 v0.0.19 回执保持历史范围。**completeParity:false**。
 

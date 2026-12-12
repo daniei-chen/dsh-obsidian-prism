@@ -165,7 +165,7 @@
     {
       "id": "prompt-suggester-runtime-review",
       "path": "docs/upstream-evidence/prompt-suggester-runtime-review.json",
-      "sha256": "ee7b949c51b93fee6815f82dc9c3042048973f45a3f8ede5cd6bcbb068ca6ecd",
+      "sha256": "118e6c5c32d6f7eb7c5e8fe64afe8375139ddf9735d0f87722a410ce2c45f5c5",
       "candidateSources": 2
     },
     {
@@ -183,7 +183,7 @@
     {
       "id": "periodic-runtime-review",
       "path": "docs/upstream-evidence/periodic-runtime-review.json",
-      "sha256": "3c585499280c60057e2ee2e8ad5b8f4b2c2c771354e07a184c828f226f74cb43",
+      "sha256": "32f3cc0db274d733bc013cd6f63d03bca129da6c0157b352c2c50b9b8394bac7",
       "candidateSources": 7
     },
     {

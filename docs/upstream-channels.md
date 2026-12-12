@@ -1,6 +1,6 @@
 # beta.10 上游通道覆盖审计
 
-[v0.0.20 安装验证](upstream-evidence/native-v0.0.20.json) · [侧栏动效审查](upstream-evidence/sidebar-flip-followup.json)。固定上游夹具下通过 184 个文件的 2,401 项测试，类型检查、构建和包校验通过。相同 18 个 JavaScript 文件通过 **103 项安装态功能检查**。原生添加插件和冷启动另通过 4 项检查，30 个安装文件逐一匹配，配置保持不变。
+[v0.0.20 安装验证](upstream-evidence/native-v0.0.20.json) · [侧栏动效审查](upstream-evidence/sidebar-flip-followup.json)。固定上游夹具下通过 184 个文件的 2,407 项测试，类型检查、构建和包校验通过。相同 18 个 JavaScript 文件通过 **104 项安装态功能检查**。原生添加插件和冷启动另通过 4 项检查，30 个安装文件逐一匹配，配置保持不变。
 
 v0.0.20 源码补查加入长代码、用量、水瓶、思考强度、周期表和建议提示的独立证据。行段逐一保留原始哈希、原生映射和差异，未审区间不计为已适配。当前安装验证见[验证记录](verification.md)，不沿用下方 v0.0.19 的构建结果。**completeParity:false**。
 

@@ -3840,7 +3840,7 @@
 
       /* ── Selection State Sync from Host Context (+ Auto Aux Page Locate) ─ */
 
-      function syncSelectionStateFromHostCtx(hostCtxObj) {
+      function syncSelectionStateFromHostCtx(hostCtxObj, preserveAuxPage) {
         var curOption = hostCtxObj && hostCtxObj.selectedModel ? hostCtxObj.selectedModel : null;
         if (hostCtxObj && hostCtxObj.nativeOwned) { activeEffortByZ.clear(); activeEffortByGlobalAux.clear(); }
         fullAvailableEntries = hostCtxObj
@@ -3924,7 +3924,7 @@
         }
 
         /* Auto-flip 2x3 Aux Pad page if active non-element model lives on page 2+ */
-        if (selectedGlobalAuxIndex !== null && effectiveAuxAll[selectedGlobalAuxIndex]) {
+        if (!preserveAuxPage && selectedGlobalAuxIndex !== null && effectiveAuxAll[selectedGlobalAuxIndex]) {
           var selAuxObj = effectiveAuxAll[selectedGlobalAuxIndex];
           var targetPage =
             typeof catalog.findAuxPageForId === 'function'
@@ -4175,11 +4175,12 @@
         var nextSig = computeSessionContextSignature(nextCtx, latestTrigger);
         if (nextCtx && nextCtx.nativeOwned) cachedHostTelemetry = null;
 
-        /* Same model / effort / planner -> ZERO redraw, ZERO wave ripple, ZERO OLED badge flash! */
+        /* Native contexts need fresh catalog option identities and selection truth even
+           at the same signature. Keep the browsed page so a focused key keeps its model. */
         if (nextSig.fullSig === lastSessionSig.fullSig) {
           if (nextCtx && nextCtx.nativeOwned) {
             activeHostCtx = nextCtx;
-            syncSelectionStateFromHostCtx(nextCtx);
+            syncSelectionStateFromHostCtx(nextCtx, true);
             syncSceneAndDom(true);
           }
           return false;

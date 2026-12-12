@@ -1,6 +1,6 @@
 # 插件开发
 
-[v0.0.20 安装验证](upstream-evidence/native-v0.0.20.json) · [侧栏动效审查](upstream-evidence/sidebar-flip-followup.json)。固定上游夹具下通过 184 个文件的 2,401 项测试，类型检查、构建和包校验通过。相同 18 个 JavaScript 文件通过 **103 项安装态功能检查**。原生添加插件和冷启动另通过 4 项检查，30 个安装文件逐一匹配，配置保持不变。
+[v0.0.20 安装验证](upstream-evidence/native-v0.0.20.json) · [侧栏动效审查](upstream-evidence/sidebar-flip-followup.json)。固定上游夹具下通过 184 个文件的 2,407 项测试，类型检查、构建和包校验通过。相同 18 个 JavaScript 文件通过 **104 项安装态功能检查**。原生添加插件和冷启动另通过 4 项检查，30 个安装文件逐一匹配，配置保持不变。
 
 v0.0.20 补充长代码折叠、用量、上下文水瓶、思考强度、模型周期表和建议提示的有界源码审查与回归。[当前集成记录](verification.md)区分本构建与已发布 v0.0.19 的证据。设置 `PRISM_BROWSER_TEST_HOME` 和 `PRISM_BROWSER_OUTPUT` 为 `.artifacts` 内两个独立路径后，运行 `node tests/native-browser-isolated.mjs --port-followup`，在同一个隐藏 Host 中串行验收；启动前逐一比对所有安装 JS，使用 headless Chromium、拦截用户模型提交，并恢复原 profile patch。各子回执区分受控信号与真实原生操作。源码证据不能代替安装验证；保留 **completeParity:false**。
 
