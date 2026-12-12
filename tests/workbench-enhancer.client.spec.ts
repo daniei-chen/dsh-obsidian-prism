@@ -387,9 +387,12 @@ describe('ui-prism workbench enhancer', () => {
     expect(turn2.hasAttribute('data-ag-cs-sonar')).toBe(false)
 
     // Keyboard Alt+ArrowUp / Alt+ArrowDown jump
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', altKey: true }))
+    // jsdom needs the browser's default prose-click blur modeled explicitly.
+    search?.blur()
+    b2.click()
+    document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', altKey: true, bubbles: true, cancelable: true }))
     expect(document.documentElement.getAttribute('data-ag-cs-active-turn')).toBe('u1')
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true }))
+    document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true, cancelable: true }))
     expect(document.documentElement.getAttribute('data-ag-cs-active-turn')).toBe('u2')
 
     // Smooth scroll-to-bottom + wheel interrupt

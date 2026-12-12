@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.13/docs/images/readme-banner.svg" width="100%" alt="Obsidian Prism — a little light, a little company">
+  <img src="https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.17/docs/images/readme-banner.svg" width="100%" alt="Obsidian Prism — a little light, a little company">
 </p>
 
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.13/assets/icon.svg" width="88" alt="Prism whale">
+<img src="https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.17/assets/icon.svg" width="88" alt="Prism whale">
 
 # DSH · Obsidian Prism
 
@@ -15,8 +15,8 @@ An optical theme for **DeepSeek Harness**: a continuous horizon, a small compani
 [English](README.md) · [简体中文](README.zh.md)
 
 <p>
-  <a href="https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.17"><img src="https://img.shields.io/badge/release-v0.0.17-526EF0?style=flat-square" alt="Release v0.0.17"></a>
-  <a href="docs/installation.md"><img src="https://img.shields.io/badge/Harness-0.2.2--rc.5-1688BC?style=flat-square" alt="Verified Harness 0.2.2-rc.5"></a>
+  <a href="https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.18"><img src="https://img.shields.io/badge/release-v0.0.18-526EF0?style=flat-square" alt="Release v0.0.18"></a>
+  <a href="docs/installation.md"><img src="https://img.shields.io/badge/Harness-0.2.2--rc.5-1688BC?style=flat-square" alt="Harness 0.2.2-rc.5 integration target"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-667085?style=flat-square" alt="GPL-3.0-only"></a>
   <a href="https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/plugin.yml"><img src="https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/plugin.yml/badge.svg" alt="Plugin checks"></a>
 </p>
@@ -26,7 +26,7 @@ An optical theme for **DeepSeek Harness**: a continuous horizon, a small compani
   <a href="https://github.com/RMvdesi/obsidian-prism"><img src="https://img.shields.io/badge/built%20upon-RMvdesi%2Fobsidian--prism-3D78C4?style=flat-square" alt="Built upon RMvdesi/obsidian-prism"></a>
 </p>
 
-[Download](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.17) · [Install & update](#install) · [What's new](#v0017) · [Credits](#credits)
+[Download](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.18) · [Install & update](#install) · [What's new](#v0018) · [Credits](#credits)
 
 </div>
 
@@ -36,7 +36,9 @@ An optical theme for **DeepSeek Harness**: a continuous horizon, a small compani
 
 <a id="experience"></a>
 
-![Prism home with its horizon and pixel companions](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.13/docs/images/prism-home.jpg)
+![Prism home with its horizon and pixel companions](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.17/docs/images/prism-home.jpg)
+
+Static appearance preview from the published v0.0.17 assets.
 
 ## A calmer place to work
 
@@ -48,20 +50,34 @@ An optical theme for **DeepSeek Harness**: a continuous horizon, a small compani
 | **Native controls** | Projects, permissions, tools, provider models, and reasoning levels stay under Harness control. |
 | **Clear telemetry** | Separate speed, cache-hit, and context cards show recorded values, with missing capacity stated explicitly. |
 
-![Prism conversation in DeepSeek Harness](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.13/docs/images/prism-chat.jpg)
+![Prism conversation in DeepSeek Harness](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.17/docs/images/prism-chat.jpg)
 
 <details>
 <summary><strong>A closer look · models, telemetry, commands, and the browser</strong></summary>
 
 | Models & reasoning | Cache details | Compact commands |
 | :---: | :---: | :---: |
-| ![Expanded models and effort slider](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.13/docs/images/prism-models.jpg) | ![Compact cache readout](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.13/docs/images/prism-cache.jpg) | ![White localized add menu](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.13/docs/images/prism-add.jpg) |
+| ![Expanded models and effort slider](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.17/docs/images/prism-models.jpg) | ![Compact cache readout](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.17/docs/images/prism-cache.jpg) | ![White localized add menu](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.17/docs/images/prism-add.jpg) |
 
-![Native browser start page](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.13/docs/images/prism-browser.jpg)
+![Native browser start page](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.17/docs/images/prism-browser.jpg)
 
 </details>
 
 <a id="v0013"></a>
+
+<a id="v0018"></a>
+
+## What's new in v0.0.18
+
+- **Reading stays in its conversation.** Alt+ArrowUp/Down yields to native editors, controls and dialogs. Middle-button reading respects nested readers and cancels when its conversation changes.
+- **Snow follows real edits.** Equal-length replacements and IME commits trigger the typing effect; unchanged notifications and the duplicate event after a commit do not repeat it. The original seasonal renderer and same-canvas recovery remain.
+- **Custom fonts are more reliable.** Font names are validated consistently, local choices are filtered and deduplicated, and empty custom code input keeps the native default. Existing presets, ligatures and independent UI/terminal preferences remain.
+- **Battery saving and reduced motion cooperate.** Late battery replies cannot disturb a newer probe, cleanup respects current settings, and theme transitions follow the active reduced-motion policy. Pointer exit, blur and idle still leave ambient motion running.
+- **Bond keeps pending progress.** Failed saves retain retryable XP, and progress shown in open companion views refreshes before level/discovery feedback.
+- **Performance controls clean up together.** Media hints and animation controllers follow the same enable/disable lifetime, preserving later native edits and rejecting stale callbacks.
+- **Bubbles and icons keep their scope.** User bubbles stay on user messages; reused permission icons shed stale decoration while native meanings and confirmation remain authoritative.
+
+Harness keeps ownership of input, sessions, models, permissions, layout and UI/terminal resources. Exact sidebar FLIP remains partial, and `completeParity:false` remains. [v0.0.18 notes and validation status](docs/releases/v0.0.18.md)
 
 <a id="v0017"></a>
 
@@ -148,7 +164,7 @@ these differences are documented rather than exposed as working settings.
 
 ## Install and keep up to date
 
-1. Download [dsh-obsidian-prism-0.0.17.tgz](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.17/dsh-obsidian-prism-0.0.17.tgz).
+1. Download [dsh-obsidian-prism-0.0.18.tgz](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.18/dsh-obsidian-prism-0.0.18.tgz).
 2. In **Harness → Plugins → Add Plugin**, choose the file or paste its download URL, then enable **Prism Theme**.
 3. Open **Settings → Prism Theme** for appearance and companions. Update cards at the top of plugin details and theme settings check GitHub automatically; select **Install update** to upgrade in place.
 
@@ -158,9 +174,9 @@ Automatic installation is optional and off by default. Enable it in Prism
 settings to install while all sessions are idle; select Stable or Beta there.
 Harness reports whether the installed update needs a refresh or restart.
 
-**Coming from v0.0.1 or v0.0.2?** If the old update button fails, paste the v0.0.17 download URL into **Add Plugin** once. Keep the existing installation and profile settings. Since v0.0.4 the plugin explicitly declares the Remote service needed by its update card; published older clients cannot acquire that declaration retroactively.
+**Coming from v0.0.1 or v0.0.2?** If the old update button fails, paste the v0.0.18 download URL into **Add Plugin** once. Keep the existing installation and profile settings. Since v0.0.4 the plugin explicitly declares the Remote service needed by its update card; published older clients cannot acquire that declaration retroactively.
 
-Verified with **Harness 0.2.2-rc.5**. Declared compatibility: `>=0.2.2-rc.5 <0.3.0`. Harness owns profile settings and reports whether a refresh or restart is required. [Installation details](docs/installation.md) · [SHA-256 checksums](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.17/SHA256SUMS.txt)
+Integration target: **Harness 0.2.2-rc.5**. Declared compatibility: `>=0.2.2-rc.5 <0.3.0`. Harness owns profile settings and reports whether a refresh or restart is required. [Installation details](docs/installation.md) · [SHA-256 checksums](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.18/SHA256SUMS.txt)
 
 ## Develop the plugin
 

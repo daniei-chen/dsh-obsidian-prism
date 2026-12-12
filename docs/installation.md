@@ -13,15 +13,21 @@ English | [中文](installation.zh.md)
 | Native controls | Current-provider models, reasoning levels, project access modes, and the original file, terminal, and browser tools. |
 | Clear statistics | Separate speed, cache, and context cards using recorded session values. Missing capacity is stated explicitly. |
 
-## Install v0.0.17
+## Install v0.0.18
 
-In **Plugins → Add Plugin**, select the downloaded `.tgz` or paste its release URL, then enable **Prism Theme**. The verified host version is Harness `0.2.2-rc.5`. [Download v0.0.17](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.17)
+In **Plugins → Add Plugin**, select the downloaded `.tgz` or paste its release URL, then enable **Prism Theme**. The integration target is Harness `0.2.2-rc.5`. [Download v0.0.18](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.18) · [SHA-256 checksums](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.18/SHA256SUMS.txt)
 
 ```powershell
-dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.17.tgz"
+dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.18.tgz"
 ```
 
 The web app uses the `web` profile. Harness reports whether activation needs a restart.
+
+## Changes in v0.0.18
+
+Reading shortcuts and middle-button scrolling respect the active conversation and native input controls. Seasonal snow recognizes real edits and IME commits without repeating unchanged notifications. Custom fonts gain consistent validation and safe fallback while preserving presets and ligatures.
+
+Battery saving, reduced-motion transitions and performance cleanup respect current native settings. Bond retains retryable progress after save failures, and user bubbles and reused permission icons keep their intended scope. Harness remains the owner of input, sessions, permissions, layout and UI/terminal preferences. [Full v0.0.18 notes and validation status](releases/v0.0.18.md).
 
 <a id="missing-package-files"></a>
 
@@ -30,22 +36,24 @@ The web app uses the `web` profile. Harness reports whether activation needs a r
 `failed to import ... lib/index.js` or `scandir ... locale` means those files are
 missing from the directory Harness actually resolved. A path such as
 `Desktop\prism-install\package\package` calls for checking the saved dependency
-source; the directory's name alone does not establish corruption. The public
-v0.0.17 archive contains its entry, icon, sixteen deferred modules and both locales.
-Check its SHA-256 against `SHA256SUMS.txt` from the same release.
+source; the directory's name alone does not establish corruption. Install the
+complete release archive, including its entry, icon, deferred modules and locales.
+Check its SHA-256 against `SHA256SUMS.txt` from the same release. The
+[published v0.0.17 installation receipt](upstream-evidence/native-v0.0.17.json)
+remains historical and does not certify the v0.0.18 package.
 
 1. Keep the current profile, chats, settings and other plugins. In **Plugins → Add Plugin**, paste the `.tgz` URL below directly.
 2. Enable **Prism Theme** after installation, then **fully quit Harness, including its tray process, and reopen it** if activation fails or an old path persists. Refreshing a browser page need not clear the Host's module cache.
-3. Check that the Plugins page shows **Prism Theme / 0.0.15** without the missing-file diagnostic. Stop loading an incomplete extracted directory.
+3. Check that the Plugins page shows **Prism Theme / 0.0.18** without the missing-file diagnostic. Stop loading an incomplete extracted directory.
 
 ```text
-https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.17/dsh-obsidian-prism-0.0.17.tgz
+https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.18/dsh-obsidian-prism-0.0.18.tgz
 ```
 
 The bundled Harness CLI can also repair the source in the same desktop profile:
 
 ```powershell
-dsh plugin --profile desktop add "https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.17/dsh-obsidian-prism-0.0.17.tgz"
+dsh plugin --profile desktop add "https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.18/dsh-obsidian-prism-0.0.18.tgz"
 ```
 
 Fully restart afterward. Fresh installation, replacement of a missing-file local
@@ -101,6 +109,8 @@ partitions and the separate Chat organization also use native sessions.
 ## Compatibility
 
 Speed, cache, and context readouts use Harness session samples. When capacity is unavailable, Prism shows the known values and an empty context bottle. DS Bot 0.4.7 retains its own composer and voice controls without extra Prism metric buttons. Wallpaper, thought translation, suggestions, and file previews use this plugin's local services through the native Harness HTTP interface. See the [adaptation matrix](adaptation.md) for platform differences and verified settings.
+
+`completeParity:false` remains. Exact upstream sidebar chat/composer FLIP is still partial under native layout ownership. Local-font availability depends on browser support and permission; controlled font/battery fixtures do not establish real OS font-permission or physical battery validation.
 
 ## Upstream and license
 

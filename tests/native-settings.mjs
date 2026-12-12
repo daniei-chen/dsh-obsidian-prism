@@ -28,6 +28,14 @@ async function openSettings() {
 async function set(field, value) {
   if (field === 'placeholderStyle') await set('composerRestyle', true)
   if (field === 'sidebarCompact' || field === 'sidebarNavFold') await set('sidebarRestyle', true)
+  const toggle = dialog.locator(`[data-prism-setting="${field}"][role="switch"]`)
+  if (await toggle.count()) {
+    if (await toggle.getAttribute('aria-checked') === String(value)) return
+    const receipt = page.waitForResponse(response => response.url().endsWith('/api/settings/mutate') && response.request().postData()?.includes(`"${field}"`))
+    await toggle.click(); assert.equal((await receipt).status(), 200)
+    await page.waitForFunction(({ field, value }) => document.querySelector(`[data-prism-setting="${field}"][role="switch"]`)?.getAttribute('aria-checked') === value, { field, value: String(value) })
+    return
+  }
   const control = dialog.locator(`[data-prism-setting="${field}"][data-prism-setting-value="${String(value)}"]`)
   assert.equal(await control.count(), 1, `one real ${field} control`)
   if (await control.getAttribute('aria-pressed') === 'true') return
@@ -56,6 +64,7 @@ async function dismissWelcome() {
   if (await title.isVisible()) await page.getByRole('button', { name: '关闭', exact: true }).click()
 }
 try {
+  await page.route('**/api/session/prompt', route => route.abort('blockedbyclient'))
   await page.route('**/prism-api/thought/rpc', async route => {
     const body = route.request().postDataJSON()
     if (body.action !== 'translate') return route.continue()
@@ -67,12 +76,16 @@ try {
   await revealDemonstrationChats(page)
   await page.locator('[data-row-key^="session:"]').filter({ hasText: /RC8/ }).first().click()
   await openSettings()
-  const fields = await dialog.locator('[data-prism-setting]').evaluateAll(elements => [...new Set(elements.map(element => element.getAttribute('data-prism-setting')))])
+  // Indexed selects/checkboxes also carry setting metadata; their own suites use
+  // selectOption/check. This pass exercises actual segmented buttons and switches.
+  const fields = await dialog.locator('button[data-prism-setting]').evaluateAll(elements => [...new Set(elements.map(element => element.getAttribute('data-prism-setting')))])
   for (const field of fields) {
     const controls = dialog.locator(`[data-prism-setting="${field}"]`)
-    const values = await controls.evaluateAll(elements => elements.map(element => element.getAttribute('data-prism-setting-value')))
+    const isSwitch = await controls.first().getAttribute('role') === 'switch'
+    const values = isSwitch ? ['false', 'true'] : await controls.evaluateAll(elements => elements.map(element => element.getAttribute('data-prism-setting-value')))
     const selected = dialog.locator(`[data-prism-setting="${field}"][aria-pressed="true"]`)
-    const original = await selected.count() ? await selected.getAttribute('data-prism-setting-value') : values[0]
+    const original = isSwitch ? await controls.getAttribute('aria-checked')
+      : await selected.count() ? await selected.getAttribute('data-prism-setting-value') : values[0]
     for (const value of values) await set(field, value)
     await set(field, original)
     settings.push({ field, values })

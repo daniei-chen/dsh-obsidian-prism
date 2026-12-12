@@ -7,11 +7,11 @@ The [machine record](upstream-segment-audit.json) inventories all **750 tracked 
 | Tracked bytes | 38928443 |
 | Text / binary files | 741 / 9 |
 | Text lines | 542477 |
-| Files with every line explicitly reviewed | 37 |
+| Files with every line explicitly reviewed | 48 |
 | Files with partially reviewed lines | 3 |
-| Unreviewed files | 710 |
-| Imported reviewed segments | 124 |
-| Reviewed / unreviewed text lines | 14457 / 528020 |
+| Unreviewed files | 699 |
+| Imported reviewed segments | 283 |
+| Reviewed / unreviewed text lines | 17436 / 525041 |
 
 **Review coverage describes existing source evidence. It does not establish that a file is fully ported.** `completeParity` remains `false`. The existing [channel ledger](upstream-channels.json), matching filenames, native module names, whole-file hashes and installed acceptance alone do not grant reviewed status. No state from that ledger is imported or changed.
 
@@ -37,7 +37,7 @@ Text means strict valid UTF-8 with no ASCII control characters other than TAB, L
 
 Every nonempty text file is partitioned into inclusive, one-based, nonoverlapping segments covering lines 1 through `lines` exactly once. Gaps around explicit reviews become `unreviewed` segments. Reviewed segments carry a SHA-256 of the selected original lines joined with LF, without an added final LF by default. Seasonal-next evidence explicitly includes the original final LF where present; those imported ranges record `hashMode: source-bytes`. Conventions are selected from the explicit schema, never inferred by trying hashes. Their `evidence` ID and RFC 6901 `pointer` identify the exact existing segment. An optional `sourcePointer` identifies its separate whole-file identity. `sourceStatus`, when present, preserves the evidence's wording, including partial, native-owned and no-active-consumer; it is independent of review state. A missing source status stays absent.
 
-Only the 9 documents below may supply segments. Before import, every candidate's pinned commit, whole-file SHA-256, declared bytes where present, line count, ordered disjoint ranges, segment SHA-256 and mapping are checked. Declared native paths must exist. Seasonal source findings also qualify without inventing a per-range native mapping or status. This also validates candidates superseded by a finer review. Entries lacking explicit hashed segments, including narrative `reviewedSections`, grant no reviewed coverage. Supported exact layouts include root `segments`, `sourceFiles`, `artworkLifecycle`, `upstream.files[].segments` and the seasonal `enhancerSegments`/`supportingSegments` arrays. For duplicate source reviews, the set with more explicit segments is selected; ties use the document order below. Overlapping documents are never added together. Evidence document hashes bind the exact mapping and limitations used; they do not hash or certify the current native implementation. Evidence documents remain read-only; a worker's later edit invalidates `--check` until regeneration and validation succeed.
+Only the 16 documents below may supply segments. Before import, every candidate's pinned commit, whole-file SHA-256, declared bytes where present, line count, ordered disjoint ranges, segment SHA-256 and mapping are checked. Declared native paths must exist. Seasonal source findings also qualify without inventing a per-range native mapping or status. This also validates candidates superseded by a finer review. Entries lacking explicit hashed segments, including narrative `reviewedSections`, grant no reviewed coverage. Supported exact layouts include root `segments`, `sourceFiles`, `artworkLifecycle`, `upstream.files[].segments` and the seasonal `enhancerSegments`/`supportingSegments` arrays. For duplicate source reviews, the set with more explicit segments is selected; ties use the document order below. Overlapping documents are never added together. Evidence document hashes bind the exact mapping and limitations used; they do not hash or certify the current native implementation. Evidence documents remain read-only; a worker's later edit invalidates `--check` until regeneration and validation succeed.
 
 | Allowed existing evidence | Candidate source records | Evidence SHA-256 |
 | --- | ---: | --- |
@@ -48,8 +48,15 @@ Only the 9 documents below may supply segments. Before import, every candidate's
 | [wallpaper-legacy-config-review](upstream-evidence/wallpaper-legacy-config-review.json) | 11 | `4387d59f18526a25c46f07c972f788165b79d44f3114894ce178591cf3f0d3d2` |
 | [wallpaper-optics-director-review](upstream-evidence/wallpaper-optics-director-review.json) | 27 | `4fca3ddfc65fae64a1be8a260e855d5ad93b9ac3728e5bdfc8753b8b4e939bf2` |
 | [i18n-core-review](upstream-evidence/i18n-core-review.json) | 1 | `5db93073599e4afc00c2a77ffcdb8e697b9e39bc474c50a50502defa0e44dcc6` |
-| [seasonal-next-review](upstream-evidence/seasonal-next-review.json) | 4 | `2b6eb084eecf5cdd11a5f2079a9856127bb7c25aa06a842565d46657a10b09f4` |
+| [seasonal-next-review](upstream-evidence/seasonal-next-review.json) | 4 | `d724dc3e96dcb6aaa76db18f447727c1f0eb4674ad139733e5d4dd2fc9b78460` |
 | [thumbnail-lifecycle-review](upstream-evidence/thumbnail-lifecycle-review.json) | 0 (awaiting exact segments) | `25af3cec4863fe2c526c5075c8efa97bcdc7d8db585064f4331ff18817ceb3a8` |
+| [font-runtime-review](upstream-evidence/font-runtime-review.json) | 1 | `ca1464e5a91ef55654a06e3be520ec18c19a1be61de2477eb4834ec20a4f7e90` |
+| [battery-runtime-review](upstream-evidence/battery-runtime-review.json) | 1 | `1bcebf06288486c365f15aa3001ae41f563f26ad9fe0edcb379ad5aec9618441` |
+| [performance-runtime-review](upstream-evidence/performance-runtime-review.json) | 2 | `44baf2d88e33efb32978a8ebe549ae4e3df1f2a2acf9f863e49a9108474f0cea` |
+| [visual-accents-runtime-review](upstream-evidence/visual-accents-runtime-review.json) | 1 | `7ea5c97ab998b037280c4bc6caa1c9d97130510f757f7601d890261d9c09fde0` |
+| [window-chrome-runtime-review](upstream-evidence/window-chrome-runtime-review.json) | 3 | `3864cee11cf7700d894433400b14c6d7baf4bc8543c5ad3e9f0b527caccd56fd` |
+| [reading-runtime-review](upstream-evidence/reading-runtime-review.json) | 1 | `e47e095f97d7ad8d436f9508e043c3fcc3412a1e222281258fc9616118f57b97` |
+| [winter-bond-runtime-review](upstream-evidence/winter-bond-runtime-review.json) | 2 | `a3167d916398a57544910c92bb8f5b9d12b65ccb10a810984428b19fec6019d7` |
 
 ## Paths with imported review segments
 
@@ -60,8 +67,19 @@ The complete 750-path list and all unreviewed ranges are in the machine record. 
 | `i18n-core.js` | 122 | 7 | reviewed |
 | `smooth-caret.js` | 579 | 1 | partially-reviewed |
 | `src/config/schema.cjs` | 526 | 1 | partially-reviewed |
+| `src/runtime/battery-power-guard.js` | 315 | 23 | reviewed |
 | `src/runtime/dom-bus.js` | 632 | 11 | reviewed |
+| `src/runtime/font-customizer.js` | 257 | 13 | reviewed |
 | `src/runtime/holiday-snow-enhancer.js` | 797 | 11 | reviewed |
+| `src/runtime/host-media-reclaim.js` | 213 | 14 | reviewed |
+| `src/runtime/host-perf-accelerator.js` | 477 | 22 | reviewed |
+| `src/runtime/mascot-bond-core.js` | 332 | 12 | reviewed |
+| `src/runtime/mascot-winter-decor.js` | 135 | 7 | reviewed |
+| `src/runtime/middle-autoscroll.js` | 321 | 10 | reviewed |
+| `src/runtime/reduced-motion-guard.js` | 175 | 11 | reviewed |
+| `src/runtime/sidebar-motion.js` | 98 | 7 | reviewed |
+| `src/runtime/titlebar-overlay.js` | 157 | 10 | reviewed |
+| `src/runtime/visual-accents.js` | 499 | 30 | reviewed |
 | `ui-runtime.js` | 2529 | 3 | partially-reviewed |
 | `vendor/prism-dock/dock-store.js` | 80 | 2 | reviewed |
 | `vendor/prism-dock/dock-tab-wallpaper-optics.js` | 72 | 3 | reviewed |

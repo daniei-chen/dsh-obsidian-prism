@@ -12,6 +12,7 @@ import { mkdir, readFile, readdir, realpath, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { chromium } from 'playwright'
+import { revealDemonstrationChats } from './fixtures/native-navigation.mjs'
 
 const boundary = await realpath(resolve('.artifacts'))
 function within(parent, target) {
@@ -41,7 +42,8 @@ assert.ok(!within(home, output) && !within(output, home), 'The output and synthe
 await mkdir(output, { recursive: true })
 const outputReal = await realpath(output); confined(outputReal)
 assert.ok(!within(home, outputReal) && !within(outputReal, home), 'The output and synthetic profile must be separate directories')
-const installed = join(home, 'profiles/web/node_modules/dsh-obsidian-prism')
+const manifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
+const installed = join(home, 'profiles/web/node_modules', manifest.name)
 const installedBytes = []
 // Include all deferred chunks, so stale optics/workbench code cannot pass against a newer main entry.
 const builtFiles = (await readdir('lib')).filter(name => name.endsWith('.js')).sort()
@@ -104,11 +106,41 @@ async function stopHost() {
 
 /** Transparent observers only: call the browser's original implementation before recording a real draw. */
 function instrumentNativePage() {
-  const draws = [], inputs = [], ids = new WeakMap()
+  const draws = [], inputs = [], keys = [], ids = new WeakMap()
+  const transfers = new WeakMap(), workerUrls = new WeakMap(), workerCanvases = []
   let nextId = 1
   const idOf = canvas => {
     if (!ids.has(canvas)) ids.set(canvas, nextId++)
     return ids.get(canvas)
+  }
+  const transfer = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'transferControlToOffscreen')
+  if (typeof transfer?.value === 'function') Object.defineProperty(HTMLCanvasElement.prototype, 'transferControlToOffscreen', {
+    ...transfer, value: function (...args) {
+      const offscreen = Reflect.apply(transfer.value, this, args)
+      transfers.set(offscreen, this)
+      return offscreen
+    },
+  })
+  if (typeof Worker === 'function') {
+    const post = Object.getOwnPropertyDescriptor(Worker.prototype, 'postMessage')
+    if (typeof post?.value === 'function') Object.defineProperty(Worker.prototype, 'postMessage', {
+      ...post, value: function (...args) {
+        const result = Reflect.apply(post.value, this, args)
+        // Retain the DOM canvas after transfer/detachment; requests are never counted as draws.
+        try {
+          const data = args[0], canvas = data?.type === 'init' ? transfers.get(data.canvas) : undefined
+          if (canvas?.matches('canvas.ag-cs-conv-glow')) workerCanvases.push({
+            url: workerUrls.get(this), canvas, mode: data.mode, initAt: performance.now(),
+          })
+        } catch {}
+        return result
+      },
+    })
+    globalThis.Worker = new Proxy(Worker, { construct(target, args, newTarget) {
+      const worker = Reflect.construct(target, args, newTarget)
+      try { workerUrls.set(worker, new URL(String(args[0]), document.baseURI).href) } catch {}
+      return worker
+    } })
   }
   for (const [type, methods] of [
     ['CanvasRenderingContext2D', ['putImageData', 'drawImage']],
@@ -142,12 +174,22 @@ function instrumentNativePage() {
     // Browser-originated events can run microtasks between listeners. Read final cancellation only after dispatch.
     inputs.push({ record, event })
   }, true)
+  document.addEventListener('keydown', event => {
+    if (!event.altKey || !['ArrowUp', 'ArrowDown'].includes(event.key)) return
+    keys.push({ event, trusted: event.isTrusted, key: event.key,
+      editor: Boolean(event.target?.closest?.('[data-composer-input]')) })
+  }, true)
   Object.defineProperty(window, '__prismBeta10Audit', { value: {
     draws,
+    keys() { return keys.map(({ event, ...record }) => ({ ...record, prevented: event.defaultPrevented })) },
     inputsSince(start) { return inputs.slice(start).map(({ record, event }) => ({ ...record, prevented: event.defaultPrevented })) },
     snapshot() {
-      return { at: performance.now(), drawCount: draws.length, inputCount: inputs.length,
+      const at = performance.now(), root = document.documentElement
+      return { at, timeOrigin: performance.timeOrigin, drawCount: draws.length, inputCount: inputs.length,
         hidden: document.hidden, focused: document.hasFocus(),
+        root: Object.fromEntries(['data-ag-cs-motion', 'data-ag-cs-perf-mode', 'data-prism-motion-occluded', 'data-ag-cs-win-blur']
+          .map(name => [name, root.getAttribute(name)])),
+        workerCanvases: workerCanvases.map(({ canvas, ...binding }) => ({ ...binding, canvas: idOf(canvas), connected: canvas.isConnected })),
         hosts: [...document.querySelectorAll('.ag-cs-conv-aura-host')].map(host => ({
           phase: host.getAttribute('data-aura-phase'), sleep: host.getAttribute('data-aura-sleep'),
           canvases: [...host.querySelectorAll('canvas')].map(canvas => ({ id: idOf(canvas), width: canvas.width, height: canvas.height })),
@@ -155,19 +197,108 @@ function instrumentNativePage() {
     },
   } })
 }
+
+/** Runs in each dedicated worker, with no messages or changes to its render loop. */
+function instrumentNativeWorker() {
+  if (globalThis.__prismBeta10WorkerAudit) return
+  const draws = [], methods = [], installedAt = performance.timeOrigin + performance.now()
+  Object.defineProperty(globalThis, '__prismBeta10WorkerAudit', { value: { draws, methods, installedAt } })
+  for (const type of ['WebGLRenderingContext', 'WebGL2RenderingContext']) {
+    const prototype = globalThis[type]?.prototype
+    if (!prototype) continue
+    for (const method of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) {
+      const descriptor = Object.getOwnPropertyDescriptor(prototype, method)
+      if (typeof descriptor?.value !== 'function') continue
+      const original = descriptor.value
+      Object.defineProperty(prototype, method, { ...descriptor, value: function (...args) {
+        const result = Reflect.apply(original, this, args)
+        const canvas = this.canvas
+        if (canvas instanceof OffscreenCanvas) draws.push({
+          epochAt: performance.timeOrigin + performance.now(), api: type, method,
+          width: canvas.width, height: canvas.height,
+        })
+        return result
+      } })
+      methods.push(`${type}.${method}`)
+    }
+  }
+}
+
+// Keep collected buffers even after Playwright reports a worker closed. Its unread tail
+// cannot be recovered after termination, so a retirement inside a sample is a coverage gap.
+const nativeWorkers = []
+function observeNativeWorker(worker) {
+  const state = { worker, id: nativeWorkers.length + 1, url: worker.url(), closed: false, closedAt: null,
+    draws: [], methods: [], installedAt: null, error: null }
+  nativeWorkers.push(state)
+  worker.on('close', () => { state.closed = true; state.closedAt = performance.timeOrigin + performance.now() })
+  state.install = worker.evaluate(instrumentNativeWorker).catch(error => { state.error = sanitize(String(error)) })
+}
+async function collectNativeWorkers() {
+  await Promise.all(nativeWorkers.map(async state => {
+    await state.install
+    if (state.closed || state.error) return
+    try {
+      const buffer = await state.worker.evaluate(start => {
+        const { draws, methods, installedAt } = globalThis.__prismBeta10WorkerAudit
+        return { draws: draws.slice(start), methods, installedAt }
+      }, state.draws.length)
+      state.draws.push(...buffer.draws)
+      state.methods = buffer.methods; state.installedAt = buffer.installedAt
+    } catch (error) { state.error = sanitize(String(error)) }
+  }))
+}
+function nativeWorkerDraws(state) {
+  return nativeWorkers.flatMap(worker => {
+    const bindings = state.workerCanvases.filter(binding => binding.url === worker.url)
+    if (bindings.length !== 1 || nativeWorkers.filter(candidate => candidate.url === worker.url).length !== 1) return []
+    const binding = bindings[0]
+    return worker.draws.filter(draw => draw.epochAt <= state.timeOrigin + state.at).map(({ epochAt, ...draw }) => ({
+      ...draw, at: epochAt - state.timeOrigin, realm: 'worker', worker: worker.id, canvas: binding.canvas,
+      connected: binding.connected, connectionObservedAt: state.at,
+    }))
+  })
+}
 async function record(name, value) {
   checks.push(name); evidence[name] = value
   await writeFile(join(output, 'progress.json'), JSON.stringify({ status: 'running', startedAt, checks, evidence, errors, blockedRequests }, null, 2))
   console.log(`[native-beta10] ${name}`)
 }
-const audit = () => page.evaluate(() => window.__prismBeta10Audit.snapshot())
-async function sampleAura(ms) {
+async function audit() {
+  const state = await page.evaluate(() => window.__prismBeta10Audit.snapshot())
+  await collectNativeWorkers()
+  const workers = nativeWorkers.map(({ id, url, closed, closedAt, methods, installedAt, error, draws }) => {
+    const bindings = state.workerCanvases.filter(binding => binding.url === url)
+    return { id, url, closed, closedAt, methods, installedAt, error, cachedDrawCount: draws.length,
+      canvas: bindings[0]?.canvas ?? null, mappingCount: bindings.length,
+      urlCount: nativeWorkers.filter(worker => worker.url === url).length }
+  })
+  for (const binding of state.workerCanvases) if (!workers.some(worker => worker.url === binding.url)) {
+    workers.push({ url: binding.url, canvas: binding.canvas, closed: false, error: 'Worker was not observed' })
+  }
+  const workerDrawCount = nativeWorkerDraws(state).length
+  return { ...state, pageDrawCount: state.drawCount, workerDrawCount, drawCount: state.drawCount + workerDrawCount, workers }
+}
+async function sampleAura(ms, evidenceKey = 'lastAuraSample') {
   const before = await audit()
   await page.waitForTimeout(ms)
   const after = await audit()
-  const draws = await page.evaluate(({ start, end }) => window.__prismBeta10Audit.draws.slice(start, end), { start: before.drawCount, end: after.drawCount })
+  const pageDraws = await page.evaluate(({ start, end }) => window.__prismBeta10Audit.draws.slice(start, end), { start: before.pageDrawCount, end: after.pageDrawCount })
+  const workerDraws = nativeWorkerDraws(after).filter(draw => draw.at > before.at)
+  const draws = [...pageDraws, ...workerDraws].sort((left, right) => left.at - right.at)
   const elapsedMs = after.at - before.at
-  return { before, after, elapsedMs, count: draws.length, fps: draws.length * 1000 / elapsedMs, draws }
+  const coverageGaps = after.workers.filter(worker => {
+    if (worker.canvas === null) return false
+    if (worker.closed && worker.closedAt <= before.timeOrigin + before.at) return false
+    return worker.closed || worker.error || worker.mappingCount !== 1 || worker.urlCount !== 1 || !worker.methods?.length
+      || worker.installedAt > before.timeOrigin + before.at
+  }).map(worker => ({ worker: worker.id, url: worker.url, error: worker.error, closed: worker.closed,
+    closedAt: worker.closedAt, installedAt: worker.installedAt, mappingCount: worker.mappingCount, urlCount: worker.urlCount }))
+  const sample = { before, after, elapsedMs, count: draws.length, pageCount: pageDraws.length, workerCount: workerDraws.length,
+    fps: draws.length * 1000 / elapsedMs, draws, coverageGaps }
+  evidence[evidenceKey] = sample
+  assert.deepEqual(coverageGaps, [], 'Actual worker draw coverage must be complete throughout the sample')
+  return sample
 }
 function movingAura(sample) {
   assert.equal(sample.before.hidden, false); assert.equal(sample.after.hidden, false)
@@ -234,9 +365,12 @@ async function activeMiddle(port) {
 }
 async function armCruise(port) {
   const point = await readingPoint(port), before = await audit()
-  await page.mouse.click(point.x, point.y, { button: 'middle', delay: 40 })
-  await activeMiddle(port)
+  // Keep the browser's trusted click below the source's 260ms click/hold
+  // boundary. GPU scheduling is real; do not add an artificial hold delay.
+  await page.mouse.click(point.x, point.y, { button: 'middle' })
   const inputs = await page.evaluate(start => window.__prismBeta10Audit.inputsSince(start), before.inputCount)
+  evidence.lastCruiseAdmission = { point, inputs, metrics: await metrics(port) }
+  await activeMiddle(port)
   assert.ok(inputs.some(input => input.type === 'mousedown' && input.trusted && input.prevented && input.button === 1), 'The installed controller must own an actual trusted middle press')
   return { point, inputs, start: await metrics(port) }
 }
@@ -279,6 +413,7 @@ try {
     await route.continue()
   })
   page = await context.newPage(); page.setDefaultTimeout(15000)
+  page.on('worker', observeNativeWorker)
   page.on('pageerror', error => errors.push(sanitize(error.message)))
   await page.goto(url, { waitUntil: 'domcontentloaded' }); await page.locator('[data-sidebar-root]').waitFor()
   const dialog = page.getByRole('dialog', { name: '设置', exact: true })
@@ -374,8 +509,10 @@ try {
     await nativeRouteClick(row)
     await page.waitForFunction(({ selector, key }) => document.querySelector(`${selector}[data-conversation-session="${key.slice(8)}"] [data-chat-flow]`), { selector: contentSelector, key: longKey })
   }
+  await revealDemonstrationChats(page)
   const candidates = await visibleNativeSessions()
-  candidates.sort((left, right) => Number(/\[PRISM-CONTENT-ACCEPTANCE\]/iu.test(right.text)) - Number(/\[PRISM-CONTENT-ACCEPTANCE\]/iu.test(left.text)))
+  const fixtureTitle = /\[PRISM-CONTENT-ACCEPTANCE\]|Prism local content acceptance/iu
+  candidates.sort((left, right) => Number(fixtureTitle.test(right.text)) - Number(fixtureTitle.test(left.text)))
   let code
   const triedSessions = []
   for (const candidate of candidates) {
@@ -387,6 +524,11 @@ try {
     const contentSelectorForCandidate = `${contentSelector}[data-conversation-session="${candidate.id}"]`
     await page.locator(`${contentSelectorForCandidate} [data-chat-flow]`).waitFor({ state: 'attached', timeout: 5000 }).catch(() => {})
     const matchingCode = page.locator(`${contentSelectorForCandidate} pre`).filter({ hasText: 'line 1800:' })
+    // The native flow mounts before the saved response and highlighted code.
+    // Wait for the known content fixture rather than racing its empty shell.
+    if (fixtureTitle.test(candidate.text)) {
+      await matchingCode.waitFor({ state: 'attached', timeout: 15000 }).catch(() => {})
+    }
     if (await matchingCode.count() === 1) { longKey = `session:${candidate.id}`; code = matchingCode; break }
   }
   assert.ok(longKey && code, `The isolated profile must expose the actual saved 1,800-line native reply; inspected ${JSON.stringify(triedSessions)}`)
@@ -402,6 +544,7 @@ try {
   }
   await record('fixture/current-installed-build-and-real-long-chat', { installedBytes, nativeLines: codeText.split('\n').length, metrics: await metrics(await currentPort()) })
 
+  if (!process.argv.includes('--reading-only')) {
   // Exercise the newly indexed native controls through the actual revision-aware settings form.
   await settings()
   const speedCard = dialog.locator('[data-prism-setting="telemetrySpeedCard"]')
@@ -409,7 +552,7 @@ try {
     await saved(() => speedCard.click())
     await page.waitForFunction(() => document.querySelector('[data-prism-setting="telemetrySpeedCard"]')?.checked === false)
   }
-  const searchBox = dialog.locator('input[type="search"]')
+  const searchBox = dialog.getByRole('searchbox', { name: '搜索设置项', exact: true })
   await searchBox.fill('telemetrySpeedCard')
   const speedResult = dialog.locator('[class*="searchResultSelect"]')
   await speedResult.waitFor({ state: 'visible' })
@@ -523,6 +666,7 @@ try {
     subtitle: await flatPicker.locator('[data-testid="ag-pp-well-sub"]').innerText(),
   })
   await page.keyboard.press('Escape'); await flatPicker.waitFor({ state: 'hidden' })
+  }
 
   // Force one legitimate settings-driven remount after route selection; a route-held resting canvas is a different contract.
   await set('motionLevel', 'off')
@@ -533,7 +677,7 @@ try {
     && document.querySelector('.ag-cs-conv-aura-host')?.getAttribute('data-aura-phase') === 'idle'
     && !document.querySelector('.ag-cs-conv-aura-host')?.hasAttribute('data-aura-sleep'))
   await page.waitForTimeout(1500)
-  const idleEarly = await sampleAura(1600), idleLate = await sampleAura(1600)
+  const idleEarly = await sampleAura(1600, 'auraIdleEarly'), idleLate = await sampleAura(1600, 'auraIdleLate')
   movingAura(idleEarly); movingAura(idleLate)
   await page.screenshot({ path: join(output, 'aura-balanced-idle.png') })
   await record('aura/balanced-idle-continues-at-low-frequency', { idleEarly, idleLate })
@@ -570,10 +714,74 @@ try {
   await record('aura/balanced-resumes-and-motion-off-cleans-renderer', { balancedAgain, motionOffAura })
   await set('motionLevel', 'standard')
 
+  const themeToggle = page.locator('[data-prism-theme-toggle]')
+  const previousTheme = await themeToggle.getAttribute('data-preference')
+  try {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await themeToggle.click()
+    await page.waitForFunction(previous => document.querySelector('[data-prism-theme-toggle]')?.getAttribute('data-preference') !== previous, previousTheme)
+    assert.equal(await page.locator('html').getAttribute('data-prism-theme-transition'), null)
+    const reducedPreference = await themeToggle.getAttribute('data-preference')
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await themeToggle.click()
+    await page.waitForFunction(() => document.documentElement.hasAttribute('data-prism-theme-transition'))
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-prism-theme-transition'))
+    assert.notEqual(await themeToggle.getAttribute('data-preference'), reducedPreference, 'Canceling visual motion retains the accepted native theme write')
+    await record('theme/real-reduced-motion-skips-and-cancels-native-reveal', {
+      reducedPreference, committedAfterCancellation: await themeToggle.getAttribute('data-preference'),
+      signal: 'Chromium prefers-reduced-motion emulation; native theme button, setter and ViewTransition are real',
+    })
+  } finally {
+    if (previousTheme === 'system') await themeToggle.click({ button: 'right' })
+    else if (await themeToggle.getAttribute('data-preference') !== previousTheme) await themeToggle.click()
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+  }
+
+  const readingFlow = page.locator(`${contentSelector} [data-chat-flow]`).first()
+  const readingTurns = await readingFlow.locator('[data-user-message]').count()
+  assert.ok(readingTurns > 0, 'The native saved chat must contain real user turns')
+  const oldReadingAttributes = await readingFlow.evaluate(flow => {
+    const previous = { tabindex: flow.getAttribute('tabindex'), anchor: document.documentElement.getAttribute('data-ag-cs-active-turn') }
+    document.documentElement.removeAttribute('data-ag-cs-active-turn')
+    return previous
+  })
+  try {
+    // Enter through a real prose click, with no test-only focusability or focus().
+    await readingFlow.locator('[data-user-message] [data-message-bubble]').first().click()
+    await page.keyboard.press('Alt+ArrowDown')
+    const readingAnchor = await readingFlow.evaluate(flow => {
+      const target = flow.querySelector('[data-user-message]')
+      return { key: document.documentElement.getAttribute('data-ag-cs-active-turn'),
+        expected: target.getAttribute('data-chat-anchor-key') ?? '0', sonar: target.getAttribute('data-ag-cs-sonar') }
+    })
+    assert.equal(readingAnchor.key, readingAnchor.expected); assert.equal(readingAnchor.sonar, '1')
+    await editor().click(); await page.keyboard.press('Alt+ArrowUp')
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-ag-cs-active-turn')), readingAnchor.key)
+    assert.ok(await editor().evaluate(element => element === document.activeElement))
+    const keys = await page.evaluate(() => window.__prismBeta10Audit.keys())
+    assert.ok(keys.some(key => key.trusted && !key.editor && key.prevented))
+    assert.ok(keys.some(key => key.trusted && key.editor && !key.prevented))
+    assert.equal(await readingFlow.getAttribute('tabindex'), oldReadingAttributes.tabindex)
+    await record('reading/trusted-alt-navigation-yields-to-native-editor', { readingTurns, readingAnchor, keys, entry: 'trusted native prose click; no injected tabindex/focus' })
+  } finally {
+    await readingFlow.evaluate((flow, previous) => {
+      if (previous.anchor === null) document.documentElement.removeAttribute('data-ag-cs-active-turn')
+      else document.documentElement.setAttribute('data-ag-cs-active-turn', previous.anchor)
+    }, oldReadingAttributes)
+  }
+
   let port = await currentPort()
   const holdStart = await positionReader(port), holdPoint = await readingPoint(port), holdAudit = await audit()
   await page.mouse.move(holdPoint.x, holdPoint.y); await page.mouse.down({ button: 'middle' }); middleDown = true
   await activeMiddle(port)
+  const reticleAppearance = await page.locator('.ag-cs-mid-scroll-reticle').evaluate(ring => {
+    const style = getComputedStyle(ring), theme = document.documentElement.getAttribute('data-ag-cs-theme')
+    return { theme, background: style.backgroundColor, backdrop: style.backdropFilter,
+      arrows: [...ring.querySelectorAll('span')].map(arrow => getComputedStyle(arrow).opacity) }
+  })
+  assert.equal(reticleAppearance.background, reticleAppearance.theme === 'light' ? 'rgba(248, 250, 254, 0.88)' : 'rgba(16, 19, 27, 0.82)')
+  assert.equal(reticleAppearance.backdrop, 'blur(8px)')
   await page.mouse.move(holdPoint.x, holdPoint.y + 4)
   const pendingDeadzone = await stableScroll(port, 420)
   await page.mouse.move(holdPoint.x, holdPoint.y + 90, { steps: 5 })
@@ -585,7 +793,7 @@ try {
   const holdInputs = await page.evaluate(start => window.__prismBeta10Audit.inputsSince(start), holdAudit.inputCount)
   assert.ok(holdInputs.some(input => input.type === 'mousedown' && input.trusted && input.prevented))
   assert.ok(holdInputs.some(input => input.type === 'mouseup' && input.trusted))
-  await record('middle/trusted-hold-deadzone-and-release', { holdPoint, holdStart, pendingDeadzone, held, released, inputs: holdInputs })
+  await record('middle/trusted-hold-deadzone-and-release', { reticleAppearance, holdPoint, holdStart, pendingDeadzone, held, released, inputs: holdInputs })
 
   await positionReader(port)
   const cruise = await armCruise(port)

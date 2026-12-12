@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.13/docs/images/readme-banner.svg" width="100%" alt="Obsidian Prism：柔和光效，伙伴相伴">
+  <img src="https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.17/docs/images/readme-banner.svg" width="100%" alt="Obsidian Prism：柔和光效，伙伴相伴">
 </p>
 
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.13/assets/icon.svg" width="88" alt="Prism 小鲸">
+<img src="https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.17/assets/icon.svg" width="88" alt="Prism 小鲸">
 
 # DSH · Obsidian Prism
 
@@ -15,8 +15,8 @@
 [English](README.md) · [简体中文](README.zh.md)
 
 <p>
-  <a href="https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.17"><img src="https://img.shields.io/badge/release-v0.0.17-526EF0?style=flat-square" alt="正式版 v0.0.17"></a>
-  <a href="docs/installation.zh.md"><img src="https://img.shields.io/badge/Harness-0.2.2--rc.5-1688BC?style=flat-square" alt="已验证 Harness 0.2.2-rc.5"></a>
+  <a href="https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.18"><img src="https://img.shields.io/badge/release-v0.0.18-526EF0?style=flat-square" alt="正式版 v0.0.18"></a>
+  <a href="docs/installation.zh.md"><img src="https://img.shields.io/badge/Harness-0.2.2--rc.5-1688BC?style=flat-square" alt="集成目标 Harness 0.2.2-rc.5"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-667085?style=flat-square" alt="GPL-3.0-only"></a>
   <a href="https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/plugin.yml"><img src="https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/plugin.yml/badge.svg" alt="插件检查"></a>
 </p>
@@ -26,7 +26,7 @@
   <a href="https://github.com/RMvdesi/obsidian-prism"><img src="https://img.shields.io/badge/built%20upon-RMvdesi%2Fobsidian--prism-3D78C4?style=flat-square" alt="基于 RMvdesi/obsidian-prism"></a>
 </p>
 
-[下载正式版](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.17) · [安装与升级](#install) · [本版更新](#v0017) · [上游致谢](#credits)
+[下载正式版](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.18) · [安装与升级](#install) · [本版更新](#v0018) · [上游致谢](#credits)
 
 </div>
 
@@ -36,7 +36,9 @@
 
 <a id="experience"></a>
 
-![Prism 新会话：地平线光效与像素伙伴](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.13/docs/images/prism-home.jpg)
+![Prism 新会话：地平线光效与像素伙伴](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.17/docs/images/prism-home.jpg)
+
+静态外观预览使用已发布 v0.0.17 的资源。
 
 ## 更舒服的工作界面
 
@@ -48,20 +50,34 @@
 | **原生操作** | 项目、权限、工具、供应商模型与推理档位仍由 Harness 管理。 |
 | **清楚的数据** | 速度、缓存命中率和上下文分别显示真实读数；宿主未提供容量时明确说明。 |
 
-![Prism 在 DeepSeek Harness 中的对话界面](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.13/docs/images/prism-chat.jpg)
+![Prism 在 DeepSeek Harness 中的对话界面](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.17/docs/images/prism-chat.jpg)
 
 <details>
 <summary><strong>细节预览 · 模型、统计、指令与浏览器</strong></summary>
 
 | 模型与推理 | 缓存详情 | 紧凑指令 |
 | :---: | :---: | :---: |
-| ![默认展开模型与推理滑块](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.13/docs/images/prism-models.jpg) | ![紧凑的真实缓存读数](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.13/docs/images/prism-cache.jpg) | ![纯白、跟随语言的添加菜单](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.13/docs/images/prism-add.jpg) |
+| ![默认展开模型与推理滑块](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.17/docs/images/prism-models.jpg) | ![紧凑的真实缓存读数](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.17/docs/images/prism-cache.jpg) | ![纯白、跟随语言的添加菜单](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.17/docs/images/prism-add.jpg) |
 
-![原生浏览器起始页](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.13/docs/images/prism-browser.jpg)
+![原生浏览器起始页](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.17/docs/images/prism-browser.jpg)
 
 </details>
 
 <a id="v0013"></a>
+
+<a id="v0018"></a>
+
+## v0.0.18 更新
+
+- **阅读操作留在当前对话。** Alt+ArrowUp/Down 让出原生编辑器、控件和对话框；中键阅读尊重嵌套阅读区，对话变化时及时取消。
+- **雪景跟随真实编辑。** 等长替换和 IME 提交触发输入效果；无变化通知及提交后的重复事件不再重复触发。保留原版季节绘制器与同画布恢复。
+- **自定义字体更可靠。** 字体名称统一校验，本地列表过滤并去重；代码字体输入为空时沿用原生默认。保留既有预设、连字及独立的 UI／终端偏好。
+- **节能与减少动态效果协同。** 迟到的电池回执不干扰新探测，清理尊重当前设置，主题过渡遵循实际减少动态效果策略；鼠标移出、失焦和闲置仍继续环境动效。
+- **Bond 保留待保存进度。** 保存失败后保留可重试的 XP，已打开的伙伴视图刷新可见进度，再判断等级／发现反馈。
+- **性能控制同步清理。** 媒体提示与动画控制器遵循同一启停周期，保留原生后续编辑并拒绝过期回调。
+- **气泡与图标保持作用范围。** 用户气泡仅作用于用户消息，复用的权限图标清理旧装饰；权限语义与确认继续由原生宿主管理。
+
+输入、会话、模型、权限、布局和 UI／终端资源继续由 Harness 管理。精确侧栏 FLIP 仍为部分完成，保留 `completeParity:false`。[v0.0.18 更新与验证状态](docs/releases/v0.0.18.md)
 
 <a id="v0017"></a>
 
@@ -146,7 +162,7 @@
 
 ## 安装与持续升级
 
-1. 下载 [dsh-obsidian-prism-0.0.17.tgz](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.17/dsh-obsidian-prism-0.0.17.tgz)。
+1. 下载 [dsh-obsidian-prism-0.0.18.tgz](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.18/dsh-obsidian-prism-0.0.18.tgz)。
 2. 在 **Harness → 插件 → 添加插件** 中选择文件或粘贴下载地址，然后启用 **Prism 主题**。
 3. 进入 **设置 → Prism 主题** 调整外观与伙伴。插件详情和主题设置顶部的升级卡会自动检查 GitHub，发现后续正式版后点击 **安装更新**，通过原生管理器原地升级。
 
@@ -155,9 +171,9 @@
 自动安装默认关闭，可在 Prism 设置中开启，等待所有会话空闲时安装，
 并选择 Stable 或 Beta 渠道。刷新或重启要求由 Harness 提示。
 
-**从 v0.0.1 或 v0.0.2 升级？** 如果旧版按钮失败，在 **添加插件** 中粘贴 v0.0.17 下载地址覆盖安装一次即可，保留现有主题和 profile 配置。自 v0.0.4 起已显式声明升级卡所需的 Remote 服务；已发布的旧版客户端无法事后获得该声明。是否需要刷新或重启，由 Harness 提示。
+**从 v0.0.1 或 v0.0.2 升级？** 如果旧版按钮失败，在 **添加插件** 中粘贴 v0.0.18 下载地址覆盖安装一次即可，保留现有主题和 profile 配置。自 v0.0.4 起已显式声明升级卡所需的 Remote 服务；已发布的旧版客户端无法事后获得该声明。是否需要刷新或重启，由 Harness 提示。
 
-实际验收宿主为 **Harness 0.2.2-rc.5**，声明兼容范围为 `>=0.2.2-rc.5 <0.3.0`。配置仍由 Harness 的 profile 管理，需要刷新或重启时会提示。[安装详情](docs/installation.zh.md) · [SHA-256 校验文件](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.17/SHA256SUMS.txt)
+集成目标为 **Harness 0.2.2-rc.5**，声明兼容范围为 `>=0.2.2-rc.5 <0.3.0`。配置仍由 Harness 的 profile 管理，需要刷新或重启时会提示。[安装详情](docs/installation.zh.md) · [SHA-256 校验文件](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.18/SHA256SUMS.txt)
 
 ## 开发插件
 

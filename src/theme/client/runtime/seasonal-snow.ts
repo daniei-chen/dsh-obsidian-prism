@@ -35,7 +35,9 @@ export class SeasonalSnowController {
   private width = 0
   private pixelRatio = 0
   private previousLength = 0
+  private previousText = ''
   private composing = false
+  private lastImeCommitAt = -Infinity
   private lastPuff = 0
   private midnight: ReturnType<typeof setTimeout> | undefined
   private readonly onVisibility = () => {
@@ -71,23 +73,32 @@ export class SeasonalSnowController {
 
   private syncTextLength(event?: Event): void {
     if (this.composing || (event && this.isCompositionInput(event))) return
-    const length = this.textLength()
-    const changed = length !== this.previousLength
-    if (!changed && !event) return
+    const text = this.editorText()
+    const length = text.length
+    const changed = text !== this.previousText
+    const input = event as InputEvent | undefined
+    const imeCommit = event?.type === 'compositionend' && typeof input?.data === 'string' && input.data.trim().length > 0
+    const editDelta = changed || imeCommit || typeof input?.data === 'string' && input.data.length > 0
+      || /^(?:delete|insert|history)/i.test(input?.inputType ?? '')
+    if (!editDelta) return
+    const now = this.now()
+    const duplicateImeInput = event?.type === 'input' && !changed && now - this.lastImeCommitAt < 40
+    // An admitted empty commit can clear text and still has a duplicate final input.
+    if (event?.type === 'compositionend') this.lastImeCommitAt = now
     if (!this.config.reducedMotion && !isPrismMotionSuspended(this.doc) && this.intersecting) {
-      const now = this.now()
       const burst = length === 0 && this.previousLength >= 2
       // Original official typing/clear reactions, including the 90ms admission.
       if (burst) this.renderer?.puff(22, .04)
       else if (changed && length > 0 && now - this.lastPuff > 90) { this.lastPuff = now; this.renderer?.puff(5, .74) }
       this.markInteraction()
-      if (event && this.canvas && this.root && this.shed) {
+      if (event && !duplicateImeInput && this.canvas && this.root && this.shed) {
         this.shed.trigger(this.root, this.root, this.width, burst
           ? { mode: 'burst' }
           : { mode: 'type', caretRatio: this.caretRatio(event) })
       }
     }
     this.previousLength = length
+    this.previousText = text
   }
 
   private isCompositionInput(event: Event): boolean {
@@ -137,8 +148,12 @@ export class SeasonalSnowController {
   }
 
   private textLength(): number {
+    return this.editorText().length
+  }
+
+  private editorText(): string {
     const editor = this.card?.querySelector<HTMLTextAreaElement>('textarea')
-    return editor?.value.length ?? this.card?.querySelector('[contenteditable="true"]')?.textContent?.length ?? 0
+    return editor?.value ?? this.card?.querySelector('[contenteditable="true"]')?.textContent ?? ''
   }
 
   private stop(): void {
@@ -224,6 +239,7 @@ export class SeasonalSnowController {
       this.detachCard()
       this.card = card; card.append(this.root)
       this.previousLength = this.textLength()
+      this.previousText = this.editorText()
       this.intersecting = true
       const epoch = this.attachmentEpoch
       const current = () => !this.destroyed && epoch === this.attachmentEpoch && this.card === card && this.root?.isConnected
@@ -296,6 +312,7 @@ export class SeasonalSnowController {
     this.card = undefined
     this.intersecting = false
     this.composing = false
+    this.lastImeCommitAt = -Infinity
   }
 
   private releaseCanvas(): void {

@@ -1,0 +1,270 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-focused-bond-regressions",
+  "reviewDate": "2026-12-12",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "scope": "All 332 pinned Bond core lines and all 135 pinned winter decoration lines were read and partitioned below. Source review coverage is independent of port completion or installed acceptance. The two Bond defects are inherited upstream behavior; the native corrections deliberately differ. Winter drawing algorithms are unchanged.",
+  "hashConvention": "Whole-file SHA-256 covers original Git blob bytes. Inclusive one-based segment lines are joined with LF without adding a terminal LF; CR bytes would be preserved.",
+  "sourceFiles": [
+    {
+      "file": "src/runtime/mascot-bond-core.js",
+      "sha256": "74b03f655e4bc36bb2eb29066992f14796594d2bf0e17244404bc3de9450deb5",
+      "bytes": 14757,
+      "lines": 332,
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 10,
+          "sha256": "3c5dd31e0968974e18e8fda912dd594b6fc21919d00c0daac05365acf13a4a69",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-core.cjs"
+          ],
+          "mapping": "The license attribution is retained. A private CommonJS export replaces the injected browser/global factory binding; no __agPrismMascotBond global or foreign loader is installed. The existing native declaration and public function signatures are unchanged."
+        },
+        {
+          "startLine": 11,
+          "endLine": 51,
+          "sha256": "96d3a95f38454b7779f364e4054c05a6df0cf3cd4488a387b5b6e65afd0b2ff1",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-core.cjs"
+          ],
+          "mapping": "Retains the storage/event names, four species, five levels at 0/30/90/200/360 XP and all eighteen catalog entries with their original category, XP, per-owner cooldown, labels and cat-only chroma gate. No additional achievement, migration or global cooldown is introduced."
+        },
+        {
+          "startLine": 52,
+          "endLine": 67,
+          "sha256": "2f11cc21c292c5fc8765ddf50f9323e3ae2ed845dc7cc4a48eefa1559d343083",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-core.cjs"
+          ],
+          "mapping": "Retains crab-to-clawd normalization, rejection of unknown species, finite nonnegative XP handling, current/next threshold selection and clamped progress. Existing interaction tests verify the original level thresholds; this change does not alter their numerical definitions."
+        },
+        {
+          "startLine": 68,
+          "endLine": 108,
+          "sha256": "a049fb2d4560370ed0ec5c017ebc5e22d44ebf6026fef4325266cc724655c07e",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-core.cjs"
+          ],
+          "mapping": "Storage remains explicitly supplied or obtained from the native window, with no fallback to a foreign global. V1 JSON, known species/catalog filtering, integer XP/counts and deduped discovery species retain upstream sanitization. Internal persistence and live-store reads now distinguish an unavailable storage read from an empty readable store, so failed reads cannot trigger an overwrite of unknown persisted XP. Malformed JSON keeps the existing best-effort empty-state semantics."
+        },
+        {
+          "startLine": 109,
+          "endLine": 144,
+          "sha256": "676fcd64f88326112bf2b4367f99ac567a5091d3d750ecb07e46ead9b817788c",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-core.cjs"
+          ],
+          "mapping": "Retains detached snapshots, same-module WeakMap registration by storage-object identity and additive XP/count/species delta merging. Native flushStores additionally allows a closing settings view to ask live owners to persist without disposing actors. Pending deltas from different window realms or distinct Storage handles are not shared by this registry."
+        },
+        {
+          "startLine": 145,
+          "endLine": 165,
+          "sha256": "539972f9e5d1661052328264aecb71da0d3247eedb8fa8c57256bfd30903f048",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-core.cjs"
+          ],
+          "mapping": "Each owner retains its own XP/catalog deltas, entry/species cooldown map, dirty flag, save timer and same-storage live registration. Peers can observe outstanding deltas, but a successful write persists only the writing owner's delta; it never consumes a peer's pending changes."
+        },
+        {
+          "startLine": 166,
+          "endLine": 193,
+          "sha256": "308b60f57fae3de7eb5347fcfae31efb06636980a90a284914aace2a4d7d2ee0",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-core.cjs"
+          ],
+          "mapping": "The upstream implementation clears deltas and dirty state before a possibly throwing setItem. Native persistence now reads the latest durable state, adds only this owner's deltas, writes, and clears deltas/dirty state only after success. flush returns false on failed/unavailable persistence. Failed manual, 2500ms, pagehide and hidden saves stay retryable by the next explicit/lifecycle save or interaction. No repeating retry timer is created."
+        },
+        {
+          "startLine": 194,
+          "endLine": 238,
+          "sha256": "1dc68f9a27909855c02504a36a8fb7674b7c1bdd0fe8e0bccc6decaa251ab793",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-core.cjs"
+          ],
+          "mapping": "Retains onChange/update events, actual interaction counts, species filtering, XP awards and per-owner cooldowns. Native getSnapshot rebases on current persisted data plus all same-storage live deltas and returns a detached copy; unavailable reads preserve the last readable local view. record refreshes that view before discovery and level comparisons, preventing stale peer XP from losing a real level-up or repeating a prior discovery/level-up. Storage-less owners retain session-only progress and do not claim a durable flush."
+        },
+        {
+          "startLine": 239,
+          "endLine": 257,
+          "sha256": "184f291f2686bb346528c564efc4741b626f0e07013499529872db51c27c99f1",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-core.cjs"
+          ],
+          "mapping": "Retains hidden/pagehide flush, disposal flush, registry removal and listener cleanup. A failed final flush does not keep disposed actors registered or schedule background work; a caller retaining that store can explicitly retry flush. Page teardown during unavailable storage cannot guarantee durable recovery. No focus or blur animation policy is changed."
+        },
+        {
+          "startLine": 258,
+          "endLine": 298,
+          "sha256": "47d7f11594d2cf862c16b4151585b9a89c4d9042299441ec0b53e2b0fd65a543",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-core.cjs"
+          ],
+          "mapping": "Retains interaction-to-catalog mapping, pair parsing, worker/main targeting and the original heart/spark actor pulse with 1100ms duration. A focused real mountRigBond call verifies that refreshed peer XP causes the existing heart pulse for an actual threshold crossing; no new native session/tool event wiring is claimed."
+        },
+        {
+          "startLine": 299,
+          "endLine": 315,
+          "sha256": "4bb73c85ccc339af0adae9c0227cc9e1788480e32d8f6395c56e89faf030a859",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-core.cjs"
+          ],
+          "mapping": "Retains rig-owned store construction, all-main/worker/tower species selection, mini exclusion, record/pulse calls and state/flush/dispose facade. The native owner signatures and callbacks are unchanged; persistence corrections stay within the private core module."
+        },
+        {
+          "startLine": 316,
+          "endLine": 332,
+          "sha256": "afc236fcf9da0abda7e37062bf122b8791b3f0064206e2d1df2f9da5a00af127",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-bond-core.cjs",
+            "src/theme/client/runtime/mascot-codex.ts"
+          ],
+          "mapping": "The native openCodex accepts its explicit UI dependency and retains codex-ui-not-loaded fallback; the small existing wrapper loads the native deferred panel on use. Private CommonJS exports include the native flushStores helper instead of searching injected global UI owners. No Codex UI code or shared entry was changed in this review."
+        }
+      ]
+    },
+    {
+      "file": "src/runtime/mascot-winter-decor.js",
+      "sha256": "d6c96331c1651a5683f919813ec242fe556b8efa9409cc3cabd091579a4fdaaa",
+      "bytes": 5195,
+      "lines": 135,
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 12,
+          "sha256": "309d360782061e146fff9e69ceb18c280ade7419f4c6641f46386d583387222a",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-winter-decor.cjs"
+          ],
+          "mapping": "Retained licensed winter artwork is exposed through a private CommonJS module. The injected __agPrismMascotWinterDecor window/global binding is intentionally absent. This review makes no change to the already-retained native module or renderer lifecycle."
+        },
+        {
+          "startLine": 13,
+          "endLine": 67,
+          "sha256": "6878ef1c209bf437059088de2cd1bef593dc4b832da908261f9ec4cdf1379080",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-winter-decor.cjs"
+          ],
+          "mapping": "Retains static/head-prop-conflict pose sets, exact Santa hat/crystal hat, snow cap and red/gold scarf pixel rows. Whole algorithm comparison normalizes only CRLF/LF between checkouts; the evidence hashes themselves use original pinned bytes. No palette replacement, new sprite or seasonal preference is introduced."
+        },
+        {
+          "startLine": 68,
+          "endLine": 77,
+          "sha256": "8705fda3b92949607e2cf5cf48cb9d2358df82682924eaeecfef3252f78ce27c",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-winter-decor.cjs"
+          ],
+          "mapping": "Retains the module-local immutable layer cache keyed by artwork and offsets. Cached row objects and repeated-geometry reuse are unchanged. This pure builder allocates no timer, observer or animation loop."
+        },
+        {
+          "startLine": 78,
+          "endLine": 99,
+          "sha256": "320edb57fb5a0e18affa40beb746300770415f3fc74735ac801ae439a3fc9684",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-winter-decor.cjs"
+          ],
+          "mapping": "Retains Clawd-only admission, body dimensions/top/bottom, lean offsets, tick-pair sway suppression in static/reduced poses and shell snow placement. Existing native winter tests cover other-species exclusion, flat poses and eye protection. No fresh browser pixel acceptance is claimed."
+        },
+        {
+          "startLine": 100,
+          "endLine": 117,
+          "sha256": "24f2dd4fc8beb5f882dc15eaeb48fa45a3880803668bef3798e23f88404eceb6",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-winter-decor.cjs"
+          ],
+          "mapping": "Retains claw cap admission for stub/front/open claws and the below-eye scarf height/sway formulas. Flat/peek bodies omit the scarf and short/squashed bodies use their original smaller rows. Original pose geometry remains authoritative."
+        },
+        {
+          "startLine": 118,
+          "endLine": 128,
+          "sha256": "abdd66afe3d45468ad26651ead558845d7254229890b3fb10f93b9ca94789db1",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-winter-decor.cjs"
+          ],
+          "mapping": "Retains hidden hats for flat/head-prop-conflict poses, the compact crystal hat and normal swaying Santa hat. The full pure algorithm remains identical after newline normalization; this is source parity for the builder, not whole-rig or installed rendering acceptance."
+        },
+        {
+          "startLine": 129,
+          "endLine": 135,
+          "sha256": "f084eedf7c13a69c8b871bc0033b59666e5f783d345193487e6f1a6b9a8d2bdb",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-mascot-winter-decor.cjs"
+          ],
+          "mapping": "Retains the frozen builder/pose-set API and module closure, privately exported. Date gating and seasonal enablement belong to the existing native owner and are outside this pure module. The original December 2026/January 1, 2027 window, motion policy and canvas lifecycle remain untouched."
+        }
+      ]
+    }
+  ],
+  "inheritedDefectsReproduced": [
+    "A failed 2500ms save discarded four poke XP; the next six-XP pet persisted six instead of ten.",
+    "A store saw four XP while its same-storage peer had another six pending, and stayed stale after peer writes.",
+    "With twenty persisted XP, a peer's six-XP save followed by four poke XP failed to report level two/heart. Another case repeated discovery and level-up already caused by a peer."
+  ],
+  "sharedStorageSemantics": {
+    "sameModuleSameStorageObject": "Snapshots and transition comparisons include all registered owners' pending deltas. Each owner persists only its own deltas and clears them only after a successful write, preventing sequential double application.",
+    "distinctHandlesOrWindowRealms": "Only completed readable storage writes are visible across distinct handles/realms; their outstanding deltas and cooldowns are not coordinated. Every store snapshot/record rereads visible persisted state, so sequential external writes are respected without a storage event listener.",
+    "atomicity": "localStorage read-modify-write is not transactional. Concurrent/interleaved cross-window or multi-process writes can still overwrite each other. No locking, multi-process atomicity, cross-window pending-state broadcast or global cooldown guarantee is claimed.",
+    "failedDisposal": "Disposal still unregisters owners and removes listeners/timers even if storage is unavailable. Pending deltas remain retryable only if a caller retains the disposed store object; page destruction cannot guarantee their durability.",
+    "readFallback": "Live-store getSnapshot retains its last readable view during storage read exceptions and persistence refuses to overwrite an unreadable base. Standalone readSnapshot and malformed JSON retain the original best-effort semantics."
+  },
+  "seasonalInputFindingOnly": {
+    "upstream": "smooth-caret.js:516-543 at the pinned commit checks character data, edit inputType, IME commit and the 40ms post-IME duplicate window.",
+    "native": "The initially inspected src/theme/client/runtime/seasonal-snow.ts:72-90 snapshot could attempt shed for an input event without a text-length change; a real same-length replacement must be distinguished from a no-op. A concurrent owner's later diff adds text/edit-delta admission and a 40ms post-IME duplicate guard. That separate owner's changes were observed read-only, not reproduced, implemented or validated by this Bond/winter review.",
+    "changed": false,
+    "policy": "Blur, pointer exit and idle continue ambient motion. Existing measured opaque coverage >=80%, hidden/minimized/offscreen state and explicit reduced-motion/static preferences retain their existing suspension behavior. No upstream focus/idle freeze was copied."
+  },
+  "validation": {
+    "redBeforeFix": "All eleven initial targeted Bond regressions failed against the unchanged native core, including the data-loss, stale snapshot and actor-heart cases.",
+    "focusedCommand": "pnpm test tests/winter-bond-source-review.client.spec.ts tests/mascot-bond.client.spec.ts tests/mascot-codex.client.spec.ts tests/mascot-winter-hop.client.spec.ts",
+    "focusedResult": {
+      "result": "passed",
+      "files": 4,
+      "tests": 79,
+      "newBehaviorTests": 13,
+      "newSourceEvidenceTests": 3
+    },
+    "scope": "Focused Vitest/jsdom regressions with controlled storage errors, timers, sequential shared-backend handles and an actual Bond actor-pulse facade. Pinned Git blob and segment hashes are independently checked; no browser or Host is started.",
+    "nativeAcceptanceRun": false,
+    "buildRun": false,
+    "fullCheckRun": false,
+    "releaseRun": false,
+    "auditWriteRun": false
+  },
+  "ownedChanges": [
+    "src/theme/client/runtime/upstream-mascot-bond-core.cjs",
+    "tests/winter-bond-source-review.client.spec.ts",
+    "docs/upstream-evidence/winter-bond-runtime-review.json",
+    "scripts/audit-upstream-segments.mjs (allowlist entry only)"
+  ],
+  "centralIntegration": {
+    "date": "2026-12-12",
+    "version": "0.0.18",
+    "fullCheck": {
+      "files": 166,
+      "tests": 1905,
+      "pinnedFixtureRequired": true
+    },
+    "installedEvidence": "docs/upstream-evidence/native-v0.0.18.json",
+    "scope": "Same-build installed suite scopes and controlled-fixture limits are recorded in the linked receipt. Earlier authored validation snapshots are preserved; they are not relabeled as installed or whole-upstream acceptance."
+  }
+}

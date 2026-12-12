@@ -1,0 +1,495 @@
+{
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "date": "2026-12-12",
+  "kind": "complete-contiguous-source-segment-review",
+  "hashConvention": "Read exact git cat-file blob bytes at upstreamCommit:file. File SHA-256/bytes cover the complete blob. Segment SHA-256 = split on LF, remove only the final empty token, slice inclusive 1-based lines, join with LF without a final LF; preserve any CR bytes.",
+  "sourceFiles": [
+    {
+      "file": "src/runtime/host-media-reclaim.js",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 9,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-media-reclaim.cjs",
+            "src/theme/client/deferred/adaptation-performance.ts"
+          ],
+          "mapping": "Retain the GPL upstream factory/export wrapper, imported as a private CJS dependency by the performance chunk. The legacy global factory names still exist for compatibility; native integration calls the imported factory and does not obtain image/controller ownership from them.",
+          "sha256": "ed77e2ccde14085286a2ac2eaebd08aec18a0e0e19e10e37520acecd7c10e9b4"
+        },
+        {
+          "startLine": 10,
+          "endLine": 28,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-media-reclaim.cjs"
+          ],
+          "mapping": "Retain the transparent sentinel, GIF/data-image tests, 120000-character and 360000-pixel thresholds, safe DOM access and hostPerf off/false gate. Conversation ownership maps from the Antigravity test id to Harness data-conversation-content; image source access stays read-only.",
+          "sha256": "d70cee1ee3665bb60775d6c26fa576375a4dacc3c81ba9338b4f6aeb8c7d6a08"
+        },
+        {
+          "startLine": 29,
+          "endLine": 55,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-media-reclaim.cjs"
+          ],
+          "mapping": "Class, responsive picture/srcset and sticker exclusions are retained. Both closest() and the bounded ancestry fallback use the native conversation-content marker; the fallback no longer looks for a foreign conversation-view test id.",
+          "sha256": "64a4a55b07fa7eb198f8d12ef493f27e3eb55f5c7f0fe4bb2e5d986a1ab1b8a5"
+        },
+        {
+          "startLine": 56,
+          "endLine": 65,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-media-reclaim.cjs"
+          ],
+          "mapping": "Only connected completed nonresponsive nonsticker static images within the native conversation qualify. Natural width must be positive; empty, transparent and GIF sources are rejected. Large data payload OR natural pixel area admits the decoding hint; there is no image source replacement or decoded-memory release claim.",
+          "sha256": "314b992b410639ecc21802eb5121d47b510322514f3fa2f11e28259f9b34779a"
+        },
+        {
+          "startLine": 66,
+          "endLine": 77,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-media-reclaim.cjs"
+          ],
+          "mapping": "Each controller owns its active status, observed conversation, load listener, optional DOM-bus/fallback observer, original-decoding WeakMap and tracked/hinted sets. No IntersectionObserver is constructed for images.",
+          "sha256": "39d9cc7908c80aa19a62fb4e2c2e04426e11d758d44a8d71cdd4de712196b3ef"
+        },
+        {
+          "startLine": 78,
+          "endLine": 90,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-media-reclaim.cjs"
+          ],
+          "mapping": "Skip already-async images, capture the prior decoding attribute/property once, then apply async decoding and record hint ownership. Native src/srcset, dimensions, loading and styles are preserved.",
+          "sha256": "640de69f9c80183813b3e60a0b8d10075eefe2072de1cfcbd2d2e85728aa6c6b"
+        },
+        {
+          "startLine": 91,
+          "endLine": 111,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-media-reclaim.cjs"
+          ],
+          "mapping": "Restore only an async value still owned by this controller; leave a subsequent native decoding edit in place. Restore the reflected property before the exact original attribute, avoiding Chromium recreation of an absent decoding attribute as auto. Retire WeakMap and tracked/hinted ownership.",
+          "sha256": "ddc48b8a008ea5860c8dda645ff92347d7aee052e6c9ea326feb06d299657427"
+        },
+        {
+          "startLine": 112,
+          "endLine": 132,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-media-reclaim.cjs"
+          ],
+          "mapping": "Tracking removes obsolete offloaded flags but only adds non-destructive decoding hints. Full scan resolves the native conversation, restores images no longer live/eligible and discovers current images; it does not unload source URLs, shrink bitmaps or detach native media.",
+          "sha256": "08b0711eee63fbab02092c96beedd05611725bd82dd49c56fa9be2b7a5ef9e98"
+        },
+        {
+          "startLine": 133,
+          "endLine": 142,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-media-reclaim.cjs"
+          ],
+          "mapping": "The exported _onIntersect compatibility hook rechecks eligibility but has no active IntersectionObserver registration in either pinned source or native module. hasIo remains false; this hook is not evidence of viewport-based source unloading or decoded-memory reclamation.",
+          "sha256": "cf68b806946481f4f5cbb0fbaed90cf4f8c5029acc909699ce73e15c496f3ca4"
+        },
+        {
+          "startLine": 143,
+          "endLine": 148,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-media-reclaim.cjs"
+          ],
+          "mapping": "The active document capture load listener handles completed native images only while the controller is active. It applies the same eligibility checks and decoding hint without changing image sources, and detachObservers removes it during teardown.",
+          "sha256": "ebffadd815d195eea328704dfc734fbeccfb01423fbc70f4809da6347db7eae8"
+        },
+        {
+          "startLine": 149,
+          "endLine": 164,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-media-reclaim.cjs",
+            "src/theme/client/runtime/native-performance-dom.ts"
+          ],
+          "mapping": "Process removed images, added image subtrees and image eligibility attributes through the injected private bus. New native conversation roots are recognized directly as well as through descendants; removed old images regain their original decoding. The bridge filters text-only/editor churn.",
+          "sha256": "52d601cfb4e8f9bd2d1890308a21081be7130c6e1450aa3b5207e79be02d4c61"
+        },
+        {
+          "startLine": 165,
+          "endLine": 177,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-media-reclaim.cjs",
+            "src/theme/client/runtime/native-performance-dom.ts"
+          ],
+          "mapping": "Prefer the injected private DOM subscription with the original 80ms requested throttle and source/class/alt/sticker filters. Keep the upstream local MutationObserver fallback for standalone use, but native integration supplies the private bus; no document-global upstream bus is required.",
+          "sha256": "b0bbd9cc57372718c7b358acca93c676d2ccc8f49cdc16d19451b093efd07428"
+        },
+        {
+          "startLine": 178,
+          "endLine": 196,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-media-reclaim.cjs",
+            "src/theme/client/deferred/adaptation-performance.ts"
+          ],
+          "mapping": "Detach the bus/fallback/load listener, restore all owned hints, clear compatibility offloaded flags and empty strong sets. Pair disposal independently destroys both controllers and the private bus; Harness keeps its actual image elements and resources.",
+          "sha256": "2df138dd049e7cfbcc063139978497e2aa0ff18d35b516d97fa25669bd1e852d"
+        },
+        {
+          "startLine": 197,
+          "endLine": 213,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-media-reclaim.cjs",
+            "src/theme/client/deferred/adaptation-performance.ts",
+            "src/theme/client/runtime/native-adaptation.ts"
+          ],
+          "mapping": "Retain explicit sync off/false disable, restartable active state, status/debug exports and zero reclaimedCount/hasIo:false truth. The native pair now forwards every settings reconfiguration to BOTH perf and media; ConditionalController already owns feature activation/disposal at plugin enable/hostPerf boundaries.",
+          "sha256": "f0412d5ba88d4639741b4d5c2e63522348462032c572de1f36490ad7f8975348"
+        }
+      ],
+      "sha256": "a98b0776d4113d9a72cfc3f182451c7c756db89872c143141df51f2ee2fbdd93",
+      "bytes": 9747,
+      "lines": 213
+    },
+    {
+      "file": "src/runtime/host-perf-accelerator.js",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 9,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs",
+            "src/theme/client/deferred/adaptation-performance.ts"
+          ],
+          "mapping": "Retain the licensed factory/export wrapper as an imported CJS dependency. Native activation is owned by the deferred performance chunk and NativeAdaptation, not the global Antigravity factory registry.",
+          "sha256": "4c3dfbbd429e79b259bfeba2cae0bc6373c84dedf62f5a02bb0d8451de5e4879"
+        },
+        {
+          "startLine": 10,
+          "endLine": 30,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs"
+          ],
+          "mapping": "Map conversation/flow/sidebar selectors to Harness markers; add native session-ring/spin/running and message/composer identity attribute interests. Keep animation classes, collapsed candidate selection and running/active/editor exemptions. The public Antigravity data-ag-host-perf flag has no native consumer and is not written.",
+          "sha256": "4ab0d84018942e372af27fd387fcac0fe9b6c1fdf190857b2e2ddfa8ffc178a6"
+        },
+        {
+          "startLine": 31,
+          "endLine": 42,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs"
+          ],
+          "mapping": "Retain contain:layout style only on safe chrome/collapsed nodes, offscreen animation pausing and history pointer-events. Coverage/hidden ambient pause has broader native input/composer exemptions. No contain:paint/strict or content-visibility:auto is added; the foreign blur policy is deliberately not restored.",
+          "sha256": "4acb6ae660a0acdee024c5bdea2967712efcb8ed57469e1edf93d77401c96991"
+        },
+        {
+          "startLine": 43,
+          "endLine": 64,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs"
+          ],
+          "mapping": "Retain safe attribute/query/class helpers, enabled gate and element-child traversal. Queries use native selector mappings where the source expects a host-specific test id; attribute writes avoid redundant values in reconciliation.",
+          "sha256": "4d5ce5287a47ab81680b31290fbac6e7d72e6f0f3639df108998b0d788528bde"
+        },
+        {
+          "startLine": 65,
+          "endLine": 80,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs"
+          ],
+          "mapping": "Track native spinner/session markers as well as upstream animation classes. Safe collapsed candidates exclude native composers, conversation/flow/turn/message seats and pre/code descendants. Reevaluate these boundaries when existing descendants gain native message identity.",
+          "sha256": "d7925a06102a962dd91652f08306c5a40c77b4db50be773aed727fbbb68f9dde"
+        },
+        {
+          "startLine": 81,
+          "endLine": 98,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs"
+          ],
+          "mapping": "Composer and scroll-wrapper discovery use Harness composer/flow/message markers while preserving bounded traversal and upstream legacy selector compatibility. Native editors and message owners are never replaced or moved.",
+          "sha256": "1fda7a18a5d90e80aacb620fb1d96d855ad05299a0f6668f677f158061756e93"
+        },
+        {
+          "startLine": 99,
+          "endLine": 133,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs"
+          ],
+          "mapping": "Retain bounded nested/flat turn-container resolution, composer exclusion, last-two-turn active protection and explicit active/streaming markers. Native data-chat-flow and data-chat-flow-kind provide real host structure; Harness continues to own virtualization, grouping, ordering and loading older messages.",
+          "sha256": "146accb65115a77b8c24eaec6770fab20ec95902266aad648dedc91c3b64059d"
+        },
+        {
+          "startLine": 134,
+          "endLine": 153,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs",
+            "src/theme/client/deferred/adaptation-performance.ts"
+          ],
+          "mapping": "Retain running-indicator ancestry, contenteditable/input/textarea/textbox and newest-active-turn exemptions. Native session-running markers and injected Harness running facts supplement compatibility attributes, so exemptions work independently of optical choreography.",
+          "sha256": "e2e599add7c9e19ac620bedadfe79c276384adaf8a674ac58d239d8a70d7d066"
+        },
+        {
+          "startLine": 154,
+          "endLine": 168,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs",
+            "src/theme/client/deferred/adaptation-performance.ts"
+          ],
+          "mapping": "Instance state and tracked/offscreen/history sets remain local. Native integration injects isStreaming() and a private bus instead of relying on Antigravity globals for current-session activity; the original motion/performance metadata remains available in debug status.",
+          "sha256": "a0afc35db9d58a9c695ae02bb4f4f0c16480132d9019531edb8ca9f339398ff7"
+        },
+        {
+          "startLine": 169,
+          "endLine": 187,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs",
+            "src/theme/client/runtime/window-visibility.ts",
+            "src/theme/shared/window-visibility.ts"
+          ],
+          "mapping": "Deliberate native policy: blur and idle continue ambient motion. The CSS pause guard reads real document.hidden or data-prism-motion-occluded from the native coverage owner (>=0.8 or minimized), with the existing performance-mode gate. It listens for native visibility changes and never calls __agPrismRippleHost/__agPrismLivingStage pause/resume or dispatches the foreign blur event.",
+          "sha256": "bc01552ec5f0c065a6c7470192c2c58a9d891d80aa71b2dca3c0dc7eb5907f2e"
+        },
+        {
+          "startLine": 188,
+          "endLine": 210,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs"
+          ],
+          "mapping": "Install/update the owned host-performance stylesheet, and unobserve/untrack offscreen nodes while clearing only controller markers and local membership. The native DOM and actual CSS animation owners remain intact.",
+          "sha256": "6a070e7d59db96bfca59a96e6a7f8116b7a24574de6e203c90b4d0122255e582"
+        },
+        {
+          "startLine": 211,
+          "endLine": 238,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs"
+          ],
+          "mapping": "Cache last intersection and reconcile offscreen flags against current running/editor/active-turn exemptions. Count only tracked offscreen nodes; callbacks for untracked targets are ignored.",
+          "sha256": "e2566e47c3fc0cb15242e2c4ed0307479e8d083bd8092e7e83bbbf2bba72e3c9"
+        },
+        {
+          "startLine": 239,
+          "endLine": 252,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs"
+          ],
+          "mapping": "Keep the 120px vertical IO buffer and threshold zero; callbacks check the current observer instance and active status. Re-enable creates a new observer and obsolete deliveries cannot mark its nodes.",
+          "sha256": "8209e71199af27457e2243cb039a7973e12aa2ef0c4f9b86ad26dc5c3842ee66"
+        },
+        {
+          "startLine": 253,
+          "endLine": 270,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs"
+          ],
+          "mapping": "Retire queued view frame/timer and local view observer; clear stored/discovered history marks and root streaming flag and reset status counters. Native view callback identity guards now also reject already-queued callbacks after route replacement.",
+          "sha256": "d138e97a5e60c5ffab2108a929a16c23e9b4de8c882939e00161db85b7c06a29"
+        },
+        {
+          "startLine": 271,
+          "endLine": 299,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs",
+            "src/theme/client/deferred/adaptation-performance.ts"
+          ],
+          "mapping": "Use injected native running facts, retain two newest turns plus running-indicator exclusions, remove stale history marks and reconcile the current target container. View observation and marker lifetimes belong to the local controller; no Harness turn content is mutated.",
+          "sha256": "a5aab1f3f74135a851d3eb4badc10f5e8880ee9bc627bccd95662413d2576b8e"
+        },
+        {
+          "startLine": 300,
+          "endLine": 326,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs"
+          ],
+          "mapping": "Retain explicit full animation scan/pruning, IO registration and status counts. Native scans enumerate the combined animation/collapse selector once. Root activation writes the existing private flag; the unused upstream public flag is omitted.",
+          "sha256": "fef071bcc0837973b82cd838cd78230bada91a142bea2796ec6cc507ed0aa15f"
+        },
+        {
+          "startLine": 327,
+          "endLine": 347,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs"
+          ],
+          "mapping": "Retain direct-child turn observation coalesced to one frame (or 16ms timer) and subtree animation discovery. Each view callback and delayed flush now checks its observer identity before work, so a cancelled old route frame cannot scan or clear scheduling state for the new view.",
+          "sha256": "a98454a585b1cbc269a5696d72fd082230e68fcd64dd3412e330405fb9e0391e"
+        },
+        {
+          "startLine": 348,
+          "endLine": 374,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs",
+            "src/theme/client/runtime/native-performance-dom.ts"
+          ],
+          "mapping": "Reuse initial scan and current-container detection, then process added/removed subtrees incrementally. Reevaluate collapsed ancestors when children acquire code/message content. Native bridge omits text-only streaming and ordinary Lexical edits, and paces work through existing performance caps.",
+          "sha256": "411644a92bb7fc0dd84f1f0cbe944ebed46f03d843284593d517c0a7ac75907a"
+        },
+        {
+          "startLine": 375,
+          "endLine": 403,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs"
+          ],
+          "mapping": "Keep incremental add/remove/reconcile and stream resync semantics. Native class/role/identity changes reconcile the small tracked set rather than querying every message descendant. Now drop a collapsed ancestor when an existing descendant acquires native message identity, preventing stale containment.",
+          "sha256": "06b24bd1055398bcbd3907f9493e10135184552a64c1586aa364254fe6c94f4d"
+        },
+        {
+          "startLine": 404,
+          "endLine": 431,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs",
+            "src/theme/client/runtime/native-performance-dom.ts"
+          ],
+          "mapping": "Retain narrow root-attribute observation and throttled DOM subscription. Native bridge unions perf/media interests on one private observation owner, while narrow root/view observers preserve their separate timing. Listen to native coverage/visibility, not focus-based suspension; no global DOM-bus installation.",
+          "sha256": "c8c3b4632b946a5a470b4bcd92565bde2df4c558985188fe6d57ef4abee4a44a"
+        },
+        {
+          "startLine": 432,
+          "endLine": 455,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs",
+            "src/theme/client/deferred/adaptation-performance.ts"
+          ],
+          "mapping": "Disconnect IO/root/view subscriptions, cancel queued view work, remove owned CSS/history/offscreen/root flags and clear strong sets/counters. The native performance pair explicitly destroys media and the private bus, replacing the foreign global media-controller destroy call.",
+          "sha256": "a9fd3a0875be37023e3edd86d708d1041b80ea7de0a284c653924db8b6f7e2f9"
+        },
+        {
+          "startLine": 456,
+          "endLine": 477,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs",
+            "src/theme/client/deferred/adaptation-performance.ts",
+            "src/theme/client/runtime/native-adaptation.ts"
+          ],
+          "mapping": "Retain restartable sync/debug/status and exports. Settings/motion/performance refresh stay local; the pair forwards sync to both controllers rather than calling a window-global media controller. ConditionalController and Harness settings own the off/default and enabled lifecycle; no native persistence or global optical state is taken over.",
+          "sha256": "a56e9f9ccff1966882c392489c4487d140b43e461b502bd913ab8b57b8e3a764"
+        }
+      ],
+      "sha256": "4e9b0bde6b5e7ce0b41800bce27f46a52eac29cd09e1ae88ca967595ac69063e",
+      "bytes": 24571,
+      "lines": 477
+    }
+  ],
+  "scope": "All 213 + 477 pinned source lines are covered once by 36 consecutive disjoint segments. Native performance/media modules, private observation bridge and integration call chain inspected. This is bounded source and focused unit evidence, not full runtime or native acceptance parity.",
+  "nativeOwnership": {
+    "config": "Harness configForms and NativeAdaptation/ConditionalController own persisted hostPerf and plugin enable/disable. No settings schema, i18n, src/client.tsx or engines.ts changes.",
+    "media": "Native conversation images retain src/srcset, sizing, layout, listeners, resource and selection ownership. This feature only hints async decoding; reclaimedCount stays zero and no memory/GPU release guarantee is claimed.",
+    "animation": "Keep visible idle and blurred ambient motion. Existing PrismWindowVisibility uses >=80% coverage/minimized/real hidden; perf keeps its existing performance-mode ambient CSS guard and input/running exemptions. Optical controllers retain their own pause/resume ownership.",
+    "observation": "One private createPrismDomObserver instance unions perf/media interests with original requested 60/80ms pacing plus busy caps; separate narrow root/view observers retain upstream timing. No global bus is installed. Ordinary editor/text mutations are filtered."
+  },
+  "verifiedGapsFixed": [
+    {
+      "id": "paired-reconfigure",
+      "files": [
+        "src/theme/client/deferred/adaptation-performance.ts"
+      ],
+      "finding": "Pair configure only synchronized perf; direct settings disable left media hints and listeners active until outer destruction.",
+      "fix": "Forward the same next.settings to media.sync too."
+    },
+    {
+      "id": "reflected-decoding-restore",
+      "files": [
+        "src/theme/client/runtime/adaptation-upstream/host-media-reclaim.cjs"
+      ],
+      "finding": "Restoring the decoding attribute before its reflected property recreates a previously absent attribute as auto in Chromium; teardown also overwrote subsequent native decoding edits.",
+      "fix": "Undo only a still-owned async hint, restore property first and exact original attribute last; leave a later native value alone."
+    },
+    {
+      "id": "native-media-boundaries",
+      "files": [
+        "src/theme/client/runtime/adaptation-upstream/host-media-reclaim.cjs"
+      ],
+      "finding": "The fallback ancestry/new-root checks still used foreign conversation-view ids after the main selector was mapped to Harness.",
+      "fix": "Use data-conversation-content consistently in bounded ancestry and new-root checks."
+    },
+    {
+      "id": "obsolete-view-callback",
+      "files": [
+        "src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs"
+      ],
+      "finding": "An already queued callback/frame from a disconnected turn observer could run while a new route controller view was active.",
+      "fix": "Check the current view observer identity both before scheduling and before flushing."
+    },
+    {
+      "id": "late-native-message-identity",
+      "files": [
+        "src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs"
+      ],
+      "finding": "A collapsed wrapper retained its containment marker if an existing child became a Harness message through attribute changes only.",
+      "fix": "Observe native seat identities and reevaluate tracked collapsed ancestors on those changes."
+    }
+  ],
+  "intentionalDifferences": [
+    "Do not restore upstream focus/blur suspension or any idle shutdown.",
+    "Do not call foreign optical pause/resume globals or adopt the Antigravity global media/DOM-bus owner.",
+    "No consumer is present for the upstream data-ag-host-perf public flag or the media IO compatibility hook.",
+    "hostPerf defaults and native lazy-load policy are kept; off=0 B is not a claim that already imported JavaScript can be unloaded.",
+    "Standalone media fallback observers remain compatibility behavior; the active native pair always injects the private bus."
+  ],
+  "remainingReview": [],
+  "callerChangesRequired": [],
+  "attribution": {
+    "notices": [
+      "NOTICE",
+      "NOTICE.upstream",
+      "THIRD_PARTY_NOTICES.md"
+    ],
+    "retained": "Existing GPL headers/source pins remain; dated modification comments identify this bounded repair. No upstream attribution or license text was removed."
+  },
+  "verification": {
+    "status": "passed",
+    "testFiles": 6,
+    "passedTests": 60,
+    "pinnedGitFixtureRequired": true,
+    "command": "pnpm test tests/performance-runtime-review.spec.ts tests/performance-runtime.client.spec.ts tests/native-host-perf.client.spec.ts tests/native-safety.client.spec.ts tests/native-adaptation-loading.client.spec.ts tests/window-visibility.client.spec.ts",
+    "fullCheck": false,
+    "build": false,
+    "native": false,
+    "publish": false,
+    "limits": [
+      "Focused jsdom tests simulate reflected HTMLImageElement.decoding because jsdom does not provide Chromium reflection. Real installed decoder/GPU reclamation is not measured.",
+      "Pinned Git blobs identify the exact compared source and segment coverage; no entire-channel or whole-repository parity is claimed.",
+      "No hardware focus, frame-rate, compositor or OS coverage acceptance was run. Existing native coverage ownership is reused."
+    ]
+  },
+  "centralIntegration": {
+    "date": "2026-12-12",
+    "version": "0.0.18",
+    "fullCheck": {
+      "files": 166,
+      "tests": 1905,
+      "pinnedFixtureRequired": true
+    },
+    "installedEvidence": "docs/upstream-evidence/native-v0.0.18.json",
+    "scope": "Same-build installed suite scopes and controlled-fixture limits are recorded in the linked receipt. Earlier authored validation snapshots are preserved; they are not relabeled as installed or whole-upstream acceptance."
+  }
+}

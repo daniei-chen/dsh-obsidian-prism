@@ -144,7 +144,7 @@
       "startLine": 473,
       "endLine": 543,
       "sha256": "89216d3345c3b70c88a1516bc224ff48740b0baed3b939d3d979e5c437ddcf46",
-      "finding": "Upstream heuristic per-editor counts, explicit edit-delta admission, 40ms IME duplicate suppression and optional smooth-caret transform. Native reads real textarea/contenteditable lengths and composition state; the complete foreign caret/IME event stream is not claimed equivalent."
+      "finding": "Upstream heuristic per-editor counts, explicit edit-delta admission, 40ms IME duplicate suppression and optional smooth-caret transform. Native compares actual textarea/contenteditable text, accepts equal-length edits and explicit edit actions, and suppresses unchanged final input within 40ms of an admitted compositionend, including an empty-data commit that actually cleared text. An unchanged empty commit does not admit an effect or start that window; a new actual edit bypasses deduplication immediately. The complete foreign caret/IME event stream is not claimed equivalent."
     },
     {
       "file": "ui-runtime.js",
@@ -205,5 +205,51 @@
       "Prior installed idle/blur/79%/80% evidence remains separately dated. This review neither replaces it nor claims a new installed run.",
       "Source segments and focused tests do not establish whole-upstream or foreign scheduler/input parity."
     ]
+  },
+  "inputFollowup": {
+    "date": "2026-12-12",
+    "upstreamSource": "smooth-caret.js:516-543",
+    "implementation": "src/theme/client/runtime/seasonal-snow.ts",
+    "behavior": "Accept actual text edits, including equal-length replacements, character data, insert/delete/history actions and IME commits. Ignore unchanged generic input notifications. Every admitted compositionend starts the 40ms unchanged-final-input suppression window, including an empty-data commit that actually cleared text. An empty commit with unchanged text admits no effect and does not start that window. A new actual text edit is accepted even within the 40ms interval.",
+    "tests": [
+      "tests/seasonal-snow.client.spec.ts",
+      "tests/seasonal-next-parity.client.spec.ts",
+      "tests/snow-shed.client.spec.ts"
+    ],
+    "focusedResult": {
+      "files": 3,
+      "tests": 31,
+      "passed": true
+    },
+    "emptyImeCommitFollowup": {
+      "date": "2026-12-12",
+      "problem": "An empty-data compositionend that cleared existing text admitted a burst but did not record the commit timestamp. Its unchanged final delete input could then request a second shed effect.",
+      "change": "After edit-delta admission, record the timestamp for every compositionend, including empty data. Suppress only an unchanged input within the following 40ms; a subsequent real edit remains immediately eligible. A no-op empty compositionend still returns before timestamp/effect admission.",
+      "regression": "tests/seasonal-snow.client.spec.ts: deduplicates an empty IME clear and its final delete input without delaying the next edit. Starting with ab, the empty commit produces one successful burst; the final delete leaves trigger count and particle count unchanged; a real edit at the same clock time produces a successful type effect and additional particles.",
+      "focusedResult": {
+        "files": 1,
+        "tests": 22,
+        "passed": true,
+        "command": "pnpm test tests/seasonal-snow.client.spec.ts",
+        "provenance": "Authored focused result supplied by the integration owner for this documentation update; not rerun here. The earlier inputFollowup.focusedResult and validation results remain recorded separately."
+      },
+      "installed": "Pending current-build native IME/input acceptance. The integration owner will add centralIntegration separately; these authored focused results are not installed acceptance."
+    },
+    "limits": [
+      "Focused controller acceptance only; the historical installed evidence is not relabeled as this build.",
+      "Harness owns Lexical input and composition. No foreign smooth-caret interception or model submission path was introduced.",
+      "Blur, pointer exit and idle continue snow. Existing measured coverage >=80%, hidden/minimized, offscreen and reduced-motion policy remains unchanged."
+    ]
+  },
+  "centralIntegration": {
+    "date": "2026-12-12",
+    "version": "0.0.18",
+    "fullCheck": {
+      "files": 166,
+      "tests": 1905,
+      "pinnedFixtureRequired": true
+    },
+    "installedEvidence": "docs/upstream-evidence/native-v0.0.18.json",
+    "scope": "Same-build installed suite scopes and controlled-fixture limits are recorded in the linked receipt. Earlier authored validation snapshots are preserved; they are not relabeled as installed or whole-upstream acceptance."
   }
 }

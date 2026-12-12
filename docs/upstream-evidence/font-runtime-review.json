@@ -1,0 +1,418 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-focused-font-runtime-regression",
+  "reviewDate": "2026-12-12",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "repository": "https://github.com/RMvdesi/obsidian-prism",
+    "author": "RMvdesi",
+    "version": "1.0.9-beta.10",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "identityVerification": "Read all 257 source lines, then compared the entire working-file Buffer against git show at upstreamCommit; exact bytes matched. The review is of this one runtime, not the complete settings/custom-assets/terminal subsystem."
+  },
+  "hashConvention": "Raw file sha256 and bytes use the entire original Buffer. Source lines split on LF; remove only the last empty token when present. Inclusive one-based segments hash their selected lines joined with LF, without adding a final LF. Every source line belongs to exactly one continuous, disjoint segment.",
+  "sourceFiles": [
+    {
+      "file": "src/runtime/font-customizer.js",
+      "sha256": "9a237af62747d767281c3ce1412f8a39e4154ed3f51d63503b0271b56ace7aab",
+      "bytes": 11029,
+      "lines": 257,
+      "segments": [
+        {
+          "id": "binding-and-factory",
+          "startLine": 1,
+          "endLine": 13,
+          "sha256": "1cbd5cd692e6134f6289c580b48076d87d272928415abf41981ef13b27d1bc3e",
+          "behavior": "Constructs one API and exposes it through root/window globals and CommonJS; enters a strict factory.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/font-customizer.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "Harness imports the existing TypeScript functions directly. The client settings synchronization calls syncCustomFontsStyle and registers clearCustomFontsStyle with its native lifetime. No foreign __agPrismFontCustomizer global or second initialization owner is installed.",
+          "tests": [
+            "tests/fonts.client.spec.ts",
+            "tests/font-runtime-parity.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "constants-fallbacks-and-presets",
+          "startLine": 14,
+          "endLine": 35,
+          "sha256": "c735521cb2c32bdd2e9fc90e94f413a80edacdbc8955747d6291091a57148271",
+          "behavior": "Defines style/root identities, 160-character/eight-family caps, chat/code fallback stacks and four named chat presets.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/font-customizer.ts",
+            "src/theme/shared/fonts.ts"
+          ],
+          "mapping": "Style ID and custom-list caps match. All four named chat preset family orders match after comma whitespace normalization, verified through real upstream functions. Native defaults intentionally retain their existing Harness-oriented code fallback order and native editor variable; the custom chat fallback omits upstream -apple-system/BlinkMacSystemFont tails. The native preset arrays also expose custom and three built-in code choices. These are retained differences, not a byte-for-byte stack claim.",
+          "tests": [
+            "tests/fonts.client.spec.ts",
+            "tests/font-runtime-parity.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "family-grammar-and-reserved-keywords",
+          "startLine": 36,
+          "endLine": 44,
+          "sha256": "41afbdf26a32d8e71e623853174b0dd16a5e61dce54a7f9422261f848d6a01bd",
+          "behavior": "Rejects control/dangerous characters and CSS directives; allows Unicode letters/numbers, spaces, dot, underscore and hyphen; excludes reserved CSS keywords including none/auto.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/fonts.ts",
+            "src/theme/client/runtime/font-customizer.ts"
+          ],
+          "mapping": "The shared custom-input sanitizer now enforces the pinned Unicode positive family-name grammar, rejects dangerous CSS tokens and ASCII controls/DEL, and excludes none/auto along with existing reserved keywords. Manual input, config imports, previews and native appearance validation consume this same live helper. The native pre-normalization check deliberately examines the original segment, retaining rejection of leading/trailing control characters that upstream trim removes first. Local metadata separately uses the pinned single-name grammar. Actual native/upstream differential tests cover the aligned grammar and this explicit safety difference.",
+          "tests": [
+            "tests/fonts.client.spec.ts",
+            "tests/font-runtime-parity.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "custom-list-parser",
+          "startLine": 45,
+          "endLine": 97,
+          "sha256": "aac2d5c71c09f3b3e6074c6e36ee5f4e1e7f0b2dae8cbe7d3343c660af206f82",
+          "behavior": "Clips input, splits commas, rejects dangerous segments before unquoting, unwraps matching quote layers, collapses whitespace, caps each name at 64 characters and deduplicates case-insensitively up to eight names.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/fonts.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "The live UI commits and imported custom chat/code fields use sanitizeCustomFontInput. The shared helper now recursively unwraps matching quotes, rejects residual quotes/punctuation, collapses internal whitespace, enforces 64 characters per family and retains case-insensitive deduplication plus the existing 160-character/eight-family caps. Native hadRejected intentionally still reports input/extra-family clipping that upstream silently truncates, so native import validation and warning semantics remain stricter. Direct shared-helper/import tests and the actual upstream oracle verify these rules; schema, UI and main-client source need no edit.",
+          "tests": [
+            "tests/fonts.client.spec.ts",
+            "tests/font-runtime-parity.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "quoted-list-and-kind-fallback",
+          "startLine": 98,
+          "endLine": 106,
+          "sha256": "52c32812e80aef39444777e4c27443b450af5210f5d0e5f2bda67df3066ebcd0",
+          "behavior": "Quotes all accepted names, returns only names for kind none, otherwise appends the chat or code fallback; empty input yields no stack.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/fonts.ts",
+            "src/theme/shared/native-appearance.ts"
+          ],
+          "mapping": "Native sanitizeCustomFontInput returns normalized families and cssList; actual CSS generics stay unquoted, preserving existing CSS semantics rather than upstream's universal quoting. The existing chat/code resolvers append native fallback stacks. Native UI/terminal imports use normalized names and native appearance APIs rather than the upstream kind=none helper. No unused compatibility export is introduced. The preceding segments describe the aligned parser and intentionally stricter native warnings/control checks.",
+          "tests": [
+            "tests/fonts.client.spec.ts",
+            "tests/native-appearance.client.spec.tsx",
+            "tests/font-runtime-parity.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "chat-and-code-resolution",
+          "startLine": 107,
+          "endLine": 121,
+          "sha256": "a6241bea8aaeb21a3f11fbcc1b2761d78add3123fe54748851fb0076bb7af53e",
+          "behavior": "Resolves trimmed chat preset/custom modes and returns a code override only for custom code mode.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/fonts.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Native typed/validated modes retain undefined for default chat and effective default/custom/built-in code stacks. JetBrains, Cascadia and SF Mono choices plus ligature-enabled defaults remain active native features; upstream this helper returns empty for those code presets because another upstream layer supplies them. The native UI preview reads the same existing resolvers. Unknown/whitespace mode coercion is supplied by typed settings validation, not copied into every native resolver.",
+          "tests": [
+            "tests/fonts.client.spec.ts",
+            "tests/font-runtime-parity.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "ui-size-and-selector-setup",
+          "startLine": 122,
+          "endLine": 143,
+          "sha256": "15018c766a30eb086693e6ee96871e857fb2cce511d7f62181e8c702d48bba77",
+          "behavior": "Accepts 12/14/16px UI sizes, assembles host chat/code selectors and writes shell/text-size rules while reverting code size.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/shared/native-appearance.ts",
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Prism uiFontSize remains a panel-only preference through data-ag-cs-ui-font-size and --prism-panel-font-size. Harness content size separately calls theme.setFontSize('text', px); terminal sizing remains in Harness's own role. Upstream appearance import deliberately does not reinterpret uiFontSize as native content size. Foreign agy shell, Monaco and test-id selectors are not installed. Existing historical native-typography runner covers rendered panel/content separation; this task reads it but runs no installed acceptance.",
+          "tests": [
+            "tests/native-appearance.client.spec.tsx",
+            "tests/font-runtime-parity.client.spec.tsx",
+            "tests/native-typography.mjs"
+          ]
+        },
+        {
+          "id": "chat-code-css-and-ligatures",
+          "startLine": 144,
+          "endLine": 162,
+          "sha256": "01d6e1f4df8c4bf313ac74f27fab130aa6bea128fdea5857dbffff5976b5ab05",
+          "behavior": "Scopes chat text overrides, restores code inheritance, writes custom mono variables and combines custom code with the existing ligature variables.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/fonts.ts",
+            "src/theme/client/styles/prism-core.css",
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "Native CSS limits chat font-family to conversation/composer/chat-flow and uses native text/code variables. prism-core.css applies mono and enabled ligature rules to pre/code/kbd/.md-code-block, driven by native root attributes, without xterm/codicon/universal overrides. The confirmed self-reference is fixed in the shared builder: when empty/rejected custom code resolves to DEFAULT_CODE_FONT_STACK, no code override is emitted, matching upstream's empty custom behavior. The resolver still returns the native default for previews; enabled ligatures still emit the existing literal ligature stack and every built-in code preset is preserved. Tests cover pure CSS, stale-style removal/recovery, actual upstream empty behavior and both ligature states. Foreign Monaco/task/thought selector equivalence and installed computed font metrics remain outside this source claim.",
+          "tests": [
+            "tests/fonts.client.spec.ts",
+            "tests/font-runtime-parity.client.spec.tsx",
+            "tests/native-typography.mjs"
+          ]
+        },
+        {
+          "id": "apply-defaults-root-marker-and-removal",
+          "startLine": 163,
+          "endLine": 187,
+          "sha256": "a7bc2085369caae3f30d4ca16f7dddfac1069bc4db0ec5db45c07af4d862c323",
+          "behavior": "Resolves document/config defaults, sets/removes the upstream chat-mode root marker and removes its style when effective CSS is empty.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/font-customizer.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "The native function takes an explicit Document and validated PrismSettings and removes its style for default or disabled settings. There is no native active consumer of data-ag-cs-chat-font, so the runtime does not introduce or remove that foreign marker. A dedicated ownership case preserves an existing root marker and unrelated native style through cleanup. Client lifetime retains construction and disable ownership.",
+          "tests": [
+            "tests/fonts.client.spec.ts",
+            "tests/font-runtime-parity.client.spec.tsx",
+            "tests/native-controls.mjs"
+          ]
+        },
+        {
+          "id": "managed-style-sync",
+          "startLine": 188,
+          "endLine": 206,
+          "sha256": "0855fcb06360bedd5ceddd4fc9dcbab5d0c8c59a6d0eb441a5a6b6dfc0773f28",
+          "behavior": "Uses head or the document root, creates/reuses its named style, skips identical text and restores the expected parent.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/font-customizer.ts"
+          ],
+          "mapping": "Corrected native sync to avoid rewriting both id and textContent for unchanged CSS, restore an existing connected style moved outside head and fall back to documentElement when head is absent. The fixed native mutation/parent/fallback tests all failed before the edit. Existing style ID and explicit removal API stay unchanged; no document observer or native role write is added.",
+          "tests": [
+            "tests/fonts.client.spec.ts",
+            "tests/font-runtime-parity.client.spec.tsx"
+          ]
+        },
+        {
+          "id": "explicit-local-font-query",
+          "startLine": 207,
+          "endLine": 233,
+          "sha256": "c7c7ab189e390d6a2217d26109c719152f22229ea0a26079464f41a69062ab1a",
+          "behavior": "Only explicitly queries local fonts, filters one metadata name per record, ignores case for duplicates, sorts families and contains unsupported/denied results.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/font-customizer.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Corrected native enumeration to treat a metadata family as one name, reject commas/internal quotes/controls and other characters outside the pinned positive grammar, preserve the first spelling for case-insensitive duplicates and skip null/malformed records. Runtime tests compare actual upstream enumeration; iterable, denial and malformed-response cases are covered. Existing explicit UI buttons alone invoke the injected loadLocalFonts; mounting/synchronizing settings does not query the OS. Native API still returns string[] and degrades to [] instead of exposing upstream ok/supported/denied flags; the UI does not distinguish denial from no families. Shared manual-input grammar is now fixed in its own existing helper. Native-controls additionally contains controlled queryLocalFonts assertions for zero automatic calls, one query per explicit click, both filtered pickers, real code selection independent from chat, and denial without automatic retry; those installed assertions are authored but not run in this task.",
+          "tests": [
+            "tests/fonts.client.spec.ts",
+            "tests/font-runtime-parity.client.spec.tsx",
+            "tests/native-controls.mjs"
+          ]
+        },
+        {
+          "id": "dispose",
+          "startLine": 234,
+          "endLine": 240,
+          "sha256": "cab29d1ac6363fdb6c85a3cf9170a42b30d97ec340517b4837b77bff65da002b",
+          "behavior": "Removes the owned style and upstream root marker on explicit disposal.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/font-customizer.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "Native clearCustomFontsStyle is explicitly registered with the client lifetime and idempotently removes only its stylesheet. It does not clear native text/terminal preferences or root markers that it never acquired. This preserves Harness ownership when the theme is disabled or unloaded, without adopting the foreign global dispose entrypoint. New native-controls assertions establish non-default native UI/terminal families and content size through native controls, then compare exported native appearance before disable, while disabled and after re-enable, alongside removal/restoration of only the custom-font style. These assertions await main-thread installed acceptance.",
+          "tests": [
+            "tests/fonts.client.spec.ts",
+            "tests/font-runtime-parity.client.spec.tsx",
+            "tests/native-controls.mjs"
+          ]
+        },
+        {
+          "id": "exports-and-close",
+          "startLine": 241,
+          "endLine": 257,
+          "sha256": "e3f1c90a9adba645fd655a97bbe204f79e50e60f3b23c71256de9bf152bf5fc3",
+          "behavior": "Exports the upstream constants, sanitizers, resolvers, CSS builder, sync/query/dispose API and closes the factory.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/font-customizer.ts",
+            "src/theme/shared/fonts.ts",
+            "src/theme/shared/native-appearance.ts"
+          ],
+          "mapping": "Existing native ES exports split shared font helpers, style lifetime and native appearance mapping. The portable fixes stay on live query/sync paths and add no unused upstream facade. Native signatures and exports are unchanged; full-source segment/hash validation checks the review denominator independently from behavior tests.",
+          "tests": [
+            "tests/fonts.client.spec.ts",
+            "tests/native-appearance.client.spec.tsx",
+            "tests/font-runtime-parity.client.spec.tsx"
+          ]
+        }
+      ]
+    }
+  ],
+  "nativeUiAndTerminalMapping": {
+    "readFiles": [
+      "src/theme/shared/fonts.ts",
+      "src/theme/shared/native-appearance.ts",
+      "src/theme/client/ui/NativeTypographySettings.tsx",
+      "src/theme/client/ui/PrismSettingsSection.tsx",
+      "src/theme/client/ui/PrismSettings.module.css",
+      "src/theme/client/styles/prism-core.css",
+      "src/theme/client/theme-tokens.ts",
+      "src/theme/shared/schema.ts",
+      "src/client.tsx",
+      "tests/native-typography.mjs"
+    ],
+    "ui": "NativeTypographySettings selects native UI/terminal presets or validated custom families and calls the supplied setFamily callback. src/client.tsx delegates to theme.setFontFamily; import/export goes through NativeAppearance and native APIs. The 10..22 content-size selector delegates to theme.setFontSize('text'). Native terminal-specific size controls remain outside this component.",
+    "terminal": "Read the installed Harness rc.5 theme setFontFamily/setFontSize contract and sidebar-terminal terminal.tsx: the native theme writes textFontFamily/terminalFontFamily in its own settings scope; terminal receives theme.fontFamilies.terminal and theme.fontSizes.terminal, updates xterm options and refits the owned grid. No CSS selector or React-fiber terminal rewrite is used by this task.",
+    "installedSourcesRead": [
+      {
+        "package": "@deepseek-ai/dsh-client-ui-theme",
+        "file": "src/theme-settings.ts",
+        "ranges": [
+          [
+            1,
+            90
+          ]
+        ],
+        "behavior": "Independent text/code/terminal roles, size bounds and persisted family fields."
+      },
+      {
+        "package": "@deepseek-ai/dsh-client-ui-theme",
+        "file": "src/client/index.ts",
+        "ranges": [
+          [
+            264,
+            339
+          ]
+        ],
+        "behavior": "Validated setFontSize and normalized setFontFamily write through the native settings scope and publish theme changes."
+      },
+      {
+        "package": "@deepseek-ai/dsh-client-ui-sidebar-terminal",
+        "file": "src/client/terminal.tsx",
+        "ranges": [
+          [
+            95,
+            155
+          ]
+        ],
+        "behavior": "Native theme data configures xterm; option changes refit through the owned FitAddon."
+      }
+    ],
+    "limits": "Installed source inspection is read-only contract evidence, not a fresh terminal launch. Existing native-typography.mjs was read but not run. Native-controls has new controlled metadata and disable/native-preference assertions, syntax-checked only; main integration owns their installed execution. Panel size remains independent from native content/terminal sizes. No font binaries are copied, downloaded or installed."
+  },
+  "changes": [
+    {
+      "file": "src/theme/client/runtime/font-customizer.ts",
+      "scope": "Skip identical id/text writes, restore owned style parent with root fallback, and validate/deduplicate single-family local metadata. Preserve public exports and native UI/terminal ownership."
+    },
+    {
+      "file": "src/theme/shared/fonts.ts",
+      "scope": "Align shared family grammar, recursive unquoting, whitespace normalization and per-name cap; retain native warnings, generic CSS semantics and presets. Suppress code overrides that would write the native default variable reference back to itself, preserving preview and ligature behavior."
+    },
+    {
+      "file": "tests/fonts.client.spec.ts",
+      "scope": "Shared sanitizer, imported/native appearance validation, all native UI/terminal/code presets, empty/invalid custom CSS and style recovery regressions."
+    },
+    {
+      "file": "tests/font-runtime-parity.client.spec.tsx",
+      "scope": "Dedicated lifecycle, enumeration, opt-in UI, native-role mapping and pinned-source segment/differential tests, now including actual native grammar/fallback alignment and intentional safety differences."
+    },
+    {
+      "file": "tests/native-controls.mjs",
+      "scope": "Add controlled local-font metadata filtering/deduplication and explicit-click/denial assertions plus custom-style disable/re-enable with unchanged native font preferences. Preserve the main-thread prompt-blocking route. Syntax checked; not executed against an installed Host in this task."
+    },
+    {
+      "file": "docs/upstream-evidence/font-runtime-review.json",
+      "scope": "This complete 257-line source partition and explicit remaining differences."
+    }
+  ],
+  "resolvedFindings": [
+    {
+      "id": "shared-custom-font-sanitizer-grammar",
+      "status": "adapted-with-differences",
+      "ownerFiles": [
+        "src/theme/shared/fonts.ts"
+      ],
+      "resolution": "Under explicit shared-font ownership authorization, fixed the existing sanitizer itself so UI commits, imports, preview and native appearance validation share the stricter grammar. Added positive Unicode grammar, control/DEL rejection, none/auto exclusions, recursive quote unwrapping, 64-character per-family cap and whitespace normalization.",
+      "retainedDifferences": [
+        "Native hadRejected continues to warn on whole-input and extra-family clipping; upstream silently truncates.",
+        "Native examines the original nonempty segment for controls before trimming; upstream can trim leading/trailing controls away.",
+        "Native cssList retains actual CSS generic-family semantics instead of quoting every generic name."
+      ],
+      "tests": [
+        "tests/fonts.client.spec.ts",
+        "tests/font-runtime-parity.client.spec.tsx",
+        "tests/native-appearance.client.spec.tsx"
+      ]
+    },
+    {
+      "id": "empty-custom-code-css-variable-cycle",
+      "status": "adapted-with-differences",
+      "ownerFiles": [
+        "src/theme/shared/fonts.ts"
+      ],
+      "trigger": "buildCustomFontsCss('default', '', 'custom', '', false), also rejected custom input after sanitization, selects DEFAULT_CODE_FONT_STACK containing var(--editor-font-family,...) and assigns it back to --editor-font-family.",
+      "upstreamBehavior": "buildCustomFontsCss({codeFont:'custom',codeFontCustom:''}) returns empty CSS; accepted custom lists use a literal fallback without this self-reference.",
+      "resolution": "The shared builder now emits no code override when the effective stack is DEFAULT_CODE_FONT_STACK. Thus empty/rejected custom code with ligatures off retains the native default without assigning --editor-font-family to itself. The existing resolver still supplies the native default for previews; ligatures on retains the literal ligature stack, and accepted custom/code presets retain their original fallback order.",
+      "tests": [
+        "tests/fonts.client.spec.ts",
+        "tests/font-runtime-parity.client.spec.tsx"
+      ]
+    }
+  ],
+  "remaining": [
+    {
+      "id": "installed-font-acceptance",
+      "status": "pending",
+      "tests": [
+        "tests/native-controls.mjs",
+        "tests/native-typography.mjs"
+      ],
+      "nextAction": "Main integration should run the updated controlled-query and native-preference ownership assertions against its installed package, and retain real native typography/terminal acceptance. No installed font, OS permission UI, glyph metrics or xterm refit result is claimed by the focused jsdom checks."
+    }
+  ],
+  "validation": {
+    "command": "pnpm test tests/font-runtime-parity.client.spec.tsx tests/fonts.client.spec.ts tests/native-appearance.client.spec.tsx",
+    "status": "passed",
+    "filesPassed": 3,
+    "testsPassed": 49,
+    "newDedicatedTestsPassed": 14,
+    "sharedFontTestsPassed": 31,
+    "fixtureRequired": true,
+    "redBeforeFix": "All five new runtime lifecycle/enumeration cases failed before the runtime edit: duplicate DOM writes, wrong connected style parent, missing-head exception, malformed metadata discarding the valid list, and case-sensitive duplicate families.",
+    "sharedRedBeforeFix": "With only the new shared regressions added, pnpm test tests/fonts.client.spec.ts reported 26 failed / 5 passed before the shared implementation edit, covering grammar, normalization, CSS self-reference, style recovery and import validation.",
+    "fixture": "Actual upstream source is hash-verified before VM evaluation. PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1 makes it required; a missing optional default fixture explicitly skips only the six oracle tests. PRISM_UPSTREAM_CHANNEL_FIXTURE can override its root.",
+    "nativeRunnerSyntax": {
+      "command": "node --check tests/native-controls.mjs",
+      "status": "passed",
+      "installedExecution": "not-run"
+    },
+    "noFullCheck": true,
+    "noBuild": true,
+    "noNativeAcceptance": true,
+    "noPublish": true,
+    "limits": "jsdom proves the named state/DOM/callback contracts. It does not measure installed fonts, rendered glyph metrics, xterm refit, browser decoding, OS font permission UI or performance. Passing tests are not whole-file implementation parity."
+  },
+  "attribution": "Source comparisons and the runtime adaptation retain RMvdesi / Obsidian Prism GPL-3.0-only attribution with a dated modification notice. Existing notices and the separately attributed Antigravity components are unchanged.",
+  "centralIntegration": {
+    "date": "2026-12-12",
+    "version": "0.0.18",
+    "fullCheck": {
+      "files": 166,
+      "tests": 1905,
+      "pinnedFixtureRequired": true
+    },
+    "installedEvidence": "docs/upstream-evidence/native-v0.0.18.json",
+    "scope": "Same-build installed suite scopes and controlled-fixture limits are recorded in the linked receipt. Earlier authored validation snapshots are preserved; they are not relabeled as installed or whole-upstream acceptance."
+  }
+}

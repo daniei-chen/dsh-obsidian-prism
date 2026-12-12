@@ -73,10 +73,16 @@ module.exports = (() => {
 
   const emptyRaw = () => ({ v: 1, pets: { clawd: { xp: 0 }, cat: { xp: 0 }, dragon: { xp: 0 }, whale: { xp: 0 } }, codex: {} });
 
-  function parseRaw(st) {
+  function parseRaw(st, requireReadable = false) {
     const base = emptyRaw();
+    let raw;
     try {
-      const raw = st?.getItem?.(STORAGE_KEY);
+      raw = st?.getItem?.(STORAGE_KEY);
+    } catch (error) {
+      if (requireReadable) throw error;
+      return base;
+    }
+    try {
       if (typeof raw !== 'string' || !raw) return base;
       const parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || parsed.v !== 1) return base;
@@ -168,12 +174,16 @@ module.exports = (() => {
       set.add(regEntry);
     }
     const writeNow = () => {
+      if (!isFn(st?.setItem)) return false;
       try {
-        const latest = mergeDeltasInto(parseRaw(st), [getDeltas()]);
+        // Persist only this owner's deltas. Peer stores flush their own changes.
+        const latest = mergeDeltasInto(parseRaw(st, true), [getDeltas()]);
+        st.setItem(STORAGE_KEY, JSON.stringify({ v: 1, pets: latest.pets, codex: latest.codex }));
         state = latest;
         resetDeltas();
-        st?.setItem?.(STORAGE_KEY, JSON.stringify({ v: 1, pets: state.pets, codex: state.codex }));
-      } catch {}
+        dirty = false;
+        return true;
+      } catch { return false; } // Keep dirty deltas for the next explicit/lifecycle save.
     };
     const clearTimer = (id) => {
       if (!id) return 0;
@@ -183,16 +193,14 @@ module.exports = (() => {
     const flush = () => {
       saveTimer = clearTimer(saveTimer);
       if (!dirty) return false;
-      dirty = false;
-      writeNow();
-      return true;
+      return writeNow();
     };
     regEntry.flush = flush;
     const scheduleSave = () => {
       dirty = true;
       saveTimer = clearTimer(saveTimer);
       if (typeof setTimeout === 'function') {
-        saveTimer = setTimeout(() => { saveTimer = 0; if (dirty) { dirty = false; writeNow(); } }, 2500);
+        saveTimer = setTimeout(() => { saveTimer = 0; flush(); }, 2500);
         if (saveTimer && isFn(saveTimer.unref)) saveTimer.unref();
       }
     };
@@ -204,13 +212,20 @@ module.exports = (() => {
       } catch {}
     };
     const getSnapshot = () => {
-      const hasD = Object.keys(deltaPets).length || Object.keys(deltaCodex).length;
-      return hasD ? cloneSnapshot(mergeDeltasInto(parseRaw(st), [getDeltas()])) : cloneSnapshot(state);
+      if (st) try {
+        const active = LIVE_STORES?.get(st);
+        const deltas = active?.has(regEntry) ? [...active].map((s) => s.getDeltas()) : [getDeltas()];
+        state = mergeDeltasInto(parseRaw(st, true), deltas);
+      } catch {} // A temporarily unavailable read keeps the last readable in-memory state.
+      return cloneSnapshot(state);
     };
 
     const record = (entryId, speciesOrList = [], nowMs) => {
       const item = hasOwn(CODEX_BY_ID, entryId) ? CODEX_BY_ID[entryId] : null;
       if (!item || disposed) return { ok: false, entryId, xpGained: 0, discoveredNew: false, leveledUpSpecies: [], grantedBySpecies: {} };
+      // Fresh persisted XP and same-storage live deltas determine discovery/level transitions.
+      // Separate windows see each other's completed writes; read-modify-write is not atomic.
+      state = getSnapshot();
       const tNow = nowMs !== undefined && isFin(Number(nowMs)) ? Number(nowMs) : getNow();
       const rec = state.codex[entryId] || (state.codex[entryId] = { n: 0, p: [] });
       const dRec = deltaCodex[entryId] || (deltaCodex[entryId] = { n: 0, p: [] });

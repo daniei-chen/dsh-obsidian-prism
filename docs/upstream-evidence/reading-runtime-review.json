@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-12",
+  "kind": "pinned-whole-file-reading-runtime-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "scope": "All 321 lines of the pinned middle-autoscroll source; native keyboard ownership fix independently informed by the peer follow-up. Source review and focused tests do not claim full upstream parity or fresh installed acceptance.",
+  "sourceFiles": [
+    {
+      "file": "src/runtime/middle-autoscroll.js",
+      "sha256": "48a0e7986f6c091ed6579f4db49c6942eb95d518552a95f8fb1e31f43bfb6f39",
+      "bytes": 11834,
+      "lines": 321,
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 23,
+          "sha256": "4dbb271d7d2f7c6021fa16648b6f2c73b35bf6fa605ff1746fd8e4f9bc03b700",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/middle-autoscroll.ts",
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "Module boundary, gesture constants and interactive-target exclusion. Native additionally yields to editable plaintext-only, composer seats, dialogs, native controls, terminal and editor descendants. No upstream global API is installed."
+        },
+        {
+          "startLine": 24,
+          "endLine": 45,
+          "sha256": "ef3ddac69fcb21d6bd03070edb5b943fdf00b4af2bb28e2cfa1aeef17f23bed9",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/middle-autoscroll.ts",
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "Vertical reader discovery is restricted to the real active Harness conversation scrollport and session identity. Root/page/settings/sidebar readers and nested horizontal/vertical readers retain native ownership."
+        },
+        {
+          "startLine": 46,
+          "endLine": 53,
+          "sha256": "4ea2522647b09fd93e84259e4d94b4674bb591e464aa2a0f86be667ae83c03cb",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/middle-autoscroll.ts",
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "Retain deadzone 8px, nonlinear 4.2*x + .42*x^1.55 speed and 3200px/s cap. Non-finite inputs additionally return zero."
+        },
+        {
+          "startLine": 54,
+          "endLine": 89,
+          "sha256": "c79870ef20a0cd12885a825762fb9a6680c8b6f1b05a98f3d650239b0107f771",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/middle-autoscroll.ts",
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "Owned controller state, timing, retirement and RAF cancellation. Native records active session/flow/href and an owned auxclick token instead of mutating upstream global flags or time-wide click suppression."
+        },
+        {
+          "startLine": 90,
+          "endLine": 145,
+          "sha256": "9f92b6f38f4b3b2bae917bb2665aa2c124f8f83640011523a82a15efdb60e9ab",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/middle-autoscroll.ts",
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "Retain light/dark reticle geometry, theme detection, translucent ring, blur, shadows, blue center dot, arrow colors and direction opacity. Native rounds circles with 50% on square elements and marks owned nodes for DOM consumers."
+        },
+        {
+          "startLine": 146,
+          "endLine": 183,
+          "sha256": "04a57249ae757c7532842e183371683e4fac08019658a5c40e8c5c5acaa93431",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/middle-autoscroll.ts",
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "One demand-driven RAF with .004-.05 second clamp, scroll bounds and deadzone sleep. Native additionally stops at an edge/rejected write and retains fractional remainder for device-pixel quantization."
+        },
+        {
+          "startLine": 184,
+          "endLine": 215,
+          "sha256": "75d0cf5f3a15397f0189cbc02ba04cdbd8f9b3b0c44d17ef7215704fa22d11dc",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/middle-autoscroll.ts",
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "Retain pending/hold/cruise transitions, 10px drag and 260ms click cutoff. Native also handles missing move delivery at release and ignores non-mouse pointer moves."
+        },
+        {
+          "startLine": 216,
+          "endLine": 249,
+          "sha256": "89c4043f2f9b5c1f118824c86b76537529fd953508c0b5ea5fa388753dffac7d",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/middle-autoscroll.ts",
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "Escape, wheel, context, hidden and blur cancel the manual scroll gesture. Native adds primary pointer/touch, navigation-key, pointercancel and route cancellation. This manual gesture cancellation does not suspend snow or background animations on blur."
+        },
+        {
+          "startLine": 250,
+          "endLine": 291,
+          "sha256": "f42da6044b0a6d2cb379c58456222b5cc3e87a22fcfa0015475a0c2abc3e0d39",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/middle-autoscroll.ts",
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "Retain explicit middle-button admission, click-cruise and repeat-press retirement. Native yields all modified/chorded presses, only consumes its originating scrollport auxclick and preserves native event propagation, links and follow listeners. Active identity is observed only while the gesture is owned."
+        },
+        {
+          "startLine": 292,
+          "endLine": 321,
+          "sha256": "be08091e2ae431e23e3f67edef0ae0d194f8c9b843dd31c376401229ab1225a6",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/middle-autoscroll.ts",
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "Destroy releases listeners, observer, frame, reticle and gesture token. Expose a local TypeScript class rather than patching foreign host globals; Harness continues to own navigation and follow-tail state."
+        }
+      ]
+    }
+  ],
+  "peerFinding": {
+    "reference": "docs/peer-source-followup-20261212.md",
+    "implementation": "Alt+ArrowUp/Down is scoped to the originating visible active chat flow. An unmodified primary click on ordinary active transcript prose additionally admits subsequent body/document-element or originating native scrollport key events, with actual focus and retained route/session/flow identity checked. No tabindex is added and no focus() is called. Native editable/control/dialog/resource event targets and active elements, composition, modified and already-consumed events are left untouched. Jump destinations exclude hidden or inactive turns and ancestors. No peer code was copied."
+  },
+  "validation": {
+    "focused": {
+      "files": 4,
+      "tests": 90,
+      "passed": true,
+      "command": "pnpm test tests/reading-keyboard.client.spec.ts tests/middle-autoscroll.client.spec.ts tests/workbench-enhancer.client.spec.ts tests/workbench-observation.client.spec.ts"
+    },
+    "installed": "Pending current-build native-beta10 and browser/sidebar acceptance; historical evidence is not reused."
+  },
+  "keyboardFollowup": {
+    "date": "2026-12-12",
+    "implementation": "src/theme/client/runtime/workbench-enhancer.ts",
+    "entrypoint": "Click ordinary prose inside an active [data-chat-flow] with the unmodified primary button, then press Alt+ArrowDown/Up. If browser default focus is body/documentElement or that flow's native [data-conversation-scroll], the retained originating transcript supplies the scope. Events originating directly within an eligible active flow remain supported. No production or acceptance-only tabindex/focus mutation is required.",
+    "nativeOwnership": "Event targets and the actual active element yield to native editors, composer cards, links, buttons, labels, ARIA controls, dialogs and resource panes. A still-focused editor keeps its shortcut even after a synthetic prose click; the enhancer never forces it to blur. Consumed clicks/keys, composition and modified gestures do not acquire reading shortcuts.",
+    "contextLifetime": "Pointerdown retires the preceding click context; an eligible subsequent click establishes a new one. Outside/native-control focus, outside or ineligible clicks, window blur, disable and destroy retire it. Before body/scrollport fallback, connected flow/content/scrollport identity, session id, URL, active route and visibility are revalidated. Invalid retained context is discarded.",
+    "destinations": "jumpUserTurn filters each candidate and its ancestors for hidden, inert, aria-hidden=true, display:none, visibility:hidden/collapse, content-visibility:hidden and opacity:0, and excludes inactive route/content phases. Disconnected turns are ineligible. Offscreen turns and content-visibility:auto remain reachable. Original source indices are assigned before visibility filtering so unkeyed anchor identities do not shift; an empty eligible set neither scrolls nor consumes the key.",
+    "focusedResult": {
+      "files": 4,
+      "tests": 113,
+      "passed": true,
+      "command": "pnpm test tests/reading-keyboard.client.spec.ts tests/workbench-enhancer.client.spec.ts tests/workbench-observation.client.spec.ts tests/middle-autoscroll.client.spec.ts",
+      "scope": "Authored focused Vitest/jsdom run after the keyboard fixes; preserves validation.focused as the earlier 90-test result."
+    },
+    "installed": "Pending current-build trusted prose-click/keyboard and native editor/control/route checks. The integration owner will add centralIntegration separately; this authored focused result is not installed acceptance.",
+    "sourceBoundary": "This native keyboard follow-up adds no pinned upstream source ranges and makes no additional port-completion or full-parity claim."
+  },
+  "limits": [
+    "This review covers one upstream file, not all reading/UI runtime sources.",
+    "Explicit user policy remains: idle, pointer exit and blur continue background animation; measured opaque coverage of at least 80%, hidden/minimized or explicit reduced-motion preferences suspend it.",
+    "Reticle colors are unit checked in both themes; real installed geometry, trusted gestures and keyboard focus require native acceptance."
+  ],
+  "centralIntegration": {
+    "date": "2026-12-12",
+    "version": "0.0.18",
+    "fullCheck": {
+      "files": 166,
+      "tests": 1905,
+      "pinnedFixtureRequired": true
+    },
+    "installedEvidence": "docs/upstream-evidence/native-v0.0.18.json",
+    "scope": "Same-build installed suite scopes and controlled-fixture limits are recorded in the linked receipt. Earlier authored validation snapshots are preserved; they are not relabeled as installed or whole-upstream acceptance."
+  }
+}

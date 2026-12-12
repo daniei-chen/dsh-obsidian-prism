@@ -1,6 +1,10 @@
 /**
  * Font presets, CSS font-family injection sanitizer, and isolated custom font
  * stylesheet builder for `@deepseek-ai/dsh-client-ui-prism`.
+ * Sanitizer adapted from RMvdesi / Obsidian Prism, src/runtime/font-customizer.js,
+ * commit 6a8919dd41ee5db907692d79cbf7094f18787456 (GPL-3.0-only).
+ * Copyright (C) 2026 RMvdesi. Modified 2026-12-12: native validation warnings,
+ * generic-family semantics and code fallback ownership are preserved.
  */
 
 /** Built-in chat body font preset identifiers. */
@@ -60,8 +64,9 @@ export interface SanitizedFontResult {
   hadRejected: boolean
 }
 
-const UNSAFE_FONT_CHAR_RE = /[;{}()\\<>`$\r\n\0]/
-const UNSAFE_CSS_TOKEN_RE = /url\s*\(|@import|expression\s*\(|javascript:/i
+const UNSAFE_FONT_CHAR_RE = /[;{}()\\<>`$\r\n\0\x01-\x1f\x7f]/
+const UNSAFE_CSS_TOKEN_RE = /url\s*\(|expression\s*\(|@import|@charset|@font-face|@media|@layer|javascript:|data:/i
+const SAFE_FONT_FAMILY_RE = /^[\p{L}\p{N} ._-]+$/u
 const RESERVED_CSS_KEYWORDS = new Set([
   'inherit',
   'initial',
@@ -69,6 +74,8 @@ const RESERVED_CSS_KEYWORDS = new Set([
   'revert',
   'revert-layer',
   'default',
+  'none',
+  'auto',
 ])
 const GENERIC_FONT_FAMILIES = new Set([
   'serif',
@@ -84,13 +91,13 @@ const GENERIC_FONT_FAMILIES = new Set([
 ])
 
 function stripMatchingQuotes(segment: string): string {
-  const trimmed = segment.trim()
-  if (trimmed.length >= 2) {
+  let trimmed = segment.trim()
+  while (trimmed.length >= 2) {
     const first = trimmed[0]
     const last = trimmed[trimmed.length - 1]
     if ((first === '"' && last === '"') || (first === "'" && last === "'")) {
-      return trimmed.slice(1, -1).trim()
-    }
+      trimmed = trimmed.slice(1, -1).trim()
+    } else break
   }
   return trimmed
 }
@@ -108,17 +115,17 @@ export function sanitizeCustomFontInput(raw: string): SanitizedFontResult {
   const seen = new Set<string>()
 
   for (const part of parts) {
-    const candidate = stripMatchingQuotes(part)
-    if (candidate.length === 0) {
-      if (part.trim().length > 0) hadRejected = true
-      continue
-    }
+    if (part.trim().length === 0) continue
+    // Check the original segment before stripping quotes or normalizing spaces.
     if (
       UNSAFE_FONT_CHAR_RE.test(part)
-      || UNSAFE_FONT_CHAR_RE.test(candidate)
       || UNSAFE_CSS_TOKEN_RE.test(part)
-      || UNSAFE_CSS_TOKEN_RE.test(candidate)
     ) {
+      hadRejected = true
+      continue
+    }
+    const candidate = stripMatchingQuotes(part).replace(/\s+/g, ' ').trim()
+    if (candidate.length === 0 || candidate.length > 64 || !SAFE_FONT_FAMILY_RE.test(candidate)) {
       hadRejected = true
       continue
     }
@@ -218,7 +225,9 @@ export function buildCustomFontsCss(
       `html[data-ag-cs-style][data-ag-prism-native] :is([data-conversation-content],[data-composer-root],[data-chat-flow]){--dsh-font-family-text:${chatStack}!important;--dsw-font-family:${chatStack}!important;font-family:${chatStack};}`,
     )
   }
-  if (codeFont !== 'default' || codeLigatures) {
+  // Empty/rejected custom input resolves to the native default for previews.
+  // Do not assign that var(--editor-font-family,...) back to itself in CSS.
+  if (codeStack !== DEFAULT_CODE_FONT_STACK) {
     rules.push(
       `html[data-ag-cs-style]{--ag-cs-mono-stack:${codeStack};--font-mono:${codeStack};--ds-font-family-code:${codeStack};--editor-font-family:${codeStack};}`,
       `html[data-ag-cs-style][data-ag-prism-native] body{--dsh-font-family-code:${codeStack}!important;--ds-font-family-code:${codeStack}!important;}`,

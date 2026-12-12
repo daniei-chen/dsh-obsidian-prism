@@ -292,6 +292,9 @@ export class MiddleAutoscrollController {
   }
 
   private mountReticle(state: Session): void {
+    const root = this.doc.documentElement
+    const theme = root.getAttribute('data-ag-cs-theme')
+    const dark = theme === 'dark' || theme !== 'light' && !root.classList.contains('light')
     const ring = this.doc.createElement('div')
     ring.className = 'ag-cs-mid-scroll-reticle'
     ring.setAttribute('aria-hidden', 'true')
@@ -301,15 +304,19 @@ export class MiddleAutoscrollController {
     ring.style.cssText = `position:fixed;left:${Math.round(state.anchorX - 13)}px;top:${Math.round(state.anchorY - 13)}px;` +
       'width:26px;height:26px;border-radius:50%;pointer-events:none;z-index:2147483640;display:flex;' +
       'flex-direction:column;align-items:center;justify-content:space-between;padding:3px 0;box-sizing:border-box;' +
-      'color:var(--foreground,#d9e6ff);background:var(--ag-cs-menu-bg,rgba(24,28,38,.9));border:1px solid currentColor;'
+      'backdrop-filter:blur(8px);' + (dark
+        ? 'background:rgba(16,19,27,.82);border:1px solid rgba(180,205,255,.34);box-shadow:0 4px 16px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.16);'
+        : 'background:rgba(248,250,254,.88);border:1px solid rgba(15,23,42,.22);box-shadow:0 4px 14px rgba(15,23,42,.18),inset 0 1px 0 rgba(255,255,255,.9);')
     const tick = (up: boolean): HTMLElement => {
       const arrow = this.doc.createElement('span')
-      arrow.style.cssText = 'width:0;height:0;border-left:3.5px solid transparent;border-right:3.5px solid transparent;opacity:.34;' +
-        (up ? 'border-bottom:4px solid currentColor;' : 'border-top:4px solid currentColor;')
+      arrow.style.cssText = 'width:0;height:0;border-left:3.5px solid transparent;border-right:3.5px solid transparent;opacity:.42;transition:opacity 90ms ease;' +
+        `border-${up ? 'bottom' : 'top'}:4px solid ${dark ? '#d9e6ff' : '#1e293b'};`
       return arrow
     }
     const dot = this.doc.createElement('span')
-    dot.style.cssText = 'width:4px;height:4px;border-radius:50%;background:currentColor;'
+    dot.style.cssText = 'width:4px;height:4px;border-radius:50%;' + (dark
+      ? 'background:#8ab4f8;box-shadow:0 0 6px rgba(138,180,248,.7);'
+      : 'background:#2563eb;box-shadow:0 0 6px rgba(37,99,235,.45);')
     this.upArrow = tick(true)
     this.downArrow = tick(false)
     ring.append(this.upArrow, dot, this.downArrow)

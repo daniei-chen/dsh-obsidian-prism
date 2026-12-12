@@ -1,4 +1,7 @@
 // 笔记本离电自动省电守卫（Issue #315）：仅在 batterySaver === 'on' 时通过 navigator.getBattery() 监听充放电，离电时瞬态降级运行期动效与性能模式且绝不改写 config.json
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 RMvdesi / Obsidian Prism.
+// Modified 2026-12-12: isolate probe generations and preserve native DOM/motion ownership.
 (function (root, factory) {
   const api = factory(root);
   const bind = (t) => {
@@ -131,7 +134,12 @@
         return;
       }
       const rmFn = (win && win.__agPrismReducedMotion) || (G && G.__agPrismReducedMotion);
-      const reduced = isFn(rmFn) ? Boolean(safe(() => rmFn(doc, win))) : saving;
+      const de = doc && doc.documentElement;
+      const reduced = isFn(rmFn) ? Boolean(safe(() => rmFn(doc, win))) : Boolean(
+        saving || getAttr(de, MOTION_ATTR, 'agCsMotion') === 'off' ||
+        (getAttr(de, 'data-ag-cs-ignore-rm', 'agCsIgnoreRm') !== '1' &&
+          safe(() => win.matchMedia('(prefers-reduced-motion: reduce)').matches))
+      );
       dispatchEv(win, doc, RM_EVENT_NAME, { batterySaving: saving, reduced });
     };
 
@@ -174,8 +182,9 @@
         snapshot = null;
         const targetMotion = baseline.motionLevel !== null ? baseline.motionLevel : (snap && snap.hadMotion ? snap.motion : null);
         const targetPerf = baseline.performanceMode !== null ? baseline.performanceMode : (snap && snap.hadPerf ? snap.perf : null);
-        setAttr(de, MOTION_ATTR, 'agCsMotion', targetMotion);
-        applyPerfToDom(targetPerf);
+        // Native cleanup or a newer policy may already have replaced our values.
+        if (getAttr(de, MOTION_ATTR, 'agCsMotion') === 'off') setAttr(de, MOTION_ATTR, 'agCsMotion', targetMotion);
+        if (getAttr(de, PERF_MODE_ATTR, 'agCsPerfMode') === 'performance') applyPerfToDom(targetPerf);
       }
       notifyMotionConsumers();
       dispatchEv(win, doc, EVENT_NAME, getState());
@@ -231,8 +240,8 @@
       }
       p.then(
         (bm) => {
-          probing = false;
           if (destroyed || !enabled || ep !== probeEpoch) return;
+          probing = false;
           if (!bm || typeof bm !== 'object') {
             charging = null;
             reconcile();
@@ -244,8 +253,8 @@
           reconcile();
         },
         () => {
-          probing = false;
           if (destroyed || ep !== probeEpoch) return;
+          probing = false;
           charging = null;
           reconcile();
         }

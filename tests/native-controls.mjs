@@ -12,6 +12,22 @@ await mkdir(output, { recursive: true })
 const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
 const browser = await chromium.launch({ headless: true })
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+// Controlled metadata exercises installed browser wiring without OS font access.
+await page.addInitScript(() => {
+  const probe = { calls: 0, denied: false }
+  Object.defineProperty(window, '__prismFontQueryProbe', { value: probe, configurable: true })
+  Object.defineProperty(window, 'queryLocalFonts', { configurable: true, value: async () => {
+    probe.calls++
+    if (probe.denied) throw new DOMException('Controlled font denial', 'NotAllowedError')
+    return [
+      { family: ' Inter ' }, { family: 'inter' }, { family: 'INTER' },
+      { family: 'Courier New' }, { family: 'courier new' }, { family: '霞鹜文楷' },
+      { family: 'A,B' }, { family: 'Bad"Quote' }, { family: 'A:B' },
+      { family: 'Bad\tName' }, { family: 'Bad\u007fName' }, { family: 'bad; color:red' },
+      { family: 42 }, null, {},
+    ]
+  } })
+})
 await page.clock.setFixedTime(new Date('2026-12-05T10:00:00+08:00'))
 page.setDefaultTimeout(15000)
 const dialog = page.getByRole('dialog', { name: '设置', exact: true })
@@ -44,6 +60,7 @@ async function restore(payload) {
   await page.waitForFunction(() => document.querySelector('[data-prism-config-status]')?.textContent === '配置已安全校验并导入')
 }
 try {
+  await page.route('**/api/session/prompt', route => route.abort('blockedbyclient'))
   await page.goto(url, { waitUntil: 'domcontentloaded' })
   await page.locator('[data-sidebar-root]').waitFor(); await revealDemonstrationChats(page)
   await page.locator('[data-row-key^="session:"]').filter({ hasText: /Prism local content acceptance/ }).first().click()
@@ -107,6 +124,54 @@ try {
     }, { field, family })
   }
   checks.push('custom prose and code stacks reach actual native editor/code computed fonts')
+
+  await settings('workspace')
+  assert.equal(await page.evaluate(() => window.__prismFontQueryProbe.calls), 0, 'mounts, settings changes and opening font controls must not query local fonts')
+  const localCodeFonts = dialog.locator('select[data-prism-setting="codeFontCustom"]')
+  assert.equal(await localCodeFonts.count(), 0)
+  await dialog.locator('[data-prism-code-load-fonts]').click()
+  await localCodeFonts.waitFor({ state: 'visible' })
+  assert.equal(await page.evaluate(() => window.__prismFontQueryProbe.calls), 1, 'one explicit click must make exactly one query')
+  const expectedFamilies = await page.evaluate(() => ['Inter', 'Courier New', '霞鹜文楷'].sort((a, b) => a.localeCompare(b)))
+  for (const field of ['chatFontCustom', 'codeFontCustom']) {
+    assert.deepEqual(await dialog.locator(`select[data-prism-setting="${field}"] option`).evaluateAll(options => options.map(option => option.value).filter(Boolean)), expectedFamilies,
+      `${field} picker must filter malformed single names and deduplicate case-insensitively while retaining first spelling`)
+  }
+  await saved(() => localCodeFonts.selectOption('Inter'))
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-chat-flow] pre code, [data-chat-flow] code')).fontFamily.includes('Inter'))
+  assert.ok((await page.locator('[data-composer-input]').evaluate(node => getComputedStyle(node).fontFamily)).includes('Arial'), 'code picker must preserve the independent chat choice')
+  await saved(() => localCodeFonts.selectOption('Courier New'))
+  await page.evaluate(() => { window.__prismFontQueryProbe.denied = true })
+  await dialog.locator('[data-prism-code-load-fonts]').click()
+  await localCodeFonts.waitFor({ state: 'detached' })
+  assert.equal(await page.evaluate(() => window.__prismFontQueryProbe.calls), 2, 'denied retry is also explicit and is not automatically repeated')
+  checks.push('controlled local-font metadata is queried only on click, filtered and case-deduplicated in both pickers; denied retry safely clears choices without changing chat/code preferences')
+
+  // Set independent native roles through their existing native controls, then
+  // ensure a theme disable/re-enable changes only the theme-owned font style.
+  await select('[data-prism-native-font="text"]', 'inter')
+  await select('[data-prism-native-font="terminal"]', 'cascadia')
+  await select('[data-prism-native-font-size="text"]', '16')
+  const beforeDisable = await backup()
+  assert.ok(beforeDisable.nativeAppearance.fontFamilies.text.includes('Inter'))
+  assert.ok(beforeDisable.nativeAppearance.fontFamilies.terminal.includes('Cascadia Code'))
+  assert.equal(beforeDisable.nativeAppearance.fontSizes.text, 16)
+  assert.equal(await page.locator('#ag-prism-custom-fonts-style').count(), 1)
+  await saved(() => dialog.locator('button[data-prism-setting="enabled"][data-prism-setting-value="true"]').click())
+  await page.waitForFunction(() => !document.getElementById('ag-prism-custom-fonts-style'))
+  const disabled = await backup()
+  assert.equal(disabled.settings.enabled, false)
+  assert.deepEqual(disabled.nativeAppearance, beforeDisable.nativeAppearance, 'theme disable must retain native UI/terminal font preferences and content size')
+  assert.equal(disabled.settings.chatFontCustom, 'Arial')
+  assert.equal(disabled.settings.codeFontCustom, 'Courier New')
+  await saved(() => dialog.locator('button[data-prism-setting="enabled"][data-prism-setting-value="false"]').click())
+  await page.waitForFunction(() => document.getElementById('ag-prism-custom-fonts-style')?.textContent.includes('Courier New'))
+  const reenabled = await backup()
+  assert.equal(reenabled.settings.enabled, true)
+  assert.deepEqual(reenabled.nativeAppearance, beforeDisable.nativeAppearance, 'theme re-enable must retain the same native font preferences')
+  assert.equal(await page.evaluate(() => window.__prismFontQueryProbe.calls), 2)
+  checks.push('theme disable removes its custom-font stylesheet and re-enable restores it while retaining non-default native UI/terminal font preferences and content size')
+
   const exported = await backup()
   assert.equal(exported.version, version)
   assert.equal(exported.settings.chatFontCustom, 'Arial'); assert.equal(exported.settings.codeFontCustom, 'Courier New')

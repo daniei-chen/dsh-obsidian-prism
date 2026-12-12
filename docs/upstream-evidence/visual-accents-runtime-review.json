@@ -1,0 +1,464 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review",
+  "reviewDate": "2026-12-12",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstreamRepository": "https://github.com/RMvdesi/obsidian-prism",
+  "upstreamVersion": "1.0.9-beta.10",
+  "fixtureRoot": ".artifacts/upstream-prism-audit",
+  "sourceVerification": "Read the actual pinned Git blob in full, lines 1-499. Reports and prior tests were research leads, not implementation instructions. Source-file SHA-256 hashes all raw git-show blob bytes. Segment SHA-256 uses UTF-8 LF split, removes the final empty token, slices inclusive lines and joins LF without a final LF.",
+  "sourceFiles": [
+    {
+      "file": "src/runtime/visual-accents.js",
+      "gitBlob": "e114835cc1c2f9f8202a60124bc8835f22a68f7e",
+      "sha256": "43602086562eb6e6bd72299c45305418096acd222d24e35ea836307f1b6d67b0",
+      "bytes": 40914,
+      "lines": 499,
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 19,
+          "sha256": "467546d19139726b2f515f963902cb5a467b4ab1a6f264175dc33c594a882ad3",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-permission-artwork.ts",
+            "src/native-permission-icons.ts",
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "UMD/browser-global exports, classic/prism/aura and off/duotone enums, attribute names and foreign permissions test IDs. Native ES imports and the existing settings enums/segmented controls supply the choices; root attributes select the native CSS. Native slot/button/top-menu selectors replace Antigravity test IDs. The native build ships static CSS even when classic/off; the upstream default-off 0 B payload claim does not apply."
+        },
+        {
+          "startLine": 20,
+          "endLine": 25,
+          "sha256": "d55dd64f48361fa17cd0a9411a9962532fd7c44a9ed9e77b1e3e282e20f1eb69",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-permission-artwork.ts"
+          ],
+          "mapping": "All six shield/check/plus/auto-star/mini-star/lightning path constants remain in the licensed artwork module. The pinned SVG oracle compares the full SVG trees, including each path, for all four permission drawings plus globe and unknown-kind fallback. No permission execution behavior is inferred from the drawings."
+        },
+        {
+          "startLine": 26,
+          "endLine": 33,
+          "sha256": "5e59432c68866e0ec8fcbd7b99a96af4e917d0d8485134eb9228f4b5439fb39c",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-permission-icons.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Nine-locale text-to-Antigravity-preset regexes are intentionally not installed. NativePermissionIcons identifies only the four shipped native SVG geometries inside native permission controls, independently of translated labels. Harness owns translated labels and preset meanings; decorations never reinterpret text, change labels, add modes or authorize access."
+        },
+        {
+          "startLine": 34,
+          "endLine": 55,
+          "sha256": "bf90c46f8349743a7e29fd34d11c24bd0d7588ae31d002d37c629caacbcc94d3",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/styles/prism-user-bubbles.css",
+            "src/theme/client/styles/prism-permission-icons.css"
+          ],
+          "mapping": "Read each of the six THEME_TOKENS rows: dark obsidian, dark warm, light crystal, light warm/alabaster and mono dark/light, including bubble surfaces, edge/sheen/aura layers, permission surfaces, every per-kind idle/hover/selected gradient, spots/glow and globe colors. Both native CSS token sheets match the actual generic emitter over all 60 theme/palette/light-preset/accent combinations tested, including the host palette."
+        },
+        {
+          "startLine": 56,
+          "endLine": 63,
+          "sha256": "5ac6763e21aa5ef556eaf87fb17fc7588cb65edbaf2485156b59aa717241e986",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/styles/prism-user-bubbles.css"
+          ],
+          "mapping": "All six ACCENT_TONES rows (cobalt/iris/amber in dark/light) are retained as native root custom properties for prism edges/rims/sheen and aura idle/hover fills. The matrix oracle executes the pinned source, selects actual native root states, and checks their resolved token declarations. Follow and mono continue to use the base/mono rows."
+        },
+        {
+          "startLine": 64,
+          "endLine": 77,
+          "sha256": "f9f607819552cc20dc1d0d8156abd617cb62bb583285504ca981afd654272ac5",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/shared/schema.ts",
+            "src/native-permission-icons.ts"
+          ],
+          "mapping": "Root optical attribute names and bubble/permission choices map to existing native typed settings and root stamping. Foreign preset aliases, React Fiber property keys and defensive DOM shims are not exposed as a new native API. Schema validation owns native setting values; geometry detection owns decoration kinds. Native settings do not accept the foreign free-form preset alias vocabulary."
+        },
+        {
+          "startLine": 78,
+          "endLine": 93,
+          "sha256": "0cf2947aec789b61e5893bdb8b5f052e99d65ae0bcd3469f39c985d8626188e2",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-permission-icons.ts"
+          ],
+          "mapping": "Antigravity permissions-preset-option/global-settings test-ID parsing and text fallback were read. Harness does not expose these test IDs as its permission contract. The native adapter uses its scoped controls and native icon geometry, leaving unknown/custom icons intact. There is no new native global-settings permission item to decorate."
+        },
+        {
+          "startLine": 94,
+          "endLine": 120,
+          "sha256": "b0cdcfd831ba56108ad62c92fb2085e235eb8627929b01ef671478549e388e9b",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-permission-icons.ts",
+            "src/theme/client/styles/prism-permission-icons.css"
+          ],
+          "mapping": "Cached React Fiber discovery, bounded ancestor traversal and selected-prop fallback are foreign host compatibility code. Native code does not inspect React internals. Selected/checked/data-selected state remains host-authored and is consumed directly by CSS, with hover excluded on selected rows. The decorator never writes ARIA selection, native permission state or a synthetic Fiber selection mirror."
+        },
+        {
+          "startLine": 121,
+          "endLine": 142,
+          "sha256": "d5bff794213dc98c22ec342bb702301cb16cf7c01806e346e355b70a8b6bcb7f",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-permission-icons.ts"
+          ],
+          "mapping": "Trigger span, option title/label/strong/span, ARIA/title and first-line text extraction compose the upstream detection cascade. Native detection deliberately uses known shipped geometry rather than translated labels or hints, avoiding false permission-mode inference and preserving native names, handlers and full-access confirmation. No text extraction fallback is ported."
+        },
+        {
+          "startLine": 143,
+          "endLine": 170,
+          "sha256": "5362f991a9b1d8258c1cfc85adb0c84e8c04649239b1b612a92398d45e499f73",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-permission-artwork.ts"
+          ],
+          "mapping": "The pure namespaced SVG factory is retained with TypeScript signatures/ES export. It creates fresh gradient/mask IDs, shield cutouts, paired auto stars, lightning and globe; size defaults and aria-hidden are unchanged. Canonical full-tree comparisons against the pinned factory cover six kinds (including fallback) at sizes 0/15/16/19; unique IDs are also checked across simultaneous icons."
+        },
+        {
+          "startLine": 171,
+          "endLine": 188,
+          "sha256": "e93a058f03ac45b69c2b84817f2b6a1ede68be1a508ba3d66f9dade1da8b9793",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/styles/prism-user-bubbles.css",
+            "src/theme/client/styles/prism-permission-icons.css",
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/styles.ts"
+          ],
+          "mapping": "The upstream active configuration normalizes palette/theme/accent and prunes rules per bubble/tone; generic mode emits all branches. Native token sheets use the generic static matrix, selected through existing root attributes, rather than an active nested-CSS builder or runtime style regeneration. Native schema values replace foreign claude/other free-form aliases. CSS is shipped and mounted by the native stylesheet owner; no active-payload size parity is claimed."
+        },
+        {
+          "startLine": 189,
+          "endLine": 214,
+          "sha256": "28bc07d6ad7c59739fefeb2c5ae048a17edbd5bc346184b52f0cbaf31d534cd3",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/styles/prism-user-bubbles.css",
+            "src/theme/client/styles/prism-permission-icons.css"
+          ],
+          "mapping": "Aura gradient serialization, prism fill/shadows, permission surface/gradient/spot/glow and globe variables map to the two native token sheets. Generic mono rows inherit prism-sh from the selected base theme; this produces the same base-theme shadow as the active builder fallback at lines 199-200 without adding a second runtime serializer. The full root token matrix is tested against generic output; static declarations are not claimed to be byte-identical active CSS."
+        },
+        {
+          "startLine": 215,
+          "endLine": 225,
+          "sha256": "35e0c0f0f08fe8ebb5b72901fd0e3bfa7943637a46b73bdef1c9b2ea04e3ebc3",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/styles/prism-user-bubbles.css",
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "The cobalt/iris/amber light/dark accent override emitter maps to six native root rules, retaining the different light/dark stops, rim angles and aura/sheen layers. Existing accentTone root stamping switches them without an additional observer or style tag rewrite. The source oracle checks native token values for each accent as well as follow/mono."
+        },
+        {
+          "startLine": 226,
+          "endLine": 243,
+          "sha256": "65a7aa060d8609655964af950661aaa7ec4dc58c3e0dc008de134d04a04eea50",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/styles/prism-user-bubbles.css",
+            "src/native-layout.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "Prism layered fill/edge, masked rim and sheen plus aura idle/hover overlays retain isolation, pointer-events:none, pseudo-element z-order and 240 ms easing. Native layout marks actual user turns and bubbles. Fixed the unqualified native data-message-bubble fallback to require a data-user-message ancestor, so assistant bubbles cannot acquire these finishes. Tests check both marked/fallback users, assistant exclusion, classic/disabled gating, sidebar and chat surface exclusion."
+        },
+        {
+          "startLine": 244,
+          "endLine": 258,
+          "sha256": "fca5be7189aae3933d9c2e3da43d1df559e5aa68a6645a8ad1f62f6085135635",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/styles/prism-permission-icons.css",
+            "src/native-permission-icons.ts"
+          ],
+          "mapping": "Original artwork is hidden only for active native duotone; owned SVGs remain decorative/noninteractive, gradient stops use root tokens, and trigger hover/expanded, disabled gating, option overlays and native selected/check cues retain the generic styling. Native trigger/option markers and top-menu selectors replace foreign test IDs. The native check selector uses its existing data-icon/lucide hooks; no check SVG, button or click handler is replaced."
+        },
+        {
+          "startLine": 259,
+          "endLine": 274,
+          "sha256": "5639b7d1a08244e2856969a679889d7c9da03f244ac866f6ddb8dceebc5057b2",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/styles/prism-permission-icons.css"
+          ],
+          "mapping": "All four per-kind idle, unselected highlighted, selected and awake-trigger gradient/glow rules are retained as flat native CSS. Active nested CSS is represented by static per-kind variable rules. Tests traverse request_review/default/auto/turbo idle/highlighted/selected markers and off gating; selection comes from native ARIA/data attributes. The globe artwork/colors are retained but no synthetic native global-settings option is created."
+        },
+        {
+          "startLine": 275,
+          "endLine": 303,
+          "sha256": "760c0f5112e5f56dda923f73dd82faf7c026d807f02dbf166198181dac4a9c96",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-layout.css",
+            "src/theme/client/styles/prism-core.css",
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "Read running-row accent wash/bar/ring/star/glow generation and the crystal/warm-light special cases in full. These rules are deliberately excluded from this module: native-layout.css owns pale navigation, white chat surfaces and native running-ring presentation; core/workbench own the existing glide pill. Importing the foreign selected-row washes would conflict with the explicit custom sidebar policy. No claim that native running indicators reproduce these Antigravity accent effects."
+        },
+        {
+          "startLine": 304,
+          "endLine": 312,
+          "sha256": "3973b072c28e42a3406d9da9337bb9adb91e1fc8ce6916db49f0db8f70376dac",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/native-layout.css",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "Foreign step-plan-chip, ask-question-entry-readonly, overview-panel-row-review-detail, overview-decorator-row and agy-sheet card hooks have no active native visual-accents consumer. Their precise borders, shadows, transitions and expanded/hover treatments are not ported to generic native buttons/cards. Native conversation/tool UI remains under its existing owners; this section is reviewed and intentionally unimplemented."
+        },
+        {
+          "startLine": 313,
+          "endLine": 326,
+          "sha256": "6c666ee3e3f9f9f7a7db2ec519ff6357c7cf522f12f2279ecbabb3d5a2f74fb6",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/styles/prism-user-bubbles.css",
+            "src/theme/client/styles/prism-permission-icons.css",
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "Fixed missing guards for portable owned effects: performance or explicit motion off forces icon filter:none and zero transition duration for icon/menu overlays; reduced-motion removes filter/transitions and now respects ignore-rm=1 on both permission and user-bubble sheets. Bubble pseudo-elements retain zero-duration guards. Tests exercise both explicit root guards and reduced-motion/override independently. Foreign chips/cards/spinner/glide guard targets stay with the native owners described above."
+        },
+        {
+          "startLine": 327,
+          "endLine": 344,
+          "sha256": "6f4dc3835d3a43182c4191cce35157e4a1926ba795348bac7333372050a162c3",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-permission-icons.ts",
+            "src/native-layout.ts"
+          ],
+          "mapping": "Foreign host-SVG exclusion, icon-seat search, permissions selectors and text/leaf mutation-zone constants are replaced by native slot/menu scoping, known 16x16 geometry and the existing native layout mutation scope. Unknown/custom icons, check marks and chevrons are not selected by the known geometry matcher. The native adapter does not scan arbitrary transcript text or use foreign test IDs to discover permissions."
+        },
+        {
+          "startLine": 345,
+          "endLine": 361,
+          "sha256": "ab8d68dcc1fcaf886484f08f8df1e3bc827ddfe1724257faf86c7ffbebdf8dad",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-permission-icons.ts",
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/styles.ts",
+            "src/native-layout.ts"
+          ],
+          "mapping": "Upstream mount status, optical config fallback, signature caching and dynamic style tag creation have different native owners. NativePermissionIcons owns only decoration records; syncPrismRootAttributes owns theme/motion/bubble/tone attributes; styles.ts mounts the two static sheets; NativePrismLayout supplies enable/lifetime. There is no duplicate per-module dynamic style tag or body-class optical theme inference."
+        },
+        {
+          "startLine": 362,
+          "endLine": 373,
+          "sha256": "2d7e036630589697a4b63be11a9a0da153b81c7959626e872c928291b65b7af8",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/styles.ts",
+            "src/native-layout.ts"
+          ],
+          "mapping": "Upstream root attribute MutationObserver rebuilds active CSS and schedules an icon scan. Native root attributes already select static token/style rules directly, so no extra root observer is needed for optical changes. NativePrismLayout owns the existing body observer and its disconnect; the decoration module adds no observer, DOM-bus subscription or timer. No shared observer/engine/client changes were required for these fixes."
+        },
+        {
+          "startLine": 374,
+          "endLine": 385,
+          "sha256": "aa08ba4aefc38beee22a1c51651c9cabfacd390f21dbfce973b02917d3f58ae8",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-permission-icons.ts",
+            "src/native-layout.ts"
+          ],
+          "mapping": "Upstream differential stamping, stripIcons, global clearIcons and clearOne map to native per-SVG ownership records and reversible per-control attribute snapshots. Disable/destroy/detach restore original native SVG/control attributes and remove only owned artwork. The native implementation does not globally strip unrelated markers or mutate permission state; tests include restoration of a pre-existing preset attribute."
+        },
+        {
+          "startLine": 386,
+          "endLine": 401,
+          "sha256": "93ab31d1dd251ef85ca4be970353baa4582e054df0889bc49d1bc54e33a9f0cb",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-permission-icons.ts"
+          ],
+          "mapping": "Apply/reuse behavior preserves original native SVG seats and replaces only owned artwork when the native kind changes. Fixed control ownership when a connected original SVG moves from a trigger to a menu option or leaves permission UI: restore old control markers before redecorating/releasing. Existing artwork is reused and reattached for a changed seat within the same control or a removed owned icon. Native sizes follow the original SVG width rather than upstream fixed 15/19/18 role sizes."
+        },
+        {
+          "startLine": 402,
+          "endLine": 418,
+          "sha256": "cfc0df9a61ead5f9157a07c4ea977b49b30042525e53334822081e5133b11aaf",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-permission-icons.ts",
+            "src/native-layout.ts",
+            "src/theme/client/styles/prism-permission-icons.css"
+          ],
+          "mapping": "Foreign trigger/preset/global-option scanning and selected-attribute mirroring map to scoped native geometry scanning. The four known native kinds decorate actual host controls; unknown icons stay untouched and no foreign global option or permission mode is invented. CSS consumes native selected markers directly. Tests preserve native nodes/listeners and selection attributes while checking reuse, kind change, detach, reparent and off cleanup."
+        },
+        {
+          "startLine": 419,
+          "endLine": 439,
+          "sha256": "a840ebf74e38443f964a4d57428b3d0b351d50a3390b0a05fa7e9b5bbe49f4b7",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-layout.ts",
+            "src/native-permission-icons.ts"
+          ],
+          "mapping": "Upstream 24 ms timeout coalescing/cancellation and bounded permissions/text-zone guards were read. Native layout already coalesces relevant body mutations into one requestAnimationFrame, filters assistant transcript churn and unrelated path changes, and cancels the pending frame on teardown. The decorator synchronizes when called, with no independent timer; timeout timing and upstream text-zone heuristics are not claimed equivalent."
+        },
+        {
+          "startLine": 440,
+          "endLine": 468,
+          "sha256": "13e24280a43d23f6bc578503354040b4e4ae261f58af64ec94bab4b7d02004ef",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-layout.ts",
+            "src/native-permission-icons.ts"
+          ],
+          "mapping": "Upstream external DOM-bus low-priority/throttle80 subscription, self-write exclusion, child-list filtering and selected/test-ID attribute filter are not duplicated. Existing native layout observation owns relevant subtree/path changes; direct CSS selectors react to native checked/selected/highlight state without a scan or synthetic mirror. The current native observer uses its own attribute filter rather than the upstream one. This review does not claim identical bus scheduling, scan counts or performance."
+        },
+        {
+          "startLine": 469,
+          "endLine": 475,
+          "sha256": "1e95b1cd95d8816a5588d230c71234fc6386f0dedafae9db23a0eaff71403ece",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-permission-icons.ts",
+            "src/native-layout.ts",
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/styles.ts"
+          ],
+          "mapping": "Destroy maps to NativePermissionIcons restoration, native layout observer/frame teardown, and existing shared theme root/style cleanup. The decorator never removes another owner's root flags or style tags. Native host controls/listeners and confirmation remain in place. The static native stylesheets follow the plugin stylesheet lifetime, not an independent upstream STYLE_ID removal."
+        },
+        {
+          "startLine": 476,
+          "endLine": 492,
+          "sha256": "2bf33c42e59231bfe9cf35a5b0eb6935253203c925af9eb286294a0136574c69",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-permission-icons.ts",
+            "src/native-layout.ts",
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/styles.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Sync chooses classic/prism/aura and off/duotone via existing confirmed settings/root attributes and enables only the owned native artwork map. Off/destroy is reversible and duotone can be enabled again; classic retains native/core bubble appearance. The UI test dispatches each choice through setField, reflects confirmed store settings with aria-pressed and checks root selection/disable cleanup. This is unit coverage, not real backend persistence/reload acceptance. Static CSS bytes remain installed in classic/off."
+        },
+        {
+          "startLine": 493,
+          "endLine": 499,
+          "sha256": "1884b2ba1e60d34a4618cad9dc48a5a51b767457f74f071dc37e3fc0f44d82d5",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-permission-artwork.ts",
+            "src/native-permission-icons.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "Read the complete exported API and closing wrapper. Native consumers use existing ES imports for artwork/decorations/settings/root attributes, with no browser-global/CommonJS API, preset alias/Fiber helpers, mount status counter or public scanNow compatibility layer. The local test VM executes the pinned module only as an oracle; this does not introduce its runtime into the product."
+        }
+      ]
+    }
+  ],
+  "coverage": {
+    "sourceFiles": 1,
+    "segments": 30,
+    "reviewedLines": 499,
+    "continuous": true,
+    "disjoint": true,
+    "remainingUnreviewedSegments": []
+  },
+  "ownership": {
+    "changedFiles": [
+      "src/native-permission-icons.ts",
+      "src/theme/client/styles/prism-user-bubbles.css",
+      "src/theme/client/styles/prism-permission-icons.css",
+      "tests/native-permission-icons.client.spec.ts",
+      "tests/visual-accents-runtime.client.spec.tsx",
+      "tests/native-settings.mjs",
+      "docs/upstream-evidence/visual-accents-runtime-review.json"
+    ],
+    "readOnlyNativeOwners": [
+      "src/theme/client/runtime/upstream-permission-artwork.ts",
+      "src/native-layout.ts",
+      "src/native-layout.css",
+      "src/theme/client/theme-tokens.ts",
+      "src/theme/client/styles.ts",
+      "src/theme/client/ui/PrismSettingsSection.tsx",
+      "src/theme/shared/schema.ts",
+      "src/theme/client/styles/prism-core.css",
+      "src/theme/client/runtime/workbench-enhancer.ts",
+      "src/client.tsx"
+    ],
+    "protected": "Do not modify engines, src/client.tsx, shared schema or i18n. Preserve all concurrent edits. Harness retains native permission names/state/nodes/handlers/confirmation and all model/tool authorization. Preserve custom pale sidebar and white chat surfaces, including existing warm/alabaster policy.",
+    "sharedCallChangesRequired": false,
+    "integration": "Existing layout configuration/sync and root token/style owners already deliver the choices and lifetimes. No shared call-site change is required by the bounded CSS and decoration ownership fixes."
+  },
+  "findings": [
+    {
+      "issue": "Unqualified native data-message-bubble selector could style assistant messages.",
+      "resolution": "Require a native user-message ancestor in the fallback; keep explicit user-only markers.",
+      "status": "fixed",
+      "files": [
+        "src/theme/client/styles/prism-user-bubbles.css"
+      ]
+    },
+    {
+      "issue": "Permission glow/menu overlay guards were incomplete and reduced-motion CSS ignored the explicit override.",
+      "resolution": "Match upstream filter/transition guards on owned SVG/menu/user-bubble effects, with ignore-rm respected.",
+      "status": "fixed",
+      "files": [
+        "src/theme/client/styles/prism-user-bubbles.css",
+        "src/theme/client/styles/prism-permission-icons.css"
+      ]
+    },
+    {
+      "issue": "A still-connected native SVG reused across controls or outside permissions retained stale decoration ownership.",
+      "resolution": "Resolve current native seats first; restore old records when scope/control/kind/trigger-vs-option changes, then decorate the current seat.",
+      "status": "fixed",
+      "files": [
+        "src/native-permission-icons.ts"
+      ]
+    }
+  ],
+  "deliberateDifferences": [
+    "Native generic CSS sheets remain shipped/mounted when classic/off; no upstream default-off zero-byte or active pruning claim.",
+    "No React Fiber/translated-label inference, foreign global permission option, alias API or recreation of Antigravity permission semantics.",
+    "Known native geometry and host SVG sizing replace foreign test IDs and fixed trigger/menu sizes.",
+    "Native observer/frame and stylesheet/root owners replace the external low/throttle80 DOM bus, 24 ms scan timer and dynamic style tag.",
+    "Foreign running accent washes and chip/question/overview/sheet hooks are excluded; native sidebar, white chat and tool UI stay with existing owners."
+  ],
+  "validation": {
+    "command": "pnpm test tests/native-permission-icons.client.spec.ts tests/visual-accents-runtime.client.spec.tsx",
+    "requiredFixtureEnvironment": "PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1",
+    "result": "2 test files / 21 tests passed, 0 skipped; local pinned Git source oracles and all 30 segment hashes executed successfully.",
+    "nativeSettingsCompatibility": "Existing user-scoped bubble locator, prism/aura gradient and hover opacity assertions, reload selection and classic restoration remain unchanged and applicable. Follow-up: tests/native-settings.mjs now aborts **/api/session/prompt with blockedbyclient before its first navigation; this route also remains active across reload. Only node --check was run for this runner; no native/browser execution occurred.",
+    "scope": "Focused jsdom/Vitest tests only; pinned oracle reads local Git blobs. UI setField dispatch and confirmed store/root reflection do not establish real persistence or installed native acceptance.",
+    "initialRegressionRun": "Eight failures: seven assertions reproduced product gaps, and one exposed the test fixture mutating a store-frozen settings object. The fixture was corrected to create a new settings snapshot per confirmed revision.",
+    "noBuildOrFullSuite": true,
+    "noNativeOrWindowLaunch": true,
+    "noPublishOrNetworkUpdate": true
+  },
+  "attribution": {
+    "license": "GPL-3.0-only",
+    "author": "RMvdesi / Obsidian Prism",
+    "notices": [
+      "NOTICE.upstream",
+      "THIRD_PARTY_NOTICES.md"
+    ],
+    "retainedOrigin": "Existing artwork and extracted sheets retain their f9294d6bb617ed45a1830b441ac5e1ca2795d6b7 provenance; this review verifies their behavior against pinned beta.10 without rewriting historical attribution."
+  },
+  "centralIntegration": {
+    "date": "2026-12-12",
+    "version": "0.0.18",
+    "fullCheck": {
+      "files": 166,
+      "tests": 1905,
+      "pinnedFixtureRequired": true
+    },
+    "installedEvidence": "docs/upstream-evidence/native-v0.0.18.json",
+    "scope": "Same-build installed suite scopes and controlled-fixture limits are recorded in the linked receipt. Earlier authored validation snapshots are preserved; they are not relabeled as installed or whole-upstream acceptance."
+  }
+}

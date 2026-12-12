@@ -67,4 +67,63 @@ describe('native upstream permission artwork', () => {
     expect(document.querySelector('[data-ag-prism-va-icon]')).toBeNull()
     layout.destroy()
   })
+
+  it('transfers decoration ownership when a native SVG moves from a trigger to a menu option', () => {
+    document.body.innerHTML = `<div data-slot="conversation.input.permission"><button data-ag-prism-perm-preset="host">${readOnly}</button></div><div role="menu" data-anchor-side="top"><button role="menuitem"></button></div>`
+    const trigger = document.querySelector('button')!
+    const option = document.querySelector('[role="menuitem"]')!
+    const original = trigger.querySelector('svg')!
+    const icons = new NativePermissionIcons(document)
+    icons.sync(true)
+    option.append(original)
+    icons.sync(true)
+    expect(trigger.getAttribute('data-ag-prism-perm-preset')).toBe('host')
+    expect(trigger.hasAttribute('data-prism-permission-trigger')).toBe(false)
+    expect(trigger.querySelector('[data-ag-prism-va-icon]')).toBeNull()
+    expect(option.getAttribute('data-ag-prism-perm-preset')).toBe('request_review')
+    expect(option.hasAttribute('data-prism-permission-option')).toBe(true)
+    expect(option.querySelector('[data-ag-prism-va-icon]')).not.toBeNull()
+    expect(document.querySelectorAll('[data-ag-prism-va-icon]')).toHaveLength(1)
+    icons.destroy()
+    expect(option.querySelector('svg')).toBe(original)
+    expect(option.hasAttribute('data-prism-permission-option')).toBe(false)
+    expect(trigger.getAttribute('data-ag-prism-perm-preset')).toBe('host')
+  })
+
+  it('releases still-connected icons when their native SVG leaves a permission control', () => {
+    document.body.innerHTML = `<div data-slot="conversation.input.permission"><button>${readOnly}</button></div><main></main>`
+    const trigger = document.querySelector('button')!
+    const original = trigger.querySelector('svg')!
+    const icons = new NativePermissionIcons(document)
+    icons.sync(true)
+    document.querySelector('main')!.append(original)
+    icons.sync(true)
+    expect(original.isConnected).toBe(true)
+    expect(original.hasAttribute('data-ag-prism-va-orig-svg')).toBe(false)
+    expect(document.querySelector('[data-ag-prism-va-icon]')).toBeNull()
+    expect(trigger.hasAttribute('data-prism-permission-trigger')).toBe(false)
+    expect(trigger.hasAttribute('data-ag-prism-perm-preset')).toBe(false)
+    icons.destroy()
+  })
+
+  it('repairs a replaced icon seat without recreating artwork or touching native selection attributes', () => {
+    document.body.innerHTML = `<div role="menu" data-anchor-side="top"><button role="menuitem" aria-checked="true"><span>${fullAccess}</span></button></div>`
+    const option = document.querySelector('button')!
+    const original = option.querySelector('svg')!
+    const icons = new NativePermissionIcons(document)
+    icons.sync(true)
+    const artwork = option.querySelector('[data-ag-prism-va-icon]')!
+    const newSeat = document.createElement('span')
+    option.append(newSeat)
+    newSeat.append(original)
+    icons.sync(true)
+    expect(artwork.parentElement).toBe(newSeat)
+    artwork.remove()
+    icons.sync(true)
+    expect(option.querySelector('[data-ag-prism-va-icon]')).toBe(artwork)
+    expect(option.getAttribute('aria-checked')).toBe('true')
+    expect(option.hasAttribute('data-ag-prism-va-selected')).toBe(false)
+    icons.destroy()
+    expect(option.getAttribute('aria-checked')).toBe('true')
+  })
 })

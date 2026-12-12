@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // RMvdesi/obsidian-prism d6c4d93f2dfc1dbb1ece0c7f18869b495389a1d5; native conversation selector and injected private DOM bus.
+// Modified 2026-12-12: restore reflected decoding ownership exactly; preserve subsequent native edits.
 // Ch26 Host Media Reclaim Engine (non-destructive static large image decoding='async' guardian, off = 0 B)
 (function (root, factory) {
 const api = factory();
@@ -38,7 +39,7 @@ return raw ? raw.split(/\s+/).includes(cls) : false;
 const isInConvView = (el) => {
 if (!el || el.isConnected === false) return false;
 if (isFn(el.closest)) return Boolean(el.closest(CONV_VIEW_SEL));
-for (let c = el, i = 0; c && i < 32; c = c.parentElement || c.parentNode, i++) if (ga(c, 'data-testid') === 'conversation-view') return true;
+for (let c = el, i = 0; c && i < 32; c = c.parentElement || c.parentNode, i++) if (hasAttr(c, 'data-conversation-content')) return true;
 return false;
 };
 
@@ -93,15 +94,19 @@ hintedImgs.add(img);
 function restoreDecodingHint(img) {
 if (!img) return;
 const orig = origDecodingMap.get(img);
-if (orig) {
-if (orig.hadAttr) sa(img, 'decoding', orig.attrVal != null ? orig.attrVal : '');
-else ra(img, 'decoding');
+// The native image owner may have changed decoding since our hint. Relinquish
+// that edit; only undo the async value this controller actually installed.
+if (orig && isAsyncDecoding(img)) {
 safe(() => {
 if (orig.propVal !== undefined) img.decoding = orig.propVal;
 else if (Object.prototype.hasOwnProperty.call(img, 'decoding')) delete img.decoding;
 });
-origDecodingMap.delete(img);
+// decoding reflects to its attribute in Chromium. Restore the attribute last
+// so a formerly absent attribute is not recreated as decoding="auto".
+if (orig.hadAttr) sa(img, 'decoding', orig.attrVal != null ? orig.attrVal : '');
+else ra(img, 'decoding');
 }
+origDecodingMap.delete(img);
 hintedImgs.delete(img);
 }
 
@@ -156,7 +161,7 @@ const m = recs[i];
 if (!m) continue;
 if (m.type === 'childList') {
 for (let j = 0; m.removedNodes && j < m.removedNodes.length; j++) { const n = m.removedNodes[j]; if (n === lastConvView) needRescan = true; eachImg(n, untrackImg); }
-for (let j = 0; m.addedNodes && j < m.addedNodes.length; j++) { const n = m.addedNodes[j]; if (!n || n.isConnected === false) continue; if (!isImg(n) && (ga(n, 'data-testid') === 'conversation-view' || qs(n, CONV_VIEW_SEL))) needRescan = true; eachImg(n, trackImg); }
+for (let j = 0; m.addedNodes && j < m.addedNodes.length; j++) { const n = m.addedNodes[j]; if (!n || n.isConnected === false) continue; if (!isImg(n) && (hasAttr(n, 'data-conversation-content') || qs(n, CONV_VIEW_SEL))) needRescan = true; eachImg(n, trackImg); }
 } else if (m.type === 'attributes' && isImg(m.target)) {
 trackImg(m.target);
 }

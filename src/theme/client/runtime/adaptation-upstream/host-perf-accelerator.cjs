@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // RMvdesi/obsidian-prism 264a4d1fbe5298734c4f0ed73a3944fe7a606d24; native observation/streaming amendments recorded in NOTICE.
+// Modified 2026-12-12: retire obsolete view callbacks and refresh native containment boundaries.
 // Ch26 Antigravity Host Performance Accelerator (runtime-only, off = 0 B)
 (function (root, factory) {
   const api = factory();
@@ -15,8 +16,8 @@
   const ATTR_HIST = 'data-ag-hp-hist';
   const ATTR_STREAMING = 'data-ag-hp-streaming';
   const ATTR_STREAM_ACTIVE = 'data-ag-cs-stream-active';
-  // Performance-mode blur guard follows upstream beta.9; native optical owners
-  // retain their own pause/resume lifecycle instead of calling Antigravity globals.
+  // Preserve native coverage/hidden policy: blur and idle do not pause motion.
+  // Native optical owners retain their own pause/resume lifecycle.
   const ATTR_BLUR = 'data-ag-hp-blur', ATTR_WIN_BLUR = 'data-prism-motion-occluded', ATTR_PERF_MODE = 'data-ag-cs-perf-mode';
   const NATIVE = {'conversation-view':'[data-conversation-content]', 'autoscroll-viewport':'[data-chat-flow]', 'conversation-row-sidebar':'[data-row-key^="session:"]'};
   const dt = (id) => NATIVE[id] || `[data-testid="${id}"]`;
@@ -52,6 +53,7 @@
   const BUS_ATTR_FILTER = [
     ...EXEMPT_ATTR_ONE, 'data-ag-cs-glide-running', 'contenteditable', 'role', 'data-testid', 'aria-expanded',
     'class', 'data-prism-session-ring', 'data-prism-session-running', 'data-icon-spin', 'data-agent-state-dot',
+    'data-chat-flow-kind', 'data-chat-flow', 'data-conversation-turn', 'data-conversation-content', 'data-composer-card',
   ];
   const STREAM_RESYNC_ATTRS = new Set([...EXEMPT_ATTR_ONE, 'data-testid', 'data-prism-session-running']);
 
@@ -366,9 +368,10 @@
       const MO = (win && win.MutationObserver) || (typeof MutationObserver !== 'undefined' ? MutationObserver : null);
       if (!isFn(MO)) return;
       try {
-        viewMo = new MO(() => {
-          if (state.status !== 'active' || viewRaf || viewTimer) return;
+        const currentMo = new MO(() => {
+          if (viewMo !== currentMo || state.status !== 'active' || viewRaf || viewTimer) return;
           const flush = () => {
+            if (viewMo !== currentMo) return;
             viewRaf = viewTimer = 0;
             if (state.status !== 'active') return;
             const turnCtx = resolveTurnContainerAndTurns(doc);
@@ -377,6 +380,7 @@
           if (isFn(win?.requestAnimationFrame)) viewRaf = win.requestAnimationFrame(flush);
           else viewTimer = (win?.setTimeout || setTimeout)(flush, 16);
         });
+        viewMo = currentMo;
         viewMo.observe(targetContainer, { childList: true });
         observedView = targetContainer;
       } catch { viewMo = null; observedView = null; }
@@ -426,6 +430,9 @@
           // Class/role changes often affect large message containers. Reconcile
           // the small tracked set rather than querying their entire subtree.
           for (const node of trackedNodes) if (tgt.contains?.(node)) toReconcile.add(node);
+          // Native seats can acquire message/composer identity without adding
+          // children. Retire containment on a now-unsafe collapsed ancestor.
+          for (const node of trackedNodes) if (ga(node, 'aria-expanded') === 'false' && node.contains?.(tgt) && !matchesTrackSelector(node)) toRemove.add(node);
           if (state.streamingActive && STREAM_RESYNC_ATTRS.has(m.attributeName)) needsStreamResync = true;
         }
       }

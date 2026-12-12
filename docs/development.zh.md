@@ -2,18 +2,21 @@
 
 [English](development.md) · 简体中文
 
-下一版的[同行源码核查](peer-source-review.md)记录独立代码检查与报告修正。
+v0.0.18 的[同行源码核查](peer-source-review.md)记录独立代码检查与报告修正。
 报告提供线索，实现前须核实实际源码与原生契约。
 
-**v0.0.17** 据主集成回报已通过 **157 个测试文件／1656 项测试**，以及
-**settings + browser 合计 10 项安装检查**；**wallpaper 48 项仍在运行**。
-最终安装回执 `docs/upstream-evidence/native-v0.0.17.json` 待主集成生成并补齐结果。
-这里不宣称 wallpaper 已通过，也不覆盖 [v0.0.16 历史证据](upstream-evidence/native-v0.0.16.json)。
+已发布的 **v0.0.17** 通过 **157 个测试文件／1656 项测试**和 **92 项安装态功能检查**，
+其中壁纸 48 项已完成；添加插件与冷启动另通过四项检查。
+[最终安装回执](upstream-evidence/native-v0.0.17.json)记录相同构建的 18 个 JavaScript
+哈希和各套件范围。后续源码改动须独立验证，不能沿用发布版结果。
 
-本轮源码改进及聚焦证据如下：
+**v0.0.18 产品已冻结**，完整检查通过 **166 个测试文件／1,905 项测试**，包含已完成的阅读与季节输入修正；typecheck 和 build 均通过，随后独立 `verify` 通过。**同一组 18 个 JavaScript 文件通过 109 项安装态功能检查：设置 11、控件 8、节能策略 3、原生侧栏／浏览器 6、性能 10、宠物 8、壁纸 49、阅读 14。原生添加插件和冷启动另通过四项，30 个安装文件与归档逐一一致，profile 配置保持不变。**[本构建安装回执](upstream-evidence/native-v0.0.18.json)与[归档回执](upstream-evidence/release-v0.0.18.json)记录确切字节和夹具边界。上方发布版回执保留各自的构建和范围。
+
+保留的生命周期行为、已完成源码改进及聚焦证据包括：
 
 - [图库生命周期](upstream-evidence/thumbnail-lifecycle-review.json)：四槽覆盖请求与 decode，沿用八秒截止时间；离屏和卸载释放来源、监听器及计时器，迟到 decode 与旧注册不能完成新尝试。真实有界缩略图生成、缓存上限和浏览器／GPU 内存立即回收仍需单独核实。
 - [雪景生命周期](upstream-evidence/seasonal-next-review.json)：输入栏不可用时解除挂载，退役主动画／碎雪帧及尺寸／可见性订阅；输入栏可见后复用同一绘制器和画布，旧挂载回调不能调整尺寸或唤醒。既有日期、绘制档位与可见性策略继续有效。
+- [季节输入与 IME](upstream-evidence/seasonal-next-review.json)：真实编辑包括等长替换、插入／删除／历史操作和 IME 提交，也涵盖清空文本的空提交。无变化的普通通知和已接纳提交后 40ms 内无变化的最终输入不再重复触发碎雪；新的真实编辑仍立即有效。编辑器输入／组合流继续由 Harness 管理。
 - [设置缓存与清理](upstream-evidence/settings-scan-review.json)：从 All 页签实际挂载树缓存标签、聚焦目标和分组行键。普通设置编辑、查询和筛选复用元数据，仅相关结构／身份／标签或语言变化时刷新。页签／语言切换和卸载释放本区域 observer、行标记和高亮计时器；原生 slot 与带版本配置写入不变。
 - [主题语言别名](upstream-evidence/i18n-core-review.json)：`resolvePrismLocale` 支持下划线、编码／修饰后缀、语言名称、澳门／繁体、`jp`、`kr` 及粤语别名。既有调用方直接使用该 resolver；字典、显式／auto 优先级、英语回退和 Harness 界面本地化所有权保持原样。
 
@@ -28,10 +31,17 @@ i18n oracle 使用固定的 beta.10 fixture，可设置 `PRISM_REQUIRE_UPSTREAM_
 这些测试验证生命周期和规范化行为，不等同于安装态解码、内存测量或硬件性能结果。
 
 [同行补查](peer-source-followup-20261212.md)记录四个同行文件的五个审查主题、34 个带摘要
-比较行段（同行 13 个、本项目 21 个）。其中包括键盘所有权核实在内的建议均为后续计划，
-本轮不新增键盘功能。主题工作不扩展到 IPv6/TUN 兼容；源码审查与安装结果分别记录。
+比较行段（同行 13 个、本项目 21 个）。已完成的[阅读补查](upstream-evidence/reading-runtime-review.json)
+落实键盘所有权：Alt+ArrowUp/Down 跟随事件来源的活跃聊天正文；用鼠标主按钮点击正文（不按修饰键）
+还可为 body／原生滚动区键盘事件建立上下文，不移动焦点或添加 `tabindex`。原生编辑器、
+控件、对话框、资源面板及已消费／输入法事件保留所有权。无关焦点或失效的路由／上下文
+会清除该上下文，隐藏／非活跃轮次不参与跳转。中键按住／巡航尊重嵌套阅读区，目标或对话失效时取消。
+主题工作不扩展到 IPv6/TUN 兼容；源码审查与安装结果分别记录。
 
-下一版安装验收可运行 `node tests/native-browser-isolated.mjs --next-version`，
+七份 runtime review 及剩余边界见[适配状态](adaptation.zh.md)。保留 `completeParity:false`；
+上游精确的 sidebar chat／composer FLIP 在原生布局所有权下仍为 `partial`。
+
+v0.0.18 安装验收可运行 `node tests/native-browser-isolated.mjs --next-version`，
 设置 `PRISM_BROWSER_TEST_HOME` 与 `PRISM_BROWSER_OUTPUT` 为 `.artifacts` 内的隔离配置和输出。
 同一后台 Host 依次验证服务端 HTML 隔离、原生液体瓶 uniforms、侧栏/浏览器和配置损坏拒写。
 损坏用例最后执行，只修改自有合成配置，退出前恢复原字节；Host 随后关闭。
@@ -315,7 +325,9 @@ Escape 返回滑块且保留原生模型菜单、恢复默认后重载和 390px 
 100/125/150/200% 缩放、桌面与 390px 宽度，以及静止、趴下、睡眠、叠放、抛起和落地。
 截图与坐标证据保存在 `.artifacts/companion-baseline`。
 
-保持 `package.json`、`src/theme/shared/prism-release.ts` 和语言描述中的版本一致。构建和验证通过后，生成 `dsh-obsidian-prism-<version>.tgz` 并在 GitHub Release 附上 SHA-256 校验文件。包名、资源文件名与下载地址格式共同构成持续升级渠道。已发布的发行版和标签保持不变，后续源码维护先进入 `main`，随下一版本发布。
+保持 `package.json`、`src/theme/shared/prism-release.ts` 和语言描述中的版本一致。构建和验证通过后运行 `pnpm pack`。包内 `manifest.name` 为 `dsh-obsidian-prism`，因此默认打包文件名为 `dsh-obsidian-prism-<version>.tgz`。
+
+v0.0.18 的公开发布资产必须命名为 **`dsh-obsidian-prism-0.0.18.tgz`**。须先将默认打包产物正规化重命名为这一确切名称，再将该资产及其 SHA-256 校验文件上传至 GitHub Release。归档重命名后，包内清单名称仍为 `dsh-obsidian-prism`。升级器严格匹配公开资产名和发行下载地址，因此必须完成这一步正规化。已发布的发行版和标签保持不变，后续源码维护先进入 `main`，随下一版本发布。
 
 新增验收：`test:native:runtime` 验证原版增强/还原/冲突、焦点、上下文保护及不发送模型请求的可编辑重开摘要；`test:native:power` 验证模拟电池状态；`test:native:custom-css` 验证实际样式、热更新和冲突。`test:native:desktop-attachments` 在 Windows 独立桌面配置开启防抢焦点功能后运行真实资源管理器拖拽，覆盖八种组合及引用草稿的切换和整次重启恢复。不要与日常应用共用配置。
 

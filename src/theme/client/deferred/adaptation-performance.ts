@@ -10,7 +10,7 @@ export function create(config: NativeFeatureConfig): NativeFeatureController {
   const performance = perf.mountHostPerfAccelerator({ doc, root: win, config: config.settings, domBus, isStreaming })
   const reclaim = media.mountHostMediaReclaim({ doc, root: win, config: config.settings, domBus })
   return {
-    configure: next => { performance.sync(next.settings) },
+    configure: next => { performance.sync(next.settings); reclaim.sync(next.settings) },
     refresh: structural => { if (structural) { performance.scanNow(); reclaim.scanNow() } },
     destroy() { performance.destroy(); reclaim.destroy(); domBus.dispose() },
   }

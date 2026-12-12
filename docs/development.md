@@ -2,21 +2,24 @@
 
 English · [简体中文](development.zh.md)
 
-The next-version [peer source review](peer-source-review.md) records independent
+The v0.0.18 [peer source review](peer-source-review.md) records independent
 code inspection and report corrections. The reports are research leads; compare
 actual source and native contracts before adopting their implementation tasks.
 
-For **v0.0.17**, main integration reports **157 test files / 1,656 tests passed**
-and **10 installed settings + browser checks combined**. The **48-check wallpaper
-run remains in progress**. Main integration will supply the final installation
-receipt at `docs/upstream-evidence/native-v0.0.17.json`; that path is pending,
-and this status does not claim wallpaper acceptance or replace historical
-[v0.0.16 evidence](upstream-evidence/native-v0.0.16.json).
+Published **v0.0.17** passed **157 test files / 1,656 tests** and **92 installed
+functional checks**, including the completed 48-check wallpaper run. Add Plugin
+and cold restart passed four further checks. The final
+[installation receipt](upstream-evidence/native-v0.0.17.json) records the exact
+18 JavaScript hashes and bounded suite scopes. Later source changes require their
+own verification and do not replace these published results.
 
-The current source changes and their focused evidence are:
+The **v0.0.18 product is frozen**. The full check passed **166 test files / 1,905 tests**, including the completed reading and seasonal-input corrections; typecheck and build passed, followed by an independent `verify` pass. **The same 18 JavaScript files passed 109 installed functional checks: settings 11, controls 8, battery policy 3, native browser/sidebar 6, performance 10, mascot 8, wallpaper 49 and reading 14. Native Add Plugin and cold restart passed four further checks, comparing all 30 archive files and preserving profile configuration.** [Current-build receipt](upstream-evidence/native-v0.0.18.json) and [archive receipt](upstream-evidence/release-v0.0.18.json) record exact bytes and fixture limits. Published receipts above retain their own build and scope.
+
+Retained lifecycle behavior, completed source changes and focused evidence include:
 
 - [Gallery lifecycle](upstream-evidence/thumbnail-lifecycle-review.json): four slots cover request and decode, with the existing eight-second deadline. Offscreen exits and unmount release source/listener/timer ownership; late decode and obsolete registrations cannot finish a newer attempt. Actual resized thumbnails, cache bounds and immediate browser/GPU memory reclamation are separate questions.
 - [Seasonal lifetime](upstream-evidence/seasonal-next-review.json): unavailable composers detach and retire main/shed frames plus size/visibility subscriptions. The next visible composer reuses the same renderer/canvas; callbacks from a retired attachment cannot resize or wake it. Existing date, cadence and visibility policy remain in force.
+- [Seasonal input and IME](upstream-evidence/seasonal-next-review.json): real edits include equal-length replacements, insert/delete/history actions and IME commits, including an empty commit that clears text. Unchanged generic notifications and the unchanged final input within 40ms of an admitted commit do not repeat shedding; a new actual edit remains immediately eligible. Harness retains editor input/composition ownership.
 - [Settings cache and cleanup](upstream-evidence/settings-scan-review.json): cache labels, focus destinations and grouped row keys from the mounted All-tab tree. Ordinary settings edits, queries and filters reuse metadata; relevant structural/identity/label or locale changes refresh it. Tab/locale changes and unmount release the scoped observer, row markers and highlight timer. Native slots and revision-aware configuration writes remain unchanged.
 - [Theme language aliases](upstream-evidence/i18n-core-review.json): `resolvePrismLocale` supports underscores, encoding/modifier suffixes, language names, Macau/Traditional Chinese, `jp`, `kr` and Cantonese aliases. Existing consumers use the resolver directly; dictionaries, explicit/auto priority, English fallback and Harness UI localization ownership are preserved.
 
@@ -34,9 +37,20 @@ decoding, memory use or a hardware performance result.
 
 The [peer follow-up](peer-source-followup-20261212.md) supplies five bounded
 topics over four peer files and 34 hashed comparison ranges (13 peer, 21 native).
-Its recommendations are future work, including keyboard ownership checks;
-this pass adds no keyboard feature. Keep this theme work separate from IPv6/TUN
+Its keyboard ownership finding is implemented in the completed
+[reading follow-up](upstream-evidence/reading-runtime-review.json): Alt+ArrowUp/Down
+uses the originating active transcript. An unmodified primary click on ordinary prose also
+admits body/native-scrollport key events without moving focus or adding `tabindex`.
+Native editors, controls, dialogs, resource panes and consumed/composition events
+retain ownership. Unrelated focus or invalid route/context retires that context;
+hidden/inactive turns are skipped. Middle-button hold/cruise respects nested readers
+and cancels when its target or conversation becomes invalid.
+Keep this theme work separate from IPv6/TUN
 compatibility. Source review and installed results remain distinct.
+
+The seven runtime reviews and their remaining limits are listed in
+[adaptation status](adaptation.md). `completeParity:false` remains; exact upstream
+sidebar chat/composer FLIP remains `partial` under native layout ownership.
 
 ## Requirements
 
@@ -470,7 +484,9 @@ miniature companions at 100/125/150/200% device scale and desktop/390px widths,
 including resting poses, original stacking, toss and landing. Screenshots and
 coordinate evidence stay in `.artifacts/companion-baseline`.
 
-Keep `package.json`, `src/theme/shared/prism-release.ts` and the locale descriptions aligned. Build and test before creating `dsh-obsidian-prism-<version>.tgz`; include its SHA-256 checksum in the GitHub Release. The package name, asset filename and release URL pattern are the persistent upgrade channel. A published release and its tag are immutable; later source maintenance stays on `main` until the next version.
+Keep `package.json`, `src/theme/shared/prism-release.ts` and the locale descriptions aligned. Build and validate before running `pnpm pack`. The package's `manifest.name` is `dsh-obsidian-prism`, so the default packed filename is `dsh-obsidian-prism-<version>.tgz`.
+
+For v0.0.18, the public release asset must be **`dsh-obsidian-prism-0.0.18.tgz`**. Rename the default pack output to that exact filename before uploading it to GitHub Release with its SHA-256 checksum file. The archive's internal manifest name remains `dsh-obsidian-prism`. The updater strictly matches the public asset name and release download URL, so this normalization is required. A published release and its tag are immutable; later source maintenance stays on `main` until the next version.
 
 Additional acceptance: `test:native:runtime` exercises original enhancement/restore/conflict, focus, context safeguards and editable clean-restart briefs without model requests; `test:native:power` uses deterministic battery signals; `test:native:custom-css` checks actual styling, hot reload and conflicts. `test:native:desktop-attachments` enables strict input focus and performs eight real Explorer OLE drops plus route/restart reference-draft recovery in an isolated Windows desktop profile. Never share its profile with the daily application.
 

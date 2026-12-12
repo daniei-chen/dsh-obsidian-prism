@@ -20,9 +20,9 @@
   },
   "native": {
     "target": "DeepSeek Harness 0.2.2-rc.5",
-    "publishedBase": "v0.0.16",
-    "publishedCommit": "e8cfdd2fc75e73a349deb3658b0cea8bc6144136",
-    "observation": "The v0.0.17 release candidate passes 157 test files / 1,656 tests and 92 same-build installed functional checks on 18 JavaScript files: wallpaper 48, settings 4, integration 20 (including browser 6), translation 7, mascot 8 and performance 5. Native Add Plugin and cold restart add four checks and verify all 30 archive files. Published base remains v0.0.16 until publication. Historical records retain their own scope."
+    "publishedBase": "v0.0.17",
+    "publishedCommit": "8a44665a37512790b0ba3bd4403b9f5ac2bffbb1",
+    "observation": "v0.0.18 passes 166 test files / 1,905 tests, typecheck/build and final package verification; 109 named installed functional checks use the same 18 JavaScript files. Add Plugin and cold restart pass four further checks over all 30 archive files. Published v0.0.17 remains historical and its assets are protected."
   },
   "scope": {
     "includes": "Exactly static-spec + registry addon channels, declared files, builder-discovered lazy assets and selected backing services. Requirements are bounded behavior judgments, not channel-complete badges.",
@@ -1015,6 +1015,71 @@
       ],
       "scope": "The v0.0.17 release candidate passes 157 test files / 1,656 tests and 92 same-build installed functional checks on 18 JavaScript files: wallpaper 48, settings 4, integration 20 (including browser 6), translation 7, mascot 8 and performance 5. Native Add Plugin and cold restart add four checks and verify all 30 archive files. Published base remains v0.0.16 until publication. Historical records retain their own scope.",
       "limit": "Named installed behaviors only. No complete upstream parity; controlled fixtures and excluded features remain explicit in the receipt."
+    },
+    "font-runtime-review": {
+      "kind": "source-review",
+      "scope": "Complete contiguous pinned Git source segments with explicit native mapping and focused regression evidence. Runtime differences and ownership boundaries remain named; not whole-upstream or fresh installed acceptance.",
+      "files": [
+        "docs/upstream-evidence/font-runtime-review.json"
+      ],
+      "limit": "Pinned source and focused regressions only; current installed evidence is recorded separately. No full-channel or whole-upstream parity claim."
+    },
+    "battery-runtime-review": {
+      "kind": "source-review",
+      "scope": "Complete contiguous pinned Git source segments with explicit native mapping and focused regression evidence. Runtime differences and ownership boundaries remain named; not whole-upstream or fresh installed acceptance.",
+      "files": [
+        "docs/upstream-evidence/battery-runtime-review.json"
+      ],
+      "limit": "Pinned source and focused regressions only; current installed evidence is recorded separately. No full-channel or whole-upstream parity claim."
+    },
+    "performance-runtime-review": {
+      "kind": "source-review",
+      "scope": "Complete contiguous pinned Git source segments with explicit native mapping and focused regression evidence. Runtime differences and ownership boundaries remain named; not whole-upstream or fresh installed acceptance.",
+      "files": [
+        "docs/upstream-evidence/performance-runtime-review.json"
+      ],
+      "limit": "Pinned source and focused regressions only; current installed evidence is recorded separately. No full-channel or whole-upstream parity claim."
+    },
+    "visual-accents-runtime-review": {
+      "kind": "source-review",
+      "scope": "Complete contiguous pinned Git source segments with explicit native mapping and focused regression evidence. Runtime differences and ownership boundaries remain named; not whole-upstream or fresh installed acceptance.",
+      "files": [
+        "docs/upstream-evidence/visual-accents-runtime-review.json"
+      ],
+      "limit": "Pinned source and focused regressions only; current installed evidence is recorded separately. No full-channel or whole-upstream parity claim."
+    },
+    "window-chrome-runtime-review": {
+      "kind": "source-review",
+      "scope": "Complete contiguous pinned Git source segments with explicit native mapping and focused regression evidence. Runtime differences and ownership boundaries remain named; not whole-upstream or fresh installed acceptance.",
+      "files": [
+        "docs/upstream-evidence/window-chrome-runtime-review.json"
+      ],
+      "limit": "Pinned source and focused regressions only; current installed evidence is recorded separately. No full-channel or whole-upstream parity claim."
+    },
+    "reading-runtime-review": {
+      "kind": "source-review",
+      "scope": "Complete contiguous pinned Git source segments with explicit native mapping and focused regression evidence. Runtime differences and ownership boundaries remain named; not whole-upstream or fresh installed acceptance.",
+      "files": [
+        "docs/upstream-evidence/reading-runtime-review.json"
+      ],
+      "limit": "Pinned source and focused regressions only; current installed evidence is recorded separately. No full-channel or whole-upstream parity claim."
+    },
+    "winter-bond-runtime-review": {
+      "kind": "source-review",
+      "scope": "Complete contiguous pinned Git source segments with explicit native mapping and focused regression evidence. Runtime differences and ownership boundaries remain named; not whole-upstream or fresh installed acceptance.",
+      "files": [
+        "docs/upstream-evidence/winter-bond-runtime-review.json"
+      ],
+      "limit": "Pinned source and focused regressions only; current installed evidence is recorded separately. No full-channel or whole-upstream parity claim."
+    },
+    "native-v0018": {
+      "kind": "installed-native-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-v0.0.18.json",
+        "docs/upstream-evidence/release-v0.0.18.json"
+      ],
+      "scope": "v0.0.18 passes 166 test files / 1,905 tests, typecheck/build and final package verification; 109 named installed functional checks use the same 18 JavaScript files. Add Plugin and cold restart pass four further checks over all 30 archive files. Published v0.0.17 remains historical and its assets are protected.",
+      "limit": "Named installed scopes only; controlled hardware/coverage fixtures and incomplete upstream review remain explicit. completeParity:false."
     }
   },
   "channels": [
@@ -1948,7 +2013,8 @@
             "mascot-specs",
             "native-mascot",
             "native-mascot-queue",
-            "native-v0015"
+            "native-v0015",
+            "winter-bond-runtime-review"
           ],
           "limitation": "Installed Windows Harness verifies both dive-out and pop-in CSS phases after the real new-session route unmounts the source editor, retaining the same stage, actors and canvases and leaving no temporary overlay. Focused tests cover bounded navigation gaps, expired geometry, resize invalidation, rapid redirection, missing targets, visibility, reduced motion and owner cleanup. Installed queue acceptance covers vertical rise/landing, expansion, collapse, native deletion and reduced motion at 390px; the winter switch removes and restores real painted pixels. The native right-side chat registers subagentchat; upstream excludes subagent composers from stage transfers and the adapter preserves that boundary."
         }
@@ -1990,7 +2056,8 @@
           ],
           "evidence": [
             "mascot-work-specs",
-            "native-mascot"
+            "native-mascot",
+            "winter-bond-runtime-review"
           ],
           "limitation": "Installed native acceptance covers on-demand Codex loading, real trusted interaction and XP/discovery persistence across page reload, 390px filtering, stage canvas release, disable cleanup and Bond retention. Harness owns the page/session lifecycle; the plugin does not replace native sessions or permissions."
         }
@@ -2283,7 +2350,9 @@
           ],
           "evidence": [
             "workbench-specs",
-            "native-middle"
+            "native-middle",
+            "window-chrome-runtime-review",
+            "reading-runtime-review"
           ],
           "limitation": "Native selectors/geometry owners replace Antigravity style-index/fiber routes; not blanket pixel/behavior parity."
         },
@@ -2892,7 +2961,8 @@
             "src/theme/client/styles/prism-core.css"
           ],
           "evidence": [
-            "visual-specs"
+            "visual-specs",
+            "visual-accents-runtime-review"
           ],
           "limitation": "Native permission meanings remain authoritative. Artwork does not recreate Antigravity request_review/default/auto/turbo execution policy."
         }
@@ -3085,7 +3155,8 @@
           ],
           "evidence": [
             "performance-specs",
-            "native-studio"
+            "native-studio",
+            "performance-runtime-review"
           ],
           "limitation": "Native projections/selectors replace upstream flags. Load/cleanup evidence is not measured CPU/GPU/FPS gain."
         },
@@ -3102,7 +3173,8 @@
             "src/theme/client/deferred/adaptation-performance.ts"
           ],
           "evidence": [
-            "performance-specs"
+            "performance-specs",
+            "performance-runtime-review"
           ],
           "limitation": "Existing regressions cover late media/teardown; no fresh installed long-run video/GPU/heap-reclaim acceptance."
         }
@@ -3122,7 +3194,8 @@
         "src/client.tsx"
       ],
       "evidence": [
-        "base-runtime-specs"
+        "base-runtime-specs",
+        "battery-runtime-review"
       ],
       "limitation": "Installation tested a deterministic charging signal."
     },
@@ -3181,7 +3254,8 @@
         "src/theme/shared/fonts.ts"
       ],
       "evidence": [
-        "base-runtime-specs"
+        "base-runtime-specs",
+        "font-runtime-review"
       ],
       "limitation": "Typography targets native conversation elements. Installed font enumeration depends on browser support and permission."
     },
@@ -3222,7 +3296,8 @@
         "src/theme/client/runtime/motion-engine.ts"
       ],
       "evidence": [
-        "base-runtime-specs"
+        "base-runtime-specs",
+        "window-chrome-runtime-review"
       ],
       "limitation": "Harness observes its own media query and settings. The upstream Antigravity global event API is outside this mapping."
     },
@@ -3272,7 +3347,8 @@
         "src/theme/client/theme-tokens.ts"
       ],
       "evidence": [
-        "base-runtime-specs"
+        "base-runtime-specs",
+        "window-chrome-runtime-review"
       ],
       "limitation": "The installed web test checks the caption color token and separate sidebar fill. Upstream Electron overlay setter and OS frame pixels are outside this web verification."
     },

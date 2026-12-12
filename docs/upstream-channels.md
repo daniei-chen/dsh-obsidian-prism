@@ -1,16 +1,32 @@
 # beta.10 上游通道覆盖审计
 
-基线为 Harness **DeepSeek Harness 0.2.2-rc.5**、当前 native **v0.0.16**；上游固定为 Prism **1.0.9-beta.10**（`6a8919dd41ee5db907692d79cbf7094f18787456`，2026-12-08）。本清单按 `src/channels/channel-specs.cjs` 和 `registry.cjs` 的静态规格与实际 registry 逐项审计，分母是 **26 个通道**，不是 81 个 config keys。清单及独立 fixture contract 测试：[JSON](upstream-channels.json) · [测试](../tests/upstream-channels.spec.ts)。
+宿主目标为 **DeepSeek Harness 0.2.2-rc.5**，已发布基线为 native **v0.0.17**，本轮审查产品已冻结的 **v0.0.18** 源码；上游固定为 Prism **1.0.9-beta.10**（`6a8919dd41ee5db907692d79cbf7094f18787456`，2026-12-08）。本清单按 `src/channels/channel-specs.cjs` 和 `registry.cjs` 的静态规格与实际 registry 逐项审计，分母是 **26 个通道**，不是 81 个 config keys。清单及独立 fixture contract 测试：[JSON](upstream-channels.json) · [测试](../tests/upstream-channels.spec.ts)。
 
-v0.0.16 的同构建验收通过 **86 项安装态功能检查**：壁纸 45、宠物 8、存储／终端 12、队列 7、合成实时 Worker 3、侧栏与浏览器 6、性能策略 5。两个隔离安装均与构建的 18 个 JavaScript 文件一致；152 个测试文件中的 1,520 项测试通过。三个 pending 项在已声明的 Harness 支持范围完成逐段审查与验收；外部采集环境和宿主资源所有权保留明确边界。[v0.0.16 安装证据](upstream-evidence/native-v0.0.16.json) · [版本验证](verification.md)
+历史 v0.0.16 的同构建验收通过 **86 项安装态功能检查**：壁纸 45、宠物 8、存储／终端 12、队列 7、合成实时 Worker 3、侧栏与浏览器 6、性能策略 5。两个隔离安装均与构建的 18 个 JavaScript 文件一致；152 个测试文件中的 1,520 项测试通过。此前三个 pending 项在已声明的 Harness 支持范围完成逐段审查与验收；外部采集环境和宿主资源所有权保留明确边界。[v0.0.16 历史安装证据](upstream-evidence/native-v0.0.16.json) · [版本验证](verification.md)
 
-v0.0.17 候选已通过 **157 文件／1,656 测试**及相同 18 个 JS 的 **92 项安装态功能检查**：壁纸 48、设置 4、集成 20（含侧栏／浏览器 6）、翻译 7、宠物 8、性能 5。原生添加插件与冷启动另通过四项，逐一核对 30 个归档文件。图库离屏释放及同元素重解码、输入栏隐藏后同雪景画布恢复已在安装态验证。[本版证据](upstream-evidence/native-v0.0.17.json) · [归档回执](upstream-evidence/release-v0.0.17.json)。上方 v0.0.16 为已发布历史，不替换其资产。
+已发布 **v0.0.17** 通过 **157 文件／1,656 测试**及相同 18 个 JS 的 **92 项安装态功能检查**：壁纸 48、设置 4、集成 20（含侧栏／浏览器 6）、翻译 7、宠物 8、性能 5。原生添加插件与冷启动另通过四项，逐一核对 30 个归档文件。该发布构建验证了图库离屏释放及同元素重解码、输入栏隐藏后同雪景画布恢复。[发布版安装证据](upstream-evidence/native-v0.0.17.json) · [归档回执](upstream-evidence/release-v0.0.17.json)。这些回执只验证各自确切的构建，不验证本轮发布后源码，也不替换 v0.0.16 的历史资产。
+
+冻结的 v0.0.18 源码已通过 **full check：166 文件／1,905 测试**，包含已完成的阅读与季节输入修正；typecheck 和 build 均通过，随后独立 `verify` 通过。**同一组 18 个 JavaScript 文件通过 109 项安装态功能检查：设置 11、控件 8、节能策略 3、原生侧栏／浏览器 6、性能 10、宠物 8、壁纸 49、阅读 14。原生添加插件和冷启动另通过四项，30 个安装文件与归档逐一一致，profile 配置保持不变。**[本构建安装回执](upstream-evidence/native-v0.0.18.json)与[归档回执](upstream-evidence/release-v0.0.18.json)记录确切字节和夹具边界。事实基线见[开发文档](development.zh.md)、[通道账本](upstream-channels.json)和以下七份 runtime review。
+
+| 发布后 runtime review | 源码范围与验证边界 |
+| --- | --- |
+| [字体](upstream-evidence/font-runtime-review.json) | 共享字体名语法、递归去引号、空白与长度限制，以及空／无效 custom code 的 CSS 自引用修复；本地查询过滤、去重和样式复用。保留预设、连字、原生 UI／终端偏好；受控查询和禁用／恢复偏好检查已在安装态通过，真实 OS 字体权限保留边界。 |
+| [电池](upstream-evidence/battery-runtime-review.json) | 旧 probe 回调不能干扰新 probe，恢复尊重属性所有权，通知遵循手动／系统减少动态效果策略。本构建 `power` 3 项受控安装检查已通过，确定性安装／客户端测试仍不等于物理电池验收。 |
+| [性能与媒体](upstream-evidence/performance-runtime-review.json) | 配置同步两个控制器，解码提示按所有权恢复，拒绝过期视图回调并刷新原生消息 containment；不宣称内存／GPU 回收或帧率收益。 |
+| [视觉点缀](upstream-evidence/visual-accents-runtime-review.json) | 气泡限定用户消息，复用权限 SVG 释放旧装饰，补菜单／减少动态效果保护；原生权限语义、节点与确认仍由 Harness 管理。本构建 `native-settings` 已通过真实气泡样式与原生权限确认检查，原生侧栏／浏览器几何也已通过，受控夹具边界见本构建回执。 |
+| [窗口外观](upstream-evidence/window-chrome-runtime-review.json) | 原生主题渐显检查当前动效策略并取消过期过渡；标题栏／布局保留原生所有权。精确的 sidebar chat／composer **FLIP 仍为 `partial`**，不以原生网格轨道动画代替完整行为。 |
+| [阅读](upstream-evidence/reading-runtime-review.json) | Alt+ArrowUp/Down 跟随事件来源的活跃对话区；用鼠标主按钮点击正文（不按修饰键）还可为 body／原生滚动区键盘事件建立上下文，不移动焦点或添加 `tabindex`。让出原生编辑器、控件、对话框、资源面板及已消费／输入法事件；无关焦点或失效的路由／上下文清除该上下文，隐藏／非活跃轮次不参与跳转。中键按住／巡航尊重嵌套阅读区，目标或对话失效时取消。修正已纳入冻结源码，本构建已通过可信阅读手势、编辑器保护与路由清理验收。 |
+| [冬季绘制与 Bond](upstream-evidence/winter-bond-runtime-review.json) | Bond 写入失败保留增量，快照／等级比较刷新其他 owner 的可见进度，保留冬季绘制算法。跨窗口写入非事务。 |
+
+独立的[季节输入补查](upstream-evidence/seasonal-next-review.json)已完成：接纳真实编辑，包括等长替换、插入／删除／历史操作和 IME 提交，也涵盖清空文本的空提交。无变化的普通通知和已接纳提交后 40ms 内无变化的最终输入不再重复触发碎雪；新的真实编辑仍立即有效。输入／组合流继续由 Harness 管理，保留原版绘制器、季节日期、同画布恢复及可见性策略。
+
+七份审查的逐文件连续行段、摘要、native 映射及差异说明是源码证据；`completeParity:false`，不将整文件已审查解释为完整移植或安装态通过。
 
 ## 覆盖口径
 
 可通过[全树清点脚本](../scripts/audit-upstream-inventory.mjs)列出固定提交的全部 750 个跟踪文件，以及它们在通道和基础运行时审计中的引用。这个清单也包括测试、文档和上游发行工具。行为行只证明其中对应的功能范围，未引用的文件仍需逐项审查。
 
-JSON 的 `baseRuntime` 单独列出电池、DOM 观察、字体、节日雪景、减少动态效果、波纹 Worker、严格输入焦点和标题栏。首页光效、字符场与会话光晕均收到了真实的 Worker 首帧回执。禁止创建 Worker 时实测回退到普通画布，禁用插件会结束 Worker 并释放 URL。壁纸、雪景、编辑器描边和队列屋顶统一管理尺寸观察。安装测试核对了 390px 响应、壁纸停止后雪景继续绘制，以及切换聊天后解除旧首页的可见性观察。当前构建验收了雪景闲置和失焦继续、79% 覆盖继续、80% 暂停、20% 恢复同一画布，以及窄屏积雪采样喷散和共享观察器释放。固定源的 797 行另有连续分段审查；外部 canvas/RAF 接管仍属宿主边界。新源码已将 200ms 滚动窗口、显式 busy lease 和原生会话忙碌状态接入雪景、壁纸环境光和 Mica。浏览器真实触发的内容跳过与页内定位唤醒也已通过。[DOM 总线逐段审查](upstream-evidence/dom-bus-source-review.json)[雪效源审查](upstream-evidence/snow-enhancer-source-review.json) · [Worker 记录](upstream-evidence/native-ripple-workers.json) · [壁纸记录](upstream-evidence/native-wallpaper.json)
+JSON 的 `baseRuntime` 单独列出电池、DOM 观察、字体、节日雪景、减少动态效果、波纹 Worker、严格输入焦点和标题栏。下列历史回执记录了首页光效、字符场与会话光晕的真实 Worker 首帧、禁止创建 Worker 时的普通画布回退，以及禁用时 Worker／URL 释放。壁纸、雪景、编辑器描边和队列屋顶统一管理尺寸观察。历史安装测试核对了 390px 响应、壁纸停止后雪景继续绘制，以及切换聊天后解除旧首页的可见性观察；v0.0.16 还验证了雪景闲置和失焦继续、79% 覆盖继续、80% 暂停、20% 恢复同一画布，以及窄屏积雪采样喷散和共享观察器释放。固定源的 797 行另有连续分段审查；外部 canvas/RAF 接管仍属宿主边界。既有源码已将 200ms 滚动窗口、显式 busy lease 和原生会话忙碌状态接入雪景、壁纸环境光和 Mica。浏览器真实内容跳过与页内定位唤醒也有独立记录。季节编辑／IME 修正已纳入本轮冻结源码基线；v0.0.18 另通过真实输入绘制、同画布生命周期及覆盖率恢复，IME 去重边界仍由聚焦控制器测试验证，不沿用历史回执。[DOM 总线逐段审查](upstream-evidence/dom-bus-source-review.json) · [雪效源审查](upstream-evidence/snow-enhancer-source-review.json) · [Worker 记录](upstream-evidence/native-ripple-workers.json) · [壁纸记录](upstream-evidence/native-wallpaper.json)
 
 基础运行时清单补入弹簧与图标、首发和流式编排、首页波纹与会话光晕、编辑器描边和平滑光标的上游文件映射。进入会话后的滚动锚定由 Harness 接管。此前源码候选在其记录的相同 18 个 JavaScript 哈希上通过壁纸 34、宠物 8、队列 6、原生浏览器/侧栏 6、存储/终端边界 12 项检查；遥测偏好另通过 8 项、Worker 4 项、强度设置 2 项，原生添加插件与冷启动另通过 4 项，全部无 runner 错误。三档 beta.10 运行时光学预设以单次 Host 写入保存，重载保持，手动调节会清除选中态；宠物新会话绘制 dive-out/pop-in 两阶段。仅队列向 localhost:5192 发送两条无工具合成提示，其余测试阻止模型提交。该历史构建的 144 个测试文件中的 1,440 项单测、类型、构建、包注册和固定上游 fixture 校验通过。[壁纸记录](upstream-evidence/native-wallpaper.json) · [宠物记录](upstream-evidence/native-mascot.json) · [队列记录](upstream-evidence/native-mascot-queue.json) · [原生布局记录](upstream-evidence/native-layout-current.json) · [遥测记录](upstream-evidence/telemetry-rate-guard.json) · [本地候选校验](verification.md)
 
@@ -24,17 +40,17 @@ JSON 的 `baseRuntime` 单独列出电池、DOM 观察、字体、节日雪景�
 
 | Requirement 级状态 | 数量 | 含义 |
 |---|---:|---|
-| `portable-implemented` | 45 | Named narrow behavior has native source mapping and focused unit/source evidence. Does not mean channel complete, fresh native acceptance or byte-identical upstream.
+| `portable-implemented` | 45 | Named narrow behavior has native source mapping and focused unit/source evidence. Does not mean channel complete, fresh native acceptance or byte-identical upstream. |
 | `native-owned` | 4 | Native public owner supplies behavior; upstream implementation is not installed. Mapping and exact limits stated. |
 | `host-boundary` | 10 | Required upstream host surface/contract/assets absent or not public in adapter. No equivalent capability/implementation claimed. |
-| `portable-gap` | 0 | No remaining concrete gap in this audited set lacks a native mapping within that row’s stated narrow scope; this does not imply release-wide acceptance.
-| `pending-validation` | 0 | The three reviewed native scopes have segment mappings and named acceptance. External host boundaries remain separately classified. |
+| `portable-gap` | 0 | No remaining concrete gap in this audited set lacks a native mapping within that row’s stated narrow scope; this does not imply release-wide acceptance. |
+| `pending-validation` | 0 | The three historical bounded native scopes have segment mappings and named acceptance. This historical count does not establish v0.0.18 installed acceptance. The v0.0.18 build separately passed 109 named installed functional checks plus four Add Plugin/cold-restart checks; the receipt records their scopes. |
 
 26 个通道共有 **59 项行为 requirement**；基础运行时另有 **12 项**，全审计共 **71 项**。表中状态计数仅对应 59 个通道 requirement；基础运行时的 DOM observation 也已完成逐段审查，补齐缓存尺寸、分离节点回收及 drain/discard/replay，并通过真实 Chromium 和安装态消费者验证。季节雪景的绘制、闲置、指针/键盘恢复、积雪采样喷散和窄屏边界已有原生验收；宿主专属 canvas/RAF 接管仍单独记录。共用读写队列已接入平滑光标和输入栏描边，思考翻译扫描已接入任务优先级，未缓存的思考、工具摘要与标题进入各自滚动视口的 800px 缓冲区后才发起请求。批量界面本地化按画质档位分配 2.5、3.5 或 4.5ms 时间片。动画和媒体观察在滚动、生成时降频，编辑器内嵌控件仍接收通知。程序壁纸和输入栏描边使用各自的分辨率和帧率限制。观察记录回放走原生 broker；外部宿主路由和根对象仍由 Harness 替代。`completeParity=false`。Requirement 状态只适用于该行具体行为，不能外推为整个 channel 完成。
 
 ## 26 个通道
 
-每个通道列出静态规格文件和 builder 支撑文件；行为行则列出对应上游文件、native 映射、证据 ID 和限制。完整证据路径、SHA-256 与原始断言范围在 JSON 中。
+每个通道列出静态规格文件和 builder 支撑文件；行为行则列出对应上游文件、native 映射、证据 ID 和限制。完整证据路径、SHA-256 与原始断言范围在 JSON 中。下列 installed/native 结果保留各自历史回执的版本与范围；新增 runtime review 是源码证据，不表示本轮安装验收已完成。
 
 ### 2 · `omni` — Omni File Viewer
 
@@ -132,7 +148,7 @@ JSON 的 `baseRuntime` 单独列出电池、DOM 观察、字体、节日雪景�
 | 上游行为 / requirement | 对应上游文件 | Native 映射 | Evidence | 状态与适用限制 |
 |---|---|---|---|---|
 | **species-rig** — Original multi-species/mini art, roster, pointer interaction and reversible stage lifetime. | `dual-mascot-rig.js`<br>`model-glyph-crystal.js`<br>`ui-runtime.js` | `src/theme/client/runtime/upstream-dual-mascot-rig.js`<br>`src/theme/client/runtime/deepy-mascot.ts`<br>`src/theme/client/runtime/model-glyphs.ts` | `mascot-specs`<br>`native-mascot-queue` | `portable-implemented` — The installed native model change cues the working whale and records a Bond discovery on the same stage. Focused tests cover other camps, high effort and the pending-selection guard. Antigravity Orchestrator has its own host boundary. |
-| **hop-and-winter** — Separate hop transition across surfaces and winter companion decoration modules. | `src/runtime/mascot-hop-transition.js`<br>`src/runtime/mascot-winter-decor.js`<br>`ui-runtime.js` | `src/theme/client/runtime/deepy-mascot.ts`<br>`src/theme/client/runtime/upstream-dual-mascot-rig.js`<br>`src/theme/client/runtime/upstream-mascot-hop-transition.cjs`<br>`src/theme/client/runtime/upstream-mascot-winter-decor.cjs`<br>`src/theme/client/styles/prism-core.css` | `mascot-specs`<br>`native-mascot`<br>`native-mascot-queue` | `portable-implemented` — Installed acceptance exercises a real new-session route that detaches its old composer: the same stage, four actors and canvases paint dive-out in a bounded fixed-position overlay, then pop-in at the new composer, leaving no overlay residue. Focused regressions cover short route gaps, stale geometry, resize invalidation, rapid redirects, target removal, hidden/reduced-motion state and teardown. Separate installed checks cover painted winter toggles and the native queue's vertical keyframes, expansion, collapse, deletion and 390px reduced motion. Subagent composers remain excluded by the upstream boundary. Windows run; no compositor/performance claim. |
+| **hop-and-winter** — Separate hop transition across surfaces and winter companion decoration modules. | `src/runtime/mascot-hop-transition.js`<br>`src/runtime/mascot-winter-decor.js`<br>`ui-runtime.js` | `src/theme/client/runtime/deepy-mascot.ts`<br>`src/theme/client/runtime/upstream-dual-mascot-rig.js`<br>`src/theme/client/runtime/upstream-mascot-hop-transition.cjs`<br>`src/theme/client/runtime/upstream-mascot-winter-decor.cjs`<br>`src/theme/client/styles/prism-core.css` | `mascot-specs`<br>`native-mascot`<br>`native-mascot-queue`<br>`native-v0015`<br>`winter-bond-runtime-review` | `portable-implemented` — Installed acceptance exercises a real new-session route that detaches its old composer: the same stage, four actors and canvases paint dive-out in a bounded fixed-position overlay, then pop-in at the new composer, leaving no overlay residue. Focused regressions cover short route gaps, stale geometry, resize invalidation, rapid redirects, target removal, hidden/reduced-motion state and teardown. Separate installed checks cover painted winter toggles and the native queue's vertical keyframes, expansion, collapse, deletion and 390px reduced motion. Subagent composers remain excluded by the upstream boundary. Windows run; no compositor/performance claim. |
 
 ### 10.5 · `mascotBond` — Mascot Bond & Codex UI
 
@@ -140,7 +156,7 @@ JSON 的 `baseRuntime` 单独列出电池、DOM 观察、字体、节日雪景�
 
 | 上游行为 / requirement | 对应上游文件 | Native 映射 | Evidence | 状态与适用限制 |
 |---|---|---|---|---|
-| **bond-and-codex** — Distinct channel 10.5: affinity/progression/event persistence, localization and on-demand Codex discovery UI. | `src/runtime/mascot-bond-core.js`<br>`src/runtime/mascot-bond-i18n.js`<br>`src/runtime/mascot-codex-ui.js` | `src/theme/client/runtime/mascot-codex.ts`<br>`src/theme/client/runtime/upstream-mascot-bond-core.cjs`<br>`src/theme/client/runtime/upstream-mascot-bond-i18n.cjs`<br>`src/theme/client/runtime/upstream-mascot-codex-ui.cjs`<br>`src/theme/client/deferred/mascot-codex.ts` | `mascot-work-specs`<br>`native-mascot` | `portable-implemented` — Installed native acceptance covers on-demand Codex loading, trusted XP/discovery persistence across reload, 390px filtering, stage canvas release and disable cleanup. Harness retains native page/session ownership. |
+| **bond-and-codex** — Distinct channel 10.5: affinity/progression/event persistence, localization and on-demand Codex discovery UI. | `src/runtime/mascot-bond-core.js`<br>`src/runtime/mascot-bond-i18n.js`<br>`src/runtime/mascot-codex-ui.js` | `src/theme/client/runtime/mascot-codex.ts`<br>`src/theme/client/runtime/upstream-mascot-bond-core.cjs`<br>`src/theme/client/runtime/upstream-mascot-bond-i18n.cjs`<br>`src/theme/client/runtime/upstream-mascot-codex-ui.cjs`<br>`src/theme/client/deferred/mascot-codex.ts` | `mascot-work-specs`<br>`native-mascot`<br>`winter-bond-runtime-review` | `portable-implemented` — Installed native acceptance covers on-demand Codex loading, trusted XP/discovery persistence across reload, 390px filtering, stage canvas release and disable cleanup. Harness retains native page/session ownership. |
 
 ### 11 · `suggester` — Prompt Suggester
 
@@ -184,7 +200,7 @@ JSON 的 `baseRuntime` 单独列出电池、DOM 观察、字体、节日雪景�
 
 | 上游行为 / requirement | 对应上游文件 | Native 映射 | Evidence | 状态与适用限制 |
 |---|---|---|---|---|
-| **native-workbench-and-scroll** — Sidebar fold/restyle/selection motion, long-code/step handling, bottom-scroll motion and cancellable middle hold/cruise. | `src/runtime/host-style-index.js`<br>`src/runtime/sidebar-motion.js`<br>`src/runtime/middle-autoscroll.js`<br>`host-workbench-enhancer.js` | `src/theme/client/runtime/workbench-enhancer.ts`<br>`src/theme/client/runtime/motion-choreography.ts`<br>`src/theme/client/runtime/middle-autoscroll.ts`<br>`src/native-layout.ts` | `workbench-specs`<br>`native-middle` | `portable-implemented` — Native selectors/geometry owners replace Antigravity style-index/fiber routes; not blanket pixel/behavior parity. |
+| **native-workbench-and-scroll** — Sidebar fold/restyle/selection motion, long-code/step handling, bottom-scroll motion and cancellable middle hold/cruise. | `src/runtime/host-style-index.js`<br>`src/runtime/sidebar-motion.js`<br>`src/runtime/middle-autoscroll.js`<br>`host-workbench-enhancer.js` | `src/theme/client/runtime/workbench-enhancer.ts`<br>`src/theme/client/runtime/motion-choreography.ts`<br>`src/theme/client/runtime/middle-autoscroll.ts`<br>`src/native-layout.ts` | `workbench-specs`<br>`native-middle`<br>`window-chrome-runtime-review`<br>`reading-runtime-review` | `portable-implemented` — Native selectors/geometry owners replace Antigravity style-index/fiber routes; not blanket pixel/behavior parity. Exact sidebar chat/composer FLIP remains `partial` under native layout ownership. Reading corrections are complete in the frozen v0.0.18 source baseline; current-build installed reading validation remains in progress. |
 | **fixed-overlay-scrollbar-clip** — Builder prepends guard for Antigravity fixed overlay-scrollbars escaping the autoscroll viewport. | `vendor/workbench/overlay-scrollbar-clip.js` | `src/native-layout.ts`<br>`src/native-layout.css` | `workbench-specs`<br>`chrome-specs` | `host-boundary` — Harness owns scrollport/scrollbar geometry. No corresponding fixed overlay scrollbar mapped; extra builder module is accounted for, not silently marked ported. |
 
 ### 16 · `contextMenu` — Context Menu & /btw Side Chat
@@ -247,7 +263,7 @@ JSON 的 `baseRuntime` 单独列出电池、DOM 观察、字体、节日雪景�
 
 | 上游行为 / requirement | 对应上游文件 | Native 映射 | Evidence | 状态与适用限制 |
 |---|---|---|---|---|
-| **bubble-and-permission-art** — Classic/prism/aura user bubbles and reversible permission artwork on real native controls. | `src/runtime/visual-accents.js` | `src/native-layout.ts`<br>`src/native-permission-icons.ts`<br>`src/theme/client/runtime/upstream-permission-artwork.ts`<br>`src/theme/client/styles/prism-core.css` | `visual-specs` | `portable-implemented` — Native permission meanings remain authoritative. Artwork does not recreate Antigravity request_review/default/auto/turbo execution policy. |
+| **bubble-and-permission-art** — Classic/prism/aura user bubbles and reversible permission artwork on real native controls. | `src/runtime/visual-accents.js` | `src/native-layout.ts`<br>`src/native-permission-icons.ts`<br>`src/theme/client/runtime/upstream-permission-artwork.ts`<br>`src/theme/client/styles/prism-core.css` | `visual-specs`<br>`visual-accents-runtime-review` | `portable-implemented` — Native permission meanings remain authoritative. Artwork does not recreate Antigravity request_review/default/auto/turbo execution policy. |
 
 ### 23 · `promptEnhancer` — Prompt Enhancer
 
@@ -281,12 +297,12 @@ JSON 的 `baseRuntime` 单独列出电池、DOM 观察、字体、节日雪景�
 
 | 上游行为 / requirement | 对应上游文件 | Native 映射 | Evidence | 状态与适用限制 |
 |---|---|---|---|---|
-| **offscreen-and-blur** — Historical/offscreen containment, running/input exemptions and reversible performance blur/visibility policy. | `src/runtime/host-perf-accelerator.js` | `src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs`<br>`src/theme/client/runtime/native-performance-dom.ts`<br>`src/theme/client/deferred/adaptation-performance.ts` | `performance-specs`<br>`native-studio` | `portable-implemented` — Native projections/selectors replace upstream flags. Load/cleanup evidence is not measured CPU/GPU/FPS gain. |
-| **media-reclaim** — Separate media reclaim plus native late-image decode/loading hints and bounded DOM observation. | `src/runtime/host-media-reclaim.js` | `src/theme/client/runtime/adaptation-upstream/host-media-reclaim.cjs`<br>`src/theme/client/runtime/native-performance-dom.ts`<br>`src/theme/client/deferred/adaptation-performance.ts` | `performance-specs` | `portable-implemented` — Existing regressions cover late media/teardown; no fresh installed long-run video/GPU/heap-reclaim acceptance. |
+| **offscreen-and-blur** — Historical/offscreen containment, running/input exemptions and reversible performance blur/visibility policy. | `src/runtime/host-perf-accelerator.js` | `src/theme/client/runtime/adaptation-upstream/host-perf-accelerator.cjs`<br>`src/theme/client/runtime/native-performance-dom.ts`<br>`src/theme/client/deferred/adaptation-performance.ts` | `performance-specs`<br>`native-studio`<br>`performance-runtime-review` | `portable-implemented` — Native projections/selectors replace upstream flags. Load/cleanup evidence is not measured CPU/GPU/FPS gain. |
+| **media-reclaim** — Separate media reclaim plus native late-image decode/loading hints and bounded DOM observation. | `src/runtime/host-media-reclaim.js` | `src/theme/client/runtime/adaptation-upstream/host-media-reclaim.cjs`<br>`src/theme/client/runtime/native-performance-dom.ts`<br>`src/theme/client/deferred/adaptation-performance.ts` | `performance-specs`<br>`performance-runtime-review` | `portable-implemented` — Existing regressions cover late media/teardown; no fresh installed long-run video/GPU/heap-reclaim acceptance. |
 
-## 本轮已完成的便携适配
+## 历史便携适配与发布后审查
 
-本轮已通过安装后的 v0.0.12 Windows Harness 验收，补齐了这组三项可实现的便携能力：脱敏配置快照、辅助 AI profile 协议和辅助 profile 生命周期。账本中的 `portable-gap` 已为 0；周期表扩展详情词典、原生 telemetry 桥接、设置字段搜索和 Chat placement 仍保留各自的边界说明。
+历史 v0.0.12 Windows Harness 安装验收覆盖三项便携能力：脱敏配置快照、辅助 AI profile 协议和辅助 profile 生命周期。账本中的 `portable-gap` 为 0 只适用于各行声明的窄范围；周期表扩展详情词典、原生 telemetry 桥接、设置字段搜索和 Chat placement 仍保留各自的边界说明。
 
 | 通道 | 已完成的便携适配 | 上游证据文件 | 当前 native 关系与实现边界 |
 |---|---|---|---|
@@ -294,9 +310,11 @@ JSON 的 `baseRuntime` 单独列出电池、DOM 观察、字体、节日雪景�
 | 20 · `prismDock` | **Auxiliary profiles with OpenAI-compatible/Gemini/Anthropic protocol-specific discovery/testing and per-feature binding.** | `vendor/prism-dock/dock-tab-ai-profiles.js`<br>`src/daemon/llm-profiles-service.mjs`<br>`src/daemon/llm-profiles-ops.mjs`<br>`src/daemon/llm-legacy-sync.mjs`<br>`vendor/thought-translator/translator-service.mjs` | `src/theme/host/thought-proxy.ts`<br>`src/theme/host/suggester-service.ts`<br>`src/theme/host/enhancer-service.ts`<br>`src/theme/client/ui/PrismSettingsSection.tsx`<br>Gemini and Anthropic discovery/testing now use protocol-specific native envelopes for optional Prism auxiliary endpoints. Harness remains the main-chat provider owner; shared SSRF and permission policy remains in force. |
 | 20 · `prismDock` | **Profile enable/disable/delete, binding fallback or paused-needs-profile, undo and stale-model reconciliation across auxiliary features.** | `vendor/prism-dock/dock-tab-ai-profiles.js`<br>`src/daemon/llm-profiles-service.mjs`<br>`src/daemon/llm-profiles-ops.mjs`<br>`src/daemon/llm-legacy-sync.mjs` | `src/theme/host/thought-proxy.ts`<br>`src/theme/host/suggester-service.ts`<br>`src/theme/host/enhancer-service.ts`<br>Disable/delete now select fallback or paused-needs-profile, reconcile stale models and coordinate revision-guarded undo across Suggester and Enhancer. The host event boundary is coordinated without claiming a broader filesystem transaction. |
 
-三项能力均已进入 `portable-implemented`：配置快照范围限制为脱敏 Prism 设置，辅助协议范围限于 Prism 可选 endpoint，生命周期同步通过 revision/undo 保护。发布后源码进一步完成图库、悬浮栏、原生光学链、共享 DOM observation 和宠物 Bond/Codex/酒馆的安装态检查。原生新会话会真正卸载旧编辑器；同一宠物舞台在有界临时 overlay 中完成 dive，再在新编辑器完成 pop。三个 pending 行保留待验证状态。固定源码哈希与对应文件只是后续逐段行为审查的索引，不能代替行为验收；本轮新增 busy lease 已有独立回归覆盖。
+三项能力在账本中为 `portable-implemented`：配置快照范围限制为脱敏 Prism 设置，辅助协议范围限于 Prism 可选 endpoint，生命周期同步通过 revision/undo 保护。后续历史构建分别检查了图库、悬浮栏、原生光学链、共享 DOM observation 和宠物 Bond/Codex/酒馆；原生新会话卸载旧编辑器时，同一舞台在有界临时 overlay 中完成 dive，再在新编辑器完成 pop。此前三个 pending 范围已在声明的支持边界内关闭，不能仅据历史结果推断本轮构建。本轮七份 runtime review 及季节输入补查记录已完成的源码修正，阅读／季节输入修正均纳入 166 文件／1,905 测试的冻结基线；本轮 109 项安装态功能检查和四项安装／冷启动检查有独立回执。
 
 ## Host 边界与并行待验收项
+
+窗口审查中的 sidebar chat／composer FLIP 明确保留 `partial`；Harness AppFrame 管理网格轨道、抽屉与拖动，没有据此实现上游精确 FLIP。本轮安装验证尚在进行，历史侧栏／浏览器回执不能关闭该缺口。
 
 `swarmI18n` 对应 Swarm/OOPIF board 没有 native 表面，所有该通道行为均为 `host-boundary`，没有伪造移植映射。其它 `host-boundary` 行明确保留其缺失的宿主契约，例如 Orchestrator 专属面板、WE 场景热重绑定和烘焙、完整 vertical-tab rail/fiber/sash/fullscreen、固定 overlay scrollbar clip、Dock pinned iframe/DLC/daemon archive 生命周期。便携 config snapshot 和 WE 纯解析能力仍按各自 requirement 单独标注，不能与宿主执行面混为一谈。
 
@@ -306,9 +324,9 @@ JSON 的 `baseRuntime` 单独列出电池、DOM 观察、字体、节日雪景�
 
 `tests/upstream-channels.spec.ts` 独立硬编码 beta.10 的 26 个 ID、编号（含 4.5/10.5 且无 21）、order、tier、injectMode 和 120 条声明路径，不从 JSON 自举预期值。测试固定来源 spec/registry/source digest，验证 builder 发现的额外模块、0 个便携缺口、Host boundary、并行 pending 状态，以及 JSON 中每个 native/evidence 路径确实存在；历史 native 运行记录和 v0.0.12 安装后验收的摘要存放在 `docs/upstream-evidence/`，完整原始记录仍保留在本地 `.artifacts/` 供复核。Fixture 存在时还会校验 Git HEAD、spec/registry 与全部 120 个源文件的字节摘要，并加载真实 `CHANNEL_STATIC_SPECS` 和 registry binding；fixture 缺失时默认只跳过这些 byte/metadata checks，可用 `PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1` 强制要求。
 
-本次清单覆盖固定 beta.10 来源；v0.0.12 当前实现修改已运行对应命令菜单与 HostI18n 定向单测。其余 JSON runtime records 的历史边界仍按记录说明，不能外推为本版 acceptance。完整 suite 和当前隔离 Harness 安装验收结果记录在验证文档；测试不提交模型 prompt。
+本次清单覆盖固定 beta.10 来源；v0.0.12 的命令菜单与 HostI18n 定向单测属于历史验证。冻结的 v0.0.18 基线包含已完成的阅读／季节输入修正，通过 full check（166 文件／1,905 测试）、typecheck 和 build，随后独立 `verify` 通过。**同一组 18 个 JavaScript 文件通过 109 项安装态功能检查：设置 11、控件 8、节能策略 3、原生侧栏／浏览器 6、性能 10、宠物 8、壁纸 49、阅读 14。原生添加插件和冷启动另通过四项，30 个安装文件与归档逐一一致，profile 配置保持不变。**[本构建安装回执](upstream-evidence/native-v0.0.18.json)与[归档回执](upstream-evidence/release-v0.0.18.json)记录确切字节和夹具边界。JSON runtime records 及[验证文档](verification.md)中的历史结果只适用于各自构建，本轮具名 native 套件另有精确构建回执。上文所列历史队列夹具的两条本地合成 prompt 与其余阻止模型提交的套件分别记录。
 
 
-审计机器日期：2026-12-11。
+通道账本审计日期：2026-12-12。
 
-12 月 10 日的只读环境检查通过注册表发现 Wallpaper Engine 2.8.42；上游探测路径未找到 FFmpeg，fixture DLC 中没有 WGC 可执行文件，本机也没有 .NET SDK。随后以固定源码构建独立采集桥，前序素材路径构建通过十四项真实场景安装态检查。最新缓存和恢复改动通过八项无界面专项测试。[实时场景验收](upstream-evidence/native-wallpaper-live-scene.json) · [无界面录制验证](upstream-evidence/wallpaper-scene-bake-headless.json) · [环境记录](upstream-evidence/wallpaper-live-scene-environment.json) · [档位设置记录](upstream-evidence/native-effort-settings.json)
+历史环境记录中，12 月 10 日只读检查通过注册表发现 Wallpaper Engine 2.8.42；当时上游探测路径未找到 FFmpeg，fixture DLC 中没有 WGC 可执行文件，本机也没有 .NET SDK。随后固定源码的独立采集桥构建有十四项真实场景安装态检查，缓存和恢复有八项无界面专项测试；这些记录不代表本轮安装验证已完成。[实时场景验收](upstream-evidence/native-wallpaper-live-scene.json) · [无界面录制验证](upstream-evidence/wallpaper-scene-bake-headless.json) · [环境记录](upstream-evidence/wallpaper-live-scene-environment.json) · [档位设置记录](upstream-evidence/native-effort-settings.json)

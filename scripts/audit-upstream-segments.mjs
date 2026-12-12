@@ -12,6 +12,14 @@ export const TRACKED_PATHS = 750
 export const FIXTURE_ROOT = '.artifacts/upstream-prism-audit'
 export const OUTPUTS = ['docs/upstream-segment-audit.json', 'docs/upstream-segment-audit.md']
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
+export const RUNTIME_REVIEW_DOCUMENTS = [
+  'font-runtime-review',
+  'battery-runtime-review',
+  'performance-runtime-review',
+  'visual-accents-runtime-review',
+  'window-chrome-runtime-review',
+  'reading-runtime-review',
+]
 // This is an explicit evidence allowlist, independent of channel/requirement status.
 export const REVIEW_DOCUMENTS = [
   'dom-bus-source-review',
@@ -23,6 +31,8 @@ export const REVIEW_DOCUMENTS = [
   'i18n-core-review',
   'seasonal-next-review',
   'thumbnail-lifecycle-review',
+  ...RUNTIME_REVIEW_DOCUMENTS,
+  'winter-bond-runtime-review',
 ]
 const SOURCE_STATUSES = new Set([
   'adapted', 'adapted-with-differences', 'host-specific', 'retained', 'retained-with-owned-lifetime',
@@ -97,6 +107,26 @@ export function readPinnedTree(fixture) {
 // Adapt only explicit schemas. Narrative sections and full-file hashes never become line reviews.
 export function reviewSources(review, id) {
   assert.equal(review.upstream?.commit ?? review.upstreamCommit, COMMIT, `Evidence commit: ${id}`)
+  if (RUNTIME_REVIEW_DOCUMENTS.includes(id)) {
+    assert.equal(review.upstreamCommit, COMMIT, `Runtime evidence upstreamCommit: ${id}`)
+    assert.equal(review.completeParity, false, `Runtime evidence must not claim complete parity: ${id}`)
+    assert.ok(Array.isArray(review.sourceFiles) && review.sourceFiles.length > 0,
+      `Runtime evidence requires sourceFiles: ${id}`)
+    const seen = new Set()
+    for (const source of review.sourceFiles) {
+      safeRelative(source.file)
+      assert.notEqual(source.file, PENDING_FILE, 'Network source is outside current theme review scope')
+      assert.ok(!seen.has(source.file), `Duplicate runtime source: ${id} ${source.file}`)
+      seen.add(source.file)
+      assert.match(source.sha256, /^[a-f0-9]{64}$/, `Runtime source SHA-256: ${id} ${source.file}`)
+      assert.ok(Number.isSafeInteger(source.bytes) && source.bytes >= 0,
+        `Runtime source bytes: ${id} ${source.file}`)
+      assert.ok(Number.isSafeInteger(source.lines) && source.lines > 0,
+        `Runtime source lines: ${id} ${source.file}`)
+      assert.ok(Array.isArray(source.segments) && source.segments.length > 0,
+        `Runtime source requires explicit segments: ${id} ${source.file}`)
+    }
+  }
   const sources = []
   const add = (source, pointer) => {
     if (source.segments !== undefined) sources.push({ ...source, pointer })
@@ -134,12 +164,15 @@ export function reviewSources(review, id) {
   return sources
 }
 
-function readReviews(root) {
+export function readReviews(root) {
   const documents = []
   const candidates = []
   for (const id of REVIEW_DOCUMENTS) {
     const file = `docs/upstream-evidence/${id}.json`
-    const bytes = readFileSync(path.join(root, file))
+    let bytes
+    try { bytes = readFileSync(path.join(root, file)) } catch (error) {
+      throw new Error(`Required upstream evidence unavailable: ${file} (${error.code})`, { cause: error })
+    }
     const review = JSON.parse(bytes.toString('utf8'))
     const sources = reviewSources(review, id)
     documents.push({ id, path: file, sha256: sha256(bytes), candidateSources: sources.length,
@@ -174,13 +207,21 @@ export function importReviewSegments(bytes, source) {
   assert.ok(Array.isArray(source.segments) && source.segments.length > 0, `Empty evidence: ${label}`)
   const hashMode = source.hashMode ?? 'lines-lf'
   assert.ok(['lines-lf', 'source-bytes'].includes(hashMode), `Unsupported segment hash convention: ${label}`)
+  const fullRuntimeReview = RUNTIME_REVIEW_DOCUMENTS.includes(source.evidence)
   let previousEnd = 0
-  return source.segments.map((segment, index) => {
+  const imported = source.segments.map((segment, index) => {
     const { startLine, endLine, sha256: digest, status } = segment
     const mapping = segment.mapping ?? (source.evidence === 'seasonal-next-review' ? segment.finding : undefined)
     assert.ok(Number.isSafeInteger(startLine) && Number.isSafeInteger(endLine)
       && startLine > previousEnd && endLine >= startLine && endLine <= content.lines,
     `Invalid/overlapping evidence range: ${label} segment ${index}`)
+    if (fullRuntimeReview) {
+      assert.equal(startLine, previousEnd + 1, `Runtime review coverage gap: ${label} segment ${index}`)
+      assert.ok(SOURCE_STATUSES.has(status), `Runtime review requires source status: ${label} segment ${index}`)
+      assert.ok(Array.isArray(segment.nativeFiles) && segment.nativeFiles.length > 0,
+        `Missing native mapping: ${label} segment ${index}`)
+      for (const file of segment.nativeFiles) safeRelative(file)
+    }
     assert.ok(typeof mapping === 'string' && mapping.trim().length > 0, `Missing mapping: ${label}`)
     if (status !== undefined) assert.ok(SOURCE_STATUSES.has(status), `Unsupported source status: ${label}: ${status}`)
     const text = content.sourceLines.slice(startLine - 1, endLine).join('\n')
@@ -196,6 +237,8 @@ export function importReviewSegments(bytes, source) {
       ...(status === undefined ? {} : { sourceStatus: status }),
     }
   })
+  if (fullRuntimeReview) assert.equal(previousEnd, content.lines, `Runtime review trailing gap: ${label}`)
+  return imported
 }
 
 export function coverLines(lines, reviewed = []) {

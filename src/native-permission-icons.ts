@@ -17,6 +17,8 @@ function nativeKind(svg: SVGElement): Kind | undefined {
 interface Icon {
   owned: SVGElement
   kind: Kind
+  control: Element
+  option: boolean
   attributes: Map<Element, Map<string, string | null>>
 }
 
@@ -27,24 +29,27 @@ export class NativePermissionIcons {
   constructor(private readonly doc: Document) {}
 
   sync(enabled: boolean): void {
-    for (const [svg, icon] of this.icons) {
-      if (!enabled || !svg.isConnected || icon.kind !== nativeKind(svg)) this.restore(svg, icon)
-    }
-    if (!enabled) return
-    const candidates = this.doc.querySelectorAll<SVGElement>(
+    const seats = new Map<SVGElement, { kind: Kind; control: Element; option: boolean }>()
+    if (enabled) for (const svg of this.doc.querySelectorAll<SVGElement>(
       '[data-slot="conversation.input.permission"] button svg:not([data-ag-prism-va-icon]), [role="menu"][data-anchor-side="top"] [role="menuitem"] svg:not([data-ag-prism-va-icon])',
-    )
-    for (const svg of candidates) {
+    )) {
       const kind = nativeKind(svg)
-      const button = svg.closest('button, [role="menuitem"]')
-      if (!kind || !button || !svg.parentElement) continue
+      const control = svg.closest('button, [role="menuitem"]')
+      if (kind && control && svg.parentElement) seats.set(svg, { kind, control, option: !!control.closest('[role="menu"]') })
+    }
+    for (const [svg, icon] of this.icons) {
+      const seat = seats.get(svg)
+      // A connected native SVG may be reused in another control or leave permission UI.
+      if (!seat || icon.kind !== seat.kind || icon.control !== seat.control || icon.option !== seat.option) this.restore(svg, icon)
+    }
+    for (const [svg, { kind, control, option }] of seats) {
       const previous = this.icons.get(svg)
       if (previous) {
         // The renderer can replace an icon seat while retaining its original SVG.
         if (previous.owned.parentElement !== svg.parentElement) svg.after(previous.owned)
         continue
       }
-      const icon: Icon = { owned: createDuotonePermSvg(this.doc, kind, Number(svg.getAttribute('width')) || 16), kind, attributes: new Map() }
+      const icon: Icon = { owned: createDuotonePermSvg(this.doc, kind, Number(svg.getAttribute('width')) || 16), kind, control, option, attributes: new Map() }
       const stamp = (element: Element, key: string, value: string) => {
         const attributes = icon.attributes.get(element) ?? new Map<string, string | null>()
         if (!attributes.has(key)) attributes.set(key, element.getAttribute(key))
@@ -52,11 +57,8 @@ export class NativePermissionIcons {
         element.setAttribute(key, value)
       }
       stamp(svg, 'data-ag-prism-va-orig-svg', '1')
-      stamp(button, 'data-ag-prism-perm-preset', kind)
-      const menu = button.closest('[role="menu"]')
-      if (menu) {
-        stamp(button, 'data-prism-permission-option', '')
-      } else stamp(button, 'data-prism-permission-trigger', '')
+      stamp(control, 'data-ag-prism-perm-preset', kind)
+      stamp(control, option ? 'data-prism-permission-option' : 'data-prism-permission-trigger', '')
       svg.after(icon.owned)
       this.icons.set(svg, icon)
     }

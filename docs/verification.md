@@ -1,5 +1,17 @@
 # Verification record
 
+## v0.0.18 release validation · December 12, 2026
+
+Validation passed **166 test files / 1,905 tests**, type checking, build and final package verification. The same 18 JavaScript files passed **109 installed functional checks** (wallpaper 49, reading 14, settings 11, controls 8, battery policy 3, native browser/sidebar 6, performance 10 and mascot 8). Native Add Plugin and cold restart passed **four further checks**, comparing all **30 archive files** and preserving profile configuration. All Hosts ran hidden with headless Chromium and isolated synthetic profiles; model submissions were blocked. See the [installed receipt](upstream-evidence/native-v0.0.18.json) and [archive receipt](upstream-evidence/release-v0.0.18.json).
+
+Package: `dsh-obsidian-prism-0.0.18.tgz` · 2,390,791 bytes · SHA-256 `68006beec6863303a116a15b4d5f1773a2e30620b792e18fbe69d08fb0aec6eb`.
+
+本构建安装态验证正文 Alt 跳转让出编辑器、真实 Worker 光晕绘制和减少动态效果取消、中键按住／巡航及链接默认操作、字体查询与原生偏好保持、受控电池切换、图片 decoding 精确恢复、宠物两阶段跳跃与 Bond 持久化。壁纸同时复核真实输入碎雪、失焦／闲置持续飘雪、受控 79%／80%／20% 覆盖暂停恢复，以及同一画布生命周期。均未打开日常应用。
+
+The complete check first reached package verification before the new release note existed; its typecheck, 166 files / 1,905 tests and build had passed. After documentation completion, final package verification and prepack build/verification passed separately. The published v0.0.17 and older assets are preserved. Controlled font/battery/coverage signals do not establish physical hardware behavior, and IME admission edge cases retain focused controller scope. Exact sidebar FLIP and unreviewed upstream segments remain bounded; `completeParity:false`.
+
+[Release notes](releases/v0.0.18.md) · [Source segment audit](upstream-segment-audit.md).
+
 ## v0.0.17 release validation · December 12, 2026
 
 The pinned beta.10 fixture passes **1,656 tests across 157 files**, plus type checking, build and package registration checks. The same 18 JavaScript files pass **92 installed functional checks**: wallpaper 48, settings 4, integration 20 (including native sidebar/browser 6), translation 7, mascot 8 and host performance 5. The repeated browser suite is counted once. Native Add Plugin and cold restart add **four checks** and compare all **30 archive files**, preserving profile configuration.

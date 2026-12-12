@@ -2,9 +2,13 @@
  * Applies custom chat/code fonts and programming ligatures via an isolated
  * `<style id="ag-prism-custom-fonts-style">` element without touching icon fonts.
  * Includes a safe `window.queryLocalFonts()` wrapper with graceful fallback.
+ * Source: RMvdesi / Obsidian Prism, src/runtime/font-customizer.js,
+ * commit 6a8919dd41ee5db907692d79cbf7094f18787456 (GPL-3.0-only).
+ * Copyright (C) 2026 RMvdesi. Modified 2026-12-12: native style ownership
+ * and single-family local enumeration; Harness retains UI/terminal ownership.
  */
 
-import { buildCustomFontsCss, sanitizeCustomFontInput } from '../../shared/fonts.ts'
+import { buildCustomFontsCss } from '../../shared/fonts.ts'
 import type { PrismSettings } from '../../shared/schema.ts'
 
 /** DOM element id of the Prism custom-fonts stylesheet. */
@@ -15,6 +19,10 @@ interface LocalFontMetadata {
 }
 
 type QueryLocalFontsFn = () => Promise<readonly LocalFontMetadata[]>
+
+// Local font metadata contains one family name, not a custom font-family list.
+const UNSAFE_LOCAL_FONT_RE = /[;{}()\\<>`$\r\n\0\x01-\x1f\x7f]|url\s*\(|expression\s*\(|@import|@charset|@font-face|@media|@layer|javascript:|data:/i
+const SAFE_LOCAL_FONT_RE = /^[\p{L}\p{N} ._-]+$/u
 
 /**
  * Synchronize or remove `<style id="ag-prism-custom-fonts-style">` in `<head>`.
@@ -41,12 +49,12 @@ export function syncCustomFontsStyle(doc: Document, settings: PrismSettings): vo
     return
   }
 
+  const host = doc.head ?? doc.documentElement
+  if (!host) return
   const styleEl = existing ?? doc.createElement('style')
-  styleEl.id = CUSTOM_FONTS_STYLE_ID
-  styleEl.textContent = css
-  if (!styleEl.isConnected) {
-    doc.head.appendChild(styleEl)
-  }
+  if (!existing) styleEl.id = CUSTOM_FONTS_STYLE_ID
+  if (styleEl.textContent !== css) styleEl.textContent = css
+  if (styleEl.parentNode !== host) host.appendChild(styleEl)
 }
 
 /**
@@ -66,18 +74,17 @@ export function clearCustomFontsStyle(doc: Document): void {
 export async function queryLocalFontsSafe(
   win: { queryLocalFonts?: QueryLocalFontsFn } | undefined,
 ): Promise<string[]> {
-  if (win?.queryLocalFonts === undefined) return []
+  if (typeof win?.queryLocalFonts !== 'function') return []
   try {
     const fonts = await win.queryLocalFonts()
-    const families = new Set<string>()
+    const families = new Map<string, string>()
     for (const font of fonts) {
-      if (typeof font.family !== 'string') continue
-      const clean = sanitizeCustomFontInput(font.family)
-      for (const fam of clean.families) {
-        families.add(fam)
-      }
+      const family = typeof font?.family === 'string' ? font.family.trim() : ''
+      if (!family || UNSAFE_LOCAL_FONT_RE.test(family) || !SAFE_LOCAL_FONT_RE.test(family)) continue
+      const key = family.toLowerCase()
+      if (!families.has(key)) families.set(key, family)
     }
-    return [...families].sort((a, b) => a.localeCompare(b))
+    return [...families.values()].sort((a, b) => a.localeCompare(b))
   } catch {
     return []
   }

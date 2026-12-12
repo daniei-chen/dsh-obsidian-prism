@@ -2,6 +2,8 @@
  * Motion adapted from RMvdesi/obsidian-prism src/runtime/theme-toggle.js
  * at 6a8919dd41ee5db907692d79cbf7094f18787456. GPL-3.0-only.
  */
+import { isReducedMotion, observeReducedMotion } from './reduced-motion-guard.ts'
+
 export type NativeThemePreference = 'light' | 'dark' | 'system'
 export interface ThemeRevealOrigin { x: number; y: number }
 export interface NativeThemeTransitionOptions {
@@ -26,8 +28,13 @@ export class NativeThemeTransition {
   private active: ThemeChange | undefined
   private destroyed = false
   private previousMarker: string | null = null
+  private readonly releaseMotionGuard: () => void
 
-  constructor(private readonly options: NativeThemeTransitionOptions) {}
+  constructor(private readonly options: NativeThemeTransitionOptions) {
+    this.releaseMotionGuard = observeReducedMotion(options.doc, options.win, () => {
+      if (this.active && isReducedMotion(options.doc, options.win)) this.cancel()
+    })
+  }
 
   toggle(origin?: ThemeRevealOrigin): Promise<void> {
     const target = this.active?.target
@@ -46,7 +53,7 @@ export class NativeThemeTransition {
       write(target)
       this.options.onCommit?.(target, previous)
     }
-    if (doc.hidden || !animate() || typeof doc.startViewTransition !== 'function') { commitPreference(); return }
+    if (doc.hidden || !animate() || isReducedMotion(doc, win) || typeof doc.startViewTransition !== 'function') { commitPreference(); return }
     const resolved = target === 'system' ? (win.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : target
     if (read().active.colorScheme === resolved) { commitPreference(); return }
     const generation = ++this.generation
@@ -68,7 +75,7 @@ export class NativeThemeTransition {
       // A skipped transition must still commit the preference; only visual readiness is optional.
       void transition.ready.then(() => {
         if (this.active !== change) return
-        if (!animate() || !root.animate) { transition.skipTransition(); return }
+        if (!animate() || isReducedMotion(doc, win) || !root.animate) { transition.skipTransition(); return }
         const width = win.innerWidth, height = win.innerHeight
         const x = Math.max(0, Math.min(width, Number.isFinite(origin?.x) ? origin!.x : width - 110))
         const y = Math.max(0, Math.min(height, Number.isFinite(origin?.y) ? origin!.y : 48))
@@ -107,7 +114,7 @@ export class NativeThemeTransition {
 
   dispose(): void {
     if (this.destroyed) return
-    this.cancel()
-    this.destroyed = true
+    try { this.cancel() }
+    finally { this.destroyed = true; this.releaseMotionGuard() }
   }
 }

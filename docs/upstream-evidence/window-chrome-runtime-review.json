@@ -1,0 +1,537 @@
+{
+  "kind": "source-segment-review",
+  "date": "2026-12-12",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "scope": "All 430 lines of the three pinned beta.10 window-chrome runtime files reviewed in contiguous disjoint segments. Theme-only adapter change; no network/IO expansion or native runtime acceptance claim.",
+  "hashConvention": "Full-file sha256/bytes come from git show <full commit>:<file> raw blob bytes. Segment text is UTF-8 split on LF, drop only the final empty token, slice inclusive 1-based startLine/endLine, join with LF, without a final LF. No working-tree newline normalization.",
+  "sourceFiles": [
+    {
+      "file": "src/runtime/reduced-motion-guard.js",
+      "sha256": "52c40ab213f0d218a79a5e1b245d8cb918fffdd37960b90555abc6472d3fdd2b",
+      "bytes": 6066,
+      "lines": 175,
+      "gitBlob": "7efb80a29d5e2fec57fb606468a561e19ea4906e",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 18,
+          "sha256": "1296a33fe4bfcf8a112a40c0b54875ae064731a7a126ec2d278b0496dffb2b40",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/reduced-motion-guard.ts",
+            "src/theme/client/runtime/native-theme-transition.ts"
+          ],
+          "mapping": "Native ES imports provide document-scoped policy and one active theme-reveal consumer. No __agPrismReducedMotion, ApplyIgnoreReducedMotion or ReducedMotionGuard globals are installed. This is not a port of the UMD/global API."
+        },
+        {
+          "startLine": 19,
+          "endLine": 25,
+          "sha256": "6d942ff5d47b97b5a0a03eac09c372c12e05c362e85ebbd1cbda6d27420f9984",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/reduced-motion-guard.ts"
+          ],
+          "mapping": "Lines 5-7 retain the exact media query, motion/ignore attribute names and per-window WeakMap cache; battery attribute is included in native observation."
+        },
+        {
+          "startLine": 26,
+          "endLine": 38,
+          "sha256": "1235213c617c0b6a15125e87b51620cf98fa2cd23f289914a7eb55cfa1ab2ad6",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/reduced-motion-guard.ts",
+            "src/theme/client/runtime/native-theme-transition.ts"
+          ],
+          "mapping": "Document and Window are explicit typed arguments supplied by the native theme-transition owner. Foreign global/document fallback discovery is not needed by this active consumer."
+        },
+        {
+          "startLine": 39,
+          "endLine": 67,
+          "sha256": "44fccd6b45e33c6dcc03b0318a3070a75c5159eebad5ac5b61f122f5f5c6a720",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/reduced-motion-guard.ts",
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "isReducedMotion reads real DOM attributes: motion=off, battery-saving=1 and ignore-rm=1. Native tokens own writes. Dataset-only mock fallback and defensive handling of arbitrary non-DOM root objects are not exposed."
+        },
+        {
+          "startLine": 68,
+          "endLine": 87,
+          "sha256": "6212ecdadd16ecde692793f4eb27ad1bd61ee022b03adbd828f1f65eb53bc57f",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/reduced-motion-guard.ts"
+          ],
+          "mapping": "systemQuery caches the MediaQueryList and matchMedia function per Window, reads live matches, re-queries after function replacement and tolerates unavailable/throwing APIs."
+        },
+        {
+          "startLine": 88,
+          "endLine": 95,
+          "sha256": "349b19e76907a1bf6d35c6c9fa163ed541a3130266fbb10e7fb10288c0843837",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/reduced-motion-guard.ts",
+            "src/theme/client/runtime/native-theme-transition.ts"
+          ],
+          "mapping": "Explicit off or battery saving wins first; ignore-rm bypasses only the OS query. The native reveal checks before allocating ViewTransition and again after visual readiness."
+        },
+        {
+          "startLine": 96,
+          "endLine": 114,
+          "sha256": "adf86abb10aaf627e26231cc36be6e0b4bac76e0a403af6b76973a87a0039ce4",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/reduced-motion-guard.ts",
+            "src/theme/client/runtime/native-theme-transition.ts",
+            "src/theme/client/runtime/upstream-battery-power.cjs"
+          ],
+          "mapping": "Native root-attribute/media observation invalidates the reveal directly and listens for retained ag-prism-rm-change notifications. This adapter does not emit the upstream CustomEvent detail contract on Window/Document."
+        },
+        {
+          "startLine": 115,
+          "endLine": 144,
+          "sha256": "a9490a60ca1f20e457f5dd3fa2babc3f6fa90426201be8663fd887f317c0c2ff",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts",
+            "src/client.tsx",
+            "src/theme/client/runtime/reduced-motion-guard.ts"
+          ],
+          "mapping": "Existing settings and syncPrismRootAttributes own ignore-rm changes and OS hot switching. The adapter is read-only and does not normalize on/1 inputs or mutate native-owned attributes. No shared file changed."
+        },
+        {
+          "startLine": 145,
+          "endLine": 150,
+          "sha256": "c8d3b9d9c7addc5a952c8892df2888c1a9e8c1075561946d1ce2875ccba1951b",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/reduced-motion-guard.ts",
+            "src/theme/client/runtime/native-theme-transition.ts"
+          ],
+          "mapping": "Retained event notification and direct media/DOM invalidation replace a public notifyChange producer for the reveal. Other motion consumers continue through existing client sync."
+        },
+        {
+          "startLine": 151,
+          "endLine": 160,
+          "sha256": "9ba81a5cc8fba363f4d031540d2eda4076e44cb2082ebac183646bd03e7b33b4",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/reduced-motion-guard.ts",
+            "src/theme/client/runtime/native-theme-transition.ts",
+            "src/theme/client/theme-tokens.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "dispose removes only this adapter observer/listeners and cancels its owned reveal. Root policy removal remains with native plugin-lifetime cleanup; the adapter must not erase another owner settings."
+        },
+        {
+          "startLine": 161,
+          "endLine": 175,
+          "sha256": "df10536312d896201778eaf5160805b53d27404b8e266dc8f75e4a715fe8b4bb",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/reduced-motion-guard.ts",
+            "src/theme/client/runtime/native-theme-transition.ts"
+          ],
+          "mapping": "Only isReducedMotion and observeReducedMotion are exported and actively imported by NativeThemeTransition. Upstream mutator/notification/global exports are not claimed as ported."
+        }
+      ]
+    },
+    {
+      "file": "src/runtime/sidebar-motion.js",
+      "sha256": "88df93e42bc8f01f90e1783160d45669fab1879d72c4f59161fc0f733386e7c3",
+      "bytes": 5921,
+      "lines": 98,
+      "gitBlob": "c011f92f774166c857f1b765c96a9d34261ed05c",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 15,
+          "sha256": "46aa06a75e460f51127a939a448b977d2badbc373d45ec9458c37c901af53c90",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-sidebar.module.css",
+            "src/native-layout.ts",
+            "src/native-layout.css",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "UMD binding, sidebar-split/testid selectors and temporary agy-layout-vars/titlebar CSS describe Antigravity. Native AppFrame uses grid tracks and SidebarRoot markup; no foreign scoped stylesheet is injected."
+        },
+        {
+          "startLine": 16,
+          "endLine": 23,
+          "sha256": "9b44b05b070bcd865d5d4e991ba3d794b6894b041ba18b0e1c97e854802ad7f0",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-sidebar.module.css",
+            "src/native-layout.ts",
+            "src/native-layout.css"
+          ],
+          "mapping": "Native AppFrame transition counter and transitionend/timeout lifecycle own collapse interruption; SidebarRoot owns mounted wide-content/rail phases. No parallel Prism split animation owner is introduced."
+        },
+        {
+          "startLine": 24,
+          "endLine": 46,
+          "sha256": "4f4f9a168c3ea21305ab4e5a9ae5d212352c104a2f6171d04523345f35f6727e",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-sidebar.module.css",
+            "src/native-layout.ts",
+            "src/native-layout.css"
+          ],
+          "mapping": "The Antigravity panel/sash/main, single conversation-view/autoscroll-viewport, agent-input-box, aux-pane and titlebar collection contract has no matching active native DOM. Native drawer, multipane, caption and browser surfaces retain their own nodes and geometry."
+        },
+        {
+          "startLine": 47,
+          "endLine": 53,
+          "sha256": "96c38f148cc711b33f48c66c32419596190d0c15e2da87f849fdb6c2f417f6b8",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/reduced-motion-guard.ts",
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "Motion/battery/ignore/OS priority is implemented by the native guard and existing effectiveMotion settings. Native AppFrame shell transitions remain native-owned and are not asserted to honor all Prism overrides; the new guard consumer is the theme reveal."
+        },
+        {
+          "startLine": 54,
+          "endLine": 69,
+          "sha256": "c514ef120adf2b0aad05250a2b062f91c8e561f17b6d8596362d8250d91ab82c",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-sidebar.module.css",
+            "src/native-layout.ts",
+            "src/native-layout.css"
+          ],
+          "mapping": "The native data-sidebar-toggle invokes Harness toggleSidebar; native controls and layout decide collapse. The Prism native tab navigator delegates actions.toggleExpanded. No interception, preventDefault, temporary split marker or stylesheet changes are added."
+        },
+        {
+          "startLine": 70,
+          "endLine": 85,
+          "sha256": "d8f821650fa413f17d6e898ce39cd181905083a258f17dbe9a1e1b4a9c748c8b",
+          "status": "partial",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-sidebar.module.css",
+            "src/native-layout.ts",
+            "src/native-layout.css",
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "Exact upstream two-microtask FLIP, per-element translate, 180/260ms timing and fixed chat/composer width are not ported. Harness AppFrame eases grid-template-columns and freezes outgoing sidebar width; that differs from upstream fixed-width chat/composer translation. Closing this difference requires a separately agreed main-layout integration; no dormant adapter is added."
+        },
+        {
+          "startLine": 86,
+          "endLine": 98,
+          "sha256": "1046b572629e03cae2721e59da246dd603416fcc2d94d9c31dea9a5c68c2b009",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/reduced-motion-guard.ts",
+            "src/theme/client/runtime/native-theme-transition.ts",
+            "src/native-sidebar.tsx",
+            "src/native-sidebar.module.css",
+            "src/native-layout.ts",
+            "src/native-layout.css"
+          ],
+          "mapping": "Native AppFrame handles drag/resize/reversal/settle cleanup; native settings synchronize motion. The new reveal guard cancels on reduced-motion change and releases its listeners on dispose. This does not implement the foreign sidebar WAAPI lifecycle or add blur-based animation suspension."
+        }
+      ]
+    },
+    {
+      "file": "src/runtime/titlebar-overlay.js",
+      "sha256": "64a2b537eec3717612c353bd93605412217926c70814f3968f8246574cb2e528",
+      "bytes": 7352,
+      "lines": 157,
+      "gitBlob": "f64f467883af225692560d3a026296952a624a65",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 18,
+          "sha256": "d4b206663287c267d3ebbfe751701b32a61c7f3231e39e807e304530c701673b",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-layout.ts",
+            "src/native-layout.css"
+          ],
+          "mapping": "Harness Desktop owns caption controls and appearance. Native light chrome sets root/sidebar tokens; no electronNative titlebar API, custom-controls attribute or winbar variables are installed by this slice."
+        },
+        {
+          "startLine": 19,
+          "endLine": 30,
+          "sha256": "18374a180bf1080933a2c7fac133ff40364ca30f7ee2c597e2244246f8b79536",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-theme-transition.ts",
+            "src/native-layout.ts",
+            "src/native-layout.css"
+          ],
+          "mapping": "Upstream focus resync and 180ms resize debounce concern Antigravity Electron overlay state. Harness preload observes native theme DOM and owns its caption lifetime; the theme adapter does not add caption focus/resize handlers."
+        },
+        {
+          "startLine": 31,
+          "endLine": 39,
+          "sha256": "c8b8417061789326e6e5bd43d1cdb14e094f0759af9dc8f6ab3de8a040070f91",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/native-layout.ts",
+            "src/native-layout.css"
+          ],
+          "mapping": "Numeric clamp/hex/RGB helper exports have no active Prism native caption consumer. Harness preload performs its own browser canvas color conversion. No duplicate palette/color parser is added."
+        },
+        {
+          "startLine": 40,
+          "endLine": 72,
+          "sha256": "5eb5dc94d212103b429f7eb08306aa77ec08a9545567856ceedfc7bddd036400",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/native-layout.ts",
+            "src/native-layout.css"
+          ],
+          "mapping": "Hex/RGB/sRGB/alpha compositing and canvas fallback parser are not ported because no native theme consumer calls parseOverlayRgb. Native caption color parsing stays in Harness preload."
+        },
+        {
+          "startLine": 73,
+          "endLine": 98,
+          "sha256": "1a94c358cabea1cead8b5b20f1c3e18adf101cd22143d12d60d0c4dd8b3e0845",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts",
+            "src/client.tsx",
+            "src/theme/client/runtime/native-theme-transition.ts"
+          ],
+          "mapping": "Harness theme runtime owns light/dark/system and publishes resolved colorScheme. Existing client sync uses theme/change and tokens; it does not infer host theme from foreign body classes."
+        },
+        {
+          "startLine": 99,
+          "endLine": 107,
+          "sha256": "cc3b80a8a46f201752dfacd33a28893eb14801d37eea5cc7adf1b8c576aad43e",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-layout.ts",
+            "src/native-layout.css",
+            "src/theme/client/runtime/native-theme-transition.ts"
+          ],
+          "mapping": "Detection and teardown of electronNative/customWindowControls remain host-specific; browser rendering runs without that API. Native buttons, caption and embedded browser owners are not replaced."
+        },
+        {
+          "startLine": 108,
+          "endLine": 120,
+          "sha256": "dc30b5ea5e9eca215d753a1893f63a7d1031358898071db2cb27f38dcbf71173",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-theme-pause.ts",
+            "src/native-layout.ts",
+            "src/native-layout.css",
+            "src/client.tsx"
+          ],
+          "mapping": "Upstream style-sheet readiness, wallpaper hole/live-dark forcing and caption focus listeners target its shell. Native wallpaper/theme-pause policy and Harness theme lifecycle stay authoritative; no force-dark titlebar coupling added."
+        },
+        {
+          "startLine": 121,
+          "endLine": 138,
+          "sha256": "68605f898ece6787f0759453f4a9a745c7358cc889332e2efca5db1af105b860",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts",
+            "src/native-layout.ts",
+            "src/native-layout.css"
+          ],
+          "mapping": "Native token palettes and neutral light chrome supply appearance. Crystal default main/caption stays white with a locally light-gray sidebar; explicit warm/alabaster preferences remain intact. Upstream titlebar fallback tuples and wallpaper overlay compositing are not reproduced."
+        },
+        {
+          "startLine": 139,
+          "endLine": 145,
+          "sha256": "99c0f4c2922dff914d83f04ce1efd84b23c672eeb6c86165e97affd11dadb808",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-layout.ts",
+            "src/native-layout.css"
+          ],
+          "mapping": "Only Harness Desktop sends native caption appearance updates. Prism does not call electronNative.setTitleBarOverlay or mark custom controls; native CSS scopes sidebar tint away from the caption probe."
+        },
+        {
+          "startLine": 146,
+          "endLine": 157,
+          "sha256": "16f6e9a31252387c319d70a953adb196d8870a3a0f919ac5c3981a72a0555339",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-theme-transition.ts",
+            "src/native-layout.ts",
+            "src/native-layout.css"
+          ],
+          "mapping": "No native consumer needs getLastOverlay, rgbToHex or public overlay disposal exports. NativeThemeTransition disposes only its visual reveal and policy observation; caption and browser ownership remain with Harness."
+        }
+      ]
+    }
+  ],
+  "hostOwnershipSources": [
+    {
+      "file": "dsh/node_modules/@deepseek-ai/dsh-client-ui-layout/src/client/AppFrame.tsx",
+      "sha256": "e36de99599c4072f58366621eb508747d0b57156a5569870257b9215c13c12a1",
+      "bytes": 16473,
+      "reviewedRanges": [
+        [
+          211,
+          250
+        ],
+        [
+          285,
+          337
+        ]
+      ],
+      "mapping": "Native track-toggle/reversal, viewport instant resize, transition settle and drawer/main/rightbar ownership."
+    },
+    {
+      "file": "dsh/node_modules/@deepseek-ai/dsh-client-ui-layout/src/client/AppFrame.module.css",
+      "sha256": "abbba2fca7220a02edf39702a06840379523d653cb78950f935bc46eb72bab4f",
+      "bytes": 12175,
+      "reviewedRanges": [
+        [
+          1,
+          24
+        ],
+        [
+          347,
+          353
+        ]
+      ],
+      "mapping": "Native grid track animation/drag cancellation and reduced-motion drawer CSS. Desktop track transition remains native policy."
+    },
+    {
+      "file": "dsh/node_modules/@deepseek-ai/dsh-client-ui-sidebar/src/client/SidebarRoot.tsx",
+      "sha256": "99afedce21a93471b94f6bd205e5072bac14bb4d228755e4ae1220bd78f5adff",
+      "bytes": 22237,
+      "reviewedRanges": [
+        [
+          178,
+          207
+        ],
+        [
+          284,
+          303
+        ]
+      ],
+      "mapping": "Native mount/settle/frozen-width behavior and toggleSidebar action; caption controls remain native."
+    },
+    {
+      "file": "dsh/node_modules/@deepseek-ai/dsh-client-ui-theme/src/client/index.ts",
+      "sha256": "530dcdc40e614ffb9a72986f9d0004f85f6a212794519d972201714b21a52bd4",
+      "bytes": 32105,
+      "reviewedRanges": [
+        [
+          99,
+          117
+        ],
+        [
+          170,
+          179
+        ]
+      ],
+      "mapping": "Native resolved theme snapshot and theme/change preference ownership."
+    },
+    {
+      "file": "lib/preload-app.cjs",
+      "sha256": "cca56f6da8272f4b78b708a285816fcfd567e701f1248eab777d3943c50e233e",
+      "bytes": 140570,
+      "reviewedRanges": [
+        [
+          1780,
+          1850
+        ]
+      ],
+      "mapping": "Read-only source inspection: native Windows probe reads sidebar-fill/label-primary, converts via canvas, observes DOM and sends its own appearance IPC. Not executed or changed."
+    }
+  ],
+  "implemented": [
+    {
+      "file": "src/theme/client/runtime/reduced-motion-guard.ts",
+      "lines": [
+        1,
+        43
+      ],
+      "mapping": "Read-only reduced-motion policy plus owned DOM/media/event observation; exact off/battery/ignore/OS ordering and cached media query."
+    },
+    {
+      "file": "src/theme/client/runtime/native-theme-transition.ts",
+      "lines": [
+        25,
+        118
+      ],
+      "mapping": "Active native reveal consumer: pre-start/readiness policy checks, live cancellation and disposal without another native preference write."
+    }
+  ],
+  "sharedFileBoundary": {
+    "changed": false,
+    "files": [
+      "src/theme/client/theme-tokens.ts",
+      "src/theme/shared/schema.ts",
+      "src/theme/shared/i18n.ts",
+      "src/client.tsx",
+      "src/theme/client/runtime/engines.ts",
+      "src/native-layout.ts",
+      "src/native-layout.css"
+    ],
+    "remainingGap": "Exact upstream fixed-width sidebar chat/composer FLIP would require main-layout geometry/transition integration. Native AppFrame currently owns grid tracks, drawer and dragging. This gap is explicitly partial; shared files were not changed."
+  },
+  "preserved": [
+    "White default light chat/caption and light sidebar; explicit warm/alabaster palette choices remain owned by existing CSS.",
+    "Visible unfocused animations continue: no focus/blur policy in the new adapter.",
+    "Harness native caption/menu controls and browser/iframe lifetime remain native-owned.",
+    "Existing native theme settings writes and motion engine configuration remain authoritative."
+  ],
+  "validation": {
+    "command": "pnpm test tests/window-chrome-runtime.client.spec.ts tests/native-theme-transition.client.spec.tsx tests/window-chrome-source-review.spec.ts",
+    "status": "passed",
+    "initialFocusedRun": {
+      "command": "pnpm test tests/window-chrome-runtime.client.spec.ts tests/native-theme-transition.client.spec.tsx",
+      "testFilesPassed": 2,
+      "testsPassed": 34
+    },
+    "buildRun": false,
+    "fullCheckRun": false,
+    "nativeRun": false,
+    "published": false,
+    "testFilesPassed": 3,
+    "testsPassed": 38,
+    "skipped": 0,
+    "upstreamPolicyOracleCases": 40,
+    "segmentHashesVerified": 28,
+    "tests": [
+      "tests/window-chrome-runtime.client.spec.ts",
+      "tests/native-theme-transition.client.spec.tsx",
+      "tests/window-chrome-source-review.spec.ts"
+    ]
+  },
+  "limits": [
+    "Reviewed source lines are not complete behavioral parity. Host-specific/native-owned/no-active-consumer/partial are deliberate classifications, not port claims.",
+    "No upstream sidebar compositor effect, Electron caption API or global reduced-motion mutator was added.",
+    "Tests exercise DOM policy, mocked ViewTransition and source hashes; they do not assert installed Desktop visual acceptance."
+  ],
+  "nativeAdapterSnapshots": [
+    {
+      "file": "src/theme/client/runtime/reduced-motion-guard.ts",
+      "sha256": "451253d026530da083255e7621eccd763b67bdbaa9e802ac74adb9b8cd2b6dc2",
+      "bytes": 2159
+    },
+    {
+      "file": "src/theme/client/runtime/native-theme-transition.ts",
+      "sha256": "4c9f7c3e9f68dba38fa63d610cf29523585dc28e271a718e8aca3febf5d4100b",
+      "bytes": 5122
+    }
+  ],
+  "centralIntegration": {
+    "date": "2026-12-12",
+    "version": "0.0.18",
+    "fullCheck": {
+      "files": 166,
+      "tests": 1905,
+      "pinnedFixtureRequired": true
+    },
+    "installedEvidence": "docs/upstream-evidence/native-v0.0.18.json",
+    "scope": "Same-build installed suite scopes and controlled-fixture limits are recorded in the linked receipt. Earlier authored validation snapshots are preserved; they are not relabeled as installed or whole-upstream acceptance."
+  }
+}

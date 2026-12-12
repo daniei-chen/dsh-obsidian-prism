@@ -133,6 +133,33 @@ describe('beta.10 native middle autoscroll', () => {
     expect(computeMiddleAutoscrollVelocity(10000)).toBe(3200)
   })
 
+  it.each(['light', 'dark'] as const)('renders the beta.10 %s reticle and directional feedback without taking focus', theme => {
+    document.documentElement.setAttribute('data-ag-cs-theme', theme)
+    const native = fixture()
+    const instance = controller()
+    const focused = document.activeElement
+    try {
+      middle(native.message)
+      const ring = document.querySelector<HTMLElement>('.ag-cs-mid-scroll-reticle')!
+      expect(ring.style.background).toBe(theme === 'dark' ? 'rgba(16, 19, 27, 0.82)' : 'rgba(248, 250, 254, 0.88)')
+      expect(ring.style.pointerEvents).toBe('none')
+      const [up, dot, down] = [...ring.children] as HTMLElement[]
+      expect(dot!.style.background).toBe(theme === 'dark' ? 'rgb(138, 180, 248)' : 'rgb(37, 99, 235)')
+      expect(up!.style.opacity).toBe('0.42')
+      move(-60)
+      expect(up!.style.opacity).toBe('0.98')
+      expect(down!.style.opacity).toBe('0.34')
+      move(60)
+      expect(up!.style.opacity).toBe('0.34')
+      expect(down!.style.opacity).toBe('0.98')
+      move(0)
+      expect(frames.size).toBe(0)
+      expect(document.activeElement).toBe(focused)
+      instance.stop()
+      expect(ring.isConnected).toBe(false)
+    } finally { document.documentElement.removeAttribute('data-ag-cs-theme') }
+  })
+
   it('uses no idle scans, observers, animation frames or timers and leaves normal click/input alone', async () => {
     const native = fixture()
     const observe = vi.spyOn(MutationObserver.prototype, 'observe')

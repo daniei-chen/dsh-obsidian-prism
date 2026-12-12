@@ -161,6 +161,80 @@ describe('original Antigravity seasonal renderer and Harness lifetime', () => {
     controller.destroy()
   })
 
+  it('ignores empty input notifications but admits equal-length edits and history actions', () => {
+    const { controller } = mount()
+    const trigger = vi.spyOn((controller as unknown as { shed: { trigger: (...args: unknown[]) => void } }).shed, 'trigger')
+    const editor = document.querySelector<HTMLTextAreaElement>('textarea')!
+    editor.dispatchEvent(new Event('input', { bubbles: true }))
+    expect(trigger).not.toHaveBeenCalled()
+    editor.value = 'ab'
+    editor.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: 'ab' }))
+    editor.value = 'cd'
+    editor.dispatchEvent(new Event('input', { bubbles: true }))
+    expect(trigger).toHaveBeenCalledTimes(2)
+    editor.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'historyUndo' }))
+    expect(trigger).toHaveBeenCalledTimes(3)
+    editor.dispatchEvent(new Event('input', { bubbles: true }))
+    expect(trigger).toHaveBeenCalledTimes(3)
+  })
+
+  it('emits one shed for an IME commit and its duplicate input, then accepts the next actual edit', () => {
+    const { controller } = mount()
+    const trigger = vi.spyOn((controller as unknown as { shed: { trigger: (...args: unknown[]) => void } }).shed, 'trigger')
+    const editor = document.querySelector<HTMLTextAreaElement>('textarea')!
+    editor.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }))
+    editor.value = '雪'
+    editor.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertCompositionText', isComposing: true, data: '雪' }))
+    expect(trigger).not.toHaveBeenCalled()
+    editor.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: '雪' }))
+    editor.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: '雪' }))
+    expect(trigger).toHaveBeenCalledOnce()
+    editor.value += '!'
+    editor.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: '!' }))
+    expect(trigger).toHaveBeenCalledTimes(2)
+    vi.advanceTimersByTime(41)
+    editor.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'historyRedo' }))
+    expect(trigger).toHaveBeenCalledTimes(3)
+  })
+
+  it('deduplicates an empty IME clear and its final delete input without delaying the next edit', () => {
+    const surface = context()
+    const pixels = new Uint8ClampedArray(712 * 21 * 4).fill(255)
+    vi.mocked(surface.getImageData).mockReturnValue({ data: pixels } as ImageData)
+    vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(surface)
+    const editor = document.querySelector<HTMLTextAreaElement>('textarea')!
+    editor.value = 'ab'
+    const { controller } = mount()
+    const shed = (controller as unknown as { shed: {
+      trigger: (...args: unknown[]) => boolean
+      getStatus: () => { particleCount: number }
+    } }).shed
+    const trigger = vi.spyOn(shed, 'trigger')
+
+    editor.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }))
+    editor.value = ''
+    editor.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertCompositionText', isComposing: true, data: '' }))
+    expect(trigger).not.toHaveBeenCalled()
+    editor.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: '' }))
+    expect(trigger).toHaveBeenCalledOnce()
+    expect(trigger.mock.calls[0]?.[3]).toEqual({ mode: 'burst' })
+    expect(trigger.mock.results[0]?.value).toBe(true)
+    const committedParticles = shed.getStatus().particleCount
+    expect(committedParticles).toBeGreaterThan(0)
+
+    editor.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward', data: null }))
+    expect(trigger).toHaveBeenCalledOnce()
+    expect(shed.getStatus().particleCount).toBe(committedParticles)
+
+    // No clock advance: a changed value must bypass commit deduplication immediately.
+    editor.value = '雪'
+    editor.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: '雪' }))
+    expect(trigger).toHaveBeenCalledTimes(2)
+    expect(trigger.mock.calls[1]?.[3]).toMatchObject({ mode: 'type' })
+    expect(trigger.mock.results[1]?.value).toBe(true)
+    expect(shed.getStatus().particleCount).toBeGreaterThan(committedParticles)
+  })
+
   it.each([
     [new Date(2026, 10, 30), false], [new Date(2026, 11, 1), true], [new Date(2026, 11, 31), true],
     [new Date(2027, 0, 1, 23, 59), true], [new Date(2027, 0, 2), false], [new Date(2027, 11, 1), false],

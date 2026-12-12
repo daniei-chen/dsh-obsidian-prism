@@ -24,6 +24,14 @@ export const WIN_BLUR_DEBOUNCE_MS = 1200
 /** Maximum number of visible sidebar workspace/session rows before folding under `sidebarNavFold`. */
 export const SIDEBAR_FOLD_LIMIT = 8
 
+const READING_NATIVE_TARGET = 'input,textarea,select,option,button,a[href],area[href],label,summary,dialog,'
+  + '[role="dialog"],[role="alertdialog"],[role="menu"],[role="menubar"],[role="toolbar"],'
+  + '[role="textbox"],[role="slider"],[role="spinbutton"],[role="combobox"],[role="listbox"],[role="tree"],'
+  + '[role="button"],[role="link"],[role="tab"],[role="tablist"],[role="checkbox"],[role="radio"],[role="radiogroup"],'
+  + '[role="switch"],[role="option"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"],'
+  + '[contenteditable]:not([contenteditable="false"]),[data-composer-card],[data-composer-input],'
+  + '.monaco-editor,.cm-editor,.ace_editor,.xterm,iframe,object,embed,audio,video'
+
 /* v8 ignore next -- SSR default document guard */
 const getDefaultDoc = (): Document | undefined => (typeof document === 'undefined' ? undefined : document)
 /* v8 ignore next -- SSR default window guard */
@@ -33,6 +41,14 @@ interface OutlineTarget {
   turn: HTMLElement
   index: number
   button: HTMLButtonElement
+}
+
+interface ReadingOrigin {
+  flow: HTMLElement
+  content: Element | null
+  port: HTMLElement | null
+  sessionId: string | null
+  href: string | undefined
 }
 
 /**
@@ -125,10 +141,12 @@ export class WorkbenchEnhancer {
   private forwardingTailClick = false
   private sonarTimers = new Set<ReturnType<typeof setTimeout>>()
   private middleAutoscroll: MiddleAutoscrollController | null = null
+  private readingOrigin: ReadingOrigin | null = null
   private attached = false
   private destroyed = false
 
   private readonly onWindowBlur = (): void => {
+    this.readingOrigin = null
     /* v8 ignore next -- listener active only when doc is present and enabled */
     if (this.destroyed || this.doc === undefined || !this.settings.enabled) return
     if (this.blurTimer !== null) clearTimeout(this.blurTimer)
@@ -160,16 +178,79 @@ export class WorkbenchEnhancer {
 
   private readonly onKeyDown = (e: KeyboardEvent): void => {
     /* v8 ignore next -- detached on destroy */
-    if (this.destroyed || !this.settings.enabled) return
-    if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
-      if (e.key === 'ArrowUp') {
-        e.preventDefault()
-        this.jumpUserTurn(-1)
-      } else if (e.key === 'ArrowDown') {
-        e.preventDefault()
-        this.jumpUserTurn(1)
+    if (this.destroyed || !this.settings.enabled || e.defaultPrevented || e.isComposing
+      || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey
+      || e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+    const target = this.readingEventElement(e.target)
+    // Native editors, resource panes and dialogs retain their own shortcuts.
+    const active = this.doc?.activeElement
+    if (!target || target.closest(READING_NATIVE_TARGET) || active?.closest(READING_NATIVE_TARGET)) return
+    let flow = target.closest<HTMLElement>('[data-chat-flow]')
+    if (!flow) {
+      const origin = this.readingOrigin
+      if (!origin) return
+      // A prose click normally leaves body focused; some browsers focus the native
+      // scrollport instead. Never focus/stamp the plain flow or guess a global route.
+      const bodyOrigin = (target === this.doc?.body || target === this.doc?.documentElement)
+        && (active === this.doc?.body || active === this.doc?.documentElement)
+      if (!bodyOrigin && !(target === origin.port && active === origin.port)) return
+      if (origin.flow.closest('[data-conversation-content]') !== origin.content
+        || origin.flow.closest('[data-conversation-scroll]') !== origin.port
+        || (origin.content?.getAttribute('data-conversation-session') ?? null) !== origin.sessionId
+        || this.win?.location.href !== origin.href || !this.isActiveReadingElement(origin.flow)) {
+        this.readingOrigin = null
+        return
       }
+      flow = origin.flow
     }
+    if (!this.isActiveReadingElement(flow) || !this.isReadingVisible(target)) return
+    if (this.jumpUserTurn(e.key === 'ArrowUp' ? -1 : 1, flow)) e.preventDefault()
+  }
+
+  private readingEventElement(target: EventTarget | null): Element | null {
+    const node = target as Node | null
+    return node?.nodeType === 1 ? node as Element : node?.parentElement ?? null
+  }
+
+  private isReadingVisible(element: Element): boolean {
+    if (!element.isConnected || element.ownerDocument !== this.doc
+      || element.closest('[hidden],[inert],[aria-hidden="true"]')) return false
+    for (let ancestor: Element | null = element; ancestor; ancestor = ancestor.parentElement) {
+      const style = this.win?.getComputedStyle(ancestor)
+      if (style?.display === 'none' || style?.visibility === 'hidden' || style?.visibility === 'collapse'
+        || style?.contentVisibility === 'hidden' || style?.opacity === '0') return false
+    }
+    // Offscreen turns and content-visibility:auto remain valid navigation targets.
+    return true
+  }
+
+  private isActiveReadingElement(element: Element): boolean {
+    if (!this.isReadingVisible(element)
+      || element.closest('[data-conversation-content]:not([data-content-phase="active"]),[data-phase]:not([data-phase="active"])')) return false
+    return !this.doc?.documentElement.hasAttribute('data-ag-prism-native')
+      || element.closest('[data-conversation-content]') !== null
+  }
+
+  private readonly onReadingPointerDown = (): void => { this.readingOrigin = null }
+
+  private readonly onReadingFocusIn = (event: FocusEvent): void => {
+    const target = this.readingEventElement(event.target)
+    const origin = this.readingOrigin
+    if (origin && (!target || target.closest(READING_NATIVE_TARGET)
+      || !origin.flow.contains(target) && target !== origin.port)) this.readingOrigin = null
+  }
+
+  private readonly onReadingClick = (event: MouseEvent): void => {
+    this.readingOrigin = null
+    if (this.destroyed || !this.settings.enabled || event.defaultPrevented || event.button !== 0
+      || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return
+    const target = this.readingEventElement(event.target)
+    if (!target || target.closest(READING_NATIVE_TARGET) || !this.isActiveReadingElement(target)) return
+    const flow = target.closest<HTMLElement>('[data-chat-flow]')
+    if (!flow) return
+    const content = flow.closest('[data-conversation-content]')
+    this.readingOrigin = { flow, content, port: flow.closest('[data-conversation-scroll]'),
+      sessionId: content?.getAttribute('data-conversation-session') ?? null, href: this.win?.location.href }
   }
 
   private readonly onScrollToBottomClick = (e: MouseEvent): void => {
@@ -240,6 +321,9 @@ export class WorkbenchEnhancer {
     this.win?.addEventListener('focus', this.onWindowFocus)
     this.doc.addEventListener('visibilitychange', this.onVisibilityChange)
     this.doc.addEventListener('keydown', this.onKeyDown)
+    this.doc.addEventListener('pointerdown', this.onReadingPointerDown, true)
+    this.doc.addEventListener('focusin', this.onReadingFocusIn, true)
+    this.doc.addEventListener('click', this.onReadingClick)
     this.doc.addEventListener('click', this.onScrollToBottomClick, true)
 
     if (this.observeDom !== undefined || typeof MutationObserver !== 'undefined') {
@@ -306,16 +390,22 @@ export class WorkbenchEnhancer {
    * @param direction - `-1` for previous turn, `1` for next turn.
    * @returns Whether a target turn was found and focused.
    */
-  jumpUserTurn(direction: -1 | 1): boolean {
+  jumpUserTurn(direction: -1 | 1, scope?: HTMLElement): boolean {
     /* v8 ignore next -- SSR guard */
     if (this.doc === undefined) return false
-    const turns = [...this.doc.querySelectorAll<HTMLElement>('[data-user-message]')]
+    const root = scope ?? (this.doc.documentElement.hasAttribute('data-ag-prism-native')
+      ? [...this.doc.querySelectorAll<HTMLElement>('[data-chat-flow]')].find(flow => this.isActiveReadingElement(flow))
+      : this.doc)
+    // Preserve source indices as fallback identities before filtering hidden turns.
+    const turns = [...(root?.querySelectorAll<HTMLElement>('[data-user-message]') ?? [])]
+      .map((turn, index) => ({ turn, key: turn.getAttribute('data-chat-anchor-key') ?? String(index) }))
+      .filter(({ turn }) => this.isActiveReadingElement(turn))
     /* v8 ignore next -- empty turns check */
     if (turns.length === 0) return false
 
     const activeKey = this.doc.documentElement.getAttribute('data-ag-cs-active-turn')
     let idx = activeKey !== null
-      ? turns.findIndex((el, i) => (el.getAttribute('data-chat-anchor-key') ?? String(i)) === activeKey)
+      ? turns.findIndex(({ key }) => key === activeKey)
       : (direction > 0 ? -1 : turns.length)
     /* v8 ignore next -- wraps upward from index -1 */
     if (idx === -1 && direction < 0) idx = turns.length
@@ -324,9 +414,8 @@ export class WorkbenchEnhancer {
     /* v8 ignore next -- nextIdx is clamped within [0, turns.length - 1] */
     if (target === undefined) return false
 
-    const key = target.getAttribute('data-chat-anchor-key') ?? String(nextIdx)
-    this.doc.documentElement.setAttribute('data-ag-cs-active-turn', key)
-    this.focusTurnElement(target)
+    this.doc.documentElement.setAttribute('data-ag-cs-active-turn', target.key)
+    this.focusTurnElement(target.turn)
     return true
   }
 
@@ -424,6 +513,9 @@ export class WorkbenchEnhancer {
     this.win?.removeEventListener('focus', this.onWindowFocus)
     this.doc?.removeEventListener('visibilitychange', this.onVisibilityChange)
     this.doc?.removeEventListener('keydown', this.onKeyDown)
+    this.doc?.removeEventListener('pointerdown', this.onReadingPointerDown, true)
+    this.doc?.removeEventListener('focusin', this.onReadingFocusIn, true)
+    this.doc?.removeEventListener('click', this.onReadingClick)
     this.doc?.removeEventListener('click', this.onScrollToBottomClick, true)
     this.cleanupInjectedUi()
   }
@@ -1011,6 +1103,7 @@ export class WorkbenchEnhancer {
   }
 
   private cleanupInjectedUi(): void {
+    this.readingOrigin = null
     this.middleAutoscroll?.destroy()
     this.middleAutoscroll = null
     this.fullScanPending = this.outlineDirty = false

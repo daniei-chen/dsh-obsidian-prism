@@ -10,6 +10,7 @@ const output = process.env.PRISM_PROBE_OUTPUT ?? '.artifacts/native-power'
 await mkdir(output, { recursive: true })
 const browser = await chromium.launch({ headless: true })
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+await page.route('**/api/session/prompt', route => route.abort('blockedbyclient'))
 await page.addInitScript(() => {
   const battery = Object.assign(new EventTarget(), { charging: true })
   Object.defineProperty(navigator, 'getBattery', { configurable: true, value: async () => battery })

@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import {
   classifyBlob, COMMIT, coverLines, generateAudit, importReviewSegments,
   inventoryDigest, NETWORK_NOTE, OUTPUTS, PENDING_FILE, renderMarkdown, REVIEW_DOCUMENTS, reviewSources,
-  serializeAudit, verifyOutputs,
+  readReviews, RUNTIME_REVIEW_DOCUMENTS, serializeAudit, verifyOutputs,
 } from '../scripts/audit-upstream-segments.mjs'
 
 type Segment = {
@@ -45,6 +45,11 @@ const fixture = path.resolve(root, fixtureOverride ?? '.artifacts/upstream-prism
 const fixtureRequired = fixtureOverride !== undefined || process.env.PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE === '1'
 const fixturePresent = existsSync(path.join(fixture, '.git'))
 const git = (args: string[]) => execFileSync('git', ['-C', fixture, ...args], { maxBuffer: 64 * 1024 * 1024 })
+// Independently declared contract: an importer allowlist omission must fail these tests.
+const expectedRuntimeReviews = [
+  'font-runtime-review', 'battery-runtime-review', 'performance-runtime-review',
+  'visual-accents-runtime-review', 'window-chrome-runtime-review', 'reading-runtime-review',
+]
 
 describe('exhaustive pinned upstream segment inventory', () => {
   it('pins one sorted record per tracked path with an independently reconstructed inventory digest', () => {
@@ -421,6 +426,151 @@ describe('source line and review boundaries', () => {
     expect(() => coverLines(1, [reviewed])).toThrow('Invalid/overlapping coverage range')
     expect(() => coverLines(4, [{ ...reviewed, state: 'unreviewed' }])).toThrow('Only explicit reviews')
   })
+})
+
+describe('runtime review importer contracts', () => {
+  const bytes = Buffer.from('first\nsecond\nthird\n')
+  const document = () => ({
+    upstreamCommit: COMMIT,
+    completeParity: false,
+    sourceFiles: [{
+      file: 'src/runtime/example.js', sha256: hash(bytes), bytes: bytes.length, lines: 3,
+      segments: [
+        { startLine: 1, endLine: 1, sha256: hash('first'), status: 'adapted-with-differences',
+          nativeFiles: ['src/theme/client/runtime/example.ts'], mapping: 'Native owned binding; foreign global is excluded.' },
+        { startLine: 2, endLine: 3, sha256: hash('second\nthird'), status: 'host-specific',
+          nativeFiles: ['src/theme/client/runtime/example.ts'], mapping: 'Source reviewed; foreign renderer interception is not installed.' },
+      ],
+    }],
+  })
+  const imported = (candidate: ReturnType<typeof document>, id = 'font-runtime-review') =>
+    importReviewSegments(bytes, { ...reviewSources(candidate, id)[0], evidence: id })
+
+  it('requires all six runtime evidence IDs exactly once', () => {
+    expect(RUNTIME_REVIEW_DOCUMENTS).toEqual(expectedRuntimeReviews)
+    for (const id of expectedRuntimeReviews) expect(REVIEW_DOCUMENTS.filter(value => value === id)).toHaveLength(1)
+  })
+
+  it.each(expectedRuntimeReviews)('accepts the existing sourceFiles schema for %s with no port or native acceptance claim', id => {
+    const candidate = document()
+    const sources = reviewSources(candidate, id)
+    expect(sources).toHaveLength(1)
+    expect(sources[0].pointer).toBe('/sourceFiles/0')
+    const result = imported(candidate, id)
+    expect(result.map(segment => segment.pointer)).toEqual(['/sourceFiles/0/segments/0', '/sourceFiles/0/segments/1'])
+    expect(result.map(segment => segment.sourceStatus)).toEqual(['adapted-with-differences', 'host-specific'])
+    expect(result.every(segment => segment.state === 'reviewed')).toBe(true)
+    expect(result.every(segment => !Object.hasOwn(segment, 'completeParity') && !Object.hasOwn(segment, 'nativeAcceptance'))).toBe(true)
+  })
+
+  it.each([
+    ['commit', (value: ReturnType<typeof document>) => { value.upstreamCommit = '0'.repeat(40) }, /Evidence commit/],
+    ['parity claim', (value: ReturnType<typeof document>) => { value.completeParity = true }, /must not claim complete parity/],
+    ['no sources', (value: ReturnType<typeof document>) => { value.sourceFiles = [] }, /requires sourceFiles/],
+    ['no segments', (value: ReturnType<typeof document>) => { value.sourceFiles[0]!.segments = [] }, /requires explicit segments/],
+    ['missing bytes', (value: ReturnType<typeof document>) => { delete (value.sourceFiles[0] as any).bytes }, /Runtime source bytes/],
+    ['invalid lines', (value: ReturnType<typeof document>) => { value.sourceFiles[0]!.lines = 0 }, /Runtime source lines/],
+    ['duplicate source', (value: ReturnType<typeof document>) => { value.sourceFiles.push(value.sourceFiles[0]!) }, /Duplicate runtime source/],
+    ['network source', (value: ReturnType<typeof document>) => { value.sourceFiles[0]!.file = PENDING_FILE }, /outside current theme review scope/],
+    ['leading gap', (value: ReturnType<typeof document>) => { value.sourceFiles[0]!.segments.shift() }, /Runtime review coverage gap/],
+    ['internal gap', (value: ReturnType<typeof document>) => { value.sourceFiles[0]!.segments[1]!.startLine = 3 }, /Runtime review coverage gap/],
+    ['trailing gap', (value: ReturnType<typeof document>) => { value.sourceFiles[0]!.segments.pop() }, /Runtime review trailing gap/],
+    ['missing status', (value: ReturnType<typeof document>) => { delete (value.sourceFiles[0]!.segments[0] as any).status }, /requires source status/],
+    ['port claim', (value: ReturnType<typeof document>) => { value.sourceFiles[0]!.segments[0]!.status = 'fully-ported' }, /requires source status/],
+    ['empty mapping', (value: ReturnType<typeof document>) => { value.sourceFiles[0]!.segments[0]!.mapping = ' ' }, /Missing mapping/],
+    ['no native mapping', (value: ReturnType<typeof document>) => { value.sourceFiles[0]!.segments[0]!.nativeFiles = [] }, /Missing native mapping/],
+    ['segment hash', (value: ReturnType<typeof document>) => { value.sourceFiles[0]!.segments[0]!.sha256 = '0'.repeat(64) }, /Evidence segment hash/],
+  ])('rejects incomplete or inflated runtime evidence: %s', (_name, mutate, expected) => {
+    const candidate = document()
+    mutate(candidate)
+    expect(() => imported(candidate)).toThrow(expected)
+  })
+
+  it('fails on a missing required evidence document without skipping or writing audit outputs', () => {
+    const before = OUTPUTS.map((file: string) => hash(read(file)))
+    const auditTempBase = path.resolve(tmpdir())
+    const auditTemp = mkdtempSync(path.join(auditTempBase, 'prism-runtime-evidence-'))
+    try {
+      mkdirSync(path.join(auditTemp, 'docs/upstream-evidence'), { recursive: true })
+      // Supply the preceding nine schemas; deliberately leave all six new documents absent.
+      for (const id of REVIEW_DOCUMENTS.filter(value => !expectedRuntimeReviews.includes(value))) {
+        const relative = `docs/upstream-evidence/${id}.json`
+        const evidence = JSON.parse(read(relative))
+        for (const source of reviewSources(evidence, id)) for (const segment of source.segments) {
+          for (const nativeFile of segment.nativeFiles ?? []) {
+            mkdirSync(path.dirname(path.join(auditTemp, nativeFile)), { recursive: true })
+            writeFileSync(path.join(auditTemp, nativeFile), '')
+          }
+        }
+        writeFileSync(path.join(auditTemp, relative), read(relative))
+      }
+      expect(() => readReviews(auditTemp)).toThrow(
+        'Required upstream evidence unavailable: docs/upstream-evidence/font-runtime-review.json (ENOENT)',
+      )
+      expect(OUTPUTS.map((file: string) => hash(read(file)))).toEqual(before)
+    } finally {
+      const cleanupTarget = path.resolve(auditTemp)
+      expect(path.dirname(cleanupTarget)).toBe(auditTempBase)
+      rmSync(cleanupTarget, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('complete runtime source evidence', () => {
+  it.each(expectedRuntimeReviews)('independently verifies every continuous source segment in %s', id => {
+    // Required documents deliberately fail if absent; do not skip on another worker's progress.
+    const review = JSON.parse(read(`docs/upstream-evidence/${id}.json`))
+    expect(review.upstreamCommit).toBe('6a8919dd41ee5db907692d79cbf7094f18787456')
+    expect(review.completeParity).toBe(false)
+    expect(Array.isArray(review.sourceFiles) && review.sourceFiles.length > 0).toBe(true)
+    expect(new Set(review.sourceFiles.map((source: any) => source.file)).size).toBe(review.sourceFiles.length)
+    const sources = reviewSources(review, id)
+    expect(sources).toHaveLength(review.sourceFiles.length)
+    for (const source of review.sourceFiles) {
+      expect(source.file).not.toBe(PENDING_FILE)
+      const pinned = byPath.get(source.file)
+      expect(pinned, source.file).toBeTruthy()
+      expect(source).toMatchObject({ sha256: pinned!.sha256, bytes: pinned!.bytes, lines: pinned!.lines })
+      expect(source.sha256).toMatch(/^[a-f0-9]{64}$/)
+      expect(Array.isArray(source.segments) && source.segments.length > 0).toBe(true)
+      let next = 1
+      for (const segment of source.segments) {
+        expect(segment.startLine, source.file).toBe(next)
+        expect(Number.isSafeInteger(segment.endLine) && segment.endLine >= next && segment.endLine <= source.lines).toBe(true)
+        expect(segment.sha256).toMatch(/^[a-f0-9]{64}$/)
+        expect([
+          'adapted', 'adapted-with-differences', 'host-specific', 'retained', 'retained-with-owned-lifetime',
+          'partial', 'no-active-consumer', 'native-owned', 'reviewed',
+        ]).toContain(segment.status)
+        expect(typeof segment.mapping === 'string' && segment.mapping.trim().length > 0).toBe(true)
+        expect(Array.isArray(segment.nativeFiles) && segment.nativeFiles.length > 0).toBe(true)
+        for (const nativeFile of segment.nativeFiles) {
+          expect(nativeFile).not.toMatch(/\\|(?:^|\/)\.\.(?:\/|$)|^\//)
+          expect(statSync(path.join(root, nativeFile)).isFile()).toBe(true)
+        }
+        next = segment.endLine + 1
+      }
+      expect(next, source.file).toBe(source.lines + 1)
+    }
+  })
+
+  it.skipIf(!fixturePresent && !fixtureRequired).each(expectedRuntimeReviews)(
+    'independently hashes all Git source bytes and ranges for %s', id => {
+      expect(fixturePresent, 'Restore the pinned fixture or provide PRISM_UPSTREAM_SEGMENT_FIXTURE').toBe(true)
+      const review = JSON.parse(read(`docs/upstream-evidence/${id}.json`))
+      for (const source of review.sourceFiles) {
+        const bytes = git(['show', `6a8919dd41ee5db907692d79cbf7094f18787456:${source.file}`])
+        expect(bytes.length).toBe(source.bytes)
+        expect(hash(bytes)).toBe(source.sha256)
+        const lines = bytes.toString('utf8').split('\n')
+        if (lines.at(-1) === '') lines.pop()
+        expect(lines).toHaveLength(source.lines)
+        for (const segment of source.segments) {
+          expect(hash(lines.slice(segment.startLine - 1, segment.endLine).join('\n'))).toBe(segment.sha256)
+        }
+      }
+    },
+  )
 })
 
 describe('pinned Git object verification', () => {

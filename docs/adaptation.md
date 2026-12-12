@@ -1,6 +1,6 @@
 # Upstream adaptation and settings status
 
-Next-version source work independently reviews nine peer ports and the two user
+Post-release source work independently reviews nine peer ports and the two user
 reports. [Review and decisions](peer-source-review.md) distinguish improvements,
 existing coverage, intentional native differences and remaining work. Real
 context composition and pointer/keyboard selection now reach the retained vial
@@ -10,23 +10,39 @@ during refresh. Video follows the actual motion/performance policy, with bounded
 autoplay recovery. Private path protection, server CSP, damaged-config refusal
 and startup rollback are checked separately from broader upstream parity.
 
-The v0.0.16 build passes 86 installed functional checks on the same 18 JavaScript files. The three pending native compatibility scopes now have source-segment reviews and named acceptance; optional external capture and Harness resource ownership retain explicit differences. [Historical v0.0.16 installed evidence](upstream-evidence/native-v0.0.16.json).
-
 English · [简体中文](adaptation.zh.md)
 
-The **v0.0.17 candidate** passes **157 test files / 1,656 tests** and **92 installed functional checks** on the same 18 JavaScript files: wallpaper 48, settings 4, integration 20 (including browser 6), translation 7, mascot 8 and performance 5. Native Add Plugin and cold restart add four checks and compare all 30 archive files. [Installed evidence](upstream-evidence/native-v0.0.17.json) records the exact build and limits; v0.0.16 results below remain historical.
+Published **v0.0.17** passed **157 test files / 1,656 tests** and **92 installed functional checks** on the same 18 JavaScript files: wallpaper 48, settings 4, integration 20 (including browser 6), translation 7, mascot 8 and performance 5. Native Add Plugin and cold restart added four checks and compared all 30 archive files. The [installation receipt](upstream-evidence/native-v0.0.17.json) records the exact published build and limits. These results do not validate later source changes.
 
-| v0.0.17 theme change | Behavior and evidence |
+Historical **v0.0.16** passed 86 installed functional checks on its same 18 JavaScript files. The three previously pending native compatibility scopes received source-segment reviews and named acceptance within their declared support boundaries; optional external capture and Harness resource ownership retain explicit differences. [Historical v0.0.16 installed evidence](upstream-evidence/native-v0.0.16.json).
+
+| Published v0.0.17 theme change | Behavior and evidence |
 | --- | --- |
 | Gallery decode and offscreen lifetime | The existing four slots remain occupied through `image.decode()` when available, within the eight-second deadline. Cards leaving the observation area release their source, listeners, timeout and active attempt; reentry can reload. Attempt identity rejects late decode completions and obsolete cleanup. This does not generate resized thumbnails or guarantee an immediate browser-cache/GPU memory release. [Review and focused tests](upstream-evidence/thumbnail-lifecycle-review.json). |
 | Seasonal composer lifetime | When the composer is hidden, removed or unavailable, snow detaches and cancels both main and shed frames, transient shed DOM and size/visibility subscriptions. A visible composer resumes the same renderer/canvas; attachment identity rejects retired callbacks. Existing seasonal dates, paint tiers and visibility policy remain. [Seasonal review](upstream-evidence/seasonal-next-review.json). |
 | Settings metadata cache and cleanup | The All tab indexes the actual mounted controls. Edits, queries, modified filtering and focus reuse metadata; relevant structure, field identity, label or locale changes refresh it. Section-local observation, row markers and highlight timers retire on tab/locale changes or unmount. Native settings slots and revision-aware writes remain authoritative. [Settings review](upstream-evidence/settings-scan-review.json). |
 | Theme locale aliases | The existing resolver accepts `zh_TW`, Macau/Traditional Chinese subtags, `jp`, `kr`, Cantonese variants and language names, including encoding/modifier suffixes. It preserves `auto`, explicit preference priority and English fallback, and rejects unrelated word prefixes. The nine dictionaries and Harness UI localization owner are unchanged. [Native alias evidence](upstream-evidence/i18n-core-review.json). |
 
+The **v0.0.18 product is frozen**. Its completed reading and seasonal-input corrections are included in the **full check: 166 test files / 1,905 tests**, with typecheck and build passed; `verify` then passed independently. **The same 18 JavaScript files passed 109 installed functional checks: settings 11, controls 8, battery policy 3, native browser/sidebar 6, performance 10, mascot 8, wallpaper 49 and reading 14. Native Add Plugin and cold restart passed four further checks, comparing all 30 archive files and preserving profile configuration.** [Current-build receipt](upstream-evidence/native-v0.0.18.json) and [archive receipt](upstream-evidence/release-v0.0.18.json) record exact bytes and fixture limits. The [development guide](development.md), [channel ledger](upstream-channels.json) and seven runtime reviews below keep source evidence separate from published installation receipts.
+
+| Post-release runtime review | Source changes and remaining limits |
+| --- | --- |
+| [Fonts](upstream-evidence/font-runtime-review.json) | Shared family grammar, recursive unquoting, whitespace normalization and per-name limits now cover existing input/import consumers. Empty or rejected custom code input no longer creates a self-referential CSS variable. Local enumeration filters single names and deduplicates case-insensitively; unchanged style text is reused. Native presets, ligatures and UI/terminal ownership remain. Controlled-query and disable/preference assertions passed in the installed controls suite; real OS font permission is outside that fixture. |
+| [Battery](upstream-evidence/battery-runtime-review.json) | Stale probe results cannot release a newer probe's pending state. Restoration respects attributes still owned by the guard, and reduced-motion notifications retain manual/OS policy. Saved settings stay native-owned. Current-build `power` passed three deterministic installed checks; these and the client tests do not establish physical battery behavior. |
+| [Performance and media](upstream-evidence/performance-runtime-review.json) | Paired configuration updates both controllers; decoding hints restore only while still owned, and obsolete view callbacks are rejected. Native media identity changes refresh containment. No CPU/GPU/FPS or immediate memory-reclamation result is claimed. |
+| [Visual accents](upstream-evidence/visual-accents-runtime-review.json) | Bubble fallback selectors remain user-message scoped; reused permission SVGs release stale ownership. Menu/reduced-motion effect guards retain native permission meanings, controls and confirmation. Current-build `native-settings` passed actual bubble styling and native permission-confirmation checks; native browser/sidebar geometry also passed; controlled fixture limits are in the current receipt. |
+| [Window chrome and motion policy](upstream-evidence/window-chrome-runtime-review.json) | The native theme reveal checks current reduced-motion policy and cancels obsolete transitions. Harness retains caption and layout ownership. Exact upstream sidebar chat/composer **FLIP remains `partial`**; native grid-track/drawer/drag behavior is not equivalent. |
+| [Reading](upstream-evidence/reading-runtime-review.json) | Alt+ArrowUp/Down follows the originating active transcript. An unmodified primary click on ordinary prose also establishes context for body/native-scrollport key events without moving focus or adding `tabindex`. Native editors, controls, dialogs, resource panes and consumed/composition events retain ownership. Unrelated focus or invalid route/context retires that context; hidden/inactive turns are skipped. Middle-button hold/cruise respects nested readers and cancels when its target or conversation becomes invalid. These corrections are complete in the frozen source; current-build trusted gestures, real 1,800-line reading, native editor protection and route cleanup passed. |
+| [Winter artwork and Bond](upstream-evidence/winter-bond-runtime-review.json) | Failed storage writes retain retryable Bond deltas; snapshots and level/discovery comparisons refresh visible peer progress. The winter artwork algorithm is retained. Cross-window writes are not transactional. |
+
+The separate [seasonal input follow-up](upstream-evidence/seasonal-next-review.json) is complete: snow accepts real edits, including equal-length replacements, insert/delete/history actions and IME commits that can also clear text. Unchanged generic notifications and the unchanged final input within 40ms of an admitted commit do not repeat shedding; a new actual edit remains immediately eligible. Harness owns the editor's input/composition stream. The original renderer, seasonal dates, same-canvas recovery and visibility policy remain.
+
 The [peer follow-up](peer-source-followup-20261212.md) records five bounded
 review topics across four peer files, with **34 hashed comparison ranges**
-(13 peer and 21 native). Its recommendations remain follow-up plans; no peer
-code was copied and no additional keyboard feature is implemented by this pass.
+(13 peer and 21 native). Its keyboard-ownership finding is implemented in the
+completed reading follow-up above. Source corrections and installed
+validation are recorded separately, with each recommendation retaining its own
+status. No peer code was copied.
 This is theme work; IPv6/TUN compatibility is outside its scope. `completeParity`
 remains `false`.
 
@@ -38,6 +54,8 @@ This pass reviews the **20 commits after beta.9**, following the earlier 22-comm
 This is an updated source audit; existing release tags and downloads remain unchanged. The integration target is Harness **0.2.2-rc.5**; this repository contains only the standalone plugin.
 
 ## Feature coverage
+
+Installed results below retain the version, fixture and behavior limits of their linked historical receipts. They do not validate the post-release source changes above.
 
 | Area | Native behavior | Evidence |
 | --- | --- | --- |
@@ -76,7 +94,7 @@ Real Windows Explorer acceptance covers **eight OLE drops**: new/existing chat �
 
 ## Verification standard
 
-The historical settings runner exercised **48 segmented groups**; two new native settings have dedicated side-pane/storage acceptance. Selected-state checks are supplemented by actual layout, renderer, font, input, service, persistence and teardown assertions. The ledger inventory test alone is not runtime proof.
+The historical settings runner exercised **48 segmented groups**; two additive native settings have dedicated side-pane/storage acceptance. Selected-state checks are supplemented by actual layout, renderer, font, input, service, persistence and teardown assertions. The ledger inventory test alone is not runtime proof. The frozen v0.0.18 baseline passed **166 test files / 1,905 tests**, typecheck and build, followed by an independent `verify` pass. The same build passed 109 installed functional checks, plus four Add Plugin/cold-restart checks; exact suite counts and limits are in the [v0.0.18 receipt](upstream-evidence/native-v0.0.18.json).
 
 See [verification](verification.md) for results and [development](development.md) for commands. Tests use synthetic profiles and deterministic output; the daily profile and installed application files are not changed. Windows evidence does not establish macOS/Linux desktop behavior or universal performance.
 

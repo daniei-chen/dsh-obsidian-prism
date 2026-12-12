@@ -1,0 +1,4267 @@
+{
+  "date": "2026-12-12",
+  "version": "0.0.18",
+  "kind": "installed-native-acceptance",
+  "completeParity": false,
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 86140,
+      "sha256": "95f3cce0143b3383b4b25a73735b80466048d2f4e4e3fd37cfbe5f0175130120"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28156,
+      "sha256": "69caa71ebdd2d1a60ce0c28d72fffca61fcb02b298b4ed70181296f6f0aed10e"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 86383,
+      "sha256": "c6985dc9b0918e7c8c7b214bce0f1048268cd6bac86115ae0a830ae4cd1b833b"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8626,
+      "sha256": "4a739c9c3ba8f4b54ecd92c99243399340c45dc2981c163dc9d8a7d1cd3cf30c"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 242534,
+      "sha256": "80f0e59ba1dbe68fd74251c7e73e54443e47b702b2914eb7b65947e2751a4e16"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 253270,
+      "sha256": "3fa62e6f9bdce1cb6c5b9e90baff5fdb7dabced7e1c93977ffe7293c25e9d168"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 2986109,
+      "sha256": "98e219db3ee31d4368322e35623aa07522d3deb1ac99756b22ecb5ba1df52ba7"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 42971,
+      "sha256": "075c764b065100480e67580bd41b083d340a43aab4fd5523c8a5d7524de51c0e"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30725,
+      "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 257464,
+      "sha256": "66967eae8da2161b0c64f83060670ef19a360905f2d8a93affa36164602bb67e"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 270062,
+      "sha256": "cd24f8e7664b6e4030313eaa2debac66af28994a7c87a149d04160d013a04884"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 344712,
+      "sha256": "a217abad006d84dc057344870cf75d7887a8e15a047c0b08416c4ffbb6a275fb"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1755210,
+      "sha256": "a4797afc559a25dec8ae0ae5f65653aee64a306f425ce4fd3f8e1d3a5d47db96"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 262472,
+      "sha256": "08d6a2202b6892534f94c41111c092a8974f74f09bc9d6b44ab66760ee49f3d6"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 276066,
+      "sha256": "de70bb0cbc48d480762c50a0ae0635f60e417737cbfc6fd0339087db2fcd9c96"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 879244,
+      "sha256": "bc2a84ce881cd403b2612dce69600730a34982f44088b09a0dd369c87c4f9387"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 548193,
+      "sha256": "5a16c1927b56b6239d72f44b3c7328cbc98477e1d29ce5442fbfa5ae29dfe2d1"
+    }
+  ],
+  "fullCheck": {
+    "files": 166,
+    "tests": 1905,
+    "pinnedFixtureRequired": true,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true,
+    "scope": "All typecheck/tests/build stages passed. Package verification initially encountered a not-yet-created release-note link; after documentation completion the same final build passed verification separately."
+  },
+  "groups": {
+    "settings": {
+      "checks": [
+        "52 segmented settings save through the native form and synchronize their selected state",
+        "upstream classic, prism and aura message finishes style the actual Harness data-message-bubble node and restore the classic default",
+        "original upstream permission artwork persists after reload; native full-access confirmation remains required and native icons restore when off",
+        "dependent placeholder and sidebar controls are disabled when their parent styling is off, matching upstream",
+        "compact sidebar changes the measured native row height",
+        "native Lexical placeholder changes, persists after reload and restores the host placeholder",
+        "Studio, classic and hidden home layouts change the actual native page",
+        "native click-to-play dot-whale paints real blue pixels above the white home surface, without changing its renderer",
+        "motion-off also suppresses the native decorative whale animation",
+        "real native reasoning disclosure translates through a deterministic response and restores on disable",
+        "all nine interface languages and native prose/code font presets save without stale settings views"
+      ],
+      "errors": [],
+      "evidence": {
+        "bubblePrism": {
+          "backgroundImage": "linear-gradient(rgb(255, 255, 255) 0%, rgb(250, 251, 253) 60%, rgb(247, 249, 253) 100%), linear-gradient(rgba(30, 58, 138, 0.12) 0%, rgba(15, 23, 42, 0.055) 28%, rgba(15, 23, 42, 0.03) 72%, rgba(15, 23, 42, 0.024) 100%)",
+          "borderStyle": "solid",
+          "rootStyle": "prism"
+        },
+        "bubbleAura": {
+          "glow": "none",
+          "background": "radial-gradient(88% 140% at 10% 6%, rgba(59, 130, 246, 0.086) 0%, rgba(0, 0, 0, 0) 64%), radial-gradient(86% 136% at 92% 96%, rgba(217, 140, 72, 0.067) 0%, rgba(0, 0, 0, 0) 66%), linear-gradient(rgba(255, 255, 255, 0.88) 0%, rgba(246, 250, 255, 0.68) 100%)",
+          "tint": "radial-gradient(92% 144% at 12% 4%, rgba(59, 130, 246, 0.067) 0%, rgba(0, 0, 0, 0) 66%), radial-gradient(88% 140% at 90% 96%, rgba(217, 140, 72, 0.055) 0%, rgba(0, 0, 0, 0) 66%), linear-gradient(rgba(255, 255, 255, 0.22) 0%, rgba(0, 0, 0, 0) 65%)",
+          "rootStyle": "aura"
+        },
+        "rows": {
+          "compact": 24,
+          "ordinary": 32
+        },
+        "placeholder": {
+          "studio": "描述任务或提出问题",
+          "host": "发消息或创建任务, / 调用指令, @ 文件或对话"
+        },
+        "whale": {
+          "opacity": "0.38",
+          "filter": "none",
+          "width": 1160
+        }
+      },
+      "buildGate": "native-browser-isolated verifies all installed JS before starting its child suites; settings passed before the later controls test failed in this run. No product bytes changed between runs."
+    },
+    "controls": {
+      "checks": [
+        "all ten companion choices change the actual native main/miniature roster, including complete removal",
+        "all eleven scenery sprites plus Auto and Off render or remove the actual native habitat",
+        "Focus, Eco and Ultra presets atomically change the real motion budget, target FPS and companion lifetime",
+        "seasonal switch really removes and recreates the original renderer during the official date window",
+        "custom prose and code stacks reach actual native editor/code computed fonts",
+        "controlled local-font metadata is queried only on click, filtered and case-deduplicated in both pickers; denied retry safely clears choices without changing chat/code preferences",
+        "theme disable removes its custom-font stylesheet and re-enable restores it while retaining non-default native UI/terminal font preferences and content size",
+        "JSON export/download uses the actual plugin version, omits credentials, and native import survives reload with exact setting values"
+      ],
+      "errors": []
+    },
+    "power": {
+      "checks": [
+        "actual installed optical runtime pauses on a simulated unplugged battery without rewriting saved motion or performance preferences",
+        "charging resumes the original runtime motion and quality budget",
+        "opt-in battery preference survives reload and switching it off immediately restores motion while unplugged"
+      ],
+      "errors": [],
+      "scope": "Battery charging signal supplied by a deterministic navigator fixture; real installed controllers and saved native settings."
+    },
+    "browser": {
+      "checks": [
+        "white native caption sampler and start page, with the near-white sidebar kept separate",
+        "search focus has no blue outer glow or duplicate rectangular inner outline",
+        "start-page search opens the actual native terminal",
+        "guide URL opens a working native browser with compact controls, rather than an Omni preview",
+        "ordinary transcript links follow both native default destinations without an empty URL pane",
+        "visited websites do not create recent history; native tools fit a 390px guide without horizontal overflow"
+      ],
+      "errors": []
+    },
+    "performance": {
+      "checks": [
+        "hostPerf enables async decoding on real decoded data-URL PNG fixtures in a native message; sources, dimensions and loading stay intact",
+        "late class changes are observed automatically; offscreen CSS pauses and resumes in actual Chromium",
+        "an existing descendant gaining a native message marker retires collapsed offscreen containment in actual Chromium",
+        "blur continues ambient CSS; measured occlusion pauses ambient CSS while preserving running/input indicators, then resumes",
+        "the real native editor accepts and clears a draft with performance observation enabled",
+        "disable removes performance styles/flags and its visibility listener without a page restart",
+        "live hostPerf disable restores missing decoding as no attribute (property auto), restores explicit sync, and leaves PNG sources/layout intact",
+        "a real native new-session route detaches the controlled message images and restores their exact decoding attributes while hostPerf stays enabled",
+        "the installed native Home Studio explains unavailable quotas without a dummy refresh button",
+        "returning through native saved-chat navigation discovers newly decoded PNG fixtures; a second disable restores exact attributes without re-hinting detached images"
+      ],
+      "errors": [],
+      "settingsRestored": true,
+      "scope": "Installed Windows Harness web UI; model prompts are blocked. CSS checks use synthetic blur and the native >=80%-coverage occlusion signal, not measured OS coverage. Media checks use controlled 600x600 canvas PNG data URLs inserted into saved native messages, with actual Chromium decoding/property reflection and no external image requests. The late-message marker is a controlled fixture; route changes use native new-session/saved-chat controls. No GPU memory, hardware FPS or deterministic obsolete-callback race claim."
+    },
+    "mascot": {
+      "checks": [
+        "actual native chat navigation retains the same companion stage, four actors and their canvases; hop timing remains covered by the focused transition suite",
+        "real new-session navigation unmounts the old editor, plays painted dive-out and pop-in on the same stage/actors/canvases, and releases the temporary viewport overlay",
+        "the seasonal switch removes and restores painted upstream winter layers without replacing the actors",
+        "the beta.10 Star Tavern chunk loads on demand, renders the injected upstream cast, persists a slot edit across native surfaces, fits 390px and releases its canvas on close",
+        "trusted keyboard interaction earns real XP; the original styled Codex chunk loads only on request and releases the hidden stage canvas",
+        "returning from Codex restores the painted stage; native roster edits persist, and stage Escape flushes Bond while keeping settings open",
+        "Bond discoveries and XP survive a native page reload and the real Codex pet filters fit at 390px",
+        "disable removes the live stage, Codex view and owned styles; re-enable keeps the persisted Bond progress"
+      ],
+      "errors": [],
+      "evidence": {
+        "hopPhases": [
+          "pop-in"
+        ],
+        "navigationAnchor": {
+          "retainedComposer": false,
+          "previousComposerConnected": true,
+          "retainedConversationNode": true
+        },
+        "newSessionNavigation": {
+          "distinctComposer": true,
+          "previousComposerConnected": false,
+          "stageRetained": true,
+          "actorsRetained": true,
+          "canvasesRetained": true,
+          "phases": [
+            "dive-out",
+            "pop-in"
+          ],
+          "frames": [
+            {
+              "phase": "dive-out",
+              "connected": true,
+              "overlay": true,
+              "position": "fixed",
+              "rect": {
+                "x": 470.296875,
+                "y": 797,
+                "width": 772.390625,
+                "height": 84
+              },
+              "animations": [
+                "ag-prism-mascot-dive-out",
+                "ag-prism-mascot-dive-out",
+                "ag-prism-mascot-dive-out",
+                "ag-prism-mascot-dive-out"
+              ]
+            },
+            {
+              "phase": "pop-in",
+              "connected": true,
+              "overlay": false,
+              "position": "absolute",
+              "rect": {
+                "x": 493.5,
+                "y": 801,
+                "width": 726,
+                "height": 84
+              },
+              "animations": [
+                "ag-prism-mascot-pop-in",
+                "ag-prism-mascot-pop-in",
+                "ag-prism-mascot-pop-in",
+                "ag-prism-mascot-pop-in"
+              ]
+            }
+          ],
+          "overlayResidue": 0
+        },
+        "winter": {
+          "onRedPixels": 78,
+          "offRedPixels": 0,
+          "restoredRedPixels": 78,
+          "season": "2026-12-09 browser calendar; real Host and animation clocks"
+        },
+        "theaterNarrowFrame": {
+          "x": 29,
+          "y": 309.640625,
+          "width": 334,
+          "height": 188.75
+        },
+        "bondXpAfterInteraction": 14,
+        "bondXpAfterReload": 14,
+        "narrowCards": [
+          {
+            "left": 16,
+            "right": 192,
+            "width": 176
+          },
+          {
+            "left": 198,
+            "right": 374,
+            "width": 176
+          },
+          {
+            "left": 16,
+            "right": 192,
+            "width": 176
+          },
+          {
+            "left": 198,
+            "right": 374,
+            "width": 176
+          }
+        ],
+        "disabledResidue": {
+          "codexView": 0,
+          "codexStyle": 0,
+          "hopStyle": 0
+        }
+      }
+    },
+    "wallpaper": {
+      "checks": [
+        "native Host imports the beta.10 V2 fixture with its distinct dark source and optics still selected",
+        "native Favorites selects the imported light-slot artwork and preserves its optics, framing and favorite after reload",
+        "native Host restores the destination light recipe before explicit edits, rejects stale revisions, synchronizes reset and restores the artwork from the gallery",
+        "installed native gallery releases an offscreen protected thumbnail and decodes it again on the same image when scrolled back",
+        "manual selection restores a hash-only recipe outside recent history, and reset survives selecting the file again",
+        "authenticated native Host applies the beta.10 nested preset tuple, honors explicit fields and rejects a stale revision",
+        "native Host honors flat exposure precedence and resets the active recipe through its beta.10 builtin alias",
+        "revisioned beta.10 artwork map patches merge partial values, restore from the real gallery and delete through historical aliases",
+        "actual native settings select a procedural builtin, favorite it and filter/search the gallery",
+        "saved static vibe reaches the native surface solver and removes the parallax scale",
+        "native performance preferences resize a running procedural canvas at device pixel ratio 2 and make performance mode static",
+        "the upstream procedural atmosphere paints real pixels, detaches in performance mode and releases the layer when selecting a local image",
+        "builtin-to-local path selection persists a real PNG, decodes its queued thumbnail and serves authenticated byte ranges",
+        "the real Host returns the exact configured PNG via the bounded Blob fallback and serves HEAD metadata without a body",
+        "real static Mica textures decode with painted pixels and apply to the native header, sidebar, editor and reading surface",
+        "native blur paints with the original WebGL2 stage and sleeps at idle; unavailable WebGL retains the image, and zero blur deletes every allocated texture",
+        "a delayed real remove response retains Undo while a later favorite is queued, and restores the recent item",
+        "the original split curtain reveals the actual still image without clipping native controls, accepts pointer and keyboard input, and removes the preview without saving",
+        "the native stage follows real pointer motion, clears the shift for peek and reduced motion, and holds Alt+Shift+P outside the editor until the modifier releases",
+        "upstream floating HUD changes real optics, peeks without saving, folds/expands and can re-enable its own wallpaper",
+        "native home plaque swatches and dismissal persist, the HUD restores it, it fits 390px and hides in chats; trusted admire keys release cleanly",
+        "a second real Harness window receives HUD saves and changes its renderer through peer invalidation",
+        "390px gallery/search and HUD stay in the viewport; optics and favorites survive reload without auto-opening the toolbar",
+        "native wallpaper activity switches static, ambient and reactive through Host persistence and preserves the real WebM decoder",
+        "native performance mode pauses the actual WebM decoder and balanced mode resumes the same video element",
+        "real WebM shares Mica/ambient frame sampling and paints environment light; a 360ms native reveal pauses/resumes the same decoder and reduced motion releases the sampler",
+        "a synthetic NotAllowedError remains quiet across DOM/focus and untrusted events; a trusted keyboard gesture resumes real WebM playback once",
+        "the original four-gate static depth paints a plaque-clipped foreground, keeps native controls clear, honors its real HUD switch and releases the canvas on chat navigation",
+        "protected same-name PNG companions give explicit foreground priority, reject an invalid foreground and paint the real 16-bit depth fallback",
+        "the bundled Daylight Blinds AVIF and depth PNG paint through upstream WebGL, preserve a procedural fallback, and release the stage on source change",
+        "the real curator HUD resets only the active artwork recipe and restores the other artwork customization on return",
+        "individual and whole-preset resets use upstream defaults while retaining the selected artwork and the other saved presets",
+        "real settings and gallery restore each artwork fit and dimming while retaining native conversation opacity",
+        "the opt-in Light switch persists a wallpaper pause, offers native restore, and rejects a stale restore after a separate edit",
+        "seasonal snow, wallpaper and the native composer rim share one ResizeObserver, and releasing wallpaper leaves snow active",
+        "trusted native wheel input limits snow paint during activity and the same canvas recovers after the scroll window",
+        "snow continues beyond idle and blur, pauses at 80% coverage and resumes below the threshold on the same canvas",
+        "hiding the actual native composer detaches snow and stops painting; restoring it resumes the same canvas",
+        "the original beta.10 snow-coverage sampler paints a caret-local mist/dust canvas at 390px and releases it after its particles fade",
+        "shared viewport observation releases the detached home surface after native chat navigation",
+        "the native Workshop gallery remembers its saved filter and decodes a video with the preset saved under its upstream Steam artwork ID",
+        "an inactive Workshop scene alias refreshes its preset, restores the saved recipe and framing on native gallery selection, and resets the same artwork by its legacy ID",
+        "the real Steam gallery connects a local library, guards its thumbnails, filters and favorites work, video decodes, scene cover renders at 390px, and disconnect closes the catalog",
+        "a real video retry recovers from a failed media response; repeated failure paints a temporary procedural fallback and preserves the saved artwork",
+        "a blocked image stream automatically decodes the selected PNG through the real bounded Host fallback and rejects requests for another artwork",
+        "the beta.10 director replaces a real black startup palette with a decoded color frame in at most three retries on the same decoder",
+        "the native video stage waits for decode, paints the 350ms reveal and retains beta.10 exposure at 95% after reload",
+        "original beta.10 focus/balanced/airy runtime presets apply their optical tuples atomically through Host and survive reload",
+        "independent brand resonance persists through native settings, HUD and reload; all five original tokens drive actual CSS while adaptive spectrum stays independent, and mascot resonance retains its upstream rim attribute without a fabricated render effect"
+      ],
+      "errors": [],
+      "evidence": {
+        "thumbnailLifetime": {
+          "realIntersectionExit": true,
+          "sourceReleasedOffscreen": true,
+          "sameImageReloadedAndDecoded": true,
+          "limits": "Actual protected image and browser intersection/decode; does not measure immediate browser-cache or GPU memory reclamation."
+        },
+        "seasonalAttachment": {
+          "hiddenComposerDetached": true,
+          "paintsStoppedWhileDetached": true,
+          "sameCanvasResumed": true,
+          "limits": "Installed shared observers react to a controlled hidden attribute on the actual composer, not OS occlusion."
+        },
+        "seasonalIdle": {
+          "idlePaints": 548,
+          "continuedAfterIdle": true,
+          "continuedAfterBlur": true,
+          "coverageFixture": {
+            "continuedAt79": true,
+            "pausedAt80": true,
+            "resumedAt20": true
+          },
+          "sameCanvas": true,
+          "limits": "Installed controllers with a deterministic overlap response; real Win32 geometry is checked separately."
+        },
+        "snowShed": {
+          "bounds": {
+            "x": 17,
+            "y": 706,
+            "width": 349,
+            "height": 112
+          },
+          "width": 349,
+          "height": 112,
+          "painted": 2468,
+          "coverage": {
+            "coverageColumns": 54,
+            "coverage": 0.84375,
+            "nativeEditorTextLength": 24,
+            "mode": "standard",
+            "performance": "balanced"
+          },
+          "released": true
+        },
+        "sharedSize": {
+          "desktop": 758,
+          "narrow": 381,
+          "rimSharesObserver": true,
+          "wallpaperReleased": true,
+          "snowRetained": true
+        },
+        "webglStage": {
+          "geometry": {
+            "x": -15.5599365234375,
+            "y": -11.949981689453125,
+            "width": 1471.679931640625,
+            "height": 1021.9999084472656
+          },
+          "idleDraws": 0,
+          "peekRevealsSameImage": true,
+          "unsupportedFallback": "same decoded native image with CSS blur",
+          "resources": {
+            "draws": 16,
+            "painted": true,
+            "textures": 3,
+            "deleted": 3,
+            "lost": 0
+          }
+        },
+        "videoPlaybackPolicy": {
+          "attempts": 2,
+          "rejected": 1,
+          "trusted": true
+        },
+        "firstFrameReveal": {
+          "heldBeforeDecode": true,
+          "opacity": 0.205754,
+          "duration": "0.35s, 0.26s",
+          "reloadedExposure": 0.95
+        },
+        "runtimeOpticalPresets": {
+          "appliedPresets": [
+            {
+              "preset": "focus",
+              "opacity": 0.22,
+              "blurPx": 0,
+              "dimOverlay": 0.56,
+              "zonalReadingMask": 0.94,
+              "zonalSidebarTrans": 0.44,
+              "live": {
+                "imageOpacity": 0.22,
+                "savedDimOverlay": 0.56,
+                "renderedReadingScrimAlpha": 0.049
+              }
+            },
+            {
+              "preset": "balanced",
+              "opacity": 0.4,
+              "blurPx": 0,
+              "dimOverlay": 0.42,
+              "zonalReadingMask": 0.9,
+              "zonalSidebarTrans": 0.64,
+              "live": {
+                "imageOpacity": 0.4,
+                "savedDimOverlay": 0.42,
+                "renderedReadingScrimAlpha": 0.045
+              }
+            },
+            {
+              "preset": "airy",
+              "opacity": 0.62,
+              "blurPx": 0,
+              "dimOverlay": 0.26,
+              "zonalReadingMask": 0.86,
+              "zonalSidebarTrans": 0.78,
+              "live": {
+                "imageOpacity": 0.62,
+                "savedDimOverlay": 0.26,
+                "renderedReadingScrimAlpha": 0.04
+              }
+            }
+          ],
+          "persistedAcrossReload": true,
+          "differsFromRecipeStoreProfiles": true,
+          "manualEditClearsSelection": true,
+          "narrow": {
+            "left": 127,
+            "right": 172,
+            "width": 45
+          },
+          "persistedZonalFieldsAcrossReload": {
+            "readingMask": 0.86,
+            "sidebarTrans": 0.78
+          },
+          "note": "dimOverlay and the two zonal fields are saved from the original runtime tuple. Pinned beta.10 has no vars-applier consumer for the persisted zonal fields; the native V2 reading veil remains solver-derived."
+        },
+        "brandResonance": {
+          "brandOn": {
+            "enabled": "1",
+            "tint": "1",
+            "hex": "#b13d0b",
+            "primary": "#b13d0b",
+            "fg": "#ffffff",
+            "soft": "rgba(177,61,11,0.12)",
+            "border": "rgba(177,61,11,0.32)",
+            "rgb": "177,61,11",
+            "spectrum": "#ff784a",
+            "alias": "#b13d0b",
+            "rootAccent": "#b13d0b"
+          },
+          "brandOff": {
+            "enabled": null,
+            "tint": "1",
+            "hex": "",
+            "primary": "",
+            "fg": "",
+            "soft": "",
+            "border": "",
+            "rgb": "",
+            "spectrum": "#ff784a",
+            "alias": "",
+            "rootAccent": ""
+          },
+          "tintOff": {
+            "enabled": null,
+            "tint": "0",
+            "hex": "",
+            "primary": "",
+            "fg": "",
+            "soft": "",
+            "border": "",
+            "rgb": "",
+            "spectrum": "",
+            "alias": "",
+            "rootAccent": ""
+          },
+          "brandReset": {
+            "brandResonance": true
+          },
+          "savedBeforeReload": {
+            "brandResonance": false,
+            "adaptiveTint": true
+          },
+          "savedIndependently": true,
+          "hudAndSettingsAgree": true,
+          "afterReload": {
+            "enabled": null,
+            "tint": "1",
+            "hex": "",
+            "primary": "",
+            "fg": "",
+            "soft": "",
+            "border": "",
+            "rgb": "",
+            "spectrum": "#ff784a",
+            "alias": "",
+            "rootAccent": ""
+          },
+          "mascotRimAttribute": {
+            "disabled": true,
+            "enabled": true,
+            "noVisualConsumerInPinnedSource": true
+          }
+        }
+      }
+    },
+    "reading": {
+      "checks": [
+        "fixture/current-installed-build-and-real-long-chat",
+        "aura/balanced-idle-continues-at-low-frequency",
+        "aura/blur-continues-coverage-pauses-and-resumes-real-draws",
+        "aura/performance-idle-stays-static",
+        "aura/balanced-resumes-and-motion-off-cleans-renderer",
+        "theme/real-reduced-motion-skips-and-cancels-native-reveal",
+        "reading/trusted-alt-navigation-yields-to-native-editor",
+        "middle/trusted-hold-deadzone-and-release",
+        "middle/cruise-both-directions-deadzone-and-escape",
+        "middle/second-middle-toggle-and-window-blur-cancel",
+        "middle/native-editor-click-focus-and-typing-remain-functional",
+        "middle/real-middle-link-opens-blank-tab-and-retires-cruise",
+        "middle/native-route-switch-and-close-to-home-cleanup",
+        "lifecycle/disable-cleans-middle-and-aura-and-reenable-binds-once"
+      ],
+      "errors": [],
+      "evidence": {
+        "auraIdleEarly": {
+          "before": {
+            "at": 32465.39999999851,
+            "timeOrigin": 1797065181181.7,
+            "drawCount": 24,
+            "inputCount": 26,
+            "hidden": false,
+            "focused": true,
+            "root": {
+              "data-ag-cs-motion": "standard",
+              "data-ag-cs-perf-mode": "balanced",
+              "data-prism-motion-occluded": null,
+              "data-ag-cs-win-blur": null
+            },
+            "workerCanvases": [
+              {
+                "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                "mode": "glow",
+                "initAt": 10161,
+                "canvas": 1,
+                "connected": false
+              },
+              {
+                "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                "mode": "glow",
+                "initAt": 29113.099999997765,
+                "canvas": 2,
+                "connected": true
+              }
+            ],
+            "hosts": [
+              {
+                "phase": "idle",
+                "sleep": null,
+                "canvases": [
+                  {
+                    "id": 2,
+                    "width": 580,
+                    "height": 160
+                  }
+                ]
+              }
+            ],
+            "pageDrawCount": 0,
+            "workerDrawCount": 24,
+            "workers": [
+              {
+                "id": 1,
+                "url": "blob:http://127.0.0.1:5195/b65c53d0-c15d-487d-a696-b8148d163e83",
+                "closed": true,
+                "closedAt": 1797065183640.3406,
+                "methods": [],
+                "installedAt": null,
+                "error": null,
+                "cachedDrawCount": 0,
+                "canvas": null,
+                "mappingCount": 0,
+                "urlCount": 1
+              },
+              {
+                "id": 2,
+                "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                "closed": true,
+                "closedAt": 1797065200545.299,
+                "methods": [],
+                "installedAt": null,
+                "error": null,
+                "cachedDrawCount": 0,
+                "canvas": 1,
+                "mappingCount": 1,
+                "urlCount": 1
+              },
+              {
+                "id": 3,
+                "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                "closed": false,
+                "closedAt": null,
+                "methods": [
+                  "WebGLRenderingContext.drawArrays",
+                  "WebGLRenderingContext.drawElements",
+                  "WebGL2RenderingContext.drawArrays",
+                  "WebGL2RenderingContext.drawElements",
+                  "WebGL2RenderingContext.drawArraysInstanced",
+                  "WebGL2RenderingContext.drawElementsInstanced"
+                ],
+                "installedAt": 1797065211703.1,
+                "error": null,
+                "cachedDrawCount": 24,
+                "canvas": 2,
+                "mappingCount": 1,
+                "urlCount": 1
+              }
+            ]
+          },
+          "after": {
+            "at": 34075,
+            "timeOrigin": 1797065181181.7,
+            "drawCount": 48,
+            "inputCount": 26,
+            "hidden": false,
+            "focused": true,
+            "root": {
+              "data-ag-cs-motion": "standard",
+              "data-ag-cs-perf-mode": "balanced",
+              "data-prism-motion-occluded": null,
+              "data-ag-cs-win-blur": null
+            },
+            "workerCanvases": [
+              {
+                "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                "mode": "glow",
+                "initAt": 10161,
+                "canvas": 1,
+                "connected": false
+              },
+              {
+                "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                "mode": "glow",
+                "initAt": 29113.099999997765,
+                "canvas": 2,
+                "connected": true
+              }
+            ],
+            "hosts": [
+              {
+                "phase": "idle",
+                "sleep": null,
+                "canvases": [
+                  {
+                    "id": 2,
+                    "width": 580,
+                    "height": 160
+                  }
+                ]
+              }
+            ],
+            "pageDrawCount": 0,
+            "workerDrawCount": 48,
+            "workers": [
+              {
+                "id": 1,
+                "url": "blob:http://127.0.0.1:5195/b65c53d0-c15d-487d-a696-b8148d163e83",
+                "closed": true,
+                "closedAt": 1797065183640.3406,
+                "methods": [],
+                "installedAt": null,
+                "error": null,
+                "cachedDrawCount": 0,
+                "canvas": null,
+                "mappingCount": 0,
+                "urlCount": 1
+              },
+              {
+                "id": 2,
+                "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                "closed": true,
+                "closedAt": 1797065200545.299,
+                "methods": [],
+                "installedAt": null,
+                "error": null,
+                "cachedDrawCount": 0,
+                "canvas": 1,
+                "mappingCount": 1,
+                "urlCount": 1
+              },
+              {
+                "id": 3,
+                "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                "closed": false,
+                "closedAt": null,
+                "methods": [
+                  "WebGLRenderingContext.drawArrays",
+                  "WebGLRenderingContext.drawElements",
+                  "WebGL2RenderingContext.drawArrays",
+                  "WebGL2RenderingContext.drawElements",
+                  "WebGL2RenderingContext.drawArraysInstanced",
+                  "WebGL2RenderingContext.drawElementsInstanced"
+                ],
+                "installedAt": 1797065211703.1,
+                "error": null,
+                "cachedDrawCount": 48,
+                "canvas": 2,
+                "mappingCount": 1,
+                "urlCount": 1
+              }
+            ]
+          },
+          "elapsedMs": 1609.6000000014901,
+          "count": 24,
+          "pageCount": 0,
+          "workerCount": 24,
+          "fps": 14.910536779310252,
+          "draws": {
+            "records": 24,
+            "first": {
+              "api": "WebGL2RenderingContext",
+              "method": "drawArrays",
+              "width": 580,
+              "height": 160,
+              "at": 32481.10009765625,
+              "realm": "worker",
+              "worker": 3,
+              "canvas": 2,
+              "connected": true,
+              "connectionObservedAt": 34075
+            },
+            "last": {
+              "api": "WebGL2RenderingContext",
+              "method": "drawArrays",
+              "width": 580,
+              "height": 160,
+              "at": 34012.900146484375,
+              "realm": "worker",
+              "worker": 3,
+              "canvas": 2,
+              "connected": true,
+              "connectionObservedAt": 34075
+            }
+          },
+          "coverageGaps": []
+        },
+        "auraIdleLate": {
+          "before": {
+            "at": 34115.800000000745,
+            "timeOrigin": 1797065181181.7,
+            "drawCount": 49,
+            "inputCount": 26,
+            "hidden": false,
+            "focused": true,
+            "root": {
+              "data-ag-cs-motion": "standard",
+              "data-ag-cs-perf-mode": "balanced",
+              "data-prism-motion-occluded": null,
+              "data-ag-cs-win-blur": null
+            },
+            "workerCanvases": [
+              {
+                "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                "mode": "glow",
+                "initAt": 10161,
+                "canvas": 1,
+                "connected": false
+              },
+              {
+                "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                "mode": "glow",
+                "initAt": 29113.099999997765,
+                "canvas": 2,
+                "connected": true
+              }
+            ],
+            "hosts": [
+              {
+                "phase": "idle",
+                "sleep": null,
+                "canvases": [
+                  {
+                    "id": 2,
+                    "width": 580,
+                    "height": 160
+                  }
+                ]
+              }
+            ],
+            "pageDrawCount": 0,
+            "workerDrawCount": 49,
+            "workers": [
+              {
+                "id": 1,
+                "url": "blob:http://127.0.0.1:5195/b65c53d0-c15d-487d-a696-b8148d163e83",
+                "closed": true,
+                "closedAt": 1797065183640.3406,
+                "methods": [],
+                "installedAt": null,
+                "error": null,
+                "cachedDrawCount": 0,
+                "canvas": null,
+                "mappingCount": 0,
+                "urlCount": 1
+              },
+              {
+                "id": 2,
+                "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                "closed": true,
+                "closedAt": 1797065200545.299,
+                "methods": [],
+                "installedAt": null,
+                "error": null,
+                "cachedDrawCount": 0,
+                "canvas": 1,
+                "mappingCount": 1,
+                "urlCount": 1
+              },
+              {
+                "id": 3,
+                "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                "closed": false,
+                "closedAt": null,
+                "methods": [
+                  "WebGLRenderingContext.drawArrays",
+                  "WebGLRenderingContext.drawElements",
+                  "WebGL2RenderingContext.drawArrays",
+                  "WebGL2RenderingContext.drawElements",
+                  "WebGL2RenderingContext.drawArraysInstanced",
+                  "WebGL2RenderingContext.drawElementsInstanced"
+                ],
+                "installedAt": 1797065211703.1,
+                "error": null,
+                "cachedDrawCount": 49,
+                "canvas": 2,
+                "mappingCount": 1,
+                "urlCount": 1
+              }
+            ]
+          },
+          "after": {
+            "at": 35723.39999999851,
+            "timeOrigin": 1797065181181.7,
+            "drawCount": 73,
+            "inputCount": 26,
+            "hidden": false,
+            "focused": true,
+            "root": {
+              "data-ag-cs-motion": "standard",
+              "data-ag-cs-perf-mode": "balanced",
+              "data-prism-motion-occluded": null,
+              "data-ag-cs-win-blur": null
+            },
+            "workerCanvases": [
+              {
+                "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                "mode": "glow",
+                "initAt": 10161,
+                "canvas": 1,
+                "connected": false
+              },
+              {
+                "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                "mode": "glow",
+                "initAt": 29113.099999997765,
+                "canvas": 2,
+                "connected": true
+              }
+            ],
+            "hosts": [
+              {
+                "phase": "idle",
+                "sleep": null,
+                "canvases": [
+                  {
+                    "id": 2,
+                    "width": 580,
+                    "height": 160
+                  }
+                ]
+              }
+            ],
+            "pageDrawCount": 0,
+            "workerDrawCount": 73,
+            "workers": [
+              {
+                "id": 1,
+                "url": "blob:http://127.0.0.1:5195/b65c53d0-c15d-487d-a696-b8148d163e83",
+                "closed": true,
+                "closedAt": 1797065183640.3406,
+                "methods": [],
+                "installedAt": null,
+                "error": null,
+                "cachedDrawCount": 0,
+                "canvas": null,
+                "mappingCount": 0,
+                "urlCount": 1
+              },
+              {
+                "id": 2,
+                "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                "closed": true,
+                "closedAt": 1797065200545.299,
+                "methods": [],
+                "installedAt": null,
+                "error": null,
+                "cachedDrawCount": 0,
+                "canvas": 1,
+                "mappingCount": 1,
+                "urlCount": 1
+              },
+              {
+                "id": 3,
+                "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                "closed": false,
+                "closedAt": null,
+                "methods": [
+                  "WebGLRenderingContext.drawArrays",
+                  "WebGLRenderingContext.drawElements",
+                  "WebGL2RenderingContext.drawArrays",
+                  "WebGL2RenderingContext.drawElements",
+                  "WebGL2RenderingContext.drawArraysInstanced",
+                  "WebGL2RenderingContext.drawElementsInstanced"
+                ],
+                "installedAt": 1797065211703.1,
+                "error": null,
+                "cachedDrawCount": 73,
+                "canvas": 2,
+                "mappingCount": 1,
+                "urlCount": 1
+              }
+            ]
+          },
+          "elapsedMs": 1607.5999999977648,
+          "count": 24,
+          "pageCount": 0,
+          "workerCount": 24,
+          "fps": 14.92908683754253,
+          "draws": {
+            "records": 24,
+            "first": {
+              "api": "WebGL2RenderingContext",
+              "method": "drawArrays",
+              "width": 580,
+              "height": 160,
+              "at": 34151.500244140625,
+              "realm": "worker",
+              "worker": 3,
+              "canvas": 2,
+              "connected": true,
+              "connectionObservedAt": 35723.39999999851
+            },
+            "last": {
+              "api": "WebGL2RenderingContext",
+              "method": "drawArrays",
+              "width": 580,
+              "height": 160,
+              "at": 35689.900146484375,
+              "realm": "worker",
+              "worker": 3,
+              "canvas": 2,
+              "connected": true,
+              "connectionObservedAt": 35723.39999999851
+            }
+          },
+          "coverageGaps": []
+        },
+        "aura/balanced-idle-continues-at-low-frequency": {
+          "idleEarly": {
+            "before": {
+              "at": 32465.39999999851,
+              "timeOrigin": 1797065181181.7,
+              "drawCount": 24,
+              "inputCount": 26,
+              "hidden": false,
+              "focused": true,
+              "root": {
+                "data-ag-cs-motion": "standard",
+                "data-ag-cs-perf-mode": "balanced",
+                "data-prism-motion-occluded": null,
+                "data-ag-cs-win-blur": null
+              },
+              "workerCanvases": [
+                {
+                  "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                  "mode": "glow",
+                  "initAt": 10161,
+                  "canvas": 1,
+                  "connected": false
+                },
+                {
+                  "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                  "mode": "glow",
+                  "initAt": 29113.099999997765,
+                  "canvas": 2,
+                  "connected": true
+                }
+              ],
+              "hosts": [
+                {
+                  "phase": "idle",
+                  "sleep": null,
+                  "canvases": [
+                    {
+                      "id": 2,
+                      "width": 580,
+                      "height": 160
+                    }
+                  ]
+                }
+              ],
+              "pageDrawCount": 0,
+              "workerDrawCount": 24,
+              "workers": [
+                {
+                  "id": 1,
+                  "url": "blob:http://127.0.0.1:5195/b65c53d0-c15d-487d-a696-b8148d163e83",
+                  "closed": true,
+                  "closedAt": 1797065183640.3406,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": null,
+                  "mappingCount": 0,
+                  "urlCount": 1
+                },
+                {
+                  "id": 2,
+                  "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                  "closed": true,
+                  "closedAt": 1797065200545.299,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": 1,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                },
+                {
+                  "id": 3,
+                  "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                  "closed": false,
+                  "closedAt": null,
+                  "methods": [
+                    "WebGLRenderingContext.drawArrays",
+                    "WebGLRenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArrays",
+                    "WebGL2RenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArraysInstanced",
+                    "WebGL2RenderingContext.drawElementsInstanced"
+                  ],
+                  "installedAt": 1797065211703.1,
+                  "error": null,
+                  "cachedDrawCount": 24,
+                  "canvas": 2,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                }
+              ]
+            },
+            "after": {
+              "at": 34075,
+              "timeOrigin": 1797065181181.7,
+              "drawCount": 48,
+              "inputCount": 26,
+              "hidden": false,
+              "focused": true,
+              "root": {
+                "data-ag-cs-motion": "standard",
+                "data-ag-cs-perf-mode": "balanced",
+                "data-prism-motion-occluded": null,
+                "data-ag-cs-win-blur": null
+              },
+              "workerCanvases": [
+                {
+                  "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                  "mode": "glow",
+                  "initAt": 10161,
+                  "canvas": 1,
+                  "connected": false
+                },
+                {
+                  "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                  "mode": "glow",
+                  "initAt": 29113.099999997765,
+                  "canvas": 2,
+                  "connected": true
+                }
+              ],
+              "hosts": [
+                {
+                  "phase": "idle",
+                  "sleep": null,
+                  "canvases": [
+                    {
+                      "id": 2,
+                      "width": 580,
+                      "height": 160
+                    }
+                  ]
+                }
+              ],
+              "pageDrawCount": 0,
+              "workerDrawCount": 48,
+              "workers": [
+                {
+                  "id": 1,
+                  "url": "blob:http://127.0.0.1:5195/b65c53d0-c15d-487d-a696-b8148d163e83",
+                  "closed": true,
+                  "closedAt": 1797065183640.3406,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": null,
+                  "mappingCount": 0,
+                  "urlCount": 1
+                },
+                {
+                  "id": 2,
+                  "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                  "closed": true,
+                  "closedAt": 1797065200545.299,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": 1,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                },
+                {
+                  "id": 3,
+                  "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                  "closed": false,
+                  "closedAt": null,
+                  "methods": [
+                    "WebGLRenderingContext.drawArrays",
+                    "WebGLRenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArrays",
+                    "WebGL2RenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArraysInstanced",
+                    "WebGL2RenderingContext.drawElementsInstanced"
+                  ],
+                  "installedAt": 1797065211703.1,
+                  "error": null,
+                  "cachedDrawCount": 48,
+                  "canvas": 2,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                }
+              ]
+            },
+            "elapsedMs": 1609.6000000014901,
+            "count": 24,
+            "pageCount": 0,
+            "workerCount": 24,
+            "fps": 14.910536779310252,
+            "draws": {
+              "records": 24,
+              "first": {
+                "api": "WebGL2RenderingContext",
+                "method": "drawArrays",
+                "width": 580,
+                "height": 160,
+                "at": 32481.10009765625,
+                "realm": "worker",
+                "worker": 3,
+                "canvas": 2,
+                "connected": true,
+                "connectionObservedAt": 34075
+              },
+              "last": {
+                "api": "WebGL2RenderingContext",
+                "method": "drawArrays",
+                "width": 580,
+                "height": 160,
+                "at": 34012.900146484375,
+                "realm": "worker",
+                "worker": 3,
+                "canvas": 2,
+                "connected": true,
+                "connectionObservedAt": 34075
+              }
+            },
+            "coverageGaps": []
+          },
+          "idleLate": {
+            "before": {
+              "at": 34115.800000000745,
+              "timeOrigin": 1797065181181.7,
+              "drawCount": 49,
+              "inputCount": 26,
+              "hidden": false,
+              "focused": true,
+              "root": {
+                "data-ag-cs-motion": "standard",
+                "data-ag-cs-perf-mode": "balanced",
+                "data-prism-motion-occluded": null,
+                "data-ag-cs-win-blur": null
+              },
+              "workerCanvases": [
+                {
+                  "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                  "mode": "glow",
+                  "initAt": 10161,
+                  "canvas": 1,
+                  "connected": false
+                },
+                {
+                  "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                  "mode": "glow",
+                  "initAt": 29113.099999997765,
+                  "canvas": 2,
+                  "connected": true
+                }
+              ],
+              "hosts": [
+                {
+                  "phase": "idle",
+                  "sleep": null,
+                  "canvases": [
+                    {
+                      "id": 2,
+                      "width": 580,
+                      "height": 160
+                    }
+                  ]
+                }
+              ],
+              "pageDrawCount": 0,
+              "workerDrawCount": 49,
+              "workers": [
+                {
+                  "id": 1,
+                  "url": "blob:http://127.0.0.1:5195/b65c53d0-c15d-487d-a696-b8148d163e83",
+                  "closed": true,
+                  "closedAt": 1797065183640.3406,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": null,
+                  "mappingCount": 0,
+                  "urlCount": 1
+                },
+                {
+                  "id": 2,
+                  "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                  "closed": true,
+                  "closedAt": 1797065200545.299,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": 1,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                },
+                {
+                  "id": 3,
+                  "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                  "closed": false,
+                  "closedAt": null,
+                  "methods": [
+                    "WebGLRenderingContext.drawArrays",
+                    "WebGLRenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArrays",
+                    "WebGL2RenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArraysInstanced",
+                    "WebGL2RenderingContext.drawElementsInstanced"
+                  ],
+                  "installedAt": 1797065211703.1,
+                  "error": null,
+                  "cachedDrawCount": 49,
+                  "canvas": 2,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                }
+              ]
+            },
+            "after": {
+              "at": 35723.39999999851,
+              "timeOrigin": 1797065181181.7,
+              "drawCount": 73,
+              "inputCount": 26,
+              "hidden": false,
+              "focused": true,
+              "root": {
+                "data-ag-cs-motion": "standard",
+                "data-ag-cs-perf-mode": "balanced",
+                "data-prism-motion-occluded": null,
+                "data-ag-cs-win-blur": null
+              },
+              "workerCanvases": [
+                {
+                  "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                  "mode": "glow",
+                  "initAt": 10161,
+                  "canvas": 1,
+                  "connected": false
+                },
+                {
+                  "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                  "mode": "glow",
+                  "initAt": 29113.099999997765,
+                  "canvas": 2,
+                  "connected": true
+                }
+              ],
+              "hosts": [
+                {
+                  "phase": "idle",
+                  "sleep": null,
+                  "canvases": [
+                    {
+                      "id": 2,
+                      "width": 580,
+                      "height": 160
+                    }
+                  ]
+                }
+              ],
+              "pageDrawCount": 0,
+              "workerDrawCount": 73,
+              "workers": [
+                {
+                  "id": 1,
+                  "url": "blob:http://127.0.0.1:5195/b65c53d0-c15d-487d-a696-b8148d163e83",
+                  "closed": true,
+                  "closedAt": 1797065183640.3406,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": null,
+                  "mappingCount": 0,
+                  "urlCount": 1
+                },
+                {
+                  "id": 2,
+                  "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                  "closed": true,
+                  "closedAt": 1797065200545.299,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": 1,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                },
+                {
+                  "id": 3,
+                  "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                  "closed": false,
+                  "closedAt": null,
+                  "methods": [
+                    "WebGLRenderingContext.drawArrays",
+                    "WebGLRenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArrays",
+                    "WebGL2RenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArraysInstanced",
+                    "WebGL2RenderingContext.drawElementsInstanced"
+                  ],
+                  "installedAt": 1797065211703.1,
+                  "error": null,
+                  "cachedDrawCount": 73,
+                  "canvas": 2,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                }
+              ]
+            },
+            "elapsedMs": 1607.5999999977648,
+            "count": 24,
+            "pageCount": 0,
+            "workerCount": 24,
+            "fps": 14.92908683754253,
+            "draws": {
+              "records": 24,
+              "first": {
+                "api": "WebGL2RenderingContext",
+                "method": "drawArrays",
+                "width": 580,
+                "height": 160,
+                "at": 34151.500244140625,
+                "realm": "worker",
+                "worker": 3,
+                "canvas": 2,
+                "connected": true,
+                "connectionObservedAt": 35723.39999999851
+              },
+              "last": {
+                "api": "WebGL2RenderingContext",
+                "method": "drawArrays",
+                "width": 580,
+                "height": 160,
+                "at": 35689.900146484375,
+                "realm": "worker",
+                "worker": 3,
+                "canvas": 2,
+                "connected": true,
+                "connectionObservedAt": 35723.39999999851
+              }
+            },
+            "coverageGaps": []
+          }
+        },
+        "lastAuraSample": {
+          "before": {
+            "at": 108032.59999999776,
+            "timeOrigin": 1797065181181.7,
+            "drawCount": 293,
+            "inputCount": 108,
+            "hidden": false,
+            "focused": true,
+            "root": {
+              "data-ag-cs-motion": null,
+              "data-ag-cs-perf-mode": null,
+              "data-prism-motion-occluded": null,
+              "data-ag-cs-win-blur": null
+            },
+            "workerCanvases": [
+              {
+                "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                "mode": "glow",
+                "initAt": 10161,
+                "canvas": 1,
+                "connected": false
+              },
+              {
+                "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                "mode": "glow",
+                "initAt": 29113.099999997765,
+                "canvas": 2,
+                "connected": false
+              },
+              {
+                "url": "blob:http://127.0.0.1:5195/bfd9ef5e-4ee2-4daf-9537-5c7e1bdc27d4",
+                "mode": "glow",
+                "initAt": 78126.69999999925,
+                "canvas": 3,
+                "connected": false
+              },
+              {
+                "url": "blob:http://127.0.0.1:5195/1ae3d95e-4e04-4ab2-9fe7-bf974d8d665c",
+                "mode": "glow",
+                "initAt": 83619,
+                "canvas": 4,
+                "connected": false
+              },
+              {
+                "url": "blob:http://127.0.0.1:5195/937e2f2a-6e6f-4e95-9741-ebb035836cb7",
+                "mode": "glow",
+                "initAt": 88156.59999999776,
+                "canvas": 5,
+                "connected": false
+              },
+              {
+                "url": "blob:http://127.0.0.1:5195/a8f501b0-936d-4c36-a40f-85eb75f58ac5",
+                "mode": "glow",
+                "initAt": 102715.09999999776,
+                "canvas": 6,
+                "connected": false
+              }
+            ],
+            "hosts": [],
+            "pageDrawCount": 0,
+            "workerDrawCount": 293,
+            "workers": [
+              {
+                "id": 1,
+                "url": "blob:http://127.0.0.1:5195/b65c53d0-c15d-487d-a696-b8148d163e83",
+                "closed": true,
+                "closedAt": 1797065183640.3406,
+                "methods": [],
+                "installedAt": null,
+                "error": null,
+                "cachedDrawCount": 0,
+                "canvas": null,
+                "mappingCount": 0,
+                "urlCount": 1
+              },
+              {
+                "id": 2,
+                "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                "closed": true,
+                "closedAt": 1797065200545.299,
+                "methods": [],
+                "installedAt": null,
+                "error": null,
+                "cachedDrawCount": 0,
+                "canvas": 1,
+                "mappingCount": 1,
+                "urlCount": 1
+              },
+              {
+                "id": 3,
+                "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                "closed": true,
+                "closedAt": 1797065249109.914,
+                "methods": [
+                  "WebGLRenderingContext.drawArrays",
+                  "WebGLRenderingContext.drawElements",
+                  "WebGL2RenderingContext.drawArrays",
+                  "WebGL2RenderingContext.drawElements",
+                  "WebGL2RenderingContext.drawArraysInstanced",
+                  "WebGL2RenderingContext.drawElementsInstanced"
+                ],
+                "installedAt": 1797065211703.1,
+                "error": null,
+                "cachedDrawCount": 204,
+                "canvas": 2,
+                "mappingCount": 1,
+                "urlCount": 1
+              },
+              {
+                "id": 4,
+                "url": "blob:http://127.0.0.1:5195/bfd9ef5e-4ee2-4daf-9537-5c7e1bdc27d4",
+                "closed": true,
+                "closedAt": 1797065260966.931,
+                "methods": [],
+                "installedAt": null,
+                "error": null,
+                "cachedDrawCount": 0,
+                "canvas": 3,
+                "mappingCount": 1,
+                "urlCount": 1
+              },
+              {
+                "id": 5,
+                "url": "blob:http://127.0.0.1:5195/1ae3d95e-4e04-4ab2-9fe7-bf974d8d665c",
+                "closed": true,
+                "closedAt": 1797065267014.4575,
+                "methods": [],
+                "installedAt": null,
+                "error": null,
+                "cachedDrawCount": 0,
+                "canvas": 4,
+                "mappingCount": 1,
+                "urlCount": 1
+              },
+              {
+                "id": 6,
+                "url": "blob:http://127.0.0.1:5195/937e2f2a-6e6f-4e95-9741-ebb035836cb7",
+                "closed": true,
+                "closedAt": 1797065283030.7795,
+                "methods": [
+                  "WebGLRenderingContext.drawArrays",
+                  "WebGLRenderingContext.drawElements",
+                  "WebGL2RenderingContext.drawArrays",
+                  "WebGL2RenderingContext.drawElements",
+                  "WebGL2RenderingContext.drawArraysInstanced",
+                  "WebGL2RenderingContext.drawElementsInstanced"
+                ],
+                "installedAt": 1797065269698.4,
+                "error": null,
+                "cachedDrawCount": 85,
+                "canvas": 5,
+                "mappingCount": 1,
+                "urlCount": 1
+              },
+              {
+                "id": 7,
+                "url": "blob:http://127.0.0.1:5195/a8f501b0-936d-4c36-a40f-85eb75f58ac5",
+                "closed": true,
+                "closedAt": 1797065288596.8396,
+                "methods": [
+                  "WebGLRenderingContext.drawArrays",
+                  "WebGLRenderingContext.drawElements",
+                  "WebGL2RenderingContext.drawArrays",
+                  "WebGL2RenderingContext.drawElements",
+                  "WebGL2RenderingContext.drawArraysInstanced",
+                  "WebGL2RenderingContext.drawElementsInstanced"
+                ],
+                "installedAt": 1797065284232.4,
+                "error": null,
+                "cachedDrawCount": 4,
+                "canvas": 6,
+                "mappingCount": 1,
+                "urlCount": 1
+              }
+            ]
+          },
+          "after": {
+            "at": 109242,
+            "timeOrigin": 1797065181181.7,
+            "drawCount": 293,
+            "inputCount": 108,
+            "hidden": false,
+            "focused": true,
+            "root": {
+              "data-ag-cs-motion": null,
+              "data-ag-cs-perf-mode": null,
+              "data-prism-motion-occluded": null,
+              "data-ag-cs-win-blur": null
+            },
+            "workerCanvases": [
+              {
+                "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                "mode": "glow",
+                "initAt": 10161,
+                "canvas": 1,
+                "connected": false
+              },
+              {
+                "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                "mode": "glow",
+                "initAt": 29113.099999997765,
+                "canvas": 2,
+                "connected": false
+              },
+              {
+                "url": "blob:http://127.0.0.1:5195/bfd9ef5e-4ee2-4daf-9537-5c7e1bdc27d4",
+                "mode": "glow",
+                "initAt": 78126.69999999925,
+                "canvas": 3,
+                "connected": false
+              },
+              {
+                "url": "blob:http://127.0.0.1:5195/1ae3d95e-4e04-4ab2-9fe7-bf974d8d665c",
+                "mode": "glow",
+                "initAt": 83619,
+                "canvas": 4,
+                "connected": false
+              },
+              {
+                "url": "blob:http://127.0.0.1:5195/937e2f2a-6e6f-4e95-9741-ebb035836cb7",
+                "mode": "glow",
+                "initAt": 88156.59999999776,
+                "canvas": 5,
+                "connected": false
+              },
+              {
+                "url": "blob:http://127.0.0.1:5195/a8f501b0-936d-4c36-a40f-85eb75f58ac5",
+                "mode": "glow",
+                "initAt": 102715.09999999776,
+                "canvas": 6,
+                "connected": false
+              }
+            ],
+            "hosts": [],
+            "pageDrawCount": 0,
+            "workerDrawCount": 293,
+            "workers": [
+              {
+                "id": 1,
+                "url": "blob:http://127.0.0.1:5195/b65c53d0-c15d-487d-a696-b8148d163e83",
+                "closed": true,
+                "closedAt": 1797065183640.3406,
+                "methods": [],
+                "installedAt": null,
+                "error": null,
+                "cachedDrawCount": 0,
+                "canvas": null,
+                "mappingCount": 0,
+                "urlCount": 1
+              },
+              {
+                "id": 2,
+                "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                "closed": true,
+                "closedAt": 1797065200545.299,
+                "methods": [],
+                "installedAt": null,
+                "error": null,
+                "cachedDrawCount": 0,
+                "canvas": 1,
+                "mappingCount": 1,
+                "urlCount": 1
+              },
+              {
+                "id": 3,
+                "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                "closed": true,
+                "closedAt": 1797065249109.914,
+                "methods": [
+                  "WebGLRenderingContext.drawArrays",
+                  "WebGLRenderingContext.drawElements",
+                  "WebGL2RenderingContext.drawArrays",
+                  "WebGL2RenderingContext.drawElements",
+                  "WebGL2RenderingContext.drawArraysInstanced",
+                  "WebGL2RenderingContext.drawElementsInstanced"
+                ],
+                "installedAt": 1797065211703.1,
+                "error": null,
+                "cachedDrawCount": 204,
+                "canvas": 2,
+                "mappingCount": 1,
+                "urlCount": 1
+              },
+              {
+                "id": 4,
+                "url": "blob:http://127.0.0.1:5195/bfd9ef5e-4ee2-4daf-9537-5c7e1bdc27d4",
+                "closed": true,
+                "closedAt": 1797065260966.931,
+                "methods": [],
+                "installedAt": null,
+                "error": null,
+                "cachedDrawCount": 0,
+                "canvas": 3,
+                "mappingCount": 1,
+                "urlCount": 1
+              },
+              {
+                "id": 5,
+                "url": "blob:http://127.0.0.1:5195/1ae3d95e-4e04-4ab2-9fe7-bf974d8d665c",
+                "closed": true,
+                "closedAt": 1797065267014.4575,
+                "methods": [],
+                "installedAt": null,
+                "error": null,
+                "cachedDrawCount": 0,
+                "canvas": 4,
+                "mappingCount": 1,
+                "urlCount": 1
+              },
+              {
+                "id": 6,
+                "url": "blob:http://127.0.0.1:5195/937e2f2a-6e6f-4e95-9741-ebb035836cb7",
+                "closed": true,
+                "closedAt": 1797065283030.7795,
+                "methods": [
+                  "WebGLRenderingContext.drawArrays",
+                  "WebGLRenderingContext.drawElements",
+                  "WebGL2RenderingContext.drawArrays",
+                  "WebGL2RenderingContext.drawElements",
+                  "WebGL2RenderingContext.drawArraysInstanced",
+                  "WebGL2RenderingContext.drawElementsInstanced"
+                ],
+                "installedAt": 1797065269698.4,
+                "error": null,
+                "cachedDrawCount": 85,
+                "canvas": 5,
+                "mappingCount": 1,
+                "urlCount": 1
+              },
+              {
+                "id": 7,
+                "url": "blob:http://127.0.0.1:5195/a8f501b0-936d-4c36-a40f-85eb75f58ac5",
+                "closed": true,
+                "closedAt": 1797065288596.8396,
+                "methods": [
+                  "WebGLRenderingContext.drawArrays",
+                  "WebGLRenderingContext.drawElements",
+                  "WebGL2RenderingContext.drawArrays",
+                  "WebGL2RenderingContext.drawElements",
+                  "WebGL2RenderingContext.drawArraysInstanced",
+                  "WebGL2RenderingContext.drawElementsInstanced"
+                ],
+                "installedAt": 1797065284232.4,
+                "error": null,
+                "cachedDrawCount": 4,
+                "canvas": 6,
+                "mappingCount": 1,
+                "urlCount": 1
+              }
+            ]
+          },
+          "elapsedMs": 1209.4000000022352,
+          "count": 0,
+          "pageCount": 0,
+          "workerCount": 0,
+          "fps": 0,
+          "draws": {
+            "records": 0,
+            "first": null,
+            "last": null
+          },
+          "coverageGaps": []
+        },
+        "aura/blur-continues-coverage-pauses-and-resumes-real-draws": {
+          "signal": "synthetic blur and measured-occlusion event; no hidden/hasFocus overrides",
+          "blurredAura": {
+            "before": {
+              "at": 37827.5,
+              "timeOrigin": 1797065181181.7,
+              "drawCount": 102,
+              "inputCount": 26,
+              "hidden": false,
+              "focused": true,
+              "root": {
+                "data-ag-cs-motion": "standard",
+                "data-ag-cs-perf-mode": "balanced",
+                "data-prism-motion-occluded": "1",
+                "data-ag-cs-win-blur": null
+              },
+              "workerCanvases": [
+                {
+                  "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                  "mode": "glow",
+                  "initAt": 10161,
+                  "canvas": 1,
+                  "connected": false
+                },
+                {
+                  "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                  "mode": "glow",
+                  "initAt": 29113.099999997765,
+                  "canvas": 2,
+                  "connected": true
+                }
+              ],
+              "hosts": [
+                {
+                  "phase": "idle",
+                  "sleep": "1",
+                  "canvases": [
+                    {
+                      "id": 2,
+                      "width": 580,
+                      "height": 160
+                    }
+                  ]
+                }
+              ],
+              "pageDrawCount": 0,
+              "workerDrawCount": 102,
+              "workers": [
+                {
+                  "id": 1,
+                  "url": "blob:http://127.0.0.1:5195/b65c53d0-c15d-487d-a696-b8148d163e83",
+                  "closed": true,
+                  "closedAt": 1797065183640.3406,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": null,
+                  "mappingCount": 0,
+                  "urlCount": 1
+                },
+                {
+                  "id": 2,
+                  "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                  "closed": true,
+                  "closedAt": 1797065200545.299,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": 1,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                },
+                {
+                  "id": 3,
+                  "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                  "closed": false,
+                  "closedAt": null,
+                  "methods": [
+                    "WebGLRenderingContext.drawArrays",
+                    "WebGLRenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArrays",
+                    "WebGL2RenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArraysInstanced",
+                    "WebGL2RenderingContext.drawElementsInstanced"
+                  ],
+                  "installedAt": 1797065211703.1,
+                  "error": null,
+                  "cachedDrawCount": 102,
+                  "canvas": 2,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                }
+              ]
+            },
+            "after": {
+              "at": 38945.599999997765,
+              "timeOrigin": 1797065181181.7,
+              "drawCount": 102,
+              "inputCount": 26,
+              "hidden": false,
+              "focused": true,
+              "root": {
+                "data-ag-cs-motion": "standard",
+                "data-ag-cs-perf-mode": "balanced",
+                "data-prism-motion-occluded": "1",
+                "data-ag-cs-win-blur": null
+              },
+              "workerCanvases": [
+                {
+                  "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                  "mode": "glow",
+                  "initAt": 10161,
+                  "canvas": 1,
+                  "connected": false
+                },
+                {
+                  "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                  "mode": "glow",
+                  "initAt": 29113.099999997765,
+                  "canvas": 2,
+                  "connected": true
+                }
+              ],
+              "hosts": [
+                {
+                  "phase": "idle",
+                  "sleep": "1",
+                  "canvases": [
+                    {
+                      "id": 2,
+                      "width": 580,
+                      "height": 160
+                    }
+                  ]
+                }
+              ],
+              "pageDrawCount": 0,
+              "workerDrawCount": 102,
+              "workers": [
+                {
+                  "id": 1,
+                  "url": "blob:http://127.0.0.1:5195/b65c53d0-c15d-487d-a696-b8148d163e83",
+                  "closed": true,
+                  "closedAt": 1797065183640.3406,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": null,
+                  "mappingCount": 0,
+                  "urlCount": 1
+                },
+                {
+                  "id": 2,
+                  "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                  "closed": true,
+                  "closedAt": 1797065200545.299,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": 1,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                },
+                {
+                  "id": 3,
+                  "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                  "closed": false,
+                  "closedAt": null,
+                  "methods": [
+                    "WebGLRenderingContext.drawArrays",
+                    "WebGLRenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArrays",
+                    "WebGL2RenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArraysInstanced",
+                    "WebGL2RenderingContext.drawElementsInstanced"
+                  ],
+                  "installedAt": 1797065211703.1,
+                  "error": null,
+                  "cachedDrawCount": 102,
+                  "canvas": 2,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                }
+              ]
+            },
+            "elapsedMs": 1118.0999999977648,
+            "count": 0,
+            "pageCount": 0,
+            "workerCount": 0,
+            "fps": 0,
+            "draws": {
+              "records": 0,
+              "first": null,
+              "last": null
+            },
+            "coverageGaps": []
+          },
+          "focusedAura": {
+            "before": {
+              "at": 39014.300000000745,
+              "timeOrigin": 1797065181181.7,
+              "drawCount": 103,
+              "inputCount": 26,
+              "hidden": false,
+              "focused": true,
+              "root": {
+                "data-ag-cs-motion": "standard",
+                "data-ag-cs-perf-mode": "balanced",
+                "data-prism-motion-occluded": null,
+                "data-ag-cs-win-blur": null
+              },
+              "workerCanvases": [
+                {
+                  "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                  "mode": "glow",
+                  "initAt": 10161,
+                  "canvas": 1,
+                  "connected": false
+                },
+                {
+                  "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                  "mode": "glow",
+                  "initAt": 29113.099999997765,
+                  "canvas": 2,
+                  "connected": true
+                }
+              ],
+              "hosts": [
+                {
+                  "phase": "idle",
+                  "sleep": null,
+                  "canvases": [
+                    {
+                      "id": 2,
+                      "width": 580,
+                      "height": 160
+                    }
+                  ]
+                }
+              ],
+              "pageDrawCount": 0,
+              "workerDrawCount": 103,
+              "workers": [
+                {
+                  "id": 1,
+                  "url": "blob:http://127.0.0.1:5195/b65c53d0-c15d-487d-a696-b8148d163e83",
+                  "closed": true,
+                  "closedAt": 1797065183640.3406,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": null,
+                  "mappingCount": 0,
+                  "urlCount": 1
+                },
+                {
+                  "id": 2,
+                  "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                  "closed": true,
+                  "closedAt": 1797065200545.299,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": 1,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                },
+                {
+                  "id": 3,
+                  "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                  "closed": false,
+                  "closedAt": null,
+                  "methods": [
+                    "WebGLRenderingContext.drawArrays",
+                    "WebGLRenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArrays",
+                    "WebGL2RenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArraysInstanced",
+                    "WebGL2RenderingContext.drawElementsInstanced"
+                  ],
+                  "installedAt": 1797065211703.1,
+                  "error": null,
+                  "cachedDrawCount": 103,
+                  "canvas": 2,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                }
+              ]
+            },
+            "after": {
+              "at": 39931.89999999851,
+              "timeOrigin": 1797065181181.7,
+              "drawCount": 116,
+              "inputCount": 26,
+              "hidden": false,
+              "focused": true,
+              "root": {
+                "data-ag-cs-motion": "standard",
+                "data-ag-cs-perf-mode": "balanced",
+                "data-prism-motion-occluded": null,
+                "data-ag-cs-win-blur": null
+              },
+              "workerCanvases": [
+                {
+                  "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                  "mode": "glow",
+                  "initAt": 10161,
+                  "canvas": 1,
+                  "connected": false
+                },
+                {
+                  "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                  "mode": "glow",
+                  "initAt": 29113.099999997765,
+                  "canvas": 2,
+                  "connected": true
+                }
+              ],
+              "hosts": [
+                {
+                  "phase": "idle",
+                  "sleep": null,
+                  "canvases": [
+                    {
+                      "id": 2,
+                      "width": 580,
+                      "height": 160
+                    }
+                  ]
+                }
+              ],
+              "pageDrawCount": 0,
+              "workerDrawCount": 116,
+              "workers": [
+                {
+                  "id": 1,
+                  "url": "blob:http://127.0.0.1:5195/b65c53d0-c15d-487d-a696-b8148d163e83",
+                  "closed": true,
+                  "closedAt": 1797065183640.3406,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": null,
+                  "mappingCount": 0,
+                  "urlCount": 1
+                },
+                {
+                  "id": 2,
+                  "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                  "closed": true,
+                  "closedAt": 1797065200545.299,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": 1,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                },
+                {
+                  "id": 3,
+                  "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                  "closed": false,
+                  "closedAt": null,
+                  "methods": [
+                    "WebGLRenderingContext.drawArrays",
+                    "WebGLRenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArrays",
+                    "WebGL2RenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArraysInstanced",
+                    "WebGL2RenderingContext.drawElementsInstanced"
+                  ],
+                  "installedAt": 1797065211703.1,
+                  "error": null,
+                  "cachedDrawCount": 116,
+                  "canvas": 2,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                }
+              ]
+            },
+            "elapsedMs": 917.5999999977648,
+            "count": 13,
+            "pageCount": 0,
+            "workerCount": 13,
+            "fps": 14.167393199685774,
+            "draws": {
+              "records": 13,
+              "first": {
+                "api": "WebGL2RenderingContext",
+                "method": "drawArrays",
+                "width": 580,
+                "height": 160,
+                "at": 39043.400146484375,
+                "realm": "worker",
+                "worker": 3,
+                "canvas": 2,
+                "connected": true,
+                "connectionObservedAt": 39931.89999999851
+              },
+              "last": {
+                "api": "WebGL2RenderingContext",
+                "method": "drawArrays",
+                "width": 580,
+                "height": 160,
+                "at": 39889.000244140625,
+                "realm": "worker",
+                "worker": 3,
+                "canvas": 2,
+                "connected": true,
+                "connectionObservedAt": 39931.89999999851
+              }
+            },
+            "coverageGaps": []
+          }
+        },
+        "aura/performance-idle-stays-static": {
+          "before": {
+            "at": 49681.800000000745,
+            "timeOrigin": 1797065181181.7,
+            "drawCount": 157,
+            "inputCount": 32,
+            "hidden": false,
+            "focused": true,
+            "root": {
+              "data-ag-cs-motion": "standard",
+              "data-ag-cs-perf-mode": "performance",
+              "data-prism-motion-occluded": null,
+              "data-ag-cs-win-blur": null
+            },
+            "workerCanvases": [
+              {
+                "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                "mode": "glow",
+                "initAt": 10161,
+                "canvas": 1,
+                "connected": false
+              },
+              {
+                "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                "mode": "glow",
+                "initAt": 29113.099999997765,
+                "canvas": 2,
+                "connected": true
+              }
+            ],
+            "hosts": [
+              {
+                "phase": "idle",
+                "sleep": "1",
+                "canvases": [
+                  {
+                    "id": 2,
+                    "width": 464,
+                    "height": 128
+                  }
+                ]
+              }
+            ],
+            "pageDrawCount": 0,
+            "workerDrawCount": 157,
+            "workers": [
+              {
+                "id": 1,
+                "url": "blob:http://127.0.0.1:5195/b65c53d0-c15d-487d-a696-b8148d163e83",
+                "closed": true,
+                "closedAt": 1797065183640.3406,
+                "methods": [],
+                "installedAt": null,
+                "error": null,
+                "cachedDrawCount": 0,
+                "canvas": null,
+                "mappingCount": 0,
+                "urlCount": 1
+              },
+              {
+                "id": 2,
+                "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                "closed": true,
+                "closedAt": 1797065200545.299,
+                "methods": [],
+                "installedAt": null,
+                "error": null,
+                "cachedDrawCount": 0,
+                "canvas": 1,
+                "mappingCount": 1,
+                "urlCount": 1
+              },
+              {
+                "id": 3,
+                "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                "closed": false,
+                "closedAt": null,
+                "methods": [
+                  "WebGLRenderingContext.drawArrays",
+                  "WebGLRenderingContext.drawElements",
+                  "WebGL2RenderingContext.drawArrays",
+                  "WebGL2RenderingContext.drawElements",
+                  "WebGL2RenderingContext.drawArraysInstanced",
+                  "WebGL2RenderingContext.drawElementsInstanced"
+                ],
+                "installedAt": 1797065211703.1,
+                "error": null,
+                "cachedDrawCount": 157,
+                "canvas": 2,
+                "mappingCount": 1,
+                "urlCount": 1
+              }
+            ]
+          },
+          "after": {
+            "at": 51101.300000000745,
+            "timeOrigin": 1797065181181.7,
+            "drawCount": 157,
+            "inputCount": 32,
+            "hidden": false,
+            "focused": true,
+            "root": {
+              "data-ag-cs-motion": "standard",
+              "data-ag-cs-perf-mode": "performance",
+              "data-prism-motion-occluded": null,
+              "data-ag-cs-win-blur": null
+            },
+            "workerCanvases": [
+              {
+                "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                "mode": "glow",
+                "initAt": 10161,
+                "canvas": 1,
+                "connected": false
+              },
+              {
+                "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                "mode": "glow",
+                "initAt": 29113.099999997765,
+                "canvas": 2,
+                "connected": true
+              }
+            ],
+            "hosts": [
+              {
+                "phase": "idle",
+                "sleep": "1",
+                "canvases": [
+                  {
+                    "id": 2,
+                    "width": 464,
+                    "height": 128
+                  }
+                ]
+              }
+            ],
+            "pageDrawCount": 0,
+            "workerDrawCount": 157,
+            "workers": [
+              {
+                "id": 1,
+                "url": "blob:http://127.0.0.1:5195/b65c53d0-c15d-487d-a696-b8148d163e83",
+                "closed": true,
+                "closedAt": 1797065183640.3406,
+                "methods": [],
+                "installedAt": null,
+                "error": null,
+                "cachedDrawCount": 0,
+                "canvas": null,
+                "mappingCount": 0,
+                "urlCount": 1
+              },
+              {
+                "id": 2,
+                "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                "closed": true,
+                "closedAt": 1797065200545.299,
+                "methods": [],
+                "installedAt": null,
+                "error": null,
+                "cachedDrawCount": 0,
+                "canvas": 1,
+                "mappingCount": 1,
+                "urlCount": 1
+              },
+              {
+                "id": 3,
+                "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                "closed": false,
+                "closedAt": null,
+                "methods": [
+                  "WebGLRenderingContext.drawArrays",
+                  "WebGLRenderingContext.drawElements",
+                  "WebGL2RenderingContext.drawArrays",
+                  "WebGL2RenderingContext.drawElements",
+                  "WebGL2RenderingContext.drawArraysInstanced",
+                  "WebGL2RenderingContext.drawElementsInstanced"
+                ],
+                "installedAt": 1797065211703.1,
+                "error": null,
+                "cachedDrawCount": 157,
+                "canvas": 2,
+                "mappingCount": 1,
+                "urlCount": 1
+              }
+            ]
+          },
+          "elapsedMs": 1419.5,
+          "count": 0,
+          "pageCount": 0,
+          "workerCount": 0,
+          "fps": 0,
+          "draws": {
+            "records": 0,
+            "first": null,
+            "last": null
+          },
+          "coverageGaps": []
+        },
+        "aura/balanced-resumes-and-motion-off-cleans-renderer": {
+          "balancedAgain": {
+            "before": {
+              "at": 60527.199999999255,
+              "timeOrigin": 1797065181181.7,
+              "drawCount": 189,
+              "inputCount": 38,
+              "hidden": false,
+              "focused": true,
+              "root": {
+                "data-ag-cs-motion": "standard",
+                "data-ag-cs-perf-mode": "balanced",
+                "data-prism-motion-occluded": null,
+                "data-ag-cs-win-blur": null
+              },
+              "workerCanvases": [
+                {
+                  "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                  "mode": "glow",
+                  "initAt": 10161,
+                  "canvas": 1,
+                  "connected": false
+                },
+                {
+                  "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                  "mode": "glow",
+                  "initAt": 29113.099999997765,
+                  "canvas": 2,
+                  "connected": true
+                }
+              ],
+              "hosts": [
+                {
+                  "phase": "idle",
+                  "sleep": null,
+                  "canvases": [
+                    {
+                      "id": 2,
+                      "width": 580,
+                      "height": 160
+                    }
+                  ]
+                }
+              ],
+              "pageDrawCount": 0,
+              "workerDrawCount": 189,
+              "workers": [
+                {
+                  "id": 1,
+                  "url": "blob:http://127.0.0.1:5195/b65c53d0-c15d-487d-a696-b8148d163e83",
+                  "closed": true,
+                  "closedAt": 1797065183640.3406,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": null,
+                  "mappingCount": 0,
+                  "urlCount": 1
+                },
+                {
+                  "id": 2,
+                  "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                  "closed": true,
+                  "closedAt": 1797065200545.299,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": 1,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                },
+                {
+                  "id": 3,
+                  "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                  "closed": false,
+                  "closedAt": null,
+                  "methods": [
+                    "WebGLRenderingContext.drawArrays",
+                    "WebGLRenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArrays",
+                    "WebGL2RenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArraysInstanced",
+                    "WebGL2RenderingContext.drawElementsInstanced"
+                  ],
+                  "installedAt": 1797065211703.1,
+                  "error": null,
+                  "cachedDrawCount": 189,
+                  "canvas": 2,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                }
+              ]
+            },
+            "after": {
+              "at": 61549.699999999255,
+              "timeOrigin": 1797065181181.7,
+              "drawCount": 204,
+              "inputCount": 38,
+              "hidden": false,
+              "focused": true,
+              "root": {
+                "data-ag-cs-motion": "standard",
+                "data-ag-cs-perf-mode": "balanced",
+                "data-prism-motion-occluded": null,
+                "data-ag-cs-win-blur": null
+              },
+              "workerCanvases": [
+                {
+                  "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                  "mode": "glow",
+                  "initAt": 10161,
+                  "canvas": 1,
+                  "connected": false
+                },
+                {
+                  "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                  "mode": "glow",
+                  "initAt": 29113.099999997765,
+                  "canvas": 2,
+                  "connected": true
+                }
+              ],
+              "hosts": [
+                {
+                  "phase": "idle",
+                  "sleep": null,
+                  "canvases": [
+                    {
+                      "id": 2,
+                      "width": 580,
+                      "height": 160
+                    }
+                  ]
+                }
+              ],
+              "pageDrawCount": 0,
+              "workerDrawCount": 204,
+              "workers": [
+                {
+                  "id": 1,
+                  "url": "blob:http://127.0.0.1:5195/b65c53d0-c15d-487d-a696-b8148d163e83",
+                  "closed": true,
+                  "closedAt": 1797065183640.3406,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": null,
+                  "mappingCount": 0,
+                  "urlCount": 1
+                },
+                {
+                  "id": 2,
+                  "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                  "closed": true,
+                  "closedAt": 1797065200545.299,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": 1,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                },
+                {
+                  "id": 3,
+                  "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                  "closed": false,
+                  "closedAt": null,
+                  "methods": [
+                    "WebGLRenderingContext.drawArrays",
+                    "WebGLRenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArrays",
+                    "WebGL2RenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArraysInstanced",
+                    "WebGL2RenderingContext.drawElementsInstanced"
+                  ],
+                  "installedAt": 1797065211703.1,
+                  "error": null,
+                  "cachedDrawCount": 204,
+                  "canvas": 2,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                }
+              ]
+            },
+            "elapsedMs": 1022.5,
+            "count": 15,
+            "pageCount": 0,
+            "workerCount": 15,
+            "fps": 14.669926650366747,
+            "draws": {
+              "records": 15,
+              "first": {
+                "api": "WebGL2RenderingContext",
+                "method": "drawArrays",
+                "width": 580,
+                "height": 160,
+                "at": 60575.000244140625,
+                "realm": "worker",
+                "worker": 3,
+                "canvas": 2,
+                "connected": true,
+                "connectionObservedAt": 61549.699999999255
+              },
+              "last": {
+                "api": "WebGL2RenderingContext",
+                "method": "drawArrays",
+                "width": 580,
+                "height": 160,
+                "at": 61502.800048828125,
+                "realm": "worker",
+                "worker": 3,
+                "canvas": 2,
+                "connected": true,
+                "connectionObservedAt": 61549.699999999255
+              }
+            },
+            "coverageGaps": []
+          },
+          "motionOffAura": {
+            "before": {
+              "at": 70672.19999999925,
+              "timeOrigin": 1797065181181.7,
+              "drawCount": 204,
+              "inputCount": 44,
+              "hidden": false,
+              "focused": true,
+              "root": {
+                "data-ag-cs-motion": "off",
+                "data-ag-cs-perf-mode": "balanced",
+                "data-prism-motion-occluded": null,
+                "data-ag-cs-win-blur": null
+              },
+              "workerCanvases": [
+                {
+                  "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                  "mode": "glow",
+                  "initAt": 10161,
+                  "canvas": 1,
+                  "connected": false
+                },
+                {
+                  "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                  "mode": "glow",
+                  "initAt": 29113.099999997765,
+                  "canvas": 2,
+                  "connected": false
+                }
+              ],
+              "hosts": [],
+              "pageDrawCount": 0,
+              "workerDrawCount": 204,
+              "workers": [
+                {
+                  "id": 1,
+                  "url": "blob:http://127.0.0.1:5195/b65c53d0-c15d-487d-a696-b8148d163e83",
+                  "closed": true,
+                  "closedAt": 1797065183640.3406,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": null,
+                  "mappingCount": 0,
+                  "urlCount": 1
+                },
+                {
+                  "id": 2,
+                  "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                  "closed": true,
+                  "closedAt": 1797065200545.299,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": 1,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                },
+                {
+                  "id": 3,
+                  "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                  "closed": true,
+                  "closedAt": 1797065249109.914,
+                  "methods": [
+                    "WebGLRenderingContext.drawArrays",
+                    "WebGLRenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArrays",
+                    "WebGL2RenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArraysInstanced",
+                    "WebGL2RenderingContext.drawElementsInstanced"
+                  ],
+                  "installedAt": 1797065211703.1,
+                  "error": null,
+                  "cachedDrawCount": 204,
+                  "canvas": 2,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                }
+              ]
+            },
+            "after": {
+              "at": 71776.89999999851,
+              "timeOrigin": 1797065181181.7,
+              "drawCount": 204,
+              "inputCount": 44,
+              "hidden": false,
+              "focused": true,
+              "root": {
+                "data-ag-cs-motion": "off",
+                "data-ag-cs-perf-mode": "balanced",
+                "data-prism-motion-occluded": null,
+                "data-ag-cs-win-blur": null
+              },
+              "workerCanvases": [
+                {
+                  "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                  "mode": "glow",
+                  "initAt": 10161,
+                  "canvas": 1,
+                  "connected": false
+                },
+                {
+                  "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                  "mode": "glow",
+                  "initAt": 29113.099999997765,
+                  "canvas": 2,
+                  "connected": false
+                }
+              ],
+              "hosts": [],
+              "pageDrawCount": 0,
+              "workerDrawCount": 204,
+              "workers": [
+                {
+                  "id": 1,
+                  "url": "blob:http://127.0.0.1:5195/b65c53d0-c15d-487d-a696-b8148d163e83",
+                  "closed": true,
+                  "closedAt": 1797065183640.3406,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": null,
+                  "mappingCount": 0,
+                  "urlCount": 1
+                },
+                {
+                  "id": 2,
+                  "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                  "closed": true,
+                  "closedAt": 1797065200545.299,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": 1,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                },
+                {
+                  "id": 3,
+                  "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                  "closed": true,
+                  "closedAt": 1797065249109.914,
+                  "methods": [
+                    "WebGLRenderingContext.drawArrays",
+                    "WebGLRenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArrays",
+                    "WebGL2RenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArraysInstanced",
+                    "WebGL2RenderingContext.drawElementsInstanced"
+                  ],
+                  "installedAt": 1797065211703.1,
+                  "error": null,
+                  "cachedDrawCount": 204,
+                  "canvas": 2,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                }
+              ]
+            },
+            "elapsedMs": 1104.699999999255,
+            "count": 0,
+            "pageCount": 0,
+            "workerCount": 0,
+            "fps": 0,
+            "draws": {
+              "records": 0,
+              "first": null,
+              "last": null
+            },
+            "coverageGaps": []
+          }
+        },
+        "theme/real-reduced-motion-skips-and-cancels-native-reveal": {
+          "reducedPreference": "dark",
+          "committedAfterCancellation": "light",
+          "signal": "Chromium prefers-reduced-motion emulation; native theme button, setter and ViewTransition are real"
+        },
+        "reading/trusted-alt-navigation-yields-to-native-editor": {
+          "readingTurns": 1,
+          "readingAnchor": {
+            "key": "13:input-messageaa447eb8-a11a-4907-a75d-35984d28e075",
+            "expected": "13:input-messageaa447eb8-a11a-4907-a75d-35984d28e075",
+            "sonar": "1"
+          },
+          "keys": [
+            {
+              "trusted": true,
+              "key": "ArrowDown",
+              "editor": false,
+              "prevented": true
+            },
+            {
+              "trusted": true,
+              "key": "ArrowUp",
+              "editor": true,
+              "prevented": false
+            }
+          ],
+          "entry": "trusted native prose click; no injected tabindex/focus"
+        },
+        "middle/trusted-hold-deadzone-and-release": {
+          "reticleAppearance": {
+            "theme": "light",
+            "background": "rgba(248, 250, 254, 0.88)",
+            "backdrop": "blur(8px)",
+            "arrows": [
+              "0.42",
+              "1",
+              "0.42"
+            ]
+          },
+          "holdPoint": {
+            "x": 296,
+            "y": 511.20000000000005,
+            "tag": "DIV"
+          },
+          "holdStart": {
+            "top": 900,
+            "floor": 34883,
+            "width": 1153,
+            "height": 953,
+            "connected": true,
+            "session": "session-0a7346e8-76ea-49b7-83a6-ed2af6d970c8",
+            "marked": false
+          },
+          "pendingDeadzone": {
+            "before": {
+              "top": 900,
+              "floor": 34883,
+              "width": 1153,
+              "height": 953,
+              "connected": true,
+              "session": "session-0a7346e8-76ea-49b7-83a6-ed2af6d970c8",
+              "marked": true
+            },
+            "after": {
+              "top": 900,
+              "floor": 34883,
+              "width": 1153,
+              "height": 953,
+              "connected": true,
+              "session": "session-0a7346e8-76ea-49b7-83a6-ed2af6d970c8",
+              "marked": true
+            },
+            "ms": 420
+          },
+          "held": {
+            "top": 932,
+            "floor": 34883,
+            "width": 1153,
+            "height": 953,
+            "connected": true,
+            "session": "session-0a7346e8-76ea-49b7-83a6-ed2af6d970c8",
+            "marked": true
+          },
+          "released": {
+            "before": {
+              "top": 1213,
+              "floor": 34883,
+              "width": 1153,
+              "height": 953,
+              "connected": true,
+              "session": "session-0a7346e8-76ea-49b7-83a6-ed2af6d970c8",
+              "marked": false
+            },
+            "after": {
+              "top": 1213,
+              "floor": 34883,
+              "width": 1153,
+              "height": 953,
+              "connected": true,
+              "session": "session-0a7346e8-76ea-49b7-83a6-ed2af6d970c8",
+              "marked": false
+            },
+            "ms": 400
+          },
+          "inputs": [
+            {
+              "at": 90277.69999999925,
+              "type": "pointerdown",
+              "button": 1,
+              "trusted": true,
+              "tag": "DIV",
+              "link": false,
+              "editor": false,
+              "conversation": true,
+              "prevented": false
+            },
+            {
+              "at": 90278.30000000075,
+              "type": "mousedown",
+              "button": 1,
+              "trusted": true,
+              "tag": "DIV",
+              "link": false,
+              "editor": false,
+              "conversation": true,
+              "prevented": true
+            },
+            {
+              "at": 91700.69999999925,
+              "type": "mouseup",
+              "button": 1,
+              "trusted": true,
+              "tag": "DIV",
+              "link": false,
+              "editor": false,
+              "conversation": true,
+              "prevented": false
+            },
+            {
+              "at": 91700.80000000075,
+              "type": "auxclick",
+              "button": 1,
+              "trusted": true,
+              "tag": "DIV",
+              "link": false,
+              "editor": false,
+              "conversation": true,
+              "prevented": true
+            }
+          ]
+        },
+        "lastCruiseAdmission": {
+          "point": {
+            "x": 296,
+            "y": 511.20000000000005,
+            "tag": "DIV"
+          },
+          "inputs": [
+            {
+              "at": 114163.39999999851,
+              "type": "pointerdown",
+              "button": 1,
+              "trusted": true,
+              "tag": "DIV",
+              "link": false,
+              "editor": false,
+              "conversation": true,
+              "prevented": false
+            },
+            {
+              "at": 114164,
+              "type": "mousedown",
+              "button": 1,
+              "trusted": true,
+              "tag": "DIV",
+              "link": false,
+              "editor": false,
+              "conversation": true,
+              "prevented": true
+            },
+            {
+              "at": 114321.89999999851,
+              "type": "mouseup",
+              "button": 1,
+              "trusted": true,
+              "tag": "DIV",
+              "link": false,
+              "editor": false,
+              "conversation": true,
+              "prevented": false
+            },
+            {
+              "at": 114321.89999999851,
+              "type": "auxclick",
+              "button": 1,
+              "trusted": true,
+              "tag": "DIV",
+              "link": false,
+              "editor": false,
+              "conversation": true,
+              "prevented": true
+            }
+          ],
+          "metrics": {
+            "top": 900,
+            "floor": 34883,
+            "width": 1153,
+            "height": 953,
+            "connected": true,
+            "session": "session-0a7346e8-76ea-49b7-83a6-ed2af6d970c8",
+            "marked": true
+          }
+        },
+        "middle/cruise-both-directions-deadzone-and-escape": {
+          "cruise": {
+            "point": {
+              "x": 296,
+              "y": 511.20000000000005,
+              "tag": "DIV"
+            },
+            "inputs": [
+              {
+                "at": 92319.59999999776,
+                "type": "pointerdown",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": false
+              },
+              {
+                "at": 92320.19999999925,
+                "type": "mousedown",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": true
+              },
+              {
+                "at": 92484.30000000075,
+                "type": "mouseup",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": false
+              },
+              {
+                "at": 92484.30000000075,
+                "type": "auxclick",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": true
+              }
+            ],
+            "start": {
+              "top": 900,
+              "floor": 34883,
+              "width": 1153,
+              "height": 953,
+              "connected": true,
+              "session": "session-0a7346e8-76ea-49b7-83a6-ed2af6d970c8",
+              "marked": true
+            }
+          },
+          "cruiseDown": {
+            "top": 922,
+            "floor": 34883,
+            "width": 1153,
+            "height": 953,
+            "connected": true,
+            "session": "session-0a7346e8-76ea-49b7-83a6-ed2af6d970c8",
+            "marked": true
+          },
+          "cruiseDeadzone": {
+            "before": {
+              "top": 922,
+              "floor": 34883,
+              "width": 1153,
+              "height": 953,
+              "connected": true,
+              "session": "session-0a7346e8-76ea-49b7-83a6-ed2af6d970c8",
+              "marked": true
+            },
+            "after": {
+              "top": 922,
+              "floor": 34883,
+              "width": 1153,
+              "height": 953,
+              "connected": true,
+              "session": "session-0a7346e8-76ea-49b7-83a6-ed2af6d970c8",
+              "marked": true
+            },
+            "ms": 650
+          },
+          "cruiseUp": {
+            "top": 900,
+            "floor": 34883,
+            "width": 1153,
+            "height": 953,
+            "connected": true,
+            "session": "session-0a7346e8-76ea-49b7-83a6-ed2af6d970c8",
+            "marked": true
+          },
+          "escaped": {
+            "before": {
+              "top": 641,
+              "floor": 34883,
+              "width": 1153,
+              "height": 953,
+              "connected": true,
+              "session": "session-0a7346e8-76ea-49b7-83a6-ed2af6d970c8",
+              "marked": false
+            },
+            "after": {
+              "top": 641,
+              "floor": 34883,
+              "width": 1153,
+              "height": 953,
+              "connected": true,
+              "session": "session-0a7346e8-76ea-49b7-83a6-ed2af6d970c8",
+              "marked": false
+            },
+            "ms": 400
+          }
+        },
+        "middle/second-middle-toggle-and-window-blur-cancel": {
+          "toggled": {
+            "point": {
+              "x": 296,
+              "y": 511.20000000000005,
+              "tag": "DIV"
+            },
+            "inputs": [
+              {
+                "at": 94270.09999999776,
+                "type": "pointerdown",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": false
+              },
+              {
+                "at": 94270.69999999925,
+                "type": "mousedown",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": true
+              },
+              {
+                "at": 94433.89999999851,
+                "type": "mouseup",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": false
+              },
+              {
+                "at": 94434.09999999776,
+                "type": "auxclick",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": true
+              }
+            ],
+            "start": {
+              "top": 641,
+              "floor": 34883,
+              "width": 1153,
+              "height": 953,
+              "connected": true,
+              "session": "session-0a7346e8-76ea-49b7-83a6-ed2af6d970c8",
+              "marked": true
+            }
+          },
+          "blurCruise": {
+            "point": {
+              "x": 296,
+              "y": 511.20000000000005,
+              "tag": "DIV"
+            },
+            "inputs": [
+              {
+                "at": 95124.09999999776,
+                "type": "pointerdown",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": false
+              },
+              {
+                "at": 95124.69999999925,
+                "type": "mousedown",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": true
+              },
+              {
+                "at": 95291.59999999776,
+                "type": "mouseup",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": false
+              },
+              {
+                "at": 95291.59999999776,
+                "type": "auxclick",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": true
+              }
+            ],
+            "start": {
+              "top": 641,
+              "floor": 34883,
+              "width": 1153,
+              "height": 953,
+              "connected": true,
+              "session": "session-0a7346e8-76ea-49b7-83a6-ed2af6d970c8",
+              "marked": true
+            }
+          },
+          "blurStopped": {
+            "before": {
+              "top": 661,
+              "floor": 34883,
+              "width": 1153,
+              "height": 953,
+              "connected": true,
+              "session": "session-0a7346e8-76ea-49b7-83a6-ed2af6d970c8",
+              "marked": false
+            },
+            "after": {
+              "top": 661,
+              "floor": 34883,
+              "width": 1153,
+              "height": 953,
+              "connected": true,
+              "session": "session-0a7346e8-76ea-49b7-83a6-ed2af6d970c8",
+              "marked": false
+            },
+            "ms": 600
+          },
+          "blurSignal": "synthetic window event"
+        },
+        "middle/native-editor-click-focus-and-typing-remain-functional": {
+          "editorCruise": {
+            "point": {
+              "x": 296,
+              "y": 511.20000000000005,
+              "tag": "DIV"
+            },
+            "inputs": [
+              {
+                "at": 96150.80000000075,
+                "type": "pointerdown",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": false
+              },
+              {
+                "at": 96151.30000000075,
+                "type": "mousedown",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": true
+              },
+              {
+                "at": 96311.59999999776,
+                "type": "mouseup",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": false
+              },
+              {
+                "at": 96311.69999999925,
+                "type": "auxclick",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": true
+              }
+            ],
+            "start": {
+              "top": 661,
+              "floor": 34883,
+              "width": 1153,
+              "height": 953,
+              "connected": true,
+              "session": "session-0a7346e8-76ea-49b7-83a6-ed2af6d970c8",
+              "marked": true
+            }
+          },
+          "editorInputs": [
+            {
+              "at": 97015.09999999776,
+              "type": "pointerdown",
+              "button": 1,
+              "trusted": true,
+              "tag": "P",
+              "link": false,
+              "editor": true,
+              "conversation": true,
+              "prevented": false
+            },
+            {
+              "at": 97015.59999999776,
+              "type": "mousedown",
+              "button": 1,
+              "trusted": true,
+              "tag": "P",
+              "link": false,
+              "editor": true,
+              "conversation": true,
+              "prevented": false
+            },
+            {
+              "at": 97019,
+              "type": "mouseup",
+              "button": 1,
+              "trusted": true,
+              "tag": "P",
+              "link": false,
+              "editor": true,
+              "conversation": true,
+              "prevented": false
+            }
+          ]
+        },
+        "middle/real-middle-link-opens-blank-tab-and-retires-cruise": {
+          "linkCruise": {
+            "point": {
+              "x": 296,
+              "y": 511.20000000000005,
+              "tag": "DIV"
+            },
+            "inputs": [
+              {
+                "at": 97346.19999999925,
+                "type": "pointerdown",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": false
+              },
+              {
+                "at": 97346.59999999776,
+                "type": "mousedown",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": true
+              },
+              {
+                "at": 97514.39999999851,
+                "type": "mouseup",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": false
+              },
+              {
+                "at": 97514.5,
+                "type": "auxclick",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": true
+              }
+            ],
+            "start": {
+              "top": 0,
+              "floor": 34935,
+              "width": 1153,
+              "height": 953,
+              "connected": true,
+              "session": "session-0a7346e8-76ea-49b7-83a6-ed2af6d970c8",
+              "marked": true
+            }
+          },
+          "linkInputs": [
+            {
+              "at": 97580,
+              "type": "pointerdown",
+              "button": 1,
+              "trusted": true,
+              "tag": "A",
+              "link": true,
+              "editor": false,
+              "conversation": true,
+              "prevented": false
+            },
+            {
+              "at": 97580.59999999776,
+              "type": "mousedown",
+              "button": 1,
+              "trusted": true,
+              "tag": "A",
+              "link": true,
+              "editor": false,
+              "conversation": true,
+              "prevented": false
+            },
+            {
+              "at": 97746.69999999925,
+              "type": "mouseup",
+              "button": 1,
+              "trusted": true,
+              "tag": "A",
+              "link": true,
+              "editor": false,
+              "conversation": true,
+              "prevented": false
+            },
+            {
+              "at": 97746.80000000075,
+              "type": "auxclick",
+              "button": 1,
+              "trusted": true,
+              "tag": "A",
+              "link": true,
+              "editor": false,
+              "conversation": true,
+              "prevented": false
+            }
+          ],
+          "fixture": "one temporary real about:blank anchor in the native flow; removed after use"
+        },
+        "middle/native-route-switch-and-close-to-home-cleanup": {
+          "routeCruise": {
+            "point": {
+              "x": 296,
+              "y": 511.20000000000005,
+              "tag": "DIV"
+            },
+            "inputs": [
+              {
+                "at": 98408.5,
+                "type": "pointerdown",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": false
+              },
+              {
+                "at": 98409.30000000075,
+                "type": "mousedown",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": true
+              },
+              {
+                "at": 98571,
+                "type": "mouseup",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": false
+              },
+              {
+                "at": 98571.09999999776,
+                "type": "auxclick",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": true
+              }
+            ],
+            "start": {
+              "top": 900,
+              "floor": 34883,
+              "width": 1153,
+              "height": 953,
+              "connected": true,
+              "session": "session-0a7346e8-76ea-49b7-83a6-ed2af6d970c8",
+              "marked": true
+            }
+          },
+          "routeStopped": {
+            "before": {
+              "top": 0,
+              "floor": 0,
+              "width": 1153,
+              "height": 953,
+              "connected": true,
+              "session": "session-1ad1b639-2cbc-42b1-97ae-c76d4b9ab18c",
+              "marked": false
+            },
+            "after": {
+              "top": 0,
+              "floor": 0,
+              "width": 1153,
+              "height": 953,
+              "connected": true,
+              "session": "session-1ad1b639-2cbc-42b1-97ae-c76d4b9ab18c",
+              "marked": false
+            },
+            "ms": 500
+          },
+          "closeCruise": {
+            "point": {
+              "x": 296,
+              "y": 511.20000000000005,
+              "tag": "DIV"
+            },
+            "inputs": [
+              {
+                "at": 101352,
+                "type": "pointerdown",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": false
+              },
+              {
+                "at": 101352.5,
+                "type": "mousedown",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": true
+              },
+              {
+                "at": 101513.69999999925,
+                "type": "mouseup",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": false
+              },
+              {
+                "at": 101513.69999999925,
+                "type": "auxclick",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": true
+              }
+            ],
+            "start": {
+              "top": 900,
+              "floor": 34883,
+              "width": 1153,
+              "height": 953,
+              "connected": true,
+              "session": "session-0a7346e8-76ea-49b7-83a6-ed2af6d970c8",
+              "marked": true
+            }
+          },
+          "activation": "native sidebar HTMLElement.click; no pointerdown or manual history mutation"
+        },
+        "lifecycle/disable-cleans-middle-and-aura-and-reenable-binds-once": {
+          "disableCruise": {
+            "point": {
+              "x": 296,
+              "y": 511.20000000000005,
+              "tag": "DIV"
+            },
+            "inputs": [
+              {
+                "at": 104225.80000000075,
+                "type": "pointerdown",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": false
+              },
+              {
+                "at": 104226.5,
+                "type": "mousedown",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": true
+              },
+              {
+                "at": 104417.80000000075,
+                "type": "mouseup",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": false
+              },
+              {
+                "at": 104417.80000000075,
+                "type": "auxclick",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": true
+              }
+            ],
+            "start": {
+              "top": 900,
+              "floor": 34883,
+              "width": 1153,
+              "height": 953,
+              "connected": true,
+              "session": "session-0a7346e8-76ea-49b7-83a6-ed2af6d970c8",
+              "marked": true
+            }
+          },
+          "disabledAura": {
+            "before": {
+              "at": 108032.59999999776,
+              "timeOrigin": 1797065181181.7,
+              "drawCount": 293,
+              "inputCount": 108,
+              "hidden": false,
+              "focused": true,
+              "root": {
+                "data-ag-cs-motion": null,
+                "data-ag-cs-perf-mode": null,
+                "data-prism-motion-occluded": null,
+                "data-ag-cs-win-blur": null
+              },
+              "workerCanvases": [
+                {
+                  "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                  "mode": "glow",
+                  "initAt": 10161,
+                  "canvas": 1,
+                  "connected": false
+                },
+                {
+                  "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                  "mode": "glow",
+                  "initAt": 29113.099999997765,
+                  "canvas": 2,
+                  "connected": false
+                },
+                {
+                  "url": "blob:http://127.0.0.1:5195/bfd9ef5e-4ee2-4daf-9537-5c7e1bdc27d4",
+                  "mode": "glow",
+                  "initAt": 78126.69999999925,
+                  "canvas": 3,
+                  "connected": false
+                },
+                {
+                  "url": "blob:http://127.0.0.1:5195/1ae3d95e-4e04-4ab2-9fe7-bf974d8d665c",
+                  "mode": "glow",
+                  "initAt": 83619,
+                  "canvas": 4,
+                  "connected": false
+                },
+                {
+                  "url": "blob:http://127.0.0.1:5195/937e2f2a-6e6f-4e95-9741-ebb035836cb7",
+                  "mode": "glow",
+                  "initAt": 88156.59999999776,
+                  "canvas": 5,
+                  "connected": false
+                },
+                {
+                  "url": "blob:http://127.0.0.1:5195/a8f501b0-936d-4c36-a40f-85eb75f58ac5",
+                  "mode": "glow",
+                  "initAt": 102715.09999999776,
+                  "canvas": 6,
+                  "connected": false
+                }
+              ],
+              "hosts": [],
+              "pageDrawCount": 0,
+              "workerDrawCount": 293,
+              "workers": [
+                {
+                  "id": 1,
+                  "url": "blob:http://127.0.0.1:5195/b65c53d0-c15d-487d-a696-b8148d163e83",
+                  "closed": true,
+                  "closedAt": 1797065183640.3406,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": null,
+                  "mappingCount": 0,
+                  "urlCount": 1
+                },
+                {
+                  "id": 2,
+                  "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                  "closed": true,
+                  "closedAt": 1797065200545.299,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": 1,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                },
+                {
+                  "id": 3,
+                  "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                  "closed": true,
+                  "closedAt": 1797065249109.914,
+                  "methods": [
+                    "WebGLRenderingContext.drawArrays",
+                    "WebGLRenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArrays",
+                    "WebGL2RenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArraysInstanced",
+                    "WebGL2RenderingContext.drawElementsInstanced"
+                  ],
+                  "installedAt": 1797065211703.1,
+                  "error": null,
+                  "cachedDrawCount": 204,
+                  "canvas": 2,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                },
+                {
+                  "id": 4,
+                  "url": "blob:http://127.0.0.1:5195/bfd9ef5e-4ee2-4daf-9537-5c7e1bdc27d4",
+                  "closed": true,
+                  "closedAt": 1797065260966.931,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": 3,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                },
+                {
+                  "id": 5,
+                  "url": "blob:http://127.0.0.1:5195/1ae3d95e-4e04-4ab2-9fe7-bf974d8d665c",
+                  "closed": true,
+                  "closedAt": 1797065267014.4575,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": 4,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                },
+                {
+                  "id": 6,
+                  "url": "blob:http://127.0.0.1:5195/937e2f2a-6e6f-4e95-9741-ebb035836cb7",
+                  "closed": true,
+                  "closedAt": 1797065283030.7795,
+                  "methods": [
+                    "WebGLRenderingContext.drawArrays",
+                    "WebGLRenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArrays",
+                    "WebGL2RenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArraysInstanced",
+                    "WebGL2RenderingContext.drawElementsInstanced"
+                  ],
+                  "installedAt": 1797065269698.4,
+                  "error": null,
+                  "cachedDrawCount": 85,
+                  "canvas": 5,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                },
+                {
+                  "id": 7,
+                  "url": "blob:http://127.0.0.1:5195/a8f501b0-936d-4c36-a40f-85eb75f58ac5",
+                  "closed": true,
+                  "closedAt": 1797065288596.8396,
+                  "methods": [
+                    "WebGLRenderingContext.drawArrays",
+                    "WebGLRenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArrays",
+                    "WebGL2RenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArraysInstanced",
+                    "WebGL2RenderingContext.drawElementsInstanced"
+                  ],
+                  "installedAt": 1797065284232.4,
+                  "error": null,
+                  "cachedDrawCount": 4,
+                  "canvas": 6,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                }
+              ]
+            },
+            "after": {
+              "at": 109242,
+              "timeOrigin": 1797065181181.7,
+              "drawCount": 293,
+              "inputCount": 108,
+              "hidden": false,
+              "focused": true,
+              "root": {
+                "data-ag-cs-motion": null,
+                "data-ag-cs-perf-mode": null,
+                "data-prism-motion-occluded": null,
+                "data-ag-cs-win-blur": null
+              },
+              "workerCanvases": [
+                {
+                  "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                  "mode": "glow",
+                  "initAt": 10161,
+                  "canvas": 1,
+                  "connected": false
+                },
+                {
+                  "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                  "mode": "glow",
+                  "initAt": 29113.099999997765,
+                  "canvas": 2,
+                  "connected": false
+                },
+                {
+                  "url": "blob:http://127.0.0.1:5195/bfd9ef5e-4ee2-4daf-9537-5c7e1bdc27d4",
+                  "mode": "glow",
+                  "initAt": 78126.69999999925,
+                  "canvas": 3,
+                  "connected": false
+                },
+                {
+                  "url": "blob:http://127.0.0.1:5195/1ae3d95e-4e04-4ab2-9fe7-bf974d8d665c",
+                  "mode": "glow",
+                  "initAt": 83619,
+                  "canvas": 4,
+                  "connected": false
+                },
+                {
+                  "url": "blob:http://127.0.0.1:5195/937e2f2a-6e6f-4e95-9741-ebb035836cb7",
+                  "mode": "glow",
+                  "initAt": 88156.59999999776,
+                  "canvas": 5,
+                  "connected": false
+                },
+                {
+                  "url": "blob:http://127.0.0.1:5195/a8f501b0-936d-4c36-a40f-85eb75f58ac5",
+                  "mode": "glow",
+                  "initAt": 102715.09999999776,
+                  "canvas": 6,
+                  "connected": false
+                }
+              ],
+              "hosts": [],
+              "pageDrawCount": 0,
+              "workerDrawCount": 293,
+              "workers": [
+                {
+                  "id": 1,
+                  "url": "blob:http://127.0.0.1:5195/b65c53d0-c15d-487d-a696-b8148d163e83",
+                  "closed": true,
+                  "closedAt": 1797065183640.3406,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": null,
+                  "mappingCount": 0,
+                  "urlCount": 1
+                },
+                {
+                  "id": 2,
+                  "url": "blob:http://127.0.0.1:5195/97dd360c-a8b1-46d8-b939-cd68a3e196ae",
+                  "closed": true,
+                  "closedAt": 1797065200545.299,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": 1,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                },
+                {
+                  "id": 3,
+                  "url": "blob:http://127.0.0.1:5195/3a8bb37e-387c-4d4a-83e8-059dd431bbb9",
+                  "closed": true,
+                  "closedAt": 1797065249109.914,
+                  "methods": [
+                    "WebGLRenderingContext.drawArrays",
+                    "WebGLRenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArrays",
+                    "WebGL2RenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArraysInstanced",
+                    "WebGL2RenderingContext.drawElementsInstanced"
+                  ],
+                  "installedAt": 1797065211703.1,
+                  "error": null,
+                  "cachedDrawCount": 204,
+                  "canvas": 2,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                },
+                {
+                  "id": 4,
+                  "url": "blob:http://127.0.0.1:5195/bfd9ef5e-4ee2-4daf-9537-5c7e1bdc27d4",
+                  "closed": true,
+                  "closedAt": 1797065260966.931,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": 3,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                },
+                {
+                  "id": 5,
+                  "url": "blob:http://127.0.0.1:5195/1ae3d95e-4e04-4ab2-9fe7-bf974d8d665c",
+                  "closed": true,
+                  "closedAt": 1797065267014.4575,
+                  "methods": [],
+                  "installedAt": null,
+                  "error": null,
+                  "cachedDrawCount": 0,
+                  "canvas": 4,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                },
+                {
+                  "id": 6,
+                  "url": "blob:http://127.0.0.1:5195/937e2f2a-6e6f-4e95-9741-ebb035836cb7",
+                  "closed": true,
+                  "closedAt": 1797065283030.7795,
+                  "methods": [
+                    "WebGLRenderingContext.drawArrays",
+                    "WebGLRenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArrays",
+                    "WebGL2RenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArraysInstanced",
+                    "WebGL2RenderingContext.drawElementsInstanced"
+                  ],
+                  "installedAt": 1797065269698.4,
+                  "error": null,
+                  "cachedDrawCount": 85,
+                  "canvas": 5,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                },
+                {
+                  "id": 7,
+                  "url": "blob:http://127.0.0.1:5195/a8f501b0-936d-4c36-a40f-85eb75f58ac5",
+                  "closed": true,
+                  "closedAt": 1797065288596.8396,
+                  "methods": [
+                    "WebGLRenderingContext.drawArrays",
+                    "WebGLRenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArrays",
+                    "WebGL2RenderingContext.drawElements",
+                    "WebGL2RenderingContext.drawArraysInstanced",
+                    "WebGL2RenderingContext.drawElementsInstanced"
+                  ],
+                  "installedAt": 1797065284232.4,
+                  "error": null,
+                  "cachedDrawCount": 4,
+                  "canvas": 6,
+                  "mappingCount": 1,
+                  "urlCount": 1
+                }
+              ]
+            },
+            "elapsedMs": 1209.4000000022352,
+            "count": 0,
+            "pageCount": 0,
+            "workerCount": 0,
+            "fps": 0,
+            "draws": {
+              "records": 0,
+              "first": null,
+              "last": null
+            },
+            "coverageGaps": []
+          },
+          "disabledInputs": [
+            {
+              "at": 109665.59999999776,
+              "type": "pointerdown",
+              "button": 1,
+              "trusted": true,
+              "tag": "DIV",
+              "link": false,
+              "editor": false,
+              "conversation": true,
+              "prevented": false
+            },
+            {
+              "at": 109666.19999999925,
+              "type": "mousedown",
+              "button": 1,
+              "trusted": true,
+              "tag": "DIV",
+              "link": false,
+              "editor": false,
+              "conversation": true,
+              "prevented": false
+            },
+            {
+              "at": 109720.69999999925,
+              "type": "mouseup",
+              "button": 1,
+              "trusted": true,
+              "tag": "DIV",
+              "link": false,
+              "editor": false,
+              "conversation": true,
+              "prevented": false
+            }
+          ],
+          "reenabled": {
+            "point": {
+              "x": 296,
+              "y": 511.20000000000005,
+              "tag": "DIV"
+            },
+            "inputs": [
+              {
+                "at": 114163.39999999851,
+                "type": "pointerdown",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": false
+              },
+              {
+                "at": 114164,
+                "type": "mousedown",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": true
+              },
+              {
+                "at": 114321.89999999851,
+                "type": "mouseup",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": false
+              },
+              {
+                "at": 114321.89999999851,
+                "type": "auxclick",
+                "button": 1,
+                "trusted": true,
+                "tag": "DIV",
+                "link": false,
+                "editor": false,
+                "conversation": true,
+                "prevented": true
+              }
+            ],
+            "start": {
+              "top": 900,
+              "floor": 34883,
+              "width": 1153,
+              "height": 953,
+              "connected": true,
+              "session": "session-0a7346e8-76ea-49b7-83a6-ed2af6d970c8",
+              "marked": true
+            }
+          }
+        }
+      },
+      "rawReceiptSha256": "7f1034596c89eca08c5d0b0f1a5c1b4e890af3ccef026837dc5bd5f507d4eb92",
+      "cleanup": {
+        "draftRestored": true,
+        "settingsRestored": true,
+        "browserClosed": true,
+        "hostExit": {
+          "code": null,
+          "signal": "SIGTERM"
+        }
+      },
+      "scope": "One owned Windows Harness web Host on 5195 with the current installed build and saved synthetic long chat. Trusted Chromium mouse/key input, unmodified scroll metrics and real Canvas/WebGL draw-call timestamps. Synthetic window blur/focus signals; no OS focus or hardware FPS claim. No model service, prompt submission or external navigation."
+    }
+  },
+  "nativeFunctionalChecks": 109,
+  "nativeGroups": {
+    "settings": 11,
+    "controls": 8,
+    "power": 3,
+    "browser": 6,
+    "performance": 10,
+    "mascot": 8,
+    "wallpaper": 49,
+    "reading": 14
+  },
+  "scope": "Serialized hidden native Hosts, headless Chromium and synthetic isolated profiles. All model prompt submissions blocked. Each named suite counted once; historical v0.0.17 results are not counted.",
+  "limits": [
+    "Named same-build installed behaviors only. completeParity remains false; the source ledger does not establish every upstream file or peer repository as fully ported.",
+    "Native browser, trusted input, scroll, canvas/WebGL and PNG/video decode are real. Local-font metadata, battery state, theme transition conditions and coverage responses are controlled fixtures, not real OS permission prompts, physical battery or pixel-perfect desktop occlusion acceptance.",
+    "Snow continues idle, pointer exit and blur, and pauses/resumes for controlled 79%/80%/20% coverage. Separately dated Win32 geometry evidence remains bounded; shaped/transparent windows and multi-window ownership retain limitations.",
+    "Reading draw timestamps observe both main-thread APIs and actual Worker WebGL calls without replacing the renderers. Counts are draw-call evidence, not measured hardware FPS or CPU/GPU savings.",
+    "Seasonal equal-length edits and IME duplicate admission are covered by focused controller tests; installed snow checks cover real typing, painting, composer lifetime and coverage behavior, not a physical IME session.",
+    "Bond focused tests cover failed storage and sequential peers. Installed progress persistence and actor lifetime do not establish transactional multi-window writes.",
+    "Exact upstream sidebar chat/composer FLIP remains partial; Harness retains grid/drawer/layout ownership. No extra layout controller is installed.",
+    "Storage/terminal metadata, model queue, translation and external live capture retain their separately dated evidence unless named here. No current physical Wallpaper Engine/WGC capture or full peer audit is claimed.",
+    "No IPv6/TUN or network compatibility feature was added. Theme scope and native profiles/sessions/models/tools/permissions/sidebar/browser/terminal ownership are retained."
+  ]
+}

@@ -1,0 +1,415 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review",
+  "reviewDate": "2026-12-12",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "scope": "All 315 lines of the fixed battery runtime Git blob were read, compared with the retained CJS and mapped to the current native call/cleanup path. Only the battery CJS, dedicated battery tests and this evidence are edited. Source review and deterministic client tests do not claim installed/native hardware acceptance.",
+  "upstream": {
+    "repository": "https://github.com/RMvdesi/obsidian-prism",
+    "version": "1.0.9-beta.10",
+    "gitBlob": "55952d3f83897d4d799ad3b62f9c88415b103be8",
+    "fixtureRoot": ".artifacts/upstream-prism-audit"
+  },
+  "hashMethod": {
+    "file": "SHA-256 over the exact fixed Git blob bytes; bytes includes its terminal LF.",
+    "segments": "Read git show <upstreamCommit>:<file> as UTF-8; split on LF; remove only the final empty token if present; slice the inclusive 1-based line range; join with LF; SHA-256 without adding final LF. No working-tree text or CRLF normalization is used.",
+    "coverage": "23 contiguous disjoint segments, 1-315 inclusive, with no gaps or overlaps."
+  },
+  "sourceFiles": [
+    {
+      "file": "src/runtime/battery-power-guard.js",
+      "sha256": "5b6adbdecddc405f797cd7071f9c7a42cef7c0e60ee99d406de879eda34d7867",
+      "bytes": 11423,
+      "lines": 315,
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 12,
+          "sha256": "aed287555492fef111be2e82058512b32922f47b03098bf0d0bc6afb3ae2d294",
+          "behavior": "Module notice, UMD factory and CommonJS/global bindings.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-battery-power.cjs"
+          ],
+          "mapping": "The retained GPL module is imported by src/client.tsx while preserving its existing CommonJS and __agPrismBatteryPowerGuard compatibility exports. Native modifications add attribution and change no public export. Isolated VM evaluation verifies both bindings."
+        },
+        {
+          "startLine": 13,
+          "endLine": 24,
+          "sha256": "b772eb9f526c2a789b0960579b89893d14cb1ef4180f7cbb3535f5124fe75cc0",
+          "behavior": "Battery/motion/performance attributes, event names, WeakMap ownership and coercion helpers.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-battery-power.cjs"
+          ],
+          "mapping": "Exact upstream constants, per-document WeakMap and true/on/1 enable coercions remain. The module has no configuration writer, polling timer, OS process, CDP call or native Host operation. Native settings continue to supply the explicit enable flag."
+        },
+        {
+          "startLine": 25,
+          "endLine": 38,
+          "sha256": "fb2f8bd5c13f7e9cd30e3c6e8667ecd4bbd8bff4f6de3409acff0606f3418c37",
+          "behavior": "Document/window override, defaultView and ambient-root resolution.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-battery-power.cjs",
+            "src/client.tsx"
+          ],
+          "mapping": "The native client explicitly passes document and window. Existing fallback resolution remains available for module consumers; focused event tests also exercise window.document resolution. Separate documents retain independent guard ownership."
+        },
+        {
+          "startLine": 39,
+          "endLine": 51,
+          "sha256": "6394b2d03408128ed6565ac2894eff7de50ffa30a9e275413c8aa2cdcef6171d",
+          "behavior": "Attribute reads with DOM methods and dataset fallback.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-battery-power.cjs"
+          ],
+          "mapping": "The original getAttr helper preserves DOM-method precedence and dataset compatibility. Actual native root attributes are used in lifecycle tests; an isolated oracle case compares dataset-only behavior against the pinned Git blob."
+        },
+        {
+          "startLine": 52,
+          "endLine": 66,
+          "sha256": "9c19ecee2e2e7cd92a1f8fcf97018d352d44aa850d7a03ca662b711da6b7cf76",
+          "behavior": "Idempotent attribute writes/removal and safe dataset fallback.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-battery-power.cjs"
+          ],
+          "mapping": "The original setter avoids equal-value writes and catches unsupported DOM operations. Native ownership corrections restrict when restoration invokes this helper rather than changing its coercion or dataset semantics. Snapshot and dataset-only tests cover restoration/removal."
+        },
+        {
+          "startLine": 67,
+          "endLine": 80,
+          "sha256": "fc9ddfc98bdd1f45fde5adfb15eb1e98f5632c4423f2999cce83a260da8b91b6",
+          "behavior": "Window/document event dispatch and CustomEvent/Event/plain-event construction.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-battery-power.cjs"
+          ],
+          "mapping": "Both distinct targets retain their existing event contract and exception isolation. Focused tests assert one state transition per target, unchanged-state suppression and callback isolation; the VM oracle also checks the Event-constructor fallback. No new native event bus is installed."
+        },
+        {
+          "startLine": 81,
+          "endLine": 88,
+          "sha256": "be74c7719ab1e4947d70b72dce571cdf671b3d0d66cdea4c47d052077b16d0da",
+          "behavior": "Sanitize motion baseline and normalize performance aliases.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-battery-power.cjs",
+            "src/client.tsx"
+          ],
+          "mapping": "Supported motion tiers remain off/subtle/standard/ultra. eco/performance map to performance, auto/balanced to balanced, quality stays quality, and invalid/missing fields fall back to snapshots. Frozen input tests prove the supplied baseline is not mutated; client refresh supplies current saved preferences."
+        },
+        {
+          "startLine": 89,
+          "endLine": 94,
+          "sha256": "811dd0a98755c1500d29254f87e77cd162ae85ebaa75c6079dd0c0b7fa363719",
+          "behavior": "Public document battery-saving attribute query.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-battery-power.cjs"
+          ],
+          "mapping": "isBatterySaving still reads only the resolved document battery attribute. Native runtime decisions use the controller isSaving method; source-oracle and dataset tests retain the public attribute query without assigning it ownership of user configuration."
+        },
+        {
+          "startLine": 95,
+          "endLine": 105,
+          "sha256": "1750ed11431683dc4083ba83eb17923e539349c188068594ff91825ee592793b",
+          "behavior": "Mount options, callback binding and replacement of an existing document controller.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-battery-power.cjs",
+            "src/client.tsx"
+          ],
+          "mapping": "The native client mounts once, initially disabled, and registers destroy in its startup resource scope. A replacement guard destroys the old document owner; tests verify exact chargingchange listener release and that an obsolete pending manager cannot attach to the replacement."
+        },
+        {
+          "startLine": 106,
+          "endLine": 118,
+          "sha256": "b53a48a3be9130cba83f84129329f59d539855cf213dcf1e864f7f6785b3c64f",
+          "behavior": "Per-instance state, baseline/snapshot storage and optional DomBus/reduced-motion providers.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-battery-power.cjs"
+          ],
+          "mapping": "State remains scoped to one controller. Optional existing __agPrismDomBus and reduced-motion providers are looked up without creating or replacing them. Native integration primarily passes effective settings directly to engines; delegation tests verify compatibility providers retain their identities."
+        },
+        {
+          "startLine": 119,
+          "endLine": 126,
+          "sha256": "4518b53cf260684a9e706e5603e7d3f5a551d9254301d53469616a92a388010b",
+          "behavior": "Read-only enabled/saving/charging/destroyed/support state projection.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-battery-power.cjs",
+            "src/client.tsx"
+          ],
+          "mapping": "The existing getState shape is retained, including support based on the available navigator.getBattery function or manager. Missing, throwing, rejected, invalid and unknown-charging results remain silent non-saving outcomes; the native client reads isSaving for temporary runtime projection."
+        },
+        {
+          "startLine": 127,
+          "endLine": 137,
+          "sha256": "d788d47495bd3944c12190c838ce3c09ea14edf5733ab58ce3189f71197d8a54",
+          "behavior": "Reduced-motion provider notification or fallback event.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-battery-power.cjs",
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/runtime/reduced-motion-guard.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "Existing notifyChange and __agPrismReducedMotion delegation keep priority. The native runtime does not install the upstream reduced-motion guard, so the fallback now reports saving OR root motion=off OR OS reduced-motion unless the existing ignore-rm attribute is 1. It never writes ignore-rm or changes user motion settings. Regression tests distinguish manual off, OS reduction, explicit OS override and ordinary motion. This is a native correction, not behavior claimed for the pinned fallback, which used saving alone."
+        },
+        {
+          "startLine": 138,
+          "endLine": 151,
+          "sha256": "75869243a6d963b62f9ac77cc2325cb955e029c959dc4002841001aa577f58b3",
+          "behavior": "Performance-mode delegation, attribute fallback and caps event.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-battery-power.cjs",
+            "src/theme/client/runtime/performance-caps.ts"
+          ],
+          "mapping": "The retained optional DomBus applyPerformanceMode contract and fallback perf-mode event remain. Native caps read the effective root mode; client synchronization configures actual engines. Tests verify delegation on entry/exit and independent restoration of an attribute still owned by the guard. No global DomBus or foreign caps writer is introduced."
+        },
+        {
+          "startLine": 152,
+          "endLine": 170,
+          "sha256": "87909ab7db2df25265028e524d59ebfb56e1e87d1a9bde0b0e91c1b609d9ed80",
+          "behavior": "Enter saving, snapshot prior DOM state and apply transient battery/motion/performance overrides.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-battery-power.cjs",
+            "src/client.tsx"
+          ],
+          "mapping": "A transition captures the previous attributes once, sets battery-saving=1, motion=off and perf-mode=performance, and does not persist settings. Native onStateChange runs the existing sync path, where a copied effective-settings object supplies the same overrides to controllers. Frozen/saved-baseline tests and the retained-path oracle cover entry and duplicate-event suppression."
+        },
+        {
+          "startLine": 171,
+          "endLine": 185,
+          "sha256": "2328eb572bb2b6555c0fb18498ae2ef74cb59ec885b9948f37da43bc9c8962fa",
+          "behavior": "Leave saving, restore the newest baseline/snapshot and notify consumers.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-battery-power.cjs",
+            "src/client.tsx",
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "Baseline/snapshot precedence and transition notifications remain. Restoration now writes motion only if the current value is still the guard off override and performance only if still performance. Native attribute removal or a newer differing policy wins independently. This prevents src/client.tsx reverse-order cleanup, which clears root attributes before startup battery.destroy, from resurrecting cleared attributes. Current saved baseline still wins when an override remains. The native callback continues to reapply OS/user motion policy through syncPrismRootAttributes."
+        },
+        {
+          "startLine": 186,
+          "endLine": 196,
+          "sha256": "a0cbf838bfc3d56c294841c9b7896af5d4034f7a63a411a13ecdb504da38b7fa",
+          "behavior": "Reconcile strict unplugged state and handle chargingchange.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-battery-power.cjs",
+            "src/client.tsx"
+          ],
+          "mapping": "Only enabled, non-destroyed and charging===false activates saving; unknown or AC does not. State transitions invoke the current native sync callback. Tests exercise repeated charging events, null/unknown state and opt-in gating without inventing hardware battery information."
+        },
+        {
+          "startLine": 197,
+          "endLine": 206,
+          "sha256": "6900df049114377df8ef17168f56b915635922e1afb0ae9c410f098e098ba082",
+          "behavior": "Invalidate pending probes, clear cached charging and remove the owned manager listener.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-battery-power.cjs"
+          ],
+          "mapping": "stopProbe retains epoch invalidation and exact chargingchange listener removal. Disable, destroy, replacement and per-document module disposal all exercise this path; no hardware listener is retained once the corresponding controller stops. navigator.getBattery itself has no cancellation primitive."
+        },
+        {
+          "startLine": 207,
+          "endLine": 231,
+          "sha256": "4d5784adcb72f81fc14418465825f708d568851c8204930d55f6738d49ad9b73",
+          "behavior": "Guarded probe admission, cached manager refresh, feature detection and synchronous failure handling.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-battery-power.cjs",
+            "src/client.tsx"
+          ],
+          "mapping": "Probes still start only when explicitly enabled, coalesce while pending, reuse an attached manager and remain passive when unsupported. Errors are silent and explicit refresh may retry. The native client already gates enable with preferences.enabled && batterySaver===on; no shared call-site edit is required. Tests cover missing/throwing/rejecting/malformed/unknown/AC responses and refresh coalescing."
+        },
+        {
+          "startLine": 232,
+          "endLine": 254,
+          "sha256": "a1af1a47497115dba7ed0cd3084e0ccba38980299446d34251e8f3b72a10e465",
+          "behavior": "Asynchronous hardware response admission and rejection recovery.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-battery-power.cjs"
+          ],
+          "mapping": "Epoch and lifecycle validation now precede clearing probing in both callbacks. A stale resolve or reject therefore cannot clear the pending marker for a newer probe and admit an extra manager/listener. This fixes an inherited beta.10 race. Focused deferred-promise tests reproduce both outcomes and verify the current manager attaches once and its exact listener is removed."
+        },
+        {
+          "startLine": 255,
+          "endLine": 278,
+          "sha256": "61475524b09f06cadc559e7b6473b16b43d8a1ea7facd79e11d69203be8d68ab",
+          "behavior": "Controller enable/state/baseline/explicit-refresh public methods.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-battery-power.cjs",
+            "src/client.tsx"
+          ],
+          "mapping": "All existing method names and signatures remain. Native synchronization updates the latest saved baseline before setEnabled and uses a transient copy only while isSaving. Refresh remains explicit, not a timer. Tests confirm baseline edits during saving, disabled no-probe behavior, alias normalization and no saved-settings mutation."
+        },
+        {
+          "startLine": 279,
+          "endLine": 294,
+          "sha256": "33cc20b77c926092ff927424be2ec27f8728890c66c7f20aece8fb8e0eb61429",
+          "behavior": "Idempotent controller destruction, dispose alias, registration and initial opt-in probe.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-battery-power.cjs",
+            "src/client.tsx",
+            "src/theme/client/runtime/resource-scope.ts"
+          ],
+          "mapping": "Destruction still disables, invalidates the probe, detaches its manager and removes only its own WeakMap registration. Its restoration now respects attribute ownership through the corrected applyDomState. The actual client startup scope already owns destroy; no cleanup-order change is needed. Tests verify repeated destruction, late probe completion, replacement and native root cleanup before destruction."
+        },
+        {
+          "startLine": 295,
+          "endLine": 305,
+          "sha256": "cb377e6ca8f2cd1daf0ee2bc1a7be5374112d5c959cfecb5e8f17b58a2a7eee8",
+          "behavior": "Document-scoped module disposal and residual battery-marker removal.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-battery-power.cjs"
+          ],
+          "mapping": "The public dispose resolves the requested document, destroys its registered controller and clears its battery marker. Tests demonstrate that disposing another document leaves the active native document guard intact. Original optional window/document resolution and no-op repeated cleanup remain."
+        },
+        {
+          "startLine": 306,
+          "endLine": 315,
+          "sha256": "9acd6fa9c9aede49cb00cf1de1bedcf1b88dc518e74daec5f6d5c59448e161c6",
+          "behavior": "Export table and factory close.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-battery-power.cjs",
+            "src/client.tsx"
+          ],
+          "mapping": "The same four constants and three functions are exported. src/client.tsx already consumes mountBatteryPowerGuard through the existing CJS import. Isolated VM and fixed-Git lifecycle oracle tests verify binding and retained behavior; no schema, i18n, shared API or client export was changed."
+        }
+      ]
+    }
+  ],
+  "nativeComparison": {
+    "file": "src/theme/client/runtime/upstream-battery-power.cjs",
+    "preChangeMatchesPinnedBlob": true,
+    "preChangeSha256": "5b6adbdecddc405f797cd7071f9c7a42cef7c0e60ee99d406de879eda34d7867",
+    "retained": "The pre-change CJS was byte-identical to fixed beta.10, so the corrections are inherited runtime/native ownership improvements, not missing copied upstream branches.",
+    "corrections": [
+      "Stale getBattery resolve/reject must not clear a newer probe pending marker: inherited beta.10 race correction.",
+      "Restore only DOM override values still owned; do not recreate motion/performance attributes removed by native teardown: native ownership correction.",
+      "Fallback reduced-motion notification preserves manual off, OS preference and the existing ignore-rm policy after AC return: native adaptation where upstream global reduced-motion guard is absent."
+    ]
+  },
+  "readOnlyIntegration": {
+    "file": "src/client.tsx",
+    "changesRequired": false,
+    "reviewedCallSites": [
+      {
+        "startLine": 288,
+        "endLine": 289,
+        "behavior": "Mount disabled with onStateChange=>sync(); register battery.destroy with startup resource scope."
+      },
+      {
+        "startLine": 295,
+        "endLine": 296,
+        "behavior": "Native theme reveal checks the battery gate and existing user/OS motion resolver."
+      },
+      {
+        "startLine": 325,
+        "endLine": 325,
+        "behavior": "Native UI actions receive saved settings and batterySaving as separate environment state."
+      },
+      {
+        "startLine": 335,
+        "endLine": 343,
+        "behavior": "Native sync updates baseline, explicitly enables on preference, then copies preferences only for the temporary off/performance override."
+      },
+      {
+        "startLine": 380,
+        "endLine": 426,
+        "behavior": "Effective motion and settings reach native root attributes, engines, mascot, snow, aura and optional controllers."
+      },
+      {
+        "startLine": 482,
+        "endLine": 504,
+        "behavior": "Native cleanup marks disposed before reverse lifetime teardown; clearPrismRootAttributes executes before startup.dispose/battery.destroy."
+      }
+    ],
+    "ownership": "Harness/native settings, persistence, theme slots, OS reduced-motion policy and engine lifetimes stay with existing owners. No src/client.tsx, shared/schema or shared/i18n edits. A focused test reproduces the read call pattern with real native root helpers; it does not execute the full plugin bootstrap.",
+    "optionalCompatibility": "Original __agPrismDomBus and reduced-motion provider lookups remain compatibility branches. Native engines are configured by the existing client sync path. Another contributor's native reduced-motion-guard.ts reads the same motion/battery/ignore-rm attributes and observes ag-prism-rm-change without installing globals; that work is left intact. No substitute global provider or shared policy change is introduced by this battery patch.",
+    "unchangedFileHashes": [
+      {
+        "file": "src/client.tsx",
+        "sha256": "78a79325e4ac24cde34b180d2570add8537f152d08f8912db0f791ad13faa2ba"
+      },
+      {
+        "file": "src/theme/shared/schema.ts",
+        "sha256": "55d64fadbd1be4119fede39a172da30b770d6ff441ec706719194bde864172c4"
+      },
+      {
+        "file": "src/theme/shared/i18n.ts",
+        "sha256": "62bc45255c700352f08fe60fa0521525183306aa709b47a1825fffc0754bae4a"
+      }
+    ]
+  },
+  "validation": {
+    "command": "PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1 pnpm test tests/battery-power.client.spec.ts tests/battery-runtime-review.client.spec.ts --reporter=dot",
+    "files": [
+      "tests/battery-power.client.spec.ts",
+      "tests/battery-runtime-review.client.spec.ts"
+    ],
+    "result": "passed",
+    "testFiles": 2,
+    "tests": 32,
+    "skipped": 0,
+    "pinnedFixtureRequired": true,
+    "regression": "First focused run with new regression cases and unchanged pinned CJS: 6 failed / 5 passed. Fixes passed 11/11; expanded lifecycle suite passed 26/26 before adding Git-blob oracle/evidence coverage.",
+    "fixture": "Oracle reads git show at the exact pinned commit, verifies full bytes/hash and every segment. It skips explicitly if the optional Git fixture is absent; PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1 makes fixture availability mandatory.",
+    "testBoundary": "jsdom plus controlled navigator.getBattery/charging signals and isolated VM evaluations. No real battery hardware, Host, installation, native acceptance, build or publication is run.",
+    "focusedTypecheck": {
+      "command": "node node_modules/typescript/bin/tsc --ignoreConfig --noEmit --strict --skipLibCheck --target ES2022 --module ESNext --moduleResolution Bundler --lib ES2022,DOM --types node --allowImportingTsExtensions --resolveJsonModule --allowJs tests/battery-runtime-review.client.spec.ts",
+      "result": "passed",
+      "scope": "Only the dedicated review/oracle test and its CJS/JSON imports; no project-wide typecheck."
+    },
+    "syntaxCheck": "node --check src/theme/client/runtime/upstream-battery-power.cjs passed",
+    "diffCheck": "Scoped git diff --check passed",
+    "buildRun": false,
+    "fullCheckRun": false,
+    "nativeRun": false,
+    "publishRun": false
+  },
+  "attribution": {
+    "license": "GPL-3.0-only",
+    "author": "RMvdesi / Obsidian Prism",
+    "notices": [
+      "NOTICE.upstream",
+      "THIRD_PARTY_NOTICES.md"
+    ],
+    "modifiedSourceNotice": true
+  },
+  "remainingRisks": [
+    "navigator.getBattery support and signal availability depend on the browser/environment. Unknown/failed probes do not infer a battery or change saved policy; refresh remains explicit.",
+    "Override restoration compares current values with off/performance. A separate owner writing exactly the same value cannot be distinguished without a broader shared ownership protocol; current client synchronization still reapplies its own effective policy.",
+    "Existing onStateChange and cleanup paths were source-reviewed and reproduced in focused tests, not executed through a complete installed client. No native, full or build checks were authorized.",
+    "getBattery promises have no AbortSignal. Epoch invalidation prevents stale state/listener attachment; it does not cancel the browser promise itself.",
+    "All lines in this source are mapped, but completeParity remains false because foreign runtime bootstrapping/DOM bus and actual native hardware acceptance are outside this bounded source task."
+  ],
+  "centralIntegration": {
+    "date": "2026-12-12",
+    "version": "0.0.18",
+    "fullCheck": {
+      "files": 166,
+      "tests": 1905,
+      "pinnedFixtureRequired": true
+    },
+    "installedEvidence": "docs/upstream-evidence/native-v0.0.18.json",
+    "scope": "Same-build installed suite scopes and controlled-fixture limits are recorded in the linked receipt. Earlier authored validation snapshots are preserved; they are not relabeled as installed or whole-upstream acceptance."
+  }
+}
