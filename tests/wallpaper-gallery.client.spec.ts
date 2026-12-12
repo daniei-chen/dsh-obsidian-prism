@@ -53,9 +53,15 @@ describe('portable wallpaper gallery persistence', () => {
     const authorized = await service.handleAction('authorize-steam', { path: workshop })
     expect(authorized).toMatchObject({ ok: true, steamRoot: fs.realpathSync(workshop) })
     const root = authorized.steamRoot
+    const presetKey = 'steam:1234'
+    const seeded = service.setConfig({ expectedRevision: authorized.revision, steam: { filter: ' scene ' },
+      mediaPresets: { [presetKey]: { opacity: 0.5, exposure: 0.71, fit: 'contain', convOverlay: null, updatedAt: 2 } },
+      mediaRecipes: { [presetKey]: { blurPx: 6, customized: true } },
+    })
+    expect(seeded).toMatchObject({ steamFilter: 'scene' })
     const catalog = await service.handleAction('scan-steam', { root })
     expect(catalog).toMatchObject({
-      ok: true, root, items: [
+      ok: true, root, filter: 'scene', items: [
         { id: '1234', title: 'Quiet sky', kind: 'video', tags: ['Aurora'], hasPreview: true },
         { id: '1235', title: 'Blue mountains', kind: 'scene', tags: [], hasPreview: true },
       ],
@@ -65,16 +71,24 @@ describe('portable wallpaper gallery persistence', () => {
       .toMatchObject({ ok: false, code: 'steam-item-unavailable' })
     expect(await service.handleAction('select-steam', { root, id: '1234', version: catalog.version, expectedRevision: 'stale' }))
       .toMatchObject({ ok: false, code: 'settings-conflict' })
-    const selected = await service.handleAction('select-steam', { root, id: '1234', version: catalog.version, expectedRevision: authorized.revision })
+    const selected = await service.handleAction('select-steam', { root, id: '1234', version: catalog.version, expectedRevision: seeded.revision })
     expect(selected).toMatchObject({
-      ok: true, source: 'local', enabled: true, mediaType: 'video',
-      library: { recent: [{ name: 'Quiet sky', kind: 'video' }] },
+      ok: true, source: 'local', enabled: true, mediaType: 'video', steamArtworkId: '1234', steamSceneId: '',
+      opacity: 0.71, blurPx: 6, fit: 'contain',
+      library: { recent: [{ name: 'Quiet sky', kind: 'video', steamArtworkId: '1234' }] },
     })
     const reloaded = new WallpaperService({ configPath })
-    expect(reloaded.getConfig()).toMatchObject({ steamRoot: root, mediaPath: selected.mediaPath })
-    expect(await reloaded.handleAction('get-steam')).toMatchObject({ items: [] })
+    expect(reloaded.getConfig()).toMatchObject({ steamRoot: root, steamArtworkId: '1234',
+      mediaPath: selected.mediaPath, opacity: 0.71, steamFilter: 'scene' })
+    expect(await reloaded.handleAction('get-steam')).toMatchObject({ items: [], filter: 'scene' })
+    reloaded.setConfig({ source: 'builtin' })
+    expect(await reloaded.handleAction('select-recent', { id: selected.activeRecentId }))
+      .toMatchObject({ steamArtworkId: '1234', mediaPath: selected.mediaPath, opacity: 0.71, blurPx: 6 })
+    expect(await reloaded.handleAction('reset-media-preset', { expectedMediaKey: presetKey }))
+      .toMatchObject({ ok: true, mediaKey: presetKey, opacity: 0.36, removed: true })
+    expect(reloaded.getConfig().mediaPresets).not.toHaveProperty([presetKey])
     const disconnected = await service.handleAction('authorize-steam', { path: '', expectedRevision: selected.revision })
-    expect(disconnected).toMatchObject({ ok: true, steamRoot: '', mediaPath: selected.mediaPath })
+    expect(disconnected).toMatchObject({ ok: true, steamRoot: '', steamArtworkId: '', mediaPath: selected.mediaPath })
     expect(await service.handleAction('get-steam')).toMatchObject({ root: '', items: [] })
   })
 

@@ -54,6 +54,7 @@ import { createNativeCommandAvailability } from './native-command-availability.t
 import upstreamBattery from './theme/client/runtime/upstream-battery-power.cjs'
 import { CustomCssController } from './theme/client/runtime/custom-css.ts'
 import type { NativeAdaptation, NativeDraftContext } from './theme/client/runtime/native-adaptation.ts'
+import { readContextPressure } from './theme/client/runtime/telemetry-core.ts'
 import './native-layout.css'
 
 const VERSION = `v${version}`
@@ -193,6 +194,7 @@ export function apply(ctx: Context): void {
     const next: NonNullable<PrismBetaEngineState['wallpaper']> = { ...normalizeWallpaperOptics(state), enabled: state.enabled === true,
       mediaPath: typeof state.mediaPath === 'string' ? state.mediaPath : '', mediaRecipes: state.mediaRecipes,
       steamSceneId: typeof state.steamSceneId === 'string' ? state.steamSceneId : '',
+      steamArtworkId: typeof state.steamArtworkId === 'string' ? state.steamArtworkId : '',
       liveScene: readWallpaperLiveScene(state.liveScene), restoreLiveScene: state.restoreLiveScene === true }
     for (const key of ['opacity', 'blurPx'] as const) if (typeof state[key] === 'number' && Number.isFinite(state[key])) next[key] = state[key]
     const dim = state.dimOverlay ?? state.dimOpacity
@@ -257,8 +259,15 @@ export function apply(ctx: Context): void {
   let adaptationLoading = false
   const publishDraftContext = (value: NativeDraftContext) => {
     const structural = !nativeDraft || nativeDraft.sessionId !== value.sessionId || nativeDraft.running !== value.running
+    const pressureChanged = structural || nativeDraft?.pressure !== value.pressure
     nativeDraft = value; nativeAdaptation?.refresh(structural)
-    return () => { if (nativeDraft === value) nativeDraft = undefined }
+    if (structural) engines?.bumpBusy()
+    if (pressureChanged) engines?.syncWallpaperAgentSignals()
+    return () => {
+      if (nativeDraft !== value) return
+      nativeDraft = undefined
+      engines?.syncWallpaperAgentSignals()
+    }
   }
   const readDraftContext = () => nativeDraft?.sessionId === currentId() ? nativeDraft : undefined
   let revision = 0
@@ -372,6 +381,10 @@ export function apply(ctx: Context): void {
           hasCommand: name => commandAvailability.has(currentId(), name),
           nativeHost: true,
           isStreamingActive: () => ctx.sessions.list.getSnapshot().byId[currentId()]?.running === true,
+          readWallpaperContextFill: () => {
+            const { usedTokens, maxTokens } = readContextPressure(readDraftContext()?.pressure)
+            return usedTokens === null || maxTokens === null ? 0 : Math.min(1, usedTokens / maxTokens)
+          },
           onWallpaperEdit: patch => {
             void ensureWallpaperHud().then(hud => hud?.edit(patch)).catch(reportError)
           },
@@ -412,7 +425,8 @@ export function apply(ctx: Context): void {
       commandAvailability.setSession(active ? currentId() : undefined)
     }
     const off = [form.subscribe(() => { sync(); syncCommands() }), locale.subscribe(sync), ctx.on('theme/change', sync),
-      current.subscribe(() => { syncUsage(); syncCommands() }), ctx.sessions.list.subscribe(syncUsage),
+      current.subscribe(() => { syncUsage(); syncCommands(); engines?.bumpBusy(); engines?.syncWallpaperAgentSignals() }),
+      ctx.sessions.list.subscribe(syncUsage),
       ctx.remote.$on('commands/change', () => commandAvailability.invalidate()),
       ctx.remote.$on('agent-preset/selected', sessionId => commandAvailability.invalidate(sessionId)),
       ctx.on('connection/reset', () => commandAvailability.invalidate()),

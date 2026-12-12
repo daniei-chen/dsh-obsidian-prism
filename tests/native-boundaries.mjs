@@ -582,6 +582,20 @@ async function run() {
     await page.keyboard.press('Escape')
     await keyboardPanel.waitFor({ state: 'detached' })
     assert.equal(await navigationTrigger.evaluate(element => element === element.ownerDocument.activeElement), true)
+    await page.evaluate(() => {
+      window.__prismSidebarFocus = []
+      document.addEventListener('focusin', event => {
+        const target = event.target
+        window.__prismSidebarFocus.push({ tag: target.tagName, cls: target.className,
+          tab: target.closest('[data-sidebar-right-tab]')?.getAttribute('data-sidebar-right-tab'),
+          nav: target.getAttribute('data-prism-native-tab') })
+      })
+      window.__prismSidebarKeys = []
+      for (const type of ['keydown', 'keypress', 'beforeinput', 'input']) document.addEventListener(type, event => {
+        queueMicrotask(() => window.__prismSidebarKeys.push({ type, key: event.key,
+          prevented: event.defaultPrevented, trusted: event.isTrusted, target: event.target.className }))
+      }, true)
+    })
     await navigate(terminals[0].id, true)
     await rightSession.locator(`div[data-sidebar-right-tab="${terminals[0].id}"] .xterm:visible`).waitFor()
     const focused = await trackTabs()
@@ -595,7 +609,12 @@ async function run() {
       return body?.contains(document.activeElement) && document.activeElement?.matches('.xterm-helper-textarea')
     }, terminals[0].id)
     const marker = 'PRISM_FOCUS_CHECK_WITHOUT_ENTER'
-    await page.keyboard.type(marker)
+    // ConPTY and the native terminal carrier can become writable before the
+    // initial snapshot is painted. Wait for the real shell prompt, then type
+    // at human cadence rather than flooding one-character input frames.
+    await page.waitForFunction(id => /[>$#]/.test(document.querySelector(
+      `div[data-sidebar-right-tab="${id}"] .xterm-rows`)?.textContent ?? ''), terminals[0].id)
+    await page.keyboard.type(marker, { delay: 20 })
     const terminalRows = rightSession.locator(`div[data-sidebar-right-tab="${terminals[0].id}"] .xterm-rows`)
     await page.waitForFunction(({ id, marker }) => document.querySelector(`div[data-sidebar-right-tab="${id}"] .xterm-rows`)?.textContent?.includes(marker), { id: terminals[0].id, marker })
     await page.keyboard.press('Escape') // Clear the synthetic shell input; never execute it.
@@ -670,7 +689,15 @@ async function run() {
     assert.deepEqual(errors, [])
     evidence.storageRequests = storageRequests.slice()
   } catch (error) {
-    failure = sanitize(String(error))
+    failure = sanitize(error.stack ?? String(error))
+    if (page && !page.isClosed()) evidence.focusFailure = await page.evaluate(() => ({
+      active: { tag: document.activeElement?.tagName, cls: document.activeElement?.className },
+      documentFocused: document.hasFocus(), keys: window.__prismSidebarKeys,
+      trace: window.__prismSidebarFocus,
+      terminals: [...document.querySelectorAll('[data-sidebar-right-session]:not([hidden]) .xterm-helper-textarea')]
+        .map(element => ({ tab: element.closest('[data-sidebar-right-tab]')?.getAttribute('data-sidebar-right-tab'),
+          disabled: element.disabled, readOnly: element.readOnly, visible: !!element.getClientRects().length })),
+    })).catch(() => undefined)
     if (page && !page.isClosed()) await page.screenshot({ path: join(output, 'failure.png') }).catch(() => {})
   } finally {
     clearTimeout(startupTimer)

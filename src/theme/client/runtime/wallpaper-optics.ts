@@ -4,7 +4,7 @@ import { createProceduralEngine, type ProceduralEngine } from './wallpaper-upstr
 import { computeZonalSmokedGlassAlphas, buildMeltScrimGradient, buildClearFeatherCloudGradient, buildLocalLightFieldCloud, getStaticBlueNoiseUri, resolveFocalAndObjectPos, resolveDirectorMoodTokens, computeCrossThemeProtection } from './wallpaper-upstream/optics-tokens.cjs'
 import { deriveCohesiveSurfaceTokens } from './wallpaper-upstream/optics-color.cjs'
 import { measureLayoutMetrics } from './wallpaper-upstream/optics-layout.cjs'
-import { WallpaperLivingStage, type WallpaperLivingOptions } from './wallpaper-living.ts'
+import { WallpaperLivingStage, type WallpaperAgentSignals, type WallpaperLivingOptions } from './wallpaper-living.ts'
 import { WallpaperCurator } from './wallpaper-curator.ts'
 import { WallpaperSurfaceController } from './wallpaper-surfaces.ts'
 import { ensureWallpaperStage } from './wallpaper-stage-dom.ts'
@@ -15,6 +15,8 @@ import { readPrismPerformanceCaps } from './performance-caps.ts'
 export class WallpaperOpticsController {
   private engine: ProceduralEngine | undefined
   private canvas: HTMLCanvasElement | undefined
+  private atmosphere: HTMLCanvasElement | undefined
+  private agent: WallpaperAgentSignals | undefined
   private curator: WallpaperCurator | undefined
   private readonly surfaces: WallpaperSurfaceController
   private root: HTMLElement | undefined
@@ -26,6 +28,7 @@ export class WallpaperOpticsController {
   private masterImage: HTMLImageElement | undefined
   private paused = false
   private path = ''
+  private mediaKey: string | undefined
   private fit = 'cover'
   private companions: WallpaperImageCompanions | undefined
   liveMedia: ReturnType<typeof import('./wallpaper-live-renderer.ts').mountLiveWallpaper> = null
@@ -44,8 +47,8 @@ export class WallpaperOpticsController {
     })
   }
 
-  setMediaInfo(path: string, fit: string, companions?: WallpaperImageCompanions): void {
-    this.path = path; this.fit = fit; this.companions = companions
+  setMediaInfo(path: string, fit: string, companions?: WallpaperImageCompanions, mediaKey?: string): void {
+    this.path = path; this.fit = fit; this.companions = companions; this.mediaKey = mediaKey
   }
 
   /** A source change releases GL resources; optics edits keep the existing renderer and actors. */
@@ -70,13 +73,43 @@ export class WallpaperOpticsController {
   get activeBuiltin(): boolean { return this.engine !== undefined }
   get imageStageActive(): boolean { return this.living?.imageStageActive === true }
 
+  private setAtmosphere(active: boolean): void {
+    if (!this.engine || !this.root || Boolean(this.atmosphere) === active) return
+    const previous = this.atmosphere
+    this.atmosphere = undefined
+    if (active) {
+      const canvas = this.doc.createElement('canvas')
+      canvas.className = 'ag-prism-wp-fx'
+      canvas.setAttribute('aria-hidden', 'true')
+      canvas.setAttribute('data-prism-ignore', '1')
+      ensureWallpaperStage(this.root).append(canvas)
+      this.atmosphere = canvas
+    }
+    this.engine.attach(this.canvas ?? null, this.atmosphere ?? null)
+    if (previous) {
+      previous.width = previous.height = 0
+      previous.remove()
+    }
+  }
+
+  syncAgentSignals(): void {
+    if (!this.engine || !this.atmosphere) return
+    const agent = this.options.readAgentSignals?.()
+    if (!agent || agent.phase === this.agent?.phase && agent.streaming === this.agent?.streaming
+      && agent.vialFill === this.agent?.vialFill) return
+    this.agent = agent
+    this.engine.configure({ agent })
+  }
+
   /** The retained curator performs a bounded read after decode. */
   sample(media: HTMLVideoElement, resample = false): boolean {
     if (!this.root || this.latest?.media !== media) return false
     if (resample) this.curator?.resampleVideo(media)
     this.onResize()
-    return this.curator?.videoPaletteReady === true
+    return this.motionPaletteReady
   }
+
+  get motionPaletteReady(): boolean { return this.curator?.motionPaletteReady === true }
 
   configure(root: HTMLElement, optics: WallpaperOptics, exposure: number, media?: HTMLImageElement | HTMLVideoElement,
     blurPx = 0, customized = false): void {
@@ -91,9 +124,10 @@ export class WallpaperOpticsController {
     const vibe = reduced ? 'static' : optics.vibe
     this.curator ??= new WallpaperCurator(this.doc, this.win)
     const fallback = optics.builtinId === 'daylight-blinds' ? [204, 162, 108] : optics.builtinId === 'liquid-mica' ? [122, 167, 248] : [91, 137, 214]
-    const dna = this.curator.configure(root, optics, exposure, this.path, this.fit, blurPx,
-      media ?? this.masterImage, customized, this.liveMedia?.sample)
-    const surfaceVisual = this.surfaces.configure(root, optics, exposure, this.path, this.fit, blurPx, media, dna, this.curator.profile)
+    const dna = this.curator.configure(root, optics, exposure, this.path, this.fit, blurPx, media ?? this.masterImage,
+      { customized, mediaKey: this.mediaKey, live: this.liveMedia ?? undefined })
+    const surfaceVisual = this.surfaces.configure(root, optics, exposure, this.path, this.fit, blurPx, media, dna, this.curator.profile,
+      this.liveMedia !== null)
     const surfaceMode = optics.stage === 'island' || optics.directorMood === 'focus' ? 'smoked' : 'clear'
     const zones = computeZonalSmokedGlassAlphas(dna, optics.directorMood, exposure, light, optics.wcagLock, surfaceMode)
     const metrics = measureLayoutMetrics(this.doc, this.win)
@@ -132,8 +166,16 @@ export class WallpaperOpticsController {
     }
     this.grain.style.backgroundImage = optics.filmGrain ? `url("${getStaticBlueNoiseUri(this.doc)}")` : 'none'
     this.grain.hidden = !optics.filmGrain
+    const masterActive = root.hasAttribute('data-prism-wallpaper-master')
+    this.setAtmosphere(vibe !== 'static' && !masterActive)
+    this.agent = this.options.readAgentSignals?.()
     this.engine?.configure({ useBuiltin: true, builtinId: optics.builtinId, theme: light ? 'light' : 'dark',
-      motion: reduced ? 'off' : motion, vibe, reducedMotion: reduced, disableParticles: caps.mode === 'performance', maxDpr: caps.maxDpr })
+      palette: html.getAttribute('data-ag-cs-palette') || 'obsidian',
+      lightPreset: html.getAttribute('data-ag-cs-light-preset') || 'crystal',
+      accentKey: html.getAttribute('data-ag-cs-accent') || '',
+      motion: reduced ? 'off' : motion, vibe, reducedMotion: reduced, disableParticles: caps.mode === 'performance',
+      maxDpr: caps.maxDpr, tintRgb: surfaceVisual?.activeRimRgb ?? selectedColor,
+      paused: this.paused || masterActive, agent: this.agent ?? {} })
     this.living ??= new WallpaperLivingStage(this.doc, this.win, { ...this.options,
       onPointer: (x, y) => this.engine?.setPointer(x, y),
       onMasterImage: image => { this.masterImage = image; this.onResize() },
@@ -142,6 +184,7 @@ export class WallpaperOpticsController {
         root.toggleAttribute('data-prism-wallpaper-master', active)
         const stage = root.querySelector<HTMLElement>('.ag-prism-wp-webgl')
         if (stage) stage.style.opacity = root.style.getPropertyValue('--ag-wp-opacity') || String(exposure)
+        this.setAtmosphere(!active && root.dataset.prismWallpaperMotion !== 'static' && this.latest?.optics.vibe !== 'static')
         this.engine?.configure({ paused: active || this.paused, forceRedraw: !active && !this.paused })
       },
     })
@@ -182,9 +225,11 @@ export class WallpaperOpticsController {
   }
 
   pause(paused: boolean): void {
+    const changed = paused !== this.paused
     this.paused = paused
     const frozen = paused || this.root?.hasAttribute('data-prism-wallpaper-master') === true
-    this.engine?.configure({ paused: frozen, forceRedraw: !frozen })
+    this.engine?.configure({ paused: frozen, forceRedraw: changed && !frozen, releaseVram: paused
+      && (this.doc.hidden || this.doc.documentElement.getAttribute('data-ag-prism-wallpaper-hole') === 'true') })
     const motion = this.latest?.optics && this.root?.dataset.prismWallpaperMotion
     this.living?.pause(paused || motion === 'static')
   }
@@ -205,6 +250,9 @@ export class WallpaperOpticsController {
     this.engine?.destroy()
     this.engine = undefined
     this.canvas = undefined
+    this.atmosphere?.remove()
+    this.atmosphere = undefined
+    this.agent = undefined
     this.curator?.destroy()
     this.curator = undefined
     this.resize?.()

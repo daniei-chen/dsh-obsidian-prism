@@ -56,7 +56,7 @@ describe('original Antigravity seasonal renderer and Harness lifetime', () => {
     mount()
     const root = document.querySelector<HTMLElement>('[data-prism-seasonal-snow]')!
     const canvas = root.querySelector('canvas')!
-    const deliver = (width: number) => resize!([{ target: root, contentRect: { width } } as ResizeObserverEntry], {} as ResizeObserver)
+    const deliver = (width: number) => resize!([{ target: root, contentRect: { width, height: 100 } } as ResizeObserverEntry], {} as ResizeObserver)
     expect(frames.size).toBe(0)
     deliver(680.39)
     expect(canvas.width).toBe(712)

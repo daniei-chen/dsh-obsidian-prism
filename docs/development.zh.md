@@ -236,12 +236,19 @@ Deep Space 场景。测试占用 5195，验证真实 Worker 绘制、输入栏 M
 壁纸 runner 使用带 BOM 的 beta.10 V2 配置启动真实 Host，检查一次性浅槽迁入
 dark，再从原生图库选中启动时未选中的本地作品，恢复旧配方及取景。配置投影仅映射
 已有身份，媒体读取和校验继续经过受保护的原生缩略图及选择路径。配置单测还直接
-对照固定上游 `sanitizeStoredConfig`，核对迁移来源槽位的内置壁纸默认值。完整嵌套
-配方/预设 patch API 仍在审计中。
+对照固定上游 `sanitizeStoredConfig` 核对迁移来源槽位的内置壁纸默认值，并用
+`applySlotPatchObject` 核对浅色槽光学预设。
 
 同一隔离配置下执行 `node tests/native-wallpaper.mjs --inactive-slot` 可验证另一份
 V2 夹具。Host 保留已选的深色作品，恢复只有旧收藏记录的浅色槽本地作品。验收从收藏
-点选作品，检查实际图片解码、光学、取景和重载持久化。
+点选作品，检查实际图片解码、光学、取景和重载持久化。随后通过有版本校验的
+Host 请求编辑 `slots.light`，核对目标作品配方恢复、同步重置、重载和图库恢复。编辑时
+当前作品及 Harness 主题偏好照常保留。配置单测还覆盖旧版按槽清除与原生清除动作。
+
+同一轮还通过已鉴权的 Host 接口验证作品局部补丁。读取 `get-config` 后，将其
+revision 作为 `expectedRevision` 随 `mediaRecipes` 或 `mediaPresets` 提交。
+对象条目合并受支持的配方或取景字段，null 删除条目。验收通过 beta.10 历史标识
+更新未选中的内置作品，在原生图库点选以恢复设置，并检查删除后重选的结果。
 
 使用同一停止运行的合成 profile 执行
 `node tests/native-browser-isolated.mjs --effort-settings`，可检查滑块保留的九语言设置。
@@ -274,3 +281,5 @@ Escape 返回滑块且保留原生模型菜单、恢复默认后重载和 390px 
 保持 `package.json`、`src/theme/shared/prism-release.ts` 和语言描述中的版本一致。构建和验证通过后，生成 `dsh-obsidian-prism-<version>.tgz` 并在 GitHub Release 附上 SHA-256 校验文件。包名、资源文件名与下载地址格式共同构成持续升级渠道。已发布的发行版和标签保持不变，后续源码维护先进入 `main`，随下一版本发布。
 
 新增验收：`test:native:runtime` 验证原版增强/还原/冲突、焦点、上下文保护及不发送模型请求的可编辑重开摘要；`test:native:power` 验证模拟电池状态；`test:native:custom-css` 验证实际样式、热更新和冲突。`test:native:desktop-attachments` 在 Windows 独立桌面配置开启防抢焦点功能后运行真实资源管理器拖拽，覆盖八种组合及引用草稿的切换和整次重启恢复。不要与日常应用共用配置。
+
+共享 DOM 适配器为输入结构和会话变化提供可延长的活动期限，兼容新旧尺寸观测数据且不强制测量布局。`node tests/dom-observation.browser.mjs` 验证真实可见性事件、原生调度取消和局部视口冷翻译。通过 `pnpm run test:native:browser:isolated --live-dna` 运行安装态合成解码验收；需要时以 `PRISM_LIVE_DNA_FFMPEG` 指定已有 FFmpeg。夹具在本地生成黑、绿、蓝 H.264 画面，验证真实 WebCodecs Worker 恢复及换景，并接着执行六项侧栏与浏览器检查。它不验证 Wallpaper Engine/WGC 采集。

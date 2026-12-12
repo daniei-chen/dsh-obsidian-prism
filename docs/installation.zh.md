@@ -13,12 +13,12 @@
 | 原生控制 | 当前供应商的模型、推理等级、项目访问模式，以及原有的文件、终端和浏览器工具。 |
 | 清晰的统计 | 速度、缓存和上下文各有独立卡片，使用真实会话采样；缺少容量时明确说明。 |
 
-## 安装 v0.0.14
+## 安装 v0.0.15
 
-在 **插件 → 添加插件** 中选择已下载的 `.tgz` 或粘贴发布包地址，然后启用 **Prism 主题**。验证使用的宿主为 Harness `0.2.2-rc.5`。 [下载 v0.0.14](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.14)
+在 **插件 → 添加插件** 中选择已下载的 `.tgz` 或粘贴发布包地址，然后启用 **Prism 主题**。验证使用的宿主为 Harness `0.2.2-rc.5`。 [下载 v0.0.15](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.15)
 
 ```powershell
-dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.14.tgz"
+dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.15.tgz"
 ```
 
 Web 版使用 `web` profile。激活方式和重启提示由 Harness 决定。
@@ -29,21 +29,21 @@ Web 版使用 `web` profile。激活方式和重启提示由 Harness 决定。
 
 `failed to import ... lib/index.js` 或 `scandir ... locale` 表示 Harness 正在读取的安装目录缺少这些文件。
 例如报错指向 `Desktop\prism-install\package\package` 时，需要检查实际依赖来源；目录名本身不是损坏证据。
-公开 v0.0.14 安装包内包含入口、图标、十六个延迟模块和两份语言文件；请使用同一
+公开 v0.0.15 安装包内包含入口、图标、十六个延迟模块和两份语言文件；请使用同一
 发行版的 `SHA256SUMS.txt` 核对 SHA-256。
 
 1. 保留当前 profile、会话、设置及其他插件，在 **插件 → 添加插件** 中直接粘贴下方 `.tgz` 地址。
 2. 安装完成后启用 **Prism 主题**。如果启动失败或仍显示旧路径，**完全退出 Harness（包括托盘进程）再重新打开**；只刷新网页不能保证清除宿主模块缓存。
-3. 确认插件页显示 **Prism 主题 / 0.0.14**，原来的缺文件诊断消失。不要继续从不完整的解压目录加载。
+3. 确认插件页显示 **Prism 主题 / 0.0.15**，原来的缺文件诊断消失。不要继续从不完整的解压目录加载。
 
 ```text
-https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.14/dsh-obsidian-prism-0.0.14.tgz
+https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.15/dsh-obsidian-prism-0.0.15.tgz
 ```
 
 也可通过 Harness 自带的 CLI 修复同一桌面 profile 的依赖来源：
 
 ```powershell
-dsh plugin --profile desktop add "https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.14/dsh-obsidian-prism-0.0.14.tgz"
+dsh plugin --profile desktop add "https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.15/dsh-obsidian-prism-0.0.15.tgz"
 ```
 
 随后完整重启。以上恢复流程在 v0.0.9 已覆盖全新安装、缺少文件的本地目录覆盖修复和冷重启，

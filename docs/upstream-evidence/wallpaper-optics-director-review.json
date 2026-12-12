@@ -1,0 +1,362 @@
+{
+  "date": "2026-12-12",
+  "kind": "source-inventory",
+  "completeParity": false,
+  "upstream": {
+    "version": "1.0.9-beta.10",
+    "commit": "6a8919dd41ee5db907692d79cbf7094f18787456"
+  },
+  "scope": "Inventory of 29 pinned beta.10 source paths, hashes and candidate native owners. Segment review and installed acceptance are recorded separately; this inventory does not establish behavioral closure.",
+  "sourceFiles": [
+    {
+      "file": "vendor/wallpaper/optics-color.js",
+      "bytes": 32379,
+      "sha256": "c61c3327031bfe35c9eedde70403a64c16521da79ebc40993fceb9e7fb2766b4",
+      "lines": 496,
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-upstream/optics-color.cjs"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/optics-vision.js",
+      "bytes": 34770,
+      "sha256": "ce05f5cf1c99b8c3892b969e13becabc268f9a7a7625513a06726b744c7b1a15",
+      "lines": 456,
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-upstream/optics-vision.cjs"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/optics-dna.js",
+      "bytes": 29930,
+      "sha256": "7d035083ba55cc4c2a527cee66e0113aef3d35156fc2aac46968dc761637d508",
+      "lines": 467,
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-upstream/optics-dna.cjs"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/optics-tokens.js",
+      "bytes": 32880,
+      "sha256": "a2826951b0b159ace78454e930487e2ce26c6c8156fc2ef9e3777a8aae8c2717",
+      "lines": 663,
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-upstream/optics-tokens.cjs"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/optics-css-stages.js",
+      "bytes": 27484,
+      "sha256": "71b57529cd65af3b280e0d2a34600bd0fc12dbd87e5a668f4ab556f30f5981da",
+      "lines": 165,
+      "nativeFiles": [
+        "src/theme/client/styles/wallpaper-upstream.css"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/optics-css-theater.js",
+      "bytes": 6164,
+      "sha256": "7faf99c0787acd55a6491e8f404ea990744fe290faa8f6f299b4e97048e27022",
+      "lines": 92,
+      "nativeFiles": [
+        "src/theme/client/styles/wallpaper-upstream.css"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/optics-css-surfaces.js",
+      "bytes": 28405,
+      "sha256": "be076565c5518a44560815fb3207613623d0b55cf013610a20fd9e80808fedc2",
+      "lines": 151,
+      "nativeFiles": [
+        "src/theme/client/styles/wallpaper-upstream.css"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/optics-css-secondary.js",
+      "bytes": 8528,
+      "sha256": "6747e6aa983c0dfaeec7e44177c66dc7f2331da857cd2c48713f3db742ad80b3",
+      "lines": 67,
+      "nativeFiles": [
+        "src/theme/client/styles/wallpaper-upstream.css"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/optics-css.js",
+      "bytes": 29867,
+      "sha256": "0a2eb23aadbab99f56454b7aa459b70a7ee9256fe35b03a27972b90dc4659aac",
+      "lines": 272,
+      "nativeFiles": [
+        "src/theme/client/styles/wallpaper-upstream.css"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/optics-layout.js",
+      "bytes": 10636,
+      "sha256": "21648d1b392f371d4451851157eecd834920a8084b62a254a4a9871e3f4bd982",
+      "lines": 284,
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-upstream/optics-layout.cjs"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/mica-sampler.js",
+      "bytes": 37892,
+      "sha256": "ec966868c6bee07a3a5f2eb97ff3e82e2479133636b19acbd692f75a68fd1e31",
+      "lines": 714,
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-upstream/mica-sampler.cjs",
+        "src/theme/client/runtime/wallpaper-live-renderer.ts"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/living-stage.js",
+      "bytes": 31857,
+      "sha256": "fa4235b0dc68208e4b47f1571ac23a4a4e04b61438f03d05218c936f8455582d",
+      "lines": 536,
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-upstream/living-stage.cjs",
+        "src/theme/client/runtime/wallpaper-living.ts"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/home-plaque.js",
+      "bytes": 18134,
+      "sha256": "e642e1e4c3023cceef58354cd42b94e4493f9e893d094861c534592431ada47e",
+      "lines": 512,
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-upstream/home-plaque.cjs"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/webgl-stage.js",
+      "bytes": 35570,
+      "sha256": "d517f1e5d43704929136eabfbe86f9da01241dc249764a1c57507d93cb5c7599",
+      "lines": 699,
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-upstream/webgl-stage.cjs"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/master-shaders.js",
+      "bytes": 22297,
+      "sha256": "68b96e14efdd828abc668ddfcdf749f251f306467997f8d469e2519b535317f5",
+      "lines": 383,
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-upstream/master-shaders.cjs"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/wallpaper-procedural.js",
+      "bytes": 20910,
+      "sha256": "fc30149af217a7f229724a311d4125d6aa75d5c6130d3f185563494b9ed27f3c",
+      "lines": 319,
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-upstream/wallpaper-procedural.cjs",
+        "src/theme/client/runtime/wallpaper-optics.ts"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/runtime-curator.js",
+      "bytes": 36307,
+      "sha256": "c448f07da5412a9bc63f05344b664a477e6fc05ca33d7d3f0c9cecd4685066b8",
+      "lines": 791,
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-upstream/runtime-curator.cjs",
+        "src/theme/client/runtime/wallpaper-curator.ts"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/stage-bridge.js",
+      "bytes": 32175,
+      "sha256": "80f126bfe8b78f27052cccf3a6db024fbacbd1789a166d5aa5ecf170875120ff",
+      "lines": 582,
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-upstream/stage-bridge.cjs",
+        "src/theme/client/runtime/wallpaper-stage-dom.ts"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/optics-vars-applier.js",
+      "bytes": 20693,
+      "sha256": "83f95c5607631e0ac295e01524abd2ca1af1f94d96c99ae87adf9213bf16bb69",
+      "lines": 222,
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-upstream/optics-vars-applier.cjs",
+        "src/theme/client/runtime/wallpaper-controller.ts"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/runtime-dom.js",
+      "bytes": 36563,
+      "sha256": "fa5d6b184375ee3b524feb586db08e7086f9e8fa7f999b0d345e7753f2a2aa98",
+      "lines": 482,
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-controller.ts",
+        "src/theme/client/runtime/wallpaper-optics.ts"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/live-scene-worker-src.js",
+      "bytes": 10381,
+      "sha256": "b01ce418eb2940ea2b2fb685af0c677469b6e35dd6578947507b604196da93d4",
+      "lines": 36,
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-upstream/live-scene-worker-src.cjs",
+        "src/theme/client/runtime/wallpaper-live-renderer.ts"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/live-scene-stage.js",
+      "bytes": 39582,
+      "sha256": "f8456f2b1510abe8ea70e1d3a7ecf850bb38dc55714e761710f13115cc84762e",
+      "lines": 728,
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-upstream/live-scene-stage.cjs",
+        "src/theme/host/wallpaper-live-scene.ts"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/wallpaper-admire.js",
+      "bytes": 4701,
+      "sha256": "ed1c0208d87a3c2a9a3bb1adc9b072331d9a280729cff5ff097a1d04604792fb",
+      "lines": 123,
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-upstream/wallpaper-admire.cjs",
+        "src/theme/client/runtime/wallpaper-controller.ts"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/wallpaper-runtime.js",
+      "bytes": 40304,
+      "sha256": "f2f6107ffb491a1eb1ee4974d96f7c6b4684fcd48fdf261bf081d0a83fdc302d",
+      "lines": 446,
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-controller.ts",
+        "src/theme/client/runtime/engines.ts"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/masters/daylight-blinds.avif",
+      "bytes": 11969,
+      "sha256": "0f5fbf81e8de8e4917177ee144c784ac9c6e8ee1a602a8521a9edcc287154359",
+      "lines": 48,
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-upstream/masters/daylight-blinds.avif"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/masters/daylight-blinds-depth.png",
+      "bytes": 44740,
+      "sha256": "9dfb5fc253b76378190f5f0c9442991237cf8ec573ba120cff9048d528d3da34",
+      "lines": 130,
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-upstream/masters/daylight-blinds-depth.png"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/media-preset-store.mjs",
+      "bytes": 9988,
+      "sha256": "8a6c3a00d5eab68c9b18ec88fee5b5177bb6037d4fda2a7287ce76a048dd900b",
+      "lines": 229,
+      "nativeFiles": [
+        "src/theme/shared/wallpaper-recipes.ts",
+        "src/theme/host/wallpaper-service.ts"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/media-preset-lifecycle.mjs",
+      "bytes": 3003,
+      "sha256": "bc26bc61349c7e80643cfa8122ad53fe5b5a4f3215eb32e86557901a54d951c8",
+      "lines": 58,
+      "nativeFiles": [
+        "src/theme/shared/wallpaper-recipes.ts",
+        "src/theme/host/wallpaper-service.ts"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/recipe-store.mjs",
+      "bytes": 31561,
+      "sha256": "96c9973ccc6bb1ab0e404ab0531e858469bf2afe3e9f182acc403954532628b4",
+      "lines": 573,
+      "nativeFiles": [
+        "src/theme/shared/wallpaper-recipes.ts",
+        "src/theme/host/wallpaper-config-file.ts"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    }
+  ],
+  "coverage": {
+    "declared": 29,
+    "mapped": true,
+    "missing": [],
+    "behavioralClosure": false
+  },
+  "acceptance": [
+    "native-wallpaper-atmosphere",
+    "native-wallpaper-live-scene",
+    "native-wallpaper",
+    "wallpaper-runtime-dom-review"
+  ],
+  "limits": [
+    "The original Wallpaper Engine/WGC capture producer and cross-process H.264 transport remain an optional host-boundary integration.",
+    "Harness owns sidebar, browser, sessions, permissions and shell routing.",
+    "completeParity remains false because source mapping and selected installed acceptance do not prove every upstream environment or external daemon path."
+  ]
+}

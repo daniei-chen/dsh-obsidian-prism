@@ -302,6 +302,9 @@ Source pin: 6a8919dd41ee5db907692d79cbf7094f18787456, RMvdesi/obsidian-prism.
 - Adapt vendor/wallpaper/recipe-store.mjs V1/V2 stored config projection,
   guarded one-time light-to-dark source migration and active artwork alias lookup
   into src/theme/host/wallpaper-config-file.ts and wallpaper-service.ts.
+- Adapt destination artwork restoration and explicit edit ordering from
+  vendor/wallpaper/media-recipe-store.mjs, media-preset-store.mjs and
+  media-preset-lifecycle.mjs into the native wallpaper service.
 - Retain the upstream UTF-8 BOM and bounded single-descriptor read behavior;
   native reads reject linked paths, hardlinks, unstable/incomplete reads and
   files above the native 1 MiB schema limit. Steam scene identifiers stay

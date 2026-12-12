@@ -1,0 +1,154 @@
+{
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "file": "vendor/wallpaper/runtime-dom.js",
+  "lineCount": 482,
+  "sha256": "fa5d6b184375ee3b524feb586db08e7086f9e8fa7f999b0d345e7753f2a2aa98",
+  "completeParity": false,
+  "segments": [
+    {
+      "startLine": 1,
+      "endLine": 50,
+      "behavior": "Dependency binding, owned DOM writes, batched CSS and pointer cancellation.",
+      "mapping": "Native deferred bundling resolves dependencies and the surface and living controllers own DOM writes and pointer frames.",
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-surfaces.ts",
+        "src/theme/client/runtime/wallpaper-living.ts"
+      ],
+      "sha256": "920917d8ceeaa27eade752911c266391931415e65b588c5c2226fe1f983ae4fc"
+    },
+    {
+      "startLine": 51,
+      "endLine": 83,
+      "behavior": "Dock and wallpaper activation markers, variable telemetry and stylesheet writes.",
+      "mapping": "Native browser avoidance and peek gate styling. The bundled stylesheet and owned variables feed native surfaces. The upstream editor dock and its event consumers are absent.",
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-controller.ts",
+        "src/theme/client/runtime/wallpaper-surfaces.ts"
+      ],
+      "sha256": "0b546b34409fabab76523d4e49fff9162e60417b0cf10f819c7e3f59eaed0ecb"
+    },
+    {
+      "startLine": 84,
+      "endLine": 106,
+      "behavior": "Brand resonance token ownership, application and restoration.",
+      "mapping": "The surface controller applies scoped token values and restores prior native values when releasing ownership.",
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-surfaces.ts"
+      ],
+      "sha256": "08ccc26ed3c7f197d23894b0ec259023413ec11df627d035aeeb1aa1c1d9c0e4"
+    },
+    {
+      "startLine": 107,
+      "endLine": 132,
+      "behavior": "Procedural atmosphere lifecycle, theme, performance and agent signal configuration.",
+      "mapping": "The retained renderer paints separately from the built-in backdrop. Native aura phases and the active session context ratio drive its effects. Hidden and browser-hole states release backing stores.",
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-optics.ts",
+        "src/theme/client/runtime/wallpaper-controller.ts",
+        "src/theme/client/runtime/engines.ts",
+        "src/theme/client/runtime/wallpaper-upstream/wallpaper-procedural.cjs",
+        "src/client.tsx"
+      ],
+      "sha256": "cfa88d9b4a954f8c5af7c8a267175ecd0a7c35e957306229e9011ed3a0cc9a14"
+    },
+    {
+      "startLine": 133,
+      "endLine": 190,
+      "behavior": "Optical variable fallback, vars applier and batched redraw.",
+      "mapping": "The deferred client bundles the optical solver and configures it from frame, media and layout inputs. The optional-module fallback serves the upstream global-loader path.",
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-surfaces.ts",
+        "src/theme/client/runtime/wallpaper-optics.ts",
+        "src/theme/client/runtime/wallpaper-upstream/optics-vars-applier.cjs"
+      ],
+      "sha256": "749e576ec1bf916eb96575d407e183409147bee82cb4176db721532a1733b0b0"
+    },
+    {
+      "startLine": 191,
+      "endLine": 243,
+      "behavior": "Variable and attribute teardown and stylesheet installation.",
+      "mapping": "The deferred stylesheet is consumed through native selectors and activation markers. Instance teardown releases the values and attributes that the wallpaper owns.",
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-controller.ts",
+        "src/theme/client/runtime/wallpaper-surfaces.ts",
+        "src/theme/client/styles/wallpaper-upstream.css"
+      ],
+      "sha256": "e3acfbabe0365fd3cda14d55398bc1f7b89966571c04f6d1fe21e26250b0093b"
+    },
+    {
+      "startLine": 244,
+      "endLine": 272,
+      "behavior": "Browser-hole avoidance, motion controls, video timers and object URL cleanup.",
+      "mapping": "Native browser state pauses the backdrop. Renderer, video recovery and object URL cleanup follow media ownership.",
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-controller.ts",
+        "src/theme/client/runtime/wallpaper-living.ts"
+      ],
+      "sha256": "73181b615e9b4b39b0a9632fdf4559e553bbde199fbaa207e22f952c21c2e151"
+    },
+    {
+      "startLine": 273,
+      "endLine": 318,
+      "behavior": "Still-image comparison curtain, raw-image mirror and bounded dragging.",
+      "mapping": "The native comparison uses the same source with keyboard and pointer controls. Clipping is confined to the conversation surface.",
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-comparison.ts"
+      ],
+      "sha256": "0f0d69f30223e3ebe544b0f026e2b1ac2e8166c97712e913f32486165a6b811b"
+    },
+    {
+      "startLine": 319,
+      "endLine": 375,
+      "behavior": "Release and mount media, stage, background effects and subordinate layers.",
+      "mapping": "The stage is positioned in the native conversation surface. Cleanup disposes owned renderers, plaque, media and textures.",
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-controller.ts",
+        "src/theme/client/runtime/wallpaper-optics.ts",
+        "src/theme/client/runtime/wallpaper-living.ts",
+        "src/theme/client/runtime/wallpaper-stage-dom.ts"
+      ],
+      "sha256": "d4fd4fb81ed84c9c4e97cbe3fb2f0e81fdcceccbe44a3f4daf8b770ffb60a523"
+    },
+    {
+      "startLine": 376,
+      "endLine": 404,
+      "behavior": "Built-in recovery and image Blob fallback.",
+      "mapping": "Video retries fall back to the procedural renderer. Image recovery reads bounded bytes through an authenticated Host route and revokes stale object URLs.",
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-controller.ts",
+        "src/theme/host/wallpaper-service.ts"
+      ],
+      "sha256": "fb4577507fb8257349dd39bc8166ef8bf5f1d1b2745b7035658ae6c2bfc324a7"
+    },
+    {
+      "startLine": 405,
+      "endLine": 468,
+      "behavior": "Live renderer callbacks, scene epochs, Mica, first-frame DNA and bounded resampling.",
+      "mapping": "Native viewer leases connect the retained decoder. Live optical sampling uses the canonical recipe key separately from cover pixels. A later eligible sample can recover an unusable first frame.",
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-live-renderer.ts",
+        "src/theme/client/runtime/wallpaper-controller.ts",
+        "src/theme/client/runtime/wallpaper-curator.ts",
+        "src/theme/client/runtime/wallpaper-living.ts",
+        "src/theme/client/runtime/wallpaper-upstream/live-scene-stage.cjs"
+      ],
+      "sha256": "ea6987d7fcf3d6641b899d05b9f3de7a34be43e9567697bd7502c1583d0a7867"
+    },
+    {
+      "startLine": 469,
+      "endLine": 482,
+      "behavior": "Upstream global and CommonJS exports.",
+      "mapping": "Harness loads the deferred wallpaper factory with the plugin module loader.",
+      "nativeFiles": [
+        "src/theme/client/deferred/wallpaper.ts",
+        "scripts/build.mjs"
+      ],
+      "sha256": "e1c5a1c179dbef098b2dadafcbca6659635ec4eb1af046e3743338883bb757d9"
+    }
+  ],
+  "limits": [
+    "The review maps runtime behavior by source range. Installed checks cover individual renderer paths.",
+    "The upstream editor dock, global loader and shell layout are handled by the Harness equivalents where applicable.",
+    "Live decoding and real Windows capture are independently scoped."
+  ]
+}

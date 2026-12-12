@@ -33,7 +33,7 @@
         "src/theme/client/theme-tokens.ts",
         "src/theme/client/runtime/performance-caps.ts"
       ],
-      "mapping": "Composer rim DPR applies the beta.10 memory and core limits to the caller’s ceiling. Software renderer detection needs an explicit renderer string in the upstream helper. Saved Prism settings and the battery guard own the native mode. Resize observers deliver the native ResizeObserverEntry to consumers."
+      "mapping": "Composer rim DPR applies the beta.10 memory and core limits to the caller’s ceiling. Software renderer detection needs an explicit renderer string in the upstream helper. Saved Prism settings and the battery guard own the native mode. Resize observers deliver the native ResizeObserverEntry to consumers. The native readPrismResizeBox now follows rdBox border/content/rectangle precedence, accepts legacy singleton box objects and rejects non-finite geometry; seasonal snow consumes it without forcing DOM measurement."
     },
     {
       "id": "document-runtime-ownership",
@@ -56,9 +56,11 @@
       "nativeFiles": [
         "src/theme/client/runtime/dom-observation.ts",
         "src/theme/client/runtime/seasonal-snow.ts",
-        "src/theme/client/runtime/wallpaper-living.ts"
+        "src/theme/client/runtime/wallpaper-living.ts",
+        "src/client.tsx",
+        "src/theme/client/runtime/engines.ts"
       ],
-      "mapping": "A passive capture scroll/wheel pair extends the 200ms monotonic busy window. Native running-session and available activity markers also gate snow, living stage and Mica. Explicit DOM busy state is read without taking ownership of the attribute. A separate bumpBusy lease API remains to be mapped to upstream callers."
+      "mapping": "A passive capture scroll/wheel pair extends the 200ms monotonic busy window. Native running-session and available activity markers also gate snow, living stage and Mica. Explicit DOM busy state is read without taking ownership of the attribute. The monotonic bumpBusy lease is extended by structural draft and current-session changes. Focused tests cover expiry, non-shortening extension, invalid durations and disposal."
     },
     {
       "id": "mutation-subscriptions",
@@ -123,9 +125,10 @@
         "src/theme/client/runtime/motion-choreography.ts",
         "src/theme/client/runtime/seasonal-snow.ts",
         "src/theme/client/runtime/prism-rim-canvas.ts",
-        "src/theme/client/runtime/upstream-stream-choreography.cjs"
+        "src/theme/client/runtime/upstream-stream-choreography.cjs",
+        "src/theme/client/runtime/thought-translator.ts"
       ],
-      "mapping": "Shared intersection pools deliver native entries. A scoped isSkipped query combines content-visibility state on the target and its nearest ancestors with agreeing viewport pools. A trusted beforematch clears stale geometry state. Rim and stream choreography use the query before geometry reads. Harness supplies explicit roots and margins; upstream automatic discovery follows foreign host wrappers."
+      "mapping": "Shared intersection pools deliver native entries. A scoped isSkipped query combines content-visibility state on the target and its nearest ancestors with agreeing viewport pools. A trusted beforematch clears stale geometry state. Rim and stream choreography use the query before geometry reads. Cold translation discovers the nearest marked Harness scroll wrapper or native overflow class, without measuring bounds. The translation buffer is 800px and other consumers retain their own root and margin choices."
     },
     {
       "id": "performance-mode-application",
@@ -164,5 +167,23 @@
     "tests/host-i18n.client.spec.ts",
     "tests/prism-rim-canvas.client.spec.ts",
     "tests/native-host-perf.mjs"
+  ],
+  "reviewDate": "2026-12-12",
+  "remainingReview": [
+    {
+      "segment": "performance-resolution-and-size-reader",
+      "mapped": "readPrismResizeBox now covers rdBox; tier tuples and memory/core DPR are tested.",
+      "difference": "Harness explicit settings and the battery guard supply mode; automatic foreign localStorage startup selection and software renderer probing are not installed."
+    },
+    {
+      "segment": "mutation-subscriptions",
+      "mapped": "Native explicit target unions drain captured records before reconfiguration; host i18n and performance adapters filter native prose/editor churn.",
+      "difference": "Foreign root-slot replay and character-data selectors are not transplanted; remaining native subscriber filters need a complete consumer review."
+    },
+    {
+      "segment": "performance-mode-application",
+      "mapped": "theme-tokens.ts writes the effective mode and restores owned attributes on disable.",
+      "difference": "Foreign global mode setters, localStorage migration and prefix cancellation are replaced by scoped native owners. Full caller audit remains pending."
+    }
   ]
 }

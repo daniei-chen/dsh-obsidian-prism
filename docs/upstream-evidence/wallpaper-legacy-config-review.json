@@ -1,0 +1,162 @@
+{
+  "date": "2026-12-12",
+  "kind": "source-inventory",
+  "completeParity": false,
+  "upstream": {
+    "version": "1.0.9-beta.10",
+    "commit": "6a8919dd41ee5db907692d79cbf7094f18787456"
+  },
+  "scope": "Inventory of 11 pinned beta.10 source paths, hashes and candidate native owners. Segment review and installed acceptance are recorded separately; this inventory does not establish behavioral closure.",
+  "sourceFiles": [
+    {
+      "file": "vendor/wallpaper/recipe-store.mjs",
+      "bytes": 31561,
+      "sha256": "96c9973ccc6bb1ab0e404ab0531e858469bf2afe3e9f182acc403954532628b4",
+      "lines": 573,
+      "nativeFiles": [
+        "src/theme/shared/wallpaper-recipes.ts",
+        "src/theme/host/wallpaper-config-file.ts"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/media-recipe-store.mjs",
+      "bytes": 11238,
+      "sha256": "5652ec313fd8cae0ed4c97d6701fd66bff459f6b66ca6bae683ccf04b50ad7a9",
+      "lines": 186,
+      "nativeFiles": [
+        "src/theme/shared/wallpaper-recipes.ts",
+        "src/theme/host/wallpaper-service.ts"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/media-preset-store.mjs",
+      "bytes": 9988,
+      "sha256": "8a6c3a00d5eab68c9b18ec88fee5b5177bb6037d4fda2a7287ce76a048dd900b",
+      "lines": 229,
+      "nativeFiles": [
+        "src/theme/shared/wallpaper-recipes.ts",
+        "src/theme/host/wallpaper-service.ts"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/media-preset-lifecycle.mjs",
+      "bytes": 3003,
+      "sha256": "bc26bc61349c7e80643cfa8122ad53fe5b5a4f3215eb32e86557901a54d951c8",
+      "lines": 58,
+      "nativeFiles": [
+        "src/theme/shared/wallpaper-recipes.ts",
+        "src/theme/host/wallpaper-service.ts"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/wallpaper-service.mjs",
+      "bytes": 35517,
+      "sha256": "feebbd35cecb5d42fccf0e7e864fc57208b7c2617d1e9fd9eb49358c6d79089e",
+      "lines": 575,
+      "nativeFiles": [
+        "src/theme/host/wallpaper-service.ts",
+        "src/theme/host/wallpaper-config-file.ts"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/runtime-curator.js",
+      "bytes": 36307,
+      "sha256": "c448f07da5412a9bc63f05344b664a477e6fc05ca33d7d3f0c9cecd4685066b8",
+      "lines": 791,
+      "nativeFiles": [
+        "src/theme/client/runtime/wallpaper-curator.ts",
+        "src/theme/client/runtime/wallpaper-controller.ts"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/wallpaper-state-snapshot.mjs",
+      "bytes": 4627,
+      "sha256": "3d0de0a774811fcac89f3a7b021d28486d7812c6202d6048658969a3a009a3b5",
+      "lines": 95,
+      "nativeFiles": [
+        "src/theme/host/wallpaper-service.ts",
+        "src/theme/host/wallpaper-config-file.ts"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/prism-dock/dock-tab-wallpaper.js",
+      "bytes": 29304,
+      "sha256": "9786c108671c13cf810f982834c07e2a5b3563394981ce589e130c35ac096bc4",
+      "lines": 324,
+      "nativeFiles": [
+        "src/theme/client/ui/WallpaperGallery.tsx",
+        "src/theme/host/wallpaper-service.ts"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/prism-dock/dock-store.js",
+      "bytes": 13909,
+      "sha256": "7f1e4132027ef4da5e0671db9e2a7ca87fb364ea9059ba45f46d524059ad7272",
+      "lines": 80,
+      "nativeFiles": [
+        "src/theme/host/wallpaper-service.ts",
+        "src/theme/client/ui/WallpaperGallery.tsx"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/prism-dock/dock-tab-wallpaper-optics.js",
+      "bytes": 10831,
+      "sha256": "460e31e74c611ade13a8cee3d1b50739d0f0aead8137a6e9d31db93c5ba283e0",
+      "lines": 72,
+      "nativeFiles": [
+        "src/theme/client/ui/WallpaperOpticsControls.tsx",
+        "src/theme/shared/wallpaper-optics.ts"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    },
+    {
+      "file": "vendor/wallpaper/media-security.mjs",
+      "bytes": 25918,
+      "sha256": "544ac2531494f7af061fcd776bb77e4e24a5c20fb73d4e3ea107d5bec612d515",
+      "lines": 748,
+      "nativeFiles": [
+        "src/theme/host/wallpaper-service.ts"
+      ],
+      "status": "mapped-for-review",
+      "note": "Candidate native owner; behavior and segment review are recorded separately."
+    }
+  ],
+  "coverage": {
+    "declared": 11,
+    "mapped": true,
+    "missing": [],
+    "behavioralClosure": false
+  },
+  "acceptance": [
+    "native-wallpaper",
+    "native-legacy-wallpaper-slots",
+    "native-light-artwork-source",
+    "native-workshop-preset-recency",
+    "native-workshop-video-preset",
+    "native-workshop-recording-selection"
+  ],
+  "limits": [
+    "The Dock shell is represented through native Harness ownership rather than copied as an Obsidian panel.",
+    "Source fields with no pinned beta.10 renderer consumer remain persisted compatibility data.",
+    "completeParity remains false and unidentified external aliases still require later source-specific review."
+  ]
+}

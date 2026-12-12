@@ -4,7 +4,11 @@ import { build } from 'esbuild'
 import { chromium } from 'playwright'
 
 const bundle = await build({
-  entryPoints: ['src/theme/client/runtime/dom-observation.ts'],
+  stdin: {
+    contents: `export { createPrismDomObserver } from './src/theme/client/runtime/dom-observation.ts'
+      export { ThoughtTranslatorController } from './src/theme/client/runtime/thought-translator.ts'`,
+    resolveDir: process.cwd(), loader: 'ts',
+  },
   bundle: true, write: false, format: 'iife', globalName: 'PrismDom', target: 'chrome120',
 })
 const browser = await chromium.launch({ headless: true })
@@ -68,6 +72,61 @@ try {
     window.owner.dispose()
     return [...window.domEvents]
   })
+  await page.setContent(`<!doctype html><meta name="dsh-prism-api-token" content="fixture">
+    <main style="height:240px;overflow-y:auto">
+      <div data-variant="think"><div data-reasoning-content>Nearby reasoning</div></div>
+      <div style="height:2200px"></div>
+      <div id="distant" data-variant="think"><div data-reasoning-content>Distant reasoning</div></div>
+      <div data-variant="tool"><span data-testid="tool-summary">Distant summary</span></div>
+    </main>
+    <aside data-sidebar-scrollport style="height:160px;overflow:auto">
+      <div style="height:2600px"></div>
+      <div data-row-key="session:fixture"><span></span><span>Distant title</span></div>
+    </aside>`)
+  await page.addScriptTag({ content: bundle.outputFiles[0].text })
+  await page.evaluate(() => {
+    window.translationCalls = []
+    window.fetch = async (url, init) => {
+      if (url !== '/prism-api/thought/rpc') throw new Error('Unexpected fixture request')
+      const { kind, text } = JSON.parse(init.body)
+      window.translationCalls.push({ kind, text })
+      return Response.json({ ok: true, translatedText: 'Translated ' + text })
+    }
+    window.owner = PrismDom.createPrismDomObserver(document)
+    window.translator = new PrismDom.ThoughtTranslatorController({
+      mode: 'machine', trigger: 'preload', view: 'bilingual', localeCode: 'en',
+      translateToolSummaries: true, translateTitles: true, observeDom: window.owner.subscribe,
+      observeVisibility: window.owner.observeVisibility, tasks: window.owner.tasks,
+    })
+  })
+  await page.getByText('Translated Nearby reasoning', { exact: true }).waitFor()
+  const calls = () => page.evaluate(() => window.translationCalls.map(call => call.text).sort())
+  assert.deepEqual(await calls(), ['Nearby reasoning'])
+  await page.locator('main').evaluate(node => { node.scrollTop = 1800 })
+  await page.waitForFunction(() => window.translationCalls.length === 3)
+  assert.deepEqual(await calls(), ['Distant reasoning', 'Distant summary', 'Nearby reasoning'])
+  await page.locator('aside').evaluate(node => { node.scrollTop = 2100 })
+  await page.waitForFunction(() => window.translationCalls.length === 4)
+  assert.deepEqual(await calls(), ['Distant reasoning', 'Distant summary', 'Distant title', 'Nearby reasoning'])
+  await page.getByText('Translated Distant title', { exact: true }).waitFor({ state: 'attached' })
+  await page.locator('main').evaluate(node => {
+    node.scrollTop = 0
+    const remount = document.getElementById('distant').cloneNode(true)
+    remount.id = 'cached-remount'
+    remount.innerHTML = '<div data-reasoning-content>Distant reasoning</div>'
+    node.append(remount)
+  })
+  await page.locator('#cached-remount [data-testid="prism-thought-translated"]').waitFor({ state: 'attached' })
+  const afterCacheHydration = await calls()
+  assert.equal(afterCacheHydration.length, 4)
+  assert.ok(await page.locator('#cached-remount').evaluate(node => node.getBoundingClientRect().top > 800))
+  await page.evaluate(() => {
+    window.translator.destroy()
+    window.owner.dispose()
+  })
+  assert.equal(await page.locator('[data-testid="prism-thought-translated"]').count(), 0)
+  assert.equal(await page.locator('[data-row-key] > span').last().textContent(), 'Distant title')
   assert.deepEqual(errors, [])
-  console.log(JSON.stringify({ events, scheduled, errors }, null, 2))
+  console.log(JSON.stringify({ events, scheduled, translationViewport: { calls: afterCacheHydration, hydratedOutsideViewport: true,
+    restoredOnDisable: true }, errors }, null, 2))
 } finally { await browser.close() }

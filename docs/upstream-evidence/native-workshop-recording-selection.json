@@ -1,0 +1,148 @@
+{
+  "date": "2026-12-11",
+  "kind": "post-release-source-candidate",
+  "version": "0.0.14",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "scope": "Isolated headless Harness with a local synthetic Workshop project. A pre-seeded local MP4 exercises the actual cached playback path. Model submissions are blocked.",
+  "upstream": [
+    {
+      "file": "vendor/wallpaper/steam-selection.mjs",
+      "startLine": 25,
+      "endLine": 41,
+      "scope": "Resolve scene properties and prefer live capture unless the request prefers the recording.",
+      "sha256": "5ec5608be8e4c8ec16112cee866f89e4059e741248809cd2a4bf111179c172da",
+      "segmentSha256": "6306abab04042fab5d1b7bebd4b75b75f5bd12b9cabbcb19efd540b062a7efe6"
+    },
+    {
+      "file": "vendor/wallpaper/steam-selection.mjs",
+      "startLine": 77,
+      "endLine": 105,
+      "scope": "Try a matching baked loop after live capture fails or is skipped, otherwise keep the scene cover.",
+      "sha256": "5ec5608be8e4c8ec16112cee866f89e4059e741248809cd2a4bf111179c172da",
+      "segmentSha256": "a678c7b5573a749fd6f39a7216768450036f6da7503582ec654a86db69b7927a"
+    }
+  ],
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 87238,
+      "sha256": "ad4c16f37f00323bb31cc4cda04f7438d6f0272d552e8d70810f3ec8e3b13a41"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28156,
+      "sha256": "69caa71ebdd2d1a60ce0c28d72fffca61fcb02b298b4ed70181296f6f0aed10e"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 75440,
+      "sha256": "7bf875cd9d1be50af8b3a733c64c57a4bde6e162999cb586c53e18b7059d1175"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 90155,
+      "sha256": "6298c802ef80e8e9556c7c1c814c7a7c4a8750cb8151b39c77aaa4ec6b500648"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8326,
+      "sha256": "20686913252ddb272bad6d89f87a00d8cda5ceb5e313437b0c0b9f65c5c4a644"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 286343,
+      "sha256": "eda9bfc799f4bd77b1b3a1bcdcc44bbc00c5a69e4cd4f5c34be0f045455814e9"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 296917,
+      "sha256": "72cee2de6758db7002a24cc7cc63c1f9bec122c5d0cb3f39f84f93d11ecc07f6"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3037515,
+      "sha256": "5b43869cefd3d87c5f2a8d4bf95bdd28c7e1613fb0b8a529b3c4ef52918b6ecb"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 42994,
+      "sha256": "f650d1d874b5433452551e1a913b092dabe01667b9ea3ac1896702ae0b8a3161"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30725,
+      "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 301149,
+      "sha256": "9a24e6f368469c666489f739886d07476665a1a4c10af988bae432e28744632e"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 311057,
+      "sha256": "b17029daf9b484d2564d658d790e55c30cbc15fec281f99ed65f4341aa5e34d2"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 357774,
+      "sha256": "399c425136d023fa235892474ffbe3aedcc371a9f726f43d4c6c26a4bd0364d6"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1777704,
+      "sha256": "a77ed1891783e89a0fe389df49e38db743164d5078cfab282026feeea279ecfb"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 303467,
+      "sha256": "0c162e2f01dc3581aedf6a0a1b6deb94a90ddb9e5c606942fd66b5d28c6693dd"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 316702,
+      "sha256": "2493a1bce29f07e69f810632811f8bd01c2e7549886a2194e081121edf7a20ad"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 874650,
+      "sha256": "e545c8ed1b3f6a5094e8c6ab67d857dc5a27fdb2705f2982098c5349a7766bdd"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 534768,
+      "sha256": "f9188fcdb0710ebd270d66378aba1c0ca0699ec66f392cc1400bddbbce2bf54c"
+    }
+  ],
+  "recording": {
+    "checks": [
+      "Native gallery selection automatically decodes the matching cached recording when live capture is unavailable",
+      "A missing preferred recording displays its validated cover after reload",
+      "Explicit preference reuses the same recording and a stale request leaves it selected"
+    ],
+    "errors": [],
+    "behavior": {
+      "cacheHitFromGallery": true,
+      "realFrameDecoded": true,
+      "cacheMissCoverAfterReload": true,
+      "explicitPreferenceReusesRecording": true,
+      "staleSelectionRejected": true
+    }
+  },
+  "browserSidebar": {
+    "checks": [
+      "white native caption sampler and start page, with the near-white sidebar kept separate",
+      "search focus has no blue outer glow or duplicate rectangular inner outline",
+      "start-page search opens the actual native terminal",
+      "guide URL opens a working native browser with compact controls, rather than an Omni preview",
+      "ordinary transcript links follow both native default destinations without an empty URL pane",
+      "visited websites do not create recent history; native tools fit a 390px guide without horizontal overflow"
+    ],
+    "errors": []
+  },
+  "limits": [
+    "The installed fixture validates cache selection and media decoding without starting a capture companion.",
+    "Live startup failure with cached fallback, and preferred cover preservation when capture is configured, have Host test coverage.",
+    "The preceding 42-check wallpaper suite records the earlier Workshop video build."
+  ]
+}

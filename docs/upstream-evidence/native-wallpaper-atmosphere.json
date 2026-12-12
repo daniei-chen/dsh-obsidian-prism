@@ -1,0 +1,240 @@
+{
+  "date": "2026-12-11",
+  "kind": "post-release-source-candidate",
+  "version": "0.0.14",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "scope": "Isolated headless Harness. The wallpaper run paints the actual built-in atmosphere. A synthetic loopback H.264 producer exercises the installed live decoder and scene switch.",
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 87238,
+      "sha256": "ad4c16f37f00323bb31cc4cda04f7438d6f0272d552e8d70810f3ec8e3b13a41"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28156,
+      "sha256": "69caa71ebdd2d1a60ce0c28d72fffca61fcb02b298b4ed70181296f6f0aed10e"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 75440,
+      "sha256": "7bf875cd9d1be50af8b3a733c64c57a4bde6e162999cb586c53e18b7059d1175"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 90155,
+      "sha256": "6298c802ef80e8e9556c7c1c814c7a7c4a8750cb8151b39c77aaa4ec6b500648"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8326,
+      "sha256": "20686913252ddb272bad6d89f87a00d8cda5ceb5e313437b0c0b9f65c5c4a644"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 286343,
+      "sha256": "eda9bfc799f4bd77b1b3a1bcdcc44bbc00c5a69e4cd4f5c34be0f045455814e9"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 296917,
+      "sha256": "72cee2de6758db7002a24cc7cc63c1f9bec122c5d0cb3f39f84f93d11ecc07f6"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3038531,
+      "sha256": "407e67ef2ef19bb3869d160c114c6eeaba041343bf7553ec18ebe3cceb5bcc87"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 42994,
+      "sha256": "f650d1d874b5433452551e1a913b092dabe01667b9ea3ac1896702ae0b8a3161"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30725,
+      "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 301149,
+      "sha256": "9a24e6f368469c666489f739886d07476665a1a4c10af988bae432e28744632e"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 311057,
+      "sha256": "b17029daf9b484d2564d658d790e55c30cbc15fec281f99ed65f4341aa5e34d2"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 357774,
+      "sha256": "399c425136d023fa235892474ffbe3aedcc371a9f726f43d4c6c26a4bd0364d6"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1777704,
+      "sha256": "a77ed1891783e89a0fe389df49e38db743164d5078cfab282026feeea279ecfb"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 303467,
+      "sha256": "0c162e2f01dc3581aedf6a0a1b6deb94a90ddb9e5c606942fd66b5d28c6693dd"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 316702,
+      "sha256": "2493a1bce29f07e69f810632811f8bd01c2e7549886a2194e081121edf7a20ad"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 878516,
+      "sha256": "4a9d52c78553c463dbaf9dcf96e9977f9595a59fa664ef6397a40c805088494a"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 534768,
+      "sha256": "f9188fcdb0710ebd270d66378aba1c0ca0699ec66f392cc1400bddbbce2bf54c"
+    }
+  ],
+  "archive": {
+    "file": "dsh-obsidian-prism-0.0.14.tgz",
+    "bytes": 2393537,
+    "members": 30,
+    "sha256": "8d57a894be7e174506bda0efc324a7764e8402eb214198fc40965abcb9bf3c73"
+  },
+  "validation": {
+    "files": 149,
+    "tests": 1504,
+    "pinnedUpstreamFixture": true
+  },
+  "wallpaper": {
+    "checks": [
+      "native Host imports the beta.10 V2 fixture with its distinct dark source and optics still selected",
+      "native Favorites selects the imported light-slot artwork and preserves its optics, framing and favorite after reload",
+      "native Host restores the destination light recipe before explicit edits, rejects stale revisions, synchronizes reset and restores the artwork from the gallery",
+      "manual selection restores a hash-only recipe outside recent history, and reset survives selecting the file again",
+      "authenticated native Host applies the beta.10 nested preset tuple, honors explicit fields and rejects a stale revision",
+      "revisioned beta.10 artwork map patches merge partial values, restore from the real gallery and delete through historical aliases",
+      "actual native settings select a procedural builtin, favorite it and filter/search the gallery",
+      "native performance preferences resize a running procedural canvas at device pixel ratio 2 and make performance mode static",
+      "the upstream procedural atmosphere paints real pixels, detaches in performance mode and releases the layer when selecting a local image",
+      "builtin-to-local path selection persists a real PNG, decodes its queued thumbnail and serves authenticated byte ranges",
+      "the real Host returns the exact configured PNG via the bounded Blob fallback and serves HEAD metadata without a body",
+      "real static Mica textures decode with painted pixels and apply to the native header, sidebar, editor and reading surface",
+      "native blur paints with the original WebGL2 stage and sleeps at idle; unavailable WebGL retains the image, and zero blur deletes every allocated texture",
+      "a delayed real remove response retains Undo while a later favorite is queued, and restores the recent item",
+      "the original split curtain reveals the actual still image without clipping native controls, accepts pointer and keyboard input, and removes the preview without saving",
+      "the native stage follows real pointer motion, clears the shift for peek and reduced motion, and holds Alt+Shift+P outside the editor until the modifier releases",
+      "upstream floating HUD changes real optics, peeks without saving, folds/expands and can re-enable its own wallpaper",
+      "native home plaque swatches and dismissal persist, the HUD restores it, it fits 390px and hides in chats; trusted admire keys release cleanly",
+      "a second real Harness window receives HUD saves and changes its renderer through peer invalidation",
+      "390px gallery/search and HUD stay in the viewport; optics and favorites survive reload without auto-opening the toolbar",
+      "native wallpaper activity switches static, ambient and reactive through Host persistence and preserves the real WebM decoder",
+      "real WebM shares Mica/ambient frame sampling and paints environment light; a 360ms native reveal pauses/resumes the same decoder and reduced motion releases the sampler",
+      "the original four-gate static depth paints a plaque-clipped foreground, keeps native controls clear, honors its real HUD switch and releases the canvas on chat navigation",
+      "protected same-name PNG companions give explicit foreground priority, reject an invalid foreground and paint the real 16-bit depth fallback",
+      "the bundled Daylight Blinds AVIF and depth PNG paint through upstream WebGL, preserve a procedural fallback, and release the stage on source change",
+      "the real curator HUD resets only the active artwork recipe and restores the other artwork customization on return",
+      "individual and whole-preset resets use upstream defaults while retaining the selected artwork and the other saved presets",
+      "real settings and gallery restore each artwork fit and dimming while retaining native conversation opacity",
+      "the opt-in Light switch persists a wallpaper pause, offers native restore, and rejects a stale restore after a separate edit",
+      "seasonal snow, wallpaper and the native composer rim share one ResizeObserver, and releasing wallpaper leaves snow active",
+      "trusted native wheel input limits snow paint during activity and the same canvas recovers after the scroll window",
+      "seasonal snow holds its painted frame after idle and resumes on the same canvas after native pointer and keyboard activity",
+      "the original beta.10 snow-coverage sampler paints a caret-local mist/dust canvas at 390px and releases it after its particles fade",
+      "shared viewport observation releases the detached home surface after native chat navigation",
+      "the native Workshop gallery remembers its saved filter and decodes a video with the preset saved under its upstream Steam artwork ID",
+      "an inactive Workshop scene alias refreshes its preset, restores the saved recipe and framing on native gallery selection, and resets the same artwork by its legacy ID",
+      "the real Steam gallery connects a local library, guards its thumbnails, filters and favorites work, video decodes, scene cover renders at 390px, and disconnect closes the catalog",
+      "a real video retry recovers from a failed media response; repeated failure paints a temporary procedural fallback and preserves the saved artwork",
+      "a blocked image stream automatically decodes the selected PNG through the real bounded Host fallback and rejects requests for another artwork",
+      "the beta.10 director replaces a real black startup palette with a decoded color frame in at most three retries on the same decoder",
+      "the native video stage waits for decode, paints the 350ms reveal and retains beta.10 exposure at 95% after reload",
+      "original beta.10 focus/balanced/airy runtime presets apply their optical tuples atomically through Host and survive reload",
+      "independent brand resonance persists through native settings, HUD and reload; all five original tokens drive actual CSS while adaptive spectrum stays independent, and mascot resonance retains its upstream rim attribute without a fabricated render effect"
+    ],
+    "errors": [],
+    "evidence": {
+      "proceduralAtmosphere": {
+        "width": 1620,
+        "height": 1080,
+        "paintedPixels": 294
+      },
+      "proceduralPerformance": [
+        {
+          "mode": "performance",
+          "width": 1037,
+          "height": 720,
+          "renderer": "webgl2",
+          "devicePixelRatio": 2,
+          "motion": "static"
+        },
+        {
+          "mode": "balanced",
+          "width": 1296,
+          "height": 900,
+          "renderer": "webgl2",
+          "devicePixelRatio": 2,
+          "motion": "standard"
+        },
+        {
+          "mode": "quality",
+          "width": 1296,
+          "height": 900,
+          "renderer": "webgl2",
+          "devicePixelRatio": 2,
+          "motion": "standard"
+        }
+      ]
+    }
+  },
+  "live": {
+    "checks": [
+      "Installed Worker decodes a black first frame then recovers the live optical palette from the color stream",
+      "Hot switching clears the old palette and applies new scene pixels on the same decoder canvas",
+      "Disabling releases the live renderer and its styling"
+    ],
+    "errors": [],
+    "evidence": {
+      "first": {
+        "swatch": [
+          0,
+          0,
+          0
+        ],
+        "key": "steam:8147381"
+      },
+      "recovered": [
+        37,
+        170,
+        96
+      ],
+      "switched": {
+        "key": "steam:8147382",
+        "swatch": [
+          30,
+          60,
+          238
+        ],
+        "sameCanvas": true
+      }
+    }
+  },
+  "browser": {
+    "checks": [
+      "white native caption sampler and start page, with the near-white sidebar kept separate",
+      "search focus has no blue outer glow or duplicate rectangular inner outline",
+      "start-page search opens the actual native terminal",
+      "guide URL opens a working native browser with compact controls, rather than an Omni preview",
+      "ordinary transcript links follow both native default destinations without an empty URL pane",
+      "visited websites do not create recent history; native tools fit a 390px guide without horizontal overflow"
+    ],
+    "errors": []
+  },
+  "limits": [
+    "All runs use synthetic configuration and block model submissions.",
+    "The atmosphere acceptance verifies painted pixels and renderer cleanup. Native agent phases and context-pressure wiring are source-reviewed.",
+    "Live acceptance verifies the installed WebCodecs Worker with a synthetic server and fixture descriptor. Windows capture, actual Wallpaper Engine streaming and the main-thread decoder are outside this run.",
+    "This record covers selected optical paths. The complete upstream director pipeline remains under review."
+  ]
+}

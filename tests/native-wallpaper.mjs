@@ -162,7 +162,8 @@ try {
       [historicKey]: { stage: 'island', exposure: 0.71, blurPx: 2, customized: true, updatedAt: 5 } },
     mediaPresets: { [`local:${migratedId}`]: { fit: 'contain', dimOverlay: 0.31, updatedAt: 3 },
       [`local:${inactiveId}`]: { fit: 'contain', dimOverlay: 0.23, updatedAt: 4 },
-      [historicKey]: { fit: 'contain', dimOverlay: 0.26, updatedAt: 5 } },
+      [historicKey]: { fit: 'contain', dimOverlay: 0.26, updatedAt: 5 },
+      'steam:31001': { opacity: 0.42, exposure: 0.69, convOverlay: 0.39, fit: 'contain', updatedAt: 6 } },
     slots: { dark: { source: { kind: 'builtin', builtinId: 'obsidian-caustics', path: '', steamId: '' } },
       light: { source: { kind: 'local', builtinId: 'daylight-blinds', path: migratedMediaPath, steamId: '' },
         stage: 'melt', directorMood: 'auto', fit: 'cover', preset: 'balanced', vibe: 'ambient', exposure: 0.52, blurPx: 3,
@@ -294,6 +295,52 @@ try {
     evidence.inactiveSlotImport = { retainedDarkArtwork: true, importedFavoriteWithoutRecent: true,
       selectedFromFavorites: true, restoredOpticsAndFraming: true, persistedAfterReload: true }
     checks.push('native Favorites selects the imported light-slot artwork and preserves its optics, framing and favorite after reload')
+
+    const themeToggle = page.locator('[data-prism-theme-toggle]')
+    const themePreference = await themeToggle.getAttribute('data-preference')
+    const edited = await rpc('set-config', { expectedRevision: reloaded.revision, preWallpaperTheme: 'light',
+      slots: { light: { source: { kind: 'local', path: migratedMediaPath }, preset: 'focus', fit: 'contain',
+        advanced: { focalMode: 'left' } } } })
+    assert.equal(edited.ok, true)
+    assert.equal(edited.mediaPath, reloaded.mediaPath)
+    assert.equal(edited.opacity, reloaded.opacity)
+    assert.equal(edited.preWallpaperTheme, 'light')
+    assert.equal(edited.legacyLightSlot.preset, 'focus')
+    assert.equal(edited.legacyLightSlot.exposure, 0.66)
+    assert.equal(edited.legacyLightSlot.blurPx, 2)
+    assert.equal(edited.legacyLightSlot.stage, 'island')
+    assert.equal(edited.legacyLightSlot.advanced.focalMode, 'left')
+    assert.equal(edited.legacyLightSlot.advanced.selectedSwatchIndex, 2)
+    assert.equal((await rpc('set-config', { expectedRevision: reloaded.revision,
+      slots: { light: { exposure: 0.9 } } })).code, 'settings-conflict')
+    const reset = await rpc('set-config', { expectedRevision: edited.revision, syncLightDarkSlot: true,
+      resetRecipeKey: `path:${reloaded.mediaPath.toLowerCase()}`,
+      resetSlotValues: { exposure: 0.42, blurPx: 3, advanced: { selectedSwatchIndex: 2 } },
+      slots: { light: { exposure: 0.59, advanced: { focalMode: 'right' } } } })
+    assert.equal(reset.ok, true)
+    assert.equal(reset.mediaPath, reloaded.mediaPath)
+    assert.equal(reset.legacyLightSlot.exposure, 0.59)
+    assert.equal(reset.legacyLightSlot.blurPx, 3)
+    assert.equal(reset.legacyLightSlot.advanced.focalMode, 'right')
+    assert.equal(reset.legacyLightSlot.advanced.selectedSwatchIndex, 2)
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    const persisted = await rpc('get-config')
+    assert.deepEqual(persisted.legacyLightSlot, reset.legacyLightSlot)
+    assert.equal(persisted.syncLightDarkSlot, true)
+    assert.equal(await themeToggle.getAttribute('data-preference'), themePreference)
+    const editedArtwork = persisted.library.recent.find(entry => entry.path === resolve(migratedMediaPath))
+    assert.ok(editedArtwork)
+    await settings()
+    await page.locator('[data-prism-wallpaper-gallery-filter="all"]').click()
+    const chosen = await save('select-recent', () => card(`recent-${editedArtwork.id}`).click())
+    assert.equal(chosen.mediaPath, editedArtwork.path)
+    assert.equal(chosen.opacity, 0.59)
+    assert.equal(chosen.fit, 'contain')
+    assert.equal(chosen.focalMode, 'right')
+    evidence.inactiveSlotEdit = { activeArtworkRetained: true, nativeThemeRetained: true, staleRevisionRejected: true,
+      restoredDestinationRecipe: { exposure: edited.legacyLightSlot.exposure, blurPx: edited.legacyLightSlot.blurPx },
+      persisted: true, synchronizedReset: true, explicitExposure: 0.59, restoredFromGallery: true }
+    checks.push('native Host restores the destination light recipe before explicit edits, rejects stale revisions, synchronizes reset and restores the artwork from the gallery')
   } else {
     checks.push('an inactive beta.10 local-ID recipe imports at startup and the real native gallery restores its optics and framing when selected later')
   }
@@ -337,10 +384,54 @@ try {
   assert.equal((await rpc('get-config')).opacity, 0.43)
   await settings()
   checks.push('authenticated native Host applies the beta.10 nested preset tuple, honors explicit fields and rejects a stale revision')
+
+  const legacyBuiltin = 'builtin:monolith-meridian'
+  const nativeBuiltin = 'builtin:liquid-mica'
+  const guarded = await rpc('get-config')
+  const unguardedMaps = await rpc('set-config', { mediaRecipes: { [legacyBuiltin]: { exposure: 0.72, customized: true } } })
+  assert.equal(unguardedMaps.code, 'settings-conflict')
+  assert.equal(unguardedMaps.revision, guarded.revision)
+  const seededMaps = await rpc('set-config', { expectedRevision: guarded.revision,
+    mediaRecipes: { [legacyBuiltin]: { exposure: 0.72, stage: 'island', customized: true } },
+    mediaPresets: { [legacyBuiltin]: { fit: 'contain', dimOverlay: 0.28 } } })
+  assert.equal(seededMaps.ok, true)
+  assert.equal(seededMaps.opacity, guarded.opacity)
+  assert.equal(seededMaps.mediaRecipes[nativeBuiltin].opacity, 0.72)
+  assert.ok(!Object.hasOwn(seededMaps.mediaRecipes, legacyBuiltin))
+  const staleMaps = await rpc('set-config', { expectedRevision: guarded.revision, mediaRecipes: { [legacyBuiltin]: null } })
+  assert.equal(staleMaps.code, 'settings-conflict')
+  const patchedMaps = await rpc('set-config', { expectedRevision: seededMaps.revision,
+    mediaRecipes: { [legacyBuiltin]: { focalMode: 'right' } }, mediaPresets: { [legacyBuiltin]: { dimOverlay: 0.32 } } })
+  assert.equal(patchedMaps.ok, true)
+  assert.equal(patchedMaps.mediaRecipes[nativeBuiltin].stage, 'island')
+  assert.equal(patchedMaps.mediaPresets[nativeBuiltin].fit, 'contain')
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await settings()
+  const activatedMaps = await save('set-config', () => card('builtin-liquid-mica').click())
+  assert.equal(activatedMaps.opacity, 0.72)
+  assert.equal(activatedMaps.focalMode, 'right')
+  assert.equal(activatedMaps.fit, 'contain')
+  assert.equal(activatedMaps.dimOverlay, 0.32)
+  await page.locator('canvas[data-prism-wallpaper-builtin]').waitFor()
+  const deletedMaps = await rpc('set-config', { expectedRevision: activatedMaps.revision,
+    mediaRecipes: { [legacyBuiltin]: null }, mediaPresets: { [legacyBuiltin]: null } })
+  assert.equal(deletedMaps.ok, true)
+  assert.ok(!Object.hasOwn(deletedMaps.mediaRecipes, nativeBuiltin) && !Object.hasOwn(deletedMaps.mediaPresets, nativeBuiltin))
+  const returnedFromMaps = await rpc('set-config', { expectedRevision: deletedMaps.revision, mediaPath: historicRealPath })
+  assert.equal(returnedFromMaps.opacity, nested.opacity)
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await settings()
+  evidence.legacyArtworkMapPatch = { revisionRequired: true, staleEditRejected: true, inactiveArtworkStayedInactive: true,
+    aliasMapped: true, partialFieldsPreserved: true, galleryRestored: true, deletedThroughAlias: true }
+  checks.push('revisioned beta.10 artwork map patches merge partial values, restore from the real gallery and delete through historical aliases')
+
   const builtin = 'builtin-liquid-mica'
   await save('set-config', () => card(builtin).click())
   await page.locator('canvas[data-prism-wallpaper-builtin]').waitFor()
-  assert.equal((await rpc('get-config')).source, 'builtin')
+  const selectedBuiltin = await rpc('get-config')
+  assert.equal(selectedBuiltin.source, 'builtin')
+  assert.equal(selectedBuiltin.opacity, 0.36)
+  assert.equal(selectedBuiltin.fit, 'cover')
   await save('toggle-favorite', () => card(builtin).locator('..').getByRole('button', { name: '收藏', exact: true }).click())
   await page.locator('[data-prism-wallpaper-gallery-filter="fav"]').click()
   assert.equal(await card(builtin).isVisible(), true)
@@ -376,6 +467,21 @@ try {
       }, { shaderCap, canvasCap })
       evidence.proceduralPerformance.push({ mode, ...await frame.jsonValue() })
       await frame.dispose()
+      if (mode === 'performance') {
+        await page.locator('#ag-prism-wallpaper-root canvas.ag-prism-wp-fx').waitFor({ state: 'detached' })
+      } else if (mode === 'balanced') {
+        const painted = await page.waitForFunction(() => {
+          const canvas = document.querySelector('#ag-prism-wallpaper-root canvas.ag-prism-wp-fx')
+          const context = canvas?.getContext('2d')
+          if (!context || canvas.width < 320 || canvas.height < 200) return false
+          const pixels = context.getImageData(0, 0, canvas.width, Math.floor(canvas.height / 2)).data
+          let paintedPixels = 0
+          for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 0) paintedPixels++
+          return paintedPixels > 0 && { width: canvas.width, height: canvas.height, paintedPixels }
+        })
+        evidence.proceduralAtmosphere = await painted.jsonValue()
+        await painted.dispose()
+      }
     }
   } finally {
     await cdp.send('Emulation.clearDeviceMetricsOverride').catch(() => {})
@@ -396,6 +502,8 @@ try {
   await dialog.getByPlaceholder('本地图片或视频路径', { exact: true }).fill(imagePath)
   const local = await save('set-config', () => dialog.locator('[data-prism-wallpaper-apply]').click())
   assert.equal(local.source, 'local'); assert.equal(local.mediaType, 'image')
+  await page.locator('#ag-prism-wallpaper-root canvas.ag-prism-wp-fx').waitFor({ state: 'detached' })
+  checks.push('the upstream procedural atmosphere paints real pixels, detaches in performance mode and releases the layer when selecting a local image')
   assert.equal(local.opacity, 0.36, 'A different artwork without a saved look uses the upstream exposure')
   await save('set-config', () => dialog.getByRole('slider', { name: /^壁纸透明度/ }).fill('0.55'))
   const entry = local.library.recent.find(item => item.path === imagePath)
@@ -1354,11 +1462,12 @@ try {
       type: 'scene', title: 'Workshop still', file: 'scene.pkg', preview: 'cover.png',
     })),
     writeFile(join(sceneWorkshopFolder, 'cover.png'), Buffer.from(image, 'base64')),
+    writeFile(join(sceneWorkshopFolder, 'scene.pkg'), 'Synthetic scene metadata fixture'),
     writeFile(join(webWorkshopFolder, 'project.json'), JSON.stringify({ type: 'web', file: 'index.html' })),
     writeFile(join(webWorkshopFolder, 'preview.png'), Buffer.from(image, 'base64')),
     writeFile(join(escapedWorkshopFolder, 'project.json'), JSON.stringify({ type: 'video', file: '../31001/motion.webm' })),
   ])
-  const workshopSettings = await settings()
+  let workshopSettings = await settings()
   const steamFilter = page.locator('[data-prism-wallpaper-gallery-filter="steam"]')
   const workshopVideo = card('steam-31001')
   const workshopScene = card('steam-31002')
@@ -1383,10 +1492,19 @@ try {
     return { denied: denied.status, status: range.status, bytes: [...new Uint8Array(await range.arrayBuffer())] }
   }, scanned.version)
   assert.deepEqual(previewAccess, { denied: 401, status: 206, bytes: [137, 80, 78, 71, 13, 10, 26, 10] })
-  await page.locator('[data-prism-workshop-filter="scene"]').click()
+  const workshopSceneFilter = page.locator('[data-prism-workshop-filter="scene"]')
+  const workshopAllFilter = page.locator('[data-prism-workshop-filter="all"]')
+  const savedSceneFilter = await save('set-config', () => workshopSceneFilter.click())
+  assert.equal(savedSceneFilter.steamFilter, 'scene')
+  await workshopVideo.waitFor({ state: 'detached' })
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  workshopSettings = await settings()
+  await steamFilter.click()
+  await page.locator('[data-prism-workshop-filter="scene"][aria-pressed="true"]').waitFor()
   assert.equal(await workshopVideo.count(), 0)
   assert.equal(await workshopScene.isVisible(), true)
-  await page.locator('[data-prism-workshop-filter="all"]').click()
+  await save('set-config', () => workshopAllFilter.click())
+  await workshopVideo.waitFor()
   const search = page.locator('[data-prism-wallpaper-gallery-search]')
   await search.fill('ocean-light')
   assert.equal(await workshopScene.count(), 0)
@@ -1397,17 +1515,41 @@ try {
   assert.equal(await workshopVideo.count(), 0)
   assert.equal(await workshopScene.isVisible(), true)
   await steamFilter.click()
+  const beforeVideo = await rpc('get-config')
   const selectedVideo = await save('select-steam', () => workshopVideo.click())
   assert.equal(selectedVideo.mediaType, 'video')
   assert.equal(selectedVideo.library.recent[0].name, 'Workshop lagoon')
+  assert.equal(selectedVideo.steamArtworkId, '31001')
+  assert.equal(selectedVideo.steamSceneId, '')
+  assert.equal(selectedVideo.opacity, 0.69)
+  assert.equal(selectedVideo.fit, 'contain')
+  assert.equal(selectedVideo.convOverlay, beforeVideo.convOverlay)
+  const videoPreset = selectedVideo.mediaPresets['steam:31001']
+  assert.deepEqual([videoPreset.opacity, videoPreset.exposure, videoPreset.convOverlay], [0.42, 0.69, 0.39])
+  const sceneKey = 'steam:31002', sceneAlias = 'steam-scene:12345678901234567890'
+  const seededScene = await rpc('set-config', { expectedRevision: selectedVideo.revision,
+    slots: { light: { source: { kind: 'steam', steamId: '31002', mediaType: 'scene', sceneId: sceneAlias.slice(12) } } },
+    mediaRecipes: { [sceneAlias]: { exposure: 0.61, customized: true, updatedAt: 4 } },
+    mediaPresets: { [sceneAlias]: { scale: 1.6, focalX: 0.64, updatedAt: 4 } } })
+  assert.equal(seededScene.ok, true)
+  assert.equal(seededScene.mediaPath, selectedVideo.mediaPath)
+  assert.equal(seededScene.legacyLightSlot.exposure, 0.61)
+  assert.equal(seededScene.mediaRecipes[sceneKey].updatedAt, 4)
+  assert.ok(seededScene.mediaPresets[sceneKey].updatedAt > 4)
+  assert.ok(!Object.hasOwn(seededScene.mediaPresets, sceneAlias))
   await page.waitForFunction(() => document.querySelector('[data-prism-wallpaper-gallery-card="steam-31001"]')?.getAttribute('aria-pressed') === 'true')
   await workshopSettings.getByRole('button', { name: '关闭', exact: true }).first().click()
   await page.waitForFunction(() => {
     const video = document.querySelector('#ag-prism-wallpaper-root video')
     return video?.readyState >= 2 && !video.paused && video.videoWidth === 320
   })
+  evidence.workshopVideoIdentity = { selectedFromGallery: true, artworkId: selectedVideo.steamArtworkId,
+    exposure: selectedVideo.opacity, fit: selectedVideo.fit,
+    savedPreset: { opacity: videoPreset.opacity, exposure: videoPreset.exposure, convOverlay: videoPreset.convOverlay },
+    nativeConversationOpacityRetained: true, filterSurvivedReload: true, decoded: true }
+  checks.push('the native Workshop gallery remembers its saved filter and decodes a video with the preset saved under its upstream Steam artwork ID')
   await page.setViewportSize({ width: 390, height: 844 })
-  const narrowWorkshop = await settings()
+  let narrowWorkshop = await settings()
   await steamFilter.click()
   await workshopScene.scrollIntoViewIfNeeded()
   const narrowBounds = await workshopScene.boundingBox()
@@ -1415,8 +1557,26 @@ try {
   const selectedStill = await save('select-steam', () => workshopScene.click())
   assert.equal(selectedStill.mediaType, 'image')
   assert.equal(selectedStill.library.recent[0].name, 'Workshop still')
+  assert.equal(selectedStill.opacity, 0.61)
+  assert.equal(selectedStill.scale, 1.6)
+  assert.equal(selectedStill.focalX, 0.64)
+  assert.ok(selectedStill.mediaPresets[sceneKey].updatedAt >= seededScene.mediaPresets[sceneKey].updatedAt)
   await page.waitForFunction(() => document.querySelector('#ag-prism-wallpaper-root img')?.naturalWidth === 960
     && !document.querySelector('#ag-prism-wallpaper-root video'))
+  const resetScene = await rpc('reset-media-preset', { expectedRevision: selectedStill.revision, mediaKey: sceneAlias })
+  assert.equal(resetScene.ok, true)
+  assert.equal(resetScene.mediaKey, sceneKey)
+  assert.equal(resetScene.mediaPath, selectedStill.mediaPath)
+  assert.ok(!Object.hasOwn(resetScene.mediaPresets, sceneKey))
+  assert.ok(!Object.hasOwn(resetScene, 'scale'))
+  evidence.workshopPresetCompatibility = { retainedActiveVideo: true, lightPresetRefreshedOnSelection: true,
+    selectedSceneFromGallery: true, restoredExposure: selectedStill.opacity, restoredScale: selectedStill.scale,
+    restoredFocalX: selectedStill.focalX, resetByLegacyAlias: true }
+  checks.push('an inactive Workshop scene alias refreshes its preset, restores the saved recipe and framing on native gallery selection, and resets the same artwork by its legacy ID')
+  // The direct compatibility RPC is external to Settings' captured revision.
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  narrowWorkshop = await settings()
+  await steamFilter.click()
   const disconnect = await save('authorize-steam', () => narrowWorkshop.getByRole('button', { name: '断开目录', exact: true }).click())
   assert.equal(disconnect.steamRoot, '')
   assert.equal(disconnect.mediaPath, selectedStill.mediaPath)

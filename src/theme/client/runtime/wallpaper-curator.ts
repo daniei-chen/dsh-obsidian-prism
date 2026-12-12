@@ -4,7 +4,14 @@ import * as procedural from './wallpaper-upstream/wallpaper-procedural.cjs'
 import { measureLayoutMetrics } from './wallpaper-upstream/optics-layout.cjs'
 import type { ArtworkDna } from './wallpaper-upstream/optics-dna.cjs'
 import type { WallpaperOptics } from '../../shared/wallpaper-optics.ts'
+import { computeWallpaperMediaKey } from '../../shared/wallpaper-recipes.ts'
 import type { LiveScenePixels } from './wallpaper-upstream/live-scene-stage.cjs'
+
+type CuratorSource = {
+  customized?: boolean
+  mediaKey?: string
+  live?: { canvas: HTMLCanvasElement; hasFrame: boolean; sample: LiveScenePixels | null }
+}
 
 export class WallpaperCurator {
   // Upstream runtime is an untyped private CJS boundary. Native owners project
@@ -15,15 +22,19 @@ export class WallpaperCurator {
     livingStage: { seedAmbilightFromDna() {}, getStatus: () => ({}) },
   }
   private readonly core: ReturnType<typeof createCuratorHelpers>
-  private sampled: HTMLImageElement | HTMLVideoElement | undefined
-  private sampledTheme = ''
+  private sampled: HTMLImageElement | HTMLVideoElement | HTMLCanvasElement | undefined
+  private sampledProfile = ''
   private liveSample: LiveScenePixels | null | undefined
-  private mediaKey = ''
+  private artworkKey = ''
+  private dnaKey = ''
+  private liveFrameReady = false
   private root: HTMLElement | undefined
 
   constructor(private readonly doc: Document, private readonly win: Window) {
     this.core = createCuratorHelpers({ doc, win, rt: this.rt,
       getProceduralMod: () => procedural,
+      getMediaKey: () => this.artworkKey,
+      getDnaKey: () => this.dnaKey,
       readAgentSignals: () => ({}),
       isBrowserHoleActive: () => doc.documentElement.getAttribute('data-ag-prism-wallpaper-hole') === 'true',
       onTelemetry: (value: Record<string, unknown>) => {
@@ -37,35 +48,48 @@ export class WallpaperCurator {
   }
 
   configure(root: HTMLElement, optics: WallpaperOptics, exposure: number, path: string, fit: string,
-    blurPx: number, media?: HTMLImageElement | HTMLVideoElement, customized = false, liveSample?: LiveScenePixels | null): ArtworkDna {
+    blurPx: number, media?: HTMLImageElement | HTMLVideoElement, source: CuratorSource = {}): ArtworkDna {
     this.root = root
     this.rt.layoutMetrics = measureLayoutMetrics(this.doc, this.win)
     this.rt.state.slots.dark = { source: { kind: optics.source, builtinId: optics.builtinId, path },
       stage: optics.stage, directorMood: optics.directorMood, exposure, blurPx, fit, advanced: { ...optics } }
     this.rt.state.adaptiveTint = optics.adaptiveTint
-    const activeKey = this.core.getCurrentMediaKey()
-    this.rt.state.mediaRecipes = customized && activeKey ? { [activeKey]: { customized: true } } : {}
-    this.rt.state.mediaType = liveSample ? 'live-scene' : media?.tagName === 'VIDEO' ? 'video' : 'image'
+    const live = source.live
+    const liveSample = live?.sample
+    const activeKey = source.mediaKey ?? computeWallpaperMediaKey({ ...optics, mediaPath: path })
+    const decodedKey = computeWallpaperMediaKey({ ...optics, mediaPath: path })
+    this.rt.state.mediaRecipes = source.customized && activeKey ? { [activeKey]: { customized: true } } : {}
+    this.rt.state.mediaType = live ? 'live-scene' : media?.tagName === 'VIDEO' ? 'video' : 'image'
+    // Only the renderer owns the transport descriptor. The analyzer needs the kind.
+    this.rt.state.liveScene = live ? {} : null
     this.rt.state.mediaUrl = media?.src ?? ''
-    this.rt.renderMode = media || liveSample ? 'native' : 'builtin'
-    this.rt.mediaTag = liveSample ? 'LIVE_SCENE' : media?.tagName ?? 'CANVAS'
-    const key = `${optics.source}:${optics.builtinId}:${path}`
-    const theme = this.doc.documentElement.getAttribute('data-ag-cs-theme') ?? 'dark'
-    if (this.mediaKey !== key || this.sampledTheme !== theme || this.liveSample !== liveSample) {
+    // A local selection awaits its media element during mount.
+    this.rt.renderMode = optics.source === 'builtin' ? 'builtin' : 'native'
+    this.rt.mediaTag = live ? 'LIVE_SCENE' : media?.tagName ?? 'CANVAS'
+    const dnaKey = live && decodedKey ? `${decodedKey}#live:${activeKey}` : decodedKey
+    const html = this.doc.documentElement
+    const profile = ['theme', 'palette', 'light-preset', 'accent'].map(key => html.getAttribute('data-ag-cs-' + key)).join(':')
+    if (this.artworkKey !== activeKey || this.dnaKey !== dnaKey || this.sampledProfile !== profile
+      || this.liveSample !== liveSample || this.liveFrameReady !== (live?.hasFrame === true)) {
       this.rt.dnaData = this.rt.paletteData = null
       this.sampled = undefined
     }
-    this.mediaKey = key; this.sampledTheme = theme; this.liveSample = liveSample
-    if (!this.rt.dnaData || media && this.sampled !== media) {
-      const ready = !media || ('naturalWidth' in media ? media.naturalWidth > 0 : media.readyState >= 2)
+    this.artworkKey = activeKey
+    this.dnaKey = dnaKey
+    this.sampledProfile = profile
+    this.liveSample = liveSample
+    this.liveFrameReady = live?.hasFrame === true
+    const drawable = live?.canvas ?? media
+    if (!this.rt.dnaData || drawable && this.sampled !== drawable) {
+      const ready = live ? live.hasFrame : !media || ('naturalWidth' in media ? media.naturalWidth > 0 : media.readyState >= 2)
       if (ready) {
         // A decoded local file may have changed at the same path. Bypass an older
         // cache entry for this source; the director still writes its bounded cache.
-        this.core.sampleSourceDna(media, { ...liveSample, forceResample: true })
-        this.sampled = media
+        this.core.sampleSourceDna(drawable, { ...liveSample, forceResample: true })
+        this.sampled = drawable
       }
     }
-    return this.rt.dnaData ?? this.core.sampleSourceDna(undefined)
+    return this.rt.dnaData ?? this.core.sampleSourceDna(undefined, { forceResample: Boolean(live) })
   }
 
   /** Skip the cached DNA when a newly opened video has only decoded a dark frame. */
@@ -75,7 +99,7 @@ export class WallpaperCurator {
     }
   }
 
-  get videoPaletteReady(): boolean {
+  get motionPaletteReady(): boolean {
     const dna = this.rt.dnaData as ArtworkDna | undefined
     return Boolean(dna && !dna.isFallbackDna && Number(dna.pixelCount) >= 4 && Number(dna.meanLuma) >= 0.015)
   }

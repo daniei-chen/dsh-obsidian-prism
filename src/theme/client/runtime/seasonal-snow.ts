@@ -1,7 +1,7 @@
 /** Harness lifecycle adapter for the original Google Antigravity seasonal canvas routines. */
 import { createOfficialSnowRenderer, resizeOfficialSeasonalCanvas, isOfficialSnowSeason,
   OFFICIAL_SNOW_DARK, OFFICIAL_SNOW_LIGHT, type OfficialSnowRenderer } from './antigravity-seasonal.js'
-import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription, type PrismObserveSize, type PrismObserveVisibility } from './dom-observation.ts'
+import { createPrismDomObserver, readPrismResizeBox, type PrismDomSubscribe, type PrismDomSubscription, type PrismObserveSize, type PrismObserveVisibility } from './dom-observation.ts'
 import { isTranscriptBodyChurn, mutationElement } from './mutation-scope.ts'
 import snowShed from './upstream-snow-shed.cjs'
 
@@ -246,7 +246,9 @@ export class SeasonalSnowController {
       this.intersecting = true
       const receive = (entry: ResizeObserverEntry) => {
         if (entry.target !== this.root || this.destroyed || !this.root?.isConnected) return
-        this.updateWidth(entry.contentRect.width)
+        const box = readPrismResizeBox(entry)
+        if (!box) return
+        this.updateWidth(box.width)
         this.syncPlayback()
       }
       if (this.observeSize) this.resize = this.observeSize(this.root, receive)

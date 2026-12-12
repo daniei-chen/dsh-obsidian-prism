@@ -46,11 +46,11 @@ describe('retained optical director on native wallpaper state', () => {
     Object.defineProperty(media, 'readyState', { value: 2 })
     darkFrame = true
     curator.configure(root, { ...WALLPAPER_OPTICS_DEFAULTS }, 0.55, '/artwork/video.webm', 'cover', 0, media)
-    expect(curator.videoPaletteReady).toBe(false)
+    expect(curator.motionPaletteReady).toBe(false)
     expect(draws).toHaveBeenCalledTimes(1)
     darkFrame = false
     curator.resampleVideo(media)
-    expect(curator.videoPaletteReady).toBe(true)
+    expect(curator.motionPaletteReady).toBe(true)
     expect(draws).toHaveBeenCalledTimes(2)
     configure(image())
     curator.resampleVideo(media)
@@ -100,13 +100,40 @@ describe('retained optical director on native wallpaper state', () => {
     const media = image()
     const snapshot = () => JSON.parse(root.dataset.prismWallpaperCurator!)
     const contrast = { currentContrast: 4.8, currentApcaLc: -61.2847 }
-    curator.configure(root, optics, 0.93, '/artwork/image.png', 'cover', 0, media, true)
+    curator.configure(root, optics, 0.93, '/artwork/image.png', 'cover', 0, media,
+      { customized: true, mediaKey: 'steam:1234' })
     curator.publish({}, 0, contrast)
-    expect(snapshot()).toMatchObject({ customized: true, apcaLc: -61.28 })
+    expect(snapshot()).toMatchObject({ customized: true, apcaLc: -61.28, mediaKey: 'steam:1234' })
 
-    curator.configure(root, optics, 0.36, '/artwork/image.png', 'cover', 0, media)
+    curator.configure(root, optics, 0.36, '/artwork/image.png', 'cover', 0, media, { mediaKey: 'steam:1234' })
     curator.publish({}, 0, contrast)
     expect(snapshot()).toMatchObject({ customized: false, apcaLc: -61.28 })
     expect(draws).toHaveBeenCalledTimes(1)
+  })
+
+  it('analyzes live RGBA, samples a main-thread canvas, and clears the analysis on a hot scene switch', () => {
+    const optics = { ...WALLPAPER_OPTICS_DEFAULTS }
+    const canvas = document.createElement('canvas')
+    const path = '/artwork/scene-cover.png'
+    const render = (hasFrame: boolean, sample: { rgba: Uint8ClampedArray; width: number; height: number } | null,
+      mediaKey = 'steam:1234') => curator.configure(root, optics, 0.55, path, 'cover', 0, undefined,
+      { mediaKey, live: { canvas, hasFrame, sample } })
+    expect(render(false, null).isFallbackDna).toBe(true)
+    const black = new Uint8ClampedArray(8 * 8 * 4)
+    const color = new Uint8ClampedArray(black.length)
+    for (let i = 0; i < black.length; i += 4) {
+      black.set([0, 0, 0, 255], i)
+      color.set([12, 155 + i % 70, 62, 255], i)
+    }
+    render(true, { rgba: black, width: 8, height: 8 })
+    expect(curator.motionPaletteReady).toBe(false)
+    const analyzed = render(true, { rgba: color, width: 8, height: 8 })
+    expect(analyzed.pixelCount).toBe(64)
+    expect(analyzed.isFallbackDna).not.toBe(true)
+    expect(curator.motionPaletteReady).toBe(true)
+    expect(draws).not.toHaveBeenCalled()
+    expect(render(false, null, 'steam:4567').isFallbackDna).toBe(true)
+    expect(render(true, null, 'steam:4567').pixelCount).toBe(64 * 36)
+    expect(draws).toHaveBeenLastCalledWith(canvas, 0, 0, 64, 36)
   })
 })

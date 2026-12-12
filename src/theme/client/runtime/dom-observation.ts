@@ -56,6 +56,23 @@ export type PrismDomSubscribe = (interests: readonly PrismDomInterest[], receive
 /** Subscribe to native border/content box delivery for one element. */
 export type PrismObserveSize = (target: Element, receive: (entry: ResizeObserverEntry) => void) => () => void
 
+/** beta.10 rdBox: prefer logical border/content sizes, then the legacy rectangle. */
+export function readPrismResizeBox(entry: ResizeObserverEntry | undefined) {
+  if (!entry) return undefined
+  for (const key of ['borderBoxSize', 'contentBoxSize'] as const) {
+    const raw = entry[key] as readonly ResizeObserverSize[] | ResizeObserverSize | undefined
+    const box = Array.isArray(raw) ? raw[0] : raw as ResizeObserverSize | undefined
+    if (box && Number.isFinite(box.inlineSize) && Number.isFinite(box.blockSize)) {
+      return { width: box.inlineSize, height: box.blockSize, source: key, entry }
+    }
+  }
+  const rect = entry.contentRect
+  if (rect && Number.isFinite(rect.width) && Number.isFinite(rect.height)) {
+    return { width: rect.width, height: rect.height, source: 'contentRect' as const, entry }
+  }
+  return undefined
+}
+
 type PrismVisibilityState =
   | { visible: boolean; detail: IntersectionObserverEntry }
   | { visible: boolean; detail: Event; source: 'content-visibility' | 'beforematch' }
@@ -64,8 +81,21 @@ type PrismVisibilityState =
 export type PrismObserveVisibility = (
   target: Element,
   receive: (state: PrismVisibilityState) => void,
-  options?: Pick<IntersectionObserverInit, 'root' | 'rootMargin'>,
+  options?: { root?: IntersectionObserverInit['root'] | 'nearest-scroll'; rootMargin?: string },
 ) => () => void
+
+// beta.10 dom-bus.js discovers the nearest scroll wrapper without measuring it.
+const SCROLL_ROOT = '[data-sidebar-scrollport], [data-radix-scroll-area-viewport], [data-ag-autoscroll], [data-testid="autoscroll-viewport"]'
+function findScrollRoot(target: Element): Element | null {
+  let parent = target.parentElement
+  for (let depth = 0; parent && depth < 12; depth++, parent = parent.parentElement) {
+    if (parent.tagName === 'BODY' || parent.tagName === 'HTML') break
+    const overflowY = (parent as Element & { style?: CSSStyleDeclaration }).style?.overflowY
+    if (parent.matches(SCROLL_ROOT) || overflowY === 'auto' || overflowY === 'scroll'
+      || parent.classList.contains('overflow-y-auto') || parent.classList.contains('overflow-y-scroll')) return parent
+  }
+  return null
+}
 
 /** Queue a keyed layout read or write and return a cancellation handle. */
 export type PrismFrameJob = (key: string | symbol, run: () => void) => () => void
@@ -77,6 +107,8 @@ export interface PrismDomObservation {
   observeVisibility?: PrismObserveVisibility
   isSkipped: (target: Element) => boolean
   isBusy: () => boolean
+  /** Extend the shared beta.10 activity lease without writing a host-owned marker. */
+  bumpBusy: (durationMs?: number) => void
   measure: PrismFrameJob
   mutate: PrismFrameJob
   tasks: PrismDomTasks
@@ -210,13 +242,23 @@ export function createPrismDomObserver(
   const tasks = createPrismDomTasks(win)
   const now = () => win?.performance.now() ?? performance.now()
   let scrollUntil = -Infinity
-  const onScroll = () => { if (win) scrollUntil = win.performance.now() + 200 }
+  let busyUntil = -Infinity
+  const bumpBusy = (durationMs = 200) => {
+    if (!win || disposed) return
+    const duration = Number.isFinite(durationMs) && durationMs > 0 ? durationMs : 200
+    busyUntil = Math.max(busyUntil, win.performance.now() + duration)
+  }
+  const onScroll = () => {
+    if (!win || disposed) return
+    scrollUntil = Math.max(scrollUntil, win.performance.now() + 200)
+    bumpBusy(200)
+  }
   if (activity && win) {
     win.addEventListener('wheel', onScroll, { capture: true, passive: true })
     win.addEventListener('scroll', onScroll, { capture: true, passive: true })
   }
   const isBusy = () => !disposed && (
-    (win?.performance.now() ?? 0) < scrollUntil || activity?.isStreaming() === true
+    (win?.performance.now() ?? 0) < scrollUntil || (win?.performance.now() ?? 0) < busyUntil || activity?.isStreaming() === true
     || doc.documentElement.getAttribute('data-ag-cs-stream-active') === '1'
     || doc.documentElement.getAttribute('data-ag-cs-thought-streaming') === '1'
     || doc.documentElement.getAttribute('data-ag-perf-busy') === '1'
@@ -382,7 +424,7 @@ export function createPrismDomObserver(
     doc.removeEventListener('beforematch', onVisibilityEvent, true)
   }
   const observeVisibility: PrismObserveVisibility | undefined = Intersection && ((target, receive, options) => {
-    const root = options?.root ?? null
+    const root = options?.root === 'nearest-scroll' ? findScrollRoot(target) : options?.root ?? null
     const margin = options?.rootMargin ?? '0px'
     if (disposed || target.ownerDocument !== doc || root && root !== doc && root.ownerDocument !== doc) return () => {}
     const pools = visibilityPools.get(root) ?? new Map<string, VisibilityPool>()
@@ -517,6 +559,7 @@ export function createPrismDomObserver(
     ...(observeVisibility ? { observeVisibility } : {}),
     isSkipped,
     isBusy,
+    bumpBusy,
     measure: enqueue(reads),
     mutate: enqueue(writes),
     tasks,

@@ -4,6 +4,7 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { WallpaperService } from '../src/theme/host/wallpaper-service.ts'
+import { upstreamLocalArtworkId } from '../src/theme/host/wallpaper-config-file.ts'
 import {
   computeMediaKey,
   computeWallpaperMediaKey,
@@ -172,6 +173,83 @@ describe('portable wallpaper recipe normalization and identity', () => {
 })
 
 describe('WallpaperService per-media recipe lifecycle', () => {
+  it('restores legacy preset tuning after the recipe and keeps explicit changes across reload', () => {
+    const f = fixture()
+    const original = f.service.setConfig({ mediaPath: f.firstPath, ...firstLook, convOverlay: 0.68 })
+    const key = 'builtin:liquid-mica'
+    const patched = f.service.setConfig({ expectedRevision: original.revision,
+      mediaRecipes: { [key]: { opacity: 0.59, customized: true, focalMode: 'right' } },
+      mediaPresets: { [key]: { opacity: 0.43, exposure: 0.67, blurPx: 2, mood: 'focus', stage: 'island',
+        fit: 'contain', dimOverlay: 0.22, convOverlay: 0.3, scale: 1.7, sat: 1.1, focalX: 0.72, focalY: 0.25 } },
+    })
+    const picked = f.service.setConfig({ expectedRevision: patched.revision, source: 'builtin', builtinId: 'liquid-mica' })
+    expect(picked).toMatchObject({ ok: true, opacity: 0.67, blurPx: 2, stage: 'island', directorMood: 'focus',
+      focalMode: 'right', fit: 'contain', dimOverlay: 0.22, convOverlay: 0.68 })
+    expect(picked.mediaPresets).toHaveProperty([key, 'focalX'], 0.72)
+    expect(picked.mediaPresets).toHaveProperty([key, 'opacity'], 0.43)
+    expect(picked.mediaPresets).toHaveProperty([key, 'exposure'], 0.67)
+    expect(picked.mediaPresets).toHaveProperty([key, 'convOverlay'], 0.3)
+    expect(picked).toMatchObject({ scale: 1.7, sat: 1.1, focalX: 0.72, focalY: 0.25 })
+    const edit = f.service.setConfig({ expectedRevision: picked.revision, opacity: 0.82, directorMood: 'editorial',
+      slot: 'dark', patch: { scale: 1.6, focalY: 0.3456 } })
+    expect(edit.mediaPresets).toHaveProperty([key, 'opacity'], 0.82)
+    expect(edit.mediaPresets).toHaveProperty([key, 'exposure'], 0.82)
+    expect(edit.mediaPresets).toHaveProperty([key, 'convOverlay'], 0.3)
+    const reopened = new WallpaperService({ configPath: f.configPath })
+    expect(reopened.getConfig()).toMatchObject({ opacity: 0.82, blurPx: 2, directorMood: 'editorial', convOverlay: 0.68,
+      scale: 1.6, sat: 1.1, focalX: 0.72, focalY: 0.346 })
+    expect(reopened.getConfig().mediaPresets).toEqual(edit.mediaPresets)
+    expect(reopened.setConfig({ mediaPath: f.firstPath })).not.toHaveProperty('scale')
+    expect(reopened.setConfig({ source: 'builtin', builtinId: 'liquid-mica' }))
+      .toMatchObject({ opacity: 0.82, directorMood: 'editorial', fit: 'contain', scale: 1.6 })
+  })
+
+  it('merges revisioned legacy map patches before selection and keeps other artwork and conversation settings', async () => {
+    const f = fixture()
+    const original = f.service.setConfig({ mediaPath: f.firstPath, ...firstLook, fit: 'contain', dimOverlay: 0.23, convOverlay: 0.68 })
+    const target = 'builtin:liquid-mica'
+    const alias = 'builtin:monolith-meridian'
+    const unguarded = f.service.setConfig({ mediaRecipes: { [target]: { exposure: 0.73, customized: true } } })
+    expect(unguarded).toMatchObject({ ok: false, code: 'settings-conflict', revision: original.revision })
+    const added = f.service.setConfig({ expectedRevision: original.revision,
+      mediaRecipes: { [alias]: { exposure: 0.73, stage: 'island', customized: true } },
+      mediaPresets: { [alias]: { fit: 'contain', dimOverlay: 0.25, convOverlay: 0.3 } },
+    })
+    expect(added).toMatchObject({ opacity: firstLook.opacity, convOverlay: 0.68 })
+    expect(recipeMap(added)[target]).toMatchObject({ opacity: 0.73, stage: 'island', customized: true })
+    expect(f.service.setConfig({ expectedRevision: original.revision, mediaRecipes: { [alias]: null } }))
+      .toMatchObject({ ok: false, code: 'settings-conflict', revision: added.revision })
+    const picked = f.service.setConfig({ expectedRevision: added.revision, source: 'builtin', builtinId: 'liquid-mica', blurPx: 6,
+      mediaRecipes: { [alias]: { focalMode: 'right' } }, mediaPresets: { [alias]: { dimOverlay: 0.31 } },
+    })
+    expect(picked).toMatchObject({ ok: true, opacity: 0.73, stage: 'island', blurPx: 6, focalMode: 'right',
+      fit: 'contain', dimOverlay: 0.31, convOverlay: 0.68 })
+    expect(recipeMap(picked)[f.firstKey]).toMatchObject(firstLook)
+    const reopened = new WallpaperService({ configPath: f.configPath })
+    expect(reopened.getConfig()).toMatchObject({ opacity: 0.73, blurPx: 6, fit: 'contain', dimOverlay: 0.31 })
+    const reset = reopened.setConfig({ expectedRevision: reopened.getConfig().revision,
+      mediaRecipes: { [alias]: null }, mediaPresets: { [alias]: null } })
+    expect(recipeMap(reset)[target]).toBeUndefined()
+    expect(reset.mediaPresets).not.toHaveProperty([target])
+    reopened.setConfig({ mediaPath: f.firstPath })
+    expect(reopened.setConfig({ source: 'builtin', builtinId: 'liquid-mica' }))
+      .toMatchObject({ opacity: 0.36, blurPx: 0, fit: 'cover', dimOverlay: 0.45, convOverlay: 0.68 })
+  })
+
+  it('maps a legacy local hash to the validated active path and applies partial edits without discarding its recipe', () => {
+    const f = fixture()
+    const before = f.service.setConfig({ mediaPath: f.firstPath, ...firstLook, fit: 'contain', dimOverlay: 0.23 })
+    const alias = `local:${upstreamLocalArtworkId(fs.realpathSync(f.firstPath))}`
+    const patched = f.service.setConfig({ expectedRevision: before.revision,
+      mediaRecipes: { [alias]: { exposure: 0.8, focalMode: 'right' } }, mediaPresets: { [alias]: { dimOverlay: 0.4 } },
+    })
+    expect(patched).toMatchObject({ ...firstLook, opacity: 0.8, focalMode: 'right', fit: 'contain', dimOverlay: 0.4 })
+    expect(recipeMap(patched)[alias]).toBeUndefined()
+    expect(patched.mediaPresets).not.toHaveProperty([alias])
+    expect(new WallpaperService({ configPath: f.configPath }).getConfig())
+      .toMatchObject({ opacity: 0.8, focalMode: 'right', fit: 'contain', dimOverlay: 0.4 })
+  })
+
   it('retains beta.10 zonal preset metadata without presenting a native rendering control', async () => {
     const f = fixture()
     const saved = f.service.setConfig({ source: 'builtin', builtinId: 'liquid-mica', zonalReadingMask: 0.94, zonalSidebarTrans: 0.44 })

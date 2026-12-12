@@ -10,7 +10,7 @@ export function mountLiveWallpaper(options: {
   descriptor: WallpaperLiveScene
   cover: string
   onFailure(): void
-  onFirstFrame(): void
+  onDnaFrame(): boolean
   onMicaPixels(pixels: Uint8ClampedArray, width: number, height: number, first: boolean): void
 }) {
   const { doc, win, stage, descriptor } = options
@@ -22,6 +22,8 @@ export function mountLiveWallpaper(options: {
   let revealDeadline: number | undefined
   let keyframeRetry: number | undefined
   let sample: LiveScenePixels | null = null
+  let hasFrame = false
+  let retryDna = false
   const stopDeadline = () => {
     win.clearTimeout(revealDeadline)
     win.clearTimeout(keyframeRetry)
@@ -41,12 +43,24 @@ export function mountLiveWallpaper(options: {
     window: win, document: doc, stageEl: stage, liveScene: descriptor, viewerId, previewUrl: options.cover,
     onFirstFrame(_canvas, _sequence, pixels) {
       stopDeadline()
+      hasFrame = true
       sample = pixels
       stage.dataset.prismLiveFrame = scene?.isWorkerMode() ? 'worker' : 'main'
-      options.onFirstFrame()
+      retryDna = !options.onDnaFrame()
     },
-    onMicaPixels: (pixels, width, height, meta) => options.onMicaPixels(pixels, width, height, meta.firstInScene === true),
-    onCanvasSwap() { delete stage.dataset.prismLiveFrame },
+    onMicaPixels: (rgba, width, height, meta) => {
+      options.onMicaPixels(rgba, width, height, meta.firstInScene === true)
+      if (hasFrame && retryDna && rgba.length >= 16) {
+        retryDna = false
+        sample = { rgba, width, height }
+        options.onDnaFrame()
+      }
+    },
+    onCanvasSwap() {
+      sample = null
+      hasFrame = retryDna = false
+      delete stage.dataset.prismLiveFrame
+    },
     onControlPlayback(action, payload) {
       if (disposed || action !== 'we-scene-throttle' || typeof payload.fps !== 'number') return
       targetFps = Math.max(1, Math.min(descriptor.fps, Math.round(payload.fps)))
@@ -71,10 +85,12 @@ export function mountLiveWallpaper(options: {
   return {
     get canvas() { return scene.canvas },
     get sample() { return sample },
+    get hasFrame() { return hasFrame },
     isPaused: () => scene.isPaused(),
     isWorkerMode: () => scene.isWorkerMode(),
     switchScene(cover: string, sequence: number, workshopId: string) {
       sample = null
+      hasFrame = retryDna = false
       delete stage.dataset.prismLiveFrame
       stopDeadline()
       scene.beginHotSwitch(cover, sequence, workshopId)

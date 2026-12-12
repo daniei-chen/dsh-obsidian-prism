@@ -138,13 +138,25 @@ framing. Config projection only maps stored identities; media reads and
 validation still go through the native protected thumbnail and selection paths.
 The unit config suite additionally compares migration results against the pinned
 upstream `sanitizeStoredConfig` oracle, including the origin slot's builtin
-fallback. The entire nested recipe/preset patch API remains under review.
+fallback, and compares the light preset with upstream `applySlotPatchObject`.
 
 Run `node tests/native-wallpaper.mjs --inactive-slot` with the same isolated
 profile to exercise a separate V2 fixture. The Host keeps its saved dark
 artwork active and recovers a distinct local light-slot artwork whose legacy
 favorite has no recent entry. The runner selects it in Favorites and checks the
-decoded image, optics, framing and persistence after reload.
+decoded image, optics, framing and persistence after reload. It then edits
+`slots.light` through the authenticated Host with a current revision, checks
+destination recipe restoration and synchronized reset, reloads, and selects the edited
+artwork from the gallery. The active wallpaper and the Harness theme preference
+stay in place during the inactive edit. Config tests also cover the legacy
+scoped clear and the native clear action.
+
+The same run verifies `set-config` artwork patches through the authenticated
+Host endpoint. Read `get-config` and send its revision as `expectedRevision`
+with `mediaRecipes` or `mediaPresets`. Entry objects merge supported fields
+into the existing recipe or framing, and a null entry deletes it. The runner
+updates an inactive builtin via its beta.10 alias, selects the artwork in the
+native gallery, then verifies that deletion survives reselection.
 
 `mascotResonance` remains stored and toggles its original rim attribute for
 configuration compatibility, but pinned beta.10 has no active rendering consumer
@@ -414,3 +426,5 @@ coordinate evidence stay in `.artifacts/companion-baseline`.
 Keep `package.json`, `src/theme/shared/prism-release.ts` and the locale descriptions aligned. Build and test before creating `dsh-obsidian-prism-<version>.tgz`; include its SHA-256 checksum in the GitHub Release. The package name, asset filename and release URL pattern are the persistent upgrade channel. A published release and its tag are immutable; later source maintenance stays on `main` until the next version.
 
 Additional acceptance: `test:native:runtime` exercises original enhancement/restore/conflict, focus, context safeguards and editable clean-restart briefs without model requests; `test:native:power` uses deterministic battery signals; `test:native:custom-css` checks actual styling, hot reload and conflicts. `test:native:desktop-attachments` enables strict input focus and performs eight real Explorer OLE drops plus route/restart reference-draft recovery in an isolated Windows desktop profile. Never share its profile with the daily application.
+
+The shared DOM adapter now exposes a monotonic busy lease for structural draft/session changes and reads modern or legacy resize boxes without measuring layout. Run `node tests/dom-observation.browser.mjs` for trusted visibility events, native scheduler cancellation and scoped cold-translation checks. Run the installed synthetic live decoder with `pnpm run test:native:browser:isolated --live-dna`; set `PRISM_LIVE_DNA_FFMPEG` to an existing FFmpeg executable when needed. This fixture produces black/green/blue H.264 fields on loopback and checks real WebCodecs Worker recovery and hot switching. It also runs the six native sidebar/browser checks. It does not exercise Wallpaper Engine/WGC capture.

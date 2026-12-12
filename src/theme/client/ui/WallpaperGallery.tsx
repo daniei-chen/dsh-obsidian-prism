@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { PrismLocaleCode } from '../../shared/i18n.ts'
-import type { WallpaperWorkshopItem } from '../../shared/wallpaper-workshop.ts'
+import type { WallpaperWorkshopFilter, WallpaperWorkshopItem } from '../../shared/wallpaper-workshop.ts'
 import { buildPrismApiUrl, callPrismApi } from '../runtime/prism-api.ts'
 import { createWallpaperThumbnailPool } from '../runtime/wallpaper-thumbnail-pool.ts'
 import { WORKSHOP_COPY } from './wallpaper-workshop-copy.ts'
@@ -21,7 +21,6 @@ export interface WallpaperGalleryLibrary {
 }
 
 type WallpaperGallerySource = 'all' | 'builtin' | 'local' | 'steam' | 'fav'
-type WorkshopFilter = 'all' | 'video' | 'scene'
 type WorkshopCatalog = { root: string; version: number; items: Array<WallpaperWorkshopItem & { mediaId: string }> }
 type WorkshopRead = Partial<WorkshopCatalog> & { ok?: boolean; candidates?: string[] }
 const WORKSHOP_PAGE_SIZE = 48
@@ -62,6 +61,7 @@ export function WallpaperGallery({
   mediaPath,
   activeRecentId,
   steamRoot,
+  steamFilter,
   steamSceneId,
   onScenePropertiesSaved,
   onBakeScene,
@@ -74,6 +74,7 @@ export function WallpaperGallery({
   onRemoveRecent,
   onRestoreRecent,
   onAuthorizeSteam,
+  onSteamFilterChange,
   onSelectSteam,
 }: {
   locale: PrismLocaleCode
@@ -83,6 +84,7 @@ export function WallpaperGallery({
   mediaPath: string
   activeRecentId: string
   steamRoot: string
+  steamFilter: WallpaperWorkshopFilter
   steamSceneId?: string
   onScenePropertiesSaved?: (revision: string) => void
   onBakeScene?: (id: string) => Promise<void>
@@ -95,6 +97,7 @@ export function WallpaperGallery({
   onRemoveRecent(id: string): void
   onRestoreRecent(token: string): void
   onAuthorizeSteam(path: string): void
+  onSteamFilterChange(filter: WallpaperWorkshopFilter): void
   onSelectSteam(selection: { id: string; root: string; version: number }): void
 }) {
   const copy = COPY[locale] ?? COPY.en
@@ -102,7 +105,6 @@ export function WallpaperGallery({
     noLibrariesLabel, sceneLabel, coverLabel, moreLabel, workshopError] = WORKSHOP_COPY[locale] ?? WORKSHOP_COPY.en
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<WallpaperGallerySource>('all')
-  const [workshopFilter, setWorkshopFilter] = useState<WorkshopFilter>('all')
   const [workshopLimit, setWorkshopLimit] = useState(WORKSHOP_PAGE_SIZE)
   const [directoryDraft, setDirectoryDraft] = useState<string>()
   const [catalog, setCatalog] = useState<WorkshopCatalog>()
@@ -156,7 +158,7 @@ export function WallpaperGallery({
   const workshopCards = showWorkshop && currentCatalog ? currentCatalog.items.filter(item =>
     matches(item.title, item.id, item.tags.join(' '))
     && (filter !== 'fav' || favorites.has('steam:' + item.id))
-    && (filter !== 'steam' || workshopFilter === 'all' || (workshopFilter === 'scene') === (item.kind === 'scene')),
+    && (filter !== 'steam' || steamFilter === 'all' || item.kind === steamFilter),
   ) : []
   const total = builtinCards.length + recentCards.length + workshopCards.length
   const connect = () => {
@@ -211,9 +213,9 @@ export function WallpaperGallery({
       {workshopFailed && <span className={css.rowHint} role="alert">{workshopError}</span>}
       {currentCatalog && currentCatalog.items.length > 0 && <div className={css.wallpaperGalleryFilters} role="group" aria-label="Steam">
         {([['all', copy.all], ['video', copy.video], ['scene', sceneLabel]] as const).map(([id, label]) =>
-          <button key={id} type="button" className={id === workshopFilter ? css.segBtn + ' ' + css.segBtnActive : css.segBtn}
-            data-prism-workshop-filter={id} aria-pressed={id === workshopFilter} onClick={() => {
-              setWorkshopFilter(id)
+          <button key={id} type="button" className={id === steamFilter ? css.segBtn + ' ' + css.segBtnActive : css.segBtn}
+            data-prism-workshop-filter={id} aria-pressed={id === steamFilter} onClick={() => {
+              if (id !== steamFilter) onSteamFilterChange(id)
               setWorkshopLimit(WORKSHOP_PAGE_SIZE)
             }}>{label}</button>)}
       </div>}

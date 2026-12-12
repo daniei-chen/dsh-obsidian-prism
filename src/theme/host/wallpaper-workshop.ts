@@ -15,6 +15,7 @@ import {
 import { parseSteamLibraryFoldersForApp } from './wallpaper-upstream/steam-vdf.mjs'
 import { STEAM_WORKSHOP_ID, type WallpaperWorkshopItem } from '../shared/wallpaper-workshop.ts'
 import type { WallpaperPathValidationResult } from './wallpaper-service.ts'
+import { readWallpaperConfigText } from './wallpaper-config-file.ts'
 
 const MAX_PROJECT_BYTES = 256 * 1024
 const MAX_VDF_BYTES = 1024 * 1024
@@ -166,17 +167,7 @@ export async function inspectWorkshopEntry(directory: string, id: string, signal
   const type = typeof rawType === 'string' ? rawType.trim().toLowerCase() : ''
   if (type !== 'video' && type !== 'scene') return
 
-  const previews = new Set([projectField(project, 'preview'), 'preview.jpg', 'preview.jpeg', 'preview.png', 'preview.webp', 'preview.gif'])
-  let previewPath: string | undefined
-  for (const name of previews) {
-    const preview = resolveWorkshopChild(directory, name)
-    if (!preview || !/\.(?:jpe?g|png|webp|gif|avif)$/i.test(preview)) continue
-    const checked = validateMedia(preview, directory)
-    if (checked.ok && checked.mediaType === 'image') {
-      previewPath = checked.realPath
-      break
-    }
-  }
+  const previewPath = findWorkshopPreview(project, directory, validateMedia)
   const video = type === 'video' ? resolveWorkshopChild(directory, projectField(project, 'file')) : undefined
   const checkedVideo = video && /\.(?:mp4|webm)$/i.test(video) ? validateMedia(video, directory) : undefined
   const playableVideo = checkedVideo?.ok && checkedVideo.mediaType === 'video' ? checkedVideo.realPath : undefined
@@ -195,6 +186,36 @@ export async function inspectWorkshopEntry(directory: string, id: string, signal
       : [],
   }
   return { item, directory, mediaPath, ...(previewPath ? { previewPath } : {}) }
+}
+
+function findWorkshopPreview(project: Record<string, unknown>, directory: string,
+  validateMedia: (candidate: string, root: string) => WallpaperPathValidationResult,
+): string | undefined {
+  const previews = new Set([projectField(project, 'preview'), 'preview.jpg', 'preview.jpeg', 'preview.png', 'preview.webp', 'preview.gif'])
+  for (const name of previews) {
+    const preview = resolveWorkshopChild(directory, name)
+    if (!preview || !/\.(?:jpe?g|png|webp|gif|avif)$/i.test(preview)) continue
+    const checked = validateMedia(preview, directory)
+    if (checked.ok && checked.mediaType === 'image') return checked.realPath
+  }
+}
+
+/** Resolve only a selected scene's cover during saved recipe migration. */
+export function readSavedWorkshopSceneCover(root: string, id: string,
+  validateMedia: (candidate: string, root: string) => WallpaperPathValidationResult,
+): string | undefined {
+  if (!STEAM_WORKSHOP_ID.test(id) || resolveWorkshopDirectory(root) !== root) return
+  const directory = path.join(root, id)
+  if (resolveWorkshopDirectory(directory) !== directory) return
+  const projectPath = path.join(directory, 'project.json')
+  if (!safePath(projectPath)) return
+  try {
+    const project = JSON.parse(readWallpaperConfigText(projectPath, MAX_PROJECT_BYTES)) as Record<string, unknown> | null
+    const type = project && typeof project === 'object' ? projectField(project, 'type') : undefined
+    if (project && typeof type === 'string' && type.trim().toLowerCase() === 'scene') {
+      return findWorkshopPreview(project, directory, validateMedia)
+    }
+  } catch { /* Old media settings can survive an unavailable Workshop item. */ }
 }
 
 export async function scanWallpaperWorkshop(root: string, signal: AbortSignal,

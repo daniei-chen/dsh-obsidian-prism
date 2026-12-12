@@ -30,15 +30,21 @@ import {
   isWallpaperRecipeKey,
   MAX_WALLPAPER_EXPOSURE,
   normalizeWallpaperFraming,
+  normalizeWallpaperLegacyFraming,
+  normalizeWallpaperPresetAppearance,
   normalizeWallpaperRecipeValues,
+  projectWallpaperRecipeEdits,
   resolveWallpaperResetField,
   sanitizeMediaRecipesMap,
   sanitizeWallpaperMediaPresets,
   WALLPAPER_FIELD_DEFAULTS,
+  WALLPAPER_PRESET_OPTICS,
   WALLPAPER_RECIPE_DEFAULTS,
   WALLPAPER_SMART_PRESET,
   type WallpaperMediaPresets,
   type WallpaperMediaRecipes,
+  type WallpaperLegacyFraming,
+  type WallpaperRecipeValues,
 } from '../shared/wallpaper-recipes.ts'
 import {
   atomicWriteFileExclusiveSync,
@@ -51,7 +57,8 @@ import {
   sendPrismJson,
 } from './path-guard.ts'
 import {
-  detectWallpaperWorkshopRoots, fingerprintWorkshopScene, inspectWorkshopEntry, isDefaultSteamWorkshopPath, resolveWorkshopChild, resolveWorkshopDirectory,
+  detectWallpaperWorkshopRoots, fingerprintWorkshopScene, inspectWorkshopEntry, isDefaultSteamWorkshopPath,
+  readSavedWorkshopSceneCover, resolveWorkshopChild, resolveWorkshopDirectory,
   resolveWorkshopSceneProject, scanWallpaperWorkshop, type WallpaperWorkshopEntry,
 } from './wallpaper-workshop.ts'
 import { WallpaperLiveSceneHost } from './wallpaper-live-scene.ts'
@@ -60,10 +67,13 @@ import {
   buildWeApplyPropertiesPayload, normalizePropertyValues, parseWeProjectProperties, type ScenePropertyValues,
   type SceneProperty,
 } from '../shared/wallpaper-scene-properties.mjs'
-import { STEAM_WORKSHOP_ID } from '../shared/wallpaper-workshop.ts'
+import { readWallpaperWorkshopFilter, STEAM_WORKSHOP_ID, type WallpaperWorkshopFilter } from '../shared/wallpaper-workshop.ts'
 import {
-  canonicalWallpaperFavorite, projectUpstreamLocalArtworkMaps, projectUpstreamWallpaperConfig, projectUpstreamWallpaperPatch,
-  readInactiveUpstreamWallpaper, readWallpaperConfigText, serializeWallpaperConfig, upstreamLocalArtworkId,
+  canonicalWallpaperFavorite, projectUpstreamArtworkMapPatch, projectUpstreamLocalArtworkMaps,
+  projectUpstreamWallpaperConfig, projectUpstreamWallpaperPatch, projectWorkshopArtworkMaps,
+  normalizeLegacyLightSlot, normalizeLegacyWallpaperTheme, readLegacyLightSlotPatch, readWallpaperConfigText,
+  serializeWallpaperConfig, upstreamLocalArtworkId, workshopArtworkAliases, legacyWorkshopArtwork,
+  type LegacyLightSlot, type WorkshopArtworkIdentity,
 } from './wallpaper-config-file.ts'
 
 /** Maximum file size eligible for base64 Blob fallback (`8 MiB`). */
@@ -88,6 +98,7 @@ export interface WallpaperRecentEntry {
   kind: WallpaperMediaType
   name: string
   addedAt: number
+  steamArtworkId?: string
 }
 
 /** Portable wallpaper gallery state. Workshop scan results are kept in memory. */
@@ -97,7 +108,7 @@ export interface WallpaperLibrary {
 }
 
 /** Persisted Wallpaper Studio Beta configuration shape. */
-export interface WallpaperConfig extends WallpaperOptics {
+export interface WallpaperConfig extends WallpaperOptics, WallpaperLegacyFraming {
   version: 1
   enabled: boolean
   mediaPath: string
@@ -110,8 +121,17 @@ export interface WallpaperConfig extends WallpaperOptics {
   fit: WallpaperFit
   pauseOnBlur: boolean
   steamRoot: string
+  steamFilter: WallpaperWorkshopFilter
+  steamArtworkId?: string
   steamSceneId?: string
+  steamScenePreferBaked?: true
   steamSceneProperties?: Record<string, ScenePropertyValues>
+  legacyLightSlot?: LegacyLightSlot
+  oklchTintStrength?: number
+  galleryCurtain?: boolean
+  focusSink?: boolean
+  syncLightDarkSlot?: boolean
+  preWallpaperTheme?: ReturnType<typeof normalizeLegacyWallpaperTheme>
   library: WallpaperLibrary
   mediaRecipes: WallpaperMediaRecipes
   mediaPresets: WallpaperMediaPresets
@@ -190,6 +210,7 @@ export const DEFAULT_WALLPAPER_CONFIG: Readonly<WallpaperConfig> = Object.freeze
   fit: 'cover',
   pauseOnBlur: true,
   steamRoot: '',
+  steamFilter: 'all',
   library: Object.freeze({ recent: Object.freeze([]), favorites: Object.freeze([]) }),
   mediaRecipes: Object.freeze(Object.create(null)) as WallpaperMediaRecipes,
   mediaPresets: Object.freeze(Object.create(null)) as WallpaperMediaPresets,
@@ -258,6 +279,12 @@ function wallpaperPathKey(value: string): string {
   return process.platform === 'win32' ? value.replaceAll('/', '\\').toLowerCase() : value
 }
 
+/** The stored item ID can only describe media inside its currently authorized item directory. */
+function workshopArtworkIdForPath(id: unknown, root: string, mediaPath: string): string | undefined {
+  if (!root || !mediaPath || typeof id !== 'string' || !STEAM_WORKSHOP_ID.test(id)) return
+  if (isPathWithinRoot(path.join(root, id), mediaPath)) return id
+}
+
 function cloneWallpaperLibrary(library: WallpaperLibrary): WallpaperLibrary {
   return {
     recent: library.recent.map(entry => ({ ...entry })),
@@ -293,7 +320,10 @@ function normalizeWallpaperLibrary(raw: unknown): WallpaperLibrary {
         ? item.name.trim().slice(0, 120) : path.basename(rawPath).slice(0, 120)
       const addedAt = Number.isFinite(Number(item.addedAt)) && Number(item.addedAt) > 0
         ? Math.floor(Number(item.addedAt)) : Date.now()
-      recent.push({ id, path: rawPath, kind: item.kind === 'video' || item.kind === 'image' ? item.kind : spec.mediaType, name, addedAt })
+      const steamArtworkId = typeof item.steamArtworkId === 'string' && STEAM_WORKSHOP_ID.test(item.steamArtworkId)
+        ? item.steamArtworkId : undefined
+      recent.push({ id, path: rawPath, kind: item.kind === 'video' || item.kind === 'image' ? item.kind : spec.mediaType, name, addedAt,
+        ...(steamArtworkId ? { steamArtworkId } : {}) })
     }
   }
   const favorites: string[] = []
@@ -312,7 +342,7 @@ function normalizeWallpaperLibrary(raw: unknown): WallpaperLibrary {
 }
 
 function addRecentWallpaper(library: WallpaperLibrary, checked: Extract<WallpaperPathValidationResult, { ok: true }>,
-  name = path.basename(checked.realPath),
+  name = path.basename(checked.realPath), steamArtworkId?: string,
 ): WallpaperLibrary {
   const entry: WallpaperRecentEntry = {
     id: makeRecentWallpaperId(checked.realPath),
@@ -320,6 +350,7 @@ function addRecentWallpaper(library: WallpaperLibrary, checked: Extract<Wallpape
     kind: checked.mediaType,
     name: name.slice(0, 120),
     addedAt: Date.now(),
+    ...(steamArtworkId ? { steamArtworkId } : {}),
   }
   const normalizedPath = wallpaperPathKey(checked.realPath)
   const filtered = library.recent.filter(item => item.id !== entry.id && wallpaperPathKey(item.path) !== normalizedPath)
@@ -330,31 +361,126 @@ function addRecentWallpaper(library: WallpaperLibrary, checked: Extract<Wallpape
   return { recent: [entry, ...filtered].slice(0, MAX_RECENT_WALLPAPERS), favorites }
 }
 
-function importInactiveArtwork(raw: Record<string, unknown>, config: WallpaperConfig): WallpaperConfig {
-  const light = readInactiveUpstreamWallpaper(raw)
-  if (!light) return config
-  const checked = light.kind === 'local' ? validateWallpaperMediaPath(light.path) : undefined
-  if (checked?.ok === false) return config
-  const key = light.kind === 'steam' ? `steam:${light.steamId}`
-    : computeWallpaperMediaKey({ source: light.kind, builtinId: light.builtinId, mediaPath: checked?.realPath })
-  if (!isWallpaperRecipeKey(key) || key === computeWallpaperMediaKey(config)) return config
+function lightArtworkKey(light: LegacyLightSlot): string {
+  const { kind, steamId, builtinId, path } = light.source
+  return kind === 'steam' ? (steamId ? `steam:${steamId}` : '')
+    : computeWallpaperMediaKey({ source: kind, builtinId, mediaPath: path })
+}
+
+// beta.10 media-recipe-store.mjs preserves fields named in a slot patch.
+function applyLegacyLightRecipe(light: LegacyLightSlot, recipe: WallpaperRecipeValues, patch?: Record<string, unknown>): LegacyLightSlot {
+  const current = normalizeWallpaperRecipeValues(light)
+  const applied = { ...recipe }
+  if (patch) {
+    const advanced = patch.advanced && typeof patch.advanced === 'object' ? patch.advanced : {}
+    if (Object.hasOwn(patch, 'stage')) applied.stage = current.stage
+    if (Object.hasOwn(patch, 'directorMood') || Object.hasOwn(patch, 'mood')) applied.directorMood = current.directorMood
+    if (Object.hasOwn(patch, 'exposure')) applied.opacity = current.opacity
+    if (Object.hasOwn(patch, 'blurPx')) applied.blurPx = current.blurPx
+    for (const field of ['depthSandwich', 'focalMode', 'selectedSwatchIndex'] as const) {
+      if (Object.hasOwn(advanced, field)) Object.assign(applied, { [field]: current[field] })
+    }
+  }
+  return normalizeLegacyLightSlot({
+    stage: applied.stage, directorMood: applied.directorMood, exposure: applied.opacity, blurPx: applied.blurPx,
+    advanced: { focalMode: applied.focalMode, depthSandwich: applied.depthSandwich, selectedSwatchIndex: applied.selectedSwatchIndex },
+  }, light)
+}
+
+function resetLegacyLightArtwork(light: LegacyLightSlot, values: unknown, patch?: Record<string, unknown>): LegacyLightSlot {
+  const recipe = normalizeWallpaperRecipeValues(values, {
+    ...normalizeWallpaperRecipeValues(light), directorMood: 'auto', blurPx: 0,
+    depthSandwich: 'auto', focalMode: 'auto', selectedSwatchIndex: 0,
+  })
+  return applyLegacyLightRecipe(light, recipe, patch)
+}
+
+function applyLegacyLightPreset(light: LegacyLightSlot, preset: Partial<WallpaperMediaPresets[string]>, patch: Record<string, unknown>) {
+  const { opacity, ...appearance } = normalizeWallpaperPresetAppearance(preset)
+  Object.assign(appearance, normalizeWallpaperLegacyFraming(preset))
+  const values: Record<string, unknown> = { ...appearance, exposure: opacity }
+  for (const field of Object.keys(values)) {
+    if (Object.hasOwn(patch, field) || field === 'directorMood' && Object.hasOwn(patch, 'mood')) {
+      delete values[field]
+    }
+  }
+  return normalizeLegacyLightSlot(values, light)
+}
+
+function touchWallpaperPreset(presets: WallpaperMediaPresets, key: string, updatedAt: number): WallpaperMediaPresets {
+  const preset = presets[key]
+  return preset ? sanitizeWallpaperMediaPresets({ [key]: { ...preset, updatedAt } }, presets) : presets
+}
+
+function importInactiveArtwork(
+  config: WallpaperConfig, light: LegacyLightSlot, libraryInput: unknown,
+  patch?: Record<string, unknown>, reset?: { key: string; values: unknown },
+): WallpaperConfig {
+  const source = light.source
+  const checked = source.kind === 'local' ? validateWallpaperMediaPath(source.path) : undefined
+  const key = checked?.ok ? computeWallpaperMediaKey({ source: 'local', mediaPath: checked.realPath })
+    : checked ? '' : lightArtworkKey(light)
   const maps = checked?.ok ? projectUpstreamLocalArtworkMaps({
-    library: raw.library, mediaRecipes: config.mediaRecipes, mediaPresets: config.mediaPresets,
+    library: libraryInput, mediaRecipes: config.mediaRecipes, mediaPresets: config.mediaPresets,
   }, checked.realPath) : undefined
   const recipes = maps ? sanitizeMediaRecipesMap(maps.mediaRecipes) : config.mediaRecipes
-  const presets = maps ? sanitizeWallpaperMediaPresets(maps.mediaPresets) : config.mediaPresets
-  const mediaRecipes = Object.hasOwn(recipes, key) ? recipes : sanitizeMediaRecipesMap({
-    [key]: { ...normalizeWallpaperRecipeValues(light.appearance, { ...WALLPAPER_SMART_PRESET, opacity: 0.3 }),
-      customized: true, updatedAt: 0 },
+  let presets = maps ? sanitizeWallpaperMediaPresets(maps.mediaPresets) : config.mediaPresets
+  const currentRecipe = Object.hasOwn(recipes, key) ? recipes[key] : undefined
+  const currentPreset = Object.hasOwn(presets, key) ? presets[key] : undefined
+  if (patch) {
+    const previous = config.legacyLightSlot ?? normalizeLegacyLightSlot({})
+    const previousKey = previous.source.kind === 'local' && previous.source.path
+      ? computeWallpaperMediaKey({ source: 'local', mediaPath: path.normalize(previous.source.path) }) : lightArtworkKey(previous)
+    const changed = key !== '' && (key !== previousKey || source.mediaType !== previous.source.mediaType)
+    if (changed) {
+      const restored = currentRecipe?.customized ? currentRecipe : { ...normalizeWallpaperRecipeValues(light), blurPx: 0 }
+      light = applyLegacyLightRecipe(light, restored, patch)
+    }
+    if (reset && (config.syncLightDarkSlot || reset.key === key)) light = resetLegacyLightArtwork(light, reset.values, patch)
+    if (changed && reset?.key !== key) {
+      if (currentPreset) {
+        light = applyLegacyLightPreset(light, currentPreset, patch)
+        presets = touchWallpaperPreset(presets, key, Date.now())
+      } else if (!currentRecipe?.customized) {
+        light = applyLegacyLightPreset(light, { opacity: 0.3, blurPx: 0, stage: 'melt', directorMood: 'auto',
+          fit: 'cover', scale: 1, sat: 1, focalX: 0.5, focalY: 0.42 }, patch)
+      }
+    }
+    if (checked?.ok) light = { ...light, source: { ...source, path: checked.realPath } }
+    config = { ...config, legacyLightSlot: light, mediaRecipes: recipes, mediaPresets: presets }
+  }
+  if (!isWallpaperRecipeKey(key) || key === computeWallpaperMediaKey(config)) return config
+  const recipe = normalizeWallpaperRecipeValues(light)
+  const preset = typeof patch?.preset === 'string' ? patch.preset.trim() : ''
+  const presetApplied = preset === 'focus' || preset === 'balanced' || preset === 'airy'
+  const updatedAt = patch ? Date.now() : 0
+  const recipeDelta = projectWallpaperRecipeEdits({
+    stage: typeof patch?.stage === 'string' ? patch.stage.trim().toLowerCase() : undefined,
+    directorMood: patch?.directorMood ?? patch?.mood,
+    exposure: presetApplied && !Object.hasOwn(patch ?? {}, 'exposure') ? light.exposure : patch?.exposure,
+    blurPx: presetApplied && !Object.hasOwn(patch ?? {}, 'blurPx') ? light.blurPx : patch?.blurPx,
+    advanced: patch?.advanced,
+  })
+  const writeRecipe = patch ? Object.keys(recipeDelta).length > 0 : !currentRecipe
+  const mediaRecipes = !writeRecipe ? recipes : sanitizeMediaRecipesMap({
+    [key]: { ...(currentRecipe ? recipeDelta : recipe), customized: true, updatedAt },
   }, recipes)
-  const framing = normalizeWallpaperFraming(light.appearance)
-  const mediaPresets = Object.hasOwn(presets, key) || !Object.keys(framing).length ? presets
-    : sanitizeWallpaperMediaPresets({ [key]: { ...framing, updatedAt: 0 } }, presets)
+  const framing = patch ? {
+    ...(Object.hasOwn(patch, 'fit') ? { fit: light.fit } : {}),
+    ...(typeof patch.dimOverlay === 'number' && Number.isFinite(patch.dimOverlay) ? { dimOverlay: light.dimOverlay } : {}),
+    ...Object.fromEntries(WALLPAPER_PRESET_OPTICS.filter(field => currentPreset && Object.hasOwn(currentPreset, field)
+      && Object.hasOwn(recipeDelta, field)).map(field => [field, recipe[field]])),
+  } : currentPreset ? {} : normalizeWallpaperFraming(light)
+  for (const field of ['scale', 'sat', 'focalX', 'focalY'] as const) {
+    if (patch && Object.hasOwn(patch, field)) Object.assign(framing, { [field]: light[field] })
+  }
+  const mediaPresets = !Object.keys(framing).length ? presets
+    : sanitizeWallpaperMediaPresets({ [key]: { ...framing, updatedAt } }, presets)
   let library = config.library
   if (checked?.ok && library.recent.length < MAX_RECENT_WALLPAPERS
     && !library.recent.some(item => wallpaperPathKey(item.path) === wallpaperPathKey(checked.realPath))) {
     const [item] = addRecentWallpaper(library, checked).recent
-    const legacyFavorite = `recent:${upstreamLocalArtworkId(light.path)}`
+    const legacyFavorite = `recent:${upstreamLocalArtworkId(source.path)}`
     const favorites = [...new Set(library.favorites.map(favorite => favorite === legacyFavorite ? `recent:${item.id}` : favorite))]
     library = { favorites, recent: [...library.recent, { ...item, addedAt: Math.floor(checked.mtimeMs) }] }
   }
@@ -644,7 +770,8 @@ export class WallpaperService {
     try {
       const parsed: unknown = JSON.parse(readWallpaperConfigText(this.configPath))
       if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return { ...DEFAULT_WALLPAPER_CONFIG }
-      const raw = projectUpstreamWallpaperConfig(parsed as Record<string, unknown>) as Partial<WallpaperConfig>
+      const stored = parsed as Record<string, unknown>
+      const raw = projectUpstreamWallpaperConfig(stored) as Partial<WallpaperConfig>
       let mediaPath = typeof raw.mediaPath === 'string' ? raw.mediaPath.trim() : ''
       const optics = normalizeWallpaperOptics(raw)
       let mediaType: '' | WallpaperMediaType = ''
@@ -675,8 +802,15 @@ export class WallpaperService {
           steamSceneId = this.sceneRecordingId(mediaPath)
         }
       }
-      return this.restoreMediaSettings(importInactiveArtwork(parsed as Record<string, unknown>, {
+      const legacyLightSlot = raw.legacyLightSlot && typeof raw.legacyLightSlot === 'object'
+        ? normalizeLegacyLightSlot(raw.legacyLightSlot) : undefined
+      const config: WallpaperConfig = {
         ...optics,
+        ...normalizeWallpaperLegacyFraming(raw),
+        ...(typeof raw.oklchTintStrength === 'number' && Number.isFinite(raw.oklchTintStrength)
+          ? { oklchTintStrength: clampNumber(raw.oklchTintStrength, 0, 0.25, 0.1) } : {}),
+        ...(typeof raw.galleryCurtain === 'boolean' ? { galleryCurtain: raw.galleryCurtain } : {}),
+        ...(typeof raw.focusSink === 'boolean' ? { focusSink: raw.focusSink } : {}),
         version: 1,
         enabled,
         mediaPath,
@@ -689,12 +823,25 @@ export class WallpaperService {
         fit: raw.fit === 'contain' ? 'contain' : 'cover',
         pauseOnBlur: raw.pauseOnBlur !== false,
         steamRoot,
+        steamFilter: readWallpaperWorkshopFilter(raw.steamFilter) ?? 'all',
         ...(steamSceneId ? { steamSceneId } : {}),
+        ...(steamSceneId && mediaType === 'image' && raw.steamScenePreferBaked === true
+          ? { steamScenePreferBaked: true as const } : {}),
+        ...(optics.source === 'local' && mediaType && !steamSceneId
+          ? { steamArtworkId: workshopArtworkIdForPath(raw.steamArtworkId, steamRoot, mediaPath) } : {}),
         ...(raw.steamSceneProperties ? { steamSceneProperties: readScenePropertyMap(raw.steamSceneProperties) } : {}),
+        ...(legacyLightSlot ? { legacyLightSlot } : {}),
+        ...(typeof raw.syncLightDarkSlot === 'boolean' ? { syncLightDarkSlot: raw.syncLightDarkSlot } : {}),
+        ...(Object.hasOwn(stored, 'preWallpaperTheme')
+          ? { preWallpaperTheme: normalizeLegacyWallpaperTheme(raw.preWallpaperTheme) } : {}),
         library,
         mediaRecipes: sanitizeMediaRecipesMap(importedMaps.mediaRecipes),
         mediaPresets: sanitizeWallpaperMediaPresets(importedMaps.mediaPresets),
-      }))
+      }
+      const originalLight = readLegacyLightSlotPatch(stored)
+      return this.restoreMediaSettings(originalLight && Object.hasOwn(originalLight, 'source')
+        ? importInactiveArtwork(config, normalizeLegacyLightSlot(originalLight), raw.library)
+        : config)
     } catch {
       return { ...DEFAULT_WALLPAPER_CONFIG }
     }
@@ -707,6 +854,11 @@ export class WallpaperService {
       || committed.steamRoot !== this.config.steamRoot) {
       delete committed.steamSceneId
     }
+    if (committed.source !== 'local' || committed.steamRoot !== this.config.steamRoot
+      || !workshopArtworkIdForPath(committed.steamArtworkId, committed.steamRoot, committed.mediaPath)) {
+      delete committed.steamArtworkId
+    }
+    if (!committed.steamSceneId || committed.mediaType !== 'image') delete committed.steamScenePreferBaked
     atomicWriteFileExclusiveSync(this.configPath, serializeWallpaperConfig(committed), 0o600)
     if (!retainScene && (!committed.enabled || committed.source !== this.config.source || committed.mediaPath !== this.config.mediaPath
       || committed.steamRoot !== this.config.steamRoot || committed.steamSceneId !== this.config.steamSceneId)) this.stopScene()
@@ -714,6 +866,37 @@ export class WallpaperService {
     this.lastMutationId = mutationId
     this.picker?.abort()
     this.picker = null
+  }
+
+  private sceneArtworkPaths(next: WallpaperConfig, artworkPatch?: Record<string, unknown>): string[] {
+    const id = next.steamSceneId
+    if (!id) return []
+    const entry = this.steamCatalog.get(id)
+    const previous = id === this.config?.steamSceneId ? this.config.mediaPath : ''
+    let cover = entry?.item.kind === 'scene' ? entry.mediaPath
+      : id === this.config?.steamSceneId && this.config.mediaType === 'image' ? previous : ''
+    if (!cover && next.mediaType === 'video' && next.steamRoot) {
+      const prefix = `path:${path.join(next.steamRoot, id).toLowerCase()}${path.sep}`
+      const maps = [next.mediaRecipes, next.mediaPresets, artworkPatch?.mediaRecipes, artworkPatch?.mediaPresets]
+      const mayHaveCover = maps.some(map => map && typeof map === 'object' && Object.keys(map).some(key =>
+        key.startsWith(prefix) || /^local:loc_[a-f0-9]{16}$/.test(key)))
+      if (mayHaveCover) cover = readSavedWorkshopSceneCover(next.steamRoot, id, validateWallpaperMediaPath) ?? ''
+    }
+    return [...new Set([next.mediaPath, cover, previous].filter(Boolean))]
+  }
+
+  /** Fold verified scene aliases into the shared Workshop identity before applying or removing the recipe. */
+  private currentWorkshopArtwork(next: WallpaperConfig, artworkPatch?: Record<string, unknown>): WorkshopArtworkIdentity | undefined {
+    if (!next.steamRoot || next.source !== 'local' || !next.mediaPath) return
+    if (next.steamSceneId) return { id: next.steamSceneId, paths: this.sceneArtworkPaths(next, artworkPatch) }
+    if (next.steamArtworkId) return { id: next.steamArtworkId, paths: [next.mediaPath] }
+  }
+
+  private canonicalWorkshopArtwork(next: WallpaperConfig, artwork: WorkshopArtworkIdentity | undefined): WallpaperConfig {
+    if (!artwork) return next
+    const maps = projectWorkshopArtworkMaps(next, [artwork])
+    return { ...next, mediaRecipes: sanitizeMediaRecipesMap(maps.mediaRecipes),
+      mediaPresets: sanitizeWallpaperMediaPresets(maps.mediaPresets) }
   }
 
   /** Restore only the selected artwork's saved recipe and framing. */
@@ -726,26 +909,24 @@ export class WallpaperService {
       next = { ...next, mediaRecipes: sanitizeMediaRecipesMap(maps.mediaRecipes),
         mediaPresets: sanitizeWallpaperMediaPresets(maps.mediaPresets) }
     }
-    if (key.startsWith('steam:')) {
-      const oldKey = computeWallpaperMediaKey({ source: 'local', mediaPath: next.mediaPath })
-      const oldRecipe = next.mediaRecipes[oldKey]
-      const oldPreset = next.mediaPresets[oldKey]
-      if (oldRecipe && !Object.hasOwn(next.mediaRecipes, key)) {
-        next = { ...next, mediaRecipes: sanitizeMediaRecipesMap({ [key]: oldRecipe }, next.mediaRecipes) }
-      }
-      if (oldPreset && !Object.hasOwn(next.mediaPresets, key)) {
-        next = { ...next, mediaPresets: sanitizeWallpaperMediaPresets({ [key]: oldPreset }, next.mediaPresets) }
-      }
-    }
+    if (key.startsWith('steam:')) next = this.canonicalWorkshopArtwork(next, this.currentWorkshopArtwork(next))
     const recipe = Object.hasOwn(next.mediaRecipes, key) ? next.mediaRecipes[key] : undefined
     const preset = Object.hasOwn(next.mediaPresets, key) ? next.mediaPresets[key] : undefined
     // Keep the first source's preselection edits and the existing active look
     // on load. Once an artwork is selected, a new one starts from its own look.
     const fromKey = sourceSwitch ? computeWallpaperMediaKey(this.config) : ''
     const useDefaults = fromKey !== '' && key !== '' && fromKey !== key
-    return { ...next, ...(useDefaults ? WALLPAPER_SMART_PRESET : {}),
+    const framed = useDefaults ? this.withoutLegacyFraming(next) : next
+    return { ...framed, ...(useDefaults ? WALLPAPER_SMART_PRESET : {}),
       ...(recipe?.customized === true ? normalizeWallpaperRecipeValues(recipe) : {}),
-      ...normalizeWallpaperFraming(preset) }
+      ...normalizeWallpaperPresetAppearance(preset), ...normalizeWallpaperLegacyFraming(preset),
+      mediaPresets: sourceSwitch && fromKey !== key && preset
+        ? touchWallpaperPreset(next.mediaPresets, key, Date.now()) : next.mediaPresets }
+  }
+
+  private withoutLegacyFraming(config: WallpaperConfig): WallpaperConfig {
+    const { scale: _scale, sat: _sat, focalX: _focalX, focalY: _focalY, ...rest } = config
+    return rest
   }
 
   /**
@@ -754,12 +935,15 @@ export class WallpaperService {
    */
   getConfig(): Record<string, unknown> & WallpaperConfig & { ok: true; revision: string } {
     const { steamSceneProperties: _storedSceneProperties, ...state } = this.config
-    return { ok: true, ...state, steamSceneId: this.config.steamSceneId ?? '', library: cloneWallpaperLibrary(this.config.library),
+    return { ok: true, ...state, steamSceneId: this.config.steamSceneId ?? '', steamArtworkId: this.config.steamArtworkId ?? '',
+      library: cloneWallpaperLibrary(this.config.library),
+      ...(state.legacyLightSlot ? { legacyLightSlot: structuredClone(state.legacyLightSlot) } : {}),
       mediaRecipes: sanitizeMediaRecipesMap(this.config.mediaRecipes), mediaPresets: sanitizeWallpaperMediaPresets(this.config.mediaPresets),
       activeRecentId: this.config.source === 'local' && this.config.mediaPath ? makeRecentWallpaperId(this.config.mediaPath) : '',
       revision: getSettingsRevision(this.config), lastMutationId: this.lastMutationId,
       liveScene: this.config.mediaType === 'image' ? this.liveScene.descriptor : null,
-      restoreLiveScene: !this.bakeJob && this.liveScene.configured && this.config.enabled && this.config.mediaType === 'image' && Boolean(this.config.steamSceneId)
+      restoreLiveScene: !this.bakeJob && !this.config.steamScenePreferBaked && this.liveScene.configured
+        && this.config.enabled && this.config.mediaType === 'image' && Boolean(this.config.steamSceneId)
         && (Boolean(this.sceneRestoring) || !this.sceneRestoreAttempted && !this.sceneSelection) && !this.liveScene.descriptor }
   }
 
@@ -770,8 +954,13 @@ export class WallpaperService {
    * @returns Updated configuration, media validation error, or conflict without writing.
    */
   setConfig(request: Record<string, unknown>): Record<string, unknown> {
-    const conflict = rejectSettingsConflict(request, this.getConfig())
+    const state = this.getConfig()
+    const conflict = rejectSettingsConflict(request, state)
     if (conflict !== undefined) return conflict
+    const patchesArtwork = Object.hasOwn(request, 'mediaRecipes') || Object.hasOwn(request, 'mediaPresets')
+    if (patchesArtwork && !Object.hasOwn(request, 'expectedRevision')) {
+      return { ...state, ok: false, code: 'settings-conflict', error: 'Read the current wallpaper settings before editing artwork recipes.' }
+    }
     const legacy = projectUpstreamWallpaperPatch(request, this.config.source)
     if (legacy.unsupportedSource) {
       return { ok: false, code: 'invalid-wallpaper-source', error: 'Select Workshop media through the native wallpaper gallery' }
@@ -800,44 +989,106 @@ export class WallpaperService {
     if (next.mediaPath !== this.config.mediaPath || next.source !== this.config.source) {
       next.steamSceneId = next.steamRoot && next.source === 'local' && next.mediaType === 'video'
         ? this.sceneRecordingId(next.mediaPath) : undefined
+      delete next.steamArtworkId
+      delete next.steamScenePreferBaked
     }
+    const steamFilter = readWallpaperWorkshopFilter(payload.steamFilter)
+    if (steamFilter) next.steamFilter = steamFilter
     if (typeof payload.enabled === 'boolean') {
       next.enabled = payload.enabled && (next.source === 'builtin' || next.mediaPath !== '')
     }
+    if (typeof payload.syncLightDarkSlot === 'boolean') next.syncLightDarkSlot = payload.syncLightDarkSlot
+    if (Object.hasOwn(payload, 'preWallpaperTheme')) {
+      next.preWallpaperTheme = normalizeLegacyWallpaperTheme(payload.preWallpaperTheme)
+    }
+    if (payload.enabled === false && next.preWallpaperTheme === '') next.preWallpaperTheme = 'auto'
     const currentKey = computeWallpaperMediaKey(this.config)
     const nextKey = computeWallpaperMediaKey(next)
     const resetting = Object.hasOwn(payload, 'resetRecipeKey') || Object.hasOwn(payload, 'resetSlotValues')
+    const lightPatch = readLegacyLightSlotPatch(request)
+    const light = next.legacyLightSlot
+    const nextLight = lightPatch ? normalizeLegacyLightSlot(lightPatch, light, true) : light
+    const workshop: WorkshopArtworkIdentity[] = []
+    const activeArtwork = patchesArtwork || resetting ? this.currentWorkshopArtwork(next, payload) : undefined
+    if (activeArtwork) workshop.push(activeArtwork)
+    for (const slot of nextLight === light ? [light] : [nextLight, light]) {
+      const identity = legacyWorkshopArtwork(slot)
+      if (identity) workshop.push(identity)
+    }
+    if (workshop.length && (patchesArtwork || resetting || lightPatch)) {
+      const maps = projectWorkshopArtworkMaps(next, workshop)
+      next.mediaRecipes = sanitizeMediaRecipesMap(maps.mediaRecipes)
+      next.mediaPresets = sanitizeWallpaperMediaPresets(maps.mediaPresets)
+    }
+    const artworkPatch = patchesArtwork ? projectUpstreamArtworkMapPatch(payload, next.library, next.mediaPath, workshop) : undefined
+    if (artworkPatch) {
+      const editedAt = Date.now()
+      next.mediaRecipes = sanitizeMediaRecipesMap(artworkPatch.mediaRecipes, next.mediaRecipes, editedAt)
+      next.mediaPresets = sanitizeWallpaperMediaPresets(artworkPatch.mediaPresets, next.mediaPresets, editedAt)
+    }
     if (resetting) {
-      const key = typeof payload.resetRecipeKey === 'string' ? payload.resetRecipeKey.trim() : ''
+      const key = typeof payload.resetRecipeKey === 'string'
+        ? this.resolveSceneArtworkKey(payload.resetRecipeKey.trim(), workshop) : ''
       if (!isWallpaperRecipeKey(key) || key !== currentKey || nextKey !== currentKey) {
         return { ok: false, code: 'invalid-recipe-reset', error: 'Only the current wallpaper recipe can be reset' }
       }
-      next.mediaRecipes = sanitizeMediaRecipesMap({ [key]: null }, this.config.mediaRecipes)
-      next.mediaPresets = sanitizeWallpaperMediaPresets({ [key]: null }, this.config.mediaPresets)
-      next = { ...next, ...normalizeWallpaperRecipeValues(payload.resetSlotValues, {
-        ...normalizeWallpaperRecipeValues(next), directorMood: 'auto', depthSandwich: 'auto',
+      next.mediaRecipes = sanitizeMediaRecipesMap({ [key]: null }, next.mediaRecipes)
+      next.mediaPresets = sanitizeWallpaperMediaPresets({ [key]: null }, next.mediaPresets)
+      next = { ...this.withoutLegacyFraming(next), fit: WALLPAPER_SMART_PRESET.fit, dimOverlay: WALLPAPER_SMART_PRESET.dimOverlay,
+        ...normalizeWallpaperFraming(payload.resetSlotValues), ...normalizeWallpaperRecipeValues(payload.resetSlotValues, {
+        ...normalizeWallpaperRecipeValues(next),
+        ...(legacy.implicitExposure ? { opacity: normalizeWallpaperRecipeValues(payload, next).opacity } : {}),
+        directorMood: 'auto', depthSandwich: 'auto',
         blurPx: 0, focalMode: 'auto', selectedSwatchIndex: 0,
       }) }
     } else if (nextKey !== currentKey) {
       next = this.restoreMediaSettings(next, true)
       if (legacy.implicitBlur) delete payload.blurPx
-      if (legacy.implicitExposure && isWallpaperRecipeCustomized(next.mediaRecipes, nextKey)) delete payload.opacity
+      if (legacy.implicitExposure && (isWallpaperRecipeCustomized(next.mediaRecipes, nextKey)
+        || next.mediaPresets[nextKey]?.opacity !== undefined)) delete payload.opacity
+    } else if (artworkPatch && nextKey) {
+      const recipe = next.mediaRecipes[nextKey]
+      const recipeChanged = Object.hasOwn(artworkPatch.mediaRecipes, nextKey) && recipe?.customized === true
+      if (recipeChanged) {
+        Object.assign(next, normalizeWallpaperRecipeValues(recipe))
+      }
+      if (recipeChanged || Object.hasOwn(artworkPatch.mediaPresets, nextKey)) {
+        Object.assign(next, normalizeWallpaperPresetAppearance(next.mediaPresets[nextKey]))
+      }
+      if (Object.hasOwn(artworkPatch.mediaPresets, nextKey)) {
+        next = { ...this.withoutLegacyFraming(next), ...normalizeWallpaperLegacyFraming(next.mediaPresets[nextKey]) }
+      }
     }
     // Restore the target first, then apply only explicit valid edits from this call.
-    // mediaRecipes is service-owned: stale client maps cannot overwrite other media.
-    Object.assign(next, normalizeWallpaperRecipeValues(payload, next))
+    const recipeEdits = resetting
+      ? { ...payload, ...(legacy.implicitExposure ? { opacity: undefined } : {}),
+        ...(legacy.implicitBlur ? { blurPx: undefined } : {}) }
+      : payload
+    Object.assign(next, normalizeWallpaperRecipeValues(recipeEdits, next))
     if (!resetting && isWallpaperRecipeKey(nextKey) && (legacy.presetTouched || hasWallpaperRecipeEdits(payload))) {
       next.mediaRecipes = sanitizeMediaRecipesMap({
         [nextKey]: { ...normalizeWallpaperRecipeValues(next), customized: true, updatedAt: Date.now() },
       }, next.mediaRecipes)
     }
-    const framing = normalizeWallpaperFraming({ fit: payload.fit, dimOverlay: Number(payload.dimOverlay) })
+    const framing = { ...normalizeWallpaperFraming({ fit: payload.fit, dimOverlay: Number(payload.dimOverlay) }),
+      ...normalizeWallpaperLegacyFraming(payload) }
     Object.assign(next, framing)
-    if (!resetting && isWallpaperRecipeKey(nextKey) && Object.keys(framing).length) {
+    if (typeof payload.oklchTintStrength === 'number' && Number.isFinite(payload.oklchTintStrength)) {
+      next.oklchTintStrength = clampNumber(payload.oklchTintStrength, 0, 0.25, next.oklchTintStrength ?? 0.1)
+    }
+    if (typeof payload.galleryCurtain === 'boolean') next.galleryCurtain = payload.galleryCurtain
+    if (typeof payload.focusSink === 'boolean') next.focusSink = payload.focusSink
+    if (!resetting && isWallpaperRecipeKey(nextKey)) {
       const current = Object.hasOwn(next.mediaPresets, nextKey) ? next.mediaPresets[nextKey] : undefined
-      next.mediaPresets = sanitizeWallpaperMediaPresets({
-        [nextKey]: { ...current, ...framing, updatedAt: Date.now() },
-      }, next.mediaPresets)
+      const explicit = normalizeWallpaperPresetAppearance(payload)
+      const optics = current ? Object.fromEntries(WALLPAPER_PRESET_OPTICS
+        .filter(field => Object.hasOwn(current, field) && Object.hasOwn(explicit, field))
+        .map(field => [field, next[field]])) : {}
+      if (Object.keys(framing).length || Object.keys(optics).length) {
+        next.mediaPresets = sanitizeWallpaperMediaPresets({
+          [nextKey]: { ...framing, ...optics, updatedAt: Date.now() },
+        }, next.mediaPresets)
+      }
     }
     if (payload.convOverlay !== undefined) {
       next.convOverlay = payload.convOverlay === null || payload.convOverlay === ''
@@ -845,6 +1096,12 @@ export class WallpaperService {
     }
     if (typeof payload.pauseOnBlur === 'boolean') {
       next.pauseOnBlur = payload.pauseOnBlur
+    }
+    if (lightPatch && nextLight) {
+      next = importInactiveArtwork(next, nextLight, next.library,
+        lightPatch, resetting ? { key: nextKey, values: payload.resetSlotValues } : undefined)
+    } else if (resetting && (next.syncLightDarkSlot || light && lightArtworkKey(light) === nextKey)) {
+      next.legacyLightSlot = resetLegacyLightArtwork(light ?? normalizeLegacyLightSlot({}), payload.resetSlotValues)
     }
     if (next.source === 'local' && next.mediaPath === '') next.enabled = false
     this.saveConfig(next, readSettingsMutationId(payload))
@@ -868,32 +1125,56 @@ export class WallpaperService {
     return this.setConfig({ [field]: WALLPAPER_FIELD_DEFAULTS[field], mutationId: payload.mutationId })
   }
 
+  private resolveSceneArtworkKey(key: string, workshop: readonly WorkshopArtworkIdentity[]): string {
+    const normalized = key.startsWith('path:') ? key.toLowerCase() : key
+    const match = workshop.find(identity => workshopArtworkAliases(identity).includes(normalized))
+    return match ? `steam:${match.id}` : normalized
+  }
+
   private resetMediaPreset(payload: Record<string, unknown>): Record<string, unknown> {
     const conflict = this.guardOpticsReset(payload)
     if (conflict !== undefined) return conflict
     const current = computeWallpaperMediaKey(this.config)
-    const key = typeof payload.mediaKey === 'string' && payload.mediaKey.trim() ? payload.mediaKey.trim() : current
+    const activeArtwork = this.currentWorkshopArtwork(this.config)
+    const workshop: WorkshopArtworkIdentity[] = []
+    if (activeArtwork) workshop.push(activeArtwork)
+    const inactive = legacyWorkshopArtwork(this.config.legacyLightSlot)
+    if (inactive) workshop.push(inactive)
+    const key = typeof payload.mediaKey === 'string' && payload.mediaKey.trim()
+      ? this.resolveSceneArtworkKey(payload.mediaKey.trim(), workshop) : current
     if (!isWallpaperRecipeKey(key)) return { ok: false, code: 'invalid-media-key', error: 'Select a wallpaper preset to reset' }
-    const removed = Object.hasOwn(this.config.mediaPresets, key) || Object.hasOwn(this.config.mediaRecipes, key)
-    if (key === current || removed) {
+    const before = key === current ? this.canonicalWorkshopArtwork(this.config, activeArtwork) : this.config
+    const removed = Object.hasOwn(before.mediaPresets, key) || Object.hasOwn(before.mediaRecipes, key)
+    const light = before.legacyLightSlot
+    const resetLight = light && (key === current && before.syncLightDarkSlot || lightArtworkKey(light) === key)
+    if (key === current || removed || resetLight) {
       this.saveConfig({
-        ...this.config, ...(key === current ? WALLPAPER_SMART_PRESET : {}),
-        mediaRecipes: sanitizeMediaRecipesMap({ [key]: null }, this.config.mediaRecipes),
-        mediaPresets: sanitizeWallpaperMediaPresets({ [key]: null }, this.config.mediaPresets),
+        ...(key === current ? { ...this.withoutLegacyFraming(before), ...WALLPAPER_SMART_PRESET } : before),
+        ...(resetLight ? { legacyLightSlot: resetLegacyLightArtwork(light, { exposure: 0.3, stage: 'melt' }) } : {}),
+        mediaRecipes: sanitizeMediaRecipesMap({ [key]: null }, before.mediaRecipes),
+        mediaPresets: sanitizeWallpaperMediaPresets({ [key]: null }, before.mediaPresets),
       }, readSettingsMutationId(payload))
     }
     return { ...this.getConfig(), mediaKey: key, removed }
   }
 
   /**
-   * Persist removal of the wallpaper media, then disable playback in the active configuration.
-   * @param payload - Optional expectedRevision precondition.
-   * @returns Updated disabled configuration, or conflict without writing.
+   * Clear media through the native setter or the legacy slot-scoped action.
+   * @param payload - Optional revision, legacy slot marker and disable flag.
+   * @returns Updated configuration, or conflict without writing.
    */
   clearMedia(payload: Record<string, unknown> = {}): Record<string, unknown> {
     const conflict = rejectSettingsConflict(payload, this.getConfig())
     if (conflict !== undefined) return conflict
-    this.saveConfig({ ...this.config, enabled: false, mediaPath: '', mediaType: '' }, readSettingsMutationId(payload))
+    const scoped = Object.hasOwn(payload, 'slot')
+    const light = this.config.legacyLightSlot
+    const legacyLightSlot = light && !scoped
+      ? normalizeLegacyLightSlot({ source: { kind: 'builtin', builtinId: 'daylight-blinds' }, mediaType: '' }, light)
+      : light
+    this.saveConfig({ ...this.config,
+      ...(scoped ? { source: 'builtin', builtinId: 'obsidian-caustics' } : {}),
+      enabled: scoped && payload.disable !== true && this.config.enabled, mediaPath: '', mediaType: '',
+      ...(legacyLightSlot ? { legacyLightSlot } : {}) }, readSettingsMutationId(payload))
     return this.getConfig()
   }
 
@@ -1059,7 +1340,9 @@ export class WallpaperService {
     if (!checked.ok) return { ok: false, code: checked.code, error: checked.error }
     const conflict = rejectSettingsConflict(payload, this.getConfig())
     if (conflict !== undefined) return conflict
-    return this.activateLocalWallpaper(checked, payload.autoEnable !== false, readSettingsMutationId(payload), entry.name)
+    const artworkId = workshopArtworkIdForPath(entry.steamArtworkId, this.config.steamRoot, checked.realPath)
+    return this.activateLocalWallpaper(checked, payload.autoEnable !== false, readSettingsMutationId(payload), entry.name,
+      { artworkId })
   }
 
   private sceneRecordingId(file: string): string | undefined {
@@ -1068,23 +1351,25 @@ export class WallpaperService {
   }
 
   private activateLocalWallpaper(checked: Extract<WallpaperPathValidationResult, { ok: true }>, autoEnable: boolean, mutationId?: string,
-    title?: string, steamSceneId?: string, retainScene = false,
+    title?: string, options: { sceneId?: string; retainScene?: boolean; artworkId?: string; preferBaked?: boolean } = {},
   ): Record<string, unknown> {
     this.saveConfig(this.restoreMediaSettings({
       ...this.config,
       source: 'local',
       mediaPath: checked.realPath,
       mediaType: checked.mediaType,
-      steamSceneId: steamSceneId ?? (this.config.steamRoot && checked.mediaType === 'video' ? this.sceneRecordingId(checked.realPath) : undefined),
+      steamSceneId: options.sceneId ?? (this.config.steamRoot && checked.mediaType === 'video' ? this.sceneRecordingId(checked.realPath) : undefined),
+      steamArtworkId: options.artworkId,
+      steamScenePreferBaked: options.preferBaked ? true : undefined,
       enabled: autoEnable || this.config.enabled,
-      library: addRecentWallpaper(this.config.library, checked, title),
-    }, true), mutationId, retainScene)
+      library: addRecentWallpaper(this.config.library, checked, title, options.artworkId),
+    }, true), mutationId, options.retainScene)
     return this.getConfig()
   }
 
   private getSteamCatalog(): Record<string, unknown> {
     return {
-      ok: true, root: this.config.steamRoot, version: this.steamCatalogVersion,
+      ok: true, root: this.config.steamRoot, filter: this.config.steamFilter, version: this.steamCatalogVersion,
       items: [...this.steamCatalog.values()].map(({ item, mediaPath }) => ({
         ...item, tags: [...item.tags], mediaId: makeRecentWallpaperId(mediaPath),
       })),
@@ -1143,27 +1428,40 @@ export class WallpaperService {
   }
 
   private async selectSteam(payload: Record<string, unknown>, signal?: AbortSignal): Promise<Record<string, unknown>> {
-    const conflict = rejectSettingsConflict(payload, this.getConfig())
+    const baseline = this.getConfig()
+    const conflict = rejectSettingsConflict(payload, baseline)
     if (conflict !== undefined) return conflict
     const entry = payload.root === this.config.steamRoot && payload.version === this.steamCatalogVersion
       ? this.findSteamItem(payload.id) : undefined
     if (!entry) return { ok: false, code: 'steam-item-unavailable', error: 'Scan the authorized folder to select a Workshop wallpaper' }
     const checked = validateWallpaperMediaPath(entry.mediaPath, entry.directory)
     if (!checked.ok) return checked
-    if (signal?.aborted) return this.getConfig()
-    if (this.config.mediaType === 'video' && this.config.steamSceneId === entry.item.id && entry.item.kind === 'scene'
+    const cancelled = { ok: false, cancelled: true, code: 'scene-switch-cancelled' }
+    if (signal?.aborted) return cancelled
+    const preferBaked = payload.preferBaked === true
+    const id = entry.item.id
+    if (!preferBaked && this.config.mediaType === 'video' && this.config.steamSceneId === id && entry.item.kind === 'scene'
       && this.liveScene.configured && (payload.autoEnable !== false || this.config.enabled)) return this.resumeScene(payload, signal)
-    let steamSceneId = entry.item.kind === 'scene' ? entry.item.id : undefined
-    if (steamSceneId && !this.liveScene.configured && !this.liveScene.canRender) {
-      // A valid scene cover can expose its saved recording even without a renderer.
-      const revision = this.getConfig().revision
-      const project = await resolveWorkshopSceneProject(entry.directory, signal ?? new AbortController().signal)
-      if (signal?.aborted || this.findSteamItem(payload.id) !== entry) return this.getConfig()
-      const stale = rejectSettingsConflict({ expectedRevision: revision }, this.getConfig())
+    let steamSceneId = entry.item.kind === 'scene' ? id : undefined
+    const autoEnable = payload.autoEnable !== false
+    const mutationId = readSettingsMutationId(payload)
+    if (steamSceneId && (preferBaked || !this.liveScene.configured)) {
+      const lifetime = signal ?? new AbortController().signal
+      let project: Awaited<ReturnType<typeof resolveWorkshopSceneProject>>
+      let recording: ValidatedWallpaperMedia | undefined
+      try {
+        project = await resolveWorkshopSceneProject(entry.directory, lifetime)
+        if (project) recording = await this.matchingWorkshopRecording(entry, project.data, payload, lifetime)
+      } catch (error) {
+        if (!lifetime.aborted) throw error
+      }
+      if (lifetime.aborted || this.findSteamItem(id) !== entry) return cancelled
+      const stale = rejectSettingsConflict({ expectedRevision: baseline.revision }, this.getConfig())
       if (stale) return stale
+      if (recording) return this.selectWorkshopRecording(recording, entry, autoEnable, mutationId)
       if (!project) steamSceneId = undefined
     }
-    if (steamSceneId && this.liveScene.descriptor && !this.sceneSelection && this.config.enabled) {
+    if (!preferBaked && steamSceneId && this.liveScene.descriptor && !this.sceneSelection && this.config.enabled) {
       if (this.config.steamSceneId === steamSceneId && checked.realPath === this.config.mediaPath) return this.getConfig()
       const selection = new AbortController()
       this.sceneSelection = selection
@@ -1174,15 +1472,17 @@ export class WallpaperService {
         if (project && await this.liveScene.switchScene(project.projectPath, steamSceneId, lifetime,
           this.savedSceneProperties(steamSceneId, project.data, entry.directory))) {
           if (lifetime.aborted) { this.stopScene(); return this.getConfig() }
-          return this.activateLocalWallpaper(checked, true, readSettingsMutationId(payload), entry.item.title, steamSceneId, true)
+          return this.activateLocalWallpaper(checked, true, mutationId, entry.item.title, { sceneId: steamSceneId, retainScene: true })
         }
       } catch { /* The cold selection below keeps a validated cover available. */ }
       finally { if (this.sceneSelection === selection) this.sceneSelection = undefined }
       if (lifetime.aborted || this.findSteamItem(payload.id) !== entry) return this.getConfig()
     }
     this.stopScene()
-    const selected = this.activateLocalWallpaper(checked, payload.autoEnable !== false, readSettingsMutationId(payload), entry.item.title, steamSceneId)
-    if (!steamSceneId || selected.enabled !== true || !this.liveScene.configured) return selected
+    const selected = this.activateLocalWallpaper(checked, autoEnable, mutationId, entry.item.title, {
+      sceneId: steamSceneId, artworkId: steamSceneId ? undefined : id, preferBaked,
+    })
+    if (!steamSceneId || preferBaked || selected.enabled !== true || !this.liveScene.configured) return selected
     this.sceneRestoreAttempted = true
     const selection = new AbortController()
     this.sceneSelection = selection
@@ -1192,7 +1492,15 @@ export class WallpaperService {
       // A concurrent selection may have changed the cover while this file was checked.
       if (!project || lifetime.aborted || this.config.mediaPath !== checked.realPath || !this.config.enabled
         || this.findSteamItem(payload.id) !== entry) return this.getConfig()
-      await this.liveScene.start(project.projectPath, lifetime, this.savedSceneProperties(entry.item.id, project.data, entry.directory))
+      const started = await this.liveScene.start(project.projectPath, lifetime, this.savedSceneProperties(id, project.data, entry.directory))
+        .catch(() => false)
+      if (!started && !lifetime.aborted) {
+        const recording = await this.matchingWorkshopRecording(entry, project.data, payload, lifetime)
+        if (recording && !lifetime.aborted && this.findSteamItem(id) === entry && this.getConfig().revision === selected.revision) {
+          this.sceneSelection = undefined
+          return this.selectWorkshopRecording(recording, entry, autoEnable, mutationId)
+        }
+      }
     } catch { /* Keep the validated scene cover available. */ }
     finally { if (this.sceneSelection === selection) this.sceneSelection = undefined }
     return this.getConfig()
@@ -1210,7 +1518,8 @@ export class WallpaperService {
   private async restoreScene(): Promise<void> {
     if (this.sceneRestoring) return this.sceneRestoring
     const { steamSceneId, steamRoot, mediaPath, enabled } = this.config
-    if (!enabled || this.config.mediaType !== 'image' || !this.liveScene.configured || !steamSceneId || !steamRoot || this.liveScene.descriptor
+    if (!enabled || this.config.steamScenePreferBaked || this.config.mediaType !== 'image' || !this.liveScene.configured
+      || !steamSceneId || !steamRoot || this.liveScene.descriptor
       || this.sceneRestoreAttempted || this.sceneSelection || this.bakeJob) return
     this.sceneRestoreAttempted = true
     const selection = new AbortController()
@@ -1256,6 +1565,16 @@ export class WallpaperService {
     if (fingerprint) return sceneRecordingHash(directory, fingerprint, project, properties, duration)
   }
 
+  private async matchingWorkshopRecording(entry: WallpaperWorkshopEntry, project: unknown, payload: Record<string, unknown>, signal: AbortSignal) {
+    const hash = await this.currentSceneRecordingHash(entry.item.id, project, entry.directory, sceneRecordingDuration(payload.durationSec), signal)
+    if (hash && !signal.aborted) return this.readSceneRecording(entry.item.id, hash)
+  }
+
+  private selectWorkshopRecording(recording: ValidatedWallpaperMedia, entry: WallpaperWorkshopEntry, autoEnable: boolean, mutationId?: string) {
+    return { ...this.activateLocalWallpaper(recording, autoEnable, mutationId, entry.item.title, { sceneId: entry.item.id }),
+      baked: true, cached: true }
+  }
+
   private async applyBakedScene(payload: Record<string, unknown>, signal = new AbortController().signal): Promise<Record<string, unknown>> {
     const state = this.getConfig()
     const conflict = rejectSettingsConflict(payload, state)
@@ -1295,8 +1614,7 @@ export class WallpaperService {
     if (this.sceneSelection || this.bakeJob) return { ok: false, code: 'scene-recording-unavailable' }
     const recording = hash && this.readSceneRecording(id, hash)
     if (!recording) return { ok: false, code: 'scene-recording-unavailable' }
-    return { ...this.activateLocalWallpaper(recording, payload.autoEnable !== false, readSettingsMutationId(payload), entry.item.title, id),
-      baked: true, cached: true }
+    return this.selectWorkshopRecording(recording, entry, payload.autoEnable !== false, readSettingsMutationId(payload))
   }
 
   /** Keep the recorded video active until its Workshop scene starts successfully. */
@@ -1332,7 +1650,7 @@ export class WallpaperService {
       const superseded = interruption()
       if (superseded) return superseded
       if (!ready) return { ok: false, code: 'live-scene-start-failed' }
-      const result = this.activateLocalWallpaper(cover, true, readSettingsMutationId(payload), entry.item.title, id, true)
+      const result = this.activateLocalWallpaper(cover, true, readSettingsMutationId(payload), entry.item.title, { sceneId: id, retainScene: true })
       this.sceneRestoreAttempted = true
       committed = true
       return result
@@ -1459,7 +1777,7 @@ export class WallpaperService {
       if (hash && payload.force !== true) {
         const available = this.readSceneRecording(selected, hash)
         if (available) {
-          return { ...this.activateLocalWallpaper(available, true, readSettingsMutationId(payload), title, selected), baked: true, cached: true }
+          return { ...this.activateLocalWallpaper(available, true, readSettingsMutationId(payload), title, { sceneId: selected }), baked: true, cached: true }
         }
       }
       if (hasSymlinkInChain(directory)) return { ok: false, code: 'scene-bake-path' }
@@ -1494,7 +1812,7 @@ export class WallpaperService {
         checked = validateWallpaperMediaPath(cached, directory)
         if (!checked.ok || checked.mediaType !== 'video') return { ok: false, code: 'scene-bake-output-invalid' }
       }
-      const state = this.activateLocalWallpaper(checked, true, readSettingsMutationId(payload), title, selected)
+      const state = this.activateLocalWallpaper(checked, true, readSettingsMutationId(payload), title, { sceneId: selected })
       committed = checked.realPath
       return { ...state, baked: true }
     } catch (error) {

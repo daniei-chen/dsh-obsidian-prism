@@ -27,7 +27,14 @@ export interface WallpaperRecipe extends WallpaperRecipeValues {
 
 export type WallpaperMediaRecipes = Record<string, WallpaperRecipe>
 export type WallpaperFraming = { fit?: 'cover' | 'contain'; dimOverlay?: number }
-export type WallpaperMediaPresets = Record<string, WallpaperFraming & { updatedAt: number }>
+export const WALLPAPER_PRESET_OPTICS = ['opacity', 'blurPx', 'stage', 'directorMood'] as const
+type WallpaperPresetOptics = Pick<WallpaperRecipeValues, (typeof WALLPAPER_PRESET_OPTICS)[number]>
+export const WALLPAPER_LEGACY_FRAME_FIELDS = [
+  ['scale', 0.5, 2.5, 2], ['sat', 0, 2, 2], ['focalX', 0, 1, 3], ['focalY', 0, 1, 3],
+] as const
+export type WallpaperLegacyFraming = Partial<Record<(typeof WALLPAPER_LEGACY_FRAME_FIELDS)[number][0], number>>
+export type WallpaperMediaPresets = Record<string, WallpaperFraming & Partial<WallpaperPresetOptics> &
+  WallpaperLegacyFraming & { updatedAt: number; exposure?: number; convOverlay?: number | null }>
 
 export const MAX_WALLPAPER_RECIPES = 64
 export const MAX_WALLPAPER_RECIPE_KEY_LENGTH = 320
@@ -94,7 +101,7 @@ function finite(raw: unknown, min: number, max: number, decimals: number): numbe
   return Math.round(Math.min(max, Math.max(min, raw)) * factor) / factor
 }
 
-function recipePatch(raw: unknown): Partial<WallpaperRecipeValues> {
+export function projectWallpaperRecipeEdits(raw: unknown): Partial<WallpaperRecipeValues> {
   const input = record(raw)
   const advanced = record(own(input, 'advanced'))
   const patch: Partial<WallpaperRecipeValues> = {}
@@ -130,25 +137,26 @@ export function normalizeWallpaperRecipeValues(
     stage: fallback.stage, directorMood: fallback.directorMood, depthSandwich: fallback.depthSandwich,
     opacity: fallback.opacity, blurPx: fallback.blurPx, focalMode: fallback.focalMode,
     selectedSwatchIndex: fallback.selectedSwatchIndex,
-    ...recipePatch(raw),
+    ...projectWallpaperRecipeEdits(raw),
   }
 }
 
 /** Recognize explicit valid edits, including an edit that confirms the current value. */
 export function hasWallpaperRecipeEdits(raw: unknown): boolean {
-  return Object.keys(recipePatch(raw)).length > 0
+  return Object.keys(projectWallpaperRecipeEdits(raw)).length > 0
 }
 
 /** Normalize a persisted entry; truthy strings cannot claim user customization. */
-export function sanitizeRecipeEntry(raw: unknown): WallpaperRecipe | null {
+export function sanitizeRecipeEntry(raw: unknown, previous?: WallpaperRecipe, editedAt = 0): WallpaperRecipe | null {
   const input = record(raw)
   if (input === undefined) return null
   const timestamp = own(input, 'updatedAt')
+  const customized = own(input, 'customized')
   return {
-    ...normalizeWallpaperRecipeValues(input),
-    customized: own(input, 'customized') === true,
+    ...normalizeWallpaperRecipeValues(input, previous ?? (editedAt ? WALLPAPER_SMART_PRESET : WALLPAPER_RECIPE_DEFAULTS)),
+    customized: typeof customized === 'boolean' ? customized : previous?.customized ?? false,
     updatedAt: typeof timestamp === 'number' && Number.isFinite(timestamp) && timestamp >= 0
-      ? Math.min(Number.MAX_SAFE_INTEGER, Math.floor(timestamp)) : 0,
+      ? Math.min(Number.MAX_SAFE_INTEGER, Math.floor(timestamp)) : editedAt || previous?.updatedAt || 0,
   }
 }
 
@@ -163,7 +171,8 @@ export function isWallpaperRecipeCustomized(recipes: unknown, key: string): bool
 }
 
 function sanitizeMediaMap<T extends { updatedAt: number }>(
-  sanitize: (input: unknown) => T | null, raw: unknown, previous?: unknown,
+  sanitize: (input: unknown, previous?: T, editedAt?: number) => T | null, raw: unknown, previous?: unknown,
+  editedAt?: number,
 ): Record<string, T> {
   const output: Record<string, T> = Object.create(null)
   for (const value of [previous, raw]) {
@@ -174,7 +183,7 @@ function sanitizeMediaMap<T extends { updatedAt: number }>(
       const entry = own(input, key)
       if (entry === null) delete output[key]
       else {
-        const clean = sanitize(entry)
+        const clean = sanitize(entry, output[key], value === raw ? editedAt : undefined)
         if (clean === null) continue
         // A later patch wins ties, even when multiple edits share a millisecond.
         delete output[key]
@@ -191,8 +200,8 @@ function sanitizeMediaMap<T extends { updatedAt: number }>(
 }
 
 /** Merge upstream-style patches/null deletions into a detached map, retaining at most 64 entries. */
-export function sanitizeMediaRecipesMap(raw: unknown, previous?: unknown): WallpaperMediaRecipes {
-  return sanitizeMediaMap(sanitizeRecipeEntry, raw, previous)
+export function sanitizeMediaRecipesMap(raw: unknown, previous?: unknown, editedAt?: number): WallpaperMediaRecipes {
+  return sanitizeMediaMap(sanitizeRecipeEntry, raw, previous, editedAt)
 }
 
 /** Store explicit media framing edits. Conversation opacity remains a view preference. */
@@ -206,13 +215,50 @@ export function normalizeWallpaperFraming(raw: unknown): WallpaperFraming {
   return framing
 }
 
-export function sanitizeWallpaperMediaPresets(raw: unknown, previous?: unknown): WallpaperMediaPresets {
-  return sanitizeMediaMap(input => {
-    const framing = normalizeWallpaperFraming(input)
-    if (!Object.keys(framing).length) return null
-    const updatedAt = finite(own(record(input), 'updatedAt'), 0, Number.MAX_SAFE_INTEGER, 0) ?? 0
-    return { ...framing, updatedAt }
-  }, raw, previous)
+/** beta.10 applies saved preset tuning after the artwork recipe on source changes. */
+export function normalizeWallpaperPresetAppearance(raw: unknown): WallpaperFraming & Partial<WallpaperPresetOptics> {
+  const input = record(raw)
+  const mood = own(input, 'mood') ?? own(input, 'directorMood')
+  const stage = own(input, 'stage')
+  const exposure = finite(own(input, 'exposure'), 0.05, MAX_WALLPAPER_EXPOSURE, 2)
+  const recipe = projectWallpaperRecipeEdits({
+    opacity: exposure ?? own(input, 'opacity'),
+    blurPx: own(input, 'blurPx'),
+    stage: typeof stage === 'string' ? stage.trim().toLowerCase() : undefined,
+    directorMood: mood,
+  })
+  return { ...normalizeWallpaperFraming(input), ...recipe }
+}
+
+/** Stored by beta.10's preset lifecycle. The runtime computes its own composition. */
+export function normalizeWallpaperLegacyFraming(raw: unknown): WallpaperLegacyFraming {
+  const input = record(raw)
+  const framing: WallpaperLegacyFraming = {}
+  for (const [key, minimum, maximum, decimals] of WALLPAPER_LEGACY_FRAME_FIELDS) {
+    const value = finite(own(input, key), minimum, maximum, decimals)
+    if (value !== undefined) framing[key] = value
+  }
+  return framing
+}
+
+export function sanitizeWallpaperMediaPresets(raw: unknown, previous?: unknown, editedAt?: number): WallpaperMediaPresets {
+  return sanitizeMediaMap((input, existing: WallpaperMediaPresets[string] | undefined, editedAt) => {
+    const fields = record(input)
+    if (!fields) return null
+    const appearance = normalizeWallpaperPresetAppearance(fields)
+    const legacyOpacity = finite(own(fields, 'opacity'), 0.05, MAX_WALLPAPER_EXPOSURE, 2)
+    const exposure = finite(own(fields, 'exposure'), 0.05, MAX_WALLPAPER_EXPOSURE, 2)
+    const rawConvOverlay = own(fields, 'convOverlay')
+    const convOverlay = rawConvOverlay === null || rawConvOverlay === '' ? null : finite(rawConvOverlay, 0, 1, 2)
+    const framing = normalizeWallpaperLegacyFraming(fields)
+    if (!existing && !Object.keys(appearance).length && !Object.keys(framing).length && convOverlay === undefined) return null
+    const updatedAt = finite(own(fields, 'updatedAt'), 0, Number.MAX_SAFE_INTEGER, 0)
+      ?? editedAt ?? existing?.updatedAt ?? 0
+    return { ...existing, ...appearance, ...framing,
+      ...(legacyOpacity !== undefined || exposure !== undefined
+        ? { opacity: legacyOpacity ?? exposure, exposure: exposure ?? legacyOpacity } : {}),
+      ...(convOverlay !== undefined ? { convOverlay } : {}), updatedAt }
+  }, raw, previous, editedAt)
 }
 
 /**
@@ -237,11 +283,14 @@ export function computeMediaKey(slotOrSource: unknown, slotKeyOrIsLight: string 
 }
 
 /** Flat native source/builtinId/mediaPath → upstream source identity; an empty local slot has no recipe. */
-export function computeWallpaperMediaKey(config: { source: string; builtinId?: string; mediaPath?: string; steamSceneId?: string }): string {
+export function computeWallpaperMediaKey(config: {
+  source: string; builtinId?: string; mediaPath?: string; steamSceneId?: string; steamArtworkId?: string
+}): string {
   if (config.source === 'local' && !config.mediaPath?.trim()) return ''
   if (config.source !== 'local' && config.source !== 'builtin') return ''
-  if (config.source === 'local' && config.steamSceneId && STEAM_WORKSHOP_ID.test(config.steamSceneId)) {
-    return computeMediaKey({ kind: 'steam', steamId: config.steamSceneId })
+  const steamId = config.steamSceneId || config.steamArtworkId
+  if (config.source === 'local' && steamId && STEAM_WORKSHOP_ID.test(steamId)) {
+    return computeMediaKey({ kind: 'steam', steamId })
   }
   return computeMediaKey({ kind: config.source, builtinId: config.builtinId, path: config.mediaPath })
 }

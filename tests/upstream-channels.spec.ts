@@ -511,6 +511,33 @@ describe('beta.10 upstream channel coverage contract', () => {
     expect(review.segments.find((segment: { id: string }) => segment.id === 'mutation-subscriptions').status).toBe('partial')
   })
 
+  it('records source inventories without treating file mappings as behavioral closure', () => {
+    for (const [evidenceId, expectedCount] of [
+      ['wallpaper-optics-director-review', 29],
+      ['wallpaper-legacy-config-review', 11],
+    ] as const) {
+      const evidence = ledger.evidence[evidenceId]
+      const review = JSON.parse(fs.readFileSync(path.join(root, evidence.files[0]!), 'utf8'))
+      expect(review.completeParity).toBe(false)
+      expect(review.upstream.commit).toBe(COMMIT)
+      expect(review.coverage).toMatchObject({ declared: expectedCount, mapped: true, missing: [] })
+      expect(review.sourceFiles).toHaveLength(expectedCount)
+      for (const source of review.sourceFiles) {
+        const bytes = readFixture(source.file)
+        expect(sha256(bytes)).toBe(source.sha256)
+        expect(source.bytes).toBe(bytes.length)
+        expect(source.nativeFiles.length).toBeGreaterThan(0)
+        for (const file of source.nativeFiles) nativeFile(file)
+      }
+    }
+    expect(requirement('wallpaper', 'optics-runtime-and-director').evidence)
+      .toContain('wallpaper-optics-director-review')
+    expect(requirement('wallpaper', 'legacy-config-import-and-recipe-contracts').evidence)
+      .toContain('wallpaper-legacy-config-review')
+    expect(ledger.baseRuntime.find(item => item.id === 'dom-observation')?.evidence).toContain('dom-observation')
+    expect(ledger.completeParity).toBe(false)
+  })
+
   it('covers the fixed 26 registry identities, fractional channel numbers, order and declared source paths', () => {
     expect(ledger.upstream.commit).toBe(COMMIT)
     expect(ledger.completeParity).toBe(false)
@@ -665,6 +692,30 @@ describe('beta.10 upstream channel coverage contract', () => {
     expect(optics.status).toBe('pending-validation')
     expect(optics.nativeFiles).toContain('src/theme/shared/wallpaper-optical-presets.ts')
     expect(optics.limitation).toContain('distinct from recipe-store PRESET_PROFILES')
+    const runtimeDom = ledger.evidence['wallpaper-runtime-dom-review']
+    expect(optics.evidence).toContain('wallpaper-runtime-dom-review')
+    const runtimeDomReview = JSON.parse(fs.readFileSync(path.join(root, runtimeDom.files[0]!), 'utf8'))
+    expect(runtimeDomReview).toMatchObject({ lineCount: 482, completeParity: false, sha256: runtimeDom.sha256 })
+    if (fixturePresent) {
+      const source = readFixture('vendor/wallpaper/runtime-dom.js')
+      const lines = source.toString('utf8').trimEnd().split('\n')
+      expect(sha256(source)).toBe(runtimeDom.sha256)
+      expect(lines).toHaveLength(runtimeDomReview.lineCount)
+      let nextLine = 1
+      for (const segment of runtimeDomReview.segments) {
+        expect(segment.startLine).toBe(nextLine)
+        expect(segment.endLine).toBeGreaterThanOrEqual(segment.startLine)
+        expect(sha256(Buffer.from(lines.slice(segment.startLine - 1, segment.endLine).join('\n')))).toBe(segment.sha256)
+        for (const file of segment.nativeFiles) nativeFile(file)
+        nextLine = segment.endLine + 1
+      }
+      expect(nextLine).toBe(lines.length + 1)
+    }
+    const atmosphere = JSON.parse(fs.readFileSync(path.join(root, ledger.evidence['native-wallpaper-atmosphere'].files[0]!), 'utf8'))
+    expect(optics.evidence).toContain('native-wallpaper-atmosphere')
+    expect(atmosphere.installedFiles).toHaveLength(18)
+    expect(atmosphere.wallpaper.evidence.proceduralAtmosphere.paintedPixels).toBeGreaterThan(0)
+    expect(atmosphere.live.evidence.switched.sameCanvas).toBe(true)
     const slots = requirement('wallpaper', 'legacy-config-import-and-recipe-contracts')
     expect(slots.status).toBe('pending-validation')
     expect(slots.upstreamFiles).toContain('vendor/wallpaper/recipe-store.mjs')
@@ -699,6 +750,26 @@ describe('beta.10 upstream channel coverage contract', () => {
         expect(sha256(readFixture(consumer.file))).toBe(consumer.sha256)
         for (const anchor of consumer.anchors) expect(readFixture(consumer.file).toString('utf8')).toContain(anchor)
       }
+      expect(review.artworkLifecycle.map((entry: { file: string }) => entry.file)).toEqual([
+        'vendor/wallpaper/media-recipe-store.mjs',
+        'vendor/wallpaper/media-preset-store.mjs',
+        'vendor/wallpaper/media-preset-lifecycle.mjs',
+      ])
+      for (const entry of review.artworkLifecycle) {
+        const bytes = readFixture(entry.file)
+        const sourceLines = bytes.toString('utf8').split('\n').slice(0, -1)
+        expect(sha256(bytes)).toBe(entry.sha256)
+        expect(sourceLines).toHaveLength(entry.lines)
+        let startLine = 1
+        for (const segment of entry.segments) {
+          expect(segment.startLine).toBe(startLine)
+          expect(segment.endLine).toBeGreaterThanOrEqual(startLine)
+          expect(sha256(Buffer.from(sourceLines.slice(startLine - 1, segment.endLine).join('\n')))).toBe(segment.sha256)
+          for (const file of segment.nativeFiles) nativeFile(file)
+          startLine = segment.endLine + 1
+        }
+        expect(startLine).toBe(sourceLines.length + 1)
+      }
     }
   })
 
@@ -728,7 +799,7 @@ describe('beta.10 upstream channel coverage contract', () => {
     const pending = requirements.filter(item => item.status === 'pending-validation')
     expect(gaps).toHaveLength(0)
     expect(boundaries.length).toBeGreaterThan(0)
-    expect(pending.length).toBeGreaterThan(0)
+    expect(pending.map(item => item.id).sort()).toEqual(['legacy-config-import-and-recipe-contracts', 'optics-runtime-and-director'])
     expect(ledger.channels.find(channel => channel.id === 'swarmI18n')?.requirements.every(item => item.status === 'host-boundary')).toBe(true)
     expect(ledger.channels.find(channel => channel.id === 'mascotBond')?.requirements.every(item => item.status === 'portable-implemented')).toBe(true)
     expect(ledger.baseRuntime.find(item => item.id === 'seasonal-snow')?.status).toBe('portable-implemented')

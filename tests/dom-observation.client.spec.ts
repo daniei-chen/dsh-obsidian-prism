@@ -2,12 +2,28 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   createPrismDomObserver,
+  readPrismResizeBox,
   type PrismDomInterest,
   type PrismDomObservation,
   type PrismDomObserverFactory,
 } from '../src/theme/client/runtime/dom-observation.ts'
 
 const owners: PrismDomObservation[] = []
+
+describe('beta.10 resize entry compatibility', () => {
+  it('prefers finite border/content sizes and preserves the native entry without measuring DOM', () => {
+    const entry = { borderBoxSize: [{ inlineSize: 420, blockSize: 80 }],
+      contentBoxSize: [{ inlineSize: 400, blockSize: 60 }], contentRect: { width: 390, height: 50 } } as ResizeObserverEntry
+    expect(readPrismResizeBox(entry)).toEqual({ width: 420, height: 80, source: 'borderBoxSize', entry })
+    entry.borderBoxSize = [{ inlineSize: NaN, blockSize: 80 }]
+    expect(readPrismResizeBox(entry)).toMatchObject({ width: 400, height: 60, source: 'contentBoxSize' })
+    const legacy = { contentBoxSize: { inlineSize: 0, blockSize: 0 } } as unknown as ResizeObserverEntry
+    expect(readPrismResizeBox(legacy)).toMatchObject({ width: 0, height: 0 })
+    expect(readPrismResizeBox({ contentRect: entry.contentRect } as ResizeObserverEntry)).toMatchObject({ source: 'contentRect', width: 390 })
+    expect(readPrismResizeBox({ contentRect: { width: Infinity, height: 5 } } as ResizeObserverEntry)).toBeUndefined()
+    expect(readPrismResizeBox(undefined)).toBeUndefined()
+  })
+})
 
 function instrument() {
   const instances: Array<{
@@ -121,6 +137,28 @@ describe('owner-scoped shared native DOM observation', () => {
       expect(remove).toHaveBeenCalledWith('scroll', expect.any(Function), true)
       expect(html.getAttribute('data-ag-perf-busy')).toBe('1')
     } finally { html.removeAttribute('data-ag-perf-busy') }
+  })
+
+  it('supports an explicit monotonic busy lease and ignores invalid or late extensions', () => {
+    let now = 10
+    vi.spyOn(window.performance, 'now').mockImplementation(() => now)
+    const owner = createPrismDomObserver(document)
+    owners.push(owner)
+    expect(owner.isBusy()).toBe(false)
+    owner.bumpBusy(80)
+    expect(owner.isBusy()).toBe(true)
+    now = 70
+    owner.bumpBusy(10)
+    now = 89
+    expect(owner.isBusy()).toBe(true)
+    now = 90
+    expect(owner.isBusy()).toBe(false)
+    owner.bumpBusy(0)
+    expect(owner.isBusy()).toBe(true)
+    owner.dispose()
+    now = 500
+    owner.bumpBusy(500)
+    expect(owner.isBusy()).toBe(false)
   })
 
   it('batches low-priority records during streaming while preserving immediate editor and route delivery', async () => {

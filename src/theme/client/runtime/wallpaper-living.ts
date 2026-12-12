@@ -11,8 +11,15 @@ import type { ArtworkDna } from './wallpaper-upstream/optics-dna.cjs'
 import daylightBeauty from './wallpaper-upstream/masters/daylight-blinds.avif?inline'
 import daylightDepth from './wallpaper-upstream/masters/daylight-blinds-depth.png?inline'
 
+export interface WallpaperAgentSignals {
+  phase: string
+  streaming: boolean
+  vialFill?: number
+}
+
 export interface WallpaperLivingOptions {
   isStreaming?: () => boolean
+  readAgentSignals?: () => WallpaperAgentSignals
   isPerfBusy?: () => boolean
   edit?: (patch: Partial<WallpaperOptics>) => void
   onMasterImage?: (image: HTMLImageElement) => void
@@ -103,7 +110,10 @@ export class WallpaperLivingStage {
   }
   private canAdmire(): boolean { return Boolean(this.root) && !this.state.destroyed && !this.paused && !this.hole()
     && !this.isPreviewing() }
-  private signals() { return { phase: this.options.isStreaming?.() ? 'running' : 'idle', streaming: this.options.isStreaming?.() === true } }
+  private signals(): WallpaperAgentSignals {
+    const streaming = this.options.isStreaming?.() === true
+    return this.options.readAgentSignals?.() ?? { phase: streaming ? 'running' : 'idle', streaming }
+  }
   private slot() {
     return { source: { kind: this.optics.source, builtinId: this.optics.builtinId, path: this.path },
       vibe: this.optics.vibe, fit: this.fit,

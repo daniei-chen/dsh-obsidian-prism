@@ -60,6 +60,198 @@ describe('native wallpaper config file compatibility', () => {
     expect(service.getConfig().library.favorites).toEqual(initial.library.favorites)
   })
 
+  it('persists nested light-slot edits and applies their recipe only when its distinct artwork is selected', async () => {
+    const fixturePath = path.join(fixtureRoot, 'vendor/wallpaper/recipe-store.mjs')
+    if (!fs.existsSync(fixturePath) && process.env.PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE === '1') throw new Error('Pinned fixture required')
+    const upstream = fs.existsSync(fixturePath) ? require(fixturePath) : undefined
+    const service = new WallpaperService({ configPath })
+    const active = service.setConfig({ source: 'builtin', builtinId: 'liquid-mica', opacity: 0.69, enabled: true })
+    const light = { source: { kind: 'builtin', builtinId: 'daylight-blinds' }, preset: 'focus', fit: 'contain', scale: 1.8,
+      focalX: 0.62, advanced: { focalMode: 'right', oklchTintStrength: 0.19, zonalSidebarTrans: 0.57, focusSink: false } }
+    const saved = service.setConfig({ expectedRevision: active.revision,
+      preWallpaperTheme: ' Light ', syncLightDarkSlot: false, slots: { light } })
+    expect(saved).toMatchObject({ ok: true, builtinId: 'liquid-mica', opacity: 0.69, preWallpaperTheme: 'light',
+      legacyLightSlot: { preset: 'focus', exposure: 0.18, blurPx: 12, fit: 'contain', scale: 1.8, focalX: 0.62,
+        advanced: { focalMode: 'right', oklchTintStrength: 0.19, zonalReadingMask: 0.93, zonalSidebarTrans: 0.57, focusSink: false } },
+    })
+    if (upstream) expect(saved.legacyLightSlot).toEqual(upstream.applySlotPatchObject(upstream.DEFAULT_LIGHT_SLOT, light, 'light'))
+    expect(service.setConfig({ expectedRevision: active.revision, slots: { light: { exposure: 0.92 } } }))
+      .toMatchObject({ ok: false, code: 'settings-conflict' })
+    const reopened = new WallpaperService({ configPath })
+    expect(reopened.getConfig()).toMatchObject({ builtinId: 'liquid-mica', opacity: 0.69, preWallpaperTheme: 'light',
+      legacyLightSlot: saved.legacyLightSlot })
+    const picked = reopened.setConfig({ source: 'builtin', builtinId: 'daylight-blinds' })
+    expect(picked).toMatchObject({ opacity: 0.18, blurPx: 12, focalMode: 'right', fit: 'contain' })
+  })
+
+  it('resets matching legacy light metadata without recreating the deleted artwork recipe after restart', async () => {
+    const service = new WallpaperService({ configPath })
+    const active = service.setConfig({ source: 'builtin', builtinId: 'liquid-mica', enabled: true, opacity: 0.72 })
+    const saved = service.setConfig({ expectedRevision: active.revision, slots: { light: {
+      source: { kind: 'builtin', builtinId: 'daylight-blinds' }, exposure: 0.51, blurPx: 7,
+      advanced: { focalMode: 'left', depthSandwich: 'off', selectedSwatchIndex: 2 },
+    } }, syncLightDarkSlot: true })
+    const retired = service.setConfig({ expectedRevision: saved.revision, resetRecipeKey: 'builtin:liquid-mica',
+      resetSlotValues: { exposure: 0.42, advanced: { selectedSwatchIndex: 1 } } })
+    expect(retired).toMatchObject({ opacity: 0.42, legacyLightSlot: { exposure: 0.42, blurPx: 0,
+      advanced: { focalMode: 'auto', depthSandwich: 'auto', selectedSwatchIndex: 1 } } })
+    expect(retired.mediaRecipes).toHaveProperty(['builtin:daylight-blinds', 'opacity'], 0.51)
+    await service.handleAction('reset-media-preset', { mediaKey: 'builtin:daylight-blinds', expectedRevision: retired.revision })
+    const reopened = new WallpaperService({ configPath })
+    expect(reopened.getConfig().mediaRecipes).not.toHaveProperty(['builtin:daylight-blinds'])
+    expect(reopened.setConfig({ source: 'builtin', builtinId: 'daylight-blinds' }))
+      .toMatchObject({ opacity: 0.36, blurPx: 0, focalMode: 'auto' })
+  })
+
+  it('restores the destination light recipe and preset before applying explicit tuning on a source switch', () => {
+    const service = new WallpaperService({ configPath })
+    const active = service.setConfig({ source: 'builtin', builtinId: 'obsidian-caustics', opacity: 0.59, enabled: true })
+    const key = 'builtin:liquid-mica'
+    const recipe = { exposure: 0.64, blurPx: 4, stage: 'melt', directorMood: 'editorial',
+      focalMode: 'center', selectedSwatchIndex: 3, customized: true }
+    const preset = { exposure: 0.71, blurPx: 8, stage: 'aperture', mood: 'focus', fit: 'contain',
+      scale: 2, sat: 1.4, focalX: 0.52, focalY: 0.3 }
+    const light = { source: { kind: 'builtin', builtinId: 'liquid-mica' }, preset: 'focus',
+      stage: 'island', focalX: 0.65, advanced: { depthSandwich: 'off' } }
+    const edited = service.setConfig({ expectedRevision: active.revision, mediaRecipes: { [key]: recipe },
+      mediaPresets: { [key]: preset }, slots: { light } })
+    expect(edited).toMatchObject({ builtinId: 'obsidian-caustics', opacity: 0.59,
+      legacyLightSlot: { preset: 'focus', exposure: 0.71, blurPx: 8, directorMood: 'focus', stage: 'island',
+        fit: 'contain', scale: 2, sat: 1.4, focalX: 0.65, focalY: 0.3,
+        advanced: { focalMode: 'center', depthSandwich: 'off', selectedSwatchIndex: 3 } } })
+    const checkout = path.join(fixtureRoot, 'vendor/wallpaper')
+    const fixturePath = path.join(checkout, 'recipe-store.mjs')
+    if (!fs.existsSync(fixturePath) && process.env.PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE === '1') throw new Error('Pinned fixture required')
+    if (fs.existsSync(fixturePath)) {
+      const upstream = require(fixturePath)
+      const { applyMediaPresetsLifecycle } = require(path.join(checkout, 'media-preset-lifecycle.mjs'))
+      const oracle = upstream.sanitizeStoredConfig({ schemaVersion: 2, singleSlotMigrated: true,
+        slots: { light: upstream.DEFAULT_LIGHT_SLOT }, mediaRecipes: { [key]: recipe }, mediaPresets: { [key]: preset } })
+      const previous = { dark: oracle.slots.dark.source, light: oracle.slots.light.source }
+      const request = { slots: { light } }
+      upstream.applyTopAndSlotPatches(oracle, request, 'dark')
+      upstream.applySourceSwitchRecipesAndReset(oracle, request, previous, 'dark')
+      applyMediaPresetsLifecycle(oracle, request, previous, 'dark', 'dark',
+        (_src: unknown, slot: string) => slot === 'light' ? { stage: true, focalX: true, any: true } : {},
+        (_slot: unknown, _cfg: unknown, slot: string) => slot === 'light' ? key : 'builtin:obsidian-caustics')
+      expect(edited.legacyLightSlot).toEqual(oracle.slots.light)
+    }
+    const reopened = new WallpaperService({ configPath })
+    expect(reopened.getConfig().legacyLightSlot).toEqual(edited.legacyLightSlot)
+    expect(reopened.setConfig({ source: 'builtin', builtinId: 'liquid-mica' })).toMatchObject({
+      opacity: 0.71, blurPx: 8, stage: 'island', directorMood: 'focus', fit: 'contain',
+      focalMode: 'center', depthSandwich: 'off', selectedSwatchIndex: 3,
+      mediaPresets: { [key]: { focalX: 0.65, focalY: 0.3, scale: 2, sat: 1.4 } },
+    })
+  })
+
+  it('uses light smart defaults for a fresh destination and avoids saving inherited optics as a recipe', () => {
+    const service = new WallpaperService({ configPath })
+    const initial = service.setConfig({ source: 'builtin', builtinId: 'obsidian-caustics', slots: { light: {
+      exposure: 0.87, blurPx: 18, stage: 'aperture', directorMood: 'focus', fit: 'contain', focalX: 0.89,
+    } } })
+    const switched = service.setConfig({ expectedRevision: initial.revision, slots: { light: {
+      source: { kind: 'builtin', builtinId: 'liquid-mica' },
+    } } })
+    expect(switched.legacyLightSlot).toMatchObject({
+      exposure: 0.3, blurPx: 0, stage: 'melt', directorMood: 'auto', fit: 'cover', focalX: 0.5,
+    })
+    expect(switched.mediaRecipes).not.toHaveProperty(['builtin:liquid-mica'])
+    expect(switched.mediaPresets).not.toHaveProperty(['builtin:liquid-mica'])
+    const returned = service.setConfig({ expectedRevision: switched.revision, slots: { light: {
+      source: { kind: 'builtin', builtinId: 'daylight-blinds' },
+    } } })
+    expect(returned.legacyLightSlot).toMatchObject({
+      exposure: 0.87, blurPx: 18, stage: 'aperture', directorMood: 'focus', fit: 'contain', focalX: 0.89,
+    })
+  })
+
+  it.each(['active', 'inactive'])('keeps a revisited %s preset in the 64-entry history without touching its recipe', (slot) => {
+    const key = 'builtin:liquid-mica'
+    const older = Object.fromEntries(Array.from({ length: 63 }, (_, i) => [`steam:${i + 20}`, { fit: 'contain', updatedAt: i + 2 }]))
+    fs.writeFileSync(configPath, JSON.stringify({
+      source: 'builtin', builtinId: 'obsidian-caustics', enabled: true,
+      mediaPresets: { [key]: { fit: 'contain', updatedAt: 1 }, ...older },
+      mediaRecipes: { [key]: { exposure: 0.72, customized: true, updatedAt: 1 } },
+    }))
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1000)
+    const service = new WallpaperService({ configPath })
+    const before = service.getConfig()
+    expect(before.mediaPresets[key].updatedAt).toBe(1)
+    const source = { kind: 'builtin', builtinId: 'liquid-mica' }
+    const request = slot === 'active' ? { slots: { dark: { source } } } : { slots: { light: { source } } }
+    const selected = service.setConfig({ expectedRevision: before.revision, ...request })
+    expect(selected.mediaPresets).toHaveProperty([key, 'updatedAt'], 1000)
+    expect(selected.mediaRecipes).toHaveProperty([key, 'updatedAt'], 1)
+    const reopened = new WallpaperService({ configPath })
+    expect(reopened.getConfig().mediaPresets).toEqual(selected.mediaPresets)
+    now.mockReturnValue(1500)
+    const same = reopened.setConfig(request)
+    expect(same.mediaPresets).toHaveProperty([key, 'updatedAt'], 1000)
+    const added = reopened.setConfig({ expectedRevision: same.revision, mediaPresets: { 'steam:99': { fit: 'cover' } } })
+    expect(Object.keys(added.mediaPresets as object)).toHaveLength(64)
+    expect(added.mediaPresets).toHaveProperty([key, 'updatedAt'], 1000)
+    expect(added.mediaPresets).not.toHaveProperty(['steam:20'])
+    const checkout = path.join(fixtureRoot, 'vendor/wallpaper')
+    if (fs.existsSync(path.join(checkout, 'recipe-store.mjs'))) {
+      const { sanitizeStoredConfig, applyTopAndSlotPatches } = require(path.join(checkout, 'recipe-store.mjs'))
+      const { applyMediaPresetsLifecycle } = require(path.join(checkout, 'media-preset-lifecycle.mjs'))
+      const oracle = sanitizeStoredConfig({ schemaVersion: 2, singleSlotMigrated: true,
+        mediaPresets: { [key]: { fit: 'contain', updatedAt: 1 }, ...older } })
+      const previous = { light: oracle.slots.light.source, dark: oracle.slots.dark.source }
+      now.mockReturnValue(1000)
+      applyTopAndSlotPatches(oracle, request, 'dark')
+      applyMediaPresetsLifecycle(oracle, request, previous, 'dark', 'dark', () => ({}), () => key)
+      expect(selected.mediaPresets).toHaveProperty([key, 'updatedAt'], oracle.mediaPresets[key].updatedAt)
+      now.mockReturnValue(1500)
+      applyTopAndSlotPatches(oracle, { mediaPresets: { 'steam:99': { fit: 'cover' } } }, 'dark')
+      expect(Object.keys(added.mediaPresets as object).sort()).toEqual(Object.keys(oracle.mediaPresets).sort())
+    } else if (process.env.PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE === '1') {
+      throw new Error('Pinned fixture required')
+    }
+  })
+
+  it('round-trips V2 active framing and advanced storage fields through sparse edits and restart', () => {
+    const dark = { source: { kind: 'builtin', builtinId: 'liquid-mica' }, scale: 1.75, sat: 1.15, focalX: 0.6821,
+      focalY: 0.31, advanced: { oklchTintStrength: 0.19, galleryCurtain: false, focusSink: true } }
+    fs.writeFileSync(configPath, JSON.stringify({ schemaVersion: 2, enabled: true, slots: { dark } }))
+    const service = new WallpaperService({ configPath })
+    expect(service.getConfig()).toMatchObject({ enabled: true, builtinId: 'liquid-mica', scale: 1.75, sat: 1.15,
+      focalX: 0.682, focalY: 0.31, oklchTintStrength: 0.19, galleryCurtain: false, focusSink: true })
+    const saved = service.setConfig({ slots: { dark: { sat: 1.4, advanced: { focusSink: false } } },
+      slot: 'dark', patch: { scale: 2.51, advanced: { oklchTintStrength: 0.37 } } })
+    expect(saved).toMatchObject({ scale: 2.5, sat: 1.4, focalX: 0.682, focalY: 0.31,
+      oklchTintStrength: 0.25, galleryCurtain: false, focusSink: false })
+    expect(new WallpaperService({ configPath }).getConfig()).toEqual(saved)
+  })
+
+  it('maps inactive Workshop scene aliases on edit, reload and reset without activating a Workshop path', async () => {
+    const service = new WallpaperService({ configPath })
+    const before = service.setConfig({ source: 'builtin', enabled: true })
+    const key = 'steam:31002'
+    const alias = 'steam-scene:12345678901234567890'
+    const source = { kind: 'steam', steamId: '31002', mediaType: 'scene', sceneId: alias.slice(12), path: 'unresolved.png' }
+    const chosen = service.setConfig({ expectedRevision: before.revision, slots: { light: { source } },
+      mediaRecipes: { [alias]: { exposure: 0.7, customized: true } },
+      mediaPresets: { [alias]: { fit: 'contain', blurPx: 3 } } })
+    expect(chosen).toMatchObject({ ok: true, enabled: true, source: 'builtin', mediaPath: '',
+      legacyLightSlot: { source, fit: 'contain', exposure: 0.7, blurPx: 3 },
+      mediaRecipes: { [key]: { opacity: 0.7 } }, mediaPresets: { [key]: { fit: 'contain' } } })
+    expect(chosen.mediaRecipes).not.toHaveProperty([alias])
+    const reopened = new WallpaperService({ configPath })
+    const reset = await reopened.handleAction('reset-media-preset', { expectedRevision: reopened.getConfig().revision, mediaKey: alias })
+    expect(reset).toMatchObject({ ok: true, removed: true, mediaKey: key,
+      legacyLightSlot: { exposure: 0.3, blurPx: 0 } })
+    expect(reset.mediaRecipes).not.toHaveProperty([key])
+    expect(reset.mediaPresets).not.toHaveProperty([key])
+    const replaced = reopened.setConfig({ slots: { light: { source: { kind: 'steam', steamId: '31003', coverOnly: true } } } })
+    expect(replaced).toMatchObject({ ok: true, source: 'builtin', mediaPath: '',
+      legacyLightSlot: { source: { steamId: '31003', coverOnly: true } } })
+    expect(replaced).not.toHaveProperty(['legacyLightSlot', 'source', 'sceneId'])
+    expect(replaced).not.toHaveProperty(['legacyLightSlot', 'mediaType'])
+    expect(new WallpaperService({ configPath }).getConfig().mediaRecipes).not.toHaveProperty([key])
+  })
+
   it('gives existing artwork data priority over an imported inactive slot and avoids matching active keys', () => {
     const image = path.join(directory, 'legacy.png')
     fs.writeFileSync(image, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jVIUAAAAASUVORK5CYII=', 'base64'))
@@ -77,6 +269,43 @@ describe('native wallpaper config file compatibility', () => {
       slots: { dark: { source: { kind: 'builtin', builtinId: 'monolith-meridian' }, exposure: 0.46 },
         light: { source: { kind: 'builtin', builtinId: 'liquid-mica' }, exposure: 0.81 } } }))
     expect(new WallpaperService({ configPath }).getConfig()).toMatchObject({ opacity: 0.46, mediaRecipes: {} })
+  })
+
+  it.each([false, true])('resets against the patched source and keeps explicit slot fields with sync=%s', (syncLightDarkSlot) => {
+    const service = new WallpaperService({ configPath })
+    const initial = service.setConfig({ source: 'builtin', builtinId: 'liquid-mica', enabled: true, syncLightDarkSlot,
+      slots: { dark: { exposure: 0.63 }, light: { source: { kind: 'builtin', builtinId: 'daylight-blinds' },
+        exposure: 0.51, stage: 'aperture', blurPx: 7, advanced: { focalMode: 'left', depthSandwich: 'off' } } } })
+    const updated = service.setConfig({ expectedRevision: initial.revision, resetRecipeKey: 'builtin:liquid-mica',
+      resetSlotValues: { exposure: 0.42, stage: 'melt', blurPx: 3, advanced: { focalMode: 'auto', selectedSwatchIndex: 2 } },
+      slots: { dark: { preset: 'balanced', stage: 'aperture' }, light: {
+        source: { kind: 'builtin', builtinId: syncLightDarkSlot ? 'daylight-blinds' : 'liquid-mica' },
+        preset: 'focus', exposure: 0.48, advanced: { focalMode: 'right' },
+      } } })
+    expect(updated).toMatchObject({ ok: true, builtinId: 'liquid-mica', opacity: 0.42, blurPx: 3, stage: 'aperture',
+      legacyLightSlot: { stage: 'melt', exposure: 0.48, blurPx: 3, advanced: {
+        focalMode: 'right', depthSandwich: 'auto', selectedSwatchIndex: 2,
+      } } })
+    expect(updated.mediaRecipes).not.toHaveProperty(['builtin:liquid-mica'])
+    expect(new WallpaperService({ configPath }).getConfig().legacyLightSlot).toEqual(updated.legacyLightSlot)
+  })
+
+  it('clears legacy sources by scope while keeping the saved artwork data and native no-slot disable behavior', () => {
+    const service = new WallpaperService({ configPath })
+    const before = service.setConfig({ source: 'builtin', builtinId: 'liquid-mica', enabled: true,
+      slots: { light: { source: { kind: 'builtin', builtinId: 'liquid-mica' }, exposure: 0.61, mediaType: 'image' } } })
+    const scoped = service.clearMedia({ expectedRevision: before.revision, slot: 'light' })
+    expect(scoped).toMatchObject({ enabled: true, builtinId: 'obsidian-caustics', mediaPath: '',
+      legacyLightSlot: before.legacyLightSlot })
+    expect(service.clearMedia({ expectedRevision: before.revision })).toMatchObject({ ok: false, code: 'settings-conflict' })
+    const disabled = service.clearMedia({ expectedRevision: scoped.revision, slot: 'dark', disable: true })
+    expect(disabled).toMatchObject({ enabled: false, legacyLightSlot: before.legacyLightSlot })
+    const cleared = service.clearMedia({ expectedRevision: disabled.revision })
+    expect(cleared).toMatchObject({ enabled: false, legacyLightSlot: {
+      source: { kind: 'builtin', builtinId: 'daylight-blinds', path: '', steamId: '' }, exposure: 0.61,
+    }, mediaRecipes: before.mediaRecipes, mediaPresets: before.mediaPresets })
+    expect(cleared.legacyLightSlot).not.toHaveProperty('mediaType')
+    expect(new WallpaperService({ configPath }).getConfig().legacyLightSlot).toEqual(cleared.legacyLightSlot)
   })
 
   it('preserves upstream favorites when recent ids and builtin aliases become native ids', async () => {
@@ -333,6 +562,23 @@ describe('native wallpaper config file compatibility', () => {
     expect(service.setConfig({ slot: 'dark', patch: {
       source: { kind: 'builtin', builtinId: 'obsidian-caustics' }, preset: 'airy',
     } })).toMatchObject({ builtinId: 'obsidian-caustics', preset: 'airy', opacity: 0.56, blurPx: 0 })
+  })
+
+  it('accepts upstream slotKey, mood and path edits through native validation', () => {
+    const mediaPath = path.join(directory, 'legacy-edit.png')
+    fs.writeFileSync(mediaPath, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jVIUAAAAASUVORK5CYII=', 'base64'))
+    const service = new WallpaperService({ configPath })
+    const selected = service.setConfig({ path: ` ${mediaPath} `, enabled: true, mood: ' focus ' })
+    expect(selected).toMatchObject({ ok: true, source: 'local', mediaPath: fs.realpathSync(mediaPath), enabled: true,
+      directorMood: 'focus' })
+    const tuned = service.setConfig({ slotKey: 'dark', patch: { exposure: 0.72, advanced: { focalMode: 'right' } } })
+    expect(tuned).toMatchObject({ ok: true, opacity: 0.72, focalMode: 'right' })
+    expect(service.setConfig({ path: path.join(directory, 'missing.png') }).ok).toBe(false)
+    expect(service.getConfig().revision).toBe(tuned.revision)
+    expect(service.setConfig({ path: '' })).toMatchObject({ ok: true, source: 'builtin', builtinId: 'obsidian-caustics',
+      mediaPath: '', enabled: true })
+    service.setConfig({ path: mediaPath, enabled: true })
+    expect(service.setConfig({ path: mediaPath, mediaPath: '' })).toMatchObject({ source: 'local', mediaPath: '', enabled: false })
   })
 
   it('uses bounded positional reads on one descriptor, including partial reads', () => {

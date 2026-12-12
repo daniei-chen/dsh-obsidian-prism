@@ -4,6 +4,7 @@ import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { WallpaperLiveSceneHost } from '../src/theme/host/wallpaper-live-scene.ts'
 import { WallpaperService } from '../src/theme/host/wallpaper-service.ts'
+import { projectUpstreamWallpaperConfig } from '../src/theme/host/wallpaper-config-file.ts'
 import { computeWallpaperMediaKey } from '../src/theme/shared/wallpaper-recipes.ts'
 import type { WallpaperLiveScene } from '../src/theme/shared/wallpaper-live-scene.ts'
 
@@ -58,7 +59,8 @@ async function fixture(live = true) {
   const service = new WallpaperService({ configPath })
   expect(await service.handleAction('authorize-steam', { path: workshop })).toMatchObject({ ok: true })
   const { version } = await service.handleAction('scan-steam', { root: workshop })
-  const select = (id = sceneId) => service.handleAction('select-steam', {
+  const select = (id = sceneId, options: { durationSec?: number; preferBaked?: boolean } = {}) => service.handleAction('select-steam', {
+    ...options,
     root: workshop, version, id, expectedRevision: service.getConfig().revision,
   })
   expect(await select()).toMatchObject({ ok: true, steamSceneId: sceneId })
@@ -80,7 +82,7 @@ describe('Workshop scene baking through the Host action', () => {
     const baked = await bake()
     const hash = /-([a-f0-9]{24})\.mp4$/.exec(String(baked.mediaPath))![1]
     configured.mockReturnValue(false)
-    await select()
+    expect(await select(sceneId, { durationSec: 1 })).toMatchObject({ ok: true, mediaType: 'image' })
     expect(await service.handleAction('get-scene-properties', { id: sceneId })).toMatchObject({
       ok: true, bakeAvailable: false, cachedRecording: true,
     })
@@ -88,7 +90,7 @@ describe('Workshop scene baking through the Host action', () => {
     encoder.mockClear()
     expect(await service.handleAction('apply-baked-scene', { id: sceneId, expectedRevision: service.getConfig().revision }))
       .toMatchObject({ ok: true, cached: true, mediaPath: baked.mediaPath, steamSceneId: sceneId })
-    await select()
+    expect(await select(sceneId, { durationSec: 1 })).toMatchObject({ ok: true, mediaType: 'image' })
     await fs.appendFile(texture, 'revised scene')
     expect(await service.handleAction('get-scene-properties', { id: sceneId })).toMatchObject({ cachedRecording: false })
     expect(await service.handleAction('apply-baked-scene', { id: sceneId }))
@@ -126,12 +128,45 @@ describe('Workshop scene baking through the Host action', () => {
     expect(await service.handleAction('set-scene-properties', { id: sceneId, values: { strength: 7 } })).toMatchObject({ ok: true })
     const rendered = await bake()
     expect(rendered).toMatchObject({ ok: true, baked: true, mediaType: 'video', steamSceneId: sceneId })
-    await select()
-    expect(await bake()).toMatchObject({ ok: true, cached: true, mediaPath: rendered.mediaPath })
+    expect(await select()).toMatchObject({ ok: true, cached: true, mediaPath: rendered.mediaPath })
     expect(start).not.toHaveBeenCalled()
     expect(encoder).not.toHaveBeenCalled()
     expect(windowRecorder).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/project\.json$/), expect.stringMatching(/\.mp4$/),
       15, { strength: 7 }, expect.any(AbortSignal), expect.any(Function))
+  })
+
+  it('prefers the validated recording when requested and keeps a cache miss on its cover across restart', async () => {
+    const { service, select, bake, configPath, start, encoder, windowRecorder } = await fixture()
+    const recording = await bake()
+    await select(otherId)
+    start.mockClear()
+    encoder.mockClear()
+    expect(await select(sceneId, { preferBaked: true })).toMatchObject({
+      ok: true, mediaType: 'video', mediaPath: recording.mediaPath, cached: true, steamSceneId: sceneId,
+    })
+    const cover = await select(sceneId, { preferBaked: true, durationSec: 12 })
+    expect(cover).toMatchObject({ ok: true, mediaType: 'image', steamScenePreferBaked: true, restoreLiveScene: false })
+    const reopened = new WallpaperService({ configPath })
+    expect(reopened.getConfig()).toMatchObject({ mediaPath: cover.mediaPath, restoreLiveScene: false })
+    await reopened.handleAction('restore-live-scene')
+    expect(start).not.toHaveBeenCalled()
+    expect(encoder).not.toHaveBeenCalled()
+    expect(windowRecorder).not.toHaveBeenCalled()
+    reopened.dispose()
+  })
+
+  it('falls back to the same Workshop recording when the live source fails to start', async () => {
+    const { select, bake, start, encoder, windowRecorder } = await fixture()
+    const recording = await bake()
+    await select(otherId)
+    start.mockClear()
+    encoder.mockClear()
+    start.mockResolvedValueOnce(false)
+    expect(await select()).toMatchObject({ ok: true, mediaPath: recording.mediaPath,
+      steamSceneId: sceneId, liveScene: null, baked: true, cached: true })
+    expect(start).toHaveBeenCalledTimes(1)
+    expect(encoder).not.toHaveBeenCalled()
+    expect(windowRecorder).not.toHaveBeenCalled()
   })
 
   it('uses a distinct output for the fallback and cleans up an interrupted fallback', async () => {
@@ -214,11 +249,68 @@ describe('Workshop scene baking through the Host action', () => {
     await fs.writeFile(configPath, JSON.stringify(saved))
     service.dispose()
     const reopened = new WallpaperService({ configPath })
-    expect(reopened.getConfig()).toMatchObject({ steamSceneId: sceneId, opacity: 0.68, blurPx: 3, fit: 'contain' })
+    const restored = reopened.getConfig()
+    expect(restored).toMatchObject({ steamSceneId: sceneId, opacity: 0.68, blurPx: 3, fit: 'contain' })
+    expect(restored.mediaRecipes).not.toHaveProperty([legacyKey])
+    expect(restored.mediaPresets).not.toHaveProperty([legacyKey])
     await reopened.handleAction('restore-live-scene')
     const state = await reopened.handleAction('switch-scene-mode', { id: sceneId, mode: 'baked-loop' })
     expect(state).toMatchObject({ ok: true, mediaType: 'video', opacity: 0.68, blurPx: 3, fit: 'contain',
       mediaRecipes: { [`steam:${sceneId}`]: { opacity: 0.68 } } })
+  })
+
+  it('uses explicit V2 scene identity for recipe import and preserves existing native artwork', () => {
+    const alias = 'steam-scene:11111111111111111111'
+    const canonical = `steam:${sceneId}`
+    const native = { exposure: 0.71, customized: true }
+    const projected = projectUpstreamWallpaperConfig({
+      enabled: true, slots: { dark: { source: { kind: 'steam', mediaType: 'scene', steamId: sceneId,
+        sceneId: alias.slice('steam-scene:'.length), path: 'unresolved-cover.png' } } },
+      mediaRecipes: { [alias]: { exposure: 0.55 }, [canonical]: native },
+      mediaPresets: { [alias]: { fit: 'contain', dimOverlay: 0.22 } },
+    })
+    expect(projected).toMatchObject({ enabled: false, mediaPath: '', mediaRecipes: { [canonical]: native },
+      mediaPresets: { [canonical]: { fit: 'contain', dimOverlay: 0.22 } } })
+    expect(projected.mediaRecipes).not.toHaveProperty([alias])
+    expect(projected.mediaPresets).not.toHaveProperty([alias])
+  })
+
+  it.each(['set-config', 'reset-media-preset'])('removes legacy cover and scene aliases after cold recording reset through %s', async (action) => {
+    const { service, configPath, bake, entryPoint } = await fixture()
+    const savedVideo = await bake()
+    const raw = JSON.parse(await fs.readFile(configPath, 'utf8'))
+    const canonical = `steam:${sceneId}`
+    const alias = `steam-scene:${sceneId}`
+    const coverKey = computeWallpaperMediaKey({ source: 'local', mediaPath: path.join(path.dirname(entryPoint), 'preview.png') })
+    const independent = `steam:${otherId}`
+    raw.mediaRecipes = { [alias]: { exposure: 0.74, blurPx: 3, stage: 'island', customized: true },
+      [coverKey]: { exposure: 0.51, customized: true }, [independent]: { exposure: 0.6, customized: true } }
+    raw.mediaPresets = { [coverKey]: { fit: 'contain', dimOverlay: 0.22 } }
+    await fs.writeFile(configPath, JSON.stringify(raw))
+    service.dispose()
+    const reopened = new WallpaperService({ configPath })
+    const cached = reopened.getConfig()
+    expect(cached).toMatchObject({ steamSceneId: sceneId, mediaPath: savedVideo.mediaPath, opacity: 0.74, stage: 'island',
+      fit: 'contain', dimOverlay: 0.22 })
+    expect(cached.mediaRecipes).not.toHaveProperty([alias])
+    expect(cached.mediaRecipes).not.toHaveProperty([coverKey])
+    expect(cached.mediaPresets).not.toHaveProperty([coverKey])
+    const patched = reopened.setConfig({ expectedRevision: cached.revision, mediaRecipes: { [alias]: { focalMode: 'right' } } })
+    expect(patched).toMatchObject({ opacity: 0.74, focalMode: 'right' })
+    expect(patched.mediaRecipes).not.toHaveProperty([alias])
+    const payload = action === 'set-config'
+      ? { resetRecipeKey: alias, resetSlotValues: { exposure: 0.36 } } : { mediaKey: alias }
+    const reset = await reopened.handleAction(action, { ...payload, expectedRevision: patched.revision })
+    expect(reset).toMatchObject({ ok: true, opacity: 0.36, blurPx: 0 })
+    expect(reset.mediaRecipes).toHaveProperty([independent, 'opacity'], 0.6)
+    for (const key of [canonical, alias, coverKey]) {
+      expect(reset.mediaRecipes).not.toHaveProperty([key])
+      expect(reset.mediaPresets).not.toHaveProperty([key])
+    }
+    const resumed = await reopened.handleAction('switch-scene-mode', { id: sceneId, mode: 'live-wgc' })
+    expect(resumed).toMatchObject({ ok: true, mediaType: 'image', opacity: 0.36, blurPx: 0, fit: 'cover' })
+    expect(resumed.mediaRecipes).not.toHaveProperty([canonical])
+    reopened.dispose()
   })
 
   it('retains the recording when resuming fails or another window edits the current settings', async () => {

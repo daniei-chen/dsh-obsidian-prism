@@ -47,7 +47,8 @@ export class WallpaperSurfaceController {
   get visual(): WallpaperSurfaceVisual | undefined { return this.current }
 
   configure(root: HTMLElement, optics: WallpaperOptics, exposure: number, path: string, fit: string,
-    blurPx: number, media?: HTMLImageElement | HTMLVideoElement, dna?: ArtworkDna, profile?: WallpaperThemeProfile): WallpaperSurfaceVisual | undefined {
+    blurPx: number, media?: HTMLImageElement | HTMLVideoElement, dna?: ArtworkDna, profile?: WallpaperThemeProfile,
+    liveScene = false): WallpaperSurfaceVisual | undefined {
     if (this.destroyed) return
     const html = this.doc.documentElement
     const nativeTheme = html.getAttribute('data-ag-cs-theme')
@@ -65,8 +66,8 @@ export class WallpaperSurfaceController {
       html.getAttribute('data-ag-cs-ignore-rm') !== '1' && this.win.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true)
     const visual = resolveWallpaperSurfaceVisual({
       ...context, optics, exposure, fit, blurPx, dna, profile: nativeProfile,
-      mediaTag: media?.tagName === 'VIDEO' ? 'VIDEO' : media ? 'IMG' : 'CANVAS',
-      mediaKey: optics.source === 'builtin' ? `builtin:${optics.builtinId}` : path ? `path:${path.trim().toLowerCase()}` : '',
+      mediaTag: liveScene ? 'LIVE_SCENE' : media?.tagName === 'VIDEO' ? 'VIDEO' : media ? 'IMG' : 'CANVAS',
+      mediaKey: liveScene ? '' : optics.source === 'builtin' ? `builtin:${optics.builtinId}` : path ? `path:${path.trim().toLowerCase()}` : '',
       layoutMetrics: measureLayoutMetrics(this.doc, this.win), viewportWidth: this.win.innerWidth,
       motion: context.motion ?? motion, performanceEco: eco || context.performanceEco === true,
       reducedMotion: reduced || context.reducedMotion === true,

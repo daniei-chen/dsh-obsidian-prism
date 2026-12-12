@@ -1,5 +1,82 @@
 # Verification record
 
+## v0.0.15 release · December 12, 2026
+
+The pinned beta.10 fixture passes **1,507 tests across 149 files**. Type checking, build and package registration checks pass. The **2,394,429-byte** archive contains 30 verified files, including 16 deferred chunks. All 18 JavaScript files in the archive match both functional-test installations.
+
+The same build passes **72 installed functional checks**: wallpaper 43, mascot 8, storage/terminal boundaries 12, synthetic live WebCodecs 3 and native browser/sidebar 6. Native Add Plugin and cold restart pass **four further checks**, verify all 30 archive files and retain the original profile configuration. Tests run with background Hosts, headless Chromium and isolated synthetic profiles; they do not open the everyday application.
+
+固定 beta.10 夹具通过 149 个测试文件中的 1,507 项测试。相同构建通过 72 项安装态功能检查，最终归档另通过“添加插件”与冷启动共 4 项检查；30 个安装文件逐一与归档一致。合成 H.264 流覆盖真实 Worker 解码，不代表本次验收实际执行了 Wallpaper Engine/WGC 采集。完整光学导演、旧版配方契约和共享 DOM 运行时三项总体审计仍待逐段核实，保持 `completeParity:false`。
+
+Package: `dsh-obsidian-prism-0.0.15.tgz` · SHA-256 `2b0053ed57d3884f9d215ded49093499c79520d0fb0a5a55210e92c3f5d93873`.
+
+[Release verification](upstream-evidence/release-v0.0.15.json) · [Installed functional evidence](upstream-evidence/native-v0.0.15.json) · [Release notes](releases/v0.0.15.md)
+
+## Post-release wallpaper atmosphere candidate · December 11, 2026
+
+The pinned beta.10 fixture passes 1,504 tests across 149 files. The isolated installation passes 43 wallpaper checks, three live Worker checks and six native browser and sidebar checks. All 18 installed JavaScript files match the verified 30-file archive.
+
+后台 Harness 实测绘制了内置壁纸粒子，性能模式和切换到本地图时释放画布。合成 H.264 视频覆盖真实 Worker 解码、黑帧后的色板恢复与同画布换景。
+
+Local candidate SHA-256 `8d57a894be7e174506bda0efc324a7764e8402eb214198fc40965abcb9bf3c73`.
+
+[Installed verification](upstream-evidence/native-wallpaper-atmosphere.json) · [Runtime DOM review](upstream-evidence/wallpaper-runtime-dom-review.json)
+
+## Post-release Workshop scene selection candidate · December 11, 2026
+
+The pinned beta.10 fixture passes 1,503 tests across 149 files. The isolated installed Host passes three scene selection checks plus six native browser and sidebar checks. All 18 JavaScript files in the verified 30-file archive match that installation.
+
+固定 beta.10 夹具下通过 1,503 项测试。隔离安装通过三项场景选择和六项侧栏与浏览器检查。真实图库点击可自动解码已存录像，缺少匹配录像时封面能在重载后继续显示。
+
+Local candidate SHA-256 `d3420be408e261bb5f74d2ce448a4866483555d2523a155f961652ee81dec45f`.
+
+[Installed verification](upstream-evidence/native-workshop-recording-selection.json)
+
+
+## Post-release Workshop video preset candidate · December 11, 2026
+
+The pinned beta.10 fixture passes 1,501 tests across 149 files. Headless Harness passes 42 wallpaper checks and six browser and sidebar checks. Both isolated installations match all 18 JavaScript files in the 30-file archive.
+
+固定 beta.10 夹具下通过 1,501 项测试。后台 Harness 通过 42 项壁纸检查和 6 项侧栏与浏览器检查。Workshop 图库重载后保留筛选，并按旧 Steam 作品编号恢复视频的曝光和取景，实际解码通过。
+
+Local candidate SHA-256 `3a651654b9a42ff66fe6f186711719d91306031d81f082de1ceac98ff947e22e`.
+
+[Installed verification](upstream-evidence/native-workshop-video-preset.json) · [Upstream recipe review](upstream-evidence/wallpaper-recipe-store-review.json)
+
+
+## Post-release Workshop preset candidate · December 11, 2026
+
+The pinned beta.10 fixture passes 1,501 tests across 149 files. Headless Harness passes 41 wallpaper checks and six browser and sidebar checks. All 18 installed JavaScript files match the 30-file local archive.
+
+固定 beta.10 夹具下通过 1,501 项测试。后台 Harness 通过 41 项壁纸检查与 6 项原生侧栏和浏览器检查。旧 Workshop 场景标识可以在浅色槽写入，在原生图库恢复曝光和取景，再用于重置同一作品。64 条预设的淘汰顺序通过固定上游对照。
+
+Local candidate SHA-256 `eb6c1b22f8a255b058c35145fd6eb3dc3de4261d27f1bc2a29dfaf41a005a910`.
+
+[Installed verification](upstream-evidence/native-workshop-preset-recency.json) · [Upstream recipe review](upstream-evidence/wallpaper-recipe-store-review.json)
+
+
+## Post-release light artwork source candidate · December 11, 2026
+
+The pinned beta.10 fixture passes 1,497 tests across 149 files. The 2,390,593-byte local archive contains 30 verified files. All 18 JavaScript files match both isolated installations. Headless Harness passes 40 wallpaper checks and six browser and sidebar checks.
+
+固定 beta.10 夹具下通过 1,497 项测试。后台 Harness 通过 40 项壁纸检查和 6 项侧栏与浏览器检查。浅色槽切换本地作品时恢复历史曝光及模糊值，同时保留显式取景。同步重置、重载与原生图库选中通过安装态验收。
+
+Local candidate SHA-256 `735d91a79487cd05f237e283e43983ada5000a121d75fe98750775c3200b7be7`.
+
+[Installed verification](upstream-evidence/native-light-artwork-source.json) · [Upstream lifecycle review](upstream-evidence/wallpaper-recipe-store-review.json)
+
+
+## Post-release wallpaper slot candidate · December 11, 2026
+
+The pinned beta.10 fixture passes 1,495 tests across 149 files. The 2,390,098-byte local archive contains 30 verified files. All 18 JavaScript files match both isolated installations. Headless Harness passes 40 wallpaper checks and six browser and sidebar checks.
+
+固定 beta.10 夹具下通过 1,495 项测试。无界面 Harness 通过 40 项壁纸检查和 6 项侧栏 / 浏览器检查，覆盖浅色槽独立写入、过期版本拒绝、同步重置、重载与图库恢复。
+
+Local candidate SHA-256 `87538bc18616fcf5d47813ecfb2f992ecb2716167d180c9562bec720901193f8`.
+
+[Installed verification](upstream-evidence/native-legacy-wallpaper-slots.json)
+
+
 ## v0.0.14 release · December 11, 2026
 
 The pinned beta.10 fixture passes 1,483 tests across 149 files. The 2,384,141-byte package contains 30 verified files, including 16 deferred chunks. Native Add Plugin and cold restart verify every installed file. Headless Harness passes 33 wallpaper checks and six browser and sidebar checks on the same 18 JavaScript files.

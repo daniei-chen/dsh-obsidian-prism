@@ -63,6 +63,7 @@ export interface PrismEngineOptions {
   /** External Harness adapter; embedded hosts retain their own DOM and animation lifecycle. */
   nativeHost?: boolean
   isStreamingActive: () => boolean
+  readWallpaperContextFill?: () => number
   onWallpaperEdit?: WallpaperControllerConfig['onOpticsEdit']
   betaState: PrismBetaEngineState
 }
@@ -156,7 +157,7 @@ export class PrismEngines {
     )
     this.thought = new ConditionalController<ThoughtTranslatorConfig & { enabled: boolean }, ThoughtTranslatorController>({
       enabled: false, mode: 'off', trigger: 'preload', view: 'immersive', translateToolSummaries: false,
-      translateTitles: false, localeCode, doc, win, observeDom, tasks: this.domObservation?.tasks,
+      translateTitles: false, localeCode, doc, win, observeDom, observeVisibility, tasks: this.domObservation?.tasks,
     }, { load: () => this.loadFactory('thought') }, {
       release: (controller) => { controller.configure({ mode: 'off' }) }, onLoadError: options.onModuleError,
     })
@@ -168,7 +169,16 @@ export class PrismEngines {
       onUpdate: update => Object.assign(options.betaState.suggester ??= {}, update),
     })
     this.wallpaper = new ConditionalController<WallpaperControllerConfig, WallpaperController>({ enabled: false, doc, win, observeDom, observeSize,
-      isStreaming: options.isStreamingActive, isPerfBusy: this.domObservation?.isBusy, onOpticsEdit: options.onWallpaperEdit },
+      isStreaming: options.isStreamingActive, isPerfBusy: this.domObservation?.isBusy, onOpticsEdit: options.onWallpaperEdit,
+      readAgentSignals: () => {
+        const streaming = options.isStreamingActive()
+        const phase = this.convAura.getPhase()
+        return {
+          phase: phase === 'awaiting-decision' ? 'approval' : phase === 'error-halted' ? 'error'
+            : phase === 'idle' && streaming ? 'running' : phase,
+          streaming, vialFill: options.readWallpaperContextFill?.() ?? 0,
+        }
+      } },
       { load: () => this.loadFactory('wallpaper') }, {
         onLoadError: options.onModuleError,
         canActivate: config => config.source === 'builtin' || Boolean(config.mediaPath?.trim()),
@@ -243,6 +253,9 @@ export class PrismEngines {
    * @param update - Confirmed live host wallpaper settings.
    */
   configureWallpaper(update: Partial<WallpaperControllerConfig>): void { this.wallpaper.configure(update) }
+  syncWallpaperAgentSignals(): void { this.wallpaper.current?.syncAgentSignals() }
+  /** Mark a short shared activity lease for native controllers that just changed layout. */
+  bumpBusy(durationMs?: number): void { this.domObservation?.bumpBusy(durationMs) }
 
   /** Clear translation cache only when its controller exists. */
   clearThoughtCache(): void { this.thought.current?.clearClientCache() }
@@ -296,6 +309,7 @@ export class PrismEngines {
           mediaPath: typeof state.mediaPath === 'string' ? state.mediaPath : '',
           mediaRecipes: state.mediaRecipes,
           steamSceneId: typeof state.steamSceneId === 'string' ? state.steamSceneId : '',
+          steamArtworkId: typeof state.steamArtworkId === 'string' ? state.steamArtworkId : '',
           liveScene: readWallpaperLiveScene(state.liveScene),
           restoreLiveScene: state.restoreLiveScene === true,
         }

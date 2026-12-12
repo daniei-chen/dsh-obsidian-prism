@@ -47,6 +47,7 @@ import { WALLPAPER_RESET_PRESET_LABEL } from '../../shared/wallpaper-reset-copy.
 import { wallpaperOpticalPresetPatch } from '../../shared/wallpaper-optical-presets.ts'
 import { WallpaperOpticsControls } from './WallpaperOpticsControls.tsx'
 import { WallpaperGallery, type WallpaperGalleryBuiltinId, type WallpaperGalleryLibrary } from './WallpaperGallery.tsx'
+import { readWallpaperWorkshopFilter, type WallpaperWorkshopFilter } from '../../shared/wallpaper-workshop.ts'
 import { isOfficialSnowSeason } from '../runtime/antigravity-seasonal.js'
 import { isScenePresetActive, type createPrismStore } from '../store.ts'
 import { resolveEffectiveMotionLevel } from '../theme-tokens.ts'
@@ -210,6 +211,8 @@ interface WallpaperRpcState extends Partial<WallpaperOptics> {
   restoreLiveScene?: boolean
   library?: WallpaperGalleryLibrary
   steamRoot?: string
+  steamFilter?: WallpaperWorkshopFilter
+  steamArtworkId?: string
   steamSceneId?: string | null
   activeRecentId?: string
   undoToken?: string
@@ -391,6 +394,8 @@ export function PrismSettingsSection({
   const [wallpaperOptics, setWallpaperOptics] = useState<WallpaperOptics>({ ...WALLPAPER_OPTICS_DEFAULTS })
   const [wallpaperLibrary, setWallpaperLibrary] = useState<WallpaperGalleryLibrary>({ recent: [], favorites: [] })
   const [steamRoot, setSteamRoot] = useState('')
+  const [steamFilter, setSteamFilter] = useState<WallpaperWorkshopFilter>('all')
+  const [steamArtworkId, setSteamArtworkId] = useState<string>()
   const [steamSceneId, setSteamSceneId] = useState<string>()
   const [wallpaperActiveRecentId, setWallpaperActiveRecentId] = useState('')
   const [wallpaperUndo, setWallpaperUndo] = useState<{ token: string; id: string; expiresAt: number } | undefined>(undefined)
@@ -1001,8 +1006,9 @@ export function PrismSettingsSection({
 
   const applyWallpaperRpcState = (res: WallpaperRpcState, snapshot?: BetaSnapshot): void => {
     const confirmed = { ...operations.current.confirmedWallpaper }
-    for (const key of [...WALLPAPER_OPTICS_KEYS, 'enabled', 'mediaPath', 'path', 'mediaType', 'opacity', 'blurPx', 'dimOverlay', 'convOverlay', 'fit', 'pauseOnBlur', 'steamRoot', 'activeRecentId', 'steamSceneId'] as const) {
-      const field = key === 'path' || key === 'mediaType' || key === 'activeRecentId' || key === 'steamSceneId' ? 'mediaPath' : key
+    for (const key of [...WALLPAPER_OPTICS_KEYS, 'enabled', 'mediaPath', 'path', 'mediaType', 'opacity', 'blurPx', 'dimOverlay', 'convOverlay', 'fit', 'pauseOnBlur', 'steamRoot', 'steamFilter', 'activeRecentId', 'steamSceneId', 'steamArtworkId'] as const) {
+      const field = key === 'path' || key === 'mediaType' || key === 'activeRecentId'
+        || key === 'steamSceneId' || key === 'steamArtworkId' ? 'mediaPath' : key
       if (res[key] !== undefined && isFreshBetaField('wallpaper', field, snapshot)) Object.assign(confirmed, { [key]: res[key] })
     }
     operations.current.confirmedWallpaper = confirmed
@@ -1010,13 +1016,16 @@ export function PrismSettingsSection({
     setWallpaperOptics(previous => normalizeWallpaperOptics(acceptedOptics, previous))
     if (typeof res.enabled === 'boolean' && canApplyBetaField('wallpaper', 'enabled', snapshot)) setWallpaperEnabled(res.enabled)
     const path = res.mediaPath ?? res.path
-    if ((typeof path === 'string' || res.steamSceneId !== undefined || typeof res.activeRecentId === 'string')
+    if ((typeof path === 'string' || res.steamSceneId !== undefined || res.steamArtworkId !== undefined || typeof res.activeRecentId === 'string')
       && canApplyBetaField('wallpaper', 'mediaPath', snapshot)) {
       if (typeof path === 'string') setWallpaperPath(path)
       if (res.steamSceneId !== undefined) setSteamSceneId(res.steamSceneId ?? undefined)
+      if (typeof res.steamArtworkId === 'string') setSteamArtworkId(res.steamArtworkId)
       if (typeof res.activeRecentId === 'string') setWallpaperActiveRecentId(res.activeRecentId)
     }
     if (typeof res.steamRoot === 'string' && canApplyBetaField('wallpaper', 'steamRoot', snapshot)) setSteamRoot(res.steamRoot)
+    const workshopFilter = readWallpaperWorkshopFilter(res.steamFilter)
+    if (workshopFilter && canApplyBetaField('wallpaper', 'steamFilter', snapshot)) setSteamFilter(workshopFilter)
     if (typeof res.opacity === 'number' && Number.isFinite(res.opacity) && canApplyBetaField('wallpaper', 'opacity', snapshot)) setWallpaperOpacity(res.opacity)
     if (typeof res.blurPx === 'number' && Number.isFinite(res.blurPx) && canApplyBetaField('wallpaper', 'blurPx', snapshot)) setWallpaperBlur(res.blurPx)
     if (typeof res.dimOverlay === 'number' && Number.isFinite(res.dimOverlay) && canApplyBetaField('wallpaper', 'dimOverlay', snapshot)) setWallpaperDim(res.dimOverlay)
@@ -1064,6 +1073,7 @@ export function PrismSettingsSection({
         pauseOnBlur: res.pauseOnBlur,
         ...(res.mediaRecipes === undefined ? {} : { mediaRecipes: res.mediaRecipes }),
         ...(res.steamSceneId === undefined ? {} : { steamSceneId: res.steamSceneId }),
+        ...(res.steamArtworkId === undefined ? {} : { steamArtworkId: res.steamArtworkId }),
         ...(res.liveScene === undefined ? {} : { liveScene: res.liveScene }),
         ...(res.restoreLiveScene === undefined ? {} : { restoreLiveScene: res.restoreLiveScene }),
       },
@@ -1247,7 +1257,7 @@ export function PrismSettingsSection({
     })
   }
 
-  const wallpaperMediaKey = computeWallpaperMediaKey({ ...wallpaperOptics, mediaPath: wallpaperPath, steamSceneId })
+  const wallpaperMediaKey = computeWallpaperMediaKey({ ...wallpaperOptics, mediaPath: wallpaperPath, steamSceneId, steamArtworkId })
   const resetWallpaperField = (field: WallpaperResetField): void => {
     mutateWallpaper('reset-optics-field', { field, expectedMediaKey: wallpaperMediaKey })
   }
@@ -3570,6 +3580,7 @@ export function PrismSettingsSection({
                 mediaPath={wallpaperPath}
                 activeRecentId={wallpaperActiveRecentId}
                 steamRoot={steamRoot}
+                steamFilter={steamFilter}
                 steamSceneId={steamSceneId}
                 onScenePropertiesSaved={revision => operations.current.revisions.commit('wallpaper', revision)}
                 onBakeScene={id => mutateWallpaper('bake-scene', { id })}
@@ -3582,6 +3593,7 @@ export function PrismSettingsSection({
                 }}
                 onSelectRecent={(id) => { mutateWallpaper('select-recent', { id, autoEnable: true }) }}
                 onAuthorizeSteam={path => { mutateWallpaper('authorize-steam', { path }) }}
+                onSteamFilterChange={value => { mutateWallpaper('set-config', { steamFilter: value }) }}
                 onSelectSteam={selection => { mutateWallpaper('select-steam', { ...selection, autoEnable: true }) }}
                 onToggleFavorite={(key) => { mutateWallpaper('toggle-favorite', { key }) }}
                 onRemoveRecent={(id) => {

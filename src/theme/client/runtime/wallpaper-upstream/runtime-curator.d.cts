@@ -2,7 +2,7 @@ import type { ArtworkDna } from './optics-dna.cjs'
 export interface CuratorHelpers {
   getThemeProfile(): { isLight: boolean; isWarm: boolean; scrimRgb: number[]; sidebarRgb: number[]; fgRgb: number[]; accentRgb: number[] }
   getCurrentMediaKey(): string
-  sampleSourceDna(source: HTMLImageElement | HTMLVideoElement | undefined, options?: Record<string, unknown>): ArtworkDna
+  sampleSourceDna(source: HTMLImageElement | HTMLVideoElement | HTMLCanvasElement | undefined, options?: Record<string, unknown>): ArtworkDna
   buildCuratorSnapshot(): Record<string, unknown>
   broadcastCuratorSync(force?: boolean): number
   disposeDnaCanvas(): void

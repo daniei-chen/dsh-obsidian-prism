@@ -253,6 +253,7 @@
     }
 
     function getCurrentMediaKey() {
+      if (typeof ctx.getMediaKey === 'function') return ctx.getMediaKey();
       const effKey = getEffectiveSlotKey();
       return computeMediaKey(rt.state.slots[effKey] || rt.state.slots.dark, effKey);
     }
@@ -370,6 +371,9 @@
       const prof = getThemeProfile();
       const spec = resolveActiveMediaSpec();
       const mk = getCurrentMediaKey();
+      // Native Workshop recipes share an ID across cover, capture and recording.
+      // Their decoded pixels use separate cache identities.
+      const dnaKey = typeof ctx.getDnaKey === 'function' ? ctx.getDnaKey() : mk;
       const polarity = prof.isLight ? 'light' : 'dark';
       const isBuiltinWorld = Boolean(
         spec.kind === 'builtin' ||
@@ -383,8 +387,8 @@
         (sourceEl.getAttribute?.('data-ag-wp-webgl') === '1' || rt.procEngine?.getMode?.() === 'webgl2')
       );
       const hasRgba = Boolean(opts && opts.rgba && opts.rgba.length >= 16);
-      if (!(opts && opts.forceResample) && mk && typeof getCachedDna === 'function') {
-        const cached = getCachedDna(mk, polarity);
+      if (!(opts && opts.forceResample) && dnaKey && typeof getCachedDna === 'function') {
+        const cached = getCachedDna(dnaKey, polarity);
         if (cached) {
           commitDnaSnapshot(cached, mk);
           applyDirectorAutoCurate(cached, mk, false);
@@ -395,7 +399,7 @@
         const built = isBuiltinWorld
           ? buildBuiltinWorldDna(spec.builtinId, prof)
           : buildFallbackDna(prof.accentRgb, prof.isLight);
-        if (isBuiltinWorld && mk && typeof setCachedDna === 'function') setCachedDna(mk, polarity, built);
+        if (isBuiltinWorld && dnaKey && typeof setCachedDna === 'function') setCachedDna(dnaKey, polarity, built);
         return commitDnaSnapshot(built, mk);
       }
       let sampled = null;
@@ -434,7 +438,7 @@
       const isFb = Boolean(!sampled || sampled.isFallbackDna || (sampled.pixelCount || 0) < 4);
       if (isFb && rt.activeMediaKey === mk && rt.dnaData && !rt.dnaData.isFallbackDna && (rt.dnaData.pixelCount || 0) >= 4) return sampled;
       const isDarkFrame = (srcTag === 'VIDEO' || rt.mediaTag === 'LIVE_SCENE') && sampled.meanLuma < 0.015;
-      if (mk && !isFb && !isDarkFrame && typeof setCachedDna === 'function') setCachedDna(mk, polarity, sampled);
+      if (dnaKey && !isFb && !isDarkFrame && typeof setCachedDna === 'function') setCachedDna(dnaKey, polarity, sampled);
       commitDnaSnapshot(sampled, mk);
       if (!isFb) applyDirectorAutoCurate(sampled, mk, false);
       return sampled;

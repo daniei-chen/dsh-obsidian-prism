@@ -12,7 +12,7 @@ import type {
   PrismThoughtView,
 } from '../../shared/schema.ts'
 import { callPrismApi } from './prism-api.ts'
-import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription } from './dom-observation.ts'
+import { createPrismDomObserver, type PrismDomSubscribe, type PrismDomSubscription, type PrismObserveVisibility } from './dom-observation.ts'
 import type { PrismDomTasks, PrismScheduledTask } from './dom-tasks.ts'
 import { BoundedTextCache } from './text-cache.ts'
 
@@ -28,6 +28,7 @@ export interface ThoughtTranslatorConfig {
   onOpenOmni?: ((target: string) => void) | undefined
   /** Construction-only owner subscription; omission creates a standalone observation owner. */
   observeDom?: PrismDomSubscribe | undefined
+  observeVisibility?: PrismObserveVisibility | undefined
   tasks?: PrismDomTasks | undefined
   doc?: Document | undefined
   win?: Window | undefined
@@ -87,6 +88,8 @@ export class ThoughtTranslatorController {
   private readonly win: Window
   private attached = false
   private readonly observeDom: PrismDomSubscribe
+  private readonly observeVisibility?: PrismObserveVisibility
+  private readonly viewportTargets = new Map<HTMLElement, { visible: boolean; release: () => void }>()
   private observation: PrismDomSubscription | null = null
   private scanTimer: number | null = null
   private scanTask: PrismScheduledTask | undefined
@@ -115,7 +118,9 @@ export class ThoughtTranslatorController {
   constructor(config: ThoughtTranslatorConfig) {
     this.doc = config.doc ?? document
     this.win = config.win ?? window
-    this.observeDom = config.observeDom ?? createPrismDomObserver(this.doc).subscribe
+    const standalone = config.observeDom === undefined ? createPrismDomObserver(this.doc) : undefined
+    this.observeDom = config.observeDom ?? standalone!.subscribe
+    this.observeVisibility = config.observeVisibility ?? standalone?.observeVisibility
     this.tasks = config.tasks
     this.onOpenOmni = config.onOpenOmni
     this.configure(config)
@@ -155,6 +160,7 @@ export class ThoughtTranslatorController {
     if (outputChanged || prevTrigger !== this.trigger
       || prevToolSummaries !== this.translateToolSummaries || prevTitles !== this.translateTitles) {
       this.cancelPendingTranslations()
+      this.releaseViewportTargets()
     }
     if (outputChanged) {
       this.clearCaches()
@@ -202,6 +208,7 @@ export class ThoughtTranslatorController {
     }
     this.observation?.unsubscribe()
     this.observation = null
+    this.releaseViewportTargets()
     this.cancelPendingTranslations()
     this.clearCaches()
     this.restoreAllRenderedDom()
@@ -233,6 +240,11 @@ export class ThoughtTranslatorController {
   /** Scan visible thought blocks, tool summaries, and session titles for translation. */
   scanNow(): void {
     if (this.mode === 'off') return
+    for (const [target, state] of this.viewportTargets) {
+      if (target.isConnected) continue
+      this.viewportTargets.delete(target)
+      state.release()
+    }
     for (const el of this.originalLabels.keys()) if (!el.isConnected) this.restoreLabel(el)
     for (const [block, rendered] of this.renderedThoughts) {
       if (!block.isConnected || !rendered.body.isConnected) this.restoreThought(block)
@@ -270,6 +282,26 @@ export class ThoughtTranslatorController {
 
   private clearCaches(): void {
     for (const cache of Object.values(this.caches)) cache.clear()
+  }
+
+  private releaseViewportTargets(): void {
+    for (const state of this.viewportTargets.values()) state.release()
+    this.viewportTargets.clear()
+  }
+
+  /** Cold work follows the beta.10 800px viewport band. Cache hydration is independent of it. */
+  private isNearViewport(target: HTMLElement): boolean {
+    if (!this.observeVisibility) return true
+    const observed = this.viewportTargets.get(target)
+    if (observed) return observed.visible
+    const state = { visible: false, release: () => {} }
+    this.viewportTargets.set(target, state)
+    state.release = this.observeVisibility(target, ({ visible }) => {
+      if (state !== this.viewportTargets.get(target) || state.visible === visible) return
+      state.visible = visible
+      if (visible && target.isConnected) this.scheduleScan(true)
+    }, { root: 'nearest-scroll', rootMargin: '800px 0px' })
+    return state.visible
   }
 
   private scanThought(block: HTMLElement, cacheOnly = false): void {
@@ -432,14 +464,15 @@ export class ThoughtTranslatorController {
       this.renderThoughtOverlay(block, bodyEl, cacheKey, cached)
       return
     }
-    if (cacheOnly) return
+    if (cacheOnly || !forceRefresh && !this.isNearViewport(block)) return
 
     const priority = this.computeViewportPriority(block)
     const work = this.work
     this.enqueue({
       key: cacheKey,
       priority,
-      isRelevant: () => this.isCurrentThought(block, bodyEl, rawText),
+      isRelevant: () => this.isCurrentThought(block, bodyEl, rawText)
+        && (forceRefresh || this.isNearViewport(block)),
       run: async (signal) => {
         const result = await this.requestTranslation(rawText, 'thought', signal)
         if (!result || signal.aborted || this.work !== work) return
@@ -594,7 +627,7 @@ export class ThoughtTranslatorController {
       this.renderLabel(el, textNode, original, cacheKey, cached.translatedText)
       return
     }
-    if (cacheOnly) return
+    if (cacheOnly || !this.isNearViewport(el)) return
 
     const work = this.work
     const isRelevant = (): boolean => {
@@ -605,7 +638,7 @@ export class ThoughtTranslatorController {
     }
     this.enqueue({
       key: cacheKey,
-      isRelevant,
+      isRelevant: () => isRelevant() && this.isNearViewport(el),
       priority: this.computeViewportPriority(el),
       run: async (signal) => {
         const res = await this.requestTranslation(original.trim(), kind, signal)
