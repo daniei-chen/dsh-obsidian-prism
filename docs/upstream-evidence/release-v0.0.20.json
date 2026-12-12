@@ -1,0 +1,153 @@
+{
+  "date": "2026-12-12",
+  "version": "0.0.20",
+  "package": "dsh-obsidian-prism",
+  "file": "dsh-obsidian-prism-0.0.20.tgz",
+  "status": "verified-release-candidate",
+  "buildFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 86140,
+      "sha256": "95f3cce0143b3383b4b25a73735b80466048d2f4e4e3fd37cfbe5f0175130120"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28780,
+      "sha256": "1cdbe094209c34a222d479a986a16117f754c88279d5fc871424f4ad1d176946"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 86383,
+      "sha256": "c6985dc9b0918e7c8c7b214bce0f1048268cd6bac86115ae0a830ae4cd1b833b"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8626,
+      "sha256": "4a739c9c3ba8f4b54ecd92c99243399340c45dc2981c163dc9d8a7d1cd3cf30c"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 249140,
+      "sha256": "72f1d4ef60ce0f76632726c51e73abc00df94ec97544c9941ea77c9448b9375d"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 253677,
+      "sha256": "124a7e383634e76033417e74a370e3e6403ef6155ef4f9c968758a842fccfe0d"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3038077,
+      "sha256": "e5b9d92389ad6505d8bacb7d54182ad4b1e5d512cef92af4e5f4829861db99b2"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 42971,
+      "sha256": "075c764b065100480e67580bd41b083d340a43aab4fd5523c8a5d7524de51c0e"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30725,
+      "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 257858,
+      "sha256": "bc4489f0331bb96c6c9522c5c7ab3a041d6ad6d0f12a3e3bcdeccefdfed3a7c1"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 270062,
+      "sha256": "cd24f8e7664b6e4030313eaa2debac66af28994a7c87a149d04160d013a04884"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 350511,
+      "sha256": "d192d380b6603bb3f04d0444a06c954464f99b6cca768c763105db60832bd025"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1760939,
+      "sha256": "83e4cc799e23f7737c07fcd6d65fdfa96a024c8f95c0c0e3ca350a375864e446"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 272309,
+      "sha256": "07d98551c5fcf6846daf18488df27ab5dd32c268d218f102d7e8062721e9c810"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 276066,
+      "sha256": "de70bb0cbc48d480762c50a0ae0635f60e417737cbfc6fd0339087db2fcd9c96"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 879244,
+      "sha256": "bc2a84ce881cd403b2612dce69600730a34982f44088b09a0dd369c87c4f9387"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 550515,
+      "sha256": "e0a98ba440377a9804802414f2e72384512d68256f63dbe6bca595dbfd8fed49"
+    }
+  ],
+  "fullCheck": {
+    "files": 184,
+    "tests": 2401,
+    "pinnedFixtureRequired": true,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true
+  },
+  "nativeFunctionalChecks": 103,
+  "nativeGroups": {
+    "workbench": 4,
+    "effort": 3,
+    "telemetry": 11,
+    "suggester": 7,
+    "periodic": 8,
+    "sidebar": 8,
+    "browser": 6,
+    "mascot": 8,
+    "wallpaper": 48
+  },
+  "completeParity": false,
+  "sha256": "f5aefdbd6e17f1fa95052389c28cdcc47bdcf4594652805aabb2861421837ee8",
+  "bytes": 2414040,
+  "files": 30,
+  "nativeInstallation": [
+    {
+      "phase": "first",
+      "checks": [
+        "Native Add Plugin installs the complete archive without manual extraction",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": [],
+      "rawReceiptSha256": "a7edffb511804fee53459d8bbafaa8289a9d6634ab69f5fda160dc74e67683aa"
+    },
+    {
+      "phase": "cold",
+      "checks": [
+        "Cold restart activates the package with no stale path or locale diagnostic",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": [],
+      "rawReceiptSha256": "b9243610f269f2169f2c01eb1f678bc2d72031431ed3b3e085985897c0c796e7"
+    }
+  ],
+  "nativeFunctionalEvidence": "docs/upstream-evidence/native-v0.0.20.json",
+  "limits": [
+    "Only the named behaviors are verified. The source inventory includes documentation, assets and tooling. Full code and visual parity remain unverified.",
+    "Suggestions use a controlled response with real Chromium Lexical, settings and composition events. No provider quality or physical IME claims. The accepted draft does not submit a prompt.",
+    "Periodic models and successful selections use the real synthetic profile catalog. A controlled pending and refusal response exercises rejection without a provider outage. Blur is a controlled event for the effort gesture.",
+    "The WebGL loss extension is a controlled trigger in Chromium. The six 3D selections took 6.2–15.3 seconds through the recorded receipt in headless Chromium during this run. These timings include automation and rendering. No hardware performance, OS visibility or external capture result is implied.",
+    "Stable chat columns are covered by the native width drag and sidebar checks. Unsupported layouts and narrow drawers retain host behavior. The --shared-size wallpaper run is separate from the historical --inactive-slot import branch.",
+    "Older smoke, motion, real streaming, storage and other version-specific suites retain their own receipts. Previously failed diagnostic attempts are excluded."
+  ],
+  "manifestNormalization": "pnpm pack omits packageManager and prepack. All remaining manifest fields and the other 29 archive files match source."
+}

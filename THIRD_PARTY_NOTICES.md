@@ -139,6 +139,19 @@ differences are recorded in `docs/upstream-evidence/*-runtime-review.json`.
 These bounded adaptations do not establish whole-upstream parity or change
 the licenses of retained upstream components.
 
+### 2.11 v0.0.20 runtime follow-up (`GPL-3.0-only`)
+
+RMvdesi / Obsidian Prism beta.10, fixed commit
+`6a8919dd41ee5db907692d79cbf7094f18787456`: reviewed portions of
+`host-workbench-enhancer.js`, `src/runtime/sidebar-motion.js`, effort runtime/client,
+periodic picker/view/sync/bridge sources, plus `usage-core.js`, `vial-core.js`,
+`prompt-suggester.js` and its service. Native adaptations preserve source attribution,
+existing MIT/GPL notices and Deepy artwork. Native session projections, model/effort
+identities, draft/input, layout and resource ownership remain with Harness.
+The individual `docs/upstream-evidence/` reviews distinguish exact hashed source
+ranges, differences, focused regression and installed acceptance. Unlisted ranges
+and the whole upstream migration remain incomplete.
+
 ## Peer source review acknowledgments (2026-12-12)
 
 Independent source review of the Neflibata02, Lumid0uce, IuriX234, Xintao-H,

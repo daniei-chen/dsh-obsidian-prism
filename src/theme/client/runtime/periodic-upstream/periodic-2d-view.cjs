@@ -133,6 +133,9 @@
   function fmtAuxTitle(slot, orch, pk, fn) { return slot.id === 'orchestrator' ? (orch ? pk.orchActive : pk.orchShort) + ' · Orchestrator' : auxCode(slot, fn) + ' · ' + (slot.title || slot.shortLabel || 'Aux'); }
   function auxSub(slot, pk) { return !slot ? '' : slot.nativeDescription || (pk.auxSub && pk.auxSub[slot.id]) || slot.title || slot.shortLabel || ''; }
   function fmtCtx(tel, pk) { return tel && tel.available && tel.usedLabel && tel.maxLabel ? tel.usedLabel + ' / ' + tel.maxLabel : '—'; }
+  // Harness adaptation (2026-12-12): capability labels and opaque effort IDs remain native.
+  function effortLabel(lv, pk) { return lv.option && lv.option.nativeSelection ? lv.label || lv.effort : (pk.effLabels && pk.effLabels[lv.effort]) || lv.label || lv.effort; }
+  function stEffortSignature(levels, pk, key) { return JSON.stringify([key, levels.map(function (lv) { return [lv.effort, effortLabel(lv, pk)]; })]); }
 
   function createPeriodic2dView(opts) {
     var doc = opts.doc, rt = opts.root || (doc && doc.defaultView) || null;
@@ -170,7 +173,7 @@
     var els90 = cat && Array.isArray(cat.ELEMENTS_90) ? cat.ELEMENTS_90 : [];
     var cellByZ = new Map(), cellByRC = new Map(), rcByZ = new Map(), nearCells = [];
     var curMotion = 'standard', fxTimers = new Set(), spotRaf = 0, spotHideTm = 0, shellRect = null, pendX = 0, pendY = 0;
-    var swapFlip = false, auxBtnByIdx = new Map();
+    var swapFlip = false, auxBtnByIdx = new Map(), focusedPreview = null;
 
     function trackTimer(fn, ms) {
       var id = setT(function () { fxTimers.delete(id); fn(); }, ms);
@@ -231,6 +234,7 @@
         c.appendChild(mkEl(doc, 'span', 'ag-pp2d-num', sl.numLabel || String(sl.z)));
         c.appendChild(mkEl(doc, 'span', 'ag-pp2d-sym', sl.symbol));
         var onH = function () {
+          focusedPreview = null;
           updateNear(sl.z, c.getAttribute('data-available') !== '1' && c.getAttribute('data-orch-locked') !== '1');
           if (cb.onElementHover) cb.onElementHover(sl.z);
         };
@@ -315,7 +319,7 @@
       for (var i = 0; i < list.length; i += 1) {
         var s = list[i];
         if (!s || !s.id || String(s.id).indexOf('blind-') === 0 || (!s.available && !s.orchLocked)) continue;
-        vis.push({ slot: s, idx: i }); sig.push(s.id + ':' + (s.available ? 1 : 0) + ':' + (s.orchLocked ? 1 : 0));
+        vis.push({ slot: s, idx: i }); sig.push(JSON.stringify([s.id, s.available, s.orchLocked, s.title, s.shortLabel]));
       }
       var next = sig.join('|');
       if (next === lastAuxSig) return;
@@ -328,8 +332,16 @@
           if (isO) { sa(b, 'data-latched', orch ? '1' : '0'); sa(b, 'aria-pressed', orch ? 'true' : 'false'); if (orch) b.classList.add('is-orch-latched'); }
           else if (isLk) { b.classList.add('is-orch-locked'); sa(b, 'aria-disabled', 'true'); }
           else { if (isS) b.classList.add('is-selected'); sa(b, 'aria-pressed', isS ? 'true' : 'false'); }
-          var onAh = function () { clearNear(); if (cb.onAuxHover) cb.onAuxHover(idx); };
+          var onAh = function (ev) {
+            focusedPreview = ev.type === 'focus' && !b.matches(':hover') ? b : null;
+            clearNear(); if (cb.onAuxHover) cb.onAuxHover(idx);
+          };
           b.addEventListener('pointerenter', onAh); b.addEventListener('focus', onAh);
+          if (sl.defaultOption && sl.defaultOption.nativeSelection) b.addEventListener('blur', function () {
+            if (focusedPreview !== b) return;
+            focusedPreview = null;
+            if (cb.onHoverClear) cb.onHoverClear();
+          });
           b.addEventListener('click', function (ev) { if (ev && ev.stopPropagation) ev.stopPropagation(); if (cb.onAuxClick) cb.onAuxClick(idx); });
           auxBtnByIdx.set(idx, b); auxList.appendChild(b);
         })(vis[k].slot, vis[k].idx);
@@ -346,13 +358,15 @@
       }
       var wasHidden = effBar.hidden;
       effRow.hidden = false; effNote.hidden = true; effBar.hidden = false; sa(effBar, 'aria-label', pk.thinkAria);
-      var sig = key + ':' + levels.map(function (lv) { return lv.effort; }).join(',');
+      // Native buttons dispatch only an effort ID. Keep the focused radio attached
+      // when leaving a preview for a model with the same IDs and captions.
+      var sig = stEffortSignature(levels, pk, levels[0].option && levels[0].option.nativeSelection ? 'native' : key);
       var rebuilt = sig !== lastEffSig;
       if (rebuilt) {
         lastEffSig = sig; lastCurKey = ''; effBtns.clear(); clearChildren(effBar);
         for (var i = 0; i < levels.length; i += 1) {
           (function (lv) {
-            var b = mkEl(doc, 'button', 'ag-pp2d-effort-btn', (pk.effLabels && pk.effLabels[lv.effort]) || lv.label || lv.effort);
+            var b = mkEl(doc, 'button', 'ag-pp2d-effort-btn', effortLabel(lv, pk));
             b.type = 'button'; sa(b, 'role', 'radio'); sa(b, 'data-ag-pp-effort', lv.effort);
             b.addEventListener('click', function (ev) { if (ev && ev.stopPropagation) ev.stopPropagation(); if (cb.onEffortClick) cb.onEffortClick(lv.effort); });
             effBtns.set(lv.effort, b); effBar.appendChild(b);

@@ -2,6 +2,9 @@
  * Pure client-side usage rollup, contribution heatmap, chart scaling, and quota
  * forecast math ported from Obsidian Prism `usage-core.js` for DeepSeek Harness.
  * Zero DOM or Node dependencies; 100% deterministic for unit testing.
+ * Copyright (C) 2026 RMvdesi / Obsidian Prism — GPL-3.0-only.
+ * Modified 2026-12-12: native unknown coverage, cache, lineage and window review;
+ * preserve partial summary observations and provider-owned quota remaining.
  */
 
 /** Number of weeks rendered horizontally in the Home Studio heatmap. */
@@ -255,6 +258,19 @@ function toNonNegNum(v: unknown): number {
   return Math.max(0, toNum(v))
 }
 
+function usageMap<T>(): Record<string, T> {
+  // Native model identifiers are opaque, including Object.prototype property names.
+  return Object.create(null) as Record<string, T>
+}
+
+function unknownCacheInput(bucket: {
+  input?: unknown; cacheRead?: unknown; cacheWrite?: unknown; missingCacheInput?: unknown
+}): number {
+  const missing = bucket.missingCacheInput
+  return typeof missing === 'number' && Number.isFinite(missing) && missing >= 0
+    ? missing : toNonNegNum(bucket.input) + toNonNegNum(bucket.cacheRead) + toNonNegNum(bucket.cacheWrite)
+}
+
 function pad2(v: number): string {
   return v < 10 ? `0${v}` : String(v)
 }
@@ -334,7 +350,7 @@ function emptyDayBucket(): UsageDayBucket {
     missingCacheInput: 0,
     total: 0,
     hours: new Array<number>(24).fill(0),
-    models: {},
+    models: usageMap(),
   }
 }
 
@@ -390,14 +406,8 @@ export function extractUsageFromEvents(
     const hour = date.getHours()
     day.hours[hour] = numAt(day.hours, hour) + direction
     rollup.calls += direction
-    if (model.calls === 0) {
-      const { [sample.model]: _removedModel, ...remainingModels } = day.models
-      day.models = remainingModels
-    }
-    if (day.calls === 0) {
-      const { [key]: _removedDay, ...remainingDays } = rollup.days
-      rollup.days = remainingDays
-    }
+    if (model.calls === 0) delete day.models[sample.model]
+    if (day.calls === 0) delete rollup.days[key]
   }
 
   for (const entry of events) {
@@ -457,12 +467,15 @@ export function extractUsageFromEvents(
 export function buildSummaryFallbackRollup(summary: UsageSessionSummary): SessionDailyModelRollup | null {
   const tu = summary.projections?.values?.tokenUsage
   if (tu === undefined) return null
-  const input = Math.max(0, toNum(tu.uncachedInputTokens))
-  const cacheRead = Math.max(0, toNum(tu.cacheReadTokens))
-  const cacheWrite = Math.max(0, toNum(tu.cacheWriteTokens))
-  const output = Math.max(0, toNum(tu.outputTokens))
+  const reported = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0
+  const input = reported(tu.uncachedInputTokens) ? tu.uncachedInputTokens : 0
+  const cacheRead = reported(tu.cacheReadTokens) ? tu.cacheReadTokens : 0
+  const cacheWrite = reported(tu.cacheWriteTokens) ? tu.cacheWriteTokens : 0
+  const output = reported(tu.outputTokens) ? tu.outputTokens : 0
   const total = input + cacheRead + cacheWrite + output
-  if (total <= 0) return null
+  if (!Number.isFinite(total) || total <= 0) return null
+  const complete = [tu.uncachedInputTokens, tu.outputTokens, tu.cacheReadTokens, tu.cacheWriteTokens].every(reported)
+    && tu.cacheReadIncomplete !== true
 
   const ts = toNum(summary.updatedAt)
   if (ts <= 0) return null
@@ -476,10 +489,13 @@ export function buildSummaryFallbackRollup(summary: UsageSessionSummary): Sessio
   day.output = output
   day.cacheRead = cacheRead
   day.cacheWrite = cacheWrite
-  day.missingCacheInput = tu.cacheReadIncomplete === true || tu.cacheReadTokens === undefined
+  day.missingCacheInput = tu.cacheReadIncomplete === true || ![tu.uncachedInputTokens, tu.cacheReadTokens, tu.cacheWriteTokens].every(reported)
     ? input + cacheRead + cacheWrite : 0
   day.total = total
   day.hours[d.getHours()] = turns
+  // A summary reports real usage without a model route; keep it visible without guessing one.
+  const { hours: _hours, models: _models, ...unknown } = day
+  day.models.unknown = unknown
 
   return {
     sessionId: summary.sessionId,
@@ -489,6 +505,7 @@ export function buildSummaryFallbackRollup(summary: UsageSessionSummary): Sessio
     parentSessionId: summary.parentSessionId ?? '',
     calls: turns,
     hasModelDetail: false,
+    usageObservation: { tokens: total, complete },
     days: { [dk]: day },
   }
 }
@@ -504,12 +521,12 @@ export function mergeUsageRecordDelta(
   deltaRec: SessionDailyModelRollup,
 ): SessionDailyModelRollup {
   if (baseRec === undefined) return deltaRec
-  const days: Record<string, UsageDayBucket> = {}
+  const days = usageMap<UsageDayBucket>()
 
   if (isPlainObject(baseRec.days)) {
     for (const [dk, d] of Object.entries(baseRec.days)) {
       if (!isPlainObject(d)) continue
-      const models: Record<string, UsageModelBucket> = {}
+      const models = usageMap<UsageModelBucket>()
       if (isPlainObject(d.models)) {
         for (const [mk, mv] of Object.entries(d.models)) {
           if (!isPlainObject(mv)) continue
@@ -518,7 +535,7 @@ export function mergeUsageRecordDelta(
             output: toNonNegNum(mv.output),
             cacheRead: toNonNegNum(mv.cacheRead),
             cacheWrite: toNonNegNum(mv.cacheWrite),
-            missingCacheInput: toNonNegNum(mv.missingCacheInput),
+            missingCacheInput: unknownCacheInput(mv),
             total: toNonNegNum(mv.total),
             calls: toNonNegNum(mv.calls),
           }
@@ -533,7 +550,7 @@ export function mergeUsageRecordDelta(
         output: toNonNegNum(d.output),
         cacheRead: toNonNegNum(d.cacheRead),
         cacheWrite: toNonNegNum(d.cacheWrite),
-        missingCacheInput: toNonNegNum(d.missingCacheInput),
+        missingCacheInput: unknownCacheInput(d),
         total: toNonNegNum(d.total),
         hours,
         models,
@@ -550,7 +567,7 @@ export function mergeUsageRecordDelta(
       dst.output += toNonNegNum(dd.output)
       dst.cacheRead += toNonNegNum(dd.cacheRead)
       dst.cacheWrite += toNonNegNum(dd.cacheWrite)
-      dst.missingCacheInput += toNonNegNum(dd.missingCacheInput)
+      dst.missingCacheInput += unknownCacheInput(dd)
       dst.total += toNonNegNum(dd.total)
       if (Array.isArray(dd.hours)) {
         for (let h = 0; h < 24; h += 1) {
@@ -565,7 +582,7 @@ export function mergeUsageRecordDelta(
           dm.output += toNonNegNum(mv.output)
           dm.cacheRead += toNonNegNum(mv.cacheRead)
           dm.cacheWrite += toNonNegNum(mv.cacheWrite)
-          dm.missingCacheInput += toNonNegNum(mv.missingCacheInput)
+          dm.missingCacheInput += unknownCacheInput(mv)
           dm.total += toNonNegNum(mv.total)
           dm.calls += toNonNegNum(mv.calls)
         }
@@ -577,13 +594,38 @@ export function mergeUsageRecordDelta(
     sessionId: deltaRec.sessionId || baseRec.sessionId,
     updatedAt: Math.max(toNonNegNum(baseRec.updatedAt), toNonNegNum(deltaRec.updatedAt)),
     cwd: deltaRec.cwd || baseRec.cwd,
-    subagent: deltaRec.subagent || baseRec.subagent,
-    parentSessionId: deltaRec.parentSessionId || baseRec.parentSessionId,
+    subagent: deltaRec.subagent,
+    parentSessionId: deltaRec.parentSessionId,
     calls: toNonNegNum(baseRec.calls) + toNonNegNum(deltaRec.calls),
     hasModelDetail: baseRec.hasModelDetail || deltaRec.hasModelDetail,
     usageObservation: deltaRec.usageObservation ?? baseRec.usageObservation,
     days,
   }
+}
+
+/** Recover only the unclassified remainder of a summary/legacy day; never change its totals. */
+function completeDayModels(day: UsageDayBucket): Record<string, UsageModelBucket> {
+  const models = usageMap<UsageModelBucket>()
+  const accounted = emptyModelBucket()
+  const keys = ['input', 'output', 'cacheRead', 'cacheWrite', 'total', 'calls'] as const
+  for (const [id, model] of Object.entries(isPlainObject(day.models) ? day.models : {})) {
+    if (!isPlainObject(model)) continue
+    models[id] = model
+    for (const key of keys) accounted[key] += toNonNegNum(model[key])
+    accounted.missingCacheInput += unknownCacheInput(model)
+  }
+  const remainder = emptyModelBucket()
+  for (const key of keys) remainder[key] = Math.max(0, toNonNegNum(day[key]) - accounted[key])
+  remainder.missingCacheInput = Math.max(0, unknownCacheInput(day) - accounted.missingCacheInput)
+  if (remainder.total > 0 || remainder.calls > 0) {
+    const previous = models.unknown
+    if (previous !== undefined) {
+      for (const key of keys) remainder[key] += toNonNegNum(previous[key])
+      remainder.missingCacheInput += unknownCacheInput(previous)
+    }
+    models.unknown = remainder
+  }
+  return models
 }
 
 /**
@@ -633,7 +675,9 @@ export function aggregateUsageRollup(
 ): AggregatedUsageResult {
   const rangeId = options.rangeId ?? 'all'
   const rangeDays = RANGE_DAYS_MAP[rangeId]
-  const startKey = homeRangeStart(rangeDays, options.nowDate)
+  const nowDate = options.nowDate ?? new Date()
+  const todayKey = homeDayKey(nowDate)
+  const startKey = homeRangeStart(rangeDays, nowDate)
   const inRange = (dk: string): boolean => startKey === null || dk >= startKey
   const normalizedActiveCwd = options.scope === 'current' ? normalizeWorkspaceCwd(options.activeCwd) : ''
 
@@ -644,12 +688,14 @@ export function aggregateUsageRollup(
   }
 
   const resolveCwd = (rec: SessionDailyModelRollup): string => {
-    if (typeof rec.cwd === 'string' && rec.cwd !== '') return rec.cwd
+    const ownCwd = normalizeWorkspaceCwd(rec.cwd)
+    if (ownCwd !== '') return ownCwd
     let cur: SessionDailyModelRollup = rec
     for (let hop = 0; hop < 4 && typeof cur.parentSessionId === 'string' && cur.parentSessionId !== ''; hop += 1) {
       const parent = byId.get(cur.parentSessionId)
       if (parent === undefined) break
-      if (typeof parent.cwd === 'string' && parent.cwd !== '') return parent.cwd
+      const parentCwd = normalizeWorkspaceCwd(parent.cwd)
+      if (parentCwd !== '') return parentCwd
       cur = parent
     }
     return ''
@@ -677,9 +723,9 @@ export function aggregateUsageRollup(
     subagentTokens: number
     calls: number
     sessions: Set<string>
-  }> = {}
-  const allDayTotals: Record<string, number> = {}
-  const allDayModels: Record<string, Record<string, number>> = {}
+  }> = usageMap()
+  const allDayTotals = usageMap<number>()
+  const allDayModels = usageMap<Record<string, number>>()
 
   for (const rec of byId.values()) {
     if (!isPlainObject(rec) || typeof rec.sessionId !== 'string' || !isPlainObject(rec.days)) continue
@@ -690,19 +736,19 @@ export function aggregateUsageRollup(
 
     let countedSession = false
     for (const [dk, day] of Object.entries(rec.days)) {
-      if (!isPlainObject(day)) continue
+      if (!isPlainObject(day) || dk > todayKey) continue
       const dayTotal = toNonNegNum(day.total)
       const dayCalls = toNonNegNum(day.calls)
       const dayInput = toNonNegNum(day.input)
       const dayCacheRead = toNonNegNum(day.cacheRead)
       const dayCacheWrite = toNonNegNum(day.cacheWrite)
-      const dayModels = isPlainObject(day.models) ? day.models : null
+      const dayModels = completeDayModels(day)
 
       allDayTotals[dk] = (allDayTotals[dk] ?? 0) + dayTotal
       if (dayModels !== null) {
         for (const [mId, mData] of Object.entries(dayModels)) {
           if (!isPlainObject(mData)) continue
-          const dayMod = allDayModels[dk] ?? (allDayModels[dk] = {})
+          const dayMod = allDayModels[dk] ?? (allDayModels[dk] = usageMap())
           dayMod[mId] = (dayMod[mId] ?? 0) + toNonNegNum(mData.total)
         }
       }
@@ -724,7 +770,7 @@ export function aggregateUsageRollup(
       calls += dayCalls
       totalInput += dayInput + dayCacheRead + dayCacheWrite
       cacheReadTokens += dayCacheRead
-      missingCacheInput += toNonNegNum(day.missingCacheInput)
+      missingCacheInput += unknownCacheInput(day)
 
       if (Array.isArray(day.hours)) {
         for (let h = 0; h < 24; h += 1) {
@@ -752,7 +798,7 @@ export function aggregateUsageRollup(
           entry.output += toNonNegNum(mData.output)
           entry.cacheRead += toNonNegNum(mData.cacheRead)
           entry.cacheWrite += toNonNegNum(mData.cacheWrite)
-          entry.missingCacheInput += toNonNegNum(mData.missingCacheInput)
+          entry.missingCacheInput += unknownCacheInput(mData)
           entry.tokens += mTotal
           if (rec.subagent) entry.subagentTokens += mTotal
           entry.calls += toNonNegNum(mData.calls)
@@ -789,7 +835,7 @@ export function aggregateUsageRollup(
     .sort((a, b) => b.tokens - a.tokens || b.calls - a.calls || a.id.localeCompare(b.id))
 
   const chartSpan = rangeDays > 0 ? rangeDays : HOME_CHART_DAYS
-  const chartStart = homeRangeStart(chartSpan, options.nowDate)
+  const chartStart = homeRangeStart(chartSpan, nowDate)
   const modelDays: DailyModelPoint[] = Object.keys(allDayModels)
     .filter(dk => chartStart === null || dk >= chartStart)
     .sort()
@@ -813,7 +859,7 @@ export function aggregateUsageRollup(
     activeDays: activeDaySet.size,
     peakHour: hourSum > 0 ? bestHour : null,
     topModel: models[0]?.id ?? null,
-    grid: homeHeatGrid(allDayTotals, options.nowDate),
+    grid: homeHeatGrid(allDayTotals, nowDate),
     models,
     modelDays,
     isEmpty: tokens === 0 && calls === 0,
@@ -899,7 +945,7 @@ export function createHomeModelColours(): (ids: readonly string[]) => Record<str
 
   return (ids: readonly string[]) => {
     const unique = Array.from(new Set(ids)).sort()
-    const out: Record<string, number> = {}
+    const out = usageMap<number>()
     for (const id of unique) {
       const existing = assigned.get(id)
       if (existing !== undefined) {
@@ -923,9 +969,10 @@ export function createHomeModelColours(): (ids: readonly string[]) => Record<str
  * @param bucket - Raw quota window bucket.
  * @returns Clamped fraction in `[0, 1]` or `null` when unavailable.
  */
-export function quotaRemaining(bucket: UsageQuotaBucket | undefined): number | null {
+export function quotaRemaining(bucket: UsageQuotaBucket | undefined, _nowMs = Date.now()): number | null {
   if (bucket === undefined || bucket.available === false || bucket.disabled === true) return null
-  if (bucket.expired === true) return 1
+  // Only the provider can report a new remaining value. A deadline/expired flag
+  // alone cannot create capacity, even when a formerly exhausted window has ended.
   const raw = bucket.remaining ?? bucket.remainingFraction
   if (typeof raw === 'number' && Number.isFinite(raw)) {
     return Math.max(0, Math.min(1, raw))
@@ -938,12 +985,12 @@ export function quotaRemaining(bucket: UsageQuotaBucket | undefined): number | n
  * @param group - Quota pool group descriptor.
  * @returns Available window/bucket pairs.
  */
-export function quotaWindows(group: UsageQuotaGroup): Array<readonly ['5h' | 'weekly', UsageQuotaBucket]> {
+export function quotaWindows(group: UsageQuotaGroup, nowMs = Date.now()): Array<readonly ['5h' | 'weekly', UsageQuotaBucket]> {
   const out: Array<readonly ['5h' | 'weekly', UsageQuotaBucket]> = []
   const w5 = group.windows?.['5h'] ?? group.fiveHour
   const ww = group.windows?.weekly ?? group.weekly
-  if (w5 !== undefined && quotaRemaining(w5) !== null) out.push(['5h', w5])
-  if (ww !== undefined && quotaRemaining(ww) !== null) out.push(['weekly', ww])
+  if (w5 !== undefined && quotaRemaining(w5, nowMs) !== null) out.push(['5h', w5])
+  if (ww !== undefined && quotaRemaining(ww, nowMs) !== null) out.push(['weekly', ww])
   return out
 }
 
@@ -952,7 +999,9 @@ function parseResetMs(raw: number | string | undefined): number {
     return raw > 1e11 ? raw : raw * 1000
   }
   if (typeof raw === 'string') {
-    const parsed = Date.parse(raw)
+    const text = raw.trim()
+    if (text === '') return NaN
+    const parsed = /^\d+(?:\.\d+)?$/.test(text) ? parseResetMs(Number(text)) : Date.parse(text)
     if (Number.isFinite(parsed) && parsed > 0) return parsed
   }
   return NaN
@@ -970,22 +1019,23 @@ export function quotaForecast(
   windowKey: '5h' | 'weekly',
   nowMs = Date.now(),
 ): QuotaWindowForecast | null {
-  const rem = quotaRemaining(bucket)
+  const rem = quotaRemaining(bucket, nowMs)
   if (rem === null) return null
 
   const spanMs = windowKey === 'weekly' ? 7 * 86_400 * 1000 : 5 * 3600 * 1000
   const resetMs = parseResetMs(bucket?.resetAt ?? bucket?.resetTime)
 
   if (!Number.isFinite(resetMs) || resetMs <= nowMs) {
+    const exhausted = rem <= 0.005
     return {
       window: windowKey,
       remaining: rem,
       endRemaining: rem,
       forecastDrop: 0,
-      willExhaust: false,
-      exhaustInMs: null,
+      willExhaust: exhausted,
+      exhaustInMs: exhausted ? 0 : null,
       paceRatio: 0,
-      status: rem < 1 ? 'ok' : 'idle',
+      status: exhausted ? 'exhaust' : rem < 1 ? 'ok' : 'idle',
       resetAtMs: Number.isFinite(resetMs) ? resetMs : null,
       resetInMs: 0,
     }
@@ -1022,6 +1072,7 @@ export function quotaForecast(
   let status: QuotaWindowForecast['status'] = 'ok'
   if (willExhaust) status = 'exhaust'
   else if (paceRatio > 1.18 && used >= 0.05) status = 'tight'
+  else if (used < 0.01) status = 'idle'
 
   return {
     window: windowKey,
@@ -1050,7 +1101,7 @@ export function groupQuotaPace(group: UsageQuotaGroup, nowMs = Date.now()): Quot
     ok: 1,
     idle: 0,
   }
-  const forecasts = quotaWindows(group)
+  const forecasts = quotaWindows(group, nowMs)
     .map(([wk, b]) => quotaForecast(b, wk, nowMs))
     .filter((f): f is QuotaWindowForecast => f !== null)
 

@@ -1,0 +1,937 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-focused-prompt-suggester-runtime-regression",
+  "reviewDate": "2026-12-12",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "author": "RMvdesi",
+    "version": "1.0.9-beta.10",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "identityVerification": "Read every source line of both specified files via git show at the pinned commit. Raw Buffers exactly match the working fixture. This bounded runtime review does not establish installed or complete parity."
+  },
+  "hashConvention": "Raw file sha256 and bytes use the entire original Buffer. Source lines split on LF; remove only the last empty token when present. Inclusive one-based segments hash their selected lines joined with LF, without adding a final LF. Every source line belongs to exactly one continuous, disjoint segment.",
+  "sourceFiles": [
+    {
+      "file": "vendor/prompt-suggester/suggester-client.js",
+      "sha256": "73e993de74dff0e4ce700218a3fba39e469680e783cd909491a4b46216b222e7",
+      "bytes": 53253,
+      "lines": 1326,
+      "segments": [
+        {
+          "id": "binding-selectors-and-constants",
+          "startLine": 1,
+          "endLine": 62,
+          "behavior": "Defines root binding, 18s RPC timeout, 750ms settle, 24-session limit, foreign pane/running/blocking selectors and translation exclusions.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/prompt-suggester.ts"
+          ],
+          "mapping": "Native authenticated transport and injected session/streaming getters replace foreign bindings/cascade selectors. Visible native menus/listboxes, permission/approval, slash/model panels, drafts and stop controls now block. Disabled controller acquires no listeners or timers.",
+          "tests": [
+            "tests/prompt-suggester-runtime-review.client.spec.ts",
+            "tests/prompt-suggester-lifecycle.client.spec.ts",
+            "tests/prompt-suggester.client.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "92589fc1a777bdea4e5800304449f78ea93c4320e2cbabac337ba730a5a6c662"
+        },
+        {
+          "id": "locale-css-and-ownership",
+          "startLine": 63,
+          "endLine": 130,
+          "behavior": "Defines nine accept labels, ghost CSS, translation ownership markers, locale aliases and document/navigator language selection.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/prompt-suggester.ts"
+          ],
+          "mapping": "Native locale, translated hint and existing CSS remain authoritative. Overlay now carries translation exclusions/native root marker, localized aria-label, pointer focus preservation and no extra tab stop. No new global language or stylesheet owner.",
+          "tests": [
+            "tests/prompt-suggester-runtime-review.client.spec.ts",
+            "tests/prompt-suggester-lifecycle.client.spec.ts",
+            "tests/prompt-suggester.client.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "46e8116acc019702d7440dc064ca5358e8a482ef1c04e4d9927fa2ff2f5206e8"
+        },
+        {
+          "id": "rpc-bridge-lifetime",
+          "startLine": 131,
+          "endLine": 182,
+          "behavior": "Allocates request IDs, timeout promises, offline/throw results and resolve/dispose cleanup.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/prompt-suggester.ts"
+          ],
+          "mapping": "callPrismApi owns authenticated HTTP. Every suggestion/boot read has an AbortController and identity fence. Native gateway passes operation cancellation; no global callback or second RPC bridge is imported.",
+          "tests": [
+            "tests/prompt-suggester-runtime-review.client.spec.ts",
+            "tests/prompt-suggester-lifecycle.client.spec.ts",
+            "tests/prompt-suggester.client.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "af7e5bc8c78d8538f04fdfba813d23481e4e0879d6c0142f095d689c247f0153"
+        },
+        {
+          "id": "visible-main-conversation-and-composer",
+          "startLine": 183,
+          "endLine": 243,
+          "behavior": "Finds a visible main cascade, excludes side/subagent panes and resolves its editor/cascade ID.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/prompt-suggester.ts"
+          ],
+          "mapping": "Native getSessionId and unchanged findComposerInput remain. Adapter rejects hidden/inert/inactive/excluded/disabled/readonly/noneditable candidates, and binds requests/offers to exact composer identity. An ambiguous excluded first candidate fails closed.",
+          "tests": [
+            "tests/prompt-suggester-runtime-review.client.spec.ts",
+            "tests/prompt-suggester-lifecycle.client.spec.ts",
+            "tests/prompt-suggester.client.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "705bcd880bb2f1e3180130fd703529a01d5b9989ae32c4b4acec017eb9e9a345"
+        },
+        {
+          "id": "clean-text-and-turn-extraction",
+          "startLine": 244,
+          "endLine": 305,
+          "behavior": "Walks transcript text, removes tools/status/controls/thoughts, preserves paragraphs and selects semantic leaves, newest turns and coalesced roles.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/prompt-suggester.ts"
+          ],
+          "mapping": "Native semantic leaves avoid wrapper duplication. Text walk excludes buttons/scripts/styles/SVG, process/reasoning/thought overlays, hidden/side content; preserves paragraphs/BR, six turns up to 2200 chars and assistant tail. Native adjacent roles remain separate; no foreign status-string stripping of prose.",
+          "tests": [
+            "tests/prompt-suggester-runtime-review.client.spec.ts",
+            "tests/prompt-suggester-lifecycle.client.spec.ts",
+            "tests/prompt-suggester.client.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "a2ba1ed3feccd8c0c5381c19495c31853b1745096af4d18de719b3c46b946bfa"
+        },
+        {
+          "id": "visible-blocking-ui",
+          "startLine": 306,
+          "endLine": 330,
+          "behavior": "Checks visible scoped indicators and periodic/model-menu root attributes.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/prompt-suggester.ts"
+          ],
+          "mapping": "Visible native menu/listbox/dialog/approval/takeover/slash/model selectors replace foreign attributes. Visibility attribute changes are observed; hidden/inactive menus do not suppress. CSS rendering still needs installed validation.",
+          "tests": [
+            "tests/prompt-suggester-runtime-review.client.spec.ts",
+            "tests/prompt-suggester-lifecycle.client.spec.ts",
+            "tests/prompt-suggester.client.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "6bb2fc92106ca9ea8807497ab4773b271d8365f177a2c6af8acb4bbba67e9b54"
+        },
+        {
+          "id": "composer-emptiness-and-insertion",
+          "startLine": 331,
+          "endLine": 398,
+          "behavior": "Reads textarea/Lexical text, rejects native ghosts and inserts using value, private Lexical commands or execCommand fallback.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/prompt-suggester.ts"
+          ],
+          "mapping": "Native empty-text, attachment-draft markers, readonly/disabled and lexical ghost checks gate offers. Acceptance calls unchanged applyDraftToComposer after session/composer/TTL revalidation. No private Lexical traversal, send click or synthetic Enter.",
+          "tests": [
+            "tests/prompt-suggester-runtime-review.client.spec.ts",
+            "tests/prompt-suggester-lifecycle.client.spec.ts",
+            "tests/prompt-suggester.client.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "78352be3995ca56dfb6c028dd16e56ab75bdb9f297b093e3e56dfa2e8ee2ddd3"
+        },
+        {
+          "id": "runtime-state-and-ttl",
+          "startLine": 399,
+          "endLine": 449,
+          "behavior": "Creates bridge, clock, turn signature, config, per-cascade stores and scheduler state.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/prompt-suggester.ts"
+          ],
+          "mapping": "Native ES controller lifetime and full JSON turn fingerprints remain. Cache/dismissal maps now cap at 24 sessions, TTL normalizes to 1..120 minutes, and a visible offer owns an expiry timer.",
+          "tests": [
+            "tests/prompt-suggester-runtime-review.client.spec.ts",
+            "tests/prompt-suggester-lifecycle.client.spec.ts",
+            "tests/prompt-suggester.client.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "50bf466f866374144c39fa8eda24a53c527c6e6173784adc0d8d49841899ff17"
+        },
+        {
+          "id": "sidebar-background-and-running-detection",
+          "startLine": 450,
+          "endLine": 534,
+          "behavior": "Infers sidebar running rows and background completion timestamps; combines stop/loading/sidebar indicators.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/prompt-suggester.ts"
+          ],
+          "mapping": "Native injected session/streaming getters and visible data-composer-stop remain authoritative. Foreign sidebar labels/icons/cascade IDs are not imported. Completion-only inactive-chat scheduling requires a native event contract.",
+          "tests": [
+            "tests/prompt-suggester-runtime-review.client.spec.ts",
+            "tests/prompt-suggester-lifecycle.client.spec.ts",
+            "tests/prompt-suggester.client.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "c163d3481f56b2d4e85cf8dcf4a8af9c0781a85f48a2b51f8f669e83626ae8e5"
+        },
+        {
+          "id": "bounded-session-store-and-listeners",
+          "startLine": 535,
+          "endLine": 568,
+          "behavior": "Touches entries with LRU eviction and tracks exact listener cleanup/localized labels.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/prompt-suggester.ts"
+          ],
+          "mapping": "Native maps now evict beyond 24 sessions. Enabled-only listener ownership remains, extended by scoped beforeinput/paste/cut/composition. Native translation supplies hint labels.",
+          "tests": [
+            "tests/prompt-suggester-runtime-review.client.spec.ts",
+            "tests/prompt-suggester-lifecycle.client.spec.ts",
+            "tests/prompt-suggester.client.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "c64784923e90767aec54f4c7dfdbc1eafbc1dcba68676c0f5f0ba638d753d574"
+        },
+        {
+          "id": "styles-frames-and-schedulers",
+          "startLine": 569,
+          "endLine": 639,
+          "behavior": "Removes legacy triggers, injects CSS, cancels RAF and manages TTL/composer/settle timers.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/prompt-suggester.ts"
+          ],
+          "mapping": "No foreign trigger sweep or stylesheet/frame owner. Native factory/CSS remain. Exact settle/expiry handles are cleared; before edits the native overlay hides and pending work cancels before settle rechecks emptiness.",
+          "tests": [
+            "tests/prompt-suggester-runtime-review.client.spec.ts",
+            "tests/prompt-suggester-lifecycle.client.spec.ts",
+            "tests/prompt-suggester.client.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "477f01b81e376e0282f7c133263db266059b6cc733d57b71e449f7c0251d22c8"
+        },
+        {
+          "id": "overlay-removal-and-offer-validation",
+          "startLine": 640,
+          "endLine": 681,
+          "behavior": "Resolves caret host, globally removes ghosts/host flags, validates active cascade/signature, running/UI/empty state, assistant tail and TTL.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/prompt-suggester.ts"
+          ],
+          "mapping": "Native cleanup uses only exact owned overlay handles, leaving foreign overlays intact. Acceptance rechecks native session, exact composer, locale, full fingerprint, connected overlay and expiry. DOM requires assistant tail; injected collectors keep their completion responsibility.",
+          "tests": [
+            "tests/prompt-suggester-runtime-review.client.spec.ts",
+            "tests/prompt-suggester-lifecycle.client.spec.ts",
+            "tests/prompt-suggester.client.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "7d83f458183e6bc1128c37e79703a35bbf0e2ed3a147798b4db2d1acd91846c3"
+        },
+        {
+          "id": "overlay-rendering-and-expiry",
+          "startLine": 682,
+          "endLine": 740,
+          "behavior": "Schedules TTL expiry and renders translation-owned ghost, accessible pointer-preserving button and caret min-height.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/prompt-suggester.ts"
+          ],
+          "mapping": "Native offer now expires without an automatic expiry retry. Localization markers, aria hint, pointerdown/mousedown focus preservation and tabindex=-1 added. Existing native classes/text/layout retained; no upstream caret min-height mutation.",
+          "tests": [
+            "tests/prompt-suggester-runtime-review.client.spec.ts",
+            "tests/prompt-suggester-lifecycle.client.spec.ts",
+            "tests/prompt-suggester.client.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "bd26b08d2bd39a187303801579ddf55a74d19da93623f286dcda6c850d0320f8"
+        },
+        {
+          "id": "dismiss-and-accept",
+          "startLine": 741,
+          "endLine": 779,
+          "behavior": "Cancels matching request, marks dismissal and revalidates/accepts while preserving TTL cache for unsent draft clearing.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/prompt-suggester.ts"
+          ],
+          "mapping": "Exact native request abort and bounded fingerprint dismissal remain. Acceptance retires offer before existing synchronous draft bridge, preserving reentrancy. Detached old buttons are fenced by exact overlay handle; no cancel RPC can cancel another caller.",
+          "tests": [
+            "tests/prompt-suggester-runtime-review.client.spec.ts",
+            "tests/prompt-suggester-lifecycle.client.spec.ts",
+            "tests/prompt-suggester.client.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "be4c7ce461152681acb4681c90eff315f564edd37a3f397f5b7c58a4be47ac61"
+        },
+        {
+          "id": "suggest-admission-dispatch-and-late-result",
+          "startLine": 780,
+          "endLine": 861,
+          "behavior": "Checks cascade/running/UI/draft/assistant tail/single-flight/cache, dispatches ID+turns, fences reply and stores target-cascade result.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/prompt-suggester.ts"
+          ],
+          "mapping": "Native single-flight survives unrelated DOM churn and aborts on context change. Request identity, signal and full current context fence cache/display. ok:false/non-string rejected; omitted ok remains compatible. Older settlement cannot retire newer work; failure sleeps until another change.",
+          "tests": [
+            "tests/prompt-suggester-runtime-review.client.spec.ts",
+            "tests/prompt-suggester-lifecycle.client.spec.ts",
+            "tests/prompt-suggester.client.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "91d4de538b0b9beb6e8342d5251bc900661905284606d8f209adde4153ee026a"
+        },
+        {
+          "id": "shortcut-target-and-key-admission",
+          "startLine": 862,
+          "endLine": 910,
+          "behavior": "Admits neutral/editor focus, excludes side/blocking targets and handles Tab acceptance/Escape dismissal.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/prompt-suggester.ts"
+          ],
+          "mapping": "Both event target and active focus must be neutral, exact composer including children or owned overlay. Yield consumed, IME/isComposing/229 and modified keys. Revalidate before consuming; accepted keys stop bubbling and only draft bridge writes.",
+          "tests": [
+            "tests/prompt-suggester-runtime-review.client.spec.ts",
+            "tests/prompt-suggester-lifecycle.client.spec.ts",
+            "tests/prompt-suggester.client.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "3f3221be57228bc43a20b1ccc78dc2b985019aa74517628f180ca51f8e245245"
+        },
+        {
+          "id": "edit-and-composition-events",
+          "startLine": 911,
+          "endLine": 948,
+          "behavior": "Hides before input/paste/cut, synchronizes input/composition and handles keyup fallback.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/prompt-suggester.ts"
+          ],
+          "mapping": "Native beforeinput/paste/cut hide and cancel immediately. Composition/input belong only to exact composer. No foreign short polling, suppression clock or keyup heuristic.",
+          "tests": [
+            "tests/prompt-suggester-runtime-review.client.spec.ts",
+            "tests/prompt-suggester-lifecycle.client.spec.ts",
+            "tests/prompt-suggester.client.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "0cfff2dd9ead865cd1ef2b09defab407bf2f303dd780545b39442cde07d26f3b"
+        },
+        {
+          "id": "completion-settle-and-retries",
+          "startLine": 949,
+          "endLine": 988,
+          "behavior": "Waits for completion, rechecks TTL/UI/draft/assistant tail, retries hydration and samples once per signature.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/prompt-suggester.ts"
+          ],
+          "mapping": "Native 750ms settle with assistant-tail/context checks remains. Initial idle histories continue to sample, unlike pinned completion-only historical seeding. No automatic failure/expiry retry loop or foreign sampledSig scheduler is added.",
+          "tests": [
+            "tests/prompt-suggester-runtime-review.client.spec.ts",
+            "tests/prompt-suggester-lifecycle.client.spec.ts",
+            "tests/prompt-suggester.client.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "f67dd4a38f68767f8eacffaf52348f92b9745361585e3d123916b074b6e00e7e"
+        },
+        {
+          "id": "session-running-and-hydration-transitions",
+          "startLine": 989,
+          "endLine": 1078,
+          "behavior": "Tracks active cascade, running/background completion, aborts running requests and handles delayed history hydration.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/prompt-suggester.ts"
+          ],
+          "mapping": "Native session/streaming getters and DOM observer replace foreign cascade/sidebar owners. Observed changes cancel promptly; response and acceptance synchronously recheck. No native session setter or background sidebar event model.",
+          "tests": [
+            "tests/prompt-suggester-runtime-review.client.spec.ts",
+            "tests/prompt-suggester-lifecycle.client.spec.ts",
+            "tests/prompt-suggester.client.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "79e4a6b38a92abdf6ab001dea7e6b6d5d9700e0f192f85c68419d7a08060ee03"
+        },
+        {
+          "id": "frame-debounce-and-activation",
+          "startLine": 1079,
+          "endLine": 1128,
+          "behavior": "Uses RAF/timeout and mutation debounce, seeds runtime and acquires keyboard/edit/composition/visibility listeners.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/prompt-suggester.ts"
+          ],
+          "mapping": "Native shared observer handles mutation batching; configure/attach remain enabled-only/idempotent. No additional global RAF/debounce/visibility owner. Exact beforeinput/paste/cut/composition listeners use native controller lifetime.",
+          "tests": [
+            "tests/prompt-suggester-runtime-review.client.spec.ts",
+            "tests/prompt-suggester-lifecycle.client.spec.ts",
+            "tests/prompt-suggester.client.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "ffa45948a105ba37ed64a4f8a2ef22f297bbfa1bc8dcba8b2709f00cec2a03f5"
+        },
+        {
+          "id": "mutation-noise-and-hidden-document",
+          "startLine": 1129,
+          "endLine": 1193,
+          "behavior": "Subscribes to DOM bus/MO, filters own/portal/sidebar/transcript noise, defers hidden-page checks and watches root attrs.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/prompt-suggester.ts"
+          ],
+          "mapping": "Native observeDom subscription and exact WeakSet-owned overlay mutation exclusion remain. Filter now watches readonly/disabled/aria/inert/hidden/style/class/phase/content-phase/draft/approval. No foreign bus/root-language or hidden-page throttling owner.",
+          "tests": [
+            "tests/prompt-suggester-runtime-review.client.spec.ts",
+            "tests/prompt-suggester-lifecycle.client.spec.ts",
+            "tests/prompt-suggester.client.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "3a18e5cb0c324299bd79797a1f8cb2595956cacb0f91a7397ddb28097589766b"
+        },
+        {
+          "id": "deactivation-and-cleanup",
+          "startLine": 1194,
+          "endLine": 1228,
+          "behavior": "Clears schedulers/listeners/stores, cancels backend requests and removes runtime DOM/CSS.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/prompt-suggester.ts"
+          ],
+          "mapping": "Native disable/destroy retires boot read, settle/expiry timer, request, observer, listeners, exact overlay and both bounded stores. Independent matching overlays and shared CSS survive; ignored abort cannot revive old results.",
+          "tests": [
+            "tests/prompt-suggester-runtime-review.client.spec.ts",
+            "tests/prompt-suggester-lifecycle.client.spec.ts",
+            "tests/prompt-suggester.client.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "2837766be6c1b8325876c74c766e3e3d783a6f3f29955710165a205343fe6057"
+        },
+        {
+          "id": "configuration-refresh-and-sync",
+          "startLine": 1229,
+          "endLine": 1271,
+          "behavior": "Normalizes config, activates/deactivates runtime, refreshes backend metadata and rechecks active state.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/prompt-suggester.ts"
+          ],
+          "mapping": "Native boot flag gates hydration; configure/destroy abort the boot read. Confirmed enabled/TTL settings invalidate cache/dismissal/pending work, including provider-setting refresh events. Native locale remains authoritative.",
+          "tests": [
+            "tests/prompt-suggester-runtime-review.client.spec.ts",
+            "tests/prompt-suggester-lifecycle.client.spec.ts",
+            "tests/prompt-suggester.client.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "33f238ed1240d6177d6b163c5c14191d6850c8cecd9e32c1c52ad4cb4c60f1d3"
+        },
+        {
+          "id": "destroy-debug-and-factory-export",
+          "startLine": 1272,
+          "endLine": 1326,
+          "behavior": "Permanently destroys bridge/runtime, exposes debug state, refreshes config and publishes global factory.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/prompt-suggester.ts"
+          ],
+          "mapping": "Existing deferred ES factory and native engine lifetime remain. Cleanup is idempotent and explicit configure may re-enable. No global singleton/debug API, broad style sweep or unconditional off-state config request.",
+          "tests": [
+            "tests/prompt-suggester-runtime-review.client.spec.ts",
+            "tests/prompt-suggester-lifecycle.client.spec.ts",
+            "tests/prompt-suggester.client.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "93837c69e6b2e55720d69c58af19de8c9b84dc6ca44b8f97d44fe8875d44cb85"
+        }
+      ]
+    },
+    {
+      "file": "vendor/prompt-suggester/suggester-service.mjs",
+      "sha256": "edc4d5a2e3338f2dcee06b8ea6f61a972152b752c08d8083213d7610ab417aba",
+      "bytes": 36553,
+      "lines": 903,
+      "segments": [
+        {
+          "id": "imports-actions-and-defaults",
+          "startLine": 1,
+          "endLine": 36,
+          "behavior": "Declares Node/translator dependencies, allowed RPC actions, disabled defaults and turn/cache constants.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Native ThoughtProxy/private config remain. Known-action switch retains default rejection. Native settings/controller own automatic enablement; explicit diagnostics remain callable while off.",
+          "tests": [
+            "tests/prompt-suggester-service-review.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "91e880786ed5c996b55989f49d2bc2b19ea28a8663a16584074dc76e882472e8"
+        },
+        {
+          "id": "filters-locales-and-model-ranking",
+          "startLine": 37,
+          "endLine": 110,
+          "behavior": "Defines output/language/model patterns, locale aliases and deduplicated fast-model ranking with nonchat fallback.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Native language-name/Cantonese aliases added. Existing strict nonchat filtering remains; all-nonchat lists stay empty. Mixed chat ranking is compared against pin. No profile/model ownership changes.",
+          "tests": [
+            "tests/prompt-suggester-service-review.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "12358971c00583ee1b9f24e385e5e28b44a2887d23bba52c81713b78a5f9d74b"
+        },
+        {
+          "id": "atomic-write-origin-and-redaction",
+          "startLine": 111,
+          "endLine": 182,
+          "behavior": "Rejects symlinks, writes private JSON atomically with Windows retry, compares origins and redacts all keys.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Existing atomicWriteFileExclusiveSync/path guard and all-key redactWithKeys remain. Invalidation occurs after successful persistence only. Native profile/credential ownership replaces foreign origin/key-copy workflows.",
+          "tests": [
+            "tests/prompt-suggester-service-review.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "ddc02f1843cca8b64e08d130143a18e063a89de471b131d15d40d22f5acf542d"
+        },
+        {
+          "id": "configuration-normalization",
+          "startLine": 183,
+          "endLine": 217,
+          "behavior": "Normalizes enabled/TTL/active profile and safe model map.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Native strict enabled boolean, 1..120 minute TTL, revision conflict checks and independent model overrides remain. Native 120-character model cap differs from upstream 140.",
+          "tests": [
+            "tests/prompt-suggester-service-review.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "6c5b4db386025bcc4b0a17bd1ff96f89c31dfba2a4edcc336f926d6558dc6a19"
+        },
+        {
+          "id": "conversation-language",
+          "startLine": 218,
+          "endLine": 273,
+          "behavior": "Uses latest user text without code/URLs, detects scripts/Latin signals and preserves locale fallback.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Native detection now uses latest nonempty user text without code/URL noise, es/fr/de fallback and no assistant-language override. Native Turkish and script thresholds remain; no complete language parity claim.",
+          "tests": [
+            "tests/prompt-suggester-service-review.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "8fa4ef3d3adbb6012a75c524e83ca5738be90f66fd6caa75846f8535acfb91fd"
+        },
+        {
+          "id": "conversation-sanitization",
+          "startLine": 274,
+          "endLine": 327,
+          "behavior": "Rejects invalid turns, removes wrappers/status, trims code, coalesces roles and budgets newest context.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Native now rejects null/malformed/non-user-assistant roles, normalizes CR/LF and removes wrappers/running status before all-key redaction/bounds. Existing last-six/no-coalescing/prefix-truncation/oldest-first total budget remain documented differences.",
+          "tests": [
+            "tests/prompt-suggester-service-review.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "b7993c2fe03142a109dea4175267d7f53822b81551979bf2f713383bbb2e640f"
+        },
+        {
+          "id": "single-suggestion-parser",
+          "startLine": 328,
+          "endLine": 376,
+          "behavior": "Strips think/fences, cleans lists/quotes/flattery, supports JSON and first acceptable line while rejecting sentinels/placeholders/long text.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Native now handles think attributes, JSON suggestion/suggestions/arrays, first admitted line and expanded silence. Malformed JSON fails closed. Native inline-backtick retention, punctuation and 120-char truncation remain.",
+          "tests": [
+            "tests/prompt-suggester-service-review.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "a34929cc978106d8499a55be3a41e2f7e5e59275606a0f9f98dff5dfde46b92d"
+        },
+        {
+          "id": "sampling-instruction-and-provider-effort",
+          "startLine": 377,
+          "endLine": 425,
+          "behavior": "Defines goal-aligned one-phrase/silence instruction and translator/Gemini low-effort parameters.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Native auxiliary message now constrains existing goal, no new tasks/flattery/assistant voice, expected verification/commit, completed/ambiguous silence and locale phrase length. Adapted wording. ThoughtProxy owns provider protocol/reasoning parameters; no raw request is added.",
+          "tests": [
+            "tests/prompt-suggester-service-review.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "1dcc72c0c7922611a3de547dd04c3dc78ac8a9c7a560e23ddb495f6bdb5f3366"
+        },
+        {
+          "id": "service-construction-and-load",
+          "startLine": 426,
+          "endLine": 466,
+          "behavior": "Creates cached config/memory/inflight state, loads guarded settings/defaults and exposes sync config.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Native private config, injected ThoughtProxy and revision state remain. Controller-key inflight map preserves independent caller cancellation with equal IDs. No foreign service singleton.",
+          "tests": [
+            "tests/prompt-suggester-service-review.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "552c78b73b5466a07b75d8b90d75dce156ac4513297680ba1c21045ced72f54d"
+        },
+        {
+          "id": "config-commit-and-model-resolution",
+          "startLine": 467,
+          "endLine": 506,
+          "behavior": "Atomically saves merged config, resolves translator and independent per-profile model override.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Native successful disk commit now retires pending operations and clears cache. Failed writes retain settings/requests. Constructor-injected native profile APIs and independent modelsByProfile fallback remain.",
+          "tests": [
+            "tests/prompt-suggester-service-review.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "ebc8bc3588c7da28cc76a3e45d3c032cea8da7c26513029a75d0983e604e564b"
+        },
+        {
+          "id": "backend-inspection-and-public-state",
+          "startLine": 507,
+          "endLine": 603,
+          "behavior": "Inspects private translator credentials/profiles, chooses backend/model, gathers keys and returns sanitized public state.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Native resolveProfile/getInternalProfiles/getPublicState remain sole profile sources. Public revision/bindingStatus/models/profile summaries stay stable with no raw key. Current profile identity is rechecked after provider completion to fence changed/disabled/deleted profiles.",
+          "tests": [
+            "tests/prompt-suggester-service-review.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "b123a34ed223439200aa01b8770b6d4382f64243103a632e5ff29ae80886499c"
+        },
+        {
+          "id": "workbench-profile-synchronization",
+          "startLine": 604,
+          "endLine": 651,
+          "behavior": "Synchronizes provider profiles, optional same-origin copied keys, independent models and active selection.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Foreign profile/key-copy workflow is not imported. Native gateway owns profile lifecycle/undo/revisions. Suggester invalidates its requests/cache after successful binding save/restore; gateway/settings UI remain untouched.",
+          "tests": [
+            "tests/prompt-suggester-service-review.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "31a26043c3b71f22509abed1f8874f2d4c6e6369e9c88db4f9c9593d3b384e2a"
+        },
+        {
+          "id": "models-and-explicit-diagnostic",
+          "startLine": 652,
+          "endLine": 687,
+          "behavior": "Delegates models/connection tests to translator, curates model counts and optionally saves profile drafts.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Native ThoughtProxy.fetchModels owns credentials/endpoint/cancellation. Native model array metadata retained. testConnection remains explicit forced-refresh synthesis without implicit profile saves, usable with automatic suggestions off.",
+          "tests": [
+            "tests/prompt-suggester-service-review.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "6a493a3b0eb9d0f677ef62a55b713c71aec7dd6bc0ed752b26414007eb4a4c39"
+        },
+        {
+          "id": "cancel-and-clear-cache",
+          "startLine": 688,
+          "endLine": 718,
+          "behavior": "Cancels one/all request IDs and clears memory cache with counts.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Native cancelRequest keeps {ok:true}, with controller identity protecting independent callers. clearCache additionally aborts pending requests so a late result cannot refill the cleared cache. Native response shape retained.",
+          "tests": [
+            "tests/prompt-suggester-service-review.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "f126a86fc95270f0be85ae9ef22504a67e5d5bb372ec6e70cd2231ae17464069"
+        },
+        {
+          "id": "host-cache-ttl-and-lru",
+          "startLine": 719,
+          "endLine": 742,
+          "behavior": "Expires and touches cache hits and evicts beyond 32 entries.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Existing native TTL and 32-entry LRU remain. Keys include native profile ID, endpoint, protocol, model, language and sanitized turns. Confirmed settings clear old entries.",
+          "tests": [
+            "tests/prompt-suggester-service-review.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "28f110c73df07452b7eca792d502e21b883be2687a5b0828e88318b7348e10ae"
+        },
+        {
+          "id": "suggest-admission-and-cache-hit",
+          "startLine": 743,
+          "endLine": 782,
+          "behavior": "Requires enabled/ready backend/context, sanitizes/detects language, computes provider cache key and serves hit.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Native caller-abort/profile/model/key/context checks and TTL hit remain. Direct suggest/diagnostic stay callable while off for compatibility; automatic opt-in is client-owned. No permission or native session setter.",
+          "tests": [
+            "tests/prompt-suggester-service-review.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "9c52851a99e7ef0ca5306f5eb67f1f6bf1c4f7360bb447eda6133bc4af1cec98"
+        },
+        {
+          "id": "request-deadline-and-message-construction",
+          "startLine": 783,
+          "endLine": 813,
+          "behavior": "Replaces duplicate IDs, starts 15s deadline, maps turns, acknowledges user tail and appends constrained instruction.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Native controller-key map preserves equal-ID independence. New owned 15s deadline composes with native caller signal and clears in finally. Native acknowledged user tail and detailed intent/silence instruction retained; 160-token generation limit differs from pinned 400.",
+          "tests": [
+            "tests/prompt-suggester-service-review.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "e252ab437c271720a41551ebe7f35ec08555d1399c34b873a7d6ff7a035a057a"
+        },
+        {
+          "id": "provider-dispatch-and-result-cache",
+          "startLine": 814,
+          "endLine": 852,
+          "behavior": "Uses translator or raw fallback, validates NOTHING/parser output, caches and returns model metadata.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Native ThoughtProxy.requestChat owns wire format/proxy/credentials/limits; no direct fetch/fallback imported. Post-await operation abort and current-profile identity fence parsing/cache even with abort-ignoring transport. New admitted parser behavior is bounded by focused tests.",
+          "tests": [
+            "tests/prompt-suggester-service-review.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "5e15f68b001f639c9253fb7414efb68243b15a797e361f6990a85b7c413ad101"
+        },
+        {
+          "id": "error-cleanup-and-rpc-dispatch",
+          "startLine": 853,
+          "endLine": 892,
+          "behavior": "Redacts failure, distinguishes cancel, clears deadline/request and dispatches allowlisted actions.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Native finally clears deadline and only its own controller; all-key redaction stays. Existing switch passes native caller signals to network actions and retains persistence revision checks. Timeout uses native cancelled shape.",
+          "tests": [
+            "tests/prompt-suggester-service-review.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "8551b0a00c570258d8509c4842b6a54035b3c7fd64e2f6ecedc5420fdbaddd5b"
+        },
+        {
+          "id": "dispose-and-factory-export",
+          "startLine": 893,
+          "endLine": 903,
+          "behavior": "Cancels requests/clears cache in dispose and exports constructor factory/default.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Native gateway lifetime, operation signals and cancelRequest remain service owners. No unused second dispose/factory API is added. Gateway-wide disposal integration would require separate owner scope and is not claimed.",
+          "tests": [
+            "tests/prompt-suggester-service-review.spec.ts",
+            "tests/prompt-suggester-upstream-review.client.spec.ts"
+          ],
+          "sha256": "590687b1eb75923009af55679727669cb54629a7975ff307863d6f8e4bf30932"
+        }
+      ]
+    }
+  ],
+  "nativeContractsRead": {
+    "composer": "Unchanged findComposerInput/applyDraftToComposer: public dsh:prism:apply-draft first, native textarea setter or contenteditable insertText/input fallback. Suggester rechecks empty/readonly/draft/pane/session/TTL/composer first.",
+    "session": "Existing engines.ts supplies native active-session/streaming getters. No engines/client edit or foreign cascade/sidebar owner.",
+    "host": "Existing prism-gateway passes operation.signal and owns shared ThoughtProxy/profile lifecycle. Invalidation follows successful atomic commit and never mutates native credentials/models/sessions/tools/permissions."
+  },
+  "changes": [
+    {
+      "file": "src/theme/client/runtime/prompt-suggester.ts",
+      "scope": "Visible native admission, semantic prose/assistant tail, exact composer/overlay fencing, scoped edits/composition/shortcut, visible TTL expiry, 24-entry LRU and complete teardown/settings invalidation."
+    },
+    {
+      "file": "src/theme/host/suggester-service.ts",
+      "scope": "Input-role/wrapper validation, latest-user language, structured/tagged/multiline parsing, goal/silence instruction, post-commit/clear-cache retirement, provider-profile fence and 15-second deadline."
+    },
+    {
+      "file": "tests/prompt-suggester-lifecycle.client.spec.ts",
+      "scope": "Existing no-churn test now expects one owned visible expiry timer."
+    },
+    {
+      "file": "tests/prompt-suggester-runtime-review.client.spec.ts",
+      "scope": "Native DOM/input/IME/draft/context/expiry regressions."
+    },
+    {
+      "file": "tests/prompt-suggester-service-review.spec.ts",
+      "scope": "Host cancellation/commit/profile/deadline/sampling/parser/language regressions."
+    },
+    {
+      "file": "tests/prompt-suggester-upstream-review.client.spec.ts",
+      "scope": "Independent raw git-show Buffer and continuous hashes; executes actual pinned client/service behavior."
+    }
+  ],
+  "resolvedFindings": [
+    {
+      "id": "native-input-and-permission-ownership",
+      "resolution": "Visible menus/listboxes/approval/takeover, attachment drafts and disabled/readonly/excluded/hidden composers block offers/acceptance."
+    },
+    {
+      "id": "stale-offer-and-native-edit",
+      "resolution": "Exact composer/overlay fencing; beforeinput/paste/cut hide immediately; consumed/modified/IME/unrelated input stays native-owned."
+    },
+    {
+      "id": "ttl-and-bounded-lifetime",
+      "resolution": "Idle offers expire without auto retry; acceptance rechecks TTL; both client maps cap at 24; teardown clears all owned state."
+    },
+    {
+      "id": "late-host-cache-refill",
+      "resolution": "Committed config/binding saves and clear-cache retire pending work. Failed commits preserve it. Post-await abort/profile checks fence late refill."
+    },
+    {
+      "id": "provider-output-and-intent",
+      "resolution": "Structured/tagged responses, silence/intent constraints, malformed-role/wrapper cleaning and latest-user language without code/URL noise."
+    }
+  ],
+  "remaining": [
+    {
+      "id": "installed-acceptance",
+      "status": "pending",
+      "nextAction": "Main runs same-build installed acceptance after integration. Static and unit/oracle results are not installation evidence."
+    },
+    {
+      "id": "native-completion-and-background-contract",
+      "status": "adapted-with-differences",
+      "nextAction": "Initial idle sampling remains. Pinned transition-only historical suppression/sidebar-background hydration tracking is not ported; native event contract requires owner review."
+    },
+    {
+      "id": "composer-selection-and-rendered-visibility",
+      "status": "partial",
+      "nextAction": "Shared findComposerInput stays unchanged. Excluded first candidates fail closed; cached/multiple composers, real CSS checkVisibility and native draft markers require installed checks."
+    },
+    {
+      "id": "host-format-context-and-language",
+      "status": "adapted-with-differences",
+      "nextAction": "Native output truncation/backticks/punctuation, strict nonchat-only filtering, 160-token limit, no coalescing/oldest-first total context budget and Turkish/script thresholds remain."
+    },
+    {
+      "id": "service-lifetime-and-enable-gate",
+      "status": "native-owned",
+      "nextAction": "Gateway owns lifetime/caller signals. Direct suggest and explicit diagnostic remain callable while off; automatic requests are opt-in in native client. Shared disposal/permission flow is untouched."
+    }
+  ],
+  "nativeAcceptanceSuggestions": {
+    "owner": "main",
+    "launch": "not-run-by-this-slice",
+    "checks": [
+      "Explicitly configure an auxiliary provider, finish a real assistant turn and accept an editable draft only. Assert no submission/native session/model/permission change.",
+      "Exercise cached/main/side panes, attachments-only drafts, readonly/disabled composers, native model/slash/menu/permission/approval UI, IME, modifiers and Tab traversal.",
+      "Delay responses across session switch, composer replacement, provider/config edit, clear-cache, streaming, disable and teardown; assert cancellation and no late cache/overlay.",
+      "Check real textarea/contenteditable input/undo/selection: beforeinput/paste/cut hide immediately and explicit accept uses native draft bridge without submission.",
+      "Inspect narrow layouts/long locales, translation exclusion, accessible hint/focus; allow TTL expiry and test unsent-draft cache restore, 24-session eviction, disable/re-enable, offline provider and 15s deadline."
+    ],
+    "limits": "jsdom cannot establish trusted keyboard/IME, Lexical/undo, rendered geometry, provider quality, native permission integration, HTTP disconnect propagation or installed acceptance."
+  },
+  "validation": {
+    "status": "passed",
+    "fixtureRequired": true,
+    "fixture": "PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1 requires both exact pinned files. Oracles independently validate raw git-show bytes and every segment. Optional missing fixture skips only oracle cases.",
+    "noFullCheck": true,
+    "noBuild": true,
+    "noNativeAcceptance": true,
+    "noPublish": true,
+    "limits": "Static and focused unit/source-oracle tests are not installed acceptance. No native process, build, full check, publish or automatic commit.",
+    "command": "$env:PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE = '1'; pnpm test tests/prompt-suggester.client.spec.ts tests/prompt-suggester-lifecycle.client.spec.ts tests/prompt-suggester-runtime-review.client.spec.ts tests/prompt-suggester-service-review.spec.ts tests/prompt-suggester-upstream-review.client.spec.ts",
+    "filesPassed": 5,
+    "testsPassed": 84,
+    "testsSkipped": 0,
+    "suites": [
+      {
+        "file": "prompt-suggester-lifecycle.client.spec.ts",
+        "testsPassed": 10
+      },
+      {
+        "file": "prompt-suggester-runtime-review.client.spec.ts",
+        "testsPassed": 40
+      },
+      {
+        "file": "prompt-suggester-service-review.spec.ts",
+        "testsPassed": 25
+      },
+      {
+        "file": "prompt-suggester-upstream-review.client.spec.ts",
+        "testsPassed": 5
+      },
+      {
+        "file": "prompt-suggester.client.spec.ts",
+        "testsPassed": 4
+      }
+    ],
+    "relatedHostFocused": {
+      "command": "pnpm test tests/m3c-host-services.client.spec.ts tests/m3c-host-edge.client.spec.ts tests/m3c-host-coverage.client.spec.ts tests/m3c-host-deep.client.spec.ts tests/m3c-host-coverage2.client.spec.ts tests/m3c-host.client.spec.ts tests/beta-config-persistence.client.spec.ts tests/service-settings-conflict.client.spec.ts --testNamePattern='suggester|suggestion|PromptSuggester'",
+      "status": "passed",
+      "filesPassed": 6,
+      "filesSkippedByNameFilter": 2,
+      "testsPassed": 16,
+      "testsSkippedByNameFilter": 40,
+      "limits": "Unrelated mixed-service cases are excluded by name filter, not claimed as executed. Dedicated prompt suites above have zero skips."
+    },
+    "whitespace": "git diff --check limited to the owned tracked files passed",
+    "freeze": "Prompt code, focused tests and evidence ready for independent main review. No shared ledger, version, schema, i18n, README or client.tsx mutation by this slice. Other workers changes are preserved. No native/build/full-check/publish/commit."
+  },
+  "attribution": "RMvdesi / Obsidian Prism GPL-3.0-only behavior attribution and dated modification notices retained. Scope is two suggester files, dedicated tests and this evidence. No shared schema/i18n/ledger/importer/version/README/src/client.tsx edit.",
+  "reviewCoverage": {
+    "sourceFiles": 2,
+    "sourceLines": 2229,
+    "continuousHashedSegments": 44
+  },
+  "integrationFollowup": {
+    "scope": "Active native Lexical accepts data-phase=plain. Inactive conversations and blocked editors stay excluded. Use the selected editor and preserve the 750ms deadline through unrelated page updates. Cached editors cannot receive another session’s draft.",
+    "regression": "tests/prompt-suggester-runtime-review.client.spec.ts",
+    "native": "tests/native-prompt-followup.mjs",
+    "acceptance": "Installed results and limitations are recorded separately in the v0.0.20 receipt.",
+    "nativeText": "Traverse boxless display:contents text slots even when Chromium checkVisibility returns false for the wrapper. Keep hidden, cached and excluded owners blocked. Ignore cosmetic canvas style writes in the suggestion observer. The timer follows the real draft clearing mutation, including native Lexical Backspace."
+  }
+}

@@ -1,0 +1,241 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-focused-context-vial-runtime-regression",
+  "reviewDate": "2026-12-12",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "author": "RMvdesi / Obsidian Prism",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "identityVerification": "Read the complete 836-line vial-core.js using git show at the pinned commit, including its optimized shader and all lifetime paths. execFileSync with encoding:null returns 61694 raw bytes; exact Buffer equality with the working fixture and SHA-256 are independently asserted in the focused test. Source review is complete for this one file; installed acceptance, wallpaper vendor dependencies and whole-upstream parity are not claimed."
+  },
+  "hashConvention": "Raw file sha256 and bytes use the entire original git-show Buffer. Source lines split on LF; remove only the last empty token when present. Inclusive one-based segments hash their selected lines joined with LF without adding a final LF. Every source line belongs to exactly one continuous disjoint segment.",
+  "sourceFiles": [
+    {
+      "file": "vial-core.js",
+      "sha256": "6d6fe8ad350a207986fee5d675fedc8474b07c993bbe1b467ea5bc05618b71c4",
+      "bytes": 61694,
+      "lines": 836,
+      "segments": [
+        {
+          "id": "wrapper-and-physics-setup",
+          "startLine": 1,
+          "endLine": 23,
+          "behavior": "UMD factory injects capsule-skin, defines slender capsule geometry, fixed-step constants, wallpaper off values, DOM helpers and fill/color helpers. Fill is clamped to 6%-95% with a 46% fallback.",
+          "status": "adapted-with-differences",
+          "nativeFiles": ["src/theme/client/runtime/upstream-context-vial.cjs", "src/theme/client/runtime/context-bottle.ts"],
+          "mapping": "Retain GPL factory and 24-node/fixed-step physics. Existing Deepy upright neck/shoulder geometry stays at x=34 with outer/inner radii 25.6/23.6; native zero/full endpoints remain exact, unknown is empty with unavailable metadata, and default mounted level is zero. No foreign capsule skin or wallpaper/global-store dependency is acquired. Color helpers belonging to the unported wallpaper skin are not declared migrated.",
+          "tests": ["tests/context-bottle.client.spec.ts", "tests/context-vial-runtime-review.client.spec.ts"],
+          "sha256": "80ce5742d60dcf84a27cfb99e2b3dcde660b16e2ea18185e7ce96e9e8864110d"
+        },
+        {
+          "id": "physics-interaction-model",
+          "startLine": 24,
+          "endLine": 95,
+          "behavior": "Creates wave, droplet and bubble arrays/pools, optional critical boost, local surface and bore sampling, bounded splash bubbles, wave/slosh/tilt/finger impulses and explicit droplet spawning.",
+          "status": "adapted-with-differences",
+          "nativeFiles": ["src/theme/client/runtime/upstream-context-vial.cjs"],
+          "mapping": "Retain pools, wave distribution, impulse bounds and four-droplet cap; port critical bubble radius/velocity/alpha. Bore and surface geometry retain the Deepy neck/shoulder and exact native floor mapping. Native input is scaled to the actual CSS rectangle. Reduced/unknown renderer states reject agitation without changing native occupancy.",
+          "tests": ["tests/context-bottle.client.spec.ts", "tests/context-vial-runtime-review.client.spec.ts"],
+          "sha256": "931a39d1c7317079823e36e2be2c0a7154087257e450c58eb09859825d38c132"
+        },
+        {
+          "id": "physics-stepping-and-state",
+          "startLine": 96,
+          "endLine": 188,
+          "behavior": "Interpolates level, integrates damped tilt and 24-node shallow water, wetting decay, streaming/critical microbubbles, gravity/droplet impacts, bubble rise/pop, fixed-step accumulation, settling, snapshots and public physics setters.",
+          "status": "adapted-with-differences",
+          "nativeFiles": ["src/theme/client/runtime/upstream-context-vial.cjs"],
+          "mapping": "Port the pinned critical torque clock, boost gating of rest detection, bubble spawn cadence/caps, speed/phase/wobble and pop impulse plus setCriticalBoost/snapshot flag. Nonrandom slosh trajectories and all wave nodes are compared to the actual pinned source with boost on/off. Damping, impact and confinement tests exercise native geometry. Added resetMotion clears kinetic state on motion-off/unknown so prior waves cannot be frozen into the next lifetime. Native critical metadata activates boost only when available and neither reduced nor subtle; this differs from upstream wallpaper-only activation, and does not imply quota or model capacity.",
+          "tests": ["tests/context-bottle.client.spec.ts", "tests/context-vial-runtime-review.client.spec.ts"],
+          "sha256": "0fc2924e848ae47d91d34ed9164dea588889fabf4c89985184e6e5296a776f2e"
+        },
+        {
+          "id": "shader-optical-pipeline",
+          "startLine": 189,
+          "endLine": 337,
+          "behavior": "Vertex/fragment shaders encode waves, refractive capsule and meniscus, spectrum/tone/critical colors, wallpaper spectral/stripe branches, plasma/stardust/bubbles/drops, wetting, slice ring, rim, dithering and premultiplied scale-texture composition.",
+          "status": "adapted-with-differences",
+          "nativeFiles": ["src/theme/client/runtime/upstream-context-vial.cjs", "src/theme/client/runtime/context-bottle.ts"],
+          "mapping": "Read the complete pinned optimized shader against the existing expanded licensed shader. Retain the expanded base optical pipeline and Deepy bottle SDF, exact zero occupancy gate, whale contents texture and native ratios. Pinned wallpaper uniforms, spectral ramp/critical stripes and related skin branches are NOT ported. Minor base shader differences remain (for example dark meniscus alpha). GPU tests inspect uploads/uniforms/recovery and resource ownership with doubles; they do not compile the shader on hardware or establish pixel equivalence. Real GL compilation/appearance remains main-owned installed acceptance.",
+          "tests": ["tests/context-vial-runtime-review.client.spec.ts"],
+          "sha256": "093e94719928c1698fcdee33c4ecd010dd7371348267ac96bb39928022b287ce"
+        },
+        {
+          "id": "renderer-mount-and-state-resolution",
+          "startLine": 338,
+          "endLine": 456,
+          "behavior": "Compiles/links shaders, traces capsule paths, formats scale labels, resolves document/window/skin and external/manual state, caches DOM motion/style, defaults to 512000 capacity and example ratios, reads performance tier and starts GPU texture/buffer/uniform setup.",
+          "status": "native-owned",
+          "nativeFiles": ["src/theme/client/runtime/upstream-context-vial.cjs", "src/theme/client/runtime/context-bottle.ts", "src/theme/client/runtime/telemetry-core.ts", "src/theme/client/ui/PrismTelemetryBar.tsx"],
+          "mapping": "Harness owns fill, capacity, critical, streaming and native system/message/tool composition. No 512000 fallback or example ratio is admitted. Reject nonfinite capacity; suppress hover rings for missing/invalid/zero selected slices. Signature includes ratio values so in-place changes retire sleep. Read canvas owning doc/window and live explicit/media reduced motion including ignore-rm; subtle gates boost/spout. Retain manual level override until an external level changes, but native adapter never uses override APIs. Shader/program/buffer/texture failure cleanup and actual 2D recovery improve acquired-resource handling. Native performance attributes replace ambient foreign ripple-worker lookup; no skin singleton is loaded.",
+          "tests": ["tests/context-bottle.client.spec.ts", "tests/context-vial-runtime-review.client.spec.ts", "tests/telemetry-cards.client.spec.tsx"],
+          "sha256": "db462e55ebd4897e1de61a13c1315143a7ea4f6238a1a48bf8eeb0b61ce8581f"
+        },
+        {
+          "id": "gpu-recovery-and-pointer-input",
+          "startLine": 457,
+          "endLine": 570,
+          "behavior": "Finishes GPU state; swaps temporary 2D canvas on context loss, restores GL, mounts recovery listeners/scale surface, tracks visual signatures/wallpaper events, caches pointer rect until resize/capture-scroll/ResizeObserver/leave, then injects pointer impulses.",
+          "status": "adapted-with-differences",
+          "nativeFiles": ["src/theme/client/runtime/upstream-context-vial.cjs", "src/theme/client/runtime/context-bottle.ts"],
+          "mapping": "Port lazy event-invalidated geometry and ResizeObserver retargeting across recovery canvases, retaining native CSS coordinate scaling and copied aria/data attributes. Zero rectangles remain uncached and invalidation clears prior pointer position. Remove obsolete 250ms cache and forced pointerdown layout. Initial GL setup failure now swaps to 2D even if WebGL already locked the original canvas; successful restoration rebuilds scale surface. Native teardown returns the original React canvas, disconnects observer/window/canvas listeners exactly once and fences retained callbacks/methods. No wallpaper vars listener/cache or dependency is imported; wallpaper branch stays an explicit remaining difference.",
+          "tests": ["tests/context-vial-runtime-review.client.spec.ts"],
+          "sha256": "4b0196e71d90d9e8bb1e82fc769c9d42f0b313bc8f402d99f51fd2eff711e64c"
+        },
+        {
+          "id": "scale-and-gradient-pipeline",
+          "startLine": 571,
+          "endLine": 631,
+          "behavior": "Defines day/night palette tables; draws minor/major reached scale marks and formatted capacity labels; caches glass/air gradients and begins 2D state including wallpaper critical pulsing and calm flags.",
+          "status": "adapted-with-differences",
+          "nativeFiles": ["src/theme/client/runtime/upstream-context-vial.cjs", "src/theme/client/runtime/context-bottle.ts"],
+          "mapping": "Existing Deepy cork, wider scale placement/tick widths and mono font remain. Scale labels appear only with finite positive native capacity and available occupancy. Empty/unknown states remain distinct and availability invalidates cached GL scale texture. Tone/dark/critical base gradients are retained; wallpaper gradient/color tables and critical pulse are not ported. Gradient cache is retired on renderer restore/dispose. Tests establish scale values/availability and texture invalidation, not font metrics or actual painted contrast.",
+          "tests": ["tests/context-vial-runtime-review.client.spec.ts"],
+          "sha256": "6677695d1d4ab3af9f445e14fe8d140faa836283adaec6267e5aa8d1c16200a4"
+        },
+        {
+          "id": "fallback-renderer",
+          "startLine": 632,
+          "endLine": 728,
+          "behavior": "Paints 2D air/liquid/cylindrical glass, optional wallpaper stripes/pulse, stardust, bubbles/drops, meniscus, ratio-relative hover ring, refraction thread and outer rim.",
+          "status": "adapted-with-differences",
+          "nativeFiles": ["src/theme/client/runtime/upstream-context-vial.cjs", "src/theme/client/runtime/context-bottle.ts"],
+          "mapping": "Keep licensed base 2D renderer clipped to Deepy bottle, actual floor-based liquid geometry, existing cork and clipped whale contents painter. Replace example ring ratios with validated native composition and suppress unreported/empty selected slices. Wallpaper color/stripe/rim-pulse paths remain absent. Drawing doubles check native labels/rings/contents and recovery ownership; screenshots or browser/installed visual validation have not been run by this task.",
+          "tests": ["tests/context-vial-runtime-review.client.spec.ts", "tests/context-bottle.client.spec.ts"],
+          "sha256": "42ee1760ea5a06b3a0ab5390a56e59dff96e0c3db72afd2867406140e98bbe0c"
+        },
+        {
+          "id": "frame-step-and-render-loop",
+          "startLine": 729,
+          "endLine": 782,
+          "behavior": "Resolves motion/skin, streams or boosts physics, snaps reduced fill, caps DPR by performance tier, checks lost contexts, uploads packed waves/drop/bubble/ratio uniforms and scale texture, renders GL or 2D and records render signature.",
+          "status": "adapted-with-differences",
+          "nativeFiles": ["src/theme/client/runtime/upstream-context-vial.cjs", "src/theme/client/runtime/context-bottle.ts"],
+          "mapping": "Retain bounded fixed-step/capped DPR, packed wave upload and direct GL output without GL-canvas readback. DPR uses owning window. Unknown resets fill/motion immediately; off snaps latest real fill, suppresses streaming/boost/input and resets kinetic state. Native ratios/capacity remain authoritative and availability is part of scale cache. Contents painter still uploads through scale texture to preserve Deepy drift/spout; occupied idle animation stays continuous. Wrapper now finishes known-level-to-zero convergence before sleeping and avoids empty renderer RAF spin. Active canvas reports only renderer/available/motion/fill/streaming presentation attributes for main acceptance.",
+          "tests": ["tests/context-vial-runtime-review.client.spec.ts"],
+          "sha256": "e6b8435fce1be5f0c8c68917d61853dd83d671dd5d49297febe314b8d9c908dd"
+        },
+        {
+          "id": "lifecycle-api-and-export",
+          "startLine": 783,
+          "endLine": 836,
+          "behavior": "Completes render loop, evaluates visual/physical settling and minimum entry age, exposes manual level/agitate/tilt/theme/wake/drop/debug methods, removes listeners/observer and disposes canvases/GPU resources, then exports core constants/factories.",
+          "status": "native-owned",
+          "nativeFiles": ["src/theme/client/runtime/upstream-context-vial.cjs", "src/theme/client/runtime/context-bottle.ts", "src/theme/client/ui/ContextBottle.tsx"],
+          "mapping": "Native React useEffect still mounts/disposes the adapter. Add idempotent disposal and inert post-dispose mutation/wake/step, exact owner cleanup, original-canvas return and owned image/media/visibility/RAF lifetime. Live reduced-media change wakes for one final snapshot, then resumes the same native state when cleared. Unknown or no renderer does not drive persistent animation; draining to zero completes physics before stopping. Deepy occupied animation intentionally continues even when base water is settled. Native debug adds rendererAvailable; no app/session/model/token owner is replaced, no whole-API or global export parity is claimed.",
+          "tests": ["tests/context-vial-runtime-review.client.spec.ts", "tests/context-bottle.client.spec.ts"],
+          "sha256": "e16ab13b858bb15277cb9ea8fa0780ecd8c29105a4da721263b02fb33cbd6310"
+        }
+      ]
+    }
+  ],
+  "nativeContractsRead": {
+    "data": "PrismTelemetryBar supplies telemetry.usedFraction only when hasOccupancy, real capacity or 0, telemetry.critical, running and deriveContextComposition ratios. deriveContextComposition rejects nonfinite/negative/empty breakdown, normalizes system/message/tool proportions to known occupancy. Those files were read only.",
+    "artwork": "Existing DEEPY_WHALE_ART_URL and clipped painter, pixel-art filtering, drift and timed spout remain. Neither artwork nor UI component/style is edited. Full motion with positive occupancy intentionally keeps Deepy animation active; off suppresses and subtle omits spout/boost.",
+    "ownership": "This runtime consumes native view state only. It issues no network/model/session/profile/tool/permission requests, mutates no native capacity or usage, and installs no foreign wallpaper skin or application store. Unknown and zero can have the same empty picture but distinct available metadata.",
+    "integration": "Evidence is a complete-file runtime review candidate for main-owned RUNTIME_REVIEW_DOCUMENTS registration. Shared importer/ledger is untouched by this slice. Registration does not convert source review into installed acceptance."
+  },
+  "resolvedFindings": [
+    { "id": "critical-physics-gap", "resolution": "Port pinned optional boost mechanics and expose native gating with explicit wallpaper-activation difference; compare deterministic physics against actual pinned module." },
+    { "id": "unknown-and-composition-honesty", "resolution": "Unknown resets liquid/kinetics and streaming, invalid capacity produces no marks, missing/invalid/empty slice ratios produce no focus ring; ratio mutations and availability invalidate render caches." },
+    { "id": "live-reduced-motion", "resolution": "Observe live reduced media in wrapper, resolve live native/off/media/ignore-rm in renderer, snap latest fill and retire kinetic/input/streaming state; restore animation from current native data." },
+    { "id": "geometry-cache-invalidation", "resolution": "Replace timed cache and forced pointerdown read with lazy invalidation from resize/capture scroll/observer/leave, retry zero bounds, retarget observer on recovery and keep CSS-scaled input." },
+    { "id": "gpu-acquisition-and-recovery", "resolution": "Release partially acquired shaders/program/buffer/textures; initial locked-GL failure uses a temporary 2D canvas; restore renderer/scale after acquisition succeeds and return React canvas on disposal." },
+    { "id": "frame-and-owned-lifetime", "resolution": "Drain zero-level transitions until convergence; keep existing occupied Deepy animation; stop no-renderer RAF; dispose observer/window/canvas/media/image/visibility resources idempotently and fence retained calls." }
+  ],
+  "remaining": [
+    { "id": "installed-and-real-gl-acceptance", "status": "pending", "nextAction": "Main performs unified build and one hidden installed Host acceptance. This worker starts no Host/native/browser acceptance and claims no GPU shader compile, rendered pixels, hardware performance or installed lifecycle success." },
+    { "id": "foreign-wallpaper-skin", "status": "adapted-with-differences", "nextAction": "Complete vial source was read, but capsule-skin vendor internals, wallpaper vars listener/cache, spectral ramp, critical stripes and wallpaper uniforms are not ported. Native critical only reuses the physics; it does not establish wallpaper visual parity." },
+    { "id": "base-visual-and-api-differences", "status": "adapted-with-differences", "nextAction": "Deepy neck/shoulders/cork/whale and native scale font/placement remain deliberate differences. Expanded shader has small non-wallpaper differences; no pixel or global/manual API parity is claimed. Main should inspect hover rings and actual shader compilation in both renderer modes." }
+  ],
+  "nativeAcceptanceSuggestions": {
+    "owner": "main",
+    "status": "pending-installed-acceptance",
+    "launch": "unified-build-and-single-hidden-Host-main-only",
+    "selector": "[data-prism-context-bottle] canvas[data-prism-upstream-water]",
+    "wrapper": "[data-prism-context-bottle] (inspect data-level and data-motion)",
+    "activeCanvasAttributes": {
+      "data-renderer": "webgl2 or 2d; query the active DOM canvas again after recovery because a temporary canvas replaces the original while GL is lost.",
+      "data-prism-vial-available": "0 unknown, 1 known (including exact zero).",
+      "data-prism-vial-fill": "Rendered physics fraction rounded to six decimals, never an invented quota; off/unknown snaps, full-motion known changes interpolate.",
+      "data-prism-vial-motion": "off when explicit native motion or media reduction applies, otherwise subtle/full.",
+      "data-prism-vial-streaming": "1 only for known native running data with motion permitted, 0 when unknown or reduced."
+    },
+    "checks": [
+      "Open the native context telemetry popover in its bottle presentation; query selector must find one active canvas. Record wrapper data-level, all activeCanvasAttributes and canvas.width/height. Capacity labels must reflect the reported native capacity; unknown capacity has no numeric scale labels.",
+      "Using controlled public telemetry fixtures, transition known positive -> unknown -> known zero -> known positive. Unknown: wrapper data-level=unknown, available=0, rendered fill=0, streaming=0. Known zero: data-level=0, available=1, fill=0. Positive resumes original Deepy bottle/whale with actual level. Do not introduce a capacity fallback to produce this transition.",
+      "Separately transition known positive -> known zero under full motion and wait for fill convergence. Canvas must drain to 0 rather than freeze after its first low-level frame; idle zero should stop RAF once physics settles. Existing occupied Deepy drift/spout animation stays active when full motion permits.",
+      "At positive native occupancy/running state toggle effective motion full -> off -> full. Off: canvas motion=off, fill snaps to native level, streaming=0, pointer events do not animate waves or spout; after final render no repeated RAF. Restore full: motion=full, running streaming returns to 1, Deepy drift/water resumes without changing native session/model/capacity/usedFraction. Repeated toggles must retain one canvas and one lifetime.",
+      "Repeat reduced-motion restoration with browser prefers-reduced-motion emulation while effective motion remains otherwise full (test ignore-rm=1 separately). Media reduce must wake for a final off snapshot; removing reduction must wake with current native data. Wrapper data-motion may describe supplied native mode while canvas reports the actual media-reduced mode.",
+      "Supply native system/message/tool breakdown, hover each nonempty legend slice, then change breakdown without changing hover index. Focus ring must move; removing breakdown or selecting an empty/invalid slice must remove it. Hover should not fabricate token values or change native usage.",
+      "Resize/scroll the popover or ancestor and test CSS scaling; pointer ripples should follow the new rendered bottle bounds. Verify zero-size hidden -> visible recovery and hide/show without catch-up bursts. Mutation/resize listeners must disappear when the popover or plugin is disposed.",
+      "On WebGL renderer retain originalCanvas, acquire WEBGL_lose_context, lose context and requery active selector. Temporary canvas must preserve data/aria/style, report renderer=2d and keep bottle contents/current native state. Restore original GL context; requery must return originalCanvas with renderer=webgl2. Lose again then close/unmount: original React canvas should be restored before React removal, without residual fallback, observer, RAF or console failure.",
+      "Use a controlled GL allocation/compile failure fixture to inspect 2D fallback; JS doubles cover resource cleanup but no real-driver result is claimed. Inspect actual neck/shoulder clipping, cork, whale/spout, light/dark/tone and both renderer modes visually. Do not treat existing browser/native scripts or old screenshots as this build's acceptance."
+    ],
+    "limits": "jsdom and GPU doubles establish only named state/resource/scheduler contracts. Trusted pointer behavior, shader compilation/pixels, real GPU restoration, compositor scheduling, high-refresh performance and installed Host/React integration require main's same-build checks. No model submission is needed for these deterministic UI fixtures."
+  },
+  "validation": {
+    "command": "pnpm test tests/context-bottle.client.spec.ts tests/context-vial-runtime-review.client.spec.ts tests/telemetry-cards.client.spec.tsx",
+    "status": "passed",
+    "filesPassed": 3,
+    "testsPassed": 47,
+    "testsSkipped": 0,
+    "environment": "PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1",
+    "redBeforeFix": "The first new-test baseline against unchanged runtime reported 18 failed / 3 passed / 1 filtered-out evidence test; it reproduced unknown state, Infinity scale, invented slice ring, stale ratio signature, live motion, missing boost, geometry invalidation, recovery/observer, partial GPU acquisition, owning-window DPR, zero drain and missing-renderer RAF issues. Subsequent added tests are not described as baseline failures.",
+    "fixtureRequired": true,
+    "fixture": "Pinned source oracle invokes git show with encoding:null, validates exact raw Buffer/working fixture/SHA-256, and evaluates the actual factory in an isolated VM. PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1 makes a missing fixture fail; PRISM_UPSTREAM_CHANNEL_FIXTURE overrides root. Optional fixture absence skips only the two oracle cases.",
+    "noNativeAcceptance": true,
+    "noFullCheck": true,
+    "noBuild": true,
+    "noPublish": true,
+    "limits": "Focused tests and static complete-file source review only; completeParity remains false."
+  },
+  "changes": [
+    { "file": "src/theme/client/runtime/context-bottle.ts", "scope": "Live motion/media and image/RAF lifetime; preserve occupied Deepy animation, complete zero drain and stop missing-renderer loop; pass only native available/composition state." },
+    { "file": "src/theme/client/runtime/upstream-context-vial.cjs", "scope": "Pinned optional critical physics, state honesty, motion reset, ratio/scale invalidation, owning-window DPR, geometry observer, GPU acquisition and recovery cleanup, inert disposal, presentation state attributes and dated GPL modification note." },
+    { "file": "tests/context-vial-runtime-review.client.spec.ts", "scope": "Focused physics/source-oracle/data/motion/input/render-recovery/scheduling/ownership regressions and independent complete sourceFiles hash coverage validation." },
+    { "file": "docs/upstream-evidence/context-vial-runtime-review.json", "scope": "Complete hashed source-file review, explicit remaining differences and main-owned native acceptance selectors/states." }
+  ],
+  "integrationFollowup": {
+    "reviewDate": "2026-12-12",
+    "id": "react-motion-stable-canvas-lifetime",
+    "scope": "Later React integration fix. Existing source ranges, segment hashes and earlier validation describe the original runtime slice and remain unchanged; this follow-up records the subsequently authorized UI lifecycle change.",
+    "nativeFiles": ["src/theme/client/ui/ContextBottle.tsx"],
+    "tests": ["tests/context-bottle-lifecycle.client.spec.tsx"],
+    "cause": "The React mount effect depended on still = props.motion === 'off'. Crossing off disposed the adapter and immediately remounted it on the same React canvas. Disposal intentionally loses the WebGL context and clears canvas dimensions; reusing that lost context causes GPU setup failure and a replacement 2D fallback. A motion=full attribute alone therefore did not prove GL had recovered.",
+    "fix": "Mount once for the component lifetime. The existing latest-props ref and wake effect deliver motion and native state changes to the live runtime without GL disposal or controller reconstruction. Cleanup captures and disposes the mounted instance on unmount. No runtime implementation, native data ownership or artwork changes were made for this follow-up.",
+    "regression": {
+      "boundary": "React, mountContextBottle, the retained water solver and GPU resource setup/teardown use production implementations. Only browser drawing APIs are simulated in jsdom, including a WebGL context that remains lost on the same canvas; mount/update/dispose exports are not mocked.",
+      "redBeforeFix": {
+        "command": "pnpm test tests/context-bottle-lifecycle.client.spec.tsx",
+        "testsFailed": 3,
+        "testsPassed": 0,
+        "evidence": "All three new React cases failed against the unchanged component: transitions from full and from off replaced the original canvas with 2D, and resuming after unknown/zero/native-prop updates reported 2D instead of webgl2. The runtime emitted shader-allocation failure after the simulated context was lost."
+      },
+      "contracts": [
+        "Repeated full/off/subtle changes preserve the original canvas, one GPU program and healthy GL; off stops streaming and frame scheduling, and permitted motion resumes both without changing native occupancy.",
+        "An asleep instance reads updated native state through the ref: unknown and known zero both render fill=0 but availability changes from 0 to 1; later fill, theme, ratios and selected slice reach the actual renderer uniforms.",
+        "Unmount cancels RAF, releases all acquired GPU resources, loses the context once, disconnects the observer, removes the media listener and clears canvas dimensions; subsequent media/visibility/resize/pointer events produce no frames or draws."
+      ]
+    },
+    "focusedValidation": {
+      "command": "pnpm test tests/context-bottle-lifecycle.client.spec.tsx tests/context-bottle.client.spec.ts tests/context-vial-runtime-review.client.spec.ts tests/telemetry-cards.client.spec.tsx tests/telemetry-popover-position.client.spec.tsx",
+      "environment": "PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1",
+      "status": "passed",
+      "filesPassed": 5,
+      "testsPassed": 64,
+      "testsSkipped": 0
+    },
+    "nativeAcceptance": {
+      "owner": "main",
+      "status": "pending-separate-current-build-receipt",
+      "diagnosticRunner": "tests/native-telemetry-preferences.mjs",
+      "selector": "#context-card [data-prism-context-bottle] canvas[data-prism-upstream-water]",
+      "expectedAfterMotionRoundTrip": "Same active canvas, data-prism-vial-motion=full, data-renderer=webgl2, isContextLost=false and WEBGL_lose_context available; current native occupancy stays unchanged.",
+      "limits": "The focused React regressions do not establish installed acceptance or hardware rendering. Current-build combined acceptance and audit regeneration remain main-owned; no full-check statistics are replaced here and completeParity remains false."
+    }
+  },
+  "attribution": "Retain RMvdesi / Obsidian Prism GPL-3.0-only source attribution and dated modification notice. No shared ledger/importer, package/version, README, NOTICE, artwork or other worker files are edited by this slice."
+}

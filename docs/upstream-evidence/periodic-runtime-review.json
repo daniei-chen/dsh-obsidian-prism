@@ -1,0 +1,532 @@
+{
+  "schemaVersion": 1,
+  "kind": "partial-source-segment-review-and-focused-periodic-regression",
+  "reviewDate": "2026-12-12",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "version": "1.0.9-beta.10",
+    "author": "RMvdesi",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit"
+  },
+  "hashConvention": "File hashes/bytes are raw git show Buffers (encoding:null). Segment hashes are inclusive source lines joined with LF with no appended LF. Whole-file hashes establish identity only; only listed continuous segments are claimed reviewed, and all gaps remain unreviewed.",
+  "sourceFiles": [
+    {
+      "file": "vendor/periodic-picker/periodic-picker.js",
+      "bytes": 312342,
+      "lines": 6263,
+      "sha256": "6fa58f7256dada4656de9c7893591625e0ee37f6c2e8b45803cc06a28cf9fe56",
+      "reviewState": "partial",
+      "segments": [
+        {
+          "id": "session-and-model-signature",
+          "startLine": 1681,
+          "endLine": 1735,
+          "sha256": "1a4189d3b0fb0f7bbbd5c79d9deedb8e859dd214a0480fc863b3c238e6b80641",
+          "status": "adapted-with-differences",
+          "mapping": "Adapted: include exact native session ID and catalog signature; opaque effort identities come from the native catalog, so catalog-only changes invalidate an open view.",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-periodic-bridge.ts",
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/periodic-upstream/periodic-picker.cjs"
+          ],
+          "tests": [
+            "tests/periodic-runtime-review.client.spec.ts",
+            "tests/native-periodic.client.spec.ts"
+          ]
+        },
+        {
+          "id": "selection-hydration-and-aux-pagination",
+          "startLine": 3808,
+          "endLine": 3907,
+          "sha256": "e21f1e564554c9fed553964689206c35f1f2061ad93514f36b50107f2896562f",
+          "status": "adapted-with-differences",
+          "mapping": "Adapted: native catalog hydration clears stale effort caches, compares opaque option values, preserves actual defaults and prevents an empty native catalog entering upstream demonstration models. No Google capability or benchmark is inferred from native display names.",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-periodic-bridge.ts",
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/periodic-upstream/periodic-picker.cjs"
+          ],
+          "tests": [
+            "tests/periodic-runtime-review.client.spec.ts",
+            "tests/native-periodic.client.spec.ts"
+          ]
+        },
+        {
+          "id": "open-host-synchronization",
+          "startLine": 4138,
+          "endLine": 4214,
+          "sha256": "8b8f68f0491e51ef95fb111763c171309c190840cec2b8ef22a0cda82a83815a",
+          "status": "adapted-with-differences",
+          "mapping": "Adapted: native snapshots refresh even when the model signature stays equal, rehydrate after refused writes, invalidate cached telemetry and redraw catalogue changes. New native wrapper samples only while open and releases its timer on destroy.",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-periodic-bridge.ts",
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/periodic-upstream/periodic-picker.cjs"
+          ],
+          "tests": [
+            "tests/periodic-runtime-review.client.spec.ts",
+            "tests/native-periodic.client.spec.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "vendor/periodic-picker/periodic-2d-picker.js",
+      "bytes": 36864,
+      "lines": 659,
+      "sha256": "88b261a36a4db4ecb0cd4b350f317c1ef2e5bc4dc686f8c6a1b76dc502965551",
+      "reviewState": "partial",
+      "segments": [
+        {
+          "id": "hydrate-commit-preview-and-effort",
+          "startLine": 196,
+          "endLine": 310,
+          "sha256": "b0c7fdcabd9c0ebf537149ffffa76befc2575c76905ca2b0acd0e7b7fdad812b",
+          "status": "adapted-with-differences",
+          "mapping": "Adapted: clear old effort maps on native hydration; exact native effort IDs/labels/defaults feed the retained DOM view. Preview is read-only; only explicit model/effort actions request native selection. No optimistic committed badge is returned by the native bridge.",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-periodic-bridge.ts",
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/periodic-upstream/periodic-2d-picker.cjs"
+          ],
+          "tests": [
+            "tests/periodic-runtime-review.client.spec.ts",
+            "tests/native-periodic.client.spec.ts"
+          ]
+        },
+        {
+          "id": "open-close-and-lock-lifecycle",
+          "startLine": 314,
+          "endLine": 375,
+          "sha256": "fb6d1c9f6e409b2545c9e3195b3bedcdeca27b1f018c17bb59a2af382d84dc4a",
+          "status": "adapted-with-differences",
+          "mapping": "Retained: open, view reuse, close animation and lock timer. Native pending writes do not close an existing picker, but fresh opens and new selections are refused while pending. Empty native catalogs close.",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-periodic-bridge.ts",
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/periodic-upstream/periodic-2d-picker.cjs"
+          ],
+          "tests": [
+            "tests/periodic-runtime-review.client.spec.ts",
+            "tests/native-periodic.client.spec.ts"
+          ]
+        },
+        {
+          "id": "pointer-release-and-escape",
+          "startLine": 497,
+          "endLine": 535,
+          "sha256": "f879a658d0b258db30b84807625cd8786fff67a5fdabdb308a980c34b47dd46b",
+          "status": "adapted-with-differences",
+          "mapping": "Restored the pinned primary-button release guard. Harness owns the actual trigger/long-press wiring; the narrow bridge deliberately returns no delegated foreign trigger match.",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-periodic-bridge.ts",
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/periodic-upstream/periodic-2d-picker.cjs"
+          ],
+          "tests": [
+            "tests/periodic-runtime-review.client.spec.ts",
+            "tests/native-periodic.client.spec.ts"
+          ]
+        },
+        {
+          "id": "theme-and-reduced-motion-subscriptions",
+          "startLine": 556,
+          "endLine": 576,
+          "sha256": "18b794235f8b113ffc52333d5d64302765d8836e4ff57c90eb5340936ff190de",
+          "status": "retained",
+          "mapping": "Retained attribute/media subscriptions and invalidation; no body-wide observer added. Existing native locale preference supplies renderer language.",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-periodic-bridge.ts",
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/periodic-upstream/periodic-2d-picker.cjs"
+          ],
+          "tests": [
+            "tests/periodic-runtime-review.client.spec.ts",
+            "tests/native-periodic.client.spec.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "vendor/periodic-picker/periodic-2d-view.js",
+      "bytes": 39747,
+      "lines": 511,
+      "sha256": "910a19a366087e9580c9563ab0b32c76ee2222b6b918fb7532bc154fc6d3c9a6",
+      "reviewState": "partial",
+      "segments": [
+        {
+          "id": "locale-resolution-and-context-format",
+          "startLine": 95,
+          "endLine": 135,
+          "sha256": "35ae6fd2d603fe29c6c7f854c8364b662c4b058bb56789999ef58fb1646ee7ac",
+          "status": "adapted-with-differences",
+          "mapping": "Retained locale normalization; native adapter supplies the preference. Existing adaptation uses an em dash for unavailable telemetry instead of upstream ctx512k.",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-periodic-bridge.ts",
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/periodic-upstream/periodic-2d-view.cjs"
+          ],
+          "tests": [
+            "tests/periodic-runtime-review.client.spec.ts",
+            "tests/native-periodic.client.spec.ts"
+          ]
+        },
+        {
+          "id": "auxiliary-and-effort-dom-reconciliation",
+          "startLine": 311,
+          "endLine": 370,
+          "sha256": "67f2944054dc9dc129cdca0600b4a0894843ddd872f78e6bc0b9828763f9045b",
+          "status": "adapted-with-differences",
+          "mapping": "Adapted: signatures include native names and visible effort labels, and native capability labels override generic translated effort words. Opaque effort IDs remain radio identities.",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-periodic-bridge.ts",
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/periodic-upstream/periodic-2d-view.cjs"
+          ],
+          "tests": [
+            "tests/periodic-runtime-review.client.spec.ts",
+            "tests/native-periodic.client.spec.ts"
+          ]
+        },
+        {
+          "id": "view-sync-and-disposal",
+          "startLine": 457,
+          "endLine": 479,
+          "sha256": "3e979540737b479c09b06e7cce030340bc8ac19181f88fd357751336b6e48e38",
+          "status": "retained",
+          "mapping": "Retained theme/motion/ARIA/state synchronization and disposal. Focused tests mount the real view, refresh real native snapshots, then assert removal and zero timers.",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-periodic-bridge.ts",
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/periodic-upstream/periodic-2d-view.cjs"
+          ],
+          "tests": [
+            "tests/periodic-runtime-review.client.spec.ts",
+            "tests/native-periodic.client.spec.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "vendor/periodic-picker/periodic-2d-sync.js",
+      "bytes": 18743,
+      "lines": 343,
+      "sha256": "99053a001b20df2c00bb51a1df84c6a51db1dedc7789ae9e7936dd1ec0e0defd",
+      "reviewState": "partial",
+      "segments": [
+        {
+          "id": "hold-ring-palette",
+          "startLine": 93,
+          "endLine": 110,
+          "sha256": "c1b83471f932b6859977145a58e085c66d9f448b5897936e75329a2d09cb1fe2",
+          "status": "retained",
+          "mapping": "Retained ring palette selection; actual pinned-source execution compares six theme profiles.",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-periodic-bridge.ts",
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/periodic-upstream/periodic-2d-sync.cjs"
+          ],
+          "tests": [
+            "tests/periodic-runtime-review.client.spec.ts",
+            "tests/native-periodic.client.spec.ts"
+          ]
+        },
+        {
+          "id": "orchestrator-registry-and-level-order",
+          "startLine": 298,
+          "endLine": 343,
+          "sha256": "649683581ee036ecf71809f30f67420ef650abe4d3cac3a19b8c09c7c920f259",
+          "status": "host-specific",
+          "mapping": "Reviewed host boundary: upstream includes fallback planner allowlists. Native options classify only as opaque native auxiliary groups and the native commit bridge refuses orchestration latches. No native Orchestrator contract or fake planner is introduced. Merge helpers remain retained; no full orchestration claim.",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-periodic-bridge.ts",
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/periodic-upstream/periodic-2d-sync.cjs"
+          ],
+          "tests": [
+            "tests/periodic-runtime-review.client.spec.ts",
+            "tests/native-periodic.client.spec.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "vendor/periodic-picker/periodic-2d-style.js",
+      "bytes": 39591,
+      "lines": 395,
+      "sha256": "cf7e09616632f4f8330eb2259bf4bb668841e0099733757a37d8fa2e6439c44d",
+      "reviewState": "partial",
+      "segments": [
+        {
+          "id": "dom-ownership-styles-and-cleanup",
+          "startLine": 258,
+          "endLine": 320,
+          "sha256": "2eb83df8dbdb2ed96847e58e4fc9d0dcc822b298294a1603054b334b3eaf9a30",
+          "status": "retained",
+          "mapping": "Retained safe DOM/style helpers, owned localization markers, one style node and residual cleanup; focused mounted-view disposal exercises removal.",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-periodic-bridge.ts",
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/periodic-upstream/periodic-2d-style.cjs"
+          ],
+          "tests": [
+            "tests/periodic-runtime-review.client.spec.ts",
+            "tests/native-periodic.client.spec.ts"
+          ]
+        },
+        {
+          "id": "theme-and-motion-resolution",
+          "startLine": 324,
+          "endLine": 386,
+          "sha256": "f19b831df1fb8f52fa81a0a82062c2932210d7d8a9eaeac56664ae1ee31324f4",
+          "status": "retained",
+          "mapping": "Retained theme profile, computed-mode cache and effective motion rules, including reduced-motion/performance tiers. Exact pinned full CSS output comparison checks bytes produced, without asserting reviewed coverage of unread CSS declarations or pixel parity.",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-periodic-bridge.ts",
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/periodic-upstream/periodic-2d-style.cjs"
+          ],
+          "tests": [
+            "tests/periodic-runtime-review.client.spec.ts",
+            "tests/native-periodic.client.spec.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "vendor/periodic-picker/host-bridge.js",
+      "bytes": 72451,
+      "lines": 1711,
+      "sha256": "3d4f9b696788f70cc71fd9174fdd311a8c4c25acaae9f4a4e76f2f3b38f7e309",
+      "reviewState": "partial",
+      "segments": [
+        {
+          "id": "telemetry-input-and-disabled-state",
+          "startLine": 595,
+          "endLine": 662,
+          "sha256": "42b055b7ce4b2a0d92ca4172d141f51346d7c5a0cc9343699902e74ce6cab4d3",
+          "status": "native-owned",
+          "mapping": "Native-owned replacement respects the disabled preference and reads only exact session-scoped native projections. Missing used/capacity stays offline; zero measurements remain zero; no default 512K, pulse series, foreign globals or DOM telemetry scans.",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-periodic-bridge.ts",
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/periodic-upstream/host-bridge.cjs"
+          ],
+          "tests": [
+            "tests/periodic-runtime-review.client.spec.ts",
+            "tests/native-periodic.client.spec.ts"
+          ]
+        },
+        {
+          "id": "model-commit-owner",
+          "startLine": 1330,
+          "endLine": 1370,
+          "sha256": "e5d053c247134d167047369860da53c9ca5f983c612c734e252c0b4ce02e7141",
+          "status": "adapted-with-differences",
+          "mapping": "Adapted nativeOwned early path calls only the native validated callback. It never clicks matching DOM menu items, writes optimistic selectedModel, manipulates editor focus, or propagates a linked foreign commit. Callback validates live membership/efforts, pending/disabled state and immutable option identity; async failures report and rehydrate.",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-periodic-bridge.ts",
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/periodic-upstream/host-bridge.cjs"
+          ],
+          "tests": [
+            "tests/periodic-runtime-review.client.spec.ts",
+            "tests/native-periodic.client.spec.ts"
+          ]
+        },
+        {
+          "id": "exported-host-contract",
+          "startLine": 1673,
+          "endLine": 1709,
+          "sha256": "b6f3a021718ca215c728b30892e395198e910dcce81a3f118039743e7c1a8a1c",
+          "status": "native-owned",
+          "mapping": "Native bridge overrides host context, selection synchronization, telemetry, triggers, locale, effort defaults/memory and menu/tooltip effects. Native model/session/permissions remain authoritative. Foreign React/Fiber discovery and DOM menu fallback are not native entry paths.",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-periodic-bridge.ts",
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/periodic-upstream/host-bridge.cjs"
+          ],
+          "tests": [
+            "tests/periodic-runtime-review.client.spec.ts",
+            "tests/native-periodic.client.spec.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "vendor/periodic-picker/periodic-i18n-9loc.js",
+      "bytes": 20915,
+      "lines": 337,
+      "sha256": "1cebc4f297d2cad0b21d82320ecea40adefd17e80567a5ea3a7a2ac7f12c295c",
+      "reviewState": "partial",
+      "segments": [
+        {
+          "id": "detail-pack-schema-and-traditional-element-map",
+          "startLine": 1,
+          "endLine": 40,
+          "sha256": "b195bd4f39a5a1f5d3e7433bcb3db541193279402d56d0b14ea9aa81e80b8e7b",
+          "status": "retained",
+          "mapping": "Retained UMD publication, pack keys and codepoint-safe traditional element mapping.",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-periodic-bridge.ts",
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/periodic-upstream/periodic-i18n-9loc.cjs"
+          ],
+          "tests": [
+            "tests/periodic-runtime-review.client.spec.ts",
+            "tests/native-periodic.client.spec.ts"
+          ]
+        },
+        {
+          "id": "locale-lookup-and-runtime-slicing",
+          "startLine": 288,
+          "endLine": 337,
+          "sha256": "89aee70ede049f14c8140f3a0a809346d352b006a5ea4714453ca509e9a1af63",
+          "status": "retained",
+          "mapping": "Retained dictionary lookup and optional locale-script serializer. Native loads the full retained pack; actual pinned module execution compares all nine complete PACKS, but dictionary literal lines 41-287 are not declared reviewed source segments.",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-periodic-bridge.ts",
+            "src/theme/client/runtime/native-periodic.ts",
+            "src/theme/client/runtime/native-periodic-2d.ts",
+            "src/theme/client/runtime/periodic-upstream/periodic-i18n-9loc.cjs"
+          ],
+          "tests": [
+            "tests/periodic-runtime-review.client.spec.ts",
+            "tests/native-periodic.client.spec.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "changes": [
+    {
+      "files": [
+        "src/theme/client/runtime/native-periodic-bridge.ts",
+        "src/theme/client/runtime/native-periodic.ts",
+        "src/theme/client/runtime/native-periodic-2d.ts"
+      ],
+      "behavior": "Immutable catalog options, exact effort IDs and labels, live capability revalidation, duplicate/pending/disabled/destroy guards, native async error handling, owner-only commits, open-only 280ms observation and release on singleton destruction."
+    },
+    {
+      "files": [
+        "src/theme/client/runtime/periodic-upstream/model-catalog.cjs"
+      ],
+      "behavior": "Small necessary supporting change: native options never parse as Google elements; preserve opaque effort IDs/native names and actual default. Unknown native benchmark metrics remain null. This supporting file has no source-review coverage claim in this seven-file record."
+    },
+    {
+      "files": [
+        "src/theme/client/runtime/periodic-upstream/host-bridge.cjs",
+        "src/theme/client/runtime/periodic-upstream/periodic-picker.cjs",
+        "src/theme/client/runtime/periodic-upstream/periodic-2d-picker.cjs",
+        "src/theme/client/runtime/periodic-upstream/periodic-2d-view.cjs"
+      ],
+      "behavior": "Native commit early path; native catalog/telemetry refresh and rejected-write reconciliation; empty-catalog guard; primary-pointer release guard; live auxiliary/effort labels. Both retained controllers immediately reread native selection on synchronous refusal, including unchanged external pending snapshots. This followup fix adds no reviewed upstream source ranges."
+    },
+    {
+      "files": [
+        "tests/periodic-runtime-review.client.spec.ts"
+      ],
+      "behavior": "Actual retained 2D and 3D controller fallback tests, native identity/lifecycle/telemetry regressions, pinned-source VM comparisons and raw git-show evidence verification."
+    }
+  ],
+  "remaining": [
+    {
+      "scope": "Unlisted source lines",
+      "status": "unreviewed",
+      "limit": "No whole-file review badge or complete source/behavior parity. In particular the large 3D gesture, geometry, GPU, audio, Bento and OLED paths were not fully reviewed."
+    },
+    {
+      "scope": "Installed 2D/3D visual and permission behavior",
+      "status": "pending-main-integration",
+      "limit": "JSDOM uses the real 3D controller with getContext=null, so no WebGL, GPU, OS audio, installed persistence or visual acceptance is claimed."
+    },
+    {
+      "scope": "Foreign orchestration/linked triggers",
+      "status": "host-boundary",
+      "limit": "No native Orchestrator planner contract exists. No foreign sessions, menu clicks, React Fiber inspection, permissions escalation, telemetry fabrication or cross-pane model propagation are added."
+    }
+  ],
+  "nativeAcceptanceSuggestions": {
+    "owner": "main",
+    "launch": "not-started-by-this-worker",
+    "entry": "Open an actual native Session; in Prism settings select periodicModelPicker=standard (2D) or keyboard3d (3D). Open the native model menu and use the visible Periodic table · 2D / 元素周期表 · 2D or Periodic table · 3D model keyboard / 元素周期表 · 3D 模型键盘 button. Existing 420ms primary long-press on the native model trigger is also wired in src/client.tsx.",
+    "reuse": [
+      "tests/native-adaptation.mjs:55",
+      "tests/native-adaptation.mjs:96",
+      "tests/native-beta10.mjs:579",
+      "tests/native-controls.mjs:40"
+    ],
+    "selectors": {
+      "nativeTrigger": "[data-composer-card] button[aria-haspopup=\"menu\"] (filter has [data-provider-id][data-model-id])",
+      "picker": "#ag-prism-periodic-picker-root",
+      "availableNativeModel": "button[data-aux-id^=\"native:\"][data-available=\"1\"]",
+      "selectedModel": "button[data-aux-id][data-available=\"1\"][aria-pressed=\"true\"]",
+      "effort": "button[data-ag-pp-effort] (read exact attribute; do not interpolate opaque effort IDs into CSS)",
+      "selected2dEffort": "button[data-ag-pp-effort][aria-checked=\"true\"]",
+      "selected3dEffort": "button[data-ag-pp-effort][data-active=\"1\"]",
+      "title2d": "[data-testid=\"ag-pp-well-title\"]",
+      "subtitle2d": "[data-testid=\"ag-pp-well-sub\"]",
+      "telemetry3d": ".ag-pp-tele-screen[data-telemetry-available]",
+      "detail3d": "[data-testid=\"ag-pp-inspector-deck\"]",
+      "stageMode3d": "[data-testid=\"ag-pp-stage-mode-btn\"]",
+      "canvas3d": ".ag-pp-gl-canvas",
+      "close2d": "[data-testid=\"ag-pp-close-btn\"]",
+      "closeBoth": "Escape"
+    },
+    "priorityChecks": [
+      "Open and hover both modes: native model/effort must not change. Native model names resembling Gemini Carbon/Flash/Orchestrator must stay opaque native auxiliary groups, with no inferred Google benchmark, planner or fabricated capacity.",
+      "Choose an actual available reasoning level, especially any provider-specific opaque ID; visible label and submitted provider/model/effort must match the native catalog. In 3D focus the transparent hit button and press Space for reliable keyboard activation. Await actual native completion before asserting the selected state.",
+      "Observe a real pending save or legitimate native refusal: no duplicate selection, no matching native menu click and no extra editor focus manipulation; after refusal the picker rehydrates the original native selection. Do not manufacture permissions or provider capabilities.",
+      "While picker stays open, observe an actual catalog/name/effort change or native selection change. It should refresh within about 280ms plus retained controller debounce (2D 40ms, 3D 80ms).",
+      "Use real matching-session telemetry, then disable telemetry and verify the existing 3D Bento availability becomes 0 and 2D shows an em dash. Unknown capacity never becomes 512K and missing cache/TPS remains unavailable.",
+      "Escape, mode switch, navigation and repeated open/close must leave no stale picker/hold ring/listeners; no later model selection from a destroyed old context. Empty catalog must close rather than expose demo models."
+    ]
+  },
+  "validation": {
+    "command": "pnpm test tests/native-periodic.client.spec.ts tests/periodic-runtime-review.client.spec.ts tests/native-model-preview.client.spec.tsx",
+    "status": "passed",
+    "fixtureRequiredForThisRun": true,
+    "fixturePolicy": "Source oracle uses raw git show at the fixed commit. Optional absent fixture skips only oracle tests; PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1 makes absence fail. No source file is hashed through PowerShell text redirection.",
+    "noBuild": true,
+    "noFullCheck": true,
+    "noNativeAcceptance": true,
+    "noRelease": true,
+    "testFiles": 3,
+    "testsPassed": 21,
+    "testsSkipped": 0,
+    "environment": {
+      "PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE": "1"
+    },
+    "durationSeconds": 2.71,
+    "synchronousRefusalRegression": "Both 2D and 3D failed before the minimal fix. With native A and unchanged external pending, a local B action now makes zero native select calls and restores A aria-pressed=true / B=false immediately and after another 700ms.",
+    "diffCheck": "git diff --check passed for the assigned tracked runtime paths; no build, fullcheck, native or release command was launched."
+  },
+  "attribution": "Retained RMvdesi / Obsidian Prism GPL notices. Changes are confined to native-periodic*.ts, periodic-upstream/*, periodic tests and this evidence. Shared client, schema/i18n, versions and ledgers are untouched.",
+  "integrationFollowup": {
+    "scope": "A rapid A to B to A selection can return to the original polling signature. Invalidate stale selection at each native commit in both renderers. Keyboard previews clear on blur without cancelling pointer preview.",
+    "regression": "tests/periodic-runtime-review.client.spec.ts",
+    "native": "tests/native-periodic-followup.mjs",
+    "acceptance": "Installed results and limitations are recorded separately in the v0.0.20 receipt.",
+    "markerLifecycle": "The original setOpenTooltipSuppression and setHoldTooltipSuppression callbacks only maintain the shared document markers. Retain them to clear 3D on Escape and to coordinate 2D open state with companion, ripple and wallpaper controllers. Two new regressions failed on the old adapter and passed after restoring the original callbacks."
+  }
+}

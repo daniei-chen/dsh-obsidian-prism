@@ -1,0 +1,449 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-focused-native-sidebar-flip-followup",
+  "reviewDate": "2026-12-12",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "status": "partial",
+  "priorEvidence": "docs/upstream-evidence/window-chrome-runtime-review.json",
+  "scope": "Follow-up of the exact sidebar chat/composer FLIP partial. Every line of the pinned 98-line sidebar-motion source is reviewed. Native stable-width chat/composer receive per-element inverse translation while Harness retains grid transitions, width, drag, scroll, input and route ownership. This is neither whole-source parity nor installed acceptance; prior release receipts and shared ledgers are unchanged.",
+  "upstream": {
+    "repository": "https://github.com/RMvdesi/obsidian-prism",
+    "author": "RMvdesi",
+    "version": "1.0.9-beta.10",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "identityVerification": "execFileSync git show <pin>:src/runtime/sidebar-motion.js with encoding:null returns the raw Buffer. Its complete bytes equal the working fixture. File byte count and SHA-256 are computed before decoding. Actual pinned source is evaluated in an isolated VM for a bounded inverse-translation/timing oracle."
+  },
+  "hashConvention": "File bytes/sha256 use the entire raw git-show Buffer. Split UTF-8 text on LF, drop only the final empty token, and hash each inclusive one-based segment joined with LF without adding a final LF. Segments are continuous and disjoint and cover all original lines.",
+  "sourceFiles": [
+    {
+      "file": "src/runtime/sidebar-motion.js",
+      "gitBlob": "c011f92f774166c857f1b765c96a9d34261ed05c",
+      "sha256": "88df93e42bc8f01f90e1783160d45669fab1879d72c4f59161fc0f733386e7c3",
+      "bytes": 5921,
+      "lines": 98,
+      "segments": [
+        {
+          "id": "module-selector-styles-and-batch-measure",
+          "startLine": 1,
+          "endLine": 15,
+          "behavior": "Binds a global/CommonJS module, foreign split/toggle selectors and CSS disabling layout transitions, with batch rectangle measurement.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "The existing ES controller owns this feature. Native data-sidebar-toggle and native grid/content contracts replace all foreign testids; no injected stylesheet, split marker, overflow override or disabled grid easing. First/Last rectangles are batch reads. The requested dedicated motion-choreography.css does not exist; no stylesheet is added or shared CSS edited.",
+          "tests": [
+            "tests/sidebar-flip-followup.client.spec.ts"
+          ],
+          "sha256": "46aa06a75e460f51127a939a448b977d2badbc373d45ec9458c37c901af53c90"
+        },
+        {
+          "id": "generation-cancellation-and-owned-effects",
+          "startLine": 16,
+          "endLine": 23,
+          "behavior": "Tracks stop/generation/active split/animations/style state and cancels effects before releasing the active split marker.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "A single SidebarFlip object is an identity fence for deferred work and frames. Cancellation releases only its two animation handles, rAF, 650ms fallback, temporary policy observer and exact listeners. No commitStyles, native inline-style rollback, broad getAnimations cancellation or removal of another owner's DOM is performed.",
+          "tests": [
+            "tests/sidebar-flip-followup.client.spec.ts"
+          ],
+          "sha256": "9b44b05b070bcd865d5d4e991ba3d794b6894b041ba18b0e1c97e854802ad7f0"
+        },
+        {
+          "id": "foreign-sidebar-chat-and-composer-collection",
+          "startLine": 24,
+          "endLine": 33,
+          "behavior": "Discovers foreign panel/sash/main/conversation viewport/chat/dock/composer/header/auxiliary nodes and checks the agent input.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "Collect exactly one active native data-conversation-content with real data-conversation-session; select its outermost data-chat-flow and one data-composer-seat data-composer-card. Native AppFrame is found by the ancestor inline gridTemplateColumns and a direct data-rightbar-col, with the conversation inside the center child. Foreign conversation-view/autoscroll-viewport/agent-input-box/pane-titlebar-toolbar selectors exist only in the oracle fixture, never the product path.",
+          "tests": [
+            "tests/sidebar-flip-followup.client.spec.ts"
+          ],
+          "sha256": "2d3f0aac39b55ec8d7b06bd7963d0cbc093be762203f2ee83b1838747ae7db7b"
+        },
+        {
+          "id": "scope-and-space-admission",
+          "startLine": 34,
+          "endLine": 46,
+          "behavior": "Excludes narrow/overlay/multipane cases, collects sidebar/title/rail seats and checks available width against stable chat/composer columns.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "Admission requires a native marked document, frame width at least 1024, collapsed rightbar, no drawer/fullscreen/global panel/inert/hidden/takeover/drag and exactly one active conversation. Target space must exceed both content widths plus 64px. Existing node transforms/translates or foreign active node animations reject acquisition. Sidebar inner/sash/title/header/rail are deliberately not acquired; Harness owns those controls and geometry.",
+          "tests": [
+            "tests/sidebar-flip-followup.client.spec.ts"
+          ],
+          "sha256": "de6fa2c748dc610231b982e699c68a41fd786e6f47bed0c74fe997a7c9b6afdb"
+        },
+        {
+          "id": "reduced-motion-policy",
+          "startLine": 47,
+          "endLine": 53,
+          "behavior": "Blocks motion for explicit off, battery saving or effective OS reduced motion, respecting the ignore-OS preference.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-choreography.ts",
+            "src/theme/client/runtime/reduced-motion-guard.ts"
+          ],
+          "mapping": "The new active consumer reads isReducedMotion and temporarily observes policy through observeReducedMotion. Config effectiveMotion=off, root off and battery always win; ignore-rm bypasses only OS preference. Policy is checked before acquisition and before every write batch. No preference attribute is written and visible unfocused windows continue animating.",
+          "tests": [
+            "tests/sidebar-flip-followup.client.spec.ts",
+            "tests/window-chrome-runtime.client.spec.ts"
+          ],
+          "sha256": "96c38f148cc711b33f48c66c32419596190d0c15e2da87f849fdb6c2f417f6b8"
+        },
+        {
+          "id": "native-toggle-input-admission",
+          "startLine": 54,
+          "endLine": 63,
+          "behavior": "Admits unconsumed primary toggle clicks in a visible document, otherwise cancelling prior motion.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "Existing document click capture calls the new method for native button[data-sidebar-toggle], including detail=0 keyboard activation clicks. Consumed, modified, nonprimary, disabled and unavailable contexts retire effects without consuming the event. defaultPrevented is rechecked after native bubbling. Native onClick still invokes toggleSidebar; no click replay, preventDefault, dispatch, key interception or action replacement is introduced. Shortcut-only state changes without a toggle click are not animated by this slice.",
+          "tests": [
+            "tests/sidebar-flip-followup.client.spec.ts"
+          ],
+          "sha256": "020aa14117f6f11092807c80d773934925a165ee44a39b0049383c7c2f36d69a"
+        },
+        {
+          "id": "visual-first-and-rapid-reversal",
+          "startLine": 64,
+          "endLine": 69,
+          "behavior": "Measures current visual positions before cancelling a previous flight, acquires the split and fences a matching finish callback.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "Both current visual content rectangles are read before any old animation is cancelled. Rapid reversal therefore starts from the visible positions, not previous target geometry. Object identity prevents stale two-microtask continuations from reviving a retired flight; cancellation leaves native grid track/style state untouched. No foreign split marker or shared stylesheet lifetime is needed.",
+          "tests": [
+            "tests/sidebar-flip-followup.client.spec.ts"
+          ],
+          "sha256": "5db3277e9896c42192735f3874b2fea7fe01a9fc0a85b4f97858da6f328e4014"
+        },
+        {
+          "id": "post-commit-last-and-duration",
+          "startLine": 70,
+          "endLine": 76,
+          "behavior": "Waits for the discrete React commit with two microtasks, checks lifetime and measures Last, choosing 180ms subtle or 260ms standard timing.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "The adapter uses the two-microtask admission and 180/260ms timing. Because native AppFrame retains continuous grid easing, its measured post-commit rectangle is not final: Last is projected horizontally from the numeric target first grid track and center left, assuming a centered stable content column and no rightbar. Native CSS confirms centered chat columns. Width change over 0.5px cancels immediately; width is never frozen or assigned. This intentionally excludes adaptive/clamped changes and is not exact upstream fixed-width parity.",
+          "tests": [
+            "tests/sidebar-flip-followup.client.spec.ts"
+          ],
+          "sha256": "e46876fafc75897bd86d30c850c1f26923dec634d211b69fbdfa19c9fdb71db6"
+        },
+        {
+          "id": "inverse-translation-and-play",
+          "startLine": 77,
+          "endLine": 85,
+          "behavior": "Animates each admitted horizontal displacement to zero with the .22/1/.36/1 curve and backwards fill, retiring all effects on finish or failure.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "Real per-element WAAPI translate effects are acquired on the native outer chat flow and composer card. They are paused at currentTime=0, and each frame batches natural-layout rectangle reads then updates inverse translation so the visual point follows the same cubic-bezier curve while the native grid continues easing. Own prior offset is subtracted from visual geometry before calculating the next inverse. Effects retire when duration has elapsed and natural positions reach Last, or by 650ms deadline. No CSS-only grid animation is presented as FLIP; no scale, width lock or text clone is used. Header/sidebar/sash/rail and width-changing cases remain unported.",
+          "tests": [
+            "tests/sidebar-flip-followup.client.spec.ts",
+            "tests/motion-icons.client.spec.tsx",
+            "tests/stream-runtime-review.client.spec.ts"
+          ],
+          "sha256": "e2da558059977a357f6bf7ecbbcd6ab72fc1fa006f2faf9804384e1e340b0952"
+        },
+        {
+          "id": "drag-resize-visibility-and-policy-cancellation",
+          "startLine": 86,
+          "endLine": 90,
+          "behavior": "Cancels active motion on sash press, resize, visibility change and blocking reduced-motion notifications, with capture listeners.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-choreography.ts",
+            "src/theme/client/runtime/reduced-motion-guard.ts"
+          ],
+          "mapping": "Existing pointerdown cancels for any non-toggle target before native pointer handling, covering AppFrame data-side and conversation data-width-handle controls. Temporary native scroll/resize/visibility/input/composition/key listeners cancel without consuming input or restoring scroll. Per-frame guards also retire on native drag, route/session changes, removed nodes, rightbar/takeover or width changes. No blur listener or suspension is added.",
+          "tests": [
+            "tests/sidebar-flip-followup.client.spec.ts",
+            "tests/resident-dom-observation.client.spec.ts"
+          ],
+          "sha256": "12173a766fa76948aff604970c267145832c3509f548e2a10b75fa22c47f9e93"
+        },
+        {
+          "id": "destroy-and-export",
+          "startLine": 91,
+          "endLine": 98,
+          "behavior": "Idempotently destroys the controller, cancels active work, removes owned stylesheet/listeners and exports create.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/motion-choreography.ts"
+          ],
+          "mapping": "Existing MotionChoreographyController lifetime owns attachment; destroy and disabled/off tier changes retire FLIP before other cleanup. No frame, timeout, live policy hook or deferred callback survives teardown. Re-enabling reacquires only on a later admitted native toggle and does not duplicate listeners. No foreign globals, create facade or stylesheet cleanup are installed.",
+          "tests": [
+            "tests/sidebar-flip-followup.client.spec.ts",
+            "tests/motion-icons.client.spec.tsx",
+            "tests/resident-dom-observation.client.spec.ts"
+          ],
+          "sha256": "2b7b911e052a315b5a69b08300eb653416398f2aa12aba42cdccac9c48bc3661"
+        }
+      ]
+    }
+  ],
+  "nativeSelectors": {
+    "root": "html[data-ag-prism-native]",
+    "toggle": "button[data-sidebar-toggle]",
+    "conversation": "[data-conversation-content][data-content-phase=\"active\"] with exact data-conversation-session",
+    "chat": "Outermost [data-chat-flow] within the sole active conversation; nested process-group flow nodes are not acquired",
+    "composer": "[data-composer-seat] [data-composer-card] within the same conversation",
+    "frame": "Conversation ancestor whose parent has an inline gridTemplateColumns starting with a numeric px track and a direct :scope > [data-rightbar-col] child",
+    "frameGuards": [
+      "data-sidebar-collapsed",
+      "data-rightbar-collapsed",
+      "data-sidebar-drawer",
+      "data-rightbar-fullscreen",
+      "data-dragging"
+    ],
+    "contextGuards": [
+      "[hidden]",
+      "[inert]",
+      "[data-global-panel=\"true\"]",
+      "[data-conversation-composer-overlay]",
+      "[data-width-handle][data-dragging]"
+    ],
+    "nativeScrollOwnerReadOnly": "[data-conversation-scroll]"
+  },
+  "hostOwnershipSources": [
+    {
+      "file": "dsh/node_modules/@deepseek-ai/dsh-client-ui-layout/src/client/AppFrame.tsx",
+      "sha256": "e36de99599c4072f58366621eb508747d0b57156a5569870257b9215c13c12a1",
+      "bytes": 16473,
+      "reviewedRanges": [
+        [
+          1,
+          120
+        ],
+        [
+          169,
+          253
+        ],
+        [
+          285,
+          343
+        ]
+      ],
+      "mapping": "Native frame/center/rightbar DOM, grid target style, responsive drawer, pointer capture/drag widths, transition counter/reversal and transitionend/600ms fallback remain Harness-owned."
+    },
+    {
+      "file": "dsh/node_modules/@deepseek-ai/dsh-client-ui-layout/src/client/AppFrame.module.css",
+      "sha256": "abbba2fca7220a02edf39702a06840379523d653cb78950f935bc46eb72bab4f",
+      "bytes": 12175,
+      "reviewedRanges": [
+        [
+          1,
+          94
+        ],
+        [
+          347,
+          353
+        ]
+      ],
+      "mapping": "Native .frame[data-animating] grid transition, .frame[data-dragging] instant layout, reduced-motion guards and clipped center remain unchanged."
+    },
+    {
+      "file": "dsh/node_modules/@deepseek-ai/dsh-client-ui-layout/src/client/columns.ts",
+      "sha256": "d404f12449ff01834c6a857e02397ff32f9d44ae10e2f20295552b3cc5d9ac86",
+      "bytes": 2953,
+      "reviewedRanges": [
+        [
+          1,
+          64
+        ]
+      ],
+      "mapping": "Native width clamps, 56px collapsed rail, 768px drawer breakpoint and 1024px responsive auto-collapse explain conservative wide-frame admission."
+    },
+    {
+      "file": "dsh/node_modules/@deepseek-ai/dsh-client-ui-conversation/src/client/skeleton/ConversationContent.tsx",
+      "sha256": "7186bfddd4247173db76f407526f63bd206e383a8b257ab9e3347be2de57e93e",
+      "bytes": 9464,
+      "reviewedRanges": [
+        [
+          38,
+          63
+        ],
+        [
+          153,
+          211
+        ]
+      ],
+      "mapping": "Native composer seat ResizeObserver, sticky chain fallback/takeover, exact Session identity and resident scroll body remain intact."
+    },
+    {
+      "file": "dsh/node_modules/@deepseek-ai/dsh-client-ui-conversation/src/client/skeleton/ConversationWidthControls.tsx",
+      "sha256": "b9ff87700b86826da6a1702b681b8dcac636b7ca43f1d3a7942bb6d4ad724fd5",
+      "bytes": 7586,
+      "reviewedRanges": [
+        [
+          59,
+          182
+        ]
+      ],
+      "mapping": "Native data-width-handle pointer capture, wheel forwarding, ResizeObserver and --dsh-conversation-column-width/--dsh-chat-user-width publishing/persistence must not be frozen or rewritten. Width changes make FLIP retire."
+    },
+    {
+      "file": "dsh/node_modules/@deepseek-ai/dsh-client-ui-conversation/src/client/skeleton/ConversationRoot.module.css",
+      "sha256": "61b52c8daf686e98e379cb4f671ccee063ebace923cdbc15e88b6304078377e2",
+      "bytes": 21606,
+      "reviewedRanges": [
+        [
+          419,
+          520
+        ]
+      ],
+      "mapping": "Native shared adaptive/user width axis, composer max width, stable scrollbar gutter and sticky seat are authoritative; preserving these rules means exact fixed-width upstream motion cannot cover every default resize case."
+    },
+    {
+      "file": "dsh/node_modules/@deepseek-ai/dsh-client-ui-chat/src/client/chat/ChatView.tsx",
+      "sha256": "955cb46b8758ec16c7caef80363feb9ea1b1772d3b51b8849bd41b8b7266644e",
+      "bytes": 16674,
+      "reviewedRanges": [
+        [
+          230,
+          306
+        ]
+      ],
+      "mapping": "Top-level data-chat-flow is the real centered message column; transcript nodes, text interaction and tail controls remain native, with no cloning, wrapping or relocation."
+    },
+    {
+      "file": "dsh/node_modules/@deepseek-ai/dsh-client-ui-chat/src/client/chat/ChatView.module.css",
+      "sha256": "f87d78461c8b5c9d6416fc32b37b5e84864f6595f1bd9354318fb8d9e0c4d7b3",
+      "bytes": 14855,
+      "reviewedRanges": [
+        [
+          1,
+          84
+        ]
+      ],
+      "mapping": "Chat .column width/max-width and margin 0 auto justify target-center translation; enclosing native scroll owner and horizontal clipping remain unchanged."
+    }
+  ],
+  "hostSourceReadRoot": "D:/应用/DeepSeek harness/resources/app",
+  "changes": [
+    {
+      "file": "src/theme/client/runtime/motion-choreography.ts",
+      "scope": "Active conservative native sidebar chat/composer FLIP inside existing controller and listeners; temporary geometry/policy lifetime and native ownership cancellation."
+    },
+    {
+      "file": "tests/sidebar-flip-followup.client.spec.ts",
+      "scope": "Focused read/write order, actual inverse translation, duration, reversal, lifecycle, reduced motion, native input/selection/scroll/resources, admission and actual pinned source/evidence verification."
+    },
+    {
+      "file": "tests/native-sidebar-flip.mjs",
+      "scope": "Independent unexecuted 5193 same-Host acceptance helper. Observes real Element.animate returns and actual geometry, uses native width/toggle/drag/editor controls, exercises reversal/settle/policy/disable/390px, restores settings/native width/panel states, and writes sidebar-flip.json."
+    },
+    {
+      "file": "docs/upstream-evidence/sidebar-flip-followup.json",
+      "scope": "Independent partial follow-up; complete hashed pinned source coverage, native source contracts/selectors, explicit limitations and focused validation."
+    }
+  ],
+  "sharedFileBoundary": {
+    "changed": false,
+    "dedicatedCssExists": false,
+    "cssAdded": false,
+    "cssChanged": false,
+    "preserved": [
+      "src/native-layout.ts",
+      "src/native-layout.css",
+      "src/theme/client/styles/prism-core.css",
+      "src/client.tsx",
+      "src/theme/shared/i18n.ts",
+      "src/theme/shared/schema.ts",
+      "shared ledgers/importers",
+      "version",
+      "prior release receipts"
+    ],
+    "ownership": "This slice modifies only its controller, new dedicated focused test, explicitly authorized native helper and this evidence; concurrent workers' modifications are neither reverted nor restated as this slice's work."
+  },
+  "remaining": [
+    {
+      "id": "exact-upstream-fixed-width-motion",
+      "status": "partial",
+      "difference": "Native grid easing and adaptive width publishing remain live. This slice animates actual stable-width chat/composer elements through measured inverse translation and cancels when width changes. It does not freeze width, disable grid transition, translate sidebar/sash/title/header/rail or promise no text reflow for adaptive widths."
+    },
+    {
+      "id": "scope-and-trigger",
+      "status": "partial",
+      "difference": "Only actual native toggle clicks in a wide single active Session without rightbar/drawer/takeover or conflicting node motion are eligible. Shortcut-only state changes, hero, embedded/multiple conversations and side resources stay entirely native."
+    },
+    {
+      "id": "geometry-model",
+      "status": "partial",
+      "difference": "Last is projected from the target first grid track for centered stable-width columns with no rightbar; it is not measured by forcing the grid to its final layout. Width/frame/route/context changes retire the effect; the 650ms fallback bounds an unexpected unresolved target."
+    },
+    {
+      "id": "installed-acceptance",
+      "status": "pending",
+      "difference": "Main owns integrated installed validation. Mocked geometry/WAAPI establishes bounded scheduling and ownership behavior, not real compositor performance, pixels, text reflow, native pointer trust or same-build acceptance."
+    }
+  ],
+  "validation": {
+    "command": "pnpm test tests/sidebar-flip-followup.client.spec.ts tests/motion-icons.client.spec.tsx tests/stream-runtime-review.client.spec.ts tests/resident-dom-observation.client.spec.ts tests/window-chrome-runtime.client.spec.ts tests/window-chrome-source-review.spec.ts",
+    "environment": {
+      "PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE": "1"
+    },
+    "status": "passed",
+    "filesPassed": 6,
+    "testsPassed": 108,
+    "dedicatedTestsPassed": 44,
+    "sourceOracleTestsPassed": 2,
+    "testsSkipped": 0,
+    "nativeHelperSyntax": {
+      "command": "node --check tests/native-sidebar-flip.mjs",
+      "status": "passed",
+      "executedAgainstHost": false
+    },
+    "focusedTypeDiagnostics": "An ad hoc strict TypeScript no-emit diagnostic comparison of the current controller against git HEAD found no new diagnostics. Both baseline and current have the same pre-existing TS2345 at createStreamChoreographyController because inferred CJS destructured optional callbacks appear required. This is not a successful repository typecheck claim; no shared bridge/type declaration is changed by this slice.",
+    "fixture": "Only oracle/source tests can skip when an optional fixture is absent. PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1 makes the fixed git-show source mandatory; PRISM_UPSTREAM_CHANNEL_FIXTURE overrides its repository root.",
+    "focusedEvidence": "Synthetic native DOM with controllable layout and paused WAAPI effects tests First/Last read batches before inverse writes, true per-element offsets while grid track easing proceeds, 180/260ms visual curve duration, current visual rapid reversal, identity-fenced microtasks, partial animation failure, deadline, teardown/re-enable, policy hook release, OS/off/battery/ignore priorities and native input/selection/scroll/resource identity.",
+    "noBuild": true,
+    "noFullCheck": true,
+    "noNativeAcceptance": true,
+    "noPublish": true
+  },
+  "nativeHelper": {
+    "file": "tests/native-sidebar-flip.mjs",
+    "status": "prepared-not-run",
+    "owner": "main orchestrator",
+    "requiredEnvironment": [
+      "PRISM_PROBE_URL=http://127.0.0.1:5193/<existing-authenticated-path>",
+      "PRISM_PROBE_OUTPUT=<orchestrator-output-directory>"
+    ],
+    "command": "node tests/native-sidebar-flip.mjs",
+    "result": "PRISM_PROBE_OUTPUT/sidebar-flip.json",
+    "geometry": "Element.animate delegates unchanged and records actual returned Animation handles; real getBoundingClientRect/computed grid/translate values are sampled. No layout, width solve, animation method or timing API is mocked. A native width-handle drag establishes the 640px saved preference at 1600px; rightbar is collapsed through native controls.",
+    "restoration": "Uses settings export/import through native UI with readback, saves/restores the original dsh.conversation.contentWidth value and native sidebar/rightbar state, disposes probe hooks, restores any interrupted draft edit and reloads to let native width controls re-read their restored preference. Restore failures are recorded and fail the script.",
+    "limits": "The helper starts its own headless browser but never starts/stops Host, builds, installs or publishes. It requires an existing settled saved native chat and actual canvas actors from the isolated fixture; missing native preconditions fail instead of creating fake geometry. Native acceptance is pending until main runs it against the integrated build."
+  },
+  "attribution": "Pinned sidebar motion behavior attribution remains RMvdesi / Obsidian Prism, GPL-3.0-only, with a dated modification notice in the changed controller and dedicated test. No foreign global, selector shim, stylesheet or native resource owner is installed.",
+  "integrationFollowup": {
+    "scope": "Only the home frame needs an elevated stacking context above the whale. In active conversations the native scrollport and frame no longer cover Harness’s width handles.",
+    "files": [
+      "src/native-layout.css",
+      "src/theme/client/styles/prism-core.css"
+    ],
+    "native": "tests/native-sidebar-flip.mjs",
+    "acceptance": "Installed results and limitations are recorded separately in the v0.0.20 receipt.",
+    "nativeMotion": "Allow concurrent color-only transitions on the focus ring without taking ownership of them. When a trusted click yields a capture-phase microtask before the native handler, defer the committed-grid read to requestAnimationFrame. Width, transform and other unrelated animations still win.",
+    "installedScope": "Real native width handles, sidebar toggles, grid animation, editing and cancellation are covered separately by the release group."
+  }
+}

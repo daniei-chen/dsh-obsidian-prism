@@ -28,9 +28,14 @@ export function mountContextBottle(canvas: HTMLCanvasElement, getState: () => Co
   let lastFrame = 0
   let lastSpout = -1
   let controller: ReturnType<typeof vialCore.mountPhysicalWaterVial> | undefined
-  const reduced = getState().motion === 'off'
+  const reducedMedia = win.matchMedia?.('(prefers-reduced-motion:reduce)')
+  const reduced = () => getState().motion === 'off' || Boolean(
+    doc.documentElement.getAttribute('data-ag-cs-ignore-rm') !== '1' && reducedMedia?.matches,
+  )
   const visible = () => doc.visibilityState !== 'hidden'
-  const animated = () => !reduced && (getState().fraction ?? 0) > 0
+  // Keep Deepy's drifting/spout cycle while occupied; finish draining before sleeping.
+  const animated = () => !reduced() && Boolean(controller && controller.getDebugState().rendererAvailable
+    && ((getState().fraction ?? 0) > 0 || !controller.isSettled()))
   const wake = () => {
     if (disposed || !visible() || frame) return
     frame = win.requestAnimationFrame(tick)
@@ -48,7 +53,7 @@ export function mountContextBottle(canvas: HTMLCanvasElement, getState: () => Co
   }
   const drawContents = (ctx: CanvasRenderingContext2D, state: { surfaceY: number; time: number; available: boolean; accentTone: string; snapshot: { fill: number } }) => {
     if (!state.available || !image.complete || image.naturalWidth === 0 || state.snapshot.fill <= .01) return
-    const time = reduced ? 0 : state.time
+    const time = reduced() ? 0 : state.time
     const drift = Math.sin(time * .9) * 2.4
     const waterDepth = 195 - state.surfaceY
     const width = Math.min(35, Math.max(12, waterDepth * 1.4))
@@ -62,7 +67,7 @@ export function mountContextBottle(canvas: HTMLCanvasElement, getState: () => Co
     ctx.shadowBlur = 1.6
     ctx.drawImage(image, whaleX, whaleY, width, height)
     ctx.restore()
-    if (!reduced && state.snapshot.fill > .08) {
+    if (!reduced() && getState().motion !== 'subtle' && state.snapshot.fill > .08) {
       const phase = time % 7.2
       const amount = Math.max(0, Math.sin(Math.PI * (phase - 4.8) / 1.6))
       if (phase >= 4.8 && phase <= 6.4 && amount > .02) {
@@ -79,30 +84,35 @@ export function mountContextBottle(canvas: HTMLCanvasElement, getState: () => Co
     }
   }
   controller = vialCore.mountPhysicalWaterVial(canvas, {
-    fill: getState().fraction ?? 0, reduceMotion: reduced,
+    fill: getState().fraction ?? 0,
     getState: () => {
       const state = getState()
-      return { ...state, available: state.fraction !== null, fill: state.fraction ?? 0,
-        streaming: state.fraction !== null && state.running && !reduced,
-        ratios: state.ratios ?? [0, state.fraction ?? 0, 0], hoveredSlice: state.hoveredSlice ?? -1 }
+      const available = state.fraction !== null && Number.isFinite(state.fraction)
+      return { ...state, available, fill: available ? state.fraction : 0,
+        streaming: available && state.running && !reduced(),
+        ratios: state.ratios ?? null, hoveredSlice: state.hoveredSlice ?? -1 }
     },
     drawContents, onWake: wake,
   })
-  image.onload = () => { controller?.wake(); wake() }
+  image.onload = () => { if (!disposed) { controller?.wake(); wake() } }
   image.src = DEEPY_WHALE_ART_URL
-  if (!reduced && getState().fraction !== null) controller.agitate(.22)
+  if (!reduced() && getState().fraction !== null) controller.agitate(.22)
   const onVisibility = () => {
     if (!visible()) { if (frame) win.cancelAnimationFrame(frame); frame = 0; lastFrame = 0 }
     else { lastFrame = 0; wake() }
   }
   doc.addEventListener('visibilitychange', onVisibility)
+  const onMotion = () => { controller?.wake(); lastFrame = 0; wake() }
+  reducedMedia?.addEventListener('change', onMotion)
   wake()
   return {
-    wake() { controller?.wake(); lastFrame = 0; wake() },
+    wake() { if (disposed) return; controller?.wake(); lastFrame = 0; wake() },
     dispose() {
+      if (disposed) return
       disposed = true
       if (frame) win.cancelAnimationFrame(frame)
       doc.removeEventListener('visibilitychange', onVisibility)
+      reducedMedia?.removeEventListener('change', onMotion)
       image.onload = null
       controller?.dispose(); controller = undefined
       canvas.width = canvas.height = 0

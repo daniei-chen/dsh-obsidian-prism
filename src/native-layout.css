@@ -75,7 +75,9 @@ html[data-ag-cs-style][data-ag-prism-native] .ag-cs-ripple-host[data-ripple-mode
    Keep its atlas, timing and click-to-play behavior; lift only the canvas above
    the opaque native surface so the animation can actually be seen. */
 html[data-ag-cs-style][data-ag-prism-native] canvas[data-home-whale] { z-index: 0; opacity: .38; color: var(--dsw-alias-brand-primary); --home-whale-code-ink: var(--dsw-alias-brand-primary); filter: none; }
-html[data-ag-cs-style][data-ag-prism-native] .prism-native-frame { z-index: 1; }
+/* Only the home needs to sit over the whale. A stacking context around the
+   transcript would cover Harness's sibling width handles. */
+html[data-ag-cs-style][data-ag-prism-native] .prism-native-frame[data-prism-home-frame] { z-index: 1; }
 html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-theme="dark"] canvas[data-home-whale] { opacity: .3; }
 html[data-ag-cs-style][data-ag-prism-native][data-ag-cs-motion="off"] canvas[data-home-whale] { display: none; }
 html[data-ag-cs-style][data-ag-prism-native] [data-turn-process] { width: fit-content; height: 28px; padding-bottom: 0; border-bottom: 0; font-family: inherit; font-size: 14px; font-weight: 400; color: var(--dsw-alias-label-tertiary); }

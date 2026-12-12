@@ -1,4 +1,8 @@
+// SPDX-License-Identifier: GPL-3.0-only
 /**
+ * Native adaptation of RMvdesi's Obsidian Prism beta.10 workbench behavior.
+ * Code-fold ranges reviewed at 6a8919dd41ee5db907692d79cbf7094f18787456;
+ * native code nodes, input and scrollports remain Harness-owned.
  * Workbench Enhancer for `@deepseek-ai/dsh-client-ui-prism`:
  * - Optional Studio placeholder with native composer sizing and responsive behavior
  * - Sidebar nav fold (`More (N)` / `Less`) & active session glide pill
@@ -43,6 +47,13 @@ interface OutlineTarget {
   button: HTMLButtonElement
 }
 
+interface CodeEnhancement {
+  pre: HTMLPreElement
+  button: HTMLButtonElement
+  actionHost: Element
+  header: HTMLElement | null
+}
+
 interface ReadingOrigin {
   flow: HTMLElement
   content: Element | null
@@ -79,13 +90,14 @@ export function computeScrollGlideDuration(distancePx: number): number {
  * @param doc - Document instance.
  * @returns Number of disclosure rows collapsed.
  */
-export function foldHistoricalSteps(doc: Document): number {
-  const openRows = [...doc.querySelectorAll<HTMLElement>(
+export function foldHistoricalSteps(scope: Document | HTMLElement): number {
+  const openRows = [...scope.querySelectorAll<HTMLElement>(
     '[data-variant="think"] [data-open="true"] [data-disclosure-row], [data-variant="think"] [data-disclosure-row][data-open="true"]',
   )]
   const rowSet = new Set<Element>()
   const targets: HTMLElement[] = []
   for (const row of openRows) {
+    if (row.closest('[hidden],[inert],[aria-hidden="true"],[data-content-phase]:not([data-content-phase="active"])')) continue
     /* v8 ignore next -- DOM querySelectorAll returns unique elements */
     if (rowSet.has(row)) continue
     rowSet.add(row)
@@ -93,11 +105,17 @@ export function foldHistoricalSteps(doc: Document): number {
       || row.getAttribute('role') === 'button'
       || row.matches('button')
     const clickable = isRowTrigger ? row : (row.querySelector<HTMLElement>('button') ?? row)
-    targets.push(clickable)
+    if (!targets.includes(clickable)) targets.push(clickable)
   }
-  if (targets.length <= 1) return 0
+  const users = [...scope.querySelectorAll('[data-user-message]')]
+  const latestUser = users.at(-1)
+  // Keep all disclosures in the latest reply, rather than only its final trigger.
+  // With no turn identity available retain the historical single-trigger fallback.
+  const historical = latestUser
+    ? targets.filter(target => (latestUser.compareDocumentPosition(target) & 4) === 0)
+    : targets.slice(0, -1)
   let count = 0
-  for (const target of targets.slice(0, -1)) {
+  for (const target of historical) {
     target.click()
     count += 1
   }
@@ -136,6 +154,8 @@ export class WorkbenchEnhancer {
   private fullScanPending = false
   private outlineDirty = false
   private readonly dirtyCode = new Set<HTMLElement>()
+  private readonly codeEnhancements = new Map<HTMLElement, CodeEnhancement>()
+  private readonly codeAttributes = new Map<Element, Map<string, { original: string | null; applied: string | null }>>()
   private scrollRaf = 0
   private activeScrollCleanup: (() => void) | null = null
   private forwardingTailClick = false
@@ -864,27 +884,100 @@ export class WorkbenchEnhancer {
     this.sidebarGlide = null
   }
 
-  private syncCodeBlocks(doc: Document, blocks: Iterable<HTMLElement> = doc.querySelectorAll<HTMLElement>('.md-code-block')): void {
-    for (const block of blocks) {
-      const bannerWrap = block.firstElementChild as HTMLElement | null
-      if (bannerWrap !== null && bannerWrap.getAttribute('data-ag-cs-code-sticky') !== '1') {
-        bannerWrap.setAttribute('data-ag-cs-code-sticky', '1')
+  private setCodeAttribute(element: Element, name: string, value: string | null): void {
+    let attributes = this.codeAttributes.get(element)
+    if (!attributes) { attributes = new Map(); this.codeAttributes.set(element, attributes) }
+    const owned = attributes.get(name)
+    if (!owned) attributes.set(name, { original: element.getAttribute(name), applied: value })
+    else {
+      if (element.getAttribute(name) !== owned.applied) owned.original = element.getAttribute(name)
+      owned.applied = value
+    }
+    if (element.getAttribute(name) === value) return
+    if (value === null) element.removeAttribute(name)
+    else element.setAttribute(name, value)
+  }
+
+  private restoreCodeAttributes(block: HTMLElement): void {
+    for (const [element, attributes] of this.codeAttributes) {
+      if (element !== block && !block.contains(element)) continue
+      for (const [name, { original, applied }] of attributes) {
+        if (element.getAttribute(name) !== applied) continue
+        if (original === null) element.removeAttribute(name)
+        else element.setAttribute(name, original)
       }
-      const pre = block.querySelector('pre')
+      this.codeAttributes.delete(element)
+    }
+  }
+
+  private retireCodeBlock(block: HTMLElement): void {
+    this.codeEnhancements.get(block)?.button.remove()
+    this.codeEnhancements.delete(block)
+    this.restoreCodeAttributes(block)
+  }
+
+  private codeIsStreamingTail(block: HTMLElement): boolean {
+    const response = block.closest('[data-streaming="true"]')
+    if (!response) return false
+    if ([...response.querySelectorAll('.md-code-block')].at(-1) !== block) return false
+    // An already completed code fence followed by prose can be folded even while
+    // the rest of the response streams. The trailing fence waits for completion.
+    for (let current: Element | null = block; current && current !== response; current = current.parentElement) {
+      if (current.nextElementSibling) return false
+    }
+    return true
+  }
+
+  private codeLineCount(pre: HTMLPreElement): number {
+    return pre.querySelectorAll('.code-line').length || countCodeLines(pre.textContent)
+  }
+
+  private syncCodeBlocks(doc: Document, blocks: Iterable<HTMLElement> = doc.querySelectorAll<HTMLElement>('.md-code-block')): void {
+    for (const element of [...this.codeAttributes.keys()]) {
+      if (!element.isConnected) this.restoreCodeAttributes(element as HTMLElement)
+    }
+    for (const block of this.codeEnhancements.keys()) {
+      if (!block.isConnected || !this.isActiveReadingElement(block)) this.retireCodeBlock(block)
+    }
+    for (const block of blocks) {
+      if (!this.isActiveReadingElement(block)
+        || block.closest('[contenteditable="true"],[data-composer-card],.xterm')
+        || this.codeIsStreamingTail(block)) {
+        this.retireCodeBlock(block)
+        continue
+      }
+      const bannerWrap = block.firstElementChild as HTMLElement | null
+      const pre = block.querySelector<HTMLPreElement>('pre')
       /* v8 ignore next -- .md-code-block always wraps a <pre> */
-      if (pre === null) continue
-      const lines = countCodeLines(pre.textContent)
-      const existingBtn = block.querySelector<HTMLButtonElement>('.ag-cs-code-fold-btn')
+      if (pre === null) { this.retireCodeBlock(block); continue }
+      const previous = this.codeEnhancements.get(block)
+      if (previous && previous.pre !== pre) this.retireCodeBlock(block)
+      if (bannerWrap !== null && bannerWrap !== pre) this.setCodeAttribute(bannerWrap, 'data-ag-cs-code-sticky', '1')
+      const lines = this.codeLineCount(pre)
+      const existingBtn = this.codeEnhancements.get(block)?.button ?? null
       if (lines < MIN_CODE_FOLD_LINES) {
-        existingBtn?.remove()
-        block.querySelector('[data-ag-cs-code-actions]')?.removeAttribute('data-ag-cs-code-actions')
-        block.removeAttribute('data-ag-cs-code-folded')
+        if (existingBtn) {
+          this.retireCodeBlock(block)
+          if (bannerWrap !== null && bannerWrap !== pre) this.setCodeAttribute(bannerWrap, 'data-ag-cs-code-sticky', '1')
+        }
         continue
       }
 
       const actionHost = bannerWrap?.firstElementChild?.lastElementChild ?? null
-      if (actionHost === null || actionHost.querySelector('button') === null) continue
-      if (!actionHost.hasAttribute('data-ag-cs-code-actions')) actionHost.setAttribute('data-ag-cs-code-actions', '')
+      if (actionHost === null || actionHost.querySelector('button:not(.ag-cs-code-fold-btn)') === null) {
+        if (existingBtn) {
+          this.retireCodeBlock(block)
+          if (bannerWrap !== null && bannerWrap !== pre) this.setCodeAttribute(bannerWrap, 'data-ag-cs-code-sticky', '1')
+        }
+        continue
+      }
+      if (previous && previous.actionHost !== actionHost) {
+        // A native header rerender does not retire the user's fold on this code.
+        this.restoreCodeAttributes(previous.actionHost as HTMLElement)
+        if (previous.header !== null && previous.header !== bannerWrap) this.restoreCodeAttributes(previous.header)
+      }
+      if (bannerWrap !== null) this.setCodeAttribute(bannerWrap, 'data-ag-cs-code-sticky', '1')
+      this.setCodeAttribute(actionHost, 'data-ag-cs-code-actions', '')
 
       const folded = block.getAttribute('data-ag-cs-code-folded') === '1'
       const labelPrefix = folded
@@ -896,23 +989,40 @@ export class WorkbenchEnhancer {
         if (existingBtn.textContent !== btnText) existingBtn.textContent = btnText
         if (existingBtn.getAttribute('aria-expanded') !== String(!folded)) existingBtn.setAttribute('aria-expanded', String(!folded))
         if (existingBtn.parentElement !== actionHost) actionHost.appendChild(existingBtn)
+        this.codeEnhancements.get(block)!.actionHost = actionHost
+        this.codeEnhancements.get(block)!.header = bannerWrap
         continue
       }
 
       const btn = doc.createElement('button')
       btn.type = 'button'
       btn.className = 'ag-cs-code-fold-btn'
+      btn.setAttribute('translate', 'no')
+      btn.setAttribute('data-ag-no-i18n', '')
       btn.textContent = btnText
       btn.setAttribute('aria-expanded', String(!folded))
       btn.addEventListener('click', (e) => {
-        if (e.button !== 0) return
+        if (e.button !== 0 || this.destroyed || !this.settings.enabled || !btn.isConnected
+          || this.codeEnhancements.get(block)?.button !== btn || !block.contains(pre)
+          || !this.isActiveReadingElement(block) || this.codeIsStreamingTail(block)) return
+        e.preventDefault()
+        e.stopPropagation()
         const isFolded = block.getAttribute('data-ag-cs-code-folded') === '1'
+        const scrollport = block.closest<HTMLElement>('[data-conversation-scroll]')
+        // Read geometry before changing the folded height, as in beta.10.
+        const top = !isFolded && scrollport
+          ? Math.round(block.getBoundingClientRect().top - scrollport.getBoundingClientRect().top - 12)
+          : 0
+        // Shrinking a long final card can clamp scrollTop during layout. Apply
+        // the delta to the old position once and let the browser clamp the result.
+        const target = scrollport && top < -12 ? Math.max(0, scrollport.scrollTop + top) : null
         if (isFolded) {
-          block.removeAttribute('data-ag-cs-code-folded')
+          this.setCodeAttribute(block, 'data-ag-cs-code-folded', null)
         } else {
-          block.setAttribute('data-ag-cs-code-folded', '1')
+          this.setCodeAttribute(block, 'data-ag-cs-code-folded', '1')
+          if (scrollport && target !== null) scrollport.scrollTop = target
         }
-        const currentLines = countCodeLines(pre.textContent)
+        const currentLines = this.codeLineCount(pre)
         const nextPrefix = isFolded
           ? translatePrism(this.localeCode, 'foldCodeBtn')
           : translatePrism(this.localeCode, 'expandCodeBtn')
@@ -921,6 +1031,7 @@ export class WorkbenchEnhancer {
       })
 
       actionHost.appendChild(btn)
+      this.codeEnhancements.set(block, { pre, button: btn, actionHost, header: bannerWrap })
     }
   }
 
@@ -1008,7 +1119,7 @@ export class WorkbenchEnhancer {
     foldBtn.textContent = foldText
     foldBtn.addEventListener('click', (e) => {
       if (e.button !== 0) return
-      foldHistoricalSteps(doc)
+      foldHistoricalSteps(doc.querySelector<HTMLElement>('[data-chat-flow]') ?? doc)
     })
     head.append(title, foldBtn)
 
@@ -1121,14 +1232,9 @@ export class WorkbenchEnhancer {
     this.lastSelectedSessionRect = null
     for (const anchor of this.sidebarAnchors.values()) this.restoreHostAnchor(anchor)
     this.sidebarAnchors.clear()
-    for (const btn of this.doc.querySelectorAll('.ag-cs-code-fold-btn')) btn.remove()
-    for (const el of this.doc.querySelectorAll('[data-ag-cs-code-actions]')) el.removeAttribute('data-ag-cs-code-actions')
-    for (const block of this.doc.querySelectorAll('.md-code-block[data-ag-cs-code-folded]')) {
-      block.removeAttribute('data-ag-cs-code-folded')
-    }
-    for (const el of this.doc.querySelectorAll('[data-ag-cs-code-sticky]')) {
-      el.removeAttribute('data-ag-cs-code-sticky')
-    }
+    for (const block of this.codeEnhancements.keys()) this.retireCodeBlock(block)
+    // Short code cards have only a sticky marker and no enhancement record.
+    for (const element of [...this.codeAttributes.keys()]) this.restoreCodeAttributes(element as HTMLElement)
     for (const btn of this.doc.querySelectorAll('.ag-cs-sb-more-btn')) btn.remove()
     for (const hidden of this.doc.querySelectorAll('[data-ag-sb-more-hidden]')) {
       hidden.removeAttribute('data-ag-sb-more-hidden')

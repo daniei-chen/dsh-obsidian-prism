@@ -1,4 +1,3 @@
-import { prismConfigPath } from './private-config-paths.ts'
 /**
  * Host-side Ghost Prompt Suggester Service (`suggester-service.ts`).
  *
@@ -10,11 +9,13 @@ import { prismConfigPath } from './private-config-paths.ts'
  * - `detectConversationLang` (9 locales), `parseSingleSuggestion` (`2..120` chars)
  * - Per-profile TTL and LRU from beta.10's suggester-service.mjs.
  * - `0o600` atomic persistence.
+ * Upstream behavior: RMvdesi / Obsidian Prism, GPL-3.0-only.
+ * Modified 2026-12-12: sampling intent, response parsing and request retirement.
  */
 
+import { prismConfigPath } from './private-config-paths.ts'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
-import path from 'node:path'
 import { atomicWriteFileExclusiveSync } from './path-guard.ts'
 import { getSettingsRevision, readSettingsMutationId, rejectSettingsConflict } from './settings-revision.ts'
 import {
@@ -109,16 +110,16 @@ const FAST_CHAT_MODEL_RE = /(?:^|[-_/:.])(?:flash|mini|nano|haiku|deepseek-chat|
 function normalizeSuggesterLang(raw: string, fallback = 'en'): string {
   const s = raw.trim().toLowerCase().replaceAll('_', '-')
   if (s === '' || s === 'auto') return fallback
-  if (s === 'yue' || s.startsWith('yue-') || s === 'zh-yue') return 'zh-CN'
+  if (s === 'yue' || s.startsWith('yue-') || s === 'zh-yue' || s.includes('cantonese')) return 'zh-CN'
   if (/^zh-(?:tw|hk|mo|hant)/.test(s) || s === 'tw' || s === 'hant') return 'zh-TW'
   if (/^zh(?:\b|-)/.test(s)) return 'zh-CN'
-  if (/^(?:ja|jp)(?:\b|-)/.test(s)) return 'ja'
-  if (/^(?:ko|kr)(?:\b|-)/.test(s)) return 'ko'
-  if (/^es(?:\b|-)/.test(s)) return 'es'
-  if (/^fr(?:\b|-)/.test(s)) return 'fr'
-  if (/^de(?:\b|-)/.test(s)) return 'de'
-  if (/^tr(?:\b|-)/.test(s)) return 'tr'
-  if (/^en(?:\b|-)/.test(s)) return 'en'
+  if (/^(?:ja|jp)(?:\b|-)/.test(s) || s === 'japanese') return 'ja'
+  if (/^(?:ko|kr)(?:\b|-)/.test(s) || s === 'korean') return 'ko'
+  if (/^es(?:\b|-)/.test(s) || s === 'spanish') return 'es'
+  if (/^fr(?:\b|-)/.test(s) || s === 'french') return 'fr'
+  if (/^de(?:\b|-)/.test(s) || s === 'german') return 'de'
+  if (/^tr(?:\b|-)/.test(s) || s === 'turkish' || s === 'türkçe' || s === 'turkce') return 'tr'
+  if (/^en(?:\b|-)/.test(s) || s === 'english') return 'en'
   return fallback
 }
 
@@ -160,8 +161,12 @@ export function sanitizeConversationTurns(
   const out: ConversationTurnInput[] = []
   let total = 0
   for (const item of bounded) {
-    const role = item.role === 'user' ? 'user' : 'assistant'
-    const rawText = typeof item.text === 'string' ? item.text.trim() : ''
+    if (!item || (item.role !== 'user' && item.role !== 'assistant')) continue
+    const role = item.role
+    const rawText = typeof item.text === 'string' ? item.text
+      .replace(/\r\n?/g, '\n')
+      .replace(/<\/?(?:conversation_turn|conversation_context|thought_source|system_instruction)\b[^>]*>/gi, '')
+      .replace(/^(?:Agent working|Running\s*[^\n]*)\s*$/gim, '').trim() : ''
     if (rawText === '') continue
     const clean = redactWithKeys(rawText, secretKeys).slice(0, MAX_TURN_CHARS)
     if (total + clean.length > MAX_TOTAL_CONTEXT_CHARS) {
@@ -188,13 +193,11 @@ export function detectConversationLang(
   turns: readonly ConversationTurnInput[],
   fallbackLocale = 'en',
 ): string {
-  const userSample = turns
-    .filter(t => t.role === 'user')
-    .slice(-2)
-    .map(t => t.text)
-    .join('\n')
-  const sample = userSample !== '' ? userSample : turns.map(t => t.text).join('\n')
-  if (sample.trim() === '') return normalizeSuggesterLang(fallbackLocale, 'en')
+  const fallback = normalizeSuggesterLang(fallbackLocale, 'en')
+  const sample = turns.filter(t => t.role === 'user').map(t => t.text
+    .replace(/```[\s\S]*?```/g, ' ').replace(/`[^`\n]+`/g, ' ').replace(/https?:\/\/\S+/g, ' ').trim())
+    .filter(Boolean).at(-1) ?? ''
+  if (sample === '') return fallback
 
   if (/[\u3040-\u30ff]/.test(sample)) return 'ja'
   if (/[\uac00-\ud7af]/.test(sample)) return 'ko'
@@ -202,14 +205,15 @@ export function detectConversationLang(
   if (cjk >= 2) {
     const trad = (sample.match(TRAD_ONLY_RE) ?? []).length
     const simp = (sample.match(SIMP_ONLY_RE) ?? []).length
-    return trad > simp ? 'zh-TW' : 'zh-CN'
+    return trad > simp || (simp === 0 && fallback === 'zh-TW') ? 'zh-TW' : 'zh-CN'
   }
   if ((sample.match(TR_CHAR_RE) ?? []).length >= 2) return 'tr'
   if ((sample.match(DE_DIACRITIC_RE) ?? []).length >= 1 || (sample.match(DE_WORD_RE) ?? []).length >= 2) return 'de'
   if ((sample.match(FR_DIACRITIC_RE) ?? []).length >= 1 || (sample.match(FR_WORD_RE) ?? []).length >= 2) return 'fr'
   if ((sample.match(ES_DIACRITIC_RE) ?? []).length >= 1 || (sample.match(ES_WORD_RE) ?? []).length >= 2) return 'es'
+  if (fallback === 'es' || fallback === 'fr' || fallback === 'de') return fallback
   if (/[a-zA-Z]{2,}/.test(sample)) return 'en'
-  return normalizeSuggesterLang(fallbackLocale, 'en')
+  return fallback
 }
 
 /**
@@ -219,26 +223,49 @@ export function detectConversationLang(
  * @returns Clean single-line prompt suggestion or empty string if rejected.
  */
 export function parseSingleSuggestion(rawContent: string): string {
-  let s = rawContent
-    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+  const text = rawContent
+    .replace(/<think\b[^>]*>[\s\S]*?<\/think>/gi, '')
     .replace(/^```[^\n]*\n?/g, '')
     .replace(/\n?```$/g, '')
     .trim()
-  /* v8 ignore next -- split always returns at least one element */
-  const firstLine = s.split(/\r?\n/, 1)[0] ?? ''
-  s = firstLine
-    .replace(/^["'“”]+|["'“”]+$/g, '')
-    .replace(/^(?:\d+[.)]|[-*•])\s+/, '')
-    .replace(SYCOPHANTIC_PREFIX_RE, '')
-    .trim()
-  if (s.startsWith('`') && s.endsWith('`') && s.length >= 2 && !s.slice(1, -1).includes('`')) {
-    s = s.slice(1, -1).trim()
+  const clean = (line: string): string => {
+    let s = line.trim().replace(/^(?:\d+[.)、]|[-*•])\s*/, '')
+      .replace(/^["'「『“”]+|["'」』“”]+$/g, '').replace(SYCOPHANTIC_PREFIX_RE, '').trim()
+    if (s.startsWith('`') && s.endsWith('`') && s.length >= 2 && !s.slice(1, -1).includes('`')) {
+      s = s.slice(1, -1).trim()
+    }
+    if (s.length < 2 || /^(?:suggestion|output|none|null|nothing|n\/a|empty|silence|无|暂无)\s*:?\.?$/i.test(s)
+      || /^[{[]/.test(s) || BRACKET_PLACEHOLDER_RE.test(s) || SELF_NARRATION_RE.test(s)) return ''
+    // Retain the established native 120-character cap for plain provider text.
+    s = s.slice(0, 120).trim()
+    return s.length >= 2 ? s : ''
   }
-  if (s === '' || s.length < 2) return ''
-  if (/^(?:NOTHING|NONE|NULL)\.?$/i.test(s)) return ''
-  if (BRACKET_PLACEHOLDER_RE.test(s) || SELF_NARRATION_RE.test(s)) return ''
-  if (s.length > 120) s = s.slice(0, 120).trim()
-  return s.length >= 2 ? s : ''
+  if (/^[{[]/.test(text)) {
+    try {
+      const value = JSON.parse(text) as { suggestion?: unknown; suggestions?: unknown[] } | unknown[] | null
+      const candidate = Array.isArray(value) ? value[0] : value?.suggestion ?? value?.suggestions?.[0]
+      return typeof candidate === 'string' ? clean(candidate.replace(/\s+/g, ' ')) : ''
+    } catch { return '' }
+  }
+  for (const line of text.split(/\r?\n/)) {
+    const suggestion = clean(line)
+    if (suggestion) return suggestion
+  }
+  return ''
+}
+
+/** Keep suggestions within the user's existing goal; the native composer still owns acceptance. */
+function buildSamplingInstruction(lang: string): string {
+  return [
+    '[SAMPLING_INSTRUCTION — DO NOT ANSWER AS ASSISTANT]',
+    'Predict ONE short next user prompt along the user\'s existing direction. Never invent tasks or change their goal.',
+    'Would the user think "I was just about to type that"? Use recent user messages and their original goal.',
+    'Suggest a natural decision for an open confirmation or choice, or an unfinished step the user already requested.',
+    'Suggest verification or a commit only when clearly expected in this workflow.',
+    'Reply NOTHING when the task is complete with no open question or unfinished step, or an ambiguous error or design trade-off needs thought.',
+    'Never add new features, extra audits or tangential checks. No self-action monologues, flattery, assistant voice or multiple sentences.',
+    `Return one direct phrase in ${lang}, 4–22 CJK characters or 2–12 Latin words (2..120 characters), no quotes or trailing period; or NOTHING.`,
+  ].join('\n')
 }
 
 function defaultSuggesterConfigPath(): string {
@@ -300,6 +327,8 @@ export class PromptSuggesterService {
     atomicWriteFileExclusiveSync(this.configPath, JSON.stringify(next, null, 2), 0o600)
     this.config = next
     this.lastMutationId = mutationId
+    this.cancelRequest()
+    this.cache.clear()
   }
 
   /**
@@ -472,6 +501,9 @@ export class PromptSuggesterService {
     const abortCtl = new AbortController()
     const operationSignal = signal === undefined ? abortCtl.signal : AbortSignal.any([signal, abortCtl.signal])
     this.inflight.set(abortCtl, reqId)
+    const timeout = setTimeout(() => abortCtl.abort(), 15_000)
+    timeout.unref?.()
+    const profileIdentity = JSON.stringify(profile)
 
     try {
       operationSignal.throwIfAborted()
@@ -484,13 +516,14 @@ export class PromptSuggesterService {
       }
       messages.push({
         role: 'user',
-        content: `[SAMPLING_INSTRUCTION] Predict one short next user prompt (2..120 chars) in ${lang}, or reply NOTHING.`,
+        content: buildSamplingInstruction(lang),
       })
 
       const response = await this.thoughtProxy.requestChat(profile.id, model, messages, {
         temperature: payload.forceRefresh === true ? 0.4 : 0.2,
         maxTokens: 160,
       }, operationSignal)
+      if (JSON.stringify(this.thoughtProxy.resolveProfile(profile.id)) !== profileIdentity) abortCtl.abort()
       operationSignal.throwIfAborted()
       if (response.ok !== true) {
         return {
@@ -525,6 +558,7 @@ export class PromptSuggesterService {
         error: redactWithKeys(err instanceof Error ? err.message : String(err), secretKeys).slice(0, 180),
       }
     } finally {
+      clearTimeout(timeout)
       this.inflight.delete(abortCtl)
     }
   }
@@ -550,6 +584,7 @@ export class PromptSuggesterService {
    */
   clearCache(): { ok: true; cleared: number } {
     const cleared = this.cache.size
+    this.cancelRequest()
     this.cache.clear()
     return { ok: true, cleared }
   }

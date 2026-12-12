@@ -579,12 +579,19 @@ describe('workbench integration and primary-button guards', () => {
     code.innerHTML = '<div><div><span>typescript</span><div><button>Copy</button></div></div></div><pre></pre>'
     code.querySelector('pre')!.textContent = Array.from({ length: MIN_CODE_FOLD_LINES }, () => 'line').join('\n')
     native.flow.appendChild(code)
-    native.flow.insertAdjacentHTML('beforeend', '<div data-user-message><div data-user-bubble>First</div></div><div data-user-message><div data-user-bubble>Second</div></div><div data-variant="think"><button data-open="true" data-disclosure-row>Step one</button><button data-open="true" data-disclosure-row>Step two</button></div>')
+    // Historical steps precede the latest user turn; every latest-reply step stays open.
+    native.flow.insertAdjacentHTML('beforeend', '<div data-user-message><div data-user-bubble>First</div></div>'
+      + '<div data-variant="think"><button data-open="true" data-disclosure-row>Historical step</button></div>'
+      + '<div data-user-message><div data-user-bubble>Second</div></div>'
+      + '<div data-variant="think"><button data-open="true" data-disclosure-row>Latest step one</button><button data-open="true" data-disclosure-row>Latest step two</button></div>')
     const turn = native.flow.querySelector<HTMLElement>('[data-user-message]')!
     turn.scrollIntoView = vi.fn()
     const step = native.flow.querySelector<HTMLButtonElement>('[data-disclosure-row]')!
     const foldStep = vi.fn()
     step.addEventListener('click', foldStep)
+    const latestSteps = [...native.flow.querySelectorAll<HTMLButtonElement>('[data-disclosure-row]')].slice(1)
+    const foldLatestStep = vi.fn()
+    for (const latest of latestSteps) latest.addEventListener('click', foldLatestStep)
     const instance = enhancer({ ...DEFAULT_PRISM_SETTINGS, sidebarNavFold: 'on' })
     const more = sidebar.querySelector<HTMLButtonElement>('.ag-cs-sb-more-btn')!
     const fold = code.querySelector<HTMLButtonElement>('.ag-cs-code-fold-btn')!
@@ -604,9 +611,13 @@ describe('workbench integration and primary-button guards', () => {
     const item = document.querySelector<HTMLButtonElement>('.ag-cs-nav-outline-item')!
     for (const button of [1, 2]) { mouse(historical, 'click', { button }); mouse(item, 'click', { button }) }
     expect(foldStep).not.toHaveBeenCalled()
+    expect(foldLatestStep).not.toHaveBeenCalled()
     expect(turn.scrollIntoView).not.toHaveBeenCalled()
+    // click() also exercises detail=0 activation used by keyboard-generated clicks.
     historical.click(); item.click()
     expect(foldStep).toHaveBeenCalledOnce()
+    expect(foldLatestStep).not.toHaveBeenCalled()
+    for (const latest of latestSteps) expect(latest.getAttribute('data-open')).toBe('true')
     expect(turn.scrollIntoView).toHaveBeenCalledOnce()
     const search = document.querySelector<HTMLInputElement>('.ag-cs-nav-outline-search')!
     search.value = 'Second'

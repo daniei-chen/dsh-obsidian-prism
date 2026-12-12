@@ -195,6 +195,7 @@
 
     function hydrate(btn) {
       hostCtx = br.readHostModelContext(btn, rt, doc);
+      if (hostCtx && hostCtx.nativeOwned) { effByZ.clear(); effByAux.clear(); }
       var mOpts = hostCtx && Array.isArray(hostCtx.modelOptions) ? hostCtx.modelOptions : [];
       var eIdx = hostCtx ? hostCtx.effortIndex : null;
       var hasOpts = mOpts.length > 0 || (eIdx instanceof Map && eIdx.size > 0);
@@ -242,6 +243,8 @@
         inferOrchCompactBadgeFromHost: inferOrchBadge, anchorBtn: anchorBtn, onAfterCommit: syncBadges,
         effortMemory: effMemOpts().effortMemory,
       });
+      // Native synchronous refusal cannot wait for a changed polling snapshot.
+      if (hostCtx && hostCtx.nativeOwned && r && r.requested === false) hydrate(anchorBtn);
       if (r) {
         comZ = r.activeCommittedElementZ; comAuxBadge = r.activeCommittedAuxBadge;
         if (badgeStore) badgeStore.set(anchorBtn, comZ, comAuxBadge, br.collectVisibleModelTriggerButtons(doc));
@@ -496,7 +499,7 @@
     }
 
     function onUp(ev) {
-      if (dead || curMode === 'off' || !ev || replaying) return;
+      if (dead || curMode === 'off' || !ev || replaying || (ev.button !== undefined && ev.button !== 0)) return;
       if (pendLpBtn) {
         var lp = pendLpBtn; pendLpBtn = null; armSup(lp);
         if (!view || !sy.isIn(view.rootEl, sy.normTarget(ev.target))) sy.stopEv(ev);

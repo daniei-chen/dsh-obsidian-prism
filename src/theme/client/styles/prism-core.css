@@ -760,6 +760,7 @@ html[data-ag-cs-style] .md-code-block [data-ag-cs-code-sticky="1"] {
 }
 
 html[data-ag-cs-style] .md-code-block[data-ag-cs-code-folded="1"] pre {
+  box-sizing: border-box;
   max-height: 156px;
   overflow: hidden;
   -webkit-mask-image: linear-gradient(#000 56%, transparent);
@@ -1612,7 +1613,7 @@ html[data-ag-cs-style][data-ag-cs-home="studio"] [data-hero-headline] {
 }
 
 html[data-ag-cs-style] [data-phase="hero"] [data-composer-stack],
-html[data-ag-cs-style] [data-phase="active"] [data-conversation-scroll] {
+html[data-ag-cs-style]:not([data-ag-prism-native]) [data-phase="active"] [data-conversation-scroll] {
   position: relative;
   z-index: 2;
 }

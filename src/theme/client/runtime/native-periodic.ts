@@ -13,11 +13,7 @@ export { periodicNativeContext } from './native-periodic-bridge.ts'
 export type { PeriodicSelection, PeriodicDirectory, NativePeriodicOptions } from './native-periodic-bridge.ts'
 
 export function createNativePeriodicPicker(options: NativePeriodicOptions) {
-  const { doc, win, bridge, trigger, locked } = createNativePeriodicBridge(options)
+  const { doc, win, bridge, bind } = createNativePeriodicBridge(options)
   const controller = upstream.mountPeriodicPicker({ root: win, doc, hostBridge: bridge, mode: 'on', initialStageMode: 'fullscreen' })
-  return {
-    open() { const button = trigger(); if (!button || options.getState().pending !== null || locked(button)) return false; return controller.open(button) },
-    destroy() { controller.destroy() },
-    getStatus() { return controller.getStatus() },
-  }
+  return bind(controller)
 }

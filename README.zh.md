@@ -15,7 +15,7 @@
 [English](README.md) · [简体中文](README.zh.md)
 
 <p>
-  <a href="https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.19"><img src="https://img.shields.io/badge/release-v0.0.19-526EF0?style=flat-square" alt="正式版 v0.0.19"></a>
+  <a href="https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.20"><img src="https://img.shields.io/badge/release-v0.0.20-526EF0?style=flat-square" alt="正式版 v0.0.20"></a>
   <a href="docs/installation.zh.md"><img src="https://img.shields.io/badge/Harness-0.2.2--rc.5-1688BC?style=flat-square" alt="集成目标 Harness 0.2.2-rc.5"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-667085?style=flat-square" alt="GPL-3.0-only"></a>
   <a href="https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/plugin.yml"><img src="https://github.com/daniei-chen/dsh-obsidian-prism/actions/workflows/plugin.yml/badge.svg" alt="插件检查"></a>
@@ -26,7 +26,7 @@
   <a href="https://github.com/RMvdesi/obsidian-prism"><img src="https://img.shields.io/badge/built%20upon-RMvdesi%2Fobsidian--prism-3D78C4?style=flat-square" alt="基于 RMvdesi/obsidian-prism"></a>
 </p>
 
-[下载正式版](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.19) · [安装与升级](#install) · [本版更新](#v0019) · [上游致谢](#credits)
+[下载正式版](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.20) · [安装与升级](#install) · [本版更新](#v0020) · [上游致谢](#credits)
 
 </div>
 
@@ -62,6 +62,18 @@
 ![原生浏览器起始页](https://raw.githubusercontent.com/daniei-chen/dsh-obsidian-prism/v0.0.17/docs/images/prism-browser.jpg)
 
 </details>
+
+<a id="v0020"></a>
+
+## v0.0.20 更新
+
+- 流式回复中尚未写完的代码块会等到完成后再提供折叠。长代码收起时保留原文，避免滚动位置二次跳动。
+- 思考强度拖动只预览、松手提交；周期表保留原生模型、effort ID、默认值和拒绝处理。
+- 水瓶补齐减少动态效果和 GPU 回退／恢复；用量与配额保留未知数据的含义。
+- 建议提示保护输入、选区、IME 和已有草稿，禁用后拒绝迟到响应。
+- 侧栏动效在支持的固定列宽下补充正文／输入框位移，原生网格与资源面板保留所有权。
+
+[源码、验证与安装包](docs/releases/v0.0.20.md#integration-status)。保留现有布局、美术和动态策略；全上游逐段迁移仍在推进，`completeParity:false`。
 
 <a id="v0019"></a>
 
@@ -177,18 +189,18 @@
 
 ## 安装与持续升级
 
-1. 下载 [dsh-obsidian-prism-0.0.19.tgz](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.19/dsh-obsidian-prism-0.0.19.tgz)。
+1. 下载 [dsh-obsidian-prism-0.0.20.tgz](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.20/dsh-obsidian-prism-0.0.20.tgz)。
 2. 在 **Harness → 插件 → 添加插件** 中选择文件或粘贴下载地址，然后启用 **Prism 主题**。
 3. 进入 **设置 → Prism 主题** 调整外观与伙伴。插件详情和主题设置顶部的升级卡会自动检查 GitHub，发现后续正式版后点击 **安装更新**，通过原生管理器原地升级。
 
-**直接安装 `.tgz`，不要手动解压后选择目录。** 如果出现 `ENOENT`、缺少 `lib/index.js` 或 `locale`，请在 **添加插件** 中用上面的发行包链接覆盖安装，然后**完全退出并重新打开 Harness**，保留原有会话和设置。[缺文件恢复步骤](docs/installation.zh.md#missing-package-files)已用隔离环境验证。
+**直接安装 `.tgz`，不要手动解压后选择目录。** 如果出现 `ENOENT`、缺少 `lib/index.js` 或 `locale`，请在 **添加插件** 中用上面的发行包链接覆盖安装，然后**完全退出并重新打开 Harness**，保留原有会话和设置。[缺文件恢复步骤](docs/installation.zh.md#missing-package-files)已在 v0.0.9 的隔离环境中验证。
 
 自动安装默认关闭，可在 Prism 设置中开启，等待所有会话空闲时安装，
 并选择 Stable 或 Beta 渠道。刷新或重启要求由 Harness 提示。
 
 **从 v0.0.1 或 v0.0.2 升级？** 如果旧版按钮失败，在 **添加插件** 中粘贴其下载地址覆盖安装一次即可，保留现有主题和 profile 配置。自 v0.0.4 起已显式声明升级卡所需的 Remote 服务；已发布的旧版客户端无法事后获得该声明。是否需要刷新或重启，由 Harness 提示。
 
-集成目标为 **Harness 0.2.2-rc.5**，声明兼容范围为 `>=0.2.2-rc.5 <0.3.0`。配置仍由 Harness 的 profile 管理，需要刷新或重启时会提示。[安装详情](docs/installation.zh.md) · [SHA-256 校验文件](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.19/SHA256SUMS.txt)
+集成目标为 **Harness 0.2.2-rc.5**，声明兼容范围为 `>=0.2.2-rc.5 <0.3.0`。配置仍由 Harness 的 profile 管理，需要刷新或重启时会提示。[安装详情](docs/installation.zh.md) · [SHA-256 校验文件](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.20/SHA256SUMS.txt)
 
 ## 开发插件
 

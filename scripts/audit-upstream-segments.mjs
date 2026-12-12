@@ -25,6 +25,9 @@ export const RUNTIME_REVIEW_DOCUMENTS = [
   'animated-icons-runtime-review',
   'caret-runtime-review',
   'context-menu-runtime-review',
+  'usage-runtime-review',
+  'context-vial-runtime-review',
+  'prompt-suggester-runtime-review',
 ]
 // This is an explicit evidence allowlist, independent of channel/requirement status.
 export const REVIEW_DOCUMENTS = [
@@ -38,6 +41,10 @@ export const REVIEW_DOCUMENTS = [
   'seasonal-next-review',
   'thumbnail-lifecycle-review',
   ...RUNTIME_REVIEW_DOCUMENTS,
+  'workbench-code-runtime-review',
+  'effort-runtime-review',
+  'periodic-runtime-review',
+  'sidebar-flip-followup',
   'winter-bond-runtime-review',
 ]
 const SOURCE_STATUSES = new Set([
@@ -268,16 +275,39 @@ export const inventoryDigest = files => sha256(files.map(file => [
   file.path, file.mode, file.object, file.sha256, file.bytes, file.kind, file.lines ?? '-',
 ].join('\0')).join('\n'))
 
+/** Preserve disjoint partial reviews without promoting narrative or overlapping ranges. */
+export function mergeReviewedSources(sources) {
+  const ranked = sources.map((segments, index) => ({ segments, index,
+    lines: segments.reduce((total, segment) => total + segment.endLine - segment.startLine + 1, 0),
+  })).sort((a, b) => b.lines - a.lines || b.segments.length - a.segments.length || a.index - b.index)
+  const merged = []
+  for (const { segments } of ranked) for (const segment of segments) {
+    const overlaps = merged.filter(existing => existing.startLine <= segment.endLine && existing.endLine >= segment.startLine)
+    if (!overlaps.length) { merged.push(segment); continue }
+    // Never invent a clipped source hash/provenance pointer or silently discard
+    // partly uncovered lines. Equivalent ranges retain the fuller/finer source.
+    let next = segment.startLine
+    for (const existing of overlaps.sort((a, b) => a.startLine - b.startLine)) {
+      if (existing.startLine > next) break
+      next = Math.max(next, existing.endLine + 1)
+    }
+    assert.ok(next > segment.endLine,
+      `Partially overlapping source evidence requires explicit refinement: ${segment.evidence} ${segment.startLine}-${segment.endLine}`)
+  }
+  return merged.sort((a, b) => a.startLine - b.startLine)
+}
+
 export function generateAudit({ root = ROOT, fixture = path.resolve(root, FIXTURE_ROOT) } = {}) {
   const { tree, entries, blobs } = readPinnedTree(fixture)
   const { documents, candidates } = readReviews(root)
-  const selected = new Map()
+  const sourceSets = new Map()
   for (const source of candidates) {
     assert.ok(blobs.has(source.file), `Evidence path outside pinned tree: ${source.file}`)
     const segments = importReviewSegments(blobs.get(source.file), source)
-    // Prefer finer explicit partitions. Ties retain allowlist order; never union duplicate coverage.
-    if (segments.length > (selected.get(source.file)?.length ?? 0)) selected.set(source.file, segments)
+    if (!sourceSets.has(source.file)) sourceSets.set(source.file, [])
+    sourceSets.get(source.file).push(segments)
   }
+  const selected = new Map([...sourceSets].map(([file, sources]) => [file, mergeReviewedSources(sources)]))
   const files = entries.map(entry => {
     const bytes = blobs.get(entry.path)
     const { kind, lines } = classifyBlob(bytes)
@@ -369,7 +399,7 @@ Text means strict valid UTF-8 with no ASCII control characters other than TAB, L
 
 Every nonempty text file is partitioned into inclusive, one-based, nonoverlapping segments covering lines 1 through \`lines\` exactly once. Gaps around explicit reviews become \`unreviewed\` segments. Reviewed segments carry a SHA-256 of the selected original lines joined with LF, without an added final LF by default. Seasonal-next evidence explicitly includes the original final LF where present; those imported ranges record \`hashMode: source-bytes\`. Conventions are selected from the explicit schema, never inferred by trying hashes. Their \`evidence\` ID and RFC 6901 \`pointer\` identify the exact existing segment. An optional \`sourcePointer\` identifies its separate whole-file identity. \`sourceStatus\`, when present, preserves the evidence's wording, including partial, native-owned and no-active-consumer; it is independent of review state. A missing source status stays absent.
 
-Only the ${audit.evidence.length} documents below may supply segments. Before import, every candidate's pinned commit, whole-file SHA-256, declared bytes where present, line count, ordered disjoint ranges, segment SHA-256 and mapping are checked. Declared native paths must exist. Seasonal source findings also qualify without inventing a per-range native mapping or status. This also validates candidates superseded by a finer review. Entries lacking explicit hashed segments, including narrative \`reviewedSections\`, grant no reviewed coverage. Supported exact layouts include root \`segments\`, \`sourceFiles\`, \`artworkLifecycle\`, \`upstream.files[].segments\` and the seasonal \`enhancerSegments\`/\`supportingSegments\` arrays. For duplicate source reviews, the set with more explicit segments is selected; ties use the document order below. Overlapping documents are never added together. Evidence document hashes bind the exact mapping and limitations used; they do not hash or certify the current native implementation. Evidence documents remain read-only; a worker's later edit invalidates \`--check\` until regeneration and validation succeed.
+Only the ${audit.evidence.length} documents below may supply segments. Before import, every candidate's pinned commit, whole-file SHA-256, declared bytes where present, line count, ordered disjoint ranges, segment SHA-256 and mapping are checked. Declared native paths must exist. Seasonal source findings also qualify without inventing a per-range native mapping or status. This also validates candidates superseded by a finer review. Entries lacking explicit hashed segments, including narrative \`reviewedSections\`, grant no reviewed coverage. Supported exact layouts include root \`segments\`, \`sourceFiles\`, \`artworkLifecycle\`, \`upstream.files[].segments\` and the seasonal \`enhancerSegments\`/\`supportingSegments\` arrays. For duplicate source reviews, greater reviewed-line coverage takes priority, then finer partitions, then document order. Disjoint exact ranges from separate partial reviews are retained with their original hashes and provenance. Fully covered overlapping ranges are not counted twice; ambiguous partial overlap fails and requires explicit refinement. No clipped range or replacement hash is invented. Evidence document hashes bind the exact mapping and limitations used; they do not hash or certify the current native implementation. Evidence documents remain read-only; a worker's later edit invalidates \`--check\` until regeneration and validation succeed.
 
 | Allowed existing evidence | Candidate source records | Evidence SHA-256 |
 | --- | ---: | --- |

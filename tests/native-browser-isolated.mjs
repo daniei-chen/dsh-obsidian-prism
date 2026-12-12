@@ -20,6 +20,8 @@ assert.ok(process.env.PRISM_BROWSER_TEST_HOME, 'Set PRISM_BROWSER_TEST_HOME; nev
 const home = await realpath(confined(process.env.PRISM_BROWSER_TEST_HOME)); confined(home)
 const output = confined(process.env.PRISM_BROWSER_OUTPUT ?? '.artifacts/native-browser-isolated')
 const suite = {
+  '--port-followup': ['tests/native-port-followup.mjs', 'port-followup.json'],
+  '--workbench-code': ['tests/native-workbench-code.mjs', 'workbench-code.json'],
   '--foundation-review': ['tests/native-foundation-review.mjs', 'foundation-review.json'],
   '--runtime-review': ['tests/native-runtime-review.mjs', 'runtime-review.json'],
   '--theme-followup': ['tests/native-theme-followup.mjs', 'theme-followup.json'],

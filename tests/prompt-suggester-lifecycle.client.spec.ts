@@ -66,7 +66,7 @@ describe('ghost suggestion observation and request ownership', () => {
     observer.observe(input.parentElement!, { childList: true, characterData: true, subtree: true })
     try {
       await vi.advanceTimersByTimeAsync(0)
-      expect(vi.getTimerCount()).toBe(0)
+      expect(vi.getTimerCount()).toBe(1) // The visible suggestion owns only its expiry deadline.
       document.body.appendChild(document.createElement('div'))
       await vi.advanceTimersByTimeAsync(750)
       await vi.advanceTimersByTimeAsync(3000)
@@ -74,7 +74,7 @@ describe('ghost suggestion observation and request ownership', () => {
       expect(document.activeElement).toBe(accept)
       expect(mutations).not.toHaveBeenCalled()
       expect(fetch).toHaveBeenCalledOnce()
-      expect(vi.getTimerCount()).toBe(0)
+      expect(vi.getTimerCount()).toBe(1)
 
       input.value = 'draft'
       input.dispatchEvent(new Event('input', { bubbles: true }))
@@ -87,7 +87,7 @@ describe('ghost suggestion observation and request ownership', () => {
       await vi.advanceTimersByTimeAsync(3000)
       expect(overlay()).toBe(cached)
       expect(fetch).toHaveBeenCalledOnce()
-      expect(vi.getTimerCount()).toBe(0)
+      expect(vi.getTimerCount()).toBe(1)
     } finally {
       observer.disconnect()
     }

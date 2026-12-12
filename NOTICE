@@ -327,3 +327,12 @@ Source pin: 6a8919dd41ee5db907692d79cbf7094f18787456, RMvdesi/obsidian-prism.
   files above the native 1 MiB schema limit. Steam scene identifiers stay
   disabled unless a validated native local media path exists.
 Source pin: 6a8919dd41ee5db907692d79cbf7094f18787456.
+
+2026-12-12 v0.0.20 runtime follow-up (fixed Obsidian Prism beta.10):
+- Adapt usage-core.js, vial-core.js, prompt-suggester.js and the suggester service
+  to native session data, draft/input ownership, request lifetime and GPU recovery.
+- Adapt reviewed workbench code-fold, effort ui/client/coexistence, periodic picker
+  and sidebar-motion ranges; native scrollports, model IDs/efforts, grid and resources
+  remain Harness-owned. Preserve the original Deepy artwork and prior MIT/GPL notices.
+Exact source ranges, differences and verification scopes are recorded in
+  docs/upstream-evidence/*-runtime-review.json and sidebar-flip-followup.json.

@@ -1325,6 +1325,9 @@
 
     function commitModelOption(ctx, targetOption, doc, onAfterCommit, anchorBtn) {
       if (!targetOption || !targetOption.label) return false;
+      // Harness adaptation (2026-12-12): native callback validates the live catalog.
+      // Its async owner alone accepts the selection; no DOM click or optimistic ctx write.
+      if (ctx && ctx.nativeOwned === true) return ctx.unwrappedSetSelectedModel(targetOption) === true;
       var applied = false;
       try {
         if (typeof targetOption.onClick === 'function') {

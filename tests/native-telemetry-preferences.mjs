@@ -12,9 +12,114 @@ const browser = await chromium.launch({ headless: true })
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
 const dialog = page.getByRole('dialog', { name: '设置', exact: true })
 const checks = [], errors = []
-const evidence = {}
+const waterSelector = '#context-card [data-prism-context-bottle] canvas[data-prism-upstream-water]'
+const evidence = { browser: { version: browser.version(), extraLaunchArgs: [] }, vialWebgl: { stages: [], events: [] }, vialRecovery: { requestedLoss: false }, browserConsole: [] }
 let original
 page.on('pageerror', error => errors.push(error.message))
+page.on('console', message => {
+  if (evidence.browserConsole.length < 80 && /webgl|gpu|vial-core|swiftshader|angle/i.test(message.text())) {
+    evidence.browserConsole.push({ type: message.type(), text: message.text().slice(0, 2000) })
+  }
+})
+function installVialDiagnostics() {
+  const ids = new WeakMap(), contexts = new WeakMap(), events = []
+  let nextId = 0
+  const record = event => { event.time = performance.now(); if (events.length < 200) events.push(event) }
+  const identify = canvas => {
+    if (!ids.has(canvas)) {
+      ids.set(canvas, ++nextId)
+      for (const type of ['webglcontextcreationerror', 'webglcontextlost', 'webglcontextrestored']) {
+        canvas.addEventListener(type, event => {
+          const entry = { type, canvasId: ids.get(canvas), connected: canvas.isConnected, statusMessage: event.statusMessage ?? null, defaultPrevented: event.defaultPrevented }
+          record(entry)
+          // The runtime listener runs after this observer and owns preventDefault().
+          queueMicrotask(() => { entry.defaultPrevented = event.defaultPrevented })
+        })
+      }
+    }
+    return ids.get(canvas)
+  }
+  const describe = gl => {
+    if (!gl) return { hasWebgl2: false, isContextLost: null, lossSupported: false }
+    const isContextLost = gl.isContextLost()
+    const debug = isContextLost ? null : gl.getExtension('WEBGL_debug_renderer_info')
+    return {
+      hasWebgl2: true, isContextLost, lossSupported: Boolean(gl.getExtension('WEBGL_lose_context')),
+      contextAttributes: gl.getContextAttributes(), supportedExtensions: gl.getSupportedExtensions(),
+      glVendor: isContextLost ? null : gl.getParameter(gl.VENDOR), glRenderer: isContextLost ? null : gl.getParameter(gl.RENDERER),
+      unmaskedRenderer: debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : null,
+      glVersion: isContextLost ? null : gl.getParameter(gl.VERSION),
+    }
+  }
+  const getContext = HTMLCanvasElement.prototype.getContext
+  HTMLCanvasElement.prototype.getContext = function(type, ...args) {
+    const observed = type === 'webgl2' && this.matches('[data-prism-upstream-water]')
+    if (observed) identify(this)
+    try {
+      const context = getContext.call(this, type, ...args)
+      if (observed) {
+        if (context) contexts.set(this, context)
+        record({ type: 'getContext', canvasId: ids.get(this), returned: Boolean(context), isContextLost: context?.isContextLost() ?? null })
+      }
+      return context
+    } catch (error) {
+      if (observed) record({ type: 'getContext-error', canvasId: ids.get(this), message: error.message })
+      throw error
+    }
+  }
+  window.__nativeVialDiagnostics = {
+    events,
+    snapshot(canvas, stage) {
+      // Read the context already acquired by the runtime; do not create one for a 2D fallback.
+      return { stage, time: performance.now(), canvasId: identify(canvas), connected: canvas.isConnected,
+        renderer: canvas.dataset.renderer ?? null, width: canvas.width, height: canvas.height,
+        level: canvas.parentElement?.getAttribute('data-level') ?? null,
+        motion: canvas.dataset.prismVialMotion ?? null, available: canvas.dataset.prismVialAvailable ?? null,
+        fill: canvas.dataset.prismVialFill ?? null, streaming: canvas.dataset.prismVialStreaming ?? null,
+        ...describe(contexts.get(canvas)) }
+    },
+    probe() {
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 1
+      let gl
+      try {
+        gl = canvas.getContext('webgl2', { alpha: true, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: false })
+        return describe(gl)
+      } catch (error) { return { ...describe(null), error: error.message } }
+      finally { gl?.getExtension('WEBGL_lose_context')?.loseContext() }
+    },
+  }
+  if (typeof WebGL2RenderingContext === 'undefined') return
+  const locations = new WeakMap()
+  const proto = WebGL2RenderingContext.prototype
+  const locate = proto.getUniformLocation, vector = proto.uniform3f, scalar = proto.uniform1f
+  proto.getUniformLocation = function(program, name) {
+    const location = locate.call(this, program, name)
+    if (location) locations.set(location, name)
+    return location
+  }
+  proto.uniform3f = function(location, x, y, z) {
+    if (locations.get(location) === 'u_ratios') this.canvas.dataset.testRatios = JSON.stringify([x, y, z])
+    return vector.call(this, location, x, y, z)
+  }
+  proto.uniform1f = function(location, value) {
+    if (locations.get(location) === 'u_hoverSlice') this.canvas.dataset.testHover = String(value)
+    return scalar.call(this, location, value)
+  }
+}
+async function vialSnapshot(stage) {
+  const state = await page.locator(waterSelector).evaluate((canvas, stage) => window.__nativeVialDiagnostics.snapshot(canvas, stage), stage)
+  evidence.vialWebgl.stages.push(state)
+  return state
+}
+async function collectVialDiagnostics() {
+  const result = await page.evaluate(selector => {
+    const diagnostics = window.__nativeVialDiagnostics, canvas = document.querySelector(selector)
+    return { events: diagnostics?.events ?? [], failureState: canvas && diagnostics ? diagnostics.snapshot(canvas, 'failure') : null }
+  }, waterSelector)
+  if (result.events.length || !evidence.vialWebgl.events.length) evidence.vialWebgl.events = result.events
+  if (result.failureState) evidence.vialWebgl.stages.push(result.failureState)
+}
 async function settings(tab = 'modules') {
   if (!await dialog.isVisible()) {
     await page.getByRole('button', { name: '账号菜单', exact: true }).click()
@@ -36,26 +141,10 @@ async function restore(payload) {
   await page.waitForFunction(() => document.querySelector('[data-prism-config-status]')?.textContent === '配置已安全校验并导入')
 }
 try {
-  await page.addInitScript(() => {
-    const locations = new WeakMap()
-    const proto = WebGL2RenderingContext.prototype
-    const locate = proto.getUniformLocation, vector = proto.uniform3f, scalar = proto.uniform1f
-    proto.getUniformLocation = function(program, name) {
-      const location = locate.call(this, program, name)
-      if (location) locations.set(location, name)
-      return location
-    }
-    proto.uniform3f = function(location, x, y, z) {
-      if (locations.get(location) === 'u_ratios') this.canvas.dataset.testRatios = JSON.stringify([x, y, z])
-      return vector.call(this, location, x, y, z)
-    }
-    proto.uniform1f = function(location, value) {
-      if (locations.get(location) === 'u_hoverSlice') this.canvas.dataset.testHover = String(value)
-      return scalar.call(this, location, value)
-    }
-  })
+  await page.addInitScript(installVialDiagnostics)
   await page.route('**/api/session/prompt', route => route.abort())
   await page.goto(url, { waitUntil: 'domcontentloaded' })
+  evidence.vialWebgl.browserProbe = await page.evaluate(() => window.__nativeVialDiagnostics.probe())
   await page.locator('[data-sidebar-root]').waitFor()
   await revealDemonstrationChats(page)
   await page.locator('[data-row-key^="session:"]').filter({ hasText: /RC8/ }).first().click()
@@ -63,7 +152,7 @@ try {
   await dialog.locator('[data-prism-export]').click()
   original = JSON.parse(await dialog.locator('textarea').inputValue())
   delete original.thought
-  await restore({ settings: { ...original.settings, enabled: true, telemetryModule: 'on', telemetryMetrics: 'speed,cache,context', telemetrySpeedCard: true, telemetryCardOrder: '' } })
+  await restore({ settings: { ...original.settings, enabled: true, telemetryModule: 'on', telemetryMetrics: 'speed,cache,context', telemetrySpeedCard: true, telemetryCardOrder: '', motionLevel: 'standard', ignoreReducedMotion: false } })
   await close()
   await page.waitForFunction(() => ['assistant-nodes', 'session-stats'].includes(document.querySelector('#ag-prism-pulse-bar')?.getAttribute('data-prism-rate-source') ?? ''))
   evidence.nativeRate = await page.locator('#ag-prism-pulse-bar').evaluate(element => ({
@@ -86,6 +175,68 @@ try {
   await initialContext.waitFor()
   assert.ok(!(await initialContext.innerText()).includes('未提供上下文容量'))
   assert.ok(Number(await initialContext.locator('[data-prism-context-bottle]').getAttribute('data-level')) > 0)
+  const waterCanvas = () => initialContext.locator('[data-prism-context-bottle] canvas[data-prism-upstream-water]')
+  await waterCanvas().waitFor()
+  await page.waitForFunction(selector => document.querySelector(selector)?.getAttribute('data-prism-vial-available') === '1', waterSelector)
+  const initialGl = await vialSnapshot('initial')
+  const originalLevel = await initialContext.locator('[data-prism-context-bottle]').getAttribute('data-level')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.waitForFunction(selector => document.querySelector(selector)?.getAttribute('data-prism-vial-motion') === 'off', waterSelector)
+  await vialSnapshot('reduced-motion')
+  assert.equal(await waterCanvas().getAttribute('data-prism-vial-streaming'), '0')
+  const reducedLevel = Number(await waterCanvas().getAttribute('data-prism-vial-fill'))
+  assert.ok(Math.abs(reducedLevel - Number(originalLevel)) < 0.000002)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.waitForFunction(selector => document.querySelector(selector)?.getAttribute('data-prism-vial-motion') === 'full', waterSelector)
+  const resumedGl = await vialSnapshot('motion-resumed')
+  assert.equal(await initialContext.locator('[data-prism-context-bottle]').getAttribute('data-level'), originalLevel)
+  evidence.vialMotion = { originalLevel, reducedLevel, restoredMode: await waterCanvas().getAttribute('data-prism-vial-motion') }
+  evidence.vialWebgl.events = await page.evaluate(() => window.__nativeVialDiagnostics.events)
+  const glDiagnostic = JSON.stringify({
+    browserProbe: evidence.vialWebgl.browserProbe,
+    stages: evidence.vialWebgl.stages.map(({ stage, canvasId, renderer, hasWebgl2, isContextLost, lossSupported }) =>
+      ({ stage, canvasId, renderer, hasWebgl2, isContextLost, lossSupported })),
+  })
+  assert.ok(initialGl.renderer === 'webgl2' && initialGl.hasWebgl2 && initialGl.isContextLost === false && initialGl.lossSupported,
+    `Native vial must initially have healthy WebGL2 with WEBGL_lose_context; browserProbe distinguishes Chromium capability from vial setup failure: ${glDiagnostic}`)
+  assert.ok(resumedGl.renderer === 'webgl2' && resumedGl.hasWebgl2 && resumedGl.isContextLost === false && resumedGl.lossSupported,
+    `Reduced-motion round trip must preserve healthy native WebGL2 before forced loss; motion=full alone is insufficient: ${glDiagnostic}`)
+  checks.push('real reduced-motion media changes stop and resume the installed WebGL vial while retaining native occupancy and a healthy context')
+
+  const glState = await waterCanvas().evaluate(canvas => {
+    const gl = canvas.getContext('webgl2'), extension = gl?.getExtension('WEBGL_lose_context')
+    const state = { renderer: canvas.dataset.renderer, hasWebgl2: Boolean(gl), isContextLost: gl?.isContextLost() ?? null, lossSupported: Boolean(extension) }
+    if (!extension || state.isContextLost) return state
+    window.__nativeVialRecovery = { canvas, extension }
+    return state
+  })
+  evidence.vialRecovery = { ...glState, requestedLoss: false }
+  assert.ok(glState.renderer === 'webgl2' && glState.lossSupported && glState.isContextLost === false,
+    `Installed Chromium must exercise the actual WebGL loss/recovery path: ${JSON.stringify(glState)}`)
+  await page.evaluate(() => window.__nativeVialRecovery.extension.loseContext())
+  evidence.vialRecovery.requestedLoss = true
+  await page.waitForFunction(selector => document.querySelector(selector)?.getAttribute('data-renderer') === '2d', waterSelector)
+  await vialSnapshot('forced-loss-fallback')
+  assert.equal(await waterCanvas().count(), 1)
+  assert.equal(await waterCanvas().getAttribute('data-prism-vial-available'), '1')
+  const fallback = await waterCanvas().evaluate(canvas => ({ width: canvas.width, height: canvas.height,
+    replaced: canvas !== window.__nativeVialRecovery.canvas,
+    painted: canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some((value, index) => index % 4 === 3 && value > 0) }))
+  assert.equal(fallback.replaced, true)
+  assert.equal(fallback.painted, true)
+  await page.evaluate(() => window.__nativeVialRecovery.extension.restoreContext())
+  await page.waitForFunction(selector => {
+    const canvas = document.querySelector(selector)
+    return canvas === window.__nativeVialRecovery.canvas && canvas?.getAttribute('data-renderer') === 'webgl2'
+  }, waterSelector)
+  const recoveredGl = await vialSnapshot('forced-loss-restored')
+  assert.ok(recoveredGl.hasWebgl2 && recoveredGl.isContextLost === false && recoveredGl.lossSupported, `Restored canvas must own healthy WebGL2: ${JSON.stringify(recoveredGl)}`)
+  assert.equal(await waterCanvas().count(), 1)
+  assert.equal(await initialContext.locator('[data-prism-context-bottle]').getAttribute('data-level'), originalLevel)
+  evidence.vialRecovery = { ...evidence.vialRecovery, fallback, originalCanvasRestored: true }
+  evidence.vialWebgl.events = await page.evaluate(() => window.__nativeVialDiagnostics.events)
+  await page.evaluate(() => { delete window.__nativeVialRecovery })
+  checks.push('actual WebGL context loss paints one 2D fallback canvas; restoration returns the original React canvas with native data intact')
   assert.match(await initialContext.getByText('用量采样模型', { exact: true }).locator('..').innerText(), /deepseek/i)
   const composition = initialContext.locator('[data-prism-context-composition] [data-layer-slice]')
   assert.equal(await composition.count(), 3, 'The native contextBreakdown must expose system, message and tool rows')
@@ -170,6 +321,12 @@ try {
   assert.deepEqual(errors, [])
   await writeFile(join(output, 'telemetry-preferences.json'), JSON.stringify({ checks, evidence, errors }, null, 2))
   console.log(JSON.stringify({ checks, evidence, errors }, null, 2))
+} catch (error) {
+  errors.push(error.message)
+  await collectVialDiagnostics().catch(diagnosticError => { evidence.vialWebgl.diagnosticError = diagnosticError.message })
+  await page.screenshot({ path: join(output, 'failure-telemetry.png') }).catch(() => {})
+  await writeFile(join(output, 'telemetry-preferences.json'), JSON.stringify({ checks, evidence, errors }, null, 2))
+  throw error
 } finally {
   if (original && !page.isClosed()) await restore(original).catch(() => {})
   await browser.close()

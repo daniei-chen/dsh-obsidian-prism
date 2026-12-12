@@ -1,4 +1,5 @@
 /** Read only public Session event-window facts; retain no transcript or tool arguments. */
+// Modified 2026-12-12: invalidate cached rate nodes when the loaded event window rolls.
 export interface RateAssistantNode {
   readonly kind: 'assistant'
   readonly turn: number
@@ -113,14 +114,19 @@ export function createNativeRateSource(feed: EventFeed) {
   let revision: number | undefined
   let snapshot = EMPTY
   let signature = ''
+  let entryCount = 0
   const listeners = new Set<() => void>()
   let unsubscribe: (() => void) | undefined
   const getSnapshot = (): readonly RateNode[] => {
     const current = feed.getSnapshot()
     if (current.revision === revision) return snapshot
+    const consecutive = revision !== undefined && current.revision === revision + 1
     revision = current.revision
     const change = current.change
-    if (signature && change?.kind === 'append' && change.entries?.every(entry => {
+    const pureAppend = consecutive && change?.kind === 'append' && change.entries !== undefined
+      && change.entries.length > 0 && current.entries.length === entryCount + change.entries.length
+    entryCount = current.entries.length
+    if (signature && pureAppend && change.entries!.every(entry => {
       const type = record(entry.event)?.type
       return entry.type !== 'event' || type !== 'assistant/message' && type !== 'llm/retry-started'
     })) return snapshot
@@ -137,7 +143,7 @@ export function createNativeRateSource(feed: EventFeed) {
     })
     return () => {
       listeners.delete(listener)
-      if (!listeners.size) { unsubscribe?.(); unsubscribe = undefined; revision = undefined; signature = ''; snapshot = EMPTY }
+      if (!listeners.size) { unsubscribe?.(); unsubscribe = undefined; revision = undefined; signature = ''; snapshot = EMPTY; entryCount = 0 }
     }
   } }
 }

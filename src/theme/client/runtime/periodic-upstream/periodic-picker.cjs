@@ -1740,7 +1740,7 @@
           activeEffort: activeEffort,
           orchPlanner: orchPlanner,
           modelSig: modelSig,
-          fullSig: String(convId) + '|' + modelSig,
+          fullSig: String(convId) + '|' + modelSig + '|' + ((hostCtxObj && hostCtxObj.catalogSignature) || ''),
         };
       }
 
@@ -1765,6 +1765,11 @@
           syncMiniKeycapBadges: syncMiniKeycapBadges,
           inferOrchCompactBadgeFromHost: inferOrchCompactBadgeFromHost,
         });
+        // Restore native truth immediately even when an external pending snapshot stays equal.
+        if (activeHostCtx && activeHostCtx.nativeOwned && syncRes && syncRes.requested === false) {
+          activeHostCtx = hostBridge.readHostModelContext(activeAnchorBtn, root, doc);
+          syncSelectionStateFromHostCtx(activeHostCtx);
+        }
         if (syncRes) {
           activeCommittedElementZ = syncRes.activeCommittedElementZ;
           activeCommittedAuxBadge = syncRes.activeCommittedAuxBadge;
@@ -3837,11 +3842,12 @@
 
       function syncSelectionStateFromHostCtx(hostCtxObj) {
         var curOption = hostCtxObj && hostCtxObj.selectedModel ? hostCtxObj.selectedModel : null;
+        if (hostCtxObj && hostCtxObj.nativeOwned) { activeEffortByZ.clear(); activeEffortByGlobalAux.clear(); }
         fullAvailableEntries = hostCtxObj
           ? catalog.matchGoogleElementModels(hostCtxObj.modelOptions, hostCtxObj.effortIndex)
           : [];
         fullAvailableByZ = fullAvailableEntries.byZ || new Map();
-        fullAuxSlots = catalog.matchHostAuxModels(
+        fullAuxSlots = hostCtxObj && hostCtxObj.nativeOwned && !hostCtxObj.modelOptions.length ? [] : catalog.matchHostAuxModels(
           hostCtxObj ? hostCtxObj.modelOptions : null,
           hostCtxObj ? hostCtxObj.effortIndex : null,
           hostCtxObj ? hostCtxObj.orchestratorPlanners : null,
@@ -3882,7 +3888,7 @@
                 var labelMatched = false;
                 if (Array.isArray(aCandidate.allOptions)) {
                   for (var oi = 0; oi < aCandidate.allOptions.length; oi += 1) {
-                    if (aCandidate.allOptions[oi] && aCandidate.allOptions[oi].label === curOption.label) {
+                    if (aCandidate.allOptions[oi] && (curOption.nativeSelection ? aCandidate.allOptions[oi].value === curOption.value : aCandidate.allOptions[oi].label === curOption.label)) {
                       labelMatched = true;
                       break;
                     }
@@ -4167,12 +4173,18 @@
 
         var nextCtx = hostBridge.readHostModelContext(latestTrigger, root, doc);
         var nextSig = computeSessionContextSignature(nextCtx, latestTrigger);
+        if (nextCtx && nextCtx.nativeOwned) cachedHostTelemetry = null;
 
         /* Same model / effort / planner -> ZERO redraw, ZERO wave ripple, ZERO OLED badge flash! */
         if (nextSig.fullSig === lastSessionSig.fullSig) {
+          if (nextCtx && nextCtx.nativeOwned) {
+            activeHostCtx = nextCtx;
+            syncSelectionStateFromHostCtx(nextCtx);
+            syncSceneAndDom(true);
+          }
           return false;
         }
-        if (nextSig.modelSig === lastSessionSig.modelSig) {
+        if (nextSig.modelSig === lastSessionSig.modelSig && !(nextCtx && nextCtx.nativeOwned)) {
           activeHostCtx = nextCtx;
           lastSessionSig = nextSig;
           return false;

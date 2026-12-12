@@ -1,0 +1,193 @@
+{
+  "schemaVersion": 1,
+  "kind": "partial-source-segment-review-and-focused-workbench-code-regression",
+  "reviewDate": "2026-12-12",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "version": "1.0.9-beta.10",
+    "author": "RMvdesi",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "license": "GPL-3.0-only"
+  },
+  "hashConvention": "Raw Git blob bytes; inclusive source lines joined with LF without appended final LF.",
+  "sourceFiles": [
+    {
+      "file": "host-workbench-enhancer.js",
+      "sha256": "d4d71325b153fd4c6a8c5b9acd660a354446eede5d497d51de3e64f158e0dab2",
+      "bytes": 84543,
+      "lines": 1591,
+      "segments": [
+        {
+          "id": "native-code-card-parts",
+          "startLine": 573,
+          "endLine": 586,
+          "behavior": "Recognizes foreign PRE/card/header/body structure.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "Native .md-code-block banner/actions/PRE replace Antigravity nested PRE cards. Native code and copy controls remain owned by Harness.",
+          "tests": [
+            "tests/workbench-code-runtime.client.spec.ts",
+            "tests/workbench-enhancer.client.spec.ts",
+            "tests/workbench-observation.client.spec.ts",
+            "tests/reading-keyboard.client.spec.ts"
+          ],
+          "sha256": "bede14dd2b8cceaf05315bc182aa4dec45cc09554b7c2295e8be837f4d362880"
+        },
+        {
+          "id": "line-counts",
+          "startLine": 587,
+          "endLine": 602,
+          "behavior": "Counts explicit .code-line nodes or newline-delimited text and caches by length.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "Counts real line nodes first. Text counting avoids the upstream same-length cache heuristic, so equal-length text replacements can change the fold threshold correctly.",
+          "tests": [
+            "tests/workbench-code-runtime.client.spec.ts",
+            "tests/workbench-enhancer.client.spec.ts",
+            "tests/workbench-observation.client.spec.ts",
+            "tests/reading-keyboard.client.spec.ts"
+          ],
+          "sha256": "d142c9d5e49893f4a2d4bfce7aa8b6c052f8b6305661ab33259c577cde50ec7f"
+        },
+        {
+          "id": "fold-label-and-scroll-anchor",
+          "startLine": 603,
+          "endLine": 637,
+          "behavior": "Formats localized labels and folds manually, reading geometry before writes and compensating an above-viewport card by 12px.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "Retains the 48-line threshold, manual-only folding, localized labels and aria-expanded. Reads actual native card/own scrollport geometry before changing height, then restores the header position. Uses existing native L suffix.",
+          "tests": [
+            "tests/workbench-code-runtime.client.spec.ts",
+            "tests/workbench-enhancer.client.spec.ts",
+            "tests/workbench-observation.client.spec.ts",
+            "tests/reading-keyboard.client.spec.ts"
+          ],
+          "sha256": "eb2c19e032b1c83848905cbf35691edd57f4441ae5dfc179fbe185621263aa5e"
+        },
+        {
+          "id": "incremental-code-scope",
+          "startLine": 638,
+          "endLine": 683,
+          "behavior": "Computes structural stamps and scopes PRE collection to mutated message roots.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "Shared DOM subscription coalesces dirty .md-code-block roots. Native selectors replace foreign response/artifact selectors. Exact structural stamps and permanent response sealing are not copied: native nodes can be re-rendered or replaced after completion.",
+          "tests": [
+            "tests/workbench-code-runtime.client.spec.ts",
+            "tests/workbench-enhancer.client.spec.ts",
+            "tests/workbench-observation.client.spec.ts",
+            "tests/reading-keyboard.client.spec.ts"
+          ],
+          "sha256": "ec7e023d920f7b2a9d9f074e15797bb4cd3a436c2f691969ee5d2b9dafe5a276"
+        },
+        {
+          "id": "streaming-tail-and-caches",
+          "startLine": 684,
+          "endLine": 719,
+          "behavior": "Identifies a trailing streaming PRE and avoids rescanning unchanged/sealed historical code.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "A trailing native code fence waits until data-streaming is cleared or a following response element completes it. Completed fences followed by prose can be folded during continued streaming. Native hidden/inactive/editor/resource content yields. Exact upstream sealed caches remain a difference.",
+          "tests": [
+            "tests/workbench-code-runtime.client.spec.ts",
+            "tests/workbench-enhancer.client.spec.ts",
+            "tests/workbench-observation.client.spec.ts",
+            "tests/reading-keyboard.client.spec.ts"
+          ],
+          "sha256": "a87145e59563d0960683285a7099893e7d141ca3398de274462b25a2be6b7cbc"
+        },
+        {
+          "id": "code-button-reconciliation",
+          "startLine": 720,
+          "endLine": 746,
+          "behavior": "Applies sticky header, creates or reuses owned fold buttons, updates counts and removes buttons below threshold.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "Owned button records repair removal/action-host changes, rebind replaced PRE nodes and reject detached/retired clicks. Marker restoration preserves initial or later Host values, including disconnected cards. Short-card unchanged scans make no DOM mutations.",
+          "tests": [
+            "tests/workbench-code-runtime.client.spec.ts",
+            "tests/workbench-enhancer.client.spec.ts",
+            "tests/workbench-observation.client.spec.ts",
+            "tests/reading-keyboard.client.spec.ts"
+          ],
+          "sha256": "a15b87ac53f953da66d5c564726f9254e6d188c414a0d6cd7de5966169fd6dd6"
+        },
+        {
+          "id": "locale-refresh",
+          "startLine": 747,
+          "endLine": 751,
+          "behavior": "Refreshes existing code fold labels after language changes.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "Existing controller update refreshes labels and counts without replacing an unchanged button. Nine native dictionaries remain the label owner.",
+          "tests": [
+            "tests/workbench-code-runtime.client.spec.ts",
+            "tests/workbench-enhancer.client.spec.ts",
+            "tests/workbench-observation.client.spec.ts",
+            "tests/reading-keyboard.client.spec.ts"
+          ],
+          "sha256": "6597c70f06ec9a996f91fc1c5362365323214d01b3688d9e831ca17f58c2eaa7"
+        },
+        {
+          "id": "historical-think-disclosures",
+          "startLine": 803,
+          "endLine": 838,
+          "behavior": "Keeps the latest reply disclosures and folds historical triggers in frame-batched pairs.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/workbench-enhancer.ts"
+          ],
+          "mapping": "The scope-taking native helper deduplicates actual disclosure triggers, excludes hidden/inactive sections and preserves all disclosures after the latest user turn; unkeyed fixtures retain final-trigger fallback. Native outline remains Host-owned; the foreign batched frame scheduler and feedback counter are not yet ported.",
+          "tests": [
+            "tests/workbench-code-runtime.client.spec.ts",
+            "tests/workbench-enhancer.client.spec.ts",
+            "tests/workbench-observation.client.spec.ts",
+            "tests/reading-keyboard.client.spec.ts"
+          ],
+          "sha256": "6aa2af4ff177e34820b81139101b6053c700ac8a2d9cfbd64de73c6a16eb49de"
+        }
+      ]
+    }
+  ],
+  "validation": {
+    "focused": {
+      "passed": true,
+      "files": 4,
+      "tests": 66,
+      "command": "pnpm test tests/workbench-code-runtime.client.spec.ts tests/workbench-enhancer.client.spec.ts tests/workbench-observation.client.spec.ts tests/reading-keyboard.client.spec.ts"
+    },
+    "installed": "See the independent same-build release receipt for named installed checks."
+  },
+  "limits": [
+    "Only the named code-card and historical-fold ranges are reviewed; all other host-workbench-enhancer.js ranges remain unreviewed.",
+    "No exact text-length cache, sealed-PRE cache or frame-paired historical disclosure scheduler is claimed.",
+    "The Harness outline, browser, terminal, native input and scrollport remain their existing owners. No foreign iframe bridge or React fiber probing is added."
+  ],
+  "integrationFollowup": {
+    "fix": "Preserve the same PRE, action and manual fold state when the native header/actions container is replaced; restore only retired header/action attributes.",
+    "focused": "Three files / 22 tests passed, including two regressions failing before the fix.",
+    "nativeAcceptance": "Recorded separately in current-build installed receipt.",
+    "installedGeometry": "A native 1800-line response used content-box PRE with 6px and 20px padding, producing 182px overall. Folded PRE now uses border-box and the 156px cap includes native padding. Before shrinking a final card, read the original scroll offset to avoid offsetting the browser-clamped scroll position a second time.",
+    "geometryFiles": [
+      "src/theme/client/styles/prism-core.css",
+      "tests/native-workbench-code.mjs",
+      "tests/workbench-code-runtime.client.spec.ts"
+    ]
+  }
+}

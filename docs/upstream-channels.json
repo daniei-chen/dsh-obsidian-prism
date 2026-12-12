@@ -20,9 +20,9 @@
   },
   "native": {
     "target": "DeepSeek Harness 0.2.2-rc.5",
-    "publishedBase": "v0.0.18",
-    "publishedCommit": "c4fb3fce8e1306dc687d121abeeb1b7a21161a90",
-    "observation": "v0.0.19 passes 173 test files / 2,103 tests, typecheck/build/package verification and 88 named same-build installed checks: motion 13, runtime 9, browser 6, stream 4, mascot 8, wallpaper 48. All match 18 JS hashes. Published v0.0.18 and older receipts retain their exact historical scopes and immutable assets."
+    "publishedBase": "v0.0.19",
+    "publishedCommit": "2b8a58b0dc911e418a7471d1a5c938d6cc28c406",
+    "observation": "184 files and 2,401 tests passed with the pinned beta.10 fixture required. Type checking, build and package verification passed. The same 18 JavaScript files passed 103 installed checks covering code folding (4), effort (3), telemetry (11), suggestion drafts (7), periodic models (8), sidebar motion (8), browser and sidebar resources (6), companions (8) and wallpaper (48). Four additional checks verified native Add Plugin and cold restart, all 30 archive files and unchanged profile configuration."
   },
   "scope": {
     "includes": "Exactly static-spec + registry addon channels, declared files, builder-discovered lazy assets and selected backing services. Requirements are bounded behavior judgments, not channel-complete badges.",
@@ -1136,6 +1136,70 @@
       ],
       "scope": "Complete continuous hashed line review of the named pinned beta.10 source(s), native mapping and differences; final main integration references the current release receipt.",
       "limit": "Source review is distinct from full port or installed parity. Per-segment differences and named native acceptance limits remain."
+    },
+    "workbench-code-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/workbench-code-runtime-review.json"
+      ],
+      "scope": "Explicit hashed ranges of the fixed beta.10 source, native mappings, retained differences and focused regression. See the individual record for complete versus partial file review.",
+      "limit": "Source review does not establish complete port or installed acceptance. Current-build installed results are recorded separately."
+    },
+    "usage-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/usage-runtime-review.json"
+      ],
+      "scope": "Explicit hashed ranges of the fixed beta.10 source, native mappings, retained differences and focused regression. See the individual record for complete versus partial file review.",
+      "limit": "Source review does not establish complete port or installed acceptance. Current-build installed results are recorded separately."
+    },
+    "context-vial-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/context-vial-runtime-review.json"
+      ],
+      "scope": "Explicit hashed ranges of the fixed beta.10 source, native mappings, retained differences and focused regression. See the individual record for complete versus partial file review.",
+      "limit": "Source review does not establish complete port or installed acceptance. Current-build installed results are recorded separately."
+    },
+    "effort-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/effort-runtime-review.json"
+      ],
+      "scope": "Explicit hashed ranges of the fixed beta.10 source, native mappings, retained differences and focused regression. See the individual record for complete versus partial file review.",
+      "limit": "Source review does not establish complete port or installed acceptance. Current-build installed results are recorded separately."
+    },
+    "periodic-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/periodic-runtime-review.json"
+      ],
+      "scope": "Explicit hashed ranges of the fixed beta.10 source, native mappings, retained differences and focused regression. See the individual record for complete versus partial file review.",
+      "limit": "Source review does not establish complete port or installed acceptance. Current-build installed results are recorded separately."
+    },
+    "prompt-suggester-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/prompt-suggester-runtime-review.json"
+      ],
+      "scope": "Explicit hashed ranges of the fixed beta.10 source, native mappings, retained differences and focused regression. See the individual record for complete versus partial file review.",
+      "limit": "Source review does not establish complete port or installed acceptance. Current-build installed results are recorded separately."
+    },
+    "sidebar-flip-followup": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/sidebar-flip-followup.json"
+      ],
+      "scope": "Continuous hashed review of all 98 lines of fixed beta.10 sidebar-motion.js; stable-column inverse chat/composer translations retain native layout ownership.",
+      "limit": "Adapter remains partial for unsupported geometry and layouts. Source review does not establish installed acceptance; the release record names its actual checks."
+    },
+    "native-v0020": {
+      "kind": "native-runtime",
+      "files": [
+        "docs/upstream-evidence/native-v0.0.20.json"
+      ],
+      "scope": "184 files and 2,401 tests passed with the pinned beta.10 fixture required. Type checking, build and package verification passed. The same 18 JavaScript files passed 103 installed checks covering code folding (4), effort (3), telemetry (11), suggestion drafts (7), periodic models (8), sidebar motion (8), browser and sidebar resources (6), companions (8) and wallpaper (48). Four additional checks verified native Add Plugin and cold restart, all 30 archive files and unchanged profile configuration.",
+      "limit": "Only the named behaviors are verified. The source inventory includes documentation, assets and tooling. Full code and visual parity remain unverified. Suggestions use a controlled response with real Chromium Lexical, settings and composition events. No provider quality or physical IME claims. The accepted draft does not submit a prompt. Periodic models and successful selections use the real synthetic profile catalog. A controlled pending and refusal response exercises rejection without a provider outage. Blur is a controlled event for the effort gesture. The WebGL loss extension is a controlled trigger in Chromium. The six 3D selections took 6.2–15.3 seconds through the recorded receipt in headless Chromium during this run. These timings include automation and rendering. No hardware performance, OS visibility or external capture result is implied. Stable chat columns are covered by the native width drag and sidebar checks. Unsupported layouts and narrow drawers retain host behavior. The --shared-size wallpaper run is separate from the historical --inactive-slot import branch. Older smoke, motion, real streaming, storage and other version-specific suites retain their own receipts. Previously failed diagnostic attempts are excluded."
     }
   },
   "channels": [
@@ -1547,7 +1611,8 @@
           ],
           "evidence": [
             "wallpaper-specs",
-            "native-wallpaper"
+            "native-wallpaper",
+            "native-v0020"
           ],
           "limitation": "Installed tests verify exact PNG Blob bytes, metadata-only HEAD, automatic image recovery, video playback after a transient response and a bounded video failure fallback. The saved artwork remains selected. The separate live scene transport requires its own source."
         },
@@ -1665,7 +1730,8 @@
             "native-wallpaper-atmosphere",
             "wallpaper-optics-director-review",
             "native-v0015",
-            "native-v0016"
+            "native-v0016",
+            "native-v0020"
           ],
           "limitation": "Installed acceptance covers procedural and local media, artwork sampling, painted Mica, original WebGL blur, video ambient sampling, home plaque, supported optics and capture pause. The three local depth branches clip to the native plaque, outside the composer. Bundled Daylight Blinds uploads the original AVIF and depth PNG, with a procedural fallback. The still-image comparison curtain has native pixel, keyboard and resize evidence. The beta.10 stage follows pointer motion and releases its transform for preview and reduced motion. The hold-to-peek shortcut yields to the native editor. Gallery hover reveal and focus dimming are inert exports in the pinned living-stage source. The per-artwork preset stores explicit fit and dimming. Fresh artwork uses the upstream exposure and blur defaults. The actual individual and full resets preserve the selected artwork and other presets. Conversation opacity remains global. The pinned client reads the dark slot across both theme polarities. The beta.10 preset schema also stores scale/sat/focalX/focalY, but source review finds no runtime renderer consumer for those active-slot values: live parallax sets stage scale, director mood sets glass saturation, and image DNA/layout sets focal output. They have no separate visible effect in the pinned runtime and are not counted as missing active behavior. Static, ambient and reactive activity use native persistence. The upstream fullscreen completion ripple is disabled in the pinned living stage. The pinned WGC capture, Media Foundation H.264, authenticated loopback and original Worker canvas are validated on an owned synthetic window. The warmed isolated Wallpaper Engine preview also paints real frames via automatic PrintWindow fallback. The optional Windows bridge supplies the authenticated loopback H.264 stream. The installed native gallery starts a real Wallpaper Engine scene, paints the upstream Worker and native composer Mica, responds to reduced-motion changes and releases capture on disable. BottomAura also crosses Ch1. The director resamples dark startup video frames up to three times on the same decoder. Native telemetry reads the current rendered APCA and the active recipe customization flag. The brandResonance setting is independent from adaptiveTint; the native adapter projects all five beta.10 brand tokens reversibly and tests the actual CSS plus separate reset/reload. Fixed-beta.10 mascotResonance has no active render consumer: the source only writes data-ag-prism-wp-rim, with no CSS or runtime read, so the stored default is retained without presenting a nonfunctional visual toggle. Native acceptance now verifies persisted mascotResonance and the upstream rim attribute across reload; fixed beta.10 has no active CSS or renderer consumer, so it is recorded as a dormant setting rather than a visible effect. The installed native selector applies the three exact OPTICAL_PRESETS runtime tuples atomically and retains them across reload. These are distinct from recipe-store PRESET_PROFILES; manual visual edits clear the active selection. Zonal reading-scrim alpha remains solver-derived. The native selector also persists the upstream zonalReadingMask/zonalSidebarTrans preset metadata. Pinned beta.10 has no vars-applier consumer for these values; the reading veil remains solver-derived and no separate visual control is claimed. The built-in atmosphere paints with the retained beta.10 renderer and releases its layer in performance mode and on local media selection. An installed H.264 Worker run recovers from a black first frame and switches the palette on the same canvas with the canonical Workshop recipe key. All 29 declared paths now have retained-asset or source-segment behavior reviews with native owner and difference records. Final v0.0.16 installed checks validate the native renderer, activity, static vibe, grain and teardown paths. Optional capture producers and foreign shell ownership retain explicit boundaries; completeParity remains false."
         },
@@ -1691,7 +1757,8 @@
           ],
           "evidence": [
             "wallpaper-gallery-hud-specs",
-            "native-wallpaper"
+            "native-wallpaper",
+            "native-v0020"
           ],
           "limitation": "Original styles, SVGs and nine locale packs, mood/stage/swatches/tint, power, transient peek, collapse/drag/reset, depth, ambilight and plaque settings through native persistence. Curator reset removes just the active artwork recipe and applies the current recommendation through the Host. The upstream private Studio launcher is replaced by Harness settings. Brand resonance now saves independently from adaptive tint through both the native settings control and HUD; all five original brand tokens are reconciled, restored around native owners and covered by installed reload/reset acceptance."
         },
@@ -1870,7 +1937,9 @@
             "src/theme/client/runtime/periodic-upstream/periodic-2d-picker.cjs"
           ],
           "evidence": [
-            "periodic-specs"
+            "periodic-specs",
+            "periodic-runtime-review",
+            "native-v0020"
           ],
           "limitation": "Real native provider/model/effort IDs; modules/selection specs are not exhaustive installed 3D/audio/GPU/locale acceptance. Native lazy loading replaces CDP stub; retained badge is not working Orchestrator."
         },
@@ -1891,7 +1960,8 @@
             "src/theme/client/runtime/periodic-upstream/periodic-2d-picker.cjs"
           ],
           "evidence": [
-            "periodic-native-gap-specs"
+            "periodic-native-gap-specs",
+            "periodic-runtime-review"
           ],
           "limitation": "The exact upstream nine-locale detail module is loaded by both native lazy renderers; the Prism language preference supplies the resolver. Unit coverage verifies packs/locale selection, but installed renderer-language acceptance is pending."
         },
@@ -1913,7 +1983,9 @@
           ],
           "evidence": [
             "periodic-native-gap-specs",
-            "telemetry-specs"
+            "telemetry-specs",
+            "periodic-runtime-review",
+            "native-v0020"
           ],
           "limitation": "Passes only already-derived native context, cache and speed observations through a per-session in-memory bridge. Capacity remains unavailable/offline when the native projection omits it; no capacity, pulse series or quota is fabricated. Installed Bento projection acceptance is pending."
         },
@@ -1929,7 +2001,8 @@
             "src/theme/client/runtime/native-periodic-bridge.ts"
           ],
           "evidence": [
-            "host-boundary-review"
+            "host-boundary-review",
+            "periodic-runtime-review"
           ],
           "limitation": "No matching native Orchestrator contract. A bundled badge module, native subagent count or placeholder does not establish this capability."
         }
@@ -2045,7 +2118,8 @@
           ],
           "evidence": [
             "mascot-specs",
-            "native-mascot-queue"
+            "native-mascot-queue",
+            "native-v0020"
           ],
           "limitation": "Native selection and cue evidence covers the committed DeepSeek model change, working whale and Bond discovery on the same stage. Focused coverage verifies other camps, high-effort cadence and the pending-selection guard. There is no Antigravity Orchestrator model contract in Harness."
         },
@@ -2070,7 +2144,8 @@
             "native-mascot",
             "native-mascot-queue",
             "native-v0015",
-            "winter-bond-runtime-review"
+            "winter-bond-runtime-review",
+            "native-v0020"
           ],
           "limitation": "Installed Windows Harness verifies both dive-out and pop-in CSS phases after the real new-session route unmounts the source editor, retaining the same stage, actors and canvases and leaving no temporary overlay. Focused tests cover bounded navigation gaps, expired geometry, resize invalidation, rapid redirection, missing targets, visibility, reduced motion and owner cleanup. Installed queue acceptance covers vertical rise/landing, expansion, collapse, native deletion and reduced motion at 390px; the winter switch removes and restores real painted pixels. The native right-side chat registers subagentchat; upstream excludes subagent composers from stage transfers and the adapter preserves that boundary."
         }
@@ -2151,7 +2226,9 @@
             "src/theme/client/ui/PrismSettingsSection.tsx"
           ],
           "evidence": [
-            "suggester-specs"
+            "suggester-specs",
+            "prompt-suggester-runtime-review",
+            "native-v0020"
           ],
           "limitation": "The Host follows the saved TTL, uses least-recently-used eviction and partitions results by endpoint, protocol, model, locale and sanitized turns. Clock-controlled tests verify expiry and refetch after an endpoint edit. Actual provider quality lies outside this evidence."
         }
@@ -2199,7 +2276,8 @@
             "home-specs",
             "native-studio",
             "native-boundaries",
-            "native-layout-current"
+            "native-layout-current",
+            "usage-runtime-review"
           ],
           "limitation": "Native current-file stats differ from Antigravity storage analysis: no attachments/old generations, auto archive/deletion or fabricated process/provider metrics."
         },
@@ -2218,7 +2296,8 @@
           ],
           "evidence": [
             "home-specs",
-            "host-boundary-review"
+            "host-boundary-review",
+            "usage-runtime-review"
           ],
           "limitation": "Available native data shown; absent data stays unknown. Native Session listing is unpaginated, so client caps do not bound all backend work."
         }
@@ -2275,7 +2354,9 @@
           "evidence": [
             "telemetry-specs",
             "telemetry-rate-guard",
-            "telemetry-native-ui"
+            "telemetry-native-ui",
+            "context-vial-runtime-review",
+            "native-v0020"
           ],
           "limitation": "Native mapping for the six visual/projection modules plus beta.10 rate-quality behavior. A privacy-bounded adapter derives request timing, tool-only scope, started-retry scope, token consistency and exact model-profile identity from the public event window, including compact-stream timestamps after reload. The upstream five-sample MAD classifier runs only over samples still in that window; duplicate-scope and attempt-specific usage reconciliation remain unavailable. Synthetic fixtures and one isolated localhost-only native queue run verify the mapped branches, not every upstream runtime/storage pathway."
         },
@@ -2298,7 +2379,8 @@
           "evidence": [
             "telemetry-specs",
             "home-specs",
-            "pulse-task-usage-unit-specs"
+            "pulse-task-usage-unit-specs",
+            "context-vial-runtime-review"
           ],
           "limitation": "Harness remains the source of settled tokenUsage projections and child catalogs. The adapter recursively sums known descendants once, excludes ordinary forks by requiring origin=subagent, includes unopened/external catalog entries as unavailable coverage, and labels checked partial totals. Native quota stays unavailable unless supplied. No Antigravity trajectory storage/RPC/request IDs or installed fabricated child tree are claimed."
         }
@@ -2344,7 +2426,9 @@
           ],
           "evidence": [
             "effort-specs",
-            "native-effort-settings"
+            "native-effort-settings",
+            "effort-runtime-review",
+            "native-v0020"
           ],
           "limitation": "Native reasoning remains owned by Harness. Retained nine-language settings provide motion/tick hints, selected state and diagnostic copy. Installed keyboard, stationary long press, reset/reload, nested Escape, connected focus and 390px checks passed. This is not the upstream Orchestrator Auto panel."
         },
@@ -2358,7 +2442,8 @@
           "nativeFiles": [],
           "evidence": [
             "host-boundary-review",
-            "effort-specs"
+            "effort-specs",
+            "effort-runtime-review"
           ],
           "limitation": "No native Orchestrator model-row contract. data-orch-crystal-canvas on an ordinary native crystal is a rendering marker, not proof of this panel."
         }
@@ -2408,7 +2493,10 @@
             "workbench-specs",
             "native-middle",
             "window-chrome-runtime-review",
-            "reading-runtime-review"
+            "reading-runtime-review",
+            "workbench-code-runtime-review",
+            "sidebar-flip-followup",
+            "native-v0020"
           ],
           "limitation": "Native selectors/geometry owners replace Antigravity style-index/fiber routes; not blanket pixel/behavior parity."
         },
@@ -2425,7 +2513,8 @@
           ],
           "evidence": [
             "workbench-specs",
-            "chrome-specs"
+            "chrome-specs",
+            "workbench-code-runtime-review"
           ],
           "limitation": "Harness owns scrollport/scrollbar geometry. No corresponding fixed overlay scrollbar mapped; extra builder module is accounted for, not silently marked ported."
         }

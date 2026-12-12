@@ -1,5 +1,19 @@
 # Verification record
 
+## v0.0.20 release validation · December 12, 2026
+
+184 files and 2,401 tests passed with the pinned beta.10 fixture required. Type checking, build and package verification passed. The same 18 JavaScript files passed **103 installed checks** covering code folding (4), effort (3), telemetry (11), suggestion drafts (7), periodic models (8), sidebar motion (8), browser and sidebar resources (6), companions (8) and wallpaper (48). Four additional checks verified native Add Plugin and cold restart, all 30 archive files and unchanged profile configuration.
+
+`dsh-obsidian-prism-0.0.20.tgz` · 2,414,040 bytes · SHA-256 `f5aefdbd6e17f1fa95052389c28cdcc47bdcf4594652805aabb2861421837ee8`
+
+All sessions used hidden Harness Hosts and headless Chromium with synthetic profiles and user model submissions blocked. The suggestion response and a pending model refusal were controlled fixtures. Successful model selections, the native editor, sidebar, browser, terminal, WebGL fallback and recovery were exercised in the installed application. Diagnostic runs exposed a native content-box height mismatch, scroll clamping, editor slot visibility, model selection races, the composer focus border transition and width handle stacking. Acceptance counts include only successful runs on the recorded build, once per group. The editor checks observe actual text mutations because Lexical may handle Backspace without a separate input event. The wallpaper suite ran with `--shared-size`.
+
+固定上游夹具下通过 184 个文件的 2,401 项测试，类型检查、构建和包校验通过。相同 18 个 JavaScript 文件通过 **103 项安装态功能检查**。原生添加插件和冷启动另通过 4 项检查，30 个安装文件逐一匹配，配置保持不变。 窄屏抽屉交给原生布局处理，固定宽度的会话中验证了侧栏收放、快速反向、输入取消和 640 → 672 → 640 的实际拖动。建议使用受控回复，验证了输入法组合、Tab 草稿接收和关闭后的迟到结果。系统级遮挡、硬件性能、外部壁纸采集和完整上游等效性仍保留独立边界。
+
+The [source audit](upstream-segment-audit.md) includes all 750 paths. 61 files have a full line review, 12 have a partial review and 677 still lack line coverage. 597 hashed ranges cover 27,939 out of 542,477 text lines. These figures include assets, documentation and tooling. `completeParity:false`.
+
+[Installation checks](upstream-evidence/native-v0.0.20.json) · [Archive verification](upstream-evidence/release-v0.0.20.json) · [Release notes](releases/v0.0.20.md)
+
 ## v0.0.19 release validation · December 12, 2026
 
 The pinned-fixture full check passes **173 test files / 2,103 tests**, type checking, build and package verification. The same 18 JavaScript files pass **88 installed functional checks**: motion/caret/menu 13, native runtime 9, browser/sidebar 6, real local streaming 4, mascot 8 and wallpaper 48. A separate standalone Chromium geometry fixture passes four DPI cases. Native Add Plugin and cold restart pass **four further checks**, compare all **30 archive files** and retain profile configuration. [Installed receipt](upstream-evidence/native-v0.0.19.json) · [Archive receipt](upstream-evidence/release-v0.0.19.json).

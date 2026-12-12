@@ -1,5 +1,7 @@
 /**
  * Reasoning Effort Slider & Per-Model Effort Memory (Feature #18, R2 zero-crab).
+ * Modified 2026-12-12: compare pinned RMvdesi / Obsidian Prism GPL-3.0-only
+ * behavior; adapt gestures, settings and memory to native model ownership.
  * Binds dynamically to the active model's `reasoning.efforts` via DSH's
  * `dsh:prism:model-state` / `dsh:prism:select-model` bridge, integrates the
  * Cut-Crystal Voronoi track (`crystal-prism-bar.ts`), 22 golden-ratio starfield
@@ -20,6 +22,10 @@ export type EffortOrderId = typeof AG_EFFORT_ORDER[number]
 
 /** `localStorage` key for effort slider animation & tick preferences. */
 export const EFFORT_SLIDER_SETTINGS_KEY = 'ag.codexEffortSlider.settings.v1'
+/** Previous upstream key, read only until the next explicit settings edit. */
+export const LEGACY_EFFORT_SLIDER_SETTINGS_KEY = 'dsh.codexEffortSlider.settings.v1'
+/** Persisted settings change notification used by upstream slider integrations. */
+export const EFFORT_SLIDER_SETTINGS_EVENT = 'ag:codex-effort-slider:settings'
 /** `localStorage` key for per-model remembered reasoning efforts. */
 export const EFFORT_MEMORY_KEY = 'ag.prism.effortMemory.v1'
 
@@ -220,6 +226,14 @@ function clampAbs(v: number, limit: number): number {
   return v > m ? m : v < -m ? -m : v
 }
 
+function isOpenPanel(panel: HTMLElement): boolean {
+  if (!panel.isConnected || panel.closest('[hidden], [inert], [aria-hidden="true"], [data-state="closed"]')) return false
+  for (let element: HTMLElement | null = panel; element !== null; element = element.parentElement) {
+    if (element.style.display === 'none' || element.style.visibility === 'hidden') return false
+  }
+  return true
+}
+
 /**
  * Compute normalized track percentage `[0, 1]` for detent index `index` of `count` steps.
  * @param index - Zero-based step index.
@@ -390,13 +404,16 @@ export function readEffortSliderSettings(storage?: Pick<Storage, 'getItem'>): Ef
   try {
     /* v8 ignore next -- SSR localStorage guard */
     const store = storage ?? (typeof localStorage === 'undefined' ? undefined : localStorage)
-    const raw = store?.getItem(EFFORT_SLIDER_SETTINGS_KEY)
+    const raw = store?.getItem(EFFORT_SLIDER_SETTINGS_KEY) || store?.getItem(LEGACY_EFFORT_SLIDER_SETTINGS_KEY)
     if (raw === null || raw === undefined || raw === '') return defaultSettings()
-    const parsed = JSON.parse(raw) as { motion?: unknown; ticks?: unknown }
+    const parsed: unknown = JSON.parse(raw)
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return defaultSettings()
+    const value = parsed as { motion?: unknown; ticks?: unknown; reducedMotion?: unknown }
     const motion: EffortMotionMode =
-      parsed.motion === 'quick' || parsed.motion === 'full' ? parsed.motion : 'fast'
+      value.motion === 'quick' || value.motion === 'full' ? value.motion
+        : !value.motion && value.reducedMotion === true ? 'quick' : 'fast'
     const ticks: EffortTicksMode =
-      parsed.ticks === 'dim' || parsed.ticks === 'hidden' ? parsed.ticks : 'highlight'
+      value.ticks === 'dim' || value.ticks === 'hidden' ? value.ticks : 'highlight'
     return { v: 1, motion, ticks }
   } catch {
     return defaultSettings()
@@ -423,13 +440,19 @@ export function writeEffortSliderSettings(
       ? patch.ticks
       : cur.ticks,
   }
+  let store: Pick<Storage, 'getItem' | 'setItem'> | undefined
   try {
     /* v8 ignore next -- SSR localStorage guard */
-    const store = storage ?? (typeof localStorage === 'undefined' ? undefined : localStorage)
+    store = storage ?? (typeof localStorage === 'undefined' ? undefined : localStorage)
     store?.setItem(EFFORT_SLIDER_SETTINGS_KEY, JSON.stringify(next))
   } catch {
     /* v8 ignore next -- storage quota fallback */
   }
+  try {
+    if (typeof window !== 'undefined' && store === window.localStorage) {
+      window.dispatchEvent(new window.CustomEvent(EFFORT_SLIDER_SETTINGS_EVENT, { detail: next }))
+    }
+  } catch { /* Notifications cannot make a settings edit fail. */ }
   return next
 }
 
@@ -450,19 +473,20 @@ export function resetEffortSliderSettings(
  * @returns Validated effort memory store.
  */
 export function loadEffortMemory(storage?: Pick<Storage, 'getItem'>): EffortMemoryStore {
-  const models: Record<string, string> = {}
+  const models: Record<string, string> = Object.create(null) as Record<string, string>
   try {
     /* v8 ignore next -- SSR localStorage guard */
     const store = storage ?? (typeof localStorage === 'undefined' ? undefined : localStorage)
     const raw = store?.getItem(EFFORT_MEMORY_KEY)
     if (raw === null || raw === undefined || raw === '') return { v: 1, models }
     const parsed = JSON.parse(raw) as { models?: unknown }
-    if (typeof parsed.models === 'object' && parsed.models !== null) {
+    if (typeof parsed.models === 'object' && parsed.models !== null && !Array.isArray(parsed.models)) {
       let count = 0
       for (const [k, v] of Object.entries(parsed.models)) {
         if (count >= MAX_MEMORY_ENTRIES) break
         const key = k.trim()
-        const val = typeof v === 'string' ? v.trim().toLowerCase() : ''
+        // Native adapter IDs are opaque, including their case.
+        const val = typeof v === 'string' ? v.trim() : ''
         if (key !== '' && val !== '') {
           models[key] = val
           count += 1
@@ -485,7 +509,7 @@ export function saveEffortMemory(
   storage?: Pick<Storage, 'setItem'>,
 ): void {
   const entries = Object.entries(storeData.models).slice(-MAX_MEMORY_ENTRIES)
-  const bounded: Record<string, string> = {}
+  const bounded: Record<string, string> = Object.create(null) as Record<string, string>
   for (const [k, v] of entries) {
     bounded[k] = v
   }
@@ -512,9 +536,11 @@ export function rememberModelEffort(
   storage?: Pick<Storage, 'getItem' | 'setItem'>,
 ): void {
   const key = `${provider}/${model}`.trim()
-  const val = effortId.trim().toLowerCase()
-  if (key === '/' || val === '') return
+  const val = effortId.trim()
+  if (!provider.trim() || !model.trim() || val === '') return
   const mem = loadEffortMemory(storage)
+  if (mem.models[key] === val) return
+  delete mem.models[key]
   mem.models[key] = val
   saveEffortMemory(mem, storage)
 }
@@ -532,7 +558,7 @@ export function getRememberedModelEffort(
   storage?: Pick<Storage, 'getItem'>,
 ): string | undefined {
   const key = `${provider}/${model}`.trim()
-  if (key === '/') return undefined
+  if (!provider.trim() || !model.trim()) return undefined
   return loadEffortMemory(storage).models[key]
 }
 
@@ -553,7 +579,8 @@ interface MountedEffortControls {
   sliderSettings: EffortSliderSettings
   curIdx: number
   dragging: boolean
-  commitIndex: (nextIdx: number) => void
+  commitIndex: (nextIdx: number, submit?: boolean) => void
+  cancelDrag: () => void
   syncInPlace: (
     nextInfo: {
       efforts: readonly { id: string | undefined; name: string }[]
@@ -644,7 +671,7 @@ export class EffortSliderController {
     if (this.doc?.hidden === true) {
       this.cancelSettingsPress()
       this.stopAnimations()
-      if (this.mountedControls !== null) this.mountedControls.dragging = false
+      this.mountedControls?.cancelDrag()
       this.crystalHandle?.setPointerClient(-9999, -9999)
     } else {
       this.crystalHandle?.invalidate()
@@ -656,6 +683,21 @@ export class EffortSliderController {
     this.renderCrystal(false, true)
   }
 
+  private readonly onSettingsChange = (): void => { this.syncDom() }
+
+  private readonly onStorage = (event: StorageEvent): void => {
+    if (event.storageArea !== null && event.storageArea !== this.storage) return
+    if (event.key === null || event.key === EFFORT_SLIDER_SETTINGS_KEY || event.key === LEGACY_EFFORT_SLIDER_SETTINGS_KEY) {
+      this.syncDom()
+    }
+  }
+
+  private readonly onViewBlur = (): void => {
+    this.cancelSettingsPress()
+    this.mountedControls?.cancelDrag()
+    this.syncDom()
+  }
+
   /**
    * @param doc - Target Document instance (optional in SSR).
    * @param storage - Optional Storage override for tests.
@@ -665,7 +707,7 @@ export class EffortSliderController {
     storage?: Pick<Storage, 'getItem' | 'setItem'>,
   ) {
     /* v8 ignore next -- SSR localStorage guard */
-    this.storage = storage ?? (typeof localStorage === 'undefined' ? undefined : localStorage)
+    try { this.storage = storage ?? doc?.defaultView?.localStorage } catch { /* Storage can be unavailable. */ }
   }
 
   /** Attach event listeners and query initial `ModelSelect` state. */
@@ -681,6 +723,9 @@ export class EffortSliderController {
     this.doc.defaultView?.addEventListener('keydown', this.onSettingsKeyDown, true)
     this.doc.addEventListener('visibilitychange', this.onVisibilityChange)
     this.doc.defaultView?.addEventListener('resize', this.onViewResize)
+    this.doc.defaultView?.addEventListener('blur', this.onViewBlur)
+    this.doc.defaultView?.addEventListener('storage', this.onStorage)
+    this.doc.defaultView?.addEventListener(EFFORT_SLIDER_SETTINGS_EVENT, this.onSettingsChange)
     this.doc.querySelector('[data-model-selector-root]')?.dispatchEvent(
       new CustomEvent('dsh:prism:query-model-state'),
     )
@@ -710,8 +755,8 @@ export class EffortSliderController {
     return {
       mode: this.config.effortSliderModule,
       rememberEffort: this.config.effortMemory === 'on',
-      mountedPrism: this.mountedSection !== null,
-      memoryGuardActive: this.config.enabled && this.config.effortMemory === 'on',
+      mountedPrism: this.mountedSection?.isConnected === true,
+      memoryGuardActive: !this.destroyed && this.config.enabled && this.config.effortMemory === 'on' && !yielded,
       yieldedToExternal: yielded,
       activeEffortId: this.modelState?.effectiveEffort,
     }
@@ -727,14 +772,17 @@ export class EffortSliderController {
     this.doc?.defaultView?.removeEventListener('keydown', this.onSettingsKeyDown, true)
     this.doc?.removeEventListener('visibilitychange', this.onVisibilityChange)
     this.doc?.defaultView?.removeEventListener('resize', this.onViewResize)
+    this.doc?.defaultView?.removeEventListener('blur', this.onViewBlur)
+    this.doc?.defaultView?.removeEventListener('storage', this.onStorage)
+    this.doc?.defaultView?.removeEventListener(EFFORT_SLIDER_SETTINGS_EVENT, this.onSettingsChange)
     this.unmountSection()
   }
 
   private hasExternalSlider(): boolean {
     /* v8 ignore next -- SSR window/doc guard */
-    if (this.doc === undefined || typeof window === 'undefined') return false
-    const win = window as unknown as { __agCodexEffortSliderInstance?: { __prismOwned?: boolean } }
-    if (win.__agCodexEffortSliderInstance !== undefined && win.__agCodexEffortSliderInstance.__prismOwned !== true) {
+    if (this.doc === undefined) return false
+    const win = this.doc.defaultView as unknown as { __agCodexEffortSliderInstance?: { __prismOwned?: boolean } } | null
+    if (win?.__agCodexEffortSliderInstance != null && win.__agCodexEffortSliderInstance.__prismOwned !== true) {
       return true
     }
     const styleEl = this.doc.getElementById('ag-codex-effort-slider-styles')
@@ -773,18 +821,10 @@ export class EffortSliderController {
   }
 
   private dispatchSelectEffort(provider: string, model: string, effortId: string | undefined): void {
-    if (this.modelState?.preview) return
+    if (this.modelState?.preview || this.modelState?.locked || !this.config.enabled) return
     /* v8 ignore next -- SSR document guard */
     if (this.doc === undefined) return
-    if (this.config.effortMemory === 'on') {
-      if (effortId === undefined) {
-        const memory = loadEffortMemory(this.storage)
-        delete memory.models[`${provider}/${model}`]
-        saveEffortMemory(memory, this.storage)
-      } else {
-        rememberModelEffort(provider, model, effortId, this.storage)
-      }
-    }
+    // Persist only the host's eventual snapshot, never an unacknowledged request.
     const root = this.doc.querySelector('[data-model-selector-root]')
     root?.dispatchEvent(new CustomEvent('dsh:prism:select-model', {
       bubbles: true,
@@ -795,6 +835,10 @@ export class EffortSliderController {
   private handleEffortMemoryOnSwitch(): void {
     if (this.modelState?.preview) return
     if (!this.config.enabled || this.config.effortMemory !== 'on') return
+    if (this.config.effortSliderModule === 'auto' && this.hasExternalSlider()) {
+      this.lastAppliedModelKey = ''
+      return
+    }
     if (this.modelState?.selecting === true || this.mountedControls?.dragging === true) return
     const info = this.getActiveModelEfforts()
     if (info === null) {
@@ -806,22 +850,32 @@ export class EffortSliderController {
     // The first snapshot belongs to the host's current selection, not a user model switch.
     if (this.lastAppliedModelKey === '' || this.lastAppliedModelKey === modelKey) {
       this.lastAppliedModelKey = modelKey
-      if (currentEffort !== undefined) {
+      if (currentEffort !== undefined && info.efforts.some(e => e.id === currentEffort)) {
         rememberModelEffort(info.provider, info.model, currentEffort, this.storage)
+      } else if (currentEffort === undefined) {
+        const memory = loadEffortMemory(this.storage)
+        if (Object.hasOwn(memory.models, modelKey)) {
+          delete memory.models[modelKey]
+          saveEffortMemory(memory, this.storage)
+        }
       }
       return
     }
-    this.lastAppliedModelKey = modelKey
     const remembered = getRememberedModelEffort(info.provider, info.model, this.storage)
     if (
       remembered !== undefined
       && remembered !== currentEffort
       && info.efforts.some(e => e.id === remembered)
-      && this.modelState?.locked !== true
     ) {
+      // Retain the previous key while locked so the next unlocked snapshot can restore.
+      if (this.modelState?.locked === true) return
+      this.lastAppliedModelKey = modelKey
       this.dispatchSelectEffort(info.provider, info.model, remembered)
-    } else if (currentEffort !== undefined) {
-      rememberModelEffort(info.provider, info.model, currentEffort, this.storage)
+    } else {
+      this.lastAppliedModelKey = modelKey
+      if (currentEffort !== undefined && info.efforts.some(e => e.id === currentEffort)) {
+        rememberModelEffort(info.provider, info.model, currentEffort, this.storage)
+      }
     }
   }
 
@@ -834,6 +888,7 @@ export class EffortSliderController {
 
   private unmountSection(): void {
     this.cancelSettingsPress()
+    this.mountedControls?.cancelDrag()
     const heldFocus = this.mountedSection?.contains(this.doc?.activeElement ?? null) === true
     this.stopAnimations()
     this.crystalHandle?.dispose()
@@ -1016,8 +1071,8 @@ export class EffortSliderController {
       return
     }
 
-    const panel = this.doc.querySelector<HTMLElement>('[data-model-selector-panel]')
-    if (panel === null || this.modelState === null || !this.modelState.open
+    const panel = [...this.doc.querySelectorAll<HTMLElement>('[data-model-selector-panel]')].find(isOpenPanel)
+    if (panel === undefined || this.modelState === null || !this.modelState.open
       || this.modelState.pane === 'model'
       || (this.modelState.browsingProvider !== undefined && this.modelState.browsingProvider !== this.modelState.current?.provider
         && this.modelState.preview?.provider !== this.modelState.browsingProvider)) {
@@ -1054,6 +1109,8 @@ export class EffortSliderController {
     }
 
     const restoreTrackFocus = this.mountedControls?.track === this.doc.activeElement
+    this.cancelSettingsPress()
+    this.mountedControls?.cancelDrag()
     this.stopAnimations()
     this.motionState.target = targetPct
     this.motionState.x = targetPct
@@ -1065,6 +1122,9 @@ export class EffortSliderController {
       const section = this.doc.createElement('div')
       section.className = 'ces-ag-section'
       section.setAttribute('data-ag-owned', '1')
+      section.setAttribute('data-ag-prism-root', '')
+      section.setAttribute('data-ag-i18n-skip', '1')
+      section.setAttribute('translate', 'no')
       section.setAttribute('data-effort-slot', 'true')
       panel.appendChild(section)
       this.mountedSection = section
@@ -1106,7 +1166,7 @@ export class EffortSliderController {
     track.setAttribute('aria-valuenow', String(info.currentIdx))
     /* v8 ignore next -- activeEffort name fallback */
     track.setAttribute('aria-valuetext', activeEffort?.name ?? '')
-    track.setAttribute('aria-disabled', String(this.modelState.locked || count < 2))
+    track.setAttribute('aria-disabled', String(this.modelState.locked || this.modelState.preview !== undefined || count < 2))
     track.style.setProperty('--ces-fill', knobOffsetOf(this.motionState.x))
 
     const cv = this.config.effortSliderMaterial === 'crystal' ? this.doc.createElement('canvas') : null
@@ -1197,8 +1257,10 @@ export class EffortSliderController {
       sliderSettings,
       curIdx: info.currentIdx,
       dragging: false,
-      commitIndex: (nextIdx: number): void => {
-        if (this.destroyed || this.mountedControls !== controls || !track.isConnected || this.modelState?.locked === true) return
+      cancelDrag: () => { controls.dragging = false },
+      commitIndex: (nextIdx: number, submit = true): void => {
+        if (this.destroyed || this.mountedControls !== controls || !track.isConnected
+          || this.modelState?.locked === true || this.modelState?.preview) return
         const curInfo = controls.info
         const curCount = curInfo.efforts.length
         const clamped = Math.max(0, Math.min(curCount - 1, nextIdx))
@@ -1231,12 +1293,13 @@ export class EffortSliderController {
         this.crystalHandle?.invalidate()
         this.renderCrystal(true)
         // The native directory owns deduplication; its rendered snapshot can lag rapid input.
-        this.dispatchSelectEffort(curInfo.provider, curInfo.model, chosen.id)
+        if (submit) this.dispatchSelectEffort(curInfo.provider, curInfo.model, chosen.id)
       },
       syncInPlace: (nextInfo, nextTargetPct, nextSliderSettings): void => {
         controls.info = nextInfo
         controls.sliderSettings = nextSliderSettings
-        track.setAttribute('aria-disabled', String(this.modelState?.locked === true || nextInfo.efforts.length < 2))
+        track.setAttribute('aria-disabled', String(this.modelState?.locked === true || this.modelState?.preview !== undefined || nextInfo.efforts.length < 2))
+        if (this.modelState?.locked === true) controls.cancelDrag()
         // Pending native acknowledgements must not pull an active gesture back
         // to the previously rendered tier. Final success/failure reconciles it.
         const keepGesture = controls.dragging || this.modelState?.selecting === true
@@ -1281,7 +1344,7 @@ export class EffortSliderController {
     this.mountedControls = controls
 
     const isCurrent = (): boolean => !this.destroyed && this.doc?.hidden !== true
-      && this.mountedControls === controls && track.isConnected
+      && this.mountedControls === controls && track.isConnected && isOpenPanel(panel)
     const updatePointer = (event: PointerEvent, wake = false): void => {
       const press = this.settingsPress
       if (press && (event.clientX - press.x) ** 2 + (event.clientY - press.y) ** 2 > 36) this.cancelSettingsPress()
@@ -1306,7 +1369,7 @@ export class EffortSliderController {
         this.settingsPress = { x: event.clientX, y: event.clientY, timer: doc.defaultView.setTimeout(() => {
           this.settingsPress = undefined
           if (!isCurrent()) return
-          controls.dragging = false
+          controls.cancelDrag()
           this.settingsOpen = true
           this.syncDom()
         }, 500) }
@@ -1333,68 +1396,103 @@ export class EffortSliderController {
       let lastPtrPct = targetPct
       let lastMoveAt = performance.now()
       let lastSpeed = 0
+      let pointerId: number | undefined
 
-      const pctFromClientX = (clientX: number): number => {
+      const pctFromClientX = (clientX: number): number | null => {
         const rect = track.getBoundingClientRect()
+        if (!Number.isFinite(clientX) || rect.width <= 0) return null
         const usable = Math.max(1, rect.width - KNOB_RADIUS * 2)
         return clamp01((clientX - (rect.left + KNOB_RADIUS)) / usable)
       }
 
+      const motionMode = (): EffortMotionMode => this.config.reduceMotion ? 'quick' : controls.sliderSettings.motion
+      const ownsPointer = (event: PointerEvent): boolean => pointerId === event.pointerId
+      controls.cancelDrag = (): void => {
+        controls.dragging = false
+        const captured = pointerId
+        pointerId = undefined
+        lastSpeed = 0
+        try {
+          if (captured !== undefined && pointerTarget.hasPointerCapture?.(captured)) pointerTarget.releasePointerCapture?.(captured)
+        } catch { /* The host can detach a captured track. */ }
+      }
+
       track.addEventListener('pointerdown', (e) => {
-        if (!isCurrent() || e.button !== 0 || this.modelState?.locked === true) return
+        if (e.defaultPrevented || !isCurrent() || e.button !== 0 || controls.dragging
+          || this.modelState?.locked === true || this.modelState?.preview) return
+        const position = pctFromClientX(e.clientX)
+        if (position === null) return
         e.preventDefault()
         e.stopPropagation()
         track.focus({ preventScroll: true })
-        pointerTarget.setPointerCapture?.(e.pointerId)
+        pointerId = e.pointerId
+        try { if (pointerId !== undefined) pointerTarget.setPointerCapture?.(pointerId) } catch { /* Capture is optional. */ }
         controls.dragging = true
-        lastPtrPct = pctFromClientX(e.clientX)
+        lastPtrPct = position
         lastMoveAt = performance.now()
         lastSpeed = 0
-        const snapped = detentTargetIndex(controls.curIdx, lastPtrPct, controls.info.efforts.length)
+        const snapped = indexFromPct(lastPtrPct, controls.info.efforts.length)
         if (snapped !== controls.curIdx) {
-          controls.commitIndex(snapped)
+          controls.commitIndex(snapped, false)
         }
       })
 
       track.addEventListener('pointermove', (e) => {
-        if (!isCurrent() || !controls.dragging) return
+        if (!isCurrent() || !controls.dragging || !ownsPointer(e)) return
         const now = performance.now()
         const nextPct = pctFromClientX(e.clientX)
-        const dt = Math.max(0.001, (now - lastMoveAt) / 1000)
-        lastSpeed = (nextPct - lastPtrPct) / dt
+        if (nextPct === null) return
+        const dt = (now - lastMoveAt) / 1000
+        if (dt > 1e-4 && dt < 0.25) lastSpeed = lastSpeed * 0.55 + (nextPct - lastPtrPct) / dt * 0.45
+        else lastSpeed = 0
         lastPtrPct = nextPct
         lastMoveAt = now
-        const snapped = detentTargetIndex(controls.curIdx, nextPct, controls.info.efforts.length)
+        const snapped = motionMode() === 'fast'
+          ? detentTargetIndex(controls.curIdx, nextPct, controls.info.efforts.length)
+          : indexFromPct(nextPct, controls.info.efforts.length)
         if (snapped !== controls.curIdx) {
-          controls.commitIndex(snapped)
+          controls.commitIndex(snapped, false)
         }
       })
 
       const finishDrag = (e: PointerEvent): void => {
-        if (!isCurrent() || !controls.dragging) return
-        controls.dragging = false
-        if (pointerTarget.hasPointerCapture?.(e.pointerId)) pointerTarget.releasePointerCapture?.(e.pointerId)
+        if (!isCurrent() || !controls.dragging || !ownsPointer(e)) return
+        const position = pctFromClientX(e.clientX) ?? lastPtrPct
         const idleSec = (performance.now() - lastMoveAt) / 1000
-        const finalIdx = releaseIndexFor(lastPtrPct, lastSpeed, idleSec, controls.info.efforts.length)
-        controls.commitIndex(finalIdx)
+        const count = controls.info.efforts.length
+        const mode = motionMode()
+        const finalIdx = mode === 'fast' ? detentTargetIndex(controls.curIdx, position, count)
+          : mode === 'quick' ? indexFromPct(position, count) : releaseIndexFor(position, lastSpeed, idleSec, count)
+        controls.cancelDrag()
+        if (controls.info.efforts[finalIdx]?.id !== this.modelState?.effectiveEffort) controls.commitIndex(finalIdx)
+        else this.syncDom()
       }
       track.addEventListener('pointerup', finishDrag)
-      track.addEventListener('pointercancel', finishDrag)
-      track.addEventListener('lostpointercapture', () => { controls.dragging = false })
+      const cancelDrag = (e: PointerEvent): void => {
+        if (!controls.dragging || !ownsPointer(e)) return
+        controls.cancelDrag()
+        if (isCurrent()) this.syncDom()
+      }
+      track.addEventListener('pointercancel', cancelDrag)
+      track.addEventListener('lostpointercapture', cancelDrag)
 
       track.addEventListener('keydown', (e) => {
-        if (e.defaultPrevented || e.isComposing || !isCurrent() || this.modelState?.locked === true) return
+        if (e.defaultPrevented || e.isComposing || !isCurrent() || this.modelState?.locked === true || this.modelState?.preview) return
         if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
           e.preventDefault()
+          e.stopPropagation()
           controls.commitIndex(controls.curIdx + 1)
         } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
           e.preventDefault()
+          e.stopPropagation()
           controls.commitIndex(controls.curIdx - 1)
         } else if (e.key === 'Home') {
           e.preventDefault()
+          e.stopPropagation()
           controls.commitIndex(0)
         } else if (e.key === 'End') {
           e.preventDefault()
+          e.stopPropagation()
           controls.commitIndex(controls.info.efforts.length - 1)
         }
       })

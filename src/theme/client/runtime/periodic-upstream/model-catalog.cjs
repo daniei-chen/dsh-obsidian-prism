@@ -861,6 +861,8 @@
      * Strictly rejects Orchestrator, Flash, Claude, GPT/OpenAI/Codex, and custom models.
      */
     function parseElementModelLabel(input) {
+      // Harness model names are display text, never evidence of a Google element capability.
+      if (input && input.nativeSelection) return null;
       if (!input) return null;
       var rawLabel = '';
       var modelId = '';
@@ -1210,15 +1212,15 @@
       // Harness adaptation: opaque provider IDs own identity; a model named "Flash"
       // must not inherit Gemini branding, cross-provider effort memory or benchmark scores.
       if (opt.nativeSelection) {
-        var nativeBase = stripEffortSuffixFromLabel(rawLabel).baseName;
-        var nativeEffort = normalizeEnEffortWord(opt.nativeSelection.reasoningEffort) || 'high';
+        var nativeBase = opt.nativeTitle || stripEffortSuffixFromLabel(rawLabel).baseName;
+        var nativeEffort = opt.nativeSelection.reasoningEffort === undefined ? 'native-default' : opt.nativeSelection.reasoningEffort;
         var nativeShort = extractShortToken(nativeBase);
         var nativeKey = 'native:' + JSON.stringify([opt.nativeSelection.provider, opt.nativeSelection.model]);
         return { groupKey: nativeKey, priority: 5,
           preset: buildNeutralAuxPreset(nativeKey, nativeBase, nativeShort, extractSubVersionToken(nativeBase), nativeShort.toUpperCase(), nativeDesc, ''),
           baseName: nativeBase, nativeDescription: nativeDesc, variantEffort: nativeEffort,
-          variantLabel: opt.nativeSelection.reasoningEffort ? EFFORT_LABELS[nativeEffort] || nativeEffort : 'Default',
-          preferAsDefault: true, isKnownBenchmark: false };
+          variantLabel: opt.nativeEffortLabel || opt.nativeSelection.reasoningEffort || 'Default',
+          preferAsDefault: Boolean(opt.nativeDefault), isKnownBenchmark: false };
       }
 
       if (/orchestrator|编排|调度器/.test(hay)) {
@@ -1618,7 +1620,7 @@
           });
           if (orderedLevels.length >= 2) {
             for (var li = 0; li < orderedLevels.length; li += 1) {
-              if (EFFORT_LABELS[orderedLevels[li].effort]) {
+              if (!orderedLevels[li].option.nativeSelection && EFFORT_LABELS[orderedLevels[li].effort]) {
                 orderedLevels[li].label = EFFORT_LABELS[orderedLevels[li].effort];
               }
             }

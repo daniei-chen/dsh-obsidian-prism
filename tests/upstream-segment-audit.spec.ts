@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import {
   classifyBlob, COMMIT, coverLines, generateAudit, importReviewSegments,
   inventoryDigest, NETWORK_NOTE, OUTPUTS, PENDING_FILE, renderMarkdown, REVIEW_DOCUMENTS, reviewSources,
-  readReviews, RUNTIME_REVIEW_DOCUMENTS, serializeAudit, verifyOutputs,
+  readReviews, RUNTIME_REVIEW_DOCUMENTS, serializeAudit, verifyOutputs, mergeReviewedSources,
 } from '../scripts/audit-upstream-segments.mjs'
 
 type Segment = {
@@ -51,9 +51,25 @@ const expectedRuntimeReviews = [
   'visual-accents-runtime-review', 'window-chrome-runtime-review', 'reading-runtime-review',
   'motion-engine-runtime-review', 'focus-theme-runtime-review', 'stream-runtime-review',
   'animated-icons-runtime-review', 'caret-runtime-review', 'context-menu-runtime-review',
+  'usage-runtime-review',
+  'context-vial-runtime-review',
+  'prompt-suggester-runtime-review',
 ]
 
 describe('exhaustive pinned upstream segment inventory', () => {
+  it('preserves disjoint partial reviews and rejects ambiguous overlap without inventing hashes', () => {
+    const segment = (startLine: number, endLine: number, evidence: string) => ({ startLine, endLine, evidence })
+    const first = [segment(1, 3, 'first'), segment(10, 12, 'first')]
+    const second = [segment(5, 8, 'second')]
+    expect(mergeReviewedSources([first, second])).toEqual([first[0], second[0], first[1]])
+    const whole = [segment(1, 12, 'whole')]
+    expect(mergeReviewedSources([first, whole])).toEqual(whole)
+    const finer = [segment(1, 6, 'finer'), segment(7, 12, 'finer')]
+    expect(mergeReviewedSources([whole, finer])).toEqual(finer)
+    expect(() => mergeReviewedSources([[segment(1, 6, 'a')], [segment(4, 8, 'b')]]))
+      .toThrow(/explicit refinement/)
+    expect(first).toEqual([segment(1, 3, 'first'), segment(10, 12, 'first')])
+  })
   it('pins one sorted record per tracked path with an independently reconstructed inventory digest', () => {
     expect(COMMIT).toBe('6a8919dd41ee5db907692d79cbf7094f18787456')
     expect(record.upstream).toEqual({
@@ -179,12 +195,14 @@ describe('exhaustive pinned upstream segment inventory', () => {
     const unreviewedReferences = [...referenced].filter(file => byPath.get(file)?.reviewState === 'unreviewed')
     expect(unreviewedReferences.length).toBeGreaterThan(100)
     for (const file of [
-      'src/runtime/ripple-worker.js', 'vendor/effort-slider/upstream-client.js',
+      'src/runtime/ripple-worker.js',
       'vendor/thought-translator/translator-service.mjs',
     ]) {
       expect(referenced.has(file)).toBe(true)
       expect(byPath.get(file)?.reviewState).toBe('unreviewed')
     }
+    expect(byPath.get('vendor/effort-slider/upstream-client.js')?.reviewState).toBe('partially-reviewed')
+    expect(byPath.get('vendor/effort-slider/upstream-client.js')?.segments?.some(segment => segment.state === 'unreviewed')).toBe(true)
     for (const file of ['vendor/wallpaper/masters/daylight-blinds.avif', 'vendor/wallpaper/masters/daylight-blinds-depth.png']) {
       expect(byPath.get(file)).toMatchObject({ kind: 'binary', lines: null, reviewState: 'unreviewed' })
     }
@@ -234,7 +252,7 @@ describe('exhaustive pinned upstream segment inventory', () => {
     for (const [file, ranges] of expected) {
       const entry = byPath.get(file)!
       expect(entry.reviewState).toBe('partially-reviewed')
-      const reviewed = entry.segments!.filter(segment => segment.state === 'reviewed')
+      const reviewed = entry.segments!.filter(segment => segment.state === 'reviewed' && segment.evidence === 'seasonal-next-review')
       expect(reviewed.map(segment => [segment.startLine, segment.endLine])).toEqual(ranges)
       for (const segment of reviewed) {
         expect(segment.evidence).toBe('seasonal-next-review')

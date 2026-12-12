@@ -4,6 +4,8 @@
  * Renders `[data-testid="prism-ghost-overlay"]` & `[data-testid="prism-ghost-accept-btn"]`
  * after 750ms settle, caches per-session with TTL, handles capture-phase Tab/Escape,
  * and auto-hides during streaming, menus, dialogs, takeover, non-empty draft, or IME composition.
+ * Upstream behavior: RMvdesi / Obsidian Prism, GPL-3.0-only.
+ * Modified 2026-12-12: native ownership guards, expiry and cancellable suggestion lifetime.
  */
 
 import { translatePrism, type PrismLocaleCode } from '../../shared/i18n.ts'
@@ -38,6 +40,7 @@ interface SessionSuggestionEntry {
 
 interface SuggestionContext {
   sessionId: string
+  composer: HTMLElement
   localeCode: PrismLocaleCode
   turns: Array<{ role: 'user' | 'assistant'; text: string }>
   fingerprint: string
@@ -45,14 +48,37 @@ interface SuggestionContext {
 
 const SETTLE_DELAY_MS = 750
 const DEFAULT_TTL_MINUTES = 15
+const MAX_SESSION_ENTRIES = 24
+
+const EXCLUDED_PANE_SELECTOR = [
+  'aside', '[data-sidebar-chat]', '[data-resource-pane]', '[data-side-panel-focus-scope="true"]',
+  '[data-testid="side-question-panel"]', '[data-testid="subagent-tab-conversation"]',
+  '[role="dialog"]', '[role="menu"]', '[role="listbox"]',
+  '.monaco-editor', '.cm-editor',
+].join(',')
+
+// Only the native input uses plain as an editable phase. Shells still need active,
+// and a sending or inert Lexical editor cannot own an offer.
+const HIDDEN_SELECTOR = [
+  '[hidden]', '[inert]', '[aria-hidden="true"]', '.hidden',
+  '[data-phase]:not([data-phase="active"]):not([data-composer-input][data-phase="plain"])',
+  '[data-content-phase]:not([data-content-phase="active"])',
+].join(',')
 
 const BLOCKING_UI_SELECTOR = [
   '.ag-cs-ctx-menu',
   '.ag-cs-diff-ctx-menu',
   '.ag-omni-menu',
   '[role="dialog"]',
+  '[role="menu"]',
+  '[role="listbox"]',
   '[aria-modal="true"]',
   '[data-testid="permission-takeover"]',
+  '[data-approval-panel]',
+  '[data-testid="interaction-takeover-card"]',
+  '[data-testid="slash-command-menu"]',
+  '[data-testid="model-selector-panel"]',
+  '.ag-prism-sidebar-modal',
 ].join(',')
 
 /** Controller driving idle composer ghost prompt suggestions with Tab acceptance. */
@@ -66,12 +92,14 @@ export class GhostSuggesterController {
   private readonly doc: Document
   private readonly win: Window
   private attached = false
-  private composing = false
+  private composing: { input: HTMLElement; sessionId: string | undefined } | null = null
   private settleTimer: number | null = null
+  private settleContext: SuggestionContext | null = null
+  private expiryTimer: number | null = null
   private readonly observeDom: PrismDomSubscribe
   private observation: PrismDomSubscription | null = null
   private overlayEl: HTMLDivElement | null = null
-  private activeSuggestion: { context: SuggestionContext; text: string } | null = null
+  private activeSuggestion: { context: SuggestionContext; text: string; expiresAt: number } | null = null
   private request: { context: SuggestionContext; controller: AbortController } | null = null
   private readonly ownedOverlays = new WeakSet<Node>()
   private bootRequest: AbortController | null = null
@@ -81,17 +109,19 @@ export class GhostSuggesterController {
   private readonly onKeyDownCapture = (ev: KeyboardEvent): void => {
     /* v8 ignore next -- listener bound only while enabled */
     if (!this.enabled || !this.activeSuggestion || !this.overlayEl) return
-    /* v8 ignore next -- compositionstart hides overlayEl */
-    if (this.composing) return
-    const input = findComposerInput(this.doc)
-    if (!input) return
-    if (this.doc.activeElement && this.doc.activeElement !== input && this.doc.activeElement !== this.doc.body) {
+    if (ev.defaultPrevented || ev.isComposing || ev.keyCode === 229 || this.composing
+      || ev.shiftKey || ev.ctrlKey || ev.metaKey || ev.altKey) return
+    const input = this.activeSuggestion.context.composer
+    if (!this.isShortcutTarget(ev.target, input) || !this.isShortcutTarget(this.doc.activeElement, input)) return
+    if (!this.isCurrentSuggestion()) {
+      this.hideOverlay()
+      this.scheduleSettle()
       return
     }
     if (ev.key === 'Tab' && !ev.shiftKey && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+      if (!this.acceptSuggestion()) return
       ev.preventDefault()
       ev.stopPropagation()
-      this.acceptSuggestion()
       return
     }
     if (ev.key === 'Escape') {
@@ -101,19 +131,31 @@ export class GhostSuggesterController {
     }
   }
 
-  private readonly onComposerInput = (): void => {
+  private readonly onComposerInput = (ev: Event): void => {
     /* v8 ignore next -- listener bound only while enabled */
-    if (!this.enabled) return
+    if (!this.enabled || !this.composerTarget(ev.target)) return
+    this.cancelSettle()
     this.scheduleSettle()
   }
 
-  private readonly onCompositionStart = (): void => {
-    this.composing = true
+  private readonly onComposerBeforeEdit = (ev: Event): void => {
+    if (!this.composerTarget(ev.target)) return
+    this.cancelTimersAndRequests()
+    this.hideOverlay()
     this.scheduleSettle()
   }
 
-  private readonly onCompositionEnd = (): void => {
-    this.composing = false
+  private readonly onCompositionStart = (ev: Event): void => {
+    const input = this.composerTarget(ev.target)
+    if (!input) return
+    this.composing = { input, sessionId: this.getSessionId() }
+    this.scheduleSettle()
+  }
+
+  private readonly onCompositionEnd = (ev: Event): void => {
+    // A native menu can temporarily hide the editor during composition.
+    if (!this.composing || !ev.target || !('nodeType' in ev.target) || !this.composing.input.contains(ev.target as Node)) return
+    this.composing = null
     this.scheduleSettle()
   }
 
@@ -134,9 +176,12 @@ export class GhostSuggesterController {
   configure(config: Partial<GhostSuggesterConfig>): void {
     this.bootRequest?.abort()
     this.bootRequest = null
+    if (this.enabled && (typeof config.enabled === 'boolean' || config.ttlMinutes !== undefined
+      || (config.localeCode !== undefined && config.localeCode !== this.localeCode)
+      || config.getSessionId !== undefined || config.collectRecentTurns !== undefined)) this.clearCache()
     if (config.localeCode) this.localeCode = config.localeCode
-    if (typeof config.ttlMinutes === 'number' && config.ttlMinutes > 0) {
-      this.ttlMinutes = config.ttlMinutes
+    if (typeof config.ttlMinutes === 'number' && Number.isFinite(config.ttlMinutes)) {
+      this.ttlMinutes = Math.max(1, Math.min(120, Math.round(config.ttlMinutes)))
     }
     if (config.getSessionId) this.getSessionId = config.getSessionId
     if (config.isStreaming) this.isStreaming = config.isStreaming
@@ -184,15 +229,22 @@ export class GhostSuggesterController {
     if (!this.enabled || this.attached) return
     this.doc.addEventListener('keydown', this.onKeyDownCapture, true)
     this.doc.addEventListener('input', this.onComposerInput, true)
+    this.doc.addEventListener('beforeinput', this.onComposerBeforeEdit, true)
+    this.doc.addEventListener('paste', this.onComposerBeforeEdit, true)
+    this.doc.addEventListener('cut', this.onComposerBeforeEdit, true)
     this.doc.addEventListener('compositionstart', this.onCompositionStart, true)
     this.doc.addEventListener('compositionend', this.onCompositionEnd, true)
     this.observation = this.observeDom([
       { target: this.doc.body, options: {
         childList: true, subtree: true, characterData: true, attributes: true,
-        attributeFilter: ['data-session-selected', 'data-state', 'data-streaming', 'data-composer-stop', 'role', 'aria-modal', 'readonly', 'disabled'],
+        attributeFilter: ['data-session-selected', 'data-state', 'data-streaming', 'data-composer-stop', 'role', 'aria-modal', 'readonly', 'disabled',
+          'hidden', 'inert', 'aria-hidden', 'aria-disabled', 'contenteditable', 'style', 'class', 'data-phase', 'data-content-phase',
+          'data-conversation-session', 'data-conversation-content', 'data-composer-input', 'data-lexical-ghost-text',
+          'data-has-draft', 'data-composer-draft', 'data-approval-panel', 'data-side-panel-focus-scope', 'data-sidebar-chat', 'data-testid'],
       } },
     ], (records) => {
-      if (records.every(record => this.isOverlayMutation(record))) return
+      if (records.every(record => this.isOverlayMutation(record)
+        || record.attributeName === 'style' && (record.target as Element).localName === 'canvas')) return
       this.scheduleSettle()
     })
     this.attached = true
@@ -205,12 +257,17 @@ export class GhostSuggesterController {
     this.bootRequest = null
     this.cancelTimersAndRequests()
     this.hideOverlay()
+    this.sessionCache.clear()
+    this.dismissedFingerprints.clear()
     this.observation?.unsubscribe()
     this.observation = null
-    this.composing = false
+    this.composing = null
     if (!this.attached) return
     this.doc.removeEventListener('keydown', this.onKeyDownCapture, true)
     this.doc.removeEventListener('input', this.onComposerInput, true)
+    this.doc.removeEventListener('beforeinput', this.onComposerBeforeEdit, true)
+    this.doc.removeEventListener('paste', this.onComposerBeforeEdit, true)
+    this.doc.removeEventListener('cut', this.onComposerBeforeEdit, true)
     this.doc.removeEventListener('compositionstart', this.onCompositionStart, true)
     this.doc.removeEventListener('compositionend', this.onCompositionEnd, true)
     this.attached = false
@@ -231,21 +288,33 @@ export class GhostSuggesterController {
   acceptSuggestion(): boolean {
     const suggestion = this.activeSuggestion
     if (!suggestion) return false
-    if (!this.sameContext(suggestion.context, this.readContext())) {
+    if (!this.isCurrentSuggestion()) {
+      this.hideOverlay()
       this.scheduleSettle()
       return false
     }
-    const text = suggestion.text
+    const { context, text } = suggestion
     this.cancelTimersAndRequests()
     this.hideOverlay()
-    return applyDraftToComposer(text, this.doc, true)
+    const input = context.composer
+    if (findComposerInput(this.doc) === input) return applyDraftToComposer(text, this.doc, true)
+
+    // A cached pane can precede the selected editor. The shared bridge re-queries the
+    // whole document, so in this case address the native draft event and edit directly.
+    input.focus()
+    if (this.doc.activeElement !== input || !this.sameContext(context, this.readContext())) return false
+    input.dispatchEvent(new CustomEvent('dsh:prism:apply-draft', { detail: { text } }))
+    if ((input instanceof HTMLTextAreaElement ? input.value : input.textContent) === text) return true
+    if (this.doc.activeElement !== input || !this.sameContext(context, this.readContext())) return false
+    // oxlint-disable-next-line typescript/no-deprecated -- preserve native Lexical input and undo ownership.
+    return typeof this.doc.execCommand === 'function' && this.doc.execCommand('insertText', false, text)
   }
 
   /** Dismiss the active suggestion and remember its turn fingerprint so it stays hidden. */
   dismissCurrent(): void {
     const suggestion = this.activeSuggestion
     if (suggestion && this.sameContext(suggestion.context, this.readContext())) {
-      this.dismissedFingerprints.set(suggestion.context.sessionId, suggestion.context.fingerprint)
+      this.touchEntry(this.dismissedFingerprints, suggestion.context.sessionId, suggestion.context.fingerprint)
     }
     this.cancelTimersAndRequests()
     this.hideOverlay()
@@ -254,27 +323,39 @@ export class GhostSuggesterController {
   private scheduleSettle(): void {
     /* v8 ignore next -- only scheduled while enabled */
     if (!this.enabled) return
-    if (this.settleTimer !== null) {
-      this.win.clearTimeout(this.settleTimer)
-      this.settleTimer = null
-    }
     const context = this.readContext()
     if (this.request && !this.sameContext(this.request.context, context)) this.cancelRequest()
-    if (this.activeSuggestion && !this.sameContext(this.activeSuggestion.context, context)) this.hideOverlay()
+    if (this.activeSuggestion) {
+      if (this.sameContext(this.activeSuggestion.context, context) && this.overlayEl?.isConnected
+        && this.overlayEl.parentElement === context?.composer.parentElement) return
+      this.hideOverlay()
+      this.cancelSettle()
+    }
+    // Keep the deadline (or a completed sample) through unrelated animation and sidebar updates.
+    if (this.settleContext && this.sameContext(this.settleContext, context)) return
+    this.cancelSettle()
     if (!context || this.request !== null) return
-    const input = findComposerInput(this.doc)
-    if (this.activeSuggestion && this.overlayEl?.isConnected && this.overlayEl.parentElement === input?.parentElement) return
+    this.settleContext = context
     this.settleTimer = this.win.setTimeout(() => {
       this.settleTimer = null
-      void this.evaluateAndSuggest()
+      if (!this.sameContext(context, this.readContext())) {
+        this.scheduleSettle()
+        return
+      }
+      void this.evaluateAndSuggest(context)
     }, SETTLE_DELAY_MS)
   }
 
-  private cancelTimersAndRequests(): void {
+  private cancelSettle(): void {
+    this.settleContext = null
     if (this.settleTimer !== null) {
       this.win.clearTimeout(this.settleTimer)
       this.settleTimer = null
     }
+  }
+
+  private cancelTimersAndRequests(): void {
+    this.cancelSettle()
     this.cancelRequest()
   }
 
@@ -284,38 +365,104 @@ export class GhostSuggesterController {
     request?.controller.abort()
   }
 
-  private shouldAutoHide(): boolean {
-    if (!this.enabled || this.composing) return true
-    if (this.isStreaming()) return true
-    if (this.doc.querySelector(BLOCKING_UI_SELECTOR)) return true
+  private resolveComposer(sessionId: string): { input: HTMLElement; scope: Document | HTMLElement } | undefined {
+    const roots = [...this.doc.querySelectorAll<HTMLElement>('[data-conversation-content]')]
+      .filter(root => !root.closest(EXCLUDED_PANE_SELECTOR))
+    const active = roots.filter(root => !root.closest(HIDDEN_SELECTOR)
+      && (!root.hasAttribute('data-conversation-session') || root.dataset.conversationSession === sessionId))
+    if (roots.length && active.length !== 1) return undefined
+    const scope = active[0]
+    if (scope?.hasAttribute('data-conversation-session') || scope?.hasAttribute('data-content-phase')) {
+      // Never fall back to a document-wide textarea during native navigation or hydration.
+      if (scope.dataset.contentPhase !== 'active') return undefined
+      const selector = scope.querySelector('[data-composer-input]')
+        ? '[data-composer-input][contenteditable="true"], textarea[data-composer-input]'
+        : '[data-composer-card] textarea, [data-composer-root] textarea'
+      const candidates = [...scope.querySelectorAll<HTMLElement>(selector)]
+        .filter(el => el.closest('[data-conversation-content]') === scope && !el.closest(EXCLUDED_PANE_SELECTOR) && this.isVisible(el))
+      const input = candidates[0]
+      return input && candidates.length === 1 ? { input, scope } : undefined
+    }
+    // Earlier hosts put a marked composer next to the transcript, sometimes without a conversation wrapper.
     const input = findComposerInput(this.doc)
-    if (!input) return true
+    if (!input || !input.closest('[data-composer-root], [data-composer-card], [data-testid="composer-input"], [data-composer-input], textarea[data-prism-composer]')
+      || input.closest(EXCLUDED_PANE_SELECTOR) || !this.isVisible(input)) return undefined
+    return { input, scope: scope ?? this.doc }
+  }
+
+  private shouldAutoHide(input: HTMLElement, scope: Document | HTMLElement): boolean {
+    if (this.composing || this.isStreaming()) return true
+    if ([...this.doc.querySelectorAll<HTMLElement>(BLOCKING_UI_SELECTOR)].some(el => this.isVisible(el))) return true
+    if (input.closest('[aria-disabled="true"], [contenteditable="false"]') || input.matches(':disabled, [readonly]')) return true
+    if ([...this.doc.querySelectorAll<HTMLElement>('[data-has-draft="true"], [data-composer-draft="true"], [data-composer-stop]')]
+      .some(el => !el.closest(EXCLUDED_PANE_SELECTOR) && (el.closest('[data-conversation-content]') ?? scope) === scope && this.isVisible(el))) return true
     // A contenteditable composer reports its draft through textContent, not value.
-    const draft = input instanceof HTMLTextAreaElement ? input.value : input.textContent
+    const draft = input.tagName === 'TEXTAREA' ? (input as HTMLTextAreaElement).value : input.textContent
     if (draft.trim().length > 0) return true
+    if (input.querySelector('[data-lexical-ghost-text], .lexical-ghost-text')) return true
     return false
   }
 
   private readContext(): SuggestionContext | undefined {
-    if (this.shouldAutoHide()) return undefined
+    if (!this.enabled) return undefined
     const sessionId = this.getSessionId()
-    if (!sessionId) return undefined
-    const turns = this.collectRecentTurns ? this.collectRecentTurns() : this.readDomTurns()
+    const owner = sessionId ? this.resolveComposer(sessionId) : undefined
+    if (this.composing && (!this.composing.input.isConnected || (owner && this.composing.input !== owner.input)
+      || this.composing.sessionId !== sessionId)) {
+      this.composing = null
+    }
+    if (!sessionId || !owner || this.shouldAutoHide(owner.input, owner.scope)) return undefined
+    const turns = this.collectRecentTurns ? this.collectRecentTurns() : this.readDomTurns(owner.scope)
     if (turns.length === 0) return undefined
-    return { sessionId, localeCode: this.localeCode, turns, fingerprint: JSON.stringify(turns) }
+    return { sessionId, composer: owner.input, localeCode: this.localeCode, turns, fingerprint: JSON.stringify(turns) }
   }
 
   private sameContext(expected: SuggestionContext, current: SuggestionContext | undefined): boolean {
     return current !== undefined && expected.sessionId === current.sessionId
-      && expected.localeCode === current.localeCode && expected.fingerprint === current.fingerprint
+      && expected.composer === current.composer && expected.localeCode === current.localeCode && expected.fingerprint === current.fingerprint
   }
 
-  private async evaluateAndSuggest(): Promise<void> {
-    const context = this.readContext()
-    if (!context) {
-      this.hideOverlay()
-      return
+  private isCurrentSuggestion(): boolean {
+    const suggestion = this.activeSuggestion
+    return suggestion !== null && this.overlayEl?.isConnected === true && suggestion.expiresAt > Date.now()
+      && this.sameContext(suggestion.context, this.readContext())
+  }
+
+  private isVisible(el: HTMLElement, allowTextSlot = false): boolean {
+    if (!el.isConnected || el.closest(HIDDEN_SELECTOR)) return false
+    for (let node: HTMLElement | null = el; node; node = node.parentElement) {
+      if (node.style.display === 'none' || node.style.visibility === 'hidden' || node.style.opacity === '0') return false
     }
+    if (typeof el.checkVisibility === 'function' && !el.checkVisibility()) {
+      // Harness wraps Markdown and user bubbles in boxless native slots.
+      // checkVisibility() is false for the slot even when its children paint.
+      // Traverse only transcript slots; controls must own a visible box.
+      if (!allowTextSlot) return false
+      const style = this.win.getComputedStyle(el)
+      return style.display === 'contents' && style.visibility !== 'hidden' && style.opacity !== '0'
+        && (!el.parentElement || this.isVisible(el.parentElement, true))
+    }
+    return true
+  }
+
+  private composerTarget(target: EventTarget | null): HTMLElement | undefined {
+    const sessionId = this.getSessionId()
+    const input = sessionId ? this.resolveComposer(sessionId)?.input : undefined
+    return target && 'nodeType' in target && input?.contains(target as Node) ? input : undefined
+  }
+
+  private isShortcutTarget(target: EventTarget | null, input: HTMLElement): boolean {
+    return target === null || target === this.doc || target === this.doc.body || target === this.doc.documentElement
+      || ('nodeType' in target && (input.contains(target as Node) || this.overlayEl?.contains(target as Node) === true))
+  }
+
+  private touchEntry<T>(map: Map<string, T>, key: string, value: T): void {
+    map.delete(key)
+    map.set(key, value)
+    while (map.size > MAX_SESSION_ENTRIES) map.delete(map.keys().next().value!)
+  }
+
+  private async evaluateAndSuggest(context: SuggestionContext): Promise<void> {
     const { sessionId, fingerprint, localeCode, turns } = context
     if (this.dismissedFingerprints.get(sessionId) === fingerprint) {
       return
@@ -324,7 +471,8 @@ export class GhostSuggesterController {
     const now = Date.now()
     const cached = this.sessionCache.get(sessionId)
     if (cached && cached.localeCode === localeCode && cached.fingerprint === fingerprint && cached.expiresAt > now) {
-      this.showOverlay(context, cached.text)
+      this.touchEntry(this.sessionCache, sessionId, cached)
+      this.showOverlay(context, cached.text, cached.expiresAt)
       return
     }
 
@@ -332,7 +480,7 @@ export class GhostSuggesterController {
     const request = { context, controller: new AbortController() }
     this.request = request
     try {
-      const response = await callPrismApi<{ suggestion?: string }>('/prism-api/suggester/rpc', {
+      const response = await callPrismApi<{ ok?: boolean; suggestion?: string }>('/prism-api/suggester/rpc', {
         method: 'POST',
         body: {
           action: 'suggest',
@@ -344,15 +492,16 @@ export class GhostSuggesterController {
         doc: this.doc,
       })
       if (this.request !== request || request.controller.signal.aborted || !this.sameContext(context, this.readContext())) return
-      const text = (response.suggestion ?? '').trim()
+      const text = response.ok === false || typeof response.suggestion !== 'string' ? '' : response.suggestion.trim()
       if (!text) return
-      this.sessionCache.set(sessionId, {
+      const expiresAt = Date.now() + this.ttlMinutes * 60_000
+      this.touchEntry(this.sessionCache, sessionId, {
         text,
         fingerprint,
         localeCode,
-        expiresAt: Date.now() + this.ttlMinutes * 60_000,
+        expiresAt,
       })
-      this.showOverlay(context, text)
+      this.showOverlay(context, text, expiresAt)
     } catch {
       /* ignore aborted or unavailable suggester requests */
     } finally {
@@ -363,13 +512,13 @@ export class GhostSuggesterController {
     }
   }
 
-  private readDomTurns(): Array<{ role: 'user' | 'assistant'; text: string }> {
-    const scope = this.doc.querySelector('[data-phase="active"] [data-conversation-content]') ?? this.doc
+  private readDomTurns(scope: Document | HTMLElement): Array<{ role: 'user' | 'assistant'; text: string }> {
     const rawNodes = Array.from(scope.querySelectorAll<HTMLElement>(
       '[data-user-message], [data-assistant-markdown], [data-message-id], [data-chat-group-part="response"]',
-    ))
-    const nodes = rawNodes.filter(el => !rawNodes.some(other => other !== el && other.contains(el)))
-    return nodes.slice(-4).map((el) => {
+    )).filter(el => (el.closest('[data-conversation-content]') ?? this.doc) === scope
+      && !el.closest(EXCLUDED_PANE_SELECTOR) && this.isVisible(el, true))
+    const nodes = rawNodes.filter(el => !rawNodes.some(other => other !== el && el.contains(other)))
+    const turns = nodes.slice(-6).map((el) => {
       const role: 'user' | 'assistant' =
         el.hasAttribute('data-user-message') || el.getAttribute('data-message-role') === 'user'
           ? 'user'
@@ -377,8 +526,21 @@ export class GhostSuggesterController {
       const textHost = el.hasAttribute('data-user-message')
         ? (el.querySelector<HTMLElement>('[data-user-bubble], [data-message-bubble]') ?? el)
         : el
-      return { role, text: textHost.textContent.trim().slice(0, 600) }
+      const cleanText = (node: Node): string => {
+        if (node.nodeType === 3) return node.textContent ?? ''
+        if (node.nodeType !== 1) return ''
+        const element = node as HTMLElement
+        if (element.matches('button, [role="button"], script, style, svg, [data-reasoning-content], [data-turn-process], .ag-prism-thought-overlay')
+          || element.matches(EXCLUDED_PANE_SELECTOR) || !this.isVisible(element, true)) return ''
+        if (element.tagName === 'BR') return '\n'
+        const text = [...element.childNodes].map(cleanText).join('')
+        return /^(P|DIV|LI|PRE|BLOCKQUOTE|SECTION|ARTICLE|H[1-6])$/.test(element.tagName) ? text + '\n' : text
+      }
+      return { role, text: cleanText(textHost).trim().slice(-2200) }
     }).filter(t => t.text.length > 0)
+    // DOM-backed auto sampling requires a completed assistant tail. An injected turn
+    // collector remains responsible for the native store's completion semantics.
+    return turns.at(-1)?.role === 'assistant' ? turns : []
   }
 
   private isOverlayMutation(record: MutationRecord): boolean {
@@ -391,13 +553,11 @@ export class GhostSuggesterController {
     return changed.length > 0 && changed.every(node => this.ownedOverlays.has(node))
   }
 
-  private showOverlay(context: SuggestionContext, text: string): void {
-    const input = findComposerInput(this.doc)
-    /* v8 ignore next -- caller verifies composer input exists */
-    if (!input) return
+  private showOverlay(context: SuggestionContext, text: string, expiresAt: number): void {
+    const input = context.composer
     /* v8 ignore next -- composer input in document always has parentElement */
     const parent = input.parentElement ?? this.doc.body
-    this.activeSuggestion = { context, text }
+    this.activeSuggestion = { context, text, expiresAt }
     const existingText = this.overlayEl?.querySelector('.ag-prism-ghost-text')
     const existingAccept = this.overlayEl?.querySelector('.ag-prism-ghost-accept')
     const hint = translatePrism(this.localeCode, 'suggesterAcceptHint')
@@ -411,6 +571,14 @@ export class GhostSuggesterController {
     const overlay = this.doc.createElement('div')
     overlay.className = 'ag-prism-ghost-overlay'
     overlay.setAttribute('data-testid', 'prism-ghost-overlay')
+    overlay.setAttribute('data-ag-prism-root', '')
+    overlay.setAttribute('data-ag-prism-suggester-owned', '1')
+    overlay.setAttribute('translate', 'no')
+    overlay.setAttribute('data-no-translate', 'true')
+    overlay.setAttribute('data-ag-localization-skip', 'true')
+    overlay.setAttribute('data-agy-no-translate', 'true')
+    overlay.setAttribute('data-antigravity-zh-skip', '1')
+    overlay.setAttribute('data-ag-no-i18n', '')
 
     const textSpan = this.doc.createElement('span')
     textSpan.className = 'ag-prism-ghost-text'
@@ -422,9 +590,14 @@ export class GhostSuggesterController {
     acceptBtn.className = 'ag-prism-ghost-accept'
     acceptBtn.setAttribute('data-testid', 'prism-ghost-accept-btn')
     acceptBtn.textContent = hint
+    acceptBtn.setAttribute('aria-label', hint)
+    acceptBtn.tabIndex = -1
+    acceptBtn.addEventListener('pointerdown', ev => ev.preventDefault())
+    acceptBtn.addEventListener('mousedown', ev => ev.preventDefault())
     acceptBtn.addEventListener('click', (ev) => {
       ev.preventDefault()
       ev.stopPropagation()
+      if (this.overlayEl !== overlay || !overlay.isConnected) return
       this.acceptSuggestion()
     })
     overlay.appendChild(acceptBtn)
@@ -432,9 +605,17 @@ export class GhostSuggesterController {
     this.ownedOverlays.add(overlay)
     parent.appendChild(overlay)
     this.overlayEl = overlay
+    this.expiryTimer = this.win.setTimeout(() => {
+      this.expiryTimer = null
+      const cached = this.sessionCache.get(context.sessionId)
+      if (cached && cached.expiresAt <= Date.now()) this.sessionCache.delete(context.sessionId)
+      this.hideOverlay()
+    }, Math.max(0, expiresAt - Date.now()))
   }
 
   private hideOverlayDomOnly(): void {
+    if (this.expiryTimer !== null) this.win.clearTimeout(this.expiryTimer)
+    this.expiryTimer = null
     if (this.overlayEl) {
       this.overlayEl.remove()
       this.overlayEl = null

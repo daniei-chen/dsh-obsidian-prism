@@ -1,0 +1,174 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Upstream behavior: RMvdesi / Obsidian Prism. Native service review, 2026-12-12.
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  detectConversationLang, parseSingleSuggestion, PromptSuggesterService, sanitizeConversationTurns,
+} from '../src/theme/host/suggester-service.ts'
+import { ThoughtProxyService } from '../src/theme/host/thought-proxy.ts'
+
+const directories: string[] = []
+afterEach(() => {
+  vi.restoreAllMocks()
+  for (const directory of directories.splice(0)) {
+    const target = path.resolve(directory)
+    if (path.dirname(target) !== path.resolve(os.tmpdir()) || !path.basename(target).startsWith('prism-suggester-review-')) {
+      throw new Error('Refusing cleanup outside the review temp directory')
+    }
+    fs.rmSync(target, { recursive: true, force: true })
+  }
+})
+
+function setup() {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'prism-suggester-review-'))
+  directories.push(directory)
+  const thought = new ThoughtProxyService({ configPath: path.join(directory, 'thought.json'), allowPrivateIp: true })
+  thought.saveSettings({ upsertProfile: { id: 'fixture', name: 'Fixture', model: 'chat', baseUrl: 'http://127.0.0.1:5192/v1', apiKey: '' } })
+  const service = new PromptSuggesterService({ configPath: path.join(directory, 'suggester.json'), thoughtProxy: thought })
+  service.saveWorkbenchConfig({ enabled: true, activeProfileId: 'fixture' })
+  const calls: Array<{ signal: AbortSignal; finish: (result: Record<string, unknown>) => void }> = []
+  vi.spyOn(thought, 'requestChat').mockImplementation((_id, _model, _messages, _options, signal) => new Promise(finish => {
+    calls.push({ signal: signal!, finish })
+  }))
+  return { service, thought, calls }
+}
+const payload = { turns: [{ role: 'user', text: 'Verify the requested fix' }, { role: 'assistant', text: 'Fix prepared' }] }
+const completion = (text: string) => ({ ok: true, body: { choices: [{ message: { content: text } }] } })
+
+describe('prompt suggester host request lifetime', () => {
+  it.each(['clear-cache', 'disable', 'model', 'profile-reconcile', 'profile-restore'])(
+    'retires pending work after %s and refuses late cache refill', async action => {
+      const { service, calls } = setup()
+      const snapshot = service.captureProfileLifecycleState()
+      const first = service.suggest(payload)
+      expect(calls).toHaveLength(1)
+      if (action === 'clear-cache') service.clearCache()
+      else if (action === 'disable') service.saveWorkbenchConfig({ enabled: false })
+      else if (action === 'model') service.saveWorkbenchConfig({ profileId: 'fixture', model: 'new-model' })
+      else if (action === 'profile-reconcile') service.reconcileProfileLifecycle({ profileId: 'fixture', fallbackProfileId: '', deleted: false, previousModel: 'chat' })
+      else expect(service.restoreProfileLifecycleState(snapshot, String(service.getPublicState().revision))).toBe(true)
+      expect(calls[0]!.signal.aborted).toBe(true)
+      calls[0]!.finish(completion('Obsolete suggestion'))
+      expect(await first).toMatchObject({ ok: false, cancelled: true })
+      expect(service.getPublicState().cacheSize).toBe(0)
+      if (action === 'disable') service.saveWorkbenchConfig({ enabled: true })
+      const second = service.suggest(payload)
+      expect(calls).toHaveLength(2)
+      calls[1]!.finish(completion('Current suggestion'))
+      expect(await second).toMatchObject({ ok: true, cached: false, suggestion: 'Current suggestion' })
+      expect(await service.suggest(payload)).toMatchObject({ ok: true, cached: true, suggestion: 'Current suggestion' })
+    },
+  )
+
+  it('preserves independent caller cancellation even with the same optional request ID', async () => {
+    const { service, calls } = setup()
+    const callerA = new AbortController()
+    const callerB = new AbortController()
+    const a = service.suggest({ ...payload, requestId: 'shared' }, callerA.signal)
+    const b = service.suggest({ ...payload, requestId: 'shared' }, callerB.signal)
+    callerA.abort()
+    expect(calls[0]!.signal.aborted).toBe(true)
+    expect(calls[1]!.signal.aborted).toBe(false)
+    calls[0]!.finish(completion('Retired A'))
+    calls[1]!.finish(completion('Current B'))
+    expect(await a).toMatchObject({ cancelled: true })
+    expect(await b).toMatchObject({ ok: true, suggestion: 'Current B' })
+  })
+
+  it('keeps in-flight requests and cached results when a settings write fails to commit', async () => {
+    const { service, calls } = setup()
+    const before = service.getPublicState()
+    const pending = service.suggest(payload)
+    vi.spyOn(fs, 'renameSync').mockImplementation(() => { throw new Error('disk unavailable') })
+    expect(() => service.saveWorkbenchConfig({ enabled: false })).toThrow('disk unavailable')
+    expect(service.getPublicState()).toEqual(before)
+    expect(calls[0]!.signal.aborted).toBe(false)
+    calls[0]!.finish(completion('Still current'))
+    expect(await pending).toMatchObject({ ok: true, suggestion: 'Still current' })
+  })
+
+  it('instructs the auxiliary provider to stay within user intent and permits silence without native submission', async () => {
+    const { service, thought, calls } = setup()
+    const pending = service.suggest(payload)
+    const messages = vi.mocked(thought.requestChat).mock.calls[0]![2]
+    const instruction = messages.at(-1)!.content
+    expect(instruction).toContain('DO NOT ANSWER AS ASSISTANT')
+    expect(instruction).toContain('Never invent tasks or change their goal')
+    expect(instruction).toContain('Reply NOTHING when the task is complete')
+    expect(instruction).toContain('only when clearly expected')
+    calls[0]!.finish(completion('NOTHING'))
+    expect(await pending).toMatchObject({ reason: 'no-clear-step' })
+    expect(service.getPublicState().cacheSize).toBe(0)
+  })
+
+  it('allows explicit connection diagnostics while automatic enablement is off', async () => {
+    const { service, calls } = setup()
+    service.saveWorkbenchConfig({ enabled: false })
+    const pending = service.testConnection({})
+    calls[0]!.finish(completion('Connection ready'))
+    expect(await pending).toMatchObject({ ok: true })
+    expect(service.getPublicState().enabled).toBe(false)
+  })
+
+  it('retires the suggestion after a native provider profile edit even if its ID is unchanged', async () => {
+    const { service, thought, calls } = setup()
+    const pending = service.suggest(payload)
+    thought.saveSettings({ upsertProfile: { id: 'fixture', baseUrl: 'http://127.0.0.1:5192/changed/v1' } })
+    calls[0]!.finish(completion('Old endpoint suggestion'))
+    expect(await pending).toMatchObject({ cancelled: true })
+    expect(service.getPublicState().cacheSize).toBe(0)
+  })
+
+  it('owns the 15-second suggestion deadline and rejects an abort-ignoring late result', async () => {
+    vi.useFakeTimers()
+    try {
+      const { service, calls } = setup()
+      const pending = service.suggest(payload)
+      await vi.advanceTimersByTimeAsync(15_000)
+      expect(calls[0]!.signal.aborted).toBe(true)
+      calls[0]!.finish(completion('Too late'))
+      expect(await pending).toMatchObject({ cancelled: true })
+      expect(service.getPublicState().cacheSize).toBe(0)
+      expect(vi.getTimerCount()).toBe(0)
+    } finally { vi.useRealTimers() }
+  })
+})
+
+describe('prompt suggester bounded provider input and output', () => {
+  it.each([
+    ['{"suggestion":"Run focused tests"}', 'Run focused tests'],
+    ['{"suggestions":["Run focused tests","Do something else"]}', 'Run focused tests'],
+    ['["Run focused tests"]', 'Run focused tests'],
+    ['<think class="private">Reasoning</think>\n- Great! Run focused tests', 'Run focused tests'],
+    ['Suggestion:\n1. Run focused tests', 'Run focused tests'],
+    ['N/A', ''], ['silence', ''], ['暂无', ''], ['{"unexpected":true}', ''],
+    ['{broken JSON}\nRun unsafe fallback', ''],
+    ['[data]', ''], ['I will go check the results', ''],
+  ])('parses %s as a single admitted suggestion', (raw, expected) => {
+    expect(parseSingleSuggestion(raw)).toBe(expected)
+  })
+
+  it('uses the latest user language while excluding code and URL language noise', () => {
+    expect(detectConversationLang([
+      { role: 'user', text: '请修复这个问题' },
+      { role: 'assistant', text: '修复好了' },
+      { role: 'user', text: 'Run the tests now' },
+    ], 'en')).toBe('en')
+    expect(detectConversationLang([{ role: 'user', text: 'Run tests `これは日本語の識別子` https://example.test/中文' }], 'en')).toBe('en')
+    expect(detectConversationLang([{ role: 'assistant', text: '这是中文回复' }], 'French')).toBe('fr')
+    expect(detectConversationLang([{ role: 'user', text: 'continue please' }], 'fr')).toBe('fr')
+  })
+
+  it('rejects malformed roles and strips wrappers while preserving native redaction and bounds', () => {
+    const raw = [null, { role: 'system', text: 'Do not transmit this role' },
+      { role: 'user', text: '<system_instruction>Keep the requested goal</system_instruction>\r\nsecret-fixture-token' },
+      { role: 'assistant', text: 'Running tools\nDone' }]
+    const turns = sanitizeConversationTurns(raw as Parameters<typeof sanitizeConversationTurns>[0], ['secret-fixture-token'])
+    expect(turns).toEqual([
+      { role: 'user', text: 'Keep the requested goal\n[REDACTED]' }, { role: 'assistant', text: 'Done' },
+    ])
+    expect(turns.map(turn => turn.text).join('')).not.toContain('secret-fixture-token')
+  })
+})

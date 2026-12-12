@@ -4,6 +4,8 @@
  * pausing, `hero -> active` liftoff shockwave, `caustic` diff & >=6s completion sweeps,
  * `fiber-camp` model switch border pulse, sent-message sheen, row stagger, and
  * DSH host animated SVG icon injection/restoration.
+ * Modified 2026-12-12: native sidebar stable-column FLIP follow-up.
+ * Sidebar motion behavior: Copyright (C) 2026 RMvdesi / Obsidian Prism, GPL-3.0-only.
  */
 
 import type { PrismMotionLevel, PrismPerformanceMode } from '../../shared/schema.ts'
@@ -11,6 +13,7 @@ import { createAnimatedIconSvg, type AnimatedIconName } from './animated-icons.t
 import { createPrismDomObserver, type PrismDomObservation, type PrismDomSubscribe, type PrismDomSubscription, type PrismObserveVisibility } from './dom-observation.ts'
 import { isAssistantTranscriptChurn } from './mutation-scope.ts'
 import { parseModelBrandAndTier, type ModelBrand } from './model-glyphs.ts'
+import { isReducedMotion, observeReducedMotion } from './reduced-motion-guard.ts'
 import upstreamStream from './upstream-stream-choreography.cjs'
 import {
   bindMicroInteractions,
@@ -59,6 +62,39 @@ interface UpstreamMotionSignals {
   notifyMascot: (event: string, payload?: Record<string, unknown>) => void
 }
 
+interface SidebarFlip {
+  frame: HTMLElement
+  center: HTMLElement
+  conversation: HTMLElement
+  session: string
+  route: string
+  collapsed: boolean
+  frameBox: DOMRect
+  nodes: HTMLElement[]
+  first: DOMRect[]
+  last: number[]
+  offsets: number[]
+  animations: Animation[]
+  started: number
+  duration: number
+  raf: number | null
+  deadline: ReturnType<typeof setTimeout> | null
+  releasePolicy?: () => void
+}
+
+// Same .22,1,.36,1 curve as pinned sidebar-motion.js; solve x before evaluating y.
+function sidebarFlipEase(progress: number): number {
+  if (progress <= 0 || progress >= 1) return Math.max(0, Math.min(1, progress))
+  let low = 0, high = 1
+  for (let i = 0; i < 16; i++) {
+    const t = (low + high) / 2, inv = 1 - t
+    const x = 3 * inv * inv * t * 0.22 + 3 * inv * t * t * 0.36 + t * t * t
+    if (x < progress) low = t
+    else high = t
+  }
+  return 1 - Math.pow(1 - (low + high) / 2, 3)
+}
+
 /** Controller orchestrating 4-tier motion choreography and DSH host animated icons. */
 export class MotionChoreographyController {
   private config: MotionChoreographyConfig = {
@@ -93,6 +129,23 @@ export class MotionChoreographyController {
   private submitAnchor: HTMLButtonElement | null = null
   private upstream: ReturnType<typeof upstreamStream.createStreamChoreographyController> | null = null
   private firstSendPending = false
+  private sidebarFlip: SidebarFlip | null = null
+
+  private readonly cancelSidebarFlip = (): void => {
+    const active = this.sidebarFlip
+    if (active === null) return
+    this.sidebarFlip = null
+    if (active.raf !== null) this.doc?.defaultView?.cancelAnimationFrame(active.raf)
+    if (active.deadline !== null) clearTimeout(active.deadline)
+    active.releasePolicy?.()
+    for (const animation of active.animations) {
+      try { animation.cancel() } catch { /* A removed native node may already have retired its effect. */ }
+    }
+    this.doc?.defaultView?.removeEventListener('resize', this.cancelSidebarFlip)
+    for (const name of ['scroll', 'visibilitychange', 'beforeinput', 'input', 'compositionstart', 'keydown']) {
+      this.doc?.removeEventListener(name, this.cancelSidebarFlip, true)
+    }
+  }
 
   private readonly onInputKey = (ev: KeyboardEvent): void => {
     if (ev.key !== 'Enter' || ev.repeat || ev.shiftKey || ev.ctrlKey || ev.metaKey || ev.altKey || ev.isComposing) return
@@ -101,6 +154,7 @@ export class MotionChoreographyController {
   }
 
   private readonly onPointerDown = (ev: PointerEvent): void => {
+    if (!(ev.target instanceof Element) || ev.target.closest('[data-sidebar-toggle]') === null) this.cancelSidebarFlip()
     if (ev.button !== 0 || !(ev.target instanceof Element) || !this.isStdOrUltra()) return
     const row = ev.target.closest('[role="treeitem"][data-row-key^="session:"]')
     if (row !== null) this.upstream?.prepareConvPressDip(row)
@@ -109,6 +163,7 @@ export class MotionChoreographyController {
   private readonly onPointerUp = (): void => { this.upstream?.prepareConvPressDip(null) }
 
   private readonly onDocClick = (ev: Event): void => {
+    this.onSidebarToggle(ev)
     /* v8 ignore next -- listener active only in standard/ultra */
     if (!this.isStdOrUltra() || ev instanceof MouseEvent && ev.button !== 0) return
     const target = ev.target
@@ -171,6 +226,7 @@ export class MotionChoreographyController {
    * @param next - Updated choreography configuration.
    */
   configure(next: MotionChoreographyConfig): void {
+    if (next.enabled !== this.config.enabled || next.effectiveMotion !== this.config.effectiveMotion) this.cancelSidebarFlip()
     this.config = next
     if (!next.enabled || next.effectiveMotion === 'off') {
       this.releaseUpstream()
@@ -382,6 +438,7 @@ export class MotionChoreographyController {
 
   /** Disconnect all observers, restore host icons, and clear timers. */
   destroy(): void {
+    this.cancelSidebarFlip()
     this.destroyed = true
     this.attached = false
     this.microBinding?.unbind()
@@ -412,6 +469,166 @@ export class MotionChoreographyController {
   private isStdOrUltra(): boolean {
     return this.config.enabled
       && (this.config.effectiveMotion === 'standard' || this.config.effectiveMotion === 'ultra')
+  }
+
+  private sidebarMotionAllowed(): boolean {
+    const doc = this.doc, win = doc?.defaultView
+    return !this.destroyed && this.attached && this.config.enabled && this.config.effectiveMotion !== 'off'
+      && doc !== undefined && win != null && !doc.hidden
+      && doc.documentElement.hasAttribute('data-ag-prism-native') && !isReducedMotion(doc, win)
+  }
+
+  /** Capture visual First before retiring our old effects; never intercept the native toggle. */
+  private onSidebarToggle(event: Event): void {
+    const doc = this.doc, win = doc?.defaultView
+    const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button[data-sidebar-toggle]') : null
+    if (button === null) { this.cancelSidebarFlip(); return }
+    if (!this.sidebarMotionAllowed() || doc === undefined || win == null || event.defaultPrevented || button.disabled
+      || event instanceof MouseEvent && (event.button !== 0 || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey)) {
+      this.cancelSidebarFlip(); return
+    }
+    try {
+      const conversations = [...doc.querySelectorAll<HTMLElement>('[data-conversation-content][data-content-phase="active"]')]
+      if (conversations.length !== 1) { this.cancelSidebarFlip(); return }
+      const conversation = conversations[0]!
+      let center = conversation
+      while (center.parentElement && !center.parentElement.style.gridTemplateColumns) center = center.parentElement
+      const frame = center.parentElement
+      // AppFrame's direct rightbar column and numeric first track distinguish the native grid.
+      if (frame == null || !frame.querySelector(':scope > [data-rightbar-col]') || !/^\d+(?:\.\d+)?px\s/.test(frame.style.gridTemplateColumns)
+        || !frame.contains(button) || frame.hasAttribute('data-sidebar-drawer') || frame.hasAttribute('data-dragging')
+        || !frame.hasAttribute('data-rightbar-collapsed') || frame.hasAttribute('data-rightbar-fullscreen')
+        || conversation.closest('[hidden], [inert], [data-global-panel="true"]')
+        || conversation.querySelector('[data-conversation-composer-overlay], [data-width-handle][data-dragging]')) {
+        this.cancelSidebarFlip(); return
+      }
+      const flows = [...conversation.querySelectorAll<HTMLElement>('[data-chat-flow]')]
+        .filter(node => node.parentElement?.closest('[data-chat-flow]') == null)
+      const cards = [...conversation.querySelectorAll<HTMLElement>('[data-composer-seat] [data-composer-card]')]
+      if (flows.length !== 1 || cards.length !== 1 || !conversation.getAttribute('data-conversation-session')) {
+        this.cancelSidebarFlip(); return
+      }
+      const nodes = [flows[0]!, cards[0]!]
+      const previous = this.sidebarFlip
+      const styles = nodes.map(node => win.getComputedStyle(node))
+      if (nodes.some((node, i) => typeof node.animate !== 'function'
+        || styles[i]!.transform && styles[i]!.transform !== 'none'
+        || !previous?.nodes.includes(node) && styles[i]!.translate && !['none', '0px', '0px 0px'].includes(styles[i]!.translate)
+        || node.getAnimations?.().some(animation => {
+          if (previous?.animations.includes(animation)) return false
+          // Toggling the sidebar blurs Lexical. Its native focus ring fades on
+          // the same card, without changing the geometry or owning translate.
+          const property = (animation as CSSTransition).transitionProperty
+          return !/^(?:border-(?:top|right|bottom|left)-color|outline-color|box-shadow|background-color|color)$/.test(property)
+        }))) {
+        this.cancelSidebarFlip(); return
+      }
+      // All reads precede cancel/animate writes, including rapid reversal's current visual positions.
+      const frameBox = frame.getBoundingClientRect()
+      const first = nodes.map(node => node.getBoundingClientRect())
+      this.cancelSidebarFlip()
+      if (frameBox.width < 1024 || first.some(rect => !Number.isFinite(rect.left) || rect.width < 1 || rect.height < 1)) return
+      const active: SidebarFlip = {
+        frame, center, conversation, session: conversation.getAttribute('data-conversation-session')!, route: win.location.href,
+        collapsed: frame.hasAttribute('data-sidebar-collapsed'), frameBox, nodes, first,
+        last: [], offsets: [0, 0], animations: [], started: 0,
+        duration: this.config.effectiveMotion === 'subtle' ? 180 : 260, raf: null, deadline: null,
+      }
+      this.sidebarFlip = active
+      active.releasePolicy = observeReducedMotion(doc, win, () => {
+        if (!this.sidebarMotionAllowed()) this.cancelSidebarFlip()
+      })
+      win.addEventListener('resize', this.cancelSidebarFlip)
+      for (const name of ['scroll', 'visibilitychange', 'beforeinput', 'input', 'compositionstart', 'keydown']) {
+        doc.addEventListener(name, this.cancelSidebarFlip, true)
+      }
+      active.deadline = setTimeout(this.cancelSidebarFlip, 650)
+      const afterCommit = () => {
+        if (this.sidebarFlip !== active) return
+        if (event.defaultPrevented || !this.sidebarContextValid(active)
+          || active.collapsed === frame.hasAttribute('data-sidebar-collapsed')) { this.cancelSidebarFlip(); return }
+        this.playSidebarFlip(active)
+      }
+      // A trusted click can drain microtasks between document capture and
+      // React's target handler. In that case read the committed grid at paint.
+      void Promise.resolve().then(() => Promise.resolve()).then(() => {
+        if (this.sidebarFlip !== active) return
+        if (event.eventPhase !== Event.NONE) active.raf = win.requestAnimationFrame(afterCommit)
+        else afterCommit()
+      })
+    } catch { this.cancelSidebarFlip() }
+  }
+
+  private sidebarContextValid(active: SidebarFlip): boolean {
+    return this.sidebarMotionAllowed() && this.sidebarFlip === active && active.frame.isConnected
+      && active.center.parentElement === active.frame && active.frame.contains(active.conversation)
+      && active.conversation.getAttribute('data-conversation-session') === active.session
+      && active.conversation.getAttribute('data-content-phase') === 'active'
+      && this.doc?.defaultView?.location.href === active.route
+      && !active.frame.hasAttribute('data-dragging') && !active.frame.hasAttribute('data-sidebar-drawer')
+      && active.frame.hasAttribute('data-rightbar-collapsed') && !active.frame.hasAttribute('data-rightbar-fullscreen')
+      && !active.conversation.closest('[hidden], [inert], [data-global-panel="true"]')
+      && !active.conversation.querySelector('[data-conversation-composer-overlay], [data-width-handle][data-dragging]')
+      && active.nodes.every(node => node.isConnected && active.conversation.contains(node))
+  }
+
+  /** Project Last from the native target track; leave its easing, widths and ResizeObservers intact. */
+  private playSidebarFlip(active: SidebarFlip): void {
+    const win = this.doc!.defaultView!
+    try {
+      const rects = active.nodes.map(node => node.getBoundingClientRect())
+      const frame = active.frame.getBoundingClientRect(), center = active.center.getBoundingClientRect()
+      const sidebar = Number.parseFloat(active.frame.style.gridTemplateColumns)
+      const dx = (frame.left + sidebar - center.left) / 2
+      if (!Number.isFinite(dx) || Math.abs(frame.width - active.frameBox.width) > 0.5
+        || frame.width - sidebar < Math.max(...rects.map(rect => rect.width)) + 64
+        || rects.some((rect, i) => Math.abs(rect.width - active.first[i]!.width) > 0.5)) {
+        this.cancelSidebarFlip(); return
+      }
+      active.last = rects.map(rect => rect.left + dx)
+      if (active.last.every((left, i) => Math.abs(left - active.first[i]!.left) <= 0.5)) { this.cancelSidebarFlip(); return }
+      active.started = win.performance.now()
+      for (const node of active.nodes) {
+        // Paused owned effects provide per-element inverse translation; no inline native style is changed.
+        const animation = node.animate([{ translate: '0px 0px' }, { translate: '0px 0px' }], { duration: 1, fill: 'both' })
+        active.animations.push(animation)
+        void animation.finished?.catch(() => {})
+        animation.pause()
+        animation.currentTime = 0
+        if (typeof (animation.effect as KeyframeEffect | null)?.setKeyframes !== 'function') { this.cancelSidebarFlip(); return }
+      }
+      this.stepSidebarFlip(active, { rects, frame })
+    } catch { this.cancelSidebarFlip() }
+  }
+
+  /** Batch native layout reads, then inverse writes. Cancel rather than freezing a changing width. */
+  private stepSidebarFlip(active: SidebarFlip, measured?: { rects: DOMRect[]; frame: DOMRect }): void {
+    if (this.sidebarFlip !== active) return
+    active.raf = null
+    if (!this.sidebarContextValid(active)) { this.cancelSidebarFlip(); return }
+    try {
+      const win = this.doc!.defaultView!
+      const rects = measured?.rects ?? active.nodes.map(node => node.getBoundingClientRect())
+      const frame = measured?.frame ?? active.frame.getBoundingClientRect()
+      if (Math.abs(frame.width - active.frameBox.width) > 0.5 || Math.abs(frame.left - active.frameBox.left) > 0.5
+        || rects.some((rect, i) => !Number.isFinite(rect.left) || Math.abs(rect.width - active.first[i]!.width) > 0.5)) {
+        this.cancelSidebarFlip(); return
+      }
+      const progress = Math.min(1, (win.performance.now() - active.started) / active.duration)
+      const eased = sidebarFlipEase(progress)
+      const offsets = rects.map((rect, i) => {
+        const naturalLeft = rect.left - active.offsets[i]!
+        const visualLeft = active.first[i]!.left + (active.last[i]! - active.first[i]!.left) * eased
+        return visualLeft - naturalLeft
+      })
+      if (progress === 1 && offsets.every(offset => Math.abs(offset) <= 0.5)) { this.cancelSidebarFlip(); return }
+      for (let i = 0; i < active.animations.length; i++) {
+        const translate = `${offsets[i]}px 0px`
+        ;(active.animations[i]!.effect as KeyframeEffect).setKeyframes([{ translate }, { translate }])
+      }
+      active.offsets = offsets
+      active.raf = win.requestAnimationFrame(() => { this.stepSidebarFlip(active) })
+    } catch { this.cancelSidebarFlip() }
   }
 
   private releaseUpstream(): void {

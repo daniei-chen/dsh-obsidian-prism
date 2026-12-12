@@ -14,6 +14,10 @@ await context.route('**/api/session/prompt', route => route.abort())
 const page = await context.newPage()
 await page.addInitScript(() => {
   window.__effortKeyTrace = []
+  window.__effortSelections = []
+  document.addEventListener('dsh:prism:select-model', event => {
+    window.__effortSelections.push({ ...event.detail })
+  }, true)
   for (const [target, phase] of [[window, 'window'], [document, 'document']]) {
     target.addEventListener('keydown', event => {
       if (event.key !== 'Escape') return
@@ -30,7 +34,15 @@ const checks = [], errors = [], evidence = {}
 let original
 page.on('pageerror', error => errors.push(error.message))
 
+async function nativePrismReady() {
+  await page.locator('[data-slot="sidebar"] > *, [data-sidebar-root]').first().waitFor({ state: 'attached', timeout: 30000 })
+  // The actual client plugin installs this registration marker even if the theme is disabled.
+  await page.locator('style[data-plugin-css="@deepseek-ai/dsh-client-ui-prism/prism-core.css"]')
+    .waitFor({ state: 'attached', timeout: 30000 })
+}
+
 async function settings() {
+  await nativePrismReady()
   const dialog = page.getByRole('dialog', { name: '设置', exact: true })
   if (!await dialog.isVisible()) {
     const account = page.getByRole('button', { name: '账号菜单', exact: true })
@@ -38,7 +50,10 @@ async function settings() {
     await account.click()
     await page.getByRole('menuitem', { name: '设置', exact: true }).click()
   }
-  await dialog.getByRole('button', { name: 'Prism 主题', exact: true }).click()
+  await dialog.waitFor({ state: 'visible' })
+  const prism = dialog.getByRole('button', { name: 'Prism 主题', exact: true })
+  await prism.waitFor({ state: 'visible', timeout: 30000 })
+  await prism.click()
   await dialog.locator('[data-prism-tab="config"]').click()
   return dialog
 }
@@ -53,6 +68,7 @@ async function importSettings(value) {
 }
 
 async function openSlider() {
+  await nativePrismReady()
   await page.getByRole('button', { name: /选择模型/ }).first().click()
   const track = page.locator('.ces-track')
   await track.waitFor({ state: 'visible' })
@@ -93,6 +109,32 @@ try {
   evidence.keyboard = { hint: '无过渡 · 直接跳档', focusedChoice: true, copiedMotion: diagnostic.settings.motion,
     escapeReturnsToSlider: true, modelMenuRetained: true }
   checks.push('trusted keyboard input opens the localized settings, preserves edited focus, copies actual diagnostics and closes back to the native model slider')
+
+  const startingIndex = Number(await track.getAttribute('aria-valuenow'))
+  const highest = Number(await track.getAttribute('aria-valuemax'))
+  assert.ok(highest > 0)
+  const destination = startingIndex === highest ? 0 : highest
+  const dragBounds = await track.boundingBox()
+  const dragX = index => dragBounds.x + 14 + (dragBounds.width - 28) * index / highest
+  await page.evaluate(() => { window.__effortSelections = [] })
+  await page.mouse.move(dragX(startingIndex), dragBounds.y + dragBounds.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(dragX(destination), dragBounds.y + dragBounds.height / 2, { steps: 5 })
+  assert.equal(await page.evaluate(() => window.__effortSelections.length), 0, 'Dragging is preview only')
+  await page.mouse.up()
+  await page.waitForFunction(() => window.__effortSelections.length === 1)
+  await page.waitForFunction(index => Number(document.querySelector('.ces-track')?.getAttribute('aria-valuenow')) === index, destination)
+  const committed = await page.evaluate(() => window.__effortSelections.slice())
+  await page.mouse.move(dragX(destination), dragBounds.y + dragBounds.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(dragX(startingIndex), dragBounds.y + dragBounds.height / 2, { steps: 5 })
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+  await page.mouse.up()
+  assert.equal(await page.evaluate(() => window.__effortSelections.length), 1, 'Controlled blur cancels rather than committing the preview')
+  assert.equal(Number(await track.getAttribute('aria-valuenow')), destination)
+  evidence.dragCommit = { startingIndex, destination, committed, previewSubmissions: 0, cancelledSubmissions: 0,
+    blurSignal: 'controlled DOM event, not OS focus certification' }
+  checks.push('trusted dragging previews without selecting, release commits once through the native model owner, and controlled blur cancels the next gesture')
 
   const currentTrack = page.locator('.ces-track')
   const box = await currentTrack.boundingBox()

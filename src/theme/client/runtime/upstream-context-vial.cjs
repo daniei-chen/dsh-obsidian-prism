@@ -4,6 +4,9 @@
  * Harness modifications: upright bottle geometry, honest zero/unknown levels,
  * scaled pointer coordinates and a clipped contents painter. The 24-node water
  * physics, optical shader, droplets, scale renderer and WebGL recovery remain upstream.
+ * Reviewed against 6a8919dd41ee5db907692d79cbf7094f18787456 (2026-12-12).
+ * Added: critical physics, native data guards, live motion, geometry invalidation
+ * and owned GPU/canvas teardown. Wallpaper skin integration remains unported.
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
@@ -24,6 +27,7 @@
   function createWaterVialPhysics(initialOptions = {}) {
     const waveH = new Float32Array(WAVE_NODES), waveV = new Float32Array(WAVE_NODES);
     let fill = clampFillVal(initialOptions.fill ?? 0.46), targetFill = fill, streaming = initialOptions.streaming !== false;
+    let critBoost = Boolean(initialOptions.critBoost);
     let tiltAngle = 0, tiltVel = 0, wetLeft = 0, wetRight = 0;
     let pendantProgress = 0, dropCooldown = 0, streamClock = 0, dustCooldown = 0.42, accumulator = 0, tiltAcc = 0;
     const fallingDrops = [], bubbles = [], dropPool = [], bubblePool = [];
@@ -46,16 +50,16 @@
       return db <= 0 ? TUBE_IN_R : db >= RC_IN ? TUBE_IN_R - RC_IN : TUBE_IN_R - RC_IN + Math.sqrt(Math.max(0, RC_IN * RC_IN - db * db));
     };
     const spawnSplashBubbles = (normX, count, gentle = false) => {
-      const surfY = getSurfacePixelY();
+      const surfY = getSurfacePixelY(), vyMul = critBoost ? 1.65 : 1;
       for (let i = 0; i < count; i++) {
         if (bubbles.length >= 10) bubblePool.push(bubbles.shift());
         const b = bubblePool.pop() || {}, jx = (Math.random() - 0.5) * 8.0;
         b.y = gentle ? Math.min(HEM_Y + 10, Math.max(surfY + 14, FLOOR_IN - 12 - Math.random() * 18)) : Math.min(HEM_Y + 11, surfY + 5 + Math.random() * 14);
-        b.r = gentle ? 0.95 + Math.random() * 0.65 : 1.3 + Math.random() * 1.45;
+        b.r = gentle ? (critBoost ? 1.15 : 0.95) + Math.random() * 0.7 : 1.3 + Math.random() * 1.45;
         const maxX = Math.max(2, boreHalfWidthAt(b.y) - b.r - 1.2);
         b.x = Math.max(-maxX, Math.min(maxX, normX * (TUBE_IN_R - 4) + jx));
-        b.vx = (Math.random() - 0.5) * (gentle ? 3.5 : 9.0); b.vy = gentle ? -(14 + Math.random() * 9) : -(22 + Math.random() * 24);
-        b.phase = Math.random() * Math.PI * 2; b.aspect = 1.0; b.alpha = gentle ? 0.72 : 0.92; b.gentle = gentle;
+        b.vx = (Math.random() - 0.5) * (gentle ? (critBoost ? 5.8 : 3.5) : 9.0); b.vy = (gentle ? -(14 + Math.random() * 9) : -(22 + Math.random() * 24)) * vyMul;
+        b.phase = Math.random() * Math.PI * 2; b.aspect = 1.0; b.alpha = gentle ? (critBoost ? 0.86 : 0.72) : 0.92; b.gentle = gentle;
         bubbles.push(b);
       }
     };
@@ -108,15 +112,15 @@
       const omegaT = 7.2;
       const zetaT = 0.40;
       let streamTorque = 0;
-      if (streaming) {
-        streamClock += dt;
-        streamTorque = Math.sin(streamClock * 1.55) * 0.22 + Math.sin(streamClock * 2.7 + 1.1) * 0.09;
+      if (streaming || critBoost) {
+        streamClock += dt * (critBoost ? 1.45 : 1);
+        streamTorque = (Math.sin(streamClock * 1.55) * 0.22 + Math.sin(streamClock * 2.7 + 1.1) * 0.09) * (streaming ? 1 : 0.48);
       }
       const accT = -2 * zetaT * omegaT * tiltVel - omegaT * omegaT * tiltAngle + streamTorque;
       tiltAcc = accT;
       tiltVel += accT * dt;
       tiltAngle = Math.max(-0.48, Math.min(0.48, tiltAngle + tiltVel * dt));
-      if (!streaming && Math.abs(tiltAngle) < 0.00035 && Math.abs(tiltVel) < 0.0012) {
+      if (!streaming && !critBoost && Math.abs(tiltAngle) < 0.00035 && Math.abs(tiltVel) < 0.0012) {
         tiltAngle = 0;
         tiltVel = 0;
         tiltAcc = 0;
@@ -151,7 +155,7 @@
         waveH[i] -= meanFix;
         restEnergy += Math.abs(waveH[i]) + Math.abs(waveV[i]) * 0.05;
       }
-      if (!streaming && tiltAngle === 0 && tiltVel === 0 && restEnergy < 0.05) {
+      if (!streaming && !critBoost && tiltAngle === 0 && tiltVel === 0 && restEnergy < 0.05) {
         waveH.fill(0);
         waveV.fill(0);
       }
@@ -166,9 +170,9 @@
       // 3. 流式微粒与下坠液滴/微泡物理
       pendantProgress = Math.max(0, pendantProgress - dt * 2.0);
       if (dropCooldown > 0) dropCooldown = Math.max(0, dropCooldown - dt);
-      if (streaming && fill > 0.14 && !fallingDrops.length) {
+      if ((streaming || critBoost) && fill > 0.14 && !fallingDrops.length) {
         dustCooldown -= dt;
-        if (dustCooldown <= 0 && bubbles.length < 4) { dustCooldown = 0.62 + Math.random() * 0.45; spawnSplashBubbles((Math.random() - 0.5) * 1.1, 1, true); }
+        if (dustCooldown <= 0 && bubbles.length < (critBoost ? 8 : 4)) { dustCooldown = critBoost ? 0.17 + Math.random() * 0.16 : 0.62 + Math.random() * 0.45; spawnSplashBubbles((Math.random() - 0.5) * 1.15, 1, true); }
       }
       for (let i = fallingDrops.length - 1; i >= 0; i--) {
         const d = fallingDrops[i];
@@ -181,17 +185,18 @@
           dropPool.push(d); fallingDrops.splice(i, 1);
         }
       }
+      const speedMul = critBoost ? 1.85 : 1, phaseMul = critBoost ? 1.65 : 1, wobMul = critBoost ? 1.35 : 1;
       for (let i = bubbles.length - 1; i >= 0; i--) {
         const b = bubbles[i];
-        b.phase += dt * (b.gentle ? 3.8 : 5.8 + 2.0 / b.r);
-        const rise = b.gentle ? 16 + b.r * 5 : 25 + b.r * 8, relax = Math.min(1, dt * 3.0);
+        b.phase += dt * (b.gentle ? 3.8 : 5.8 + 2.0 / b.r) * phaseMul;
+        const rise = (b.gentle ? 16 + b.r * 5 : 25 + b.r * 8) * speedMul, relax = Math.min(1, dt * 3.0);
         b.vx += (sinT * rise - b.vx) * relax; b.vy += (-cosT * rise - b.vy) * relax;
-        const wob = Math.sin(b.phase) * (b.gentle ? 3.2 : 5.6 + b.r * 2.2);
+        const wob = Math.sin(b.phase) * (b.gentle ? 3.2 : 5.6 + b.r * 2.2) * wobMul;
         b.x += (b.vx + cosT * wob) * dt; b.y += (b.vy + sinT * wob) * dt;
         b.aspect = 1 + (b.gentle ? 0.10 : 0.18) * Math.sin(b.phase * 2 + 0.6);
         const limB = Math.max(0, boreHalfWidthAt(b.y) - b.r - 1.0);
         b.x = Math.max(-limB, Math.min(limB, b.x)); b.y = Math.min(HEM_Y + 11, b.y);
-        if (b.y <= localSurfaceY(b.x) + 2.5) { injectWaveRange(b.x / TUBE_IN_R, 2.0, b.gentle ? -0.6 : -4.4); bubblePool.push(b); bubbles.splice(i, 1); }
+        if (b.y <= localSurfaceY(b.x) + 2.5) { injectWaveRange(b.x / TUBE_IN_R, 2.0, b.gentle ? (critBoost ? -1.4 : -0.6) : -4.4); bubblePool.push(b); bubbles.splice(i, 1); }
       }
     };
 
@@ -201,14 +206,16 @@
       while (accumulator >= FIXED_DT && n < MAX_SUBSTEPS) { subStep(FIXED_DT); accumulator -= FIXED_DT; n++; }
       if (n >= MAX_SUBSTEPS) accumulator = 0;
     };
-    const isSettled = () => !streaming && !fallingDrops.length && !bubbles.length && Math.abs(targetFill - fill) < 0.001 && Math.abs(tiltAngle) < 0.005 && Math.abs(tiltVel) < 0.015 && computeEnergy() < 0.24 && wetLeft < 0.06 && wetRight < 0.06;
-    const readSnapshotInto = (out) => Object.assign(out, { fill, targetFill, fillError: Math.abs(targetFill - fill), tiltAngle, tiltVel, waveEnergy: computeEnergy(), pendantSize: pendantProgress, fallingCount: fallingDrops.length, bubbleCount: bubbles.length, wetLeft, wetRight, streaming });
+    const isSettled = () => !streaming && !critBoost && !fallingDrops.length && !bubbles.length && Math.abs(targetFill - fill) < 0.001 && Math.abs(tiltAngle) < 0.005 && Math.abs(tiltVel) < 0.015 && computeEnergy() < 0.24 && wetLeft < 0.06 && wetRight < 0.06;
+    const readSnapshotInto = (out) => Object.assign(out, { fill, targetFill, fillError: Math.abs(targetFill - fill), tiltAngle, tiltVel, waveEnergy: computeEnergy(), pendantSize: pendantProgress, fallingCount: fallingDrops.length, bubbleCount: bubbles.length, wetLeft, wetRight, streaming, critBoost });
     const getSnapshot = () => { const s = readSnapshotInto({}); s.waveEnergy = Number(s.waveEnergy.toFixed(3)); return s; };
     return {
       waveH, fallingDrops, bubbles, readSnapshotInto,
       setTargetFill(next) { targetFill = clampFillVal(next ?? 0.46); },
       snapFillNow(next) { targetFill = fill = clampFillVal(next ?? targetFill); },
       setStreaming(on) { streaming = Boolean(on); },
+      setCriticalBoost(on) { critBoost = Boolean(on); },
+      resetMotion() { tiltAngle = tiltVel = tiltAcc = wetLeft = wetRight = accumulator = 0; waveH.fill(0); waveV.fill(0); fallingDrops.length = bubbles.length = 0; },
       injectSlosh, injectTilt, injectFingerPoke, spawnDropletNow, getSurfacePixelY, isSettled, step, getSnapshot,
     };
   }
@@ -724,27 +731,32 @@
   function compileProgram(gl, vSrc, fSrc) {
     const compile = (type, src) => {
       const sh = gl.createShader(type);
-      gl.shaderSource(sh, src);
-      gl.compileShader(sh);
-      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-        const log = gl.getShaderInfoLog(sh) || 'shader error';
+      try {
+        if (!sh) throw new Error('shader allocation failed');
+        gl.shaderSource(sh, src); gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh) || 'shader error');
+        return sh;
+      } catch (error) {
         gl.deleteShader(sh);
-        throw new Error(log);
+        throw error;
       }
-      return sh;
     };
-    const vs = compile(gl.VERTEX_SHADER, vSrc);
-    const fs = compile(gl.FRAGMENT_SHADER, fSrc);
-    const prog = gl.createProgram();
-    gl.attachShader(prog, vs);
-    gl.attachShader(prog, fs);
-    gl.linkProgram(prog);
-    gl.deleteShader(vs);
-    gl.deleteShader(fs);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-      throw new Error(gl.getProgramInfoLog(prog) || 'link error');
+    let vs, fs, prog;
+    try {
+      vs = compile(gl.VERTEX_SHADER, vSrc);
+      fs = compile(gl.FRAGMENT_SHADER, fSrc);
+      prog = gl.createProgram();
+      if (!prog) throw new Error('program allocation failed');
+      gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) || 'link error');
+      return prog;
+    } catch (error) {
+      if (prog) gl.deleteProgram(prog);
+      throw error;
+    } finally {
+      if (vs) gl.deleteShader(vs);
+      if (fs) gl.deleteShader(fs);
     }
-    return prog;
   }
 
   function traceClosedCapsule(ctx, cx, rSide, topY, botY, rTop, rBot) {
@@ -800,11 +812,14 @@
    * 挂载 1:1 物理反重力 512K 光学水试管渲染器到指定 <canvas>
    */
   function mountPhysicalWaterVial(canvas, options = {}) {
+    const doc = options.doc || canvas?.ownerDocument || (typeof document !== 'undefined' ? document : null);
+    const win = options.win || doc?.defaultView || (typeof window !== 'undefined' ? window : null);
+    let disposed = false, ro = null, lastPointer = null, cachedCanvasRect = null;
     const cssW = 96;
     const cssH = 220;
     const reduceMotion = Boolean(options.reduceMotion);
     let ctx2d = null;
-    let manualFill = clampFillVal(options.fill ?? 0.46);
+    let manualFill = clampFillVal(options.fill ?? 0);
     let useManualFill = false;
     let manualDark = options.isDark !== undefined ? Boolean(options.isDark) : true;
     let manualStreaming = options.streaming !== undefined ? Boolean(options.streaming) : false;
@@ -828,7 +843,7 @@
             streaming: manualStreaming,
           };
 
-    let lastExtFill = clampFillVal(readExternalState().fill ?? manualFill);
+    let lastExtFill = clampFillVal(readExternalState()?.fill ?? manualFill);
     const resolveEffectiveState = () => {
       const raw = readExternalState() || {};
       const extFill = clampFillVal(raw.fill ?? manualFill);
@@ -836,8 +851,13 @@
         lastExtFill = extFill;
         useManualFill = false;
       }
-      const effFill = useManualFill ? manualFill : extFill;
-      const docEl = typeof document !== 'undefined' ? document.documentElement : null;
+      const available = raw.available !== false && Number.isFinite(Number(raw.fill ?? manualFill));
+      const effFill = available ? (useManualFill ? manualFill : extFill) : 0;
+      const docEl = doc?.documentElement;
+      const motion = raw.motion || docEl?.getAttribute?.('data-ag-cs-motion') || '';
+      const rm = reduceMotion || motion === 'off' || Boolean(docEl?.getAttribute?.('data-ag-cs-ignore-rm') !== '1' && win?.matchMedia?.('(prefers-reduced-motion:reduce)')?.matches);
+      const ratios = available && Array.isArray(raw.ratios) && raw.ratios.length === 3 && raw.ratios.every(v => Number.isFinite(v) && v >= 0) ? raw.ratios.slice() : [0, 0, 0];
+      const hoveredSlice = Number.isInteger(raw.hoveredSlice) && raw.hoveredSlice >= 0 && raw.hoveredSlice < 3 && ratios[raw.hoveredSlice] > 0 ? raw.hoveredSlice : -1;
       const rawTone = raw.accentTone || docEl?.getAttribute?.('data-ag-cs-accent') || 'follow';
       const rawPal = raw.palette || docEl?.getAttribute?.('data-ag-cs-palette') || 'obsidian';
       const effTone =
@@ -851,13 +871,12 @@
         lightPreset: raw.lightPreset || 'crystal',
         accentTone: effTone,
         camp: raw.camp === 'claude' ? 'claude' : 'gemini',
-        critical: raw.critical !== undefined ? Boolean(raw.critical) : effFill >= 0.85,
+        critical: available && (raw.critical !== undefined ? Boolean(raw.critical) : effFill >= 0.85),
         fill: effFill,
-        maxTokens: Number(raw.maxTokens) > 0 ? Number(raw.maxTokens) : 0,
-        available: raw.available !== false,
-        hoveredSlice: typeof raw.hoveredSlice === 'number' ? raw.hoveredSlice : -1,
-        streaming: raw.streaming !== undefined ? Boolean(raw.streaming) : manualStreaming,
-        ratios: Array.isArray(raw.ratios) ? raw.ratios : [0.08, 0.27, 0.12],
+        maxTokens: available && Number.isFinite(Number(raw.maxTokens)) && Number(raw.maxTokens) > 0 ? Number(raw.maxTokens) : 0,
+        available, rm, subtle: motion === 'subtle', hoveredSlice,
+        streaming: available && !rm && (raw.streaming !== undefined ? Boolean(raw.streaming) : manualStreaming),
+        ratios,
       };
     };
 
@@ -867,9 +886,7 @@
     let fbCanvas = null;
     let ptrToggle = null;
     const readVialPerf = () => {
-      const rw = typeof globalThis !== 'undefined' && globalThis.__agPrismRippleWorker;
-      if (rw && typeof rw.getPerfMode === 'function') return rw.getPerfMode();
-      const h = typeof document !== 'undefined' && document.documentElement;
+      const h = doc?.documentElement;
       const raw = (h && ((h.dataset && h.dataset.agCsPerfMode) || (h.getAttribute && h.getAttribute('data-ag-cs-perf-mode')))) || '';
       const v = String(raw).trim().toLowerCase();
       return v === 'performance' || v === 'quality' || v === 'balanced' ? v : 'balanced';
@@ -879,6 +896,8 @@
     const makeTex = (gl, unit, filter) => {
       if (typeof gl.createTexture !== 'function') return null;
       const tex = gl.createTexture();
+      if (!tex) throw new Error('texture allocation failed');
+      try {
       gl.activeTexture?.((gl.TEXTURE0 || 0x84c0) + unit);
       gl.bindTexture?.(gl.TEXTURE_2D || 0x0de1, tex);
       gl.texParameteri?.(gl.TEXTURE_2D || 0x0de1, gl.TEXTURE_MIN_FILTER || 0x2801, filter);
@@ -886,19 +905,23 @@
       gl.texParameteri?.(gl.TEXTURE_2D || 0x0de1, gl.TEXTURE_WRAP_S || 0x2802, gl.CLAMP_TO_EDGE || 0x812f);
       gl.texParameteri?.(gl.TEXTURE_2D || 0x0de1, gl.TEXTURE_WRAP_T || 0x2803, gl.CLAMP_TO_EDGE || 0x812f);
       return tex;
+      } catch (error) { gl.deleteTexture?.(tex); throw error; }
     };
 
     const buildGlState = (gl) => {
-      const prog = compileProgram(gl, VERT_SRC, FRAG_SRC);
-      const buf = gl.createBuffer();
+      let prog, buf, waveTex, scaleTex;
+      try {
+      prog = compileProgram(gl, VERT_SRC, FRAG_SRC);
+      buf = gl.createBuffer();
+      if (!buf) throw new Error('buffer allocation failed');
       gl.bindBuffer(gl.ARRAY_BUFFER, buf);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
       const locPos = gl.getAttribLocation(prog, 'a_pos');
       gl.enableVertexAttribArray(locPos);
       gl.vertexAttribPointer(locPos, 2, gl.FLOAT, false, 0, 0);
       gl.useProgram(prog);
-      const waveTex = makeTex(gl, 0, gl.NEAREST || 0x2600);
-      const scaleTex = makeTex(gl, 1, gl.LINEAR || 0x2601);
+      waveTex = makeTex(gl, 0, gl.NEAREST || 0x2600);
+      scaleTex = makeTex(gl, 1, gl.LINEAR || 0x2601);
       if (waveTex && typeof gl.texImage2D === 'function') {
         gl.activeTexture?.(gl.TEXTURE0 || 0x84c0);
         gl.bindTexture?.(gl.TEXTURE_2D || 0x0de1, waveTex);
@@ -923,10 +946,17 @@
           bubShape: ul('u_bubShape[0]'), ratios: ul('u_ratios'),
         },
       };
+      } catch (error) {
+        if (waveTex) gl.deleteTexture?.(waveTex);
+        if (scaleTex) gl.deleteTexture?.(scaleTex);
+        if (buf) gl.deleteBuffer?.(buf);
+        if (prog) gl.deleteProgram?.(prog);
+        throw error;
+      }
     };
 
     const swapCanvasFor2D = () => {
-      const docRef = canvas?.ownerDocument || (typeof document !== 'undefined' ? document : null), par = canvas?.parentNode;
+      const docRef = doc, par = canvas?.parentNode;
       if (!docRef?.createElement || !par?.replaceChild) return null;
       try {
         const cv = docRef.createElement('canvas'), c2 = cv?.getContext?.('2d');
@@ -937,15 +967,17 @@
         }
         if (typeof canvas.className === 'string') cv.className = canvas.className;
         if (canvas.style && cv.style && typeof canvas.style.cssText === 'string') cv.style.cssText = canvas.style.cssText;
-        ptrToggle?.(canvas, false); par.replaceChild(cv, canvas);
-        fbCanvas = canvas = cv; cachedCanvasRect = null; cachedCanvasRectAt = 0; ptrToggle?.(canvas, true);
+        par.replaceChild(cv, canvas); ptrToggle?.(canvas, false); ro?.unobserve?.(canvas);
+        fbCanvas = canvas = cv; cachedCanvasRect = null; lastPointer = null; ptrToggle?.(canvas, true); ro?.observe?.(canvas);
         return c2;
       } catch { return null; }
     };
     const restoreGlCanvas = () => {
       if (!fbCanvas || !glCanvas) return;
-      try { ptrToggle?.(fbCanvas, false); fbCanvas.parentNode?.replaceChild?.(glCanvas, fbCanvas); fbCanvas.width = fbCanvas.height = 0; } catch {}
-      fbCanvas = ctx2d = null; canvas = glCanvas; cachedCanvasRect = null; cachedCanvasRectAt = 0; ptrToggle?.(canvas, true);
+      try { fbCanvas.parentNode?.replaceChild?.(glCanvas, fbCanvas); } catch { return; }
+      ptrToggle?.(fbCanvas, false); ro?.unobserve?.(fbCanvas); fbCanvas.width = fbCanvas.height = 0;
+      fbCanvas = ctx2d = null; canvas = glCanvas; cachedCanvasRect = null; lastPointer = null;
+      if (!disposed) { ptrToggle?.(canvas, true); ro?.observe?.(canvas); }
     };
     const ensure2dFallback = () => {
       if (!ctx2d && canvas?.getContext) {
@@ -956,6 +988,7 @@
     };
 
     const onGlLost = (ev) => {
+      if (disposed) return;
       if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
       glContextLost = true; glState = null; dirtyRender = true; lastScaleSig = '';
       ensure2dFallback();
@@ -963,27 +996,32 @@
     };
 
     const onGlRestored = () => {
-      if (!glCanvas) return;
+      if (disposed || !glCanvas || !glContextLost) return;
       try {
         const gl = glCanvas.getContext('webgl2', glOpts());
         if (gl) {
+          const restored = buildGlState(gl);
           restoreGlCanvas();
-          glState = buildGlState(gl); glContextLost = false; dirtyRender = true; lastScaleSig = '';
+          if (!scaleCanvas && doc?.createElement) { scaleCanvas = doc.createElement('canvas'); scaleCtx = scaleCanvas.getContext('2d'); }
+          glState = restored; glContextLost = false; dirtyRender = true; lastScaleSig = ''; gradCache.clear();
           if (typeof options.onWake === 'function') { try { options.onWake(); } catch {} }
         }
       } catch { glState = null; }
     };
 
+    // Recovery handlers also own contexts acquired before a shader/setup failure.
+    if (canvas?.addEventListener) {
+      canvas.addEventListener('webglcontextlost', onGlLost);
+      canvas.addEventListener('webglcontextrestored', onGlRestored);
+    }
     if (canvas && typeof canvas.getContext === 'function') {
       try {
         const gl = canvas.getContext('webgl2', glOpts());
         if (gl) {
+          glContextLost = true;
           glState = buildGlState(gl);
-          if (typeof canvas.addEventListener === 'function') {
-            canvas.addEventListener('webglcontextlost', onGlLost);
-            canvas.addEventListener('webglcontextrestored', onGlRestored);
-          }
-          const docRef = canvas.ownerDocument || (typeof document !== 'undefined' ? document : null);
+          glContextLost = false;
+          const docRef = doc;
           if (docRef && typeof docRef.createElement === 'function') {
             scaleCanvas = docRef.createElement('canvas');
             scaleCtx = scaleCanvas && typeof scaleCanvas.getContext === 'function' ? scaleCanvas.getContext('2d') : null;
@@ -997,7 +1035,6 @@
     }
 
     const getRendererMode = () => (glState && !glContextLost ? 'webgl2' : '2d');
-    let lastPointer = null;
     let elapsedTime = 0;
     let settleClock = 0;
     let dirtyRender = false;
@@ -1013,9 +1050,10 @@
     const snapBuf = {};
 
     const buildVisualSig = (st) =>
-      `${st.isDark ? 1 : 0}|${st.lightPreset}|${st.camp}|${st.critical ? 1 : 0}|${st.hoveredSlice}|${st.maxTokens}|${st.fill.toFixed(4)}|${st.accentTone}|${st.available}`;
+      `${st.isDark ? 1 : 0}|${st.lightPreset}|${st.camp}|${st.critical ? 1 : 0}|${st.hoveredSlice}|${st.maxTokens}|${st.fill}|${st.accentTone}|${st.available}|${st.rm}|${st.subtle}|${st.ratios.join(',')}`;
 
     const notifyWake = () => {
+      if (disposed) return;
       dirtyRender = true;
       if (typeof options.onWake === 'function') {
         try {
@@ -1024,20 +1062,21 @@
       }
     };
 
-    let cachedCanvasRect = null;
-    let cachedCanvasRectAt = 0;
-    const readCanvasRect = (force = false) => {
-      const now = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
-      if (!force && cachedCanvasRect && now - cachedCanvasRectAt < 250) {
-        return cachedCanvasRect;
-      }
-      cachedCanvasRect = canvas.getBoundingClientRect();
-      cachedCanvasRectAt = now;
-      return cachedCanvasRect;
+    const markRectDirty = () => { cachedCanvasRect = lastPointer = null; };
+    const readCanvasRect = () => {
+      if (cachedCanvasRect) return cachedCanvasRect;
+      const rect = canvas.getBoundingClientRect();
+      if (rect?.width > 0 && rect?.height > 0) cachedCanvasRect = rect;
+      return rect;
     };
+    const RoCtor = win?.ResizeObserver || (typeof ResizeObserver === 'function' ? ResizeObserver : null);
+    if (RoCtor) { try { ro = new RoCtor(markRectDirty); ro.observe(canvas); } catch { ro?.disconnect?.(); ro = null; } }
+    win?.addEventListener?.('resize', markRectDirty, { passive: true });
+    win?.addEventListener?.('scroll', markRectDirty, { capture: true, passive: true });
 
     const onPointerMove = (evt) => {
-      const rect = readCanvasRect(false);
+      if (!canAgitate()) return;
+      const rect = readCanvasRect();
       if (!rect || !rect.width || !rect.height) return;
       const rx = (evt.clientX - rect.left) * cssW / rect.width;
       const ry = (evt.clientY - rect.top) * cssH / rect.height;
@@ -1052,7 +1091,8 @@
       lastPointer = { x: rx, y: ry, cx: evt.clientX, cy: evt.clientY };
     };
     const onPointerDown = (evt) => {
-      const rect = readCanvasRect(true);
+      if (!canAgitate()) return;
+      const rect = readCanvasRect();
       if (!rect || !rect.width || !rect.height) return;
       const rx = (evt.clientX - rect.left) * cssW / rect.width;
       const ry = (evt.clientY - rect.top) * cssH / rect.height;
@@ -1065,8 +1105,12 @@
     const onPointerLeave = () => {
       lastPointer = null;
       cachedCanvasRect = null;
-      cachedCanvasRectAt = 0;
     };
+    function canAgitate() {
+      if (disposed) return false;
+      const state = resolveEffectiveState();
+      return state.available && !state.rm;
+    }
 
     ptrToggle = (el, on) => {
       const m = on ? 'addEventListener' : 'removeEventListener';
@@ -1213,7 +1257,6 @@
       const isDark = Boolean(st.isDark);
       const tone = st.accentTone || 'cobalt';
       const snap = phys.readSnapshotInto(snapBuf);
-      canvas.setAttribute?.('data-renderer', getRendererMode());
       const surfY = phys.getSurfacePixelY();
       const tilt = snap.tiltAngle;
       const slope = Math.tan(tilt) * TUBE_IN_R;
@@ -1313,7 +1356,7 @@
 
       // 4b. 悬停切片图例时的 1px 光学聚焦环（2D 保底与 WebGL2 一致）
       if (typeof st.hoveredSlice === 'number' && st.hoveredSlice >= 0 && surfY < FLOOR_IN - 2) {
-        const rt = Array.isArray(st.ratios) ? st.ratios : [0.08, 0.27, 0.12];
+        const rt = st.ratios;
         const sumR = Math.max(1e-3, (Number(rt[0]) || 0) + (Number(rt[1]) || 0) + (Number(rt[2]) || 0));
         const midFrac =
           st.hoveredSlice < 0.5
@@ -1373,12 +1416,15 @@
     };
 
     const stepInternal = (dtSec, isInitBoot) => {
-      if (!glState && !ctx2d) return;
+      if (disposed || (!glState && !ctx2d)) return;
       const dt = Math.max(0.001, Math.min(MAX_FRAME_DT, Number(dtSec || 0.016)));
       const st = resolveEffectiveState();
       phys.setStreaming(Boolean(st.streaming));
-      if (reduceMotion) {
+      phys.setCriticalBoost(st.available && st.critical && !st.rm && !st.subtle);
+      if (!st.available || st.rm) {
         phys.snapFillNow(st.fill);
+        phys.resetMotion();
+        lastPointer = null;
       } else {
         phys.setTargetFill(st.fill);
         if (!isInitBoot) {
@@ -1390,7 +1436,7 @@
 
       const pm = readVialPerf();
       const maxDpr = pm === 'performance' ? 1 : pm === 'quality' ? 2 : 1.5;
-      const dpr = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, maxDpr);
+      const dpr = Math.max(.5, Math.min(Number(win?.devicePixelRatio) || 1, maxDpr));
       const targetW = Math.round(cssW * dpr);
       const targetH = Math.round(cssH * dpr);
       if (canvas.width !== targetW || canvas.height !== targetH) {
@@ -1448,7 +1494,7 @@
             gl.texImage2D(gl.TEXTURE_2D || 0x0de1, 0, gl.RGBA || 0x1908, WAVE_NODES, 1, 0, gl.RGBA || 0x1908, gl.UNSIGNED_BYTE || 0x1401, waveTexBuf);
           }
         }
-        const sSig = `${st.isDark ? 1 : 0}|${st.accentTone}|${st.critical ? 1 : 0}|${st.maxTokens}|${snap.fill >= 0.238 ? 1 : 0}${snap.fill >= 0.488 ? 1 : 0}${snap.fill >= 0.738 ? 1 : 0}|${targetW}x${targetH}`;
+        const sSig = `${st.isDark ? 1 : 0}|${st.accentTone}|${st.critical ? 1 : 0}|${st.maxTokens}|${st.available}|${snap.fill >= 0.238 ? 1 : 0}${snap.fill >= 0.488 ? 1 : 0}${snap.fill >= 0.738 ? 1 : 0}|${targetW}x${targetH}`;
         if ((sSig !== lastScaleSig || options.drawContents) && scaleTex && scaleCanvas && scaleCtx) {
           if (scaleCanvas.width !== targetW || scaleCanvas.height !== targetH) {
             scaleCanvas.width = targetW;
@@ -1498,16 +1544,25 @@
 
       renderedSig = buildVisualSig(st);
       dirtyRender = false;
+      // Report only presentation state on the active (possibly recovery) canvas.
+      for (const [name, value] of [
+        ['data-renderer', getRendererMode()],
+        ['data-prism-vial-available', st.available ? '1' : '0'],
+        ['data-prism-vial-motion', st.rm ? 'off' : st.subtle ? 'subtle' : 'full'],
+        ['data-prism-vial-fill', String(Number(snap.fill.toFixed(6)))],
+        ['data-prism-vial-streaming', st.streaming ? '1' : '0'],
+      ]) if (canvas.getAttribute?.(name) !== value) canvas.setAttribute?.(name, value);
     };
 
     const step = (dtSec) => stepInternal(dtSec, false);
 
     const isSettled = () => {
+      if (disposed || (!glState && !ctx2d)) return true;
       if (dirtyRender) return false;
       const st = resolveEffectiveState();
       if (buildVisualSig(st) !== renderedSig) return false;
-      if (reduceMotion) return true;
-      if (st.streaming) return false;
+      if (st.rm || !st.available) return true;
+      if (st.streaming || (st.available && st.critical && !st.subtle)) return false;
       if (settleClock < SETTLE_MIN_AGE_SEC) return false;
       const snap = phys.readSnapshotInto(snapBuf);
       if (Math.abs(st.fill - snap.fill) >= 0.001) return false;
@@ -1520,24 +1575,29 @@
       step,
       isSettled,
       setLevel(nextFill) {
+        if (disposed) return;
         manualFill = clampFillVal(nextFill);
         useManualFill = true;
         phys.setTargetFill(manualFill);
         notifyWake();
       },
       agitate(strength = 1.6) {
+        if (!canAgitate()) return;
         phys.injectSlosh(strength);
         notifyWake();
       },
       impulse(strength = 1.6) {
+        if (!canAgitate()) return;
         phys.injectSlosh(strength);
         notifyWake();
       },
       tilt(angleOrImpulse = 0.18) {
+        if (!canAgitate()) return;
         phys.injectTilt(angleOrImpulse);
         notifyWake();
       },
       setTheme(isDark) {
+        if (disposed) return;
         manualDark = Boolean(isDark);
         notifyWake();
       },
@@ -1545,12 +1605,14 @@
         notifyWake();
       },
       spawnDroplet() {
+        if (!canAgitate()) return;
         phys.spawnDropletNow();
         notifyWake();
       },
       getDebugState() {
         return {
           rendererMode: getRendererMode(),
+          rendererAvailable: !disposed && Boolean(glState || ctx2d),
           zeroCopy: Boolean(glState && !glContextLost),
           singleCanvas: true,
           settled: isSettled(),
@@ -1559,6 +1621,11 @@
         };
       },
       dispose() {
+        if (disposed) return;
+        disposed = true;
+        win?.removeEventListener?.('resize', markRectDirty);
+        win?.removeEventListener?.('scroll', markRectDirty, { capture: true });
+        ro?.disconnect?.(); ro = null;
         // Return the React-owned canvas before disposing its temporary recovery fallback.
         if (fbCanvas) restoreGlCanvas();
         if (ptrToggle) {
@@ -1590,6 +1657,7 @@
           scaleCanvas = scaleCtx = null;
         }
         ctx2d = null;
+        gradCache.clear(); lastPointer = cachedCanvasRect = null;
       },
     };
   }

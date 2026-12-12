@@ -1,0 +1,596 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-focused-native-usage-runtime-regression",
+  "reviewDate": "2026-12-12",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "repository": "https://github.com/RMvdesi/obsidian-prism",
+    "author": "RMvdesi",
+    "version": "1.0.9-beta.10",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "identityVerification": "Read all 396 lines from git show 6a8919dd41ee5db907692d79cbf7094f18787456:usage-core.js using execFileSync with encoding:null. The entire returned Buffer equals the working fixture. Raw SHA-256 and byte counts are computed before decoding, without shell redirection. Actual source executes in an isolated VM for named portable comparisons; this does not establish whole-upstream or installed parity."
+  },
+  "hashConvention": "File sha256 and bytes use the entire raw git-show Buffer. Source lines split on LF; remove only the final empty token when present. Inclusive one-based segments hash selected lines joined with LF, without adding a trailing LF. Every original source line belongs to exactly one continuous, disjoint segment.",
+  "sourceFiles": [
+    {
+      "file": "usage-core.js",
+      "sha256": "84790517c08b1ab3ac5aecd8f915ac4e4738fa530d8bd60567d65e497b402a09",
+      "bytes": 30561,
+      "lines": 396,
+      "segments": [
+        {
+          "id": "module-binding-and-numeric-helpers",
+          "startLine": 1,
+          "endLine": 8,
+          "behavior": "Publishes a CommonJS/global pure utility module and defines numeric, bigint, string and object helpers.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-core.ts"
+          ],
+          "mapping": "Native ES exports supply the pure utilities without an ambient foreign singleton. Native Session wire counts use JSON numbers; bigint and arbitrary object-number coercion are not imported. Finite/nonnegative normalization is retained; model dictionaries now preserve opaque keys such as __proto__ without prototype collisions.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts"
+          ],
+          "sha256": "95ab05d44a1748b000fdec7aafd82b5d2172a4f7521420c7c084bdcca2c79854"
+        },
+        {
+          "id": "language-and-range-catalog",
+          "startLine": 9,
+          "endLine": 20,
+          "behavior": "Resolves nine locales and builds localized all/30d/7d overview range descriptors.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "Existing native localeCode, translatePrism and range-label keys own localization. Native overview ranges include 90d and model ranges include 14d/60d/90d. The core retains trailing calendar-day math and no second locale parser or dictionary owner is installed. UI and i18n are read-only in this task.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/home-expansion.client.spec.tsx"
+          ],
+          "sha256": "3eb9fb7ef7223a9f065ea62371c3e8d6bf9b8f103c0cbe94e689ff194e3c09fc"
+        },
+        {
+          "id": "book-equivalence-data",
+          "startLine": 21,
+          "endLine": 91,
+          "behavior": "Defines a literary token-equivalence catalog, translated book titles and punctuation wrapping.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "The current native usage result and HomeStudioPanel do not consume a book catalog or funBook field. This presentation feature is explicitly absent rather than claimed as migrated; adding a visible feature requires UI/i18n ownership outside the assigned runtime slice. No usage totals depend on these literals.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts"
+          ],
+          "sha256": "6c9173abd487239d1a1ada5551b2274ee6421d6485e3abeec9b769f2e82ad68b"
+        },
+        {
+          "id": "local-date-count-and-hour-formatting",
+          "startLine": 92,
+          "endLine": 105,
+          "behavior": "Selects translated book titles, formats local date keys, inclusive trailing ranges, comma counts and localized peak hours.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "homeDayKey, homeRangeStart and formatHomeCount preserve local calendar and inclusive range behavior. The native result exposes a numeric peakHour and UI renders hour:00, so upstream locale-specific hour strings are not claimed. Book title selection has no consumer. Future-day buckets are now excluded consistently from native totals and model charts.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/usage-history.client.spec.ts"
+          ],
+          "sha256": "85c5a7f1942b2ebd3ab8c2aabb8decb1e0db8c9625f2d683aaea7fba3c53505f"
+        },
+        {
+          "id": "foreign-timestamp-normalization",
+          "startLine": 106,
+          "endLine": 117,
+          "behavior": "Normalizes foreign numeric/string/bigint/protobuf timestamps into milliseconds.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/runtime/native-rate-source.ts"
+          ],
+          "mapping": "Session history event.time and native compact stream clocks remain native milliseconds; no trajectory timestamp interpolation is needed. Quota resetAt/resetTime retains seconds/milliseconds and ISO parsing and now accepts numeric timestamp strings. Protobuf/bigint quota inputs are outside the typed native provider contract.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/native-rate-source.client.spec.ts",
+            "tests/usage-history.client.spec.ts"
+          ],
+          "sha256": "64c930aefc05ea97b5bb3a6d20386c3ce6916aeec8a83d0f35305ff4a7c00b61"
+        },
+        {
+          "id": "foreign-model-lineage-and-workspace-identity",
+          "startLine": 118,
+          "endLine": 142,
+          "behavior": "Chooses model display identity and infers subagents, workspace basenames and parent/root IDs from trajectory metadata.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/runtime/usage-collector.ts",
+            "src/theme/client/runtime/native-task-usage.ts",
+            "src/theme/client/runtime/native-rate-source.ts"
+          ],
+          "mapping": "Native model routes and message.source identify models, with literal unknown when absent. Session IDs stay exact and case-sensitive; origin alone classifies subagents, while parentSessionId may also describe ordinary forks. Fixed history's parent-ID subagent guess and sticky merged lineage. Scope uses normalized full cwd, not lossy foreign workspace basenames. Rate metadata retains actual provider/model identity, never foreign request IDs.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/usage-history.client.spec.ts",
+            "tests/native-task-usage.client.spec.ts",
+            "tests/native-rate-source.client.spec.ts"
+          ],
+          "sha256": "5a33ae408a4e884e4595065a093ac9bdc5968a2369d5a8a49b88259504f10677"
+        },
+        {
+          "id": "bucket-and-hour-accumulators",
+          "startLine": 143,
+          "endLine": 151,
+          "behavior": "Creates per-model/day token-call buckets and adds 24-hour arrays or legacy sparse hour maps.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/runtime/usage-collector.ts"
+          ],
+          "mapping": "Native day/model buckets retain input/output/cache read/cache write/total/calls and 24 numeric hours, with additional missingCacheInput evidence. Only the established native array cache format is accepted; no foreign sparse-map cache is imported. Prototype-free model dictionaries preserve literal native identifiers through extraction, merging, persistence and chart aggregation.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/usage-history.client.spec.ts"
+          ],
+          "sha256": "d4f3b602ffcc2cf640806ee08f7d9bb56fd842d70fcc11dc75e4b2a0f76228bf"
+        },
+        {
+          "id": "contribution-heatmap",
+          "startLine": 152,
+          "endLine": 168,
+          "behavior": "Builds a Sunday-aligned trailing heatmap ending today and scales five positive intensity levels against the peak.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-core.ts"
+          ],
+          "mapping": "homeHeatGrid preserves the actual 181-day backward step followed by Sunday alignment, so the count can exceed exactly 26 times seven cells. The heatmap remains longer than the selected KPI/chart range. Actual pinned-source execution verifies cell dates, totals, levels and peak; no rendered-layout parity is inferred.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts"
+          ],
+          "sha256": "e3f117e90df87bc6c624025589e1fd0c411a6ab270341a5d542e6de30d058daa"
+        },
+        {
+          "id": "book-and-quota-label-dictionaries",
+          "startLine": 169,
+          "endLine": 179,
+          "behavior": "Defines nine-language book equivalence, quota exhaustion/reset, pool and pace labels.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/client/runtime/usage-core.ts"
+          ],
+          "mapping": "Existing native labels own quota window/name/remaining text; core forecasts return typed status and numbers. Upstream book sentence, localized forecast detail and status-label strings are not exposed by the current result/UI contract. No shared dictionaries or UI files are changed and those presentation omissions remain explicit.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/home-quota-capability.client.spec.tsx"
+          ],
+          "sha256": "b363cf88ea99b60b987f5ba15031121417a4e07d3323af2c753f36437b3efff5"
+        },
+        {
+          "id": "quota-provider-kind-and-remaining-windows",
+          "startLine": 180,
+          "endLine": 193,
+          "behavior": "Classifies foreign quota pools by vendor names, reads availability and remaining fractions, and restores reset/expired windows.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/runtime/usage-collector.ts"
+          ],
+          "mapping": "Only an explicit optional native QuotaSnapshotProvider can provide groups; no vendor inference or fabricated quotas are installed. quotaRemaining/Windows retain availability and disabled guards. Follow-up review intentionally rejects upstream's reset/expired-to-full inference: resetAt/resetTime and expired metadata never create or replace remaining. Missing/nonfinite remaining stays null; an existing zero or partial fraction stays exactly provider-reported until the provider publishes a new value. The optional clock argument remains compatible. Foreign numeric remaining strings/bigints/protobuf objects are not adopted.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/runtime-foundation.client.spec.ts"
+          ],
+          "sha256": "d2239851aeefb99b796177422d9c1abfa7400dd0ec74e95860fa1826019465c1"
+        },
+        {
+          "id": "localized-quota-eta",
+          "startLine": 194,
+          "endLine": 199,
+          "behavior": "Formats day/hour/minute ETA text in nine locales and a refreshing label for elapsed timers.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "Native forecast results expose resetInMs/exhaustInMs as numbers; the current dashboard has no shortEta/detail consumer. The portable arithmetic remains tested, while localized duration prose is an acknowledged UI/i18n omission outside this assignment. No new visible labels are added through the runtime.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts"
+          ],
+          "sha256": "e2bb499656a0b9445669b5f3e62e71f7e116f1ce87b8d9fc020d8e04233ffedd"
+        },
+        {
+          "id": "quota-burn-forecast-and-duration-helpers",
+          "startLine": 200,
+          "endLine": 217,
+          "behavior": "Forecasts 5h/weekly quota burn with early smoothing, exhaustion thresholds, pace status and generic duration conversion.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-core.ts"
+          ],
+          "mapping": "quotaForecast retains 5h/weekly spans, three-minute admission, fifteen-minute/two-hour smoothing, 0.005/0.01 exhaustion gates, 0.95 horizon and 1.18 tight pace threshold. Low-use idle status and supplied reset clock are preserved. Upstream VM comparisons cover both windows while the reported window is live; a separate actual-source oracle explicitly records the deliberate native reset-ownership difference. After reset there is no extrapolated burn or refill, and a provider-reported exhausted fraction remains exhaust. Foreign durSec/tsSec are unused because native timing is already milliseconds.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts"
+          ],
+          "sha256": "4848cefc19668f28ad4d8ff20605f21351db4aa29a3169c924d3ad31ab53265c"
+        },
+        {
+          "id": "public-export-surface",
+          "startLine": 218,
+          "endLine": 221,
+          "behavior": "Returns the public usage constants and identity/date/heatmap/quota helper exports.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/runtime/usage-collector.ts"
+          ],
+          "mapping": "TypeScript ES exports and native collector dependency injection replace the foreign returned facade. Matching portable constants remain 30 chart days and six model rows; local range catalogs and native interfaces are retained. No global usage owner, foreign trajectory transport or cache singleton is created.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts"
+          ],
+          "sha256": "9d347ad11580cbc7b10014347c7db16b2ef936ee295089d4887d6db0725a197b"
+        },
+        {
+          "id": "foreign-trajectory-usage-analysis",
+          "startLine": 222,
+          "endLine": 253,
+          "behavior": "Reads foreign trajectory generator usage, retries, model names and step clocks, with timestamp interpolation and cascade metadata.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/runtime/usage-collector.ts",
+            "src/theme/client/runtime/native-rate-source.ts"
+          ],
+          "mapping": "sessions.list projections seed real totals; fully paged sessions.history folds usage chunks and final samples by native turn/step replacement, including failed requests and midnight/model corrections. Logged request routes attribute chunk-only usage. Native stream clocks supply rate metadata only. No generatorMetadata, request-ID guess, interpolated timestamps or duplicate retry billing is copied. Summary usage now has an explicit unknown model without claiming model detail.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/usage-history.client.spec.ts",
+            "tests/native-rate-source.client.spec.ts",
+            "tests/native-task-usage.client.spec.ts"
+          ],
+          "sha256": "bd3ac9be2858ce77d1b210e1f57f3aacea17a695ccf12e2075c22bc1048f1aa6"
+        },
+        {
+          "id": "immutable-delta-merge-and-lineage-overrides",
+          "startLine": 254,
+          "endLine": 277,
+          "behavior": "Adds base/delta daily/model/hour buckets and selects identity, workspace, parent and subagent metadata with explicit overrides.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/runtime/usage-collector.ts"
+          ],
+          "mapping": "Native merge deep-copies day/hour/model buckets, accumulates nonnegative usage and preserves usageObservation. Explicit delta subagent=false and parentSessionId='' replace stale lineage instead of logical-OR sticking. Native history retains its own lastUsage/historyModel checkpoint outside additive merge. Cache persistence remains bounded to 600 with main-chat preference. A complete summary can refresh a summary-only cache; a partial/invalid/absent observation retains prior quantities and their original date, storing only this observation's real known token lower bound (or null) with complete=false separately. Partial snapshots are never joined field by field or presented as new complete totals. First partial samples remain lower bounds; complete history/summary can later replace them. Complete explicit zero alone retires a summary baseline, and detailed/verified history remains protected. Observation metadata survives cache reload.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/usage-history.client.spec.ts",
+            "tests/native-task-usage.client.spec.ts"
+          ],
+          "sha256": "c5eeb4174b12681ba4c2e4cb9d2937d0dc151200e6ab8fc6d8c79825994f0cc8"
+        },
+        {
+          "id": "aggregation-range-scope-and-parent-index",
+          "startLine": 278,
+          "endLine": 284,
+          "behavior": "Initializes range/workspace/archive filters, indexes records by identity and walks at most five lineage records.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/runtime/usage-collector.ts"
+          ],
+          "mapping": "Native aggregation selects one record per exact Session identity, resolves up to four parents and normalizes inherited full cwd before current-workspace filtering. Native identities do not use upstream lowercased equality. Calendar windows are inclusive and future days are now excluded; all retains historical days. Archived/includeArchived filters are absent from this native usage summary contract and remain unclaimed.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/native-task-usage.client.spec.ts"
+          ],
+          "sha256": "d58bec9158364551fac96077a4d95ae3f6fcb1591083f0e4932e1a80a181e105"
+        },
+        {
+          "id": "aggregation-session-archive-and-workspace-counters",
+          "startLine": 285,
+          "endLine": 303,
+          "behavior": "Creates global/model/day/workspace accumulators and special counts for archived and compacted cold records.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/runtime/usage-collector.ts",
+            "src/theme/client/runtime/native-task-usage.ts"
+          ],
+          "mapping": "Native main/subagent Session sets preserve actual native identities once each. There are no synthetic _cold/_sc identities, archive-count fields or cross-workspace selector rows. Memory retains actual records while persistent storage applies the existing main-first 600-entry bound; unlisted cached historical records are retained because list absence alone is not an authoritative delete. Failed/malformed list reads do not advance or rewrite history.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/usage-history.client.spec.ts",
+            "tests/native-task-usage.client.spec.ts"
+          ],
+          "sha256": "c6a6416028c1ead1e27f2f624aefd9c1b9f95167c825d4c93190a04673cda615"
+        },
+        {
+          "id": "daily-totals-calls-cache-and-hours",
+          "startLine": 304,
+          "endLine": 320,
+          "behavior": "Accumulates scoped daily/model heatmap data, range activity, main/delegated tokens, calls, cache input and peak-hour evidence.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-core.ts"
+          ],
+          "mapping": "Native daily aggregation preserves token categories and call/hour/session counts for equivalent facts, and leaves cache rate null when cache-read coverage is incomplete. Legacy missingCacheInput now stays unknown rather than silently becoming measured zero. Summary/legacy days receive only the unclassified model remainder in aggregate output, without mutation or token duplication. The native code does not special-case the foreign 1970 sentinel because admitted native timestamps must be positive.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/cache-rate-format.client.spec.ts",
+            "tests/usage-history.client.spec.ts"
+          ],
+          "sha256": "0ab40567d985f5b09adf6affb194992475b431878c70b6f74f663f9ff645d7c3"
+        },
+        {
+          "id": "model-totals-session-counts-and-ordering",
+          "startLine": 321,
+          "endLine": 336,
+          "behavior": "Sums model categories and delegated usage, computes cache-hit rates and sorts model/workspace summaries.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-core.ts"
+          ],
+          "mapping": "Native model rows retain category totals, tokens, delegated tokens, main-session count and descending token/call then ID ordering. Known models keep their independent cache rate when other models are unknown. The oracle compares all native model-row fields; upstream's unused model.total=0 field is explicitly excluded because it has no native consumer. Cross-workspace summary rows and cold counters remain outside the native result contract.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/usage-history.client.spec.ts"
+          ],
+          "sha256": "ab58adc151e604ec85956962a0205fd1395379bb7050a7d030df1495432acf58"
+        },
+        {
+          "id": "book-equivalence-and-aggregate-result-windows",
+          "startLine": 337,
+          "endLine": 354,
+          "behavior": "Selects a book comparison, caps upstream charts at 30 days and returns totals, heatmap, models and workspace summaries.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "Native aggregate result adds isEmpty and daily total, and exposes numeric peakHour/topModel. Native all charts retain 30 days, while explicit model ranges can cover 60/90 days; this intentional existing range expansion is retained. Heatmap is independent of selected range. Book, archived/active subdivisions and workspace rows remain absent. Rolling rate-source snapshots now invalidate after window eviction, preserving only the loaded native event window.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/native-rate-source.client.spec.ts",
+            "tests/home-expansion.client.spec.tsx"
+          ],
+          "sha256": "cb7ec3170e5e14ccdd2e86d96d3f390973c7929f4a45f4917be4c9ec01041ce9"
+        },
+        {
+          "id": "range-token-and-short-date-formatting",
+          "startLine": 355,
+          "endLine": 358,
+          "behavior": "Formats translated range labels, compact token units and locale-dependent short dates.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/ui/HomeStudioPanel.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "formatCompactTokens matches actual upstream k/M/B rounding on supported nonnegative counts. Existing native range dictionaries and Intl formatting own visible date/range labels, with no new locale state. The pure core does not export a redundant foreign date-formatter factory; UI remains outside this modification scope.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/home-expansion.client.spec.tsx"
+          ],
+          "sha256": "f902879061f9233682ead18b1970c8b41bc6a0368c94254615767b02d9eafc18"
+        },
+        {
+          "id": "quota-label-and-provider-model-selection",
+          "startLine": 359,
+          "endLine": 366,
+          "behavior": "Labels inferred vendor quota kinds and picks a group by explicit selection or model-name heuristics.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-collector.ts",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "The current native dashboard lists groups returned by its optional provider and uses their real names; it has no chooseQuotaGroup consumer or vendor regex router. No vendor group, provider model, session identity or quota source is fabricated. Provider replacement now cancels/clears the previous provider's pending snapshot before allowing a new one to publish.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/home-quota-capability.client.spec.tsx",
+            "tests/runtime-foundation.client.spec.ts"
+          ],
+          "sha256": "71a0e37796500f11d95939a0e907cbdd3c69d681ab8c0d5a9741baa6c70e9b5f"
+        },
+        {
+          "id": "group-quota-pace-and-localized-detail",
+          "startLine": 367,
+          "endLine": 374,
+          "behavior": "Ranks both quota windows by severity and returns a primary forecast plus translated status/detail.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "groupQuotaPace retains exhaust > tight > ok > idle severity, first-on-tie selection and numeric forecasts, now sharing its explicit clock with window filtering and forecast generation. Native status/detail prose is not added to the result or shared UI. Missing quota provider remains an honest empty state and never calls model endpoints.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts",
+            "tests/home-quota-capability.client.spec.tsx"
+          ],
+          "sha256": "0f6b3d70b4a7efe224257900eb661391064750bfade2d3821ce54f771aebb786"
+        },
+        {
+          "id": "chart-axis-ceiling",
+          "startLine": 375,
+          "endLine": 380,
+          "behavior": "Rounds positive chart peaks to a magnitude-scaled 1/2/2.5/5/10 ceiling.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-core.ts"
+          ],
+          "mapping": "axisMax preserves the portable rounded-axis rule on finite counts and additionally refuses nonfinite values. Actual pinned-source evaluation compares representative token magnitudes. This is numeric geometry evidence only and does not claim rendered chart or installed acceptance.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts"
+          ],
+          "sha256": "3bb45fc8e08f43216817b55070b8fc500518e72798f0927175d03b1a7080a3e5"
+        },
+        {
+          "id": "chart-tick-collision-avoidance",
+          "startLine": 381,
+          "endLine": 391,
+          "behavior": "Chooses reverse-stepped chart ticks and clamps labels while avoiding horizontal overlap.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-core.ts"
+          ],
+          "mapping": "homeChartTicks retains width-driven stride, edge shifts, label clamping and final overlap filtering, including empty/nonpositive-axis guards. Actual upstream execution compares variable-width geometry. Existing native SVG layout is UI-owned; no browser font measurement or pixel-for-pixel chart parity is claimed.",
+          "tests": [
+            "tests/usage-runtime-review.client.spec.ts"
+          ],
+          "sha256": "d09e3057384af8251975e50ecc91f289bb3e737be571689d0113e203081911a1"
+        },
+        {
+          "id": "percentage-second-reset-formatters-and-module-end",
+          "startLine": 392,
+          "endLine": 396,
+          "behavior": "Formats percent, elapsed seconds and localized reset ETA, then closes the utility module.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/cache-rate-format.ts",
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/ui/HomeStudioPanel.tsx"
+          ],
+          "mapping": "Existing formatCacheHitRate preserves unavailable values and avoids labelling a nonperfect rate 100%. Native consumers own time/reset presentation; no generic upstream fmtPct/fmtSec/fmtResetTime facade is added. The ES module ends without installing a foreign runtime or changing any native session, tool, permission or request owner.",
+          "tests": [
+            "tests/cache-rate-format.client.spec.ts",
+            "tests/usage-runtime-review.client.spec.ts"
+          ],
+          "sha256": "c65a022685e4d937e23c16436ca4186c3f46091e15644a03e564d9c19733d151"
+        }
+      ]
+    }
+  ],
+  "nativeContractsRead": {
+    "settlement": "Existing extractUsageFromEvents and usage-history regressions establish latest usage replacement for matching native turn/step; usage chunks survive failed requests and a final message with no usage does not erase a prior sample. No external trajectory/request-ID data is admitted.",
+    "identity": "native-task-usage.ts explicitly uses origin for subagent classification and parentId only for lineage because ordinary forks may retain parents. Native Session IDs remain exact and model/provider route metadata remains native-owned.",
+    "collection": "usage-collector.ts uses public sessions.list and sessions.history, maxMessages 200, complete backward pages before commit, historyVersion 3, rollback/reset revalidation, abort fencing, three workers, thirty sessions per pass and ninety-day automatic backfill cutoff. Storage is localStorage with the existing 600-entry main-chat preference. Partial tokenUsage is not a replacement total: prior buckets/date stay intact, while usageObservation records only the current known lower bound and complete=false. This avoids mixing cumulative categories from different native snapshots. Complete explicit zero can retire only a summary baseline; complete history is still authoritative.",
+    "rates": "native-rate-source.ts consumes loaded public event-window metadata, keeps only content-presence flags/usage/identity/timing, skips live text notifications and subscribes only while mounted. A pure-append optimization must not preserve rates for events evicted from the loaded window.",
+    "quota": "Native quota access is optional and defaults to null. Only the active provider owns remaining/remainingFraction. Typed finite numeric remaining plus number/string reset timestamps are supported, but reset/expired metadata never generates remaining=1. Missing counts remain unknown and a prior real zero remains zero until the provider updates. Inferred vendor pools, protobuf/bigint input coercion and foreign selected-group state are not part of this contract."
+  },
+  "changes": [
+    {
+      "file": "src/theme/client/runtime/usage-core.ts",
+      "scope": "Unknown model coverage for summary/legacy days; prototype-safe identifiers; conservative legacy cache completeness; normalized inherited cwd; explicit native lineage overrides; future-day exclusion; shared quota clock/reset parsing and idle threshold. Follow-up preserves typed partial summary observations and provider-owned remaining across reset/expired metadata."
+    },
+    {
+      "file": "src/theme/client/runtime/usage-collector.ts",
+      "scope": "Refresh summary baselines while history is unavailable without downgrading detailed history; only complete projections replace prior quantities, and complete explicit zero alone retires a summary. Partial observations retain old buckets/date plus separate persisted lower-bound/incomplete metadata. Preserve origin classification, safe cached model keys, and cancel/clear replaced quota providers."
+    },
+    {
+      "file": "src/theme/client/runtime/native-rate-source.ts",
+      "scope": "Retain the streaming append optimization only for consecutive observed revisions whose loaded window length matches pure growth; missed revisions and evictions rebuild rate metadata."
+    },
+    {
+      "file": "tests/usage-runtime-review.client.spec.ts",
+      "scope": "Focused regressions, actual pinned upstream VM comparison and independent raw-byte/contiguous-segment evidence validation."
+    },
+    {
+      "file": "docs/upstream-evidence/usage-runtime-review.json",
+      "scope": "Complete continuous source-segment review of the 396-line upstream file, explicit differences and bounded focused validation. Shared importer and ledgers remain untouched."
+    }
+  ],
+  "resolvedFindings": [
+    {
+      "id": "unknown-model-chart-coverage",
+      "resolution": "Keep summary usage and residual legacy daily usage visible as literal unknown without fabricating a model route, mutation or duplicate token accounting."
+    },
+    {
+      "id": "summary-cache-freshness",
+      "resolution": "Update summary-only baselines only from complete projections during failed history backfill. Preserve old quantities/date for partial or invalid observations, separately retaining only real current known lower bounds with complete=false and persisting them. Do not combine partial snapshots into new totals or completeness; complete history or complete summaries replace the baseline, and only complete measured zero retires it."
+    },
+    {
+      "id": "native-origin-and-lineage",
+      "resolution": "Ordinary parent-linked forks stay main Sessions on history reads, and explicit merged lineage overrides retire stale metadata."
+    },
+    {
+      "id": "opaque-model-dictionary-keys",
+      "resolution": "Preserve __proto__/constructor/toString model IDs through fold, merge, cache load, aggregate and color assignment without using inherited object properties."
+    },
+    {
+      "id": "legacy-cache-completeness",
+      "resolution": "Missing completeness remains unknown; known per-model rates survive unrelated incomplete usage."
+    },
+    {
+      "id": "calendar-range-and-workspace-scope",
+      "resolution": "Normalize cached/inherited full cwd and exclude future days while preserving inclusive local ranges and the independent trailing heatmap."
+    },
+    {
+      "id": "quota-reset-clock-and-owner",
+      "resolution": "Parse reset timestamps for forecast timing but preserve the provider's reported remaining through reset and expired flags. Unknown stays null and real zero stays exhausted; only the active provider can publish refill. Retain live-window upstream burn/idle math and reject late snapshots from replaced providers."
+    },
+    {
+      "id": "rolling-event-rate-cache",
+      "resolution": "A rolling/evicted window or missed revision rebuilds rate metadata even when its last change is labelled append and contains only irrelevant streaming entries."
+    }
+  ],
+  "remaining": [
+    {
+      "id": "installed-usage-acceptance",
+      "status": "pending",
+      "nextAction": "Main may run same-build installed acceptance after integration. This worker launches no Host, browser, full check, build or native suite."
+    },
+    {
+      "id": "summary-date-and-call-granularity",
+      "status": "adapted-with-differences",
+      "nextAction": "Summary-only data has one updatedAt day and at least one call inferred from sessionStats.turns, without model detail. A partial refresh retains the prior bucket/date rather than moving historical quantities to the latest day or merging snapshots; usageObservation separately exposes the latest incomplete lower bound. A first partial sample stays an incomplete lower bound. Actual fully paged history or a complete summary replaces this coarse baseline. Do not interpolate a timeline or invent per-request events."
+    },
+    {
+      "id": "upstream-presentation-and-archive-surface",
+      "status": "partial",
+      "nextAction": "Book equivalence, localized hour/ETA/forecast details, archive/active subdivisions, cold counters and workspace summary rows have no equivalent native usage result/UI consumer. They remain explicit omissions; UI/i18n/schema changes require their owners."
+    },
+    {
+      "id": "native-collection-boundaries",
+      "status": "adapted-with-differences",
+      "nextAction": "Automatic detail backfill remains bounded to ninety days and thirty sessions per pass; persistent cache keeps 600 actual records with main-chat preference. No foreign cold compression, authoritative pruning from list absence, cross-profile cache namespace or permanent archive-parity guarantee is introduced."
+    }
+  ],
+  "nativeAcceptanceSuggestions": {
+    "owner": "main",
+    "launch": "deferred-to-integration",
+    "checks": [
+      "Use actual native Sessions with requests blocked during observation; confirm dashboard totals follow native settled tokenUsage and do not combine foreign trajectory/request IDs.",
+      "Compare a real ordinary fork with a real origin=subagent Session; parent linkage alone must not move main tokens into delegated tokens.",
+      "Open dashboard before detail backfill completes; summary usage appears under unknown, then real model/day history replaces it without double-counting. With history denied, publish complete {uncachedInputTokens:60,outputTokens:10,cacheReadTokens:40,cacheWriteTokens:0}, then partial {outputTokens:20}: old buckets stay 110 on the original day, current usageObservation becomes {tokens:20,complete:false}. Partial zero, empty/invalid fields or cacheReadIncomplete must not erase the old bucket. Reload should retain the distinction. A later complete summary or successful complete history may replace it.",
+      "Check current-workspace scoping, 7d/30d/90d local midnight boundaries, long heatmap and persisted restart with history reset/rollback.",
+      "With an actual optional quota provider, observe reset boundary and replacement: a bucket with only expired/reset metadata and no remaining stays unavailable; reported zero stays zero/exhausted and reported 0.2 stays 0.2 after the deadline. Only a provider update can change it to a new remaining value. Replaced providers cannot publish late snapshots. Without a provider retain the existing empty state.",
+      "Advance and evict the loaded native event window; old rate samples must retire while live text-only appends retain stable snapshots. Disable/remount must release/reacquire subscriptions without retaining transcript."
+    ],
+    "limits": "Focused pure/collector fixtures and isolated source execution cannot establish installed request settlement, real provider quota truth, rendered chart geometry, native transport behavior or integration acceptance."
+  },
+  "validation": {
+    "command": "pnpm test tests/usage-runtime-review.client.spec.ts tests/usage-history.client.spec.ts tests/native-task-usage.client.spec.ts tests/home-quota-capability.client.spec.tsx tests/cache-rate-format.client.spec.ts",
+    "status": "passed",
+    "environment": { "PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE": "1" },
+    "filesPassed": 5,
+    "testsPassed": 105,
+    "newDedicatedTestsPassed": 46,
+    "oracleTestsPassed": 5,
+    "testsSkipped": 0,
+    "redBeforeFix": "Initial focused native regression selection against unchanged runtime reported 18 failed / 1 passed / 4 excluded source-oracle tests. Failures reproduced unknown chart loss, prototype-name model loss, stale summaries, lineage misclassification, future-day leakage, legacy cache-rate overclaim, provider replacement race, reset boundaries and rolling rate cache retention.",
+    "additionalRedBeforeFix": "Final review added a missed-revision regression: it failed with stale step=1 after an unobserved replacement followed by text append. Requiring consecutive observed revisions fixed it; the complete nine-file focused selection then passed 112 tests.",
+    "followUpRedBeforeFix": "The selected partial-summary/provider-reset follow-up baseline reported 18 failed / 1 passed / 21 filtered tests. It reproduced partial/invalid summary replacement, missing coverage persistence, incomplete-zero deletion and reset/expired-to-full inference. Later added cache-rate/overflow/provider-update/source-difference cases were not part of that red baseline.",
+    "priorValidation": {
+      "filesPassed": 9,
+      "testsPassed": 112,
+      "scope": "Prior worker integration run before this ownership follow-up; it is not the current frozen product validation."
+    },
+    "freeze": "Usage ownership follow-up frozen after the five-file 105-test run, with fixture required and zero skips. Only usage-core.ts, usage-collector.ts, usage-runtime-review.client.spec.ts and this evidence were edited in this follow-up. Native-rate-source, periodic, context-vial, motion, shared ledgers and other workers remain untouched.",
+    "fixtureRequired": true,
+    "fixture": "Pinned-source tests use git show encoding:null, verify the raw SHA-256 and exact fixture Buffer equality, and execute the actual source in a VM. PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1 requires the fixture; PRISM_UPSTREAM_CHANNEL_FIXTURE overrides its repository root. Only oracle tests can explicitly skip when an optional fixture is absent.",
+    "noFullCheck": true,
+    "noBuild": true,
+    "noNativeAcceptance": true,
+    "noPublish": true,
+    "limits": "Source review covers every original line; execution comparisons cover only named portable contracts. Whole-file behavioral parity, foreign cache/archive/presentation semantics, installed settlement and release acceptance remain unclaimed."
+  },
+  "attribution": "RMvdesi / Obsidian Prism GPL-3.0-only attribution and dated modification notices are retained. Original review included the assigned native-rate-source changes. The follow-up edits only usage-core.ts, usage-collector.ts, usage-runtime-review.client.spec.ts and this evidence; concurrent workers, native-rate-source, context-vial, periodic, isolated motion, client entry, telemetry core/UI, schema, i18n, versions and shared ledgers/importers are untouched."
+}

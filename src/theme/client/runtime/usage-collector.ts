@@ -7,6 +7,8 @@
  *
  * Quota telemetry uses an explicit optional `QuotaSnapshotProvider | null`
  * (`null` by default -> honest empty state, zero fabricated quota numbers).
+ * Modified 2026-12-12: summary cache freshness, native origin and provider lifetime review;
+ * partial projections cannot overwrite prior quantities or imply complete coverage.
  */
 
 import type { ConnectionHandle } from '@deepseek-ai/dsh-api-remotes/client'
@@ -215,14 +217,13 @@ export class UsageCollector {
    * @param provider - Quota snapshot provider, or `null` to clear.
    */
   setQuotaProvider(provider: QuotaSnapshotProvider | null): void {
+    if (this.destroyed || this.quotaProvider === provider) return
     this.quotaProvider = provider
-    if (provider === null) {
-      this.quotaAbort?.abort()
-      this.quotaAbort = null
-      this.quotaLoading = false
-      this.quotaSnapshot = null
-      this.emit()
-    }
+    this.quotaAbort?.abort()
+    this.quotaAbort = null
+    this.quotaLoading = false
+    this.quotaSnapshot = null
+    this.emit()
   }
 
   /** Refresh live quota snapshot via optional provider (if configured). */
@@ -306,8 +307,21 @@ export class UsageCollector {
           }
           const cached = this.records.get(item.sessionId)
           const seed = buildSummaryFallbackRollup(item)
-          if (cached === undefined && seed !== null) {
-            this.records.set(item.sessionId, seed)
+          if (cached === undefined || (cached.historySeq === undefined && !cached.hasModelDetail)) {
+            const usage = item.projections?.values?.tokenUsage
+            const fields = [usage?.uncachedInputTokens, usage?.outputTokens, usage?.cacheReadTokens, usage?.cacheWriteTokens]
+            const known = fields.filter((value): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0)
+            const sum = known.reduce((total, value) => total + value, 0)
+            const tokens = known.length > 0 && Number.isFinite(sum) ? sum : null
+            const complete = tokens !== null && known.length === fields.length && usage?.cacheReadIncomplete !== true
+            if (seed !== null && (cached === undefined || complete)) this.records.set(item.sessionId, seed)
+            // Only a fully reported zero can retire a prior baseline.
+            else if (complete && tokens === 0) this.records.delete(item.sessionId)
+            else if (cached !== undefined) {
+              // Preserve the prior snapshot's quantities/date. Track this partial
+              // observation separately; never join fields from different snapshots.
+              this.records.set(item.sessionId, { ...cached, usageObservation: { tokens, complete: false } })
+            }
           }
           const sequence = item.projections?.asOfSeq
           const stale = !this.verifiedSessions.has(item.sessionId) || cached?.historySeq === undefined || sequence === undefined
@@ -427,7 +441,7 @@ export class UsageCollector {
         }))
       if (page.hasMore !== true || (checkpoint !== undefined && oldest <= checkpoint)) {
         const rollup = extractUsageFromEvents(summary.sessionId, summary.cwd, summary.updatedAt,
-          pages.reverse().flat(), summary.origin === 'subagent' || Boolean(summary.parentSessionId),
+          pages.reverse().flat(), summary.origin === 'subagent',
           summary.parentSessionId ?? '', base)
         return { ...rollup, historySeq, historyVersion: 3 }
       }
@@ -477,14 +491,14 @@ export class UsageCollector {
       if (!isPlainObject(parsed)) return
       for (const [id, rec] of Object.entries(parsed)) {
         if (!isPlainObject(rec) || !isPlainObject(rec.days)) continue
-        const cleanDays: Record<string, UsageDayBucket> = {}
+        const cleanDays: Record<string, UsageDayBucket> = Object.create(null)
         for (const [dk, rawDay] of Object.entries(rec.days)) {
           if (!isPlainObject(rawDay)) continue
           const rawHours = Array.isArray(rawDay.hours) ? rawDay.hours : null
           const hours = rawHours !== null
             ? Array.from({ length: 24 }, (_, h) => sanitizeNum(rawHours[h]))
             : new Array<number>(24).fill(0)
-          const models: Record<string, UsageModelBucket> = {}
+          const models: Record<string, UsageModelBucket> = Object.create(null)
           if (isPlainObject(rawDay.models)) {
             for (const [mk, rawModel] of Object.entries(rawDay.models)) {
               if (!isPlainObject(rawModel)) continue
@@ -526,6 +540,10 @@ export class UsageCollector {
           parentSessionId: typeof rec.parentSessionId === 'string' ? rec.parentSessionId : '',
           calls: sanitizeNum(rec.calls),
           hasModelDetail: rec.hasModelDetail === true,
+          ...isPlainObject(rec.usageObservation) && (rec.usageObservation.tokens === null
+            || typeof rec.usageObservation.tokens === 'number' && Number.isFinite(rec.usageObservation.tokens) && rec.usageObservation.tokens >= 0)
+            ? { usageObservation: { tokens: rec.usageObservation.tokens as number | null,
+              complete: rec.usageObservation.tokens !== null && rec.usageObservation.complete === true } } : {},
           ...complete && typeof rec.historySeq === 'number' && Number.isSafeInteger(rec.historySeq) && rec.historySeq >= -1
             ? { historySeq: rec.historySeq, historyVersion: 3 as const,
               ...typeof rec.historyModel === 'string' ? { historyModel: rec.historyModel } : {},

@@ -1,0 +1,787 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-focused-effort-runtime-regression",
+  "reviewDate": "2026-12-12",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "repository": "https://github.com/RMvdesi/obsidian-prism",
+    "author": "RMvdesi",
+    "version": "1.0.9-beta.10",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "identityVerification": "All file identities and segment hashes are computed directly from git show with encoding:null at the pinned commit. Review covers only the continuous inclusive ranges listed below. ui-runtime.js, upstream-client.js and slider-coexist.js are partial reviews; gaps stay unreviewed. Whole-file bytes/hashes identify the source and do not imply that unlisted lines were read or migrated."
+  },
+  "hashConvention": "Raw file SHA-256/bytes use the entire Buffer from git show. Lines split on LF; remove only the final empty token when present. Each inclusive one-based continuous reviewed range hashes its original selected lines joined with LF without adding a final LF. Segments in each source are ordered and disjoint; unlisted ranges are unreviewed. Other reviews may independently cover overlapping ranges.",
+  "sourceFiles": [
+    {
+      "file": "ui-runtime.js",
+      "sha256": "00760f7dca09d4e83d21dd34e8a7f045bfc14bc672a228b879f7c06d2b1ea5cb",
+      "bytes": 154815,
+      "lines": 2529,
+      "partialReview": true,
+      "reviewedLines": 500,
+      "segments": [
+        {
+          "id": "runtime-binding-and-module-lookup",
+          "startLine": 1,
+          "endLine": 24,
+          "behavior": "Binds the global UI factory, replaces prior runtimes and looks up absorbed modules.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "Native module imports, PrismEngines and client configuration own lifetime. The effort slice does not replace global runtimes or acquire another slider instance.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts"
+          ],
+          "sha256": "8f31149fc60e6c143fe2b6aae0985348f50e73848ec518c7af4b859822635a21"
+        },
+        {
+          "id": "configuration-effort-mode-and-memory-normalization",
+          "startLine": 61,
+          "endLine": 110,
+          "behavior": "Defines runtime helpers and normalizes effortSliderModule auto/on/off and effortMemory on/off.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "Existing typed EffortSliderConfig receives validated native settings. No foreign config store is installed; slider off leaves acknowledged effort memory active, while auto yields both display and memory to an external owner.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts"
+          ],
+          "sha256": "15c2b7f44ff16fe7d6ec55b5c2916a06fc36726580f72952226705ecefa260ee"
+        },
+        {
+          "id": "config-aliases-and-storage-loading",
+          "startLine": 112,
+          "endLine": 155,
+          "behavior": "Expands boolean aliases and merges saved/file settings with read-only fallback.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "Host settings own top-level imports, persistence and validation. Only slider sub-settings use the pinned slider keys; legacy reducedMotion and tick settings now load without a migration write.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts"
+          ],
+          "sha256": "737c37f2de20853b9db84a8ec3f9779878581e6756aa3bbbaffb8fa37bf9dc3e"
+        },
+        {
+          "id": "settings-wire-and-local-refresh",
+          "startLine": 197,
+          "endLine": 236,
+          "behavior": "Normalizes wire settings, tracks acknowledgements and applies local/batch configuration.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "Harness remains owner of top-level settings and acknowledgements. Effort controller configure consumes these values; no binding/global settings bridge is copied.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts"
+          ],
+          "sha256": "2729f4f1fe8920b07177bcb561a4106b8c5b1b5c380fef81ba98738b4304eb48"
+        },
+        {
+          "id": "mascot-effort-tier-notification",
+          "startLine": 512,
+          "endLine": 534,
+          "behavior": "Updates the existing mascot rig and notifies high/xhigh effort transitions.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/model-glyphs.ts"
+          ],
+          "mapping": "Model/mascot propagation stays in the existing native model glyph and pet owners. This effort review neither edits them nor claims their installed parity.",
+          "tests": [
+            "tests/native-effort-color.client.spec.ts",
+            "tests/effort-crystal-interaction.client.spec.ts"
+          ],
+          "sha256": "cf4693708e3446542f1ad9dc32425d00a27529087516d97caaad3daf81034723"
+        },
+        {
+          "id": "host-icon-effort-bar-exclusion",
+          "startLine": 589,
+          "endLine": 608,
+          "behavior": "Passes the foreign effort-bar selector to the host icon controller.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/effort-menu-bridge.ts"
+          ],
+          "mapping": "Effort owns its track/canvas DOM; native icons and composer controls keep their existing owners. No host SVG replacement is introduced.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts"
+          ],
+          "sha256": "5adccc8d52ed07868672117d507aeef40934efdf1cc43c09456f05a5997d7e2f"
+        },
+        {
+          "id": "model-panel-sync-delegation",
+          "startLine": 618,
+          "endLine": 618,
+          "behavior": "Delegates model-selector panel rendering to the model glyph controller.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "Native model state events drive the effort adapter; model glyph lifetime remains outside this slice.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts"
+          ],
+          "sha256": "1191f88f4c7f20e631069be66438023ca918abda585f6b850657fd077bf03302"
+        },
+        {
+          "id": "language-and-absorbed-module-refresh",
+          "startLine": 704,
+          "endLine": 735,
+          "behavior": "Refreshes language UI, caches absorbed sync signatures and calls effort sync with configuration.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/upstream-effort-i18n.cjs"
+          ],
+          "mapping": "configure and live storage/settings notifications refresh current controls; nine localized settings packs remain. No upstream absorbed-module globals are installed.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts",
+            "tests/effort-crystal-interaction.client.spec.ts",
+            "tests/effort-runtime-source-review.spec.ts"
+          ],
+          "sha256": "618c5406ee62271abb563840625f5ea500121f7c3fec68e1235c4848b1807267"
+        },
+        {
+          "id": "root-effort-settings-and-motion-refresh",
+          "startLine": 796,
+          "endLine": 847,
+          "behavior": "Writes root effort/memory tokens and refreshes absorbed modules on settings, motion and locale changes.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "Native theme tokens and the client feed config into EffortSliderController. Slider settings refresh stays local; reduced motion chooses instant gestures and cancels animation work.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts",
+            "tests/effort-crystal-interaction.client.spec.ts"
+          ],
+          "sha256": "52d2f3bacaaac75157c229a907bf4071f3c79eaacbfb268f3b897efb1a54b48a"
+        },
+        {
+          "id": "open-model-menu-discovery-and-root-markers",
+          "startLine": 909,
+          "endLine": 921,
+          "behavior": "Rejects hidden/inert/closed model panels and maintains foreign model-menu root attributes.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/effort-menu-bridge.ts"
+          ],
+          "mapping": "Controller now selects the first connected open native panel and rejects hidden/inert/closed ancestors at event time. No foreign root-overlay markers or menu state setters are adopted.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts"
+          ],
+          "sha256": "f855c4b2dceaf63ee1b1c4dfe1f880c964837ecb511648974bd23526b9c12215"
+        },
+        {
+          "id": "model-overlay-optical-exclusion",
+          "startLine": 1149,
+          "endLine": 1159,
+          "behavior": "Excludes model-selector panels from generic popup mirror decoration.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/effort-menu-bridge.ts"
+          ],
+          "mapping": "Existing model menu and optical owners remain in place. Effort adds only its exact owned section; optical parity is outside this slice.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts"
+          ],
+          "sha256": "ff9dc71bd55f0d4086f12a311d19e7cbef35000aa90c1365837717c785b40adb"
+        },
+        {
+          "id": "composer-model-menu-refresh-hook",
+          "startLine": 1168,
+          "endLine": 1185,
+          "behavior": "Refreshes model-menu attributes during composer synchronization.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "Native model state publication and scoped radio observation replace global composer rescanning. No composer mutation is added.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts"
+          ],
+          "sha256": "2fe9c0819bd2c21116ba4bb6b1d41c1fc7d617e28b0ae83a628a67963e31f300"
+        },
+        {
+          "id": "model-effort-label-and-route-signature",
+          "startLine": 1196,
+          "endLine": 1220,
+          "behavior": "Normalizes effort suffixes while tracking model changes per composer/session.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/model-glyphs.ts"
+          ],
+          "mapping": "Native provider/model IDs and effectiveEffort drive effort lookup. Existing model glyph caption coloring is untouched; foreign label parsing never changes a native route.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts",
+            "tests/native-effort-color.client.spec.ts"
+          ],
+          "sha256": "9efe5fb9fe4d5aa6cd098edd04422905da85bb2a0a8316d85777312a02d2d211"
+        },
+        {
+          "id": "settings-dialog-discovery-and-native-save-hooks",
+          "startLine": 1266,
+          "endLine": 1301,
+          "behavior": "Animates settings choices and passes save/get/language hooks to a global settings panel.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "Native Settings UI remains the entry for effortSliderModule, effortMemory, material and motion. Slider sub-settings preserve context-menu/Shift+F10/500ms press, focus, reset and clipboard diagnostics in their own section.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts",
+            "tests/effort-crystal-interaction.client.spec.ts"
+          ],
+          "sha256": "779d935f30f286281d6906d708e96f6658690fa7241b324384e408f758e13a8f"
+        },
+        {
+          "id": "owned-effort-dom-mutation-exclusion",
+          "startLine": 1373,
+          "endLine": 1382,
+          "behavior": "Recognizes effort sections/settings/style nodes as owned plugin mutations.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/effort-menu-bridge.ts"
+          ],
+          "mapping": "Slider and radio-adapter sections now carry data-ag-prism-root, translate=no and data-ag-i18n-skip. Bridge ignores its own section writes and observes checked/disabled/text only inside the current native menu.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts"
+          ],
+          "sha256": "64d6b2cf52292b57886679fb7868e44be4f760b5408a1134d8f981817ccfb3d6"
+        },
+        {
+          "id": "model-menu-mutation-routing",
+          "startLine": 1688,
+          "endLine": 1726,
+          "behavior": "Routes model-panel mutations separately from pulse/dialog/overlay changes.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-menu-bridge.ts"
+          ],
+          "mapping": "Bridge uses shared native DOM observation with child-list discovery, scoped attribute/text interests and one coalesced frame; it revalidates reused menus and rejects replaced radios before a native click.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts",
+            "tests/effort-menu-ownership.client.spec.ts"
+          ],
+          "sha256": "9931dc155fe8e68c47c4b0a00ba807c2d9db2f5be2a8ab29e8f54f460712445f"
+        },
+        {
+          "id": "open-panel-measurement",
+          "startLine": 1788,
+          "endLine": 1792,
+          "behavior": "Measures current model panel and detects model-menu changes.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "Controller reads explicit native open/pane state and visible panel identity. Pointer geometry is measured only for the current track; zero-width tracks cannot submit.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts"
+          ],
+          "sha256": "e9b8f54a9b507c43ef2efb40ce6d78207fb5bbefb46a33eebaf154f8cd213ca8"
+        },
+        {
+          "id": "model-menu-sync-from-dirty-flags",
+          "startLine": 1872,
+          "endLine": 1878,
+          "behavior": "Refreshes model menu root markers and delegates panel updates from dirty flags.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/effort-menu-bridge.ts"
+          ],
+          "mapping": "Native snapshot updates refresh existing effort controls in place; bridge menu observation refreshes host radio state. Foreign global dirty-flag controller is not copied.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts"
+          ],
+          "sha256": "5e6915d5e838e75f61a8dbf2ac41537da5e3297311a21088dcb9bb64645f5598"
+        },
+        {
+          "id": "settings-storage-refresh",
+          "startLine": 2013,
+          "endLine": 2017,
+          "behavior": "Handles global settings storage and view changes.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "Effort listens to current/legacy slider storage keys, clear events and the pinned settings event with owning-window cleanup. Native top-level settings storage stays host-owned.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts"
+          ],
+          "sha256": "de5821bca10081a34bd96e81b4e649844d076f297fa0ccf4f51fd6eac45850a8"
+        },
+        {
+          "id": "cached-model-panel-mutation-context",
+          "startLine": 2258,
+          "endLine": 2274,
+          "behavior": "Caches composer/dialog/model-panel ancestry for mutation routing.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-menu-bridge.ts"
+          ],
+          "mapping": "Shared native DOM observer owns mutation routing; the bridge limits expensive menu discovery to coalesced relevant changes.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts"
+          ],
+          "sha256": "58ead7f27d6320dba78d9b9a4e41bd48109bd0055f141c127bc9b34a18830128"
+        },
+        {
+          "id": "explicit-absorbed-refresh-api",
+          "startLine": 2465,
+          "endLine": 2472,
+          "behavior": "Exposes config and absorbed-module refresh APIs.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/effort-menu-bridge.ts"
+          ],
+          "mapping": "EffortSliderController.configure and bridge.configure refresh native controls directly; foreign global API is not installed.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts"
+          ],
+          "sha256": "dcaac927c4849b2344f65e9c1d7e24fe1c5e17e5a0562565ffa7937bbd54d4ad"
+        },
+        {
+          "id": "effort-lifetime-and-global-teardown",
+          "startLine": 2492,
+          "endLine": 2511,
+          "behavior": "Destroys absorbed effort runtime and broadly removes foreign UI artifacts.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/effort-menu-bridge.ts"
+          ],
+          "mapping": "Effort destroys only owned sections/listeners/capture/frame subscriptions and restores exact native effort visibility. External slider instance/style and native model radios are never destroyed or rewritten.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts",
+            "tests/effort-crystal-interaction.client.spec.ts",
+            "tests/effort-menu-ownership.client.spec.ts"
+          ],
+          "sha256": "d8374ec02e220f6d51638187a31a33dc1bca5ab24883d16c99c529b5840390db"
+        }
+      ]
+    },
+    {
+      "file": "vendor/effort-slider/upstream-client.js",
+      "sha256": "5c95fa0fa182b1d38c8940cc0892c72c5a00e2164c2ece761f139571f5a5712a",
+      "bytes": 139761,
+      "lines": 2201,
+      "partialReview": true,
+      "reviewedLines": 1006,
+      "segments": [
+        {
+          "id": "settings-detents-physics-and-particles",
+          "startLine": 1,
+          "endLine": 208,
+          "behavior": "Defines effort ladder aliases, translation markers, settings/legacy keys, normalization/events, physics, release projection, particles and off labels.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "Retains motion constants, math and 22 deterministic particles. Adds legacy reducedMotion/current-key precedence and live notifications. Native typed IDs remain opaque; settings reads tolerate invalid JSON and unavailable storage. Oracle compares actual pinned functions for numeric native inputs.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts",
+            "tests/effort-runtime-source-review.spec.ts",
+            "tests/effort-crystal-interaction.client.spec.ts"
+          ],
+          "sha256": "14a5830d9d0c07b6068304e4db4b00b4071e09108d191e9a4c6faf3fa43c9c80"
+        },
+        {
+          "id": "energy-and-starflow-functions",
+          "startLine": 396,
+          "endLine": 438,
+          "behavior": "Computes off-first energy start, star speed, phase and opacity.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "Native material retains its existing CSS duration and density treatment; off/max and energy behavior are covered. Exact per-particle upstream durations, brand treatment and rendered optical equivalence are not claimed.",
+          "tests": [
+            "tests/effort-crystal-interaction.client.spec.ts",
+            "tests/effort-runtime-review.client.spec.ts"
+          ],
+          "sha256": "cb7d3e7c97535310a622716455cc4097ee32861e7860f42e161d487a9f47144c"
+        },
+        {
+          "id": "localized-settings-popup-and-activation",
+          "startLine": 505,
+          "endLine": 607,
+          "behavior": "Resolves nine locales and opens settings via context menu, keyboard or stationary 500ms press; edits, copies, resets and dismisses settings.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/upstream-effort-i18n.cjs"
+          ],
+          "mapping": "Existing localized native popup remains inside the model menu with focus restoration and guarded clipboard. Live edits now notify mounted controls and cancel retired press timers. Native locale resolution replaces a second language detector. Pointer movement, release, blur, hidden state and disposal cancel press ownership.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts",
+            "tests/effort-crystal-interaction.client.spec.ts",
+            "tests/effort-runtime-source-review.spec.ts"
+          ],
+          "sha256": "8b581f11689b11baf21a36062d4a2c77eccb4e3b24af140f6189f43ede2ce1b1"
+        },
+        {
+          "id": "foreign-model-profile-and-selection-setters",
+          "startLine": 869,
+          "endLine": 956,
+          "behavior": "Builds canonical effort ladders from foreign option maps and commits through foreign conversation/model/orchestrator setters while retaining menus.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/effort-menu-bridge.ts"
+          ],
+          "mapping": "getActiveModelEfforts uses native groups and default/preview metadata. dispatchSelectEffort emits only dsh:prism:select-model; radio bridge only clicks a current enabled native radio. No foreign React setters, orchestrator model routing or composer-focus interception is imported.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts",
+            "tests/native-model-preview.client.spec.tsx",
+            "tests/effort-menu-ownership.client.spec.ts"
+          ],
+          "sha256": "f11f6e30c3a2fb9465471344a3792dde42677f33df2d814a18c8423ca868c461"
+        },
+        {
+          "id": "seat-snapshot-lock-and-current-position",
+          "startLine": 1043,
+          "endLine": 1058,
+          "behavior": "Reads current seat effort, count, lock, energy boundaries and motion target.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "Native snapshots remain authoritative. Read-only provider previews and locked/single-effort tracks reject submissions; native acknowledgement reconciles optimistic display.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts",
+            "tests/native-model-preview.client.spec.tsx",
+            "tests/effort-crystal-interaction.client.spec.ts"
+          ],
+          "sha256": "31fb02f958313d266ebbf943772aa400355f11fe192ea1e38bbb7d0b105aa56c"
+        },
+        {
+          "id": "maximum-label-feedback-and-reached-ticks",
+          "startLine": 1074,
+          "endLine": 1130,
+          "behavior": "Marks max effort, animates/colorizes changed labels, syncs trigger captions and updates reached/dim/hidden ticks.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/model-glyphs.ts"
+          ],
+          "mapping": "Native starfield off/max markers and tick settings remain, and native glyph controller retains caption coloring. Tick states follow selected detents; upstream continuous-drag tick fill, transient text-rise and brand-specific value colors are not ported.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts",
+            "tests/effort-crystal-interaction.client.spec.ts",
+            "tests/native-effort-color.client.spec.ts"
+          ],
+          "sha256": "2f00c5ca638f33967a58a7d914bcba09c3121e48d91204a55b5b771a2f68ad8e"
+        },
+        {
+          "id": "material-accessibility-and-energy-application",
+          "startLine": 1190,
+          "endLine": 1235,
+          "behavior": "Applies slider ARIA, fill/knob, lock state, brand canvas, energy and particle duration/count.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "Existing native crystal/starfield and shared frame clock stay owned by this controller; accessibility, off/max feedback and reduced-motion cleanup are covered. Brand dither canvas and exact upstream CSS paint output remain differences.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts",
+            "tests/effort-crystal-interaction.client.spec.ts"
+          ],
+          "sha256": "b8b062910c826c0e0efb99539bbb105f5256525c017e16e87454b92a997bc1bc"
+        },
+        {
+          "id": "max-effects-drag-release-and-keyboard",
+          "startLine": 1257,
+          "endLine": 1409,
+          "behavior": "Manages maximum glow, pointer geometry/capture, fast detents, instant nearest-step, full inertial projection, key input, external acknowledgements and settings updates.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "Fixes initial nearest snap, per-mode movement/release, smoothed velocity, release coordinates and pointer ownership. Pointer gestures now preview locally and submit once on release through native ownership. Cancel/lost capture/blur/lock restore the native state without an extra commit. Existing native detent animation remains rather than continuous raw pointer fill. Upstream 450ms max glow is not added.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts",
+            "tests/effort-crystal-interaction.client.spec.ts",
+            "tests/effort-runtime-source-review.spec.ts"
+          ],
+          "sha256": "c27eea4ccbd5abbc98932bc9d0204833589bb7851337f4508369ec719e7c0195"
+        },
+        {
+          "id": "bounded-effort-memory-storage",
+          "startLine": 1468,
+          "endLine": 1487,
+          "behavior": "Loads/saves 64 canonical efforts in separate foreign model and orchestrator maps.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "Native memory is bounded at 64 provider/model entries with null-prototype maps; updates refresh eviction order and preserve opaque adapter effort IDs/case. No independent orchestrator map or canonical seven-tier restriction is imposed on native catalogs.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts"
+          ],
+          "sha256": "f005baac27f4dbd1141c530d94bfac278a29c21b6e791d9bde6f6e78199ea8a5"
+        },
+        {
+          "id": "memory-mode-and-panel-shell-initialization",
+          "startLine": 1515,
+          "endLine": 1535,
+          "behavior": "Initializes visual or memory-only mode, remembered maps and foreign panel-shell ownership.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/effort-menu-bridge.ts"
+          ],
+          "mapping": "Memory continues when the visual slider is off, stops on auto coexistence yield and stores only acknowledged native state. Native menu shell and model list remain owned by Harness.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts"
+          ],
+          "sha256": "255777f442bd6fc50632cef73f9f4a16debd352ddb9371372d555f81b6b40195"
+        },
+        {
+          "id": "foreign-seat-effort-commit-and-listeners",
+          "startLine": 1633,
+          "endLine": 1673,
+          "behavior": "Commits selected model/orchestrator effort via foreign setter and mutates foreign UI/state while notifying seat listeners.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/effort-menu-bridge.ts"
+          ],
+          "mapping": "Native selection event/radio click are the sole commit paths. Memory no longer writes requested values before acknowledgement, including provider-default clearing. Native selection failures remain host-owned.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts",
+            "tests/native-model-preview.client.spec.tsx"
+          ],
+          "sha256": "9410eb6f81e21015e696ce89043d57bc4d4ee40d2aa28998aacf9acc7efd090c"
+        },
+        {
+          "id": "panel-lifetime-memory-only-and-installation",
+          "startLine": 1992,
+          "endLine": 2201,
+          "behavior": "Unmounts captured menu artifacts, mounts translated effort UI, scans host selection, intercepts foreign memory-only model clicks and installs/stops observers/settings/global instance.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/effort-menu-bridge.ts"
+          ],
+          "mapping": "Retains owned effort lifetime, model-switch memory and settings listeners through native contracts. Locked restores wait for an unlocked snapshot and unsupported remembered levels never submit. Foreign model/submenu click interception, global auto-boot, shell hiding and broad cleanup are not imported. Original native controls and external slider objects survive cleanup.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts",
+            "tests/effort-crystal-interaction.client.spec.ts",
+            "tests/native-model-preview.client.spec.tsx"
+          ],
+          "sha256": "973adb74ecb582b146af4d72218da94be872a17e3f7d0021a25b213c6ab2ae2b"
+        }
+      ]
+    },
+    {
+      "file": "vendor/effort-slider/slider-coexist.js",
+      "sha256": "72cb65abaccd54bfd9658b6c1c1f1fc67d98ef9441246db7148f8f7fb6fa55ff",
+      "bytes": 19301,
+      "lines": 445,
+      "partialReview": true,
+      "reviewedLines": 286,
+      "segments": [
+        {
+          "id": "coexistence-identities-open-panels-and-translation",
+          "startLine": 1,
+          "endLine": 109,
+          "behavior": "Defines external slider/style identity, open-panel rules, localized effort labels and translation exclusions.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/effort-menu-bridge.ts"
+          ],
+          "mapping": "Checks external identity in the supplied Document window and leaves external instance/style intact. Native labels derive from catalog metadata; owned sections use native translation-exclusion markers. Native model/provider menus are never normalized by label rewriting.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts",
+            "tests/effort-menu-ownership.client.spec.ts"
+          ],
+          "sha256": "b6231888655fc803320dbba25280f82e0fb52e190aac408f09ff3d328f1f4054"
+        },
+        {
+          "id": "auto-on-off-memory-and-resource-ownership",
+          "startLine": 269,
+          "endLine": 445,
+          "behavior": "Installs visual or memory-only runtime, yields auto to an external owner, handles explicit modes and exposes diagnostics/teardown.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/effort-menu-bridge.ts"
+          ],
+          "mapping": "Auto now yields memory as well as display; off keeps acknowledged memory active, and on never stops another slider. Native exact-handle teardown replaces broad hide CSS/global instance destruction. Existing native shared observation and frame clock replace the foreign installation wrapper.",
+          "tests": [
+            "tests/effort-runtime-review.client.spec.ts",
+            "tests/effort-crystal-interaction.client.spec.ts"
+          ],
+          "sha256": "71b5c17c8fc1b901529104ab82652f04e58bfd351bd400b2fef9a78492c78b6c"
+        }
+      ]
+    },
+    {
+      "file": "vendor/effort-slider/effort-i18n.js",
+      "sha256": "927320299ddae5d4a0eeb5fd4f6336b3a4dc1e9f8c67096e88c356ed08eb2655",
+      "bytes": 5498,
+      "lines": 133,
+      "partialReview": false,
+      "reviewedLines": 133,
+      "segments": [
+        {
+          "id": "dictionary-wrapper-and-key-packing",
+          "startLine": 1,
+          "endLine": 22,
+          "behavior": "Installs global exports and freezes settings dictionaries with 18 keys.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-effort-i18n.cjs",
+            "src/theme/client/runtime/upstream-effort-i18n.d.cts"
+          ],
+          "mapping": "Existing CommonJS adapter retains frozen key packing and deliberately omits global installation. Neither dictionary adapter nor declaration needs a content change.",
+          "tests": [
+            "tests/effort-runtime-source-review.spec.ts",
+            "tests/effort-crystal-interaction.client.spec.ts"
+          ],
+          "sha256": "a56c238010f2f98b5148ec558a690e1f5768f206012fe0af91a8048d4536c814"
+        },
+        {
+          "id": "all-nine-settings-language-packs",
+          "startLine": 23,
+          "endLine": 123,
+          "behavior": "Provides Simplified/Traditional Chinese, English, Japanese, Korean, Spanish, French, German and Turkish settings labels/hints.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-effort-i18n.cjs"
+          ],
+          "mapping": "Actual pinned VM dictionary equals all nine native dictionaries, including every settings label and hint. No translation approximation is introduced.",
+          "tests": [
+            "tests/effort-runtime-source-review.spec.ts",
+            "tests/effort-crystal-interaction.client.spec.ts"
+          ],
+          "sha256": "2813f6b76d64870558f74ac79bc231fdca3a5d949a1121a44c085902c8777874"
+        },
+        {
+          "id": "dictionary-fallback-and-public-api",
+          "startLine": 124,
+          "endLine": 133,
+          "behavior": "Falls back to English and exposes frozen dictionaries/getPack.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/upstream-effort-i18n.cjs",
+            "src/theme/client/runtime/upstream-effort-i18n.d.cts"
+          ],
+          "mapping": "Existing native getPack and type declaration remain; native localeCode is already resolved before dictionary use.",
+          "tests": [
+            "tests/effort-runtime-source-review.spec.ts",
+            "tests/effort-crystal-interaction.client.spec.ts"
+          ],
+          "sha256": "8a0c1f2cabbbe6e66fd1be7a894be546eb942106c0179553e592be229b6a36dc"
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "settings-migration-and-live-update",
+      "resolution": "Reads old key and reducedMotion, preserves read-only loading and current-key precedence, handles storage clear/current/legacy/upstream settings events, publishes local saved edits, and cancels settings press callbacks when a track retires."
+    },
+    {
+      "id": "motion-mode-release-and-native-commit",
+      "resolution": "Initial nearest step, fast detents, quick nearest release and full smoothed/decayed velocity projection now differ correctly. Drag previews stay local; native selection occurs once on release. Capture failure, foreign pointers, cancellation, blur, lock and hidden/retired controls are fenced."
+    },
+    {
+      "id": "acknowledged-memory",
+      "resolution": "Native snapshots alone persist effort, including provider-default removal. Locks defer valid restore until unlocked; unavailable efforts never submit. Bounded storage preserves opaque IDs and recent updates; auto external coexistence suspends memory while visual off retains it."
+    },
+    {
+      "id": "native-radio-state-and-lifetime",
+      "resolution": "Observes checked/disabled/text inside the current native effort menu, refreshes configuration in place, skips disabled keys/targets, rechecks replaced radios/reused menus before click, restores canceled gestures and rejects retired frame callbacks. Catalog/model/provider menus retain ownership."
+    }
+  ],
+  "remaining": [
+    {
+      "id": "installed-effort-acceptance",
+      "status": "pending",
+      "nextAction": "Main performs unified hidden-Host verification after integration. This worker runs no Host/native/build/release task."
+    },
+    {
+      "id": "optical-and-brand-effects",
+      "status": "adapted-with-differences",
+      "nextAction": "Existing native crystal/starfield/tick/maximum feedback is retained. Continuous raw-pointer fill/tick progression, upstream brand dither canvas, exact star durations, text rise and 450ms maximum glow are not ported or accepted by this slice."
+    },
+    {
+      "id": "foreign-model-and-orchestrator-owners",
+      "status": "native-owned",
+      "nextAction": "Do not import foreign React/Fiber setters, model/submenu interception, global auto-boot or independent orchestrator memory. Native catalogs, model directory and menu commits remain authoritative."
+    },
+    {
+      "id": "unlisted-source-lines",
+      "status": "partial",
+      "nextAction": "Only listed ranges grant source review; whole-file hashes and keyword searches do not grant additional coverage. No complete ui-runtime or upstream-client migration claim."
+    }
+  ],
+  "nativeAcceptanceSuggestions": {
+    "owner": "main",
+    "launch": "unified-hidden-Host-validation",
+    "entry": "Native composer model selector -> active provider/model reasoning slider. Configure Prism effortSliderModule=on and effortMemory=on from native settings. Use actual native reasoning radios when the Host exposes a standalone Reasoning Effort menu.",
+    "selectors": [
+      "[data-model-selector-panel] .ces-track",
+      "[data-model-native-effort]",
+      "[data-ces-settings]",
+      "[data-ces-setting=\"fast\"]",
+      "[data-ces-setting=\"quick\"]",
+      "[data-ces-setting=\"full\"]",
+      "[data-prism-effort-menu] [data-prism-effort-track]"
+    ],
+    "checks": [
+      "Open the native model menu, focus the slider and press Shift+F10 or ContextMenu; verify nine-locale hints, selected setting focus, successful/denied clipboard behavior, Reset, Escape returning to the same native model menu, and a second Escape handled by the Host.",
+      "Hold stationary for 500ms to open settings, then repeat with movement over 6px, pointer release/cancel, blur and setting replacement; only the stationary live press opens. Verify popup bounds and focus at 390px.",
+      "For Fast/Instant/Full, observe native model selection calls while dragging: no model commit during preview, one native selection on release to a changed tier, no commit on cancellation/lost capture/blur/lock. Check min/max endpoints, final release coordinate and reduced-motion instant behavior.",
+      "With a native model whose supported ladder includes off and max, inspect off fill/energy, highest-level marker and reached/dim/hidden ticks; compare actual native effectiveEffort and caption after acknowledgement. Drag rollback must not be mistaken for persisted selection.",
+      "Choose an effort, confirm the native acknowledgement, switch to a different model and return; only supported remembered effort restores through native selection. Repeat with native lock/pending/failure, provider-default selection, read-only provider preview, and effortSliderModule=off. Never create a prompt/send request.",
+      "In a standalone native effort menu, change native radios and text in place; the injected track follows checked state. Disabled levels, hidden/reused/provider menus, replaced radio targets and retained old track handles must not submit. Native radio/menu handlers remain the only commit owner.",
+      "Exercise legacy key reducedMotion/ticks and current/legacy storage notifications in the test profile; loading must not rewrite old storage. Disable/re-enable or change material/motion while dragging; old track/callbacks cannot act and native controls restore.",
+      "In auto mode, an independently owned external slider/style is preserved, Prism display and memory guard yield, and no external stop/global cleanup occurs. Check actual native menu behavior without sending a conversation prompt."
+    ],
+    "limits": "Focused jsdom and pinned-source oracles do not establish trusted native pointer/keyboard delivery, popup layout, browser clipboard permissions, rendered optical parity, GPU behavior or installed acceptance."
+  },
+  "validation": {
+    "command": "pnpm test tests/effort-runtime-review.client.spec.ts tests/effort-runtime-source-review.spec.ts tests/effort-crystal-interaction.client.spec.ts tests/effort-menu-ownership.client.spec.ts tests/native-model-preview.client.spec.tsx tests/native-effort-color.client.spec.ts",
+    "status": "passed",
+    "filesPassed": 6,
+    "testsPassed": 86,
+    "newDedicatedDomTestsPassed": 40,
+    "sourceOracleTestsPassed": 3,
+    "existingFocusedTestsPassed": 43,
+    "testsSkipped": 0,
+    "requiredFixtureEnvironment": "PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1",
+    "verification": "Raw source/range hashes and all declared native/test paths verified. Focused tests use required pinned Git fixture and isolated VM oracles. Product code and focused tests are frozen for main integration and unified hidden-Host acceptance.",
+    "fixtureRequired": true,
+    "fixture": "Source-review tests read raw git show bytes, verify every declared identity/range hash, compare actual pinned pure functions in an isolated VM and compare all nine dictionaries. Missing optional fixture skips only source tests; PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1 requires the fixture, and PRISM_UPSTREAM_CHANNEL_FIXTURE overrides its root.",
+    "noFullCheck": true,
+    "noBuild": true,
+    "noNativeAcceptance": true,
+    "noPublish": true,
+    "limits": "Only named contracts are claimed. No installed Host, complete source-file port, full check/build or release validation has been run by this slice."
+  },
+  "changedFiles": [
+    "src/theme/client/runtime/effort-slider.ts",
+    "src/theme/client/runtime/effort-menu-bridge.ts",
+    "tests/effort-runtime-review.client.spec.ts",
+    "tests/effort-runtime-source-review.spec.ts",
+    "docs/upstream-evidence/effort-runtime-review.json"
+  ],
+  "attribution": "Pinned RMvdesi / Obsidian Prism GPL-3.0-only behavior remains attributed. Existing effort dictionary attribution is retained unchanged. This worker does not edit shared ledgers/importer, version, README, NOTICE, other workers source or release assets."
+}
