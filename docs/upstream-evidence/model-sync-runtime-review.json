@@ -1,0 +1,341 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/effort-slider/model-sync-helper.js",
+      "bytes": 33757,
+      "lines": 721,
+      "sha256": "530c8be29b18f97e32ee742fb5d426a400e5a9b11a5b3f43127ced3e1cdfb9bc",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 16,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx"
+          ],
+          "mapping": "The controller and native menu exchange bounded snapshots through document events instead of a process global.",
+          "sha256": "faaaa206366223743d3ef0e316b5897deb03b4ecf6e2dea41bf9dda75e4057ca"
+        },
+        {
+          "startLine": 17,
+          "endLine": 31,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "Reject stale, detached, hidden, inert and closing panels, checking ancestors as well as the panel itself. Empty DOM size alone is not a reliable mounted-state signal.",
+          "sha256": "19b54d32145ac65af3a7f0653be6895557833d7335a52ddaff267ed7ae6f93c1"
+        },
+        {
+          "startLine": 32,
+          "endLine": 49,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "Search open panels in reverse order inside the owning root. Only the single legacy root may use a sibling fallback.",
+          "sha256": "b5d21805aceaed7265d1e194446653a181a5ba8a5ff2206df610e3c24f6e2503"
+        },
+        {
+          "startLine": 50,
+          "endLine": 61,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeModelOptions.tsx"
+          ],
+          "mapping": "Each slot supplies a directory and select action for its own session. React Fiber introspection and conversation ID inference are unnecessary.",
+          "sha256": "d83f77a5f744b4e56af9388ac9e480242e1db5dc2fd8eabdc7177168a00f90bf"
+        },
+        {
+          "startLine": 62,
+          "endLine": 86,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx"
+          ],
+          "mapping": "Menu DOM identity binds the active effort control. Harness propagates an accepted model selection to linked views, so a second setter is never invoked.",
+          "sha256": "a22716807c530817400f30e8af7a98796756434f03da9bc5fded499fb9b949d3"
+        },
+        {
+          "startLine": 87,
+          "endLine": 114,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx"
+          ],
+          "mapping": "Use focus and explicit snapshot origin to resolve overlapping menus. Retired close events cannot dismiss the active owner. Re-query on focus or late controller attachment.",
+          "sha256": "f9a58d9213b9c5ff929820c5d6c02c528304390d84e9579956ef1e4662316cc7"
+        },
+        {
+          "startLine": 115,
+          "endLine": 162,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/model-glyphs.ts",
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx"
+          ],
+          "mapping": "Decorate native captions and selected option text and assign palette tokens for every tier without replacing native labels. No synthetic planner or override is inferred.",
+          "sha256": "fdf974503ce84d55dbce3176faf1f81aad2e9276fa826ad164db45c534bf15cf"
+        },
+        {
+          "startLine": 163,
+          "endLine": 172,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeModelOptions.tsx"
+          ],
+          "mapping": "Match exact provider, model and advertised effort identifiers, not translated display labels.",
+          "sha256": "b7458ae50e89f0a2f8e65bc741c54e65514f4ea3737c8655c8b0b7172780304f"
+        },
+        {
+          "startLine": 173,
+          "endLine": 193,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx"
+          ],
+          "mapping": "Only the active model slot may submit. Avoid blurring an editor, mutating a peer context or replaying a selection in another session.",
+          "sha256": "601b7e5f6acb41b9710361212e48f0117caf53b15543dfe5fd80840a6c2b8fb1"
+        },
+        {
+          "startLine": 194,
+          "endLine": 218,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/model-glyphs.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx"
+          ],
+          "mapping": "All native caption nodes are decorated from their existing label, while the directory supplies selected-row names. No cross-window peer writes.",
+          "sha256": "664081370bc842dc81e8348abe58651e10d88476f2011ed6b66b94f4bd2a4285"
+        },
+        {
+          "startLine": 219,
+          "endLine": 232,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/model-glyphs.ts",
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "The shared DOM observer follows replacement caption nodes; the focus subscription and owner close event drive slider lifetime.",
+          "sha256": "6fe004990b5f3bed6423c7749651abc7985092303ed5bbe2e14276b4a53fb2e1"
+        },
+        {
+          "startLine": 233,
+          "endLine": 250,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeModelOptions.tsx"
+          ],
+          "mapping": "Harness MenuSurface owns its portal, anchoring and shell; the adapter uses the nearest menu only for styling.",
+          "sha256": "01ec2035d2f7e02c04dad43f5bcce207685e21531cfba41101d710af9c3d0d69"
+        },
+        {
+          "startLine": 251,
+          "endLine": 274,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "The provider subview yields its effort panel. No inert or accessibility attributes from another menu are cleared.",
+          "sha256": "3f0907c2ab33335c3f00d7370b01a2b8c5cf1605c49e65401f0bf81ac427e33d"
+        },
+        {
+          "startLine": 275,
+          "endLine": 313,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "No Base UI private store is present on the supplied selector. Escape closes the local settings controls, the provider list, then the native menu.",
+          "sha256": "cd08a529d45315ddf21f1c46b6d45f07c3508da72d02e9e6ab6e6a8022649657"
+        },
+        {
+          "startLine": 314,
+          "endLine": 330,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "The Antigravity usage row does not exist in the native model slot. Pulse is separate and requires no emulated pointer events.",
+          "sha256": "36ccebd81d12f4a4ab1745fc15f3b341a4a3387769c84cff838faf685232736c"
+        },
+        {
+          "startLine": 331,
+          "endLine": 346,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "No nested Orchestrator or Usage hover trigger requires a 150 ms arm, grace window or ghost dismissal timer.",
+          "sha256": "f5bc8dc7a80e9075f18e0590c4c09390d568988e6e6807cb213f05e208ac8895"
+        },
+        {
+          "startLine": 347,
+          "endLine": 380,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "Use the supplied model and provider list. Do not treat arbitrary menu text or a model named Orchestrator as a usage route.",
+          "sha256": "2924a1881c04cdb605d4fbc60ca08fa58b1ee0be9015da0260d891c3f207a888"
+        },
+        {
+          "startLine": 381,
+          "endLine": 420,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "No sibling Base UI popup discovery or loose matching by quota or reset text. Pulse owns its dialogs.",
+          "sha256": "7163002ad375d7dfd53650bb1596d0e3403c7885706c41c0aa87934e916474f1"
+        },
+        {
+          "startLine": 421,
+          "endLine": 446,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/ui/NativeModelOptions.tsx"
+          ],
+          "mapping": "There is no model-to-usage hover corridor; native metric popovers are explicitly opened and own their focus.",
+          "sha256": "a033dfac20960feb78fe7b383961dda311790e453166175f12d9355ceeb7f178"
+        },
+        {
+          "startLine": 447,
+          "endLine": 474,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "Each active component cancels timers and removes listeners on teardown; there is no cross-surface hover lock.",
+          "sha256": "60ea305a0569c35b94c4c4db170092ec22579bf65cefb2af4832ead4423fb1a9"
+        },
+        {
+          "startLine": 475,
+          "endLine": 515,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "Leave foreign stores and delayed synthetic hover cancellation out of the native selection path.",
+          "sha256": "4b033e388fc1ef1b9c522057cb12da461aee539e267dc7da2090ac047cfd9567"
+        },
+        {
+          "startLine": 516,
+          "endLine": 551,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "Outside pointer presses close nested settings. Blur retires an active effort gesture. Pulse separately owns outside dismissal.",
+          "sha256": "fe4cc96cf75f19d3cd5b9384930c3c4a22640503d36774fe1b199435f8e43151"
+        },
+        {
+          "startLine": 552,
+          "endLine": 579,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "No synthetic hover emission or nested usage popup to dismiss; native clicks drive independent cards.",
+          "sha256": "67409c06a3d756d9c070d95f2f40081b3bf0b487bfbe0b08c55d09faae6cfc7c"
+        },
+        {
+          "startLine": 580,
+          "endLine": 615,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "Provider and model choices are direct buttons. Hover cannot open an artificial usage panel or trigger a native model selection.",
+          "sha256": "690983e552784145c82eaf2c0ebc4f90df6dc06447997e0f1c9fb455392384aa"
+        },
+        {
+          "startLine": 616,
+          "endLine": 641,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "The explicit card gesture replaces nested enter, over and exit arbitration. No delayed hover timer crosses between owners.",
+          "sha256": "ca86166148463e84c8c8f7a31ba782c15501c05db12349f3e0544ce80980c8aa"
+        },
+        {
+          "startLine": 642,
+          "endLine": 675,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "Effort dragging only commits on the matching release; nested settings and metric controls use scoped pointer handlers.",
+          "sha256": "ee09f3b7c500793540ae7757ba899166eb329a6266a1875be39669cdd4bc2412"
+        },
+        {
+          "startLine": 676,
+          "endLine": 682,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "Native buttons and arrow navigation manage focus; the slider handles its own keys and leaves IME composition alone.",
+          "sha256": "b24d3c63bdd2639b75375c3073c735fa771dc593379d4a2a5457819d73b25002"
+        },
+        {
+          "startLine": 683,
+          "endLine": 704,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/ui/NativeModelOptions.tsx"
+          ],
+          "mapping": "The native slot has no usage-expanded signal, so no ghost reconciliation window or process-wide popup tracking is installed.",
+          "sha256": "5aa0a60a690e6c500c29e16e98fad5d76db3cbcc56736b4a8d1ed10f6e4dd7df"
+        },
+        {
+          "startLine": 705,
+          "endLine": 721,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/theme/client/runtime/model-glyphs.ts"
+          ],
+          "mapping": "Exported helper responsibilities live in the owned controller, native slot and glyph adapter. No global object is installed.",
+          "sha256": "25dfcf6111e107b5ebe9c7b2969b2817313c66165d14fb92f046b324f9b472b8"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/native-model-preview.client.spec.tsx",
+    "tests/effort-runtime-review.client.spec.ts",
+    "tests/native-effort-settings.mjs"
+  ],
+  "limits": [
+    "Two simultaneous slots are exercised in React. The installed test adds an earlier controlled peer to the real menu and records its submission count. No cross-session synchronization action is synthesized."
+  ]
+}

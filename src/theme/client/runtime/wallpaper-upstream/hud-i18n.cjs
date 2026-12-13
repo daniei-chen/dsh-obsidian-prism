@@ -131,10 +131,23 @@
     ],
   };
 
+  // Native navigation and accessible group names are local to this deferred HUD.
+  const nativeLabels = {
+    'zh-CN': ['壁纸设置', '导演气质', '舞台', '原图对照'],
+    'zh-TW': ['桌布設定', '導演風格', '舞台', '原圖對照'],
+    en: ['Wallpaper settings', 'Mood', 'Stage', 'Compare original'],
+    ja: ['壁紙設定', '雰囲気', 'ステージ', '原画と比較'],
+    ko: ['배경화면 설정', '분위기', '무대', '원본 비교'],
+    es: ['Ajustes de fondo', 'Ambiente', 'Escenario', 'Comparar original'],
+    fr: ['Réglages du fond', 'Ambiance', 'Scène', 'Comparer à l’original'],
+    de: ['Hintergrundeinstellungen', 'Stimmung', 'Bühne', 'Original vergleichen'],
+    tr: ['Duvar kağıdı ayarları', 'Atmosfer', 'Sahne', 'Orijinali karşılaştır'],
+  };
   const HUD_I18N = Object.fromEntries(
     Object.entries(HUD_I18N_ROWS).map(([lang, vals]) => {
       const map = {};
       for (let i = 0; i < HUD_I18N_KEYS.length; i++) map[HUD_I18N_KEYS[i]] = vals[i] || '';
+      [map.settings, map.moodLabel, map.stageLabel, map.compare] = nativeLabels[lang];
       return [lang, map];
     })
   );
@@ -155,13 +168,17 @@
     return '';
   }
 
-  function resolveLang(doc, win) {
+  function resolveLang(doc, win, locale) {
     try {
+      const configured = normalizeLang(locale);
+      if (configured) return configured;
       const de = doc && doc.documentElement;
       const a1 = normalizeLang(de?.getAttribute?.('data-ag-cs-lang'));
       if (a1) return a1;
       const a2 = normalizeLang(de?.getAttribute?.('data-ag-prism-lang'));
       if (a2) return a2;
+      const htmlLang = normalizeLang(de?.lang);
+      if (htmlLang) return htmlLang;
       const nav = (win && win.navigator) || (G && 'navigator' in G && G.navigator) || (typeof navigator !== 'undefined' ? navigator : null);
       const nl = normalizeLang(nav?.language || '');
       if (nl) return nl;

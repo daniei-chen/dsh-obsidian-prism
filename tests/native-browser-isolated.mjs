@@ -23,6 +23,8 @@ const suite = {
   '--sidebar-followup': ['tests/native-port-followup.mjs', 'port-followup.json', '--sidebar-only'],
   '--compat-followup': ['tests/native-compat-followup.mjs', 'compat-followup.json'],
   '--settings-compat': ['tests/native-settings-compat.mjs', 'settings-compat.json'],
+  '--typography': ['tests/native-typography.mjs', 'native-typography.json'],
+  '--runtime-adaptation': ['tests/native-runtime-adaptation.mjs', 'native-runtime-adaptation.json'],
   '--studio-runtime-followup': ['tests/native-port-followup.mjs', 'port-followup.json', '--studio-runtime'],
   '--home-studio-followup': ['tests/native-home-studio-followup.mjs', 'home-studio-followup.json'],
   '--periodic-followup': ['tests/native-periodic-followup.mjs', 'periodic-followup.json'],

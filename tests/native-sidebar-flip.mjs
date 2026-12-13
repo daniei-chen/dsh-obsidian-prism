@@ -84,12 +84,19 @@ async function exported() {
   await settings(); await dialog.locator('[data-prism-export]').click()
   return JSON.parse(await dialog.locator('textarea').inputValue()).settings
 }
-async function closeSettings() { await dialog.getByRole('button', { name: /^(关闭|Close)$/ }).first().click() }
+async function closeSettings() {
+  await dialog.getByRole('button', { name: /^(关闭|Close)$/ }).first().click()
+  await dialog.waitFor({ state: 'hidden' })
+}
 async function apply(values) {
   await settings()
   await dialog.locator('textarea').fill(JSON.stringify({ settings: values }))
-  await dialog.locator('[data-prism-import]').click()
-  await page.waitForFunction(() => /配置已安全校验并导入|configuration validated and imported|configuration imported/i.test(document.querySelector('[data-prism-config-status]')?.textContent ?? ''))
+  // The settings sheet reflows when returning from the 390px drawer. Focus
+  // and activate the native button by keyboard so reflow cannot swallow a click.
+  const applyButton = dialog.locator('[data-prism-import]')
+  await applyButton.focus()
+  await applyButton.press('Enter')
+  await dialog.locator('[data-prism-config-status]').filter({ hasText: /配置已安全校验并导入|configuration validated and imported|configuration imported/i }).waitFor()
   const saved = await exported()
   for (const [key, value] of Object.entries(values)) assert.deepEqual(saved[key], value, `saved ${key}`)
   await closeSettings()
@@ -632,14 +639,21 @@ try {
   async function restoring(name, action) { try { await action() } catch (error) { restoreErrors.push(`${name}: ${error.message}`) } }
   if (!page.isClosed()) {
     await restoring('observer', () => page.evaluate(() => window.__sidebarFlipProbe?.dispose()))
-    await restoring('viewport', () => page.setViewportSize({ width: 1600, height: 1000 }))
+    await restoring('viewport', async () => {
+      await page.setViewportSize({ width: 1600, height: 1000 })
+      await page.locator('[data-sidebar-drawer]').waitFor({ state: 'detached' })
+      await settle()
+    })
     await restoring('OS motion', () => page.emulateMedia({ reducedMotion: 'no-preference' }))
     if (draftMayBeChanged && originalDraft !== undefined) await restoring('native draft', () => editor.fill(originalDraft))
     if (widthSaved) await restoring('native width preference', () => page.evaluate(({ key, value }) => {
       if (value === null) localStorage.removeItem(key)
       else localStorage.setItem(key, value)
     }, { key: widthKey, value: originalWidth }))
-    if (originalSettings) await restoring('settings', async () => { await apply(originalSettings); assert.deepEqual(await exported(), originalSettings); await closeSettings() })
+    if (originalSettings) await restoring('settings', async () => {
+      try { await apply(originalSettings); assert.deepEqual(await exported(), originalSettings) }
+      finally { if (await dialog.isVisible()) await closeSettings() }
+    })
     if (originalNative) await restoring('native panel state', async () => {
       await expanded(!originalNative.collapsed)
       const now = await nativeState()

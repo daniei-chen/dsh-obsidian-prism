@@ -1,4 +1,6 @@
-/** Native context, speed, and cache readouts from Harness session projections. */
+// SPDX-License-Identifier: GPL-3.0-only
+/** Native Harness projections. Speed rows and quota chips adapted from
+ * RMvdesi/obsidian-prism beta.10 telemetry-speed-card.js and capsule-skin.js. */
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -27,7 +29,8 @@ import {
   type TelemetrySessionStats,
   type TelemetryTokenUsage,
 } from '../runtime/telemetry-core.ts'
-import type { UsageQuotaBucket, UsageQuotaGroup } from '../runtime/usage-core.ts'
+import { groupQuotaPace } from '../runtime/usage-core.ts'
+import { deriveTelemetrySpeedDetails, TELEMETRY_SPEED_LABELS } from '../runtime/telemetry-speed.ts'
 import type { UsageCollectorSnapshot } from '../runtime/usage-collector.ts'
 import { deriveUsageSubagentSplit } from '../runtime/native-task-usage.ts'
 import { publishNativePeriodicTelemetry } from '../runtime/periodic-telemetry.ts'
@@ -104,54 +107,8 @@ function writeStoredContextView(mode: ContextView): void {
   }
 }
 
-function parseResetMs(raw: number | string | undefined): number {
-  if (typeof raw === 'number' && Number.isFinite(raw)) return raw
-  if (typeof raw === 'string' && raw !== '') {
-    const parsed = Date.parse(raw)
-    /* v8 ignore next -- malformed ISO reset date guard */
-    return Number.isFinite(parsed) ? parsed : 0
-  }
-  return 0
-}
-
-function readWindowRemaining(win: UsageQuotaBucket | undefined): number | null {
-  if (win === undefined || win.available === false) return null
-  if (win.expired === true) return 1
-  if (typeof win.remaining !== 'number' || !Number.isFinite(win.remaining)) return null
-  return Math.max(0, Math.min(1, win.remaining))
-}
-
-function resolveGroupWindows(
-  group: UsageQuotaGroup,
-  quotaMode: 'compact' | 'both',
-): Array<{ kind: '5h' | 'weekly'; remaining: number; resetInMs: number }> {
-  const rows: Array<{ kind: '5h' | 'weekly'; remaining: number; resetInMs: number }> = []
-  const w5Bucket = group.fiveHour ?? group.windows?.['5h']
-  const w5 = readWindowRemaining(w5Bucket)
-  /* v8 ignore next -- w5Bucket defined whenever w5 !== null */
-  if (w5 !== null && w5Bucket !== undefined) {
-    rows.push({
-      kind: '5h',
-      remaining: w5,
-      resetInMs: Math.max(0, parseResetMs(w5Bucket.resetAt ?? w5Bucket.resetTime) - Date.now()),
-    })
-  }
-  const wwBucket = group.weekly ?? group.windows?.weekly
-  const ww = readWindowRemaining(wwBucket)
-  /* v8 ignore next -- wwBucket defined whenever ww !== null */
-  if (ww !== null && wwBucket !== undefined) {
-    rows.push({
-      kind: 'weekly',
-      remaining: ww,
-      resetInMs: Math.max(0, parseResetMs(wwBucket.resetAt ?? wwBucket.resetTime) - Date.now()),
-    })
-  }
-  if (quotaMode === 'compact' && rows.length > 1) {
-    const sorted = [...rows].sort((a, b) => a.remaining - b.remaining)
-    /* v8 ignore next -- rows.length > 1 guarantees sorted[0] */
-    return sorted[0] !== undefined ? [sorted[0]] : rows.slice(0, 1)
-  }
-  return rows
+function quotaWarning(remaining: number) {
+  return remaining <= 0.15 ? 2 : remaining <= 0.35 ? 1 : 0
 }
 
 /**
@@ -209,14 +166,14 @@ export function PrismTelemetryView({
   const [storedContextView, setContextView] = useState<ContextView>(() => readStoredContextView())
   const contextView = illustratedContext ? storedContextView : 'bar'
   const [openCard, setOpenCard] = useState<OpenCardKind>('none')
+  const [anchorChip, setAnchorChip] = useState('')
   const [hoveredSlice, setHoveredSlice] = useState<number>(-1)
   const [selectedQuotaGroupId, setSelectedQuotaGroupId] = useState<string>('')
 
   const hostRef = useRef<HTMLDivElement | null>(null)
-  const triggerRef = useRef<HTMLButtonElement | null>(null)
   const openerRef = useRef<HTMLButtonElement | null>(null)
   const panelRef = useRef<HTMLDivElement | null>(null)
-  const prevWarnRef = useRef(false)
+  const prevWarnRef = useRef({ sessionId, warning: false })
 
   const effectiveMotion = resolveEffectiveMotionLevel(settings, osReducedMotion, batterySaving)
   const metrics = resolveTelemetryMetrics(settings.telemetryMetrics, settings.telemetryQuotaMode)
@@ -241,11 +198,14 @@ export function PrismTelemetryView({
   const telemetry = useMemo(() => {
     const next = deriveSessionTelemetry({
       nodes, running, contextPressure, modelSelection, contextBreakdown,
-      tokenUsage, sessionStats, subagentSplit, previousWarning: prevWarnRef.current,
+      tokenUsage, sessionStats, subagentSplit, previousWarning: prevWarnRef.current.sessionId === sessionId && prevWarnRef.current.warning,
     })
-    prevWarnRef.current = next.usedTokens !== null && next.maxTokens !== null && next.warning
+    prevWarnRef.current = { sessionId, warning: next.usedTokens !== null && next.maxTokens !== null && next.warning }
     return next
-  }, [nodes, running, contextPressure, modelSelection, contextBreakdown, tokenUsage, sessionStats, subagentSplit])
+  }, [sessionId, nodes, running, contextPressure, modelSelection, contextBreakdown, tokenUsage, sessionStats, subagentSplit])
+  const speedDetails = useMemo(() => openCard === 'speed'
+    ? deriveTelemetrySpeedDetails({ nodes, sessionStats, modelSelection }) : null,
+  [openCard, nodes, sessionStats, modelSelection])
   useEffect(() => {
     if (!settings.enabled || settings.telemetryModule === 'off' || typeof window === 'undefined') return
     return publishNativePeriodicTelemetry(window, sessionId, {
@@ -258,22 +218,55 @@ export function PrismTelemetryView({
   const hasUse = reportedTokens !== null
   const hasCapacity = capacity !== null
   const hasOccupancy = hasUse && hasCapacity
+  const now = Date.now()
+  const quotaGroups = (usage.quotaSnapshot?.groups ?? []).map(group => ({
+    ...group, windows: groupQuotaPace(group, now).forecasts,
+  })).filter(group => group.windows.length > 0)
+  const activeQuotaGroup = quotaGroups.find(group => group.id === selectedQuotaGroupId) ?? quotaGroups[0] ?? null
+  const windows = activeQuotaGroup?.windows ?? []
+  const tightest = windows.length ? windows.reduce((lowest, row) => row.remaining < lowest.remaining ? row : lowest) : null
+  const autoQuota = metrics.has('auto') && !(metrics.has('five') && metrics.has('week'))
+  const inlineWindows = windows.filter(row => autoQuota ? row === tightest : metrics.has(row.window === '5h' ? 'five' : 'week'))
+  const activeWindows = settings.telemetryQuotaMode === 'both' || !tightest ? windows
+    : inlineWindows.length ? inlineWindows : [tightest]
+  const quotaKey = inlineWindows.map(row => row.window).join(',')
+  const keepChip = (['context', 'speed', 'ttft', 'tokens', 'cache'] as const).find(key => metrics.has(key)) ?? inlineWindows[0]?.window
   const hiddenByState =
     !settings.enabled
     || settings.telemetryModule === 'off'
     || composerPhase === 'blank'
-    || (!hasUse && !hasCapacity)
+    || !keepChip
+    || (!hasUse && !hasCapacity && !inlineWindows.length && !telemetry.rateSampleCount
+      && telemetry.tps === null && telemetry.ttftSeconds === null && telemetry.totalTokens === null)
 
   useLayoutEffect(() => {
-    if (openCard === 'none' || openerRef.current?.isConnected) return
-    openerRef.current = triggerRef.current ?? hostRef.current?.querySelector<HTMLButtonElement>('[data-prism-metric-chip]') ?? null
-    if (!openerRef.current) setOpenCard('none')
-  }, [openCard, settings.telemetryMetrics, hiddenByState])
+    setOpenCard('none')
+    setSelectedQuotaGroupId('')
+    setHoveredSlice(-1)
+  }, [sessionId])
+
+  useLayoutEffect(() => {
+    if (openCard === 'none' || hiddenByState) return
+    const reanchor = () => {
+      const visible = (button: HTMLButtonElement) => button.isConnected && getComputedStyle(button).display !== 'none'
+      if (openerRef.current && visible(openerRef.current)) return
+      const buttons = Array.from(hostRef.current?.querySelectorAll<HTMLButtonElement>('[data-prism-metric-chip]') ?? [])
+      const next = buttons.find(button => button.dataset.prismMetricChip === 'context' && visible(button)) ?? buttons.find(visible)
+      openerRef.current = next ?? null
+      setAnchorChip(next?.dataset.prismMetricChip ?? '')
+      if (!next) setOpenCard('none')
+    }
+    reanchor()
+    // A container query can hide the current trigger without unmounting it.
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(reanchor)
+    if (openerRef.current) observer?.observe(openerRef.current)
+    return () => observer?.disconnect()
+  }, [openCard, anchorChip, settings.telemetryMetrics, hiddenByState, quotaKey])
   const panelPosition = useTelemetryPopoverPosition({
     open: !hiddenByState && openCard !== 'none',
     anchorRef: openerRef,
     panelRef,
-    layoutKey: `${openCard}:${customize}:${contextView}:${hasOccupancy}:${settings.telemetryCardOrder}:${settings.telemetryMetrics}:${settings.telemetrySpeedCard}`,
+    layoutKey: `${openCard}:${anchorChip}:${customize}:${contextView}:${hasOccupancy}:${settings.telemetryCardOrder}:${settings.telemetryMetrics}:${settings.telemetrySpeedCard}:${quotaKey}`,
     avoidComposer: !illustratedContext,
   })
   const isPanelPositioned = panelPosition !== null
@@ -288,7 +281,7 @@ export function PrismTelemetryView({
 
   useLayoutEffect(() => {
     if (openCard !== 'none' && isPanelPositioned) panelRef.current?.focus({ preventScroll: true })
-  }, [openCard, isPanelPositioned])
+  }, [openCard, anchorChip, isPanelPositioned])
 
   useEffect(() => {
     /* v8 ignore next -- SSR document guard */
@@ -325,8 +318,20 @@ export function PrismTelemetryView({
           : (isDark ? 'cobaltDark' : 'cobaltLight')
   const sliceColors = SLICE_PALETTES[sliceKey]
 
-  const toggleCard = (kind: Exclude<OpenCardKind, 'none'>): void => {
-    setOpenCard(prev => prev === kind ? 'none' : kind)
+  const chipProps = (chip: string, kind: Exclude<OpenCardKind, 'none'>) => {
+    const expanded = openCard !== 'none' && anchorChip === chip
+    return {
+      'data-prism-metric-chip': chip,
+      'data-prism-keep': keepChip === chip ? '' : undefined,
+      'aria-haspopup': 'dialog' as const,
+      'aria-expanded': expanded,
+      'aria-controls': expanded ? `${openCard}-card` : undefined,
+      onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
+        openerRef.current = event.currentTarget
+        setAnchorChip(chip)
+        setOpenCard(expanded && openCard === kind ? 'none' : kind)
+      },
+    }
   }
   const closeCard = (): void => {
     setOpenCard('none')
@@ -363,20 +368,7 @@ export function PrismTelemetryView({
     : `${sliceNames[hoveredSlice]} · ~${formatTelemetryTokens(hoveredTokens)} tok`
   const rightReadout = `${telemetry.usedTokens !== null ? formatTelemetryTokens(telemetry.usedTokens) : usedPercent} / ${formatTelemetryTokens(telemetry.maxTokens)}`
 
-  const quotaGroups = (usage.quotaSnapshot?.groups ?? []).filter(
-    g => resolveGroupWindows(g, settings.telemetryQuotaMode).length > 0,
-  )
-  const activeQuotaGroup =
-    quotaGroups.find(g => g.id === selectedQuotaGroupId) ?? quotaGroups[0] ?? null
-  const activeWindows = activeQuotaGroup !== null
-    ? resolveGroupWindows(activeQuotaGroup, settings.telemetryQuotaMode)
-    : []
-  const inlineWindows = activeQuotaGroup !== null ? resolveGroupWindows(activeQuotaGroup, 'both').filter(window =>
-    metrics.has(window.kind === '5h' ? 'five' : 'week') || metrics.has('auto') && activeWindows.some(active => active.kind === window.kind)) : []
-  let minRemaining = 2
-  for (const w of activeWindows) {
-    if (w.remaining < minRemaining) minRemaining = w.remaining
-  }
+  const minRemaining = tightest?.remaining ?? 2
   const paceKey: 'idle' | 'low' | 'tight' | 'ok' =
     minRemaining > 1 ? 'idle' : minRemaining <= 0.15 ? 'low' : minRemaining <= 0.35 ? 'tight' : 'ok'
   const paceLabel =
@@ -393,6 +385,10 @@ export function PrismTelemetryView({
   const showTtft = !settings.telemetryMetrics || metrics.has('ttft')
   const showCache = !settings.telemetryMetrics || metrics.has('cache') || metrics.has('tokens')
   const cachePctText = formatCacheHitRate(telemetry.cacheHitRate)
+  const speedLabels = TELEMETRY_SPEED_LABELS[locale]
+  const subLabel = telemetry.subagents > 0 ? `${t('vialSubSwarm')} ${telemetry.subagents}` : ''
+  const subBadge = subLabel && <span className={css.subBadge} data-prism-subagents="">{subLabel}</span>
+  const combinedCache = illustratedContext && metrics.has('speed') && metrics.has('cache')
   const rate = formatTpsRate(telemetry.latestTpsUnreliable ? null : telemetry.latestTps ?? telemetry.tps)
   const inputTokens = tokenUsage === undefined ? null
     : tokenUsage.uncachedInputTokens + tokenUsage.cacheReadTokens + tokenUsage.cacheWriteTokens
@@ -409,6 +405,8 @@ export function PrismTelemetryView({
       data-ag-prism-owned="1"
       data-prism-context-view={contextView}
       data-prism-metrics-only={illustratedContext ? undefined : ''}
+      data-prism-explicit-speed={settings.telemetryMetrics && metrics.has('speed') ? '1' : undefined}
+      data-motion={effectiveMotion}
       data-pv-warn={hasOccupancy && telemetry.warning ? '1' : undefined}
       data-pv-crit={hasOccupancy && telemetry.critical ? '1' : undefined}
       data-prism-rate-quality={telemetry.latestTpsUnreliable ? 'unreliable' : undefined}
@@ -421,58 +419,50 @@ export function PrismTelemetryView({
         event.stopPropagation()
         event.preventDefault()
         if (customize) { setCustomize(false); gear.current?.focus({ preventScroll: true }); return }
-        setOpenCard('none')
-        const opener = openerRef.current
-        const visibleOpener = opener?.getClientRects().length ? opener : triggerRef.current
-        visibleOpener?.focus()
+        closeCard()
       }}
     >
-      {inlineWindows.map(window => <button key={window.kind} type="button" className={css.inlineTelemetry} data-prism-metric-chip={window.kind}
-        aria-haspopup="dialog" aria-expanded={openCard === 'context'}
-        onClick={event => { openerRef.current = event.currentTarget; toggleCard('context') }}>
-        {t(window.kind === '5h' ? 'homeQuota5h' : 'homeQuotaWeekly')} <strong>{Math.round(window.remaining * 100)}%</strong>
-      </button>)}
+      {inlineWindows.map(row => {
+        const label = t(row.window === '5h' ? 'homeQuota5h' : 'homeQuotaWeekly')
+        const percent = `${Math.round(row.remaining * 100)}%`
+        const eta = row.resetInMs > 0 ? formatResetEta(row.resetInMs, t('vialQuotaRefreshing')) : ''
+        const description = [activeQuotaGroup?.name || activeQuotaGroup?.id, `${label} ${percent}`, eta].filter(Boolean).join(' · ')
+        return <button key={row.window} type="button" className={css.inlineTelemetry} {...chipProps(row.window, 'context')}
+          data-warn={quotaWarning(row.remaining) || undefined} aria-label={description} title={openCard === 'none' ? description : undefined}>
+          <span>{label}</span><strong>{percent}</strong>
+        </button>
+      })}
       {metrics.has('speed') && <button
         type="button"
         className={css.inlineTelemetry}
         data-ag-prism-inline-telemetry=""
-        data-prism-metric-chip="speed"
-        aria-label={`${t('vialCardSpeedTitle')} ${rate} · ${t('vialChipCache')} ${cachePctText}`}
-        aria-haspopup="dialog"
-        aria-expanded={openCard === performanceTarget}
-        onClick={(event) => { openerRef.current = event.currentTarget; toggleCard(performanceTarget) }}
+        {...chipProps('speed', performanceTarget)}
+        aria-label={`${t('vialCardSpeedTitle')} ${rate}${combinedCache ? ` · ${t('vialChipCache')} ${cachePctText}` : ''}`}
       >
         <span className={css.inlineRate}>{illustratedContext ? rate : <><strong>{rate.replace(' tok/s', '')}</strong>{rate.includes('tok/s') && <small>tok/s</small>}</>}</span>
-        {illustratedContext && metrics.has('cache') && <><span className={css.inlineDivider} aria-hidden="true">·</span>
+        {combinedCache && <><span className={css.inlineDivider} aria-hidden="true">·</span>
           <span className={css.inlineCache}>{t('vialChipCache')} <strong>{cachePctText}</strong></span></>}
       </button>}
-      {metrics.has('ttft') && <button type="button" className={css.inlineTelemetry} data-prism-metric-chip="ttft"
-        aria-label={`${t('vialCardTtft')} ${formatTtftSeconds(telemetry.ttftSeconds)}`} aria-haspopup="dialog" aria-expanded={openCard === performanceTarget}
-        onClick={event => { openerRef.current = event.currentTarget; toggleCard(performanceTarget) }}>
+      {metrics.has('ttft') && <button type="button" className={css.inlineTelemetry} {...chipProps('ttft', performanceTarget)}
+        aria-label={`${t('vialCardTtft')} ${formatTtftSeconds(telemetry.ttftSeconds)}`}>
         TTFT <strong>{formatTtftSeconds(telemetry.ttftSeconds)}</strong>
       </button>}
-      {metrics.has('tokens') && <button type="button" className={css.inlineTelemetry} data-prism-metric-chip="tokens"
-        aria-label={`${t('homeKpiTokens')} ${formatTelemetryTokens(telemetry.totalTokens)}`} aria-haspopup="dialog" aria-expanded={openCard === 'context'}
-        onClick={event => { openerRef.current = event.currentTarget; toggleCard('context') }}>
-        <strong>{formatTelemetryTokens(telemetry.totalTokens)}</strong> toks
+      {metrics.has('tokens') && <button type="button" className={css.inlineTelemetry} {...chipProps('tokens', 'context')}
+        aria-label={`${t('homeKpiTokens')} ${formatTelemetryTokens(telemetry.totalTokens)}${subLabel ? ` · ${subLabel}` : ''}`}>
+        <strong>{formatTelemetryTokens(telemetry.totalTokens)}</strong> tok {subBadge}
       </button>}
-      {metrics.has('cache') && (!illustratedContext || !metrics.has('speed')) && <button type="button" className={clsx(css.inlineTelemetry, css.cacheTrigger)} data-ag-prism-inline-telemetry="" data-prism-metric-chip="cache"
-        aria-label={`${t('homeKpiCacheRate')} ${cachePctText}`} aria-haspopup="dialog" aria-expanded={openCard === 'cache'}
-        onClick={(event) => { openerRef.current = event.currentTarget; toggleCard('cache') }}>
-        <span className={css.inlineDivider} aria-hidden="true">·</span><span>{t('vialChipCache')}</span><strong>{cachePctText}</strong>
+      {metrics.has('cache') && !combinedCache && <button type="button" className={clsx(css.inlineTelemetry, css.cacheTrigger)} data-ag-prism-inline-telemetry=""
+        {...chipProps('cache', 'cache')} aria-label={`${t('homeKpiCacheRate')} ${cachePctText}${!metrics.has('tokens') && subLabel ? ` · ${subLabel}` : ''}`}>
+        {!metrics.has('tokens') && subBadge}<span>{t('vialChipCache')}</span><strong>{cachePctText}</strong>
       </button>}
       {metrics.has('context') && <button
-        ref={triggerRef}
         type="button"
         className={css.nativeTrigger}
         data-card="context"
-        data-prism-metric-chip="context"
+        {...chipProps('context', 'context')}
         data-context-unavailable={hasOccupancy ? undefined : '1'}
         aria-label={contextLabel}
-        title={contextLabel}
-        aria-haspopup="dialog"
-        aria-expanded={openCard === 'context'}
-        onClick={(event) => { openerRef.current = event.currentTarget; toggleCard('context') }}
+        title={openCard === 'none' ? contextLabel : undefined}
       >
         <span
           className={css.contextRing}
@@ -487,27 +477,19 @@ export function PrismTelemetryView({
           <div className={css.heading}>
             <h2 className={css.headingTitle}>{!illustratedContext && <AnimatedIcon name="zap-bolt" size={12} motionLevel="off" />}{t('vialCardSpeedTitle')}</h2>
             {metricClose}
-            {illustratedContext && <button type="button" className={css.pvBtn} onClick={() => { toggleCard('context') }}>
+            {illustratedContext && <button type="button" className={css.pvBtn} onClick={() => setOpenCard('context')}>
               {t('vialCardContextWindow')}
             </button>}
           </div>
           {!illustratedContext && <div className={css.metricHero}><strong>{rate.replace(' tok/s', '')}</strong>{rate.includes('tok/s') && <span>tok/s</span>}</div>}
-          <div className={css.metaRow}>
-            <span>{t('vialCardTtft')}</span>
-            <span className={css.metaValue}>{formatTtftSeconds(telemetry.ttftSeconds)}</span>
-          </div>
-          {illustratedContext && <div className={css.metaRow}>
-            <span>{t('vialCardLatestRate')}</span>
-            <span className={css.metaValue}>{rate}</span>
-          </div>}
-          <div className={css.metaRow}>
-            <span>{t('homeKpiTokens')}</span>
-            <span className={css.metaValue}>{formatTelemetryTokens(telemetry.totalTokens)}</span>
-          </div>
-          <div className={css.metaRow}>
-            <span>{t('vialChipCache')}</span>
-            <span className={css.metaValue}>{cachePctText}</span>
-          </div>
+          <dl className={css.speedRows}>
+            <dt>{t('vialCardTtft')}</dt><dd>{formatTtftSeconds(telemetry.ttftSeconds)}</dd>
+            <dt>{t('vialCardLatestRate')}</dt><dd>{formatTpsRate(speedDetails?.latestTps)}</dd>
+            <dt>{speedLabels.window}</dt><dd>{formatTpsRate(speedDetails?.windowTps)}</dd>
+            <dt>{speedLabels.session}</dt><dd>{formatTpsRate(speedDetails?.sessionTps)}</dd>
+            <dt>{t('homeKpiCacheRate')}</dt><dd>{cachePctText}</dd>
+            <dt>{t('homeKpiTokens')}</dt><dd>{formatTelemetryTokens(telemetry.totalTokens)}</dd>
+          </dl>
         </div>, document.body,
       )}
 
@@ -671,17 +653,19 @@ export function PrismTelemetryView({
                 <span className={css.metaValue} title={telemetry.model !== '' ? telemetry.model : undefined}>{telemetry.model !== '' ? telemetry.model : '—'}</span>
               </div>
             </>} perf={(showRate || showTtft || showCache) && <div className={css.contextDetails}>
-              {showRate && (settings.telemetrySpeedCard ? <button type="button" className={clsx(css.metaRow, css.detailButton)} data-card="speed" onClick={() => { toggleCard('speed') }}>
+              {showRate && (settings.telemetrySpeedCard ? <button type="button" className={clsx(css.metaRow, css.detailButton)} data-card="speed" onClick={() => setOpenCard('speed')}>
                 <span>{t('vialCardSpeedTitle')}</span>
                 <span className={css.metaValue}>{rate}</span>
               </button> :
                 <div className={css.metaRow}><span>{t('vialCardSpeedTitle')}</span><span className={css.metaValue}>{rate}</span></div>
               )}
-              {showTtft && <div className={css.metaRow}><span>{t('vialCardTtft')}</span><span className={css.metaValue}>{formatTtftSeconds(telemetry.ttftSeconds)}</span></div>}
-              {!settings.telemetrySpeedCard && <>
+              {showTtft && (settings.telemetrySpeedCard ? <button type="button" className={clsx(css.metaRow, css.detailButton)} data-card="ttft" onClick={() => setOpenCard('speed')}>
+                <span>{t('vialCardTtft')}</span><span className={css.metaValue}>{formatTtftSeconds(telemetry.ttftSeconds)}</span>
+              </button> : <div className={css.metaRow}><span>{t('vialCardTtft')}</span><span className={css.metaValue}>{formatTtftSeconds(telemetry.ttftSeconds)}</span></div>)}
+              {(!settings.telemetrySpeedCard || metrics.has('tokens')) && <>
                 <div className={css.metaRow}><span>{t('homeKpiTokens')}</span><span className={css.metaValue}>{formatTelemetryTokens(telemetry.totalTokens)}</span></div>
               </>}
-              {showCache && <button type="button" className={clsx(css.metaRow, css.detailButton)} data-card="cache" onClick={() => { toggleCard(illustratedContext ? 'speed' : 'cache') }}>
+              {showCache && <button type="button" className={clsx(css.metaRow, css.detailButton)} data-card="cache" onClick={() => setOpenCard('cache')}>
                 <span>{t('vialChipCache')}</span>
                 <span className={css.metaValue}>{cachePctText}</span>
               </button>}
@@ -715,15 +699,15 @@ export function PrismTelemetryView({
 
                     {activeWindows.map((w) => {
                       const remPct = Math.round(w.remaining * 100)
-                      const warnTier = w.remaining <= 0.15 ? 2 : w.remaining <= 0.35 ? 1 : 0
+                      const warnTier = quotaWarning(w.remaining)
                       return (
                         <div
-                          key={w.kind}
+                          key={w.window}
                           className={css.pvQrow}
-                          data-window={w.kind}
+                          data-window={w.window}
                           data-warn={warnTier}
                         >
-                          <span>{t(w.kind === 'weekly' ? 'homeQuotaWeekly' : 'homeQuota5h')}</span>
+                          <span>{t(w.window === 'weekly' ? 'homeQuotaWeekly' : 'homeQuota5h')}</span>
                           <div className={css.pvQbar}>
                             <i className={css.pvQs} style={{ width: `${remPct}%` }} />
                           </div>

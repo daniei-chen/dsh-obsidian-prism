@@ -882,7 +882,18 @@ try {
   await page.screenshot({ path: join(output, 'hud-desktop.png') })
   checks.push('upstream floating HUD changes real optics, peeks without saving, folds/expands and can re-enable its own wallpaper')
 
-  await hud('close').click()
+  const studioRevision = (await rpc('get-config')).revision
+  await hud('studio').click()
+  await dialog.locator('[data-prism-wallpaper-gallery]').waitFor()
+  await page.getByTestId('prism-wallpaper-hud').waitFor({ state: 'detached' })
+  assert.equal(await dialog.locator('[data-prism-tab="beta"]').getAttribute('aria-selected'), 'true')
+  assert.ok(await dialog.locator('[data-prism-wallpaper-hud-open]').evaluate(el => {
+    const rect = el.getBoundingClientRect()
+    return document.activeElement === el && rect.top >= 0 && rect.bottom <= innerHeight
+  }))
+  assert.equal((await rpc('get-config')).revision, studioRevision)
+  await dialog.getByRole('button', { name: '关闭', exact: true }).first().click()
+  checks.push('HUD returns to the native settings gallery, focuses the visible wallpaper control and leaves the revision unchanged')
   await page.locator('[data-sidebar-new-session]').first().click()
   await page.getByTestId('prism-wp-home-plaque').waitFor({ state: 'visible' })
   await page.waitForFunction(() => !document.querySelector('.ag-cs-ripple-host'))

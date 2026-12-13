@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Pulse tiers adapted from RMvdesi/obsidian-prism beta.10 capsule-skin.js. */
 .host {
   position: relative;
   display: inline-flex;
@@ -28,11 +30,13 @@
 
 .inlineTelemetry:hover, .inlineTelemetry[aria-expanded="true"] { background: var(--dsw-alias-interactive-bg-hover); }
 .inlineRate { display: inline-flex; align-items: baseline; gap: 3px; }
-.inlineRate strong { font-weight: 600; }
+.inlineTelemetry strong { font-weight: 600; }
 .inlineRate small, .metaValue small { font-size: 9px; font-weight: 400; color: var(--dsw-alias-label-tertiary); }
 .cacheTrigger { gap: 4px; }
-.cacheTrigger > span:not(.inlineDivider) { color: var(--dsw-alias-label-tertiary); font-size: 10px; }
-.cacheTrigger strong { font-weight: 600; }
+.cacheTrigger > span:not(.subBadge) { color: var(--dsw-alias-label-tertiary); font-size: 10px; }
+.subBadge { color: var(--ag-cs-accent, var(--dsw-alias-brand-primary)); font-size: 10px; font-weight: 500; }
+.inlineTelemetry[data-warn="1"] strong { color: var(--dsw-alias-state-warning, #f59e0b); }
+.inlineTelemetry[data-warn="2"] strong { color: var(--dsw-alias-state-danger, #ef4444); }
 
 .inlineTelemetry:focus-visible,
 .nativeTrigger:focus-visible {
@@ -49,17 +53,51 @@
   color: var(--dsw-alias-label-tertiary);
 }
 
-@container (max-width: 600px) {
+/* Use the native composer container. Hidden buttons leave the tab order.
+ * Preserve one selected entry even when context is unchecked. */
+@container (width < 640px) {
+  .host:not([data-prism-explicit-speed]) [data-prism-metric-chip="speed"]:not([data-prism-keep]),
   .inlineCache,
-  .inlineDivider {
+  .inlineDivider,
+  .subBadge {
     display: none;
   }
 }
 
-@container (max-width: 410px) {
-  .inlineTelemetry {
-    display: none;
+@container (width < 515px) {
+  .host :is([data-prism-metric-chip="cache"], [data-prism-metric-chip="tokens"]):not([data-prism-keep]) { display: none; }
+}
+
+@container (width < 450px) {
+  .host :is([data-prism-metric-chip="5h"], [data-prism-metric-chip="weekly"]):not([data-prism-keep]) { display: none; }
+  .host { gap: 0; }
+}
+
+@container (width < 395px) {
+  .inlineTelemetry:not([data-prism-keep]) { display: none; }
+}
+
+@container (width < 345px) {
+  .host .inlinePercent { display: none; }
+  .host .nativeTrigger {
+    box-sizing: border-box;
+    width: 28px;
+    padding: 0;
+    border: 1px solid var(--dsw-alias-border-l2, rgba(148, 163, 184, .28));
   }
+  .host .contextRing { transform: scale(1.27); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .host:is([data-motion="standard"], [data-motion="ultra"]) .contextRing {
+    transition: transform 280ms cubic-bezier(.22, 1, .36, 1);
+  }
+}
+
+.host[data-motion="off"] .inlineTelemetry,
+:global(html[data-ag-cs-resizing="1"]) .host :is(.inlineTelemetry, .contextRing) { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .inlineTelemetry { transition: none; }
 }
 
 .nativeTrigger {
@@ -224,6 +262,18 @@
   margin-bottom: 4px;
   border-bottom: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent);
 }
+
+.speedRows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  align-items: baseline;
+  margin: 2px 0;
+  font-size: 11.5px;
+  line-height: 17px;
+}
+.speedRows dt { color: var(--dsw-alias-label-secondary); overflow-wrap: anywhere; }
+.speedRows dd { margin: 0; text-align: end; font-weight: 500; }
 
 .cacheTrack {
   height: 3px;
@@ -635,6 +685,8 @@
 
 .pvQh {
   display: flex;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
@@ -674,6 +726,7 @@
 
 .pvQtabs {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 4px;
 }
 
@@ -694,7 +747,8 @@
 
 .pvQrow {
   display: grid;
-  grid-template-columns: 52px 1fr auto;
+  grid-template-columns: minmax(0, 1fr) minmax(16px, 1fr) auto;
+  overflow-wrap: anywhere;
   align-items: center;
   gap: 8px;
   font-size: 11px;

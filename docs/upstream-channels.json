@@ -1363,6 +1363,54 @@
       ],
       "scope": "v0.0.22 on Harness 0.3.0-rc.1: 91 installed checks on identical JS plus four Add Plugin and restart checks. All 30 files matched.",
       "limit": "Controlled launcher and extra dark tier probes. Live read-only GitHub check; installation used the local archive. The periodic picker was excluded."
+    },
+    "model-sync-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/model-sync-runtime-review.json"
+      ],
+      "scope": "Scope slider events, focus and stale close notifications to their native menu.",
+      "limit": "Source mapping and focused regressions only. Installed checks and controlled inputs are identified in native-post-v0022-bridge."
+    },
+    "terminal-font-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/terminal-font-runtime-review.json"
+      ],
+      "scope": "Match dedicated and legacy terminal stacks, apply the Harness preference, and correct negative letter spacing only on sidebar terminal glyphs.",
+      "limit": "Source mapping and focused regressions only. Installed checks and controlled inputs are identified in native-post-v0022-bridge."
+    },
+    "pulse-speed-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/pulse-speed-runtime-review.json"
+      ],
+      "scope": "Separate window, latest and session rates, and preserve native unknowns in the compact speed card.",
+      "limit": "Source mapping and focused regressions only. Installed checks and controlled inputs are identified in native-post-v0022-bridge."
+    },
+    "prompt-enhancer-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/prompt-enhancer-runtime-review.json"
+      ],
+      "scope": "Open a local preview without submitting. Allow edit, replacement and restore only for a current writable draft.",
+      "limit": "Source mapping and focused regressions only. Installed checks and controlled inputs are identified in native-post-v0022-bridge."
+    },
+    "wallpaper-hud-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/wallpaper-hud-runtime-review.json"
+      ],
+      "scope": "Restore the gallery through the native settings shell and manage focus, locale, collapse, drag and comparison lifetime.",
+      "limit": "Source mapping and focused regressions only. Installed checks and controlled inputs are identified in native-post-v0022-bridge."
+    },
+    "native-post-v0022-bridge": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-post-v0022-bridge.json"
+      ],
+      "scope": "Post-v0.0.22 source candidate on Harness 0.3.0-rc.1: 107 functional checks across six groups and four fresh install/restart checks. All 18 JS digests matched the archive.",
+      "limit": "Controlled enhancement reply, additional model portal, and negative-spacing glyph; real editor, terminal and settings. This archive is local only."
     }
   },
   "channels": [
@@ -1925,7 +1973,9 @@
           "evidence": [
             "wallpaper-gallery-hud-specs",
             "native-wallpaper",
-            "native-v0020"
+            "native-v0020",
+            "wallpaper-hud-runtime-review",
+            "native-post-v0022-bridge"
           ],
           "limitation": "Original styles, SVGs and nine locale packs, mood/stage/swatches/tint, power, transient peek, collapse/drag/reset, depth, ambilight and plaque settings through native persistence. Curator reset removes just the active artwork recipe and applies the current recommendation through the Host. The upstream private Studio launcher is replaced by Harness settings. Brand resonance now saves independently from adaptive tint through both the native settings control and HUD; all five original brand tokens are reconciled, restored around native owners and covered by installed reload/reset acceptance."
         },
@@ -2536,7 +2586,9 @@
             "src/theme/client/runtime/telemetry-core.ts",
             "src/theme/client/ui/PrismTelemetryBar.tsx",
             "src/theme/client/ui/TelemetrySettings.tsx",
-            "src/theme/client/ui/useTelemetryPopoverPosition.ts"
+            "src/theme/client/ui/useTelemetryPopoverPosition.ts",
+            "src/theme/client/runtime/telemetry-speed.ts",
+            "src/theme/client/ui/PrismTelemetryBar.module.css"
           ],
           "evidence": [
             "telemetry-specs",
@@ -2545,7 +2597,9 @@
             "context-vial-runtime-review",
             "native-v0020",
             "telemetry-popover-runtime-review",
-            "native-v0022"
+            "native-v0022",
+            "pulse-speed-runtime-review",
+            "native-post-v0022-bridge"
           ],
           "limitation": "Native mapping for the six visual/projection modules plus beta.10 rate-quality behavior. A privacy-bounded adapter derives request timing, tool-only scope, started-retry scope, token consistency and exact model-profile identity from the public event window, including compact-stream timestamps after reload. The upstream five-sample MAD classifier runs only over samples still in that window; duplicate-scope and attempt-specific usage reconciliation remain unavailable. Synthetic fixtures and one isolated localhost-only native queue run verify the mapped branches, not every upstream runtime/storage pathway."
         },
@@ -2611,7 +2665,9 @@
             "src/theme/client/runtime/effort-slider.ts",
             "src/theme/client/runtime/effort-menu-bridge.ts",
             "src/theme/client/runtime/crystal-prism-bar.ts",
-            "src/theme/client/runtime/upstream-effort-i18n.cjs"
+            "src/theme/client/runtime/upstream-effort-i18n.cjs",
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/theme/client/runtime/model-glyphs.ts"
           ],
           "evidence": [
             "effort-specs",
@@ -2620,7 +2676,9 @@
             "native-v0020",
             "orch-crystal-runtime-review",
             "native-v0021",
-            "native-v0022"
+            "native-v0022",
+            "model-sync-runtime-review",
+            "native-post-v0022-bridge"
           ],
           "limitation": "Native reasoning remains owned by Harness. Retained nine-language settings provide motion/tick hints, selected state and diagnostic copy. Installed keyboard, stationary long press, reset/reload, nested Escape, connected focus and 390px checks passed. This is not the upstream Orchestrator Auto panel."
         },
@@ -2964,12 +3022,16 @@
           "nativeFiles": [
             "src/client.tsx",
             "src/theme/client/ui/NativeTypographySettings.tsx",
-            "src/theme/shared/native-appearance.ts"
+            "src/theme/shared/native-appearance.ts",
+            "src/theme/shared/terminal-font.ts",
+            "src/theme/client/runtime/terminal-font.ts"
           ],
           "evidence": [
-            "assets-specs"
+            "assets-specs",
+            "terminal-font-runtime-review",
+            "native-post-v0022-bridge"
           ],
-          "limitation": "Native setters map preference; upstream observer/terminal bridge internals not ported. Native typography script not rerun here."
+          "limitation": "Harness owns terminal instances and font preferences. The same installed terminal survived SF Mono, default and custom changes. The negative-spacing span was controlled; actual glyph rasterization and grid fitting remain host-owned."
         }
       ]
     },
@@ -3355,7 +3417,9 @@
           ],
           "evidence": [
             "enhancer-specs",
-            "native-studio"
+            "native-studio",
+            "prompt-enhancer-runtime-review",
+            "native-post-v0022-bridge"
           ],
           "limitation": "References/attachments/pending/session changes refuse unsafe replacement; no auto submit. Auxiliary profile gaps under prismDock."
         }

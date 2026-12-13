@@ -5,6 +5,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, waitFor } from '@testing-library/dom'
 import { WallpaperHudController } from '../src/theme/client/runtime/wallpaper-hud.ts'
+import { createWallpaperHud } from '../src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs'
 import { createPrismSettingsMutationLane } from '../src/theme/client/runtime/settings-mutation-lane.ts'
 import { WallpaperService } from '../src/theme/host/wallpaper-service.ts'
 
@@ -44,6 +45,112 @@ afterEach(() => {
 })
 
 describe('original optical HUD with the native configuration bridge', () => {
+  it('keeps a late reset receipt out of a reopened HUD and leaves a pre-existing sheet alone', async () => {
+    const sheet = document.createElement('style')
+    sheet.id = 'ag-prism-wp-hud-css'
+    sheet.textContent = '/* already mounted */'
+    document.head.appendChild(sheet)
+    let finish!: (value: unknown) => void
+    const receipt = new Promise(resolve => { finish = resolve })
+    const setConfig = vi.fn(() => receipt)
+    const surface = createWallpaperHud({ window, document, client: {
+      getState: () => ({ enabled: true }), bridge: { isOnline: () => true, setConfig },
+    } })
+    try {
+      surface.open()
+      fireEvent.click(button('gene-reset'))
+      expect(setConfig).toHaveBeenCalledOnce()
+      surface.close()
+      surface.open()
+      finish({ ok: true, config: { enabled: true } })
+      await receipt
+      expect(button('toast').getAttribute('data-show')).toBe('0')
+      surface.destroy()
+      expect(sheet.isConnected).toBe(true)
+      expect(sheet.textContent).toBe('/* already mounted */')
+    } finally { surface.destroy(); sheet.remove() }
+  })
+
+  it('updates the toolbar, drawer and accessible choices in place without resetting the current artwork', async () => {
+    service.setConfig({ stage: 'island', selectedSwatchIndex: 2 })
+    document.documentElement.removeAttribute('data-ag-cs-lang')
+    const previous = document.documentElement.lang
+    try {
+      document.documentElement.lang = 'de-DE'
+      await hud!.open()
+      const toolbar = button('power').closest('[role="toolbar"]')!
+      const toggle = button('adv-toggle')
+      const drawer = document.getElementById(toggle.getAttribute('aria-controls')!)!
+      expect(toolbar.getAttribute('aria-label')).toBe('Optik-Leiste')
+      expect(toggle.getAttribute('aria-expanded')).toBe('false')
+      fireEvent.click(toggle)
+      expect(toggle.getAttribute('aria-expanded')).toBe('true')
+      expect(drawer.hidden).toBe(false)
+      expect(document.activeElement).toBe(button('stage-island'))
+      document.documentElement.lang = 'fr'
+      await waitFor(() => expect(toolbar.getAttribute('aria-label')).toBe('Barre optique'))
+      hud!.setLocale('zh-Hant')
+      expect(toolbar.getAttribute('aria-label')).toBe('桌布光學欄')
+      expect(drawer.getAttribute('aria-label')).toBe('暗房微控')
+      expect(button('compare').textContent).toBe('原圖對照')
+      expect(button('gene-swatch-2').getAttribute('aria-label')).toContain('原畫主色')
+      expect(button('gene-swatch-2').getAttribute('aria-pressed')).toBe('true')
+      expect(button('stage-island').getAttribute('aria-pressed')).toBe('true')
+      expect(button('stage-melt').getAttribute('aria-pressed')).toBe('false')
+      expect(document.activeElement).toBe(button('stage-island'))
+      expect(requests.map(request => request.action)).toEqual(['get-config'])
+    } finally { document.documentElement.lang = previous }
+  })
+
+  it('keeps native controls and unrelated pointers independent of both peek buttons', async () => {
+    const events: boolean[] = []
+    const listen = (ev: Event) => events.push((ev as CustomEvent).detail)
+    window.addEventListener('dsh:prism:wallpaper-peek', listen)
+    try {
+      await hud!.open()
+      fireEvent.pointerUp(window)
+      fireEvent.pointerDown(button('peek'), { pointerId: 4, button: 0, isPrimary: true })
+      fireEvent.pointerCancel(window, { pointerId: 9 })
+      expect(events).toEqual([true])
+      fireEvent.pointerUp(window, { pointerId: 4 })
+      fireEvent.click(button('fold'))
+      fireEvent.keyDown(button('pill-peek'), { code: 'Enter' })
+      fireEvent.keyDown(button('pill-peek'), { code: 'Enter', repeat: true })
+      fireEvent.pointerUp(window)
+      expect(button('pill-peek').getAttribute('aria-pressed')).toBe('true')
+      expect(events).toEqual([true, false, true])
+      document.body.dataset.hasBrowserHole = 'true'
+      await waitFor(() => expect(button('pill-peek').getAttribute('aria-pressed')).toBe('false'))
+      delete document.body.dataset.hasBrowserHole
+      fireEvent.click(button('expand'))
+      fireEvent.click(button('close'))
+      fireEvent.pointerUp(window)
+      fireEvent.blur(window)
+      expect(events).toEqual([true, false, true, false])
+      expect(requests).toHaveLength(1)
+    } finally {
+      delete document.body.dataset.hasBrowserHole
+      window.removeEventListener('dsh:prism:wallpaper-peek', listen)
+    }
+  })
+
+  it('hands off to native wallpaper settings only when supplied and keeps the HUD usable after a rejected handoff', async () => {
+    hud!.destroy()
+    const openStudio = vi.fn(async () => {}).mockRejectedValueOnce(new Error('unavailable'))
+    hud = new WallpaperHudController({ doc: document, win: window, lane, confirm, preview,
+      locale: 'en', openStudio, errorText: () => 'Cannot open settings' })
+    await hud.open()
+    const studio = button('studio')
+    expect(studio.getAttribute('aria-label')).toBe('Wallpaper settings')
+    fireEvent.click(studio)
+    await waitFor(() => expect(button('toast').textContent).toBe('Cannot open settings'))
+    expect(studio.disabled).toBe(false)
+    fireEvent.click(studio)
+    await waitFor(() => expect(studio.isConnected).toBe(false))
+    expect(openStudio).toHaveBeenCalledTimes(2)
+    expect(requests).toHaveLength(1)
+  })
+
   it('saves moods, stages, artwork swatches and independent brand resonance, and survives its own power switch', async () => {
     await hud!.open()
     expect(document.querySelector('[data-testid="prism-wallpaper-hud"]')).not.toBeNull()

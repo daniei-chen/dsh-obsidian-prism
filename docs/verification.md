@@ -1,5 +1,9 @@
 # Verification record
 
+**Post-v0.0.22 local candidate · December 13, 2026** The pinned check passed 2,895 tests in 209 files, type checking, build and package verification. The same 18 JavaScript files passed 107 installed checks: wallpaper 51, sidebar/browser 18, Pulse 15, prompt and context 10, typography 7 and reasoning 6. Four further Add Plugin and cold restart checks verified all 30 files and unchanged configuration. See the [installed evidence](upstream-evidence/native-post-v0022-bridge.json).
+
+The enhancer response, earlier peer menu and negative-spacing glyph were controlled. The editor, settings shell, browser and terminal were native. The initial sidebar cleanup timed out; the recorded run waits for desktop layout, activates the import button by keyboard and verifies restored settings and panel state. Local archive: 2,453,712 bytes; SHA-256 `3b96d21987d00d81203ac3d4343cb37f0a17f51fba1ddbe4a5569a1ba79a6bec`. The published archive below is unchanged.
+
 **v0.0.22 · December 13, 2026** On Harness 0.3.0-rc.1 the slider, selected option and composer label followed Off → Low → High → Max and back. Both the native plugin lookup and GitHub catalog returned HTTP 200. The isolated profile omitted the experimental inspector, so its launcher was checked with Chinese and English DOM probes.
 
 205 files and 2,811 tests passed with the pinned fixture, along with type checking, build and package verification. The same 18 JavaScript files passed 91 installed checks: 5 effort, 4 updates and launcher styles, 14 Pulse, 18 sidebar and browser, and 50 wallpaper. Four additional Add Plugin and cold restart checks confirmed that all 30 files matched the archive and the configuration was unchanged.

@@ -1,6 +1,6 @@
 /**
  * Reasoning Effort Slider & Per-Model Effort Memory (Feature #18, R2 zero-crab).
- * Modified 2026-12-12: compare pinned RMvdesi / Obsidian Prism GPL-3.0-only
+ * Modified 2026-12-13: compare pinned RMvdesi / Obsidian Prism GPL-3.0-only
  * behavior; adapt gestures, settings and memory to native model ownership.
  * Binds dynamically to the active model's `reasoning.efforts` via DSH's
  * `dsh:prism:model-state` / `dsh:prism:select-model` bridge, integrates the
@@ -103,6 +103,8 @@ export interface ModelBridgeGroup {
 
 /** Snapshot emitted by `ModelSelect` on `dsh:prism:model-state`. */
 export interface ModelBridgeSnapshot {
+  /** A detached portal can no longer bubble its close event from this owner. */
+  readonly owner?: HTMLElement
   readonly current: { provider: string; model: string; reasoningEffort?: string } | null
   readonly groups: readonly ModelBridgeGroup[]
   readonly effectiveEffort: string | undefined
@@ -233,6 +235,15 @@ function isOpenPanel(panel: HTMLElement): boolean {
     if (element.style.display === 'none' || element.style.visibility === 'hidden') return false
   }
   return true
+}
+
+const modelRoot = '[data-model-selector-root]'
+
+/** Native equivalent of model-sync-helper.js: match the actual menu, never a peer's setter. */
+function openModelRoot(doc: Document): HTMLElement | null {
+  const focused = doc.activeElement?.closest<HTMLElement>(modelRoot)
+  if (focused && isOpenPanel(focused)) return focused
+  return [...doc.querySelectorAll<HTMLElement>(modelRoot)].reverse().find(isOpenPanel) ?? null
 }
 
 /**
@@ -620,6 +631,7 @@ export class EffortSliderController {
     reduceMotion: false,
   }
   private modelState: ModelBridgeSnapshot | null = null
+  private modelOwner: HTMLElement | null = null
   private lastAppliedModelKey = ''
   private mountedSection: HTMLElement | null = null
   private mountedControls: MountedEffortControls | null = null
@@ -640,9 +652,38 @@ export class EffortSliderController {
     if (this.destroyed) return
     const detail = (ev as CustomEvent<ModelBridgeSnapshot | null | undefined>).detail
     if (detail === undefined || detail === null) return
+    const origin = ev.target instanceof Element ? ev.target.closest<HTMLElement>(modelRoot) : null
+    if (!detail.open) {
+      const closing = detail.owner ?? origin
+      if (closing && closing !== this.modelOwner) return
+      this.modelState = null
+      this.modelOwner = null
+      this.lastAppliedModelKey = ''
+      this.unmountSection()
+      if (closing && this.doc) {
+        const peer = openModelRoot(this.doc)
+        if (peer && peer !== closing) peer.dispatchEvent(new CustomEvent('dsh:prism:query-model-state'))
+      }
+      return
+    }
+    const owner = origin ?? (this.doc ? openModelRoot(this.doc) : null)
+    if (owner && !isOpenPanel(owner)) return
+    if (owner !== this.modelOwner) {
+      if (this.modelOwner && isOpenPanel(this.modelOwner) && this.modelOwner.contains(this.doc?.activeElement ?? null)) return
+      this.unmountSection(false)
+      this.lastAppliedModelKey = ''
+      this.modelOwner = owner
+    }
     this.modelState = detail
     this.handleEffortMemoryOnSwitch()
     this.syncDom()
+  }
+
+  private readonly onModelFocus = (ev: FocusEvent): void => {
+    const root = ev.target instanceof Element ? ev.target.closest<HTMLElement>(modelRoot) : null
+    if (root && root !== this.modelOwner && isOpenPanel(root)) {
+      root.dispatchEvent(new CustomEvent('dsh:prism:query-model-state'))
+    }
   }
 
   private readonly onDocPointerDown = (ev: PointerEvent): void => {
@@ -723,6 +764,7 @@ export class EffortSliderController {
     /* v8 ignore next -- SSR or destroyed guard */
     if (this.destroyed || this.doc === undefined) return
     this.doc.addEventListener('dsh:prism:model-state', this.onModelState)
+    this.doc.addEventListener('focusin', this.onModelFocus)
     this.doc.addEventListener('pointerdown', this.onDocPointerDown)
     this.doc.addEventListener('pointerup', this.cancelSettingsPress)
     this.doc.addEventListener('pointercancel', this.cancelSettingsPress)
@@ -734,7 +776,7 @@ export class EffortSliderController {
     this.doc.defaultView?.addEventListener('blur', this.onViewBlur)
     this.doc.defaultView?.addEventListener('storage', this.onStorage)
     this.doc.defaultView?.addEventListener(EFFORT_SLIDER_SETTINGS_EVENT, this.onSettingsChange)
-    this.doc.querySelector('[data-model-selector-root]')?.dispatchEvent(
+    openModelRoot(this.doc)?.dispatchEvent(
       new CustomEvent('dsh:prism:query-model-state'),
     )
     this.syncDom()
@@ -774,6 +816,7 @@ export class EffortSliderController {
   destroy(): void {
     this.destroyed = true
     this.doc?.removeEventListener('dsh:prism:model-state', this.onModelState)
+    this.doc?.removeEventListener('focusin', this.onModelFocus)
     this.doc?.removeEventListener('pointerdown', this.onDocPointerDown)
     this.doc?.removeEventListener('pointerup', this.cancelSettingsPress)
     this.doc?.removeEventListener('pointercancel', this.cancelSettingsPress)
@@ -783,6 +826,8 @@ export class EffortSliderController {
     this.doc?.defaultView?.removeEventListener('blur', this.onViewBlur)
     this.doc?.defaultView?.removeEventListener('storage', this.onStorage)
     this.doc?.defaultView?.removeEventListener(EFFORT_SLIDER_SETTINGS_EVENT, this.onSettingsChange)
+    this.modelState = null
+    this.modelOwner = null
     this.unmountSection()
   }
 
@@ -833,8 +878,9 @@ export class EffortSliderController {
     /* v8 ignore next -- SSR document guard */
     if (this.doc === undefined) return
     // Persist only the host's eventual snapshot, never an unacknowledged request.
-    const root = this.doc.querySelector('[data-model-selector-root]')
-    root?.dispatchEvent(new CustomEvent('dsh:prism:select-model', {
+    const root = this.modelOwner
+    if (!root || !isOpenPanel(root) || this.modelState?.current?.provider !== provider || this.modelState.current.model !== model) return
+    root.dispatchEvent(new CustomEvent('dsh:prism:select-model', {
       bubbles: true,
       detail: { provider, model, ...effortId === undefined ? {} : { reasoningEffort: effortId } },
     }))
@@ -895,7 +941,7 @@ export class EffortSliderController {
     this.knobAnimation = undefined
   }
 
-  private unmountSection(): void {
+  private unmountSection(restoreFocus = true): void {
     this.cancelSettingsPress()
     this.mountedControls?.cancelDrag()
     const heldFocus = this.mountedSection?.contains(this.doc?.activeElement ?? null) === true
@@ -909,7 +955,7 @@ export class EffortSliderController {
     this.settingsOpen = false
     if (this.nativeEffort !== null) {
       this.nativeEffort.element.hidden = this.nativeEffort.hidden
-      if (heldFocus && !this.nativeEffort.hidden && this.nativeEffort.element.isConnected) {
+      if (restoreFocus && heldFocus && !this.nativeEffort.hidden && this.nativeEffort.element.isConnected) {
         this.nativeEffort.element.querySelector<HTMLElement>('[aria-checked="true"], button')?.focus({ preventScroll: true })
       }
       this.nativeEffort = null
@@ -1080,7 +1126,16 @@ export class EffortSliderController {
       return
     }
 
-    const panel = [...this.doc.querySelectorAll<HTMLElement>('[data-model-selector-panel]')].find(isOpenPanel)
+    const owner = this.modelOwner
+    const panels = '[data-model-selector-panel]'
+    // Older hosts expose one sibling panel. A scoped menu must never borrow
+    // that fallback while the provider submenu or a closing portal is present.
+    const panel = [...(owner ?? this.doc).querySelectorAll<HTMLElement>(panels)].reverse()
+      .find(item => item.closest(modelRoot) === owner && isOpenPanel(item))
+      ?? (owner && !owner.hasAttribute('data-prism-native-model') && isOpenPanel(owner)
+        && this.doc.querySelectorAll(modelRoot).length === 1
+        ? [...this.doc.querySelectorAll<HTMLElement>(panels)].reverse().find(item => !item.closest(modelRoot) && isOpenPanel(item))
+        : undefined)
     if (panel === undefined || this.modelState === null || !this.modelState.open
       || this.modelState.pane === 'model'
       || (this.modelState.browsingProvider !== undefined && this.modelState.browsingProvider !== this.modelState.current?.provider

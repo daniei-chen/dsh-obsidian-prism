@@ -17,6 +17,8 @@ export interface WallpaperHudOptions {
   confirm: (state: Config) => void
   preview: (state: Config) => void
   errorText: () => string
+  locale?: string
+  openStudio?: () => void | Promise<void>
 }
 
 /** Accepted writes survive closing the toolbar; plugin disposal owns cancellation. */
@@ -33,7 +35,9 @@ export class WallpaperHudController {
   constructor(private readonly options: WallpaperHudOptions) {
     this.confirmed = { ...options.initial }
     this.preview = { ...this.confirmed }
-    this.hud = createWallpaperHud({ window: options.win, document: options.doc, supportedFeatures: ['brandResonance', 'ambilight', 'homePlaque', 'depthSandwich'], client: {
+    this.hud = createWallpaperHud({ window: options.win, document: options.doc,
+      locale: options.locale, openStudio: options.openStudio, errorText: options.errorText,
+      supportedFeatures: ['brandResonance', 'ambilight', 'homePlaque', 'depthSandwich'], client: {
       getState: () => this.getState(),
       subscribe: (listener: (state: Config) => void) => { this.listeners.add(listener); return () => this.listeners.delete(listener) },
       previewVisualVars: (slot: Config) => this.previewPatch(this.translate({ slots: { dark: slot } })),
@@ -51,9 +55,6 @@ export class WallpaperHudController {
         return this.persist(patch, undefined, undefined, payload.resetRecipeKey)
       } },
     } })
-    options.win.addEventListener('blur', this.releasePeek)
-    options.win.addEventListener('pointerup', this.releasePeek)
-    options.win.addEventListener('pointercancel', this.releasePeek)
     options.win.addEventListener('dsh:prism:wallpaper-curator', this.telemetry)
     options.win.addEventListener(WALLPAPER_COMPARE_STATE, this.telemetry)
   }
@@ -211,6 +212,8 @@ export class WallpaperHudController {
 
   async open(): Promise<void> { await this.refresh(); if (!this.destroyed) this.hud.open() }
 
+  setLocale(locale: string): void { this.hud.setLocale(locale) }
+
   /** Plaque actions use the same revision lane and recovery as visible HUD controls. */
   async edit(patch: Config): Promise<Config> {
     await this.refresh()
@@ -238,9 +241,9 @@ export class WallpaperHudController {
     return result.ok === true && typeof result.revision === 'string' ? result.revision : undefined
   }
 
-  private readonly releasePeek = (): void => this.setPeek(false)
   private readonly telemetry = (): void => this.notify()
   private setPeek(active: boolean): void {
+    if (this.peek === (active && !this.destroyed)) return
     this.peek = active && !this.destroyed
     this.options.win.dispatchEvent(new CustomEvent('dsh:prism:wallpaper-peek', { detail: this.peek }))
     this.notify()
@@ -251,9 +254,6 @@ export class WallpaperHudController {
     this.destroyed = true
     this.hud.destroy()
     this.setPeek(false)
-    this.options.win.removeEventListener('blur', this.releasePeek)
-    this.options.win.removeEventListener('pointerup', this.releasePeek)
-    this.options.win.removeEventListener('pointercancel', this.releasePeek)
     this.options.win.removeEventListener('dsh:prism:wallpaper-curator', this.telemetry)
     this.options.win.removeEventListener(WALLPAPER_COMPARE_STATE, this.telemetry)
     this.listeners.clear()

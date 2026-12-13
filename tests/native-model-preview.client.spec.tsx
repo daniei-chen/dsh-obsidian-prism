@@ -8,6 +8,54 @@ import { EffortSliderController } from '../src/theme/client/runtime/effort-slide
 afterEach(() => { cleanup(); vi.restoreAllMocks(); document.body.replaceChildren() })
 
 describe('native provider reasoning preview', () => {
+  it('keeps a late-attached slider with the focused native owner across overlapping menus and stale closure', () => {
+    const makeMenu = (id: string, initial: string) => {
+      const select = vi.fn(async () => ({ ok: true, value: undefined }))
+      const current = { provider: 'local', model: id, reasoningEffort: initial }
+      const directory = { current, pending: null, status: 'ready', error: null, failures: [], groups: [
+        { id: 'local', name: 'Local', models: ['first', 'next'].map(model => ({ id: model, name: model,
+          reasoning: { defaultEffort: 'high', efforts: [{ id: 'low', name: 'Low' }, { id: 'high', name: 'High' }] } })) },
+      ] }
+      const props = { locked: false, dismiss: vi.fn(), reportFailure: vi.fn(), load: vi.fn(), select,
+        useStore: (selector: (state: unknown) => unknown) => selector({ settings: DEFAULT_PRISM_SETTINGS, localeCode: 'en' }),
+        useDirectory: (selector: (state: unknown) => unknown) => selector(directory) }
+      const view = render(<NativeModelOptions {...props as never} />)
+      const root = view.container.querySelector<HTMLElement>('[data-model-selector-root]')!
+      return { root, select, unmount: view.unmount, focus: () => root.querySelector('button')!.focus() }
+    }
+    const previous = makeMenu('first', 'high')
+    const next = makeMenu('next', 'low')
+    const slider = new EffortSliderController(document, localStorage)
+    slider.configure({ enabled: true, effortSliderModule: 'on', effortSliderMaterial: 'starfield', effortMemory: 'on',
+      localeCode: 'en', isDark: false, accentTone: 'follow', palette: 'host', ambientIntensity: 1, reduceMotion: true })
+    slider.attach()
+    try {
+      const track = screen.getByRole('slider')
+      expect(next.root.contains(track)).toBe(true)
+      expect(track.getAttribute('aria-valuetext')).toBe('Low')
+      previous.focus()
+      expect(previous.root.contains(screen.getByRole('slider'))).toBe(true)
+      expect(next.root.querySelector('[data-model-native-effort]')?.hasAttribute('hidden')).toBe(false)
+      fireEvent.keyDown(track, { key: 'End' })
+      next.focus()
+      const current = screen.getByRole('slider')
+      current.focus()
+      previous.root.dispatchEvent(new CustomEvent('dsh:prism:query-model-state'))
+      previous.unmount()
+      expect(screen.getByRole('slider')).toBe(current)
+      expect(document.activeElement).toBe(current)
+      expect(previous.select).not.toHaveBeenCalled()
+      for (const [model, reasoningEffort] of [['first', 'high'], ['next', 'removed']]) {
+        next.root.dispatchEvent(new CustomEvent('dsh:prism:select-model', { detail: { provider: 'local', model, reasoningEffort } }))
+      }
+      expect(next.select).not.toHaveBeenCalled()
+      fireEvent.keyDown(current, { key: 'End' })
+      expect(next.select).toHaveBeenCalledExactlyOnceWith({ provider: 'local', model: 'next', reasoningEffort: 'high' })
+      next.unmount()
+      expect(slider.getState().mountedPrism).toBe(false)
+    } finally { slider.destroy() }
+  })
+
   it('shows the browsed provider ladder without selecting or persisting it, then enables the selected ladder', () => {
     const select = vi.fn(async () => ({ ok: true, value: undefined }))
     const current = { provider: 'deepseek', model: 'flash', reasoningEffort: 'high' }

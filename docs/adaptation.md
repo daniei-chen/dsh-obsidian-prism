@@ -1,5 +1,7 @@
 # Upstream adaptation and settings status
 
+**After v0.0.22 · local build.** The model menu handles stale close notifications without submitting to another menu. Prompt preview opens locally and refuses to overwrite a changed draft. Pulse shows latest, five-step and session rates separately. The wallpaper toolbar opens the gallery in native settings. Terminal presets retain the native terminal and recognize earlier family lists. See the [installed evidence](upstream-evidence/native-post-v0022-bridge.json).
+
 **v0.0.22 · December 13, 2026** On Harness 0.3.0-rc.1 the slider, selected option and composer label followed Off → Low → High → Max and back. Both the native plugin lookup and GitHub catalog returned HTTP 200. The isolated profile omitted the experimental inspector, so its launcher was checked with Chinese and English DOM probes. [Installed checks](upstream-evidence/native-v0.0.22.json) · [Verified archive](upstream-evidence/release-v0.0.22.json)
 
 **Sidebar shortcuts in v0.0.22.** When a sidebar command changes the Harness layout, the chat and composer move together in a stable-width conversation. A second toggle reverses from the current position. Typing or dragging returns control to the native interface. Harness handles shortcuts, drawers and side resources. [Installed checks](upstream-evidence/native-sidebar-commands.json)

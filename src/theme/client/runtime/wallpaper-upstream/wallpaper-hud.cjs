@@ -30,10 +30,6 @@
     ['ambilight', 'ambilight', 'advAmbilight', 'advAmbilightTip'],
     ['homePlaque', 'home-plaque', 'advHomePlaque', 'advHomePlaqueTip'],
   ];
-  const COMPARE_LABELS = {
-    'zh-CN': '原图对照', 'zh-TW': '原圖對照', en: 'Compare original', ja: '原画と比較', ko: '원본 비교',
-    es: 'Comparar original', fr: 'Comparer à l’original', de: 'Original vergleichen', tr: 'Orijinali karşılaştır',
-  };
   const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
   const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
   const isSafeKey = (k) => typeof k === 'string' && k.length > 0 && k.length <= 512 && !BAD_KEYS.has(k);
@@ -65,7 +61,9 @@
 
     let destroyed = false, opened = false, collapsed = false, advOpen = false, patchSeq = 0;
     let hudEl = null, unsub = null, langObs = null, commitTm = null, toastTm = null;
-    let lang = resolveLang(doc, win), pack = HUD_I18N[lang] || HUD_I18N.en || {}, refs = null, dragPos = null;
+    let locale = opts.locale, lang = resolveLang(doc, win, locale), pack = HUD_I18N[lang], refs = null;
+    let dragPos = null, sizeObs = null, opener = null, peekOwner = null, focusFrame = null;
+    let ownedStyle = null;
 
     const clrTm = (id) => { if (id) { try { clearTimeout(id); } catch {} } return null; };
     function showToast(msg) {
@@ -78,9 +76,11 @@
 
     function ensureStyle() {
       if (destroyed || !doc.head) return;
-      let st = doc.getElementById?.(HUD_STYLE_ID);
-      if (!st) { st = doc.createElement('style'); st.id = HUD_STYLE_ID; markOwned(st); st.textContent = HUD_CSS; doc.head.appendChild(st); }
-      else if (st.textContent !== HUD_CSS) st.textContent = HUD_CSS;
+      if (doc.getElementById(HUD_STYLE_ID)) return;
+      ownedStyle = markOwned(doc.createElement('style'));
+      ownedStyle.id = HUD_STYLE_ID;
+      ownedStyle.textContent = HUD_CSS;
+      doc.head.appendChild(ownedStyle);
     }
 
     function buildPatch(sk, slUp, topUp, rec) {
@@ -183,58 +183,90 @@
       if (ico) b.appendChild(svgIcon(doc, ico));
       return b;
     };
-    const dragCleanups = new Set();
-    const bindPtr = (onM, onU, on) => {
-      const m = on ? 'addEventListener' : 'removeEventListener';
-      try { for (const ev of ['pointermove', 'pointerup', 'pointercancel']) win[m]?.(ev, ev === 'pointermove' ? onM : onU); } catch {}
-    };
+    // Keep an explicit drag inside the viewport even after changing modes or languages.
+    // An untouched HUD docks above the native composer if the two would intersect.
+    function place() {
+      if (!opened || !hudEl) return;
+      const { width, height } = hudEl.getBoundingClientRect();
+      if (!width || !height) return;
+      const vw = win.innerWidth, vh = win.innerHeight;
+      const left = clamp(dragPos?.left ?? vw - width - (vw <= 600 ? 16 : 20), 8, Math.max(8, vw - width - 8));
+      let top = dragPos?.top ?? vh - height - 22;
+      if (!dragPos) {
+        for (const card of doc.querySelectorAll('[data-composer-card]')) {
+          if (card.closest('aside,[hidden],[inert],[aria-hidden="true"],[data-sidebar-chat],[role="dialog"]')) continue;
+          const r = card.getBoundingClientRect();
+          if (r.width && r.height && r.left < left + width && r.right > left && r.top < top + height && r.bottom > top) {
+            top = r.top - height - 12;
+          }
+        }
+      }
+      top = clamp(top, 8, Math.max(8, vh - height - 8));
+      if (dragPos) dragPos = { left, top };
+      Object.assign(hudEl.style, { left: `${Math.round(left)}px`, top: `${Math.round(top)}px`, right: 'auto', bottom: 'auto' });
+    }
 
-    function bindDrag(hEl) {
-      let drag = false, ox = 0, oy = 0;
-      const onM = (ev) => {
-        if (!drag || !hudEl) return;
-        const vw = Math.max(360, Number(win.innerWidth) || 1280), vh = Math.max(300, Number(win.innerHeight) || 720);
-        const r = hudEl.getBoundingClientRect ? hudEl.getBoundingClientRect() : { width: 380, height: 42 };
-        const left = clamp(Number(ev.clientX) - ox, 8, Math.max(8, vw - (r.width || 380) - 8));
-        const top = clamp(Number(ev.clientY) - oy, 8, Math.max(8, vh - (r.height || 42) - 8));
-        dragPos = { left, top };
-        hudEl.style.left = `${Math.round(left)}px`;
-        hudEl.style.top = `${Math.round(top)}px`;
-        hudEl.style.right = 'auto';
-        hudEl.style.bottom = 'auto';
-      };
-      const stopDrag = () => { if (!drag) return; drag = false; bindPtr(onM, onU, false); };
-      const onU = () => stopDrag();
-      dragCleanups.add(stopDrag);
-      hEl.addEventListener('pointerdown', (ev) => {
-        if (ev && ev.button !== undefined && ev.button !== 0) return;
-        if (ev.target?.closest?.('button')) return;
-        const r = hudEl.getBoundingClientRect ? hudEl.getBoundingClientRect() : { left: 820, top: 640 };
-        drag = true; ox = Number(ev.clientX) - r.left; oy = Number(ev.clientY) - r.top;
-        bindPtr(onM, onU, true);
-      });
+    let drag = null;
+    function startDrag(ev) {
+      if (drag || peekOwner || ev.button !== 0 || (ev.pointerType && !ev.isPrimary) || ev.target.closest('button')) return;
+      const r = hudEl.getBoundingClientRect();
+      drag = { id: ev.pointerId, x: ev.clientX - r.left, y: ev.clientY - r.top };
+      win.addEventListener('pointermove', moveDrag);
+    }
+    function moveDrag(ev) {
+      if (!drag || ev.pointerId !== drag.id) return;
+      dragPos = { left: ev.clientX - drag.x, top: ev.clientY - drag.y };
+      place();
+    }
+    function releaseHold() {
+      if (!peekOwner) return;
+      peekOwner = null;
+      getC()?.setPeek?.(false);
+    }
+    function releasePointer(ev) {
+      if (drag && (!ev || ev.pointerId === drag.id)) {
+        drag = null;
+        win.removeEventListener('pointermove', moveDrag);
+      }
+      if (!ev || (peekOwner?.kind === 'pointer' && ev.pointerId === peekOwner.id)) releaseHold();
+    }
+    const cancelInteraction = () => releasePointer();
+    const onVisibility = () => { if (doc.hidden) cancelInteraction(); };
+
+    function refreshLabels() {
+      lang = resolveLang(doc, win, locale);
+      pack = HUD_I18N[lang];
+      applyLocale();
+      syncFromClient();
+      place();
     }
 
     function applyLocale() {
       if (!refs) return;
       hudEl.setAttribute('data-ag-cs-lang', lang);
+      hudEl.lang = lang;
+      refs.pillBar.setAttribute('aria-label', pack.title);
+      refs.miniBar.setAttribute('aria-label', pack.title);
+      refs.moodWrap.setAttribute('aria-label', pack.moodLabel);
+      refs.stageSeg.setAttribute('aria-label', pack.stageLabel);
+      refs.swWrap.setAttribute('aria-label', pack.swatchLabel);
+      refs.advBox.setAttribute('aria-label', pack.advToggle);
       for (const [n, k] of [
         [refs.powerBtn, 'powerTip'], [refs.peekBtn, 'peekTip'], [refs.miniPeekBtn, 'peekTip'],
-        [refs.studioBtn, 'studioTip'], [refs.geneResetBtn, 'curatorResetTip'],
+        [refs.studioBtn, 'settings'], [refs.geneResetBtn, 'curatorResetTip'],
         [refs.advToggleBtn, 'advToggle'], [refs.foldBtn, 'foldTip'], [refs.expandBtn, 'expandTip'], [refs.closeBtn, 'closeTip'],
       ]) {
         n.title = pack[k];
         n.setAttribute('aria-label', pack[k]);
       }
       refs.miniLbl.textContent = pack.pillLabel;
-      refs.studioLbl.textContent = pack.studioLabel;
       for (const [mk, lk] of MOODS) refs.moodBtns[mk].textContent = pack[lk];
       for (const [sk, lk] of [['melt', 'stageMelt'], ['island', 'stageIsland'], ['aperture', 'stageAperture']]) {
         refs.stageBtns[sk].textContent = pack[lk];
       }
       refs.depthBtn.textContent = pack.advDepth;
       refs.depthBtn.title = pack.advDepthTip;
-      if (refs.compareBtn) refs.compareBtn.textContent = COMPARE_LABELS[lang] || COMPARE_LABELS.en;
+      if (refs.compareBtn) refs.compareBtn.textContent = pack.compare;
       for (const [advKey, , lblKey, tipKey] of CURATOR_SW) {
         const b = refs.featureChips[advKey];
         if (!b) continue;
@@ -250,7 +282,12 @@
       const en = Boolean(st.enabled);
       refs.powerBtn.setAttribute('data-active', en ? '1' : '0');
       refs.powerBtn.setAttribute('aria-pressed', en ? 'true' : 'false');
-      refs.peekBtn.setAttribute('data-active', st.peekActive ? '1' : '0');
+      for (const button of [refs.peekBtn, refs.miniPeekBtn]) {
+        button.disabled = !en;
+        button.setAttribute('data-active', st.peekActive ? '1' : '0');
+        button.setAttribute('aria-pressed', String(Boolean(st.peekActive)));
+      }
+      if (!en) releaseHold();
       if (refs.compareBtn) {
         refs.compareBtn.disabled = !en || !st.compareReady;
         refs.compareBtn.setAttribute('aria-pressed', st.compareActive ? 'true' : 'false');
@@ -265,7 +302,10 @@
       }
 
       const curStg = sl.stage === 'island' || sl.stage === 'aperture' ? sl.stage : 'melt';
-      for (const [sk, b] of Object.entries(refs.stageBtns)) b.setAttribute('data-active', curStg === sk ? '1' : '0');
+      for (const [sk, b] of Object.entries(refs.stageBtns)) {
+        b.setAttribute('data-active', curStg === sk ? '1' : '0');
+        b.setAttribute('aria-pressed', String(curStg === sk));
+      }
 
       const depthOn = adv.depthSandwich !== 'off' && adv.depthSandwich !== false;
       refs.depthBtn.setAttribute('data-active', depthOn ? '1' : '0');
@@ -280,6 +320,7 @@
         refs.geneSwatchBtns[i].title = swLbl;
         refs.geneSwatchBtns[i].setAttribute('aria-label', swLbl);
         refs.geneSwatchBtns[i].setAttribute('data-active', i === si ? '1' : '0');
+        refs.geneSwatchBtns[i].setAttribute('aria-pressed', String(i === si));
       }
 
       for (const [advKey] of CURATOR_SW) {
@@ -290,9 +331,75 @@
       }
     }
 
+    function setCollapsed(value) {
+      collapsed = Boolean(value);
+      if (!refs) return;
+      const focused = hudEl.contains(doc.activeElement);
+      cancelInteraction();
+      hudEl.setAttribute('data-collapsed', collapsed ? '1' : '0');
+      place();
+      if (focused) (collapsed ? refs.expandBtn : refs.foldBtn).focus({ preventScroll: true });
+    }
+
+    function setAdvanced(value) {
+      advOpen = value;
+      refs.advBox.setAttribute('data-open', value ? '1' : '0');
+      refs.advBox.hidden = !value;
+      refs.advToggleBtn.setAttribute('data-active', value ? '1' : '0');
+      refs.advToggleBtn.setAttribute('aria-expanded', String(value));
+      hudEl.setAttribute('data-adv-open', value ? '1' : '0');
+      place();
+    }
+
+    function onKey(ev) {
+      if (ev.defaultPrevented || ev.isComposing || ev.ctrlKey || ev.altKey || ev.metaKey || ev.shiftKey) return;
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (drag || peekOwner) cancelInteraction();
+        else if (advOpen && !collapsed) {
+          setAdvanced(false);
+          refs.advToggleBtn.focus({ preventScroll: true });
+        } else close();
+        return;
+      }
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(ev.key)) return;
+      const group = ev.target.closest('[role="toolbar"], [role="region"]');
+      if (!group) return;
+      const buttons = Array.from(group.querySelectorAll('button:not(:disabled)'));
+      const index = buttons.indexOf(ev.target);
+      if (index < 0) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const next = ev.key === 'Home' ? 0 : ev.key === 'End' ? buttons.length - 1
+        : (index + (ev.key === 'ArrowLeft' ? -1 : 1) + buttons.length) % buttons.length;
+      buttons[next].focus();
+    }
+
+    function bindPeek(button) {
+      const start = (event) => {
+        const pointer = event.type === 'pointerdown';
+        if (pointer ? event.button !== 0 || (event.pointerType && !event.isPrimary)
+          : !['Space', 'Enter'].includes(event.code) || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+        event.preventDefault();
+        if (event.repeat || peekOwner || drag || button.disabled) return;
+        peekOwner = { button, kind: pointer ? 'pointer' : 'key', id: pointer ? event.pointerId : event.code };
+        getC()?.setPeek?.(true);
+      };
+      button.addEventListener('pointerdown', start);
+      button.addEventListener('pointerleave', ev => {
+        if (peekOwner?.button === button) releasePointer(ev);
+      });
+      button.addEventListener('keydown', start);
+      button.addEventListener('keyup', ev => {
+        if (peekOwner?.kind === 'key' && ev.code === peekOwner.id) releaseHold();
+      });
+      button.addEventListener('blur', () => { if (peekOwner?.button === button) releaseHold(); });
+    }
+
     function buildDom() {
       const miniLbl = el('span', `${C}mini-lbl`), miniPeekBtn = btn(`${C}ico`, `${T}pill-peek`, 'eye'), expandBtn = btn(`${C}ico`, `${T}expand`, 'expand');
-      const miniBar = el('div', `${C}mini`, null, [svgIcon(doc, 'prism'), miniLbl, miniPeekBtn, expandBtn]);
+      const miniBar = el('div', `${C}mini`, { role: 'toolbar' }, [svgIcon(doc, 'prism'), miniLbl, miniPeekBtn, expandBtn]);
 
       const powerBtn = btn(`${C}ico`, `${T}power`, 'power');
       powerBtn.addEventListener('click', () => {
@@ -313,10 +420,19 @@
       }
 
       const peekBtn = btn(`${C}ico`, `${T}peek`, 'eye');
-      const studioLbl = el('span'), studioBtn = btn(`${C}chip`, `${T}studio`, 'studio');
-      studioBtn.appendChild(studioLbl);
-      studioBtn.addEventListener('click', () => {
-        opts.openStudio?.();
+      const studioBtn = btn(`${C}ico`, `${T}studio`, 'studio');
+      studioBtn.addEventListener('click', async () => {
+        if (studioBtn.disabled) return;
+        studioBtn.disabled = true;
+        try {
+          await opts.openStudio();
+          if (refs?.studioBtn === studioBtn) close();
+        } catch {
+          if (refs?.studioBtn === studioBtn) {
+            studioBtn.disabled = false;
+            showToast(opts.errorText?.() || pack.settings);
+          }
+        }
       });
 
       const geneResetBtn = btn(`${C}ico`, `${T}gene-reset`, 'reset');
@@ -344,7 +460,7 @@
         stageSeg.appendChild(b);
       }
 
-      const swWrap = el('div', `${C}sw`), geneSwatchBtns = [];
+      const swWrap = el('div', `${C}sw`, { role: 'group' }), geneSwatchBtns = [];
       for (let i = 0; i < 4; i++) {
         const d = btn(`${C}gdot`, `${T}gene-swatch-${i}`);
         d.setAttribute('aria-label', `${pack.swatchLabel || 'Artwork Accent'} ${i + 1}`);
@@ -365,7 +481,7 @@
       if (!opts.supportedFeatures || opts.supportedFeatures.includes('depthSandwich')) featureGrid.appendChild(depthBtn);
       const compareBtn = typeof getC()?.toggleCompare === 'function' ? btn(`${C}tchip`, `${T}compare`) : null;
       if (compareBtn) {
-        compareBtn.addEventListener('click', () => getC()?.toggleCompare?.(COMPARE_LABELS[lang] || COMPARE_LABELS.en));
+        compareBtn.addEventListener('click', () => getC()?.toggleCompare?.(pack.compare));
         featureGrid.appendChild(compareBtn);
       }
 
@@ -383,11 +499,13 @@
         featureGrid.appendChild(b);
       }
 
-      const advBox = el('div', `${C}adv`, { 'data-open': '0' }, [
+      const advBox = el('div', `${C}adv`, { 'data-open': '0', id: `${HUD_ROOT_ID}-drawer`, role: 'region' }, [
         el('div', `${C}adv-row`, null, [stageSeg, swWrap]),
         featureGrid,
       ]);
       advBox.hidden = true;
+      advToggleBtn.setAttribute('aria-controls', advBox.id);
+      advToggleBtn.setAttribute('aria-expanded', 'false');
 
       const toastEl = el('div', `${C}toast`, { 'data-testid': `${T}toast`, 'data-show': '0', role: 'status', 'aria-live': 'polite' });
       const rootDiv = markOwned(el('div', null, {
@@ -396,32 +514,22 @@
       }, [advBox, toastEl, pillBar, miniBar]));
 
       advToggleBtn.addEventListener('click', () => {
-        advOpen = !advOpen;
-        advBox.setAttribute('data-open', advOpen ? '1' : '0');
-        advBox.hidden = !advOpen;
-        advToggleBtn.setAttribute('data-active', advOpen ? '1' : '0');
-        rootDiv.setAttribute('data-adv-open', advOpen ? '1' : '0');
+        setAdvanced(!advOpen);
+        if (advOpen) stageSeg.querySelector('[aria-pressed="true"]')?.focus();
       });
 
-      const bindPeek = (b) => {
-        const s = (ev) => { if (ev && ev.button !== undefined && ev.button !== 0) return; ev.preventDefault?.(); getC()?.setPeek?.(true); };
-        const e = () => getC()?.setPeek?.(false);
-        b.addEventListener('pointerdown', s);
-        for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, e);
-        b.addEventListener('keydown', ev => { if (ev.code === 'Space' || ev.code === 'Enter') s(ev); });
-        b.addEventListener('keyup', ev => { if (ev.code === 'Space' || ev.code === 'Enter') e(); });
-        b.addEventListener('blur', e);
-      };
       bindPeek(peekBtn);
       bindPeek(miniPeekBtn);
-      foldBtn.addEventListener('click', () => { collapsed = true; rootDiv.setAttribute('data-collapsed', '1'); });
-      expandBtn.addEventListener('click', () => { collapsed = false; rootDiv.setAttribute('data-collapsed', '0'); syncFromClient(); });
-      closeBtn.addEventListener('click', close);
-      bindDrag(pillBar);
-      bindDrag(miniBar);
+      foldBtn.addEventListener('click', () => setCollapsed(true));
+      expandBtn.addEventListener('click', () => setCollapsed(false));
+      closeBtn.addEventListener('click', () => close());
+      pillBar.addEventListener('pointerdown', startDrag);
+      miniBar.addEventListener('pointerdown', startDrag);
+      rootDiv.addEventListener('keydown', onKey);
 
       refs = {
-        miniLbl, miniPeekBtn, expandBtn, powerBtn, moodBtns, peekBtn, studioBtn, studioLbl,
+        miniLbl, miniPeekBtn, expandBtn, powerBtn, moodBtns, peekBtn, studioBtn,
+        pillBar, miniBar, moodWrap, stageSeg, swWrap, advBox,
         geneResetBtn, advToggleBtn, foldBtn, closeBtn, stageBtns, geneSwatchBtns, depthBtn, compareBtn, featureChips, toastEl,
       };
       return rootDiv;
@@ -429,45 +537,65 @@
 
     function open() {
       if (destroyed || !doc.body) return;
+      const existing = doc.getElementById(HUD_ROOT_ID);
+      if (existing && existing !== hudEl) return;
       ensureStyle();
-      if (!hudEl || hudEl.parentElement !== doc.body) {
-        doc.getElementById?.(HUD_ROOT_ID)?.remove?.();
-        hudEl = buildDom();
-        doc.body.appendChild(hudEl);
-        if (dragPos) {
-          hudEl.style.left = `${Math.round(dragPos.left)}px`;
-          hudEl.style.top = `${Math.round(dragPos.top)}px`;
-          hudEl.style.right = 'auto';
-          hudEl.style.bottom = 'auto';
-        }
-      }
+      if (opened && hudEl?.parentElement === doc.body) { refreshLabels(); return; }
+      if (opened) close();
+      opener = doc.activeElement;
+      hudEl = buildDom();
+      doc.body.appendChild(hudEl);
       opened = true;
-      hudEl.hidden = false;
-      lang = resolveLang(doc, win);
-      pack = HUD_I18N[lang] || HUD_I18N.en || {};
-      applyLocale();
-      if (!unsub) { const c = getC(); if (c?.subscribe) unsub = c.subscribe((st) => syncFromClient(st)); }
-      if (!langObs) {
-        const MO = win.MutationObserver || (typeof MutationObserver === 'function' ? MutationObserver : null);
-        if (typeof MO === 'function' && doc.documentElement) {
-          langObs = new MO(() => {
-            if (destroyed || !opened) return;
-            const nl = resolveLang(doc, win);
-            if (nl !== lang) { lang = nl; pack = HUD_I18N[lang] || HUD_I18N.en || {}; applyLocale(); }
-            syncFromClient();
-          });
-          try { langObs.observe(doc.documentElement, { attributes: true, attributeFilter: ['data-ag-cs-lang', 'data-ag-prism-lang', 'data-ag-cs-theme', 'data-ag-cs-palette'] }); } catch {}
-        }
+      refreshLabels();
+      unsub = getC()?.subscribe?.(syncFromClient);
+      win.addEventListener('resize', place);
+      win.addEventListener('blur', cancelInteraction);
+      win.addEventListener('pointerup', releasePointer, true);
+      win.addEventListener('pointercancel', releasePointer, true);
+      doc.addEventListener('visibilitychange', onVisibility);
+      if (win.ResizeObserver) {
+        sizeObs = new win.ResizeObserver(place);
+        sizeObs.observe(hudEl);
+        for (const card of doc.querySelectorAll('[data-composer-card]')) sizeObs.observe(card);
       }
-      syncFromClient();
+      if (win.MutationObserver) {
+        langObs = new win.MutationObserver(() => {
+          if (!opened) return;
+          if (doc.documentElement.hasAttribute('data-ag-prism-wallpaper-hole')
+            || doc.body.matches('[data-has-browser-hole="true"], [data-has-drawer-browser-hole="true"]')) cancelInteraction();
+          if (resolveLang(doc, win, locale) !== lang) refreshLabels();
+          else place();
+        });
+        langObs.observe(doc.documentElement, { attributeFilter: ['lang', 'data-ag-cs-lang', 'data-ag-prism-lang', 'data-ag-prism-wallpaper-hole'] });
+        langObs.observe(doc.body, { attributeFilter: ['data-has-browser-hole', 'data-has-drawer-browser-hole'] });
+      }
+      // The settings dialog closes after open() resolves. Do not redirect an active editor.
+      if (opener?.matches?.('[data-prism-wallpaper-hud-open]')) {
+        const root = hudEl;
+        focusFrame = win.requestAnimationFrame(() => {
+          focusFrame = null;
+          if (hudEl === root && (doc.activeElement === opener || doc.activeElement === doc.body)) {
+            (collapsed ? refs.expandBtn : refs.powerBtn).focus({ preventScroll: true });
+          }
+        });
+      }
     }
 
     function close() {
-      for (const fn of dragCleanups) { try { fn(); } catch {} }
-      dragCleanups.clear();
+      if (!opened) return;
+      const restore = !destroyed && hudEl.contains(doc.activeElement) && opener?.isConnected;
       opened = false;
-      getC()?.setPeek?.(false);
+      patchSeq++;
+      if (focusFrame !== null) win.cancelAnimationFrame(focusFrame);
+      focusFrame = null;
+      cancelInteraction();
       getC()?.closeCompare?.();
+      win.removeEventListener('resize', place);
+      win.removeEventListener('blur', cancelInteraction);
+      win.removeEventListener('pointerup', releasePointer, true);
+      win.removeEventListener('pointercancel', releasePointer, true);
+      doc.removeEventListener('visibilitychange', onVisibility);
+      sizeObs?.disconnect(); sizeObs = null;
       advOpen = false;
       commitTm = clrTm(commitTm);
       toastTm = clrTm(toastTm);
@@ -475,14 +603,17 @@
       try { langObs?.disconnect?.(); } catch {} langObs = null;
       if (hudEl) { try { hudEl.remove?.(); } catch {} hudEl = null; }
       refs = null;
+      if (restore) opener.focus?.({ preventScroll: true });
+      opener = null;
     }
 
     return {
       open, close,
       toggle() { if (opened) close(); else open(); return opened; },
       isOpen: () => opened,
-      setCollapsed(v) { collapsed = Boolean(v); hudEl?.setAttribute('data-collapsed', collapsed ? '1' : '0'); if (!collapsed) syncFromClient(); },
-      destroy() { if (destroyed) return; destroyed = true; close(); try { doc.getElementById?.(HUD_STYLE_ID)?.remove?.(); } catch {} },
+      setCollapsed,
+      setLocale(value) { locale = value; if (opened && resolveLang(doc, win, locale) !== lang) refreshLabels(); },
+      destroy() { if (destroyed) return; destroyed = true; close(); ownedStyle?.remove(); ownedStyle = null; },
     };
   }
 

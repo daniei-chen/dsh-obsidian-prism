@@ -1,12 +1,8 @@
-import { CHAT_FONT_STACKS, CODE_FONT_STACKS, sanitizeCustomFontInput } from './fonts.ts'
+import { CHAT_FONT_STACKS, sanitizeCustomFontInput } from './fonts.ts'
+import { NATIVE_TERMINAL_FONTS, resolveTerminalFontFamily, terminalFontPreset } from './terminal-font.ts'
+export { NATIVE_TERMINAL_FONTS }
 
 export const NATIVE_UI_FONTS = { default: '', ...CHAT_FONT_STACKS, custom: '' } as const
-export const NATIVE_TERMINAL_FONTS = {
-  default: '',
-  ...CODE_FONT_STACKS,
-  'nerd-mono': "'Symbols Nerd Font Mono','JetBrainsMono Nerd Font Mono','CaskaydiaCove Nerd Font Mono','Cascadia Code',Consolas,ui-monospace,monospace",
-  custom: '',
-} as const
 
 export interface NativeAppearance {
   preference?: 'system' | 'light' | 'dark'
@@ -54,16 +50,16 @@ export function importUpstreamAppearance(raw: unknown): NativeAppearance | undef
   const appearance: NativeAppearance = {}
   if (source.themeOverride === 'auto') appearance.preference = 'system'
   else if (source.themeOverride === 'light' || source.themeOverride === 'dark') appearance.preference = source.themeOverride
-  for (const [role, presets, key] of [['text', NATIVE_UI_FONTS, 'uiFont'], ['terminal', NATIVE_TERMINAL_FONTS, 'terminalFont']] as const) {
-    const selected = source[key]
-    if (typeof selected !== 'string' || !Object.hasOwn(presets, selected)) continue
-    if (selected === 'custom') {
-      const custom = source[`${key}Custom`]
-      if (typeof custom !== 'string') continue
-      const clean = sanitizeCustomFontInput(custom)
-      if (clean.hadRejected) continue
-      (appearance.fontFamilies ??= {})[role] = clean.normalized
-    } else (appearance.fontFamilies ??= {})[role] = presets[selected as keyof typeof presets]
+  const terminal = resolveTerminalFontFamily(source.terminalFont, source.terminalFontCustom)
+  if (terminal !== undefined) appearance.fontFamilies = { terminal }
+  const ui = source.uiFont
+  if (ui === 'custom') {
+    if (typeof source.uiFontCustom === 'string') {
+      const clean = sanitizeCustomFontInput(source.uiFontCustom)
+      if (!clean.hadRejected) (appearance.fontFamilies ??= {}).text = clean.normalized
+    }
+  } else if (typeof ui === 'string' && Object.hasOwn(NATIVE_UI_FONTS, ui)) {
+    (appearance.fontFamilies ??= {}).text = NATIVE_UI_FONTS[ui as keyof typeof NATIVE_UI_FONTS]
   }
   return Object.keys(appearance).length ? appearance : undefined
 }
@@ -79,6 +75,7 @@ export function applyNativeAppearance(runtime: NativeAppearanceRuntime, appearan
 }
 
 export function nativeFontPreset(family: string, presets: Readonly<Record<string, string>>): string {
+  if (presets === NATIVE_TERMINAL_FONTS) return terminalFontPreset(family)
   if (!family) return 'default'
   const normalized = nativeFamily(family)?.toLowerCase()
   return Object.keys(presets).find(key => key !== 'custom' && nativeFamily(presets[key])?.toLowerCase() === normalized) ?? 'custom'

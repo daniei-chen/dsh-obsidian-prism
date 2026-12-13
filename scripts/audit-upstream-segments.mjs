@@ -42,6 +42,11 @@ export const RUNTIME_REVIEW_DOCUMENTS = [
   'composer-drafts-runtime-review',
   'context-guard-runtime-review',
   'telemetry-popover-runtime-review',
+  'model-sync-runtime-review',
+  'pulse-speed-runtime-review',
+  'prompt-enhancer-runtime-review',
+  'terminal-font-runtime-review',
+  'wallpaper-hud-runtime-review',
 ]
 // This is an explicit evidence allowlist, independent of channel/requirement status.
 export const REVIEW_DOCUMENTS = [

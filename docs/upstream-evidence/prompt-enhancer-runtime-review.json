@@ -1,0 +1,925 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/prompt-enhancer/prompt-enhancer-client.js",
+      "bytes": 37397,
+      "lines": 681,
+      "sha256": "b99666ffbacbb88dd70d27ab6f891218c1a50cab50c15e513d309f8c15782d1b",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 6,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/deferred/adaptation-prompt.ts",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "The existing deferred prompt feature constructs a module-local controller with the Harness document and window. No global factory is installed.",
+          "sha256": "eb96d2f7103acd2ac06a8cccad094dd5dae9ff6372aec0912f0b7576f73b6be6"
+        },
+        {
+          "startLine": 7,
+          "endLine": 11,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Keep the 10,000-character input bound, 15-minute restore lifetime, 65-second operation timeout, 4.5-second feedback and test IDs. Drop the browser storage key and injected binding.",
+          "sha256": "224ccd191f710955777a57d6378c23afcc7667b560b51dc14765ba31b77be4da"
+        },
+        {
+          "startLine": 12,
+          "endLine": 20,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs"
+          ],
+          "mapping": "Use a session-tagged active or hero conversation and a marked composer card and input. Exclude side panes, dialogs and owned controls. The panel helper shares the translation opt-out attributes.",
+          "sha256": "7cf98f2d19b682002e4dbdd0cbda510f5846fa3d9351a5a35f72f3eb2fbe350b"
+        },
+        {
+          "startLine": 21,
+          "endLine": 34,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-i18n.cjs"
+          ],
+          "mapping": "Resolve labels from the nine-language module including English fallback. Native conflict copy explains why a stale result can only be copied.",
+          "sha256": "fe9c538d19b8e1d73cedd58d2bffa16b6890ca862cd044718495e9d3a80568e6"
+        },
+        {
+          "startLine": 35,
+          "endLine": 40,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs"
+          ],
+          "mapping": "Require the panel and its CSS locally. Compare exact native draft strings and revisions, preserving differences in line endings and nonbreaking spaces.",
+          "sha256": "da70ac4cebcfb5324ad548381c4fac119831a7644c542f8de19c116e21483acc"
+        },
+        {
+          "startLine": 41,
+          "endLine": 48,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs"
+          ],
+          "mapping": "Use the shared panel sanitizer on provider text and before applying an edited result. Remove a BOM, normalize line endings and unwrap a single outer code fence.",
+          "sha256": "ab7003fb9da7fc7ac3dae96b8c4d861dd3f95b065d88fb82a423d5ab05e4b0a0"
+        },
+        {
+          "startLine": 49,
+          "endLine": 68,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Share element construction, text-only rendering, hidden state and ownership with the panel. All actions use non-submit buttons.",
+          "sha256": "ef0d2dadf161b4748d53f6cd99321066b0c84184affa58e1381274ba5168c435"
+        },
+        {
+          "startLine": 69,
+          "endLine": 84,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Use local control references for mutation filtering and reuse the sparkle, restore and close paths. Add a separate eye icon for local preview.",
+          "sha256": "a33601c02e8f264c4713b796735f4328485ce96f93b216a30c908baa96e0898e"
+        },
+        {
+          "startLine": 85,
+          "endLine": 105,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/deferred/adaptation-prompt.ts",
+            "src/theme/client/runtime/prism-api.ts",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "The existing authenticated Prism transport carries configuration and enhancement actions. A single AbortController and timeout cover both phases. No injected callback or pending RPC registry.",
+          "sha256": "2891216149c01a450598780ac8de5049e0f3971f0c48be0c9b9572b852f98dd6"
+        },
+        {
+          "startLine": 106,
+          "endLine": 119,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/deferred/adaptation-prompt.ts",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs",
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "Retire the active operation before aborting its signal. The gateway passes client disconnects to the service. Late resolutions cannot revive a cancelled operation.",
+          "sha256": "f94046cd113377d685d2f202285aeb5206177411d7d109b1e97f21835ee23abe"
+        },
+        {
+          "startLine": 120,
+          "endLine": 129,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs",
+            "src/theme/client/deferred/adaptation-prompt.ts"
+          ],
+          "mapping": "Check connection, hidden ancestors, checkVisibility and contents slots. Only the published input supplies draft text.",
+          "sha256": "7b0edbe45bc3dde6fcb9d080cd2448cd71726cf46022de95d5cc8faeb15cd8df"
+        },
+        {
+          "startLine": 130,
+          "endLine": 144,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Harness owns selection, IME and the editor. Reject unavailable or structured input. Never assign textarea values or select a DOM range.",
+          "sha256": "3314c0c6aaf721aef510396b2ba10119fce81eec92af92dd00fc3e91cd30a1be"
+        },
+        {
+          "startLine": 145,
+          "endLine": 165,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Use the native insertText action with the exact draft revision and full plain-text span when available. A refused edit stops without dispatching private Lexical commands.",
+          "sha256": "f6ab24cf1fb755cf5e336977dce0f7d3f70cf6e41f24f1094f71287a11301ce3"
+        },
+        {
+          "startLine": 166,
+          "endLine": 179,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Older input actions can accept setDraft after scope and revision checks. No execCommand, DOM fallback or synthetic input events.",
+          "sha256": "45fafc2bcfd6c3ce98518f5607f45d10e4a72d6f5fb8c4ae566e73a866a2b671"
+        },
+        {
+          "startLine": 180,
+          "endLine": 185,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/deferred/adaptation-prompt.ts",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Match the native session ID exactly and bind to the same view, editor, card and input actions. No fallback ID or first conversation selection.",
+          "sha256": "7d410107847a9da9584a42541c0c42e48c6de82330f88685f811b2081a0b25c5"
+        },
+        {
+          "startLine": 186,
+          "endLine": 205,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Read at most the last 24 flow candidates within the active pane after explicit context opt-in. Extract visible message bodies, skipping streaming, tool, reasoning, hidden, attachment and plugin UI nodes. Compact text to 1,200 characters.",
+          "sha256": "2059c10dccbccfc7a54930ce3dfc42fc0c5bea2dbc3fde34617642e295e9532c"
+        },
+        {
+          "startLine": 206,
+          "endLine": 217,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Combine consecutive user messages and the last answer into bounded complete rounds. Omit incomplete rounds and do not send an unpaired fallback.",
+          "sha256": "59b1d99c483a8d760dd798e040b3fedcbcc0eb085eb72658267e9710f7a08bc9"
+        },
+        {
+          "startLine": 218,
+          "endLine": 234,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/deferred/adaptation-prompt.ts",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs",
+            "src/theme/client/ui/EnhancerSettings.tsx"
+          ],
+          "mapping": "Native feature settings own activation and locale. Fetch endpoint, model and context options on explicit enhancement. Use the native ten-round maximum.",
+          "sha256": "fd068045b7e9774e92eaf809902f95d03dd208be65ebb66f2055e77ef3dfb634"
+        },
+        {
+          "startLine": 235,
+          "endLine": 248,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/deferred/adaptation-prompt.ts",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "One deferred instance owns a single matched composer, request and dialog. No page globals for bridge resolution or local profile store.",
+          "sha256": "a965123ef5500d1a2bf4a842ecc0ae4ea92519f73563ba49721c0a10b93a691c"
+        },
+        {
+          "startLine": 249,
+          "endLine": 263,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs"
+          ],
+          "mapping": "Abort-scoped event listeners replace manual cleanup lists for the feature, composer and modal. Each lifetime can terminate independently.",
+          "sha256": "b44a093fd01923f49c61850e5d1a7d4e9cdae535719dcf0b52b3e2143a5358e2"
+        },
+        {
+          "startLine": 264,
+          "endLine": 270,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-i18n.cjs",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Read current localized labels directly. Only the live composer holds the temporary restore record.",
+          "sha256": "e2ff28113f08421c74f66e7024ae94a5a7c480ba25d480c018591d48dca821e2"
+        },
+        {
+          "startLine": 271,
+          "endLine": 285,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "No sessionStorage hydration or cross-reload draft recovery. Native draft persistence remains authoritative.",
+          "sha256": "cdf0e992927e71b142eaa4afeb481254ed1efe0545385bdb54a526e0bd1e64bd"
+        },
+        {
+          "startLine": 286,
+          "endLine": 294,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Do not serialize original and enhanced text or delete browser storage keys belonging to another owner.",
+          "sha256": "d6da95917bdb473cfc8a4b77c2f16ac955dbcf44b380268ffb4f91efbe4916fc"
+        },
+        {
+          "startLine": 295,
+          "endLine": 316,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Keep just the most recent successful replacement in memory. Expire it after 15 minutes and discard it on restore or composer teardown.",
+          "sha256": "ad1f7a33279b1be427a7a5385abc9a27b19a9277a64303742e303ac76c015083"
+        },
+        {
+          "startLine": 317,
+          "endLine": 330,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Scoped status text, tone and a replaceable timeout announce success, rejection and cancellation. Clear the timer on unmount.",
+          "sha256": "108d61a6f3e6befc218a873c22d902d3382b9605793e1552596a998f41d09be8"
+        },
+        {
+          "startLine": 331,
+          "endLine": 340,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Synchronize busy and cancel labels, aria-busy and restore visibility. Disable preview and restore while a request is pending.",
+          "sha256": "0438b18c6da633c9a6c4a50be12cc032bf006ec97d501b9e4acecc9814f1b3c9"
+        },
+        {
+          "startLine": 341,
+          "endLine": 349,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "An undo belongs to one mounted input owner. Recheck text and revision on restore instead of rehydrating by session ID.",
+          "sha256": "50532627329dec4b764cbe4ddf418617fd50747d318b46a287ab173e39b98aa7"
+        },
+        {
+          "startLine": 350,
+          "endLine": 355,
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs"
+          ],
+          "mapping": "Mount the panel and toolbar CSS for the active feature lifetime. Retain the exact style node for teardown.",
+          "sha256": "c1225d32a4178fe42b1f2b9276762eb91900f51b7cc4125765ba441b10b57fd7"
+        },
+        {
+          "startLine": 356,
+          "endLine": 363,
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs"
+          ],
+          "mapping": "Closing retires pending preview operations, clipboard feedback, event listeners, the native dialog and its owned backdrop.",
+          "sha256": "88cb088828e0e48045a32b1d41b886000bde37b22d6b661e497f19c3f17fece2"
+        },
+        {
+          "startLine": 364,
+          "endLine": 378,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "A quick enhancement can replace only an unchanged, available native draft. Manual preview replacement repeats the same checks. A conflict never enables forced writes.",
+          "sha256": "2177517dd3cadb83e333a49b4530722d6107fe4f53311dfed36144ed2fd53db0"
+        },
+        {
+          "startLine": 379,
+          "endLine": 391,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs"
+          ],
+          "mapping": "Pass the captured original and guarded request, replace, copy and close callbacks to the local panel. Reuse one dialog for retries.",
+          "sha256": "2bd15cbcd865c2a2770b51afb992b7efb2248b24bc1a57cf922b4a3d43b3ede0"
+        },
+        {
+          "startLine": 392,
+          "endLine": 400,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs",
+            "src/theme/client/deferred/adaptation-prompt.ts",
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "An explicit second click or Escape aborts the in-flight HTTP operation and clears loading. Cancellation and teardown issue no additional RPC.",
+          "sha256": "3535ade53cf97a6150f1126465cd33e6d26f9e1c01092924e411c4c57eccb713"
+        },
+        {
+          "startLine": 401,
+          "endLine": 411,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Release only this mount, listeners, pending work, timers and temporary undo. The native card keeps its original positioning.",
+          "sha256": "e54d6a2f8a18c89e8610b031c551b4b2877e3dcfc47f671ee9e8faf38b034f1b"
+        },
+        {
+          "startLine": 412,
+          "endLine": 441,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Require a single eligible pane and one marked editor in that pane. Ambiguous or missing targets fail closed. Never attach to arbitrary textareas.",
+          "sha256": "1a199274bdcf51bb330db5ac2337f7ab5e2e239a785d6a6f14cb28166f43e86f"
+        },
+        {
+          "startLine": 442,
+          "endLine": 467,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs"
+          ],
+          "mapping": "Mount enhance, local preview, restore and status in the native footer or card. Use wrapping inline controls without a floating overlay.",
+          "sha256": "2b01267fcfa0ff20f8a51b9a55d3510c1e71295e4ddf8184c2a87a8fd0c58366"
+        },
+        {
+          "startLine": 468,
+          "endLine": 488,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Keep focus on pointer press. Explicit controls enhance, cancel, preview or restore. Track composition start and end to protect unfinished input.",
+          "sha256": "a37f779309cb333f1c77899e2a09b2d71d825b7e723852822c3ad60e7901bd1a"
+        },
+        {
+          "startLine": 489,
+          "endLine": 497,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/deferred/adaptation-prompt.ts",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs"
+          ],
+          "mapping": "Refresh the native scope and replace stale mounts. Rerender open panel labels without clearing unsaved edits.",
+          "sha256": "e87d9c5fb51e48e2400107b3a2464d4f664d717687681fc3c1dfcc7ebef54555"
+        },
+        {
+          "startLine": 498,
+          "endLine": 524,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Filter changes to pane, card, input, footer or owned mount structure. Normal text changes in the editor and panel do not initiate requests.",
+          "sha256": "09b0bb17a8e1923b8ad18c5e423dc355f7e51aadb0bed70ec15854cd5905df65"
+        },
+        {
+          "startLine": 525,
+          "endLine": 543,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/deferred/adaptation-prompt.ts",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs",
+            "src/theme/client/runtime/adaptation-upstream/history-navigation.cjs"
+          ],
+          "mapping": "Native refresh, a structural observer and the existing shared navigation hook track pane changes. Disconnect and unsubscribe on deactivation.",
+          "sha256": "e9a7c114d6825685a872bad7ee0892407b5bb1b834d655e43db2cf892f4dae7c"
+        },
+        {
+          "startLine": 544,
+          "endLine": 556,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs"
+          ],
+          "mapping": "Escape dismisses the preview or cancels an active composer operation. Preserve IME keystrokes. Activation installs only local controls, style and listeners.",
+          "sha256": "3bca95d2039797abbda3de3b9b3bc76731e4f39e49d6e8efd338c20f333e132b"
+        },
+        {
+          "startLine": 557,
+          "endLine": 568,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Disable aborts the request, releases the dialog and mount, and removes the owned style. Avoid blanket test-ID removals, document markers and storage cleanup.",
+          "sha256": "faffe9cd2ec9313b57a92f246e3efd4e94fe74c03cde824c800322d418d9656d"
+        },
+        {
+          "startLine": 569,
+          "endLine": 578,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Every interaction revalidates the bound native owner, session and connected elements. A stale callback cannot retarget the next input.",
+          "sha256": "49032099b7f85e64ce63622a2781329529d14002ca52a19170d30de62ad8c2f3"
+        },
+        {
+          "startLine": 579,
+          "endLine": 592,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Check plain input, attachment and occurrence arrays, approval, running state, composition, blank text and length before the first RPC. Capture exact text and draft revision for both actions.",
+          "sha256": "afd8b04c0e4636c21d4a5c3ba4b1438ef7d9637db559a03907025362ba3d9635"
+        },
+        {
+          "startLine": 593,
+          "endLine": 599,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/deferred/adaptation-prompt.ts",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Read config only after explicit Enhance or Retry. Revalidate the captured draft before sending its text, request ID and bounded optional context. No attachment or session payload.",
+          "sha256": "b453c16e0ca6db0e49af3feb72ec68daccd08e949e75e147516daa101d8d95ea"
+        },
+        {
+          "startLine": 600,
+          "endLine": 611,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs"
+          ],
+          "mapping": "Verify active request, owner and scope on return. Reject failures and empty sanitized output, and block writes while the host has taken over the input.",
+          "sha256": "49a0504c55dfa3779e1bbbf79c4c7ebd6e36d36df704b9f12718b3453d50df04"
+        },
+        {
+          "startLine": 612,
+          "endLine": 626,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs"
+          ],
+          "mapping": "A changed draft permits copy only. Language or protected-token warnings require review. Explicit preview stays in the dialog. Only unflagged quick results can write directly.",
+          "sha256": "ca561b532e61d09674662f2bfc2b9f4f68060b13341c8e67b78abf9c08933d1f"
+        },
+        {
+          "startLine": 627,
+          "endLine": 640,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Restore requires the same live editor, owner, clean plain state, exact enhanced text and matching revision. A manual edit cannot be force-restored.",
+          "sha256": "e1b04dc09416aafaab8361cd6a7973366116ffc98a18c597567b7b20a5251686"
+        },
+        {
+          "startLine": 641,
+          "endLine": 654,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/deferred/adaptation-prompt.ts",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "The native controller forwards configure, refresh and destroy to the optional instance. Reconciliation does not contact the service.",
+          "sha256": "d84c1712b2c221c441a8497ba388038b000f31bfe401acb27b730f390675bae5"
+        },
+        {
+          "startLine": 655,
+          "endLine": 667,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/deferred/adaptation-prompt.ts",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs",
+            "src/theme/client/ui/EnhancerSettings.tsx"
+          ],
+          "mapping": "Settings use a dedicated Load button and revision-checked Save. The changed event invalidates active work. No mount, refresh or settings-event RPC.",
+          "sha256": "7f36ffe1802d33f07612243019d5d279b28b22ad8ab201b8c2f330e600175b50"
+        },
+        {
+          "startLine": 668,
+          "endLine": 676,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs",
+            "src/theme/client/deferred/adaptation-prompt.ts"
+          ],
+          "mapping": "Activation is conditional and destruction is idempotent. Keep enhancement and restore private to the mounted controls. No public debug or automatic refresh hook.",
+          "sha256": "0dbdfc9b8a0328e5f8c6adda41050b18f769bd77b098ee0889a32c5955cc8b66"
+        },
+        {
+          "startLine": 677,
+          "endLine": 681,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs",
+            "src/theme/client/deferred/adaptation-prompt.ts"
+          ],
+          "mapping": "CommonJS exports are consumed by the deferred module. No runtime factory on window or globalThis.",
+          "sha256": "a81475128a9096053c049cd597706aa1d5443a166b802276665155f63265e0fc"
+        }
+      ]
+    },
+    {
+      "file": "vendor/prompt-enhancer/prompt-enhancer-panel.js",
+      "bytes": 13561,
+      "lines": 184,
+      "sha256": "40f3bd70e6ed9d2c0e839ba02ccb5a938b64b5d1257f0e4832757563615ee3d8",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 8,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs"
+          ],
+          "mapping": "Retain the SVG namespace and all upstream ownership and localization exclusion attributes for the panel and composer controls.",
+          "sha256": "a2aeb16f73b212a45186f69091f3a4afe2057f74242b00747fd0d84017e1922a"
+        },
+        {
+          "startLine": 9,
+          "endLine": 17,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Use inline wrapping controls, tone-specific feedback, disabled and focus-visible states. Compact to labeled icon buttons at narrow container and viewport widths. No floating editor overlay.",
+          "sha256": "761e9c3e3ee3154f070d5deafe2b483456966d71233d0845ae2657af0bef2a93"
+        },
+        {
+          "startLine": 18,
+          "endLine": 22,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs"
+          ],
+          "mapping": "Keep the dimmed backdrop, rounded 680px preview, header, close control and notice. The native modal uses the top layer, Harness surface tokens and a scrollable height limit.",
+          "sha256": "f1dd64aacef4d660d7d7283a761c5d9a2eb085da9eb4c88f73849a8b7cb3dc53"
+        },
+        {
+          "startLine": 23,
+          "endLine": 30,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs"
+          ],
+          "mapping": "Wrap tabs, metadata and action groups. Allow text selection and long lines. Disable blur and transitions under motion and performance preferences as applicable.",
+          "sha256": "512126472c407086242380aedc2593393d960a658faec3b1edf720f2fa82fea7"
+        },
+        {
+          "startLine": 31,
+          "endLine": 43,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs"
+          ],
+          "mapping": "Sanitize provider output and reject blank results, preserving nested fences and normalizing one enclosing Markdown fence.",
+          "sha256": "8591e71d35d3971d0f0bbb26cb8545976f5cb78ab6eb598a6922202365ed91ff"
+        },
+        {
+          "startLine": 44,
+          "endLine": 59,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs"
+          ],
+          "mapping": "Retain the hidden property and attribute and the translation opt-out marker helper.",
+          "sha256": "f48cd7cbda6d23d0ff2e962fb310aed78935386de5fd5c356bb7b8340475be34"
+        },
+        {
+          "startLine": 60,
+          "endLine": 72,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs"
+          ],
+          "mapping": "Build nodes with explicit attributes, button types and textContent. User and provider text are never parsed as HTML.",
+          "sha256": "67394757c9282aefe11b82bdc7bd960f2f318f1b0394f5781a2797fe324a321a"
+        },
+        {
+          "startLine": 73,
+          "endLine": 85,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs"
+          ],
+          "mapping": "Keep the decorative sparkle, restore and close SVG paths. Add the preview eye path to the same helper.",
+          "sha256": "ca7752e6f18c311602b8b4e201da305b5256712c33e873875727021e8a874d53"
+        },
+        {
+          "startLine": 86,
+          "endLine": 96,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Create one dialog per live composer snapshot. A local preview starts on Original with no result. A completed request starts on Enhanced.",
+          "sha256": "7dbddd93ba6aae54b551168bdae7ab755b376274d20bdc4a91f119f2e76c5757"
+        },
+        {
+          "startLine": 97,
+          "endLine": 107,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs"
+          ],
+          "mapping": "Use a labeled dialog with an owned backdrop, close button, live notices and separate conflict, output warning and copy failure states.",
+          "sha256": "132bfcd06d924353d7d05aaa051b008e808466ac296453b043bd086e4173e34c"
+        },
+        {
+          "startLine": 108,
+          "endLine": 117,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs"
+          ],
+          "mapping": "Retain tab controls, character count, preformatted text and textarea. Link selected tabs to the tabpanel and label the editor.",
+          "sha256": "64fff361a84f3cbb99e3f4a34c2d3764ecbab68d801e1782bc972e8ccc5c5316"
+        },
+        {
+          "startLine": 118,
+          "endLine": 126,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs"
+          ],
+          "mapping": "Keep Copy, Edit, Retry, Cancel and Replace. Before the first result the retry control reads Enhance and Replace stays hidden.",
+          "sha256": "8b3da5d9dfa2cdb984e4ac5bf8facdd63987c0f2bd49705f4ccd19820a09041e"
+        },
+        {
+          "startLine": 127,
+          "endLine": 135,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs"
+          ],
+          "mapping": "Reflect the active tab and live text length. Disable edit on Original and replacement while busy, stale, blank or viewing Original.",
+          "sha256": "e4e99b1df386a13f03957f6dcf34b127f3b50e85fb4f84ac6fea906f0890a299"
+        },
+        {
+          "startLine": 136,
+          "endLine": 142,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs"
+          ],
+          "mapping": "Track textarea input immediately. Preserve edits across tab and language changes and support arrows, Home and End for tab selection.",
+          "sha256": "bab921c54e5c5e238265a1bc87343deeed93c3cddbe014cc5a3134898ca3e493"
+        },
+        {
+          "startLine": 143,
+          "endLine": 150,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Copy only the selected text for the live scope. Announce success only after clipboard fulfillment. Show denial and invalidate the 1.6-second feedback on tab changes, edits and close.",
+          "sha256": "eceda8a91f395adfbdc0d77eab10fc11152a97662e70fa9b4ad85a3bc343b8aa"
+        },
+        {
+          "startLine": 151,
+          "endLine": 157,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Explicit Retry requests the original snapshot and preserves prior edits on failure. Replace sanitizes and rechecks the native draft without a force flag.",
+          "sha256": "1491f8a4d4f8e7c3b3d7c729fd999a770b5db2e6217b187c77a40adf264ac98b"
+        },
+        {
+          "startLine": 158,
+          "endLine": 163,
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Abort all panel listeners together. Handle Cancel, close, backdrop clicks, native dialog cancellation and Escape without forwarding editor keystrokes.",
+          "sha256": "3b0414be6ee1743c8a283cb310b1ed14a05ebe030c7b05c9cf6137d1c4a91059"
+        },
+        {
+          "startLine": 164,
+          "endLine": 176,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Refresh labels, notices and controls without replacing the edit buffer. Show the modal, focus its selected tab and release all owned nodes and timers on close.",
+          "sha256": "82bf541328c42362ac2fd782b316c45075fdec225f980397a12f6fe73803fa94"
+        },
+        {
+          "startLine": 177,
+          "endLine": 184,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Require the panel from the deferred client only. Expose no factory on window or globalThis.",
+          "sha256": "7f0953b8d933e85c666251281b59e29d554925e06878dc5974ec907e8f53cd29"
+        }
+      ]
+    },
+    {
+      "file": "vendor/prompt-enhancer/prompt-enhancer-i18n.js",
+      "bytes": 17180,
+      "lines": 341,
+      "sha256": "fe32aa106fa17fa18e8c3cfb6e0b063e81b4490a1eb27fb63deb0ef47245c3c6",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 7,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-i18n.cjs"
+          ],
+          "mapping": "Retain the standalone frozen client dictionary and its locale resolution scope.",
+          "sha256": "1691e9aef407dc558858d90c69614756a5862754e64f5a61a62533a752fbad7d"
+        },
+        {
+          "startLine": 8,
+          "endLine": 38,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-i18n.cjs"
+          ],
+          "mapping": "Simplified Chinese controls, preview, restore, limits, conflict and output warnings.",
+          "sha256": "939333450bde6f09e2728b7bb007f7bc4750577bcfc77bb205fbdd37d2a6bdce"
+        },
+        {
+          "startLine": 39,
+          "endLine": 69,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-i18n.cjs"
+          ],
+          "mapping": "Traditional Chinese preview tabs, edit, copy and restore feedback, service and output warnings.",
+          "sha256": "636c899248cb6a6f6b366158a9749b175e1fb1db7218995269fb163436dbb998"
+        },
+        {
+          "startLine": 70,
+          "endLine": 100,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-i18n.cjs"
+          ],
+          "mapping": "English controls, draft guards and fallback messages for unavailable locale tags.",
+          "sha256": "1a40f670986bdd4f322c80f27a7fd2e9fe034a35c3a32d53abb3276406810b04"
+        },
+        {
+          "startLine": 101,
+          "endLine": 131,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-i18n.cjs"
+          ],
+          "mapping": "Japanese action names, character unit, draft recovery and warning messages.",
+          "sha256": "7775d49081c68b1c0bbccd460ffd093aa269ea96a69e9aff14b119d888e0fae4"
+        },
+        {
+          "startLine": 132,
+          "endLine": 162,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-i18n.cjs"
+          ],
+          "mapping": "Korean action names, preview tabs, draft recovery and protected-token messages.",
+          "sha256": "7b1fb7035492026aa50e733aec6f7e4478a6d88639a7cabbc4ba727a2a116ee9"
+        },
+        {
+          "startLine": 163,
+          "endLine": 193,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-i18n.cjs"
+          ],
+          "mapping": "Spanish toolbar, dialog actions, status messages and output warnings.",
+          "sha256": "04ba19f2c893555435bb3fb5a83d785ac09e9c06659af2dcf596a99c52c69c88"
+        },
+        {
+          "startLine": 194,
+          "endLine": 224,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-i18n.cjs"
+          ],
+          "mapping": "French controls, character count, restore and validation messages.",
+          "sha256": "1f8ef5b4d83901050baac1f95897e0fc1ca4e649768a941f3d30a685171e1b43"
+        },
+        {
+          "startLine": 225,
+          "endLine": 255,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-i18n.cjs"
+          ],
+          "mapping": "German controls, preview labels, service failures and output warnings.",
+          "sha256": "edc0f62defdcf94408e1c6942dd50498e51f74a26bc881a733f9feabe05fac69"
+        },
+        {
+          "startLine": 256,
+          "endLine": 288,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-i18n.cjs"
+          ],
+          "mapping": "Turkish control labels, draft feedback and review messages complete the nine-language dictionary.",
+          "sha256": "3872e236eb5e05b8b8c6b052ed7326db48ca57243cd5cda72cb37c7786a89330"
+        },
+        {
+          "startLine": 289,
+          "endLine": 306,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-i18n.cjs"
+          ],
+          "mapping": "Keep separator, regional, language-name and CJK aliases including the upstream Yue and Hant mappings.",
+          "sha256": "c078cbff0b1391d87f1fe7263dfa7df13d30219736a3eea5f460a7ee02b0b0b0"
+        },
+        {
+          "startLine": 307,
+          "endLine": 327,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-i18n.cjs",
+            "src/theme/client/deferred/adaptation-prompt.ts"
+          ],
+          "mapping": "Prefer the native configured locale. Retain document attributes, navigator and English fallback when no direct match exists.",
+          "sha256": "afaafdd28de9372ed32a81f16074e3d365a906f28824fb82d0fdea4b8592bba4"
+        },
+        {
+          "startLine": 328,
+          "endLine": 332,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-i18n.cjs",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-panel.cjs",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Extend the resolved dictionary locally with the plain-draft guard, copy-only conflict, failed clipboard and local preview instructions in every locale.",
+          "sha256": "66ef190701092341c9db5a314a61ecfb49e30bf1eed1377741df03c254103a5e"
+        },
+        {
+          "startLine": 333,
+          "endLine": 341,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-i18n.cjs",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Expose the dictionary and resolvers to the local CommonJS client only. Do not register a page global or edit shared localization.",
+          "sha256": "43a3a8cc8893ebc8f66705b6f7e51138ab26cd3738d550eb81a3b6e5da890fb6"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/prompt-enhancer-runtime-review.client.spec.tsx",
+    "tests/prompt-enhancer.browser.mjs",
+    "tests/enhancer-service.spec.ts"
+  ]
+}

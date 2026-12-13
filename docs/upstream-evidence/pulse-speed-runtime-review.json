@@ -1,0 +1,916 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/pulse-dashboard/telemetry-speed-card.js",
+      "bytes": 12893,
+      "lines": 134,
+      "sha256": "8b24901792fd463d4633184d801a9bbd865d0c4e03c6dbe3ff0e9bd3e24188bb",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 3,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/shared/telemetry-presentation.ts",
+            "src/theme/client/ui/TelemetrySettings.tsx"
+          ],
+          "mapping": "Use typed native preference keys and the existing independent-card switch. React mounts the detail rows without publishing a window registry.",
+          "sha256": "becf2a950e04c9d726befc7d9d504739c02c63bcbf0f7906abbaeda994c6cf50"
+        },
+        {
+          "startLine": 4,
+          "endLine": 4,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/telemetry-speed.ts",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "Keep the configured nine native locales. Only the five-step and session labels come from the speed-specific table. Existing TTFT, latest, throughput and cache labels stay shared.",
+          "sha256": "3e4f5861c7bdc1d4461b8e890485e45ef46f5247bd1069f2f75138a2c302be4b"
+        },
+        {
+          "startLine": 5,
+          "endLine": 7,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "Use the owned definition list and React text updates. The portal does not search for arbitrary IDs or traverse foreign DT siblings.",
+          "sha256": "695a23d63646453ea7e5c219ce22a816463ffc87874167c04159e2dee363c2d1"
+        },
+        {
+          "startLine": 8,
+          "endLine": 9,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/runtime/telemetry-speed.ts"
+          ],
+          "mapping": "The native store supplies a resolved locale code to both label sources. No browser-language override or third-party dictionary merge.",
+          "sha256": "d521ef96e7f58f01629915584c7d6d822e0617819aaca896af315e30017723fc"
+        },
+        {
+          "startLine": 10,
+          "endLine": 17,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.module.css"
+          ],
+          "mapping": "Render TTFT, latest rate, five-step window, session TPS and cache as stable DT/DD pairs. Preserve the native token total and compact header alongside them.",
+          "sha256": "38ad1e5a6fdfb35b3f1f786fe0a5d858df80aeebd693cba3b48e05b9fdee5bfd"
+        },
+        {
+          "startLine": 18,
+          "endLine": 18,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/runtime/cache-rate-format.ts"
+          ],
+          "mapping": "The native tokenUsage projection contains no cache-break severity or drop event. An incomplete cache count yields an unavailable rate. No warning is inferred from a low hit ratio.",
+          "sha256": "31b18c4fa0d7a72cdd5a94717950281e5888e39d69aa6421f6c0419a40271200"
+        },
+        {
+          "startLine": 19,
+          "endLine": 23,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/runtime/telemetry-core.ts",
+            "src/theme/client/runtime/telemetry-speed.ts"
+          ],
+          "mapping": "A mounted speed dialog reads the native projections and settled rate nodes. Format with the existing seconds and positive tok/s helpers and retain the compact native hero.",
+          "sha256": "955743f7c53919413d64a32bff07e2d957e4c7c7d4bf20d85fb50b1db45eb94a"
+        },
+        {
+          "startLine": 24,
+          "endLine": 26,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/telemetry-speed.ts",
+            "src/theme/client/runtime/telemetry-core.ts",
+            "src/theme/client/runtime/native-rate-source.ts",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "Keep latest, rolling and session scopes distinct. Classify the loaded event window before weighting up to five accepted samples by decode duration. Prefer representative outputs of at least 25 tokens and exact provider/model matches when known. Only clean native sessionStats can supply the whole-session row. Paged events lack upstream compaction flags and model aliases.",
+          "sha256": "acc76f3da806ccdfd7500b5c745e3863fdcdfba2da0f11a5eaa9350f1e28777e"
+        },
+        {
+          "startLine": 27,
+          "endLine": 29,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/runtime/cache-rate-format.ts",
+            "src/theme/client/runtime/telemetry-core.ts"
+          ],
+          "mapping": "Use the projected aggregate read/input fraction and the shared whole-percent guard against rounding misses up to 100%. Harness supplies neither latest-hit deltas nor a cache-break flag.",
+          "sha256": "bc86cb2d976bc61655a5d596dc477a37ba2d5388ee27d58112a246075a05dda3"
+        },
+        {
+          "startLine": 30,
+          "endLine": 30,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/shared/telemetry-presentation.ts"
+          ],
+          "mapping": "Normalize strings, arrays and sets to unique supported metric keys. Empty selections restore native defaults.",
+          "sha256": "89bcaacd88b64682865615dfe1d41fff654544915f25cbb11f133b90fa8d01d8"
+        },
+        {
+          "startLine": 31,
+          "endLine": 36,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/native-rate-source.ts",
+            "src/theme/client/runtime/native-home-cache.ts"
+          ],
+          "mapping": "Native session bindings, event revisions and usage snapshots replace foreign UUID, remote-path, local-estimate and proxy timestamp predicates.",
+          "sha256": "68f580a07ad72083c9c90fe191bd8814b9340eb80d3b464368ec8ce646602a82"
+        },
+        {
+          "startLine": 37,
+          "endLine": 46,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/runtime/native-rate-source.ts"
+          ],
+          "mapping": "Session-bound subscriptions own sample identity. Reset transient cards, warning hysteresis, selection and hovered segments on session changes. A rolled event window is re-read from the native source.",
+          "sha256": "19127ccb99afa418eccd9a375fc45bed78161ba82bad0af6e1b4fa46196a0305"
+        },
+        {
+          "startLine": 47,
+          "endLine": 59,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/runtime/usage-core.ts"
+          ],
+          "mapping": "Consume the current native quota snapshot only. Clearing or disabling a bucket removes it. No quota groups are carried across missing provider data or sessions.",
+          "sha256": "fd0338a282a77ce76c2103cde659453e93f79f71aa22282d3525387fb010a2a5"
+        },
+        {
+          "startLine": 60,
+          "endLine": 72,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "Harness supplies sessionId directly. Do not walk private React fibers for cascade identifiers.",
+          "sha256": "15a9afaaca4dd53854fb3947c94d77b3d4a67653a6d65f046920a9fabdc27425"
+        },
+        {
+          "startLine": 73,
+          "endLine": 78,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/native-rate-source.ts"
+          ],
+          "mapping": "The session slot binds its public feed without DOM conversation selectors or UUID assumptions.",
+          "sha256": "ec0a521c6d06e1a69f4ab1d0355a7eaf3446c8682d26a52daa0c038321fb11fe"
+        },
+        {
+          "startLine": 79,
+          "endLine": 80,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/runtime/telemetry-core.ts"
+          ],
+          "mapping": "Recompute displayed pressure from current projections, including after compaction. The view does not infer a compaction event from a drop in usage.",
+          "sha256": "e8ab8516d9cf20ef03141289fcdec5e074d37ca9fb0c233a794a725001975648"
+        },
+        {
+          "startLine": 81,
+          "endLine": 82,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "Native running, plain draft and attachment state gate /compact. Check the owned editor is writable and still empty before inserting a draft. Never submit it.",
+          "sha256": "f346793ea241cda0a431c6d0dfcdda416615381546a71c3f49656992c1fa5a39"
+        },
+        {
+          "startLine": 83,
+          "endLine": 87,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/native-rate-source.ts"
+          ],
+          "mapping": "Native event sources handle remote transport. No workbench title, SSH authority or URL sniffing.",
+          "sha256": "7efb2fe69bb53d3b5dcd01566fdb4471776f6b7ab6434b1ee758349f3e34b12b"
+        },
+        {
+          "startLine": 88,
+          "endLine": 91,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "Use the injected session identity instead of a route key, URL UUID or pending-navigation cache.",
+          "sha256": "527f0ad5b607a3af2465a63e4fa7139c6721d5dc1103267e94f37c960a6e370c"
+        },
+        {
+          "startLine": 92,
+          "endLine": 106,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/native-rate-source.ts"
+          ],
+          "mapping": "Harness navigation switches the bound session feed. No document-wide cascade scan, epoch timer or provisional URL ID is needed.",
+          "sha256": "31a3c801fdba121126d8d3089dd259f88754b514b4e01fe7f024c487a0db8cfc"
+        },
+        {
+          "startLine": 107,
+          "endLine": 116,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "The current slot provides the active session synchronously. Never borrow the previous conversation during a navigation timeout.",
+          "sha256": "5cc61efb49bc8471468cc5a79f3f8f95612e3ebcda3114b317a8cfdabc41c36d"
+        },
+        {
+          "startLine": 117,
+          "endLine": 117,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/telemetry-core.ts",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "Render available pressure, usage and performance independently. Missing capacity stays unknown and does not suppress real speed samples. No local token estimate is created.",
+          "sha256": "953a51b7e37dcb81d741d50a9ab1f149c29d920dad4ea3a59a13ca97030f7a13"
+        },
+        {
+          "startLine": 118,
+          "endLine": 128,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/native-rate-source.ts",
+            "src/theme/client/runtime/native-home-cache.ts"
+          ],
+          "mapping": "Use a feed-scoped native source and subscription cleanup. The view keeps no remote transport history, snapshot LRU or renderer proxy.",
+          "sha256": "345f407086a8b1202f10bfc5dcdd6d6d678d2f99bb4f9f214231a3defd05f00f"
+        },
+        {
+          "startLine": 129,
+          "endLine": 132,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-home-cache.ts",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "Native projections and quota snapshots replace prior values directly. No speed or conversation lists are merged across scopes.",
+          "sha256": "9d62de609ae72576624329ffa1d397ec23c4955d0478f33e01e81ad020dc3d2f"
+        },
+        {
+          "startLine": 133,
+          "endLine": 134,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/shared/telemetry-presentation.ts",
+            "src/theme/client/ui/TelemetrySettings.tsx"
+          ],
+          "mapping": "Speed and TTFT target the independent or combined card according to telemetrySpeedCard. Shared parsing restores compact or both defaults. Native cache and token controls retain separate targets.",
+          "sha256": "2550f2d897e99ea7f973ad1da0dc8bed5191f3b12ad3a051f9420fa923f28f55"
+        }
+      ]
+    },
+    {
+      "file": "vendor/pulse-dashboard/capsule-skin.js",
+      "bytes": 37122,
+      "lines": 486,
+      "sha256": "ae6407393637ee7dc6b68cfe33460091aa00cc8eeba6e0c5afce28b2dc9b2744",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 6,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.module.css"
+          ],
+          "mapping": "The client imports a React component and CSS module. No global capsule factory or shadow-root dependency.",
+          "sha256": "0f22268b10f564188cbf6a76ee45bc015479389510914202198617284d48a65a"
+        },
+        {
+          "startLine": 7,
+          "endLine": 14,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/runtime/context-bottle.ts"
+          ],
+          "mapping": "Keep the existing dark and light cobalt, amber, iris, mono and critical composition palettes and the native bottle renderer.",
+          "sha256": "db2bfebd15f0e9c49dab544fe60c5db07f90448a9a0ff6c61acd63bcd3d8556e"
+        },
+        {
+          "startLine": 15,
+          "endLine": 22,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "Keep theme and motion ownership in the native store. No document-wide wallpaper event cache or duplicate shader color buffers.",
+          "sha256": "11e226fafb3170ffa288ce34ad9215f76561a0de473d244268f9bd151e6cdc93"
+        },
+        {
+          "startLine": 23,
+          "endLine": 36,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.module.css"
+          ],
+          "mapping": "Use the existing palette and host CSS tokens directly. No extra RGB or hex parser for injected wallpaper properties.",
+          "sha256": "315d9446c3d219f4a1322b9dd65570187e15472019abb38d3e2dbc5356828cf4"
+        },
+        {
+          "startLine": 37,
+          "endLine": 52,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "The native view follows configured theme state. It does not query foreign live-wallpaper attributes, invalidate a per-document cache or probe alternate wallpaper variable names.",
+          "sha256": "2da27c1dcbbe52234a43a7f1f84fa64c978e2ac04495efec451eeaf7afced63a"
+        },
+        {
+          "startLine": 53,
+          "endLine": 69,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/runtime/context-bottle.ts"
+          ],
+          "mapping": "Keep palette reads in the existing renderer. No repeated computed-style palette probes or document-specific fallback cache.",
+          "sha256": "c616085c2095d9ff70159fd6455674d60d3d9ada9bb77b39d0c0a059f15c9bf5"
+        },
+        {
+          "startLine": 70,
+          "endLine": 78,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/runtime/context-bottle.ts"
+          ],
+          "mapping": "Native bottle state already carries accent, scheme and palette. No upstream wallpaper signature or float-array handoff is installed.",
+          "sha256": "ef4e35706bea7208e1984a574650f8c9a37b4bbfdc781c390863cb0ea265e0bd"
+        },
+        {
+          "startLine": 79,
+          "endLine": 92,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.module.css",
+            "src/theme/client/runtime/telemetry-core.ts"
+          ],
+          "mapping": "Respect existing warm-follow and explicit tones. Clamp measured occupancy and render the native conic ring with the existing warning colors. Do not replace the user palette from wallpaper pixels.",
+          "sha256": "77931c87490b97d708fa08876060b5c045ba2352eb9229c93da026745d1df1b1"
+        },
+        {
+          "startLine": 93,
+          "endLine": 99,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "Store subscriptions own theme updates and unmount cleanup. No wallpaper event listener is added.",
+          "sha256": "15bd951458112901999a19f432110f0823bf59d27801d7e00a48a366a4839aea"
+        },
+        {
+          "startLine": 100,
+          "endLine": 105,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "Read the resolved native color scheme rather than checking document classes or shadow host hints.",
+          "sha256": "1fc902ae4ef0db4f55890c214f9a51f663abc79bba813cf297704deeb26a21e8"
+        },
+        {
+          "startLine": 106,
+          "endLine": 114,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.module.css",
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "Keep scoped warning states, native motion policy and existing composition treatment. Wallpaper-specific flashing stripes and glow overrides are excluded to preserve the configured colors.",
+          "sha256": "eba244b740f1b4eb962814a9757ffdf2bdd5501e32c653ea8a255c3e027e38ed"
+        },
+        {
+          "startLine": 115,
+          "endLine": 117,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.module.css",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "Retain the native context ring and precise accessible occupancy. A second horizontal capsule and injected warning stylesheet would replace the existing ring.",
+          "sha256": "d09ad9bc36f9e47375481e64852d4ba398f00db3441d762b4c680ac187045a44"
+        },
+        {
+          "startLine": 118,
+          "endLine": 128,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.module.css",
+            "src/theme/client/runtime/telemetry-core.ts"
+          ],
+          "mapping": "Use composer container queries at the native tier cuts. Remove collapsed buttons from layout and keyboard navigation, avoiding hit targets with zero width.",
+          "sha256": "52f5ec31375b3fcd3b88afc816cb734809039a8a34fe6767d048b9c1f42cbcb0"
+        },
+        {
+          "startLine": 129,
+          "endLine": 133,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.module.css",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "Progressively hide automatic speed and secondary details, cache and tokens, quota, then performance. Explicit speed survives the first cut. Keep one selected trigger when context is absent and avoid a leading cache separator.",
+          "sha256": "7987dda5ad9b1650b2ba9e6ed9a4c7eb77da1fd9adc63e493f8ba59e1b39ba59"
+        },
+        {
+          "startLine": 134,
+          "endLine": 141,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.module.css"
+          ],
+          "mapping": "Under 345 px the 28 px context button retains its accessible label and enlarged ring. Native off, resizing and reduced-motion states suppress the ring transition.",
+          "sha256": "d378956481b4eece0262624335b4c6d801702d823915bd3888cf0255caaac101"
+        },
+        {
+          "startLine": 142,
+          "endLine": 149,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.module.css",
+            "src/native-layout.css"
+          ],
+          "mapping": "Use scoped tabular figures and host layer tokens. Disabled, blank or empty seats are omitted and native compact and DS Bot visibility rules still apply.",
+          "sha256": "57993226f3af64e6cc4fe634639c53fd4cb57ed400e73077142274d503e9db62"
+        },
+        {
+          "startLine": 150,
+          "endLine": 160,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.module.css",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "Preserve 28 px native hit areas, focus and expanded feedback, subdued tok/s units and two remaining-quota warning levels. Cache-break severity is unavailable.",
+          "sha256": "7ff1c7ab9a7c7436239d484e996e62cd3049bc760ca61b9e10fd69aafe4eefff"
+        },
+        {
+          "startLine": 161,
+          "endLine": 168,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.module.css",
+            "src/theme/client/runtime/native-task-usage.ts"
+          ],
+          "mapping": "Keep independent native token and cache triggers. Show one known descendant count on the token or cache chip, with incomplete coverage retained in the context card. No icon-only mode or fabricated round count.",
+          "sha256": "e855805a16ad08f3b356aedd0472fe48267a1b1a8f5d82db6e5c19027069a625"
+        },
+        {
+          "startLine": 169,
+          "endLine": 174,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.module.css",
+            "src/theme/client/ui/useTelemetryPopoverPosition.ts"
+          ],
+          "mapping": "Use the native ring and fixed, viewport-bounded portal. Track its active trigger and reposition on collapse. Preserve the compact bottle and speed dialog dimensions.",
+          "sha256": "088541e29fc4a0f7911fb5b1214506c3b40460aa4ed50eb1c8faee6689313279"
+        },
+        {
+          "startLine": 175,
+          "endLine": 188,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.module.css"
+          ],
+          "mapping": "Use native summary, composition and quota tracks. Speed definitions have right-aligned tabular values with wrapping localized labels. Keep native direct controls and details.",
+          "sha256": "6ca52220fbd83c7941da3e86cbfe2a0cb14c8ff822e7fa7a522d1e2befa63b58"
+        },
+        {
+          "startLine": 189,
+          "endLine": 200,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/runtime/telemetry-speed.ts",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "Reuse the native nine-language cache, quota, context, TTFT and model strings. Two additional speed labels stay local to telemetry.",
+          "sha256": "d542880f3cff87d57c045b291ed0cd05ed78ae5051a1c96709ac80883d785e90"
+        },
+        {
+          "startLine": 201,
+          "endLine": 212,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/runtime/native-task-usage.ts"
+          ],
+          "mapping": "Format used/free values with complementary rounding and use the existing localized subagent label and actual known count.",
+          "sha256": "5bbff2022feebfc4a0f41d3ae3ec7ee6eb7c9aa3765758a9bbabce92e39f936f"
+        },
+        {
+          "startLine": 213,
+          "endLine": 224,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.module.css",
+            "src/theme/client/theme-tokens.ts"
+          ],
+          "mapping": "The store resolves color scheme, reduced motion and battery policy. Scoped CSS honors resize state without mirroring attributes onto a separate host.",
+          "sha256": "80cd31ca9214318d4d498104d29d193ba66df29f529a54b486389cc9aa456734"
+        },
+        {
+          "startLine": 225,
+          "endLine": 234,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.module.css",
+            "src/theme/client/runtime/context-bottle.ts"
+          ],
+          "mapping": "Use existing accent tokens and renderer inputs. The view does not set or remove global wallpaper skin properties.",
+          "sha256": "20134cde10ceaf358c9bdc0d39de7479161bed57c2bc8222b34c4b66bd9823db"
+        },
+        {
+          "startLine": 235,
+          "endLine": 248,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "Native session changes drive React. No pushState or replaceState interception or shared history symbol.",
+          "sha256": "c1a89a614e25b096a8a871753dfdb06fa9c7cf8b2d782d13156daa3f4f9e61ed"
+        },
+        {
+          "startLine": 249,
+          "endLine": 261,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/ui/useTelemetryPopoverPosition.ts"
+          ],
+          "mapping": "React effects release pointer, resize and viewport listeners on close or unmount. There is no history patch to restore.",
+          "sha256": "74f17ab9df0bbe92f44fbe12478fcf8c5599753b6244443604547df2a3b2cae3"
+        },
+        {
+          "startLine": 262,
+          "endLine": 263,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.module.css",
+            "src/theme/client/runtime/telemetry-speed.ts"
+          ],
+          "mapping": "Static module imports supply styles and labels in place of a runtime asset resolver.",
+          "sha256": "87767d9a5ab2c7a0f8e98fc519fae0b437364ef133840d55abc526cbc8a5498e"
+        },
+        {
+          "startLine": 264,
+          "endLine": 268,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/telemetry-core.ts",
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.module.css"
+          ],
+          "mapping": "Use the same 15% and 35% remaining thresholds on quota chips and rows. Keep native decimal token abbreviations and the unavailable marker.",
+          "sha256": "6abf91fc1cc429466afeb07c8649e9808eb5bdfd00cda640fb1b4b9cc5334c8e"
+        },
+        {
+          "startLine": 269,
+          "endLine": 275,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/runtime/telemetry-core.ts",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "Use shared quota forecast timestamp parsing for Unix seconds, milliseconds and ISO dates. Positive reset times are rendered in the accessible chip description and quota details.",
+          "sha256": "e4a42f9f0373482b64c371b49357608890957919d1aedfab30b4bdb3ac59f5d1"
+        },
+        {
+          "startLine": 276,
+          "endLine": 283,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "Support available, disabled, remainingFraction and nested or direct buckets. Preserve provider-reported remaining even when expired. Time passing cannot manufacture a refill.",
+          "sha256": "76c9f1e59952efc09f2d707946666306b14260653feafdc07d4fc64534854dd6"
+        },
+        {
+          "startLine": 284,
+          "endLine": 290,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "Native pool IDs and names are opaque. The view does not infer model families from upstream vendor aliases.",
+          "sha256": "134f7c707e33b12fadb46ace97e9ef2ccd00e345a588597997c8803b3307e013"
+        },
+        {
+          "startLine": 291,
+          "endLine": 305,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/runtime/native-home-cache.ts"
+          ],
+          "mapping": "Choose the selected available group or the first available provider group. Preserve native group tabs. The current native cache supplies no live quota provider.",
+          "sha256": "0928cb2bbf8201b054644bb321d6dd15ff9b801ce0ec40a822a2f7945e18cc29"
+        },
+        {
+          "startLine": 306,
+          "endLine": 314,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/useTelemetryPopoverPosition.ts",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "React owns fixed position and size limits. Closing unmounts the portal and releases its observers without per-element fit metadata.",
+          "sha256": "27af0194b96405ffc66ae2a143898d44ecc1144db0488227eb72537cc5b1174e"
+        },
+        {
+          "startLine": 315,
+          "endLine": 324,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/useTelemetryPopoverPosition.ts",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "Anchor to the clicked native chip and keep clear of the composer. The visual viewport supplies bounds rather than foreign conversation and side-panel selectors.",
+          "sha256": "10346e8647b86788d00a1e76133f7f18f26a797546025d26b897fc3f6d598e95"
+        },
+        {
+          "startLine": 325,
+          "endLine": 335,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/useTelemetryPopoverPosition.ts",
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.module.css"
+          ],
+          "mapping": "Clamp width, height and coordinates to the visible viewport with 12 px margins. A collapsed or removed opener transfers to a visible trigger and restores focus there.",
+          "sha256": "3040c237f24cc657ce7758018d93e9b79ab343e45bce82b3152b503612aa1d96"
+        },
+        {
+          "startLine": 336,
+          "endLine": 349,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "Render typed JSX controls directly. No dynamic attribute copier or imperative fallback element factory.",
+          "sha256": "e9d1a0a148a76d0c0b24bad3df7a8f4e2fe6e40c876e3ace89851d197331d1d2"
+        },
+        {
+          "startLine": 350,
+          "endLine": 354,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/runtime/telemetry-speed.ts"
+          ],
+          "mapping": "Reactive locale selection updates headings and row labels without scanning DOM translation attributes.",
+          "sha256": "876a694ba900bf62d691fcfa6c691b23f337b884f7405ca408d2dc305bf5cbe2"
+        },
+        {
+          "startLine": 355,
+          "endLine": 364,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.module.css"
+          ],
+          "mapping": "Use native button, dialog and definition list semantics. Only the current anchor is expanded and controls the mounted dialog. Quota buttons require provider data.",
+          "sha256": "2a745337363ae44ff3fde1cca4475bbdde61d8cdf4f8741b6ceea1c56ec583e2"
+        },
+        {
+          "startLine": 365,
+          "endLine": 369,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/runtime/telemetry-speed.ts",
+            "src/theme/client/runtime/native-task-usage.ts"
+          ],
+          "mapping": "Expose selected speed, TTFT, tokens, cache and context. Keep native cache details, descendant count and independent speed rows. Switching shared targets moves the anchor without dismissing the dialog.",
+          "sha256": "cf2e6ff17abb74ad91d93b5cd1fb789ca0abfb976739cd54ec55994f7935371d"
+        },
+        {
+          "startLine": 370,
+          "endLine": 380,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/ui/TelemetrySettings.tsx",
+            "src/theme/client/runtime/context-bottle.ts"
+          ],
+          "mapping": "Preserve the keyed reorderable context, performance and quota sections, settings gear, native bottle and model. No second fallback shadow tree.",
+          "sha256": "a2e6e7a5db1566b7d25d8703db827790c3758c621d627207ee8b54e88bb16f75"
+        },
+        {
+          "startLine": 381,
+          "endLine": 388,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/runtime/telemetry-core.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "Use actual session pressure and last-used model with legacy sampled-context support. Keep missing capacity distinct from zero occupancy. No session ID is written to the page.",
+          "sha256": "546ccd6db25041ae5f152878cad09e7890c8827a16d755f23da1f837cbbbb9dc"
+        },
+        {
+          "startLine": 389,
+          "endLine": 394,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/telemetry-core.ts",
+            "src/theme/client/runtime/cache-rate-format.ts",
+            "src/theme/client/runtime/native-task-usage.ts",
+            "src/theme/client/ui/PrismTelemetryBar.tsx"
+          ],
+          "mapping": "Keep native session token totals distinct from delegated usage. Only aggregate cache coverage is available. No latest break, cumulative comparison or upstream collection state is inferred.",
+          "sha256": "059c10bb7c6f65fc3b388da2e22bf46cc062811c9162ff92c996d5e6a763f0ec"
+        },
+        {
+          "startLine": 395,
+          "endLine": 401,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/runtime/telemetry-core.ts",
+            "src/theme/client/runtime/cache-rate-format.ts",
+            "src/theme/client/runtime/native-task-usage.ts"
+          ],
+          "mapping": "Use the guarded native rate, shared cache precision and a single known subagent badge. The token chip shows billed totals and never substitutes context occupancy.",
+          "sha256": "1d84001d130f93679bdaf8aff8cb3df05a6cc6d6f38405ea2070e51498cc127c"
+        },
+        {
+          "startLine": 402,
+          "endLine": 408,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/runtime/telemetry-core.ts",
+            "src/theme/client/runtime/telemetry-speed.ts"
+          ],
+          "mapping": "Show TTFT including zero, guarded latest rate, complementary used/free, real token limits and model. Keep native rounding at small and near-full fractions.",
+          "sha256": "c8687c23cd201d884b1bc9fb28f8336d797b13db7c7db556c6101184d35f5310"
+        },
+        {
+          "startLine": 409,
+          "endLine": 414,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/runtime/telemetry-core.ts",
+            "src/theme/client/ui/PrismTelemetryBar.module.css"
+          ],
+          "mapping": "The conic ring and bottle share clamped occupancy. Keep the 85% critical boundary and the existing 80% warning hysteresis.",
+          "sha256": "079bdeeb8b49618e97089e4f4735f0b4da913e224a3e7ccee6c75e4d54215160"
+        },
+        {
+          "startLine": 415,
+          "endLine": 422,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/shared/telemetry-presentation.ts",
+            "src/theme/client/runtime/usage-core.ts"
+          ],
+          "mapping": "Auto selects the smaller remaining fraction with 5h first on ties. Explicit five and week together show both. A missing snapshot clears previous groups immediately.",
+          "sha256": "3fc44ed905bd6728e4dd28c1750bfbf38a7b658c01c9dcacd5aab69b86e009ce"
+        },
+        {
+          "startLine": 423,
+          "endLine": 437,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/runtime/usage-core.ts",
+            "src/theme/client/ui/PrismTelemetryBar.module.css"
+          ],
+          "mapping": "Expose group name, window, percentage and future reset ETA. Suppress native titles during a dialog. Clear unavailable controls and respect the configured compact detail mode.",
+          "sha256": "7f6776eb1fd4c7bbe3ad84dc79037f239573c0c361dede5719372d28c7a3ceba"
+        },
+        {
+          "startLine": 438,
+          "endLine": 446,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/runtime/telemetry-core.ts",
+            "src/theme/client/runtime/cache-rate-format.ts",
+            "src/theme/client/runtime/native-task-usage.ts"
+          ],
+          "mapping": "Performance controls follow the configured metrics. Cache opens native read/input/output details, while child usage retains partial coverage. No latest-vs-cumulative comparison or break severity is supplied.",
+          "sha256": "9f692fa489eaffc99d90f35d22a4f4d3246fb22a7b624f307bd0bba8ec5ef362"
+        },
+        {
+          "startLine": 447,
+          "endLine": 460,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.module.css"
+          ],
+          "mapping": "Each mounted native seat owns its ring. No host map or injected shadow style tags are needed for inactive foreign hosts.",
+          "sha256": "66589d4cfd3f849a2e22fb041f24a88b2a192d9032db074a9a8b765b20eb9c43"
+        },
+        {
+          "startLine": 461,
+          "endLine": 466,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/runtime/telemetry-core.ts",
+            "src/theme/client/ui/PrismTelemetryBar.module.css"
+          ],
+          "mapping": "Derive ring occupancy from native projections. Warning starts at 80% and persists above 78% in the same session. A session switch resets hysteresis.",
+          "sha256": "112f773d66b5933eae0566eb64c406a7c73bc0a060c58ad9664f247be70f8ea1"
+        },
+        {
+          "startLine": 467,
+          "endLine": 478,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/ui/useTelemetryPopoverPosition.ts",
+            "src/theme/client/runtime/context-bottle.ts"
+          ],
+          "mapping": "React reconciles mounted seats, releases listeners and unmounts the bottle. No disconnected foreign shadow roots or skin map are retained.",
+          "sha256": "c4d474cb426f7c307a28f0ce550b3a439b0901f90407c6ab74393b50b0579055"
+        },
+        {
+          "startLine": 479,
+          "endLine": 486,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismTelemetryBar.tsx",
+            "src/theme/client/ui/PrismTelemetryBar.module.css",
+            "src/theme/client/runtime/telemetry-speed.ts",
+            "src/theme/client/runtime/usage-core.ts"
+          ],
+          "mapping": "Use typed local imports for labels, quota normalization, position and rendering. No global skin exports or history bindings.",
+          "sha256": "77e079708b84b3488bcd5d92d75bf938b9f71bfb4bfefb226a73464f578684e3"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/pulse-speed-runtime-review.client.spec.ts",
+    "tests/telemetry-cards.client.spec.tsx",
+    "tests/telemetry-rate.browser.mjs",
+    "tests/telemetry-popover-position.client.spec.tsx"
+  ]
+}

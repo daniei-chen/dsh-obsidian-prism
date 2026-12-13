@@ -73,6 +73,7 @@ import css from './PrismSettings.module.css'
 /** Injected business callbacks for {@link PrismSettingsSection}. */
 export interface PrismSettingsInjected extends PrismSettingsRevisionCallbacks {
   openWallpaperHud?: (() => Promise<void>) | undefined
+  wallpaperReturn?: (() => void) | undefined
   /** Optional native chunk loader; receives this client's private Bond dependencies. */
   loadMascotCodex?: MascotCodexLoader
   /** Optional beta.10 casting theater; its full upstream panel is fetched on explicit use. */
@@ -339,6 +340,7 @@ export function PrismSettingsSection({
   loadMascotCodex,
   loadMascotStage,
   openWallpaperHud,
+  wallpaperReturn,
   close,
 }: PrismSettingsSectionComponentProps) {
   const settings = useStore(s => s.settings)
@@ -352,11 +354,24 @@ export function PrismSettingsSection({
   const effectiveMotion = resolveEffectiveMotionLevel(settings, osReducedMotion, batterySaving)
   const nativeThemePreference = hostThemePreference === 'light' || hostThemePreference === 'dark' ? hostThemePreference : 'system'
   const castingPaused = !settings.enabled || effectiveMotion === 'off'
-  const [tab, setTab] = useState<TabId>('appearance')
+  const [tab, setTab] = useState<TabId>(wallpaperReturn ? 'beta' : 'appearance')
   const [settingsQuery, setSettingsQuery] = useState('')
   const [modifiedOnly, setModifiedOnly] = useState(false)
   const [searchTree, setSearchTree] = useState<SettingsSearchTree | null>(null)
   const sectionRef = useRef<HTMLDivElement | null>(null)
+  useLayoutEffect(() => {
+    if (!wallpaperReturn) return
+    if (tab !== 'beta') { setTab('beta'); return }
+    const button = sectionRef.current?.querySelector<HTMLButtonElement>('[data-prism-wallpaper-hud-open]')
+    if (!button) return
+    const frame = requestAnimationFrame(() => {
+      if (!button.isConnected) return
+      button.focus({ preventScroll: true })
+      button.scrollIntoView({ block: 'center', behavior: 'instant' })
+      wallpaperReturn()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [wallpaperReturn, tab])
   const searchFocusTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const searchFocusRow = useRef<HTMLElement | null>(null)
   const tabGroupId = useId()

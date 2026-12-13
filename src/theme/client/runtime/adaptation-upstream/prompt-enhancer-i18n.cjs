@@ -327,17 +327,24 @@
     return 'en';
   }
 
+  // Native-only states. Keep the upstream dictionary intact for comparison.
+  const NATIVE = {
+    'zh-CN': ['请先完成当前操作。仅可优化不含附件或引用的纯文本草稿。', '草稿已变更。你可以复制结果，或关闭预览后重新优化。', '复制失败，请手动复制。', '点击“优化”才会发送草稿。结果需确认后才会替换原文。'],
+    'zh-TW': ['請先完成目前操作。僅可優化不含附件或引用的純文字草稿。', '草稿已變更。你可以複製結果，或關閉預覽後重新優化。', '複製失敗，請手動複製。', '點擊「優化」才會送出草稿。確認後才會替換原文。'],
+    en: ['Finish the current operation and use a plain text draft without attachments or references.', 'The draft changed. Copy the result or close this preview and try again.', 'Copy failed. Select and copy the text manually.', 'Enhance sends this draft for review. Only Replace changes the draft.'],
+    ja: ['操作を完了し、添付や参照のないテキストの下書きを使ってください。', '下書きが変更されました。結果をコピーするか、閉じてやり直してください。', 'コピーできません。手動でコピーしてください。', '「最適化」で下書きを送信します。「置換」するまで原文は変わりません。'],
+    ko: ['현재 작업을 마치고 첨부나 참조가 없는 텍스트 초안을 사용하세요.', '초안이 변경되었습니다. 결과를 복사하거나 창을 닫고 다시 시도하세요.', '복사하지 못했습니다. 직접 복사하세요.', '개선을 누르면 초안이 전송됩니다. 교체를 눌러야 초안이 바뀝니다.'],
+    es: ['Termina la operación y usa un borrador sin adjuntos ni referencias.', 'El borrador cambió. Copia el resultado o cierra la vista previa y vuelve a intentarlo.', 'No se pudo copiar. Copia el texto manualmente.', 'Mejorar envía el borrador. Solo Reemplazar lo modifica.'],
+    fr: ['Terminez l’opération et utilisez un brouillon sans pièces jointes ni références.', 'Le brouillon a changé. Copiez le résultat ou fermez l’aperçu et réessayez.', 'Échec de la copie. Copiez le texte manuellement.', 'Améliorer envoie le brouillon. Seul Remplacer le modifie.'],
+    de: ['Vorgang abschließen und reinen Text ohne Anhänge oder Verweise verwenden.', 'Entwurf geändert. Ergebnis kopieren oder Vorschau schließen und erneut versuchen.', 'Kopieren fehlgeschlagen. Bitte manuell kopieren.', 'Optimieren sendet den Entwurf. Nur Ersetzen ändert ihn.'],
+    tr: ['İşlemi bitirin ve ek veya referans içermeyen düz metin kullanın.', 'Taslak değişti. Sonucu kopyalayın veya önizlemeyi kapatıp yeniden deneyin.', 'Kopyalanamadı. Lütfen elle kopyalayın.', 'İyileştir taslağı gönderir. Yalnızca Değiştir taslağı değiştirir.'],
+  };
+
   function getClientText(locale, fallbackDoc) {
     const resolved = resolveLocale(locale, fallbackDoc);
-    return CLIENT_TEXT[resolved] || CLIENT_TEXT.en;
+    const [unavailable, conflict, copyFailed, previewHint] = NATIVE[resolved];
+    return { ...CLIENT_TEXT[resolved], unavailable, conflict, copyFailed, previewHint };
   }
 
-  const api = Object.freeze({ resolveLocale, getClientText, CLIENT_TEXT });
-  G.__agPrismPromptEnhancerI18n = api;
-  if (typeof window !== 'undefined' && window && window !== G) {
-    window.__agPrismPromptEnhancerI18n = api;
-  }
-  if (typeof module === 'object' && module.exports) {
-    module.exports = api;
-  }
+  module.exports = Object.freeze({ resolveLocale, getClientText, CLIENT_TEXT });
 })(typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : this);

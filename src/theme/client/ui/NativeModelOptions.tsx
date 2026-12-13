@@ -48,6 +48,7 @@ export function NativeModelOptions(props: NativeModelProps) {
   const [providersOpen, setProvidersOpen] = useState(false)
   const [query, setQuery] = useState('')
   const rootRef = useRef<HTMLDivElement>(null)
+  const published = useRef<ModelBridgeSnapshot | null>(null)
   const live = useRef({ props, state })
   live.current = { props, state }
   const current = state.current
@@ -84,14 +85,28 @@ export function NativeModelOptions(props: NativeModelProps) {
     const root = rootRef.current
     if (!root || !enabled) return
     const onSelect = (event: Event) => {
+      if (event.target !== root || !root.isConnected) return
       const selection = (event as CustomEvent<ModelSelection>).detail
+      const active = live.current.state.current
+      if (!selection || !active || active.provider !== selection.provider || active.model !== selection.model) return
+      if (!published.current || published.current.pane !== 'root' || published.current.locked) return
+      const selected = live.current.state.groups.find(item => item.id === active.provider)?.models.find(item => item.id === active.model)
+      if (!selected?.reasoning || (selection.reasoningEffort === undefined
+        ? selected.reasoning.defaultEffort !== undefined
+        : !selected.reasoning.efforts.some(level => level.id === selection.reasoningEffort))) return
       void commitRef.current(selection, false)
     }
+    const onQuery = () => {
+      if (published.current) root.dispatchEvent(new CustomEvent('dsh:prism:model-state', { bubbles: true, detail: published.current }))
+    }
     root.addEventListener('dsh:prism:select-model', onSelect)
+    root.addEventListener('dsh:prism:query-model-state', onQuery)
     return () => {
+      published.current = null
       root.removeEventListener('dsh:prism:select-model', onSelect)
+      root.removeEventListener('dsh:prism:query-model-state', onQuery)
       root.ownerDocument.dispatchEvent(new CustomEvent('dsh:prism:model-state', { bubbles: true,
-        detail: { current: null, groups: [], locked: true, open: false, pane: 'root' } }))
+        detail: { owner: root, current: null, groups: [], locked: true, open: false, pane: 'root' } }))
     }
   }, [enabled])
 
@@ -102,6 +117,7 @@ export function NativeModelOptions(props: NativeModelProps) {
       selecting: state.pending !== null, open: true, pane: providersOpen ? 'model' : 'root',
       browsingProvider: group?.id, preview, providerDefaultLabel: zh ? '供应商默认' : 'Provider default',
     }
+    published.current = snapshot
     rootRef.current?.dispatchEvent(new CustomEvent('dsh:prism:model-state', { bubbles: true, detail: snapshot }))
   }, [enabled, current, state.groups, state.pending, effort, busy, providersOpen, group?.id, displayedModel?.id, zh])
 

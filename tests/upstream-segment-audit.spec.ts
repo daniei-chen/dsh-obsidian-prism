@@ -68,6 +68,11 @@ const expectedRuntimeReviews = [
   'composer-drafts-runtime-review',
   'context-guard-runtime-review',
   'telemetry-popover-runtime-review',
+  'model-sync-runtime-review',
+  'pulse-speed-runtime-review',
+  'prompt-enhancer-runtime-review',
+  'terminal-font-runtime-review',
+  'wallpaper-hud-runtime-review',
 ]
 
 describe('exhaustive pinned upstream segment inventory', () => {

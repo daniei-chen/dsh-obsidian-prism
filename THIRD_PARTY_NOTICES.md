@@ -1,5 +1,14 @@
 # Third-Party Open Source Notices & Upstream Credits
 
+The post-v0.0.22 changes adapt `vendor/effort-slider/model-sync-helper.js`,
+`vendor/pulse-dashboard/{telemetry-speed-card,capsule-skin}.js`,
+`vendor/prompt-enhancer/prompt-enhancer-{client,panel,i18n}.js`,
+`vendor/custom-assets/terminal-font-sync.js` and the three wallpaper HUD
+modules credited below. Source: RMvdesi and Obsidian Prism contributors,
+GPL-3.0-only at `6a8919dd41ee5db907692d79cbf7094f18787456`. The adapters use
+Harness model and editor actions, native rate records, terminal preferences
+and the native settings shell. The existing Pulse MIT credits still apply.
+
 The post-v0.0.21 integration adapts `vendor/pulse-dashboard/telemetry-popover-layout.js`,
 `vendor/prism-dock/dock-wp-gallery*.js`, `vendor/composer-drafts`, `vendor/inline-diff`
 and `vendor/context-guard` from RMvdesi/obsidian-prism (GPL-3.0-only, commit

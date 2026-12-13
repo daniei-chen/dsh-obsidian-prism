@@ -20,6 +20,7 @@ import { installPrismStyles } from './theme/client/styles.ts'
 import { buildPrismTokenOverrides, clearPrismRootAttributes, resolveEffectiveMotionLevel, syncPrismRootAttributes } from './theme/client/theme-tokens.ts'
 import { createFontPreview, queryLocalFontFamilies } from './theme/client/runtime/font-customizer.ts'
 import { applyNativeAppearance, sanitizeNativeAppearance } from './theme/shared/native-appearance.ts'
+import { TerminalFontGlyphStyle } from './theme/client/runtime/terminal-font.ts'
 import { clearSpringCssVars, syncSpringCssVars } from './theme/client/runtime/motion-engine.ts'
 import { createPrismSettingsMutationLane } from './theme/client/runtime/settings-mutation-lane.ts'
 import { createPrismSettingsWindowSync } from './theme/client/runtime/settings-window-sync.ts'
@@ -203,6 +204,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
   let engines: PrismEngines | undefined
   const motionVisibility = startup.own(new PrismWindowVisibility(document))
   const fontPreview = startup.own(createFontPreview(document, () => settings.getSettings()))
+  const terminalGlyphs = startup.own(new TerminalFontGlyphStyle(document))
   let wallpaperHud: WallpaperHudController | undefined
   let wallpaperConfirmed: Record<string, unknown> = {}
   const applyWallpaperRuntime = (state: Record<string, unknown>, confirmed = true) => {
@@ -250,11 +252,29 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
   let windowSync
   const mutations = createPrismSettingsMutationLane(areas => windowSync?.publish(areas))
   startup.add(() => mutations.dispose())
+  // Harness rc.1 registers its singleton settings shell as the sidebar.settings
+  // store. Only request the registered Prism section; its tabs belong to us.
+  let studioReturn: { resolve: () => void; reject: () => void } | undefined
+  const openWallpaperStudio = () => new Promise<void>((resolve, reject) => {
+    if (disposed || !settings.getSettings().enabled || studioReturn) { reject(); return }
+    const shell = slots.entries('sidebar.settings')[0]?.store
+    const actions = shell?.create?.()?.actions
+    if (typeof actions?.openSection !== 'function') { reject(); return }
+    const timer = window.setTimeout(() => request.reject(), 4000)
+    const finish = () => { window.clearTimeout(timer); studioReturn = undefined }
+    const request = studioReturn = {
+      resolve: () => { finish(); resolve() }, reject: () => { finish(); reject() },
+    }
+    try { actions.openSection('prism') } catch { request.reject() }
+  })
+  startup.add(() => studioReturn?.reject())
   let wallpaperHudLoading: Promise<void> | undefined
   const ensureWallpaperHud = async () => {
     const factory = await loadModule('wallpaper') as typeof import('./theme/client/deferred/wallpaper.ts')
     if (disposed || !settings.getSettings().enabled) return
     wallpaperHud ??= factory.createHud({ doc: document, win: window, lane: mutations, initial: wallpaperConfirmed,
+      locale: resolvePrismLocale(settings.getSettings().language, locale.getSnapshot().active),
+      openStudio: slots.entries('sidebar.settings')[0]?.store?.create ? openWallpaperStudio : undefined,
       preview: state => applyWallpaperRuntime(state, false),
       confirm: state => { serviceRuntime.confirmed('wallpaper', wallpaperRuntimeVersion(state.revision, state.liveScene)); applyWallpaperRuntime(state) },
       errorText: () => translatePrism(resolvePrismLocale(settings.getSettings().language, locale.getSnapshot().active), 'operationError'),
@@ -349,6 +369,8 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
       autoUpdater.configure(values.enabled && values.autoUpdate === 'on')
       const hostLocale = locale.getSnapshot().active
       const language = resolvePrismLocale(values.language, hostLocale)
+      wallpaperHud?.setLocale(language)
+      terminalGlyphs.configure(values.enabled, theme.getTheme().fontFamilies?.terminal)
       const needsAdaptation = values.enabled && [values.promptEnhancer, values.contextGuard, values.strictInputFocus, values.hostPerf].includes('on')
       if (!needsAdaptation) { nativeAdaptation?.destroy(); nativeAdaptation = undefined }
       else if (nativeAdaptation) nativeAdaptation.configure(values, language)
@@ -383,7 +405,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
       if (values.enabled && motion !== 'off') syncSpringCssVars(document.documentElement)
       else clearSpringCssVars(document.documentElement)
       handoff.configure(values.enabled && values.omniModule === 'on')
-      if (!values.enabled) { wallpaperHud?.destroy(); wallpaperHud = undefined; engines?.destroy(); engines = undefined }
+      if (!values.enabled) { studioReturn?.reject(); wallpaperHud?.destroy(); wallpaperHud = undefined; engines?.destroy(); engines = undefined }
       else {
         const attach = engines === undefined
         engines ??= new PrismEngines({
@@ -570,6 +592,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
     },
   }, props => createElement(PrismSettingsSection, {
     ...props,
+    wallpaperReturn: studioReturn?.resolve,
     hostThemePreference: props.useNativeTheme(snapshot => snapshot.preference),
     nativeAppearance: props.useNativeTheme(snapshot => snapshot),
     pluginUpdates: releaseActions,

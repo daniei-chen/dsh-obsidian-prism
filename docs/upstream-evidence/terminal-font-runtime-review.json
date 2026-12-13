@@ -1,0 +1,428 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/custom-assets/terminal-font-sync.js",
+      "bytes": 27264,
+      "lines": 777,
+      "sha256": "1efc470cf0e328fe92e4c7e6d38e57e381cff8f259efe0fa0e2d02d52e21f7fc",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 14,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/shared/terminal-font.ts",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "Harness exposes a terminal font role through the theme service. The dedicated modules use named TypeScript exports and publish no window or CommonJS singleton.",
+          "sha256": "97cd3069f034926cba8597d2b6368e7220f4a42084fab70b018bfaa4f6f5c853"
+        },
+        {
+          "startLine": 15,
+          "endLine": 24,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/fonts.ts",
+            "src/theme/shared/terminal-font.ts"
+          ],
+          "mapping": "Reuse the 160-character, eight-family and 64-character name limits. Harness 0.3.0-rc.1 appends its built-in monospace fallback in the sidebar terminal. Custom preferences retain only the user list.",
+          "sha256": "ca7654dc642d4e40afb0eab129078490672cebde7b8573dbb967989950c1e5b2"
+        },
+        {
+          "startLine": 25,
+          "endLine": 33,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/shared/terminal-font.ts",
+            "src/theme/shared/native-appearance.ts"
+          ],
+          "mapping": "The settings and import paths share the exact default, JetBrains, Cascadia, SF Mono and Nerd Mono preset strings. Full-list matching also recognizes previously saved code-derived stacks without migrating them.",
+          "sha256": "6a169c4e30607dfa1704c8346e5cc1a1b91dd7e7c3581d6a302f82d39326fd6d"
+        },
+        {
+          "startLine": 34,
+          "endLine": 47,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/shared/fonts.ts",
+            "src/theme/shared/terminal-font.ts"
+          ],
+          "mapping": "Reuse the existing sanitizer for control characters, unsafe CSS tokens, the Unicode family allowlist and reserved names. No user string is interpolated into the terminal stylesheet.",
+          "sha256": "c25c60c4a66d274d46db7f5ca621069a11b64f1063ae86e1cb6ef5fe0d78465e"
+        },
+        {
+          "startLine": 48,
+          "endLine": 67,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "The upstream width nudge, Fiber thresholds, instance property names and weak-reference detection target an external renderer. The native theme path needs none of those probes.",
+          "sha256": "72f21cf00e4b47ad2e0934016502ad8d1e735fb1709806177de06c0948f82f8d"
+        },
+        {
+          "startLine": 68,
+          "endLine": 87,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "The theme snapshot supplies the current terminal preference. Harness owns instance and fit state. The plugin style owner retains only its own style element and lifecycle state.",
+          "sha256": "3296fbb4ebba7504b7f841733985756d3aa10dd890a8881d2457a415aee56db0"
+        },
+        {
+          "startLine": 88,
+          "endLine": 112,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "Dereferencing, disconnected checks, original-font maps and finalizer cleanup are unnecessary because the plugin never holds a terminal instance.",
+          "sha256": "4af75b47279a9fc37e4124429ca863c325dbd38acb6fcfcf2922aa9da4207d49"
+        },
+        {
+          "startLine": 113,
+          "endLine": 138,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "The sidebar component attaches and disposes its own terminal. The glyph rule needs no per-instance registration, strong fallback references or untracking.",
+          "sha256": "a1c5e4321b801407b6ed166e17e3c065ae5565e649439df9ed8a1050237b0da9"
+        },
+        {
+          "startLine": 139,
+          "endLine": 170,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "Harness owns mounted and hidden terminal lifetimes. No tracked collection, pruning pass, per-terminal iteration or debug count is added.",
+          "sha256": "b035b4ede4b3098439a2b056fd2a20017ad23277c5396decbbb2e4fe4dc40ec3"
+        },
+        {
+          "startLine": 171,
+          "endLine": 189,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/fonts.ts",
+            "src/theme/shared/terminal-font.ts"
+          ],
+          "mapping": "Custom input is split on commas and checked before normalization. Prism rejects an unsafe or excessive list as a whole for import so invalid input cannot partially replace the native preference.",
+          "sha256": "b83833db40ba6031568e31e26b94cc80cf73ec73d27aaf4d08648a5766493928"
+        },
+        {
+          "startLine": 190,
+          "endLine": 221,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/fonts.ts",
+            "src/theme/shared/terminal-font.ts"
+          ],
+          "mapping": "Matched quotes are unwrapped, whitespace collapsed, reserved names rejected and duplicates removed case-insensitively. Prism retains its stricter limit warnings and control checks.",
+          "sha256": "b0597e84bfe5edac78965fefbf105da854040e5753529dee0bd13dc284d2cb2c"
+        },
+        {
+          "startLine": 222,
+          "endLine": 230,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/shared/terminal-font.ts",
+            "src/theme/shared/native-appearance.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "The native setter quotes non-generic names and preserves generic families. The terminal renderer appends its fallback once. The plugin does not save an expanded UI or code fallback with a custom choice.",
+          "sha256": "c8f154df2caa5fc85758d18569e23bc83926e7ef6c827858eb02992e3af643be"
+        },
+        {
+          "startLine": 231,
+          "endLine": 238,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/terminal-font.ts",
+            "src/theme/shared/native-appearance.ts",
+            "src/theme/client/ui/NativeTypographySettings.tsx"
+          ],
+          "mapping": "resolveTerminalFontFamily trims the mode, restricts it to own preset keys and distinguishes explicit default from missing or invalid input. importUpstreamAppearance omits rejected terminal choices while preserving independent interface choices.",
+          "sha256": "2469bd21e5a3702144df9ed55a4b467d32fb74bec315a6a081e5765644c0c7b6"
+        },
+        {
+          "startLine": 239,
+          "endLine": 244,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "The negative letter-spacing fix applies only under a themed Harness sidebar terminal with a nonempty family preference. It changes position and stacking for tightened spans, leaving font selection, cell dimensions and all other rows alone.",
+          "sha256": "9d204c74a8ee008cec1f4e782231349258042e71318672db94acdb37fad3bc9d"
+        },
+        {
+          "startLine": 245,
+          "endLine": 259,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "The renderer keeps its own instance identity and element. No xterm shape check or options access is required by the plugin.",
+          "sha256": "f03dc6be34838072ced96839c237488a2a212220259fab572473741d70054dff"
+        },
+        {
+          "startLine": 260,
+          "endLine": 282,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "The upstream global instance collection has no consumer here. The native terminal reads the theme snapshot on mount and on changes.",
+          "sha256": "2964057002262024c829d1edec723c6c217230a647073a656ce6b5e44015dd79"
+        },
+        {
+          "startLine": 283,
+          "endLine": 297,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "No parent-property search or ref dereference. The fixed CSS selector is scoped to the native data-sidebar-terminal boundary.",
+          "sha256": "a3138e9136d9263ab964eb21491060c33cfeed9d5b2bc437490feb03e193e476"
+        },
+        {
+          "startLine": 298,
+          "endLine": 322,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "The optional property probes and React internal-key search are excluded. Native theme changes already supply the input.",
+          "sha256": "0352f64e23b8764027c925953323956913aeab569edb0218720b1e61fe75d887"
+        },
+        {
+          "startLine": 323,
+          "endLine": 352,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "The Fiber parent, hook and ref traversal is excluded. No React internals or private terminal handles are needed.",
+          "sha256": "388e4a098ca271b3a16b4b6ad78d67a8b30bf968799e5c85a0e96d9d425f8eaf"
+        },
+        {
+          "startLine": 353,
+          "endLine": 362,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "Probe state and a failure circuit are unnecessary without private instance discovery.",
+          "sha256": "6978002e205ad4aaebe6cc4f52e33193ff6e9e1230b97f3fe29e92e8d5eca08d"
+        },
+        {
+          "startLine": 363,
+          "endLine": 389,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "Harness handles all sidebar terminals, including tabs opened after the preference changes. CSS automatically matches new DOM rows without a document scan.",
+          "sha256": "511715b864402e58eb87b3f427cbcd6a3f624bffe4e70468ebe356e4b05a87db"
+        },
+        {
+          "startLine": 390,
+          "endLine": 415,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "No private fallback lookup, cross-window registry merge or terminal instance set. A style owner is tied to its supplied document.",
+          "sha256": "4da41c86703f9c757b69b94943e693fb41429f8f76f4ddbde0321b1463fcaa38"
+        },
+        {
+          "startLine": 416,
+          "endLine": 433,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "Miss and error accounting applies only to the excluded probe. Native theme snapshots replace renderer discovery.",
+          "sha256": "95108df1cef4acad6bdf7ea0c47d23e654a970d3cdb99f9e2f12252399e70a29"
+        },
+        {
+          "startLine": 434,
+          "endLine": 471,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "No plugin animation frames, temporary host widths or nudge timeouts need settlement. The native terminal owns its resize observer and cleanup.",
+          "sha256": "8e6918b05a85976bab1620fcfc5001189b5a73b5a16d78b014d63fefe857b25b"
+        },
+        {
+          "startLine": 472,
+          "endLine": 494,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "The native font effect remeasures the terminal and fits a visible writable grid with valid dimensions. Prism never changes the terminal container width or starts a fallback timer.",
+          "sha256": "fecb9165473aa4e79a3a3cbfabe0a5879b7a5d3a37afba80126c365c7d13a343"
+        },
+        {
+          "startLine": 495,
+          "endLine": 520,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "The two-frame width adjustment is omitted. Terminal fit and Host grid synchronization stay with the native sidebar and its FitAddon.",
+          "sha256": "5c146b2cd92b85cf1f13af45bcb1bab3532e5e78d5fb3d5592def9f4ea1c5ccc"
+        },
+        {
+          "startLine": 521,
+          "endLine": 556,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/shared/native-appearance.ts",
+            "src/theme/client/ui/NativeTypographySettings.tsx"
+          ],
+          "mapping": "Existing settings and import callbacks write the terminal role. The native theme normalizes the list, suppresses equal writes and publishes changes. Harness applies options on its existing xterm instance.",
+          "sha256": "0603ce8664ced4899d0af7320b062fed3f698e8c95ee18fb343d479f75ea1cb2"
+        },
+        {
+          "startLine": 557,
+          "endLine": 579,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/terminal-font.ts",
+            "src/theme/shared/native-appearance.ts",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "An explicit default writes an empty list through the native setter. Disabling Prism releases the visual rule and leaves durable user preferences and external font changes intact.",
+          "sha256": "21d0d53a6a1e5b1b53e8ecd24590cc54a73cddb23ba768274fd7332b427eda92"
+        },
+        {
+          "startLine": 580,
+          "endLine": 612,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "No terminal watcher or mutation filtering is installed. The CSS rule covers future rows and the existing theme listener provides preference changes.",
+          "sha256": "abd79609054294dcc5be8e488791d049615f6bcc42ed718af11c8d5f2fe9ff18"
+        },
+        {
+          "startLine": 613,
+          "endLine": 627,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "A separate 60 ms rescan is unnecessary. Repeated style configuration reuses the existing node and its contents.",
+          "sha256": "cad6d42fcaba6fdde1feb213dcbde9ee414d4ec08705859c43ebd059177e7581"
+        },
+        {
+          "startLine": 628,
+          "endLine": 662,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "The existing application settings and theme/change subscriptions are sufficient. No DOM bus subscription, fallback MutationObserver or new document-wide observer is created.",
+          "sha256": "323fd069e108642c4d000db4479e0a495962846b65bee28cb6882a35312ea82a"
+        },
+        {
+          "startLine": 663,
+          "endLine": 685,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/shared/native-appearance.ts",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "The native preference is shared across current and future terminals. Harness handles option updates, hidden tabs and visibility-driven fit without a plugin loop over instances.",
+          "sha256": "5f8b9db21af70811047738b58a57c8ab0591097580ddd9bb651d5828ecd3d558"
+        },
+        {
+          "startLine": 686,
+          "endLine": 718,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "The upstream document.fonts.ready handler writes a temporary monospace value before reapplying the desired one. Prism does not toggle persistent native settings to force a redraw. Late web-font remeasurement is unverified.",
+          "sha256": "62dbacd91f5f5f6f2797bdc5bcb79c9c22aa62ab2f67ea9cac54942f1d9f2aee"
+        },
+        {
+          "startLine": 719,
+          "endLine": 737,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/terminal-font.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "The application calls TerminalFontGlyphStyle.configure during settings and theme synchronization with the effective enabled flag and current native terminal family. An empty family or disabled theme removes the owned rule.",
+          "sha256": "c1f4cc903fb23603ef5d49dd203d8f3e8cb46857230aef852b2eb237c422b0c7"
+        },
+        {
+          "startLine": 738,
+          "endLine": 751,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/terminal-font.ts",
+            "src/theme/client/runtime/resource-scope.ts"
+          ],
+          "mapping": "The destroy method is idempotent and rejects later activation. It removes only this owner’s style and never changes the active font, terminal focus, geometry or contents.",
+          "sha256": "81dad36ac1b3998ee0c651ce17b81abd53a10b0222fc5d91e43cb2c195aede01"
+        },
+        {
+          "startLine": 752,
+          "endLine": 777,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/terminal-font.ts",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "Expose the terminal preset table, preference resolver, reverse lookup and glyph style owner. Upstream discovery and resize helpers are not part of the Harness plugin API.",
+          "sha256": "b786c76507a1d4ce76c78272503a1f0029865557b4f7b5809e88ac4450d3171e"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/terminal-font-runtime-review.client.spec.ts",
+    "tests/native-appearance.client.spec.tsx",
+    "tests/fonts.client.spec.ts",
+    "tests/native-typography.mjs"
+  ],
+  "limits": [
+    "Read-only comparison with Harness 0.3.0-rc.1 sources in dsh-client-ui-theme/src/theme-settings.ts (149–169), dsh-client-ui-theme/src/client/index.ts (322–359) and dsh-client-ui-sidebar-terminal/src/client/terminal.tsx (102–215).",
+    "Reviewed the working tree based on c44dd2794c including the shared native-appearance and application bindings. Tests exercise configuration import, native preference callbacks, preset recognition and the glyph style owner. The application sync and startup ownership were inspected statically.",
+    "Installed terminal behavior is recorded in native-post-v0022-bridge.json. DOM coverage does not measure OS glyph rasterization, installed font availability or terminal grid fitting."
+  ]
+}

@@ -11,6 +11,8 @@ await mkdir(output, { recursive: true })
 const browser = await chromium.launch({ headless: true }), page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
 page.setDefaultTimeout(15000)
 const errors = [], checks = [], evidence = {}
+let promptRequests = 0
+await page.route('**/api/session/prompt', route => { promptRequests++; return route.abort() })
 page.on('pageerror', error => errors.push(error.message))
 const dialog = page.getByRole('dialog', { name: '设置', exact: true })
 let original, originalEnhancer
@@ -40,6 +42,7 @@ try {
   await settings(); for (const key of ['promptEnhancer', 'contextGuard', 'strictInputFocus', 'hostPerf']) await set(key, 'on')
   await dialog.locator('[data-prism-compact-threshold]').selectOption('85')
   await page.waitForFunction(() => document.querySelector('[data-prism-compact-threshold]').value === '85')
+  await dialog.locator('[data-prism-enhancer-load]').click()
   await dialog.locator('[data-prism-enhancer-model]').fill('synthetic-rewrite-model')
   await dialog.locator('[data-prism-enhancer-turns]').fill('2')
   const receipt = page.waitForResponse(response => response.url().endsWith('/prism-api/enhancer/rpc') && response.request().postData()?.includes('save-config'))
@@ -54,12 +57,30 @@ try {
   evidence.dom = await page.evaluate(() => ({ composer: document.querySelector('[data-composer-card]').outerHTML.slice(0, 10000), messages: [...document.querySelectorAll('[data-conversation-content] *')].map(e => [...e.attributes].filter(a => a.name.startsWith('data-')).map(a => `${a.name}=${a.value}`).join(' ')).filter(Boolean).slice(0, 70) }))
   const originalText = '请修复 src/app.ts 中的问题并添加验证。'
   const enhancedText = '请检查 src/app.ts 中的问题，保留原有接口，补充回归验证并报告结果。'
+  let enhancements = 0
   await page.route('**/prism-api/enhancer/rpc', async route => {
     const body = route.request().postDataJSON()
     if (body.action !== 'enhance') return route.continue()
+    enhancements++
     await route.fulfill({ json: { ok: true, enhanced: enhancedText, tokensPreserved: true } })
   })
-  await editor.click(); await editor.fill(originalText); await enhance.click()
+  await editor.click(); await editor.fill(originalText)
+  const control = id => page.getByTestId(`prism-prompt-enhancer-${id}`)
+  await control('preview').click()
+  await control('panel').waitFor()
+  assert.equal(enhancements, 0)
+  assert.equal(await editor.textContent(), originalText)
+  await control('retry').click()
+  await control('edit').click()
+  await control('edit-input').fill('本地修改后的提示词。')
+  assert.equal(await editor.textContent(), originalText)
+  await control('replace').click()
+  await page.waitForFunction(() => document.querySelector('[data-composer-input]').textContent === '本地修改后的提示词。')
+  await control('restore').click()
+  await page.waitForFunction(text => document.querySelector('[data-composer-input]').textContent === text, originalText)
+  assert.equal(enhancements, 1)
+  checks.push('local preview sends nothing; an explicit synthetic enhancement can be edited, applied and restored through the real native editor')
+  await enhance.click()
   await page.waitForFunction(text => document.querySelector('[data-composer-input]').textContent === text, enhancedText)
   const restoreButton = page.locator('[data-testid="prism-prompt-enhancer-restore"]')
   await restoreButton.click()
@@ -100,8 +121,6 @@ try {
   await editor.fill(''); assert.equal(await page.locator('.ag-pcg-cd').count(), 0)
   checks.push('the installed context guard reads real native capacity and stays idle below its configured threshold')
   const conversationGoal = (await page.locator('[data-user-message] [data-message-bubble]').first().textContent()).replace(/\s+/g, ' ').trim().slice(0, 120)
-  let promptRequests = 0
-  await page.route('**/api/session/prompt', route => { promptRequests++; return route.abort() })
   await editor.click(); await editor.fill('/clear keep'); await editor.press('Enter')
   await page.waitForFunction(() => {
     const text = document.querySelector('[data-composer-input]')?.textContent || ''
@@ -114,6 +133,7 @@ try {
   checks.push('the original clean-restart command opens a native blank chat with an editable conversation brief and no model request')
   await page.reload({ waitUntil: 'domcontentloaded' }); await enhance.waitFor()
   await settings(); assert.equal(await dialog.locator('[data-prism-compact-threshold]').inputValue(), '85')
+  await dialog.locator('[data-prism-enhancer-load]').click()
   await page.waitForFunction(() => document.querySelector('[data-prism-enhancer-model]')?.disabled === false)
   assert.equal(await dialog.locator('[data-prism-enhancer-model]').inputValue(), 'synthetic-rewrite-model')
   checks.push('runtime choices, independent enhancer settings and context threshold survive reload')

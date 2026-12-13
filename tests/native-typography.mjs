@@ -10,6 +10,7 @@ const output = process.env.PRISM_PROBE_OUTPUT ?? '.artifacts/native-typography'
 await mkdir(output, { recursive: true })
 const browser = await chromium.launch({ headless: true })
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+await page.route('**/api/session/prompt', route => route.abort())
 const dialog = page.getByRole('dialog', { name: '设置', exact: true })
 const checks = [], errors = [], evidence = {}
 let original
@@ -90,7 +91,39 @@ try {
     canvases: element.querySelectorAll('canvas').length,
   }))
   await page.screenshot({ path: join(output, 'native-fonts-and-terminal.png') })
-  checks.push('a real native terminal opens with the chosen xterm measurement/row font; no terminal CSS replacement is used')
+  checks.push('a real native terminal opens with the chosen xterm measurement/row font')
+  const liveTerminal = await page.locator('.xterm').first().elementHandle()
+  await settings()
+  const preset = dialog.locator('[data-prism-native-font="terminal"]')
+  await saved(() => preset.selectOption('sfmono'), 'terminalFontFamily')
+  await close()
+  await page.waitForFunction(() => [...document.querySelectorAll('.xterm-rows')].some(node => getComputedStyle(node).fontFamily.includes('SF Mono')))
+  evidence.terminal.switch = await liveTerminal.evaluate(element => {
+    const rows = element.querySelector('.xterm-rows')
+    const sample = document.createElement('span')
+    sample.style.letterSpacing = '-0.5px'
+    rows.append(sample)
+    try {
+      const negative = getComputedStyle(sample).zIndex
+      sample.style.letterSpacing = '0px'
+      return { sameTerminal: element.isConnected, scoped: !!element.closest('[data-sidebar-terminal]'),
+        family: getComputedStyle(rows).fontFamily, negative, normal: getComputedStyle(sample).zIndex }
+    } finally { sample.remove() }
+  })
+  assert.equal(evidence.terminal.switch.sameTerminal, true)
+  assert.equal(evidence.terminal.switch.negative, '1')
+  assert.notEqual(evidence.terminal.switch.normal, '1')
+  await settings()
+  assert.equal(await preset.inputValue(), 'sfmono')
+  await saved(() => preset.selectOption('default'), 'terminalFontFamily')
+  await page.locator('style[data-prism-terminal-font]').waitFor({ state: 'detached' })
+  await preset.selectOption('custom')
+  await custom.fill('Courier New')
+  await saved(() => custom.press('Enter'), 'terminalFontFamily')
+  await close()
+  await page.waitForFunction(() => [...document.querySelectorAll('.xterm-rows')].some(node => getComputedStyle(node).fontFamily.includes('Courier New')))
+  assert.ok(await liveTerminal.evaluate(node => node.isConnected))
+  checks.push('SF Mono, default and custom switch on the same terminal; only a controlled negative-spacing glyph gets the stacking correction')
   const exported = await backup()
   assert.ok(exported.nativeAppearance.fontFamilies.text.includes('Inter'))
   assert.equal(exported.nativeAppearance.fontFamilies.terminal, 'Courier New')

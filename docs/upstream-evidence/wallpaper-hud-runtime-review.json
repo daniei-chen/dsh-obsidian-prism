@@ -1,0 +1,771 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/wallpaper/wallpaper-hud.js",
+      "bytes": 24249,
+      "lines": 488,
+      "sha256": "481f43355b43d18881ce274d50185fbb6840d4ec15402610cadf38b9d2805524",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 18,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/hud-i18n.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/hud-styles.cjs"
+          ],
+          "mapping": "The deferred CommonJS module loads the two local siblings directly. The HUD identifiers, translation helper and SVG factory are retained without a global registry.",
+          "sha256": "8aadd12dc4bb74fe74782611eb293ff1b22f797829125d5297871fc1dbbb0bf7"
+        },
+        {
+          "startLine": 19,
+          "endLine": 33,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs"
+          ],
+          "mapping": "Four mood keys and the three curator switches keep their upstream names. The private key blacklist and clamp guard recipe construction.",
+          "sha256": "a3c7399f02b922a34e267e39fa77d431c9e84fb4b46edc38cf192205c7152f8e"
+        },
+        {
+          "startLine": 34,
+          "endLine": 40,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs",
+            "src/theme/client/runtime/wallpaper-hud.ts",
+            "src/theme/shared/wallpaper-recipes.ts"
+          ],
+          "mapping": "The fallback derives builtin, local and Steam identifiers. Native reset obtains the current media key from computeWallpaperMediaKey and accepts curator recommendations only for that artwork.",
+          "sha256": "4db04aa99c2c06e37c19b1a6fc8d70881a51db91b6f9b4f23e74cd4a19d8c30c"
+        },
+        {
+          "startLine": 41,
+          "endLine": 50,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs"
+          ],
+          "mapping": "Swatch rendering accepts a hex value, a clamped RGB triplet or a fallback color. The native adapter supplies RGB triplets.",
+          "sha256": "9c87c487780eab4de5a32e0b9454119500b1097dc218845603a94a9cdc9c2e83"
+        },
+        {
+          "startLine": 51,
+          "endLine": 63,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs",
+            "src/theme/client/runtime/wallpaper-hud.ts"
+          ],
+          "mapping": "The adapter supplies the document, window, client, native settings lane and optional locale. Each HUD owns its drawer, placement, hold and subscription state.",
+          "sha256": "0823a7f0c7c548e9cae052787bd8b7ea0d86479e314d6eff85b8b6c52defb72c"
+        },
+        {
+          "startLine": 64,
+          "endLine": 78,
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-styles.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs"
+          ],
+          "mapping": "The live region shows transient messages for 2200 ms. A pre-existing style is left untouched. Disposal removes only the sheet created by this instance.",
+          "sha256": "a0fb7c740532fee26e428c851daaaefc7debbeb072603263df961a086007f9a4"
+        },
+        {
+          "startLine": 79,
+          "endLine": 105,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs",
+            "src/theme/client/runtime/wallpaper-hud.ts"
+          ],
+          "mapping": "The upstream slot merger and recipe bounds remain. nativeSlotPatch lets the adapter submit only edited fields. Harness maintains the selected artwork recipe and owns the active configuration.",
+          "sha256": "d732d3ce0d0cb6473d760a20842a973254304b754e069f046b063482cf3d54b0"
+        },
+        {
+          "startLine": 106,
+          "endLine": 128,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs",
+            "src/theme/client/runtime/wallpaper-hud.ts"
+          ],
+          "mapping": "Preview changes immediately. The native bridge serializes writes with expected revisions and mutation IDs, checks lost receipts and restores confirmed values on failure. A late receipt cannot show a toast after closing and reopening.",
+          "sha256": "73d4851c03a809573a7c01b590bc9b8c7810f666f78ed5938d4c8600f1ec9caa"
+        },
+        {
+          "startLine": 129,
+          "endLine": 135,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs",
+            "src/theme/client/runtime/wallpaper-hud.ts"
+          ],
+          "mapping": "Selecting one of four accents previews the index and enables the wallpaper. The resulting native patch persists the selected index.",
+          "sha256": "2fc788810fa45912b3dd84258fdc8ee0fa3aa02caca78e531b2c80263c4f60ab"
+        },
+        {
+          "startLine": 136,
+          "endLine": 149,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs",
+            "src/theme/client/runtime/wallpaper-hud.ts"
+          ],
+          "mapping": "Reset selects the active media key and normalizes stage, exposure and focal mode. The adapter uses its current artwork and falls back to native defaults when curator data is stale.",
+          "sha256": "ee74102a196d0e8c6aeea6ac3fe544d85cce487456d674a6e031e3319efdef55"
+        },
+        {
+          "startLine": 150,
+          "endLine": 164,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs",
+            "src/theme/client/runtime/wallpaper-hud.ts"
+          ],
+          "mapping": "The reset patch clears the selected recipe and returns mood, depth, blur and accent to automatic values. Show success only after the bridge confirms the reset. Failures show the supplied localized error.",
+          "sha256": "171639bc423f07200d40afc5074663cf0727444509c23114720741cb84863041"
+        },
+        {
+          "startLine": 165,
+          "endLine": 178,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs"
+          ],
+          "mapping": "Keep DOM construction, button types, stable test IDs, Prism exclusion markers and decorative icons. No HTML parsing or replacement of Harness controls.",
+          "sha256": "3f1fb6d20ecd8fa6a439533d5287a9ca668eba86a050f4ab9d1289e9e193a69d"
+        },
+        {
+          "startLine": 179,
+          "endLine": 184,
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs"
+          ],
+          "mapping": "Pointer release and cancellation are observed only while open. The window move listener exists only during a drag and follows its initiating pointer.",
+          "sha256": "dfa10d3634420e7910f8d1e750ecd5fa64b9bbe791c18aa72c81d8f376e59c2f"
+        },
+        {
+          "startLine": 185,
+          "endLine": 210,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-styles.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs"
+          ],
+          "mapping": "Both bars drag from non-button space. Recompute bounds after viewport, content and locale changes, disclosure, fold and reopen. Default placement avoids intersecting main composer cards when there is space. An explicit drag takes precedence.",
+          "sha256": "ee893eb160622f231712b321ca10f272215ab421e214d003e954f99443c97170"
+        },
+        {
+          "startLine": 211,
+          "endLine": 238,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-i18n.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs"
+          ],
+          "mapping": "Apply all current labels in place, including toolbar, mini bar, drawer, mood, stage and swatch groups. Native settings and comparison labels are local to the HUD.",
+          "sha256": "32b8066f4e279b3f1060b7f25a992ce0a9960752e27af9062386fb8317a76bb7"
+        },
+        {
+          "startLine": 239,
+          "endLine": 253,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs",
+            "src/theme/client/runtime/wallpaper-hud.ts"
+          ],
+          "mapping": "Power and mood selection expose pressed state. The two hold buttons share feedback and disable with power. Native comparison is available only for a ready source and reflects the active split.",
+          "sha256": "29e668ca41c74785f015102ea79fc9b65437a1bea38e97e1d6915181327f3b51"
+        },
+        {
+          "startLine": 254,
+          "endLine": 260,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs"
+          ],
+          "mapping": "The three stages expose aria-pressed as well as the visual data-active marker. Preserve the automatic depth toggle.",
+          "sha256": "f35ede430ba93e2d344b1a0e559c2ceb9b65a7895f4375302771f598faf97f75"
+        },
+        {
+          "startLine": 261,
+          "endLine": 271,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-i18n.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs"
+          ],
+          "mapping": "Use the artwork palette or four fallback colors. Each color has an indexed localized name, color value and pressed state.",
+          "sha256": "e4db671c9229ce5e56b4b9b9c857426a892d4c2e8fbdda718a96e08d3daf47ee"
+        },
+        {
+          "startLine": 272,
+          "endLine": 278,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs",
+            "src/theme/client/runtime/wallpaper-hud.ts"
+          ],
+          "mapping": "Only available feature controls receive the saved booleans. Brand resonance remains independent from adaptive tint.",
+          "sha256": "f3954b6c90e989f0aed89b14b5f5ff5ef7ef6fc02bdc77642ca9b2e984e565d0"
+        },
+        {
+          "startLine": 279,
+          "endLine": 289,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs"
+          ],
+          "mapping": "The mini capsule has a named toolbar, a hold button and an expand action. The main power control keeps the toolbar available while the wallpaper is off.",
+          "sha256": "13c6581d08e1f5caa0404c81ede9f78dbed31f40e13b86b053cbc5a8c7e4d549"
+        },
+        {
+          "startLine": 290,
+          "endLine": 300,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs",
+            "src/theme/client/runtime/wallpaper-hud.ts"
+          ],
+          "mapping": "The four mood actions enable the wallpaper and write the selected director mood without replacing the rest of the slot.",
+          "sha256": "76d3268f80f5f1cefc50262f1751844f4d42ca2afdb4b54890a2e7b079531ae2"
+        },
+        {
+          "startLine": 301,
+          "endLine": 327,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs",
+            "src/theme/client/runtime/wallpaper-hud.ts",
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.d.cts",
+            "src/theme/client/runtime/wallpaper-upstream/hud-i18n.cjs",
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The foreign Dock global, event and shortcut are omitted. A supplied openStudio callback exposes a native settings shortcut, closes on success and keeps the HUD available after failure. With no navigation callback there is no shortcut.",
+          "sha256": "f387ec703c170a55601592296efaa983f4f5f29f4b96e5da5173810a10bc378b"
+        },
+        {
+          "startLine": 328,
+          "endLine": 339,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs"
+          ],
+          "mapping": "The Fresnel toolbar retains reset, darkroom disclosure, collapse and close. Arrow keys and Home or End move focus inside the current toolbar or drawer, skipping disabled buttons.",
+          "sha256": "badc70a03fd18b0b84b0ca651bd522b8795e7511be8a12e03175086cf101c3cf"
+        },
+        {
+          "startLine": 340,
+          "endLine": 352,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs",
+            "src/theme/client/runtime/wallpaper-hud.ts"
+          ],
+          "mapping": "Stage selection preserves melt, island and aperture. Changing stage or selecting with positive blur resets blur to zero and enables wallpaper.",
+          "sha256": "271a412018dc9d6eb2ac05b086cc256f03dd94f0803a8e0f328bea5237def3c4"
+        },
+        {
+          "startLine": 353,
+          "endLine": 361,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs"
+          ],
+          "mapping": "The four persistent accent choices now share a named group, retain their palette order and use the native selection path.",
+          "sha256": "41c2884f0ad89cb04bb6707ce3eef2921b0753b7a1bf59b0f8233f4b7f85817c"
+        },
+        {
+          "startLine": 362,
+          "endLine": 372,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs",
+            "src/theme/client/runtime/wallpaper-hud.ts",
+            "src/theme/client/runtime/wallpaper-comparison.ts"
+          ],
+          "mapping": "Preserve off or automatic depth by capability. A separate native comparison button uses the existing still-image split controller and its localized label.",
+          "sha256": "bc444fa12939cec2dc76659ab2cfef093a92f4970fdafc05ee1f624d423110a9"
+        },
+        {
+          "startLine": 373,
+          "endLine": 385,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs",
+            "src/theme/client/runtime/wallpaper-hud.ts"
+          ],
+          "mapping": "Only supported brand resonance, ambilight and home plaque chips are added. Each toggle writes its own boolean. No extra switches are inferred from unused dictionary keys.",
+          "sha256": "0b696daefa7c763887bb53bfd918144be7d3b6b0da7a884dd799a85f07de5d75"
+        },
+        {
+          "startLine": 386,
+          "endLine": 397,
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-styles.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs"
+          ],
+          "mapping": "The hidden drawer, status region and both bars live inside one marked root. The drawer has a stable ID and accessible name. Existing native controls stay in place.",
+          "sha256": "1bf27bd278f1de77e1f414c53163d4e0a1ff001a64979edf17013b444e3cc81c"
+        },
+        {
+          "startLine": 398,
+          "endLine": 405,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs"
+          ],
+          "mapping": "The disclosure reports aria-controls and aria-expanded. Opening focuses the selected stage. Escape returns to the disclosure before closing the HUD.",
+          "sha256": "7a8262803b0f3ec2a82162daa1b24ff3a28f103ee89525e7d612afc6bafd8899"
+        },
+        {
+          "startLine": 406,
+          "endLine": 413,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs",
+            "src/theme/client/runtime/wallpaper-hud.ts"
+          ],
+          "mapping": "Hold to peek works on both bars with the primary pointer or Space and Enter. Only the initiating input releases it. Blur, page hiding, browser holes and disposal cancel the hold. Unrelated releases no longer end another control’s preview.",
+          "sha256": "352b442a932b9b67ba9c2b63fee9d351db3d9221a0bdacf4e2c8c14ae4977d1b"
+        },
+        {
+          "startLine": 414,
+          "endLine": 426,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs"
+          ],
+          "mapping": "Fold and expand transfer focus between visible controls and preserve the drawer choice. Close, drag and keyboard listeners belong to the HUD root.",
+          "sha256": "670b9e1e127067202d0f738f8dd10a05f01452268d48cd4021b8e217ed1fd330"
+        },
+        {
+          "startLine": 427,
+          "endLine": 445,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-styles.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs"
+          ],
+          "mapping": "Opening reuses a connected surface and checks for a conflicting ID. Reposition using measured size instead of restoring offscreen coordinates. Focus follows a settings launch only if another control has not taken focus.",
+          "sha256": "5e3c2860eecfe06c8f688e9ab6f1ed440c2d91f6b86e39529efc69e2503e6a6a"
+        },
+        {
+          "startLine": 446,
+          "endLine": 461,
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs",
+            "src/theme/client/runtime/wallpaper-hud.ts",
+            "src/theme/client/runtime/wallpaper-upstream/hud-i18n.cjs"
+          ],
+          "mapping": "Subscribe to client updates and observe language attributes, browser holes and element sizes only while open. setLocale accepts live Prism language changes without rebuilding the controls.",
+          "sha256": "7de8989858e680e0acb495603941069029733f40905bb3b834bfad02a09589a2"
+        },
+        {
+          "startLine": 462,
+          "endLine": 474,
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs",
+            "src/theme/client/runtime/wallpaper-hud.ts"
+          ],
+          "mapping": "Closing cancels the hold, drag, comparison, delayed focus, transient feedback and observers. It drops stale UI callbacks while native writes already accepted by the lane may settle. Focus returns to a connected opener when appropriate.",
+          "sha256": "8c77dc3aa3bc4c20797b115f9c2f892ebd45e78b682a49ea3ee2e6644d4c1aa4"
+        },
+        {
+          "startLine": 475,
+          "endLine": 482,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.d.cts"
+          ],
+          "mapping": "Retain open, close, toggle, isOpen, setCollapsed and destroy. The typed interface also exposes live locale updates.",
+          "sha256": "95423820125953d2e96f1408f14847eb8bd0f4f6d4f3144ff7511c5426a27bc5"
+        },
+        {
+          "startLine": 483,
+          "endLine": 488,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs"
+          ],
+          "mapping": "Export the factory, styles and dictionaries through the deferred module. No HUD factory is assigned to window.",
+          "sha256": "03eb3654a3e5cd125d5d86001ebc692bd330d4cc357c6142ee23e9395db1ed05"
+        }
+      ]
+    },
+    {
+      "file": "vendor/wallpaper/hud-styles.js",
+      "bytes": 11816,
+      "lines": 144,
+      "sha256": "d7fc28cb2bd102d78e3aad863b1f6b93cc13cf1b3f77ec71f35cce1c55ca8425",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 11,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-styles.cjs"
+          ],
+          "mapping": "Keep the stable HUD root and sheet IDs and the SVG namespace in a private CommonJS module.",
+          "sha256": "354a224bd22f8a9d219a3528d50f30be3fde544a2a8c32d1b90f3a0aadf0a3e6"
+        },
+        {
+          "startLine": 12,
+          "endLine": 20,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-styles.cjs"
+          ],
+          "mapping": "Retain all six translation exclusion attributes on owned elements.",
+          "sha256": "0308148b175808da03d982f9aada950f70d0f4c5e1d13ed3a551e0d589a87acb"
+        },
+        {
+          "startLine": 21,
+          "endLine": 27,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-styles.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs"
+          ],
+          "mapping": "The fixed single glass surface keeps its light and dark themes. Bound the height and allow scrolling in short windows. Honor the native true browser-hole marker as well as the upstream forms.",
+          "sha256": "dc0f591d9e6c74a2c3410bd5dabbd8e31837a7ca7054a66399f45a6f0a8c4755"
+        },
+        {
+          "startLine": 28,
+          "endLine": 35,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-styles.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs"
+          ],
+          "mapping": "Keep distinct full and collapsed bars with non-button drag space. At narrow widths controls wrap into rows and the separator disappears.",
+          "sha256": "033a4c32af10be560fd5f406cac8951c5785d2995a8e2abfffd5e7f5f6f45d8e"
+        },
+        {
+          "startLine": 36,
+          "endLine": 43,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-styles.cjs"
+          ],
+          "mapping": "Preserve mood pill hover and selection colors. The narrow layout gives the power button and four moods the first row at 390 CSS pixels.",
+          "sha256": "a871979ac247a5540eba7c6d7130a2392ff33858755ce86c673d5ea805705679"
+        },
+        {
+          "startLine": 44,
+          "endLine": 49,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-styles.cjs"
+          ],
+          "mapping": "Keep circular icon controls, hover and active themes. At narrow widths use 36px icon targets and prevent shrinking.",
+          "sha256": "3cdfbc9dba8754819c16a2bcda6f00189c2e3be798aa422a997bb2aa5703976b"
+        },
+        {
+          "startLine": 50,
+          "endLine": 54,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-styles.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs"
+          ],
+          "mapping": "The single drawer opens above the bar and hides while folded. Stage and swatch groups may wrap and center on narrow screens.",
+          "sha256": "49298faa35f8fbbdcb9628bdc270e06d01bde807c5278cb1799bf6ab8ad6d998"
+        },
+        {
+          "startLine": 55,
+          "endLine": 59,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-styles.cjs"
+          ],
+          "mapping": "Stage choices keep their segmented appearance with larger wrapping controls on small screens.",
+          "sha256": "fad19b1a763278c3712116ec2523e8d4bad7e10077f503a6744407a9d72eb991"
+        },
+        {
+          "startLine": 60,
+          "endLine": 64,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-styles.cjs"
+          ],
+          "mapping": "Increase swatch targets from 16px to 24px on desktop and 32px on narrow screens. Transparent borders preserve a smaller color center and the selected ring uses the theme color.",
+          "sha256": "fae2339f9390588f2a7b11f5ccb17ef22604f88fe7f669e1e92a17f6f39024af"
+        },
+        {
+          "startLine": 65,
+          "endLine": 69,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-styles.cjs"
+          ],
+          "mapping": "Feature chips wrap within the drawer. Narrow chips grow to fit translated labels. Disabled controls have a distinct appearance.",
+          "sha256": "1bf6c74ed01adc219fca9f3eb3d9419ca460c57c972d82dd7d13828b2b552f7c"
+        },
+        {
+          "startLine": 70,
+          "endLine": 72,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-styles.cjs"
+          ],
+          "mapping": "Keep the transient status colors and hide the inactive message. Bound and wrap long diagnostics within the available viewport.",
+          "sha256": "695eb7160ca5598e33f57f86ad1cc414f23a6d922d9f49a272e6c3d520695b6e"
+        },
+        {
+          "startLine": 73,
+          "endLine": 78,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-styles.cjs"
+          ],
+          "mapping": "Retain visible keyboard focus and reduced-motion rules. Forced colors add a selection border and preserve the artwork colors of the swatches.",
+          "sha256": "1fa5f187f63e86acc6afb7be943bd990197785cd6046afed65420595f972c74d"
+        },
+        {
+          "startLine": 79,
+          "endLine": 91,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-styles.cjs"
+          ],
+          "mapping": "Retain pure SVG definitions for the mini prism, power and eye.",
+          "sha256": "fb1dfa53a26393c346b8dafefc7857a4b7216743b7c1e2b13259df58f524d5b7"
+        },
+        {
+          "startLine": 92,
+          "endLine": 101,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-styles.cjs"
+          ],
+          "mapping": "The panel and tuning icons remain available to the optional settings shortcut and drawer.",
+          "sha256": "5f5caba0f8a938f49585aeef9914cfe362942eac5c27e4f6a96291aef78f57ad"
+        },
+        {
+          "startLine": 102,
+          "endLine": 110,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-styles.cjs"
+          ],
+          "mapping": "Reset, fold, expand and close retain their original paths and currentColor strokes.",
+          "sha256": "e459e6185ecf67b1bace53c6390529b0e68f8fc04449cc7e94d76cbd0adfe998"
+        },
+        {
+          "startLine": 111,
+          "endLine": 118,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-styles.cjs"
+          ],
+          "mapping": "Mark generated nodes with translation exclusions and the Prism ownership attribute.",
+          "sha256": "d9aea4e9343b2f53ea9c3edbdf5376e4d0d7343ccf63769abfd796f7a2d3c14d"
+        },
+        {
+          "startLine": 119,
+          "endLine": 139,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-styles.cjs"
+          ],
+          "mapping": "Keep namespaced SVG construction, decorative aria-hidden and the text fallback when SVG creation is unavailable.",
+          "sha256": "157c8f5a5c04a54c2980a2ee23b070a623b49ecceb4ca1ef2aba83ee813f3c73"
+        },
+        {
+          "startLine": 140,
+          "endLine": 144,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-styles.cjs"
+          ],
+          "mapping": "The deferred HUD consumes module exports without global style registration.",
+          "sha256": "8d53d3c28f509dbd649334d62acca1e1e41c1173ed57f94ce7cb31af5a05ea09"
+        }
+      ]
+    },
+    {
+      "file": "vendor/wallpaper/hud-i18n.js",
+      "bytes": 11198,
+      "lines": 173,
+      "sha256": "8cf08e0bae14f38cfdeb82d33cb0151138974b7a3b6b54b2727ee85bdd6ce2b2",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 19,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-i18n.cjs"
+          ],
+          "mapping": "The private pack retains the ordered upstream keys. Curtain and focus-dim strings have no corresponding switch in this HUD. Native settings, mood group, stage group and comparison names are local additions.",
+          "sha256": "9096d30608eb25fee3aa9b264d6534e41dcaaf7a5d20c16897351d873997a202"
+        },
+        {
+          "startLine": 20,
+          "endLine": 32,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-i18n.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs"
+          ],
+          "mapping": "Retain Simplified Chinese labels for moods, reset, stages, optical features and artwork accents. The native shortcut uses its own settings label.",
+          "sha256": "010a8833af0e3a8d762727282cb4903cc16b4bbd78817e011b780126bb5dc7ed"
+        },
+        {
+          "startLine": 33,
+          "endLine": 44,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-i18n.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs"
+          ],
+          "mapping": "Retain Traditional Chinese choices, descriptions and mini controls. The locale test verifies an in-place change to zh-Hant.",
+          "sha256": "e94bf45f42f9a1270ae851aadc0f686524e050cc60f320293e6c3057f8319768"
+        },
+        {
+          "startLine": 45,
+          "endLine": 56,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-i18n.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs"
+          ],
+          "mapping": "English supplies the fallback toolbar, darkroom and control names. The Antigravity Dock hint is not shown.",
+          "sha256": "767341301deb9f6f4b7ebd039dfc8a903eb56cfa4aac89d59ac4cb2fca84e159"
+        },
+        {
+          "startLine": 57,
+          "endLine": 68,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-i18n.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs"
+          ],
+          "mapping": "Japanese choices and artwork labels remain in the pack. The narrow layout allows longer stage names to wrap.",
+          "sha256": "61c23471c63086908f607f40394a0f13da3cac4950366bffa7d6e61ebd0ca50c"
+        },
+        {
+          "startLine": 69,
+          "endLine": 80,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-i18n.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs"
+          ],
+          "mapping": "Korean toolbar, hold, drawer and optical labels remain localized in both sizes.",
+          "sha256": "d787361bec3682caabcfe6cde57adcd6e66283e304a63e500f1f8fb42a2a4d03"
+        },
+        {
+          "startLine": 81,
+          "endLine": 92,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-i18n.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs"
+          ],
+          "mapping": "Spanish mood and stage labels remain available together with native comparison and accessible group names.",
+          "sha256": "a64597bd109a9cf313a388db70b27b8e5c0ba90838a898e19bf68aea8daaf322"
+        },
+        {
+          "startLine": 93,
+          "endLine": 104,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-i18n.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs"
+          ],
+          "mapping": "French toolbar and drawer labels update without remounting the focused stage.",
+          "sha256": "7b4e7ca6b16790bb3a0a72de9e1427a894f36582a3c00dc37ad17bae8a1decb6"
+        },
+        {
+          "startLine": 105,
+          "endLine": 116,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-i18n.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs"
+          ],
+          "mapping": "German retains the localized optical switches. The icon-only settings shortcut carries a full accessible name.",
+          "sha256": "a414d5e52f802d908c0d3d19000f49e212f62d8505e1971a38d3cf57b08c45cb"
+        },
+        {
+          "startLine": 117,
+          "endLine": 129,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-i18n.cjs",
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs"
+          ],
+          "mapping": "Turkish retains the original mood and stage rows and the detailed long-press description.",
+          "sha256": "b2547387c8546e5d87243943362e03a6bb44f9fc55ba7459108d3a48900304e4"
+        },
+        {
+          "startLine": 130,
+          "endLine": 138,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-i18n.cjs"
+          ],
+          "mapping": "Map the positional rows to their original keys and attach four HUD-only native names for each of the nine packs.",
+          "sha256": "2c0d6c6d508e2e44256a68cdbc445d2fb8b023996e6da9613c58a768b83515b4"
+        },
+        {
+          "startLine": 139,
+          "endLine": 154,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-i18n.cjs"
+          ],
+          "mapping": "Retain language tag normalization and regional aliases, including Traditional Chinese, Cantonese, Japanese, Korean and Turkish spellings.",
+          "sha256": "1d457f23bb8a3df4a0bb0ea7eb566f23666e2c03dbdd3866569af7e6c95cd9b8"
+        },
+        {
+          "startLine": 155,
+          "endLine": 168,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-i18n.cjs",
+            "src/theme/client/runtime/wallpaper-hud.ts",
+            "src/theme/client/runtime/wallpaper-upstream/wallpaper-hud.cjs"
+          ],
+          "mapping": "Explicit Prism locale wins, followed by the two legacy DOM hints, HTML lang, browser language and English. A change also updates toolbar and group names and the root language.",
+          "sha256": "edf7e3f941a58c433db6bd6d65abc95890ff126aa6d681d91e0d0374d1b79bab"
+        },
+        {
+          "startLine": 169,
+          "endLine": 173,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-upstream/hud-i18n.cjs"
+          ],
+          "mapping": "Export keys, dictionaries and language helpers locally without publishing a window registry or changing shared i18n.",
+          "sha256": "5dc36096b269b416557dd17a0d0cbb083197a62fe2fc53d7a2df684036697715"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/wallpaper-hud.client.spec.ts",
+    "tests/wallpaper-hud.chromium.spec.ts",
+    "tests/native-wallpaper.mjs"
+  ],
+  "hashConvention": "Git blob bytes for each file. One-based inclusive ranges hash the selected LF-separated lines joined with LF without an extra final line ending.",
+  "verification": "All three files matched the pinned blobs byte for byte. The focused tests use jsdom with a temporary wallpaper service and offline Chromium with a fixture composer. A 1200px corner drag, drawer expansion, resize to 390px, reopening, keyboard focus and all nine label packs were exercised.",
+  "limitations": [
+    "The private Dock is replaced by the Harness rc.1 singleton settings shell. The installed check opens the native Prism section from the HUD, verifies focus and confirms no revision change.",
+    "Composer avoidance applies to automatic placement and available space. A user can deliberately drag the toolbar over controls. Position is retained for the controller lifetime only.",
+    "The component tests use local fixtures. Separate rc.1 installation evidence is recorded in native-post-v0022-bridge.json. No claim about other shells or OS assistive technology."
+  ]
+}

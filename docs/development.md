@@ -1,5 +1,7 @@
 # Plugin development
 
+**After v0.0.22.** Use the isolated browser runner below with `--runtime-adaptation`, `--telemetry-preferences`, `--effort-settings`, `--typography` and `--sidebar-followup` in sequence with separate outputs. The wallpaper suite uses `--shared-size` on its own profile and checks the native HUD → gallery handoff. Compare all 18 JS digests before combining results. See the [installed evidence](upstream-evidence/native-post-v0022-bridge.json).
+
 **v0.0.22 · December 13, 2026** On Harness 0.3.0-rc.1 the slider, selected option and composer label followed Off → Low → High → Max and back. Both the native plugin lookup and GitHub catalog returned HTTP 200. The isolated profile omitted the experimental inspector, so its launcher was checked with Chinese and English DOM probes.
 
 Set `PRISM_DESKTOP_CLI` to the installed `resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js`. Use the isolated profile below with separate output directories. Run `node tests/native-browser-isolated.mjs --effort-settings` and then `node tests/native-browser-isolated.mjs --update-check`. Confirm the manual catalog source is `github` and the check did not install anything. [Installed checks](upstream-evidence/native-v0.0.22.json) · [Verified archive](upstream-evidence/release-v0.0.22.json)

@@ -15,6 +15,15 @@ const page = await context.newPage()
 await page.addInitScript(() => {
   window.__effortKeyTrace = []
   window.__effortSelections = []
+  window.__effortClick = { events: [], snapshots: 0 }
+  document.addEventListener('dsh:prism:model-state', () => { window.__effortClick.snapshots++ })
+  for (const type of ['pointerdown', 'pointerup', 'click']) document.addEventListener(type, ev => {
+    if (ev.target?.closest?.('[data-ces-setting="quick"]')) {
+      const record = { type, at: performance.now() }
+      window.__effortClick.events.push(record)
+      requestAnimationFrame(() => { record.toFrameMs = performance.now() - record.at })
+    }
+  }, true)
   document.addEventListener('dsh:prism:select-model', event => {
     window.__effortSelections.push({ ...event.detail })
   }, true)
@@ -91,11 +100,14 @@ try {
   assert.equal(await popup.getByText('动画效果', { exact: true }).count(), 1)
   const quick = popup.locator('[data-ces-setting="quick"]')
   assert.equal(await quick.getAttribute('title'), '无过渡 · 直接跳档')
+  const startClick = performance.now()
   await quick.click()
+  evidence.quickClickMs = Math.round(performance.now() - startClick)
   assert.equal(await quick.getAttribute('aria-pressed'), 'true')
   assert.equal(await quick.evaluate(button => document.activeElement === button), true)
   await popup.locator('[data-ces-setting="copy"]').click()
   await popup.getByText('已复制', { exact: true }).waitFor()
+  evidence.clickTrace = await page.evaluate(() => window.__effortClick)
   const diagnostic = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()))
   assert.equal(diagnostic.settings.motion, 'quick')
   assert.equal(diagnostic.state.mountedPrism, true)
@@ -114,6 +126,27 @@ try {
   const highest = Number(await track.getAttribute('aria-valuemax'))
   assert.ok(highest > 0)
   const destination = startingIndex === highest ? 0 : highest
+  // A second simultaneous native menu is not exposed by this host build.
+  // Insert an earlier peer around the real menu's query/close and drag paths.
+  evidence.owner = await track.evaluate(control => {
+    const root = control.closest('[data-prism-native-model]')
+    const peer = document.createElement('div')
+    peer.setAttribute('data-model-selector-root', '')
+    peer.setAttribute('data-prism-native-model', '')
+    peer.setAttribute('data-probe-peer', '')
+    peer.innerHTML = '<div data-model-selector-panel><div data-model-native-effort></div></div>'
+    peer.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;pointer-events:none'
+    document.body.prepend(peer)
+    window.__peerEfforts = 0
+    peer.addEventListener('dsh:prism:select-model', () => { window.__peerEfforts++ })
+    let replies = 0
+    root.addEventListener('dsh:prism:model-state', () => { replies++ }, { once: true })
+    root.dispatchEvent(new CustomEvent('dsh:prism:query-model-state'))
+    document.dispatchEvent(new CustomEvent('dsh:prism:model-state', { detail: { owner: peer, open: false } }))
+    return { controlledPeer: true, replies, sameTrack: root.querySelector('.ces-track') === control,
+      retainedFocus: document.activeElement === control, peerUntouched: !peer.querySelector('[data-model-native-effort]').hidden }
+  })
+  assert.deepEqual(evidence.owner, { controlledPeer: true, replies: 1, sameTrack: true, retainedFocus: true, peerUntouched: true })
   const dragBounds = await track.boundingBox()
   const dragX = index => dragBounds.x + 14 + (dragBounds.width - 28) * index / highest
   await page.evaluate(() => { window.__effortSelections = [] })
@@ -125,6 +158,12 @@ try {
   await page.waitForFunction(() => window.__effortSelections.length === 1)
   await page.waitForFunction(index => Number(document.querySelector('.ces-track')?.getAttribute('aria-valuenow')) === index, destination)
   const committed = await page.evaluate(() => window.__effortSelections.slice())
+  evidence.owner.peerSubmissions = await page.evaluate(() => {
+    document.querySelector('[data-probe-peer]').remove()
+    return window.__peerEfforts
+  })
+  assert.equal(evidence.owner.peerSubmissions, 0)
+  checks.push('a controlled earlier peer and its stale close leave the real native slider focused; the trusted release targets only the live menu')
   await page.mouse.move(dragX(destination), dragBounds.y + dragBounds.height / 2)
   await page.mouse.down()
   await page.mouse.move(dragX(startingIndex), dragBounds.y + dragBounds.height / 2, { steps: 5 })
@@ -176,8 +215,11 @@ try {
     await page.waitForFunction(index => {
       const row = document.querySelector('.ces-ag-effort-row')
       const control = row?.querySelector('.ces-track')
+      const text = control?.getAttribute('aria-valuetext')
       return control?.getAttribute('aria-valuenow') === String(index) && control?.getAttribute('aria-disabled') !== 'true'
-    }, step, { timeout: 4000 })
+        && document.querySelector('.prism-model-effort')?.textContent === text
+        && document.querySelector('[data-slot="conversation.input.model"] [data-prism-effort-tier]')?.textContent === text
+    }, step, { polling: 75 })
     const read = () => page.evaluate(() => {
       const row = document.querySelector('.ces-ag-effort-row')
       const caption = document.querySelector('[data-slot="conversation.input.model"] [data-prism-effort-tier]')
@@ -226,6 +268,7 @@ try {
   assert.deepEqual(errors, [])
 } catch (error) {
   errors.push(error.message)
+  evidence.failureClickTrace = await page.evaluate(() => window.__effortClick).catch(() => null)
   evidence.failureKeyTrace = await page.evaluate(() => window.__effortKeyTrace).catch(() => [])
   await page.screenshot({ path: join(output, 'failure.png') }).catch(() => {})
   throw error

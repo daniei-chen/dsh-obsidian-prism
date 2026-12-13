@@ -4,6 +4,7 @@ export interface UpstreamWallpaperHud {
   toggle(): boolean
   isOpen(): boolean
   setCollapsed(collapsed: boolean): void
+  setLocale(locale: string): void
   destroy(): void
 }
 export function createWallpaperHud(options: {
@@ -11,5 +12,7 @@ export function createWallpaperHud(options: {
   document: Document
   client: Record<string, unknown>
   supportedFeatures?: string[]
-  openStudio?: () => void
+  locale?: string
+  openStudio?: () => void | Promise<void>
+  errorText?: () => string
 }): UpstreamWallpaperHud

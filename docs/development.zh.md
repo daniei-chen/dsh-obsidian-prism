@@ -1,5 +1,7 @@
 # 插件开发
 
+**v0.0.22 发布后的验证。** 使用下文的隔离浏览器脚本，依次传入 `--runtime-adaptation`、`--telemetry-preferences`、`--effort-settings`、`--typography`、`--sidebar-followup`，各组使用独立输出目录。壁纸套件在另一份隔离配置上使用 `--shared-size`，验证从悬浮工具栏返回原生图库。合并记录前核对全部 18 个 JS 文件的摘要。[安装记录](upstream-evidence/native-post-v0022-bridge.json)。
+
 **v0.0.22 · 2026-12-13**　Harness 0.3.0-rc.1 下，推理滑轨、选中模型与输入框旁的档位颜色随 Off → Low → High → Max 及反向选择同步。原生插件查询和 GitHub 更新目录均返回 HTTP 200。隔离配置未启用实验性诊断插件，右下角浮标以中英文控件标记验证。
 
 隔离环境中将 `PRISM_DESKTOP_CLI` 指向当前安装的 `resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js`，沿用下文的测试配置，依次运行 `node tests/native-browser-isolated.mjs --effort-settings` 和 `node tests/native-browser-isolated.mjs --update-check`，使用不同输出目录。检查 `catalogs` 中手动查询来源为 `github`，且无安装写入。 [安装记录](upstream-evidence/native-v0.0.22.json) · [归档校验](upstream-evidence/release-v0.0.22.json)

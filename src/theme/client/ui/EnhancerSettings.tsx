@@ -15,6 +15,10 @@ const COPY: Record<PrismLocaleCode, readonly string[]> = {
   de: ['Prompt verbessern', 'Übersetzungsendpunkt mit separatem Modell verwenden. Nur ein bewusster Klick sendet eine Anfrage; der Entwurf bleibt wiederherstellbar.', 'Verbindung', 'Modell', 'Letzten Kontext einbeziehen', 'Letzte Runden', 'Speichern', 'Gespeichert', 'Zuerst eine Verbindung im Übersetzer hinzufügen'],
   tr: ['İstemi geliştir', 'Çevirinin bağlantısını ayrı modelle kullanır. Yalnızca açık bir tıklama istek gönderir; özgün taslak geri yüklenebilir.', 'Bağlantı', 'Model', 'Son bağlamı ekle', 'Son turlar', 'Kaydet', 'Kaydedildi', 'Önce çeviriye bir bağlantı ekleyin'],
 }
+const LOAD: Record<PrismLocaleCode, string> = {
+  'zh-CN': '载入增强设置', 'zh-TW': '載入增強設定', en: 'Load enhancer settings', ja: '改善設定を読み込む', ko: '개선 설정 불러오기',
+  es: 'Cargar ajustes de mejora', fr: 'Charger les réglages d’amélioration', de: 'Optimierungseinstellungen laden', tr: 'İyileştirme ayarlarını yükle',
+}
 interface State { ok: boolean; revision: string; config: { profileId: string; model: string; includeRecentContext: boolean; recentContextCount: number }; profiles: { id: string; name: string; model: string }[] }
 
 export function EnhancerSettings({ locale }: { locale: PrismLocaleCode }) {
@@ -22,18 +26,18 @@ export function EnhancerSettings({ locale }: { locale: PrismLocaleCode }) {
   const [draft, setDraft] = useState<State['config']>()
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<'saved' | 'error' | ''>('')
-  const [generation, setGeneration] = useState(0)
   const request = useRef<AbortController>()
   const copy = COPY[locale]
-  useEffect(() => {
-    const read = new AbortController(); setBusy(true)
+  useEffect(() => () => request.current?.abort(), [])
+  const load = () => {
+    if (busy) return
+    const read = new AbortController(); request.current = read; setBusy(true)
     void callPrismApi<State>('/prism-api/enhancer/rpc', { body: { action: 'get-config' }, signal: read.signal }).then(value => {
       if (read.signal.aborted) return
       if (!value.ok) throw new Error('Unavailable enhancer')
       setState(value); setDraft(value.config); setResult('')
     }).catch(() => { if (!read.signal.aborted) setResult('error') }).finally(() => { if (!read.signal.aborted) setBusy(false) })
-    return () => { read.abort(); request.current?.abort() }
-  }, [generation])
+  }
   const save = async () => {
     if (!state || !draft || busy) return
     const write = new AbortController(); request.current = write; setBusy(true); setResult('')
@@ -48,18 +52,18 @@ export function EnhancerSettings({ locale }: { locale: PrismLocaleCode }) {
   }
   return <fieldset className={css.customCssEditor} data-prism-enhancer-settings="">
     <legend>{copy[0]}</legend><p className={css.rowHint}>{copy[1]}</p>
-    <label className={css.row}>{copy[2]}<select className={css.select} data-prism-enhancer-profile="" disabled={busy || !draft} value={draft?.profileId || ''}
+    {draft && <><label className={css.row}>{copy[2]}<select className={css.select} data-prism-enhancer-profile="" disabled={busy} value={draft.profileId}
       onChange={event => setDraft(value => value && ({ ...value, profileId: event.target.value }))}>
       <option value="">{state?.profiles.length ? (locale.startsWith('zh') ? '跟随当前端点' : 'Use active endpoint') : copy[8]}</option>{state?.profiles.map(profile => <option key={profile.id} value={profile.id}>{profile.name}</option>)}
     </select></label>
-    <label className={css.row}>{copy[3]}<input className={css.textInput} data-prism-enhancer-model="" disabled={busy || !draft} value={draft?.model || ''}
+    <label className={css.row}>{copy[3]}<input className={css.textInput} data-prism-enhancer-model="" disabled={busy} value={draft.model}
       onChange={event => setDraft(value => value && ({ ...value, model: event.target.value }))} /></label>
-    <label className={css.row}>{copy[4]}<input type="checkbox" data-prism-enhancer-context="" disabled={busy || !draft} checked={draft?.includeRecentContext || false}
+    <label className={css.row}>{copy[4]}<input type="checkbox" data-prism-enhancer-context="" disabled={busy} checked={draft.includeRecentContext}
       onChange={event => setDraft(value => value && ({ ...value, includeRecentContext: event.target.checked }))} /></label>
-    <label className={css.row}>{copy[5]}<input type="number" className={css.textInput} min="1" max="10" data-prism-enhancer-turns="" disabled={busy || !draft} value={draft?.recentContextCount ?? 1}
-      onChange={event => setDraft(value => value && ({ ...value, recentContextCount: Math.max(1, Math.min(10, Number(event.target.value) || 1)) }))} /></label>
-    <div className={css.customCssActions}><button type="button" data-prism-enhancer-save="" disabled={busy || !draft} onClick={() => { void save() }}>{copy[6]}</button>
-      <button type="button" aria-label={locale.startsWith('zh') ? '重新载入增强设置' : 'Reload enhancer settings'} disabled={busy} onClick={() => setGeneration(value => value + 1)}>↻</button></div>
+    <label className={css.row}>{copy[5]}<input type="number" className={css.textInput} min="1" max="10" data-prism-enhancer-turns="" disabled={busy} value={draft.recentContextCount}
+      onChange={event => setDraft(value => value && ({ ...value, recentContextCount: Math.max(1, Math.min(10, Number(event.target.value) || 1)) }))} /></label></>}
+    <div className={css.customCssActions}>{draft && <button type="button" data-prism-enhancer-save="" disabled={busy} onClick={() => { void save() }}>{copy[6]}</button>}
+      <button type="button" data-prism-enhancer-load="" disabled={busy} onClick={load}>{LOAD[locale]}</button></div>
     {result && <p role={result === 'error' ? 'alert' : 'status'} data-prism-enhancer-status="">{result === 'error' ? translatePrism(locale, 'operationError') : copy[7]}</p>}
   </fieldset>
 }
