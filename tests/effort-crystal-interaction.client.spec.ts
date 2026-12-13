@@ -138,6 +138,8 @@ describe('explicit single native Auto effort status', () => {
     { id: ' AUTO ', name: 'Native adaptive tier' },
     { id: 'provider-managed', name: 'Auto' },
     { id: 'opaque', name: ' aUtO ' },
+    { id: 'opaque', name: '自動' },
+    { id: 'opaque', name: '自动' },
   ])('uses the native label for $id / $name without exposing or selecting a range', effort => {
     const state = effortSnapshot([effort])
     const { controller, panel, track, handle, select } = mount(false, {}, state)

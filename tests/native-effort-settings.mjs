@@ -8,7 +8,7 @@ const url = new URL(process.env.PRISM_PROBE_URL)
 assert.equal(url.origin, 'http://127.0.0.1:5193')
 const output = process.env.PRISM_PROBE_OUTPUT
 const browser = await chromium.launch({ headless: true })
-const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } })
+const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'zh-CN' })
 await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: url.origin })
 await context.route('**/api/session/prompt', route => route.abort())
 const page = await context.newPage()
@@ -55,7 +55,9 @@ async function settings() {
   const dialog = page.getByRole('dialog', { name: '设置', exact: true })
   if (!await dialog.isVisible()) {
     const account = page.getByRole('button', { name: '账号菜单', exact: true })
-    if (!await account.isVisible()) await page.locator('[data-sidebar-opener]').click()
+    const opener = page.locator('[data-sidebar-opener]:visible')
+    await account.or(opener).first().waitFor({ state: 'visible' })
+    if (!await account.isVisible()) await opener.click()
     await account.click()
     await page.getByRole('menuitem', { name: '设置', exact: true }).click()
   }
@@ -244,6 +246,31 @@ try {
   assert.ok(new Set(colors.map(x => x.fill)).size >= 2)
   assert.ok(new Set(colors.map(x => x.border)).size >= 2)
   checks.push('native effort steps and reversal keep the selected option, composer caption, track and slider ink in sync')
+  // A synthetic seat checks localized display aliases without editing the native model or its caption.
+  evidence.localizedCaptions = await page.evaluate(async () => {
+    const seat = document.createElement('div')
+    seat.setAttribute('data-slot', 'conversation.input.model')
+    seat.hidden = true
+    const button = document.createElement('button')
+    const label = document.createElement('span')
+    label.setAttribute('data-model-effort', '')
+    button.append(label)
+    seat.append(button)
+    document.body.append(seat)
+    const colors = []
+    try {
+      for (const text of ['不推理', '（低推理）', '中等思考', '高強度', '超高思考', '極限', '(Low Thinking)']) {
+        label.textContent = text
+        const start = performance.now()
+        while (!label.dataset.prismEffortColor && performance.now() - start < 1200) await new Promise(requestAnimationFrame)
+        colors.push(label.dataset.prismEffortColor)
+        delete label.dataset.prismEffortColor
+      }
+    } finally { seat.remove() }
+    return colors
+  })
+  assert.deepEqual(evidence.localizedCaptions, ['off', 'low', 'medium', 'high', 'xhigh', 'max', 'low'])
+  checks.push('The installed caption observer recognizes seven controlled localized labels without changing a native selection')
   const darkColors = await page.evaluate(() => {
     const root = document.documentElement, previous = root.getAttribute('data-ag-cs-theme')
     const sample = document.createElement('div')

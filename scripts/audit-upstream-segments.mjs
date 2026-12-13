@@ -52,6 +52,7 @@ export const RUNTIME_REVIEW_DOCUMENTS = [
   'sidebar-hover-runtime-review',
   'sidebar-tab-motion-runtime-review',
   'suggester-settings-runtime-review',
+  'effort-coexist-runtime-review',
 ]
 // This is an explicit evidence allowlist, independent of channel/requirement status.
 export const REVIEW_DOCUMENTS = [

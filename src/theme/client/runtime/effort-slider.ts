@@ -578,7 +578,8 @@ function isReadOnlyAutoEffort(efforts: readonly { id: string | undefined; name: 
   const effort = efforts[0]
   // A provider-default entry is a separate native choice, even if its label says Auto.
   return efforts.length === 1 && effort?.id !== undefined
-    && [effort.id, effort.name].some(value => value.trim().toLowerCase() === 'auto')
+    && effortColor(effort.id, effort.name) === 'auto'
+    && [effort.id, effort.name].some(value => /^(auto|自动|自動)$/i.test(value.trim()))
 }
 
 interface MountedEffortControls {
@@ -1279,9 +1280,9 @@ export class EffortSliderController {
       }
       const locked = (this.modelState?.locked === true && !this.modelState.preview) || ladder.length < 2
       const offIndex = ladder[0]?.id === undefined ? 1 : 0
-      const offId = ladder[offIndex]?.id
-      const hasOff = offId === 'off' || offId === 'none'
-      const off = hasOff && index === offIndex
+      const first = ladder[offIndex]
+      const hasOff = effortColor(first?.id, first?.name) === 'off'
+      const off = color === 'off'
       const start = hasOff && offIndex + 1 < ladder.length - 1 ? pctFromIndex(offIndex + 1, ladder.length) : 0
       const energy = locked || off ? 0 : clamp01((position - start) / (1 - start))
       row.toggleAttribute('data-ces-max', !off && !locked && (color === 'max' || color === 'ultra'))

@@ -1,5 +1,7 @@
 # Upstream adaptation and settings status
 
+**Reasoning colors.** The composer caption, selected model, native fallback buttons and slider use the same color mapping. This includes parenthesized and localized levels such as 低推理 and 高強度. The provider keeps its original labels and IDs. [Installed verification](upstream-evidence/native-post-v0022-coexist.json).
+
 **Prompt suggestions.** A model list belongs to the selected service. Switching profiles cancels discovery and keeps manual model IDs. The Beta page shows the resolved model, latency and cache count. Set a 5, 15 or 30 minute preset or enter 1–120 minutes. In Thought settings, Duplicate starts a separate draft with the same address, protocol and model and an empty key. [Installed checks](upstream-evidence/native-post-v0022-suggester.json).
 
 **Native tab motion.** With vertical navigation enabled and standard or ultra motion, selecting another tab in the same right pane glides a 3px line beneath the target and briefly scales its title icon. The close target stays still. [Installed verification](upstream-evidence/native-post-v0022-glide.json).

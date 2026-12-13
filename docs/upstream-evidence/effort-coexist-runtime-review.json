@@ -1,0 +1,519 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/effort-slider/slider-coexist.js",
+      "bytes": 19301,
+      "lines": 445,
+      "sha256": "72cb65abaccd54bfd9658b6c1c1f1fc67d98ef9441246db7148f8f7fb6fa55ff",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 15,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "The client creates a document-scoped EffortSliderController and owns its lifetime. The upstream CommonJS and window bootstrap can replace an earlier global controller. Prism leaves other window instances intact.",
+          "sha256": "e713aa1f2bfee8602b8baa7044597382d96d2889c53b35041775a64119319618"
+        },
+        {
+          "startLine": 16,
+          "endLine": 24,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/effort-menu-bridge.ts"
+          ],
+          "mapping": "The controller recognizes the upstream style ID and ownership marker. The native adapters use DOM methods directly. They have no global hide style or shared 120ms and 32ms scan timers.",
+          "sha256": "7883a86bb7e34579366855c40656a38eae067dc4d4e2aa10b7714d5315155efc"
+        },
+        {
+          "startLine": 25,
+          "endLine": 37,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "The client imports the slider controller at build time. It neither loads upstream-client.js from a global library nor changes the external auto-boot flag.",
+          "sha256": "eae48741f243bebe4da5d6955a9dcdc7df25a1f23417007f259d690658e16ed3"
+        },
+        {
+          "startLine": 38,
+          "endLine": 44,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "isOpenPanel requires a connected element and rejects hidden, inert, aria-hidden or closed ancestors. It also checks inline display and visibility along the ancestor chain.",
+          "sha256": "aa16d2a68057d782539c8d7439554860e2264cfd828729043db1332c606b2612"
+        },
+        {
+          "startLine": 45,
+          "endLine": 52,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/theme/client/runtime/effort-menu-bridge.ts"
+          ],
+          "mapping": "The controller prefers the focused open model root, then the last open root. It resolves a panel within that owner and limits the legacy sibling fallback to a single root. The separate bridge locates visible effort radio menus.",
+          "sha256": "002572a287e3ef67c2021a0afe69f37fa6a8977b26f64006a4f4a6a8338a4232"
+        },
+        {
+          "startLine": 53,
+          "endLine": 57,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/mutation-scope.ts",
+            "src/theme/client/runtime/effort-menu-bridge.ts",
+            "src/theme/client/runtime/model-glyphs.ts"
+          ],
+          "mapping": "Shared mutation filters recognize transcript bodies while preserving composer and menu changes. The Antigravity sidebar, hover card and extension exclusion list does not describe the Harness document.",
+          "sha256": "1f37aa910163cd705d32a13b295c7645618c70b1c246444c74644db387482c9f"
+        },
+        {
+          "startLine": 58,
+          "endLine": 64,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/model-glyphs.ts",
+            "src/theme/client/ui/native-model.css"
+          ],
+          "mapping": "The color resolver recognizes all 58 English and Chinese tokens from the ten upstream groups. Thinking maps to High and Adaptive to Auto. It also recognizes native Ultra and Fixed values. The provider supplies the visible names and selection IDs.",
+          "sha256": "ab846bc50fb8f380804fbe33440b227efc298f20d0b5a9b59a70a861f79c508b"
+        },
+        {
+          "startLine": 65,
+          "endLine": 69,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/model-glyphs.ts"
+          ],
+          "mapping": "recognizedEffort trims whitespace and surrounding ASCII or full-width parentheses, removes a trailing English Thinking qualifier and ignores case. effortColor tries a recognized ID first, then the label, and falls back to Auto.",
+          "sha256": "bbe4f709b5aaaab1f99de783c88e0e74b33c5084f363fe2d17e303b807345a7c"
+        },
+        {
+          "startLine": 70,
+          "endLine": 79,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/model-glyphs.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "Upstream strips localized selector prefixes and splits a final parenthesized suffix into raw, base and canonical labels, with a separate Thinking base. Harness supplies provider, model and effort fields. The color resolver accepts parenthesized effort tokens without rebuilding model names or IDs.",
+          "sha256": "9fc9d903d0c81cc02b3185eade5bb4de1b168871836282a7501ff06d099189a3"
+        },
+        {
+          "startLine": 80,
+          "endLine": 88,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/effort-menu-bridge.ts"
+          ],
+          "mapping": "The slider and radio-menu bridge mark their own sections with translate=no and data-ag-i18n-skip. There is no library pass over third-party sections, inner spans or an orchestrator bar.",
+          "sha256": "b7b47d3f393da941193c0eb32b0b44cace694707edf8a6f80055913a789081a2"
+        },
+        {
+          "startLine": 89,
+          "endLine": 103,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/model-glyphs.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "The trigger prefers an explicit effort ID, then the effective effort whose provider, model and displayed name match the caption. The label supplies a fallback color. The slider uses the same resolver for its section, row and Starfield Off and Max effects. No sibling label rewrite is required.",
+          "sha256": "f72a19feafcce5e91b360c331e0cedf0be37179d20ba61459bb853bb322fca61"
+        },
+        {
+          "startLine": 104,
+          "endLine": 110,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/model-glyphs.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/theme/client/ui/native-model.css"
+          ],
+          "mapping": "The selected model caption and fallback effort buttons use the same effortColor resolver. Glyph tiers group Off and Minimal with Low and Max and Ultra with Xhigh. Rendering preserves the catalog text and the exact level.id sent on selection.",
+          "sha256": "eef4a965030bbe90ca428d98c8ff02093c22c29b95df1e00ffb3284636eb389b"
+        },
+        {
+          "startLine": 111,
+          "endLine": 126,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/runtime/mutation-scope.ts",
+            "src/theme/client/runtime/model-glyphs.ts",
+            "src/theme/client/runtime/effort-menu-bridge.ts"
+          ],
+          "mapping": "Upstream caches ignore decisions for target elements, thought overlays, hover-card portals and other host selectors. Native observers exclude their own decorations and use Harness transcript boundaries.",
+          "sha256": "2bbab350b18bb8a661ba15b32a96b6c2a6d54537c4db2772a4420168e147f941"
+        },
+        {
+          "startLine": 127,
+          "endLine": 136,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/mutation-scope.ts",
+            "src/theme/client/runtime/model-glyphs.ts",
+            "src/theme/client/runtime/effort-menu-bridge.ts"
+          ],
+          "mapping": "isTranscriptBodyChurn filters child-list records inside prose outside controls. The glyph observer also skips additions and removals consisting solely of owned glyphs. It does not classify every removed node against the upstream selector list.",
+          "sha256": "540bf441feeda2ef80854b3f68570a8548441a19f0d1ab0692751bcdbc1bae41"
+        },
+        {
+          "startLine": 137,
+          "endLine": 148,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/theme/client/runtime/model-glyphs.ts"
+          ],
+          "mapping": "The model panel publishes dsh:prism:model-state on changes and answers dsh:prism:query-model-state. The glyph observer scopes attribute checks to model controls. The main slider receives the panel state directly.",
+          "sha256": "6ef78aec1a3bf0837053a54fa852fb682c27aa690ad3a00296c3f0f49316bbfd"
+        },
+        {
+          "startLine": 149,
+          "endLine": 156,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-menu-bridge.ts",
+            "src/theme/client/runtime/model-glyphs.ts"
+          ],
+          "mapping": "The separate bridge requires a visible effort menu with at least two menuitemradio options owned by that menu. It rechecks the live list and clicks the enabled native option. The model catalog and provider menus retain their own selection handlers.",
+          "sha256": "9ab6ffa866118167a62b87ba606d5f44729ff3eeaac30b6e79b9447feee1239e"
+        },
+        {
+          "startLine": 157,
+          "endLine": 172,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/model-glyphs.ts",
+            "src/theme/client/runtime/dom-observation.ts"
+          ],
+          "mapping": "The main controller listens for model snapshots and focus changes. The glyph subscription covers text, child lists and selected attributes under the body. There is no separate observer registry for trigger text nodes.",
+          "sha256": "a778bae8ff34c6120f66495588fc68f7fe52922061170f8a7c92e174abdd9a39"
+        },
+        {
+          "startLine": 173,
+          "endLine": 190,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/theme/client/runtime/model-glyphs.ts"
+          ],
+          "mapping": "An accepted snapshot identifies its owner, updates model state, processes effort memory and synchronizes the slider. Glyphs refresh independently. The upstream flush counters and bilingual DOM rewrite pass are absent.",
+          "sha256": "f9d0df264fe3aa66e627ddfa02b9f757cbad568841a83447e392c4e6430c25af"
+        },
+        {
+          "startLine": 191,
+          "endLine": 196,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx"
+          ],
+          "mapping": "On close the panel supplies its owner. The controller ignores a peer close, clears state for the closing owner and queries another open root when available. It needs no forced 48ms rescan.",
+          "sha256": "85b9674da595f75aa7b16828be8ef9d82dc7e6a9f57f71ed27b55504c5a74f20"
+        },
+        {
+          "startLine": 197,
+          "endLine": 204,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-menu-bridge.ts",
+            "src/theme/client/runtime/dom-observation.ts"
+          ],
+          "mapping": "The upstream wrapper queues up to 48 records and selects a 32ms or 120ms throttle according to menu visibility. The radio bridge schedules one reconciliation per animation frame for relevant changes.",
+          "sha256": "04510f850b4020cb1928e3aad1e7006a4b472e61bddcf925d69ed86374d66033"
+        },
+        {
+          "startLine": 205,
+          "endLine": 217,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-menu-bridge.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx"
+          ],
+          "mapping": "The bridge monitors body child lists and adds scoped text and attribute observation for the active radio menu. The model panel publishes its pane and browsing provider, so submenu detection does not depend on agy-overlay or upstream test IDs.",
+          "sha256": "f9917be7d85a6d838eeb7790cc9a14fe5c65acc330e95bd0b408319fd92505a0"
+        },
+        {
+          "startLine": 218,
+          "endLine": 225,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-menu-bridge.ts",
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "Radio menu changes share a pending frame, with a synchronous fallback when there is no window. Model events synchronize the controller directly. There is no elapsed-time gate or 16ms minimum timer.",
+          "sha256": "1098d757335c878ad93473df1f3fad0da40f936cad0dc724520a478edbc13bcb"
+        },
+        {
+          "startLine": 226,
+          "endLine": 250,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/client/runtime/dom-observation.ts",
+            "src/theme/client/runtime/effort-menu-bridge.ts",
+            "src/theme/client/runtime/model-glyphs.ts"
+          ],
+          "mapping": "The engines pass the shared DOM subscription to the menu bridge and glyph controller. Each specifies targets and options. Upstream body subscription priority and global DOM bus discovery have no direct equivalent.",
+          "sha256": "ebf40176d5ce2c248cfc4f4788c55f201eab28eeb4e8b9acb3a091859756963c"
+        },
+        {
+          "startLine": 251,
+          "endLine": 254,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-menu-bridge.ts",
+            "src/theme/client/runtime/model-glyphs.ts",
+            "src/theme/client/runtime/dom-observation.ts"
+          ],
+          "mapping": "Standalone menu and glyph adapters can create a local Prism DOM observer when the shared subscription is unavailable.",
+          "sha256": "e3dd7f80988f7f8809ad47b502f6cd9280c932d27a375c1a72e53f962013ab58"
+        },
+        {
+          "startLine": 255,
+          "endLine": 268,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-menu-bridge.ts",
+            "src/theme/client/runtime/model-glyphs.ts",
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "The menu bridge unsubscribes, invalidates the pending frame and tears down its control. Glyph teardown releases the subscription and model listener. The slider removes its own listeners. None exposes a wrapped takeRecords method.",
+          "sha256": "fcdb55bfef9fb06a412f6b4417ca7209051e5c6b6c7cf280f357bea5bca4b644"
+        },
+        {
+          "startLine": 269,
+          "endLine": 274,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/shared/schema.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "The supplied document and typed settings determine controller state. Defaults are Auto and memory on. One controller owns the mounted section, current snapshot and memory handling. It does not collect upstream scan statistics.",
+          "sha256": "e8ccae76e6fb670b6ba913e21d750fdb757ebeab2f28a649e4d58b4f39dcbcbc"
+        },
+        {
+          "startLine": 275,
+          "endLine": 282,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "hasExternalSlider checks the document window for an instance without __prismOwned=true or a style named ag-codex-effort-slider-styles without data-ag-prism-slider=1. The style check also applies while a Prism section is mounted. Detection runs on synchronization and state reads without ambient polling.",
+          "sha256": "d1b83697a16e9c6b3a2d56d03045067020924c457321d6d90807b647312e6de0"
+        },
+        {
+          "startLine": 283,
+          "endLine": 287,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/effort-menu-bridge.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "Off removes the owned slider and disables the radio bridge. Prism does not suppress external menu sections, settings panels, orchestrator controls or trigger text with document-wide CSS.",
+          "sha256": "f8763251127b7b7c4dfaf4c9540ae2d8fe80733976a3633b74e3e5b1235fb883"
+        },
+        {
+          "startLine": 288,
+          "endLine": 300,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/model-glyphs.ts",
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx"
+          ],
+          "mapping": "The glyph controller removes its own caption color and tier attributes as labels leave scope. The slider restores the saved hidden state of its fallback block. Foreign inline styles and orchestrator marks remain untouched.",
+          "sha256": "8b2d6abdf5d68fc99d5b5347715e25bd6df7316a553795e01a93b9201b2ddc1f"
+        },
+        {
+          "startLine": 301,
+          "endLine": 314,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "The component styles ship with the client. Switching modes does not insert, replace or remove the upstream ag-prism-effort-slider-hide stylesheet.",
+          "sha256": "a10ae98ddbd7522b9a62b41edc6e124190a6f5b751e7efa360b5cf87d3fd9789"
+        },
+        {
+          "startLine": 315,
+          "endLine": 330,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "Unmount cancels the settings press, drag and animation, disposes the crystal renderer and removes the owned section. It restores fallback visibility and can return focus to the original control. Prism never calls stop on another instance or deletes its style.",
+          "sha256": "6c9318546c83f94600748b5689a12d46a8fd229aa180d3ae57853ca408e55602"
+        },
+        {
+          "startLine": 331,
+          "endLine": 337,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "The controller checks the memory preference when handling model snapshots. Turning memory off prevents further processing without stopping a separate guard or erasing saved choices.",
+          "sha256": "aa724cecf3d15d545f44154c65136307b81ce903e45eaebcff9f385154dc73d1"
+        },
+        {
+          "startLine": 338,
+          "endLine": 350,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx"
+          ],
+          "mapping": "Memory records acknowledged effort IDs by provider and model. The first snapshot establishes the current selection. Later switches can restore an advertised ID. Preview, pending selection and dragging suppress processing. A lock defers restoration. A sole explicit Auto level is read-only, and a provider default remains a separate choice.",
+          "sha256": "30bc8b4a56cf9d72fd141135f773ed2191e715945738866f7474b1bb664ec2e3"
+        },
+        {
+          "startLine": 351,
+          "endLine": 361,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "The panel supplies provider-declared efforts. The controller orders known strengths, keeps unknown IDs in their slots and allows a provider default when applicable. dsh:prism:select-model carries the chosen ID. NativeModelOptions validates the active model, pane, lock and advertised effort before calling directory.select.",
+          "sha256": "da63a5a0c407c979634caac4a4e3fac9eee76455d090fe4b758db4a5fa6a133e"
+        },
+        {
+          "startLine": 362,
+          "endLine": 372,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "The controller retains its own section and controls in the active panel. Engine ownership replaces the upstream instance assignment and global style stamping.",
+          "sha256": "e91d7005c818398124fa75c1853f7b04fb00ac5a6a0ff11329b4cbd92a4340e2"
+        },
+        {
+          "startLine": 373,
+          "endLine": 377,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/shared/schema.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "The settings UI and schema supply effortSliderModule as auto, on or off and effortMemory as on or off. The client passes these values to configure. Enabling memory resets the remembered model baseline.",
+          "sha256": "e0d265fcaddb46c931d44e19f78f97d58586e9d4ab2b8c72cdec01b5108faa36"
+        },
+        {
+          "startLine": 378,
+          "endLine": 390,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/client/runtime/effort-menu-bridge.ts"
+          ],
+          "mapping": "With the module off, the slider unmounts and the radio bridge detaches. Memory can still process model snapshots while Prism and effortMemory are enabled. There is no standalone memory observer or forced rescan.",
+          "sha256": "44a3ce665a07c9c99c2a87113919662dbdd1b89c2af3f21b7c3243db7058ff17"
+        },
+        {
+          "startLine": 391,
+          "endLine": 398,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/effort-menu-bridge.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "Auto yields the model-panel slider and its memory handling when it detects an external owner. It leaves the external instance alone, including its rescan method. The separate radio-menu bridge is enabled by Prism and module mode and has no external-instance check.",
+          "sha256": "7a4ca1ef407c5ef2349ec7047f98bf435e7b6db929b5822a853826c095fb6909"
+        },
+        {
+          "startLine": 399,
+          "endLine": 411,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/ui/NativeModelOptions.tsx",
+            "src/theme/client/runtime/model-glyphs.ts"
+          ],
+          "mapping": "On allows the Prism slider alongside an external owner. Auto resumes on a later sync after the marker disappears. A compatible section updates in place. A changed ladder or material rebuilds the controls. Color aliases leave the selected provider effort ID intact.",
+          "sha256": "425ef481fcfd6ba40ca756292bb6f29fc1ca54a7d838def5c39538937c5c1172"
+        },
+        {
+          "startLine": 412,
+          "endLine": 418,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/client/runtime/effort-menu-bridge.ts"
+          ],
+          "mapping": "Destroy removes document and window listeners, resets panel state and releases mounted controls. The engine also disposes the separately owned radio bridge and its scheduled work.",
+          "sha256": "1bc5e097b016453560dcbc143387e9224d885271a9dc801b1e43ea91390c5b6e"
+        },
+        {
+          "startLine": 419,
+          "endLine": 431,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/effort-slider.ts"
+          ],
+          "mapping": "getState reports mode, memory preference, mounted section, memory eligibility, Auto yield and active effort ID. It samples external markers at read time. It omits the standalone hasExternal field, throttle interval and mutation counters.",
+          "sha256": "159f1fba46a14c15d6bee455b1a0fea164d56d85a79f9d54e3a8b3c5ac64b5b7"
+        },
+        {
+          "startLine": 432,
+          "endLine": 445,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/client/runtime/effort-slider.ts",
+            "src/theme/client/runtime/model-glyphs.ts"
+          ],
+          "mapping": "The client constructs controllers through module imports. Shared color and glyph helpers are TypeScript exports. There is no process-wide controller factory, global parser or syncBilingualDom API.",
+          "sha256": "6538acf51993beebd4e4576bd72b4cf825264ceea7636b615e0c77eae2a6b437"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/native-effort-color.client.spec.ts",
+    "tests/model-glyphs-crystal.client.spec.ts",
+    "tests/effort-runtime-review.client.spec.ts",
+    "tests/effort-menu-ownership.client.spec.ts",
+    "tests/native-effort-settings.mjs"
+  ],
+  "limits": [
+    "The trigger, selected model caption, fallback buttons and slider share effort colors. Selection and memory retain the actual provider IDs. The native adapter does not rewrite model labels into the upstream canonical English form.",
+    "Auto checks external ownership during synchronization. A marker change alone does not force an immediate mount or unmount. The standalone radio-menu bridge has its own enablement rules.",
+    "Native model events and scoped observers replace the upstream scan schedule. The 48-record queue, fixed throttle windows and scan counters are specific to the upstream wrapper."
+  ],
+  "installedValidation": {
+    "status": "pending",
+    "scope": "Source review of the pinned coexistence wrapper and native model controls. Installed behavior remains unverified.",
+    "remaining": [
+      "Observe external marker changes across a model-panel sync and confirm restoration of the native fallback.",
+      "Check localized captions and opaque effort IDs across the native trigger, options, slider and remembered selection."
+    ]
+  }
+}

@@ -84,32 +84,33 @@ function modelBrand(raw: string): ModelBrand | undefined {
   return undefined
 }
 
-/** Resolve a display color independently of model branding and ladder position. */
-export function effortColor(id: string | undefined, label = ''): string {
-  for (const raw of [id, label]) {
-    const value = raw?.trim().toLowerCase()
-    if (!value) continue
-    if (/^(off|none|disabled|关闭|關閉|无|無)$/.test(value)) return 'off'
-    if (/^(minimal|极低|極低|最低)$/.test(value)) return 'minimal'
-    if (/^(max|maximum|最高|最大)$/.test(value)) return 'max'
-    if (/^(ultra|极致|極致)$/.test(value)) return 'ultra'
-    if (value === 'light') return 'low'
-    if (value === 'on') return 'high'
-    const tier = explicitEffortTier(value)
-    if (tier) return tier
-  }
-  return 'auto'
+// Localized tokens adapted from beta.10 vendor/effort-slider/slider-coexist.js.
+// These aliases affect presentation only. A selection always sends the host's ID.
+type EffortColor = ModelTier | 'off' | 'minimal' | 'max' | 'ultra'
+function recognizedEffort(raw: string | undefined): EffortColor | undefined {
+  const value = raw?.trim().replace(/^[(（]+|[)）]+$/g, '').trim().replace(/\s+thinking$/i, '').toLowerCase()
+  if (!value) return undefined
+  if (/^(off|none|disabled|关闭|關閉|关|關|无|無|不推理)$/.test(value)) return 'off'
+  if (/^(minimal|极低|極低|最低|最小|极简|極簡)$/.test(value)) return 'minimal'
+  if (/^(low|lite|light|低思考|低推理|低)$/.test(value)) return 'low'
+  if (/^(medium|med|standard|中思考|中等思考|中推理|中等|中)$/.test(value)) return 'medium'
+  if (/^(high|on|thinking|深度思考|思考中?|高思考|高推理|高强度|高強度|高)$/.test(value)) return 'high'
+  if (/^(xhigh|extra(?:[-_ ]high)?|超高|极高|極高|特高|很高|超高思考|超深)$/.test(value)) return 'xhigh'
+  if (/^(max|maximum|最高|最大|极限|極限)$/.test(value)) return 'max'
+  if (/^(ultra|极致|極致)$/.test(value)) return 'ultra'
+  if (/^(auto|自动|自動|adaptive|自适应|自適應)$/.test(value)) return 'auto'
+  if (/^(fixed|固定)$/.test(value)) return 'fixed'
+  return undefined
 }
 
-function explicitEffortTier(effort: string): ModelTier | undefined {
-  const value = effort.trim().toLowerCase()
-  if (/^(fixed|固定)$/.test(value)) return 'fixed'
-  if (/^(xhigh|extra(?:[-_ ]high)?|max|超高|极高|超深)$/.test(value)) return 'xhigh'
-  if (/^(high|thinking|深度思考|高思考|高)$/.test(value)) return 'high'
-  if (/^(low|lite|minimal|off|none|低思考|极低|最低|低)$/.test(value)) return 'low'
-  if (/^(medium|med|standard|中思考|中等|中)$/.test(value)) return 'medium'
-  if (/^(auto|自动)$/.test(value)) return 'auto'
-  return undefined
+export function effortColor(id: string | undefined, label = ''): EffortColor {
+  return recognizedEffort(id) ?? recognizedEffort(label) ?? 'auto'
+}
+
+export function effortGlyphTier(color: EffortColor): ModelTier {
+  if (color === 'off' || color === 'minimal') return 'low'
+  if (color === 'max' || color === 'ultra') return 'xhigh'
+  return color
 }
 
 /**
@@ -135,7 +136,8 @@ export function parseModelBrandAndTier(rawLabel: string, effortHint = ''): Parse
   else if (/\bmedium\b|\bmed\b|中思考|中等|中/.test(norm)) tier = 'medium'
   else if (/\bauto\b/.test(norm) || isOrchestrator) tier = 'auto'
 
-  return { brand, tier: explicitEffortTier(effortHint) ?? tier, isOrchestrator }
+  const color = recognizedEffort(effortHint)
+  return { brand, tier: color ? effortGlyphTier(color) : tier, isOrchestrator }
 }
 
 function svgEl<K extends keyof SVGElementTagNameMap>(
@@ -427,12 +429,19 @@ export class ModelGlyphController {
     for (const btn of triggers) {
       // Harness keeps effort in a separate, React-owned caption. Decorate that
       // existing node; never replace its text, selection behavior or focus owner.
-      const nativeLabel = btn.querySelector('[data-provider-id][data-model-id]')?.parentElement
+      const identity = btn.querySelector<HTMLElement>('[data-provider-id][data-model-id]')
+      const nativeLabel = identity?.parentElement
       const effortLabel = btn.querySelector('[data-model-effort]') ?? nativeLabel?.nextElementSibling
       const effortText = effortLabel?.textContent?.trim() ?? ''
       if (effortLabel instanceof HTMLElement && effortLabel.tagName === 'SPAN' && effortText) {
-        const tier = parseModelBrandAndTier('', effortText).tier
-        const color = effortColor(effortText)
+        // Match the displayed caption, not an unrelated pane or menu preview.
+        const current = this.modelState?.current
+        const levels = current && identity && identity.dataset.providerId === current.provider && identity.dataset.modelId === current.model
+          ? this.modelState?.groups.find(group => group.id === current.provider)?.models.find(model => model.id === current.model)?.reasoning?.efforts
+          : undefined
+        const match = levels?.find(level => level.id === this.modelState?.effectiveEffort && level.name.trim() === effortText)
+        const color = effortColor(btn.getAttribute('data-effort-id') || match?.id, effortText)
+        const tier = effortGlyphTier(color)
         if (effortLabel.dataset.prismEffortColor !== color) effortLabel.dataset.prismEffortColor = color
         if (effortLabel.getAttribute('data-prism-effort-tier') !== tier) effortLabel.setAttribute('data-prism-effort-tier', tier)
         nextEffortLabels.add(effortLabel)

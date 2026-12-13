@@ -1,10 +1,58 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import { ModelGlyphController } from '../src/theme/client/runtime/model-glyphs.ts'
+import { execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { effortColor, ModelGlyphController } from '../src/theme/client/runtime/model-glyphs.ts'
 
 afterEach(() => { document.body.replaceChildren() })
 
 describe('native reasoning caption color', () => {
+  const fixture = process.env.PRISM_UPSTREAM_SEGMENT_FIXTURE ?? process.env.PRISM_UPSTREAM_CHANNEL_FIXTURE ?? '.artifacts/upstream-prism-audit'
+  it.skipIf(!existsSync(join(fixture, '.git')) && process.env.PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE !== '1')('matches all localized effort tokens from the pinned coexistence module', () => {
+    const source = execFileSync('git', ['-C', fixture, 'show', '6a8919dd41ee5db907692d79cbf7094f18787456:vendor/effort-slider/slider-coexist.js'], { encoding: 'utf8' })
+    const groups = source.match(/for \(const g of '([^']+)'\.split/)![1]!.split(';')
+    const aliases = new Set<string>()
+    for (const group of groups) {
+      const [category, names] = group.split(':')
+      const expected = category === 'thinking' ? 'high' : category === 'adaptive' ? 'auto' : category
+      for (const label of names!.split('|')) {
+        aliases.add(label)
+        expect(effortColor('opaque', `（${label}）`), label).toBe(expected)
+        expect(effortColor(label), label).toBe(expected)
+      }
+    }
+    expect(aliases.size).toBe(58)
+  })
+
+  it.each([
+    ['不推理', 'off'], ['極簡', 'minimal'], ['（低推理）', 'low'], ['(Low Thinking)', 'low'],
+    ['中等思考', 'medium'], ['高強度', 'high'], ['超高思考', 'xhigh'], ['極限', 'max'], ['自適應', 'auto'],
+  ])('recognizes the localized caption %s and preserves native ID precedence', (caption, color) => {
+    expect(effortColor('opaque-id', caption)).toBe(color)
+    expect(effortColor('high', caption)).toBe('high')
+  })
+
+  it('uses the effective tier only for the matching native caption and ignores previews in other seats', () => {
+    document.body.innerHTML = ['a', 'b'].map(id => `<div data-slot="conversation.input.model"><button>
+      <span><span data-provider-id="p" data-model-id="${id}">Flash</span></span><span>Custom</span></button></div>`).join('')
+    const labels = document.querySelectorAll('button > span:last-child')
+    const controller = new ModelGlyphController(document)
+    try {
+      controller.attach()
+      document.dispatchEvent(new CustomEvent('dsh:prism:model-state', { detail: {
+        current: { provider: 'p', model: 'a' }, preview: { provider: 'p', model: 'b' }, effectiveEffort: 'low',
+        groups: [{ id: 'p', models: [{ id: 'a', reasoning: { efforts: [{ id: 'low', name: 'Custom' }] } }] }],
+      } }))
+      expect(labels[0]!.getAttribute('data-prism-effort-color')).toBe('low')
+      expect(labels[1]!.getAttribute('data-prism-effort-color')).toBe('auto')
+      labels[0]!.textContent = '（高推理）'
+      controller.syncAll()
+      expect(labels[0]!.getAttribute('data-prism-effort-color')).toBe('high')
+      expect(labels[0]!.textContent).toBe('（高推理）')
+    } finally { controller.destroy() }
+  })
+
   it('tracks the host caption in place, including text-node changes, and releases decoration on disable', async () => {
     document.body.innerHTML = `<div data-slot="conversation.input.model"><button>
       <svg data-model-brand-icon></svg><span><span data-provider-id="deepseek-account" data-model-id="flash">DeepSeek Flash</span></span><span>Max</span><svg></svg>

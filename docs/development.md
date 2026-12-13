@@ -1,5 +1,7 @@
 # Plugin development
 
+**Effort labels.** The pinned fixture test checks 58 source aliases. Run `tests/native-browser-isolated.mjs --effort-settings` with a zh-CN headless browser and an isolated profile. Native selection and reversal cover four real levels, while localized caption samples use an extra temporary model seat. [Verification](upstream-evidence/native-post-v0022-coexist.json).
+
 **Suggestion settings.** Run `tests/native-browser-isolated.mjs --suggester-settings` with the isolated browser fixture for delayed catalogs, cache feedback and draft duplication. Use `tests/native-installation.mjs --verify --suggester-host` only on a fresh disposable installation after Add Plugin. This second test writes synthetic profiles and checks real gateway persistence, discovery, diagnostics and cache eviction with an exclusive localhost:5192 provider. [Evidence](upstream-evidence/native-post-v0022-suggester.json).
 
 **DockKit selection.** Never retain the previous chip across a selection: the strip can be remounted. Match its tab and occurrence in the same current session and pane. The [installed check](upstream-evidence/native-post-v0022-glide.json) captures both glide directions, geometry, title SVG animation and cleanup on actual terminal selection.

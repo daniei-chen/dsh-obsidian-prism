@@ -1,5 +1,9 @@
 # Third-Party Open Source Notices & Upstream Credits
 
+Reasoning-level display aliases adapted from vendor/effort-slider/slider-coexist.js,
+RMvdesi and Obsidian Prism contributors, GPL-3.0-only, beta.10 commit
+6a8919dd41ee5db907692d79cbf7094f18787456. Native provider IDs remain unchanged.
+
 Prompt suggestion settings, cache feedback and profile controls adapted from
 RMvdesi and Obsidian Prism contributors, GPL-3.0-only, beta.10 commit
 6a8919dd41ee5db907692d79cbf7094f18787456, vendor/prompt-suggester/suggester-settings-ui.js.

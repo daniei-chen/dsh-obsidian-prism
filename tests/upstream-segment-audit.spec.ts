@@ -78,6 +78,7 @@ const expectedRuntimeReviews = [
   'sidebar-hover-runtime-review',
   'sidebar-tab-motion-runtime-review',
   'suggester-settings-runtime-review',
+  'effort-coexist-runtime-review',
 ]
 
 describe('exhaustive pinned upstream segment inventory', () => {

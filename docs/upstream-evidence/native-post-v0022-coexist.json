@@ -1,0 +1,260 @@
+{
+  "date": "2026-12-13",
+  "status": "post-v0.0.22-local-source-candidate",
+  "baseCommit": "78e7002fdf4fd3e222a47b371aadb78dccf39c32",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "harness": "0.3.0-rc.1",
+  "archive": {
+    "file": "dsh-obsidian-prism-0.0.22.tgz",
+    "version": "0.0.22",
+    "bytes": 2479913,
+    "sha256": "26a6105edad5ca5c6034492e43d0d83bdb5017f977c30604bfbf030ba42f05af",
+    "files": 30,
+    "publishedAssetsReplaced": false
+  },
+  "fullCheck": {
+    "files": 214,
+    "tests": 2985,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true,
+    "pinnedFixtureRequired": true,
+    "headlessBrowser": "Chromium 159.0.8154.6 (Playwright build 1255)"
+  },
+  "nativeBrowser": "Chromium 153.0.8010.12, zh-CN",
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 52776,
+      "sha256": "d657792815c5a34eadbd7ea0bb0f1c74557e2ca86d4a6dd1bcfae7197a09dae7"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28780,
+      "sha256": "1cdbe094209c34a222d479a986a16117f754c88279d5fc871424f4ad1d176946"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 66638,
+      "sha256": "54d5f2506caa0dc6cc504b00e94d3e30b808dd5d5950d2f1e593863181bf029d"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8626,
+      "sha256": "4a739c9c3ba8f4b54ecd92c99243399340c45dc2981c163dc9d8a7d1cd3cf30c"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 260688,
+      "sha256": "165067966c271385dcbe92fd0d6800cf1326de10ae8ecd8e9ec73c525e97c796"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 280659,
+      "sha256": "db6f20dbcefef492d3ee943147e6db23fee0656143105dfff290a7fd61a22158"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3197220,
+      "sha256": "921e4842c980642bceb030a2fdf6d0b1feacf69b271765b615b1c1fe81da0d2d"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 47823,
+      "sha256": "1032c1f4fba028f6d38b302a9c805f46c77d509f52b0c7b1f11fb3f93a79ea52"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30725,
+      "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 269406,
+      "sha256": "3e50b9fb3238a8cd85c4480c23c8a557e2062859d0e16aa451d61b8dedaa4d52"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 281610,
+      "sha256": "1f22e235eeee785681bdcc34a66341a52d2e35b8bd8789ed4e4148b89bceb2f2"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 352613,
+      "sha256": "be2d751ef1851438bb1ec2331d37ac383537f69b04320b7144fc14549c6241f9"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1761964,
+      "sha256": "957d1a772a06daa206df4ce64b6a5620177cf6e0e884976173d682addd675839"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 283958,
+      "sha256": "d115a904ba9a7d8359eab2c91bce08effac083927c5c0260102278016e037c88"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 287614,
+      "sha256": "6005d8347af9b1dba73eac835687d4066722545f54ccb1ea399862e2f885b6ca"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 886434,
+      "sha256": "aa6ee006e4197da9a1b72900573db40a6df430f702493b11ee699595605b2d20"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 556621,
+      "sha256": "e52f7a040c156e79c827498a9f4fa1177f05ee10c6c689e67e24d5b3cc65838b"
+    }
+  ],
+  "nativeFunctionalChecks": 11,
+  "groups": {
+    "effort": {
+      "checks": [
+        "trusted keyboard input opens the localized settings, preserves edited focus, copies actual diagnostics and closes back to the native model slider",
+        "a controlled earlier peer and its stale close leave the real native slider focused; the trusted release targets only the live menu",
+        "trusted dragging previews without selecting, release commits once through the native model owner, and controlled blur cancels the next gesture",
+        "a stationary native pointer press opens settings; reset survives reload and all controls fit the 390px model menu",
+        "native effort steps and reversal keep the selected option, composer caption, track and slider ink in sync",
+        "The installed caption observer recognizes seven controlled localized labels without changing a native selection",
+        "the installed dark stylesheet distinguishes six controlled effort labels"
+      ],
+      "errors": [],
+      "rawReceiptSha256": "5655bb64c4842296f907624ad504ed71ea9b0ec3030ea8fca5dd08ecd1579289"
+    },
+    "host": {
+      "checks": [
+        "Installed Host persists the independent model and 30 minute TTL with automatic suggestions off.",
+        "An unavailable explicit profile cannot start discovery or a diagnostic on the remaining provider.",
+        "The installed gateway uses the loopback Anthropic catalog and diagnostic routes, filters embeddings, and reports the resolved model, elapsed time and cache count.",
+        "Clearing the real Host cache removes the diagnostic entry without enabling automatic suggestions."
+      ],
+      "errors": [],
+      "rawReceiptSha256": "e83a63165fd5ca9af9ad65eb304aa7ac9a4b6a1d8683a86a787c39478ce1739d"
+    }
+  },
+  "nativeInstallation": [
+    {
+      "phase": "first",
+      "checks": [
+        "Native Add Plugin installs the complete archive without manual extraction",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": [],
+      "rawReceiptSha256": "0836d08eebf9b992c1aee2440bb7ee9c879610ed5f7113487fb8161eaa254bea"
+    },
+    {
+      "phase": "cold",
+      "checks": [
+        "Cold restart activates the package with no stale path or locale diagnostic",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": [],
+      "rawReceiptSha256": "e83a63165fd5ca9af9ad65eb304aa7ac9a4b6a1d8683a86a787c39478ce1739d"
+    }
+  ],
+  "observations": {
+    "colors": [
+      {
+        "tier": "off",
+        "ink": "rgb(88, 102, 124)",
+        "captionColor": "rgb(88, 102, 124)",
+        "optionColor": "rgb(88, 102, 124)",
+        "border": "color(srgb 0.4 0.458824 0.541176 / 0.3)"
+      },
+      {
+        "tier": "low",
+        "ink": "rgb(8, 117, 99)",
+        "captionColor": "rgb(8, 117, 99)",
+        "optionColor": "rgb(8, 117, 99)",
+        "border": "color(srgb 0.0784314 0.619608 0.541176 / 0.3)"
+      },
+      {
+        "tier": "high",
+        "ink": "rgb(80, 67, 198)",
+        "captionColor": "rgb(80, 67, 198)",
+        "optionColor": "rgb(80, 67, 198)",
+        "border": "color(srgb 0.376471 0.345098 0.905882 / 0.3)"
+      },
+      {
+        "tier": "max",
+        "ink": "rgb(124, 58, 237)",
+        "captionColor": "rgb(124, 58, 237)",
+        "optionColor": "rgb(124, 58, 237)",
+        "border": "color(srgb 0.576471 0.258824 0.921569 / 0.3)"
+      },
+      {
+        "tier": "high",
+        "ink": "rgb(80, 67, 198)",
+        "captionColor": "rgb(80, 67, 198)",
+        "optionColor": "rgb(80, 67, 198)",
+        "border": "color(srgb 0.376471 0.345098 0.905882 / 0.3)"
+      },
+      {
+        "tier": "low",
+        "ink": "rgb(8, 117, 99)",
+        "captionColor": "rgb(8, 117, 99)",
+        "optionColor": "rgb(8, 117, 99)",
+        "border": "color(srgb 0.0784314 0.619608 0.541176 / 0.3)"
+      },
+      {
+        "tier": "off",
+        "ink": "rgb(88, 102, 124)",
+        "captionColor": "rgb(88, 102, 124)",
+        "optionColor": "rgb(88, 102, 124)",
+        "border": "color(srgb 0.4 0.458824 0.541176 / 0.3)"
+      },
+      {
+        "tier": "low",
+        "ink": "rgb(8, 117, 99)",
+        "captionColor": "rgb(8, 117, 99)",
+        "optionColor": "rgb(8, 117, 99)",
+        "border": "color(srgb 0.0784314 0.619608 0.541176 / 0.3)"
+      },
+      {
+        "tier": "high",
+        "ink": "rgb(80, 67, 198)",
+        "captionColor": "rgb(80, 67, 198)",
+        "optionColor": "rgb(80, 67, 198)",
+        "border": "color(srgb 0.376471 0.345098 0.905882 / 0.3)"
+      },
+      {
+        "tier": "max",
+        "ink": "rgb(124, 58, 237)",
+        "captionColor": "rgb(124, 58, 237)",
+        "optionColor": "rgb(124, 58, 237)",
+        "border": "color(srgb 0.576471 0.258824 0.921569 / 0.3)"
+      }
+    ],
+    "localizedCaptions": [
+      "off",
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max",
+      "low"
+    ],
+    "darkCssSamples": [
+      "rgb(180, 190, 206)",
+      "rgb(92, 222, 195)",
+      "rgb(131, 186, 255)",
+      "rgb(170, 165, 255)",
+      "rgb(188, 158, 255)",
+      "rgb(196, 168, 255)"
+    ]
+  },
+  "limits": [
+    "The native menu offered Off, Low, High and Max. The seven localized labels used a temporary seat; the dark stylesheet used six controlled tokens. All 58 aliases were checked separately against the pinned source.",
+    "The first attempt did not reach the localized account control. A later Chromium 159 run stalled before page creation. Installed checks use Chromium 153.",
+    "The provider was a synthetic loopback HTTP fixture. Four gateway checks and two cold startup checks share one receipt. Earlier sidebar and settings UI checks are recorded against their own build."
+  ]
+}

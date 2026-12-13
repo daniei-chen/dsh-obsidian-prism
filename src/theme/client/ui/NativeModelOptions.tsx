@@ -5,7 +5,7 @@ import type { ModelSelection } from '@deepseek-ai/dsh-api-remotes/client'
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 import type { createPrismStore } from '../store.ts'
 import type { ModelBridgeGroup, ModelBridgeSnapshot } from '../runtime/effort-slider.ts'
-import { BRAND_SVG_PATHS, effortColor, parseModelBrandAndTier } from '../runtime/model-glyphs.ts'
+import { BRAND_SVG_PATHS, effortColor, effortGlyphTier, parseModelBrandAndTier } from '../runtime/model-glyphs.ts'
 import './native-model.css'
 
 interface DirectorySnapshot {
@@ -56,6 +56,7 @@ export function NativeModelOptions(props: NativeModelProps) {
   const activeModel = state.groups.find(item => item.id === current?.provider)?.models.find(item => item.id === current?.model)
   const effort = current?.reasoningEffort ?? activeModel?.reasoning?.defaultEffort
   const effortName = activeModel?.reasoning?.efforts.find(item => item.id === effort)?.name ?? effort
+  const selectedColor = effortColor(effort, effortName)
   const busy = props.locked || state.pending !== null
   const browsingCurrent = group?.id === current?.provider
   const displayedModel = browsingCurrent ? activeModel : group?.models.find(model => model.reasoning?.efforts.length)
@@ -182,7 +183,7 @@ export function NativeModelOptions(props: NativeModelProps) {
               ...(selected ? effort === undefined ? {} : { reasoningEffort: effort }
                 : model.reasoning?.defaultEffort === undefined ? {} : { reasoningEffort: model.reasoning.defaultEffort }) }, true) }}>
             <Brand name={model.name} selected={selected} /><span className="prism-model-name">{model.name}</span>
-            {selected && effortName && <small className="prism-model-effort" data-prism-effort-tier={parseModelBrandAndTier('', effort ?? '').tier} data-prism-effort-color={effortColor(effort, effortName)}>{effortName}</small>}
+            {selected && effortName && <small className="prism-model-effort" data-prism-effort-tier={effortGlyphTier(selectedColor)} data-prism-effort-color={selectedColor}>{effortName}</small>}
             <span data-model-indicator="">{selected ? '✓' : ''}</span>
           </button>
         })}

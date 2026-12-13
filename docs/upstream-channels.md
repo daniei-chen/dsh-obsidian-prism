@@ -1,5 +1,7 @@
 # beta.10 上游通道覆盖审计
 
+**推理档位配色 · 本地验证。** [上游滑轨共存模块](upstream-evidence/effort-coexist-runtime-review.json)共 445 行、42 段，补齐此前只覆盖部分行的记录。[安装检查](upstream-evidence/native-post-v0022-coexist.json)区分真实四档、七个受控标签和六档深色样本。[分段清单](upstream-segment-audit.md)当前为 98 份完整审查、12 份部分审查、640 份未审查，按文件统计，不代表功能完成率。
+
 **联想设置 · 本地验证。** [上游设置页](upstream-evidence/suggester-settings-runtime-review.json)的 1,007 行分成 66 段核对。共享服务编辑器支持复制无密钥的草稿，联想页按服务隔离模型列表，展示耗时和缓存数。[安装记录](upstream-evidence/native-post-v0022-suggester.json)涵盖 8 项界面、4 项真实插件服务、18 项侧栏与浏览器、4 项安装和冷启动检查。[分段清单](upstream-segment-audit.md)共有 97 份完整审查、13 份部分审查、640 份未审查，包含资源、文档和工具。下方旧记录均按各自构建统计。
 
 **右侧栏标签动效 · 本地验证。** [上游动效](upstream-evidence/sidebar-tab-motion-runtime-review.json)共 37 段、478 行。Harness 切换时可能重建标签栏，Prism 用会话、面板、标签和实例 ID 在新标签栏定位起点与终点。[安装记录](upstream-evidence/native-post-v0022-glide.json)覆盖同一构建的 37 项功能和 4 项安装、重启检查。当前[清单](upstream-segment-audit.md)为 96 份完整审查、13 份部分审查、641 份未审查。

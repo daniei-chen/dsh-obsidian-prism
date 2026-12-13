@@ -1499,6 +1499,22 @@
       ],
       "scope": "Eight installed UI checks, four real gateway checks against a loopback fixture, eighteen sidebar/browser checks and four installation checks.",
       "limit": "The UI fixture controls timing. Only the fresh installation tested actual Host persistence and diagnostic routing."
+    },
+    "effort-coexist-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/effort-coexist-runtime-review.json"
+      ],
+      "scope": "All 445 lines of the beta.10 slider coexistence module, in 42 ranges. Display aliases, external ownership, memory and observer scheduling.",
+      "limit": "Native bridge events replace the upstream scan cadence. The provider owns the selectable IDs."
+    },
+    "native-post-v0022-coexist": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-post-v0022-coexist.json"
+      ],
+      "scope": "Seven installed effort checks, four real gateway checks against a loopback fixture and four installation checks.",
+      "limit": "Four native effort levels; seven localized captions and six dark colors are controlled samples."
     }
   },
   "channels": [
@@ -2770,7 +2786,9 @@
             "native-v0021",
             "native-v0022",
             "model-sync-runtime-review",
-            "native-post-v0022-bridge"
+            "native-post-v0022-bridge",
+            "effort-coexist-runtime-review",
+            "native-post-v0022-coexist"
           ],
           "limitation": "Native reasoning remains owned by Harness. Retained nine-language settings provide motion/tick hints, selected state and diagnostic copy. Installed keyboard, stationary long press, reset/reload, nested Escape, connected focus and 390px checks passed. This is not the upstream Orchestrator Auto panel."
         },
