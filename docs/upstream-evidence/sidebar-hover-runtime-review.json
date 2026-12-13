@@ -1,0 +1,536 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/side-panel-vtabs/vtabs-collapsed-ux.js",
+      "bytes": 29853,
+      "lines": 662,
+      "sha256": "e28d354c677dd7b0146db252c2ca79cd68a78d8374db9aa4651ec41cf7431bbd",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 17,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar-hover.ts",
+            "src/native-sidebar.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "The upstream initializer imports strip geometry, timers, DOM helpers and a menu selector. The conversation.session.header.utilities slot hosts a React navigator with a local hover hook.",
+          "sha256": "48aa519e935c61519439580613890463fd748b391b45c477d3a34d20c1fc97b9"
+        },
+        {
+          "startLine": 18,
+          "endLine": 29,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar-hover.ts",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Each session gets a new control with refs to the trigger and panel. Presentation is closed, preview or manual. The hook uses one timer and has no active-tab close state.",
+          "sha256": "a3256514c8235c00455d34e8b4f14a075eeba580debc2326a7e4a8323b476201"
+        },
+        {
+          "startLine": 30,
+          "endLine": 37,
+          "status": "partial",
+          "nativeFiles": [
+            "src/native-sidebar-hover.ts",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Hover requires an enabled preference, a closed menu and a non-manual presentation. Re-entry cancels the timer. Native collapse state, sash movement and tab drags do not govern the navigator.",
+          "sha256": "c99373c684eec3d7bb6988fc9f6fd5c67e2c45dd998f97c72a505b0ef77dee11"
+        },
+        {
+          "startLine": 38,
+          "endLine": 60,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar-hover.ts"
+          ],
+          "mapping": "Read both owned rectangles with getBoundingClientRect on leave and during a crossing. There is no cached rail or top-cluster rectangle, dirty flag or separate positive-area check.",
+          "sha256": "37c80500037fd90cf5de7311849e7d9c8ac0be8284b44660290b8a8368301a4c"
+        },
+        {
+          "startLine": 61,
+          "endLine": 79,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-sidebar-hover.ts"
+          ],
+          "mapping": "Upstream coalesces measurements after width writes in a cancellable animation frame or zero-delay timer. The navigator has no strip writes to measure on the next frame.",
+          "sha256": "0e1d499d445ca2cdb3af770fab383038ae5267bbf9b956e262acad2ae751a251"
+        },
+        {
+          "startLine": 80,
+          "endLine": 108,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-sidebar-hover.ts"
+          ],
+          "mapping": "Upstream subscribes to the DOM bus or falls back to ResizeObserver for both elements. The hook reads current bounds as needed and installs neither size watcher.",
+          "sha256": "c1098e782c4e6e223a1501ac24a43ff1eb500727f7bcfc01e2112a172191761c"
+        },
+        {
+          "startLine": 109,
+          "endLine": 117,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-sidebar-hover.ts"
+          ],
+          "mapping": "Width, basis and height transitions on the strip or cluster refresh the upstream cache. No native transition listener is installed.",
+          "sha256": "7489aebccd8c3aa98b33b0bbc809f559adbd4b05d0dab2380cd800843f4e5d78"
+        },
+        {
+          "startLine": 118,
+          "endLine": 134,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar-hover.ts"
+          ],
+          "mapping": "inSidebarSeam orders the button and panel vertically. It keeps the 64px maximum gap and extends the combined horizontal span and the facing edges by 4px. Ending a crossing removes the move listener.",
+          "sha256": "15c12964abb50050e9e20a266c89134b2da163f87a59b14f748405f518b9cd2e"
+        },
+        {
+          "startLine": 135,
+          "endLine": 144,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar-hover.ts"
+          ],
+          "mapping": "Reject the (0, 0) origin. Both entry and continued movement must stay in the seam. Upstream varies the entry test by direction and allows the full combined height once tracking starts.",
+          "sha256": "1c411de2580a4d0e892d8dcab17db71eb5cf07dce41d142b5acc332770ab0fd0"
+        },
+        {
+          "startLine": 145,
+          "endLine": 164,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar-hover.ts"
+          ],
+          "mapping": "A temporary capture listener follows pointermove in the trigger document. Reaching either owned element ends tracking and cancels the timeout. Exiting the seam starts delayed dismissal.",
+          "sha256": "45609205e0ea81462435fe29e7848e3fbf4322f50a29e72fc4ff978883b4adeb"
+        },
+        {
+          "startLine": 165,
+          "endLine": 174,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "Harness owns sidebar width. The fixed navigator has its own viewport limit. It never reads saved rail width or applies the upstream narrow-panel half-width limit and 140px floor.",
+          "sha256": "2f2cc157f6aa8b7002d97a420be4f2647cbef7ee7be485b5abb0e0987fbc4940"
+        },
+        {
+          "startLine": 175,
+          "endLine": 194,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "Preview affects the React panel only. No hover attribute, tracked --ag-vtabs-hover-w value or mutation record is added to the host, strip or cluster.",
+          "sha256": "1d376d72de44e5f44128a2c987b5d0ac6ffa91f5fbbc64b3c88e97f45ba529fb"
+        },
+        {
+          "startLine": 195,
+          "endLine": 218,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar-hover.ts",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Changing presentation tears down the previous hover effect. The panel mounts for preview or manual use. Repeated expansion does not rewrite host styles or restart bounds observers.",
+          "sha256": "75f35347f83aedc43afae57ff60ac23056e74cebd5f23621f046e0cff2a91d8e"
+        },
+        {
+          "startLine": 219,
+          "endLine": 226,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar-hover.ts"
+          ],
+          "mapping": "Abandoning hover cancels the timeout and stops tracking. The hook holds no drag flag, last host focus node or key and pointer timestamps to reset.",
+          "sha256": "139106ee8879a88a4b44c8a490f1da8a1cdb32c87df108e4c1e67e8885401296"
+        },
+        {
+          "startLine": 227,
+          "endLine": 235,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar-hover.ts",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Mouse hover schedules a preview after 180ms. Entry ignores touch and pressed buttons. The callback checks that the trigger is connected and the document is visible. Preview refreshes the tab list without moving focus or expanding the native sidebar.",
+          "sha256": "27f22da94f8cd7596b0a4433c489c7f2ba3d3ddf2cfb8a29d8f54c639a5f4e5f"
+        },
+        {
+          "startLine": 236,
+          "endLine": 244,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar-hover.ts"
+          ],
+          "mapping": "Leaving a preview outside the corridor schedules dismissal after 260ms. Re-entry cancels it. Manual mode removes the hover effect instead of polling holds at timeout expiry.",
+          "sha256": "0dd2847b39c9537e56775e0217f2e3a92cf2265dc244bac5db8a6df6fdc81b39"
+        },
+        {
+          "startLine": 245,
+          "endLine": 266,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar-hover.ts"
+          ],
+          "mapping": "Ignore direct transfers within the button and panel. A preview can start a crossing only with a related target and a point inside the seam. An ordinary exit cancels pending entry or starts dismissal.",
+          "sha256": "54b38e8733e67e3f4acadf738d1bc60df5eeae2f155e0323d59733277c6fcbb3"
+        },
+        {
+          "startLine": 267,
+          "endLine": 282,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar-hover.ts"
+          ],
+          "mapping": "Only the trigger can start a preview. Once the panel mounts, entering either surface cancels dismissal and ends corridor tracking. Other header utilities cannot initiate a preview.",
+          "sha256": "16cda73e627712b9fb37bdfcb52553bd7b9f52ae2d07a0d57df8fc5d662b98b3"
+        },
+        {
+          "startLine": 283,
+          "endLine": 294,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Manual mode repairs focus if the focused row disappears and focus falls back to the document body. It does not infer keyboard intent from :focus-visible or remember a native strip node.",
+          "sha256": "3995809b3dd58dedde5e78499b2f93fc4285586f54a8c2dfe043bc81674881af"
+        },
+        {
+          "startLine": 295,
+          "endLine": 313,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-sidebar-hover.ts"
+          ],
+          "mapping": "Trigger pointerdown cancels pending hover. ArrowUp, ArrowDown, Home and End move row focus. Escape dismisses a preview without consuming the key. Escape inside a manual panel returns focus to the trigger. There is no document-wide input timestamp.",
+          "sha256": "04650ba228d897557c57d158170bf6e1771eeb12936c8437af10ca8e02e9e24b"
+        },
+        {
+          "startLine": 314,
+          "endLine": 315,
+          "status": "partial",
+          "nativeFiles": [
+            "src/native-sidebar-hover.ts",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Opening the preference menu closes the navigator and suspends hover. Upstream holds the expanded strip open for a context menu or drag. The navigator has no dragstart, dragend or drop hold.",
+          "sha256": "19db76866c40128a6332eb621134ffaf0bcab6270b7a6e94684ab8de699ee9e5"
+        },
+        {
+          "startLine": 316,
+          "endLine": 334,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-sidebar-hover.ts"
+          ],
+          "mapping": "Keyboard activation focuses the current row or panel. Focus entering a preview promotes it to manual mode, which survives pointer leave. Moving focus to another control outside the panel and trigger closes it. No 400ms input heuristic opens the panel on focus alone.",
+          "sha256": "54c0c20b2753040a8af2e4128de7fd85d332e28a386e45fd55c152736604ce92"
+        },
+        {
+          "startLine": 335,
+          "endLine": 350,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar-hover.ts",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "The hook pairs pointerenter and pointerleave listeners on the owned elements with effect cleanup. React handles focus. There are no duplicate mouse listeners or host transition handlers.",
+          "sha256": "39a89425aa4aedfff11b7f8433d3ded034d9e24d236f633810c9ecafb2f8cfbc"
+        },
+        {
+          "startLine": 351,
+          "endLine": 382,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-sidebar-hover.ts",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "React supplies the current button and portal refs. The hook does not discover a replacement native top cluster, rebind its listeners or transfer a keyboard hold between host elements.",
+          "sha256": "5e27800639c433a18ee8670292eea0ea5f598518ad2f2e379a05cfab8746b9cc"
+        },
+        {
+          "startLine": 383,
+          "endLine": 397,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Clearing menu state unmounts the portal and releases its listeners. Hover can resume on a later entry. There is no expanded strip to collapse or context-open mark to remove.",
+          "sha256": "766e077149e20ffc5b8f01cd0a6b9422311919c9b5c2385634a0877136be433a"
+        },
+        {
+          "startLine": 398,
+          "endLine": 414,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "mapping": "HoverMenu renders one focusable button with role menuitemcheckbox, a decorative mark and the localized hoverAutoExpand label. The menu focuses that button when it opens.",
+          "sha256": "8106b5792e8e58c569ea1febc9f31f1c31b363ead1bcdb8d248c1dd09337bbe9"
+        },
+        {
+          "startLine": 415,
+          "endLine": 425,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "React renders an aria-hidden check character when the preference is on. This replaces the upstream 12px SVG, 1.9 stroke and three-point polyline.",
+          "sha256": "0477a5807eca5750a7dc41a6f75717e3b6ba665a81544276a745126836537d6a"
+        },
+        {
+          "startLine": 426,
+          "endLine": 441,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "The menu uses pointer coordinates or the trigger bottom-left for keyboard invocation. It keeps the 8px viewport margin using offsetWidth and offsetHeight, without the upstream 220 by 44px fallback.",
+          "sha256": "a6ba90c1927fe1bdd712b93b7a8a8d752cd01f4acbc35f31fc0a18a18758fb09"
+        },
+        {
+          "startLine": 442,
+          "endLine": 461,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/theme/shared/native-sidebar.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "With a settings action available, the menu can open even when hover is off. The localized label names the menu. The subscribed sidePanelHoverExpand value drives aria-checked, and read-only or saving state sets aria-disabled.",
+          "sha256": "bfa97a8448b7684b3748f268fae0e090ce56686398aa511bcba042eb391e1f2b"
+        },
+        {
+          "startLine": 462,
+          "endLine": 470,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/client.tsx",
+            "src/theme/shared/native-sidebar.ts",
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "The button guards against read-only and concurrent writes. setHoverExpand calls Harness settings.setField for sidePanelHoverExpand. The menu stays open, reflects the subscribed value and shows an alert if saving fails.",
+          "sha256": "ce40b077f6c4cc05de8eca56073feba8d22b3e3704cbee3a0f4e06979719f08c"
+        },
+        {
+          "startLine": 471,
+          "endLine": 478,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "React portals the menu into the trigger document body. No documentElement fallback or native host, strip or cluster context-open markers are needed.",
+          "sha256": "5212de650737dc0d9a7b08c1b7f28515790c028300492cd2b8e7c816c575976a"
+        },
+        {
+          "startLine": 479,
+          "endLine": 494,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Outside pointerdown, focus or scroll, window blur and resize dismiss the menu. Escape skips composition and returns focus to the trigger. Cleanup removes all six listeners. Upstream closes on any captured scroll.",
+          "sha256": "e81a8a43082998c873c12ac5e18877a5dd93b38e20b9361f5a5479b42c2b3352"
+        },
+        {
+          "startLine": 495,
+          "endLine": 503,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Only the header trigger and its panel handle right-click, Shift+F10 and the ContextMenu key. The keyboard handlers extend the upstream strip contextmenu entry point. Invocations elsewhere keep their default behavior.",
+          "sha256": "50dccd727e3a925351bbb9cced1b96a769d566d6af7101fc203fe0d530a654b3"
+        },
+        {
+          "startLine": 504,
+          "endLine": 516,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar-hover.ts",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Effect cleanup cancels the timer, stops corridor tracking and removes target, window and document listeners. Unmount releases the session control. There is no close-ready timer or cluster subscription.",
+          "sha256": "85fe7e7f83b93fb067c12b5cd55b1957fc21e2d3893629b33222a498746cca35"
+        },
+        {
+          "startLine": 517,
+          "endLine": 537,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar-hover.ts",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "The hook uses the trigger document and window. Blur and visibility changes cancel pending entry and close a preview. No handlers attach to the native strip, and native drag and drop remain independent.",
+          "sha256": "12fc5d9fb088d32eb1071a94cb02fea2b294539417bb13ca446d60b261aa30ad"
+        },
+        {
+          "startLine": 538,
+          "endLine": 545,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar-hover.ts",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Clicking the trigger switches a preview to manual mode or closes an already manual panel. The expansion button invokes the public sidebar action separately. There is no native auto-collapse exception or suppressUntilLeave flag.",
+          "sha256": "daf0d0d11fddbdcef70c0a2c2803cb3beb6f19a7989462f9816142106fa5f643"
+        },
+        {
+          "startLine": 546,
+          "endLine": 550,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar-hover.ts",
+            "src/native-sidebar.tsx",
+            "src/theme/shared/native-sidebar.ts",
+            "src/client.tsx",
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "The Harness preference sidePanelHoverExpand defaults to 'off'. Only 'on' enables hover. Disabling it cancels pending entry and closes a preview while preserving manual mode. Re-enabling waits for entry instead of checking a saved stripInside flag.",
+          "sha256": "67242fdcfe20372f5defdba35b091c76b1d565dc643165c9bfeb2e8e2ec4359c"
+        },
+        {
+          "startLine": 551,
+          "endLine": 565,
+          "status": "partial",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Upstream dismisses the menu on loss or replacement of the active tab or a change in close eligibility. Changing sessions unmounts the control. A tab change within the session has no equivalent menu invalidation based on native element identity or pin state.",
+          "sha256": "e1726cae2fb532f5088536b04e42807813d6f1da1833e2ac45b868ab9f83aef3"
+        },
+        {
+          "startLine": 566,
+          "endLine": 580,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Harness decides whether an active tab can close, including initial readiness and pinned tabs. The navigator never clears or sets close-ready marks on native tabs.",
+          "sha256": "b8c6a895132c8f8498713d733e8df58dced122bab810938db461049cd450d660"
+        },
+        {
+          "startLine": 581,
+          "endLine": 594,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "The upstream 350ms close reveal cooldown rechecks activity, identity, attachment, pin state and a close selector. Prism has no such timer or selector. Its dismiss button closes the navigator only.",
+          "sha256": "d98b571e327c2f989816cccba0b3acdda00756c08d00598155d943bbd370832a"
+        },
+        {
+          "startLine": 595,
+          "endLine": 599,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar-hover.ts",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "React reconciles the current preference and presentation. No syncState pass reapplies expanded width or host bounds when native layout changes.",
+          "sha256": "54597d24f88dd70f020b92b802fa7e6405d8829925fd8453e8693e4033a071e3"
+        },
+        {
+          "startLine": 600,
+          "endLine": 613,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar-hover.ts",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "The control owns presentation and menu state. Hook cleanup replaces manager destruction. There is no exported strip controller, tab close-readiness query or hover-width API.",
+          "sha256": "9dc94744e4bdffd1a8e65ca96977a4f49d0c2a207cfcba54956b34c37e258c50"
+        },
+        {
+          "startLine": 614,
+          "endLine": 621,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "The upstream stacked inset clamps a measured height against an estimate using 32px rows, 4px gaps and 4px padding. The navigator positions its panel from the trigger without measuring host rows.",
+          "sha256": "b199d84f6bab8534a74a8808d3e1932eba5f4a024e193df85c5618a2e97e01a1"
+        },
+        {
+          "startLine": 622,
+          "endLine": 633,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "No prior cluster node or mutation set is retained. Replacing a header control requires no removal of tracked native attributes.",
+          "sha256": "ed5b6e503954580da849391b2eb2d51bed5c81ad77c31aef45ef2573751c9460"
+        },
+        {
+          "startLine": 634,
+          "endLine": 644,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "Harness owns the tab strip inset. Prism never switches between stacked and default insets or writes --ag-vtabs-top-inset for a collapsed rail.",
+          "sha256": "dd259feb72385737c3c9780f482a884178c3b202caa030718a89267ca02535c1"
+        },
+        {
+          "startLine": 645,
+          "endLine": 656,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "The navigator does not mark top-cluster rows, set native collapsed or hover widths, or create a browser hole. Native chrome and webview layout stay with Harness.",
+          "sha256": "bd07e89ac6584ff561bf53ab29147c61b1e779cff89b3ac2e617b1e88d8e29d8"
+        },
+        {
+          "startLine": 657,
+          "endLine": 662,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar-hover.ts",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "TypeScript module exports connect the hover hook and header component. The upstream namespace, global initializer and CommonJS fallback have no runtime role.",
+          "sha256": "8d8175d827cc7f34b6ba2cb7fd9c960af8c6ae1ad406f9bf9e5f274afab883da"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/native-sidebar-hover.client.spec.tsx",
+    "tests/native-boundaries.mjs"
+  ],
+  "limits": [
+    "Installed rc.1 Chinese locale checks covered the context preference, actual 360ms seam crossing, preserved search focus, persistence on reload, 390px Shift+F10 and Escape. The 180/260ms boundaries and read-only failure paths were checked separately with controlled inputs.",
+    "Only the optional Prism header navigator previews on hover. Harness retains the native tab strip, close and pin controls, drag and drop, sash, width and top-cluster layout.",
+    "The 180ms open, 260ms dismiss and 350ms close reveal values come from the pinned vtabs-constants.js. Only the first two apply to the navigator."
+  ],
+  "installedValidation": {
+    "status": "scoped",
+    "scope": "See native-post-v0022-hover.json. The native header navigator and the Antigravity tab rail have different ownership.",
+    "remaining": [
+      "No installed read-only host, locale-switch or live subagent test. The underlying native strip and split geometry are outside the menu."
+    ]
+  }
+}

@@ -13,7 +13,9 @@
 .heading button { display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
 .entries { display: grid; grid-template-columns: repeat(var(--prism-guide-columns, 4), minmax(0, 1fr)); gap: 8px; margin-bottom: 32px; }
 .entries button { display: flex; flex-direction: column; align-items: flex-start; gap: 13px; min-width: 0; min-height: 88px; padding: 19px 18px; border: 0; border-radius: 18px; color: inherit; background: color-mix(in srgb, var(--dsw-alias-label-primary) 4%, var(--dsw-alias-bg-base)); font: inherit; font-size: 13px; text-align: start; cursor: pointer; }
-.entries button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entryLabel { width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.shortcut { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 3px; margin-block-start: 4px; color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 16px; direction: ltr; }
+.shortcut kbd { min-width: 0; max-width: 100%; font: inherit; white-space: normal; overflow-wrap: anywhere; }
 .entries button svg { width: 17px; height: 17px; }
 .entries button:hover, .heading button:hover, .website:hover { background: var(--dsw-alias-interactive-bg-hover); }
 .terminalEntry { position: relative; display: grid; min-width: 0; }
@@ -47,4 +49,5 @@
 .reset:hover, .unavailable button:hover { background: var(--dsw-alias-interactive-bg-hover); }
 .management button:disabled, .toolList label:has(input:disabled) { opacity: .6; cursor: default; }
 @container (max-width: 460px) { .content { padding-inline: 24px; } .entries { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (max-width: 320px) { .entries:has(.shortcut) { grid-template-columns: minmax(0, 1fr); } }
 @container (max-width: 280px) { .content { padding-inline: 14px; } .entries button { padding-inline: 14px; } }

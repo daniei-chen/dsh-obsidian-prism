@@ -1,5 +1,6 @@
 /** Additive navigation for native open tabs. This component never renders or retains their bodies. */
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react'
+import { useSidebarHover, type SidebarPresentation } from './native-sidebar-hover.ts'
 import { createPortal } from 'react-dom'
 import { createNativeTerminalTitles, type NativeTerminalTitleSource } from './native-terminal-titles.ts'
 import { AnimatedIcon } from './theme/client/ui/AnimatedIcon.tsx'
@@ -25,6 +26,7 @@ export interface NativeSidebarSnapshot {
 }
 
 export interface NativeSidebarActions {
+  setHoverExpand?(value: 'on' | 'off'): void | Promise<void>
   readonly sessionList?: NativeSidebarObservable<NativeTabSessions>
   readonly sessionStatus?: NativeSidebarObservable<NativeTabStatuses | undefined>
   /** Both ids fence an event from an outgoing Session. */
@@ -196,14 +198,14 @@ export interface NativeSidebarProps {
 export function NativeSidebar({ useNativeSidebar, useSidebarPreferences, useLanguage, actions }: NativeSidebarProps) {
   const preferences = normalizeNativeSidebarPreferences(useSidebarPreferences(value => value))
   if (preferences.sidePanelVerticalTabs !== 'on') return null
-  return <EnabledNativeSidebar useNativeSidebar={useNativeSidebar} useLanguage={useLanguage} actions={actions} />
+  return <EnabledNativeSidebar useNativeSidebar={useNativeSidebar} useLanguage={useLanguage} actions={actions} preferences={preferences} />
 }
 
-function EnabledNativeSidebar({ useNativeSidebar, useLanguage, actions }: Omit<NativeSidebarProps, 'useSidebarPreferences'>) {
+function EnabledNativeSidebar({ useNativeSidebar, useLanguage, actions, preferences }: Omit<NativeSidebarProps, 'useSidebarPreferences'> & { preferences: NativeSidebarPreferences }) {
   const sidebar = useNativeSidebar(value => value)
   const language = useLanguage(value => value)
   if (sidebar.sessionId === undefined) return null
-  return <NativeSidebarControl key={sidebar.sessionId} sidebar={sidebar} language={language} actions={actions} />
+  return <NativeSidebarControl key={sidebar.sessionId} sidebar={sidebar} language={language} actions={actions} preferences={preferences} />
 }
 
 // Adapted from RMvdesi/obsidian-prism beta.10 vtabs-dom-actions.js, GPL-3.0-only.
@@ -231,15 +233,90 @@ function ExpansionIcon({ expanded }: { expanded: boolean }) {
 const noSubscription = () => () => {}
 const noSessions = () => undefined
 
-function NativeSidebarControl({ sidebar, language, actions }: { sidebar: NativeSidebarSnapshot; language: string; actions: NativeSidebarActions }) {
+function HoverMenu({ point, anchor, copy, checked, writable, change, onClose }: {
+  point: { x: number; y: number }; anchor: HTMLElement; copy: ReturnType<typeof nativeSidebarCopy>
+  checked: boolean; writable: boolean; change: NonNullable<NativeSidebarActions['setHoverExpand']>
+  onClose: (value: undefined) => void
+}) {
+  const root = useRef<HTMLDivElement>(null)
+  const [saving, setSaving] = useState(false)
+  const [failed, setFailed] = useState(false)
+  useLayoutEffect(() => {
+    const menu = root.current!, doc = anchor.ownerDocument, win = doc.defaultView!
+    menu.style.left = `${Math.max(8, Math.min(point.x, win.innerWidth - menu.offsetWidth - 8))}px`
+    menu.style.top = `${Math.max(8, Math.min(point.y, win.innerHeight - menu.offsetHeight - 8))}px`
+    menu.querySelector('button')?.focus({ preventScroll: true })
+    const close = () => onClose(undefined)
+    function outside(event: Event) { if (!(event.target instanceof Node) || !menu.contains(event.target)) close() }
+    function escape(event: globalThis.KeyboardEvent) {
+      if (event.key !== 'Escape' || event.isComposing || event.keyCode === 229) return
+      event.preventDefault(); event.stopPropagation()
+      close(); anchor.focus({ preventScroll: true })
+    }
+    doc.addEventListener('pointerdown', outside, true)
+    doc.addEventListener('focusin', outside, true)
+    doc.addEventListener('keydown', escape, true)
+    win.addEventListener('resize', close)
+    win.addEventListener('blur', close)
+    win.addEventListener('scroll', outside, true)
+    return () => {
+      doc.removeEventListener('pointerdown', outside, true)
+      doc.removeEventListener('focusin', outside, true)
+      doc.removeEventListener('keydown', escape, true)
+      win.removeEventListener('resize', close)
+      win.removeEventListener('blur', close)
+      win.removeEventListener('scroll', outside, true)
+    }
+  }, [point, onClose, anchor, failed])
+  async function toggle() {
+    if (!writable || saving) return
+    setSaving(true); setFailed(false)
+    try { await change(checked ? 'off' : 'on') }
+    catch { setFailed(true) }
+    finally { setSaving(false) }
+  }
+  return createPortal(<div role="menu" className={css.hoverMenu} aria-label={copy.hoverAutoExpand} ref={root}>
+    <button type="button" role="menuitemcheckbox" aria-checked={checked} aria-disabled={!writable || saving} onClick={toggle}>
+      <span aria-hidden="true">{checked ? '✓' : ''}</span>{copy.hoverAutoExpand}
+    </button>
+    {failed && <div role="alert">{copy.saveError}</div>}
+  </div>, anchor.ownerDocument.body)
+}
+
+function NativeSidebarControl({ sidebar, language, actions, preferences }: { sidebar: NativeSidebarSnapshot; language: string; actions: NativeSidebarActions; preferences: NativeSidebarPreferences }) {
   const copy = nativeSidebarCopy(language)
   const id = useId()
   const trigger = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const lastFocusedRow = useRef<HTMLButtonElement | null>(null)
-  const [open, setOpen] = useState(false)
+  const [mode, setMode] = useState<SidebarPresentation>('closed')
+  const [menu, setMenu] = useState<{ x: number; y: number }>()
+  const hover = preferences.sidePanelHoverExpand === 'on'
+  const open = mode !== 'closed'
   const [top, setTop] = useState(56)
   const [focusedId, setFocusedId] = useState<string>()
+  const close = useCallback(() => setMode('closed'), [])
+  const reveal = useCallback((next: SidebarPresentation) => {
+    actions.refresh()
+    setFocusedId(undefined)
+    setTop(Math.max(8, (trigger.current?.getBoundingClientRect().bottom ?? 48) + 8))
+    setMode(next)
+  }, [actions])
+  const preview = useCallback(() => reveal('preview'), [reveal])
+  useSidebarHover(trigger, panel, hover && !menu, mode, preview, close)
+  useLayoutEffect(() => { if (mode === 'preview' && !hover) close() }, [hover, mode, close])
+  function preferencesMenu(event: MouseEvent | KeyboardEvent) {
+    if (!actions.setHoverExpand || event.defaultPrevented) return
+    event.preventDefault()
+    event.stopPropagation()
+    const rect = trigger.current!.getBoundingClientRect()
+    close()
+    setMenu('clientX' in event && (event.clientX || event.clientY)
+      ? { x: event.clientX, y: event.clientY } : { x: rect.left, y: rect.bottom })
+  }
+  function menuKey(event: KeyboardEvent) {
+    if (!event.nativeEvent.isComposing && (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey))) preferencesMenu(event)
+  }
   const roster = open && sidebar.tabs.some(tab => tab.kind === 'subagentchat' || tab.kind === 'subagent') ? actions.sessionList : undefined
   const sessions = useSyncExternalStore(roster?.subscribe ?? noSubscription, roster?.getSnapshot ?? noSessions, noSessions)
   const status = roster && actions.sessionStatus
@@ -255,22 +332,23 @@ function NativeSidebarControl({ sidebar, language, actions }: { sidebar: NativeS
     const win = doc?.defaultView
     if (!doc || !win) return
     const selected = panel.current?.querySelector<HTMLButtonElement>('[data-prism-native-tab][tabindex="0"]')
-    ;(selected ?? panel.current)?.focus()
+    if (mode === 'manual' && !panel.current?.contains(doc.activeElement)) (selected ?? panel.current)?.focus()
     function outside(event: PointerEvent) {
       const target = event.target as Node | null
-      if (target && !panel.current?.contains(target) && !trigger.current?.contains(target)) setOpen(false)
+      if (target && !panel.current?.contains(target) && !trigger.current?.contains(target)) close()
     }
     function escape(event: globalThis.KeyboardEvent) {
-      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.keyCode === 229
-        || !(event.target instanceof Node) || !panel.current?.contains(event.target)) return
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.keyCode === 229) return
+      if (mode === 'preview') { close(); return }
+      if (!(event.target instanceof Node) || !panel.current?.contains(event.target)) return
       event.preventDefault()
       event.stopPropagation()
-      setOpen(false)
+      close()
       trigger.current?.focus({ preventScroll: true })
     }
     function resize() {
       if (panel.current?.contains(doc!.activeElement)) trigger.current?.focus({ preventScroll: true })
-      setOpen(false)
+      close()
     }
     doc.addEventListener('pointerdown', outside)
     doc.addEventListener('keydown', escape)
@@ -280,19 +358,19 @@ function NativeSidebarControl({ sidebar, language, actions }: { sidebar: NativeS
       doc.removeEventListener('keydown', escape)
       win.removeEventListener('resize', resize)
     }
-  }, [open])
+  }, [open, mode, close])
 
   useLayoutEffect(() => {
-    if (!open || !lastFocusedRow.current || lastFocusedRow.current.isConnected) return
+    if (mode !== 'manual' || !lastFocusedRow.current || lastFocusedRow.current.isConnected) return
     const doc = panel.current?.ownerDocument
     if (!doc || doc.activeElement !== doc.body) return
     // A native tab can close while its navigation row has focus. Repair only
     // that removed row's focus; other controls and native resources keep theirs.
     const selected = panel.current?.querySelector<HTMLButtonElement>('[data-prism-native-tab][tabindex="0"]')
     ;(selected ?? panel.current)?.focus({ preventScroll: true })
-  }, [open, rovingId, sidebar.tabs])
+  }, [mode, rovingId, sidebar.tabs])
 
-  function dismiss() { setOpen(false); trigger.current?.focus({ preventScroll: true }) }
+  function dismiss() { close(); trigger.current?.focus({ preventScroll: true }) }
   function navigate(event: KeyboardEvent<HTMLElement>) {
     if (event.defaultPrevented || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229
       || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
@@ -308,21 +386,19 @@ function NativeSidebarControl({ sidebar, language, actions }: { sidebar: NativeS
   return <>
     <button ref={trigger} type="button" className={css.trigger} data-prism-native-sidebar-toggle=""
       aria-label={copy.navigation} title={copy.navigation} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined}
-      onClick={() => {
-        if (!open) {
-          actions.refresh()
-          setFocusedId(undefined)
-          setTop(Math.max(8, (trigger.current?.getBoundingClientRect().bottom ?? 48) + 8))
-        }
-        setOpen(value => !value)
-      }}>
+      onContextMenu={preferencesMenu} onKeyDown={menuKey}
+      onClick={() => { if (mode === 'manual') close(); else reveal('manual') }}>
       <AnimatedIcon name="panel-left" size={16} motionLevel="off" />
     </button>
+    {menu && actions.setHoverExpand && <HoverMenu point={menu} anchor={trigger.current!} copy={copy} checked={hover}
+      writable={preferences.writable !== false} change={actions.setHoverExpand} onClose={setMenu} />}
     {open && createPortal(<div ref={panel} id={id} className={css.panel} style={{ '--prism-native-nav-top': `${top}px` } as CSSProperties} role="dialog" aria-modal="false"
       aria-label={copy.navigation} tabIndex={-1} data-prism-native-sidebar="" data-session-id={sidebar.sessionId}
+      data-prism-nav-mode={mode} onContextMenu={preferencesMenu} onKeyDown={menuKey}
+      onFocus={() => { if (mode === 'preview') setMode('manual') }}
       onBlur={event => {
         const target = event.relatedTarget as Node | null
-        if (target && !event.currentTarget.contains(target) && !trigger.current?.contains(target)) setOpen(false)
+        if (target && !event.currentTarget.contains(target) && !trigger.current?.contains(target)) close()
       }}>
       <div className={css.heading}><div><strong>{copy.navigation}</strong><small>{copy.currentSession}</small></div>
         <button className={css.iconButton} type="button" aria-label={copy.close} onClick={dismiss}>×</button>
@@ -334,7 +410,7 @@ function NativeSidebarControl({ sidebar, language, actions }: { sidebar: NativeS
             aria-description={[ordinal && `${ordinal} / ${count}`, running && runningLabel].filter(Boolean).join(' · ') || undefined}
             tabIndex={tab.id === rovingId ? 0 : -1} title={tab.title || tab.kind}
             onFocus={event => { lastFocusedRow.current = event.currentTarget; setFocusedId(tab.id) }}
-            onClick={() => { setOpen(false); actions.activate(sidebar.sessionId!, tab.id, tab) }}>
+            onClick={() => { close(); actions.activate(sidebar.sessionId!, tab.id, tab) }}>
             <span className={css.tabTitle}>{role && <TabRoleIcon role={role} />}{tab.title || tab.kind}</span>{' '}
             <small>{running && <span className={css.running} data-prism-tab-running="" aria-hidden="true" title={runningLabel} />}{tab.kind}</small>
             {ordinal && <span aria-hidden="true" className={css.ordinal} data-prism-tab-ordinal={ordinal}>#{ordinal}</span>}

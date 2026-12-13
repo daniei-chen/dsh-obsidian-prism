@@ -1,5 +1,7 @@
 # Plugin development
 
+**Hover and shortcuts.** The native form owns sidePanelHoverExpand (off by default). The isolated boundaries runner checks the 360ms seam crossing, search focus, saved preference, accessibility and 390px keyboard menu. [Installed evidence](upstream-evidence/native-post-v0022-hover.json). Use parseAudit for the schema 4 range references and older schema 2 or 3 records.
+
 **Guide handoff.** The native-only setting `nativeSidebarGuide` defaults to off. Withdraw only the guide registration to return control to the host. The [installed test](upstream-evidence/native-post-v0022-guide.json) checks the native More menu, both terminal IDs and the return to Prism, without activating plugin management commands.
 
 **Tab marks and terminal selection.** Run the boundaries suite and the isolated browser runner with `--sidebar-followup` serially. Confirm the chooser uses the built-in provider, Escape returns focus, and both terminal IDs survive launcher changes. Compare all 18 JS digests with the [candidate record](upstream-evidence/native-post-v0022-sidebar.json). Pinned tests compare role SVGs and palettes; they do not start subagents.

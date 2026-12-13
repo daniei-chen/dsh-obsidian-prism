@@ -1,0 +1,249 @@
+{
+  "date": "2026-12-13",
+  "status": "post-v0.0.22-local-source-candidate",
+  "baseCommit": "f75ae02ab13ed25f4209ab3d32b1ba732d1a84bf",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "harness": "0.3.0-rc.1",
+  "archive": {
+    "file": "dsh-obsidian-prism-0.0.22.tgz",
+    "version": "0.0.22",
+    "bytes": 2463815,
+    "sha256": "02465bc25f835e13a35af0f7d201b8cfd7ac64cdb886a6ba38dbc5cc371e2dad",
+    "files": 30,
+    "publishedAssetsReplaced": false
+  },
+  "fullCheck": {
+    "files": 213,
+    "tests": 2935,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true,
+    "pinnedFixtureRequired": true,
+    "headlessBrowser": "Chromium 153.0.8010.12 (Playwright build 1243)"
+  },
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 52776,
+      "sha256": "d657792815c5a34eadbd7ea0bb0f1c74557e2ca86d4a6dd1bcfae7197a09dae7"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28780,
+      "sha256": "1cdbe094209c34a222d479a986a16117f754c88279d5fc871424f4ad1d176946"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 66638,
+      "sha256": "54d5f2506caa0dc6cc504b00e94d3e30b808dd5d5950d2f1e593863181bf029d"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8626,
+      "sha256": "4a739c9c3ba8f4b54ecd92c99243399340c45dc2981c163dc9d8a7d1cd3cf30c"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 253985,
+      "sha256": "84c5b979300ebac580a3108acdfcd7c8d845fadb9eb6054cbfedc579805e49e0"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 273956,
+      "sha256": "edd1b92c4edfd8d8f4a6413730ea821ef6066c1426e7b93a5acb1de7341bd12d"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3176436,
+      "sha256": "9b75f53142d2ba1bd60e9525f547b204cca1f8c0210f7367bcba1ffcc20ccd4f"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 47823,
+      "sha256": "1032c1f4fba028f6d38b302a9c805f46c77d509f52b0c7b1f11fb3f93a79ea52"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30725,
+      "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 262703,
+      "sha256": "d618062c4106070bd45926849bb9298fd29f9e3bdbb356060aa20e47521b4bbe"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 274907,
+      "sha256": "46c0c8d1e9376efd6e97853be769632bcc4ee94652b06a68d33c50c77599bfa2"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 352613,
+      "sha256": "be2d751ef1851438bb1ec2331d37ac383537f69b04320b7144fc14549c6241f9"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1761964,
+      "sha256": "957d1a772a06daa206df4ce64b6a5620177cf6e0e884976173d682addd675839"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 277255,
+      "sha256": "3f152b6715930e7b41405cb0284f921c7768d16a3ed6d4705fd66980cee508ff"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 280911,
+      "sha256": "66beaa2f065ceb8b2b00346d960862d0a9f838800f3b5067046e9848b613288a"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 886434,
+      "sha256": "aa6ee006e4197da9a1b72900573db40a6df430f702493b11ee699595605b2d20"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 553265,
+      "sha256": "62a3c90b23f529bb74f4b4bdd9803041490d3504f211fc80f23cad222e5c96fc"
+    }
+  ],
+  "nativeFunctionalChecks": 36,
+  "groups": {
+    "boundaries": {
+      "checks": [
+        "storage-off-zero-requests",
+        "real-storage-get-vs-independent-jsonl-stats",
+        "storage-auth-method-privacy-and-cache",
+        "one-manual-refresh-bypasses-fresh-cache",
+        "storage-failed-refresh-retains-sample-and-native-retry-recovers",
+        "tab-hidden-and-settings-closed-no-background-poll",
+        "native-terminal-shortcut-hint",
+        "native-shell-picker-and-escape",
+        "two-real-native-terminal-tabs",
+        "native-and-prism-guide-handoff",
+        "hover-preview-seam-and-draft-focus",
+        "native-terminal-ordinal-and-palette",
+        "hide-launcher-preserves-tabs-and-navigation-focuses-existing-occurrence",
+        "native-navigation-keyboard-and-terminal-input",
+        "restore-launcher-keeps-native-tabs",
+        "real-reload-persists-hidden-entry-and-sidebar-preference",
+        "390px-shell-shortcut-and-keyboard-menu",
+        "390px-guide-management-and-native-tab-navigation-bounds"
+      ],
+      "errors": [],
+      "rawReceiptSha256": "b2540e8394015597d4bcce4b02b3cbd323ebbdb78cf726275bf81fcf84898090"
+    },
+    "sidebar": {
+      "checks": [
+        "real native collapse/expand creates exactly one owned Animation per stable chat/composer with measured inverse translation and retained grid easing",
+        "native sidebar shortcut animates both stable columns once per direction with editor focus, selection, scroll, draft and canvas identity intact",
+        "two trusted native shortcuts reverse a moving chat and composer without losing focus, selection, scroll position, draft or canvases",
+        "Shift-click commits the native sidebar state without starting a second animation through layout observation",
+        "trusted rapid reversal replaces the two owned effects and settles without retaining obsolete animations or native node replacements",
+        "native sidebar resize pointer ownership cancels FLIP immediately without intercepting capture or assigning widths",
+        "real native conversation width input changes its saved preference and immediately retires FLIP; restoring the stable width uses the same native handle",
+        "trusted native editing retires FLIP, inserts one character and restores the exact draft using Backspace",
+        "trusted Backspace clears invisible draft residue and native Undo restores the cleanup and original deletion separately",
+        "real prefers-reduced-motion changes cancel active effects and yield subsequent toggles to native layout",
+        "explicit off and disable release effects; re-enable creates exactly two fresh owned animations",
+        "390px native drawer/rail owns its behavior with no sidebar FLIP effects or replaced input/canvases",
+        "white native caption sampler and start page, with the near-white sidebar kept separate",
+        "search focus has no blue outer glow or duplicate rectangular inner outline",
+        "start-page search opens the actual native terminal",
+        "guide URL opens a working native browser with compact controls, rather than an Omni preview",
+        "ordinary transcript links follow both native default destinations without an empty URL pane",
+        "visited websites do not create recent history; native tools fit a 390px guide without horizontal overflow"
+      ],
+      "errors": [],
+      "rawReceiptSha256": "e4aab61c6be74aff09051920e54c867ee50a3381fb34e6b232b72503561e3688"
+    }
+  },
+  "nativeInstallation": [
+    {
+      "phase": "first",
+      "checks": [
+        "Native Add Plugin installs the complete archive without manual extraction",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": [],
+      "rawReceiptSha256": "becb17ff1bae123a664618fccc147e92d44f5d7bb246c75cfec8172b33f3e7de"
+    },
+    {
+      "phase": "cold",
+      "checks": [
+        "Cold restart activates the package with no stale path or locale diagnostic",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": [],
+      "rawReceiptSha256": "7f2bd71220debed162436d7b50852bc7b010e34a519e5f1d060767961d020a70"
+    }
+  ],
+  "observations": {
+    "hover": {
+      "contextToggle": true,
+      "seamHoldMs": 360,
+      "draftFocusRetained": true
+    },
+    "shortcut": {
+      "keyCount": 3,
+      "accessible": true
+    },
+    "narrow": {
+      "shortcutFits": true,
+      "keyboardMenu": true,
+      "escapeRestoresFocus": true
+    },
+    "guide": {
+      "providerTerminal": true,
+      "moreMenuOpened": true,
+      "tabIdsPreserved": true
+    },
+    "chooser": {
+      "choices": 4,
+      "focusReturned": true,
+      "localized": true
+    },
+    "terminals": [
+      {
+        "number": "#1",
+        "description": "1 / 2",
+        "stripe": "rgb(5, 150, 105)",
+        "width": "3px"
+      },
+      {
+        "number": "#2",
+        "description": "2 / 2",
+        "stripe": "rgb(21, 128, 61)",
+        "width": "3px"
+      }
+    ],
+    "shortcutReversal": {
+      "heldAtKey": [
+        [],
+        [
+          "chat",
+          "composer"
+        ]
+      ],
+      "effects": 4,
+      "collapsed": false
+    },
+    "cleanup": {
+      "onlyCreatedTabsClosed": true,
+      "settingsRestored": true,
+      "browserClosed": true
+    }
+  },
+  "limits": [
+    "The 180/260ms timer thresholds and read-only form errors used controlled tests. The installed test kept the pointer in the seam for 360ms, checked focus, saved a preference and verified it on reload.",
+    "The shortcut catalog was real on the installed profile. Rebinding, multi-step keys and unbinding used controlled snapshots.",
+    "Two isolated profiles; no live model or subagent was launched. The customized header does not take over native strip or panel lifetime."
+  ]
+}

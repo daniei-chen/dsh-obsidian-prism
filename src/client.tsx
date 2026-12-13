@@ -676,10 +676,11 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
     getSnapshot: () => {
       const values = settings.getSettings(), state = form.getSnapshot()
       const next: NativeSidebarPreferences = { sidePanelVerticalTabs: values.sidePanelVerticalTabs, hiddenDockTabs: values.hiddenDockTabs,
+        sidePanelHoverExpand: values.sidePanelHoverExpand,
         writable: state.status === 'ready' && state.writable }
       const previous = sidebarPreferenceCache
       if (!previous || previous.sidePanelVerticalTabs !== next.sidePanelVerticalTabs || previous.hiddenDockTabs !== next.hiddenDockTabs
-        || previous.writable !== next.writable) sidebarPreferenceCache = next
+        || previous.sidePanelHoverExpand !== next.sidePanelHoverExpand || previous.writable !== next.writable) sidebarPreferenceCache = next
       return sidebarPreferenceCache!
     },
   }
@@ -693,10 +694,13 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
     scope.inject(['uiSession.sessionStatus'], native => {
       native.effect(() => sessionStatus.attach(native.uiSession.sessionStatus), 'Prism native tab status')
     })
-    const navActions = { ...bridge.actions, sessionStatus, sessionList: {
-      subscribe: (listener: () => void) => ctx.sessions.list.subscribe(listener),
-      getSnapshot: () => ctx.sessions.list.getSnapshot(),
-    } }
+    const navActions = { ...bridge.actions, sessionStatus,
+      setHoverExpand: (value: 'on' | 'off') => settings.setField('sidePanelHoverExpand', value),
+      sessionList: {
+        subscribe: (listener: () => void) => ctx.sessions.list.subscribe(listener),
+        getSnapshot: () => ctx.sessions.list.getSnapshot(),
+      },
+    }
     scope.effect(() => () => bridge.dispose(), 'Prism native tab navigation')
     scope.inject(['webTerminals', 'connection'], native => {
       const connection = native.get('connection') as { generation: NativeTerminalTitleSource<string>['generation'] }
@@ -719,6 +723,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
   })
   ctx.inject(['sidebarRight', 'sidebarRightTabs'], scope => scope.slots.inject('sidebar.right.tab.guide', () => {
     const getWebTerminals = () => scope.get('webTerminals')
+    const shortcuts = scope.get('shortcuts')?.catalog
     let remove
     const reconcile = () => {
       // The guide is a native chain. Withdrawing our entry restores the owner's
@@ -730,6 +735,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
           sessionId, getWebTerminals,
           hooks: {
             guideEntries: { getSnapshot: () => scope.sidebarRightTabs.guide(), subscribe: listener => scope.sidebarRightTabs.subscribe(listener) },
+            ...(shortcuts ? { shortcuts } : {}),
             language: sidebarLanguage,
             sidebarPreferences,
           },

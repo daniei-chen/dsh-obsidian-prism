@@ -74,6 +74,8 @@ const expectedRuntimeReviews = [
   'terminal-font-runtime-review',
   'wallpaper-hud-runtime-review',
   'sidebar-tab-marks-runtime-review',
+  'sidebar-constants-runtime-review',
+  'sidebar-hover-runtime-review',
 ]
 
 describe('exhaustive pinned upstream segment inventory', () => {
@@ -321,6 +323,21 @@ describe('exhaustive pinned upstream segment inventory', () => {
     const altered = structuredClone(record)
     altered.files[0].sha256 = '0'.repeat(64)
     expect(() => verifyOutputs(altered)).toThrow('Stale docs/upstream-segment-audit.json')
+  })
+
+  it('preserves legacy ranges and rejects dangling or malformed compact references', () => {
+    for (const schemaVersion of [2, 3, 4]) {
+      const audit = { ...record, schemaVersion }
+      expect(parseAudit(serializeAudit(audit))).toEqual(audit)
+    }
+    const encoded = JSON.parse(read(OUTPUTS[0]))
+    const range = encoded.files.flatMap((file: any) => file.segments ?? []).find((row: any[]) => Array.isArray(row[5]))
+    const originalId = range[4]
+    range[4] = encoded.evidence.length
+    expect(() => parseAudit(JSON.stringify(encoded))).toThrow(/Invalid range evidence index/)
+    range[4] = originalId
+    range[5] = [0, -1]
+    expect(() => parseAudit(JSON.stringify(encoded))).toThrow(/Invalid range pointer/)
   })
 
   it('rejects stale Markdown even when the machine record is unchanged', () => {

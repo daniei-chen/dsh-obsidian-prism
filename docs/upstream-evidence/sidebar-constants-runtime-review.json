@@ -1,0 +1,718 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/side-panel-vtabs/vtabs-constants.js",
+      "object": "04aa7361e8493424b9895ab4dece5e33c5f26607",
+      "bytes": 34222,
+      "lines": 615,
+      "sha256": "6ee8d2de39d48d0e6a0079f93afa4d22b790b5a7b5b9c2b5d6bfb857ac06bf5f",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 18,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "The upstream initializer resolves injected, CommonJS or global Antigravity selectors. Harness supplies sidebarRight and the conversation.session.header.utilities slot directly.",
+          "sha256": "52a04048d038524292ab8bfeffedf170e62102bfb0d5719ba61e8ecf27e72896"
+        },
+        {
+          "startLine": 19,
+          "endLine": 21,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/schema.ts",
+            "src/client.tsx",
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "mapping": "The native sidePanelHoverExpand setting defaults to off. Harness persists it through the configuration form and manages dock width and collapse separately. The upstream localStorage keys are unused.",
+          "sha256": "587858d6733a414751dc2353324a43a5aef9383a47e52380e8bdacf2433ff332"
+        },
+        {
+          "startLine": 22,
+          "endLine": 28,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "DockKit owns the strip and its dimensions. The CSS module constrains a separate popover to the viewport. The 420px breakpoint, 180px and 42px widths, 120-320px sash range and 88px snap point do not resize the dock.",
+          "sha256": "c7d4d172fa84d6844a41fc08b9daa20a59eaf3f1e35a01560a1698d76262c087"
+        },
+        {
+          "startLine": 29,
+          "endLine": 32,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "mapping": "Public tab records remove the need for a three-level DOM search and a Redux miss cooldown. The navigator has no 920ms caustic completion effect or 420ms glide fallback.",
+          "sha256": "e13b48cae1570c37bcb20b32bbe204db29e8a95fa86afe0894f2d9bafd981bb9"
+        },
+        {
+          "startLine": 33,
+          "endLine": 34,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-sidebar-hover.ts"
+          ],
+          "mapping": "useSidebarHover opens a preview after 180ms and schedules dismissal after 260ms outside the trigger, popover and pointer corridor. Touch and pressed-button entry do not start a preview. The delays come from this blob. The corridor logic comes from vtabs-collapsed-ux.js.",
+          "sha256": "ebdb5941af4fefdd1e1df1ca2c7896d954da0c6b52ee2662017ca4d941801241"
+        },
+        {
+          "startLine": 35,
+          "endLine": 35,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "The 350ms guard belongs to the upstream close affordance. Dismissing the navigator leaves resource close controls with Harness.",
+          "sha256": "cd2ac95c36574f5475bffa4742e455f46931e27fd39385f9c5e19cf9e49903ba"
+        },
+        {
+          "startLine": 36,
+          "endLine": 36,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "React creates the role and expansion icons in the SVG namespace through inline svg elements.",
+          "sha256": "6d3135871aa7ab57d1103a68342d95f45f6feebc5dedd164c0554c3225b0f847"
+        },
+        {
+          "startLine": 37,
+          "endLine": 42,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "The popover positions itself from the trigger. It does not measure the Antigravity top button cluster or reserve a 40px title row or a 72-160px stacked inset.",
+          "sha256": "904d9b024e1bab4972f121a82c492ef6e161bb1321cbe9cdb9f3164bea61aaa8"
+        },
+        {
+          "startLine": 43,
+          "endLine": 49,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-sidebar-hover.ts"
+          ],
+          "mapping": "Harness owns pin, close readiness, wrappers and top-row placement. The navigator exposes preview and manual modes on its own panel. Preview leaves focus in place. Clicking the trigger or focusing the panel switches to manual interaction.",
+          "sha256": "bf6c4dc9d37cc0bd912cf28cb2d925e48caf053eac8c5194cd2e0f317344d9d5"
+        },
+        {
+          "startLine": 50,
+          "endLine": 54,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "mapping": "Owned rows expose role, duplicate ordinal and running state without hiding host icons. Right-click, the ContextMenu key or Shift+F10 opens the hover preference menu on the trigger or popover. DockKit retains its tab context menu.",
+          "sha256": "2960890543789c7976ba0880da355556e48e0c25ef22aaed083a4722854309cc"
+        },
+        {
+          "startLine": 55,
+          "endLine": 58,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "mapping": "The plugin palette has six tones and the other supported palettes have four. nativeTabMarks cycles colors within each verified role or exact native kind.",
+          "sha256": "c9eff0cf8e292ca48852ebef125bdfd26635b60689600c5aeb2c248d32a66157"
+        },
+        {
+          "startLine": 59,
+          "endLine": 63,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/shared/native-sidebar.ts",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "The control renders localized copy and provider titles directly. It does not apply the Antigravity translation exclusion attributes to the host document.",
+          "sha256": "7f8b9375659dbc25c7820e7b0ef51227c664492fe159dd887459a092f24dc72e"
+        },
+        {
+          "startLine": 64,
+          "endLine": 76,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "The 42 generated marks and orphan sweep selectors cover upstream strip mutations. React owns the trigger, portal, row icons and badges and removes them on unmount.",
+          "sha256": "e3ab888d7f2306a188dce646574d2dd4ed13c9cfd0c0a19215a05063218d5523"
+        },
+        {
+          "startLine": 77,
+          "endLine": 83,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/native-sidebar.tsx",
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "mapping": "The bridge intersects openTabs with tabsIn for the mounted session and checks tab ID, kind and content ID. It samples active selection, expansion and adopted titles on refresh. An inventory change alone cannot report every layout or title change.",
+          "sha256": "958adffda693ae8f2856e850f74ce1ff7f2ccc0e7b8168b2bb36a2836f016308"
+        },
+        {
+          "startLine": 84,
+          "endLine": 87,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/native-sidebar.tsx",
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "mapping": "For an open navigator with child chat candidates, session list and optional uiSession.sessionStatus subscriptions replace busy-attribute observation. A confirmed child uses live running state, including false, before the roster fallback.",
+          "sha256": "5beb1eea6893080e9ff8cf24dbf820517626b7853f02368ed778d3eb5eb4d61c"
+        },
+        {
+          "startLine": 88,
+          "endLine": 93,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/native-sidebar.tsx",
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "Form and locale subscriptions update the navigator. CSS reads motion and performance state for the running dot. Harness manages dock yield and resizing without a root attribute observer in the navigator.",
+          "sha256": "4d8623fc2158d0363ae040d71d96ffee6f2605e29394269537534db752715e6c"
+        },
+        {
+          "startLine": 94,
+          "endLine": 102,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-guide.tsx"
+          ],
+          "mapping": "The navigator uses explicit focus and expansion actions. The guide opens by kind through its own tab actions and closes its guide occurrence. Neither needs translated pin or close hints, glyph detection, test IDs or label scoring.",
+          "sha256": "fec920c48a2c8064f7e634196294b553d92e3a4e01614fd03f697322c7ca9737"
+        },
+        {
+          "startLine": 103,
+          "endLine": 104,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "mapping": "There is no dedicated native /btw sidebar kind in this mapper. Side-question text and icons cannot turn a chat into a /btw resource.",
+          "sha256": "e57d27b523d30accf2ad6ed65e2ea4c1399b5d6e5bb978ddaeebc444ecac0a3e"
+        },
+        {
+          "startLine": 105,
+          "endLine": 115,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "mapping": "Registered kinds select browser, diff, terminal, document, plugin or other colors. For example, changes-review maps to diff and plan maps to doc. Unknown provider kinds keep independent ordinal groups even when their palettes match.",
+          "sha256": "5a5c8e36e79aad973a26a430faafcad330ebfc3ad284d51edfc815aa14e85508"
+        },
+        {
+          "startLine": 116,
+          "endLine": 120,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "mapping": "A native tab ID is opaque. childFor checks chat kind, resource address, mode and direct parent, then follows roster ancestry to the mounted session. It rejects cycles, unresolved ancestors and known external catalog entries. Ordinary session links stay unmarked.",
+          "sha256": "fcbbb63b6603cd379f67ab2c69e5e8bcbb59c57f2d6898a30c6996af87b221f9"
+        },
+        {
+          "startLine": 121,
+          "endLine": 127,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/native-sidebar.ts",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "After identity checks, choose the descriptor label, direct parent catalog label, current summary title or adopted title in that order. Strip filename tokens and apply the upstream director, audit and eng patterns in order, with agent as the fallback. The native ID supplies no role keywords.",
+          "sha256": "58c3931c60e325913f7b943494a401fdf332dc19a46a317c76356b259f758238"
+        },
+        {
+          "startLine": 128,
+          "endLine": 139,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/native-sidebar.ts",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "The nine packs cover Simplified and Traditional Chinese, English, Japanese, Korean, Spanish, French, German and Turkish. Expand and collapse refer to the native sidebar. The Chinese hover labels omit the upstream reference to a narrow rail.",
+          "sha256": "86ee276e01ebd5278513b511b3418d63ea66ab9b59404b54513f5d55e9c068a0"
+        },
+        {
+          "startLine": 140,
+          "endLine": 154,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/theme/shared/native-sidebar.ts",
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "Typed records and React props cover element checks and conditional attributes. Local queries support keyboard focus within the owned panel. The native preference normalizer requires the on string where the upstream helper also accepts true.",
+          "sha256": "e79a1983658dce2a60f3b1f3ac65f0932661b4781902da35150182a72abf561d"
+        },
+        {
+          "startLine": 155,
+          "endLine": 176,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "React supplies the panel position and light and dark row tones as scoped CSS custom properties. Unmount removes the styled elements. No host inline style needs to be saved or cleared.",
+          "sha256": "80790a06d64050d1a26acf86ff3eabefe4855de0ce33d3369a085e1cec52cf9b"
+        },
+        {
+          "startLine": 177,
+          "endLine": 191,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-sidebar.module.css",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Harness controls dock sizing. The navigator has no stored rail width to round, reset to 180px or cap at half the host width. Its own responsive width is set in CSS.",
+          "sha256": "e4d131eacb973777dfb101fc97ec2ca1fbf2eab2abe3e5237d21056e91606cb4"
+        },
+        {
+          "startLine": 192,
+          "endLine": 210,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "JSX and portal teardown provide element creation and removal. The upstream owned-node, press-spring and translation flags are specific to its injected DOM.",
+          "sha256": "66439494f8fd705f9db303262cb4f615d8f5049b3b339d077d95d239b1efc9fe"
+        },
+        {
+          "startLine": 211,
+          "endLine": 232,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "mapping": "resolvePrismLocale handles regional tags, aliases and language preference fallback before nativeSidebarCopy selects a pack. Auto uses the active Harness locale. No window-level i18n core is required.",
+          "sha256": "5a35e050e2a1a28093ebdf8fe93a2c374d5617631dd7823fcb1368fa836d812b"
+        },
+        {
+          "startLine": 233,
+          "endLine": 239,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "The running dot pauses on measured occlusion. Performance mode disables its animation. Blur alone does not implement the upstream performance or eco freeze rule.",
+          "sha256": "ff19b9c2aee57025036c75ef7d29bb36658a447059929a7b6d967a0d1318cfbb"
+        },
+        {
+          "startLine": 240,
+          "endLine": 248,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "Motion off and the reduced-motion media query disable the running animation. The CSS media rule applies even when the upstream ignore-reduced-motion flag would bypass that query.",
+          "sha256": "6f32307c63c880ca5675b55cffcad207df2424d3769d4bc6eb52a43ef7551716"
+        },
+        {
+          "startLine": 249,
+          "endLine": 253,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/native-sidebar.ts",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "nativeSidebarCopy selects expand, collapse and hoverAutoExpand with English fallback. HoverMenu uses the localized hover label for the menu and its checkbox item.",
+          "sha256": "a44509011c8c7c060aea7b19466f22010e659d18788d7f5384d1572488b08b24"
+        },
+        {
+          "startLine": 254,
+          "endLine": 269,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "TabRoleIcon and ExpansionIcon render decorative 15px SVGs with a 16-unit viewBox, currentColor, no fill, 1.5 stroke and round caps and joins. React supplies the nodes and accessible names stay on the controls.",
+          "sha256": "787db24a1a6fa89b84efcc3e2dba8e350fcfcb5f7ebbe4dce0a55327ee5d0819"
+        },
+        {
+          "startLine": 270,
+          "endLine": 275,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "No window-global DOM bus is needed for tab discovery. The sidebar bridge receives observables from its Harness service scope.",
+          "sha256": "31adbdb8a79cb0d4a8f4a9f6af2ba03c311f3d0f49206e136f7c24126ca878b5"
+        },
+        {
+          "startLine": 276,
+          "endLine": 290,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-terminal-titles.ts"
+          ],
+          "mapping": "The bridge tracks a cached snapshot, listeners and release callbacks. Optional terminal title watches track the mounted session and connection generation. It holds no document, strip or root mutation observers.",
+          "sha256": "829fc4a31b4c25cad42017598304b014132a362869fe799acee154d3ec6b7ca1"
+        },
+        {
+          "startLine": 291,
+          "endLine": 306,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Inventory events and explicit refreshes resample metadata. Only changed snapshots notify readers. There is no queued frame or zero-delay timer for scanning a hidden or visible document.",
+          "sha256": "3c167f7e55b411de08b5d9cccee047f390e467881d84ee5bdf081f564cb8fc05"
+        },
+        {
+          "startLine": 307,
+          "endLine": 321,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Mutation draining, internal-write suppression, dock-sheet yield and hidden-document invalidation belong to the upstream DOM scanner. The navigator reads the public inventory without writing to the strip.",
+          "sha256": "45c8fd8b6f2a5043be547ed8449b72d89af981b88cbc6934a33199b67c64938f"
+        },
+        {
+          "startLine": 322,
+          "endLine": 337,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Upstream defers relevant scans during resize and resumes when resizing ends. The navigator dismisses on window resize and samples metadata on the next open. It has no pending strip scan to replay.",
+          "sha256": "d430d205de10a3fb7dbee35fd03e5bb8da5e39b49f25f2d6856de308d2218454"
+        },
+        {
+          "startLine": 338,
+          "endLine": 355,
+          "status": "partial",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-terminal-titles.ts"
+          ],
+          "mapping": "Bound terminal titles can update from the native roster. For other providers the bridge samples adopted titles. It cannot observe arbitrary text-only changes inside provider title renderers.",
+          "sha256": "1aff8dcc6132b7a1aab67ad10b7da3e60bf63d91fa3acb4736de084583bab442"
+        },
+        {
+          "startLine": 356,
+          "endLine": 371,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-terminal-titles.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "The optional terminal source uses webTerminals.watch and boundTerminal. Session or connection changes release the old watch. The navigator never attaches a characterData observer to the strip.",
+          "sha256": "dc9027816837621564da5ee093fe25eb276aa6597b72ca97c6001b9a1188538c"
+        },
+        {
+          "startLine": 372,
+          "endLine": 380,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-terminal-titles.ts"
+          ],
+          "mapping": "The last reader releases mounted and openTabs subscriptions and stops terminal watches. Bridge disposal also clears remaining listeners.",
+          "sha256": "0626707aec40dcbabd4e954f7f30f9820fec7253c2df050d8e8c718e5fe9ad28"
+        },
+        {
+          "startLine": 381,
+          "endLine": 397,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "The side-panel-vtabs DOM bus subscription and its body subtree filter have no native subscriber. Slot registration and the mounted surface determine when navigation is available.",
+          "sha256": "bdadb070e6544dbacf436bc890576ca20f623daf7233f946ee09c6f37b678799"
+        },
+        {
+          "startLine": 398,
+          "endLine": 410,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "The direct MutationObserver fallback for body and documentElement is absent. The bridge relies on Harness notifications even if the upstream DOM bus is unavailable.",
+          "sha256": "c4ab55ecf06866d6128bf8e66e48d0f4fff25e091157fc90c245c9d790974039"
+        },
+        {
+          "startLine": 411,
+          "endLine": 425,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "There are no pending bus or observer records to drain. Activation reads current metadata again and rechecks the selected occurrence if revealing the dock changed the session or resource.",
+          "sha256": "91016dc82a465782d86a7bc968369a9b385f560f6f17ef1263d78f4d878bf5e9"
+        },
+        {
+          "startLine": 426,
+          "endLine": 444,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/schema.ts",
+            "src/client.tsx",
+            "src/theme/shared/native-sidebar.ts",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Form subscriptions propagate sidePanelHoverExpand. The menu calls setHoverExpand through settings.setField and guards writes while saving or read-only. The native code does not listen for storage-area changes, clear events or rail keys from other windows.",
+          "sha256": "14932bd8933d897900c2c43ab3f9947b58ec6a8dccc591910a845842a762dd93"
+        },
+        {
+          "startLine": 445,
+          "endLine": 464,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar-hover.ts",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Upstream resumes pending scans when visibility returns. useSidebarHover cancels its timer and pointer tracking on visibility change or window blur and closes a preview. It has no deferred scan to replay.",
+          "sha256": "8ee1ae1a42e63204700a6e3d6833b9a85e44cd219b42d46c11da6eb3ad485e7f"
+        },
+        {
+          "startLine": 465,
+          "endLine": 480,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "The observer manager exports become a scoped snapshot source, explicit refresh and disposal. React effects release panel listeners and the client scope disposes the bridge. There is no public pending-scan control surface.",
+          "sha256": "61c79e22db5788c5c7c1f51e41913738f8874fe83a16fe82146fda845b172128"
+        },
+        {
+          "startLine": 481,
+          "endLine": 495,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-sidebar-hover.ts"
+          ],
+          "mapping": "The hook uses the trigger window for a cancellable timeout. inSidebarSeam bridges a gap of up to 64px with 4px tolerance. A temporary pointermove listener follows the crossing. Effect cleanup removes listeners and cancels the timer.",
+          "sha256": "a374c3db15e8f71b643b82a074cf99aef01acfd8a120d4bf595fefb99b0a3e16"
+        },
+        {
+          "startLine": 496,
+          "endLine": 496,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "mapping": "Language comes from the Prism preference and active Harness locale. The native fallback does not consult injected language callbacks, root attributes or browser globals.",
+          "sha256": "0222063e95067bbd9e1aacbb55aaa68c11fc73b2a6fbfb67c63412f1bbdb547e"
+        },
+        {
+          "startLine": 497,
+          "endLine": 504,
+          "status": "partial",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "The running indicator respects motion off, reduced motion, battery saving and performance mode. It does not vary across the three enabled motion tiers. No rail glide or caustic animation consumes a motion tier.",
+          "sha256": "6dce6fcef51ec625d5a76da5c027efbaa66f0787b85d3cbb9ff91d0c2aae3c0d"
+        },
+        {
+          "startLine": 505,
+          "endLine": 509,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "The component imports its CSS module directly. The native bundle needs no injected style text or global stylesheet fallback.",
+          "sha256": "e5722cc5dfde2135f22ac8450275fc741a3749d2b5c5775354d56f9e63ba029f"
+        },
+        {
+          "startLine": 510,
+          "endLine": 517,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/schema.ts",
+            "src/client.tsx",
+            "src/theme/shared/native-sidebar.ts",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "The ready configuration form and enabled plugin allow header registration. sidePanelVerticalTabs defaults to off and gates the navigator. sidePanelHoverExpand enables previews only inside that control. HTML attributes cannot independently enable it.",
+          "sha256": "4658eaa0d3069fa174f66192530f3ce6d0286ecdace251767a26244eefcc9a2a"
+        },
+        {
+          "startLine": 518,
+          "endLine": 529,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "Harness owns browser surface geometry. The navigator neither dispatches synthetic window resize events nor schedules browser-hole repairs when the popover opens or closes.",
+          "sha256": "97c8a298c699df2367f3ad0b1231e7bdcc718dfd2bc81b8cc3eeb8a1d6a04a9a"
+        },
+        {
+          "startLine": 530,
+          "endLine": 536,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "The upstream environment exposes resize cancellation, dispatch state and cached configuration reset. Native scope cleanup releases the bridge and form subscriptions without publishing those helpers.",
+          "sha256": "fe7ecf4844d85cd721e0dc56f034ecf3626c08a2a5211c74fdb610da8313acd7"
+        },
+        {
+          "startLine": 537,
+          "endLine": 546,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/native-sidebar.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "The client installs the navigator through a session header slot and supplies its locale. The component uses its trigger document for the portal and listeners. It needs no singleton window or fallback document lookup.",
+          "sha256": "4245012718d0be5f4e2682dc9c8cd3024eaf871552272021428da559d1111354"
+        },
+        {
+          "startLine": 547,
+          "endLine": 559,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/theme/shared/native-sidebar.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "On disable or session exit the owned control unmounts. The bridge exposes session ID, open records, active tab ID and expansion. No synthetic default width, drag, browser-hole or dock-yield state is reported when inactive.",
+          "sha256": "61acb32bbf733a46b13c6ad37f75e11437842b587dba9b190e53863ec1f180ea"
+        },
+        {
+          "startLine": 560,
+          "endLine": 569,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/native-sidebar.tsx",
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "The settings subscription reconciles slot registration. The enabled component reads the mounted session and keys the control by session ID. Turning off the opt-in removes the navigator while native tabs keep their lifetimes.",
+          "sha256": "1998d93afd97ca7c9d42e706396ba2d326cc2b2acb8e51ef5d9eed5727a57526"
+        },
+        {
+          "startLine": 570,
+          "endLine": 577,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/native-sidebar.tsx",
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "mapping": "Module imports and scoped disposal replace the global singleton replacement and public constant table. The plugin does not destroy a controller installed by another window or expose its own global API.",
+          "sha256": "821260e464900eb10ab865086c44ff1fbfe111c573e2f239eee93daae6c2ddea"
+        },
+        {
+          "startLine": 578,
+          "endLine": 579,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "The explicit expansion button checks the mounted session before calling the public toggleExpanded action. This changes the native sidebar. Opening or dismissing the navigator is a separate operation.",
+          "sha256": "cd77adfcbc0cc78caa7071d259ca953476883f2161915a0cb021acea6a242750"
+        },
+        {
+          "startLine": 580,
+          "endLine": 581,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-sidebar-hover.ts",
+            "src/theme/shared/native-sidebar.ts",
+            "src/theme/shared/schema.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "The upstream setHoverAutoExpand and toggleHoverAutoExpand methods map to the right-click menu and the sidePanelHoverExpand setting. The preview stays separate from the native expansion action. Persistence after reload remains pending installed validation.",
+          "sha256": "e04074195b8222f7e375ee8411bc42b73fdede122e7504c00f3cfa19113e0e57"
+        },
+        {
+          "startLine": 582,
+          "endLine": 588,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "Harness keeps control of expanded width. The navigator offers no setExpandedWidth API and installs no __agPrismSidePanelVtabs global.",
+          "sha256": "76f981aff310e93cb05e3ecacc015d263c77bb4f796cfb52f4a14fb103274ceb"
+        },
+        {
+          "startLine": 589,
+          "endLine": 604,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/shared/native-sidebar.ts",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "The namespace exports bundle geometry, marks, hints, role patterns and locale tables for the upstream modules. The native implementation keeps its palettes, classification and copy in the shared sidebar module and consumes the resulting row data.",
+          "sha256": "f73194088ac04bd70a34e42beacd1fb62bbe75a8d776c25eac0d9816281ea045"
+        },
+        {
+          "startLine": 605,
+          "endLine": 615,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/native-sidebar.tsx",
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "mapping": "The remaining exports cover DOM helpers, language, motion, observers, environment, facade and SVG factories. TypeScript imports, React rendering and client registration replace the __vtabsInit and CommonJS bootstrap.",
+          "sha256": "c231fff54f1ff1ba791cd454270a191c28454811d739b3b61aeca3571d0e57bf"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/native-sidebar-upstream.client.spec.tsx",
+    "tests/native-sidebar-hover.client.spec.tsx",
+    "tests/native-sidebar.client.spec.tsx",
+    "tests/native-sidebar.preferences.spec.tsx",
+    "tests/native-sidebar.terminal-titles.spec.tsx",
+    "tests/native-sidebar.layout.spec.tsx",
+    "tests/native-boundaries.mjs"
+  ],
+  "installedValidation": {
+    "status": "scoped",
+    "scope": "See native-post-v0022-hover.json. The native header navigator and the Antigravity tab rail have different ownership.",
+    "remaining": [
+      "No installed read-only host, locale-switch or live subagent test. The underlying native strip and split geometry are outside the menu."
+    ]
+  },
+  "limits": [
+    "Installed rc.1 Chinese locale checks covered the context preference, actual 360ms seam crossing, preserved search focus, persistence on reload, 390px Shift+F10 and Escape. The 180/260ms boundaries and read-only failure paths were checked separately with controlled inputs.",
+    "Only the hover delays come from lines 33 and 34. The upstream pointer corridor is defined separately in vtabs-collapsed-ux.js. This document claims no line coverage for that file.",
+    "The navigator is an additive header popover. DockKit retains the native strip, resource bodies, pin and close actions, sash sizing, fullscreen layout and browser surfaces.",
+    "Focus, expansion and generic adopted titles can change without an inventory event. They are sampled on refresh. Optional live child status and terminal titles depend on the corresponding services.",
+    "The navigator does not reproduce the rail glide, /btw completion and unread effects, dock-yield collapse or the upstream storage and DOM observer protocols."
+  ]
+}

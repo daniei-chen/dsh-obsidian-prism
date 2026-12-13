@@ -17,6 +17,9 @@
   "include": [
     "src/theme/css-modules.d.ts",
     "src/native-layout.ts",
+    "src/native-sidebar.tsx",
+    "src/native-guide.tsx",
+    "src/theme/client/ui/RuntimeSettings.tsx",
     "src/native-copy.ts",
     "src/native-links.ts",
     "src/native-release.ts",

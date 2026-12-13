@@ -14,8 +14,15 @@ export interface NativeGuideEntry {
   id: string
   providerId: string
   kind: string
+  commandId?: string
   title: () => string
   icon?: ComponentType<{ size?: number }>
+}
+
+interface GuideShortcut {
+  readonly id: string
+  readonly aria?: string
+  readonly keys: readonly string[]
 }
 
 interface TerminalLaunchShells {
@@ -56,6 +63,7 @@ export interface NativeGuideProps {
   t?: TerminalTranslate
   getWebTerminals?: () => Partial<GuideTerminals> | undefined
   useGuideEntries: <T>(select: (entries: readonly NativeGuideEntry[]) => T) => T
+  useShortcuts?: <T>(select: (entries: readonly GuideShortcut[]) => T) => T
   useLanguage: <T>(select: (language: string) => T) => T
   useSidebarPreferences?: NativeSidebarPreferencesHook
   /** Persistence is supplied by the native configuration form, never localStorage. */
@@ -65,6 +73,7 @@ export interface NativeGuideProps {
 }
 
 const useDefaultSidebarPreferences: NativeSidebarPreferencesHook = select => select(DEFAULT_NATIVE_SIDEBAR_PREFERENCES)
+const useNoShortcuts: NonNullable<NativeGuideProps['useShortcuts']> = select => select([])
 
 function supportsShells(service?: Partial<GuideTerminals>): service is GuideTerminals {
   return typeof service?.launchShells === 'function' && typeof service.selectShell === 'function'
@@ -194,10 +203,11 @@ function ShellPicker({ sessionId, signal, t, getWebTerminals, launch }: {
 }
 
 /** Registered through the native guide replacement seam; no browser or terminal implementation is replaced. */
-export function NativeGuide({ useTabInfo, useGuideEntries, useLanguage, useSidebarPreferences = useDefaultSidebarPreferences,
+export function NativeGuide({ useTabInfo, useGuideEntries, useShortcuts = useNoShortcuts, useLanguage, useSidebarPreferences = useDefaultSidebarPreferences,
   setHiddenDockTabs, canBrowse = () => true, openExternal, sessionId, t, getWebTerminals }: NativeGuideProps) {
   const { tab } = useTabInfo()
   const entries = useGuideEntries(value => value)
+  const shortcuts = useShortcuts(value => value)
   const language = useLanguage(value => value)
   const preferences = normalizeNativeSidebarPreferences(useSidebarPreferences(value => value))
   const copy = nativeSidebarCopy(language)
@@ -262,12 +272,20 @@ export function NativeGuide({ useTabInfo, useGuideEntries, useLanguage, useSideb
         {visible.map(entry => {
           const Icon = entry.icon
           const identity = nativeGuideEntryIdentity(entry)
+          const nativeTerminal = entry.providerId === '@deepseek-ai/dsh-client-ui-sidebar-terminal' && entry.kind === 'terminal' && entry.id === 'new'
+          // rc.1's TerminalGuide looks up its own command instead of declaring it on the registry entry.
+          const commandId = entry.commandId ?? (nativeTerminal ? 'terminal.new' : undefined)
+          const shortcut = shortcuts.find(row => row.id === commandId)
           const launch = <button key={identity} type="button" data-prism-guide-entry={entry.kind}
-            data-prism-guide-identity={identity} onClick={() => { openNativeTab(entry.kind) }}>
-            {Icon ? <Icon size={18} /> : <AnimatedIcon name="folder" size={18} motionLevel="off" />}<span>{entry.title()}</span>
+            data-prism-guide-identity={identity} aria-keyshortcuts={shortcut?.aria} onClick={() => { openNativeTab(entry.kind) }}>
+            {Icon ? <Icon size={18} /> : <AnimatedIcon name="folder" size={18} motionLevel="off" />}
+            <span className={css.entryLabel}>{entry.title()}
+              {shortcut && shortcut.keys.length > 0 && <span className={css.shortcut} data-prism-guide-shortcut={shortcut.id} aria-hidden="true">
+                {shortcut.keys.map((key, index) => <kbd key={index}>{key}</kbd>)}
+              </span>}
+            </span>
           </button>
-          if (entry.providerId !== '@deepseek-ai/dsh-client-ui-sidebar-terminal' || entry.kind !== 'terminal' || entry.id !== 'new'
-            || !sessionId || !t || !getWebTerminals || tab.visible === false || tab.signal?.aborted
+          if (!nativeTerminal || !sessionId || !t || !getWebTerminals || tab.visible === false || tab.signal?.aborted
             || !supportsShells(getWebTerminals())) return launch
           return <div key={identity} className={css.terminalEntry}>
             {launch}

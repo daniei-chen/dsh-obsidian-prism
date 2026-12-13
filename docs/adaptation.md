@@ -1,5 +1,7 @@
 # Upstream adaptation and settings status
 
+**Preview sidebar tabs.** With vertical navigation enabled, right-click its header button or press Shift+F10 there to enable Auto-expand on hover. The preview preserves editor focus. Clicking keeps it open for keyboard navigation. Guide cards now follow registered shortcuts. [Installed checks](upstream-evidence/native-post-v0022-hover.json).
+
 **Use the native sidebar start page.** Under Prism workspace settings, turn this on to use Harness provider cards and the More menu. Switch it off to restore Prism search and launcher preferences. Existing tabs stay open. [Installed verification](upstream-evidence/native-post-v0022-guide.json).
 
 **Sidebar and terminal follow-up.** The navigator gives repeated native tabs an ordinal and color. Only confirmed descendants get role and running indicators. The guide restores shell selection next to the existing terminal shortcut. [Installed checks](upstream-evidence/native-post-v0022-sidebar.json) used two native terminals and four shell choices; child-session tests used controlled rows.

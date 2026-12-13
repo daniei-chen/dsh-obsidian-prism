@@ -262,7 +262,7 @@ async function run() {
     await dialog.locator('[data-prism-import]').click()
     await page.waitForFunction(() => document.querySelector('[data-prism-config-status]')?.textContent === '配置已安全校验并导入')
     const confirmed = (await exportSettings()).settings
-    for (const key of ['enabled', 'language', 'storageGuard', 'sidePanelVerticalTabs', 'nativeSidebarGuide', 'hiddenDockTabs', 'sidebarStudio', 'projectPartitions']) {
+    for (const key of ['enabled', 'language', 'storageGuard', 'sidePanelVerticalTabs', 'sidePanelHoverExpand', 'nativeSidebarGuide', 'hiddenDockTabs', 'sidebarStudio', 'projectPartitions']) {
       assert.deepEqual(confirmed[key], value.settings[key], `Native import applied ${key}`)
     }
   }
@@ -382,7 +382,7 @@ async function run() {
       await closeSettings(); cleanup.settingsRestored = true
     }
     await importSettings({ ...original, settings: { ...original.settings, enabled: true, language: 'zh-CN',
-      storageGuard: 'off', sidePanelVerticalTabs: 'off', nativeSidebarGuide: 'off', hiddenDockTabs: '', sidebarStudio: 'off', projectPartitions: 'off',
+      storageGuard: 'off', sidePanelVerticalTabs: 'off', sidePanelHoverExpand: 'off', nativeSidebarGuide: 'off', hiddenDockTabs: '', sidebarStudio: 'off', projectPartitions: 'off',
       strictInputFocus: 'off', contextGuard: 'off', promptEnhancer: 'off', thoughtTranslate: 'off', autoUpdate: 'off' } })
     await closeSettings()
     storageRequests.length = 0 // Count the entire off-state reload, including first paint.
@@ -546,6 +546,14 @@ async function run() {
       const entry = start.locator('[data-prism-guide-entry="terminal"]')
       assert.equal(await entry.count(), 1, 'The existing native terminal guide entry is required; do not enable a new browser/Host plugin')
       terminalIdentity = await entry.getAttribute('data-prism-guide-identity')
+      if (index === 0) {
+        const hint = entry.locator('[data-prism-guide-shortcut="terminal.new"]')
+        await hint.waitFor()
+        const keys = await hint.locator('kbd').allTextContents()
+        assert.ok(keys.length && keys.every(Boolean))
+        assert.ok(await entry.getAttribute('aria-keyshortcuts'))
+        await record('native-terminal-shortcut-hint', { keyCount: keys.length, accessible: true })
+      }
       const guideId = await start.evaluate(element => element.closest('div[data-sidebar-right-tab]')?.getAttribute('data-sidebar-right-tab'))
       assert.ok(guideId, 'The guide must belong to an observed native tab')
       baselineIds.delete(guideId)
@@ -612,6 +620,30 @@ async function run() {
     assert.deepEqual(hiddenTabs.map(tab => tab.id).sort(), beforeHide.map(tab => tab.id).sort(), 'Hiding a launcher must not close any native tab')
     for (const terminal of terminals) assert.equal(hiddenTabs.find(tab => tab.id === terminal.id)?.occurrence, terminal.occurrence)
     const navigationTrigger = page.locator('[data-prism-native-sidebar-toggle]')
+    await navigationTrigger.click({ button: 'right' })
+    const hoverOption = page.getByRole('menuitemcheckbox', { name: '悬停时自动展开' })
+    await hoverOption.waitFor()
+    assert.equal(await hoverOption.getAttribute('aria-checked'), 'false')
+    await saved(() => hoverOption.click(), 'sidePanelHoverExpand')
+    await page.getByRole('menuitemcheckbox', { name: '悬停时自动展开', checked: true }).waitFor()
+    await page.keyboard.press('Escape')
+    await hoverOption.waitFor({ state: 'detached' })
+    const draft = start.getByRole('textbox')
+    await draft.focus()
+    await page.mouse.move(2, 500)
+    await navigationTrigger.hover()
+    const preview = page.locator('[data-prism-nav-mode="preview"]')
+    await preview.waitFor()
+    assert.ok(await draft.evaluate(node => node === document.activeElement))
+    const anchorBounds = await navigationTrigger.boundingBox(), panelBounds = await preview.boundingBox()
+    await page.mouse.move(anchorBounds.x + anchorBounds.width / 2, panelBounds.y - 4)
+    await page.waitForTimeout(360) // longer than the collapse delay, while crossing the seam
+    assert.ok(await preview.isVisible())
+    await preview.hover()
+    await page.mouse.move(2, 500)
+    await preview.waitFor({ state: 'detached' })
+    assert.ok(await draft.evaluate(node => node === document.activeElement))
+    await record('hover-preview-seam-and-draft-focus', { contextToggle: true, seamHoldMs: 360, draftFocusRetained: true })
     await navigationTrigger.click()
     const keyboardPanel = page.locator('[data-prism-native-sidebar]'); await keyboardPanel.waitFor()
     const rowIds = await keyboardPanel.locator('[data-prism-native-tab]').evaluateAll(rows => rows.map(row => row.getAttribute('data-prism-native-tab')))
@@ -692,6 +724,7 @@ async function run() {
     for (const terminal of terminals) assert.ok((await nativeTabs()).some(tab => tab.id === terminal.id), 'Native tab IDs must survive a real page reload')
     const persisted = await exportSettings()
     assert.equal(persisted.settings.storageGuard, 'off'); assert.equal(persisted.settings.sidePanelVerticalTabs, 'on')
+    assert.equal(persisted.settings.sidePanelHoverExpand, 'on')
     assert.ok(JSON.parse(persisted.settings.hiddenDockTabs).includes(terminalIdentity))
     await closeSettings()
     assert.equal(storageRequests.length, storageBeforeReload, 'Reload with storageGuard off must not probe storage')
@@ -706,6 +739,16 @@ async function run() {
     await saved(() => narrowCheckbox.click(), 'hiddenDockTabs')
     await start.locator(`[data-prism-guide-identity="${terminalIdentity}"]`).waitFor()
     assert.equal(await narrowCheckbox.isChecked(), true)
+    const shortcutFits = await start.locator('[data-prism-guide-shortcut="terminal.new"]').evaluate(node => {
+      const button = node.closest('button').getBoundingClientRect()
+      const picker = node.closest('button').nextElementSibling.getBoundingClientRect()
+      return [...node.querySelectorAll('kbd')].every(key => {
+        const r = key.getBoundingClientRect()
+        return r.width > 0 && r.left >= button.left && r.right <= button.right && r.bottom <= button.bottom
+          && (r.top >= picker.bottom || r.right <= picker.left)
+      })
+    })
+    assert.ok(shortcutFits)
     await saved(() => narrowCheckbox.click(), 'hiddenDockTabs')
     await start.locator(`[data-prism-guide-identity="${terminalIdentity}"]`).waitFor({ state: 'detached' })
     assert.equal(await narrowCheckbox.isChecked(), false)
@@ -717,6 +760,15 @@ async function run() {
     await rightSession.locator('[data-sidebar-right-toggle]').last().click()
     await page.locator('[data-sidebar-right-expand]').waitFor()
     const countBeforeNavigation = (await nativeTabs()).length
+    await navigationTrigger.focus()
+    await page.keyboard.press('Shift+F10')
+    await hoverOption.waitFor()
+    const menuBounds = await bounds(hoverOption)
+    assertBounds(menuBounds, '390px sidebar hover preference')
+    await page.keyboard.press('Escape')
+    await hoverOption.waitFor({ state: 'detached' })
+    assert.ok(await navigationTrigger.evaluate(node => document.activeElement === node))
+    await record('390px-shell-shortcut-and-keyboard-menu', { shortcutFits, keyboardMenu: true, escapeRestoresFocus: true })
     await page.locator('[data-prism-native-sidebar-toggle]').click()
     const navigator = page.locator('[data-prism-native-sidebar]'); await navigator.waitFor()
     const navigationBounds = await bounds(navigator); assertBounds(navigationBounds, '390px native tab navigator', true)

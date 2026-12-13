@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import { translatePrism, type PrismLocaleCode } from '../../shared/i18n.ts'
 import type { PrismSettings } from '../../shared/schema.ts'
+import { nativeSidebarCopy } from '../../shared/native-sidebar.ts'
 import css from './PrismSettings.module.css'
 
 const COPY: Record<PrismLocaleCode, readonly string[]> = {
@@ -134,8 +135,10 @@ export function RuntimeSettings({ settings, locale, setField, nativeHost = false
       data-prism-setting={key} data-prism-setting-value={value} onClick={() => { setField(key, value) }}>
       {translatePrism(locale, value === 'on' ? 'onLabel' : 'offLabel')}
     </button>)}</div>
-  </div>)}{nativeHost && (['sidePanelVerticalTabs', 'storageGuard', 'nativeSidebarGuide'] as const).map((key, index) => <div className={css.row} key={key}>
-    <div className={css.rowLabel}><span className={css.rowTitle}>{NATIVE[locale][index * 2]}</span><span className={css.rowHint}>{NATIVE[locale][index * 2 + 1]}</span></div>
+  </div>)}{nativeHost && (['sidePanelVerticalTabs', 'storageGuard', 'nativeSidebarGuide', 'sidePanelHoverExpand'] as const).map((key, index) => key === 'sidePanelHoverExpand' && settings.sidePanelVerticalTabs !== 'on' ? null : <div className={css.row} key={key}>
+    <div className={css.rowLabel}>{key === 'sidePanelHoverExpand'
+      ? <><span className={css.rowTitle}>{nativeSidebarCopy(locale).hoverAutoExpand}</span><span className={css.rowHint}>{NATIVE[locale][0]}</span></>
+      : <><span className={css.rowTitle}>{NATIVE[locale][index * 2]}</span><span className={css.rowHint}>{NATIVE[locale][index * 2 + 1]}</span></>}</div>
     <div className={css.segmented}>{(['off', 'on'] as const).map(value => <button key={value} type="button"
       className={clsx(css.segBtn, settings[key] === value && css.segBtnActive)} aria-pressed={settings[key] === value}
       data-prism-setting={key} data-prism-setting-value={value} onClick={() => { setField(key, value) }}>
