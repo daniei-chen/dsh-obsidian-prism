@@ -1,5 +1,7 @@
 # Plugin development
 
+**Guide handoff.** The native-only setting `nativeSidebarGuide` defaults to off. Withdraw only the guide registration to return control to the host. The [installed test](upstream-evidence/native-post-v0022-guide.json) checks the native More menu, both terminal IDs and the return to Prism, without activating plugin management commands.
+
 **Tab marks and terminal selection.** Run the boundaries suite and the isolated browser runner with `--sidebar-followup` serially. Confirm the chooser uses the built-in provider, Escape returns focus, and both terminal IDs survive launcher changes. Compare all 18 JS digests with the [candidate record](upstream-evidence/native-post-v0022-sidebar.json). Pinned tests compare role SVGs and palettes; they do not start subagents.
 
 **After v0.0.22.** Use the isolated browser runner below with `--runtime-adaptation`, `--telemetry-preferences`, `--effort-settings`, `--typography` and `--sidebar-followup` in sequence with separate outputs. The wallpaper suite uses `--shared-size` on its own profile and checks the native HUD → gallery handoff. Compare all 18 JS digests before combining results. See the [installed evidence](upstream-evidence/native-post-v0022-bridge.json).

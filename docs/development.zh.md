@@ -1,5 +1,7 @@
 # 插件开发
 
+**起始页切换。** `nativeSidebarGuide` 默认关闭。开启时只撤销 Prism 起始页的注册，由原生侧栏提供工具卡和菜单。[安装检查](upstream-evidence/native-post-v0022-guide.json)验证菜单可打开、切换前后终端 ID 相同及 Prism 入口恢复，不执行菜单中的插件管理命令。
+
 **标签标记与 Shell 选择。** 串行运行原生边界检查和带 `--sidebar-followup` 的隔离浏览器检查。核对选择器由内置终端提供，Esc 后焦点返回，隐藏入口仍保留两个终端 ID。将全部 18 个 JS 摘要与[候选包记录](upstream-evidence/native-post-v0022-sidebar.json)对照。上游图标、调色板与子代理状态单独验证，不启动真实子代理。
 
 **v0.0.22 发布后的验证。** 使用下文的隔离浏览器脚本，依次传入 `--runtime-adaptation`、`--telemetry-preferences`、`--effort-settings`、`--typography`、`--sidebar-followup`，各组使用独立输出目录。壁纸套件在另一份隔离配置上使用 `--shared-size`，验证从悬浮工具栏返回原生图库。合并记录前核对全部 18 个 JS 文件的摘要。[安装记录](upstream-evidence/native-post-v0022-bridge.json)。

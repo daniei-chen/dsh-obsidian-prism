@@ -293,6 +293,7 @@ export const PRISM_CORE_SCHEMA_KEYS = [
   'projectPartitions',
   'sidebarStudio',
   'sidePanelVerticalTabs',
+  'nativeSidebarGuide',
   'hiddenDockTabs',
   'storageGuard',
   'organizationJson',
@@ -433,6 +434,8 @@ export interface PrismSettings {
   sidebarStudio: PrismOnOff
   /** Native right-panel navigation; pane content remains owned by Harness. */
   sidePanelVerticalTabs: PrismOnOff
+  /** Let the host render the complete guide, including provider actions. */
+  nativeSidebarGuide: PrismOnOff
   /** Exact native guide-entry identities, encoded as a JSON array. */
   hiddenDockTabs: string
   /** On-demand log artifact sizes from native persistence metadata. */
@@ -520,6 +523,7 @@ export const DEFAULT_PRISM_SETTINGS: Readonly<PrismSettings> = Object.freeze({
   projectPartitions: 'off',
   sidebarStudio: 'off',
   sidePanelVerticalTabs: 'off',
+  nativeSidebarGuide: 'off',
   hiddenDockTabs: '',
   storageGuard: 'off',
   organizationJson: '{}',
@@ -643,6 +647,7 @@ export const PrismSettingsSchema: z<PrismSettings> = z.object({
   projectPartitions: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.projectPartitions),
   sidebarStudio: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.sidebarStudio),
   sidePanelVerticalTabs: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.sidePanelVerticalTabs),
+  nativeSidebarGuide: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.nativeSidebarGuide),
   hiddenDockTabs: z.string().default(DEFAULT_PRISM_SETTINGS.hiddenDockTabs),
   storageGuard: z.union([...PRISM_ON_OFF]).default(DEFAULT_PRISM_SETTINGS.storageGuard),
   organizationJson: z.string().default(DEFAULT_PRISM_SETTINGS.organizationJson),
@@ -782,6 +787,7 @@ export function sanitizePrismKeyVal<K extends keyof PrismSettings>(
     case 'projectPartitions':
     case 'sidebarStudio':
     case 'sidePanelVerticalTabs':
+    case 'nativeSidebarGuide':
     case 'storageGuard':
     case 'effortMemory':
     case 'omniModule':

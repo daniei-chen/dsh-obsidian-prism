@@ -721,7 +721,10 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
     const getWebTerminals = () => scope.get('webTerminals')
     let remove
     const reconcile = () => {
-      if (form.getSnapshot().status === 'ready' && settings.getSettings().enabled) remove ??= scope.slots.register({
+      // The guide is a native chain. Withdrawing our entry restores the owner's
+      // provider cards, pin store and plugin actions without remounting the dock.
+      const current = settings.getSettings()
+      if (form.getSnapshot().status === 'ready' && current.enabled && current.nativeSidebarGuide !== 'on') remove ??= scope.slots.register({
         name: 'sidebar.right.tab.guide', id: 'prism-browser-start', select: () => ({}), locale: 'sidebarTerminal',
         inject: sessionId => ({
           sessionId, getWebTerminals,

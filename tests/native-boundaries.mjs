@@ -262,7 +262,7 @@ async function run() {
     await dialog.locator('[data-prism-import]').click()
     await page.waitForFunction(() => document.querySelector('[data-prism-config-status]')?.textContent === '配置已安全校验并导入')
     const confirmed = (await exportSettings()).settings
-    for (const key of ['enabled', 'language', 'storageGuard', 'sidePanelVerticalTabs', 'hiddenDockTabs', 'sidebarStudio', 'projectPartitions']) {
+    for (const key of ['enabled', 'language', 'storageGuard', 'sidePanelVerticalTabs', 'nativeSidebarGuide', 'hiddenDockTabs', 'sidebarStudio', 'projectPartitions']) {
       assert.deepEqual(confirmed[key], value.settings[key], `Native import applied ${key}`)
     }
   }
@@ -382,7 +382,7 @@ async function run() {
       await closeSettings(); cleanup.settingsRestored = true
     }
     await importSettings({ ...original, settings: { ...original.settings, enabled: true, language: 'zh-CN',
-      storageGuard: 'off', sidePanelVerticalTabs: 'off', hiddenDockTabs: '', sidebarStudio: 'off', projectPartitions: 'off',
+      storageGuard: 'off', sidePanelVerticalTabs: 'off', nativeSidebarGuide: 'off', hiddenDockTabs: '', sidebarStudio: 'off', projectPartitions: 'off',
       strictInputFocus: 'off', contextGuard: 'off', promptEnhancer: 'off', thoughtTranslate: 'off', autoUpdate: 'off' } })
     await closeSettings()
     storageRequests.length = 0 // Count the entire off-state reload, including first paint.
@@ -583,6 +583,28 @@ async function run() {
     const checkbox = entryCheckbox(details, terminalIdentity)
     assert.equal(await checkbox.count(), 1, 'Guide management must target an exact provider:entry identity')
     const beforeHide = await trackTabs()
+    await settings()
+    await set('nativeSidebarGuide', 'on')
+    await closeSettings()
+    const shipped = rightSession.locator('[data-sidebar-right-guide]:visible').first()
+    await shipped.waitFor()
+    await shipped.locator('[data-sidebar-right-guide-entry="terminal"]').waitFor()
+    assert.equal(await rightSession.locator('[data-prism-native-guide]:visible').count(), 0)
+    const more = shipped.locator('button[aria-haspopup="menu"]').filter({ hasText: /更多|More/ })
+    const hasActions = !!(await more.count())
+    if (hasActions) {
+      await more.first().click()
+      await page.getByRole('menu').first().waitFor()
+      await page.keyboard.press('Escape')
+    }
+    await settings()
+    await set('nativeSidebarGuide', 'off')
+    await closeSettings()
+    await shipped.waitFor({ state: 'detached' })
+    start = await guide(); details = await management(start)
+    assert.deepEqual((await trackTabs()).map(tab => tab.id).sort(), beforeHide.map(tab => tab.id).sort())
+    assert.equal(await entryCheckbox(details, terminalIdentity).isChecked(), true)
+    await record('native-and-prism-guide-handoff', { providerTerminal: true, moreMenuOpened: hasActions, tabIdsPreserved: true })
     await saved(() => checkbox.click(), 'hiddenDockTabs')
     await start.locator(`[data-prism-guide-identity="${terminalIdentity}"]`).waitFor({ state: 'detached' })
     assert.equal(await checkbox.isChecked(), false)

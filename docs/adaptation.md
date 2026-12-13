@@ -1,5 +1,7 @@
 # Upstream adaptation and settings status
 
+**Use the native sidebar start page.** Under Prism workspace settings, turn this on to use Harness provider cards and the More menu. Switch it off to restore Prism search and launcher preferences. Existing tabs stay open. [Installed verification](upstream-evidence/native-post-v0022-guide.json).
+
 **Sidebar and terminal follow-up.** The navigator gives repeated native tabs an ordinal and color. Only confirmed descendants get role and running indicators. The guide restores shell selection next to the existing terminal shortcut. [Installed checks](upstream-evidence/native-post-v0022-sidebar.json) used two native terminals and four shell choices; child-session tests used controlled rows.
 
 **After v0.0.22 · local build.** The model menu handles stale close notifications without submitting to another menu. Prompt preview opens locally and refuses to overwrite a changed draft. Pulse shows latest, five-step and session rates separately. The wallpaper toolbar opens the gallery in native settings. Terminal presets retain the native terminal and recognize earlier family lists. See the [installed evidence](upstream-evidence/native-post-v0022-bridge.json).

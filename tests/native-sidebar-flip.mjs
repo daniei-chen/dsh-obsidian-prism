@@ -432,14 +432,23 @@ try {
 
   stage = 'rapid native shortcut reversal'
   const beforeChord = await snapshot(), countChord = beforeChord.own.length
-  await page.keyboard.press('Control+Alt+b')
-  await page.waitForFunction(({ count, left }) => {
-    const { own, chat } = window.__sidebarFlipProbe
-    if (own.length < count + 2) return false
-    if (own.slice(count).some(r => r.animation.playState !== 'paused')) throw new Error('Shortcut flight settled before reversal')
-    return Math.abs(chat.getBoundingClientRect().left - left) > 1
-  }, { count: countChord, left: beforeChord.rect.chat.left })
-  await page.keyboard.press('Control+Alt+b')
+  // A user reversing quickly holds the modifiers. Avoid six extra protocol
+  // round trips releasing and re-pressing them during the measured flight.
+  await page.keyboard.down('Control')
+  await page.keyboard.down('Alt')
+  try {
+    await page.keyboard.press('b')
+    await page.waitForFunction(({ count, left }) => {
+      const { own, chat } = window.__sidebarFlipProbe
+      if (own.length < count + 2) return false
+      if (own.slice(count).some(r => r.animation.playState !== 'paused')) throw new Error('Shortcut flight settled before reversal')
+      return Math.abs(chat.getBoundingClientRect().left - left) > 1
+    }, { count: countChord, left: beforeChord.rect.chat.left })
+    await page.keyboard.press('b')
+  } finally {
+    await page.keyboard.up('Alt')
+    await page.keyboard.up('Control')
+  }
   await settle()
   const afterChord = await snapshot()
   const heldAtKey = await page.evaluate(() => window.__sidebarFlipProbe.chords.slice(-2))

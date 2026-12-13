@@ -1429,6 +1429,14 @@
       ],
       "scope": "Native terminal discovery, shell selection, focus and ordered tab colors. 14 boundary and 18 sidebar/browser checks plus four installation checks with matching archive bytes on rc.1.",
       "limit": "Descendant roles and running updates use controlled projections and a browser clock. No model or subagent was launched."
+    },
+    "native-post-v0022-guide": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-post-v0022-guide.json"
+      ],
+      "scope": "The optional host start page restores provider cards and the original More menu. 15 native boundary and 18 sidebar/browser checks plus four installation checks matched this local archive.",
+      "limit": "Menu shown, no plugin management command executed. Child status uses separate controlled tests."
     }
   },
   "channels": [
@@ -2923,7 +2931,7 @@
         {
           "id": "additive-native-navigator",
           "status": "portable-implemented",
-          "behavior": "The optional keyboard navigator selects existing tabs with distinct role marks, ordinals and light/dark stripes. Confirmed child chats use native running status. The guide offers the terminal provider’s shell picker.",
+          "behavior": "The optional keyboard navigator selects existing tabs with distinct role marks, ordinals and light/dark stripes. Confirmed child chats use native running status. The guide offers the terminal provider’s shell picker. A separate switch returns the start page and its More menu to the native provider.",
           "upstreamFiles": [
             "vendor/side-panel-vtabs/vtabs-constants.js",
             "vendor/side-panel-vtabs/vtabs-dom.js",
@@ -2944,14 +2952,17 @@
             "src/theme/shared/native-sidebar.ts",
             "src/client.tsx",
             "src/native-sidebar.module.css",
-            "src/native-guide.module.css"
+            "src/native-guide.module.css",
+            "src/theme/shared/schema.ts",
+            "src/theme/client/ui/RuntimeSettings.tsx"
           ],
           "evidence": [
             "sidebar-specs",
             "native-boundaries",
             "native-layout-current",
             "sidebar-tab-marks-runtime-review",
-            "native-post-v0022-sidebar"
+            "native-post-v0022-sidebar",
+            "native-post-v0022-guide"
           ],
           "limitation": "Additive public header utility, not the twelve-file Antigravity rail just because navigation is vertical."
         },

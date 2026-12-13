@@ -1,5 +1,7 @@
 # beta.10 上游通道覆盖审计
 
+**原生起始页 · 本地验证。** “使用原生侧栏起始页”让 Harness 接管工具卡和“更多”菜单。切换保留已有终端，关闭后恢复 Prism 搜索与隐藏偏好。最新[安装记录](upstream-evidence/native-post-v0022-guide.json)为 15 项边界、18 项侧栏和浏览器、4 项安装及冷启动检查，取代下方前一构建的计数。
+
 **侧栏标签与终端 · 本地验证。** 新增[标签操作与样式](upstream-evidence/sidebar-tab-marks-runtime-review.json)两份源码、51 段、830 行。当前[清单](upstream-segment-audit.md)为 93 份完整审查、13 份部分审查、644 份未审查。Harness 0.3.0-rc.1 的[安装记录](upstream-evidence/native-post-v0022-sidebar.json)包括 14 项原生边界、18 项侧栏和浏览器、4 项安装与重启检查。孙级子代理及实时运行状态使用受控数据验证。
 
 **v0.0.22 发布后的本地构建。** 新增模型菜单同步、终端字体、速率卡片、提示词增强和壁纸工具栏共 10 个上游文件、294 段、4,129 行的[源码审查](upstream-segment-audit.md)。750 个路径中已完整审查 91 个、部分审查 13 个、尚未审查 646 个。清单包括工具和文档。[安装记录](upstream-evidence/native-post-v0022-bridge.json)覆盖 107 项功能、4 项安装和冷启动检查。

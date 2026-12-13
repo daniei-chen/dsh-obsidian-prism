@@ -109,15 +109,15 @@ const EXTRA = {
 } as const
 
 const NATIVE: Record<PrismLocaleCode, readonly string[]> = {
-  'zh-CN': ['侧栏标签纵向导航', '从会话顶部查看并切换已经打开的原生侧栏标签。', '日志大小只读监测', '在设置中按需读取当前会话文件的大小，不自动归档。'],
-  'zh-TW': ['側欄分頁縱向導覽', '從對話頂端查看並切換已開啟的原生側欄分頁。', '記錄大小唯讀監測', '在設定中按需讀取目前對話檔案的大小，不自動封存。'],
-  en: ['Vertical sidebar navigation', 'View and focus open native sidebar tabs from the session header.', 'Read-only log sizes', 'Read current session file sizes on demand in settings. No automatic archive.'],
-  ja: ['サイドバーの縦型ナビゲーション', '会話ヘッダーから開いているサイドバータブに移動します。', 'ログサイズの読み取り', '設定画面で必要な時に会話ファイルのサイズを確認します。自動アーカイブは行いません。'],
-  ko: ['세로 사이드바 탐색', '대화 헤더에서 열린 기본 사이드바 탭을 보고 전환합니다.', '로그 크기 읽기', '설정에서 필요할 때 대화 파일 크기를 확인합니다. 자동 보관하지 않습니다.'],
-  es: ['Navegación lateral vertical', 'Consulta y selecciona las pestañas laterales abiertas desde la cabecera.', 'Tamaño de registros', 'Consulta el tamaño de los archivos de sesión desde los ajustes, sin archivado automático.'],
-  fr: ['Navigation latérale verticale', 'Consultez et sélectionnez les onglets latéraux ouverts depuis l’en-tête.', 'Taille des journaux', 'Consultez la taille des fichiers de session à la demande, sans archivage automatique.'],
-  de: ['Vertikale Seitennavigation', 'Offene Seitenleisten-Tabs über die Sitzungsüberschrift anzeigen und auswählen.', 'Protokollgrößen lesen', 'Größe der Sitzungsdateien bei Bedarf in den Einstellungen lesen, ohne automatische Archivierung.'],
-  tr: ['Dikey kenar çubuğu gezinmesi', 'Oturum başlığından açık yerel kenar çubuğu sekmelerini görüntüleyin ve seçin.', 'Günlük boyutlarını oku', 'Ayarlarda oturum dosyası boyutlarını gerektiğinde okuyun. Otomatik arşivleme yapılmaz.'],
+  'zh-CN': ['侧栏标签纵向导航', '从会话顶部查看并切换已经打开的原生侧栏标签。', '日志大小只读监测', '在设置中按需读取当前会话文件的大小，不自动归档。', '使用原生侧栏起始页', '显示 Harness 的工具卡片和“更多”菜单，保留 Prism 的入口设置。'],
+  'zh-TW': ['側欄分頁縱向導覽', '從對話頂端查看並切換已開啟的原生側欄分頁。', '記錄大小唯讀監測', '在設定中按需讀取目前對話檔案的大小，不自動封存。', '使用原生側欄起始頁', '顯示 Harness 工具卡片與「更多」選單，保留 Prism 的入口設定。'],
+  en: ['Vertical sidebar navigation', 'View and focus open native sidebar tabs from the session header.', 'Read-only log sizes', 'Read current session file sizes on demand in settings. No automatic archive.', 'Use the native sidebar start page', 'Show Harness tool cards and the More menu. Keep your Prism launcher preferences.'],
+  ja: ['サイドバーの縦型ナビゲーション', '会話ヘッダーから開いているサイドバータブに移動します。', 'ログサイズの読み取り', '設定画面で必要な時に会話ファイルのサイズを確認します。自動アーカイブは行いません。', '標準のサイドバー開始ページ', 'Harness のツールとその他メニューを表示します。Prism の設定は保持されます。'],
+  ko: ['세로 사이드바 탐색', '대화 헤더에서 열린 기본 사이드바 탭을 보고 전환합니다.', '로그 크기 읽기', '설정에서 필요할 때 대화 파일 크기를 확인합니다. 자동 보관하지 않습니다.', '기본 사이드바 시작 페이지 사용', 'Harness 도구 및 더보기 메뉴를 표시합니다. Prism 설정은 유지됩니다.'],
+  es: ['Navegación lateral vertical', 'Consulta y selecciona las pestañas laterales abiertas desde la cabecera.', 'Tamaño de registros', 'Consulta el tamaño de los archivos de sesión desde los ajustes, sin archivado automático.', 'Página inicial nativa de la barra lateral', 'Muestra las herramientas y el menú Más de Harness. Conserva tus preferencias de Prism.'],
+  fr: ['Navigation latérale verticale', 'Consultez et sélectionnez les onglets latéraux ouverts depuis l’en-tête.', 'Taille des journaux', 'Consultez la taille des fichiers de session à la demande, sans archivage automatique.', 'Accueil natif du panneau latéral', 'Affiche les outils et le menu Plus de Harness. Vos réglages Prism sont conservés.'],
+  de: ['Vertikale Seitennavigation', 'Offene Seitenleisten-Tabs über die Sitzungsüberschrift anzeigen und auswählen.', 'Protokollgrößen lesen', 'Größe der Sitzungsdateien bei Bedarf in den Einstellungen lesen, ohne automatische Archivierung.', 'Native Seitenleisten-Startseite', 'Zeigt die Werkzeuge und das Mehr-Menü von Harness. Die Prism-Einstellungen bleiben erhalten.'],
+  tr: ['Dikey kenar çubuğu gezinmesi', 'Oturum başlığından açık yerel kenar çubuğu sekmelerini görüntüleyin ve seçin.', 'Günlük boyutlarını oku', 'Ayarlarda oturum dosyası boyutlarını gerektiğinde okuyun. Otomatik arşivleme yapılmaz.', 'Yerel kenar çubuğu başlangıç sayfası', 'Harness araçlarını ve Daha fazla menüsünü gösterir. Prism tercihleri korunur.'],
 }
 
 export function RuntimeSettings({ settings, locale, setField, nativeHost = false }: {
@@ -134,7 +134,7 @@ export function RuntimeSettings({ settings, locale, setField, nativeHost = false
       data-prism-setting={key} data-prism-setting-value={value} onClick={() => { setField(key, value) }}>
       {translatePrism(locale, value === 'on' ? 'onLabel' : 'offLabel')}
     </button>)}</div>
-  </div>)}{nativeHost && (['sidePanelVerticalTabs', 'storageGuard'] as const).map((key, index) => <div className={css.row} key={key}>
+  </div>)}{nativeHost && (['sidePanelVerticalTabs', 'storageGuard', 'nativeSidebarGuide'] as const).map((key, index) => <div className={css.row} key={key}>
     <div className={css.rowLabel}><span className={css.rowTitle}>{NATIVE[locale][index * 2]}</span><span className={css.rowHint}>{NATIVE[locale][index * 2 + 1]}</span></div>
     <div className={css.segmented}>{(['off', 'on'] as const).map(value => <button key={value} type="button"
       className={clsx(css.segBtn, settings[key] === value && css.segBtnActive)} aria-pressed={settings[key] === value}
