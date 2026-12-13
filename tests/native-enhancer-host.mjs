@@ -18,6 +18,7 @@ const syntheticReply = 'Fix the synthetic bug in demo.ts and verify the result u
 function loopbackProvider() {
   const routes = [], messages = []
   let translations = 0
+  const fixtureCatalog = { response: 'default' }
   const server = createServer(async (req, res) => {
     const route = `${req.method} ${req.url}`
     routes.push(route)
@@ -29,6 +30,9 @@ function loopbackProvider() {
         return
       }
       if (route === catalogRoute) {
+        if (fixtureCatalog.response === 'denied') { res.writeHead(403).end('private-fixture-body'); return }
+        if (fixtureCatalog.response === 'empty') { res.end(JSON.stringify({ data: [] })); return }
+        if (fixtureCatalog.response === 'listed') { res.end(JSON.stringify({ data: [{ id: 'models/fixture-default' }] })); return }
         res.end(JSON.stringify({ data: [{ id: model }, { id: model }, { id: 'gsk_FixtureCatalog1234' }] }))
         return
       }
@@ -58,7 +62,7 @@ function loopbackProvider() {
       res.end(JSON.stringify({ content: [{ type: 'text', text }], stop_reason: 'end_turn' }))
     } catch { res.writeHead(400).end('{}') }
   })
-  return { server, routes, messages }
+  return { server, routes, messages, fixtureCatalog }
 }
 
 export async function checkInstalledEnhancer(page, home, checks) {
@@ -202,7 +206,7 @@ export async function checkInstalledEnhancer(page, home, checks) {
     checks.push('Both windows return to the original enhancer settings without sending a provider request or a session prompt.')
   }
 
-  const { server, routes, messages } = loopbackProvider()
+  const { server, routes, messages, fixtureCatalog } = loopbackProvider()
   server.listen({ host: '127.0.0.1', port: 5192, exclusive: true })
   await once(server, 'listening')
   try {
@@ -561,6 +565,36 @@ export async function checkInstalledEnhancer(page, home, checks) {
       }
       assert.equal(await dialog.locator('[data-prism-thought-mode-opt="off"]').getAttribute('aria-pressed'), 'true')
       await setTranslation('ai')
+      const startDiagnostics = routes.length
+      const diagnose = dialog.locator('[data-prism-thought-diagnose]')
+      const results = dialog.locator('[data-prism-thought-diagnose-grid]')
+      try {
+        await page.setViewportSize({width:390, height:844})
+        for (const [response, expected, text] of [
+          ['listed', 'listed', '目录中有已保存的翻译模型'],
+          ['default', 'unlisted', '目录未列出已保存的翻译模型'],
+          ['empty', 'empty', '服务返回的模型目录为空'],
+          ['denied', undefined, '请检查密钥和目录访问权限'],
+        ]) {
+          fixtureCatalog.response = response
+          const [probe] = await Promise.all([thoughtResponse('diagnose'), diagnose.click()])
+          const result = await probe.json()
+          assert.equal(result.ai.catalog, expected)
+          assert.equal(result.ai.status, response === 'denied' ? 403 : 200)
+          assert.equal(result.machine.skipped, true)
+          await results.filter({hasText:text}).waitFor({timeout:5000})
+          const copy = await results.innerText()
+          assert.ok(copy.includes('HTTP ' + result.ai.status))
+          assert.doesNotMatch(copy, /private-fixture-body|gsk_Fixture|\bOK\b/)
+          if (expected) assert.ok(copy.includes('发送测试'))
+          assert.ok(await results.evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().right <= window.innerWidth + 1))
+        }
+        assert.deepEqual(routes.slice(startDiagnostics), Array(4).fill(catalogRoute))
+        checks.push('Four manual AI diagnostics on a 390px installed page distinguish listed, unlisted, empty and HTTP 403 catalogs. Only four local catalog reads occur; no model call or response body is shown.')
+      } finally {
+        fixtureCatalog.response = 'default'
+        await page.setViewportSize(viewport)
+      }
       const [reader] = await Promise.all([
         page.waitForEvent('popup'), page.evaluate(() => { window.open('about:blank', '_blank') }),
       ])

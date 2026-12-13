@@ -1461,7 +1461,8 @@ export interface ThoughtDiagnosticBranch {
   error?: string
   target?: 'gtx' | 'bing' | 'machine' | 'ai'
   model?: string
-  models?: string[]
+  /** AI catalog membership is independent of whether the catalog request succeeded. */
+  catalog?: 'listed' | 'unlisted' | 'empty' | 'unknown'
 }
 
 export type ThoughtDiagnosticResult = {
@@ -2447,10 +2448,17 @@ export class ThoughtProxyService {
         else if (mode === 'ai' && !model.trim()) result.ai = skipped('missing-model')
         else {
           const start = Date.now()
-          const ai = await this.queryModels({ profileId: profile.id }, signal)
+          // Keep provider-supplied model names local to the diagnostic.
+          const { models, ...ai } = await this.queryModels({ profileId: profile.id }, signal)
           signal?.throwIfAborted()
           if (ai.cancelled) return cancelled()
           result.ai = { ...ai, target: 'ai', model: redactWithKeys(model, [profile.apiKey]), latencyMs: Math.max(0, Date.now() - start) }
+          if (ai.ok) {
+            const id = model.trim().replace(/^models\//i, '')
+            if (!id || !models) result.ai.catalog = 'unknown'
+            else if (!models.length) result.ai.catalog = 'empty'
+            else result.ai.catalog = models.includes(id) ? 'listed' : 'unlisted'
+          }
         }
       }
       return finish({ ok: mode === 'combined' ? result.machine.ok || result.ai.ok : result[mode].ok })

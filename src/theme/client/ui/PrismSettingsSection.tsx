@@ -164,6 +164,41 @@ interface ThoughtProfileSummary {
   enabled?: boolean
 }
 
+interface DiagnosticBranch {
+  ok?: boolean
+  status?: number
+  reason?: string
+  skipped?: boolean
+  catalog?: 'listed' | 'unlisted' | 'empty' | 'unknown'
+}
+
+interface ThoughtDiagnosticView {
+  mode: 'ai' | 'machine'
+  status?: number
+  latency?: number
+  proxy?: ThoughtProxyModeValue
+  result: PrismI18nKey | 'OK'
+  hint?: PrismI18nKey
+}
+
+// Display only the selected branch. Never render provider response bodies,
+// request URLs or model IDs from a diagnostic in the settings panel.
+function diagnosticView(mode: 'ai' | 'machine', branch?: DiagnosticBranch): ThoughtDiagnosticView {
+  const code = branch?.status
+  const status = typeof code === 'number' && Number.isInteger(code) && code >= 100 && code <= 599 ? code : undefined
+  if (!branch?.ok || branch.skipped) {
+    const setup = ['no-profile', 'profile-unavailable', 'missing-model', 'invalid-protocol'].includes(branch?.reason ?? '')
+    const hint = mode === 'machine' ? 'thoughtDiagRetry' : setup ? 'thoughtDiagSetup'
+      : status === 401 || status === 403 ? 'thoughtDiagAuth'
+      : status === 429 || (status && status >= 500) ? 'thoughtDiagRetry' : 'thoughtDiagEndpoint'
+    return { mode, status, result: 'operationError', hint }
+  }
+  if (mode === 'machine') return { mode, status, result: 'OK' }
+  const result = branch.catalog === 'listed' ? 'thoughtDiagListed' : branch.catalog === 'unlisted' ? 'thoughtDiagUnlisted'
+    : branch.catalog === 'empty' ? 'thoughtDiagEmpty' : 'thoughtDiagUnknown'
+  return { mode, status, result, hint: 'thoughtDiagTestHint' }
+}
+
 interface ThoughtRpcState {
   cacheSize?: number
   translationModels?: Record<string, string>
@@ -184,8 +219,8 @@ interface ThoughtRpcState {
   translatedText?: string
   latencyMs?: number
   summary?: string
-  machine?: { ok?: boolean; error?: string }
-  ai?: { ok?: boolean; skipped?: boolean; error?: string }
+  machine?: DiagnosticBranch
+  ai?: DiagnosticBranch
   error?: string
   bindingStatus?: string
   undoToken?: string
@@ -423,6 +458,7 @@ export function PrismSettingsSection({
   const thoughtQuery = useRef<AbortController | null>(null)
   useLayoutEffect(() => {
     setThoughtModels([])
+    setDiagnosing(false)
     return () => { thoughtQuery.current?.abort(); thoughtQuery.current = null }
   }, [thoughtActiveProfileId, thoughtBaseUrl, thoughtApiKey, thoughtMaskedApiKey, thoughtProtocol, tab, serviceRevision])
   const [thoughtStylePreset, setThoughtStylePreset] = useState<ThoughtStylePresetValue>('technical')
@@ -443,9 +479,11 @@ export function PrismSettingsSection({
   const [thoughtTitles, setThoughtTitles] = useState(false)
   const [thoughtWbStatus, setThoughtWbStatus] = useState<string | { error: string; conflict?: boolean } | null>(null)
   const [thoughtUndoToken, setThoughtUndoToken] = useState('')
-  const [thoughtDiag, setThoughtDiag] = useState<{ mode: 'ai' | 'machine'; ok: boolean; latency?: number; proxy?: ThoughtProxyModeValue } | null>(null)
+  const [thoughtDiag, setThoughtDiag] = useState<ThoughtDiagnosticView | null>(null)
+  const [diagnosing, setDiagnosing] = useState(false)
   useEffect(() => {
     setThoughtDiag(null)
+    setDiagnosing(false)
     return () => { thoughtQuery.current?.abort(); thoughtQuery.current = null }
   }, [settings.thoughtTranslate, thoughtActiveProfileId, thoughtProxyMode, thoughtProxyUrl, tab, serviceRevision])
   const [suggesterEnabled, setSuggesterEnabled] = useState(false)
@@ -709,6 +747,11 @@ export function PrismSettingsSection({
       suggesterQuery.current.abort()
       suggesterQuery.current = null
       setSuggesterBusy(undefined)
+    }
+    if (area === 'thought' && thoughtQuery.current) {
+      thoughtQuery.current.abort()
+      thoughtQuery.current = null
+      setDiagnosing(false)
     }
     if (area === 'thought' && !operations.current.dirty.thought) {
       operations.current.thoughtDraftRevision = operations.current.revisions.capture('thought')
@@ -1154,13 +1197,17 @@ export function PrismSettingsSection({
     thoughtQuery.current?.abort()
     const request = new AbortController()
     thoughtQuery.current = request
+    setDiagnosing(body.action === 'diagnose')
     const ticket = beginOperation(['thought'])
     void callPrismApi<ThoughtRpcState>('/prism-api/thought/rpc', { method: 'POST', body, signal: request.signal }).then((res) => {
       if (!request.signal.aborted && canUpdateDraft(ticket, 'thought')) report(res)
     }).catch((err: unknown) => {
-      if (!request.signal.aborted && canUpdateDraft(ticket, 'thought')) setThoughtWbStatus(err instanceof Error ? err.message : fallback)
+      if (!request.signal.aborted && canUpdateDraft(ticket, 'thought')) setThoughtWbStatus(body.action !== 'diagnose' && err instanceof Error ? err.message : fallback)
     }).finally(() => {
-      if (thoughtQuery.current === request) thoughtQuery.current = null
+      if (thoughtQuery.current === request) {
+        thoughtQuery.current = null
+        setDiagnosing(false)
+      }
     })
   }
 
@@ -3684,18 +3731,21 @@ export function PrismSettingsSection({
                 <button
                   type="button"
                   className={css.actionBtn}
+                  data-prism-thought-diagnose=""
+                  disabled={diagnosing}
+                  aria-busy={diagnosing}
                   onClick={() => {
                     const mode = settings.thoughtTranslate
                     if (mode === 'off') { setThoughtWbStatus(`${t('thoughtModeTitle')} · ${t('thoughtModeOff')}`); return }
                     queryThought({ action: 'diagnose', params: { mode, ...(mode === 'ai' && { profileId: thoughtActiveProfileId }) } }, (res) => {
                       // Only the selected branch can confirm health, including against an older Host.
                       const branch = mode === 'ai' ? res.ai : res.machine
-                      setThoughtDiag({ mode, ok: branch?.ok === true,
+                      setThoughtDiag({ ...diagnosticView(mode, branch),
                         latency: res.latencyMs, proxy: res.proxyMode ?? operations.current.confirmedThought?.proxyMode })
                     }, t('operationError'))
                   }}
                 >
-                  {t('thoughtDiagnoseBtn')}
+                  {t(diagnosing ? 'thoughtDiagBusy' : 'thoughtDiagnoseBtn')}
                 </button>
                 <button
                   type="button"
@@ -3734,13 +3784,15 @@ export function PrismSettingsSection({
                 <div className={css.diagGrid} role="status" data-prism-thought-diagnose-grid="" data-mode={thoughtDiag.mode}>
                   <div className={css.diagItem}>
                     <span className={css.rowHint}>{t(thoughtDiag.mode === 'ai' ? 'thoughtModeAi' : 'thoughtModeMachine')}</span>
-                    <span>{thoughtDiag.ok ? 'OK' : t('operationError')}</span>
+                    <span>{thoughtDiag.result === 'OK' ? 'OK' : t(thoughtDiag.result)}</span>
                   </div>
+                  {thoughtDiag.status && <span className={css.diagItem}>HTTP {thoughtDiag.status}</span>}
                   {typeof thoughtDiag.latency === 'number' && <span className={css.diagItem}>{thoughtDiag.latency} ms</span>}
                   {thoughtDiag.proxy && <div className={css.diagItem}>
                     <span className={css.rowHint}>{t('thoughtProxyModeTitle')}</span>
                     <span>{t(thoughtDiag.proxy === 'custom' ? 'thoughtProxyCustom' : thoughtDiag.proxy === 'direct' ? 'thoughtProxyDirect' : 'thoughtProxyAuto')}</span>
                   </div>}
+                  {thoughtDiag.hint && <div className={css.diagHint}>{t(thoughtDiag.hint)}</div>}
                 </div>
               )}
             </div>

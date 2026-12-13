@@ -189,12 +189,13 @@
         {
           "startLine": 76,
           "endLine": 83,
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
-            "src/theme/host/thought-proxy.ts"
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/shared/i18n.ts"
           ],
-          "mapping": "The grid prints the configured proxy mode and a generic failure or OK. The UI does not render the actual resolved proxy route, branch error, HTTP status or suggested remedies shown or summarized by the upstream notice.",
+          "mapping": "The installed grid displays branch status, latency, configured mode and bounded localized guidance for authentication, setup, unreadable catalogs and temporary outages. It omits raw provider responses and private routing details. An absent status never renders as HTTP 0.",
           "sha256": "b5d9e5a5b4f1c2453e8ec66fe0f9f578f89607ad35685cef4235c5ce5bbede51"
         },
         {
@@ -458,20 +459,22 @@
           "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
-            "src/theme/host/thought-proxy.ts"
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/shared/i18n.ts"
           ],
-          "mapping": "queryThought aborts the preceding query and uses an operation ticket to ignore stale completions. Off reports locally. Machine mode probes the machine client alone. AI mode queries the selected saved catalog and requires a model. The legacy combined probe is reserved for callers that omit mode.",
+          "mapping": "The active diagnostic owns a disabled busy button. Other queries and edits supersede the original request; stale completions cannot clear a newer busy state or populate its result. Off stays local. Machine and AI probes check only their selected branch.",
           "sha256": "e94ccfb1937f65bb0c1e0ab2a5542e284a873bbb0d8d4601cabee8eaea55c5a3"
         },
         {
           "startLine": 194,
           "endLine": 196,
-          "status": "partial",
+          "status": "adapted-with-differences",
           "nativeFiles": [
             "src/theme/client/ui/PrismSettingsSection.tsx",
-            "src/theme/host/thought-proxy.ts"
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/shared/i18n.ts"
           ],
-          "mapping": "The grid displays the selected branch result, elapsed time and configured proxy mode. A successful catalog response does not establish that the effective model is listed or can generate translations. Test Connection separately sends a fixed translation through the AI path with the draft endpoint and model.",
+          "mapping": "Catalog membership uses the saved translation override before the shared default, normalizes models/ and distinguishes listed, unlisted, empty and legacy unknown results. The installed panel presents directory access separately from Send Test, which uses an explicit fixed translation sample with the draft endpoint and model.",
           "sha256": "64f5e1e7195ec687ee6ba29d2ad5fb747c91a54354104acb3c8cb60e3ec58ccd"
         },
         {
@@ -747,19 +750,18 @@
   "limits": [
     "The hashed ranges cover only vendor/prism-dock/dock-tab-ai.js. The separate profiles editor and daemon implementations require their own reviews.",
     "Translation overrides are local to existing profile IDs. The Host filters orphaned entries, retains the binding on disable, removes it on deletion and can restore it on guarded undo. A catalog import does not transfer overrides by name or position. The shared default, suggestion override and enhancer model have separate owners.",
-    "Off performs no diagnostic request. Machine probes the machine client. AI checks a saved service catalog. An empty successful catalog can pass and the selected model need not be present. Test Connection uses the editable endpoint and a fixed input. AI translation can fall back to machine translation during ordinary use.",
+    "AI diagnosis reads the saved model catalog. An entry indicates listing only. Real translation requires the separate manual test. The installed directory probes exercise a local service, with no third-party availability claim.",
     "The suggestion catalog belongs to the selected profile, URL, protocol and masked key. A profile change invalidates the list. Discovery and testing use saved endpoints. A forced test uses a fixed conversation and may update the suggestion cache count.",
     "The mutation queue orders local writes. The dsh-prism-settings channel sends service names. Peer windows reread state and visible focus can recover missed events. EnhancerSettings reconciles the profile and model together, merges edited context fields separately and defers peer refresh while saving. These notifications provide no acknowledgement from other windows.",
     "The installed translation test uses a synthetic thought block and two pages sharing one browser context. Physical IME and separate browser partitions are outside this acceptance."
   ],
   "installedValidation": {
     "status": "scoped",
-    "evidence": "docs/upstream-evidence/native-post-v0024-prompt.json",
-    "scope": "The native editor saves and reloads a translation-only model and a separate multiline instruction. A local service checks model, style, newlines and indentation. In the peer page the same text obtains exactly one new translation following an explicit cache clear at an unchanged settings revision.",
+    "evidence": "docs/upstream-evidence/native-post-v0024-catalog.json",
+    "scope": "The native editor saves and reloads a translation-only model and a separate multiline instruction. A local service checks model, style, newlines and indentation. In the peer page the same text obtains exactly one new translation following an explicit cache clear at an unchanged settings revision. At 390px, listed, absent, empty and HTTP 403 catalog fixtures produced four distinct outcomes with only four catalog requests.",
     "remaining": [
       "Verify a suggestion cache clear across live windows and missed invalidations after reconnect.",
-      "Exercise physical IME, desktop windows with separate storage and 2000/4000 character boundaries.",
-      "Check selected model availability separately from a successful catalog request."
+      "Exercise physical IME, desktop windows with separate storage and 2000/4000 character boundaries."
     ]
   }
 }

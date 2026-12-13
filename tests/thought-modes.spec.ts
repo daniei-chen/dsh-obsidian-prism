@@ -121,6 +121,7 @@ describe('thought diagnosis modes', () => {
     const { service, fetchImpl, dnsLookup } = fixture(async () => mt())
     const result = await service.diagnose({ mode: 'machine', profileId: 'gone', protocol: 'unknown' })
     expect(result).toMatchObject({ ok: true, mode: 'machine', machine: { ok: true, status: 200, target: 'gtx' }, ai: skip })
+    expect(result.ai).not.toHaveProperty('catalog')
     expect(result.latencyMs).toBeGreaterThanOrEqual(0)
     expect(fetchImpl).toHaveBeenCalledOnce()
     expect(new URL(fetchImpl.mock.calls[0]![0]).hostname).toBe('translate.googleapis.com')
@@ -134,23 +135,67 @@ describe('thought diagnosis modes', () => {
     expect(result).toMatchObject({ ok: false, mode: 'ai', machine: skip, ai: { ok: false, status: 401, latencyMs: expect.any(Number) } })
     expect(result.latencyMs).toBeGreaterThanOrEqual(result.ai.latencyMs)
     expect(result.ai.error).not.toContain(profile.apiKey)
+    expect(result.ai).not.toHaveProperty('catalog')
     expect(fetchImpl.mock.calls.map(([url]) => url)).toEqual([`${profile.baseUrl}/models`])
   })
 
   it('uses the active AI profile and keeps the legacy fetch-models response intact', async () => {
     const { service, fetchImpl } = fixture(async () => Response.json({ data: [{ id: 'fixture' }] }))
     expect(await service.handleAction('diagnose', { mode: 'ai' })).toMatchObject({
-      ok: true, mode: 'ai', latencyMs: expect.any(Number), machine: skip, ai: { ok: true, status: 200 },
+      ok: true, mode: 'ai', latencyMs: expect.any(Number), machine: skip, ai: { ok: true, status: 200, catalog: 'listed' },
     })
     expect(fetchImpl).toHaveBeenCalledOnce()
     expect(await service.fetchModels()).toEqual({ ok: true, models: ['fixture'] })
   })
 
+  it('checks the saved translation override against normalized Gemini names without returning the catalog', async () => {
+    const { service, fetchImpl } = fixture(async () => Response.json({ models: [
+      { name: 'models/Translator' }, { name: `models/${profile.apiKey}` },
+    ] }), 'gemini')
+    expect(service.saveSettings({ translationProfileId: profile.id, translationModel: 'MODELS/Translator' }).ok).toBe(true)
+    const result = await service.handleAction('diagnose', { mode: 'ai', profileId: profile.id })
+    expect(result).toMatchObject({ ok: true, ai: { ok: true, catalog: 'listed', model: 'MODELS/Translator' } })
+    expect(result.ai).not.toHaveProperty('models')
+    expect(JSON.stringify(result)).not.toContain(profile.apiKey)
+    expect(fetchImpl).toHaveBeenCalledOnce()
+  })
+
+  it('keeps a successful read when only the shared default is listed and respects explicit selection', async () => {
+    const { service, fetchImpl } = fixture(async () => Response.json({ data: [{ id: profile.model }] }))
+    expect(service.saveSettings({ translationProfileId: profile.id, translationModel: 'other' }).ok).toBe(true)
+    expect(await service.diagnose({ mode: 'ai' })).toMatchObject({
+      ok: true, ai: { ok: true, catalog: 'unlisted', model: 'other' },
+    })
+    expect(await service.diagnose({ mode: 'ai', model: `models/${profile.model}` })).toMatchObject({
+      ok: true, ai: { ok: true, catalog: 'listed' },
+    })
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
+  })
+
+  it('reports an empty normalized catalog without failing the AI probe', async () => {
+    const { service, fetchImpl } = fixture(async () => Response.json({ data: [{ id: ' ' }], models: ['models/'] }))
+    expect(await service.diagnose({ mode: 'ai' })).toMatchObject({ ok: true, ai: { ok: true, catalog: 'empty' } })
+    expect(fetchImpl).toHaveBeenCalledOnce()
+  })
+
+  it('reports unknown for a successful legacy probe with no selected model, even for an empty catalog', async () => {
+    const { service, fetchImpl } = fixture(async url => url.endsWith('/models') ? Response.json({ data: [] }) : mt())
+    expect(service.saveSettings({ upsertProfile: { id: profile.id, model: '' } }).ok).toBe(true)
+    expect(await service.diagnose()).toMatchObject({ mode: 'combined', ok: true, ai: { ok: true, catalog: 'unknown' } })
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
+    const skipped = await service.diagnose({ mode: 'ai' })
+    expect(skipped.ai).toMatchObject({ ...skip, reason: 'missing-model' })
+    expect(skipped.ai).not.toHaveProperty('catalog')
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
+  })
+
   it('reports a malformed catalog as a failed AI diagnosis even when HTTP succeeded', async () => {
     const { service, fetchImpl } = fixture(async () => new Response('not JSON'))
-    expect(await service.diagnose({ mode: 'ai' })).toMatchObject({
+    const result = await service.diagnose({ mode: 'ai' })
+    expect(result).toMatchObject({
       ok: false, mode: 'ai', machine: skip, ai: { ok: false, status: 200, error: expect.any(String) },
     })
+    expect(result.ai).not.toHaveProperty('catalog')
     expect(fetchImpl).toHaveBeenCalledOnce()
   })
 

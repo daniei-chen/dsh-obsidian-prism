@@ -1683,6 +1683,14 @@
       ],
       "scope": "55 functional checks including multiline translation policy editing and a peer translation cache refresh at the same revision, plus four installation and restart checks.",
       "limit": "Two pages in one browser context, synthetic text, local provider only. Physical IME and distinct browser partitions remain untested."
+    },
+    "native-post-v0024-catalog": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-post-v0024-catalog.json"
+      ],
+      "scope": "56 functional and four installation/restart checks including four catalog outcomes in the installed translation diagnostics panel at 390px.",
+      "limit": "A synthetic local endpoint supplied directory responses. Listing alone does not establish translation availability."
     }
   },
   "channels": [
@@ -1963,7 +1971,8 @@
             "native-post-v0024-translation",
             "native-post-v0024-model",
             "dock-ai-runtime-review",
-            "native-post-v0024-prompt"
+            "native-post-v0024-prompt",
+            "native-post-v0024-catalog"
           ],
           "limitation": "Cold reasoning, tool summaries and titles wait for the scoped scrollport and its 800px buffer. Cached content remains immediately available. Installed acceptance uses the native disclosure and browser fixtures cover summary and title deferral. Provider quality has separate verification."
         },
@@ -3528,7 +3537,8 @@
             "profile-gap-review",
             "native-prism-gaps",
             "dock-ai-runtime-review",
-            "native-post-v0024-prompt"
+            "native-post-v0024-prompt",
+            "native-post-v0024-catalog"
           ],
           "limitation": "Gemini and Anthropic are implemented for optional Prism auxiliary endpoints and keep the shared SSRF/permission policy. Harness remains the owner of main-chat providers, credentials and native Sessions."
         },

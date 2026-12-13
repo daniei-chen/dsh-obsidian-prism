@@ -1,5 +1,7 @@
 # Upstream adaptation and settings status
 
+**Translation diagnostics.** AI diagnosis checks whether the saved translation model appears in the service catalog. A missing listing does not rule out a working private model. Use Send Test to try a fixed translation sample with the current editor values.
+
 **Translation styles.** Selecting a style saves just that choice. Save a multiline custom instruction separately with the button or Ctrl/Cmd+S. Existing 4,000-character instructions remain supported. A successful translation cache clear also refreshes connected windows. [Installed verification](upstream-evidence/native-post-v0024-prompt.json).
 
 **Translation-only model.** Select a saved service on the Thought tab. Save an override for that service or clear it to return to the shared default. This action leaves other service drafts and the enhancer model alone. [Installed verification](upstream-evidence/native-post-v0024-model.json).

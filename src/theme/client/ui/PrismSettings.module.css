@@ -505,6 +505,8 @@
 
 .diagGrid {
   display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
   grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: 6px;
   padding: 8px;
@@ -512,6 +514,11 @@
   border: 1px solid var(--dsw-alias-border-l1);
   background: var(--dsw-alias-bg-base);
   font-size: 11.5px;
+}
+
+.diagHint {
+  grid-column: 1 / -1;
+  line-height: 1.5;
 }
 
 .diagItem {

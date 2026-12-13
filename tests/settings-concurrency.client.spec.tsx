@@ -283,6 +283,53 @@ describe('Prism settings response ordering', () => {
     expect(grid()).toBeNull()
   })
 
+  it('distinguishes catalog results from translation and hides provider diagnostics', async () => {
+    const fixture = mountSettings(false, false, 'auto', true, 'ai')
+    thoughtTab()
+    await waitFor(() => expect(input('Model Name').value).toBe('model-a'))
+    const button = screen.getByRole<HTMLButtonElement>('button', { name: t('thoughtDiagnoseBtn') })
+    for (const [branch, expected] of [
+      [{ ok: true, status: 200, catalog: 'listed' }, 'thoughtDiagListed'],
+      [{ ok: true, status: 200, catalog: 'unlisted' }, 'thoughtDiagUnlisted'],
+      [{ ok: true, status: 200, catalog: 'empty' }, 'thoughtDiagEmpty'],
+      [{ ok: true, status: 200 }, 'thoughtDiagUnknown'],
+      [{ ok: false, status: 403 }, 'thoughtDiagAuth'],
+      [{ ok: false, status: 429 }, 'thoughtDiagRetry'],
+      [{ ok: false, status: 200 }, 'thoughtDiagEndpoint'],
+      [{ ok: false, status: 0, skipped: true, reason: 'missing-model' }, 'thoughtDiagSetup'],
+    ] as const) {
+      const previous = fixture.mutations().length
+      fireEvent.click(button)
+      expect(button.disabled).toBe(true)
+      fireEvent.click(button)
+      expect(fixture.mutations()).toHaveLength(previous + 1)
+      await settle(fixture.mutations()[previous]!, { ok: branch.ok, ai: { ...branch, error: 'private-response', model: 'private-model' } })
+      const grid = document.querySelector('[data-prism-thought-diagnose-grid]')!
+      expect(grid.textContent).toContain(t(expected))
+      if (branch.status) expect(grid.textContent).toContain('HTTP ' + branch.status)
+      else expect(grid.textContent).not.toContain('HTTP 0')
+      if (branch.ok) expect(grid.textContent).toContain(t('thoughtDiagTestHint'))
+      expect(grid.textContent).not.toMatch(/private-|\bOK\b/)
+      expect(button.disabled).toBe(false)
+    }
+  })
+
+  it('releases a superseded diagnostic immediately and ignores its late reply', async () => {
+    const fixture = mountSettings(false, false, 'auto', true, 'ai')
+    thoughtTab()
+    await waitFor(() => expect(input('Model Name').value).toBe('model-a'))
+    const button = screen.getByRole<HTMLButtonElement>('button', { name: t('thoughtDiagnoseBtn') })
+    fireEvent.click(button)
+    fireEvent.change(input('Model Name'), { target: { value: 'edited' } })
+    expect(button.disabled).toBe(false)
+    fireEvent.click(button)
+    await settle(fixture.mutations()[0]!, { ok: true, ai: { ok: true, catalog: 'listed' } })
+    expect(button.disabled).toBe(true)
+    expect(document.querySelector('[data-prism-thought-diagnose-grid]')).toBeNull()
+    await settle(fixture.mutations()[1]!, { ok: false, ai: { ok: false, status: 401 } })
+    expect(screen.getByText(t('thoughtDiagAuth'))).toBeTruthy()
+  })
+
   it('saves multiline translation instructions independently and guards composition, repeats and stale replies', async () => {
     const fixture = mountSettings(true)
     thoughtTab()

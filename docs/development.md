@@ -1,5 +1,7 @@
 # Plugin development
 
+**Catalog checks.** On the same disposable installation the enhancer probe tests four AI catalog responses at 390px. Model names are checked by the Host. Neither raw provider replies nor the model list appear in the diagnostic panel.
+
 **Prompt acceptance.** The installed enhancer probe verifies the multiline save through Ctrl+S and the button at 390px. It checks independent drafts and a peer translation refresh at an unchanged revision using a synthetic thought block. IME composition and out-of-order replies use component tests.
 
 **Two-window acceptance.** Run the installed `--verify --enhancer-host` probe on a fresh profile after Add Plugin. The second page shares its browser context. The fixture exercises automatic refresh, conflicts, cancellation, activation changes, AI catalog diagnostics, cache replacement and three prompt styles. Run the isolated `--suggester-settings` suite separately for the 5/15/30/60 minute presets.
