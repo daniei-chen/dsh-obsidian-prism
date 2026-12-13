@@ -2142,8 +2142,8 @@ html[data-ag-cs-style] [data-model-option] [data-model-indicator] {
   position: absolute;
   inset: 0;
   background: linear-gradient(90deg, color-mix(in srgb, var(--effort-base) 58%, #1d1549), var(--effort-base) 57%, color-mix(in srgb, var(--effort-base) 68%, white));
+  /* The slider already advances this value once per admitted frame. */
   opacity: var(--ces-energy, 0);
-  transition: opacity 150ms ease;
 }
 
 .ces-ag-effort-row[data-effort-material="starfield"] .ces-track[data-ces-off] .ces-fill {

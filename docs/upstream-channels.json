@@ -1556,6 +1556,14 @@
       ],
       "scope": "Harness 0.3.0-rc.1: 12 effort, 4 read-only update, 8 suggestion UI, 4 suggestion Host and 18 sidebar/browser checks. Four further Add Plugin and restart checks matched all 30 files.",
       "limit": "Controlled coverage and launcher markup. Controlled suggestion UI responses and a separate loopback gateway. GitHub checks ran before release; local archive installed."
+    },
+    "native-post-v0023-effort-flight": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-post-v0023-effort-flight.json"
+      ],
+      "scope": "Thirteen checks in the installed model menu. Across 25 intermediate Full-mode positions, fill opacity, lit ticks and active stars agreed with the rendered knob.",
+      "limit": "Post-release build. Full motion was selected to avoid skipping positions during software rendering. The binary Off/On ladder and fast reversals are component checks."
     }
   },
   "channels": [
@@ -2836,7 +2844,8 @@
             "native-post-v0022-effort-motion",
             "effort-client-runtime-review",
             "native-post-v0022-catalog",
-            "native-v0023"
+            "native-v0023",
+            "native-post-v0023-effort-flight"
           ],
           "limitation": "Native reasoning remains owned by Harness. Retained nine-language settings provide motion/tick hints, selected state and diagnostic copy. Installed keyboard, stationary long press, reset/reload, nested Escape, connected focus and 390px checks passed. This is not the upstream Orchestrator Auto panel."
         },

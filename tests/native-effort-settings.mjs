@@ -219,6 +219,13 @@ try {
   await importSettings({ ...original, enabled: true, language: 'zh-CN', effortSliderModule: 'on',
     effortSliderMaterial: 'starfield', effortMemory: 'on', strictInputFocus: 'off', autoUpdate: 'off' })
   const slider = await openSlider()
+  // Fast may settle inside a single 50ms frame under software rendering.
+  // Use the real Full preference so the browser exposes intermediate states.
+  await slider.click({ button: 'right' })
+  const full = popup.locator('[data-ces-setting="full"]')
+  await full.click()
+  assert.equal(await full.getAttribute('aria-pressed'), 'true')
+  await popup.locator('[data-ces-setting="close"]').click()
   const highestColor = Number(await slider.getAttribute('aria-valuemax'))
   const start = Number(await slider.getAttribute('aria-valuenow'))
   const colors = evidence.colors = []
@@ -226,6 +233,24 @@ try {
     const label = document.querySelector('.ces-ag-effort-value')
     const animate = label.animate
     window.__effortFeedback = []
+    const track = document.querySelector('.ces-track')
+    const frames = window.__effortFrames = []
+    const sample = () => {
+      const knob = track.querySelector('.ces-knob')
+      const ticks = [...track.querySelectorAll('.ces-tick')]
+      const left = node => parseFloat(getComputedStyle(node).left)
+      const x = left(knob), start = left(ticks[1]), end = left(ticks.at(-1))
+      const progress = (x - start) / (end - start)
+      if (progress > .03 && progress < .97 && Math.abs(progress - .5) > .02) {
+        const fill = track.querySelector('.ces-fill')
+        frames.push({ progress, energy: Number(track.style.getPropertyValue('--ces-energy')),
+          opacity: Number(getComputedStyle(fill, '::after').opacity), visible: getComputedStyle(fill).visibility === 'visible',
+          stars: track.querySelectorAll('.ces-star:not([hidden])').length,
+          lit: track.querySelectorAll('.ces-tick.is-on').length })
+      }
+    }
+    window.__effortObserver = new MutationObserver(sample)
+    window.__effortObserver.observe(track, { attributes: true, attributeFilter: ['style'] })
     window.__prismStarRates = []
     const changeRate = Animation.prototype.updatePlaybackRate
     Animation.prototype.updatePlaybackRate = function (rate) {
@@ -265,6 +290,15 @@ try {
         captionColor: color(caption), optionColor: color(option), optionLabel: option?.textContent,
         fill: fill && getComputedStyle(fill).backgroundImage, border: getComputedStyle(row.closest('.ces-ag-section')).borderColor }
     })
+    // Measurement of peak and settled flight periods needs the physical detent,
+    // while keyboard text and the native selection may have already changed.
+    await page.waitForFunction(index => {
+      const track = document.querySelector('.ces-track')
+      const knob = track.querySelector('.ces-knob')
+      const tick = track.querySelectorAll('.ces-tick')[index]
+      return knob && tick && getComputedStyle(knob).left === getComputedStyle(tick).left
+        && track.querySelectorAll('.ces-tick.is-on').length === index + 1
+    }, step, { polling: 'raf', timeout: 5000 })
     const state = await read()
     colors.push(state)
     if (['high', 'max'].includes(state.tier)) {
@@ -324,6 +358,16 @@ try {
     }
   }
   assert.ok(new Set(colors.map(x => x.ink)).size >= 2)
+  const flight = await page.evaluate(() => {
+    window.__effortObserver.disconnect()
+    return window.__effortFrames
+  })
+  evidence.flight = flight
+  assert.ok(flight.some(frame => frame.progress < .48) && flight.some(frame => frame.progress > .52))
+  assert.ok(flight.every(frame => Math.abs(frame.progress - frame.energy) < .002
+    && frame.visible && Math.abs(frame.progress - frame.opacity) < .002
+    && Math.abs(frame.progress * 22 - frame.stars) < .55 && frame.lit === (frame.progress < .5 ? 2 : 3)))
+  checks.push('Rendered knob positions, fill opacity, stars and lit ticks agree during travel on both sides of High')
   const high = evidence.starTiming.find(x => x.tier === 'high')
   const peakTiming = evidence.starTiming.find(x => x.tier === 'max')
   const rates = await page.evaluate(() => window.__prismStarRates)

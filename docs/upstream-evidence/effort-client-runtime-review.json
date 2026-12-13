@@ -342,12 +342,12 @@
         {
           "startLine": 396,
           "endLine": 406,
-          "status": "adapted-with-differences",
+          "status": "adapted",
           "nativeFiles": [
             "src/theme/client/runtime/effort-slider.ts",
             "src/theme/client/runtime/model-glyphs.ts"
           ],
-          "mapping": "DSH skips a synthetic provider-default entry when looking for Off. It starts the energy ramp at the next level only if another level follows. This lets a two-choice Off and On ladder reach full energy. Upstream sets the start at the last stop in that case.",
+          "mapping": "DSH skips the synthetic provider-default row when locating Off. The following active tier starts the energy ramp, including binary Off/On ladders: On has a full base fill and no extra particle energy.",
           "sha256": "b945e027e84e253dc368fec269fbf94f54cca9b9a00567478781f91553664d38"
         },
         {
@@ -1064,19 +1064,19 @@
             "src/theme/client/runtime/effort-slider.ts",
             "src/theme/client/runtime/model-glyphs.ts"
           ],
-          "mapping": "The controller updates reached ticks and the displayed label from the current gesture or model snapshot. Trigger color follows the host caption.",
+          "mapping": "Reached ticks use the actual moving position during keyboard and pointer travel. The label and trigger reflect the displayed and acknowledged choices respectively.",
           "sha256": "a1a52783fe446b8278ce6234c5dd22db803728fba9fee0751e191bce3a6d75e9"
         },
         {
           "startLine": 1236,
           "endLine": 1256,
-          "status": "partial",
+          "status": "adapted",
           "nativeFiles": [
             "src/theme/client/runtime/effort-slider.ts",
             "src/theme/client/runtime/frame-clock.ts",
             "src/theme/client/runtime/crystal-prism-bar.ts"
           ],
-          "mapping": "The shared frame loop advances motionStep with a 50ms cap and updates fill, knob and Crystal. During an animated snap, upstream also recalculates ticks and star energy at each intermediate position. DSH updates those on drag samples, selection and model synchronization.",
+          "mapping": "The shared frame loop advances motionStep with a 50ms cap and derives fill, knob, reached ticks, star count, particle speed and energy opacity from one position. It snaps all fields to the exact final detent. The native label and tier color follow the selected level while the knob moves.",
           "sha256": "25b92cd88f05a77874267468a5ebdf5928a7cafca3cd96bfe01f3a09d19cbfc2"
         },
         {
@@ -1909,9 +1909,10 @@
   ],
   "installedValidation": {
     "status": "scoped",
-    "scope": "The installed starfield kept the same visible CSS animation across High–Max–High. Two native model selections restored Low on re-opening. Memory-only mode and disabled memory were checked by component tests.",
+    "scope": "The installed starfield kept the same visible CSS animation across High–Max–High. Two native model selections restored Low on re-opening. Memory-only mode and disabled memory were checked by component tests. A post-release installation captured 25 Full-mode intermediate positions; computed fill opacity, star count and reached ticks matched knob travel on both sides of High.",
     "remaining": [
-      "Compare intermediate tick and energy updates during animated settling with raw drag feedback."
-    ]
+      "The brand-specific dither and optional diagnostic event history remain outside this installed motion check."
+    ],
+    "intermediateMotion": "docs/upstream-evidence/native-post-v0023-effort-flight.json"
   }
 }

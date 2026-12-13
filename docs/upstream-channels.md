@@ -1,5 +1,7 @@
 # beta.10 上游通道覆盖审计
 
+**v0.0.23 发布后的滑轨同步。** [安装测量](upstream-evidence/native-post-v0023-effort-flight.json)采集完整动效模式下 25 个中间位置。滑块、刻度、星光数量与实际填充透明度同步。快速模式可能在一帧跨过中间位置，另以模拟帧测试反向切换。
+
 **v0.0.23 · Harness 0.3.0-rc.1。** [安装验收](upstream-evidence/native-v0.0.23.json)覆盖推理档位、联想配置与本地服务、更新检查和原生侧栏／浏览器共 46 项。另有 4 项安装和冷启动检查，[归档](upstream-evidence/release-v0.0.23.json)全部 30 个文件一致。遮挡比例、Inspector 控件为受控输入。全量上游审查尚未完成。
 
 **推理滑轨客户端与档位记忆。** [上游 2,201 行、168 段](upstream-evidence/effort-client-runtime-review.json)覆盖内嵌样式、星光与模型记忆。[安装记录](upstream-evidence/native-post-v0022-catalog.json)包括 A→B→A 两次真实选择恢复 Low 和 High→Max→High 动画连续性。当前[分段清单](upstream-segment-audit.md)共 99 份完整审查、11 份部分审查、640 份未审查，包含工具、文档和测试。

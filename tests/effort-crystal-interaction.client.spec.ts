@@ -498,6 +498,52 @@ describe('real effort crystal pointer wake and lifetime', () => {
     expect(track.getAttribute('aria-valuenow')).toBe(before)
     expect(select).not.toHaveBeenCalled()
   })
+  it('keeps the only active choice on a binary Off/On ladder at the base brightness', () => {
+    const { controller } = mount()
+    controller.configure({ ...config, effortSliderMaterial: 'starfield' })
+    emit(effortSnapshot([{ id: 'off', name: 'Off' }, { id: 'on', name: 'On' }]))
+    const track = document.querySelector<HTMLElement>('.ces-track')!
+    track.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }))
+    settle()
+    expect(track.getAttribute('aria-valuetext')).toBe('On')
+    expect(track.hasAttribute('data-ces-off')).toBe(false)
+    expect(track.querySelectorAll('.ces-tick.is-on')).toHaveLength(2)
+    expect(track.querySelector('.ces-star:not([hidden])')).toBeNull()
+    expect(Number(track.style.getPropertyValue('--ces-energy'))).toBe(0)
+  })
+
+  it.each(['fast', 'full'] as const)('keeps the material on the moving knob across two reversals in %s mode', (motion) => {
+    const { controller, select } = mount()
+    writeEffortSliderSettings({ motion })
+    controller.configure({ ...config, effortSliderMaterial: 'starfield' })
+    const initial = effortSnapshot(['off', 'low', 'high', 'max'].map(id => ({ id, name: id })))
+    emit(initial)
+    const track = document.querySelector<HTMLElement>('.ces-track')!
+    const sample = () => ({
+      lit: track.querySelectorAll('.ces-tick.is-on').length,
+      particles: track.querySelectorAll('.ces-star:not([hidden])').length,
+      energy: Number(track.style.getPropertyValue('--ces-energy')),
+    })
+    const move = (key: string) => track.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+    move('End')
+    expect(track.getAttribute('aria-valuetext')).toBe('max')
+    expect(sample()).toEqual({ lit: 1, particles: 0, energy: 0 })
+    for (let i = 0; i < 120 && sample().particles < 12; i++) tick()
+    const mid = sample()
+    expect(mid.lit).toBe(3)
+    expect(mid.energy).toBeGreaterThan(.5)
+    expect(mid.particles).toBeLessThan(22)
+    move('Home')
+    expect(track.getAttribute('aria-valuetext')).toBe('off')
+    expect(sample()).toEqual(mid)
+    settle()
+    expect(sample()).toEqual({ lit: 1, particles: 0, energy: 0 })
+    move('End')
+    settle()
+    expect(sample()).toEqual({ lit: 4, particles: 22, energy: 1 })
+    expect(select).toHaveBeenCalledTimes(3)
+  })
+
   it.each(['fast', 'quick', 'full'] as const)('accelerates stars individually from the first energized tier in %s mode', (motion) => {
     const { controller } = mount()
     writeEffortSliderSettings({ motion })
@@ -515,6 +561,7 @@ describe('real effort crystal pointer wake and lifetime', () => {
       document.dispatchEvent(new CustomEvent('dsh:prism:model-state', { detail: {
         ...base, groups, current: { ...base.current!, reasoningEffort: effort }, effectiveEffort: effort,
       } }))
+      settle()
       const stars = document.querySelector<HTMLElement>('.ces-stars')!
       expect(stars.getAttribute('data-star-motion')).toBe('full')
       const periods = Array.from(stars.children, star => Number.parseFloat((star as HTMLElement).style.getPropertyValue('--ces-star-duration')))

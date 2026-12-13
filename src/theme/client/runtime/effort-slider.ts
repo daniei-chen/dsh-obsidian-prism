@@ -623,6 +623,7 @@ interface MountedEffortControls {
   dragging: boolean
   commitIndex: (nextIdx: number, dragPosition?: number) => void
   cancelDrag: () => void
+  paintPosition: (position: number) => void
   syncInPlace: (
     nextInfo: {
       efforts: readonly { id: string | undefined; name: string }[]
@@ -665,7 +666,7 @@ export class EffortSliderController {
   private readonly frameClock = new PrismFrameClock()
   private labelRise?: Animation
   private peakGlow?: Animation
-  private knobAnimation: { track: HTMLElement; knob: HTMLElement | null; params: EffortMotionParams } | undefined
+  private knobAnimation: EffortMotionParams | undefined
   private motionState: EffortMotionState = { x: 0, v: 0, a: 0, target: 0 }
   private settingsOpen = false
   private settingsPress: { x: number; y: number; timer: number } | undefined
@@ -1317,8 +1318,8 @@ export class EffortSliderController {
     const syncMaterial = (ladder: typeof info.efforts, index: number, position: number): void => {
       const level = ladder[index]
       const color = effortColor(level?.id, level?.name)
-      sec.dataset.prismEffortColor = color
-      row.dataset.prismEffortColor = color
+      if (sec.dataset.prismEffortColor !== color) sec.dataset.prismEffortColor = color
+      if (row.dataset.prismEffortColor !== color) row.dataset.prismEffortColor = color
       if (!starfield) {
         if (starsEl !== null) this.renderStars(doc, starsEl, position, sliderSettings.motion)
         return
@@ -1330,10 +1331,11 @@ export class EffortSliderController {
       const first = ladder[offIndex]
       const hasOff = effortColor(first?.id, first?.name) === 'off'
       const off = color === 'off'
-      const start = hasOff && offIndex + 1 < ladder.length - 1 ? pctFromIndex(offIndex + 1, ladder.length) : 0
-      const energy = locked || off ? 0 : clamp01((position - start) / (1 - start))
+      // On an Off/On ladder the only active level is also the energy floor.
+      const start = hasOff && offIndex + 1 < ladder.length ? pctFromIndex(offIndex + 1, ladder.length) : 0
+      const energy = locked || position <= start || (off && !hasOff) ? 0 : (position - start) / (1 - start)
       row.toggleAttribute('data-ces-max', !off && !locked && (color === 'max' || color === 'ultra'))
-      track.toggleAttribute('data-ces-off', off)
+      track.toggleAttribute('data-ces-off', off && position <= pctFromIndex(index, ladder.length))
       track.style.setProperty('--ces-energy', energy.toFixed(3))
       if (starsEl !== null) {
         this.renderStars(doc, starsEl, position, sliderSettings.motion, energy)
@@ -1417,6 +1419,15 @@ export class EffortSliderController {
       curIdx: info.currentIdx,
       dragging: false,
       cancelDrag: () => { controls.dragging = false },
+      // Like beta.10 applyVisualPct, show the selected label immediately but
+      // derive tick crossings, energy and particle speed from the moving knob.
+      paintPosition: (position) => {
+        const offset = knobOffsetOf(position)
+        track.style.setProperty('--ces-fill', offset)
+        if (knob !== null) knob.style.left = offset
+        syncTicks(position, controls.sliderSettings)
+        syncMaterial(controls.info.efforts, controls.curIdx, position)
+      },
       commitIndex: (nextIdx: number, dragPosition?: number): void => {
         if (readOnlyAuto || this.destroyed || this.mountedControls !== controls || !track.isConnected
           || this.modelState?.locked === true || this.modelState?.preview) return
@@ -1429,25 +1440,20 @@ export class EffortSliderController {
         controls.curIdx = clamped
         const nextPct = dragPosition ?? pctFromIndex(clamped, curCount)
         this.motionState.target = nextPct
-        syncMaterial(curInfo.efforts, clamped, nextPct)
         if (track.getAttribute('aria-valuenow') !== String(clamped)) {
           showLabel(chosen.name, clamped, false)
           track.setAttribute('aria-valuenow', String(clamped))
           track.setAttribute('aria-valuetext', chosen.name)
         }
-        syncTicks(nextPct, controls.sliderSettings)
         if (dragPosition !== undefined || controls.sliderSettings.motion === 'quick' || this.config.reduceMotion) {
           this.knobAnimation = undefined
           this.motionState.x = nextPct
           this.motionState.v = 0
           this.motionState.a = 0
-          const off = knobOffsetOf(nextPct)
-          track.style.setProperty('--ces-fill', off)
-          /* v8 ignore next -- knob non-null when hideLock creates slider */
-          if (knob !== null) knob.style.left = off
         } else {
-          this.startKnobLoop(track, knob, controls.sliderSettings.motion)
+          this.startKnobLoop(track, controls.sliderSettings.motion)
         }
+        controls.paintPosition(this.motionState.x)
         this.crystalHandle?.invalidate()
         this.renderCrystal(true)
         // The native directory owns deduplication; its rendered snapshot can lag rapid input.
@@ -1466,7 +1472,9 @@ export class EffortSliderController {
           : keepGesture ? pctFromIndex(visibleIdx, nextInfo.efforts.length) : nextTargetPct
         controls.curIdx = visibleIdx
         this.motionState.target = visiblePct
-        if (nextSliderSettings.motion === 'quick' || this.config.reduceMotion) {
+        const params = motionParamsForMode(nextSliderSettings.motion)
+        if (nextSliderSettings.motion === 'quick' || this.config.reduceMotion || motionSettled(this.motionState, params)) {
+          this.knobAnimation = undefined
           this.motionState.x = visiblePct
           this.motionState.v = 0
           this.motionState.a = 0
@@ -1475,7 +1483,7 @@ export class EffortSliderController {
         /* v8 ignore next -- nextEffort name fallback */
         const nextLabel = nextEffort?.name ?? ''
         // Install the new color before starting keyframes that use currentColor.
-        syncMaterial(nextInfo.efforts, visibleIdx, visiblePct)
+        controls.paintPosition(this.motionState.x)
         showLabel(nextLabel, visibleIdx, !keepGesture)
         if (readOnlyAuto) {
           track.setAttribute('aria-label', nextLabel)
@@ -1483,18 +1491,8 @@ export class EffortSliderController {
           track.setAttribute('aria-valuenow', String(visibleIdx))
           track.setAttribute('aria-valuetext', nextLabel)
         }
-        syncTicks(visiblePct, nextSliderSettings)
-        const off = knobOffsetOf(this.motionState.x)
-        track.style.setProperty('--ces-fill', off)
-        /* v8 ignore next -- knob non-null when hideLock creates slider */
-        if (knob !== null) knob.style.left = off
-        if (
-          nextSliderSettings.motion !== 'quick'
-          && !this.config.reduceMotion
-          && this.knobAnimation === undefined
-          && !motionSettled(this.motionState, motionParamsForMode(nextSliderSettings.motion))
-        ) {
-          this.startKnobLoop(track, knob, nextSliderSettings.motion)
+        if (this.knobAnimation === undefined && !motionSettled(this.motionState, params)) {
+          this.startKnobLoop(track, nextSliderSettings.motion)
         }
         this.crystalHandle?.invalidate()
         this.renderCrystal()
@@ -1698,9 +1696,9 @@ export class EffortSliderController {
     this.renderCrystal()
   }
 
-  private startKnobLoop(track: HTMLElement, knob: HTMLElement | null, mode: EffortMotionMode): void {
+  private startKnobLoop(track: HTMLElement, mode: EffortMotionMode): void {
     if (this.destroyed || isPrismMotionSuspended(this.doc) || this.config.reduceMotion || !track.isConnected) return
-    this.knobAnimation = { track, knob, params: motionParamsForMode(mode) }
+    this.knobAnimation = motionParamsForMode(mode)
     this.startFrames()
   }
 
@@ -1731,14 +1729,15 @@ export class EffortSliderController {
           return false
         }
         const dt = Math.min(0.05, elapsed)
-        const animation = this.knobAnimation
-        if (animation !== undefined) {
-          const { track, knob, params } = animation
+        const params = this.knobAnimation
+        if (params !== undefined) {
           motionStep(this.motionState, dt, params)
-          const off = knobOffsetOf(this.motionState.x)
-          track.style.setProperty('--ces-fill', off)
-          if (knob !== null) knob.style.left = off
-          if (motionSettled(this.motionState, params)) this.knobAnimation = undefined
+          if (motionSettled(this.motionState, params)) {
+            this.motionState.x = this.motionState.target
+            this.motionState.a = this.motionState.v = 0
+            this.knobAnimation = undefined
+          }
+          this.mountedControls?.paintPosition(this.motionState.x)
         }
         this.crystalHandle?.step(dt)
         return this.knobAnimation !== undefined || !(this.crystalHandle?.isIdle() ?? true)
