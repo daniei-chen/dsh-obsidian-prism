@@ -3,11 +3,15 @@ import { translatePrism, type PrismI18nKey, type PrismLocaleCode } from '../../s
 import { resolveTelemetryBlockOrder, resolveTelemetryMetrics } from '../../shared/telemetry-presentation.ts'
 import css from './PrismSettings.module.css'
 
-export function TelemetrySettings({ settings, locale, nativeHost, setField }: {
+export type TelemetryField = 'telemetryCardOrder' | 'telemetryMetrics' | 'telemetrySpeedCard'
+export type SaveTelemetryField = <K extends TelemetryField>(key: K, value: PrismSettings[K], previous: PrismSettings[K]) => Promise<void>
+
+export function TelemetrySettings({ settings, locale, nativeHost, setField, saving }: {
   settings: PrismSettings
   locale: PrismLocaleCode
   nativeHost?: boolean
-  setField: <Key extends keyof PrismSettings>(key: Key, value: PrismSettings[Key]) => void
+  saving?: boolean
+  setField: <Key extends TelemetryField>(key: Key, value: PrismSettings[Key]) => void
 }) {
   const t = (key: PrismI18nKey) => translatePrism(locale, key)
   const metrics = resolveTelemetryMetrics(settings.telemetryMetrics, settings.telemetryQuotaMode)
@@ -17,7 +21,7 @@ export function TelemetrySettings({ settings, locale, nativeHost, setField }: {
   ] as const
   const order = resolveTelemetryBlockOrder(settings.telemetryCardOrder).join(',')
   const blockLabels = { ctx: t('vialCardContextWindow'), perf: t('vialCardSpeedTitle'), quota: t('vialModelQuotaTitle') }
-  return <fieldset className={css.telemetrySettings} disabled={settings.telemetryModule === 'off'}>
+  return <fieldset className={css.telemetrySettings} disabled={saving || settings.telemetryModule === 'off'}>
     <legend className={css.rowTitle}>{t('telemetryMetricsTitle')}</legend>
     <div className={css.metricChoices}>
       {choices.map(([key, label]) => <label key={key}>

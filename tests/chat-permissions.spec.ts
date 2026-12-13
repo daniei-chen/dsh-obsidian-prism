@@ -13,6 +13,7 @@ import { assertChatPermissionCommandSucceeded, assertChatPermissionsInitialized,
   type PrismChatMode, type PrismNativeSandboxMode, type PrismOrganization } from '../src/theme/shared/organization.ts'
 import { PRISM_LOCALE_CODES, translatePrism } from '../src/theme/shared/i18n.ts'
 import { NativeOrganization } from '../src/native-organization.tsx'
+import { sessionRecordWriter } from '../src/theme/host/session-records.ts'
 
 afterEach(() => { cleanup(); document.body.replaceChildren(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
@@ -549,6 +550,12 @@ describe('Chat creation UI admission', () => {
 const nativeModules = process.env.PRISM_NATIVE_NODE_MODULES ?? 'D:/应用/DeepSeek harness/resources/app/dsh/node_modules'
 const nativePackage = join(nativeModules, '@deepseek-ai/dsh-sandbox-policy/package.json')
 describe('installed native public setter contract (no Host or service)', () => {
+  it('keeps the original writer when available and refuses to initialize without a public writer', async () => {
+    const appendPluginRecord = vi.fn(), load = vi.fn(async () => ({}))
+    expect(await sessionRecordWriter({ appendPluginRecord }, load)).toBe(appendPluginRecord)
+    expect(load).not.toHaveBeenCalled()
+    await expect(sessionRecordWriter({}, load)).rejects.toThrow('writer unavailable')
+  })
   it.skipIf(!existsSync(nativePackage))('calls the actual exported setter with (Session, mode), which appends exactly sandbox/mode', async () => {
     const requireNative = createRequire(nativePackage)
     // Use Node's loader for the installed ESM package; no application, profile or service is started.
@@ -561,10 +568,17 @@ describe('installed native public setter contract (no Host or service)', () => {
 
   it.skipIf(!existsSync(nativePackage))('persists the initialization receipt through the actual public plugin-record writer', async () => {
     const requireNative = createRequire(nativePackage)
-    const native = await import(/* @vite-ignore */ pathToFileURL(requireNative.resolve('@deepseek-ai/dsh-session')).href)
-    const session = native.Session.create(native.SessionId('session-native-receipt'))
+    const load = (name: string) => import(/* @vite-ignore */ pathToFileURL(requireNative.resolve(name)).href)
+    const types = await load('@deepseek-ai/dsh-session')
+    const native = types.appendPluginRecord ? types : await load('@deepseek-ai/dsh-session-store')
+    const append = await sessionRecordWriter(types, async () => native)
+    const id = types.SessionId('session-native-receipt')
+    const session = native.Session.create ? native.Session.create(id) : native.Session.fromData(
+      new (await load('@deepseek-ai/dsh-session-data')).ArraySessionData(
+        types.checkSessionLog(id, types.buildSessionHeader(id), undefined, undefined, 'snapshot')),
+      { mode: 'create' })
     const receipt: ChatPermissionReceipt = { version: 1, sessionId: session.id, sandbox: 'inherit', initialMode: 'read-only' }
-    native.appendPluginRecord(session, CHAT_PERMISSION_RECORD, receipt)
+    append(session, CHAT_PERMISSION_RECORD, receipt)
     // Only the test inspects a detached native Session's log; production reads use sessionQuery.
     const record = native.pluginRecordOf(session.snapshotEvents().at(-1))
     expect(record).toMatchObject({ type: CHAT_PERMISSION_RECORD, data: receipt })

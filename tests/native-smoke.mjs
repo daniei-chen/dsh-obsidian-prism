@@ -533,9 +533,10 @@ try {
   const effortStyle = await page.locator('.ces-ag-effort-head').evaluate(element => {
     const title = getComputedStyle(element.querySelector('.ces-ag-effort-title'))
     const value = getComputedStyle(element.querySelector('.ces-ag-effort-value'))
-    return { titleColor: title.color, valueColor: value.color, titleSize: title.fontSize, valueSize: value.fontSize }
+    const caption = document.querySelector('[data-slot="conversation.input.model"] [data-prism-effort-color]')
+    return { captionColor: caption && getComputedStyle(caption).color, valueColor: value.color, titleSize: title.fontSize, valueSize: value.fontSize }
   })
-  assert.equal(effortStyle.titleColor, effortStyle.valueColor)
+  assert.equal(effortStyle.captionColor, effortStyle.valueColor)
   assert.equal(effortStyle.titleSize, effortStyle.valueSize)
   await page.getByRole('button', { name: /选择模型，当前/ }).click()
   recordCheck('model menu initially shows current-provider models and reasoning slider with matching effort typography')

@@ -53,6 +53,7 @@ export interface InlineDiffLine {
   readonly ln: string
   readonly sign: string
   readonly text: string
+  readonly clipped?: true
 }
 
 /** Parsed unified diff result. */
@@ -68,11 +69,15 @@ export interface ParsedUnifiedDiffResult {
   readonly lines: InlineDiffLine[]
 }
 
+/** A fallback may describe a previous commit even when the worktree is clean. */
+type GitDiffSource = 'worktree' | 'staged' | 'last-commit'
+
 /** Host inline diff response returned by {@link readSafeInlineDiff}. */
 export type InlineDiffResponse =
   | {
     ok: true
     mode: 'git-diff' | 'new-file' | 'snapshot' | 'binary'
+    source?: GitDiffSource | 'snapshot' | 'untracked'
     fileName: string
     additions: number
     deletions: number
@@ -111,7 +116,7 @@ export interface GitExecResult {
 type CachedRawDiffEntry =
   | { ok: false; reason?: string; error: string }
   | { ok: true; kind: 'binary'; fileName: string }
-  | { ok: true; kind: 'git-diff'; fileName: string; rawDiff: string; bufferTruncated: boolean }
+  | { ok: true; kind: 'git-diff'; source: GitDiffSource; fileName: string; rawDiff: string; bufferTruncated: boolean }
   | { ok: true; kind: 'file'; fileName: string; rawText: string; byteTruncated: boolean; isUntracked: boolean }
 
 const inlineDiffLruCache = new Map<string, CachedRawDiffEntry>()
@@ -131,9 +136,10 @@ function clampPositiveInt(value: unknown, fallback: number, maxAllowed: number):
   return Math.min(maxAllowed, Math.floor(n))
 }
 
-function truncateInlineDiffLine(text: string, maxChars = INLINE_DIFF_MAX_LINE_CHARS): string {
-  if (text.length <= maxChars) return text
-  return `${text.slice(0, Math.max(0, maxChars - 1))}...`
+function previewText(text: string, maxChars: number): Pick<InlineDiffLine, 'text' | 'clipped'> {
+  if (text.length <= maxChars) return { text }
+  const prefix = text.slice(0, Math.max(0, maxChars - 1)).replace(/[\uD800-\uDBFF]$/, '')
+  return { text: `${prefix}…`, clipped: true }
 }
 
 function isSameCanonicalPath(candidatePath: string, realPath: string, allowDarwinAlias = false): boolean {
@@ -681,7 +687,7 @@ export function parseInlineUnifiedDiff(
         idx: hunks.length,
         adds: 0,
         dels: 0,
-        rows: [{ kind: 'hunk', ln: '', sign: '@@', text: truncateInlineDiffLine(line, maxLineChars) }],
+        rows: [{ kind: 'hunk', ln: '', sign: '@@', ...previewText(line, maxLineChars) }],
       }
       hunks.push(curHunk)
       continue
@@ -695,7 +701,7 @@ export function parseInlineUnifiedDiff(
         idx: hunks.length,
         adds: 0,
         dels: 0,
-        rows: [{ kind: 'hunk', ln: '', sign: '@@', text: truncateInlineDiffLine(line, maxLineChars) }],
+        rows: [{ kind: 'hunk', ln: '', sign: '@@', ...previewText(line, maxLineChars) }],
       }
       hunks.push(curHunk)
       continue
@@ -706,7 +712,7 @@ export function parseInlineUnifiedDiff(
       /* v8 ignore else -- inHunk guarantees curHunk !== null */
       if (curHunk !== null) {
         curHunk.adds += 1
-        curHunk.rows.push({ kind: 'add', ln: String(newLn), sign: '+', text: truncateInlineDiffLine(line.slice(1), maxLineChars) })
+        curHunk.rows.push({ kind: 'add', ln: String(newLn), sign: '+', ...previewText(line.slice(1), maxLineChars) })
       }
       newLn += 1
     } else if (line.startsWith('-')) {
@@ -714,7 +720,7 @@ export function parseInlineUnifiedDiff(
       /* v8 ignore else -- inHunk guarantees curHunk !== null */
       if (curHunk !== null) {
         curHunk.dels += 1
-        curHunk.rows.push({ kind: 'del', ln: String(oldLn), sign: '-', text: truncateInlineDiffLine(line.slice(1), maxLineChars) })
+        curHunk.rows.push({ kind: 'del', ln: String(oldLn), sign: '-', ...previewText(line.slice(1), maxLineChars) })
       }
       oldLn += 1
     } else if (line.startsWith(' ') || line === '') {
@@ -724,7 +730,7 @@ export function parseInlineUnifiedDiff(
           kind: 'ctx',
           ln: String(newLn),
           sign: ' ',
-          text: truncateInlineDiffLine(line.startsWith(' ') ? line.slice(1) : '', maxLineChars),
+          ...previewText(line.startsWith(' ') ? line.slice(1) : '', maxLineChars),
         })
       }
       oldLn += 1
@@ -914,6 +920,7 @@ function projectInlineDiffEntry(
     return {
       ok: true,
       mode: 'git-diff',
+      source: rawEntry.source,
       fileName: rawEntry.fileName,
       additions: parsed.additions,
       deletions: parsed.deletions,
@@ -936,11 +943,12 @@ function projectInlineDiffEntry(
     kind,
     ln: String(idx + 1),
     sign,
-    text: truncateInlineDiffLine(line, opts.maxLineChars),
+    ...previewText(line, opts.maxLineChars),
   }))
   return {
     ok: true,
     mode,
+    source: rawEntry.isUntracked ? 'untracked' : 'snapshot',
     fileName: rawEntry.fileName,
     additions: isNewFile ? lines.length : 0,
     deletions: 0,
@@ -1068,6 +1076,7 @@ export async function readSafeInlineDiff(
   const fetchRaw = (): Promise<CachedRawDiffEntry> =>
     runWithInlineDiffSemaphore(async () => {
       if (!skipGitSubprocess) {
+        let source: GitDiffSource = 'worktree'
         let diffRes = await runGit(
           ['-C', realRepoRoot, 'diff', 'HEAD', '--no-color', '--no-ext-diff', '--no-textconv', '--unified=2', '--', gitRelPath],
           { timeoutMs: diffTimeoutMs, maxBuffer: gitMaxBuffer },
@@ -1076,6 +1085,7 @@ export async function readSafeInlineDiff(
         let bufferTruncated = diffRes.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER'
 
         if (!diffRes.ok && rawDiff.trim() === '') {
+          source = 'staged'
           diffRes = await runGit(
             ['-C', realRepoRoot, 'diff', '--cached', '--no-color', '--no-ext-diff', '--no-textconv', '--unified=2', '--', gitRelPath],
             { timeoutMs: diffTimeoutMs, maxBuffer: gitMaxBuffer },
@@ -1090,6 +1100,7 @@ export async function readSafeInlineDiff(
             { timeoutMs: diffTimeoutMs, maxBuffer: gitMaxBuffer },
           )
           if (logRes.ok || logRes.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') {
+            source = 'last-commit'
             rawDiff = logRes.stdout
             bufferTruncated = logRes.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER'
           }
@@ -1104,7 +1115,7 @@ export async function readSafeInlineDiff(
             return { ok: true, kind: 'binary', fileName }
           }
           if (probeParsed.lines.length > 0) {
-            return { ok: true, kind: 'git-diff', fileName, rawDiff, bufferTruncated }
+            return { ok: true, kind: 'git-diff', source, fileName, rawDiff, bufferTruncated }
           }
         }
       }

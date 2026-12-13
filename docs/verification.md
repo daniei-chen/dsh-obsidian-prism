@@ -1,5 +1,13 @@
 # Verification record
 
+**v0.0.22 · December 13, 2026** On Harness 0.3.0-rc.1 the slider, selected option and composer label followed Off → Low → High → Max and back. Both the native plugin lookup and GitHub catalog returned HTTP 200. The isolated profile omitted the experimental inspector, so its launcher was checked with Chinese and English DOM probes.
+
+205 files and 2,811 tests passed with the pinned fixture, along with type checking, build and package verification. The same 18 JavaScript files passed 91 installed checks: 5 effort, 4 updates and launcher styles, 14 Pulse, 18 sidebar and browser, and 50 wallpaper. Four additional Add Plugin and cold restart checks confirmed that all 30 files matched the archive and the configuration was unchanged.
+
+`dsh-obsidian-prism-0.0.22.tgz` · 2,450,500 bytes · SHA-256 `ab996533236bb9518afb53f0cc1f058460083bf566f38ae9057608eb2fd17fe9` [Installed checks](upstream-evidence/native-v0.0.22.json) · [Verified archive](upstream-evidence/release-v0.0.22.json)
+
+**Earlier sidebar development build after v0.0.21.** With the pinned beta.10 fixture required, 2,672 tests in 199 files passed along with type checking, build and package verification. A Chromium check now waits for the same paused pet animations to advance within the original dive before the anchor changes. The [installed receipt](upstream-evidence/native-sidebar-commands.json) records 11 sidebar and 6 browser checks on one hidden Harness Host, with 18 JavaScript files matched against the build. The second native shortcut reached the host while both effects were active. Dragging retired both effects on pointerdown. This run covered the web binding and a stable-width conversation.
+
 **v0.0.21 · December 13, 2026** The pinned beta.10 check passed all 2,666 tests in 199 files, type checking, build and package verification. The same 18 JavaScript files passed 106 installed functional checks. Four additional Add Plugin and cold restart checks verified all 30 installed files and unchanged configuration. [Installed evidence](upstream-evidence/native-v0.0.21.json) · [Archive verification](upstream-evidence/release-v0.0.21.json)
 
 Companions stay active on blur. In the controlled 79% → 80% → 20% coverage test, 14 scene animations held for 1.3 seconds through a new session change and resumed the dive and pop on the same canvases. Trusted pointer interactions verified the pet, donut and coffee hints. Font edits preview immediately and save after 180 ms of quiet. Font access, one Auto option and overlap ratios used controlled inputs. Headless software rendering took 3.088 to 4.848 seconds to open the 3D picker, a remaining latency concern.

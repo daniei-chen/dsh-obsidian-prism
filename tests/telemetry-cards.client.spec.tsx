@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PrismTelemetryView } from '../src/theme/client/ui/PrismTelemetryBar.tsx'
 import { DEFAULT_PRISM_SETTINGS, type PrismSettings } from '../src/theme/shared/schema.ts'
@@ -22,14 +22,15 @@ function fixture(contextWindow?: number, motionLevel: 'off' | 'standard' = 'stan
     tokenUsage: { uncachedInputTokens: 80000, outputTokens: 13200, cacheReadTokens: 1520000, cacheWriteTokens: 0 },
     sessionStats: { turns: 2, steps: 2, llmMs: 18000, toolMs: 0, ttftMs: 2960, ttftSteps: 2, decodeMs: 16000, decodeTokens: 3200 },
   }
-  const props = { sessionId: 'fixture', inputActions: { setDraft: vi.fn() }, nodes, running: false,
+  const saveTelemetryField = vi.fn(async () => {})
+  const props = { sessionId: 'fixture', saveTelemetryField, inputActions: { setDraft: vi.fn() }, nodes, running: false,
     composerPhase: 'active', emptyComposer, illustratedContext: false,
     useProjection: (name: keyof typeof projections) => projections[name],
     useUsage: (selector: (value: unknown) => unknown) => selector({ records, loading: false, quotaSnapshot: null }),
     useStore: (selector: (value: unknown) => unknown) => selector({ settings: { ...DEFAULT_PRISM_SETTINGS, motionLevel, ...settings }, localeCode: 'zh-CN', colorScheme: 'light', osReducedMotion: false }) }
   const tree = () => <div data-composer-card><div data-composer-input contentEditable suppressContentEditableWarning>{draft}</div><PrismTelemetryView {...props as never} /></div>
   const view = render(tree())
-  return { ...view, actions: props.inputActions, projections, refresh: () => view.rerender(tree()) }
+  return { ...view, actions: props.inputActions, projections, saveTelemetryField, refresh: () => view.rerender(tree()) }
 }
 
 describe('native metric cards', () => {
@@ -104,12 +105,43 @@ describe('native metric cards', () => {
     expect(screen.queryByRole('button', { name: /^缓存命中率/ })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /^首字延迟/ }))
     const context = screen.getByRole('dialog', { name: '上下文窗口' })
-    expect(context.textContent).toContain('200.0')
+    expect(context.textContent).not.toContain('生成吞吐')
+    expect(context.querySelector('[data-card="cache"]')).not.toBeNull()
     expect(context.textContent).toContain('1.48s')
     expect([...context.querySelectorAll('[data-prism-telemetry-block]')].map(element => element.getAttribute('data-prism-telemetry-block'))).toEqual(['perf', 'ctx'])
     expect(within(context).queryByRole('button', { name: /^生成吞吐/ })).toBeNull()
     fireEvent.click(within(context).getByRole('button', { name: '关闭数据面板' }))
     expect(document.activeElement).toBe(screen.getByRole('button', { name: /^首字延迟/ }))
+  })
+
+  it('opens the same telemetry preferences, keeps focus on Escape and preserves the old order on rejected reset', async () => {
+    const view = fixture(200000, 'standard', '', true, { telemetryCardOrder: 'perf,ctx,quota' })
+    fireEvent.click(screen.getByRole('button', { name: /^上下文窗口/ }))
+    const gear = screen.getByRole('button', { name: '遥测设置' })
+    fireEvent.click(gear)
+    const select = screen.getByRole('combobox')
+    expect((select as HTMLSelectElement).value).toBe('perf,ctx,quota')
+    fireEvent.keyDown(select, { key: 'Escape' })
+    expect(document.activeElement).toBe(gear)
+    expect(screen.queryByRole('combobox')).toBeNull()
+    view.saveTelemetryField.mockRejectedValueOnce(new Error('not writable'))
+    await act(async () => { fireEvent.click(gear, { shiftKey: true }) })
+    expect(view.saveTelemetryField).toHaveBeenCalledWith('telemetryCardOrder', '', 'perf,ctx,quota')
+    expect(screen.getByRole('alert')).toBeTruthy()
+    expect(document.querySelector('[data-prism-telemetry-block]')?.getAttribute('data-prism-telemetry-block')).toBe('perf')
+    await act(async () => { fireEvent.click(gear, { shiftKey: true }) })
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('removes the empty performance tier for context-only metrics and safely replaces a removed opener', () => {
+    const settings = { telemetryMetrics: 'context' }
+    const view = fixture(200000, 'off', '', true, settings)
+    fireEvent.click(screen.getByRole('button', { name: /^上下文窗口/ }))
+    expect(document.querySelector('[data-prism-telemetry-block="perf"]')).toBeNull()
+    settings.telemetryMetrics = 'tokens'
+    view.refresh()
+    fireEvent.click(screen.getByRole('button', { name: '关闭数据面板' }))
+    expect(document.activeElement).toBe(document.querySelector('[data-prism-metric-chip="tokens"]'))
   })
 
   it('keeps a selected cache-only trigger independent of speed and does not fabricate unavailable quotas', () => {

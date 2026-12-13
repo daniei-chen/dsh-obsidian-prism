@@ -2,6 +2,11 @@ DSH Obsidian Prism
 An independent Obsidian Prism plugin for an existing DeepSeek Harness.
 
 Original theme: Obsidian Prism, Copyright (C) 2026 RMvdesi.
+
+Post-v0.0.21 source changes adapt beta.10 Pulse popover interaction, Dock
+wallpaper filters, composer draft cleanup, Context Guard and inline diff
+preview from RMvdesi/obsidian-prism commit 6a8919dd41ee5db907692d79cbf7094f18787456
+under GPL-3.0-only. Native session, form and permission APIs remain Harness-owned.
 Source: https://github.com/RMvdesi/obsidian-prism
 Original notices are preserved verbatim in NOTICE.upstream.
 The beta.10 effort settings dictionary is retained as a private module. Its

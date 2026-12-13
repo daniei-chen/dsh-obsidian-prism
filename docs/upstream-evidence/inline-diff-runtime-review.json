@@ -1,0 +1,489 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-focused-inline-diff-runtime-regression",
+  "reviewDate": "2026-12-13",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "repository": "https://github.com/RMvdesi/obsidian-prism",
+    "version": "1.0.9-beta.10",
+    "author": "RMvdesi",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit"
+  },
+  "hashConvention": "The complete working fixture was read and matched the pinned Git blob byte for byte. File SHA-256 covers the raw blob. Inclusive one-based ranges hash LF-joined lines with no appended LF after dropping the final empty split token.",
+  "sourceFiles": [
+    {
+      "file": "vendor/inline-diff/inline-diff-client.js",
+      "sha256": "c2c99c1cd72fd4e749b5a8881b0308624b8ae8d51ae7521dbb473ad542956603",
+      "bytes": 69064,
+      "lines": 643,
+      "segments": [
+        {
+          "id": "bootstrap-and-limits",
+          "startLine": 1,
+          "endLine": 10,
+          "sha256": "df69d0de0924db94aca3da9c278156cdad39f2fe7c262ff95018c457aeff9671",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/inline-diff-client.ts",
+            "src/theme/host/inline-diff.ts",
+            "src/theme/client/deferred/inline-diff.ts"
+          ],
+          "mapping": "A deferred controller replaces the global IIFE. Client reads have 32 slots, a 5500 ms deadline and a 32-entry LRU with 15 s positive and 8 s negative lifetimes. The reader retains its separate Git, snapshot and character limits."
+        },
+        {
+          "id": "motion-scrollbars-and-file-chips",
+          "startLine": 11,
+          "endLine": 24,
+          "sha256": "ff2a25a1dedf3a6ee61baf4e42464865dfe008d3a7e04ef2a08de65163e1e71c",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/styles/inline-diff.css",
+            "src/theme/client/styles/prism-core.css",
+            "src/theme/client/runtime/inline-diff-client.ts"
+          ],
+          "mapping": "Owned entry motion, visible loading and open states, colored counters and the ToolRow totals affordance use native theme tokens. The native scrollbar and clickable path retain their own behavior. No foreign viewport overrides or chip reparenting."
+        },
+        {
+          "id": "card-controls-notices-and-scroll-area",
+          "startLine": 25,
+          "endLine": 36,
+          "sha256": "2d5f90f0489f6067067ab8a2791e91c2d2a444ad9e11a8b11ea063c59bba514b",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/styles/prism-core.css",
+            "src/theme/client/styles/inline-diff.css",
+            "src/theme/client/runtime/inline-diff-client.ts"
+          ],
+          "mapping": "The existing wrapping header keeps file identity, actions and a 360/540 px card toggle. Source and truncation notices, a long-line tag and a scrollable body replace the compact foreign toolbar. Height changes do not request more data."
+        },
+        {
+          "id": "rows-gutter-and-menu",
+          "startLine": 37,
+          "endLine": 45,
+          "sha256": "ff2650e5488dfdb341b1285739ca5e8ccb3a4ca2dffa0d4511c68cfc66c98921",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/styles/inline-diff.css",
+            "src/theme/client/styles/prism-core.css",
+            "src/theme/client/runtime/inline-diff-client.ts"
+          ],
+          "mapping": "A sticky gutter, full-width changes, distinct add/delete colors, collapsible hunk headers and bounded context menus map to native DOM. Signs remain literal. A pending marker replaces the animated loading card."
+        },
+        {
+          "id": "themes-and-motion-policy",
+          "startLine": 46,
+          "endLine": 61,
+          "sha256": "6cdfbbc8725b977017769c5e64494c97eb4fbb07f283fa7ef3312f1bff25878a",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/styles/inline-diff.css",
+            "src/theme/client/styles/prism-core.css",
+            "src/theme/client/runtime/inline-diff-client.ts"
+          ],
+          "mapping": "The controller owns an inline CSS import and uses Harness color tokens. Entry motion requires no reduced-motion preference and respects motion off. There is no compressed CSS substitution, blur overlay or delayed closing animation."
+        },
+        {
+          "id": "dom-ownership-and-display-names",
+          "startLine": 62,
+          "endLine": 72,
+          "sha256": "0bdb813d69c1d5bc54f668f67e8d5f12483b19e933784b508bdc44878fe4262d",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/inline-diff-client.ts",
+            "src/theme/host/inline-diff.ts"
+          ],
+          "mapping": "Cards opt out of translation. The host provides a basename for display only. The resolved request path is retained for copy and sidebar actions when no explicit filePath is returned. Foreign translation attributes are unnecessary."
+        },
+        {
+          "id": "unified-lines-and-created-content",
+          "startLine": 73,
+          "endLine": 98,
+          "sha256": "69a3a0cee59c8b905b79a8468c20d5bd7fe1f86a799cb8c1321d61c9521d51f3",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/inline-diff.ts",
+            "src/theme/host/path-guard.ts",
+            "src/theme/client/runtime/inline-diff-client.ts"
+          ],
+          "mapping": "parseInlineUnifiedDiff handles unified headers, old/new numbering, CRLF and metadata. The reader supplies bounded snapshots and marks clipped rows explicitly. File content never comes from arbitrary attributes."
+        },
+        {
+          "id": "old-new-pair-lcs",
+          "startLine": 99,
+          "endLine": 136,
+          "sha256": "f785d4543bd1f49556dac7dc12211c21290884a3f63dbfd9450e50c182afc34b",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/inline-diff-client.ts",
+            "src/theme/host/inline-diff.ts"
+          ],
+          "mapping": "Harness already owns the per-call DiffBlock, including old/new comparisons. Prism reads Git or a bounded file preview. No second pairwise LCS or synthetic context folding runs over transcript data."
+        },
+        {
+          "id": "structured-row-and-hunk-input",
+          "startLine": 137,
+          "endLine": 160,
+          "sha256": "3bf95960064ecf5a1f38f661de05cf2ad650b45e4a8d4d86bbebf2d3986c745a",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/inline-diff-client.ts",
+            "src/theme/host/inline-diff.ts"
+          ],
+          "mapping": "Typed rows, line numbers, signs and hunk headers come from the local reader. No generic decoding of foreign row aliases or nested arrays is installed."
+        },
+        {
+          "id": "tool-key-aliases-and-chunks",
+          "startLine": 161,
+          "endLine": 186,
+          "sha256": "dd6384ea85bd53f371d5a37bfaaba2dfc3e0a4f781da90bab40d966834ee8095",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/runtime/inline-diff-client.ts",
+            "src/theme/host/inline-diff.ts"
+          ],
+          "mapping": "Harness file mutation rows expose a path link and totals. The controller does not infer new files from localized verbs, merge replacement chunks or deserialize tool arguments."
+        },
+        {
+          "id": "bounded-foreign-object-scan",
+          "startLine": 187,
+          "endLine": 211,
+          "sha256": "b11689911948d703db6340f05534485ccc14b717d5c4a4e97165b38296f38a91",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/runtime/inline-diff-client.ts"
+          ],
+          "mapping": "The public ToolRow markup supplies the visible single-file path and totals. No traversal of unrelated objects, application state, editor data or tool payloads is required."
+        },
+        {
+          "id": "step-payload-and-react-fallbacks",
+          "startLine": 212,
+          "endLine": 243,
+          "sha256": "7bd8807949e7023e39d90facad0249a9149fc523b0b5365054efb055310cad09",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/inline-diff-client.ts",
+            "src/theme/host/inline-diff.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "Use the active session cwd, dedicated path and isolated count text. Abbreviated home paths and aggregate targets are skipped. React Fiber, foreign JSON and the global step resolver are excluded. The exact recorded step remains available through the native disclosure."
+        },
+        {
+          "id": "localized-copy-and-icon-definitions",
+          "startLine": 244,
+          "endLine": 265,
+          "sha256": "db3aae08c650e76533452c3dd41b28340fdab3c7192f8ebbd1a2e3a263868f83",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/runtime/inline-diff-labels.ts",
+            "src/theme/client/runtime/inline-diff-client.ts",
+            "src/theme/client/runtime/animated-icons.ts"
+          ],
+          "mapping": "Existing translated actions and owned icons are reused. Local labels cover the nine Prism locales for provenance, clipping, unavailable sidebar, protection, retry and trigger menu actions. No promise of an exact step in Omni."
+        },
+        {
+          "id": "factory-options-and-locale-lookup",
+          "startLine": 266,
+          "endLine": 303,
+          "sha256": "508003419ef6d64439ac38ed32e8196f8fbae6c34df014b921213db47739ec24",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/deferred/inline-diff.ts",
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/client/runtime/inline-diff-client.ts",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "The engine supplies the document, window, current locale and workspace getter through the existing deferred factory. Explicit configuration replaces global hook resolution and a second language detector."
+        },
+        {
+          "id": "svg-style-portal-and-reply-binding",
+          "startLine": 304,
+          "endLine": 327,
+          "sha256": "b68f441e10635a6694405bbd72073b6b62ffcc2257b0fabc81d6f744365150e0",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/inline-diff-client.ts",
+            "src/theme/client/styles/inline-diff.css",
+            "src/theme/client/runtime/prism-api.ts"
+          ],
+          "mapping": "Owned buttons and a removable style are created per enabled controller. Menus mount in document.body. The authenticated API promise replaces a shared portal and global reply function."
+        },
+        {
+          "id": "find-host-row",
+          "startLine": 328,
+          "endLine": 348,
+          "sha256": "4353f1c2fc16df9d65f03611183ab3d55b9532b1d1140fc0af56959194944922",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/inline-diff-client.ts"
+          ],
+          "mapping": "An edit/write ToolRow, a legacy produced-files container or a dedicated count parent supplies the mount. Standalone buttons are kept inside the body and previews outside the trigger. No layout-width ranking across the transcript."
+        },
+        {
+          "id": "request-cache-and-timeout",
+          "startLine": 349,
+          "endLine": 365,
+          "sha256": "24a3801d36f778dba8e1eb94f19ae8c31b06ce401fcb86649b1bbf3135e19c2c",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/inline-diff-client.ts",
+            "src/theme/client/runtime/prism-api.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/inline-diff.ts"
+          ],
+          "mapping": "Workspace, resolved path and counts partition reads. Identical pending requests join before the capacity check. Saturation reports busy instead of evicting an active read. An abort race releases even stalled decoding. Transient failures retry immediately. No new gateway parameters."
+        },
+        {
+          "id": "toolbar-and-note",
+          "startLine": 366,
+          "endLine": 376,
+          "sha256": "0e703b490b48b412f306e5f7de6cf66151baf4b6b0d707a8d96a87bf0a295252",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/inline-diff-client.ts",
+            "src/theme/client/styles/prism-core.css",
+            "src/theme/client/runtime/inline-diff-labels.ts"
+          ],
+          "mapping": "The optional sidebar action tracks capability changes, while copy, height, close and source notices live in the bounded card. The native file link remains independent."
+        },
+        {
+          "id": "focus-heuristic-and-scroll",
+          "startLine": 377,
+          "endLine": 395,
+          "sha256": "89effaf1672f4b3bc5138792a8d285ee1fb39f3bee2980d60ae9d5044e5411f5",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/inline-diff.ts",
+            "src/theme/client/runtime/inline-diff-client.ts"
+          ],
+          "mapping": "Existing host scoring uses add/delete hints when windowing long Git diffs. Counts do not establish exact step identity. No inferred This step badge, automatic transcript scroll or deferred focus frame is used."
+        },
+        {
+          "id": "body-provenance-and-row-window",
+          "startLine": 396,
+          "endLine": 413,
+          "sha256": "803a56cc148815845bad792f329d93688cc7d50755fea58ea3256bdd9298a5ca",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/inline-diff.ts",
+            "src/theme/client/runtime/inline-diff-client.ts",
+            "src/theme/client/runtime/inline-diff-labels.ts"
+          ],
+          "mapping": "The actual Git fallback source survives raw caching and projection. Worktree, staged, last commit, untracked and current snapshot are distinguished even when a count hint makes snapshot lines render as additions. The host bounds rows before delivery."
+        },
+        {
+          "id": "focus-separators-and-long-lines",
+          "startLine": 414,
+          "endLine": 434,
+          "sha256": "a78095c7fef5c4f3a3bfa3433676ae42770d7c109aa8c03393dd5e50e84ed9a0",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/inline-diff.ts",
+            "src/theme/client/runtime/inline-diff-client.ts",
+            "src/theme/client/styles/inline-diff.css"
+          ],
+          "mapping": "Hunks remain explicitly foldable with aria-expanded. A clipped flag labels shortened lines only, leaving literal ellipses alone. The character cap avoids cutting a surrogate pair. No grouping glyphs or heuristic step separator."
+        },
+        {
+          "id": "more-bars-and-failure-states",
+          "startLine": 435,
+          "endLine": 447,
+          "sha256": "3932f50e0cb525a93bd4fd404fe005b0f5ae9005ee2a84f6eabb832f607d1ac2",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/inline-diff-client.ts",
+            "src/theme/host/inline-diff.ts",
+            "src/theme/client/runtime/inline-diff-labels.ts",
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "The card indicates truncation, binary data, sensitive-path refusal and timeout. Fold All and Expand All affect delivered hunks only. The endpoint does not implement expanded reads. Omni opens a file when enabled."
+        },
+        {
+          "id": "chip-discovery-and-sync",
+          "startLine": 448,
+          "endLine": 484,
+          "sha256": "eea3ee990c5035fb663ea4454f4ca9a6e347a1f79202ef14e81985f0cb7acbc1",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/inline-diff-client.ts",
+            "src/theme/client/styles/inline-diff.css"
+          ],
+          "mapping": "Delegated resolution uses the CSS module diffStat suffix in a settled edit/write disclosure. File links, multi-file patches, Inspect, DiffBlock actions and native changed-file reviews stay with Harness. No tooltip deletion, global rescan or private element caches."
+        },
+        {
+          "id": "trigger-context-menu",
+          "startLine": 485,
+          "endLine": 499,
+          "sha256": "032a32fcbc3ad8fef9f508cf5be15cb3e3fb901dc07d8906abfd5713f824af63",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/inline-diff-client.ts",
+            "src/theme/client/runtime/inline-diff-labels.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "Right-click on totals offers open or close, copy path and optional Omni. Entries recheck the row and workspace before acting. The menu uses measured bounds, focusable items and keyboard navigation. No simulated click on the native file link."
+        },
+        {
+          "id": "animation-policy-and-cleanup",
+          "startLine": 500,
+          "endLine": 512,
+          "sha256": "c20a1f7ac321f079fb804e1f0002382f3ccf5f44e61b5765c2938f0bc81e8372",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/styles/inline-diff.css",
+            "src/theme/client/runtime/inline-diff-client.ts"
+          ],
+          "mapping": "CSS controls entry animation and reduced motion. Closing removes owned nodes immediately, avoiding settlement timers and focus frames."
+        },
+        {
+          "id": "toggle-state-and-close",
+          "startLine": 513,
+          "endLine": 537,
+          "sha256": "77180bacae78ebfcf5f4727922fd412891b8a42d6e4e80fc03988052bd7ccc8d",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/inline-diff-client.ts"
+          ],
+          "mapping": "Mount and trigger identity distinguish switching files from collapsing an open card. Closing clears the trigger marker and menu. Repeated requests while loading share the read and keep the most recent intent for that mount."
+        },
+        {
+          "id": "initial-draw-focus-and-expansion",
+          "startLine": 538,
+          "endLine": 562,
+          "sha256": "7c1c43d046e66cbe580f35b8fa86518c7678f1c52693b9f9d3e973b7f5db361d",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/inline-diff-client.ts",
+            "src/theme/host/inline-diff.ts",
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "The card renders only after a current reply or cache hit. The trigger shows pending state. Fixed preview bounds, hunk folding and height controls replace expansion RPC and automatic focus scrolling."
+        },
+        {
+          "id": "apply-response-and-mount",
+          "startLine": 563,
+          "endLine": 577,
+          "sha256": "b7376774ce4b3ecf52226200dd5a0690025021cf687636fc932f66ac4748c44b",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/inline-diff-client.ts",
+            "src/theme/host/inline-diff.ts"
+          ],
+          "mapping": "The controller rechecks pending identity, workspace, connected row, path and counts before inserting the card. Git lines and snapshots use textContent. A late reply cannot overwrite a different chip or retired controller."
+        },
+        {
+          "id": "badge-and-prefetch-eligibility",
+          "startLine": 578,
+          "endLine": 596,
+          "sha256": "fa48683492b37c0cf05abc50f2b859e7fefb208fbea9bc1857d0002618e279e8",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/inline-diff-client.ts"
+          ],
+          "mapping": "Dedicated counts, settled single-file totals and legacy chips share target checks. Changed-file reviews, native deliverables, hidden nodes and the preview itself are excluded. A currently open target does not prefetch again."
+        },
+        {
+          "id": "delegated-interactions",
+          "startLine": 597,
+          "endLine": 609,
+          "sha256": "713b8faed712b08f6b201b22e93c159770a70d92b12593a805ae0c08ed7d8894",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/inline-diff-client.ts",
+            "src/theme/client/runtime/context-menu-btw.ts"
+          ],
+          "mapping": "Hover waits 110 ms and rechecks identity. Shift or selected text keeps the native context menu. Outside pointer, scroll, blur, resize, Tab and Escape dismiss owned menus. The native specialized-target exclusions replace the foreign menu bus."
+        },
+        {
+          "id": "configuration-and-teardown",
+          "startLine": 610,
+          "endLine": 632,
+          "sha256": "b76c1c4d9384ac8a0efd3b33fb52467cd40de86b4ec1dc4965268de4e025ff64",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/inline-diff-client.ts",
+            "src/theme/client/deferred/inline-diff.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "Disabling or switching workspaces retires pending work, cache, markers, cards and menus. Destroy removes owned listeners and style. No document-wide attribute removal, shared global deletion or tooltip restoration is needed."
+        },
+        {
+          "id": "exports-and-auto-start",
+          "startLine": 633,
+          "endLine": 643,
+          "sha256": "f9814e4ccde5d04958dc87c29c93b1f1880863f0f848f8930ee47011c65e02f0",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/deferred/inline-diff.ts",
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/client/runtime/inline-diff-client.ts"
+          ],
+          "mapping": "Prism loads the TypeScript factory through the existing conditional engine. Configuration and destruction are explicit. No global singleton, foreign debug interface, CommonJS export or eager self-installation is introduced."
+        }
+      ]
+    }
+  ],
+  "harness": {
+    "version": "0.2.2-rc.5",
+    "scope": "Static comparison of installed UI sources and selected bundled render paths. Paths are relative to the installed @deepseek-ai directory. Only the pinned vendor file above contributes upstream coverage.",
+    "files": [
+      {
+        "file": "dsh-client-ui-tool/src/client/tool/components/ToolRow.tsx",
+        "sha256": "a979ccb04fd38cfd1e8e45e2c0bb2fadbcc4aa693ba6402428dc3bcde405015f"
+      },
+      {
+        "file": "dsh-client-ui-tool/src/client/tool/components/ToolRow.module.css",
+        "sha256": "d93b55cec45aa2919bbfdeacfcffebf20e044c7f892e043b03597af0b86523d6"
+      },
+      {
+        "file": "dsh-client-ui-tool/src/client/tool/models/tool-call-model.ts",
+        "sha256": "c356274604dabbb6b1eae5f285f52d76fb7a4b870399ddae7ff7fd7c41d82170"
+      },
+      {
+        "file": "dsh-client-ui-tool/src/client/tool/models/diff-card-model.ts",
+        "sha256": "3bf2f7a715c2be48b9dd99be394c0fef4d251ad3e8301c9eacc5dbf0873e8708"
+      },
+      {
+        "file": "dsh-client-ui-tool/src/client/tool/toolviews/file-mutation-row.tsx",
+        "sha256": "175aeef820dd0d4db415309342b7fb8a39c8a9985fd2968fda58e8aa6530d2d8"
+      },
+      {
+        "file": "dsh-client-ui-tool/lib/client.js",
+        "sha256": "2db7d45e602844cca2b497bb58e1158961a58188e6db3cfb0a01611085b39bf4"
+      },
+      {
+        "file": "dsh-client-ui-deliverables/src/client/Deliverables.tsx",
+        "sha256": "3d7d7512f7da17a8918f4cd40d856828770472319102aaadb79ba83a20dd8e6c"
+      },
+      {
+        "file": "dsh-client-ui-deliverables/src/client/ChangedFiles.tsx",
+        "sha256": "563e61f5bc3317c96eda89227ccac506ee8d68795a62f004f896df2416382891"
+      },
+      {
+        "file": "dsh-client-ui-deliverables/src/client/PresentedFileCard.tsx",
+        "sha256": "7e9440610e6d62d6eb0f564850cb2eaceef9ec75b4c40a92424d2c97f6136815"
+      },
+      {
+        "file": "dsh-web-frontend/dist/assets/index-Ciz7DZxv.js",
+        "sha256": "65411dabad4de33466b12643cf30376d3d41ea1b7ce10ce329e97c89992d308b"
+      }
+    ]
+  },
+  "tests": [
+    "tests/inline-diff.client.spec.ts",
+    "tests/inline-diff-lifecycle.client.spec.ts",
+    "tests/inline-diff-runtime-review.client.spec.ts",
+    "tests/inline-diff-source.spec.ts"
+  ],
+  "validation": [
+    "Focused Vitest checks use synthetic ToolRow markup, mock fetch, an isolated Git fixture and injected Git replies. Related existing checks cover real temporary Git reads and optional Omni handoff.",
+    "An offline headless Chromium smoke on about:blank used the deferred factory, synthetic markup and mock fetch. A 360 px viewport retained its width. The sticky gutter stayed at x=8 while the body scrolled 130 px horizontally. Reduced motion disabled the entry animation and Escape dismissed the totals menu."
+  ],
+  "limitations": [
+    "No running Harness Host or installed-session acceptance. The CSS module class suffixes and visible single-file path depend on the inspected UI version.",
+    "Exact per-step diffs and multi-file review remain native. A Git or snapshot preview can differ from a recorded tool call. Omni is an optional file viewer.",
+    "The reader retains its existing caps of 120 Git rows, 80 snapshot rows, 24 KiB of snapshot input and 240 UTF-16 units per displayed line. No full-diff expansion protocol was added."
+  ]
+}

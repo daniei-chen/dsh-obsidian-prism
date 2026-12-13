@@ -1,12 +1,13 @@
 /**
  * Feature #19 — Clickable Inline Diff Preview Controller.
- * Enhances `[data-testid="diff-line-count"]`, `[data-variant="edit"|"write"]`,
- * and `[data-produced-files-row] button[title]` with hover prefetch (110ms),
- * client-side 32-entry LRU, hunk rendering, and `.ag-cs-diff-ctx-menu`.
+ * Preview a settled ToolRow's diff totals without taking over its disclosure,
+ * file links or native DiffBlock. Older dedicated count/file chips also work.
  */
 
 import { translatePrism, type PrismLocaleCode } from '../../shared/i18n.ts'
 import { createAnimatedIconSvg } from './animated-icons.ts'
+import { diffLabels } from './inline-diff-labels.ts'
+import diffStyle from '../styles/inline-diff.css?inline'
 import { callPrismApi } from './prism-api.ts'
 
 /** Single formatted line inside a rendered inline diff hunk. */
@@ -15,12 +16,14 @@ export interface InlineDiffLine {
   ln: string
   sign: string
   text: string
+  clipped?: boolean
 }
 
 /** Response payload returned by `/prism-api/inline-diff`. */
 export interface InlineDiffPayload {
   ok?: boolean | undefined
   mode?: 'git-diff' | 'new-file' | 'snapshot' | 'binary' | undefined
+  source?: 'worktree' | 'staged' | 'last-commit' | 'snapshot' | 'untracked'
   fileName?: string | undefined
   filePath?: string | undefined
   additions?: number | undefined
@@ -43,15 +46,25 @@ export interface InlineDiffControllerConfig {
   win?: Window | undefined
 }
 
-const TRIGGER_SELECTOR = [
-  '[data-testid="diff-line-count"]',
-  '[data-variant="edit"]',
-  '[data-variant="write"]',
-  '[data-produced-files-row] button[title]',
+const TOOL_ROW = '[data-variant="edit"], [data-variant="write"]'
+const COUNT = '[data-testid="diff-line-count"]'
+const FILE_LINK = 'button[class*="fileLink"]'
+const NATIVE_TOTALS = '[data-disclosure-row] [class*="diffStat"]'
+const LEGACY_FILE = '[data-produced-files-row] button[title]'
+const TRIGGER_SELECTOR = `${COUNT}, ${NATIVE_TOTALS}, ${LEGACY_FILE}, [data-disclosure-row] ${FILE_LINK}`
+const EXCLUDED = [
+  '[data-changed-files]', '[data-testid="changed-files-card"]', '[data-changes-review]',
+  '[data-presented-files-row]', '[data-diff]', '[inert]', '[aria-hidden="true"]',
+  '.ag-cs-inline-diff-card', '.ag-cs-diff-ctx-menu',
 ].join(',')
 
 const PREFETCH_DELAY_MS = 110
 const MAX_CLIENT_LRU = 32
+const CACHE_TTL_MS = 15_000
+const NEGATIVE_TTL_MS = 8_000
+const REQUEST_TIMEOUT_MS = 5_500
+const MAX_PENDING = 32
+const DETERMINISTIC_FAILURE = /^(?:not_found|blocked(?:_\w+)?|outside_git_repo|invalid_uri|not_a_file|binary)$/
 
 function resolveAgainstWorkspaceRoot(rawPath: string, workspaceRoot: string | undefined): string {
   const trimmed = rawPath.trim()
@@ -73,9 +86,25 @@ interface DiffTargetInfo {
   delCount?: number | undefined
 }
 
+function sameTarget(a: DiffTargetInfo, b: DiffTargetInfo | null): boolean {
+  return b !== null && a.mountHost === b.mountHost && a.trigger === b.trigger && a.filePath === b.filePath
+    && a.addCount === b.addCount && a.delCount === b.delCount
+}
+
 interface DiffWork {
   workspaceRoot: string | undefined
   requests: Map<string, { controller: AbortController; result: Promise<InlineDiffPayload | undefined> }>
+}
+
+function setFolded(hunk: HTMLElement, folded: boolean): void {
+  hunk.dataset.folded = String(folded)
+  hunk.querySelector('button')!.setAttribute('aria-expanded', String(!folded))
+  hunk.querySelector<HTMLElement>('.ag-cs-inline-diff-lines')!.hidden = folded
+}
+
+interface MenuEntry {
+  label: string
+  run: () => void
 }
 
 /** Controller handling inline diff hover prefetch, cards, and context menus. */
@@ -87,9 +116,10 @@ export class InlineDiffController {
   private readonly doc: Document
   private readonly win: Window
   private attached = false
-  private readonly cache = new Map<string, InlineDiffPayload>()
-  private readonly activeCards = new Map<HTMLElement, { card: HTMLElement; filePath: string; previewPath: string; trigger: HTMLElement }>()
-  private readonly hostSeq = new WeakMap<HTMLElement, number>()
+  private style?: HTMLStyleElement
+  private readonly cache = new Map<string, { expires: number; payload: InlineDiffPayload }>()
+  private readonly activeCards = new Map<HTMLElement, { card: HTMLElement; previewPath: string; info: DiffTargetInfo }>()
+  private readonly loading = new Map<HTMLElement, DiffTargetInfo>()
   private work: DiffWork = { workspaceRoot: undefined, requests: new Map() }
   private hoverTimer: number | null = null
   private pendingTrigger: HTMLElement | null = null
@@ -100,13 +130,16 @@ export class InlineDiffController {
     if (!this.enabled) return
     const info = this.resolveTarget(ev.target)
     if (!info) return
+    const work = this.syncWorkspace()
+    const current = this.activeCards.get(info.mountHost)
+    if (current?.card.isConnected && sameTarget(info, current.info)) return
     if (this.pendingTrigger === info.trigger) return
     this.cancelPrefetch()
     this.pendingTrigger = info.trigger
     this.hoverTimer = this.win.setTimeout(() => {
       this.hoverTimer = null
       this.pendingTrigger = null
-      void this.fetchDiff(info)
+      if (this.isCurrentWork(work) && sameTarget(info, this.resolveTarget(info.trigger))) void this.fetchDiff(info)
     }, PREFETCH_DELAY_MS)
   }
 
@@ -119,11 +152,11 @@ export class InlineDiffController {
 
   private readonly onClick = (ev: MouseEvent): void => {
     /* v8 ignore next -- listener bound only while enabled */
-    if (!this.enabled) return
-    const target = ev.target
-    if (target instanceof Element && target.closest('.ag-cs-inline-diff-card')) return
-    const info = this.resolveTarget(target)
+    if (!this.enabled || ev.defaultPrevented || ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey) return
+    this.onDismissMenu(ev)
+    const info = this.resolveTarget(ev.target)
     if (!info) return
+    this.cancelPrefetch()
     ev.preventDefault()
     ev.stopPropagation()
     void this.toggleCard(info)
@@ -136,9 +169,45 @@ export class InlineDiffController {
     this.closeContextMenu()
   }
 
+  private readonly onContextMenu = (ev: MouseEvent): void => {
+    this.closeContextMenu()
+    if (ev.defaultPrevented || ev.shiftKey || this.win.getSelection()?.toString().trim()) return
+    const info = this.resolveTarget(ev.target)
+    if (!info || !info.trigger.matches(`${COUNT}, ${NATIVE_TOTALS}`)) return
+    this.cancelPrefetch()
+    const work = this.syncWorkspace()
+    const path = resolveAgainstWorkspaceRoot(info.filePath, work.workspaceRoot)
+    const current = this.activeCards.get(info.mountHost)
+    const open = current?.card.isConnected && sameTarget(current.info, info)
+    const labels = diffLabels[this.localeCode]
+    const entries: MenuEntry[] = [
+      { label: open ? labels.close : labels.open, run: () => { void this.toggleCard(info) } },
+      { label: translatePrism(this.localeCode, 'diffCopyPath'), run: () => { void this.copyToClipboard(path) } },
+    ]
+    if (this.onOpenInSidebar) entries.push({ label: translatePrism(this.localeCode, 'diffOpenSidebar'), run: () => this.openSidebar(path) })
+    ev.preventDefault()
+    ev.stopPropagation()
+    this.showMenu(ev.clientX, ev.clientY, entries, () => this.isCurrentWork(work) && sameTarget(info, this.resolveTarget(info.trigger)))
+  }
+
   private readonly onKeyDown = (ev: KeyboardEvent): void => {
-    if (ev.key === 'Escape') {
+    const menu = this.ctxMenuEl
+    if (!menu || ev.defaultPrevented || ev.isComposing) return
+    if (ev.key === 'Escape' || ev.key === 'Tab') {
+      if (ev.key === 'Escape') {
+        ev.preventDefault()
+        ev.stopPropagation()
+      }
       this.closeContextMenu()
+      return
+    }
+    if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') {
+      const buttons = [...menu.querySelectorAll('button')]
+      const index = buttons.findIndex(btn => btn === this.doc.activeElement)
+      const offset = ev.key === 'ArrowUp' ? -1 : 1
+      buttons[(index + offset + buttons.length) % buttons.length]?.focus({ preventScroll: true })
+      ev.preventDefault()
+      ev.stopPropagation()
     }
   }
 
@@ -179,11 +248,14 @@ export class InlineDiffController {
   /** Attach delegated pointer, click, and keyboard listeners for diff cards. */
   attach(): void {
     if (!this.enabled || this.attached) return
+    this.style = this.doc.createElement('style')
+    this.style.dataset.prismInlineDiff = ''
+    this.style.textContent = diffStyle
+    this.doc.head.appendChild(this.style)
     this.doc.addEventListener('mouseover', this.onPointerOver, true)
     this.doc.addEventListener('mouseout', this.onPointerOut, true)
     this.doc.addEventListener('click', this.onClick, true)
-    this.doc.addEventListener('pointerdown', this.onDismissMenu, true)
-    this.doc.addEventListener('keydown', this.onKeyDown, true)
+    this.doc.addEventListener('contextmenu', this.onContextMenu, true)
     this.attached = true
   }
 
@@ -195,8 +267,9 @@ export class InlineDiffController {
     this.doc.removeEventListener('mouseover', this.onPointerOver, true)
     this.doc.removeEventListener('mouseout', this.onPointerOut, true)
     this.doc.removeEventListener('click', this.onClick, true)
-    this.doc.removeEventListener('pointerdown', this.onDismissMenu, true)
-    this.doc.removeEventListener('keydown', this.onKeyDown, true)
+    this.doc.removeEventListener('contextmenu', this.onContextMenu, true)
+    this.style?.remove()
+    this.style = undefined
     this.attached = false
   }
 
@@ -206,8 +279,8 @@ export class InlineDiffController {
     this.cancelPrefetch()
     this.closeContextMenu()
     this.cache.clear()
-    for (const entry of this.activeCards.values()) entry.card.remove()
-    this.activeCards.clear()
+    for (const host of this.activeCards.keys()) this.removeCard(host)
+    for (const info of this.loading.values()) this.clearLoading(info)
     const requests = [...previous.requests.values()]
     previous.requests.clear()
     for (const request of requests) request.controller.abort()
@@ -228,48 +301,46 @@ export class InlineDiffController {
   }
 
   private resolveTarget(target: EventTarget | null): DiffTargetInfo | null {
-    if (!(target instanceof Element)) return null
+    if (!(target instanceof Element) || !target.isConnected) return null
     const trigger = target.closest<HTMLElement>(TRIGGER_SELECTOR)
-    if (!trigger) return null
-
-    const rawHost =
-      trigger.closest<HTMLElement>('[data-produced-files-row]')
-      ?? trigger.closest<HTMLElement>('[data-variant]')
-      ?? trigger.parentElement
-    /* v8 ignore next -- trigger captured on document always has parentElement */
-    const resolvedHost = rawHost ?? trigger
-    const rowHost = resolvedHost.closest<HTMLElement>('button') ?? resolvedHost
-
-    const filePath = this.extractFilePath(trigger, rowHost)
-    if (!filePath) return null
-
-    const countsText = trigger.textContent || rowHost.textContent
-    const addMatch = countsText.match(/\+(\d+)/)
-    const delMatch = countsText.match(/(?:^|\s)-(\d+)/)
-
-    return {
-      trigger,
-      mountHost: rowHost,
-      filePath,
-      addCount: addMatch?.[1] !== undefined ? Number.parseInt(addMatch[1], 10) : undefined,
-      delCount: delMatch?.[1] !== undefined ? Number.parseInt(delMatch[1], 10) : undefined,
+    if (!trigger || target.closest(EXCLUDED)) return null
+    const tool = trigger.closest<HTMLElement>(TOOL_ROW)
+    const legacy = trigger.closest<HTMLElement>('[data-produced-files-row]')
+    const parent = trigger.parentElement
+    const host = legacy ?? tool ?? (parent === this.doc.body ? trigger : parent)
+    if (!host) return null
+    const mountHost = host.closest<HTMLElement>('button') ?? host
+    if (trigger.matches(LEGACY_FILE)) {
+      const filePath = trigger.title.trim()
+      return filePath ? { trigger, mountHost, filePath } : null
     }
-  }
 
-  private extractFilePath(trigger: HTMLElement, rowHost: HTMLElement): string {
-    const direct =
-      trigger.getAttribute('data-file-path')
-      ?? trigger.getAttribute('title')
-      ?? rowHost.getAttribute('data-file-path')
-      ?? rowHost.querySelector<HTMLElement>('[data-file-path]')?.getAttribute('data-file-path')
-      ?? rowHost.querySelector<HTMLElement>('[title]')?.getAttribute('title')
-    if (direct && direct.trim().length > 0) return direct.trim()
+    // ToolRow's path opens a native preview. A patch with multiple targets or
+    // a move has fileTargetLinks and one aggregate total, never a per-file hint.
+    const disclosure = trigger.closest('[data-disclosure-row]')
+    const native = trigger.matches(NATIVE_TOTALS)
+    if (native && !tool) return null
+    if (tool) {
+      if (tool.dataset.state && tool.dataset.state !== 'ok') return null
+      if (tool.querySelector('[class*="fileTargetLink"], [class*="fileLinks"]')) return null
+      if (trigger.matches(FILE_LINK) && (tool.hasAttribute('data-tool') || tool.hasAttribute('data-state')
+        || disclosure?.hasAttribute('role') || disclosure?.querySelector(`${NATIVE_TOTALS}, ${COUNT}`))) return null
+    } else if (!trigger.matches(COUNT)) return null
 
-    const pathEl = rowHost.querySelector<HTMLElement>(
-      '[data-testid="tool-file-path"], button[class*="fileLink"], [class*="summary"], code',
-    )
-    const raw = pathEl ? pathEl.textContent.trim() : ''
-    return raw
+    const scope = disclosure ?? host
+    const path = trigger.dataset.filePath ?? host.dataset.filePath
+      ?? scope.querySelector<HTMLElement>('[data-file-path]')?.dataset.filePath
+      ?? scope.querySelector(`[data-testid="tool-file-path"], ${FILE_LINK}`)?.textContent
+      ?? (!native ? scope.querySelector('code')?.textContent : undefined)
+    const filePath = path?.trim()
+    // The visible summary can abbreviate the user's home. Never resolve that
+    // abbreviation as a literal folder under the current session's cwd.
+    if (!filePath || /^~(?:[\\/]|$)/.test(filePath) || /[\r\n]/.test(filePath)) return null
+    const counts = trigger.matches(FILE_LINK) ? '' : trigger.textContent
+    const add = /\+(\d+)/.exec(counts)
+    const del = /[-−](\d+)/.exec(counts)
+    if (native && (!add || !del)) return null
+    return { trigger, mountHost, filePath, addCount: add ? Number(add[1]) : undefined, delCount: del ? Number(del[1]) : undefined }
   }
 
   private async fetchDiff(info: DiffTargetInfo): Promise<InlineDiffPayload | undefined> {
@@ -281,14 +352,28 @@ export class InlineDiffController {
     const cached = this.cache.get(key)
     if (cached) {
       this.cache.delete(key)
-      this.cache.set(key, cached)
-      return cached
+      if (Date.now() < cached.expires) {
+        this.cache.set(key, cached)
+        return cached.payload
+      }
     }
 
     const pending = work.requests.get(key)
     if (pending) return pending.result
+    if (work.requests.size >= MAX_PENDING) {
+      return { ok: false, error: 'busy', filePath: resolvedUri }
+    }
     const controller = new AbortController()
-    const result = this.requestDiff(info, resolvedUri, work, key, controller).finally(() => {
+    // Abort alone cannot settle an already pending response.json(). Retire
+    // the slot at the deadline even if the transport ignores cancellation.
+    const aborted = new Promise<InlineDiffPayload | undefined>((resolve) => {
+      controller.signal.addEventListener('abort', () => resolve(this.isCurrentWork(work)
+        ? { ok: false, error: 'timeout', filePath: resolvedUri } : undefined), { once: true })
+    })
+    const deadline = this.win.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+    controller.signal.addEventListener('abort', () => this.win.clearTimeout(deadline), { once: true })
+    const result = Promise.race([this.requestDiff(info, resolvedUri, work, key, controller), aborted]).finally(() => {
+      this.win.clearTimeout(deadline)
       if (work.requests.get(key)?.controller === controller) work.requests.delete(key)
     })
     work.requests.set(key, { controller, result })
@@ -316,13 +401,18 @@ export class InlineDiffController {
         doc: this.doc,
       })
       if (controller.signal.aborted || !this.isCurrentWork(work)) return undefined
+      // The reader normally returns only a basename for display. Keep the
+      // original directory for Copy Path and the optional Omni handoff.
+      const enriched = { ...payload, filePath: payload.filePath ?? resolvedUri }
+      const negative = payload.mode === 'binary' || (payload.ok === false
+        && DETERMINISTIC_FAILURE.test(payload.error || payload.reason || ''))
+      if (!negative && payload.ok !== true) return enriched
       if (this.cache.size >= MAX_CLIENT_LRU) {
         const oldest = this.cache.keys().next().value
         /* v8 ignore next -- non-empty LRU cache always yields first key */
         if (oldest !== undefined) this.cache.delete(oldest)
       }
-      const enriched: InlineDiffPayload = { ...payload, filePath: payload.filePath ?? payload.fileName ?? resolvedUri }
-      this.cache.set(key, enriched)
+      this.cache.set(key, { payload: enriched, expires: Date.now() + (negative ? NEGATIVE_TTL_MS : CACHE_TTL_MS) })
       return enriched
     } catch (error) {
       if (controller.signal.aborted || !this.isCurrentWork(work)) return undefined
@@ -338,24 +428,44 @@ export class InlineDiffController {
     return this.enabled && this.work === work && work.workspaceRoot === this.getWorkspaceRoot()
   }
 
+  private removeCard(mountHost: HTMLElement): void {
+    const entry = this.activeCards.get(mountHost)
+    if (!entry) return
+    entry.card.remove()
+    entry.info.trigger.removeAttribute('data-ag-inline-diff-open')
+    this.activeCards.delete(mountHost)
+    this.closeContextMenu()
+  }
+
+  private clearLoading(info: DiffTargetInfo): void {
+    if (this.loading.get(info.mountHost) !== info) return
+    info.trigger.removeAttribute('data-prism-diff-loading')
+    this.loading.delete(info.mountHost)
+  }
+
   private async toggleCard(info: DiffTargetInfo): Promise<void> {
     const work = this.syncWorkspace()
-    const nextSeq = (this.hostSeq.get(info.mountHost) ?? 0) + 1
-    this.hostSeq.set(info.mountHost, nextSeq)
+    for (const [host, entry] of this.activeCards) {
+      if (!host.isConnected || !entry.card.isConnected || !entry.info.trigger.isConnected) this.removeCard(host)
+    }
+    const previous = this.loading.get(info.mountHost)
+    if (previous) this.clearLoading(previous)
     const existing = this.activeCards.get(info.mountHost)
     if (existing) {
-      existing.card.remove()
-      this.activeCards.delete(info.mountHost)
-      if (existing.filePath === info.filePath && existing.trigger === info.trigger) {
-        return
-      }
+      this.removeCard(info.mountHost)
+      if (sameTarget(info, existing.info)) return
     }
+    this.loading.set(info.mountHost, info)
+    info.trigger.setAttribute('data-prism-diff-loading', '')
     const payload = await this.fetchDiff(info)
-    if (!payload || !this.isCurrentWork(work) || this.hostSeq.get(info.mountHost) !== nextSeq
-      || !info.mountHost.isConnected || !info.trigger.isConnected) return
+    if (this.loading.get(info.mountHost) !== info) return
+    this.clearLoading(info)
+    if (!payload || !this.isCurrentWork(work)
+      || !sameTarget(info, this.resolveTarget(info.trigger))) return
     const card = this.renderCard(payload, info.mountHost)
     info.mountHost.insertAdjacentElement('afterend', card)
-    this.activeCards.set(info.mountHost, { card, filePath: info.filePath, previewPath: payload.filePath ?? '', trigger: info.trigger })
+    info.trigger.setAttribute('data-ag-inline-diff-open', '1')
+    this.activeCards.set(info.mountHost, { card, previewPath: payload.filePath ?? '', info })
   }
 
   private renderCard(payload: InlineDiffPayload, mountHost: HTMLElement): HTMLElement {
@@ -370,6 +480,8 @@ export class InlineDiffController {
     card.setAttribute('data-ag-cs-inline-diff', '1')
     card.setAttribute('data-testid', 'prism-inline-diff-card')
     card.setAttribute('data-diff-status', statusAttr)
+    card.setAttribute('translate', 'no')
+    if (payload.source) card.dataset.diffSource = payload.source
 
     const header = this.doc.createElement('div')
     header.className = 'ag-cs-inline-diff-header'
@@ -379,15 +491,21 @@ export class InlineDiffController {
     const title = this.doc.createElement('span')
     title.className = 'ag-cs-inline-diff-path'
     title.textContent = payload.fileName ?? filePath
-    title.title = title.textContent
+    title.title = filePath
     identity.appendChild(title)
 
     const stats = this.doc.createElement('span')
     stats.className = 'ag-cs-inline-diff-stats'
     const adds = payload.additions ?? 0
     const dels = payload.deletions ?? 0
-    stats.textContent = `+${adds} -${dels}`
-    identity.appendChild(stats)
+    const add = this.doc.createElement('span')
+    add.dataset.agDiffStat = adds ? 'add' : 'zero'
+    add.textContent = `+${adds}`
+    const del = this.doc.createElement('span')
+    del.dataset.agDiffStat = dels ? 'del' : 'zero'
+    del.textContent = `-${dels}`
+    stats.append(add, ' ', del)
+    if (payload.additions !== undefined || payload.deletions !== undefined) identity.appendChild(stats)
     header.appendChild(identity)
 
     const actions = this.doc.createElement('div')
@@ -411,9 +529,11 @@ export class InlineDiffController {
     expandBtn.type = 'button'
     expandBtn.className = 'ag-cs-inline-diff-btn'
     expandBtn.textContent = '540px'
+    expandBtn.setAttribute('aria-expanded', 'false')
     expandBtn.addEventListener('click', () => {
       const expanded = card.getAttribute('data-expanded') === 'true'
       card.setAttribute('data-expanded', expanded ? 'false' : 'true')
+      expandBtn.setAttribute('aria-expanded', String(!expanded))
       expandBtn.textContent = expanded ? '540px' : '360px'
     })
     actions.appendChild(expandBtn)
@@ -426,8 +546,7 @@ export class InlineDiffController {
     if (closeIcon !== null) closeBtn.appendChild(closeIcon)
     closeBtn.setAttribute('aria-label', translatePrism(this.localeCode, 'omniClosePane'))
     closeBtn.addEventListener('click', () => {
-      card.remove()
-      this.activeCards.delete(mountHost)
+      if (this.activeCards.get(mountHost)?.card === card) this.removeCard(mountHost)
     })
     actions.appendChild(closeBtn)
 
@@ -441,6 +560,7 @@ export class InlineDiffController {
     if (noticeText) {
       const notice = this.doc.createElement('div')
       notice.className = 'ag-cs-inline-diff-notice'
+      notice.setAttribute('role', 'status')
       notice.textContent = noticeText
       body.appendChild(notice)
     }
@@ -456,13 +576,12 @@ export class InlineDiffController {
       hunkHeader.type = 'button'
       hunkHeader.className = 'ag-cs-inline-diff-hunk-header'
       hunkHeader.textContent = headerText
+      hunkHeader.setAttribute('aria-expanded', 'true')
 
       const linesBox = this.doc.createElement('div')
       linesBox.className = 'ag-cs-inline-diff-lines'
       hunkHeader.addEventListener('click', () => {
-        const folded = hunkWrap.getAttribute('data-folded') === 'true'
-        hunkWrap.setAttribute('data-folded', folded ? 'false' : 'true')
-        linesBox.hidden = !folded
+        setFolded(hunkWrap, !linesBox.hidden)
       })
       hunkWrap.append(hunkHeader, linesBox)
       body.appendChild(hunkWrap)
@@ -489,12 +608,19 @@ export class InlineDiffController {
       code.className = 'ag-cs-inline-diff-code'
       code.textContent = `${line.sign}${line.text}`
       row.appendChild(code)
+      if (line.clipped) {
+        const tag = this.doc.createElement('span')
+        tag.className = 'ag-cs-inline-diff-wrap-tag'
+        tag.textContent = diffLabels[this.localeCode].clipped
+        row.appendChild(tag)
+      }
 
       currentLinesBox.appendChild(row)
     }
 
     card.appendChild(body)
     card.addEventListener('contextmenu', (ev) => {
+      if (!card.isConnected || ev.defaultPrevented || ev.shiftKey || this.win.getSelection()?.toString().trim()) return
       ev.preventDefault()
       ev.stopPropagation()
       this.openCardContextMenu(ev.clientX, ev.clientY, card, payload)
@@ -504,14 +630,21 @@ export class InlineDiffController {
   }
 
   private resolveStatusNotice(payload: InlineDiffPayload): string | null {
-    if (payload.mode === 'binary') return translatePrism(this.localeCode, 'diffBinaryNotice')
-    if (payload.truncated) return translatePrism(this.localeCode, 'diffLargeNotice')
-    if (payload.mode === 'new-file') return translatePrism(this.localeCode, 'diffUntrackedNotice')
+    const labels = diffLabels[this.localeCode]
+    if (payload.mode === 'binary') return this.onOpenInSidebar ? translatePrism(this.localeCode, 'diffBinaryNotice') : labels.binary
     if (payload.ok === false) {
       if (payload.reason === 'no-changes') return translatePrism(this.localeCode, 'diffEmptyNotice')
+      const code = payload.error || payload.reason
+      if (code === 'blocked_sensitive') return labels.protected
+      if (code === 'busy' || code === 'timeout') return labels[code]
       return payload.error ?? 'Diff unavailable'
     }
-    return null
+    const source = payload.source ?? (payload.mode === 'snapshot' ? 'snapshot' : payload.mode === 'new-file' ? 'untracked' : undefined)
+    const notices: string[] = []
+    if (source === 'untracked') notices.push(translatePrism(this.localeCode, 'diffUntrackedNotice'))
+    else if (source) notices.push(labels[source])
+    if (payload.truncated) notices.push(this.onOpenInSidebar ? translatePrism(this.localeCode, 'diffLargeNotice') : labels.limited)
+    return notices.join(' · ') || null
   }
 
   private openCardContextMenu(
@@ -520,19 +653,14 @@ export class InlineDiffController {
     card: HTMLElement,
     payload: InlineDiffPayload,
   ): void {
-    this.closeContextMenu()
-    const menu = this.doc.createElement('div')
-    menu.className = 'ag-cs-diff-ctx-menu'
-    menu.setAttribute('role', 'menu')
-
     /* v8 ignore next -- fetchDiff always populates filePath */
     const filePath = payload.filePath ?? ''
-    const entries: Array<{ label: string; run: () => void }> = [
+    const entries: MenuEntry[] = [
       {
         label: translatePrism(this.localeCode, 'diffCopyText'),
         run: () => {
           const text = (payload.lines ?? [])
-            .map(l => `${l.sign}${l.text}`)
+            .map(l => l.kind === 'hunk' ? l.text : `${l.sign}${l.text}`)
             .join('\n')
           void this.copyToClipboard(text)
         },
@@ -549,47 +677,48 @@ export class InlineDiffController {
       }]),
       {
         label: translatePrism(this.localeCode, 'diffExpandAll'),
-        run: () => {
-          card.querySelectorAll<HTMLElement>('.ag-cs-inline-diff-hunk').forEach((h) => {
-            h.setAttribute('data-folded', 'false')
-            const box = h.querySelector<HTMLElement>('.ag-cs-inline-diff-lines')
-            /* v8 ignore next -- each hunk contains .ag-cs-inline-diff-lines */
-            if (box) box.hidden = false
-          })
-        },
+        run: () => card.querySelectorAll<HTMLElement>('.ag-cs-inline-diff-hunk').forEach(h => setFolded(h, false)),
       },
       {
         label: translatePrism(this.localeCode, 'diffFoldAll'),
-        run: () => {
-          card.querySelectorAll<HTMLElement>('.ag-cs-inline-diff-hunk').forEach((h) => {
-            h.setAttribute('data-folded', 'true')
-            const box = h.querySelector<HTMLElement>('.ag-cs-inline-diff-lines')
-            /* v8 ignore next -- each hunk contains .ag-cs-inline-diff-lines */
-            if (box) box.hidden = true
-          })
-        },
+        run: () => card.querySelectorAll<HTMLElement>('.ag-cs-inline-diff-hunk').forEach(h => setFolded(h, true)),
       },
     ]
 
+    this.showMenu(x, y, entries, () => card.isConnected)
+  }
+
+  private showMenu(x: number, y: number, entries: MenuEntry[], isCurrent: () => boolean): void {
+    this.closeContextMenu()
+    const menu = this.doc.createElement('div')
+    menu.className = 'ag-cs-diff-ctx-menu'
+    menu.setAttribute('role', 'menu')
     for (const entry of entries) {
       const btn = this.doc.createElement('button')
       btn.type = 'button'
+      btn.setAttribute('role', 'menuitem')
       btn.className = 'ag-cs-ctx-menu-item'
       btn.textContent = entry.label
       btn.addEventListener('click', (ev) => {
         ev.preventDefault()
         ev.stopPropagation()
-        if (this.ctxMenuEl !== menu || !card.isConnected) return
+        if (this.ctxMenuEl !== menu) return
         this.closeContextMenu()
-        entry.run()
+        if (isCurrent()) entry.run()
       })
       menu.appendChild(btn)
     }
 
     this.doc.body.appendChild(menu)
-    menu.style.left = `${Math.max(8, Math.min(x, (this.win.innerWidth || 1024) - 210))}px`
-    menu.style.top = `${Math.max(8, Math.min(y, (this.win.innerHeight || 768) - 190))}px`
+    menu.style.left = `${Math.max(8, Math.min(x, (this.win.innerWidth || 1024) - (menu.offsetWidth || 202) - 8))}px`
+    menu.style.top = `${Math.max(8, Math.min(y, (this.win.innerHeight || 768) - (menu.offsetHeight || 182) - 8))}px`
     this.ctxMenuEl = menu
+    this.doc.addEventListener('pointerdown', this.onDismissMenu, true)
+    this.doc.addEventListener('keydown', this.onKeyDown, true)
+    this.win.addEventListener('scroll', this.onDismissMenu, true)
+    this.win.addEventListener('resize', this.onDismissMenu)
+    this.win.addEventListener('blur', this.onDismissMenu)
+    menu.querySelector('button')?.focus({ preventScroll: true })
   }
 
   private openSidebar(filePath: string): void {
@@ -628,6 +757,11 @@ export class InlineDiffController {
 
   private closeContextMenu(): void {
     if (this.ctxMenuEl) {
+      this.doc.removeEventListener('pointerdown', this.onDismissMenu, true)
+      this.doc.removeEventListener('keydown', this.onKeyDown, true)
+      this.win.removeEventListener('scroll', this.onDismissMenu, true)
+      this.win.removeEventListener('resize', this.onDismissMenu)
+      this.win.removeEventListener('blur', this.onDismissMenu)
       this.ctxMenuEl.remove()
       this.ctxMenuEl = null
     }

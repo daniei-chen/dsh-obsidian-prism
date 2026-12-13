@@ -11,6 +11,7 @@ import { PrismPluginTab, PrismReleaseCard } from './theme/client/ui/PrismPluginT
 import { PrismGeneralRow } from './theme/client/ui/PrismGeneralRow.tsx'
 import { PrismWhaleEmblem } from './theme/client/ui/PrismWhaleEmblem.tsx'
 import { PrismTelemetryView } from './theme/client/ui/PrismTelemetryBar.tsx'
+import type { SaveTelemetryField } from './theme/client/ui/TelemetrySettings.tsx'
 import { PrismHomeWidget } from './theme/client/ui/PrismHomeWidget.tsx'
 import { DeferredPrismOverlay } from './theme/client/deferred-overlay.tsx'
 import { PrismResourceScope } from './theme/client/runtime/resource-scope.ts'
@@ -56,6 +57,7 @@ import { createNativeCommandAvailability } from './native-command-availability.t
 import upstreamBattery from './theme/client/runtime/upstream-battery-power.cjs'
 import { CustomCssController } from './theme/client/runtime/custom-css.ts'
 import type { NativeAdaptation, NativeDraftContext } from './theme/client/runtime/native-adaptation.ts'
+import { ComposerDraftsController } from './theme/client/runtime/composer-drafts.ts'
 import { readContextPressure } from './theme/client/runtime/telemetry-core.ts'
 import './native-layout.css'
 
@@ -285,6 +287,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
     }
   }
   const readDraftContext = () => nativeDraft?.sessionId === currentId() ? nativeDraft : undefined
+  const draftCleanup = startup.own(new ComposerDraftsController(document, readDraftContext))
   let revision = 0
   const battery = upstreamBattery.mountBatteryPowerGuard({ doc: document, win: window, enabled: false, onStateChange: () => sync() })
   startup.add(() => battery.destroy())
@@ -333,6 +336,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
     try {
       revision++
       const preferences = settings.getSettings()
+      draftCleanup.setEnabled(preferences.enabled)
       usage.sync()
       customCss.configure(preferences.enabled && preferences.customCss === 'on', preferences.pollIntervalMs)
       battery.updateBaseline(preferences)
@@ -355,6 +359,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
           const latest = settings.getSettings()
           if (!latest.enabled || ![latest.promptEnhancer, latest.contextGuard, latest.strictInputFocus, latest.hostPerf].includes('on')) return
           nativeAdaptation = factory.create({ doc: document, win: window, read: readDraftContext, settings: latest,
+            hasCommand: (name: string) => commandAvailability.has(currentId(), name),
             onError: reportError,
             locale: resolvePrismLocale(latest.language, locale.getSnapshot().active),
             restart: (prompt: string) => ctx.get('uiWorkspace')?.startSession(undefined, { prompt, whenDraftExists: 'keep' }),
@@ -439,7 +444,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
   ctx.effect(() => {
     const syncCommands = () => {
       const values = settings.getSettings()
-      const active = form.getSnapshot().status === 'ready' && values.enabled && values.contextMenu
+      const active = form.getSnapshot().status === 'ready' && values.enabled && (values.contextMenu || values.contextGuard === 'on')
       commandAvailability.setSession(active ? currentId() : undefined)
     }
     const lifetime = new PrismResourceScope(reportError)
@@ -592,8 +597,14 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
     name: 'conversation.session.header.utilities', id: 'prism-theme-toggle', order: 75, store: themeToggleStore,
     inject: (_sessionId, actions) => { syncActions(actions); return { hooks: { nativeTheme }, transition: themeTransition } },
   }, NativeThemeToggle))
+  const saveTelemetryField: SaveTelemetryField = (key, value, previous) => mutations.run(async () => {
+    const current = settings.getSettings()
+    if (current[key] === value) return
+    if (current[key] !== previous) throw new Error('Telemetry preference changed in another view')
+    await settings.setField(key, value)
+  })
   slots.inject('conversation.input.right', () => slots.register({ name: 'conversation.input.right', id: 'prism-context', order: 90, store: telemetryStore,
-    inject: (sessionId, actions) => { syncActions(actions); return { hooks: { usage, chatPreference }, publishDraftContext, nativeRateSource: rateSourceFor(sessionId) } },
+    inject: (sessionId, actions) => { syncActions(actions); return { hooks: { usage, chatPreference }, publishDraftContext, nativeRateSource: rateSourceFor(sessionId), saveTelemetryField } },
   }, NativeTelemetry))
   slots.inject('sidebar.session.row.trailing', () => slots.register({ name: 'sidebar.session.row.trailing', id: 'prism-session-activity', order: 90, store,
     inject: actions => { syncActions(actions); return { hooks: { sessionList: ctx.sessions.list } } },

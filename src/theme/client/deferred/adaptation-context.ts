@@ -1,44 +1,64 @@
 /** Native input and real capacity facts for the isolated upstream context-guard chunk. */
 import guard from '../runtime/adaptation-upstream/context-guard-client.cjs'
-import '../runtime/adaptation-upstream/context-guard-i18n.cjs'
-import '../runtime/adaptation-upstream/context-guard-shield.cjs'
-import { findComposerInput } from '../runtime/prism-api.ts'
 import { readContextPressure } from '../runtime/telemetry-core.ts'
-import type { NativeFeatureConfig, NativeFeatureController } from '../runtime/native-adaptation.ts'
+import type { NativeDraftContext, NativeFeatureConfig, NativeFeatureController } from '../runtime/native-adaptation.ts'
+
+function blocker(state: NativeDraftContext | undefined, cid: string, expected: string) {
+  if (!state || !cid || state.sessionId !== cid) return 'session-not-ready'
+  if (state.running || state.input.phase !== 'plain') return 'streaming'
+  if (state.input.draft !== expected || state.input.attachmentIds.length || state.input.occurrences.length) return 'draft-present'
+  if (state.awaitingInput) return 'pending-approval'
+  return ''
+}
+
+function fraction(state: NativeDraftContext) {
+  const { usedTokens, maxTokens } = readContextPressure(state.pressure)
+  return usedTokens !== null && maxTokens !== null ? usedTokens / maxTokens : undefined
+}
+
 export function create(config: NativeFeatureConfig): NativeFeatureController {
   const { doc, win, read } = config
-  const blocker = () => {
-    const state = read()
-    if (!state) return 'session-not-ready'
-    if (state.running || state.input.phase !== 'plain') return 'streaming'
-    if (state.input.draft.trim() || state.input.attachmentIds.length || state.input.occurrences.length) return 'draft-present'
-    if (state.awaitingInput || doc.querySelector('[role="dialog"], [data-permission-request], [data-interaction-pending], [data-testid="permission-takeover"]')) return 'pending-approval'
-    return ''
+  const canCompact = (state: NativeDraftContext | undefined, cid: string, threshold: number, expected = '') => {
+    if (!state || blocker(state, cid, expected)) return false
+    if (config.hasCommand && config.hasCommand('compact') !== true) return false
+    const ratio = fraction(state)
+    return ratio !== undefined && Number.isFinite(ratio) && ratio >= threshold / 100
   }
-  const fraction = () => {
-    const { usedTokens, maxTokens } = readContextPressure(read()?.pressure)
-    return usedTokens !== null && maxTokens !== null ? usedTokens / maxTokens : undefined
-  }
-  const controller = guard.createContextGuardController({ doc, win, lang: config.locale, compactThreshold: config.settings.compactThreshold,
-    getSessionId: () => read()?.sessionId || 'native-unavailable', authoritativeSnapshot: true,
-    findComposer: () => findComposerInput(doc), readDraft: () => read()?.input.draft || '',
-    getSafetyBlocker: blocker, canCompact: () => fraction() !== undefined && !blocker(),
-    getContextSnapshot: () => { const ratio = fraction(), state = read(); return ratio === undefined || !state ? null : {
-      cascadeId: state.sessionId, usedFraction: ratio, streaming: state.running, draft: state.input.draft, pendingApproval: Boolean(blocker()) } },
-    writeComposer: (text, { allowEmptyOnly }) => {
-      const state = read(), editor = findComposerInput(doc)
-      if (!state || !editor || allowEmptyOnly && blocker()) return { ok: false, reason: 'draft-present' }
-      if (text !== '/compact') state.inputActions.setDraft(text)
-      return { ok: true, editor }
+  const controller = guard.createContextGuardController({
+    doc, win, enabled: config.enabled, lang: config.locale, compactThreshold: config.settings.compactThreshold, onError: config.onError,
+    getSessionId: () => read()?.sessionId,
+    getInputOwner: () => read()?.inputActions,
+    isStreaming: () => read()?.running === true,
+    getSafetyBlocker: (cid: string, expected: string) => blocker(read(), cid, expected),
+    canCompact: (cid: string, threshold: number) => canCompact(read(), cid, threshold),
+    getContextSnapshot: ({ cascadeId }: { cascadeId: string }) => {
+      const state = read()
+      if (!state || state.sessionId !== cascadeId) return null
+      return { cascadeId, usedFraction: fraction(state), streaming: state.running, pendingApproval: state.awaitingInput }
     },
-    onSubmitCompact: () => {
-      if (blocker() || fraction() === undefined) return
-      const state = read()!
-      state.inputActions.setDraft('/compact'); state.inputActions.submit()
+    stageCompact: (cid: string, threshold: number, owner: NativeDraftContext['inputActions']) => {
+      const state = read()
+      if (!state || state.inputActions !== owner || !canCompact(state, cid, threshold)) return
+      owner.setDraft('/compact')
+      return () => {
+        const live = read()
+        if (live?.inputActions !== owner || !canCompact(live, cid, threshold, '/compact')) return false
+        owner.submit()
+        return true
+      }
     },
-    onNavigateNewConversation: ({ prompt }) => config.restart(prompt),
+    onNavigateNewConversation: (cid: string, draft: string, prompt: string, owner: NativeDraftContext['inputActions']) => {
+      const state = read()
+      if (!state || state.inputActions !== owner || blocker(state, cid, draft)) return
+      // Hand off only once. Never save a brief or retry it into a later session.
+      config.restart(prompt)
+      const live = read()
+      if (live?.inputActions === owner && !blocker(live, cid, draft)) owner.setDraft('')
+    },
   })
-  const configure = (next: NativeFeatureConfig) => controller.sync({ enabled: true, compactThreshold: next.settings.compactThreshold, lang: next.locale })
-  configure(config)
+  const configure = (next: NativeFeatureConfig) => {
+    config = next
+    controller.sync({ enabled: next.enabled, compactThreshold: next.settings.compactThreshold, lang: next.locale })
+  }
   return { configure, refresh: () => { void controller.evaluateNow() }, destroy: () => controller.destroy() }
 }

@@ -1,5 +1,11 @@
 # beta.10 上游通道覆盖审计
 
+**v0.0.22 · 2026-12-13**　Harness 0.3.0-rc.1 下，推理滑轨、选中模型与输入框旁的档位颜色随 Off → Low → High → Max 及反向选择同步。原生插件查询和 GitHub 更新目录均返回 HTTP 200。隔离配置未启用实验性诊断插件，右下角浮标以中英文控件标记验证。
+
+205 个测试文件、2,811 项测试通过。相同的 18 个 JavaScript 文件通过 91 项安装态功能检查，另有 4 项安装和冷启动检查。新增草稿、单文件预览、壁纸图库、上下文保护、用量浮层共 9 个文件的分段审查。详见[审查清单](upstream-segment-audit.md)，当前覆盖 81 个完整文件、13 个部分文件，仍有 656 个路径未审。 [安装记录](upstream-evidence/native-v0.0.22.json) · [归档校验](upstream-evidence/release-v0.0.22.json)
+
+**后续范围调整。** 模型周期表不再列入迁移工作；历史通道清单和验证记录保留。模型选择由 Harness 管理。v0.0.21 后的[早期侧栏验证](upstream-evidence/native-sidebar-commands.json)已通过 11 项侧栏和 6 项浏览器安装态检查，覆盖网页原生快捷键、快速反向收放和拖动接管。
+
 **v0.0.21 · 2026-12-13**　固定 beta.10 上游夹具下，199 个测试文件、2,666 项测试全部通过。相同的 18 个 JavaScript 文件通过 106 项安装态功能检查，另有 4 项添加插件和冷启动检查。安装的 30 个文件逐一匹配，配置保持原值。[安装记录](upstream-evidence/native-v0.0.21.json) · [归档校验](upstream-evidence/release-v0.0.21.json)
 
 窗口失焦后宠物继续运行。受控 79% → 80% → 20% 遮挡测试中，14 个场景动画在新会话切换时暂停 1.3 秒，随后在原画布完成潜入和弹出。图鉴的抚摸、右键喂食、Alt 单击喂食均用真实指针动作验证。字体支持即时预览和 180 毫秒延迟保存。字体访问、单档 Auto 和遮挡比例使用受控输入。无头软件渲染环境中 3D 模式打开耗时 3.088 至 4.848 秒，仍有明显延迟。
@@ -346,7 +352,7 @@ JSON 的 `baseRuntime` 单独列出电池、DOM 观察、字体、节日雪景�
 
 ## Host 边界与并行待验收项
 
-窗口审查中的 sidebar chat／composer FLIP 明确保留 `partial`；Harness AppFrame 管理网格轨道、抽屉与拖动，没有据此实现上游精确 FLIP。本轮安装验证尚在进行，历史侧栏／浏览器回执不能关闭该缺口。
+正文宽度稳定时，侧栏按钮和原生布局命令都能触发正文与输入框的同步移动。上游精确 FLIP 仍为 `partial`：Harness AppFrame 管理网格轨道、抽屉和拖动，安装态检查不覆盖所有自适应宽度。
 
 `swarmI18n` 对应 Swarm/OOPIF board 没有 native 表面，所有该通道行为均为 `host-boundary`，没有伪造移植映射。其它 `host-boundary` 行明确保留其缺失的宿主契约，例如 Orchestrator 专属面板、WE 场景热重绑定和烘焙、完整 vertical-tab rail/fiber/sash/fullscreen、固定 overlay scrollbar clip、Dock pinned iframe/DLC/daemon archive 生命周期。便携 config snapshot 和 WE 纯解析能力仍按各自 requirement 单独标注，不能与宿主执行面混为一谈。
 

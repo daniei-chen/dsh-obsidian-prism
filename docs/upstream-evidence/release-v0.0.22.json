@@ -1,0 +1,147 @@
+{
+  "date": "2026-12-13",
+  "version": "0.0.22",
+  "harness": "0.3.0-rc.1",
+  "completeParity": false,
+  "fullCheck": {
+    "files": 205,
+    "tests": 2811,
+    "pinnedFixtureRequired": true,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true
+  },
+  "nativeFunctionalChecks": 91,
+  "nativeGroups": {
+    "effort": 5,
+    "update": 4,
+    "pulse": 14,
+    "sidebar": 18,
+    "wallpaper": 50
+  },
+  "nativeInstallation": [
+    {
+      "phase": "first",
+      "checks": [
+        "Native Add Plugin installs the complete archive without manual extraction",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": [],
+      "rawReceiptSha256": "d45f69acdd5a972323bb792c6f604597c52b7e518fb505d4cca947dba2e26073"
+    },
+    {
+      "phase": "cold",
+      "checks": [
+        "Cold restart activates the package with no stale path or locale diagnostic",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": [],
+      "rawReceiptSha256": "bbec37f8044b053a80913c1aa1a6245387e811d2395a611f7d176d2d8a31395c"
+    }
+  ],
+  "limits": [
+    "Installed native Off, Low, High and Max choices and their reversal used a loopback provider. Additional dark labels used controlled CSS samples.",
+    "The isolated profile did not load the experimental CPU inspector. Both launcher labels and an unrelated button were checked with controlled DOM probes.",
+    "The update check used the installed rc.1 manager and public GitHub catalog, without applying a remote update. Add Plugin and restart exercised the local release archive separately.",
+    "The periodic picker is excluded from further migration. Source review includes tools and documents and is not a claim of full upstream parity."
+  ],
+  "package": "dsh-obsidian-prism",
+  "file": "dsh-obsidian-prism-0.0.22.tgz",
+  "status": "verified-release-candidate",
+  "buildFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 52776,
+      "sha256": "d657792815c5a34eadbd7ea0bb0f1c74557e2ca86d4a6dd1bcfae7197a09dae7"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28780,
+      "sha256": "1cdbe094209c34a222d479a986a16117f754c88279d5fc871424f4ad1d176946"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 86383,
+      "sha256": "c6985dc9b0918e7c8c7b214bce0f1048268cd6bac86115ae0a830ae4cd1b833b"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8626,
+      "sha256": "4a739c9c3ba8f4b54ecd92c99243399340c45dc2981c163dc9d8a7d1cd3cf30c"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 253985,
+      "sha256": "84c5b979300ebac580a3108acdfcd7c8d845fadb9eb6054cbfedc579805e49e0"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 273956,
+      "sha256": "edd1b92c4edfd8d8f4a6413730ea821ef6066c1426e7b93a5acb1de7341bd12d"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3127817,
+      "sha256": "d2c93293179c5a857cdc7086630d18495653b88bcb8740dc61d998c1f6b0c54e"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 47823,
+      "sha256": "1032c1f4fba028f6d38b302a9c805f46c77d509f52b0c7b1f11fb3f93a79ea52"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30725,
+      "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 262703,
+      "sha256": "d618062c4106070bd45926849bb9298fd29f9e3bdbb356060aa20e47521b4bbe"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 274907,
+      "sha256": "46c0c8d1e9376efd6e97853be769632bcc4ee94652b06a68d33c50c77599bfa2"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 352613,
+      "sha256": "be2d751ef1851438bb1ec2331d37ac383537f69b04320b7144fc14549c6241f9"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1761964,
+      "sha256": "957d1a772a06daa206df4ce64b6a5620177cf6e0e884976173d682addd675839"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 277255,
+      "sha256": "3f152b6715930e7b41405cb0284f921c7768d16a3ed6d4705fd66980cee508ff"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 280911,
+      "sha256": "66beaa2f065ceb8b2b00346d960862d0a9f838800f3b5067046e9848b613288a"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 879244,
+      "sha256": "bc2a84ce881cd403b2612dce69600730a34982f44088b09a0dd369c87c4f9387"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 551162,
+      "sha256": "0c9e0249c5141214961e98b9b2d786ed1cd3b1bf91927c6d55250281c068dd2f"
+    }
+  ],
+  "sha256": "ab996533236bb9518afb53f0cc1f058460083bf566f38ae9057608eb2fd17fe9",
+  "bytes": 2450500,
+  "files": 30,
+  "nativeFunctionalEvidence": "docs/upstream-evidence/native-v0.0.22.json"
+}

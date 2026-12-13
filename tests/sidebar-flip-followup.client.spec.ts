@@ -86,7 +86,13 @@ function setup(level: MotionChoreographyConfig['effectiveMotion'] = 'standard') 
       return animation as unknown as Animation
     })
   }
-  const observe: PrismDomSubscribe = () => ({ active: true, update: () => {}, unsubscribe: () => {} })
+  let reportFrameChange = () => {}
+  const observe: PrismDomSubscribe = (interests, receive) => {
+    if (interests.some(interest => interest.options.attributeFilter?.includes('data-sidebar-collapsed'))) {
+      reportFrameChange = () => { void receive([{ target: frame, type: 'attributes', attributeName: 'data-sidebar-collapsed' } as MutationRecord]) }
+    }
+    return { active: true, update: () => {}, unsubscribe: () => {} }
+  }
   const controller = new MotionChoreographyController(document, observe, undefined, () => () => {})
   cleanups.push(() => controller.destroy())
   controller.configure({ ...config, effectiveMotion: level }); controller.attach()
@@ -99,6 +105,7 @@ function setup(level: MotionChoreographyConfig['effectiveMotion'] = 'standard') 
   toggle.addEventListener('click', native)
   log.length = 0
   return { controller, frame, center, conversation, flow, card, toggle, viewport, input, native, log, animations, offsets,
+    reportFrameChange: () => reportFrameChange(),
     sidebar: (value: number) => { sidebar = value }, width: (value: number) => { width = value },
     contentWidth: (value: number) => { contentWidth = value },
     click: () => { toggle.querySelector('span')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })) },
@@ -106,6 +113,78 @@ function setup(level: MotionChoreographyConfig['effectiveMotion'] = 'standard') 
 }
 
 describe('native sidebar chat/composer FLIP follow-up', () => {
+  it('follows a native command without intercepting its key binding, and deduplicates a matching click and frame report', async () => {
+    const ui = setup()
+    ui.input.focus(); ui.input.setSelectionRange(2, 6)
+    const command = new KeyboardEvent('keydown', { key: 'F8', bubbles: true, cancelable: true })
+    ui.input.dispatchEvent(command)
+    expect(command.defaultPrevented).toBe(false)
+    const editorTimers = vi.getTimerCount()
+    expect(ui.animations).toHaveLength(0)
+    ui.native(); ui.reportFrameChange(); ui.reportFrameChange()
+    expect(ui.animations).toHaveLength(2)
+    ui.sidebar(200); tick(65)
+    expect(ui.offsets.get(ui.flow)).toBeLessThan(0)
+    expect(document.activeElement).toBe(ui.input)
+    expect([ui.input.selectionStart, ui.input.selectionEnd]).toEqual([2, 6])
+    ui.sidebar(56); tick(260)
+    ui.click(); ui.reportFrameChange(); await commit(); ui.reportFrameChange()
+    expect(ui.animations).toHaveLength(4)
+    ui.sidebar(280); tick(520)
+    expect(ui.animations.every(animation => animation.cancel.mock.calls.length === 1)).toBe(true)
+    expect(vi.getTimerCount()).toBe(editorTimers)
+  })
+
+  it.each([['Control', 'Alt', 'b'], ['F8']])('continues from the visual position when a %s shortcut reverses an in-flight transition', (...keys) => {
+    const ui = setup()
+    ui.native(); ui.reportFrameChange(); ui.sidebar(160); tick(70)
+    const visual = ui.flow.getBoundingClientRect().left
+    for (const key of keys) {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ctrlKey: key !== 'F8', altKey: key === 'Alt' || key === 'b' })
+      ui.input.dispatchEvent(event)
+      expect(event.defaultPrevented).toBe(false)
+    }
+    expect(ui.animations.every(item => !item.cancel.mock.calls.length)).toBe(true)
+    ui.native(); ui.reportFrameChange()
+    expect(ui.animations).toHaveLength(4)
+    expect(ui.flow.getBoundingClientRect().left).toBeCloseTo(visual, 5)
+    ui.sidebar(280); tick(335)
+    expect(ui.animations.every(animation => animation.cancel.mock.calls.length === 1)).toBe(true)
+  })
+
+  it.each(['modified', 'consumed'])('leaves a %s pointer toggle to the host, then follows the next independent command', async kind => {
+    const ui = setup()
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: kind === 'modified' })
+    if (kind === 'consumed') event.preventDefault()
+    ui.toggle.dispatchEvent(event)
+    ui.reportFrameChange(); await commit()
+    expect(event.defaultPrevented).toBe(kind === 'consumed')
+    expect(ui.native).toHaveBeenCalledOnce()
+    expect(ui.animations).toHaveLength(0)
+    vi.advanceTimersByTime(0); ui.sidebar(56)
+    ui.native(); ui.reportFrameChange()
+    expect(ui.animations).toHaveLength(2)
+    ui.sidebar(280); tick(260)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('leaves instant, covered and side-resource grid changes to Harness and retires a covered flight', () => {
+    const ui = setup()
+    ui.native(); ui.frame.removeAttribute('data-animating'); ui.reportFrameChange()
+    ui.sidebar(56); ui.frame.removeAttribute('data-rightbar-collapsed'); ui.native(); ui.reportFrameChange()
+    expect(ui.animations).toHaveLength(0)
+    ui.sidebar(280); ui.frame.setAttribute('data-rightbar-collapsed', ''); ui.native(); ui.reportFrameChange()
+    expect(ui.animations).toHaveLength(2)
+    try {
+      document.documentElement.setAttribute('data-prism-motion-occluded', '1')
+      window.dispatchEvent(new Event('dsh:prism:motion-visibility'))
+      expect(ui.animations.every(animation => animation.cancel.mock.calls.length === 1)).toBe(true)
+      ui.sidebar(56); ui.native(); ui.reportFrameChange()
+      expect(ui.animations).toHaveLength(2)
+      expect(vi.getTimerCount()).toBe(0)
+    } finally { document.documentElement.removeAttribute('data-prism-motion-occluded') }
+  })
+
   it('coexists with the native focus border transition but yields to an unrelated geometry transition', async () => {
     const ui = setup()
     const transition = { transitionProperty: 'border-bottom-color', cancel: vi.fn() }

@@ -3,6 +3,7 @@ import type { PrismLocaleCode } from '../../shared/i18n.ts'
 import type { WallpaperWorkshopFilter, WallpaperWorkshopItem } from '../../shared/wallpaper-workshop.ts'
 import { buildPrismApiUrl, callPrismApi } from '../runtime/prism-api.ts'
 import { createWallpaperThumbnailPool } from '../runtime/wallpaper-thumbnail-pool.ts'
+import { GALLERY_FILTER_COPY, galleryMatcher, matchesWorkshopSource, recentTitle, type WallpaperGallerySource } from './wallpaper-gallery-filter.ts'
 import { WORKSHOP_COPY } from './wallpaper-workshop-copy.ts'
 import { WallpaperSceneProperties } from './WallpaperSceneProperties.tsx'
 import css from './PrismSettings.module.css'
@@ -20,7 +21,6 @@ export interface WallpaperGalleryLibrary {
   favorites: string[]
 }
 
-type WallpaperGallerySource = 'all' | 'builtin' | 'local' | 'steam' | 'fav'
 type WorkshopCatalog = { root: string; version: number; items: Array<WallpaperWorkshopItem & { mediaId: string }> }
 type WorkshopRead = Partial<WorkshopCatalog> & { ok?: boolean; candidates?: string[] }
 const WORKSHOP_PAGE_SIZE = 48
@@ -103,8 +103,11 @@ export function WallpaperGallery({
   const copy = COPY[locale] ?? COPY.en
   const [directoryLabel, detectLabel, connectLabel, disconnectLabel, scanLabel, scanningLabel,
     noLibrariesLabel, sceneLabel, coverLabel, moreLabel, workshopError] = WORKSHOP_COPY[locale] ?? WORKSHOP_COPY.en
+  const [mediaLabel, scenesLabel, clearSearch, clearFilters, removed] = GALLERY_FILTER_COPY[locale] ?? GALLERY_FILTER_COPY.en
+  const searchInput = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<WallpaperGallerySource>('all')
+  const [recentFavorites, setRecentFavorites] = useState(false)
   const [workshopLimit, setWorkshopLimit] = useState(WORKSHOP_PAGE_SIZE)
   const [directoryDraft, setDirectoryDraft] = useState<string>()
   const [catalog, setCatalog] = useState<WorkshopCatalog>()
@@ -117,7 +120,7 @@ export function WallpaperGallery({
     request.current?.abort()
     const controller = new AbortController()
     request.current = controller
-    setWorkshopBusy(action !== 'get-steam')
+    setWorkshopBusy(true)
     setWorkshopFailed(false)
     void callPrismApi<WorkshopRead>('/prism-api/wallpaper/rpc', {
       body: { action, params: { root } }, signal: controller.signal,
@@ -139,28 +142,46 @@ export function WallpaperGallery({
     })
   }, [])
   useEffect(() => {
+    setCatalog(undefined)
+    setDirectoryDraft(undefined)
+    setCandidates(undefined)
     if (steamRoot) fetchWorkshop('get-steam', steamRoot)
+    else {
+      setWorkshopBusy(false)
+      setWorkshopFailed(false)
+    }
     return () => {
       request.current?.abort()
       request.current = undefined
     }
   }, [steamRoot, fetchWorkshop])
   const favorites = useMemo(() => new Set(library.favorites), [library.favorites])
-  const normalizedQuery = query.trim().toLowerCase()
-  const matches = (title: string, id: string, pathValue = '') => !normalizedQuery
-    || `${title} ${id} ${pathValue}`.toLowerCase().includes(normalizedQuery)
+  const matches = galleryMatcher(query, favorites, filter === 'fav', recentFavorites)
   const showBuiltin = filter === 'all' || filter === 'builtin' || filter === 'fav'
   const showLocal = filter === 'all' || filter === 'local' || filter === 'fav'
-  const builtinCards = showBuiltin ? BUILTINS.filter(item => matches(item.title[locale], item.id) && (filter !== 'fav' || favorites.has(`builtin:${item.id}`))) : []
-  const recentCards = showLocal ? library.recent.filter(item => matches(item.name, item.id, item.path) && (filter !== 'fav' || favorites.has(`recent:${item.id}`))) : []
+  const builtinCards = showBuiltin ? BUILTINS.filter(item => matches('builtin', item.id, item.title[locale])) : []
+  const recentCards = showLocal ? library.recent.filter(item =>
+    matches('recent', item.id, recentTitle(item), item.path)) : []
   const currentCatalog = steamRoot && catalog?.root === steamRoot ? catalog : undefined
-  const showWorkshop = filter === 'all' || filter === 'steam' || filter === 'fav'
-  const workshopCards = showWorkshop && currentCatalog ? currentCatalog.items.filter(item =>
-    matches(item.title, item.id, item.tags.join(' '))
-    && (filter !== 'fav' || favorites.has('steam:' + item.id))
-    && (filter !== 'steam' || steamFilter === 'all' || item.kind === steamFilter),
-  ) : []
+  const workshopCards = currentCatalog?.items.filter(item => matchesWorkshopSource(item.kind, filter, steamFilter)
+    && matches('steam', item.id, item.title, item.tags.join(' '))) ?? []
+  const workshopPage = workshopCards.slice(0, workshopLimit)
+  const sceneCount = workshopCards.reduce((count, item) => count + Number(item.kind === 'scene'), 0)
+  const workshopGroups = [
+    ['steam-media', mediaLabel, workshopCards.length - sceneCount],
+    ['scene', scenesLabel, sceneCount],
+  ] as const
+  const workshopShortcut = filter === 'steam-media' || filter === 'scene'
+  const showDirectory = filter === 'steam' || (workshopShortcut && (!currentCatalog?.items.length || workshopFailed))
   const total = builtinCards.length + recentCards.length + workshopCards.length
+  const changeQuery = (value: string) => {
+    setQuery(value)
+    setWorkshopLimit(WORKSHOP_PAGE_SIZE)
+  }
+  const resetSearch = () => {
+    changeQuery('')
+    searchInput.current?.focus()
+  }
   const connect = () => {
     const directory = directoryDraft?.trim()
     if (!directory || directory === steamRoot) return
@@ -168,25 +189,44 @@ export function WallpaperGallery({
   }
 
   const cardButton = (selected: boolean, title: string, onClick: () => void, children: ReactNode, testId: string) => (
-    <button type="button" className={`${css.wallpaperGalleryCard} ${selected ? css.wallpaperGalleryCardSelected : ''}`} aria-pressed={selected} data-prism-wallpaper-gallery-card={testId} onClick={onClick}>
+    <button type="button" className={`${css.wallpaperGalleryCard} ${selected ? css.wallpaperGalleryCardSelected : ''}`} aria-pressed={selected} aria-label={title} data-prism-wallpaper-gallery-card={testId} onClick={onClick}>
       <span className={css.wallpaperGalleryThumb}>{children}</span>
-      <span className={css.wallpaperGalleryCardBody}><strong>{title}</strong><span>{selected ? '✓' : ''}</span></span>
+      <span className={css.wallpaperGalleryCardBody}><strong title={title}>{title}</strong><span>{selected ? '✓' : ''}</span></span>
     </button>
   )
+  const favoriteButton = (key: string) => {
+    const starred = favorites.has(key)
+    const label = starred ? copy.unfavorite : copy.favorite
+    return <button type="button" className={css.actionBtn} aria-label={label} title={label}
+      aria-pressed={starred} onClick={() => onToggleFavorite(key)}>{starred ? '★' : '☆'}</button>
+  }
 
   return <div className={css.wallpaperGallery} data-prism-wallpaper-gallery="">
-    <div className={css.wallpaperGalleryHeader}><span className={css.wbTitle}>{copy.title}</span><input className={css.wbInput} type="search" value={query} placeholder={copy.search} aria-label={copy.search} data-prism-wallpaper-gallery-search="" onChange={event => {
-      setQuery(event.target.value)
-      setWorkshopLimit(WORKSHOP_PAGE_SIZE)
-    }} /></div>
-    <div className={css.wallpaperGalleryFilters} role="group" aria-label={copy.title}>
-      {([['all', copy.all], ['builtin', copy.builtin], ['local', copy.local], ['steam', 'Steam'], ['fav', copy.fav]] as const).map(([id, label]) => <button key={id} type="button" className={`${css.segBtn} ${filter === id ? css.segBtnActive : ''}`} aria-pressed={filter === id} data-prism-wallpaper-gallery-filter={id} onClick={() => setFilter(id)}>{label}</button>)}
+    <div className={css.wallpaperGalleryHeader}>
+      <span className={css.wbTitle}>{copy.title}</span>
+      <div className={css.wbRangeRow} style={{ minWidth: 0, flexWrap: 'nowrap' }}>
+        <input ref={searchInput} className={css.wbInput} type="search" value={query} placeholder={copy.search}
+          style={{ flex: '1 1 180px' }} autoComplete="off" spellCheck={false} aria-label={copy.search}
+          data-prism-wallpaper-gallery-search="" onChange={event => changeQuery(event.target.value)} />
+        {query && <button type="button" className={css.actionBtn} data-prism-wallpaper-gallery-search-clear=""
+          aria-label={clearSearch} title={clearSearch} onClick={resetSearch}>×</button>}
+      </div>
     </div>
-    {filter === 'steam' && <div className={css.wallpaperGallerySection} data-prism-workshop-controls="">
+    <div className={css.wallpaperGalleryFilters} role="group" aria-label={copy.title}>
+      {([['all', copy.all], ['builtin', copy.builtin], ['local', copy.local], ['steam-media', mediaLabel],
+        ['scene', scenesLabel], ['fav', copy.fav], ['steam', 'Steam Workshop']] as const).map(([id, label]) =>
+        <button key={id} type="button" className={filter === id ? css.segBtn + ' ' + css.segBtnActive : css.segBtn}
+          aria-pressed={filter === id} data-prism-wallpaper-gallery-filter={id} onClick={() => {
+            if (filter === id) return
+            setFilter(id)
+            setWorkshopLimit(WORKSHOP_PAGE_SIZE)
+          }}>{label}</button>)}
+    </div>
+    {showDirectory && <div className={css.wallpaperGallerySection} data-prism-workshop-controls="">
       <input className={css.wbInput} aria-label={directoryLabel} placeholder={directoryLabel} value={directoryDraft ?? steamRoot}
         onChange={event => setDirectoryDraft(event.target.value)}
         onKeyDown={event => {
-          if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+          if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
           event.preventDefault()
           connect()
         }} />
@@ -211,7 +251,7 @@ export function WallpaperGallery({
       </select>}
       {workshopBusy && <span className={css.rowHint} role="status">{scanningLabel}</span>}
       {workshopFailed && <span className={css.rowHint} role="alert">{workshopError}</span>}
-      {currentCatalog && currentCatalog.items.length > 0 && <div className={css.wallpaperGalleryFilters} role="group" aria-label="Steam">
+      {filter === 'steam' && currentCatalog && currentCatalog.items.length > 0 && <div className={css.wallpaperGalleryFilters} role="group" aria-label="Steam">
         {([['all', copy.all], ['video', copy.video], ['scene', sceneLabel]] as const).map(([id, label]) =>
           <button key={id} type="button" className={id === steamFilter ? css.segBtn + ' ' + css.segBtnActive : css.segBtn}
             data-prism-workshop-filter={id} aria-pressed={id === steamFilter} onClick={() => {
@@ -225,57 +265,76 @@ export function WallpaperGallery({
         const key = `builtin:${item.id}`
         return <div key={item.id} className={css.wallpaperGalleryItem}>
           {cardButton(source === 'builtin' && builtinId === item.id, item.title[locale], () => onSelectBuiltin(item.id), <span className={css.wallpaperGalleryBuiltin} style={{ background: item.gradient }} aria-hidden="true" />, `builtin-${item.id}`)}
-          <div className={css.wallpaperGalleryActions}>
-            <button type="button" className={css.actionBtn} aria-label={favorites.has(key) ? copy.unfavorite : copy.favorite} aria-pressed={favorites.has(key)} onClick={() => onToggleFavorite(key)}>{favorites.has(key) ? '★' : '☆'}</button>
-          </div>
+          <div className={css.wallpaperGalleryActions}>{favoriteButton(key)}</div>
         </div>
       })}
     </div></div>}
-    {recentCards.length > 0 && <div className={css.wallpaperGallerySection}><span className={css.rowHint}>{copy.recent}</span><div className={css.wallpaperGalleryGrid}>
-      {recentCards.map(item => {
-        const key = `recent:${item.id}`
-        const selected = source === 'local' && normalized(mediaPath) === normalized(item.path)
-        const mediaUrl = item.kind === 'image' ? buildPrismApiUrl(`/prism-api/wallpaper/media/recent/${encodeURIComponent(item.id)}`, true) : ''
-        return <div key={item.id} className={css.wallpaperGalleryItem}>
-          {cardButton(selected, item.name, () => onSelectRecent(item.id), mediaUrl ? <GalleryThumbnail url={mediaUrl} pool={thumbnailPool} /> : <span className={css.wallpaperGalleryVideo} aria-label={copy.video}>▶</span>, `recent-${item.id}`)}
-          <div className={css.wallpaperGalleryActions}>
-            <button type="button" className={css.actionBtn} aria-label={favorites.has(key) ? copy.unfavorite : copy.favorite} aria-pressed={favorites.has(key)} onClick={() => onToggleFavorite(key)}>{favorites.has(key) ? '★' : '☆'}</button>
-            <button type="button" className={css.actionBtn} aria-label={copy.remove} onClick={() => onRemoveRecent(item.id)}>×</button>
-          </div>
-        </div>
-      })}
-    </div></div>}
-    {currentCatalog && workshopCards.length > 0 && <div className={css.wallpaperGallerySection}>
-      <span className={css.rowHint}>Steam</span>
+    {(recentCards.length > 0 || (showLocal && recentFavorites && filter !== 'fav')) && <div className={css.wallpaperGallerySection}>
+      {filter === 'fav' ? <span className={css.rowHint}>{copy.recent}</span>
+        : <div className={css.wallpaperGalleryFilters} role="group" aria-label={copy.recent}>
+          {([false, true] as const).map(starred => <button key={String(starred)} type="button"
+            className={recentFavorites === starred ? css.segBtn + ' ' + css.segBtnActive : css.segBtn}
+            aria-pressed={recentFavorites === starred} onClick={() => setRecentFavorites(starred)}
+            aria-label={starred ? copy.fav : copy.recent}>{starred ? '★' : copy.recent}</button>)}
+        </div>}
+      {recentCards.length === 0 && total > 0 && <span className={css.rowHint} role="status">{copy.empty}</span>}
       <div className={css.wallpaperGalleryGrid}>
-        {workshopCards.slice(0, workshopLimit).map(item => {
-          const key = 'steam:' + item.id
-          const label = item.kind === 'video' ? copy.video : item.kind === 'scene' ? sceneLabel : coverLabel
-          const preview = item.hasPreview
-            ? buildPrismApiUrl('/prism-api/wallpaper/media/steam/' + currentCatalog.version + '/' + item.id, true)
-            : ''
-          return <div key={item.id} className={css.wallpaperGalleryItem} data-prism-workshop-kind={item.kind}>
-            {cardButton(activeRecentId === item.mediaId || steamSceneId === item.id, item.title, () => onSelectSteam({
-              id: item.id, root: currentCatalog.root, version: currentCatalog.version,
-            }), preview ? <GalleryThumbnail url={preview} pool={thumbnailPool} />
-              : <span className={css.wallpaperGalleryVideo} aria-hidden="true">▶</span>, 'steam-' + item.id)}
-            <span className={css.wallpaperWorkshopKind}>{label}</span>
+        {recentCards.map(item => {
+          const selected = source === 'local' && normalized(mediaPath) === normalized(item.path)
+          const mediaUrl = item.kind === 'image' ? buildPrismApiUrl(`/prism-api/wallpaper/media/recent/${encodeURIComponent(item.id)}`, true) : ''
+          return <div key={item.id} className={css.wallpaperGalleryItem}>
+            {cardButton(selected, recentTitle(item), () => onSelectRecent(item.id), mediaUrl
+              ? <GalleryThumbnail url={mediaUrl} pool={thumbnailPool} />
+              : <span className={css.wallpaperGalleryVideo} aria-hidden="true">▶</span>, `recent-${item.id}`)}
+            <span className={css.wallpaperWorkshopKind}>{item.kind === 'video' ? copy.video : copy.image}</span>
             <div className={css.wallpaperGalleryActions}>
-              <button type="button" className={css.actionBtn} aria-label={favorites.has(key) ? copy.unfavorite : copy.favorite}
-                aria-pressed={favorites.has(key)} onClick={() => onToggleFavorite(key)}>{favorites.has(key) ? '★' : '☆'}</button>
+              {favoriteButton(`recent:${item.id}`)}
+              {(!recentFavorites || filter === 'fav') && <button type="button" className={css.actionBtn}
+                aria-label={copy.remove} title={copy.remove} onClick={() => onRemoveRecent(item.id)}>×</button>}
             </div>
           </div>
         })}
       </div>
-      {workshopCards.length > workshopLimit && <button type="button" className={css.actionBtn}
-        onClick={() => setWorkshopLimit(limit => limit + WORKSHOP_PAGE_SIZE)}>{moreLabel}</button>}
     </div>}
+    {currentCatalog && workshopGroups.map(([group, title, count]) => {
+      const items = workshopPage.filter(item => matchesWorkshopSource(item.kind, group, 'all'))
+      if (!items.length) return null
+      return <div key={group} className={css.wallpaperGallerySection} data-prism-workshop-section={group}>
+        <span className={css.rowHint}>{title} ({count})</span>
+        <div className={css.wallpaperGalleryGrid}>
+          {items.map(item => {
+            const label = item.kind === 'video' ? copy.video : item.kind === 'scene' ? sceneLabel : coverLabel
+            const preview = item.hasPreview
+              ? buildPrismApiUrl('/prism-api/wallpaper/media/steam/' + currentCatalog.version + '/' + item.id, true)
+              : ''
+            const selected = source === 'local' && (activeRecentId === item.mediaId || steamSceneId === item.id)
+            return <div key={item.id} className={css.wallpaperGalleryItem} data-prism-workshop-kind={item.kind}>
+              {cardButton(selected, item.title, () => onSelectSteam({
+                id: item.id, root: currentCatalog.root, version: currentCatalog.version,
+              }), preview ? <GalleryThumbnail url={preview} pool={thumbnailPool} />
+                : <span className={css.wallpaperGalleryVideo} aria-hidden="true">▶</span>, 'steam-' + item.id)}
+              <span className={css.wallpaperWorkshopKind}>{label}</span>
+              <div className={css.wallpaperGalleryActions}>{favoriteButton(`steam:${item.id}`)}</div>
+            </div>
+          })}
+        </div>
+      </div>
+    })}
+    {workshopCards.length > workshopLimit && <button type="button" className={css.actionBtn}
+      onClick={() => setWorkshopLimit(limit => limit + WORKSHOP_PAGE_SIZE)}>{moreLabel}</button>}
     {steamSceneId && onScenePropertiesSaved && <WallpaperSceneProperties key={steamSceneId} id={steamSceneId}
       mediaPath={mediaPath} locale={locale} onSaved={onScenePropertiesSaved}
       onBake={onBakeScene && (() => onBakeScene(steamSceneId))}
       onResume={onResumeScene && (() => onResumeScene(steamSceneId))}
       onApplyRecording={onApplySceneRecording && (() => onApplySceneRecording(steamSceneId))} />}
-    {total === 0 && !workshopBusy && (filter !== 'steam' || steamRoot) && <div className={css.wbStatus} data-prism-wallpaper-gallery-empty="">{copy.empty}</div>}
-    {undo !== undefined && <div className={css.wallpaperGalleryUndo} role="status"><span>{copy.remove}</span><button type="button" className={css.actionBtn} onClick={() => onRestoreRecent(undo.token)}>{copy.undo}</button></div>}
+    {total === 0 && !(showDirectory && workshopBusy) && <div className={css.wallpaperGalleryFilters} data-prism-wallpaper-gallery-empty="">
+      <span className={css.wbStatus} role="status">{copy.empty}</span>
+      <button type="button" className={css.actionBtn} data-prism-wallpaper-gallery-filter-clear="" onClick={() => {
+        setFilter('all')
+        setRecentFavorites(false)
+        resetSearch()
+      }}>{clearFilters}</button>
+    </div>}
+    {undo !== undefined && <div className={css.wallpaperGalleryUndo} role="status"><span>{removed}</span><button type="button" className={css.actionBtn} onClick={() => onRestoreRecent(undo.token)}>{copy.undo}</button></div>}
   </div>
 }

@@ -244,6 +244,8 @@ export type PrismI18nKey = | 'settingsSearchTitle' | 'settingsSearchPlaceholder
   | 'telemetryQuotaModeTitle'
   | 'telemetryMetricsTitle'
   | 'telemetrySpeedCardTitle'
+  | 'telemetrySettingsLabel'
+  | 'telemetryLayoutHint'
   | 'telemetryCardOrderTitle'
   | 'telemetryQuotaCompact'
   | 'telemetryQuotaBoth'
@@ -731,6 +733,8 @@ const ZH_CN: PrismDictionary = {
   telemetryQuotaModeTitle: '配额显示模式',
   telemetryMetricsTitle: '底栏指标',
   telemetrySpeedCardTitle: '独立速率卡片',
+  telemetrySettingsLabel: '遥测设置',
+  telemetryLayoutHint: '长按区块拖动排序，Shift 单击齿轮恢复默认顺序。',
   telemetryCardOrderTitle: '面板内容顺序',
   telemetryQuotaCompact: '精简单窗',
   telemetryQuotaBoth: '5h + 周双窗',
@@ -1216,6 +1220,8 @@ const ZH_TW: PrismDictionary = {
   telemetryQuotaModeTitle: '配額顯示模式',
   telemetryMetricsTitle: '底欄指標',
   telemetrySpeedCardTitle: '獨立速率卡片',
+  telemetrySettingsLabel: '遙測設定',
+  telemetryLayoutHint: '長按區塊拖曳排序，Shift 按一下齒輪還原預設順序。',
   telemetryCardOrderTitle: '面板內容順序',
   telemetryQuotaCompact: '精簡單窗',
   telemetryQuotaBoth: '5h + 週雙窗',
@@ -1701,6 +1707,8 @@ const EN: PrismDictionary = {
   telemetryQuotaModeTitle: 'Telemetry Quota Display',
   telemetryMetricsTitle: 'Bottom bar metrics',
   telemetrySpeedCardTitle: 'Independent speed card',
+  telemetrySettingsLabel: 'Telemetry settings',
+  telemetryLayoutHint: 'Hold and drag a section to reorder. Shift-click the gear to reset the order.',
   telemetryCardOrderTitle: 'Panel content order',
   telemetryQuotaCompact: 'Compact',
   telemetryQuotaBoth: 'Both 5h + Wk',
@@ -2186,6 +2194,8 @@ const JA: PrismDictionary = {
   telemetryQuotaModeTitle: 'クォータ表示モード',
   telemetryMetricsTitle: '下部バーの指標',
   telemetrySpeedCardTitle: '独立した速度カード',
+  telemetrySettingsLabel: 'テレメトリ設定',
+  telemetryLayoutHint: '長押ししてドラッグすると並べ替えられます。Shift＋歯車のクリックで順序をリセットします。',
   telemetryCardOrderTitle: 'パネルの表示順',
   telemetryQuotaCompact: 'コンパクト',
   telemetryQuotaBoth: '5h + 週間',
@@ -2671,6 +2681,8 @@ const KO: PrismDictionary = {
   telemetryQuotaModeTitle: '할당량 표시 모드',
   telemetryMetricsTitle: '하단 표시 항목',
   telemetrySpeedCardTitle: '독립 속도 카드',
+  telemetrySettingsLabel: '텔레메트리 설정',
+  telemetryLayoutHint: '길게 누른 후 끌어서 순서를 변경하세요. Shift 키를 누른 채 톱니바퀴를 클릭하면 순서가 초기화됩니다.',
   telemetryCardOrderTitle: '패널 표시 순서',
   telemetryQuotaCompact: '간단히',
   telemetryQuotaBoth: '5시간 + 주간',
@@ -3156,6 +3168,8 @@ const ES: PrismDictionary = {
   telemetryQuotaModeTitle: 'Modo de Cuota',
   telemetryMetricsTitle: 'Métricas de la barra inferior',
   telemetrySpeedCardTitle: 'Tarjeta de velocidad independiente',
+  telemetrySettingsLabel: 'Ajustes de telemetría',
+  telemetryLayoutHint: 'Mantén pulsado un bloque y arrástralo. Mayús + clic en el engranaje restablece el orden.',
   telemetryCardOrderTitle: 'Orden del panel',
   telemetryQuotaCompact: 'Compacto',
   telemetryQuotaBoth: '5h + Semanal',
@@ -3641,6 +3655,8 @@ const FR: PrismDictionary = {
   telemetryQuotaModeTitle: 'Affichage des Quotas',
   telemetryMetricsTitle: 'Indicateurs de la barre inférieure',
   telemetrySpeedCardTitle: 'Carte de débit indépendante',
+  telemetrySettingsLabel: 'Paramètres de télémétrie',
+  telemetryLayoutHint: 'Maintenez puis déplacez un bloc. Maj + clic sur la roue dentée rétablit l’ordre.',
   telemetryCardOrderTitle: 'Ordre du panneau',
   telemetryQuotaCompact: 'Compact',
   telemetryQuotaBoth: '5h + Hebdo',
@@ -4126,6 +4142,8 @@ const DE: PrismDictionary = {
   telemetryQuotaModeTitle: 'Kontingent-Ansicht',
   telemetryMetricsTitle: 'Kennzahlen der unteren Leiste',
   telemetrySpeedCardTitle: 'Separate Geschwindigkeitskarte',
+  telemetrySettingsLabel: 'Telemetrie-Einstellungen',
+  telemetryLayoutHint: 'Zum Sortieren gedrückt halten und ziehen. Umschalt-Klick auf das Zahnrad setzt die Reihenfolge zurück.',
   telemetryCardOrderTitle: 'Reihenfolge im Panel',
   telemetryQuotaCompact: 'Kompakt',
   telemetryQuotaBoth: '5h + Woche',
@@ -4611,6 +4629,8 @@ const TR: PrismDictionary = {
   telemetryQuotaModeTitle: 'Telemetride kota görünümü',
   telemetryMetricsTitle: 'Alt çubuk göstergeleri',
   telemetrySpeedCardTitle: 'Bağımsız hız kartı',
+  telemetrySettingsLabel: 'Telemetri ayarları',
+  telemetryLayoutHint: 'Sıralamak için basılı tutup sürükleyin. Sıralamayı sıfırlamak için Shift tuşuyla dişliye tıklayın.',
   telemetryCardOrderTitle: 'Panel içerik sırası',
   telemetryQuotaCompact: 'Kompakt',
   telemetryQuotaBoth: '5 saatlik + haftalık',

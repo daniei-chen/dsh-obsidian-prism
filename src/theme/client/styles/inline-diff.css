@@ -1,0 +1,90 @@
+/* Mounted only for the lifetime of the inline diff controller. */
+:is([data-variant="edit"], [data-variant="write"])[data-state="ok"] [data-disclosure-row] button[class*="fileLink"] ~ [class*="diffStat"] {
+  cursor: pointer;
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+[data-ag-inline-diff-open="1"] {
+  background: var(--dsw-alias-interactive-bg-hover);
+  box-shadow: inset 0 -1px var(--dsw-alias-brand-primary);
+}
+
+[data-prism-diff-loading] {
+  cursor: progress !important;
+  box-shadow: inset 0 -2px var(--dsw-alias-brand-primary);
+}
+
+.ag-cs-inline-diff-card .ag-cs-inline-diff-line {
+  min-width: 100%;
+  width: max-content;
+  box-sizing: border-box;
+  padding-inline-start: 0;
+  tab-size: 2;
+}
+
+.ag-cs-inline-diff-card .ag-cs-inline-diff-ln {
+  opacity: 1;
+  flex: none;
+  padding: 0 8px;
+  box-sizing: border-box;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  background: var(--dsw-specific-menu, Canvas);
+  color: var(--dsw-alias-label-secondary);
+  border-inline-end: 1px solid var(--dsw-alias-border-l1);
+}
+
+.ag-cs-inline-diff-card [data-ag-diff-stat="add"],
+.ag-cs-inline-diff-add .ag-cs-inline-diff-ln {
+  color: var(--dsw-alias-state-success-primary, #24a15d);
+}
+
+.ag-cs-inline-diff-card [data-ag-diff-stat="del"],
+.ag-cs-inline-diff-del .ag-cs-inline-diff-ln {
+  color: var(--dsw-alias-state-error-primary, #ed6464);
+}
+
+:is(.ag-cs-inline-diff-add, .ag-cs-inline-diff-del) .ag-cs-inline-diff-ln {
+  box-shadow: inset 2px 0 currentColor;
+}
+
+.ag-cs-inline-diff-hunk-header[aria-expanded="false"]::before {
+  content: '\25B8\0020';
+}
+
+.ag-cs-inline-diff-wrap-tag {
+  align-self: center;
+  padding: 0 5px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 4px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 10px;
+  user-select: none;
+}
+
+.ag-cs-diff-ctx-menu {
+  box-sizing: border-box;
+  min-width: min(196px, 100vw - 16px);
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow: auto;
+}
+
+.ag-cs-diff-ctx-menu [role="menuitem"]:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: -2px;
+}
+
+@keyframes prism-inline-diff-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-ag-cs-motion="off"]) :is(.ag-cs-inline-diff-card, .ag-cs-diff-ctx-menu) {
+    animation: prism-inline-diff-in 150ms ease-out;
+  }
+}

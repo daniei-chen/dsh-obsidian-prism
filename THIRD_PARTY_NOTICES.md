@@ -1,5 +1,12 @@
 # Third-Party Open Source Notices & Upstream Credits
 
+The post-v0.0.21 integration adapts `vendor/pulse-dashboard/telemetry-popover-layout.js`,
+`vendor/prism-dock/dock-wp-gallery*.js`, `vendor/composer-drafts`, `vendor/inline-diff`
+and `vendor/context-guard` from RMvdesi/obsidian-prism (GPL-3.0-only, commit
+`6a8919dd41ee5db907692d79cbf7094f18787456`). The native adapters use the Harness
+editor, commands and configuration instead of injecting another host or reading
+private application state. The installed editor bundles used in tests are not distributed.
+
 > **Non-Affiliation & Trademark Disclaimer**: **DSH Prism (`@deepseek-ai/dsh-client-ui-prism`) and upstream Obsidian Prism are independent open-source projects and are not affiliated with, sponsored by, or endorsed by DeepSeek AI or Google LLC.** "DeepSeek Harness" is referenced solely to describe compatibility ("built on DeepSeek Harness") in accordance with [`BRAND_GUIDELINES.md`](https://github.com/deepseek-ai/deepseek-harness/blob/master/BRAND_GUIDELINES.md), and "Antigravity" and "Google" are trademarks of Google LLC referenced solely for historical upstream context ("Optical UI & Motion Suite for Antigravity").
 
 ---

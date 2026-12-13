@@ -16,6 +16,7 @@ export interface NativeAdaptationOptions {
   doc: Document
   win: Window
   read: () => NativeDraftContext | undefined
+  hasCommand?: (name: string) => boolean
   restart: (prompt: string) => void
   settings: PrismSettings
   locale: PrismLocaleCode

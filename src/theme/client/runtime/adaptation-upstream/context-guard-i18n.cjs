@@ -1,12 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // RMvdesi/obsidian-prism 264a4d1fbe5298734c4f0ed73a3944fe7a606d24; native adapters recorded in NOTICE.
 // Obsidian Prism — Ch24 Context Guard 9 语种文案表（0 外部依赖，去 yue，非 CJK 0 汉字，含 Grill-Me Round 2 倒计时浮条）
-(function (root, factory) {
-  const api = factory();
-  if (root) root.__agPrismContextGuardI18n = api;
-  if (typeof window !== 'undefined' && window && window !== root) window.__agPrismContextGuardI18n = api;
-  if (typeof module === 'object' && module.exports) module.exports = api;
-})(typeof globalThis !== 'undefined' ? globalThis : typeof window !== 'undefined' ? window : this, function () {
+module.exports = (function () {
   'use strict';
 
   const LOCALE_MAP = Object.freeze({
@@ -169,4 +164,4 @@
   }
 
   return Object.freeze({ LOCALE_MAP, COPY, resolveLocaleIdx, getCopyText });
-});
+})();

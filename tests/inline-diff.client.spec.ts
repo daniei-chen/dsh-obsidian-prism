@@ -26,7 +26,7 @@ describe('InlineDiffController', () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify({
       ok: true,
       mode: 'git-diff',
-      fileName: 'src/demo.ts',
+      fileName: 'demo.ts',
       additions: 1,
       deletions: 1,
       truncated: false,
@@ -69,7 +69,7 @@ describe('InlineDiffController', () => {
     // Expand height toggle + sidebar open + context menu
     const btns = card?.querySelectorAll<HTMLButtonElement>('.ag-cs-inline-diff-btn') ?? []
     btns[0]?.click()
-    expect(opened).toEqual(['src/demo.ts'])
+    expect(opened).toEqual(['/repo/src/demo.ts'])
     btns[1]?.click()
     btns[2]?.click()
     expect(card?.getAttribute('data-expanded')).toBe('true')

@@ -1,5 +1,11 @@
 # Upstream adaptation and settings status
 
+**v0.0.22 · December 13, 2026** On Harness 0.3.0-rc.1 the slider, selected option and composer label followed Off → Low → High → Max and back. Both the native plugin lookup and GitHub catalog returned HTTP 200. The isolated profile omitted the experimental inspector, so its launcher was checked with Chinese and English DOM probes. [Installed checks](upstream-evidence/native-v0.0.22.json) · [Verified archive](upstream-evidence/release-v0.0.22.json)
+
+**Sidebar shortcuts in v0.0.22.** When a sidebar command changes the Harness layout, the chat and composer move together in a stable-width conversation. A second toggle reverses from the current position. Typing or dragging returns control to the native interface. Harness handles shortcuts, drawers and side resources. [Installed checks](upstream-evidence/native-sidebar-commands.json)
+
+The periodic model picker is outside further migration work. Its existing option defaults to off. Harness owns model selection.
+
 **v0.0.21 · December 13, 2026** The pinned beta.10 check passed all 2,666 tests in 199 files, type checking, build and package verification. The same 18 JavaScript files passed 106 installed functional checks. Four additional Add Plugin and cold restart checks verified all 30 installed files and unchanged configuration. [Installed evidence](upstream-evidence/native-v0.0.21.json) · [Archive verification](upstream-evidence/release-v0.0.21.json)
 
 Companions stay active on blur. In the controlled 79% → 80% → 20% coverage test, 14 scene animations held for 1.3 seconds through a new session change and resumed the dive and pop on the same canvases. Trusted pointer interactions verified the pet, donut and coffee hints. Font edits preview immediately and save after 180 ms of quiet. Font access, one Auto option and overlap ratios used controlled inputs. Headless software rendering took 3.088 to 4.848 seconds to open the 3D picker, a remaining latency concern.

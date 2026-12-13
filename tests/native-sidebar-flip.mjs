@@ -159,7 +159,12 @@ async function widthGeometry(duringFlip = false) {
         })
       return { side: handle.dataset.widthHandle, box: box.toJSON(), layer: layer(handle), hits }
     })
-    return { preference: localStorage.getItem(key), userWidth: conversation.parentElement.style.getPropertyValue('--dsh-chat-user-width'),
+    const port = conversation.querySelector('[data-conversation-scroll]')
+    // The 0.3 width property is registered with inherits:false and lives on
+    // the conversation body. Read the actual publisher, not its children.
+    const widthOwner = chat.closest('[style*="--dsh-conversation-column-width"]') ?? conversation.parentElement
+    return { preference: localStorage.getItem(key), userWidth: widthOwner.style.getPropertyValue('--dsh-chat-user-width').trim(),
+      endPadding: port ? parseFloat(getComputedStyle(port).paddingInlineEnd) : 0,
       column: conversation.offsetWidth, chat: chat.getBoundingClientRect().width, handles,
       frame: layer(conversation.querySelector('.prism-native-frame')), scroll: layer(conversation.querySelector('[data-conversation-scroll]')) }
   }, { key: widthKey, duringFlip })
@@ -174,9 +179,9 @@ async function dragColumn({ duringFlip = false } = {}) {
   const point = right?.hits.find(sample => sample.hit)
   assert.ok(point, 'Native right width handle is not hittable above the composer. See evidence.widthGestures for both strips and covering layers')
   const { x, y } = point
-  // WidthHandle starts from the displayed width, doubles horizontal travel
-  // and clamps on pointerup. Cross the floor even with fractional layout.
-  const dx = duringFlip ? 16 : Math.floor((640 - before.chat) / 2) - 24
+  // Harness 0.3 uses single-pixel travel when the scrollport reserves end
+  // padding. Cross the floor on either host before testing a positive drag.
+  const dx = duringFlip ? 16 : Math.floor(640 - before.chat) - 24
   gesture.drag = { x, y, dx }
   if (duringFlip) {
     await expanded(false)
@@ -208,12 +213,19 @@ async function dragColumn({ duringFlip = false } = {}) {
     const { pointer, dragging } = gesture.down
     assert.ok(dragging && pointer?.widthHandle === 'right' && pointer.trusted && pointer.captured && pointer.activeBefore === duringFlip,
       'Native right width handle must capture this trusted pointerdown before any movement')
-    if (duringFlip) assert.ok(pointer.retired, 'FLIP must retire by the end of the trusted pointerdown')
-    await page.mouse.move(x + dx, y, { steps: 4 })
+    if (duringFlip) {
+      assert.ok(pointer.retired, 'FLIP must retire by the end of the trusted pointerdown')
+      // Each move samples the current gutter. Keep capture while the native
+      // grid finishes its transition, then measure one deterministic delta.
+      await settle()
+      gesture.capturedGeometry = await widthGeometry()
+    }
+    await page.mouse.move(x + dx, y, { steps: duringFlip ? 1 : 4 })
   } finally { await page.mouse.up() }
   await settle(); await frames()
   gesture.after = await widthGeometry()
-  const expected = duringFlip ? 672 : 640
+  const scale = (gesture.capturedGeometry ?? before).endPadding > 0 ? 1 : 2
+  const expected = duringFlip ? 640 + dx * scale : 640
   assert.equal(gesture.after.preference, String(expected), 'Native pointerup must persist the clamped numeric width without units')
   assert.equal(gesture.after.userWidth, `${expected}px`, 'Harness must publish the dragged width on the conversation root')
   assert.ok(Math.abs(gesture.after.chat - expected) <= 0.5, 'The real outer chat must resize to the saved width')
@@ -256,10 +268,17 @@ async function installProbe() {
     // Observe before the product's document capture handler retires its effects,
     // then inspect native pointer capture after the real React handler has run.
     const pointerBefore = new WeakMap()
-    const beforePointer = event => pointerBefore.set(event, own.some(record => record.animation.playState === 'paused'))
+    const beforePointer = event => {
+      const active = own.some(record => record.animation.playState === 'paused')
+      pointerBefore.set(event, active)
+      if (active && event.isTrusted && event.target.closest('button[data-sidebar-toggle]')) probe.reversal = probe.state()
+    }
     window.addEventListener('pointerdown', beforePointer, true)
     for (const name of ['beforeinput', 'input', 'compositionstart', 'keydown', 'pointerdown', 'scroll']) {
       const listen = event => {
+        if (name === 'keydown' && event.isTrusted && event.ctrlKey && event.altKey && event.code === 'KeyB') {
+          probe.chords.push(own.filter(r => r.animation.playState === 'paused').map(r => r.name))
+        }
         if (input.contains(event.target) || event.target === input) listeners.push({ name, consumed: event.defaultPrevented, trusted: event.isTrusted })
         const handle = event.target instanceof Element ? event.target.closest('[data-width-handle], [data-side="sidebar"]') : null
         if (name === 'pointerdown' && handle) pointers.push({ trusted: event.isTrusted, x: event.clientX, y: event.clientY,
@@ -270,7 +289,7 @@ async function installProbe() {
       document.addEventListener(name, listen)
       listeners.push({ name, listen })
     }
-    const probe = { frame, center, conversation, chat, composer, input, own, calls, samples, pointers,
+    const probe = { frame, center, conversation, chat, composer, input, own, calls, samples, pointers, chords: [],
       session: conversation.getAttribute('data-conversation-session'), canvases: [...document.querySelectorAll('canvas')],
       ports: [...conversation.querySelectorAll('[data-conversation-scroll]')],
       start() {
@@ -379,20 +398,90 @@ try {
   }
   checks.push('real native collapse/expand creates exactly one owned Animation per stable chat/composer with measured inverse translation and retained grid easing')
 
+  stage = 'native shortcut with the editor focused'
+  await editor.focus()
+  await frames()
+  evidence.shortcuts = []
+  for (const collapsed of [true, false]) {
+    const before = await snapshot(), count = await ownCount()
+    await page.evaluate(() => window.__sidebarFlipProbe.start())
+    await page.keyboard.press('Control+Alt+b')
+    await page.waitForFunction(value => window.__sidebarFlipProbe.frame.hasAttribute('data-sidebar-collapsed') === value, collapsed)
+    await activeAfter(count)
+    await settle(); await frames()
+    const after = await snapshot()
+    const offsets = await page.evaluate(() => {
+      const probe = window.__sidebarFlipProbe
+      probe.stop()
+      return ['chatTranslate', 'composerTranslate'].map(key => Math.max(...probe.samples.map(row => Math.abs(parseFloat(row[key]) || 0))))
+    })
+    assert.deepEqual(after.own.slice(count).map(item => item.name), ['chat', 'composer'])
+    assert.ok(offsets.every(value => value > 0.5), 'Both stable columns must move during the native shortcut')
+    preserved(before, after, { selection: true, scroll: true })
+    assert.ok(await editor.evaluate(input => input.contains(document.activeElement)))
+    evidence.shortcuts.push({ collapsed, offsets, effects: after.own.length - count, focusRetained: true })
+  }
+  checks.push('native sidebar shortcut animates both stable columns once per direction with editor focus, selection, scroll, draft and canvas identity intact')
+
+  stage = 'rapid native shortcut reversal'
+  const beforeChord = await snapshot(), countChord = beforeChord.own.length
+  await page.keyboard.press('Control+Alt+b')
+  await page.waitForFunction(({ count, left }) => {
+    const { own, chat } = window.__sidebarFlipProbe
+    if (own.length < count + 2) return false
+    if (own.slice(count).some(r => r.animation.playState !== 'paused')) throw new Error('Shortcut flight settled before reversal')
+    return Math.abs(chat.getBoundingClientRect().left - left) > 1
+  }, { count: countChord, left: beforeChord.rect.chat.left })
+  await page.keyboard.press('Control+Alt+b')
+  await settle()
+  const afterChord = await snapshot()
+  const heldAtKey = await page.evaluate(() => window.__sidebarFlipProbe.chords.slice(-2))
+  evidence.shortcutReversal = { heldAtKey, effects: afterChord.own.length - countChord, collapsed: (await nativeState()).collapsed }
+  assert.deepEqual(heldAtKey, [[], ['chat', 'composer']], 'The second trusted key must reach the host before the first effects retire')
+  assert.deepEqual(afterChord.own.slice(countChord).map(item => item.name), ['chat', 'composer', 'chat', 'composer'])
+  assert.equal(evidence.shortcutReversal.collapsed, false)
+  preserved(beforeChord, afterChord, { selection: true, scroll: true })
+  assert.ok(await editor.evaluate(input => input.contains(document.activeElement)))
+  checks.push('two trusted native shortcuts reverse a moving chat and composer without losing focus, selection, scroll position, draft or canvases')
+
+  stage = 'modified native click'
+  const modifiedCount = await ownCount()
+  await page.keyboard.down('Shift')
+  try { await toggle() } finally { await page.keyboard.up('Shift') }
+  await settle()
+  assert.equal((await nativeState()).collapsed, true)
+  assert.equal(await ownCount(), modifiedCount)
+  await expanded(true)
+  checks.push('Shift-click commits the native sidebar state without starting a second animation through layout observation')
+
   stage = 'rapid reversal'
   const beforeReverse = await snapshot(), countReverse = await ownCount()
-  await toggle(); await activeAfter(countReverse); await frames(2)
-  // Harness clips the fading wide button, then slides the rail button into
-  // view. Reverse at its measured rail position while the first FLIP is live.
-  const rail = evidence.expand.point
-  await page.mouse.move(rail.x, rail.y)
-  await page.waitForFunction(({ x, y }) => {
-    const { own } = window.__sidebarFlipProbe
-    if (!own.some(r => r.animation.playState === 'paused')) throw new Error('FLIP ended before the native rail toggle became hittable')
-    return !!document.elementFromPoint(x, y)?.closest('button[data-sidebar-toggle]')
-  }, rail)
-  const interrupted = await snapshot()
-  await page.mouse.click(rail.x, rail.y); await activeAfter(countReverse + 2); await settle()
+  await toggle()
+  // The fading wide button and sliding rail have different hit regions.
+  // Resolve the live control without waiting for a settled layout or pointer hover.
+  const rail = await page.evaluate(async count => {
+    const { frame, own, chat } = window.__sidebarFlipProbe
+    const start = performance.now(), initial = chat.getBoundingClientRect().left
+    while (performance.now() - start < 1200) {
+      await new Promise(requestAnimationFrame)
+      if (own.length < count + 2) continue
+      if (!own.slice(count).every(r => r.animation.playState === 'paused')) break
+      if (Math.abs(chat.getBoundingClientRect().left - initial) <= 0.5) continue
+      for (const button of frame.querySelectorAll('button[data-sidebar-toggle]:enabled')) {
+        const rect = button.getBoundingClientRect()
+        const y = rect.top + rect.height / 2
+        for (const fraction of [.5, .25, .75]) {
+          const x = rect.left + rect.width * fraction
+          if (document.elementFromPoint(x, y)?.closest('button[data-sidebar-toggle]') === button) return { x, y }
+        }
+      }
+    }
+    throw new Error('No native toggle was hittable during the first FLIP')
+  }, countReverse)
+  await page.mouse.click(rail.x, rail.y)
+  const interrupted = await page.evaluate(() => window.__sidebarFlipProbe.reversal)
+  assert.equal(interrupted?.own.filter(item => item.state === 'paused').length, 2, 'Trusted reversal must reach the toggle during both effects')
+  await activeAfter(countReverse + 2); await settle()
   const reversed = await snapshot()
   preserved(beforeReverse, reversed, { scroll: true })
   assert.equal(reversed.own.length, countReverse + 4)
@@ -404,16 +493,31 @@ try {
   stage = 'native sidebar pointer policy'
   await expanded(false)
   const countDrag = await ownCount()
-  await toggle(); await activeAfter(countDrag)
-  const sidebarHandle = page.locator('[data-side="sidebar"]:not([data-width-handle]):visible').first()
-  const dragBox = await sidebarHandle.boundingBox(); assert.ok(dragBox)
-  // Force bypasses Playwright's stability wait on the moving real handle. Its
-  // live geometry and trusted mouse event remain native; no dispatchEvent/layout stub.
-  await sidebarHandle.click({ force: true, position: { x: dragBox.width / 2, y: Math.min(200, dragBox.height / 2) } })
+  await toggle()
+  // Read the hit point on the first active frame. Locator actionability and
+  // scrolling can otherwise consume the remaining native animation time.
+  const { x, y } = await page.evaluate(async count => {
+    const probe = window.__sidebarFlipProbe
+    const start = performance.now()
+    while (performance.now() - start < 1200) {
+      if (probe.own.length >= count + 2) {
+        if (!probe.own.slice(count).some(item => item.animation.playState === 'paused')) break
+        const handle = probe.frame.querySelector('[data-side="sidebar"]:not([data-width-handle])')
+        if (handle) {
+          const rect = handle.getBoundingClientRect()
+          const x = rect.left + rect.width / 2, y = rect.top + Math.min(200, rect.height / 2)
+          if (document.elementFromPoint(x, y) === handle) return { x, y }
+        }
+      }
+      await new Promise(requestAnimationFrame)
+    }
+    throw new Error('Motion ended before the sidebar handle was hittable')
+  }, countDrag)
+  await page.mouse.click(x, y)
   await assertRetired()
   await settle()
   evidence.nativeDrag = await snapshot()
-  assert.ok(evidence.nativeDrag.nativePointers.some(pointer => pointer.side === 'sidebar' && pointer.trusted && pointer.captured && pointer.activeBefore),
+  assert.ok(evidence.nativeDrag.nativePointers.some(pointer => pointer.side === 'sidebar' && pointer.trusted && pointer.captured && pointer.activeBefore && pointer.retired),
     'The actual native sidebar handle must receive the trusted pointer during FLIP and retain capture')
   checks.push('native sidebar resize pointer ownership cancels FLIP immediately without intercepting capture or assigning widths')
 
@@ -445,6 +549,25 @@ try {
   assert.ok(afterInput.inputEvents.some(e => (e.name === 'input' || e.name === 'beforeinput') && e.trusted))
   evidence.input = afterInput
   checks.push('trusted native editing retires FLIP, inserts one character and restores the exact draft using Backspace')
+
+  stage = 'native zero-width draft residue'
+  assert.equal(originalDraft, '', 'Use a synthetic chat with an empty draft for this check')
+  draftMayBeChanged = true
+  await page.keyboard.insertText('\u200bx')
+  const expectDraft = text => page.waitForFunction(value => window.__sidebarFlipProbe.state().draft === value, text, { timeout: 3200 })
+  await expectDraft('\u200bx')
+  await page.keyboard.press('Backspace')
+  await expectDraft('')
+  await page.keyboard.press('Control+z')
+  await expectDraft('\u200b')
+  await page.keyboard.press('Control+z')
+  await expectDraft('\u200bx')
+  await page.keyboard.press('Control+a')
+  await page.keyboard.press('Backspace')
+  await expectDraft(originalDraft)
+  assert.ok(await editor.evaluate(input => input.contains(document.activeElement)))
+  draftMayBeChanged = false
+  checks.push('trusted Backspace clears invisible draft residue and native Undo restores the cleanup and original deletion separately')
 
   stage = 'reduced motion policy'
   await settle(); await expanded(true)

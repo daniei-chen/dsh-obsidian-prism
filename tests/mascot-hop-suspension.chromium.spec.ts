@@ -49,8 +49,17 @@ it.each(['initially-covered', 'mid-dive', 'hidden'] as const)('keeps real delaye
       const paused = snapshot(), phase = api.getTransitionState().phase
       await wait(650)
       const frozen = snapshot(), held = { commits, completes, phase: api.getTransitionState().phase, sameParent: stage.parentElement === from }
-      suspend(false); await settleCss()
-      const resumed = snapshot(), immediate = { commits, phase: api.getTransitionState().phase }
+      suspend(false)
+      // Chromium can spend a frame applying the pending CSS play operation
+      // at time zero. Require actual progress on the same dive before commit.
+      const resumedAt = performance.now()
+      let resumed = snapshot()
+      while (!commits && performance.now() - resumedAt < hop.diveMs
+        && !resumed.some((a, i) => a.playState === 'running' && a.time > paused[i]?.time)) {
+        await new Promise(requestAnimationFrame)
+        resumed = snapshot()
+      }
+      const immediate = { commits, phase: api.getTransitionState().phase }
       await wait(hop.diveMs + hop.popMs + 400)
       const completed = { commits, completes, active: api.getTransitionState().active, sameParent: stage.parentElement === to }
       return { mode, phase, paused: paused.map(({ animation, ...rest }) => rest), frozen: frozen.map(({ animation, ...rest }) => rest),

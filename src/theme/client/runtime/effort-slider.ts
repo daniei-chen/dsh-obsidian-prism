@@ -13,6 +13,7 @@ import { translatePrism, type PrismLocaleCode } from '../../shared/i18n.ts'
 import { getPack, type EffortSettingsPack } from './upstream-effort-i18n.cjs'
 import type { PrismAutoMode, PrismEffortSliderMaterial, PrismOnOff, PrismTargetFps } from '../../shared/schema.ts'
 import { mountCrystalPrismBar, type CrystalPrismHandle } from './crystal-prism-bar.ts'
+import { effortColor } from './model-glyphs.ts'
 import { PrismFrameClock, subscribePrismFrames, type PrismFrameSubscription } from './frame-clock.ts'
 
 /** Canonical 7-tier visual effort vocabulary (`off`..`max`). */
@@ -1213,6 +1214,10 @@ export class EffortSliderController {
     }
 
     const syncMaterial = (ladder: typeof info.efforts, index: number, position: number): void => {
+      const level = ladder[index]
+      const color = effortColor(level?.id, level?.name)
+      sec.dataset.prismEffortColor = color
+      row.dataset.prismEffortColor = color
       if (!starfield) {
         if (starsEl !== null) this.renderStars(doc, starsEl, position)
         return
@@ -1224,7 +1229,7 @@ export class EffortSliderController {
       const off = hasOff && index === offIndex
       const start = hasOff && offIndex + 1 < ladder.length - 1 ? pctFromIndex(offIndex + 1, ladder.length) : 0
       const energy = locked || off ? 0 : clamp01((position - start) / (1 - start))
-      row.toggleAttribute('data-ces-max', !off && !locked && index === ladder.length - 1)
+      row.toggleAttribute('data-ces-max', !off && !locked && (color === 'max' || color === 'ultra'))
       track.toggleAttribute('data-ces-off', off)
       track.style.setProperty('--ces-energy', energy.toFixed(3))
       if (starsEl !== null) {

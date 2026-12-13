@@ -254,6 +254,25 @@
 .popoverCard[data-prism-metrics-only] .pvMain { display: flex; gap: 0; }
 .sectionDeck { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
 .sectionDeck > section { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.sectionDeck[data-prism-reorderable] > section { touch-action: pan-y; }
+.sectionDeck [data-pvl-arm] { opacity: .94; }
+.sectionDeck[data-pvl-dragging] { user-select: none; }
+.sectionDeck[data-pvl-dragging] > section:not([data-pvl-drag]) { opacity: .74; }
+.sectionDeck > [data-pvl-drag] {
+  position: relative;
+  z-index: 2;
+  cursor: grabbing;
+  transform: translateY(var(--pvl-dy, 0px));
+  background: var(--dsw-alias-bg-layer-1);
+  border-radius: 7px;
+  outline: 1px solid var(--metric-accent);
+  box-shadow: 0 6px 16px #14243b25;
+}
+.quickSettings { border-block: 1px solid var(--dsw-alias-border-l1); padding: 8px 0; margin-bottom: 8px; }
+.quickSettings select { max-width: 100%; min-width: 0; }
+.quickSettings small { display: block; margin-top: 6px; color: var(--dsw-alias-label-secondary); }
+.popoverCard[data-prism-metrics-only] .heading[data-prism-has-gear] { flex-wrap: wrap; }
+.popoverCard[data-prism-metrics-only] .pvActs { margin-inline-start: auto; }
 .popoverCard[data-prism-metrics-only] .sectionDeck { position: relative; min-height: 167px; padding-left: 86px; justify-content: center; }
 .popoverCard[data-prism-metrics-only] .sectionDeck > [data-prism-context-bottle] { position: absolute; inset: 0 auto 0 0; }
 .popoverCard[data-prism-metrics-only] .heading { grid-column: 1 / 3; margin-bottom: 7px; }

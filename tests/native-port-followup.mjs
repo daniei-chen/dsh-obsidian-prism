@@ -7,7 +7,10 @@ import { setTimeout as delay } from 'node:timers/promises'
 
 const output = process.env.PRISM_PROBE_OUTPUT
 assert.ok(output)
-const cases = process.argv.includes('--studio-runtime') ? [
+const cases = process.argv.includes('--sidebar-only') ? [
+  ['tests/native-sidebar-flip.mjs', 'sidebar-flip.json'],
+  ['tests/native-browser.mjs', 'browser-smoke.json'],
+] : process.argv.includes('--studio-runtime') ? [
   ['tests/native-home-studio-followup.mjs', 'home-studio-followup.json'],
   ['tests/native-ripple-workers.mjs', 'ripple-workers.json'],
   ['tests/native-periodic-followup.mjs', 'periodic-followup.json'],

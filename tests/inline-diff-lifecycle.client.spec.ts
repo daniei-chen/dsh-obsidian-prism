@@ -270,4 +270,94 @@ describe('InlineDiffController request lifetimes', () => {
     await vi.advanceTimersByTimeAsync(200)
     expect(cardText(row)).toBeNull()
   })
+
+  it('releases a stalled request at the deadline and ignores its late reply after retry', async () => {
+    const requests = deferredDiffs()
+    const { button, row } = target('slow.ts')
+    start()
+    button.click()
+    await vi.advanceTimersByTimeAsync(5499)
+    expect(button.hasAttribute('data-prism-diff-loading')).toBe(true)
+    expect(requests[0]!.signal.aborted).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(requests[0]!.signal.aborted).toBe(true)
+    expect(button.hasAttribute('data-prism-diff-loading')).toBe(false)
+    expect(cardText(row)).toContain('timed out')
+    button.click()
+    button.click()
+    requests[1]!.succeed('current')
+    requests[0]!.succeed('obsolete')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(cardText(row)).toContain('current')
+    button.click()
+    button.click()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(cardText(row)).toContain('current')
+    expect(requests).toHaveLength(2)
+  })
+
+  it('bounds pending reads, still joins existing requests and releases all markers on disable', async () => {
+    const requests = deferredDiffs()
+    const ctrl = start()
+    const rows = Array.from({ length: 33 }, (_, i) => target(`file${i}.ts`))
+    for (const { button } of rows) button.click()
+    const duplicate = target('file0.ts')
+    duplicate.button.click()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(requests).toHaveLength(32)
+    expect(cardText(rows[32]!.row)).toContain('busy')
+    requests[0]!.succeed('shared')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(cardText(duplicate.row)).toContain('shared')
+    expect(cardText(rows[0]!.row)).toContain('shared')
+    ctrl.configure({ enabled: false })
+    expect(document.querySelector('[data-prism-diff-loading], [data-ag-inline-diff-open]')).toBeNull()
+    expect(requests.slice(1).every(r => r.signal.aborted)).toBe(true)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it.each([
+    [{ ok: true, mode: 'git-diff', lines: [] }, 15_000],
+    [{ ok: true, mode: 'binary' }, 8_000],
+    [{ ok: false, error: 'blocked_sensitive' }, 8_000],
+    [{ ok: false, reason: 'outside_git_repo' }, 8_000],
+    [{ ok: false, error: 'busy' }, 0],
+    [{ ok: false, error: 'read_failed' }, 0],
+  ] as const)('bounds the cache lifetime for %j to %i ms without extending it on access', async (payload, ttl) => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json(payload))
+    const { button, row } = target('mutable.ts')
+    start()
+    const show = async () => {
+      button.click()
+      await vi.advanceTimersByTimeAsync(0)
+      expect(cardText(row)).not.toBeNull()
+      button.click()
+    }
+    await show()
+    if (ttl) {
+      await vi.advanceTimersByTimeAsync(ttl - 1)
+      await show()
+      expect(fetch).toHaveBeenCalledOnce()
+      await vi.advanceTimersByTimeAsync(1)
+    }
+    await show()
+    expect(fetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('rechecks recycled rows before prefetching and before publishing a response', async () => {
+    const requests = deferredDiffs()
+    const { row, button } = target('old.ts')
+    start()
+    button.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+    row.dataset.filePath = 'new.ts'
+    await vi.advanceTimersByTimeAsync(110)
+    expect(requests).toHaveLength(0)
+    button.click()
+    expect(requests[0]!.uri).toBe('/repo/new.ts')
+    button.textContent = '+2 -0'
+    requests[0]!.succeed('obsolete')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(cardText(row)).toBeNull()
+    expect(button.hasAttribute('data-prism-diff-loading')).toBe(false)
+  })
 })

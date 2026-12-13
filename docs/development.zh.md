@@ -1,5 +1,11 @@
 # 插件开发
 
+**v0.0.22 · 2026-12-13**　Harness 0.3.0-rc.1 下，推理滑轨、选中模型与输入框旁的档位颜色随 Off → Low → High → Max 及反向选择同步。原生插件查询和 GitHub 更新目录均返回 HTTP 200。隔离配置未启用实验性诊断插件，右下角浮标以中英文控件标记验证。
+
+隔离环境中将 `PRISM_DESKTOP_CLI` 指向当前安装的 `resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js`，沿用下文的测试配置，依次运行 `node tests/native-browser-isolated.mjs --effort-settings` 和 `node tests/native-browser-isolated.mjs --update-check`，使用不同输出目录。检查 `catalogs` 中手动查询来源为 `github`，且无安装写入。 [安装记录](upstream-evidence/native-v0.0.22.json) · [归档校验](upstream-evidence/release-v0.0.22.json)
+
+将 `PRISM_BROWSER_TEST_HOME` 和 `PRISM_BROWSER_OUTPUT` 指向 `.artifacts` 下的隔离目录，运行 `node tests/native-browser-isolated.mjs --sidebar-followup`，在同一个隐藏 Host 上[复查侧栏和浏览器](upstream-evidence/native-sidebar-commands.json)。插件观察原生 AppFrame 的布局变化，快捷键与宽度由 Harness 管理。网页测试在输入框聚焦时使用 Ctrl+Alt+B。后续迁移及此验收组均排除模型周期表。
+
 **v0.0.21 · 2026-12-13**　固定 beta.10 上游夹具下，199 个测试文件、2,666 项测试全部通过。相同的 18 个 JavaScript 文件通过 106 项安装态功能检查，另有 4 项添加插件和冷启动检查。安装的 30 个文件逐一匹配，配置保持原值。[安装记录](upstream-evidence/native-v0.0.21.json) · [归档校验](upstream-evidence/release-v0.0.21.json)
 
 窗口失焦后宠物继续运行。受控 79% → 80% → 20% 遮挡测试中，14 个场景动画在新会话切换时暂停 1.3 秒，随后在原画布完成潜入和弹出。图鉴的抚摸、右键喂食、Alt 单击喂食均用真实指针动作验证。字体支持即时预览和 180 毫秒延迟保存。字体访问、单档 Auto 和遮挡比例使用受控输入。无头软件渲染环境中 3D 模式打开耗时 3.088 至 4.848 秒，仍有明显延迟。

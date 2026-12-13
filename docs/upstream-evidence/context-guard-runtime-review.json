@@ -1,0 +1,1090 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-focused-context-guard-runtime-regression",
+  "reviewDate": "2026-12-13",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "author": "RMvdesi / Obsidian Prism",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "scope": "All three tracked files under vendor/context-guard. The shared channel builder and other vendor directories are outside this review."
+  },
+  "hashConvention": "Whole-file hashes and sizes use raw pinned Git blobs. Split UTF-8 on LF and remove only the last empty element caused by a terminal LF. Hash each inclusive one-based range joined with LF without appending an LF. All ranges are consecutive, disjoint and exhaustive.",
+  "sourceFiles": [
+    {
+      "file": "vendor/context-guard/context-guard-client.js",
+      "sha256": "fd27247fe4f04a7c96bdfba297965189907570be68dc083c54101f7fd1d3a8c6",
+      "bytes": 39239,
+      "lines": 714,
+      "segments": [
+        {
+          "id": "factory",
+          "startLine": 1,
+          "endLine": 9,
+          "behavior": "Installs a UMD factory on the global object and window.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/runtime/native-adaptation.ts"
+          ],
+          "mapping": "The isolated CommonJS factory is loaded through NativeAdaptation only while requested.",
+          "limitation": "No global factory publication or independent script injection.",
+          "sha256": "b163c5aa2cf69fca6ce37bc233a3de7d1bf278851dcd483153c7ea12a588dea5"
+        },
+        {
+          "id": "policy-and-dependencies",
+          "startLine": 10,
+          "endLine": 32,
+          "behavior": "Defines command, cooldown, countdown, snooze, thresholds, shield delegation and host selectors.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-i18n.cjs"
+          ],
+          "mapping": "The controller imports its own shield and copy table. It uses the same five threshold choices, 8 s countdown and 120 s snooze and cooldown.",
+          "limitation": "An invalid explicit threshold disables automatic action. No GUID requirement or pulse-bar dependency.",
+          "sha256": "83e4de08042a15fed04c413f484a30abb73254ad6b99a791d6b1f51dd18bf6bc"
+        },
+        {
+          "id": "controller-ownership",
+          "startLine": 33,
+          "endLine": 53,
+          "behavior": "Creates clocks, storage, caches, timer state, transaction counters, route tracking and UI references.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/deferred/adaptation-context.ts"
+          ],
+          "mapping": "createContextGuardController owns timers, sample sequence, navigation epoch, pending command and banner references. captureScope resolves current DOM nodes each time.",
+          "limitation": "No sessionStorage key, Fiber cache or persistent handoff state.",
+          "sha256": "3303e45ef3b48f7bb8afc6d47be8cc0957d1e4f87d5395a0a247f2391f4d003a"
+        },
+        {
+          "id": "per-session-state",
+          "startLine": 54,
+          "endLine": 67,
+          "behavior": "Allocates per-session counters and takes over an existing standalone guard.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/runtime/native-adaptation.ts"
+          ],
+          "mapping": "getSess tracks cancellation, snooze, low samples and last submission by opaque native ID. NativeAdaptation controls release.",
+          "limitation": "There is no default session, global ownership mark or destruction of another controller.",
+          "sha256": "aa43abdc5ed2cf9a19016ee8f5d09772c57febc5c9fe2fa26b6d3b736e35bb50"
+        },
+        {
+          "id": "view-and-identity",
+          "startLine": 68,
+          "endLine": 90,
+          "behavior": "Registers removable listeners, detects hibernation, locates the conversation, pulse host, bubbles and cascade ID.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs",
+            "src/client.tsx"
+          ],
+          "mapping": "active and captureScope bind the published session to one active Harness view. resolvePane excludes secondary panes. The history hook and listeners have owned cleanup.",
+          "limitation": "No document-wide pulse host, URL-derived ID or bubble-count inference for navigation.",
+          "sha256": "43e35290e323de8b7a8af216b539aec48f837aae862bd8c6ce959bd5b5f0d0cf"
+        },
+        {
+          "id": "draft-approval-stream",
+          "startLine": 91,
+          "endLine": 110,
+          "behavior": "Reads the editor, draft, streaming and approval state and reports blockers.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs",
+            "src/theme/client/deferred/adaptation-context.ts"
+          ],
+          "mapping": "getSafetyBlocker compares DOM text and published draft, checks IME, running, plain phase, attachment and reference arrays, inbox and visible approval or stop controls.",
+          "limitation": "The native projection must be available. Whitespace can belong to the user and blocks automatic replacement.",
+          "sha256": "df2dfde7f760b3f95dbfd04a38b292c37a450f97bb132704f7b753979e64cbbb"
+        },
+        {
+          "id": "shield-lifetime",
+          "startLine": 111,
+          "endLine": 128,
+          "behavior": "Starts and releases a scroll shield with 2800 ms default and 14000 ms maximum window.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs",
+            "src/theme/client/deferred/adaptation-context.ts"
+          ],
+          "mapping": "engageScrollShield passes the verified session and current Harness pane with native running and gesture state. abortTx and invalidate release the handle.",
+          "limitation": "No shield is installed when the pane lacks its own scrollport.",
+          "sha256": "cc53ff370dddc4e975f6661717093240741d329b3708c5204b26e07afa081cd8"
+        },
+        {
+          "id": "composer-rollback",
+          "startLine": 129,
+          "endLine": 157,
+          "behavior": "Delegates composer writes and slash menu selection, tracks retries and rolls back a staged command by DOM mutation.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/deferred/adaptation-context.ts"
+          ],
+          "mapping": "The native stageCompact callback owns the single draft write. abortTx cancels the pending check and releases the shield.",
+          "limitation": "Never clear or overwrite a later draft. An aborted write can leave an editable /compact. No DOM insertion or rollback events.",
+          "sha256": "44032b7e9efcf02b879725a2abe9f7d556c4fca0a079efc23ddc36c650991acd"
+        },
+        {
+          "id": "command-admission",
+          "startLine": 158,
+          "endLine": 181,
+          "behavior": "Checks epoch, pane, session and input, records focus, engages the shield and begins a compact transaction.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs",
+            "src/theme/client/deferred/adaptation-context.ts"
+          ],
+          "mapping": "checkCountdown and fireCountdownCompact require the same connected countdown, verified snapshot, pane, editor, live pressure and blockers before staging.",
+          "limitation": "No direct focus changes. Native input actions retain ownership of the composer.",
+          "sha256": "399a3eb156db34e92d861b68d9f507fbd8c1e654e5baa60d05dde6d29ed76a37"
+        },
+        {
+          "id": "transaction-commit",
+          "startLine": 182,
+          "endLine": 214,
+          "behavior": "Revalidates the transaction, editor, session and exact command before native submission and records cooldown.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/deferred/adaptation-context.ts"
+          ],
+          "mapping": "The next task verifies a matching editor and published /compact, unchanged action owner, live pressure and approvals. Submission through owner.submit starts cooldown only after the call returns.",
+          "limitation": "A missing echo aborts without retry. The native input action does not acknowledge completion of the underlying command.",
+          "sha256": "49a866204274860d58aad9e6e34eaecef3fedb296d7e3be79969c7961f013ddf"
+        },
+        {
+          "id": "send-fallbacks",
+          "startLine": 215,
+          "endLine": 251,
+          "behavior": "Clicks a send control or polls Lexical slash options and schedules a delayed send.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/deferred/adaptation-context.ts"
+          ],
+          "mapping": "fireCountdownCompact requires a native staging callback and a successful final check. There is no UI send fallback.",
+          "limitation": "No typeahead polling, synthetic clicks or forwarding of arbitrary prompt text.",
+          "sha256": "1a3c57bd245a83a109bd04becb068220ec61ca8ac8f74ba07df31076dc870601"
+        },
+        {
+          "id": "cleanup-and-epoch",
+          "startLine": 252,
+          "endLine": 282,
+          "behavior": "Removes the banner, clears intervals and invalidates pending state when the route changes.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/runtime/adaptation-upstream/history-navigation.cjs"
+          ],
+          "mapping": "stopCountdown owns its banner and timers. invalidate also drops async samples, pending submit, shield and reader timing on observed session or URL changes.",
+          "limitation": "Changes that leave no observable route, state or node difference cannot be detected.",
+          "sha256": "53787e08b664e181277403814bbdf00dff22f27640d3e3939ba5ed992ae129c4"
+        },
+        {
+          "id": "scope-verification",
+          "startLine": 283,
+          "endLine": 299,
+          "behavior": "Validates expected epoch, live view, session, verified snapshot and composer containment.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs"
+          ],
+          "mapping": "verifyScope compares session, epoch, view, editor and native inputActions identity. resolvePane requires session and active phase in tagged layouts.",
+          "limitation": "Only the single untagged legacy layout can use a separate marked composer. Ambiguous editors fail closed.",
+          "sha256": "dd226d61b028f12e188e3a9e42573281827adc88d7b3a07dc5bcd30f47461709"
+        },
+        {
+          "id": "countdown-actions",
+          "startLine": 300,
+          "endLine": 320,
+          "behavior": "Cancels or snoozes the session and verifies the target before firing.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs"
+          ],
+          "mapping": "Each button receives the actual countdown object. cancelCountdown and snoozeCountdown update only its session. Both commit paths call fireCountdownCompact.",
+          "limitation": "A detached button or old timer has no authority over a later countdown.",
+          "sha256": "2296809d9a02f06f50d020205ca667e8db875cf64abc19e239647287ff737d6c"
+        },
+        {
+          "id": "render-and-refresh",
+          "startLine": 321,
+          "endLine": 349,
+          "behavior": "Delegates rendering and refreshes a matching countdown with a newer snapshot.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs"
+          ],
+          "mapping": "startCountdown updates the live percentage and snapshot without changing the deadline. A replaced pane, editor or removed banner needs a fresh countdown.",
+          "limitation": "Rendering uses the local overlay. No public immediate-submit API is exposed.",
+          "sha256": "d72836709c1a139564962d138ee1a3e906d6ad7f306e4f5a7339f3dd2280ede0"
+        },
+        {
+          "id": "deadline-and-scroll-settle",
+          "startLine": 350,
+          "endLine": 391,
+          "behavior": "Rechecks scope, pauses for recent scrolling and schedules the timeout and one-second ticks.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs",
+            "src/theme/client/deferred/adaptation-context.ts"
+          ],
+          "mapping": "The 800 ms settling period and 40 ms margin keep the countdown interruptible. Ticks and expiry recheck actual unrounded pressure and idle ownership.",
+          "limitation": "Only displayed percentages are rounded. Below-threshold measurements never qualify because of rounding.",
+          "sha256": "3e55dd0bf94868ec706c5edd0851b4ced2b69a44f8d5a5e10f8a5dcbe66cc8ed"
+        },
+        {
+          "id": "pending-brief",
+          "startLine": 392,
+          "endLine": 417,
+          "behavior": "Builds a brief and consumes a stored handoff on a different conversation with an empty composer.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/deferred/adaptation-context.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "The Enter handler builds a brief synchronously for the source view and passes it directly to the workspace callback.",
+          "limitation": "A changed session is insufficient proof of destination. No storage reads, cross-session writes or stale brief recovery.",
+          "sha256": "f9dade259e96bfedeb5f461b8a0f8bd6936882202b350315f559e56614753a24"
+        },
+        {
+          "id": "restart-navigation",
+          "startLine": 418,
+          "endLine": 445,
+          "behavior": "Requests a blank or brief restart, with link fallback and bounded retries.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/deferred/adaptation-context.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "An explicit /clear invokes config.restart once with the redacted draft or empty string. The shared callback uses startSession with whenDraftExists keep. The original command is cleared only for the same owner and draft.",
+          "limitation": "No link guessing, background fill or submission of the brief. Workspace selection, success and draft disposition remain native.",
+          "sha256": "d07b13741b9873f9e8b5898185ef954fa08efffd1c80c8ea9102955a73912042"
+        },
+        {
+          "id": "card-settings",
+          "startLine": 446,
+          "endLine": 467,
+          "behavior": "Mounts a pulse card and persists threshold changes through host globals.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/theme/client/deferred/adaptation-context.ts",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs"
+          ],
+          "mapping": "RuntimeSettings owns the real select. configure forwards the native threshold to sync, invalidating any previous deadline when the value changes.",
+          "limitation": "No shadow card mount or writes to global setting stores. Session cancellation is preserved across threshold edits.",
+          "sha256": "9fda9c545ec4d6af3e90238f24fb54358b2222fede9909693550566b102e201e"
+        },
+        {
+          "id": "authoritative-snapshot",
+          "startLine": 468,
+          "endLine": 494,
+          "behavior": "Reads a custom sample and validates its ID, verification flag, usage and interactive blockers.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/deferred/adaptation-context.ts",
+            "src/theme/client/runtime/telemetry-core.ts"
+          ],
+          "mapping": "The adapter reads a single matching NativeDraftContext and readContextPressure. evaluateNow requires exact opaque ID equality and rejects explicit denial, estimates, negative and nonfinite usage.",
+          "limitation": "Missing IDs are rejected. No provider, model or capacity is inferred from names.",
+          "sha256": "709d029b8312b53fa6885449da599bcee4fdd7043cb86dae175865b913d353ff"
+        },
+        {
+          "id": "metrics-fallback",
+          "startLine": 495,
+          "endLine": 518,
+          "behavior": "Requests bridge metrics with timeout and estimate checks, then supports a scoped pulse percentage when no bridge exists.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/deferred/adaptation-context.ts"
+          ],
+          "mapping": "Only the native projection supplies pressure. An unavailable or rejected sample ends the countdown.",
+          "limitation": "No bridge call, local estimate, rendered percentage or guessed model window.",
+          "sha256": "b86fb94570692b42bb63991f55f39a2ee13e2365929a101518fa0cd1a4cdef88"
+        },
+        {
+          "id": "sampling-races",
+          "startLine": 519,
+          "endLine": 551,
+          "behavior": "Handles ID changes and samples asynchronously with sequence, navigation, view and verification checks.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs",
+            "src/theme/client/deferred/adaptation-context.ts"
+          ],
+          "mapping": "syncNavigation invalidates old work. evaluateNow compares the sample sequence and re-resolves the exact pane and editor after awaiting the snapshot.",
+          "limitation": "Live revalidation is bounded by observable Harness publications, route events, ticks and refresh.",
+          "sha256": "b85a88abc90f3776b051f6563f71da869bb27d6f0f72ca0d36537cf96b3b7adf"
+        },
+        {
+          "id": "rearm-policy",
+          "startLine": 552,
+          "endLine": 574,
+          "behavior": "Uses low-drop streak or a compaction-count increase to rearm, then checks blockers, snooze, cooldown and threshold.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/deferred/adaptation-context.ts"
+          ],
+          "mapping": "Per-session state rearms after two readings at least ten percentage points below threshold. Auto-send time remains a separate two-minute gate.",
+          "limitation": "The native adapter supplies no compaction count. Only the low-pressure path is active in Harness.",
+          "sha256": "2990013f5132273f3afb685c577088cb61d1fed07f122ee997a9fe65eb7afedc"
+        },
+        {
+          "id": "interaction-and-visibility",
+          "startLine": 575,
+          "endLine": 601,
+          "behavior": "Tracks scroll input, intercepts unmodified /clear, cancels on typing and suspends on blur or hiding.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs",
+            "src/theme/client/deferred/adaptation-context.ts"
+          ],
+          "mapping": "Keyboard handling admits the bound composer only and checks native draft equality before navigation. beforeinput and compositionstart stop countdowns. pause releases owned work.",
+          "limitation": "Modifiers, IME, unrelated editors and handled events remain native. Blocked recognized requests do not alter the source draft.",
+          "sha256": "382bcdcc735ec78789b192f085d9cf2aaba9d7ff7ceb3f5d5ba34d60a46d0ccb"
+        },
+        {
+          "id": "route-and-event-listeners",
+          "startLine": 602,
+          "endLine": 625,
+          "behavior": "Observes navigation, popstate, hash changes, scroll gestures, key events and visibility.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/runtime/adaptation-upstream/history-navigation.cjs"
+          ],
+          "mapping": "The retained shared history hook invokes onRouteChange. Controller listeners are removed on destruction.",
+          "limitation": "URLs invalidate work but never identify a session. No independent permanent history wrappers.",
+          "sha256": "a25c7338b039df60aca6e832a484e03d7592a1b60ed289e1ad6cd2e5ee346d4a"
+        },
+        {
+          "id": "foreign-dom-bus",
+          "startLine": 626,
+          "endLine": 657,
+          "behavior": "Subscribes to filtered DOM changes for source pane attributes, cards and safety blockers.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/runtime/native-adaptation.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "NativeDraftPublisher and NativeAdaptation.refresh deliver native changes. The countdown checks the live DOM at each tick, manual action and commit.",
+          "limitation": "No foreign DOM bus or private MutationObserver. Transient DOM changes between checks may be unobservable.",
+          "sha256": "ad49c3c7d9e8152d0136e2e2d2fde6a66d54404713f276ce682cb0b8ac60e2c0"
+        },
+        {
+          "id": "poll-and-sync",
+          "startLine": 658,
+          "endLine": 679,
+          "behavior": "Schedules periodic sampling and synchronizes enablement, threshold and language.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/deferred/adaptation-context.ts"
+          ],
+          "mapping": "resume polls every three seconds while active. sync rerenders a changed locale and resets changed thresholds. pause cancels work when disabled.",
+          "limitation": "Threshold off suspends pressure polling but still permits explicit clean restart while the feature is enabled.",
+          "sha256": "7f3a96ab6c4cb9387efc686ff4fcd18c97646963ecb6596cd0b906b18f299d99"
+        },
+        {
+          "id": "destruction",
+          "startLine": 680,
+          "endLine": 692,
+          "behavior": "Destroys timers, pending actions, observers, hooks, maps and global ownership.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/runtime/native-adaptation.ts"
+          ],
+          "mapping": "destroy is idempotent and releases native controller listeners, route subscription, timers, owned UI, shield and per-session state.",
+          "limitation": "Global owners, browser storage and foreign controllers are left untouched.",
+          "sha256": "4ef964693adf6de69fbfe8122658a24e9cbafdcd57eab2f9f758e8618d4edb8f"
+        },
+        {
+          "id": "debug-and-exports",
+          "startLine": 693,
+          "endLine": 714,
+          "behavior": "Reports diagnostic state, starts the enabled controller and exports its public factory and helpers.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-i18n.cjs"
+          ],
+          "mapping": "The module exposes the controller factory, copy table, thresholds, parser and redactor. getDebugState reports countdown and limited snapshot metadata.",
+          "limitation": "No debug draft content, exposed DOM handles, direct restart or direct compact action.",
+          "sha256": "31fbfe6033c60a65a679d33dc7c4845d9dbe49b898d9675d43819a8524f856dd"
+        }
+      ]
+    },
+    {
+      "file": "vendor/context-guard/context-guard-shield.js",
+      "sha256": "35b3dcb5934e84825703146ec3e0206a1696efb5bc2fcdac349f3b9709efb261",
+      "bytes": 37303,
+      "lines": 682,
+      "segments": [
+        {
+          "id": "shield-bootstrap",
+          "startLine": 1,
+          "endLine": 26,
+          "behavior": "Initializes a global helper, thresholds, scroll keys and a fallback English dictionary.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-i18n.cjs"
+          ],
+          "mapping": "The shield loads the dedicated copy module locally and provides the original thresholds and key set to the controller.",
+          "limitation": "The English row of the bundled table supplies fallback text. No separate global dictionary.",
+          "sha256": "d5f35650291f4d5be2918456855cb8ed5934c43f97ec806341f27c4d4cd40916"
+        },
+        {
+          "id": "pulse-section-css",
+          "startLine": 27,
+          "endLine": 36,
+          "behavior": "Defines a threshold selector and restart section styled for a shadow card.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs",
+            "src/theme/client/ui/RuntimeSettings.tsx"
+          ],
+          "mapping": "The plugin uses its existing native settings select and the explicit /clear command.",
+          "limitation": "No host shadow-card CSS is injected.",
+          "sha256": "aaeee6bdeb8e76a9fc334f5b28b4b1f1ef3fdb4270da148c97ecb1be00b0d78d"
+        },
+        {
+          "id": "countdown-css",
+          "startLine": 37,
+          "endLine": 44,
+          "behavior": "Styles the fixed countdown, message, action group and primary button.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs"
+          ],
+          "mapping": "BANNER_CSS is installed with the owned countdown and removed with it.",
+          "limitation": "Appearance depends on host variables and available space. No installed visual comparison.",
+          "sha256": "ae1d2b7d28fd5839e36bdec8863be35c29b67b11eb8ff02c504076737c64714d"
+        },
+        {
+          "id": "locale-helpers",
+          "startLine": 45,
+          "endLine": 65,
+          "behavior": "Sets up safe DOM operations, dynamic locale lookup and copy fallback.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-i18n.cjs"
+          ],
+          "mapping": "Local require resolves resolveLocaleIdx and getCopyText. Attribute, query and guarded cleanup helpers stay private.",
+          "limitation": "Global translations cannot override button text.",
+          "sha256": "ae738ada1770c7ce18280f04b79ee4df09fb74ffd71fc28664f60899104d47d3"
+        },
+        {
+          "id": "owned-nodes",
+          "startLine": 66,
+          "endLine": 73,
+          "behavior": "Marks overlay elements as owned and excluded from translation.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs"
+          ],
+          "mapping": "markNoTranslate labels the banner and stylesheet with the original attributes.",
+          "limitation": "Only guard-owned UI receives these markers.",
+          "sha256": "ec82feac9678116d1c40ae67eeda786b4cc687cb61482cb8bfe29394fb8e9308"
+        },
+        {
+          "id": "brief-redaction",
+          "startLine": 74,
+          "endLine": 86,
+          "behavior": "Masks fenced code, private keys, URL credentials, secrets, bearer strings, JWTs and common token formats.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs"
+          ],
+          "mapping": "redactText also handles generic private-key headers, unfinished fences and quoted credentials with spaces. buildCleanBrief replaces rendered code.",
+          "limitation": "Pattern matching cannot guarantee removal of every secret. The draft stays editable.",
+          "sha256": "b95abd636f1e6b33353cb3f7cb712e5115d8131773cb2bf1e14e3a6b798de116"
+        },
+        {
+          "id": "clear-grammar",
+          "startLine": 87,
+          "endLine": 95,
+          "behavior": "Recognizes /clear, keep, blank, empty, fresh and a custom redacted focus.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs"
+          ],
+          "mapping": "The same aliases and 240-character argument cap feed the guarded Enter handler.",
+          "limitation": "A focus argument is shortened again to 220 characters when the brief is assembled.",
+          "sha256": "5f7fad534d395122070be6e2c177eb7f579cea73c963cea08e5998395143521d"
+        },
+        {
+          "id": "scroll-primitives",
+          "startLine": 96,
+          "endLine": 110,
+          "behavior": "Walks prototype descriptors and distinguishes editable keyboard targets.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs"
+          ],
+          "mapping": "findProtoDesc preserves existing scrolling accessors. isEditableTarget excludes form fields and Lexical from navigation key handling.",
+          "limitation": "No changes to global prototypes.",
+          "sha256": "c478dc1526953217617f5ee51808bcacca3b56e77e6209e05020bff62f9eb0b9"
+        },
+        {
+          "id": "scrollport-selection",
+          "startLine": 111,
+          "endLine": 129,
+          "behavior": "Releases a previous shield, finds the viewport and captures its top descriptor and initial position.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs"
+          ],
+          "mapping": "engageScrollShield selects data-conversation-scroll inside the verified view and excludes secondary panes.",
+          "limitation": "No fallback to another conversation or the document viewport.",
+          "sha256": "2d52f4b913dfc0ccaa896782033a780d6c915c0448b753968ba0b68e425cbcde"
+        },
+        {
+          "id": "middle-gesture",
+          "startLine": 130,
+          "endLine": 137,
+          "behavior": "Tracks middle scrolling, pinned position, drag, intent and release timers.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs",
+            "src/theme/client/runtime/middle-autoscroll.ts"
+          ],
+          "mapping": "isMidCruise reads the per-port data-prism-middle-scroll marker maintained by MiddleAutoscrollController.",
+          "limitation": "An unrelated port or global flag cannot grant an exception.",
+          "sha256": "e774ceb098c02a08d9955d34a2170d5213793779effbbb49418b6bf19dea2477"
+        },
+        {
+          "id": "release-descriptors",
+          "startLine": 138,
+          "endLine": 166,
+          "behavior": "Releases once, removes listeners and restores descriptors only when the installed getter or method still matches.",
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs"
+          ],
+          "mapping": "release compares its own getter and function identities before restoring scrollTop and scroll methods, then frees the active handle.",
+          "limitation": "Later replacements belong to their writer. They remain untouched.",
+          "sha256": "ebebc430017e1163e930086bc74de26bf892bedd0e251bac511cfec9caef6052"
+        },
+        {
+          "id": "intercept-scroll-writes",
+          "startLine": 167,
+          "endLine": 188,
+          "behavior": "Guards scrollTop and temporarily suppresses scrollTo, scroll and scrollBy on the selected viewport.",
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs"
+          ],
+          "mapping": "Configurable properties are overridden on that single instance. Middle motion updates the pinned position through the original setter.",
+          "limitation": "Non-configurable properties can prevent full suppression.",
+          "sha256": "5a5a405dc1d8c7a16ae708331f0eadcb0131517031fff2b859a74f5aa03ffa92"
+        },
+        {
+          "id": "pointer-intent",
+          "startLine": 189,
+          "endLine": 202,
+          "behavior": "Tracks wheel, touch, pointer presses, middle drag, movement, pointer release and cancellation.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs"
+          ],
+          "mapping": "Native session rows and data-scroll-to-bottom explicitly release the shield. Touch and drag intent use the upstream timing windows.",
+          "limitation": "Wheel intent for the shield is limited to its own viewport.",
+          "sha256": "2f8c3f91aa8e6e05436ca102925dac206cd58495bf94f42ae55f16372f5337ff"
+        },
+        {
+          "id": "reading-position",
+          "startLine": 203,
+          "endLine": 225,
+          "behavior": "Admits navigation keys outside editors, restores the pin on unsolicited jumps and releases near the bottom.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs"
+          ],
+          "mapping": "onKD and onSc retain the arrow direction, 260 px jump check and 24 px bottom rule. Controller input also defers the deadline while scrolling.",
+          "limitation": "Browser scroll mechanics are simulated in focused DOM tests.",
+          "sha256": "e7de860a29b49b66ab6dc5a8d132cc80fb15a4af2c3132edca6c0fdd2973603c"
+        },
+        {
+          "id": "shield-expiry",
+          "startLine": 226,
+          "endLine": 245,
+          "behavior": "Releases when detached or switched and bounds stream extensions and the final grace interval.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/deferred/adaptation-context.ts"
+          ],
+          "mapping": "sched checks current native session, view and port, samples streaming and retains 600 ms extension and 900 ms grace within the configured maximum.",
+          "limitation": "No default-session exception survives a missing owner. No real model run was triggered.",
+          "sha256": "b8de6a8da1d9dd0c03548c6232d894403c83b08117ff687d014238189684b211"
+        },
+        {
+          "id": "overlay-mount",
+          "startLine": 246,
+          "endLine": 267,
+          "behavior": "Chooses the overlay portal or body and installs countdown styles and the box.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs"
+          ],
+          "mapping": "renderCountdownBanner creates the stylesheet once per mount, removes obsolete parent bindings and replaces missing styles.",
+          "limitation": "It does not create or own the shared portal.",
+          "sha256": "d35364a0dcaa959d4c9c5059f533a6f4e0777f9ad9312b4104c2c8e98a31f0ec"
+        },
+        {
+          "id": "countdown-controls",
+          "startLine": 268,
+          "endLine": 287,
+          "behavior": "Builds a polite status message and three button controls with a primary action.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-i18n.cjs"
+          ],
+          "mapping": "The local overlay retains role, aria-live, action names and type=button. Text comes from the localized copy table.",
+          "limitation": "No implicit form submit or focus transfer.",
+          "sha256": "5b293007b4b6c7101d81fc4fc17e618c15e1db454d96393695dd6d831a94b664"
+        },
+        {
+          "id": "bound-buttons",
+          "startLine": 288,
+          "endLine": 300,
+          "behavior": "Dispatches cancel, snooze and manual compact requests and stores the mounted elements.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs"
+          ],
+          "mapping": "Each callback checks the current connected box and passes its captured countdown object. The controller validates ownership before stopping and staging.",
+          "limitation": "Retired controls are inert even if retained by other code.",
+          "sha256": "3442b52c146a4712de42e5fb698e2058b6aa8fc7835c8215ad2455f4912f1b19"
+        },
+        {
+          "id": "live-copy",
+          "startLine": 301,
+          "endLine": 312,
+          "behavior": "Calculates seconds remaining and updates the localized message and actions.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-i18n.cjs"
+          ],
+          "mapping": "The banner compares the final message and locale before touching the live region and button labels.",
+          "limitation": "Seconds use the original ceiling convention. Locale changes preserve the deadline.",
+          "sha256": "ea714bc340a872720c0d1691a3a70ced01b6f6efa1767266c65b0da4dbba19dc"
+        },
+        {
+          "id": "card-construction",
+          "startLine": 313,
+          "endLine": 345,
+          "behavior": "Finds the pulse card shadow root and inserts a restart button and segmented threshold control before the note.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/RuntimeSettings.tsx",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs"
+          ],
+          "mapping": "Existing RuntimeSettings supplies the threshold select. The composer handles deliberate restart.",
+          "limitation": "No new writes to the telemetry component and no shadow root dependency.",
+          "sha256": "c7e901c0381df3e669e189e16eb34f819f6474ba4bbe2df8c4b92a14f3cad991"
+        },
+        {
+          "id": "card-deduplication",
+          "startLine": 346,
+          "endLine": 367,
+          "behavior": "Caches a signature and avoids redundant card text, title and aria-pressed writes.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs",
+            "src/theme/client/ui/RuntimeSettings.tsx"
+          ],
+          "mapping": "The guard applies change detection to the active countdown message and localized controls. Native settings rendering owns the selected threshold.",
+          "limitation": "The upstream pulse card itself is absent.",
+          "sha256": "775a6acc9bcce3299d5535e442c913812414b2494e4422fd1efea80b2f101ac5"
+        },
+        {
+          "id": "host-selectors",
+          "startLine": 368,
+          "endLine": 412,
+          "behavior": "Declares GUID, panel, diff, approval, streaming and pulse selectors plus visibility and clickability helpers.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs",
+            "src/theme/client/deferred/adaptation-context.ts"
+          ],
+          "mapping": "resolvePane, visible, hasPendingApproval and isStreaming recognize native phase, visibility, dialog and approval controls. Native input and inbox checks remain authoritative.",
+          "limitation": "No GUID constraint, automatic click targets or generic busy-element inference.",
+          "sha256": "e03357c9049626f127613698b8c631304adf026ab46d6ea1b678949cc9ca7313"
+        },
+        {
+          "id": "pulse-pressure-identity",
+          "startLine": 413,
+          "endLine": 436,
+          "behavior": "Cross-checks URL, pane, telemetry identity and local-estimate flags before reading rendered percentages.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/deferred/adaptation-context.ts",
+            "src/theme/client/runtime/telemetry-core.ts"
+          ],
+          "mapping": "The native path requires matching session and validated pressure tokens and capacity. Only a verified fraction is displayed.",
+          "limitation": "No rendered fallback when native pressure is absent.",
+          "sha256": "99d6d5dae649773c6fb89c9ebaf052f154a95a7768f7c1e3c696f47d91b4e39c"
+        },
+        {
+          "id": "fiber-cache",
+          "startLine": 437,
+          "endLine": 473,
+          "behavior": "Traverses React Fiber returns and caches the first usable ID with fresh lookup support.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/deferred/adaptation-context.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "The existing readDraftContext supplies the public active-session projection. captureScope uses the corresponding native pane.",
+          "limitation": "Private React fields and caches are never inspected.",
+          "sha256": "ed33c43190a53f55e83050f464313c78082ccaca0d056fb03504dc5923064251"
+        },
+        {
+          "id": "session-detection",
+          "startLine": 474,
+          "endLine": 486,
+          "behavior": "Resolves a cascade GUID from DOM, Fiber, route or a default.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs",
+            "src/theme/client/deferred/adaptation-context.ts"
+          ],
+          "mapping": "detectCascadeId accepts only the native callback identity. Tagged views must match it exactly.",
+          "limitation": "URL changes serve only to invalidate work. No identity is synthesized.",
+          "sha256": "6a0890dcc94cc8e11711ad52e1657886d268722e6b161edff996d3a85b1b13b4"
+        },
+        {
+          "id": "navigation-hook",
+          "startLine": 487,
+          "endLine": 525,
+          "behavior": "Shares pushState and replaceState wrappers across listeners and restores originals after the last unsubscribe.",
+          "status": "retained-with-owned-lifetime",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/history-navigation.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs"
+          ],
+          "mapping": "The pre-existing extracted hookHistoryNav implementation is reused. destroy removes the guard subscription and respects other owners.",
+          "limitation": "This review covers the upstream range and its existing mapping. The shared hook was not changed.",
+          "sha256": "48e021a88bad2a9b96868e3e1b2b40cbf28f942701877d496d1b54384b6b7ea3"
+        },
+        {
+          "id": "editor-writing",
+          "startLine": 526,
+          "endLine": 553,
+          "behavior": "Focuses an editor and writes through form values, selection, execCommand or synthetic input.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/deferred/adaptation-context.ts",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs"
+          ],
+          "mapping": "Only NativeDraftContext.inputActions.setDraft stages the single command or clears a verified /clear source.",
+          "limitation": "No direct selection, DOM writes, synthetic input or user text rollback.",
+          "sha256": "a480c1e91b4394860a5fada3323fc9f291241e8740c8bdbf0ebe60c15f73761f"
+        },
+        {
+          "id": "typeahead-option",
+          "startLine": 554,
+          "endLine": 571,
+          "behavior": "Searches typeahead items for a compact label or command value.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs",
+            "src/theme/client/deferred/adaptation-context.ts",
+            "src/client.tsx",
+            "src/native-command-availability.ts"
+          ],
+          "mapping": "The shared entry passes the current session command catalog to NativeAdaptation. canCompact checks hasCommand('compact') before the countdown, at staging and before native submission.",
+          "limitation": "No DOM item selection or command registration. The catalog describes command names and does not grant execution permissions.",
+          "sha256": "4c9f03d3737c8d9b509c0c46ddbd682a395e197339ecc4f5a0a9bfcb0ec58ffe"
+        },
+        {
+          "id": "send-controls",
+          "startLine": 572,
+          "endLine": 581,
+          "behavior": "Finds enabled send buttons under the input box or form.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/deferred/adaptation-context.ts",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs"
+          ],
+          "mapping": "The captured inputActions object is checked again before calling submit.",
+          "limitation": "No generic send button or fallback action exists.",
+          "sha256": "0ec65c500fc887089c2091a3aaa06aa3d1a5f7ea14d4c724b1ec2a75a92ef89a"
+        },
+        {
+          "id": "brief-builder",
+          "startLine": 582,
+          "endLine": 597,
+          "behavior": "Combines the goal, latest user and assistant messages, optional focus and localized tail with a 1200-character total limit.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-i18n.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs"
+          ],
+          "mapping": "buildCleanBrief selects visible native bubbles and assistant output inside the verified pane. It filters controls, nested conversations, code, reasoning and secondary content before redaction.",
+          "limitation": "Only mounted messages are available. This is an editable excerpt and may omit virtualized turns.",
+          "sha256": "983e145be896e7f5eda1423be26998cd102dc55f94e35abb99081ee09cc10558"
+        },
+        {
+          "id": "conversation-links",
+          "startLine": 598,
+          "endLine": 615,
+          "behavior": "Searches project links and new-chat controls to open a conversation.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/deferred/adaptation-context.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "The existing restart callback delegates to uiWorkspace.startSession and preserves the native draft policy.",
+          "limitation": "No assumed project, provider, workspace, permission policy or successful navigation.",
+          "sha256": "9a3f33cf1f0901d73e2fbb67e2bcbd9d0e89e4709d91ae56798d2567a8b58d41"
+        },
+        {
+          "id": "stream-check",
+          "startLine": 616,
+          "endLine": 628,
+          "behavior": "Checks a streaming attribute and visible, enabled progress controls.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs",
+            "src/theme/client/deferred/adaptation-context.ts",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs"
+          ],
+          "mapping": "The native running projection and phase gate writes. The helper additionally recognizes stop markers, streaming attributes and the root streaming signal.",
+          "limitation": "Unrelated busy widgets do not define a running session.",
+          "sha256": "ceed417d890049b3d9b4ff9a5ded9392b0a7be987d9ae627961f2ee54412a9aa"
+        },
+        {
+          "id": "approval-check",
+          "startLine": 629,
+          "endLine": 649,
+          "behavior": "Scans visible approval containers and actionable buttons with readonly and diff exclusions.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs",
+            "src/theme/client/deferred/adaptation-context.ts",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs"
+          ],
+          "mapping": "Native inbox and approval, interaction, takeover, question, plan and permission UI block compact and restart. Cached foreign panes are excluded.",
+          "limitation": "The guard never approves, dismisses or changes a permission. UI-only checks depend on the available markers.",
+          "sha256": "9bf354a2f93aaf90de2e24f160a5cf35c06b1a20b0c79a9d412fc7d6f8f9f245"
+        },
+        {
+          "id": "composer-resolution",
+          "startLine": 650,
+          "endLine": 669,
+          "behavior": "Finds a visible marked composer, caches it and tries the broader document if necessary.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs"
+          ],
+          "mapping": "resolvePane selects one visible marked editor, checks the native phase and rejects disabled, readonly, hidden, inert and secondary controls. verifyScope repeats identity checks.",
+          "limitation": "No unmarked generic textarea fallback. Adjacent marked composers are limited to untagged layouts.",
+          "sha256": "79c100c143a734511f62b93f10a895274056ab2c8b7b10309c973ef7287cb88c"
+        },
+        {
+          "id": "shield-api",
+          "startLine": 670,
+          "endLine": 682,
+          "behavior": "Freezes and exports the shared helper API onto browser globals and CommonJS.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs"
+          ],
+          "mapping": "The guard requires a frozen local module containing its pane, brief, countdown and scroll helpers.",
+          "limitation": "The legacy global API, card helpers and synthetic sending helpers are not exported.",
+          "sha256": "510213b2e20bf74038b36d0322c1d0580797c565e0de6a0e33b122decf2cdf50"
+        }
+      ]
+    },
+    {
+      "file": "vendor/context-guard/context-guard-i18n.js",
+      "sha256": "716b0ec5046a6ae38099899790752f36ebc85d94ad83cd5687d594d2f5750ecc",
+      "bytes": 5633,
+      "lines": 170,
+      "segments": [
+        {
+          "id": "copy-module",
+          "startLine": 1,
+          "endLine": 9,
+          "behavior": "Creates the dependency-free nine-language module and installs browser globals and a CommonJS export.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-i18n.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs"
+          ],
+          "mapping": "The dedicated module retains the frozen API and is imported directly by the guard.",
+          "limitation": "Global aliases are omitted to keep the copy table local to the deferred chunk.",
+          "sha256": "b6c2f2586130aed68ce675795b23f81cab8e4b0c7992b22de28ab67a12bd4a0b"
+        },
+        {
+          "id": "locale-indices",
+          "startLine": 10,
+          "endLine": 26,
+          "behavior": "Maps Chinese variants, English, Japanese, Korean, Spanish, French, German and Turkish to the nine columns.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-i18n.cjs"
+          ],
+          "mapping": "LOCALE_MAP retains the original order and aliases.",
+          "limitation": "Only these nine translation columns are supplied.",
+          "sha256": "f628bcb3af7f84e998003067746cf779996fd0b51186f51bac25b8828078ef9b"
+        },
+        {
+          "id": "threshold-copy",
+          "startLine": 27,
+          "endLine": 50,
+          "behavior": "Defines the threshold title, countdown and scroll tooltip, and off label.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-i18n.cjs",
+            "src/theme/client/ui/RuntimeSettings.tsx"
+          ],
+          "mapping": "The copy rows remain available in COPY. RuntimeSettings renders the native threshold choices and supplies its own text.",
+          "limitation": "These strings do not add a second settings surface.",
+          "sha256": "fa2e56b55c5583b112127c858a732710dd11462866f19fa9266ac789cec60921"
+        },
+        {
+          "id": "restart-card-copy",
+          "startLine": 51,
+          "endLine": 72,
+          "behavior": "Defines the clean restart card button and same-project tooltip.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-i18n.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-client.cjs"
+          ],
+          "mapping": "The source rows are retained. Explicit /clear in the composer is the active entry point.",
+          "limitation": "No card button, zero-usage guarantee or project selection is implied.",
+          "sha256": "d4c414f8ffae19740411aeb8ba23ddc2a88aaed4c3f872525aad417c84b0d2d5"
+        },
+        {
+          "id": "brief-labels",
+          "startLine": 73,
+          "endLine": 97,
+          "behavior": "Supplies heading, goal, latest progress, focus and final line for the restart brief.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-i18n.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs"
+          ],
+          "mapping": "buildCleanBrief uses the localized rows when constructing the editable text for keep and focus modes.",
+          "limitation": "The blank aliases bypass all brief text.",
+          "sha256": "6692ce2caf65550c19842f3c9a644f20ceba2a717258c960355481f9914e5e0c"
+        },
+        {
+          "id": "countdown-message",
+          "startLine": 98,
+          "endLine": 119,
+          "behavior": "Defines the usage prefix and remaining-seconds suffix around the command name.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-i18n.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs"
+          ],
+          "mapping": "renderCountdownBanner looks up both localized fragments and updates the displayed usage and remaining seconds.",
+          "limitation": "The localized duration is the countdown estimate and may extend during scroll settling.",
+          "sha256": "abec1262dcc7ca3541c2a15eee0e1126e8680b3ff639f42c0793d1d8dc3502af"
+        },
+        {
+          "id": "countdown-labels",
+          "startLine": 120,
+          "endLine": 144,
+          "behavior": "Labels cancellation, two-minute postponement and immediate compaction in all nine languages.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-i18n.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs"
+          ],
+          "mapping": "The three controls use the table and honor a locale change during the countdown.",
+          "limitation": "Snooze copy describes the production default duration.",
+          "sha256": "8561e964d48ae7904aac4e4bcff0f17cce27ea8c703be6dc189d8ee6032b3b2d"
+        },
+        {
+          "id": "locale-resolution",
+          "startLine": 145,
+          "endLine": 162,
+          "behavior": "Normalizes case and separator, resolves Chinese aliases and falls back by base language or English.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-i18n.cjs",
+            "src/theme/client/deferred/adaptation-context.ts"
+          ],
+          "mapping": "The adapter passes the selected locale. The original document and navigator lookup remains available for auto.",
+          "limitation": "The fallback does not change Harness locale preferences.",
+          "sha256": "6cdd6c8590d28ec244ce2a5fe77c4e65e49c3d1a11d20cce15191428fee096ee"
+        },
+        {
+          "id": "copy-fallback",
+          "startLine": 163,
+          "endLine": 170,
+          "behavior": "Resolves known rows with an English fallback, handles missing rows and freezes the API.",
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/context-guard-i18n.cjs",
+            "src/theme/client/runtime/adaptation-upstream/context-guard-shield.cjs"
+          ],
+          "mapping": "getCopyText provides labels to the shield through the local module.",
+          "limitation": "No remote translation or external dictionary is consulted.",
+          "sha256": "2b53229ef0693ae5a82a0fa870ea519df44eaaa9efaf2df1fba9d792da569d57"
+        }
+      ]
+    }
+  ],
+  "validation": {
+    "focusedTests": [
+      "tests/context-guard-runtime-review.client.spec.ts",
+      "tests/native-safety.client.spec.ts",
+      "tests/middle-autoscroll.client.spec.ts",
+      "tests/native-adaptation-loading.client.spec.ts"
+    ],
+    "scope": "Local Vitest and jsdom with synthetic session state, actions, gestures and timers. Raw fixture files matched the pinned Git blobs byte for byte.",
+    "limits": [
+      "No installed Host, actual command dispatch or live model run. Successful submit in tests means that the native input action was called.",
+      "The shared entry provides hasCommand. Older isolated adapters omitting this optional callback retain the existing opt-in compact behavior without a catalog check.",
+      "The native restart callback owns destination selection. There is no reliable destination identity or completion signal for a second write."
+    ]
+  }
+}

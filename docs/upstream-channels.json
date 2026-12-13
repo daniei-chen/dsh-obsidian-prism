@@ -30,7 +30,8 @@
       "Ch1 base runtime is outside these 26 entries. This inventory does not prove full Ch1/theme/optical parity.",
       "Not an exhaustive call graph or every-file audit of all vendor/daemon/DLC packages.",
       "81 config-key ledger stays separate; keys never define the channel denominator.",
-      "No full cross-channel native visual acceptance or multi-platform performance claim; native records cover only their named behaviors."
+      "No full cross-channel native visual acceptance or multi-platform performance claim; native records cover only their named behaviors.",
+      "Further periodic model picker migration is out of scope. Preserve the historical registry and prior evidence; the existing optional control defaults to off and Harness owns model selection."
     ],
     "tests": "Unconditional tests use an independent fixed beta.10 ID/number/source-path contract. With ignored fixture present, verify commit, spec/registry hashes, all 120 source byte hashes and real metadata registry without builders/injection. Missing default ignored fixture explicitly skips only fixture checks; PRISM_REQUIRE_UPSTREAM_CHANNEL_FIXTURE=1 requires it."
   },
@@ -1305,6 +1306,63 @@
       ],
       "scope": "v0.0.21. 199 files, 2666 tests, 106 installed functional checks and 4 fresh installation and cold restart checks. All 30 package files matched.",
       "limit": "Controlled coverage, local font and single Auto inputs. First send reused the anchor. Slow software-rendered 3D picker. Full upstream migration remains open."
+    },
+    "native-sidebar-commands": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-sidebar-commands.json"
+      ],
+      "scope": "After v0.0.21, 11 installed sidebar checks and 6 browser checks with matching JavaScript. Verified native web shortcuts, pointer and shortcut reversal, drag handoff, editing and the 390px drawer.",
+      "limit": "One stable-width native conversation. Custom key bindings and occlusion policy have focused tests; no universal layout or desktop binding claim."
+    },
+    "wallpaper-gallery-runtime-review": {
+      "kind": "source-review",
+      "scope": "Gallery search, Steam media and scene filters before pagination; reset and persistence in Settings.",
+      "files": [
+        "docs/upstream-evidence/wallpaper-gallery-runtime-review.json"
+      ],
+      "limit": "Pinned beta.10 source and focused regressions. Installed acceptance is tracked separately."
+    },
+    "inline-diff-runtime-review": {
+      "kind": "source-review",
+      "scope": "Single-file read-only preview, stats, actions, request lifetime and localization.",
+      "files": [
+        "docs/upstream-evidence/inline-diff-runtime-review.json"
+      ],
+      "limit": "Pinned beta.10 source and focused regressions. Installed acceptance is tracked separately."
+    },
+    "composer-drafts-runtime-review": {
+      "kind": "source-review",
+      "scope": "Empty editor cleanup, undo, IME and attachment guards with native draft persistence.",
+      "files": [
+        "docs/upstream-evidence/composer-drafts-runtime-review.json"
+      ],
+      "limit": "Pinned beta.10 source and focused regressions. Installed acceptance is tracked separately."
+    },
+    "context-guard-runtime-review": {
+      "kind": "source-review",
+      "scope": "Session, pressure, approval, editor and command revalidation around the native actions.",
+      "files": [
+        "docs/upstream-evidence/context-guard-runtime-review.json"
+      ],
+      "limit": "Pinned beta.10 source and focused regressions. Installed acceptance is tracked separately."
+    },
+    "telemetry-popover-runtime-review": {
+      "kind": "source-review",
+      "scope": "Pulse ordering gestures, cancellation, layout preferences and reset.",
+      "files": [
+        "docs/upstream-evidence/telemetry-popover-runtime-review.json"
+      ],
+      "limit": "Pinned beta.10 source and focused regressions. Installed acceptance is tracked separately."
+    },
+    "native-v0022": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-v0.0.22.json",
+        "docs/upstream-evidence/release-v0.0.22.json"
+      ],
+      "scope": "v0.0.22 on Harness 0.3.0-rc.1: 91 installed checks on identical JS plus four Add Plugin and restart checks. All 30 files matched.",
+      "limit": "Controlled launcher and extra dark tier probes. Live read-only GitHub check; installation used the local archive. The periodic picker was excluded."
     }
   },
   "channels": [
@@ -1631,7 +1689,8 @@
             "src/theme/host/inline-diff.ts"
           ],
           "evidence": [
-            "diff-specs"
+            "diff-specs",
+            "inline-diff-runtime-review"
           ],
           "limitation": "Preview/Omni handoff only; no native patch application, executor replacement or private Antigravity file-open port."
         }
@@ -1717,7 +1776,9 @@
           "evidence": [
             "wallpaper-specs",
             "native-wallpaper",
-            "native-v0020"
+            "native-v0020",
+            "wallpaper-gallery-runtime-review",
+            "native-v0022"
           ],
           "limitation": "Installed tests verify exact PNG Blob bytes, metadata-only HEAD, automatic image recovery, video playback after a transient response and a bounded video failure fallback. The saved artwork remains selected. The separate live scene transport requires its own source."
         },
@@ -1743,7 +1804,8 @@
           ],
           "evidence": [
             "wallpaper-gallery-hud-specs",
-            "native-wallpaper"
+            "native-wallpaper",
+            "wallpaper-gallery-runtime-review"
           ],
           "limitation": "The installed synthetic catalog verifies local video playback and static scene covers, guarded thumbnail ranges, search, favorites and disconnect. Selected artwork remains in local recents. Windows detection uses Steam metadata. Live Wallpaper Engine scenes depend on the separate capture boundary."
         },
@@ -2177,7 +2239,8 @@
             "assets-specs",
             "settings-extension-runtime-review",
             "turkish-locale-runtime-review",
-            "native-v0021"
+            "native-v0021",
+            "native-v0022"
           ],
           "limitation": "Native forms/theme setters replace CDP panel injection. Bounded settings behavior is not every Dock submodule."
         },
@@ -2480,7 +2543,9 @@
             "telemetry-rate-guard",
             "telemetry-native-ui",
             "context-vial-runtime-review",
-            "native-v0020"
+            "native-v0020",
+            "telemetry-popover-runtime-review",
+            "native-v0022"
           ],
           "limitation": "Native mapping for the six visual/projection modules plus beta.10 rate-quality behavior. A privacy-bounded adapter derives request timing, tool-only scope, started-retry scope, token consistency and exact model-profile identity from the public event window, including compact-stream timestamps after reload. The upstream five-sample MAD classifier runs only over samples still in that window; duplicate-scope and attempt-specific usage reconciliation remain unavailable. Synthetic fixtures and one isolated localhost-only native queue run verify the mapped branches, not every upstream runtime/storage pathway."
         },
@@ -2554,7 +2619,8 @@
             "effort-runtime-review",
             "native-v0020",
             "orch-crystal-runtime-review",
-            "native-v0021"
+            "native-v0021",
+            "native-v0022"
           ],
           "limitation": "Native reasoning remains owned by Harness. Retained nine-language settings provide motion/tick hints, selected state and diagnostic copy. Installed keyboard, stationary long press, reset/reload, nested Escape, connected focus and 390px checks passed. This is not the upstream Orchestrator Auto panel."
         },
@@ -2623,7 +2689,8 @@
             "workbench-code-runtime-review",
             "sidebar-flip-followup",
             "native-v0020",
-            "host-style-runtime-review"
+            "host-style-runtime-review",
+            "native-sidebar-commands"
           ],
           "limitation": "Native selectors/geometry owners replace Antigravity style-index/fiber routes; not blanket pixel/behavior parity."
         },
@@ -3333,7 +3400,8 @@
           ],
           "evidence": [
             "enhancer-specs",
-            "native-studio"
+            "native-studio",
+            "context-guard-runtime-review"
           ],
           "limitation": "Specs cover branches; historical native case is idle/below threshold and does not prove auto compaction in a real high-pressure session. Unknown capacity disables auto behavior."
         },
@@ -3349,7 +3417,8 @@
             "src/theme/client/deferred/adaptation-context.ts"
           ],
           "evidence": [
-            "enhancer-specs"
+            "enhancer-specs",
+            "context-guard-runtime-review"
           ],
           "limitation": "No hidden prompt submit/executor takeover. Native runtime script exists but no fresh installed result created here."
         }
@@ -3392,7 +3461,8 @@
           ],
           "evidence": [
             "native-draft-contract",
-            "draft-acceptance-script"
+            "draft-acceptance-script",
+            "composer-drafts-runtime-review"
           ],
           "limitation": "Harness dsh.conversation sole owner; no duplicate plain-text store/80-entry policy or fake off toggle. Upstream daemon persistence code is not ported."
         }

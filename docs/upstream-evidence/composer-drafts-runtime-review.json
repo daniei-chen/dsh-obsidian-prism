@@ -1,0 +1,766 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-focused-composer-drafts-runtime-regression",
+  "reviewDate": "2026-12-13",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "author": "RMvdesi",
+    "license": "GPL-3.0-only",
+    "version": "1.0.9-beta.10",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "identityVerification": "Both working files matched git show at the pinned commit byte for byte. The two vendor JavaScript files are the entire review denominator. No builder or daemon coverage is claimed.",
+    "staticAnalysis": {
+      "operation": "analyze_javascript_application",
+      "evidenceId": "ev_23a1132cd30b630843743b915aec996e6b3ddb330a76fcc0c6907eef20407b21",
+      "scope": "Static REA inventory of vendor/composer-drafts. Line mappings come from direct source comparison. No upstream module was executed."
+    }
+  },
+  "hashConvention": "Whole-file bytes and SHA-256 use raw Git blobs. Split on LF and drop only the final empty token. Hash each inclusive one-based segment joined with LF without adding a trailing LF.",
+  "sourceFiles": [
+    {
+      "file": "vendor/composer-drafts/composer-drafts-dom.js",
+      "sha256": "056c6fc444da860f8ab70a9e90ad878111bfdb53400395823c6b894064527766",
+      "bytes": 13454,
+      "lines": 293,
+      "segments": [
+        {
+          "id": "helper-scope",
+          "startLine": 1,
+          "endLine": 10,
+          "behavior": "Initializes a stateless helper module, a 32768 code-unit text ceiling and a restricted 256-character scope format.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/native-adaptation.ts"
+          ],
+          "mapping": "Harness provides an opaque sessionId. Neither the foreign identifier syntax nor truncating semantic documents is appropriate for the native store.",
+          "sha256": "a00f19a164ccb7bd28e7a3f5f165acd9cf9f5cd8fe7a14593c6dcae086fb1372"
+        },
+        {
+          "id": "editor-and-pane-selectors",
+          "startLine": 11,
+          "endLine": 18,
+          "behavior": "Identifies Antigravity roots, editors, split panes, excluded contexts, project and conversation attributes, and block tags.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts"
+          ],
+          "mapping": "The guard accepts the focused Harness data-composer-input in a composer card under matching conversation content. It excludes sidebars, dialogs, overlay and disabled or hidden controls.",
+          "sha256": "e79530dfae9d96ae910bfc3800fd3b07714b525f80e345a48abc2672db5be085"
+        },
+        {
+          "id": "visibility-and-focus",
+          "startLine": 19,
+          "endLine": 37,
+          "behavior": "Wraps attributes, newline normalization, constructors and focus. Rejects disconnected, hidden or inline-invisible nodes.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts"
+          ],
+          "mapping": "Focus is required at both observations. The guard checks document visibility, editability, structural hiding and connection at settlement. It never calls focus or blur and does not classify CSS opacity.",
+          "sha256": "c542a8a101f40ffd7af9849fd2e5668b198dfd4f3aa1447030380d153ab29ebe"
+        },
+        {
+          "id": "block-serialization",
+          "startLine": 38,
+          "endLine": 58,
+          "behavior": "Walks text, BR and block boundaries and inserts missing newlines.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/native-adaptation.ts"
+          ],
+          "mapping": "NativeDraftPublisher carries the InputState clipboard projection. Harness input/editor/projection.ts accounts for line breaks, paragraph gaps and chip expansions. Reconstructing these from rendered children would lose metadata.",
+          "sha256": "e762f89b913a5ff98e87be63f91cf467a8fd881d855281d1a79ae6471197665d"
+        },
+        {
+          "id": "editor-read-order",
+          "startLine": 59,
+          "endLine": 68,
+          "behavior": "Prefers value or a private Lexical text cache, then child blocks or textContent. Normalizes CR and CRLF.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "All decisions use the semantic draft. A visible DOM character only vetoes a cleanup when Lexical and the published snapshot may disagree. No private editor fields or DOM-derived draft writes.",
+          "sha256": "e42c1c1574237252d8d82329037f03e6481a641400fef2288f2f66a97309b195"
+        },
+        {
+          "id": "save-and-empty",
+          "startLine": 69,
+          "endLine": 76,
+          "behavior": "Strips NUL, caps saved text and treats whitespace plus U+200B through U+200D, U+2060 and U+FEFF as empty.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts"
+          ],
+          "mapping": "An explicit deletion that removes the last visible content and leaves one of these marks or NUL, optionally mixed with whitespace, can now clear the semantic document. Whitespace alone stays editable. Visible content is never normalized, clipped or stripped.",
+          "sha256": "9af1fa9843e85fc43485b316d2b462acfac1550d5ce190a29449e3176ec16d86"
+        },
+        {
+          "id": "identifier-and-query-parsing",
+          "startLine": 77,
+          "endLine": 98,
+          "behavior": "Sanitizes IDs, reads path, query and hash, and decodes project parameters.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/native-adaptation.ts"
+          ],
+          "mapping": "readDraftContext checks the live session service. The controller matches its ID literally to data-conversation-session. No URL inference or transformed keys.",
+          "sha256": "6fb07d27ed2034c3df714a0b15e6654bdf0bb4654a5ffa1c554425ec73f5fd5b"
+        },
+        {
+          "id": "unique-pane-attribute",
+          "startLine": 99,
+          "endLine": 121,
+          "behavior": "Ignores excluded nodes, detects ambiguous attribute values and searches the editor, root and nearest pane.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts"
+          ],
+          "mapping": "The exact focused event target selects the native editor. Its nearest conversation must agree with the active session. The guard never selects another editor from a document-wide search.",
+          "sha256": "0a250fc1c0e8991a10f6fca08a0eceece244fcee684e42d58a38507b26463359"
+        },
+        {
+          "id": "conversation-scope",
+          "startLine": 122,
+          "endLine": 146,
+          "behavior": "Prefers local cascade, then project or workspace. Only single-editor pages can fall back to a URL or cached document cascade.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "Harness scopes by session, including a real blank session on the hero. Missing session or mismatched DOM fails closed. The shell action identity and editor identity must survive the operation.",
+          "sha256": "1f3f6fdca9727506c4f47bc994c39c41fbcfd9c32cb62178f711c06f20a03cfa"
+        },
+        {
+          "id": "home-scope",
+          "startLine": 147,
+          "endLine": 169,
+          "behavior": "Resolves home from project, workspace or folder query fields or document attributes, otherwise returns no key.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/native-adaptation.ts"
+          ],
+          "mapping": "There is no Prism workspace draft namespace. An unbound workspace picker has no editable draft. Harness apply.ts handles admission and draft transfer when selecting a workspace.",
+          "sha256": "d654bd29ca247d757266b1c3e4b2e239ac72ffaca834abb5e9b661e2417ccf46"
+        },
+        {
+          "id": "enumerate-composers",
+          "startLine": 170,
+          "endLine": 190,
+          "behavior": "Scans roots and deduplicates visible or focused editors. Also exposes the first pair.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts"
+          ],
+          "mapping": "Delegated events work across editor replacements. Only the focused native main composer in hero or active content qualifies. The controller does not coordinate simultaneous writes to split panes.",
+          "sha256": "f46cef5fda0873b638573a898d8bc733fd9f0a34d4c9ac6de97d31ed91060618"
+        },
+        {
+          "id": "textarea-and-paragraph-write",
+          "startLine": 191,
+          "endLine": 210,
+          "behavior": "Builds multiline P and BR nodes or sets textarea value, caret and a bubbling input event.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/native-adaptation.ts"
+          ],
+          "mapping": "The installed editor is a shell-owned contenteditable. Its runtime imports paragraphs and restores structured documents. This guard needs no alternate textarea or HTML writer.",
+          "sha256": "1626d0ffd0aef079e722acdd98eb846f8be65c292bd5be965d38aadae3db8dc5"
+        },
+        {
+          "id": "selection-ownership",
+          "startLine": 211,
+          "endLine": 231,
+          "behavior": "Checks for external focus and prepares select-all, focus and restoration helpers for a contenteditable write.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts"
+          ],
+          "mapping": "A blur cancels the pending check. A changed active element disqualifies it. Native span editing handles selection inside the focused composer.",
+          "sha256": "c0a1e8413a853cb99826043e7a505a6c3f0bbeb9d37f3468565e0121b60cf7ec"
+        },
+        {
+          "id": "lexical-write",
+          "startLine": 232,
+          "endLine": 257,
+          "behavior": "Attempts a synthetic text paste, validates the result and falls back to line-by-line execCommand before restoring focus.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "Shell hydration runs through SessionInputShell.setDraft. Cleanup requests an empty replacement with the public revision-checked insertText action. No clipboard synthesis, execCommand or blind retry.",
+          "sha256": "b1e1b92c2a670cc02bc8ab1047de39a166c496a7535c97214d1e91efdc9eead0"
+        },
+        {
+          "id": "fallback-write",
+          "startLine": 258,
+          "endLine": 283,
+          "behavior": "Tries direct non-Lexical insertion, then rebuilds DOM, changes the private text cache and emits a replacement event on fallback.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts"
+          ],
+          "mapping": "Missing or rejected native editing capabilities leave the draft alone. The controller never mutates editor children or dispatches synthetic edit events.",
+          "sha256": "ea3bc76c30100340cda189e598552d3fcdca97aa383723fa928a1a3f3cecb3b4"
+        },
+        {
+          "id": "dom-exports",
+          "startLine": 284,
+          "endLine": 293,
+          "behavior": "Publishes a helper API on the global object, window and CommonJS exports.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts"
+          ],
+          "mapping": "The TypeScript module exports one lifecycle controller. Its helpers stay private.",
+          "sha256": "e2ed4fa6ea1d5991c44499072309b5c83befdf447bf271b7e3d012c77165512e"
+        }
+      ]
+    },
+    {
+      "file": "vendor/composer-drafts/composer-drafts-client.js",
+      "sha256": "f1f6c5be9110be2146d72fea110abf0eed2e98338ac2f407b6b6dee02d84fd31",
+      "bytes": 31743,
+      "lines": 627,
+      "segments": [
+        {
+          "id": "dependencies-and-policy",
+          "startLine": 1,
+          "endLine": 26,
+          "behavior": "Loads the DOM helpers, sets the bridge name, timing constants, send selectors and timer utilities.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "The plugin receives an active context reader. No upstream globals, send selector, RPC timeout or second save scheduler are needed.",
+          "sha256": "66890a074a4ec48411159348c8fd35e0b97fbb29d9f7fb852341b19f1e24204f"
+        },
+        {
+          "id": "client-and-bridge",
+          "startLine": 27,
+          "endLine": 60,
+          "behavior": "Creates a client ID, assigns RPC sequence numbers and settles calls on reply, timeout, unavailable transport, exception or disposal.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/native-adaptation.ts"
+          ],
+          "mapping": "The native store is session-scoped. Prism does not submit requests to a draft daemon. A refused edit has no pending remote write to resolve.",
+          "sha256": "8378a9fa4b21a1130e292e7ae12be14540f4cbcd76b36acc25601f479a46c81c"
+        },
+        {
+          "id": "edit-intent",
+          "startLine": 61,
+          "endLine": 81,
+          "behavior": "Distinguishes deletion keys, IME, shortcuts and beforeinput types including history and empty replacement.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts"
+          ],
+          "mapping": "Backspace, Delete, cut and explicit beforeinput deletion types arm a check. IME, keyCode 229, undo, redo and generic replacement do not. Undoing the cleanup must remain possible.",
+          "sha256": "7260086db776c24b66a06fd26857ab4c8782069cb6f3ccb32362b635766c0023"
+        },
+        {
+          "id": "runtime-construction",
+          "startLine": 82,
+          "endLine": 111,
+          "behavior": "Selects the environment and clock, installs or injects a bridge, and initializes editor, queue, route and cache state.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "ComposerDraftsController takes Document and readDraftContext. It starts disabled and retains at most one pending timer for the focused document. The session input shell owns the draft.",
+          "sha256": "2624dd919f9e46f70d19ed5e31cc5738264a9d43f2b5b4526288fc16bf761905"
+        },
+        {
+          "id": "scope-queue",
+          "startLine": 112,
+          "endLine": 133,
+          "behavior": "Maintains per-scope revisions and promise tails, skips stale writes and accounts for in-flight work.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "Harness input/facade.ts publishes content revisions. The guard accepts exactly the next revision from the same actions object. The native insertText action compares the supplied revision again. This provides no cross-window write arbitration.",
+          "sha256": "bbd225a4615ffe57a54c792fb89ebf8b7f0cb527395b514d1f755de5e0d62c09"
+        },
+        {
+          "id": "route-epoch",
+          "startLine": 134,
+          "endLine": 152,
+          "behavior": "Caches a document cascade with node validation and invalidates it on URL changes.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "The session reader, exact editor and session attribute are checked before and after deletion. There is no persistent route cache or history interception.",
+          "sha256": "3ca967a7debc481aeb33162f20a17f4354a35e1756dae3b9e9db6821f43930d9"
+        },
+        {
+          "id": "configuration-and-intent-window",
+          "startLine": 153,
+          "endLine": 165,
+          "behavior": "Reads the explicit channel switch, tracks listeners, clears timers and treats a probe or edit within 1500 ms as user intent.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts"
+          ],
+          "mapping": "Plugin enablement controls the extra listeners only. A deletion is tied to the next task, with cancellation on another gesture, composition, blur, disable or destroy. Native persistence remains active.",
+          "sha256": "63e6195a01bfe3e4930bc051717ad0598c20180b30e5d080cf7eefe110f885f9"
+        },
+        {
+          "id": "dirty-snapshots",
+          "startLine": 166,
+          "endLine": 186,
+          "behavior": "Constructs timestamped snapshots, schedules a microtask and timer, records confirmations and marks current failed writes dirty.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/native-adaptation.ts"
+          ],
+          "mapping": "The shell caches a semantic snapshot per revision and publishes it to the bound store writer. The guard retains no shadow copy for saving and cannot observe persistence acknowledgments.",
+          "sha256": "823f296285dc6ef63c96bc0f0a2fd4596458d324d3a551d88fb4a21f202e8f83"
+        },
+        {
+          "id": "delete-retry",
+          "startLine": 187,
+          "endLine": 212,
+          "behavior": "Retries the current failed delete once after 150 ms and ignores stale or superseded RPC replies.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts"
+          ],
+          "mapping": "No draft RPC exists here. A native refusal can indicate intervening edits. The guard never retries it or forces an overwrite. Storage failure recovery remains a Harness limitation.",
+          "sha256": "fb65f8b01fe0327cfb3da53e34c101b98b5e2ff0378f4e763516a885616de524"
+        },
+        {
+          "id": "write-dispatch",
+          "startLine": 213,
+          "endLine": 225,
+          "behavior": "Deduplicates snapshots, increments the scope revision and sends an upsert or delete with client identity.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "Harness publishes changed content through its own conversation store. Clearing leaves a semantic empty document under the native session key so view state is preserved.",
+          "sha256": "042bc794b526d64d0c752dd3347ecc9f19613a82e18f08585fb209c6b6eb99bc"
+        },
+        {
+          "id": "empty-confirmation-and-flush",
+          "startLine": 226,
+          "endLine": 241,
+          "behavior": "Requires a live scope, edit intent and an empty connected editor before deletion. Otherwise flushes a dirty snapshot on demand.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts"
+          ],
+          "mapping": "Only a shorter next revision with a zero-width or NUL remainder qualifies. The active DOM cannot contain visible text. No write is triggered by mere unmount, blur or an already empty native draft.",
+          "sha256": "45b27e6901da32b6a0bd16a9de1901d7f0cbe52d37b7a57438220be3378570a0"
+        },
+        {
+          "id": "input-save-and-echo",
+          "startLine": 242,
+          "endLine": 266,
+          "behavior": "Rechecks live binding, suppresses identical restore echoes, tracks submission clears, immediately deletes empties and debounces other saves by 250 ms.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "Ordinary edits remain under native publication without a Prism delay. The guard ignores passive input and hydration. One post-event task lets the native projection settle before attempting cleanup.",
+          "sha256": "03f60d36c0439c5f30bc6fc53c3010e1f1e616151d055b45f9150f3773fa9db3"
+        },
+        {
+          "id": "delete-deduplication",
+          "startLine": 267,
+          "endLine": 279,
+          "behavior": "Cancels pending saves, commits an empty snapshot and deduplicates immediate deletes per submitted scope.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts"
+          ],
+          "mapping": "A newer event cancels the older pending check. Multiple signals for a single deletion issue at most one native edit. There is no submit-generated cleanup.",
+          "sha256": "693549615adb47048d9b96bb1c96f4d7ad314efaec8ee06f93876bfeb092a41f"
+        },
+        {
+          "id": "guarded-probe",
+          "startLine": 280,
+          "endLine": 299,
+          "behavior": "Captures nonempty text, editor, scope, generation and epoch, then checks emptiness at microtask and 25 ms boundaries.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts"
+          ],
+          "mapping": "Before and after the edit, require the same session, action owner, editable focused editor and plain input. Reject attachments, references, quote or command nodes and any extra revision. One zero-delay task replaces polling.",
+          "sha256": "70af207cf7aea6def40ae67d9dea15a979030c46667f09886c9572ca36e17b29"
+        },
+        {
+          "id": "submit-clear-and-home-redirect",
+          "startLine": 300,
+          "endLine": 323,
+          "behavior": "Uses the original editor, generation, nonempty submit and a clear within 1200 ms to recognize home-to-chat redirects and remove the original draft.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/native-adaptation.ts"
+          ],
+          "mapping": "Harness uses the actual session and its submission state machine. A successful commit can retain a newly typed suffix. Refusal, navigation and an editor swap do not authorize a plugin delete.",
+          "sha256": "56c32d0ce88391d88bcde859a6b0127a3241aeb5b1cf552f25508932adb7f4ba"
+        },
+        {
+          "id": "submit-intent",
+          "startLine": 324,
+          "endLine": 340,
+          "behavior": "Deduplicates events, filters modifiers and IME Enter and probes for a clear after Enter, click or submit.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "The guard does not interpret send controls, Enter or forms. Harness handles commands, queueing, retries, acceptance and rejection.",
+          "sha256": "91c9cce81f9584c198ac2ff3855a79ec7afc1fa8c2f557660415ee8aa8f33f93"
+        },
+        {
+          "id": "load-and-apply",
+          "startLine": 341,
+          "endLine": 370,
+          "behavior": "Loads per scope, discards stale or dirty results, writes only to an empty editor and suppresses echoes for 40 ms. Failed loads remain retryable.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/native-adaptation.ts"
+          ],
+          "mapping": "input/hub.ts seeds the shell from readConversationDraft before React publication. draft.ts validates structured content. The guard never initiates a load, rewrites a restored draft on mount or retries a failed read.",
+          "sha256": "3afa82ffb3471da11d3fada170f9f90a0274d0508703308abe8c51f02a57a2d3"
+        },
+        {
+          "id": "unbind-and-empty-check",
+          "startLine": 371,
+          "endLine": 389,
+          "behavior": "Optionally flushes, invalidates probes and submit timers, removes instance listeners and commits confirmed empty states.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts"
+          ],
+          "mapping": "Delegated listeners hold no editor map. Pending checks are cancelled or rejected when the focused editor disappears. Harness handles the lifetime of its persistence writer.",
+          "sha256": "c4cbfd61fd7359d9c5cc1d2018f7159c6d29d602c273cba6d058caa14167e81b"
+        },
+        {
+          "id": "instance-input-and-key-handlers",
+          "startLine": 390,
+          "endLine": 410,
+          "behavior": "Initializes editor state and associates input, key and form events with the owning editor.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts"
+          ],
+          "mapping": "The capture listener only considers the active native editor itself. It never prevents the default action or starts a form transaction.",
+          "sha256": "c12d309c27d49438ed6599634627982b7c43686b8c3c4e4a6d9fc791809622e6"
+        },
+        {
+          "id": "input-cut-blur-and-keyup",
+          "startLine": 411,
+          "endLine": 427,
+          "behavior": "Handles beforeinput, paste, composition end, cut, keyup, blur and document-level keyboard or submit events.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts"
+          ],
+          "mapping": "A cut or qualifying deletion arms a single check. Composition start or blur cancels it. Ordinary insertion, paste and composition settlement pass through native editing.",
+          "sha256": "83965afa4f5be1225f60385608c3193a1ff1694b9a416bca941f27a821bba503"
+        },
+        {
+          "id": "mutation-and-send-observers",
+          "startLine": 428,
+          "endLine": 446,
+          "behavior": "Observes editor child changes, tracks clicks on send controls and loads the draft at mount.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "Lexical updates and the shell drive semantic publication. No subtree observer or button listener is installed. An empty tree during navigation carries no deletion intent.",
+          "sha256": "7745f1367f295ac04afd4d3e869231349e22bb77ba8a1253ffb6dba0524ab071"
+        },
+        {
+          "id": "binding-reconciliation",
+          "startLine": 447,
+          "endLine": 485,
+          "behavior": "Resolves all editors, caches a unique cascade and rebinds changed scopes, including special handling for home redirects.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "NativeDraftPublisher publishes session-scoped input and actions. Delegation needs no rescan. The post-edit check compares the same action object even if a resident editor element is reused.",
+          "sha256": "0e76eceb93e8ac1e07075ee6d977da9b7afcff227be3e8223e44c0612eb6a248"
+        },
+        {
+          "id": "visibility-and-route-flush",
+          "startLine": 486,
+          "endLine": 504,
+          "behavior": "Flushes on hiding, debounces refresh and commits a pending empty before a route change when the original editor is still connected.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "The native writer receives semantic changes as they publish. The extra cleanup abstains when hidden or already on another session. An immediate navigation can therefore preserve the native invisible remainder.",
+          "sha256": "c346414221a537d176543a175e9b146ae4f56f1fbf2234dc5177634c8e7766fc"
+        },
+        {
+          "id": "history-hook",
+          "startLine": 505,
+          "endLine": 536,
+          "behavior": "Shares pushState and replaceState wrappers and restores the originals when the last listener leaves.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/native-adaptation.ts"
+          ],
+          "mapping": "The active session comes from Harness. No global navigation API needs wrapping.",
+          "sha256": "62074d4ca780531087c917a4c75e58e5f5e01b85475454d413cc61b5e4183abe"
+        },
+        {
+          "id": "dom-subscription",
+          "startLine": 537,
+          "endLine": 562,
+          "behavior": "Invalidates cached scope data and subscribes to the shared DOM bus or a MutationObserver fallback.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts"
+          ],
+          "mapping": "The focused event target and live native reader replace persistent DOM scans and attribute observers.",
+          "sha256": "3b8c7f92c892665e85e1f8f47667ec5d004f5901958ac9f0e69d3fa9aae873a4"
+        },
+        {
+          "id": "load-retry-and-start",
+          "startLine": 563,
+          "endLine": 579,
+          "behavior": "Retries failed loads and registers pagehide, beforeunload, history and visibility handlers on start.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "Harness hydrates on shell construction and binds its store writer on view mount. Enabling this guard only installs deletion and cancellation listeners. It adds no unload handler.",
+          "sha256": "0d02d4cc5e8e996f7b54800f7acd4a8aa5575908cfc61b3fde32bb3e31f0737b"
+        },
+        {
+          "id": "stop-and-sync",
+          "startLine": 580,
+          "endLine": 596,
+          "behavior": "Unbinds all instances, flushes, clears timers and subscriptions, then starts, stops or retries according to configuration.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "setEnabled is idempotent. Disable removes the listeners and cancels the pending check. Re-enable accepts new gestures only. It never purges native documents.",
+          "sha256": "02d709083ed2e4a3e72a86d572510f1092bdd6b1b965229e0067bfb7c5915403"
+        },
+        {
+          "id": "status-and-destroy",
+          "startLine": 597,
+          "endLine": 615,
+          "behavior": "Exposes status and binding diagnostics, starts conditionally and permanently disposes queues and the bridge on destroy.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "The startup resource owner calls destroy. Subsequent enablement is ignored. No debug export exposes session IDs or content.",
+          "sha256": "8e662ade01acbe5672401c259190b36f77582acb03ee293fcb47b76ac06ec1cd"
+        },
+        {
+          "id": "factory-exports",
+          "startLine": 616,
+          "endLine": 627,
+          "behavior": "Publishes the factory and selected DOM helpers on global or CommonJS surfaces.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/runtime/composer-drafts.ts"
+          ],
+          "mapping": "The plugin imports the controller as an ES module. There is no additional global draft interface.",
+          "sha256": "524050fbbe9de9f354d94fdad04294988ec76b3ff1f0efb8d9096849ed0360b7"
+        }
+      ]
+    }
+  ],
+  "harness": {
+    "package": "@deepseek-ai/dsh-client-ui-conversation",
+    "version": "0.2.2-rc.5",
+    "source": "Local installation under resources/app/dsh/node_modules. Hashes cover raw installed files. Native paths in the segments point to the plugin reader, context type and guard. The external code below belongs to Harness.",
+    "bundle": {
+      "file": "lib/client.js",
+      "bytes": 706217,
+      "sha256": "23765fd319d4e8fe35c1b98b603c11068e3e334a467a3ebd0f980bf4ce930b27"
+    },
+    "sources": [
+      {
+        "file": "src/client/stores.ts",
+        "bytes": 3093,
+        "sha256": "054db5dbf668a3525bb808b2b868d24182a8e57489733ce977ff2e1c896dd164",
+        "finding": "createConversationStore and readConversationDraft use dsh.conversation and the session suffix."
+      },
+      {
+        "file": "src/client/draft.ts",
+        "bytes": 5335,
+        "sha256": "1bac06e426106152c2f5f1bc475a72795f5dbed44742064fd5d419868e6f576c",
+        "finding": "parseStoredDraft accepts legacy strings and validates semantic spans. snapshotDraft preserves references, command tokens and quotes."
+      },
+      {
+        "file": "src/client/apply.ts",
+        "bytes": 27343,
+        "sha256": "e7e605c7b5a1ea5383236397ac39d3d2cf4f5214028b7bde35a711cdf50f6540",
+        "finding": "The session binding supplies shell.state and shell.actions. selectWorkspace can transfer the draft and rebind files."
+      },
+      {
+        "file": "src/client/skeleton/ConversationMainPanel.tsx",
+        "bytes": 2327,
+        "sha256": "d3af01d2d999d36c224bb124bad6b27f0371bd0932979237a51b00b19d9d9d05",
+        "finding": "The main panel chooses hero, active or settling."
+      },
+      {
+        "file": "src/client/skeleton/ConversationContent.tsx",
+        "bytes": 9464,
+        "sha256": "7186bfddd4247173db76f407526f63bd206e383a8b257ab9e3347be2de57e93e",
+        "finding": "The resident body identifies the session and content phase."
+      },
+      {
+        "file": "src/client/skeleton/DefaultConversationViews.tsx",
+        "bytes": 1827,
+        "sha256": "c4d76f4860134df110df58963778669a37ebbc1a4f42b1acf165b20304db2e01",
+        "finding": "The mount effect binds actions.setDraft and calls persistDraft(), including on a blank session."
+      },
+      {
+        "file": "src/client/skeleton/InputBar.tsx",
+        "bytes": 31614,
+        "sha256": "6832d81a8c45e515a41a0ef481b70441f433f26d1e858ac2647ab5dd8adb52a7",
+        "finding": "Lines 97, 376-385 and 502 use trimmed text and attachment count for primary actions but exact emptiness for the placeholder."
+      },
+      {
+        "file": "src/client/contract/input.ts",
+        "bytes": 18753,
+        "sha256": "bba2872bb53a356886abbedf4e8e9fb95ac4a9851f398e6ad0c2a7d82d9bd58b",
+        "finding": "InputActions.insertText accepts a revisioned TokenSpan. InputState exposes draftRev, phase, occurrences and runtime attachment IDs."
+      },
+      {
+        "file": "src/client/input/hub.ts",
+        "bytes": 15409,
+        "sha256": "126547511612b45d796bd72f84d3ad923612f9dd6e24738d337a31fd49c16417",
+        "finding": "shellFor seeds a new shell with readConversationDraft before publication."
+      },
+      {
+        "file": "src/client/input/facade.ts",
+        "bytes": 37662,
+        "sha256": "35d04426a4ac222b890ff0926acd3742df88e7862e90ba3a7ebb55c4a4791266",
+        "finding": "Lines 147-162, 204-213, 293-305 and 861-882 cover stable actions, revision guards, editor updates, snapshots and persistence."
+      },
+      {
+        "file": "src/client/input/machine.ts",
+        "bytes": 8867,
+        "sha256": "3ffcbbd565a2e9dee058c7f7689eb99aa032a95c0be7593b1d411afdc841f472",
+        "finding": "onEnter uses trim(). Settlement drives the commit-draft effect."
+      },
+      {
+        "file": "src/client/input/editor/ComposerContentEditable.tsx",
+        "bytes": 1965,
+        "sha256": "1a2a70d24d48b04e13057c40b3cec916c5f3a81c71b8c5a6006b83861b972cd8",
+        "finding": "The resident data-composer-input binds a shell editor and changes editability without replacing the element."
+      },
+      {
+        "file": "src/client/input/editor/DraftEditor.tsx",
+        "bytes": 2916,
+        "sha256": "6496905b4bfd8a3809f69b44fa99305df22eccdeb553f5691a7483a1b5eac1f8",
+        "finding": "data-phase exposes the current input phase. The placeholder is rendered separately."
+      },
+      {
+        "file": "src/client/input/editor/keymap.ts",
+        "bytes": 13501,
+        "sha256": "6c6e1a14e5bee8ecea0e1cbeda759eed522aadba1d8d9ce87ce4c8462f021fab",
+        "finding": "The root carries data-composer-composing through IME reconciliation."
+      },
+      {
+        "file": "src/client/input/editor/projection.ts",
+        "bytes": 10444,
+        "sha256": "cde75a11bf22854810224b23c7089a725d5302ef894d3b5057cfdee998c66682",
+        "finding": "Clipboard and detect spans line up in plain text. Chips are atomic in detect coordinates."
+      },
+      {
+        "file": "src/client/input/editor/runtime.ts",
+        "bytes": 20766,
+        "sha256": "d1090790d7001424a20f8bb371301595d68c48a2093b42c20f6c5de2d9a8ab1c",
+        "finding": "setDraft removes private placeholders. insertAsyncText applies a guarded span with a distinct history boundary."
+      },
+      {
+        "file": "src/client/input/editor/span-map.ts",
+        "bytes": 5260,
+        "sha256": "b738bbd5d09857e1be6ca9273db3e94ff2d320605df3b662f04c9007c91dd7e7",
+        "finding": "$replaceDetectSpanWithText removes a non-collapsed selection for an empty replacement."
+      },
+      {
+        "file": "src/client/input/editor/QuoteNode.tsx",
+        "bytes": 5279,
+        "sha256": "e44b600ddfd27b5754e8bda3a19d747be523c5ed13c8ab50279619ab25b83450",
+        "finding": "The decorator marks data-composer-quote and projects a formatted blockquote."
+      },
+      {
+        "file": "src/client/input/editor/chip-node.tsx",
+        "bytes": 6595,
+        "sha256": "db1396ab22a7ab37132f472b2b4ebfa029fb131cb3e9dc23fb0737f0e5a6d9fe",
+        "finding": "Reference nodes mark data-composer-chip."
+      },
+      {
+        "file": "src/client/input/editor/command-chip-node.tsx",
+        "bytes": 5398,
+        "sha256": "59d6e4c2ccdcb16729701ae40ed71b505057b599cbc4d73747078ab2ce771d93",
+        "finding": "Command nodes mark data-composer-command."
+      }
+    ]
+  },
+  "finding": {
+    "trigger": "Seed a plain draft with U+200B followed by x. With the caret at the end, press Backspace once.",
+    "baseline": "The rc.5 shell and readConversationDraft both retain U+200B. trim() leaves it intact. InputBar therefore hides the placeholder and can offer Send or replace Stop even when the editor looks empty. The UI consequence is inferred from InputBar source.",
+    "result": "With the guard enabled the same action leaves an empty string in both projections, preserves focus and leaves the caret at zero. Only dsh.conversation.test is present in the test storage.",
+    "guard": "Use the latest active session, current inputActions object, exact focused editor and next draftRev. Request insertText with an empty replacement over the plain remainder. Harness rejects stale or frozen writes. No fallback, forced save, submission or duplicate storage."
+  },
+  "integration": {
+    "entry": "src/client.tsx",
+    "reader": "NativeDraftPublisher passes the full input and actions to readDraftContext, which checks currentId(). The shared owner can use startup.own(new ComposerDraftsController(document, readDraftContext)) and setEnabled(preferences.enabled) during settings sync.",
+    "scope": "The shared entry belongs to the integrator. No dedicated storage toggle or audit registration is supplied by these files."
+  },
+  "verification": {
+    "tests": [
+      "tests/composer-drafts.client.spec.ts",
+      "tests/composer-drafts.chromium.spec.ts"
+    ],
+    "command": "node scripts/test.mjs tests/composer-drafts.client.spec.ts tests/composer-drafts.chromium.spec.ts --no-cache",
+    "environment": "Set PRISM_DRAFTS_HARNESS_MODULES to the local installation resources/app/dsh/node_modules folder to enable the optional pinned Chromium comparison.",
+    "result": "47 passed with the optional fixture enabled. The focused TypeScript no-emit check passed under strict mode.",
+    "browser": "Offline Chromium 149.0.7827.55 on about:blank with the hash-checked rc.5 conversation bundle. The in-memory test exposes SessionInputShell, createConversationStore and readConversationDraft. It uses the repository store dependency, an in-memory storage substitute and the actual bundled Lexical editor. It reads shell.snapshot directly. No React application, native Host, real profile, restart or provider was exercised.",
+    "unit": "jsdom uses synthetic editor events and controlled semantic snapshots. It checks revision conflicts, visibility, route and action identity, IME, native protections, whitespace, real Unicode text, refusal and teardown."
+  },
+  "limitations": [
+    "Only explicit deletion and cut transitions from visible text to an invisible remainder are handled. A pre-existing invisible draft, passive hydration, a paste, an undo or pure whitespace is left alone. The full qualifying remainder including any surrounding whitespace is cleared.",
+    "Native insertText creates a separate undo step. In the Chromium case the first undo restored U+200B and the second restored U+200B followed by x. The guard deliberately leaves undo and redo alone.",
+    "The single post-event check can miss a delayed publication or a gesture immediately followed by another event, blur, navigation or hiding. It does not replay an edit in a different document.",
+    "The plugin neither reads nor writes the storage key. No cross-window guarantees, daemon write retry, independent backup, retention cap, draft purge switch or native storage failure recovery are added.",
+    "Browser-owned attachment IDs are runtime-only in InputState. DraftSnapshot serializes text, references, commands and quotes. Reference restoration does not demonstrate persistence of attachment objects across restart.",
+    "The test isolates the shell and checks native readback. Mounted UI, normal profile persistence, multi-window races and full restart acceptance remain unverified."
+  ]
+}

@@ -160,6 +160,69 @@ try {
   checks.push('a stationary native pointer press opens settings; reset survives reload and all controls fit the 390px model menu')
   await popup.locator('[data-ces-setting="close"]').click()
   await page.keyboard.press('Escape')
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await importSettings({ ...original, enabled: true, language: 'zh-CN', effortSliderModule: 'on',
+    effortSliderMaterial: 'starfield', strictInputFocus: 'off', autoUpdate: 'off' })
+  const slider = await openSlider()
+  const highestColor = Number(await slider.getAttribute('aria-valuemax'))
+  const start = Number(await slider.getAttribute('aria-valuenow'))
+  const colors = evidence.colors = []
+  for (const step of [...Array.from({ length: highestColor + 1 }, (_, i) => i), ...Array.from({ length: highestColor }, (_, i) => highestColor - i - 1), ...Array.from({ length: start }, (_, i) => i + 1)]) {
+    const current = Number(await slider.getAttribute('aria-valuenow'))
+    if (step !== current) {
+      await slider.focus()
+      await page.keyboard.press(step === 0 ? 'Home' : step === highestColor ? 'End' : step < current ? 'ArrowLeft' : 'ArrowRight')
+    }
+    await page.waitForFunction(index => {
+      const row = document.querySelector('.ces-ag-effort-row')
+      const control = row?.querySelector('.ces-track')
+      return control?.getAttribute('aria-valuenow') === String(index) && control?.getAttribute('aria-disabled') !== 'true'
+    }, step, { timeout: 4000 })
+    const read = () => page.evaluate(() => {
+      const row = document.querySelector('.ces-ag-effort-row')
+      const caption = document.querySelector('[data-slot="conversation.input.model"] [data-prism-effort-tier]')
+      const option = document.querySelector('.prism-model-effort')
+      const value = row.querySelector('.ces-ag-effort-value'), fill = row.querySelector('.ces-fill')
+      const color = el => el && getComputedStyle(el).color
+      return { tier: row.dataset.prismEffortColor, label: value.textContent, ink: color(value), caption: caption?.textContent,
+        captionColor: color(caption), optionColor: color(option), optionLabel: option?.textContent,
+        fill: fill && getComputedStyle(fill).backgroundImage, border: getComputedStyle(row.closest('.ces-ag-section')).borderColor }
+    })
+    const state = await read()
+    colors.push(state)
+    if (state.tier !== 'auto') {
+      assert.equal(state.captionColor, state.ink)
+      assert.equal(state.optionColor, state.ink)
+      if (!colors.slice(0, -1).some(row => row.tier === state.tier)) {
+        await page.locator('.ces-ag-section').screenshot({ path: join(output, `effort-${state.tier}.png`) })
+      }
+    }
+  }
+  assert.ok(new Set(colors.map(x => x.ink)).size >= 2)
+  assert.ok(new Set(colors.map(x => x.fill)).size >= 2)
+  assert.ok(new Set(colors.map(x => x.border)).size >= 2)
+  checks.push('native effort steps and reversal keep the selected option, composer caption, track and slider ink in sync')
+  const darkColors = await page.evaluate(() => {
+    const root = document.documentElement, previous = root.getAttribute('data-ag-cs-theme')
+    const sample = document.createElement('div')
+    document.body.append(sample)
+    try {
+      root.setAttribute('data-ag-cs-theme', 'dark')
+      return ['off', 'low', 'medium', 'high', 'xhigh', 'max'].map(tier => {
+        sample.dataset.prismEffortTier = tier
+        sample.dataset.prismEffortColor = tier
+        return getComputedStyle(sample).color
+      })
+    } finally {
+      sample.remove()
+      if (previous === null) root.removeAttribute('data-ag-cs-theme')
+      else root.setAttribute('data-ag-cs-theme', previous)
+    }
+  })
+  assert.equal(new Set(darkColors).size, 6)
+  evidence.darkCssSamples = darkColors
+  checks.push('the installed dark stylesheet distinguishes six controlled effort labels')
+  await page.keyboard.press('Escape')
   assert.deepEqual(errors, [])
 } catch (error) {
   errors.push(error.message)

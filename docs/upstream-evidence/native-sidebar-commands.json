@@ -1,0 +1,199 @@
+{
+  "build": "Unreleased sidebar changes after v0.0.21",
+  "baseCommit": "5b022f9e76f2274eb61567944377b71d13c40321",
+  "completeParity": false,
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "sourceReview": "docs/upstream-evidence/sidebar-flip-followup.json",
+  "nativeContracts": [
+    "dsh-client-ui-layout/src/client/index.ts: sidebar.left.toggle, page and editable regions",
+    "dsh-client-ui-layout/src/client/AppFrame.tsx: discrete track transition, viewport and drag ownership",
+    "dsh-client-shortcuts/src/client/dom.ts: window bubble resolves the native command"
+  ],
+  "runner": "node tests/native-browser-isolated.mjs --sidebar-followup",
+  "fullCheck": {
+    "pinnedFixtureRequired": true,
+    "files": 199,
+    "tests": 2672,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true
+  },
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 86140,
+      "sha256": "95f3cce0143b3383b4b25a73735b80466048d2f4e4e3fd37cfbe5f0175130120"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28780,
+      "sha256": "1cdbe094209c34a222d479a986a16117f754c88279d5fc871424f4ad1d176946"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 86383,
+      "sha256": "c6985dc9b0918e7c8c7b214bce0f1048268cd6bac86115ae0a830ae4cd1b833b"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8626,
+      "sha256": "4a739c9c3ba8f4b54ecd92c99243399340c45dc2981c163dc9d8a7d1cd3cf30c"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 252425,
+      "sha256": "5bdfe79bfd98bdb5f8269363b361517169c1edbc4a782bae2b100f386173759e"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 256962,
+      "sha256": "e97f2b870c547d55a5c90b173a6f7f96cc9b7fbd4f87b3237c8e457b9a73cd30"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3101631,
+      "sha256": "446accab837ff68525560318dd726e6be6b1aa2223e0f5d4cccb2c45ef608621"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 47823,
+      "sha256": "1032c1f4fba028f6d38b302a9c805f46c77d509f52b0c7b1f11fb3f93a79ea52"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30725,
+      "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 261143,
+      "sha256": "daf344eca47aaea9b6420e77863625abbc20132ef363f7a345accb2a275aaab6"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 273347,
+      "sha256": "c3150cacc21cc7bdb98555b04d1c8456a768d143a21004a34f95488e5f418af2"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 352613,
+      "sha256": "be2d751ef1851438bb1ec2331d37ac383537f69b04320b7144fc14549c6241f9"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1761964,
+      "sha256": "957d1a772a06daa206df4ce64b6a5620177cf6e0e884976173d682addd675839"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 275695,
+      "sha256": "27d07d87e10d2003f9a03c4ecda693be5fc23f9b97d7c516bc67e5b211f3b278"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 279351,
+      "sha256": "c8b128de42f1aaf8be1786eb25f9e1f2892fb201f18e4c1745c875afa8493fda"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 879244,
+      "sha256": "bc2a84ce881cd403b2612dce69600730a34982f44088b09a0dd369c87c4f9387"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 550515,
+      "sha256": "e0a98ba440377a9804802414f2e72384512d68256f63dbe6bca595dbfd8fed49"
+    }
+  ],
+  "nativeFunctionalChecks": 17,
+  "groups": {
+    "sidebar": {
+      "checks": [
+        "real native collapse/expand creates exactly one owned Animation per stable chat/composer with measured inverse translation and retained grid easing",
+        "native sidebar shortcut animates both stable columns once per direction with editor focus, selection, scroll, draft and canvas identity intact",
+        "two trusted native shortcuts reverse a moving chat and composer without losing focus, selection, scroll position, draft or canvases",
+        "Shift-click commits the native sidebar state without starting a second animation through layout observation",
+        "trusted rapid reversal replaces the two owned effects and settles without retaining obsolete animations or native node replacements",
+        "native sidebar resize pointer ownership cancels FLIP immediately without intercepting capture or assigning widths",
+        "real native conversation width input changes its saved preference and immediately retires FLIP; restoring the stable width uses the same native handle",
+        "trusted native editing retires FLIP, inserts one character and restores the exact draft using Backspace",
+        "real prefers-reduced-motion changes cancel active effects and yield subsequent toggles to native layout",
+        "explicit off and disable release effects; re-enable creates exactly two fresh owned animations",
+        "390px native drawer/rail owns its behavior with no sidebar FLIP effects or replaced input/canvases"
+      ],
+      "errors": [],
+      "promptRequests": 0,
+      "restoration": {
+        "settings": true,
+        "nativeWidthPreference": true,
+        "errors": []
+      }
+    },
+    "browser": {
+      "checks": [
+        "white native caption sampler and start page, with the near-white sidebar kept separate",
+        "search focus has no blue outer glow or duplicate rectangular inner outline",
+        "start-page search opens the actual native terminal",
+        "guide URL opens a working native browser with compact controls, rather than an Omni preview",
+        "ordinary transcript links follow both native default destinations without an empty URL pane",
+        "visited websites do not create recent history; native tools fit a 390px guide without horizontal overflow"
+      ],
+      "errors": []
+    }
+  },
+  "observations": {
+    "webBinding": "Control+Alt+B",
+    "shortcuts": [
+      {
+        "collapsed": true,
+        "offsets": [
+          76.5132,
+          76.5132
+        ],
+        "effects": 2,
+        "focusRetained": true
+      },
+      {
+        "collapsed": false,
+        "offsets": [
+          96.8527,
+          96.8527
+        ],
+        "effects": 2,
+        "focusRetained": true
+      }
+    ],
+    "reversal": {
+      "heldAtKey": [
+        [],
+        [
+          "chat",
+          "composer"
+        ]
+      ],
+      "effects": 4,
+      "collapsed": false
+    },
+    "drag": {
+      "trusted": true,
+      "x": 280,
+      "y": 200,
+      "side": "sidebar",
+      "widthHandle": null,
+      "activeBefore": true,
+      "captured": true,
+      "retired": true
+    },
+    "widthPreferenceAfterDrag": 672
+  },
+  "limits": [
+    "One isolated Windows Harness web Host, headless Chromium, a real saved conversation and a stable 640px chat column. Each check used the installed JavaScript files above. No new public release or archive installation is implied.",
+    "The installed test uses the default web keyboard binding. Remapping and the motion occlusion signal use focused tests. Desktop shortcuts and arbitrary adaptive widths are not claimed.",
+    "Harness owns sidebars, browser, right-hand resources, resizing, shortcuts and drawer layout. The periodic model picker is outside further migration scope."
+  ]
+}

@@ -63,6 +63,11 @@ const expectedRuntimeReviews = [
   'settings-extension-runtime-review',
   'turkish-locale-runtime-review',
   'mascot-bond-locale-runtime-review',
+  'wallpaper-gallery-runtime-review',
+  'inline-diff-runtime-review',
+  'composer-drafts-runtime-review',
+  'context-guard-runtime-review',
+  'telemetry-popover-runtime-review',
 ]
 
 describe('exhaustive pinned upstream segment inventory', () => {
@@ -284,7 +289,9 @@ describe('exhaustive pinned upstream segment inventory', () => {
       .toBe(candidates.length)
     if (candidates.length === 0) {
       for (const file of ['vendor/prism-dock/dock-wp-gallery-filter.js', 'vendor/prism-dock/dock-wp-gallery.js']) {
-        expect(byPath.get(file)?.reviewState).toBe('unreviewed')
+        const source = byPath.get(file)!
+        expect(source.reviewState).toBe('reviewed')
+        expect(source.segments!.every(segment => segment.evidence === 'wallpaper-gallery-runtime-review')).toBe(true)
       }
     }
     const narrativeOnly = {

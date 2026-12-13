@@ -1,0 +1,633 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-segment-review-and-focused-wallpaper-gallery-regression",
+  "reviewDate": "2026-12-13",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "upstream": {
+    "repository": "https://github.com/RMvdesi/obsidian-prism",
+    "author": "RMvdesi",
+    "version": "1.0.9-beta.10",
+    "license": "GPL-3.0-only",
+    "fixtureRoot": ".artifacts/upstream-prism-audit",
+    "identityVerification": "Read both files in full. Compared the working files byte for byte with the pinned Git blobs and verified the Git object IDs. No upstream module was executed."
+  },
+  "scope": "Wallpaper gallery and filter controls in the native Settings view. The two named Dock modules contribute 428 lines. Other source paths identify native consumers or ownership boundaries.",
+  "hashConvention": "Whole-file SHA-256 covers the exact Git blob including its final LF. Inclusive one-based segments use UTF-8 lines split on LF, preserving CR, with the last empty token removed. Join each range with LF and add no trailing LF.",
+  "sourceFiles": [
+    {
+      "file": "vendor/prism-dock/dock-wp-gallery-filter.js",
+      "gitBlob": "6fb47cd9f156bb990265902e4c016325cc3824ee",
+      "sha256": "df1b43d84cac018bbc99bde306f019c9bd82c9021c6e54b82a26b4b2159c14bd",
+      "bytes": 18761,
+      "lines": 200,
+      "segments": [
+        {
+          "id": "bindings-and-source-keys",
+          "startLine": 1,
+          "endLine": 11,
+          "sha256": "634e42a732f73e160f5262bd1d421986b1d39b5250e2975e84a73a98da4f1fa8",
+          "behavior": "The Dock binds a global root, declares six source keys, thumbnail limits and a loopback URL pattern, and falls back to default labels.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts",
+            "src/theme/client/runtime/wallpaper-thumbnail-pool.ts"
+          ],
+          "mapping": "The React view imports a typed source union and localized labels. It retains a seventh Steam Workshop view for directory actions and the saved Workshop filter. The pool owns the request limits."
+        },
+        {
+          "id": "human-error-routing",
+          "startLine": 12,
+          "endLine": 19,
+          "sha256": "1cf5cab8cec8ef9f0a215e2d4d7e0685fa35bad4dc8239e8ae4ed0268c7ef44b",
+          "behavior": "A human-error handler in the current context or bridge takes precedence over a formatted toast.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts"
+          ],
+          "mapping": "Settings owns mutation failures and revision conflicts. Workshop reads show a localized inline alert. The gallery does not recreate the Dock toast bridge or its error taxonomy."
+        },
+        {
+          "id": "thumbnail-pump",
+          "startLine": 20,
+          "endLine": 28,
+          "sha256": "c96703581e233f3c0814e91b3237daf018877e4493d16f57aaabf34714b51630",
+          "behavior": "A shared queue admits four tasks at a time, rejects stale or detached cards and advances on completion or an eight-second timeout.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-thumbnail-pool.ts"
+          ],
+          "mapping": "A pool per mounted gallery uses a Set for waiting tasks and another for active attempts. Its four slots remain occupied through decode, with an eight-second deadline and attempt-specific completion."
+        },
+        {
+          "id": "thumbnail-removal-and-reset",
+          "startLine": 29,
+          "endLine": 39,
+          "sha256": "e1ceabf378bba00d8efef1c1ee8f762d9e79f2dd42fc67813be3565f3b4be2c6",
+          "behavior": "Subtree removal cancels observations and queued tasks. A full reset advances the generation, disconnects observers and clears active image sources and timers.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/wallpaper-thumbnail-pool.ts",
+            "src/theme/client/ui/WallpaperGallery.tsx"
+          ],
+          "mapping": "GalleryThumbnail returns the disposer from pool.add. Each removal also detaches load and error listeners, cancels a pending decode completion and frees its slot immediately. The final removal disconnects the observer."
+        },
+        {
+          "id": "thumbnail-admission-and-observation",
+          "startLine": 40,
+          "endLine": 57,
+          "sha256": "1401b7f6916c13d0cf630cd58923673c6700438776c9d5cccd8be62219606d08",
+          "behavior": "Only loopback thumbnails enter the upstream queue. Cards use a scroll-root observer with a 120px vertical margin and 0.01 threshold. Missing observers fall back to an asynchronous pump.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/runtime/wallpaper-thumbnail-pool.ts",
+            "src/theme/client/runtime/prism-api.ts"
+          ],
+          "mapping": "The plugin constructs protected media routes using buildPrismApiUrl. It observes image elements against the viewport with the same margin and threshold. Exits release in-flight and completed sources. The no-observer fallback starts immediately."
+        },
+        {
+          "id": "query-and-dlc-visibility",
+          "startLine": 58,
+          "endLine": 64,
+          "sha256": "28cf6e80d4230a32520f6ae63f29f63439e474df1af17326524c31888b4248ab",
+          "behavior": "matchesQuery searches normalized item metadata. Either configuration can suppress downloadable content.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/wallpaper-gallery-filter.ts",
+            "src/theme/client/ui/WallpaperGallery.tsx"
+          ],
+          "mapping": "galleryMatcher trims and lowercases text and searches the displayed name, ID and local path or Workshop tags. A built-in ID is already the card ID. There is no downloadable content switch in this gallery."
+        },
+        {
+          "id": "query-and-source-state",
+          "startLine": 65,
+          "endLine": 71,
+          "sha256": "80bd9a487b20544fae880281ea1c24b718134ed44092be3c88bdd147099bb4ec",
+          "behavior": "A mutable UI object holds the query and validated source. Invalid values fall back to an empty query and All.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts"
+          ],
+          "mapping": "React initializes an empty query and All, and permits only typed source choices. These filters survive rerenders within one mount. Only the separate Workshop preference persists across mounts."
+        },
+        {
+          "id": "search-and-source-controls",
+          "startLine": 72,
+          "endLine": 88,
+          "sha256": "a13978f4e499eb971757f53dfeb72bb5217c7b646aec8dd6c589ff84e8c4a281",
+          "behavior": "Search input updates the current filter. A query-only clear button preserves the source. Source pills expose their pressed state and ignore repeat clicks.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts"
+          ],
+          "mapping": "The controlled search disables autocomplete and spellcheck. Its localized clear button restores input focus without changing source. Changing source or query returns Workshop results to the first page."
+        },
+        {
+          "id": "no-results-reset",
+          "startLine": 89,
+          "endLine": 95,
+          "sha256": "7c587cb5bd8d629de5a36a3d80b8096a013ad88509773a530af0d05b3fe489ae",
+          "behavior": "No matches show an empty message and a clear-filters action.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts"
+          ],
+          "mapping": "A status message and localized reset action return to All, clear the query and recent-only favorites, restore focus and reset pagination. The saved Workshop preference is untouched."
+        },
+        {
+          "id": "remove-and-undo",
+          "startLine": 96,
+          "endLine": 108,
+          "sha256": "3b86299588d2bd2bf9c6388254122e44029218a40302362884edf5b12b98db60",
+          "behavior": "A successful remove refreshes the UI and offers a six-second toast action when a token exists. Restore uses that token and refreshes again on success.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "The native service issues an expiring token for 20 seconds. Settings serializes removal and restoration with revisions, owns expiry and clears the token on success. The inline status now reports a completed removal and passes the token to Undo."
+        },
+        {
+          "id": "source-matching-and-favorite-identity",
+          "startLine": 109,
+          "endLine": 121,
+          "sha256": "c54b9cab047db70a92f9cb5b4df09fe78b0a137529ec7632924519357239bc05",
+          "behavior": "Card metadata drives source and substring matching. The Favorites view deduplicates visible cards by kind and ID after matching.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts"
+          ],
+          "mapping": "React derives results from data before rendering and pagination. The first matching card wins per kind and ID in every view to avoid duplicate React keys. Recent and Steam IDs remain independent. Steam media includes videos and static fallback covers."
+        },
+        {
+          "id": "empty-zones-and-recovery",
+          "startLine": 122,
+          "endLine": 129,
+          "sha256": "574c79d84a6f6b4fbf4509b4fea5333cdddf342bc00bb2247d553d4f218d491c",
+          "behavior": "The Dock hides irrelevant or empty zones during filtering, removes the previous empty state and adds a reset action when nothing matches.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx"
+          ],
+          "mapping": "Empty card grids and Workshop groups are omitted. The recent favorites toggle stays reachable with no starred recents. The Workshop setup view remains available for an empty catalog, and pending reads suppress its empty message."
+        },
+        {
+          "id": "accessible-card-actions",
+          "startLine": 130,
+          "endLine": 146,
+          "sha256": "905ef006476e9597cfdbc7bd8f3f92acbf19b522fb348edfcc7a5a6cdfaa83bc",
+          "behavior": "Cards expose selection, a tooltip, keyboard activation, optional thumbnail and badge, with star and removal actions that stop propagation.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx"
+          ],
+          "mapping": "Native buttons supply keyboard activation and aria-pressed. The title labels the selection button independently of its check mark. Separate sibling buttons handle favorite and removal actions. No installer pending state is rendered."
+        },
+        {
+          "id": "builtin-and-recent-selection",
+          "startLine": 147,
+          "endLine": 152,
+          "sha256": "5814144299db3221b66bf539df2e9dfcdfd928f7da85338a435def017d649f6d",
+          "behavior": "Built-ins use localized titles, gradients and optional master thumbnails. Recent cards fall back to the basename, compare normalized paths and request image previews only. Both select the current slot and toggle scoped favorites.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The three built-ins use gradients. Recent cards fall back to the path basename or ID, show image or video labels, use normalized paths for selection and load only still thumbnails. Settings supplies selection and favorite callbacks. Master artwork is outside this card view."
+        },
+        {
+          "id": "path-and-recent-favorites",
+          "startLine": 153,
+          "endLine": 156,
+          "sha256": "c68dc4dc12732f4dcd63b395538954365709cd789babdf7612c0d64e8d65d2e8",
+          "behavior": "The manual path action trims the input. A separate Recent favorites mode avoids duplicates already shown in other grids and omits the removal action.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The native path editor remains in Settings. The Recent star restricts that list alone and hides its remove buttons. Built-in and Workshop favorites remain in their respective groups. Global Favorites still offers its existing recent removal action."
+        },
+        {
+          "id": "lightweight-section-and-import",
+          "startLine": 157,
+          "endLine": 164,
+          "sha256": "dcf847e54c8fa098c323b501e6779243b850907addbc3886c869b4fd524c6660",
+          "behavior": "The lightweight section groups curated worlds, a picker, a manual-path fold and Recent with its own selector and empty copy.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Settings retains the local picker and manual path outside the gallery. The gallery renders built-ins, Recent and the Workshop groups, with a reachable selector when the starred recent list becomes empty. It uses the native settings layout."
+        },
+        {
+          "id": "workshop-directory-controls",
+          "startLine": 165,
+          "endLine": 177,
+          "sha256": "11139b20e28480e34e1db153c6035dbb415091a50ee7f4d84d0591f7f2a3d0fb",
+          "behavior": "The Workshop directory fold supports detection, manual authorization, candidate authorization followed by scan, busy labels and a collapsed summary for populated roots.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/wallpaper-workshop.ts",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "The native controls populate a directory draft from a detected candidate. Connection and scanning remain explicit actions. The Steam view always exposes directory controls. Media and scene shortcuts also offer setup for an empty catalog. No automatic candidate scan or collapsible summary is added."
+        },
+        {
+          "id": "structured-error-copy",
+          "startLine": 178,
+          "endLine": 181,
+          "sha256": "d11ab83917ea2621d9510a6f7df59708dd12ee295d98fde00bd9102c5bec6f45",
+          "behavior": "Error rendering splits supplied what, why and action fields or displays fallback text.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts"
+          ],
+          "mapping": "A localized Workshop failure uses role=alert. The current gallery read contract has no structured Dock error fields."
+        },
+        {
+          "id": "response-and-slot-projection",
+          "startLine": 182,
+          "endLine": 195,
+          "sha256": "341595ed57bffc713cc17926b8154a515f81ae7d176644e900dbfe1134b05b83",
+          "behavior": "syncResp merges Studio tokens, candidates, catalog data, configuration and diagnostics, resets the active slot to dark and requests a selection sync.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/client/runtime/prism-api.ts"
+          ],
+          "mapping": "Settings applies revisioned snapshots. The gallery accepts a catalog for the requested root and version, discards old catalog state on root change and aborts previous reads. The existing client transport owns authorization. No Studio token or slot override is stored in this component."
+        },
+        {
+          "id": "filter-exports",
+          "startLine": 196,
+          "endLine": 200,
+          "sha256": "2304cda241c69b9fa0487547901781c61452520c9bc5a3fe3172b93128e1aea5",
+          "behavior": "The helper API is frozen and exposed through the root, window and CommonJS.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts"
+          ],
+          "mapping": "The gallery directly imports typed filter helpers and owns the controls. It creates no global filter bridge."
+        }
+      ]
+    },
+    {
+      "file": "vendor/prism-dock/dock-wp-gallery.js",
+      "gitBlob": "cf965d92f61c3188fbd1f947f3111fc3efcd5ecb",
+      "sha256": "d7f826f2dcd5e92423ee6e9660ecfd78ec0d8f99139b6de9dfeaa880b7af7249",
+      "bytes": 33751,
+      "lines": 228,
+      "segments": [
+        {
+          "id": "gallery-bindings",
+          "startLine": 1,
+          "endLine": 10,
+          "sha256": "2b1da76aa198ce80af9e5d4536080b86b1007dc9bd8818718d6df83387214c6b",
+          "behavior": "The global Dock module declares an engine pack identifier, a 250 ms poll interval and an optional global or CommonJS filter dependency.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts"
+          ],
+          "mapping": "The React gallery imports its filter helpers directly. It has no engine package client or global module lookup."
+        },
+        {
+          "id": "nine-language-gallery-and-pack-copy",
+          "startLine": 11,
+          "endLine": 26,
+          "sha256": "fa2f54660a9a863d9e17e95dd6470f913121770239333835e76cfe68a32c33af",
+          "behavior": "Nine locale rows cover the two zones, Workshop folder, engine package states, progress, errors, removal and unsupported web cards. Locale normalization and interpolation supply fallbacks.",
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts"
+          ],
+          "mapping": "The gallery accepts a native locale code. Its nine locale tables cover the visible gallery, media and scene groups, query and filter resets, recent removal and Workshop controls. No package or web-card messages are needed for these controls."
+        },
+        {
+          "id": "platform-and-view-state",
+          "startLine": 27,
+          "endLine": 34,
+          "sha256": "5441188e6ed1442a7067cb1df70b761e2cdf1e37c031ed029efce12e869bf451",
+          "behavior": "Platform and size helpers, a shared view object and DOM factories support gallery controls and installation state.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "React holds the current query, source, recent mode, Workshop results and request lifetime. Settings owns persisted changes. No installation state or platform-specific installer controls are created."
+        },
+        {
+          "id": "input-and-thumbnail-helpers",
+          "startLine": 35,
+          "endLine": 38,
+          "sha256": "7832ed49fdf36aee7fdf8e5ec8d780b797a70d1c1e7e682997408a37205e1639",
+          "behavior": "Text input accepts Enter outside composition and key code 229. Section headings can show counts. Thumbnail helpers delegate to the filter pool or create a loopback image.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/runtime/wallpaper-thumbnail-pool.ts",
+            "src/theme/client/runtime/prism-api.ts"
+          ],
+          "mapping": "Directory Enter honors both composition guards. Workshop headings count matching items before pagination. Thumbnails use one native pool and the authenticated media URL builder."
+        },
+        {
+          "id": "context-changes-and-disposal",
+          "startLine": 39,
+          "endLine": 45,
+          "sha256": "c8ae702db19489c21b87ecbfcef5fc532b19bd38d972d5a5364b87e78a14ea8b",
+          "behavior": "Slot changes and panel close invalidate pending application and polling. Rerender and close dispose thumbnails and scene property state with different pending lifetimes.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/runtime/wallpaper-thumbnail-pool.ts",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "Root changes and unmount abort gallery reads. A root change also clears the previous catalog, candidate list and draft. Thumbnail effects own disposal and the keyed scene property editor owns its requests. There is no pending installer selection."
+        },
+        {
+          "id": "install-error-and-progress-formatting",
+          "startLine": 46,
+          "endLine": 48,
+          "sha256": "0ffa4ae05ebf27c7d5c1fae4974755885dc54ac85779daa63c5fa6cd24bd0e88",
+          "behavior": "Package errors map to integrity, Windows, HTTP, archive, connectivity or general messages. Phase text and percentage describe download, verification and extraction.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts"
+          ],
+          "mapping": "Workshop reads have their own busy and failure messages. These do not process package errors, install phases or byte counts."
+        },
+        {
+          "id": "engine-package-probe",
+          "startLine": 49,
+          "endLine": 64,
+          "sha256": "a380e0a3fe2c73616e0f6a0b44a9e5aa11616b8a0ed81e4847c68fb4e5c10171",
+          "behavior": "The Dock probes the pack list on a new epoch, distinguishes ready, corrupted, disabled and missing states, and invalidates stale scene state.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/host/wallpaper-service.ts",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "The native wallpaper service resolves available scene operations. The property editor shows controls returned for the selected scene. There is no Dock package list, epoch or availability badge."
+        },
+        {
+          "id": "busy-controls",
+          "startLine": 65,
+          "endLine": 68,
+          "sha256": "d6212107375c6988ad3bddef25a1faac5237466c58f6c05aee5045707d5633fd",
+          "behavior": "The helper disables a button, swaps its text while busy and restores it in a finally block.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts"
+          ],
+          "mapping": "Workshop requests disable detection and scanning, show a localized status and release busy state only for the current request. Settings owns directory authorization separately."
+        },
+        {
+          "id": "card-and-filter-delegation",
+          "startLine": 69,
+          "endLine": 76,
+          "sha256": "7c11d7227ed87a3f89db1965541793ee1eec550edfb97e1f0bb2b38a7fefbb6d",
+          "behavior": "Card creation delegates to the richer filter helper with a simple button fallback. Applying filters supplies a callback to clear both controls and recompute results.",
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts"
+          ],
+          "mapping": "The native card button and sibling actions use one render path. Controlled inputs and a reset action cause React to recompute matches from the library and catalog."
+        },
+        {
+          "id": "scene-selection",
+          "startLine": 77,
+          "endLine": 89,
+          "sha256": "da5c71612138d08adba14c1a04391218a0942202118014b32bf305c8e1ac64f1",
+          "behavior": "Scene selection records the intended slot and generation. A required package marks the scene pending. Success updates selection and may toast live or bake status.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "Cards submit the current root, catalog version and item ID to Settings. The native service validates selection and handles available playback, cached recordings and cover fallback. There is no package-triggered replay or matching Dock toast."
+        },
+        {
+          "id": "install-snapshot-and-polling",
+          "startLine": 90,
+          "endLine": 100,
+          "sha256": "2efca4f5b8005018b98ff569998de287c46271ea6c3be02339c8974cc3cbda83",
+          "behavior": "The installer validates a ZIP path, prevents duplicate starts, snapshots a pending selection and polls the package operation every 250 ms for online installs.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "The gallery has no installer. The separate scene editor can poll recording progress, which is independent of package installation."
+        },
+        {
+          "id": "install-repair-and-conditional-replay",
+          "startLine": 101,
+          "endLine": 110,
+          "sha256": "a1603616027a3e35fa0435698bf437be03d954b4630f77291ff7ed063efe2592",
+          "behavior": "Installation chooses ZIP, local bridge or remote package and repair options. A successful install replays only a still-current pending selection. Failure preserves human-readable error details.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "The native gallery can submit a user selection to the wallpaper service. It cannot request an engine download, repair or import and does not replay selections on installation."
+        },
+        {
+          "id": "engine-guide-and-retry",
+          "startLine": 111,
+          "endLine": 129,
+          "sha256": "b65025be7fba374b8f5c38d15938c026f6a4b02c06c975c6b26fc49cc0ce3de3",
+          "behavior": "The package guide selects badges and actions by platform, DLC visibility and state. It can show progress, errors, retry, force removal or offline ZIP input.",
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-workshop-copy.ts"
+          ],
+          "mapping": "The native gallery renders Workshop discovery, connection and scan status. There is no engine management guide, retry banner, offline import or forced removal action."
+        },
+        {
+          "id": "engine-slot-lifetime",
+          "startLine": 130,
+          "endLine": 139,
+          "sha256": "e161d7f367509770511beaf2721702fd1e5d05e456155f2633efa3426b64aeb3",
+          "behavior": "The engine slot is inserted before scene grids and reused, disposed or scrolled into view according to panel and package state.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/WallpaperSceneProperties.tsx"
+          ],
+          "mapping": "React renders the active scene property editor separately from the filtered cards. A changed scene ID replaces the editor. There is no package slot or automatic scroll to a download prompt."
+        },
+        {
+          "id": "selection-refresh",
+          "startLine": 140,
+          "endLine": 150,
+          "sha256": "bd981267ba17ec765a236495696b025cc7e4f23173a682def9a7fe0976f66456",
+          "behavior": "Selection refresh compares built-in ID, normalized local path or supported Steam identity and updates card styling and pressed state.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Cards derive selection from current props. A Workshop card requires a local source and matching media or scene ID. Switching optimistically to a built-in no longer leaves a stale Workshop card pressed."
+        },
+        {
+          "id": "workshop-card-policy",
+          "startLine": 151,
+          "endLine": 156,
+          "sha256": "0867c8b8f35af6188761402636414a483be002f0d1621216340f4917fb2afce6",
+          "behavior": "Workshop cards distinguish lightweight media, scenes and unsupported web entries. Preview, badge, favorite, selection and package handling depend on the item type.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts",
+            "src/theme/host/wallpaper-workshop.ts",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "The native scanner accepts video and scene projects and can yield a cover when a video is unavailable. The gallery groups video and cover together, keeps scenes separate, requests previews only when available and uses steam-scoped favorites. Web projects never reach the gallery."
+        },
+        {
+          "id": "workshop-partition-and-redraw",
+          "startLine": 157,
+          "endLine": 172,
+          "sha256": "7f453047c762e7c88829dbf73bbb286ec2f7ec99da0da6715f2bd9c8675a52bb",
+          "behavior": "A refresh partitions the catalog into media, scene and web grids, updates counts and engine status, releases old thumbnails and reapplies filters.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts",
+            "src/theme/client/runtime/wallpaper-thumbnail-pool.ts"
+          ],
+          "mapping": "The gallery filters and deduplicates the full catalog, then groups the current 48-item page into media and scenes. Counts describe all matches in each displayed group. Removed thumbnail components release their pool entries. There is no third web grid or engine status badge."
+        },
+        {
+          "id": "hydration-and-automatic-scan",
+          "startLine": 173,
+          "endLine": 180,
+          "sha256": "ab018b7a73e559da7382536c7268216442839416756008f86b6270ea0dffcf07",
+          "behavior": "On hydration, an authorized, unscanned and empty root triggers one automatic scan. A root change permits another attempt.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "The existing get-steam action reads the in-memory catalog when an authorized root is supplied. The native contract has no scanned flag. Users explicitly start scan-steam. Opening a gallery or changing a source filter never triggers a disk scan."
+        },
+        {
+          "id": "engine-removal-dialog",
+          "startLine": 181,
+          "endLine": 191,
+          "sha256": "5ce0a33d08dbf1db28a15172ad16faa048f460921f9715c1017d08a177eb85eb",
+          "behavior": "Uninstall confirmation offers optional preference removal, navigation to system modules, failure messages and scene cleanup on success.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/wallpaper-service.ts"
+          ],
+          "mapping": "Disconnecting a Workshop root clears the native catalog. It does not uninstall an engine or purge preferences. No engine removal dialog is exposed."
+        },
+        {
+          "id": "gallery-assembly",
+          "startLine": 192,
+          "endLine": 208,
+          "sha256": "cbb9e1e4b7dfad1bb90e4ece61d01f959601361eec4ce237ec75d5b1f0df359c",
+          "behavior": "Rendering clears prior thumbnail state, resolves the current source, library and catalog, builds the search bar and two zones, then refreshes package and Workshop state.",
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Settings mounts the gallery with snapshot props. It renders filters, built-ins, Recent, separate Workshop media and scene groups and optional scene properties. The native Steam Workshop view keeps directory management and its saved subfilter available."
+        },
+        {
+          "id": "footer-commands",
+          "startLine": 209,
+          "endLine": 216,
+          "sha256": "fde8596088f10e3cdbd8064f828c9af558a702d54b988bcba02c09c1bfac5e41",
+          "behavior": "The Dock offers module disable with undo and adds or removes a footer command to manage the engine pack.",
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The native wallpaper enable controls live in Settings. No Dock footer, module-disable undo or engine management command is added to the gallery."
+        },
+        {
+          "id": "response-delegation-and-exports",
+          "startLine": 217,
+          "endLine": 228,
+          "sha256": "40affb44b566f1a5a49d81992ad7160e6d2dbbef19af965d616cb5701478844c",
+          "behavior": "Response handling prefers the filter module and otherwise merges a smaller config and Steam snapshot. The frozen API is exposed globally and through CommonJS.",
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/WallpaperGallery.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/wallpaper-gallery-filter.ts"
+          ],
+          "mapping": "React receives confirmed library and selection props from Settings and stores catalog results locally. The gallery exports its component and types directly, with no global bridge or alternate response merge."
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "environment": "Focused Vitest runs with jsdom and isolated temporary directories. Gallery component tests stub the client RPC. Service tests instantiate the local class with test config paths. No Host process or daily profile was used.",
+    "checks": [
+      {
+        "file": "tests/wallpaper-gallery-filter.client.spec.tsx",
+        "passed": 6,
+        "scope": "Source shortcuts, independent and combined resets, deduplicated favorites, local favorite mode, group counts, pagination, selection, IME guard and late scan replies after reconnect."
+      },
+      {
+        "file": "tests/wallpaper-gallery.client.spec.ts",
+        "passed": 7,
+        "scope": "Authorized local Workshop fixtures, version and root changes, recent media, favorites and undo."
+      },
+      {
+        "file": "tests/wallpaper-thumbnail-pool.client.spec.ts",
+        "passed": 12,
+        "scope": "Concurrency, decode, timeouts, visibility, replacement and teardown."
+      },
+      {
+        "file": "tests/settings-concurrency.client.spec.tsx",
+        "passed": 3,
+        "scope": "Selected tests for queued recent undo, saved recording playback and applying an existing scene recording."
+      }
+    ],
+    "types": "Strict TypeScript no-emit check of the new component tests, gallery imports and CSS declarations."
+  },
+  "limitations": [
+    "Source coverage records review of both pinned files. It does not certify complete UI parity or installed behavior. No installed browser, real Steam library, live capture, desktop or visual layout check was run.",
+    "The gallery keeps explicit directory authorization and scanning, native paging, the saved Steam subfilter and the service-owned undo lifetime. Transient filters reset on unmount.",
+    "Engine package status, download, ZIP import, repair, uninstall, deferred application, Dock footer commands and web cards are outside the native gallery contract.",
+    "The thumbnail pool bounds concurrent work. This review makes no claim about image resizing, cache retention or decoded memory limits."
+  ]
+}

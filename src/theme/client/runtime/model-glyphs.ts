@@ -84,6 +84,23 @@ function modelBrand(raw: string): ModelBrand | undefined {
   return undefined
 }
 
+/** Resolve a display color independently of model branding and ladder position. */
+export function effortColor(id: string | undefined, label = ''): string {
+  for (const raw of [id, label]) {
+    const value = raw?.trim().toLowerCase()
+    if (!value) continue
+    if (/^(off|none|disabled|关闭|關閉|无|無)$/.test(value)) return 'off'
+    if (/^(minimal|极低|極低|最低)$/.test(value)) return 'minimal'
+    if (/^(max|maximum|最高|最大)$/.test(value)) return 'max'
+    if (/^(ultra|极致|極致)$/.test(value)) return 'ultra'
+    if (value === 'light') return 'low'
+    if (value === 'on') return 'high'
+    const tier = explicitEffortTier(value)
+    if (tier) return tier
+  }
+  return 'auto'
+}
+
 function explicitEffortTier(effort: string): ModelTier | undefined {
   const value = effort.trim().toLowerCase()
   if (/^(fixed|固定)$/.test(value)) return 'fixed'
@@ -415,6 +432,8 @@ export class ModelGlyphController {
       const effortText = effortLabel?.textContent?.trim() ?? ''
       if (effortLabel instanceof HTMLElement && effortLabel.tagName === 'SPAN' && effortText) {
         const tier = parseModelBrandAndTier('', effortText).tier
+        const color = effortColor(effortText)
+        if (effortLabel.dataset.prismEffortColor !== color) effortLabel.dataset.prismEffortColor = color
         if (effortLabel.getAttribute('data-prism-effort-tier') !== tier) effortLabel.setAttribute('data-prism-effort-tier', tier)
         nextEffortLabels.add(effortLabel)
       }
@@ -469,7 +488,10 @@ export class ModelGlyphController {
     }
 
     for (const label of this.effortLabels) {
-      if (!nextEffortLabels.has(label)) label.removeAttribute('data-prism-effort-tier')
+      if (!nextEffortLabels.has(label)) {
+        label.removeAttribute('data-prism-effort-tier')
+        delete label.dataset.prismEffortColor
+      }
     }
     this.effortLabels = nextEffortLabels
 
@@ -556,7 +578,10 @@ export class ModelGlyphController {
     for (const el of this.doc.querySelectorAll('.ag-cs-model-glyph')) {
       el.remove()
     }
-    for (const label of this.effortLabels) label.removeAttribute('data-prism-effort-tier')
+    for (const label of this.effortLabels) {
+      label.removeAttribute('data-prism-effort-tier')
+      delete label.dataset.prismEffortColor
+    }
     this.effortLabels.clear()
   }
 }

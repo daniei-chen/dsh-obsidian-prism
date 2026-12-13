@@ -5,7 +5,7 @@ import type { ModelSelection } from '@deepseek-ai/dsh-api-remotes/client'
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 import type { createPrismStore } from '../store.ts'
 import type { ModelBridgeGroup, ModelBridgeSnapshot } from '../runtime/effort-slider.ts'
-import { BRAND_SVG_PATHS, parseModelBrandAndTier } from '../runtime/model-glyphs.ts'
+import { BRAND_SVG_PATHS, effortColor, parseModelBrandAndTier } from '../runtime/model-glyphs.ts'
 import './native-model.css'
 
 interface DirectorySnapshot {
@@ -166,7 +166,7 @@ export function NativeModelOptions(props: NativeModelProps) {
               ...(selected ? effort === undefined ? {} : { reasoningEffort: effort }
                 : model.reasoning?.defaultEffort === undefined ? {} : { reasoningEffort: model.reasoning.defaultEffort }) }, true) }}>
             <Brand name={model.name} selected={selected} /><span className="prism-model-name">{model.name}</span>
-            {selected && effortName && <small className="prism-model-effort" data-prism-effort-tier={parseModelBrandAndTier('', effort ?? '').tier}>{effortName}</small>}
+            {selected && effortName && <small className="prism-model-effort" data-prism-effort-tier={parseModelBrandAndTier('', effort ?? '').tier} data-prism-effort-color={effortColor(effort, effortName)}>{effortName}</small>}
             <span data-model-indicator="">{selected ? '✓' : ''}</span>
           </button>
         })}
@@ -175,7 +175,7 @@ export function NativeModelOptions(props: NativeModelProps) {
       {displayedModel?.reasoning && <div data-model-native-effort="" className="prism-model-fallback">
         <span className="prism-model-section-label">{zh ? '思考强度' : 'Reasoning effort'}</span>
         <div className="prism-model-efforts">{displayedModel.reasoning.efforts.map(level => <button type="button" key={level.id}
-          aria-pressed={level.id === displayedEffort} disabled={busy || !browsingCurrent}
+          aria-pressed={level.id === displayedEffort} data-prism-effort-color={effortColor(level.id, level.name)} disabled={busy || !browsingCurrent}
           onClick={() => { if (current && browsingCurrent) void commit({ ...current, reasoningEffort: level.id }, false) }}>{level.name}</button>)}</div>
       </div>}
       {!browsingCurrent && <p className="prism-model-preview-note" role="note">{displayedModel?.reasoning

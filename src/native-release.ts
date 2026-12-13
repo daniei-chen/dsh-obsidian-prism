@@ -13,7 +13,7 @@ interface NativeChange {
   packageResult?: { output?: string; kind?: string; logPath?: string; incompatible?: unknown[]; unmet?: string }
 }
 interface NativeManager {
-  listBundles(): Promise<NativeAnswer<{ name: string; version?: string; installed: boolean; error?: { code?: string; diagnostic?: string } }[]>>
+  listBundles(options?: { names?: string[] }): Promise<NativeAnswer<{ name: string; version?: string; installed: boolean; enabled?: boolean; error?: { code?: string; diagnostic?: string } }[]>>
   installBundle(url: string, options: { enabled: boolean; saveExact: boolean; expected: { name: string; version: string } }): Promise<NativeAnswer<NativeChange>>
 }
 const PACKAGE = 'dsh-obsidian-prism'
@@ -30,14 +30,24 @@ export function createNativeReleaseActions({ currentVersion, manager, discover =
   let cached: PrismUpdateStatus | undefined
   let checkedAt = 0
   let appliedVersion: string | undefined
-  let pendingRestartVersion: string | undefined
   let channel: PrismUpdateChannel = 'stable'
   let generation = 0
   let failure: unknown
+  let legacyListing = false
   const emit = () => { for (const listener of listeners) listener() }
   const invalidate = () => { cached = undefined; checkedAt = 0 }
   async function installed() {
-    const answer = await manager.listBundles()
+    // 0.3 requires one options object, 0.2 rejects any arguments. Only
+    // retry a read on the old client's specific local arity diagnostic.
+    let answer: Awaited<ReturnType<NativeManager['listBundles']>>
+    try {
+      answer = await (legacyListing ? manager.listBundles() : manager.listBundles({ names: [PACKAGE] }))
+    } catch (error) {
+      if (legacyListing || !(error instanceof Error)
+        || !/^client api: pluginManager\/listBundles expected 0 argument\(s\), got 1$/.test(error.message)) throw error
+      legacyListing = true
+      answer = await manager.listBundles()
+    }
     if (!answer.ok) throw new PrismUpdateError(answer.error.code ?? 'unknown', 'check', answer.error.message)
     return answer.value.find(bundle => bundle.name === PACKAGE && bundle.installed)
   }
@@ -60,11 +70,6 @@ export function createNativeReleaseActions({ currentVersion, manager, discover =
         return installing.then(update => ({ candidate: null, pendingVersion: update.version, restartRequired: update.restartRequired, managed: true }))
       }
       if (read) return read
-      if (pendingRestartVersion && comparePrismReleaseVersion(`v${pendingRestartVersion}`, currentVersion) > 0) {
-        const status = { candidate: null, pendingVersion: `v${pendingRestartVersion}`, restartRequired: true, managed: true }
-        cached = status
-        return Promise.resolve(status)
-      }
       if (!force && cached && Date.now() - checkedAt < 60_000) return Promise.resolve(cached)
       operation = 'checking'
       failure = undefined
@@ -104,6 +109,7 @@ export function createNativeReleaseActions({ currentVersion, manager, discover =
         const candidate = await discover(currentVersion, undefined, requestedChannel)
         if (candidate?.version !== version) throw new PrismUpdateError('release-changed', 'check', 'The available release changed.')
         const before = await installed()
+        if (!before || before.enabled === false) throw new PrismUpdateError('cancelled', 'install', 'The plugin was disabled or removed.')
         if (stamp !== generation) throw new PrismUpdateError('release-changed', 'check', 'The update channel changed. Check again.')
         // Another entry may have installed this release (or a newer one) since the card was checked.
         if (before?.version && comparePrismReleaseVersion(`v${before.version}`, version) >= 0) {
@@ -111,9 +117,14 @@ export function createNativeReleaseActions({ currentVersion, manager, discover =
         }
         if (permit && !permit()) throw new PrismUpdateError('cancelled', 'install', 'The application became busy. The automatic update will retry while idle.')
         const packageVersion = version.slice(1)
-        const answer = await manager.installBundle(candidate.downloadUrl, {
-          enabled: true, saveExact: true, expected: { name: PACKAGE, version: packageVersion },
-        })
+        let answer: NativeAnswer<NativeChange>
+        try {
+          answer = await manager.installBundle(candidate.downloadUrl, {
+            enabled: true, saveExact: true, expected: { name: PACKAGE, version: packageVersion },
+          })
+        } catch (error) {
+          throw new PrismUpdateError('unknown', 'install', error instanceof Error ? error.message : 'Native installation request failed.')
+        }
         if (!answer.ok) throw new PrismUpdateError(answer.error.code ?? 'unknown', 'install', answer.error.message)
         const result = answer.value
         if (result.application === 'cancelled') throw new PrismUpdateError('cancelled', 'install', 'Installation was cancelled.')
@@ -122,26 +133,19 @@ export function createNativeReleaseActions({ currentVersion, manager, discover =
         // reports failure. If the host confirms the exact changed bundle/version
         // and names the failed stage as enable, report the installed release as
         // pending restart. Do not tell the user to retry an update already on disk.
-        const activationNeedsRestart = result.changed
+        const activationNeedsRestart = legacyListing && result.changed
           && result.application === 'failed'
           && result.stage === 'enable'
           && result.bundle === PACKAGE
           && result.version === packageVersion
-          && nativeUpdateFailure(result).code !== 'package-files-missing'
+          && nativeUpdateFailure(result).code === 'operation-error' && !result.error?.diagnostic
         if (!['applied', 'restart-required'].includes(result.application) && !activationNeedsRestart) {
           throw nativeUpdateFailure(result)
         }
         if (result.bundle !== PACKAGE || result.version !== packageVersion) throw new PrismUpdateError('verification', 'install', 'The target package was not confirmed.')
-        if (activationNeedsRestart) {
-          pendingRestartVersion = packageVersion
-          appliedVersion = undefined
-          cached = { candidate: null, pendingVersion: version, restartRequired: true, managed: true }
-          checkedAt = Date.now()
-          return { version, restartRequired: true }
-        }
         const bundle = await installed()
-        if (bundle?.version !== packageVersion || bundle.error) throw new PrismUpdateError('verification', 'install', 'The installed manifest did not match the target release.')
-        const restartRequired = result.application === 'restart-required'
+        if (bundle?.version !== packageVersion || bundle.error || bundle.enabled === false) throw new PrismUpdateError('verification', 'install', 'The installed manifest did not match the target release.')
+        const restartRequired = activationNeedsRestart || result.application === 'restart-required'
         appliedVersion = restartRequired ? undefined : packageVersion
         cached = { candidate: null, pendingVersion: version, restartRequired, managed: true }
         checkedAt = Date.now()

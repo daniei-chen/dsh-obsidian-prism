@@ -7,6 +7,7 @@ import { buildPreBootInjections } from './theme/host/preboot.ts'
 import { createChatInstructionSection } from './theme/host/chat-instructions.ts'
 import { installChatTools } from './theme/host/chat-tools.ts'
 import { NativeStorageService } from './theme/host/native-storage.ts'
+import { sessionRecordWriter } from './theme/host/session-records.ts'
 import { CHAT_PERMISSION_RECORD, handleChatPermissionsRequest, installChatPermissions, type ChatPermissionReceipt } from './theme/host/chat-permissions.ts'
 
 declare module '@deepseek-ai/dsh-session/types' {
@@ -35,7 +36,7 @@ export function apply(ctx: Context, config: { [K in keyof PrismSettings]: Volati
   })
   ctx.inject(['agents', 'sessions', 'sessionQuery', 'sandboxPolicy', 'commands'], async child => {
     const { setSandboxMode } = await import('@deepseek-ai/dsh-sandbox-policy')
-    const { appendPluginRecord } = await import('@deepseek-ai/dsh-session')
+    const appendPluginRecord = await sessionRecordWriter(await import('@deepseek-ai/dsh-session'))
     child.effect(() => {
       const active = installChatPermissions(child, () => config.organizationJson.get(), {
         setSandboxMode,

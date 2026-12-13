@@ -14,6 +14,7 @@ import { createPrismDomObserver, type PrismDomObservation, type PrismDomSubscrib
 import { isAssistantTranscriptChurn } from './mutation-scope.ts'
 import { parseModelBrandAndTier, type ModelBrand } from './model-glyphs.ts'
 import { isReducedMotion, observeReducedMotion } from './reduced-motion-guard.ts'
+import { isPrismMotionSuspended, MOTION_VISIBILITY_EVENT } from '../../shared/window-visibility.ts'
 import upstreamStream from './upstream-stream-choreography.cjs'
 import {
   bindMicroInteractions,
@@ -68,7 +69,7 @@ interface SidebarFlip {
   conversation: HTMLElement
   session: string
   route: string
-  collapsed: boolean
+  targetCollapsed: boolean
   frameBox: DOMRect
   nodes: HTMLElement[]
   first: DOMRect[]
@@ -130,6 +131,7 @@ export class MotionChoreographyController {
   private upstream: ReturnType<typeof upstreamStream.createStreamChoreographyController> | null = null
   private firstSendPending = false
   private sidebarFlip: SidebarFlip | null = null
+  private skippedSidebarFrame: HTMLElement | null = null
 
   private readonly cancelSidebarFlip = (): void => {
     const active = this.sidebarFlip
@@ -142,12 +144,23 @@ export class MotionChoreographyController {
       try { animation.cancel() } catch { /* A removed native node may already have retired its effect. */ }
     }
     this.doc?.defaultView?.removeEventListener('resize', this.cancelSidebarFlip)
-    for (const name of ['scroll', 'visibilitychange', 'beforeinput', 'input', 'compositionstart', 'keydown']) {
+    this.doc?.defaultView?.removeEventListener(MOTION_VISIBILITY_EVENT, this.onSidebarVisibility)
+    for (const name of ['scroll', 'visibilitychange', 'beforeinput', 'input', 'compositionstart']) {
       this.doc?.removeEventListener(name, this.cancelSidebarFlip, true)
     }
   }
 
+  private readonly onSidebarVisibility = (): void => {
+    if (isPrismMotionSuspended(this.doc)) this.cancelSidebarFlip()
+  }
+
   private readonly onInputKey = (ev: KeyboardEvent): void => {
+    // Harness resolves shortcuts at window bubble. Keep the visual position
+    // through command chords; actual edits/scrolls also retire via their own events.
+    if (this.sidebarFlip && (ev.isComposing || !ev.ctrlKey && !ev.altKey && !ev.metaKey
+      && (ev.key?.length === 1 || /^(?:Arrow\w+|PageUp|PageDown|Home|End|Enter|Tab|Backspace|Delete|Escape)$/.test(ev.key)))) {
+      this.cancelSidebarFlip()
+    }
     if (ev.key !== 'Enter' || ev.repeat || ev.shiftKey || ev.ctrlKey || ev.metaKey || ev.altKey || ev.isComposing) return
     if (!(ev.target instanceof Element) || !ev.target.matches('textarea, [data-composer-input], [contenteditable="true"]') || ev.target.closest('[data-composer-card]') === null) return
     if (this.submitAnchor?.disabled === false) this.onComposerSubmitClick()
@@ -289,9 +302,15 @@ export class MotionChoreographyController {
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ['data-phase', 'data-content-phase', 'data-state', 'data-composer-stop', 'data-user-message', 'aria-label', 'aria-selected'],
+        attributeFilter: ['data-phase', 'data-content-phase', 'data-state', 'data-composer-stop', 'data-user-message', 'aria-label', 'aria-selected', 'data-sidebar-collapsed'],
       } }], (mutations) => {
+        // AppFrame owns the binding and the grid. Observe its discrete commit so
+        // remapped shortcuts and native commands use the same visual motion.
+        const commit = mutations.find(record => record.attributeName === 'data-sidebar-collapsed'
+          && record.target instanceof HTMLElement && record.target.style.gridTemplateColumns)
+        if (commit) this.onSidebarCommit(commit.target as HTMLElement)
         if (mutations.every((record) => {
+          if (record.attributeName === 'data-sidebar-collapsed') return true
           if (isAssistantTranscriptChurn(record)) return true
           const target = record.target.nodeType === 1 ? record.target as Element : record.target.parentElement
           if (record.type === 'childList') {
@@ -439,6 +458,7 @@ export class MotionChoreographyController {
   /** Disconnect all observers, restore host icons, and clear timers. */
   destroy(): void {
     this.cancelSidebarFlip()
+    this.skippedSidebarFrame = null
     this.destroyed = true
     this.attached = false
     this.microBinding?.unbind()
@@ -474,19 +494,41 @@ export class MotionChoreographyController {
   private sidebarMotionAllowed(): boolean {
     const doc = this.doc, win = doc?.defaultView
     return !this.destroyed && this.attached && this.config.enabled && this.config.effectiveMotion !== 'off'
-      && doc !== undefined && win != null && !doc.hidden
+      && doc !== undefined && win != null && !isPrismMotionSuspended(doc)
       && doc.documentElement.hasAttribute('data-ag-prism-native') && !isReducedMotion(doc, win)
   }
 
   /** Capture visual First before retiring our old effects; never intercept the native toggle. */
   private onSidebarToggle(event: Event): void {
-    const doc = this.doc, win = doc?.defaultView
     const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('button[data-sidebar-toggle]') : null
     if (button === null) { this.cancelSidebarFlip(); return }
-    if (!this.sidebarMotionAllowed() || doc === undefined || win == null || event.defaultPrevented || button.disabled
+    this.skippedSidebarFrame = null
+    if (event.defaultPrevented || button.disabled
       || event instanceof MouseEvent && (event.button !== 0 || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey)) {
+      // A modified click can still reach the native handler. Its synchronous
+      // layout commit must not be mistaken for a separate keyboard command.
+      const frame = button.closest<HTMLElement>('[data-rightbar-collapsed]')
+      if (frame && this.sidebarMotionAllowed()) {
+        this.skippedSidebarFrame = frame
+        this.scheduleTransient(() => { if (this.skippedSidebarFrame === frame) this.skippedSidebarFrame = null }, 0)
+      }
       this.cancelSidebarFlip(); return
     }
+    this.captureSidebarFlip(button, event)
+  }
+
+  private onSidebarCommit(frame: HTMLElement): void {
+    if (this.skippedSidebarFrame === frame) return
+    if (!frame.hasAttribute('data-animating') || !frame.isConnected || !this.sidebarMotionAllowed()
+      || !frame.querySelector(':scope > [data-rightbar-col]')) return
+    const current = this.sidebarFlip
+    if (current?.frame === frame && current.targetCollapsed === frame.hasAttribute('data-sidebar-collapsed')) return
+    this.captureSidebarFlip(frame)
+  }
+
+  private captureSidebarFlip(source: HTMLElement, event?: Event): void {
+    const doc = this.doc, win = doc?.defaultView
+    if (!this.sidebarMotionAllowed() || doc === undefined || win == null) { this.cancelSidebarFlip(); return }
     try {
       const conversations = [...doc.querySelectorAll<HTMLElement>('[data-conversation-content][data-content-phase="active"]')]
       if (conversations.length !== 1) { this.cancelSidebarFlip(); return }
@@ -496,7 +538,7 @@ export class MotionChoreographyController {
       const frame = center.parentElement
       // AppFrame's direct rightbar column and numeric first track distinguish the native grid.
       if (frame == null || !frame.querySelector(':scope > [data-rightbar-col]') || !/^\d+(?:\.\d+)?px\s/.test(frame.style.gridTemplateColumns)
-        || !frame.contains(button) || frame.hasAttribute('data-sidebar-drawer') || frame.hasAttribute('data-dragging')
+        || (event ? !frame.contains(source) : frame !== source) || frame.hasAttribute('data-sidebar-drawer') || frame.hasAttribute('data-dragging')
         || !frame.hasAttribute('data-rightbar-collapsed') || frame.hasAttribute('data-rightbar-fullscreen')
         || conversation.closest('[hidden], [inert], [data-global-panel="true"]')
         || conversation.querySelector('[data-conversation-composer-overlay], [data-width-handle][data-dragging]')) {
@@ -530,7 +572,7 @@ export class MotionChoreographyController {
       if (frameBox.width < 1024 || first.some(rect => !Number.isFinite(rect.left) || rect.width < 1 || rect.height < 1)) return
       const active: SidebarFlip = {
         frame, center, conversation, session: conversation.getAttribute('data-conversation-session')!, route: win.location.href,
-        collapsed: frame.hasAttribute('data-sidebar-collapsed'), frameBox, nodes, first,
+        targetCollapsed: event ? !frame.hasAttribute('data-sidebar-collapsed') : frame.hasAttribute('data-sidebar-collapsed'), frameBox, nodes, first,
         last: [], offsets: [0, 0], animations: [], started: 0,
         duration: this.config.effectiveMotion === 'subtle' ? 180 : 260, raf: null, deadline: null,
       }
@@ -539,14 +581,20 @@ export class MotionChoreographyController {
         if (!this.sidebarMotionAllowed()) this.cancelSidebarFlip()
       })
       win.addEventListener('resize', this.cancelSidebarFlip)
-      for (const name of ['scroll', 'visibilitychange', 'beforeinput', 'input', 'compositionstart', 'keydown']) {
+      win.addEventListener(MOTION_VISIBILITY_EVENT, this.onSidebarVisibility)
+      for (const name of ['scroll', 'visibilitychange', 'beforeinput', 'input', 'compositionstart']) {
         doc.addEventListener(name, this.cancelSidebarFlip, true)
       }
       active.deadline = setTimeout(this.cancelSidebarFlip, 650)
+      if (!event) {
+        // During a native grid transition, layout still exposes the start
+        // position. A settled/instant grid yields zero displacement and exits.
+        this.playSidebarFlip(active, previous ? undefined : first)
+        return
+      }
       const afterCommit = () => {
         if (this.sidebarFlip !== active) return
-        if (event.defaultPrevented || !this.sidebarContextValid(active)
-          || active.collapsed === frame.hasAttribute('data-sidebar-collapsed')) { this.cancelSidebarFlip(); return }
+        if (event.defaultPrevented || !this.sidebarContextValid(active)) { this.cancelSidebarFlip(); return }
         this.playSidebarFlip(active)
       }
       // A trusted click can drain microtasks between document capture and
@@ -561,6 +609,7 @@ export class MotionChoreographyController {
 
   private sidebarContextValid(active: SidebarFlip): boolean {
     return this.sidebarMotionAllowed() && this.sidebarFlip === active && active.frame.isConnected
+      && active.targetCollapsed === active.frame.hasAttribute('data-sidebar-collapsed')
       && active.center.parentElement === active.frame && active.frame.contains(active.conversation)
       && active.conversation.getAttribute('data-conversation-session') === active.session
       && active.conversation.getAttribute('data-content-phase') === 'active'
@@ -573,10 +622,10 @@ export class MotionChoreographyController {
   }
 
   /** Project Last from the native target track; leave its easing, widths and ResizeObservers intact. */
-  private playSidebarFlip(active: SidebarFlip): void {
+  private playSidebarFlip(active: SidebarFlip, committedRects?: DOMRect[]): void {
     const win = this.doc!.defaultView!
     try {
-      const rects = active.nodes.map(node => node.getBoundingClientRect())
+      const rects = committedRects ?? active.nodes.map(node => node.getBoundingClientRect())
       const frame = active.frame.getBoundingClientRect(), center = active.center.getBoundingClientRect()
       const sidebar = Number.parseFloat(active.frame.style.gridTemplateColumns)
       const dx = (frame.left + sidebar - center.left) / 2

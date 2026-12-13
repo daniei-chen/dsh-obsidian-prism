@@ -20,6 +20,7 @@ assert.ok(process.env.PRISM_BROWSER_TEST_HOME, 'Set PRISM_BROWSER_TEST_HOME; nev
 const home = await realpath(confined(process.env.PRISM_BROWSER_TEST_HOME)); confined(home)
 const output = confined(process.env.PRISM_BROWSER_OUTPUT ?? '.artifacts/native-browser-isolated')
 const suite = {
+  '--sidebar-followup': ['tests/native-port-followup.mjs', 'port-followup.json', '--sidebar-only'],
   '--compat-followup': ['tests/native-compat-followup.mjs', 'compat-followup.json'],
   '--settings-compat': ['tests/native-settings-compat.mjs', 'settings-compat.json'],
   '--studio-runtime-followup': ['tests/native-port-followup.mjs', 'port-followup.json', '--studio-runtime'],
@@ -36,6 +37,7 @@ const suite = {
   '--ripple-workers': ['tests/native-ripple-workers.mjs', 'ripple-workers.json'],
   '--mascot-queue': ['tests/native-mascot-queue.mjs', 'mascot-queue.json'],
   '--telemetry-preferences': ['tests/native-telemetry-preferences.mjs', 'telemetry-preferences.json'],
+  '--update-check': ['tests/native-update-check.mjs', 'update-check.json'],
   '--config-reset': ['tests/native-config-reset.mjs', 'config-reset.json'],
 }[process.argv[2] ?? ''] ?? ['tests/native-browser.mjs', 'browser-smoke.json']
 const [runner, receipt, ...runnerArgs] = suite

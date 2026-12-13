@@ -37,6 +37,11 @@ export const RUNTIME_REVIEW_DOCUMENTS = [
   'settings-extension-runtime-review',
   'turkish-locale-runtime-review',
   'mascot-bond-locale-runtime-review',
+  'wallpaper-gallery-runtime-review',
+  'inline-diff-runtime-review',
+  'composer-drafts-runtime-review',
+  'context-guard-runtime-review',
+  'telemetry-popover-runtime-review',
 ]
 // This is an explicit evidence allowlist, independent of channel/requirement status.
 export const REVIEW_DOCUMENTS = [
@@ -348,7 +353,7 @@ export function generateAudit({ root = ROOT, fixture = path.resolve(root, FIXTUR
     }
   }
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     upstream: { commit: COMMIT, tree, fixtureRoot: FIXTURE_ROOT, trackedPaths: TRACKED_PATHS },
     completeParity: false,
     scope: 'Exhaustive pinned-tree inventory. Audited source counts only; no whole-file port, runtime parity or native acceptance claim.',
@@ -357,13 +362,29 @@ export function generateAudit({ root = ROOT, fixture = path.resolve(root, FIXTUR
   }
 }
 
+// Keep the per-line digests and evidence pointers inspectable, without
+// repeating the same property names for every reviewed interval.
+const RANGE_KEYS = ['startLine', 'endLine', 'state', 'sha256', 'evidence', 'pointer', 'sourceStatus', 'sourcePointer', 'hashMode']
+
+function packRange(segment) {
+  const tuple = RANGE_KEYS.map(key => segment[key])
+  while (tuple.length && tuple.at(-1) === undefined) tuple.pop()
+  assert.deepEqual(unpackRange(tuple), segment, 'Unexpected segment field')
+  return tuple
+}
+
+function unpackRange(tuple) {
+  assert.ok(Array.isArray(tuple) && tuple.length >= 3 && tuple.length <= RANGE_KEYS.length, 'Invalid range tuple')
+  return Object.fromEntries(tuple.flatMap((value, index) => value == null ? [] : [[RANGE_KEYS[index], value]]))
+}
+
 export function serializeAudit(audit) {
   // A wholly unreviewed file has one unambiguous range. Keep that implicit
   // on disk and retain every explicit range for partial and complete reviews.
   const { files, ...header } = audit
   return JSON.stringify(header, null, 2).slice(0, -2) + ',\n  "files": [\n'
     + files.map(({ segments, ...file }) => {
-      if (file.reviewState !== 'unreviewed') return JSON.stringify({ ...file, segments })
+      if (file.reviewState !== 'unreviewed') return JSON.stringify({ ...file, segments: audit.schemaVersion === 3 ? segments.map(packRange) : segments })
       assert.deepEqual(segments ?? [], file.lines ? coverLines(file.lines) : [], `Unexpected implicit segment: ${file.path}`)
       return JSON.stringify(file)
     }).join(',\n') + '\n  ]\n}\n'
@@ -371,8 +392,9 @@ export function serializeAudit(audit) {
 
 export function parseAudit(json) {
   const audit = JSON.parse(json)
-  assert.equal(audit.schemaVersion, 2)
+  assert.ok(audit.schemaVersion === 2 || audit.schemaVersion === 3, 'Unsupported source audit schema')
   for (const file of audit.files) {
+    if (audit.schemaVersion === 3 && file.segments) file.segments = file.segments.map(unpackRange)
     if (file.reviewState === 'unreviewed' && file.lines && !Object.hasOwn(file, 'segments')) {
       file.segments = coverLines(file.lines)
     }
@@ -401,7 +423,7 @@ The [machine record](upstream-segment-audit.json) inventories all **${s.trackedP
 | Imported reviewed segments | ${s.reviewedSegments} |
 | Reviewed / unreviewed text lines | ${s.reviewedLines} / ${s.unreviewedLines} |
 
-Schema 2 omits the redundant full-length range for entirely unreviewed text files. Use \`parseAudit\` to expand it to lines 1 through the recorded line count. Partial reviews retain explicit gaps and all reviewed segments retain their evidence and hashes.
+Schema 3 stores ranges as tuples in this order: ${RANGE_KEYS.join(', ')}. Trailing absent fields are omitted. Use \`parseAudit\` to expand these or read a schema 2 record. Entirely unreviewed files retain their implicit full range. Partial reviews retain explicit gaps and all reviewed segments retain their evidence and hashes.
 
 **Review coverage describes existing source evidence. It does not establish that a file is fully ported.** \`completeParity\` remains \`false\`. The existing [channel ledger](upstream-channels.json), matching filenames, native module names, whole-file hashes and installed acceptance alone do not grant reviewed status. No state from that ledger is imported or changed.
 

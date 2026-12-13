@@ -1,5 +1,11 @@
 # Plugin development
 
+**v0.0.22 · December 13, 2026** On Harness 0.3.0-rc.1 the slider, selected option and composer label followed Off → Low → High → Max and back. Both the native plugin lookup and GitHub catalog returned HTTP 200. The isolated profile omitted the experimental inspector, so its launcher was checked with Chinese and English DOM probes.
+
+Set `PRISM_DESKTOP_CLI` to the installed `resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js`. Use the isolated profile below with separate output directories. Run `node tests/native-browser-isolated.mjs --effort-settings` and then `node tests/native-browser-isolated.mjs --update-check`. Confirm the manual catalog source is `github` and the check did not install anything. [Installed checks](upstream-evidence/native-v0.0.22.json) · [Verified archive](upstream-evidence/release-v0.0.22.json)
+
+Run `node tests/native-browser-isolated.mjs --sidebar-followup` with `PRISM_BROWSER_TEST_HOME` and `PRISM_BROWSER_OUTPUT` under `.artifacts` for [sidebar and browser checks](upstream-evidence/native-sidebar-commands.json) on one hidden Host. Observe the native AppFrame commit rather than binding a key or setting a width. The web test uses Ctrl+Alt+B with the editor focused. The periodic model picker is excluded from further migration and this runner.
+
 **v0.0.21 · December 13, 2026** The pinned beta.10 check passed all 2,666 tests in 199 files, type checking, build and package verification. The same 18 JavaScript files passed 106 installed functional checks. Four additional Add Plugin and cold restart checks verified all 30 installed files and unchanged configuration. [Installed evidence](upstream-evidence/native-v0.0.21.json) · [Archive verification](upstream-evidence/release-v0.0.21.json)
 
 Companions stay active on blur. In the controlled 79% → 80% → 20% coverage test, 14 scene animations held for 1.3 seconds through a new session change and resumed the dive and pop on the same canvases. Trusted pointer interactions verified the pet, donut and coffee hints. Font edits preview immediately and save after 180 ms of quiet. Font access, one Auto option and overlap ratios used controlled inputs. Headless software rendering took 3.088 to 4.848 seconds to open the 3D picker, a remaining latency concern.

@@ -17,6 +17,27 @@ function fixture() {
 }
 
 describe('persistent native upgrade channel', () => {
+  it('queries the current host by package, including when the on-disk version already needs a restart', async () => {
+    const f = fixture()
+    f.setDisk('0.0.3')
+    expect(await f.actions.check()).toMatchObject({ pendingVersion: 'v0.0.3', restartRequired: true })
+    expect(f.manager.listBundles.mock.calls).toEqual([[{ names: [name] }]])
+    expect(f.discover).not.toHaveBeenCalled()
+  })
+
+  it('negotiates a strict zero-argument 0.2 host once, without retrying transport failures', async () => {
+    const f = fixture()
+    f.manager.listBundles.mockRejectedValueOnce(new Error('client api: pluginManager/listBundles expected 0 argument(s), got 1'))
+    expect((await f.actions.check()).candidate?.version).toBe('v0.0.4')
+    await f.actions.check(undefined, true)
+    expect(f.manager.listBundles.mock.calls).toEqual([[{ names: [name] }], [], []])
+    const offline = fixture()
+    offline.manager.listBundles.mockRejectedValueOnce(new Error('offline'))
+    await expect(offline.actions.check()).rejects.toThrow('offline')
+    expect(offline.manager.listBundles).toHaveBeenCalledOnce()
+    expect(offline.manager.installBundle).not.toHaveBeenCalled()
+  })
+
   it.each(['lib/index.js', 'locale', 'lib/client.adaptation.js'])('identifies missing %s without masking it as pending restart', async file => {
     const f = fixture()
     f.manager.installBundle.mockResolvedValueOnce({ ok: true, value: {
@@ -123,6 +144,7 @@ describe('persistent native upgrade channel', () => {
 
   it('reports a confirmed on-disk install with a hot-enable failure as pending restart, not a failed update', async () => {
     const f = fixture()
+    f.manager.listBundles.mockRejectedValueOnce(new Error('client api: pluginManager/listBundles expected 0 argument(s), got 1'))
     f.manager.installBundle.mockImplementationOnce(async () => {
       f.setDisk('0.0.4')
       return { ok: true, value: {
@@ -137,6 +159,28 @@ describe('persistent native upgrade channel', () => {
     expect(f.actions.getFailure()).toBeUndefined()
     expect(f.manager.installBundle).toHaveBeenCalledOnce()
     expect(f.discover).toHaveBeenCalledOnce()
+  })
+
+  it('does not mask a new-host enable failure or misclassify a disconnected install as a check', async () => {
+    const f = fixture()
+    f.manager.installBundle.mockResolvedValueOnce({ ok: true, value: {
+      changed: true, application: 'failed', stage: 'enable', bundle: name, version: '0.0.4',
+      error: { code: 'unsupported-platform' },
+    } } as never)
+    await expect(f.actions.install('v0.0.4')).rejects.toMatchObject({ stage: 'enable', code: 'unsupported-platform' })
+    expect(f.actions.getStatus()).toBeUndefined()
+    f.manager.installBundle.mockRejectedValueOnce(new Error('has no active Connection'))
+    await expect(f.actions.install('v0.0.4')).rejects.toMatchObject({ stage: 'install' })
+  })
+
+  it.each(['removed', 'disabled'])('does not reinstall a plugin %s after the earlier check', async state => {
+    const f = fixture()
+    await f.actions.check()
+    f.manager.listBundles.mockResolvedValueOnce({ ok: true, value: state === 'removed' ? [] : [
+      { name, version: '0.0.2', installed: true, enabled: false },
+    ] } as never)
+    await expect(f.actions.install('v0.0.4')).rejects.toMatchObject({ code: 'cancelled' })
+    expect(f.manager.installBundle).not.toHaveBeenCalled()
   })
 
   it('keeps a real failed activation when the native transaction did not change the package', async () => {
