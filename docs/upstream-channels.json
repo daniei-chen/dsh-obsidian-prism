@@ -1580,6 +1580,38 @@
       ],
       "scope": "Seven checks of the installed CSS editor, font overrides, revision conflicts and cleanup, including an intentionally delayed pre-save read.",
       "limit": "Isolated web profile. Sidebar and composer are native. The nested code, diff and icon nodes were temporary probes. The older authenticated GET was deliberately delayed by the test. The checks measure computed families, not physical glyph rendering. Missing and rejected files use controlled component responses."
+    },
+    "partitions-client-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/partitions-client-runtime-review.json"
+      ],
+      "scope": "vendor/project-partitions/partitions-client.js: 714 lines and 59 contiguous ranges.",
+      "limit": "Isolated Harness 0.3.0-rc.1 web profile. The fixture had 39 Code conversations. The browser blocked model submissions. Archive, deletion and undo were not exercised."
+    },
+    "partitions-host-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/partitions-host-runtime-review.json"
+      ],
+      "scope": "vendor/project-partitions/partitions-host.js: 685 lines and 71 contiguous ranges.",
+      "limit": "Line coverage applies to partitions-host.js. Separate reviews cover the paired client and renderer. Only named actions were exercised in the disposable Harness profile."
+    },
+    "partitions-ui-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/partitions-ui-runtime-review.json"
+      ],
+      "scope": "vendor/project-partitions/partitions-ui.js: 330 lines and 51 contiguous ranges.",
+      "limit": "This review covers partitions-ui.js. Source line numbers and hashes refer to the fixed upstream UI file. Only the actions named in the installation receipt were exercised."
+    },
+    "native-post-v0023-partitions": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-post-v0023-partitions.json"
+      ],
+      "scope": "Twelve installed checks: single-write placement, validation, ordering across reload, folded search, late current-session paging, native menu, pin/read changes, Pure admission, Chat relocation and sidebar restoration. The same 18 scripts passed 18 sidebar and browser checks.",
+      "limit": "Isolated Harness 0.3.0-rc.1 web profile. The fixture had 39 Code conversations. The browser blocked model submissions. Archive, deletion and undo were not exercised. The Host confirmed read-only admission for a new Pure session. The test checked the frozen policy after moving to a Spark project. No tools were invoked. The program-only root and nested child activity have component coverage only."
     }
   },
   "channels": [
@@ -1681,7 +1713,8 @@
           "evidence": [
             "chat-specs",
             "native-chat",
-            "native-studio"
+            "native-studio",
+            "native-post-v0023-partitions"
           ],
           "limitation": "Uses Harness Sessions/executor/PTC; historical native records do not accept newer async-cancellation fixes."
         },
@@ -3038,7 +3071,7 @@
         {
           "id": "native-project-assignment",
           "status": "portable-implemented",
-          "behavior": "Create/edit/collapse partitions and assign existing workspaces through persistent metadata/native actions.",
+          "behavior": "Create and assign workspaces in one settings write, validate names, reorder groups and search folded sessions without changing saved folds. Show pin and read state, native actions and current-session-aware eight-row paging.",
           "upstreamFiles": [
             "vendor/project-partitions/partitions-ui.js",
             "vendor/project-partitions/partitions-host.js",
@@ -3049,12 +3082,19 @@
           "nativeFiles": [
             "src/native-organization.tsx",
             "src/theme/shared/organization.ts",
-            "src/client.tsx"
+            "src/client.tsx",
+            "src/native-organization.css",
+            "src/theme/shared/i18n.ts",
+            "src/theme/shared/native-sidebar.ts"
           ],
           "evidence": [
-            "chat-specs"
+            "chat-specs",
+            "partitions-client-runtime-review",
+            "partitions-host-runtime-review",
+            "partitions-ui-runtime-review",
+            "native-post-v0023-partitions"
           ],
-          "limitation": "Accessible native selects replace host DOM drag/drop. Archive/deletion/execution stay native; organization does not move files or bypass Chat admission."
+          "limitation": "Harness owns model access, session commands, workspace actions and permissions. Native menus replace menu injection. Inline title renaming, archive undo and running child activity are outside the installed scope."
         }
       ]
     },

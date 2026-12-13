@@ -38,3 +38,38 @@
 .prism-org-running { width: 10px; height: 10px; border: 2px solid var(--dsw-alias-border-l2); border-top-color: var(--ag-cs-accent, #7475b9); border-radius: 50%; animation: prism-org-spin 1s linear infinite; }
 @keyframes prism-org-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .prism-org-running { animation: none; } }
+
+.prism-org-group-head > button:first-child, .prism-org-assign-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prism-org-group-head .prism-org-order { flex: none; padding: 3px 5px; color: var(--dsw-alias-label-secondary); }
+.prism-org-order:disabled { opacity: .35; cursor: default; }
+@media (hover: hover) {
+  .prism-org-group-head:not(:hover):not(:focus-within) .prism-org-order { opacity: 0; }
+}
+.prism-org-session small { margin-inline-start: auto; flex: none; color: var(--dsw-alias-label-tertiary); font-variant-numeric: tabular-nums; }
+.prism-org-empty, .prism-organization .prism-org-more { font-size: 11px; margin: 3px 6px; color: var(--dsw-alias-label-secondary); }
+
+.prism-org-session > svg, .prism-org-unread { flex: none; }
+.prism-org-unread { width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-brand-primary, #4775e6); }
+.prism-organization .prism-org-session-more { flex: none; color: var(--dsw-alias-label-secondary); padding: 4px; }
+@media (hover: hover) {
+  .prism-org-session-row:not(:hover):not(:focus-within) .prism-org-session-more { opacity: 0; }
+}
+html[data-prism-motion-occluded="1"] .prism-org-running { animation-play-state: paused; }
+
+.prism-org-group-head {
+  position: sticky; inset-block-start: 0; z-index: 1;
+  background: var(--ag-cs-sidebar-surface, var(--dsw-specific-sidebar-fill, var(--dsw-alias-bg-base)));
+}
+:is(.prism-org-group-head, .prism-org-project-head) > button[aria-expanded]::before {
+  content: ''; display: inline-block; width: 5px; height: 5px; margin-inline: 1px 8px;
+  border-inline-end: 1.4px solid currentColor; border-block-end: 1.4px solid currentColor;
+  transform: translateY(-2px) rotate(-45deg); opacity: .65;
+}
+:is(.prism-org-group-head, .prism-org-project-head) > button[aria-expanded="true"]::before {
+  transform: translateY(-3px) rotate(45deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.prism-org-group-head, .prism-org-project-head) > button[aria-expanded]::before { transition: transform .16s ease; }
+}
+html[data-ag-cs-sidebar-compact="on"] .prism-org-session { min-height: 24px; padding-block: 2px; }
+html[data-ag-cs-sidebar-compact="on"] .prism-org-project { padding-block: 1px; }

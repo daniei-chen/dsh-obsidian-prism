@@ -136,7 +136,7 @@ export interface NativeTabSessions {
   } | undefined>>
 }
 
-export type NativeTabStatuses = ReadonlyMap<string, { readonly running?: boolean }>
+export type NativeTabStatuses = ReadonlyMap<string, { readonly running?: boolean; readonly completionUnread?: boolean }>
 
 // A nested sidebar address carries the immediate parent, not the session
 // that owns the dock. Ordinary session links share the same resource kind.

@@ -1,5 +1,7 @@
 # Native host boundaries
 
+**Harness 0.3.0-rc.1 tool directory / 工具目录。** The native scope now offers getAll(scope) and attaches the captured definition to the execution. The older API uses definitions(scope) and the resolved tool set. A failed current-scope read closes Chat tool admission until the registry recovers. A program-only registry can return only run_code; nested entries without verifiable identity are not inferred. The [installed test](upstream-evidence/native-post-v0023-partitions.json) covered ordinary catalog discovery and the effective read-only permission receipt. Program-only behavior is component-tested. 新版工具目录按当前作用域读取。目录失效时保留限制，恢复后再同步；只暴露程序入口的模式不推断内部工具。安装实测覆盖普通工具目录和只读权限回执。
+
 The December 8, 2026 source audit compares Obsidian Prism **1.0.9-beta.10**,
 commit `6a8919dd41ee5db907692d79cbf7094f18787456`, with the installed
 DeepSeek Harness **0.2.2-rc.5**. The complete 81-key inventory and each status

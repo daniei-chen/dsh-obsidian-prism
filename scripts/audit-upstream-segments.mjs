@@ -55,6 +55,9 @@ export const RUNTIME_REVIEW_DOCUMENTS = [
   'effort-coexist-runtime-review',
   'effort-client-runtime-review',
   'custom-assets-client-runtime-review',
+  'partitions-client-runtime-review',
+  'partitions-host-runtime-review',
+  'partitions-ui-runtime-review',
 ]
 // This is an explicit evidence allowlist, independent of channel/requirement status.
 export const REVIEW_DOCUMENTS = [
@@ -366,7 +369,7 @@ export function generateAudit({ root = ROOT, fixture = path.resolve(root, FIXTUR
     }
   }
   return {
-    schemaVersion: 4,
+    schemaVersion: 5,
     upstream: { commit: COMMIT, tree, fixtureRoot: FIXTURE_ROOT, trackedPaths: TRACKED_PATHS },
     completeParity: false,
     scope: 'Exhaustive pinned-tree inventory. Audited source counts only; no whole-file port, runtime parity or native acceptance claim.',
@@ -419,6 +422,40 @@ function unpackReference(tuple, evidence) {
   return range
 }
 
+// Schema 5: stable ordinal tables independent of the allowed-status set. Each
+// digest retains all 32 bytes. Reject noncanonical encodings, not just bad lengths.
+const REVIEW_STATES = ['unreviewed', 'reviewed']
+const SOURCE_CODES = [
+  'adapted', 'adapted-with-differences', 'host-specific', 'retained', 'retained-with-owned-lifetime',
+  'partial', 'no-active-consumer', 'native-owned', 'reviewed',
+]
+function packCompact(segment, evidence) {
+  const tuple = packReference(segment, evidence)
+  tuple[2] = REVIEW_STATES.indexOf(segment.state)
+  if (segment.sourceStatus != null) tuple[6] = SOURCE_CODES.indexOf(segment.sourceStatus)
+  if (segment.sha256 != null) tuple[3] = Buffer.from(segment.sha256, 'hex').toString('base64url')
+  assert.deepEqual(unpackCompact(tuple, evidence), segment, 'Unexpected compact segment')
+  return tuple
+}
+function unpackCompact(tuple, evidence) {
+  assert.ok(Array.isArray(tuple), 'Invalid compact range')
+  const fields = tuple.slice()
+  for (const [slot, table] of [[2, REVIEW_STATES], [6, SOURCE_CODES]]) {
+    if (slot === 6 && fields[slot] == null) continue
+    const code = fields[slot]
+    assert.ok(Number.isInteger(code) && code >= 0 && code < table.length, 'Invalid review code')
+    fields[slot] = table[code]
+  }
+  if (fields[2] === 'reviewed' || fields[3] != null) {
+    const hash = fields[3]
+    assert.ok(typeof hash === 'string' && hash.length === 43, 'Invalid range digest')
+    const bytes = Buffer.from(hash, 'base64url')
+    assert.ok(bytes.length === 32 && bytes.toString('base64url') === hash, 'Invalid range digest')
+    fields[3] = bytes.toString('hex')
+  }
+  return unpackReference(fields, evidence)
+}
+
 export function serializeAudit(audit) {
   // A wholly unreviewed file has one unambiguous range. Keep that implicit
   // on disk and retain every explicit range for partial and complete reviews.
@@ -426,7 +463,8 @@ export function serializeAudit(audit) {
   return JSON.stringify(header, null, 2).slice(0, -2) + ',\n  "files": [\n'
     + files.map(({ segments, ...file }) => {
       if (file.reviewState !== 'unreviewed') {
-        const ranges = audit.schemaVersion === 4 ? segments.map(segment => packReference(segment, audit.evidence))
+        const ranges = audit.schemaVersion === 5 ? segments.map(segment => packCompact(segment, audit.evidence))
+          : audit.schemaVersion === 4 ? segments.map(segment => packReference(segment, audit.evidence))
           : audit.schemaVersion === 3 ? segments.map(packRange) : segments
         return JSON.stringify({ ...file, segments: ranges })
       }
@@ -437,8 +475,9 @@ export function serializeAudit(audit) {
 
 export function parseAudit(json) {
   const audit = JSON.parse(json)
-  assert.ok([2, 3, 4].includes(audit.schemaVersion), 'Unsupported source audit schema')
+  assert.ok([2, 3, 4, 5].includes(audit.schemaVersion), 'Unsupported source audit schema')
   for (const file of audit.files) {
+    if (audit.schemaVersion === 5 && file.segments) file.segments = file.segments.map(tuple => unpackCompact(tuple, audit.evidence))
     if (audit.schemaVersion === 4 && file.segments) file.segments = file.segments.map(tuple => unpackReference(tuple, audit.evidence))
     if (audit.schemaVersion === 3 && file.segments) file.segments = file.segments.map(unpackRange)
     if (file.reviewState === 'unreviewed' && file.lines && !Object.hasOwn(file, 'segments')) {
@@ -469,7 +508,7 @@ The [machine record](upstream-segment-audit.json) inventories all **${s.trackedP
 | Imported reviewed segments | ${s.reviewedSegments} |
 | Reviewed / unreviewed text lines | ${s.reviewedLines} / ${s.unreviewedLines} |
 
-Schema 4 stores ranges as tuples in this order: ${RANGE_KEYS.join(', ')}. Evidence uses zero-based indices into the evidence list; [file, segment] expands to /sourceFiles/{file}/segments/{segment}. Other pointers stay literal. Trailing absent fields are omitted. Use \`parseAudit\` to expand these or read schema 2 and 3 records. Entirely unreviewed files retain their implicit full range. Partial reviews retain explicit gaps and all reviewed segments retain their evidence and hashes.
+Schema 5 stores range SHA-256 values as unpadded base64url. State and source status use zero-based indices into [${REVIEW_STATES.join(', ')}] and [${SOURCE_CODES.join(', ')}] respectively. It stores ranges as tuples in this order: ${RANGE_KEYS.join(', ')}. Evidence uses zero-based indices into the evidence list; [file, segment] expands to /sourceFiles/{file}/segments/{segment}. Other pointers stay literal. Trailing absent fields are omitted. Use \`parseAudit\` to expand these or read schema 2, 3 and 4 records. Entirely unreviewed files retain their implicit full range. Partial reviews retain explicit gaps and all reviewed segments retain their evidence and hashes.
 
 **Review coverage describes existing source evidence. It does not establish that a file is fully ported.** \`completeParity\` remains \`false\`. The existing [channel ledger](upstream-channels.json), matching filenames, native module names, whole-file hashes and installed acceptance alone do not grant reviewed status. No state from that ledger is imported or changed.
 

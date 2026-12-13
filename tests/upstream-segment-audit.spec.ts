@@ -81,6 +81,9 @@ const expectedRuntimeReviews = [
   'effort-coexist-runtime-review',
   'effort-client-runtime-review',
   'custom-assets-client-runtime-review',
+  'partitions-client-runtime-review',
+  'partitions-host-runtime-review',
+  'partitions-ui-runtime-review',
 ]
 
 describe('exhaustive pinned upstream segment inventory', () => {
@@ -331,12 +334,20 @@ describe('exhaustive pinned upstream segment inventory', () => {
   })
 
   it('preserves legacy ranges and rejects dangling or malformed compact references', () => {
-    for (const schemaVersion of [2, 3, 4]) {
+    for (const schemaVersion of [2, 3, 4, 5]) {
       const audit = { ...record, schemaVersion }
       expect(parseAudit(serializeAudit(audit))).toEqual(audit)
     }
     const encoded = JSON.parse(read(OUTPUTS[0]))
     const range = encoded.files.flatMap((file: any) => file.segments ?? []).find((row: any[]) => Array.isArray(row[5]))
+    const originalDigest = range[3]
+    range[3] = originalDigest.slice(0, -1) + '!'
+    expect(() => parseAudit(JSON.stringify(encoded))).toThrow(/Invalid range digest/)
+    range[3] = originalDigest
+    const originalStatus = range[6]
+    range[6] = -1
+    expect(() => parseAudit(JSON.stringify(encoded))).toThrow(/Invalid review code/)
+    range[6] = originalStatus
     const originalId = range[4]
     range[4] = encoded.evidence.length
     expect(() => parseAudit(JSON.stringify(encoded))).toThrow(/Invalid range evidence index/)

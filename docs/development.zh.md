@@ -1,5 +1,7 @@
 # 插件开发
 
+使用 .artifacts 下的一次性 PRISM_BROWSER_TEST_HOME、5192 本地模拟服务和演示工作区运行 `node tests/native-browser-isolated.mjs --partitions`。脚本会创建一条空白 Pure 会话、移动归属并恢复导出的设置。建议每次验收使用新测试配置。rc.1 使用带作用域的 getAll，旧版使用 definitions。[验证记录](upstream-evidence/native-post-v0023-partitions.json)。
+
 使用 `.artifacts` 下的可丢弃 `PRISM_BROWSER_TEST_HOME` 配置运行 `node tests/native-browser-isolated.mjs --custom-css`。编辑器会写入临时测试样式，并验证保存前读取延迟返回时的行为。请勿使用日常配置。
 
 **v0.0.23 验证。** 在隔离的 web 配置中使用 `resources/app.asar` 内的 rc.1 桌面 Host CLI。先核对归档 30 个文件和 18 份脚本摘要。冷启动回执前两项计入安装检查，后四项计入联想 Host 检查。[验收记录](upstream-evidence/native-v0.0.23.json)。
@@ -12,7 +14,7 @@
 
 **原生标签栏重建。** 切换时 DockKit 可能重建整条标签栏。请在相同会话和面板中按标签 ID 和实例 ID 重新查找上一个标签。[安装检查](upstream-evidence/native-post-v0022-glide.json)记录两个真实终端的双向滑动、指示条位置、图标动画和资源清理。
 
-**悬停与快捷键。** 原生设置表单保存 sidePanelHoverExpand，默认关闭。原生边界脚本检查跨间隙停留 360 毫秒、搜索焦点、重载持久化、快捷键标记和 390px 键盘菜单。[安装记录](upstream-evidence/native-post-v0022-hover.json)。请用 parseAudit 还原第 4 版分段清单中的索引和第 2、3 版记录。
+**悬停与快捷键。** 原生设置表单保存 sidePanelHoverExpand，默认关闭。原生边界脚本检查跨间隙停留 360 毫秒、搜索焦点、重载持久化、快捷键标记和 390px 键盘菜单。[安装记录](upstream-evidence/native-post-v0022-hover.json)。请用 parseAudit 还原第 5 版清单的分段 SHA-256 和状态索引，也可读取第 2 至 4 版记录。
 
 **起始页切换。** `nativeSidebarGuide` 默认关闭。开启时只撤销 Prism 起始页的注册，由原生侧栏提供工具卡和菜单。[安装检查](upstream-evidence/native-post-v0022-guide.json)验证菜单可打开、切换前后终端 ID 相同及 Prism 入口恢复，不执行菜单中的插件管理命令。
 

@@ -1,0 +1,630 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/project-partitions/partitions-ui.js",
+      "bytes": 40115,
+      "lines": 330,
+      "sha256": "f0ab6a2c97a3b249f09c90cf1e2b6f085b6389ccc7635b472baa56f64f01ede6",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 6,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/native-organization.tsx"
+          ],
+          "mapping": "The upstream wrapper looks for a global object and exits without one. The client imports NativeOrganization and registers it in sidebar.session.action with a scoped settings store. The component subscribes to workspace, session and current-session snapshots.",
+          "sha256": "dd754b9e4cb258892c7cc364c3f2e74baee3aea5c2ff780af62ffce1f332a06d"
+        },
+        {
+          "startLine": 7,
+          "endLine": 8,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts",
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "The SVG namespace and ag-prism:project-partitions.v1 key are constants here. createNativeOrganizationStore serializes changes to the profile field organizationJson after normalizing a fresh settings snapshot. No import from that browser key or SVG namespace setup appears in the component.",
+          "sha256": "517a34d02670a5cd4eea9f7803c956ed91c35378f1422ffcb2cf3720a0d8e535"
+        },
+        {
+          "startLine": 9,
+          "endLine": 11,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/native-organization.css",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "PrismSettingsSection exposes projectPartitions separately from sidebarStudio. The default is off. While enabled, partitions or active Studio Chat can mount a portal in the sidebar list area. An owner attribute hides sibling content and cleanup removes the mount and disconnects the observer. The bundled stylesheet replaces both style IDs and the upstream root flag.",
+          "sha256": "d881096e6c1b623d5fa1353f1c67c3173a7c1d36f2a3c0336e3b4b2e9804d55c"
+        },
+        {
+          "startLine": 12,
+          "endLine": 13,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/organization.ts",
+            "src/native-organization.tsx"
+          ],
+          "mapping": "PARTITION_SESSION_LIMIT and MAX_VISIBLE_CONVS are both eight. renderProject limits assigned Code workspaces when the trimmed search text is empty. Chat and ungrouped workspaces use the full filtered list.",
+          "sha256": "925b5cbea26711b102a4d67436cce2b4deb51444851fe02d06b3d51f69f384f9"
+        },
+        {
+          "startLine": 14,
+          "endLine": 15,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "NO_TR_PAIRS defines seven translation and ownership attributes. The sidebar uses localized React text and data-prism-organization-mount. The mount marker does not request exclusion from translation.",
+          "sha256": "27c30c1d1eeda86a6e94672004f3415e2f3e460d4e281e81187fad7111173797"
+        },
+        {
+          "startLine": 16,
+          "endLine": 17,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.css",
+            "src/native-organization.tsx",
+            "src/theme/client/styles/prism-core.css",
+            "src/client.tsx"
+          ],
+          "mapping": "Scoped sticky headers, disclosure chevrons, compact rows, keyboard focus actions, pin/read badges and current selection use native theme tokens. The running ring respects reduced motion and measured occlusion, not ordinary blur. The native content mount has no foreign popup backdrop.",
+          "sha256": "cd27ddb8f2856c64c3109a28d901e20954274480ae61e29709cb752dee919af1"
+        },
+        {
+          "startLine": 18,
+          "endLine": 20,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/native-organization.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/settings-extension-copy.ts"
+          ],
+          "mapping": "I18N_KEYS orders 53 labels for partitions, project actions, conversation commands, validation and feedback. NativeOrganization uses organization keys. The settings title and extension.partition hint explain the feature separately. The sidebar does not supply the full command, confirmation and undo vocabulary.",
+          "sha256": "50d14425b932ac7a004f4926f081fdbadff13947b1f30e442c4c66c1d5536d18"
+        },
+        {
+          "startLine": 21,
+          "endLine": 23,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/native-organization.tsx"
+          ],
+          "mapping": "For zh-CN, zh-TW and en the new partition, move up and down, empty project and conversation lists, show more and less, duplicate and empty name errors and now label match the corresponding ten native entries. The toolbar uses a general Add group label and the workspace select offers New Partition.",
+          "sha256": "ef3c6194cbc0784e6a4736df2cedba35a47110db6b9988c6ac76467587ab81e6"
+        },
+        {
+          "startLine": 24,
+          "endLine": 25,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/native-organization.tsx"
+          ],
+          "mapping": "The ja and ko packs have the same ten matching entries. organizationEdit, organizationSave and organizationRemove serve multiple group types. The component does not reproduce separate partition rename and delete menu items.",
+          "sha256": "b2553015c60039b25d92ea4420aa55d584ae18e0c652b63cad72be8ce16e4d51"
+        },
+        {
+          "startLine": 26,
+          "endLine": 30,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/native-organization.tsx"
+          ],
+          "mapping": "The es, fr, de and tr packs also match those ten strings, including the paging and relative-time labels. Assignment uses organizationUngrouped. The component has no formatted move, creation, rename or removal success toasts.",
+          "sha256": "29b729893258c78806753fb9795adbb890eda690bd08e0cbdc8f3a53859cea62"
+        },
+        {
+          "startLine": 31,
+          "endLine": 38,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/native-organization.tsx"
+          ],
+          "mapping": "Upstream splits each pack by position and fills missing entries with an empty string. translatePrism indexes PRISM_LOCALES by a resolved code and PrismI18nKey. Native dictionaries use named fields such as organizationEmptySessions and organizationInvalidName.",
+          "sha256": "4e4f4c7783f6dce1a25045db975c1a25a98f5b7f06df45d74fbe0f538f1e6bcd"
+        },
+        {
+          "startLine": 39,
+          "endLine": 47,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/native-organization.css",
+            "src/client.tsx"
+          ],
+          "mapping": "The native sidebar uses CSS disclosure chevrons, a selected option, plus and overflow buttons. It does not need a separate injected icon registry.",
+          "sha256": "e6af9226e36b812998c31f105f1dbd327c3d5a40bfe96c91e69efddf97e4b0e7"
+        },
+        {
+          "startLine": 48,
+          "endLine": 55,
+          "status": "partial",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "The project and editing paths include copy, settings, external, trash, edit, order arrows and undo. renderGroup uses labeled up and down buttons with disabled boundaries, and the form handles rename and removal. Workspace options go to Harness. No matching undo icon or action appears in the form.",
+          "sha256": "81d468ead0e0157dec60a08672b65f2885ac6ab818cd1d93ead7e9ea25e70011"
+        },
+        {
+          "startLine": 56,
+          "endLine": 64,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx",
+            "src/native-organization.css"
+          ],
+          "mapping": "The active pin uses a small stroked SVG. An unread circle and activity ring follow host status. Menu item icons and actions belong to Harness.",
+          "sha256": "eedd8a9f5626cf573d16ffe5e840aea10b62ef195213c2a57a11b841c5d92bb4"
+        },
+        {
+          "startLine": 65,
+          "endLine": 70,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "Upstream supplies guarded calls, numbered formatting, selector escaping and DOM access helpers. NativeOrganization renders translated text and values through JSX, looks up a fixed sidebar selector and reports mutation failures via perform. The shared safe helper sanitizes strings and does not wrap callbacks.",
+          "sha256": "8067b944ab1878ee09300b0887d8ac0fc0216dbd34a41263132791b1ce3535bf"
+        },
+        {
+          "startLine": 71,
+          "endLine": 79,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx",
+            "src/native-organization.css"
+          ],
+          "mapping": "Native pointer events anchor at the click. Keyboard and zero-coordinate invocations use the row or button bottom center. The installed Shift+F10 menu opened at the requested row.",
+          "sha256": "a59e6196287eb2515565d18ec22c68cc3fcca80f99c8cb49047cfa05d15be685"
+        },
+        {
+          "startLine": 80,
+          "endLine": 88,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-organization.tsx"
+          ],
+          "mapping": "React handlers and JSX replace on, onClk, ap and sa. The component prevents default submission and context menus selectively. It does not cancel propagation on every button click. The mount effect manages the one portal container.",
+          "sha256": "1644eccb574f0441d4aa145f8a34594a3956429a1d55ee810fee0ba8cfbb04ae"
+        },
+        {
+          "startLine": 89,
+          "endLine": 97,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/native-organization.tsx"
+          ],
+          "mapping": "resolvePrismLocale supplies localeCode through syncEnvironment. Both resolvers handle underscores, traditional Chinese regions and script, Cantonese, Turkish and English fallback. Native auto uses the host locale, accepts additional aliases and strips locale suffixes. It checks language tags more narrowly than the upstream prefix loop.",
+          "sha256": "65501be75471f8e00e4625936bce374bb4720d591e579b8fcf6df5dced3f9053"
+        },
+        {
+          "startLine": 98,
+          "endLine": 102,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/native-organization.css"
+          ],
+          "mapping": "markOwned stamps the translation exclusions on generated UI. data-prism-organization-owner controls sibling visibility on the sidebar list area. No equivalent seven-attribute stamp appears on the portal or editor.",
+          "sha256": "d4ee5ed490b59d24726b49ab4ff77c7ed0429773ff032e9c966fa8dca05335e8"
+        },
+        {
+          "startLine": 103,
+          "endLine": 112,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-organization.tsx"
+          ],
+          "mapping": "JSX replaces el for text, children and attributes. Group, project and session actions declare button types. The form uses a submit button for save. Only the portal mount requires manual element creation.",
+          "sha256": "a902613a4a34c42f67686bae53be86e935c5e88aa04e595ad635c6c0ccf68e7e"
+        },
+        {
+          "startLine": 113,
+          "endLine": 123,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/native-organization.css"
+          ],
+          "mapping": "makeIcon builds an aria-hidden 24-unit SVG with round strokes and a filled moreVert variant. NativeOrganization uses text controls and a CSS activity ring. It does not render these paths or provide a generic icon factory.",
+          "sha256": "31eda07248bc67b91ecbbbd26462200d023d401fd78f96ea7487fe40a0abcc60"
+        },
+        {
+          "startLine": 124,
+          "endLine": 129,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "The new-session and ordering controls carry localized titles and accessible names. Overflow buttons have aria-label text and use inline handlers. They do not consistently provide titles or return an anchor button to a popup builder.",
+          "sha256": "a3ed1113c40ec9b137a214829a9dfcf9fbc5aea46f1d34e89c63abc3329c5707"
+        },
+        {
+          "startLine": 130,
+          "endLine": 139,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/organization.ts",
+            "src/native-organization.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "partitionRelativeTime uses organizationNow for the first minute and future times, then whole minutes, hours and days at the same boundaries. It rejects nonfinite and nonpositive timestamps. renderSession displays time for idle Code rows with positive updatedAt values.",
+          "sha256": "b847113466f8366a6edef7ec06e83c8f8a3b7f220a87a2a0da1e3a6716b2eab9"
+        },
+        {
+          "startLine": 140,
+          "endLine": 149,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/native-organization.css",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "buildRunningDots creates four aria-hidden dots with staggered delays. renderSession uses a single prism-org-running span with a localized aria-label and a one-second ring animation. Reduced motion stops it. The dot timing and test marker are absent.",
+          "sha256": "bd3a47ee3a1b49c6c1f5138ebfc5ffe60e5b542bb103009dc08b03068b73a863"
+        },
+        {
+          "startLine": 150,
+          "endLine": 156,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/native-organization.tsx"
+          ],
+          "mapping": "positionPopup hides and measures a menu, with fallback menu and viewport sizes. The component hands workspace and session menus to Harness and uses an HTML select for placement. It measures no partition popup.",
+          "sha256": "c7bf908082cc315c037a198ff7a0edefbcdbe4f4a3f386c19332d63f91196fbb"
+        },
+        {
+          "startLine": 157,
+          "endLine": 162,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Beside mode tries the right, flips left on overflow and constrains the result with an eight-pixel margin. The inline assignment select does not open a plugin-managed side submenu.",
+          "sha256": "696bcc8101fde45e91d68689c82b77a394217b78d1ec003b562da62c3d3dc7d9"
+        },
+        {
+          "startLine": 163,
+          "endLine": 169,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/native-organization.tsx"
+          ],
+          "mapping": "Below mode can align to the right edge, flip above and round coordinates before showing the popup. Native placement after contextMenus.open or select activation is outside the component. No viewport collision behavior was verified.",
+          "sha256": "247d4a4c5903ec1011827beedb24935b95ef2f1148ad33e844dd847627395b9c"
+        },
+        {
+          "startLine": 170,
+          "endLine": 176,
+          "status": "partial",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "buildPopupMenu accepts separators, empty messages and custom nodes under a menu role. The native project selector lists Ungrouped, saved partitions and a create option. Even with zero partitions it offers actions without an explicit no-partitions message or submenu.",
+          "sha256": "5dae926d452f550f0e1b23dc2d0d260a02f86cc735d82a1638d5e780ba6728ea"
+        },
+        {
+          "startLine": 177,
+          "endLine": 182,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts",
+            "src/native-organization.css"
+          ],
+          "mapping": "Upstream renders checked and danger menu items with icons and disabled states. The select reflects projectToPartition and disables while busy. Choosing Ungrouped removes placement. The native editor exposes removal separately, without a danger menu item.",
+          "sha256": "0bd2208ebcde5cc248d67f57467b9c6914e8fa084e1344085ff9bc548677f98c"
+        },
+        {
+          "startLine": 183,
+          "endLine": 193,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "Menu pointer enter, leave and pointerdown guards give way to select onChange. The create option opens chooseEditor with a workspace ID. applyPartition checks the latest workspace list, and editPrismPartition assigns or clears the workspace and expands the target group on assignment. Chat folder selection follows a separate path.",
+          "sha256": "e248e23f6ee14f87323a8dc38c0b2b2b4ff483b6044322498c934d5abe429489"
+        },
+        {
+          "startLine": 194,
+          "endLine": 203,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "openDialog accepts synchronous submit and confirm callbacks. The native form awaits organization.mutate before closing on save. perform guards repeated actions. editPrismPartition checks for stale targets, invalid names and case-insensitive duplicates excluding the edited ID. An error leaves the draft open.",
+          "sha256": "8bf2a6fe37f2736ecfe2161726fb1b2ebceb56be7253968c434fc2cecd9a309b"
+        },
+        {
+          "startLine": 204,
+          "endLine": 209,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "The confirm branch displays a message and uses a disabled confirm button before closing. The upstream caller uses it for permanent conversation deletion. NativeOrganization only requests a session menu. Its Remove control calls removePrismGroup to clear grouping metadata and matching assignments without deleting a workspace or session.",
+          "sha256": "7c9e982ea49d1fbfc80779893449be89d154e1e9d1f194baa181a304394230a1"
+        },
+        {
+          "startLine": 210,
+          "endLine": 212,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts"
+          ],
+          "mapping": "chooseEditor seeds the controlled name input for rename or starts with an empty name. Both inputs cap text at 60 characters. The native form labels the input and shows a workspace caption when creating from the project selector. There is no dedicated partition name placeholder.",
+          "sha256": "c0184da73f022aab0329cf6f2c6f4c35a72f3934556fe4e147cacd7471b78ce6"
+        },
+        {
+          "startLine": 213,
+          "endLine": 220,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/native-organization.css",
+            "src/client.tsx"
+          ],
+          "mapping": "The editor accepts Enter and cancels via Escape outside IME composition. Validation failure preserves the draft and focuses the name. Typing a correction clears the error.",
+          "sha256": "811338bf4572ef09e5c053519f802de09125a3b1ab52276891efb1b0ea4c05cd"
+        },
+        {
+          "startLine": 221,
+          "endLine": 229,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/native-organization.css",
+            "src/client.tsx"
+          ],
+          "mapping": "The group form selects the existing name on rename, offers explicit Save and Cancel and lives in the scrollable sidebar instead of a modal backdrop.",
+          "sha256": "2602963880c392c55045699f3e6fa8b2a6b311fdf33b087ee5d0a728efafe230"
+        },
+        {
+          "startLine": 230,
+          "endLine": 232,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "chooseEditor and the shared form handle naming. The plugin does not expose openNameDialog or openConfirmDialog wrappers. Harness owns the session action surface and its confirmation behavior remains unverified.",
+          "sha256": "3807b9f87981d88e909d39025c0834e8e1ff83f004649a0e5a8e754801462d87"
+        },
+        {
+          "startLine": 233,
+          "endLine": 238,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts"
+          ],
+          "mapping": "buildProjectBranch accepts expanded from its caller and switches folder icons. renderProject shows a workspace title or path basename. Outside search, absent expandedProjects entries default to open. The upstream caller requires a stored true value. Search temporarily opens matching branches and tracks folds separately.",
+          "sha256": "d32190a837c6f626432a53025735f08ffc4afe703d4a7783ef3a6cae720e1b38"
+        },
+        {
+          "startLine": 239,
+          "endLine": 243,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "The Code project plus button calls actions.start with the workspace ID, which routes to uiWorkspace.startSession. The options button shares a row with the assignment select. It opens the Harness workspace menu. Chat project creation follows its own policy path.",
+          "sha256": "4ebdb4d866fe80b56d245421fdf801bd0e813b0290266ea28e5d3b13cc03717c"
+        },
+        {
+          "startLine": 244,
+          "endLine": 249,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx",
+            "src/native-organization.css"
+          ],
+          "mapping": "Workspace title right-click and More both use the native menu provider. The bridge uses element bounds for keyboard events without usable coordinates.",
+          "sha256": "0db5ac64d73f30a8c81ffe9d1f8e9d9882d6bb5d1c843c2bb6b56ce88db37a5a"
+        },
+        {
+          "startLine": 250,
+          "endLine": 254,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/native-organization.css"
+          ],
+          "mapping": "An expanded assigned Code workspace without a query shows organizationEmptySessions when there are no visible rows. renderGroup shows organizationEmptyProjects for an open empty partition. The native empty-session hint is suppressed during search.",
+          "sha256": "c4d955fbd44b1c16ead3e7a4478c830852ee45da4e80d23c6657a16b5faa62ca"
+        },
+        {
+          "startLine": 255,
+          "endLine": 258,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts"
+          ],
+          "mapping": "Upstream takes the first eight supplied conversations or all and compares cascadeId with activeCid. The native list follows sessions.ids after visibility, membership and search filters. When limited, partitionPage replaces the eighth row with the current session if it falls beyond the first eight.",
+          "sha256": "78abebf5abae8b1b6864b7d03487d26240329102fde984c36d59016e039ae1f7"
+        },
+        {
+          "startLine": 259,
+          "endLine": 265,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts",
+            "src/native-organization.css",
+            "src/client.tsx"
+          ],
+          "mapping": "Code rows update relative time once per visible minute and exchange it for an activity ring while running. Pins and completionUnread come from the live native sources.",
+          "sha256": "0cc2b02220250ce115701c9316e384cc4e7e7e4659f8215876a7b0afc00daa7d"
+        },
+        {
+          "startLine": 266,
+          "endLine": 270,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/native-organization.css",
+            "src/client.tsx"
+          ],
+          "mapping": "Native aria-current and stable data-prism-org-session IDs identify selected sessions. A labeled icon signals a pinned session, with a separate read state and running indicator.",
+          "sha256": "ab67db360d81929693f2ce8285d169a6258bd0ec82db59267ab33674c0eb6348"
+        },
+        {
+          "startLine": 271,
+          "endLine": 274,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx",
+            "src/native-organization.css"
+          ],
+          "mapping": "A hover/focus or touch More button opens registered native actions. Archive remains in that menu instead of a separate inline destructive command.",
+          "sha256": "1b5dba3baa2cf52443cea554999cce6ff9a98906a7fc4b3b2cad5eb734570b37"
+        },
+        {
+          "startLine": 275,
+          "endLine": 279,
+          "status": "partial",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx",
+            "src/native-organization.css"
+          ],
+          "mapping": "Pointer, Shift+F10 and ContextMenu open the native session providers. Click navigates through uiWorkspace. Native rename is available there; double-click inline title editing has not been added.",
+          "sha256": "20df708322bb69ef5ed44de77a57e7893295797b0be6cd0d9ae9ea344e64b3b9"
+        },
+        {
+          "startLine": 280,
+          "endLine": 286,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts",
+            "src/theme/shared/i18n.ts",
+            "src/native-organization.css"
+          ],
+          "mapping": "Above eight rows a local revealed set tracks each workspace independently. The toggle shows the remaining count or organizationShowLess and exposes aria-expanded. A nonblank search bypasses the cap and hides the toggle. The revealed set is separate from saved project expansion.",
+          "sha256": "65ed6a7d718b1a5e8bcc52c1e7ae65f15996ccd08fa942cb3a8c1bdfd4fbeb1d"
+        },
+        {
+          "startLine": 287,
+          "endLine": 292,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/native-organization.css",
+            "src/theme/shared/organization.ts"
+          ],
+          "mapping": "The returned project grid carries data-expanded and data-collapsed. Native sections use data-prism-org-project and data-prism-partition with button expansion states. renderGroup and renderProject conditionally mount children instead of retaining a collapsing grid.",
+          "sha256": "0ae6605abec829c782e1a6c36aca93657e32a78f6ee56e0588469da2193487ea"
+        },
+        {
+          "startLine": 293,
+          "endLine": 300,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts",
+            "src/native-organization.css",
+            "src/theme/shared/i18n.ts",
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "The aggregate API exposes storage, style and root constants, the row limit, CSS and language tables. Native code imports the limit and dictionaries, bundles CSS and reads the profile field through settings.",
+          "sha256": "3ff57d986ccffdbba44d9f8b7172197971c67af771e36b6b5cf4c39327b401ac"
+        },
+        {
+          "startLine": 301,
+          "endLine": 313,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Upstream exports the DOM, formatting, event and anchor utilities together. The native component keeps React handlers and mount logic local and receives the menu action from the client.",
+          "sha256": "f20f7bda2048517133ee0640b1210d34e391a626ad31c451fe6ee4ac73b7f63e"
+        },
+        {
+          "startLine": 314,
+          "endLine": 326,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts",
+            "src/theme/shared/i18n.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "The remaining exports cover localization, icons, time, dots, menu and dialog construction and buildProjectBranch. NativeOrganization renders the tree with local helpers and imports partitionRelativeTime and translatePrism. The client supplies navigation and menu actions.",
+          "sha256": "57c18a84e63420851b5d58509db6ec38c5f89cb8e6b9fca86d2f4bfb5fd35114"
+        },
+        {
+          "startLine": 327,
+          "endLine": 330,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/native-organization.tsx"
+          ],
+          "mapping": "The IIFE publishes __agPrismProjectPartitionsUi to the root, window and CommonJS. The native entry point imports the component and store as modules and registers store disposal with the injected scope. It publishes no equivalent global.",
+          "sha256": "72a22b518af0135238394f8bde4d62409e128dc952859b4588b701ef3ab6f9e1"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/organization.client.spec.ts",
+    "tests/schema.client.spec.ts",
+    "tests/native-adaptation.mjs",
+    "tests/native-partitions.mjs"
+  ],
+  "limits": [
+    "This review covers partitions-ui.js. Source line numbers and hashes refer to the fixed upstream UI file. Only the actions named in the installation receipt were exercised.",
+    "The native theme and accessible form controls replace the foreign popup renderer. Nine locales supply the adapted UI entries. Full cross-locale layout and visual parity have not been established."
+  ],
+  "installedValidation": {
+    "status": "scoped",
+    "evidence": "docs/upstream-evidence/native-post-v0023-partitions.json",
+    "scope": "Twelve installed checks: single-write placement, validation, ordering across reload, folded search, late current-session paging, native menu, pin/read changes, Pure admission, Chat relocation and sidebar restoration.",
+    "remaining": [
+      "Separate archive and undo commands, activity from a running subagent tree and editor IME behavior require additional installed coverage."
+    ]
+  }
+}

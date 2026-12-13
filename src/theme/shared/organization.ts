@@ -73,8 +73,114 @@ export function assertChatPermissionsInitialized(value: unknown, sessionId: stri
     throw new Error(typeof result?.error === 'string' && result.error ? result.error : 'Harness did not confirm Chat sandbox initialization.')
   }
 }
-const safe = (value: unknown, max = 128): string => typeof value === 'string' && !['__proto__', 'constructor', 'prototype'].includes(value)
-  ? value.trim().replace(/[\u0000-\u001f\u007f]/g, '').slice(0, max) : ''
+// Partition naming, ordering and placement adapted from Obsidian Prism beta.10
+// vendor/project-partitions/partitions-client.js, RMvdesi et al. (GPL-3.0-only).
+const safe = (value: unknown, max = 128): string => {
+  const key = typeof value === 'string' ? value.trim().replace(/[\u0000-\u001f\u007f]/g, '').slice(0, max) : ''
+  return ['__proto__', 'constructor', 'prototype'].includes(key) ? '' : key
+}
+
+export const PARTITION_SESSION_LIMIT = 8
+
+/** Keep pinned items ahead of recent ones; ties preserve the native list order. */
+export function comparePartitionRows(a: { pinned: boolean; updatedAt?: number }, b: { pinned: boolean; updatedAt?: number }): number {
+  return Number(b.pinned) - Number(a.pinned) || (b.updatedAt ?? 0) - (a.updatedAt ?? 0)
+}
+
+/** Only declared subagents may propagate activity, never a fork with a parent ID. */
+export function activePartitionParents(
+  rows: Readonly<Record<string, { parentId?: string; origin?: string; running?: boolean } | undefined>>,
+  statuses?: ReadonlyMap<string, { running?: boolean }>,
+): ReadonlySet<string> {
+  const active = new Set<string>()
+  for (const [id, row] of Object.entries(rows)) {
+    if (row?.origin !== 'subagent' || !(statuses?.get(id)?.running ?? row.running)) continue
+    let child = row
+    while (child.origin === 'subagent' && child.parentId && !active.has(child.parentId)) {
+      active.add(child.parentId)
+      const parent = rows[child.parentId]
+      if (!parent) break
+      child = parent
+    }
+  }
+  return active
+}
+
+/** A session can belong to more than one workspace. Preserve the native order and
+ * membership without scanning every project's IDs for every visible row. */
+export function partitionMembership(workspaces: readonly { workspaceId: string; sessionIds: readonly string[] }[]) {
+  const index = new Map<string, string[]>()
+  for (const project of workspaces) {
+    for (const id of new Set(project.sessionIds)) {
+      const destinations = index.get(id)
+      if (destinations) destinations.push(project.workspaceId)
+      else index.set(id, [project.workspaceId])
+    }
+  }
+  return index
+}
+
+/** Retain the active conversation in a short list without changing the source order. */
+export function partitionPage<T extends { id: string }>(rows: T[], current: string | undefined): T[] {
+  if (rows.length <= PARTITION_SESSION_LIMIT) return rows
+  const page = rows.slice(0, PARTITION_SESSION_LIMIT)
+  const active = current && rows.find(item => item.id === current)
+  if (active && !page.includes(active)) page[page.length - 1] = active
+  return page
+}
+
+export function partitionRelativeTime(timestamp: number, nowLabel: string, now = Date.now()): string {
+  if (!Number.isFinite(timestamp) || timestamp <= 0) return ''
+  const minutes = Math.floor((now - timestamp) / 60000)
+  if (minutes < 1) return nowLabel
+  if (minutes < 60) return minutes + 'm'
+  if (minutes < 1440) return Math.floor(minutes / 60) + 'h'
+  return Math.floor(minutes / 1440) + 'd'
+}
+export type PartitionChange =
+  | { kind: 'save'; name: string; id?: string; workspace?: string }
+  | { kind: 'move'; id: string; delta: -1 | 1 }
+  | { kind: 'assign'; workspace: string; id: string }
+
+/** Apply one validated change to a fresh settings draft. No partial move on a stale target. */
+export function editPrismPartition(state: PrismOrganization, change: PartitionChange,
+  workspaces: readonly { workspaceId: string }[]): 'organizationStale' | 'organizationLimit' | 'organizationWorkspaceMissing' | 'organizationDuplicate' | 'organizationInvalidName' | undefined {
+  const { partitions, projectToPartition } = state
+  const index = partitions.findIndex(item => item.id === change.id)
+  if (change.id && index < 0) return 'organizationStale'
+  if (change.kind === 'move') {
+    const to = index + change.delta
+    if (index < 0 || to < 0 || to >= partitions.length) return 'organizationStale'
+    const [item] = partitions.splice(index, 1)
+    partitions.splice(to, 0, item!)
+    return
+  }
+  const workspace = change.workspace
+  if (workspace !== undefined) {
+    if (!workspace || safe(workspace) !== workspace || !workspaces.some(item => item.workspaceId === workspace)) return 'organizationWorkspaceMissing'
+    if ((change.kind === 'save' || change.id) && !Object.hasOwn(projectToPartition, workspace)
+      && Object.keys(projectToPartition).length >= 500) return 'organizationLimit'
+  }
+  let target = partitions[index]
+  if (change.kind === 'save') {
+    const name = safe(change.name, 60).trim()
+    if (!name) return 'organizationInvalidName'
+    if (partitions.some(p => p.id !== change.id && p.name.toLowerCase() === name.toLowerCase())) return 'organizationDuplicate'
+    if (target) target.name = name
+    else {
+      if (partitions.length >= 100) return 'organizationLimit'
+      target = { id: crypto.randomUUID(), name, collapsed: false }
+      partitions.push(target)
+    }
+  }
+  if (workspace !== undefined) {
+    if (target) {
+      projectToPartition[workspace] = target.id
+      target.collapsed = false
+    } else delete projectToPartition[workspace]
+  }
+}
+
 function groups(value: unknown, limit: number): PrismPartition[] {
   const ids = new Set<string>()
   return (Array.isArray(value) ? value : []).flatMap(item => {
@@ -87,9 +193,13 @@ function groups(value: unknown, limit: number): PrismPartition[] {
 function mapping(value: unknown, valid: Set<string>, limit: number): Record<string, string> {
   const result = Object.create(null) as Record<string, string>
   if (!value || typeof value !== 'object' || Array.isArray(value)) return result
-  for (const [raw, target] of Object.entries(value).slice(0, limit)) {
-    const id = safe(raw), destination = safe(target)
-    if (id && valid.has(destination)) result[id] = destination
+  let count = 0
+  for (const [raw, target] of Object.entries(value)) {
+    if (count >= limit) break
+    const id = safe(raw), destination = safe(target, 80)
+    if (!id || !valid.has(destination)) continue
+    if (!Object.hasOwn(result, id)) count++
+    result[id] = destination
   }
   return result
 }
@@ -109,7 +219,14 @@ export function normalizePrismOrganization(value: unknown): PrismOrganization {
   })
   const expandedProjects = Object.create(null) as Record<string, boolean>
   if (raw.expandedProjects && typeof raw.expandedProjects === 'object' && !Array.isArray(raw.expandedProjects)) {
-    for (const [key, value] of Object.entries(raw.expandedProjects).slice(0, 500)) if (safe(key) && typeof value === 'boolean') expandedProjects[safe(key)] = value
+    let count = 0
+    for (const [key, value] of Object.entries(raw.expandedProjects)) {
+      if (count >= 500) break
+      const id = safe(key)
+      if (!id || typeof value !== 'boolean') continue
+      if (!Object.hasOwn(expandedProjects, id)) count++
+      expandedProjects[id] = value
+    }
   }
   const chatPolicy = Object.fromEntries((['pure', 'spark'] as const).map(mode => {
     const policy = (raw.chatPolicy as Record<string, PrismChatPolicy> | undefined)?.[mode]

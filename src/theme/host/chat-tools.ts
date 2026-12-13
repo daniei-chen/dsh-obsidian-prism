@@ -18,11 +18,14 @@ interface NativeChatToolExecution {
   readonly arguments?: unknown
   readonly agent?: NativeChatAgent
   readonly toolSet?: NativeChatToolSet
+  /** rc.1 captures the exact root entry when preparing an invocation. */
+  readonly definition?: NativeChatToolDefinition
 }
 interface ChatContext {
   agents: { list(): NativeChatAgent[] }
   tools: {
-    definitions(scope?: object, toolSet?: NativeChatToolSet): readonly NativeChatToolDefinition[]
+    definitions?(scope?: object, toolSet?: NativeChatToolSet): readonly NativeChatToolDefinition[]
+    getAll?(scope?: object): readonly NativeChatToolDefinition[]
     get(name: string, scope?: object, toolSet?: NativeChatToolSet): NativeChatToolDefinition | undefined
     guard(callback: (execution: Readonly<NativeChatToolExecution>) => string | undefined): () => void
   }
@@ -39,7 +42,21 @@ export function installChatTools(ctx: ChatContext, read: () => string, parentOf:
     if (raw !== previous) { state = normalizePrismOrganization(raw); previous = raw }
     return agent ? state.sessionInstructions[agent.session.id]?.tools : undefined
   }
+  // rc.1 replaced definitions(scope) with getAll(scope). Call on the service:
+  // root selection is scope-sensitive. Never retry a failed read under a wider scope.
+  const definitions = (scope?: object): readonly NativeChatToolDefinition[] | undefined => {
+    try {
+      const entries = typeof ctx.tools.getAll === 'function'
+        ? ctx.tools.getAll(scope) : ctx.tools.definitions?.(scope)
+      if (Array.isArray(entries) && entries.every(tool => typeof tool?.name === 'string' && tool.name)) return entries
+    } catch {
+      // A root can be retired before its replacement arrives. Keep affected
+      // Chat agents closed until tools/change publishes the new scoped view.
+    }
+    return undefined
+  }
   const restrictions = new Map<NativeChatAgent, { signature: string; dispose: () => void }>()
+  const unavailable = new WeakSet<NativeChatAgent>()
   let refreshing = false
   let disposed = false
   const refresh = () => {
@@ -52,7 +69,10 @@ export function installChatTools(ctx: ChatContext, read: () => string, parentOf:
         if (!policy) { old?.dispose(); restrictions.delete(agent); continue }
         // Standard Harness tools belong to the retained preset's ancestor scope, not the global layer.
         // Read above this agent's own mask so refresh cannot permanently lose a previously denied name.
-        const allow = ctx.tools.definitions(parentOf(agent)).map(tool => tool.name)
+        const entries = definitions(parentOf(agent))
+        if (entries) unavailable.delete(agent)
+        else unavailable.add(agent)
+        const allow = (entries ?? []).map(tool => tool.name)
           .filter(name => name !== 'run_code' && chatToolAllowed(policy, name)).sort()
         const signature = JSON.stringify(allow)
         if (old?.signature === signature) continue
@@ -65,12 +85,21 @@ export function installChatTools(ctx: ChatContext, read: () => string, parentOf:
   const offGuard = ctx.tools.guard(execution => {
     const agent = execution.agent, policy = policyFor(agent)
     if (!policy || !agent) return
+    if (unavailable.has(agent)) return 'Prism Chat tool registry is unavailable.'
     // Native restrictions exempt own registrations, so a name grant alone cannot trust an agent-local replacement.
     // Read the actual step admission (also used by PTC), but inspect the ancestor without that agent-only toolSet.
     // Re-resolve on every invocation: MCP registration changes do not freeze definitions into the session policy.
-    const actual = execution.name === 'run_code' ? undefined : ctx.tools.get(execution.name, agent, execution.toolSet)
-    const inherited = execution.name === 'run_code' ? undefined : ctx.tools.get(execution.name, parentOf(agent))
-    const replacedDefinition = execution.name !== 'run_code' && (!actual || !inherited || actual !== inherited)
+    let replacedDefinition = false
+    const scopedRoot = typeof ctx.tools.getAll === 'function'
+    if (execution.name !== 'run_code' || scopedRoot) {
+      try {
+        const actual = scopedRoot ? ctx.tools.get(execution.name, agent) : ctx.tools.get(execution.name, agent, execution.toolSet)
+        const inherited = ctx.tools.get(execution.name, parentOf(agent))
+        replacedDefinition = !actual || !inherited || actual !== inherited || (scopedRoot && execution.definition !== actual)
+      } catch {
+        return 'Prism Chat tool registry is unavailable.'
+      }
+    }
     const args = execution.arguments && typeof execution.arguments === 'object' ? execution.arguments as Record<string, unknown> : {}
     // A newly scheduled Session cannot inherit this plugin's profile-owned snapshot through the native target API.
     const redirectsSchedule = (execution.name === 'schedule_create' || execution.name === 'schedule_edit' && args.action !== 'delete')
@@ -126,14 +155,24 @@ export function installChatTools(ctx: ChatContext, read: () => string, parentOf:
   refresh()
   return {
     async catalog() {
-      if (disposed) return { available: false, tools: [] }
+      if (disposed || (typeof ctx.tools.getAll !== 'function' && typeof ctx.tools.definitions !== 'function')) {
+        return { available: false, tools: [] }
+      }
       // A cold profile may have no live Agent: lease the native default preset without creating a Session.
       const lease = await ctx.get?.('agentPresets')?.acquireScope()
       let result: PrismChatToolCatalog = { available: false, tools: [] }
       try {
         if (!disposed) {
-          const names = new Set(ctx.tools.definitions(lease?.key).map(tool => tool.name))
-          for (const agent of ctx.agents.list()) for (const tool of ctx.tools.definitions(parentOf(agent))) names.add(tool.name)
+          const primary = definitions(lease?.key)
+          if (!primary) return result
+          const names = new Set(primary.map(tool => tool.name))
+          const scopes = new Set(ctx.agents.list().map(parentOf))
+          scopes.delete(lease?.key)
+          for (const scope of scopes) {
+            const entries = definitions(scope)
+            if (!entries) return result
+            for (const tool of entries) names.add(tool.name)
+          }
           result = { available: true, tools: [...names].map(name => ({ name, kind: chatToolKind(name) }))
             .filter(tool => !['transport', 'delegation', 'customization', 'mcp-resource'].includes(tool.kind)).sort((a, b) => a.name.localeCompare(b.name)) }
         }

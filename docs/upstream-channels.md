@@ -1,6 +1,8 @@
 # beta.10 上游通道覆盖审计
 
-**自定义样式。** [上游客户端](upstream-evidence/custom-assets-client-runtime-review.json)397 行分为 42 段。[安装验收](upstream-evidence/native-post-v0023-custom-css.json)通过 7 项，包括保存时旧读取延迟返回、字体优先级和清空恢复。当前审查 100 份完整、11 份部分、639 份尚未审查。
+**项目分区与新版 Chat。** [安装验收](upstream-evidence/native-post-v0023-partitions.json)覆盖 39 条会话、双层折叠搜索、置顶与未读往返、当前行保留和原生只读初始化。上游 [客户端](upstream-evidence/partitions-client-runtime-review.json)、[宿主适配](upstream-evidence/partitions-host-runtime-review.json)和[界面](upstream-evidence/partitions-ui-runtime-review.json)共 1,729 行、181 段。累计完整审查 103 份，部分审查 11 份，尚未审查 636 份。
+
+**自定义样式。** [上游客户端](upstream-evidence/custom-assets-client-runtime-review.json)397 行分为 42 段。[安装验收](upstream-evidence/native-post-v0023-custom-css.json)通过 7 项，包括保存时旧读取延迟返回、字体优先级和清空恢复。当时审查 100 份完整、11 份部分、639 份尚未审查。
 
 **v0.0.23 发布后的滑轨同步。** [安装测量](upstream-evidence/native-post-v0023-effort-flight.json)采集完整动效模式下 25 个中间位置。滑块、刻度、星光数量与实际填充透明度同步。快速模式可能在一帧跨过中间位置，另以模拟帧测试反向切换。
 

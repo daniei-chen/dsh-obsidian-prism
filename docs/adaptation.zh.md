@@ -1,5 +1,7 @@
 # 上游适配与设置验收
 
+**项目分区。** 在 Code 工作区的分组选择器里点「新建分区」，一次保存即可新建并移入。搜索会临时展开匹配项，清空后恢复原来的折叠状态。前 8 条会话会保留当前对话。通过 Shift+F10 或「更多选项」打开原生菜单。[安装验收](upstream-evidence/native-post-v0023-partitions.json)覆盖置顶与未读切换，以及移动 Pure 会话后保留原只读策略。
+
 **自定义样式。** 模板中的 `--ag-prism-ui-font`、`--ag-prism-chat-font` 和 `--ag-prism-code-font` 分别控制侧栏与菜单、对话与输入框、代码。保存后旧读取失效，清空后恢复原偏好。[安装验收](upstream-evidence/native-post-v0023-custom-css.json)。
 
 **v0.0.23。** 切回模型时通过原生选择恢复仍受支持的推理档位。星光变速时保留当前位置，切换联想配置后旧列表请求失效。[安装验收](upstream-evidence/native-v0.0.23.json)同时覆盖原生侧栏、终端与浏览器。

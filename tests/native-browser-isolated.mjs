@@ -24,6 +24,7 @@ const suite = {
   '--compat-followup': ['tests/native-compat-followup.mjs', 'compat-followup.json'],
   '--settings-compat': ['tests/native-settings-compat.mjs', 'settings-compat.json'],
   '--suggester-settings': ['tests/native-suggester-settings.mjs', 'suggester-settings.json'],
+  '--partitions': ['tests/native-partitions.mjs', 'native-partitions.json'],
   '--custom-css': ['tests/native-custom-css.mjs', 'native-custom-css.json'],
   '--typography': ['tests/native-typography.mjs', 'native-typography.json'],
   '--runtime-adaptation': ['tests/native-runtime-adaptation.mjs', 'native-runtime-adaptation.json'],

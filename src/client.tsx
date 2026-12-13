@@ -650,10 +650,21 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
         assertChatPermissionsInitialized(status, sessionId, permissions)
       })
     }
+    const organizationStatus = nativeSidebarStatusSource()
+    scope.inject(['uiSession.sessionStatus'], native => {
+      native.effect(() => organizationStatus.attach(native.uiSession.sessionStatus), 'Prism native partition status')
+    })
     const organizationActions = {
+      sessionStatus: organizationStatus,
       workspaces: observe(scope.workspaces.list), sessions: observe(ctx.sessions.list), current: observe(current),
       open: id => scope.uiWorkspace.openSession(id), start: id => scope.uiWorkspace.startSession(id),
-      menu: (target, event) => ctx.contextMenus.open(target, { x: event.clientX, y: event.clientY }),
+      menu: (target, event) => {
+        const keyboard = !(event.clientX || event.clientY)
+        const anchor = keyboard && event.currentTarget?.getBoundingClientRect()
+        return ctx.contextMenus.open(target, anchor
+          ? { x: Math.round(anchor.left + anchor.width / 2), y: Math.round(anchor.bottom) }
+          : { x: event.clientX, y: event.clientY })
+      },
       confirm: confirmChat,
       async create(workspaceId, requestedId) {
         if (!organization.getSnapshot().sessionInstructions[requestedId]?.permissions) throw new Error('The frozen Chat sandbox policy is missing.')

@@ -123,8 +123,63 @@ describe('native tool policy lifecycle and admission', () => {
       },
     }
     return { ctx, add, masks, register, remove, resolve, registry, parentOf: (agent: object) => parents.get(agent), emit, agents, listeners,
+      admitted: (name: string, agent: object, definition?: Definition) => guard?.({ name, agent, definition }),
       blocked: (name: string, agent?: any, args?: unknown, toolSet?: ReturnType<typeof resolve>) => guard?.({ name, agent, arguments: args, toolSet }) }
   }
+  it('uses the rc.1 scoped root and refuses a replaced or missing captured definition', async () => {
+    const f = fixture(), state = normalizePrismOrganization({}), parent = {}
+    state.sessionInstructions.chat = snapshotChatInstructions(state, 'pure')
+    const chat = f.add('chat', parent), code = f.add('code')
+    const root = { get: f.ctx.tools.get, guard: f.ctx.tools.guard,
+      getAll(scope?: object) { expect(this).toBe(root); return f.ctx.tools.definitions(scope) } }
+    const policy = installChatTools({ ...f.ctx, tools: root }, () => JSON.stringify(state), f.parentOf)
+    const web = root.get('web_search', parent)!
+    expect((await policy.catalog()).available).toBe(true)
+    expect(f.masks.get(chat)).toEqual(['web_fetch','web_search'])
+    expect(f.admitted('web_search', chat, web)).toBeUndefined()
+    expect(f.admitted('web_search', chat)).toContain('blocks tool')
+    f.remove('web_search'); f.register('web_search')
+    expect(f.admitted('web_search', chat, web)).toContain('blocks tool')
+    expect(f.admitted('web_search', chat, root.get('web_search', chat))).toBeUndefined()
+    expect(f.admitted('bash', code)).toBeUndefined()
+    policy.dispose()
+  })
+  it('closes only Chat while the current root is retired, releases the preset and recovers on tools/change', async () => {
+    const f = fixture(), state = normalizePrismOrganization({}), key = {}
+    state.sessionInstructions.chat = snapshotChatInstructions(state, 'pure')
+    const chat = f.add('chat', key), code = f.add('code')
+    let unavailable = true, fallbacks = 0, releases = 0
+    const tools = { ...f.ctx.tools,
+      definitions() { fallbacks++; return [] },
+      getAll(scope?: object) { if (unavailable) throw new Error('Root unavailable'); return f.ctx.tools.definitions(scope) } }
+    const policy = installChatTools({ ...f.ctx, tools, get: () => ({ acquireScope: async () => ({
+      key, async [Symbol.asyncDispose]() { releases++ },
+    }) }) }, () => JSON.stringify(state), f.parentOf)
+    expect(await policy.catalog()).toEqual({ available: false, tools: [] })
+    expect(f.masks.get(chat)).toEqual([])
+    expect(f.admitted('run_code', chat)).toContain('unavailable')
+    expect(f.admitted('run_code', code)).toBeUndefined()
+    expect(fallbacks).toBe(0)
+    expect(releases).toBe(1)
+    unavailable = false
+    f.emit('tools/change')
+    expect(f.masks.get(chat)).toContain('web_search')
+    expect(f.admitted('web_search', chat, tools.get('web_search', chat))).toBeUndefined()
+    policy.dispose()
+  })
+  it('does not turn a program-only root into permission for undeclared nested tools', async () => {
+    const f = fixture(), state = normalizePrismOrganization({}), entry = { name:'run_code' }
+    state.sessionInstructions.chat = snapshotChatInstructions(state, 'pure')
+    const chat = f.add('chat')
+    const tools = { getAll: () => [entry], get: (name: string) => name === entry.name ? entry : undefined, guard: f.ctx.tools.guard }
+    const policy = installChatTools({ ...f.ctx, tools }, () => JSON.stringify(state))
+    expect((await policy.catalog()).tools).toEqual([])
+    expect(f.masks.get(chat)).toEqual([])
+    expect(f.admitted('run_code', chat, entry)).toBeUndefined()
+    expect(f.admitted('run_code', chat, { ...entry })).toContain('blocks tool')
+    expect(f.admitted('web_search', chat, { name:'web_search' })).toContain('blocks tool')
+    policy.dispose()
+  })
   it('restricts global declarations, guards scoped/hallucinated calls and reapplies after tool registration changes', () => {
     const f = fixture(), state = normalizePrismOrganization({})
     state.sessionInstructions.chat = snapshotChatInstructions(state, 'pure')

@@ -1,0 +1,675 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/project-partitions/partitions-client.js",
+      "bytes": 38329,
+      "lines": 714,
+      "sha256": "1f814beebf9c5d3607f39639e654fe940abf70974edbb899e6966cc44aefd292",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 17,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "A native slot instance owns the component. There is no script-global factory or conditional require of injected UI and host globals.",
+          "sha256": "1797f306636a121285421dd839cac7b1c9bd46165379adede46cec8137734e36"
+        },
+        {
+          "startLine": 18,
+          "endLine": 23,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "React, the shared organization helpers and the nine native locales provide controls, labels and state transforms.",
+          "sha256": "530c44a8e42bdb61c6c0bfd09c19774c4c399a8d78f9c4a70c62074f3a2a169b"
+        },
+        {
+          "startLine": 24,
+          "endLine": 34,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/organization.ts"
+          ],
+          "mapping": "crypto.randomUUID supplies partition IDs. Map keys are normalized and bounded before reserved names are rejected. New assignment targets must match an existing native workspace exactly.",
+          "sha256": "0ae4ddbf406a41c62fc41da6b6e2120965b19e986d4eb3ab6955d3ebb87e8e5b"
+        },
+        {
+          "startLine": 35,
+          "endLine": 43,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "The settings form and active Harness locale supply the on/off state and language scoped to the current profile.",
+          "sha256": "4ec123d9b4edc46368d18e815001fc871cdb32ca764abc8359981d0e94fbdf9d"
+        },
+        {
+          "startLine": 44,
+          "endLine": 56,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts"
+          ],
+          "mapping": "Partitions retain IDs, mappings, expansion and per-workspace page state. Code defaults to expanded, keeps explicit false entries and uses native IDs. The separate Chat policy data is preserved.",
+          "sha256": "832ecc33ff9336246f39cd200002ec79775d5109d5fc550a0e4e765ab1a720ab"
+        },
+        {
+          "startLine": 57,
+          "endLine": 66,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "External store subscriptions, a mounted sidebar portal and React state replace the floating menu tree, polling, bind retries and global bindings.",
+          "sha256": "c60a9866fdafa543fe5f52615938a90d38a5acc45dc6871e12baf01bcf02a27a"
+        },
+        {
+          "startLine": 67,
+          "endLine": 73,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/native-organization.css"
+          ],
+          "mapping": "The client bundle includes scoped organization CSS. A portal marker identifies the active owner; teardown removes that marker.",
+          "sha256": "ebbf3535072adb45f61e221d3e3f16e1534d3f8c7878a01d89e785e7fb50a955"
+        },
+        {
+          "startLine": 74,
+          "endLine": 90,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/native-organization.css"
+          ],
+          "mapping": "Instead of generating selectors for assigned project IDs, the enabled slot hides its native list siblings as a group. Assigned and unassigned rows render in one list. Other sidebar resources remain native.",
+          "sha256": "fe6bb422664b3da83c119c5a1f6bffb86dc47cfc6fdb8738085e627a7b96c6db"
+        },
+        {
+          "startLine": 91,
+          "endLine": 99,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "The serialized Harness settings form is the only persisted source. The queued writer reloads a normalized draft before each mutation. No browser-local mirror or disk bridge.",
+          "sha256": "651e409d0a975d9e52d962f5ec505ace3aaae4005dfe0264abd73e23934b6a9e"
+        },
+        {
+          "startLine": 100,
+          "endLine": 110,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-organization.tsx"
+          ],
+          "mapping": "The ready form and its subscription replace asynchronous binding discovery and its eight disk-load retries.",
+          "sha256": "1f782bb4e16ae7a05efa6603df2f0d88dcae08494819a771633cf0d94aacfb12"
+        },
+        {
+          "startLine": 111,
+          "endLine": 122,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts"
+          ],
+          "mapping": "The store subscribes to serialized changes and normalizes incoming JSON. Same serialized revisions do not notify. No migration from another application profile.",
+          "sha256": "2b495d0c23f5c9cc9deb7f9e55c126f316d5c30d7876944e8e500690f7539683"
+        },
+        {
+          "startLine": 123,
+          "endLine": 139,
+          "status": "partial",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "Settings writes are awaited and report errors in a visible alert. Success is reflected by the new group location and names. Upstream timed success toasts are absent.",
+          "sha256": "b7b45cee85988e0722de23c2eec8b8e0df33f0425d26d436e599311f366e5342"
+        },
+        {
+          "startLine": 140,
+          "endLine": 149,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "An archive and its available undo actions stay inside the native provider. The group editor has no destructive session action or undo timer.",
+          "sha256": "6bb97c74e4b98cb4fad62762559eed06427397a2c167db69eb3bafe762e4c2cf"
+        },
+        {
+          "startLine": 150,
+          "endLine": 158,
+          "status": "partial",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "The project options button opens a Harness workspace menu. A separate project-name clipboard fallback and confirmation toast have not been wired.",
+          "sha256": "86b8532ad56bb234fec2808a2d77933cf4f7225f6d06847217e16a80cd1e35fa"
+        },
+        {
+          "startLine": 159,
+          "endLine": 166,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts"
+          ],
+          "mapping": "Trim and bound names to 60, reject blank values and case-insensitive duplicates, excluding the edited ID. The form retains a rejected draft and focuses it.",
+          "sha256": "f1dd954e8f78b3a1b9856c041894441b98a8f2858602a5a8cad762245bab8175"
+        },
+        {
+          "startLine": 167,
+          "endLine": 177,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts"
+          ],
+          "mapping": "A project assignment select can open a new partition editor. The same settings write creates the group and moves the source workspace after checking its identity and available capacity.",
+          "sha256": "bf70cf7247e7aa598b571a92fc02ad49092ff934b0c347faa10e906506a271fa"
+        },
+        {
+          "startLine": 178,
+          "endLine": 187,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts"
+          ],
+          "mapping": "Rename looks up the latest partition, validates against other names and refuses stale IDs. Editing a name does not reassign projects.",
+          "sha256": "7838b2e4eafc053f767f161c831c0fcdfe4a285dfc6a125044babc295ec54e17"
+        },
+        {
+          "startLine": 188,
+          "endLine": 196,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts"
+          ],
+          "mapping": "Removing the group drops only the matching assignment metadata. The installed check verified all 39 native session IDs and the original workspace after removal.",
+          "sha256": "1953366b0c72f0d61c2c4916321e57e02d3cad98f59c3540d1fef8680984c11f"
+        },
+        {
+          "startLine": 197,
+          "endLine": 204,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts"
+          ],
+          "mapping": "Up and down actions move the existing object one position. Both ends are disabled. The native write is followed by a reload test.",
+          "sha256": "d458de20768a5531f5d1083bddc0a40382a4af6a225eb3072ae44633f9645144"
+        },
+        {
+          "startLine": 205,
+          "endLine": 219,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts"
+          ],
+          "mapping": "Assigning to a valid destination reopens a folded partition. The ungrouped option clears the assignment. Workspaces retain their own expansion flags. No host DOM lookup is needed.",
+          "sha256": "237b80840a0f1bf7c7713b90a301d35c8dcbcba9fd2e93ae5e2691ddc682686a"
+        },
+        {
+          "startLine": 220,
+          "endLine": 232,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts"
+          ],
+          "mapping": "Group collapse and project expansion are independent. A search exposes results temporarily without modifying either saved flag.",
+          "sha256": "f30f2b4201b2592d38202a3821b4f6fff847e6f66380e26870b7d333aaf69ca7"
+        },
+        {
+          "startLine": 233,
+          "endLine": 258,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "The accessible select and contextMenus service own dismissal. No nested hover submenu, delayed hide, floating wrapper or synthetic Escape injection is required.",
+          "sha256": "635768e095ebb5a76e94526f00aefbe3ea5ff6a6378bdec2d4325482af36d42a"
+        },
+        {
+          "startLine": 259,
+          "endLine": 264,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "One inline form handles partition create and edit, focus, selection and cancellation, including composition-aware Escape.",
+          "sha256": "bdda4c79c68209d944ec86d82c09cddfe434201c51159ddc609d3f9c34eaff81"
+        },
+        {
+          "startLine": 265,
+          "endLine": 280,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts"
+          ],
+          "mapping": "The native assignment select lists all partitions, the current assignment, an ungrouped entry and creation with optional placement. Explicit ungroup replaces clicking an already checked option.",
+          "sha256": "c3eaaa10b101fd8cc506d1e5366d6f7de6f29213f2e0894dcddb95367dc7f76c"
+        },
+        {
+          "startLine": 281,
+          "endLine": 296,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/native-organization.css"
+          ],
+          "mapping": "The selected option labels the current partition. The browser owns selection and keyboard navigation instead of injected hover entries.",
+          "sha256": "235bd48f963d5797907bc948bb4a0d392f19b6525e779e45e7d17efc8117a4ad"
+        },
+        {
+          "startLine": 297,
+          "endLine": 305,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/native-organization.tsx"
+          ],
+          "mapping": "Native workspace identity is available at render time. No recognition of foreign context menu text or lookup by remembered DOM triggers.",
+          "sha256": "174ed2a3672b22097b25ef8d526a70d451a7c2437d5b4ef81c5308c08b1066f9"
+        },
+        {
+          "startLine": 306,
+          "endLine": 328,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "The native renderer owns the action list. Partition controls are attached to the workspace row, not inserted into another menu tree or guessed by delete-button text.",
+          "sha256": "c7d1d179184abc21026dff163a46004281e099f63edf93c84427a95727bf8c76"
+        },
+        {
+          "startLine": 329,
+          "endLine": 338,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Registered context menu providers receive the pointer position or an anchor from the invoking element for keyboard activation. They handle collision and dismissal.",
+          "sha256": "25e517a7997f995e1e83ffcf2a778fd97a75ec4878fe4c4c2a255d3c7a0a328c"
+        },
+        {
+          "startLine": 339,
+          "endLine": 349,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Workspace options pass the host ID, path and title to Harness. Settings, reveal and deletion depend on its action providers.",
+          "sha256": "dd6837e56fea6549e299d17905a896b3b47577775aa96a095294abbc161e4470"
+        },
+        {
+          "startLine": 350,
+          "endLine": 362,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/native-organization.css"
+          ],
+          "mapping": "Move actions are inline and keyboard reachable. Rename and metadata removal share the editor. A single new-group button lives in the organization toolbar.",
+          "sha256": "feb28785c2114980d10f5aeced9948b8be85bf7a825acd2b1e5f9418d775b496"
+        },
+        {
+          "startLine": 363,
+          "endLine": 374,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "The localized new group control is mounted once by React while the feature is active. No injection next to the native add-workspace control.",
+          "sha256": "e1614268d094aca78d039b429509179a6e783b17b5b6b56c74dfa77c2c749ced"
+        },
+        {
+          "startLine": 375,
+          "endLine": 381,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Native actions report through Harness. Plugin mutations use the own busy/error guard and persist only through the profile form.",
+          "sha256": "8655fb831baafa4bdfd9f830a23ca3fba747d92d5eeb44861f425584315a2601"
+        },
+        {
+          "startLine": 382,
+          "endLine": 403,
+          "status": "partial",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/native-organization.tsx"
+          ],
+          "mapping": "The native menu includes rename. In-place session-title editing via double click, blur completion and an optimistic annotation write have no local adapter.",
+          "sha256": "1320fa96b09cbb52f31f8e08547bdbf386176331e901a4ed6d91993a6e9e3ec5"
+        },
+        {
+          "startLine": 404,
+          "endLine": 414,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Harness owns session title input events and composition. The separate group editor supports cancellation, submit and IME-aware Escape.",
+          "sha256": "e782046b8425493db197c82ac8d61d973027d0bd6da61d8fbb0963923d3eb1e4"
+        },
+        {
+          "startLine": 415,
+          "endLine": 421,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Session archive, confirmation and undo are native menu responsibilities. Archived IDs are filtered from visible rows. The installed test opened the menu without archiving.",
+          "sha256": "31e31f32208fe8ffe923fd9fa50892c27dc605b071c6200cd674066bb8e94573"
+        },
+        {
+          "startLine": 422,
+          "endLine": 432,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "No Cascade deletion dialog or cross-host delete callback is installed. The partition removal button only removes organization metadata.",
+          "sha256": "8c2956b70e575ebbc64faaa8aa521c41d9ade798a039efece0345d666db5349e"
+        },
+        {
+          "startLine": 433,
+          "endLine": 453,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "More, Shift+F10 and right click open authorized native providers. Installed pin/unpin and mark read/unread change the UI. Rename, fork, copy ID, open in app and archive were listed. Split and stop are not inferred from another host.",
+          "sha256": "f46534162d79898cc41257e65311974010459d2f76e04db4c861f68636bafa42"
+        },
+        {
+          "startLine": 454,
+          "endLine": 466,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/native-organization.css"
+          ],
+          "mapping": "The portal follows the current list owner and unmounts on disable. With zero groups the assignment select remains available for immediate create-and-assign.",
+          "sha256": "a1fec366e1f04cb8a7e916043b377bc9a90aaa08ccc8da55ed7f418ca4ceef4a"
+        },
+        {
+          "startLine": 467,
+          "endLine": 475,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts"
+          ],
+          "mapping": "Workspace membership is indexed once per source snapshot. Native order is preserved except assigned Code rows, where pins and recency control order. React state and memoized buckets replace a serialized render signature.",
+          "sha256": "c764e65aee2ae0c0f6f2ae929f3ec4b799852d2c978c8edb0e4341c082d20259"
+        },
+        {
+          "startLine": 476,
+          "endLine": 481,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx",
+            "src/theme/shared/organization.ts"
+          ],
+          "mapping": "Opening calls uiWorkspace.openSession. Reveal state is per workspace; the initial eight keep the current session visible. Search bypasses the page limit.",
+          "sha256": "6e178d5590c2d6c050bdfb5df437922647ffa8665a9834563cb9bcc80cc6fcb8"
+        },
+        {
+          "startLine": 482,
+          "endLine": 495,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/native-organization.css"
+          ],
+          "mapping": "Partition headers show the group name, a disclosure control, reorder arrows and edit. Open empty groups display a translated hint. Compact rows use the existing sidebar preference.",
+          "sha256": "86fa283b49cfa53f910109ecc10cdb2c7b20ad1213c1147684a067bb8e03fc38"
+        },
+        {
+          "startLine": 496,
+          "endLine": 507,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Project branches show membership, time, current selection, unread, pin and running indicators. Native sessions and menu providers supply operations; Chat retains its independent access and assignment policy.",
+          "sha256": "42184bf160d6db8a5dd30b06d0d91ddd98c30687ad72cf59516565a1fc75777f"
+        },
+        {
+          "startLine": 508,
+          "endLine": 520,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/native-organization.css"
+          ],
+          "mapping": "React keys preserve project and session identities during reconciliation. The sidebar portal replaces upstream root replacement and virtualizer-margin calls.",
+          "sha256": "87b627fcb6ac4ea453983f3252d9c749044d5cd49e8404a876139498e53bc5e4"
+        },
+        {
+          "startLine": 521,
+          "endLine": 536,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-organization.tsx"
+          ],
+          "mapping": "React owns scheduling and cleanup instead of a dedicated animation frame queue for every sidebar update.",
+          "sha256": "540bf706b6602bf2e48374c72e0fca79756467b0947d48a58d7bf0f941e9f81a"
+        },
+        {
+          "startLine": 537,
+          "endLine": 547,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "The actual workspace ID is captured in the mounted callback; no two-second last-trigger cache.",
+          "sha256": "3c3f8aba4778a9745db43c07a64ecb1df547ed89912f9ca832a3ff5cab05b729"
+        },
+        {
+          "startLine": 548,
+          "endLine": 564,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx"
+          ],
+          "mapping": "A MutationObserver watches for the real list area to be replaced. Menu injection scans are unnecessary because the controller uses an explicit native target.",
+          "sha256": "8253a96f8b287b83e188d26622bfe64a971fe36c5a77f7e38d1d8cc86b8f6db4"
+        },
+        {
+          "startLine": 565,
+          "endLine": 573,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx"
+          ],
+          "mapping": "The owner check ignores same connected mounts, retires the old owner and reattaches the same portal after list replacement.",
+          "sha256": "a85b89c7b545ecf3f9cef903101ac5b11c30e592cf6ad370d057a778b5c8ce68"
+        },
+        {
+          "startLine": 574,
+          "endLine": 583,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx"
+          ],
+          "mapping": "A hidden page stops the relative-time refresh. Blur does not stop user-requested visual effects. The native owner does not need an 8.5-second remount poll.",
+          "sha256": "e0e8ad198e3a40793959c3434a94ff920de81884202825b70680baa4d73868ee"
+        },
+        {
+          "startLine": 584,
+          "endLine": 596,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-organization.tsx"
+          ],
+          "mapping": "Store subscriptions and the DOM owner observer handle updates without a parallel host availability polling loop.",
+          "sha256": "43bae78b6033e59f9d3415f22b923a8b3d6940186e77b950a887ca256e043c5c"
+        },
+        {
+          "startLine": 597,
+          "endLine": 604,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts"
+          ],
+          "mapping": "Initial state comes from the normalized native settings form. The owner effect is conditional on active organization.",
+          "sha256": "4a51b388a63ac1d142b664ee50d1db169e43cb398c8261bb9228127978916ec5"
+        },
+        {
+          "startLine": 605,
+          "endLine": 619,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "The browser owns context-menu dismissal. Inline editing accepts Escape when not composing. Enter activates real buttons and Shift+F10 opens session options.",
+          "sha256": "c0b1a605c9a689bc7cfdc5896f7813b3f2c088d55c4af7e7e8be77cbb5d0c602"
+        },
+        {
+          "startLine": 620,
+          "endLine": 628,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Form, main binding and session status subscriptions replace storage and navigation event listeners. Visibility controls the local time refresh.",
+          "sha256": "7ff5c2339a6456fd097432be3ce6f79893359fd4fd24d0b8572af2d123e31052"
+        },
+        {
+          "startLine": 629,
+          "endLine": 641,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx"
+          ],
+          "mapping": "Hook lifetime pairs subscriptions with their cleanup. No global pointerdown, blur or focus trap is installed.",
+          "sha256": "8ac792df28c5c9b848aef0be6c5042f04bebcf75e624b1ac2f5dfead7f302720"
+        },
+        {
+          "startLine": 642,
+          "endLine": 652,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx"
+          ],
+          "mapping": "The portal observer is limited by the opt-in lifetime and does not take ownership of the host tree or subscribe to foreign globals.",
+          "sha256": "3dac9e5baab9fd400d741ab88b2d915e0f0ad540b8ec6a238e925c23b71d0cef"
+        },
+        {
+          "startLine": 653,
+          "endLine": 658,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-organization.tsx"
+          ],
+          "mapping": "The first native store snapshot renders directly, without an injected persistent binding.",
+          "sha256": "0a0ce13e3287c4963713cc6bce82559c64a29b673689ba8ffbf15d957de40602"
+        },
+        {
+          "startLine": 659,
+          "endLine": 667,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Language, partitions and studio mode respond to live settings. Disabling Code partitions restores the original list unless the separate Chat view owns its portal.",
+          "sha256": "5b6057a2ddfe3455e8a532e2cf341bd8bd3776e961742bdf4dc86e9e6f60a43f"
+        },
+        {
+          "startLine": 668,
+          "endLine": 686,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Unmount disconnects observers and timers, releases subscriptions and removes the list marker. Confirmed in the installed disable check.",
+          "sha256": "00958594f5de1f2a08f13e0413cdc95a3732e53a94f53be00fc3bc963bb9fde7"
+        },
+        {
+          "startLine": 687,
+          "endLine": 699,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/theme/shared/organization.ts"
+          ],
+          "mapping": "Native form methods and React event handlers replace a window-level mutable controller and its state/status debugging surface.",
+          "sha256": "ecb784e39d5b83869f4a7203817139a9fb8aa226fc165b76bcdb77b19bdc65b3"
+        },
+        {
+          "startLine": 700,
+          "endLine": 714,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-organization.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Harness mounts and tears down the slot. No CommonJS or window-global installer is published.",
+          "sha256": "2080f79f09304f875beda0bce7d3c8787d2ce8e1f9e61e600c8a849250b6face"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/organization.client.spec.ts",
+    "tests/native-partitions.mjs",
+    "tests/chat-tools.spec.ts",
+    "tests/chat-permissions.spec.ts"
+  ],
+  "limits": [
+    "Isolated Harness 0.3.0-rc.1 web profile. The fixture had 39 Code conversations. The browser blocked model submissions. Archive, deletion and undo were not exercised.",
+    "The Host confirmed read-only admission for a new Pure session. The test checked the frozen policy after moving to a Spark project. No tools were invoked. The program-only root and nested child activity have component coverage only."
+  ],
+  "installedValidation": {
+    "status": "scoped",
+    "evidence": "docs/upstream-evidence/native-post-v0023-partitions.json",
+    "scope": "Twelve installed checks: single-write placement, validation, ordering across reload, folded search, late current-session paging, native menu, pin/read changes, Pure admission, Chat relocation and sidebar restoration.",
+    "remaining": [
+      "Native archive/undo, cross-window conflict handling and untested menu permissions."
+    ]
+  }
+}

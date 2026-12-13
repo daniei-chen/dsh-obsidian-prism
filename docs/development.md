@@ -1,5 +1,7 @@
 # Plugin development
 
+Run `node tests/native-browser-isolated.mjs --partitions` with a disposable PRISM_BROWSER_TEST_HOME under .artifacts, a loopback provider on 5192 and the demonstration workspace. It creates a blank Pure session, moves it, and restores the exported settings. Use a fresh test profile for each acceptance run. The rc.1 Host tool catalog uses scoped getAll; earlier versions use definitions. See the [receipt](upstream-evidence/native-post-v0023-partitions.json).
+
 Run `node tests/native-browser-isolated.mjs --custom-css` with `PRISM_BROWSER_TEST_HOME` in a disposable `.artifacts` profile. The editor writes a temporary CSS file and tests an old response across a save. Never point it at an everyday profile.
 
 **v0.0.23 validation.** Use the rc.1 desktop Host CLI inside `resources/app.asar` in a disposable web profile. Compare all 30 archive files and the 18 script digests before testing. Count the first two cold-start checks as installation and the next four as suggestion Host checks. [Receipt](upstream-evidence/native-v0.0.23.json).
@@ -12,7 +14,7 @@ Run `node tests/native-browser-isolated.mjs --custom-css` with `PRISM_BROWSER_TE
 
 **DockKit selection.** Never retain the previous chip across a selection: the strip can be remounted. Match its tab and occurrence in the same current session and pane. The [installed check](upstream-evidence/native-post-v0022-glide.json) captures both glide directions, geometry, title SVG animation and cleanup on actual terminal selection.
 
-**Hover and shortcuts.** The native form owns sidePanelHoverExpand (off by default). The isolated boundaries runner checks the 360ms seam crossing, search focus, saved preference, accessibility and 390px keyboard menu. [Installed evidence](upstream-evidence/native-post-v0022-hover.json). Use parseAudit for the schema 4 range references and older schema 2 or 3 records.
+**Hover and shortcuts.** The native form owns sidePanelHoverExpand (off by default). The isolated boundaries runner checks the 360ms seam crossing, search focus, saved preference, accessibility and 390px keyboard menu. [Installed evidence](upstream-evidence/native-post-v0022-hover.json). Use parseAudit for schema 5 compact SHA-256 ranges and status codes or older schema 2–4 records.
 
 **Guide handoff.** The native-only setting `nativeSidebarGuide` defaults to off. Withdraw only the guide registration to return control to the host. The [installed test](upstream-evidence/native-post-v0022-guide.json) checks the native More menu, both terminal IDs and the return to Prism, without activating plugin management commands.
 
