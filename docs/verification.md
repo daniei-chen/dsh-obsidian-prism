@@ -1,6 +1,6 @@
 # Verification record
 
-**Post-v0.0.23 custom CSS.** 3,012 tests passed in 215 files. The local build has 30 archive entries and matches the 18 tested script hashes. [Seven installed checks](upstream-evidence/native-post-v0023-custom-css.json) include a held read across a real editor save, native computed fonts after preview changes, and comment-only cleanup. Code, diff and icon nodes were temporary samples.
+**Post-v0.0.23 custom CSS.** 3,012 tests passed in 215 files. The 18 scripts passed 42 functional checks: CSS 7, slider 13, sidebar and browser 18, loopback suggestion Host 4. Four further Add Plugin and cold-start checks verified all 30 files. Local archive SHA-256: e1abe959a6d3cff816e21d76461a3004471054638af0bf6e53aaf1fc08ae9783. [Seven installed checks](upstream-evidence/native-post-v0023-custom-css.json) include a held read across a real editor save, native computed fonts after preview changes, and comment-only cleanup. Code, diff and icon nodes were temporary samples.
 
 **Post-v0.0.23 effort travel.** [Installed evidence](upstream-evidence/native-post-v0023-effort-flight.json): 13 checks and 25 intermediate Full-mode positions. Maximum absolute error between computed fill opacity and normalized travel above Low was below 0.00052. An earlier Fast-mode run did not sample both sides of High. Component tests cover both modes and the binary Off/On ladder.
 

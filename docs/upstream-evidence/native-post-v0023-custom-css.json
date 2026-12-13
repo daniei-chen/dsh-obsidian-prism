@@ -129,5 +129,74 @@
     "bytes": 2483152,
     "sha256": "e1abe959a6d3cff816e21d76461a3004471054638af0bf6e53aaf1fc08ae9783",
     "published": false
+  },
+  "sameBuild": {
+    "nativeFunctionalChecks": 42,
+    "installationChecks": 4,
+    "first": {
+      "checks": [
+        "Native Add Plugin installs the complete archive without manual extraction",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "rawReceiptSha256": "3d877946efd40ff7148fdb925d3b13db522584a57eabe3dd7711b1abb82b7853"
+    },
+    "cold": {
+      "checks": [
+        "Cold restart activates the package with no stale path or locale diagnostic",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "rawReceiptSha256": "6fd7a20d9b5ed9db9e1e60ae6adf34482e5a72a743f5af5ae056b05d4aa32ef1"
+    },
+    "suggesterHost": {
+      "checks": [
+        "Installed Host persists the independent model and 30 minute TTL with automatic suggestions off.",
+        "An unavailable explicit profile cannot start discovery or a diagnostic on the remaining provider.",
+        "The installed gateway uses the loopback Anthropic catalog and diagnostic routes, filters embeddings, and reports the resolved model, elapsed time and cache count.",
+        "Clearing the real Host cache removes the diagnostic entry without enabling automatic suggestions."
+      ],
+      "rawReceiptSha256": "6fd7a20d9b5ed9db9e1e60ae6adf34482e5a72a743f5af5ae056b05d4aa32ef1"
+    },
+    "effort": {
+      "checks": [
+        "trusted keyboard input opens the localized settings, preserves edited focus, copies actual diagnostics and closes back to the native model slider",
+        "The actual knob follows a fractional drag inside the starting detent without changing the selected effort",
+        "a controlled earlier peer and its stale close leave the real native slider focused; the trusted release targets only the live menu",
+        "trusted dragging previews without selecting, release commits once through the native model owner, and controlled blur cancels the next gesture",
+        "a stationary native pointer press opens settings; reset survives reload and all controls fit the 390px model menu",
+        "The same installed star advances after blur at 79% coverage, freezes at 80% and resumes at 20% without a focus event",
+        "Rendered knob positions, fill opacity, stars and lit ticks agree during travel on both sides of High",
+        "The first High–Max–High flight keeps its CSS animation and phase through speed changes; the 22 peak stars have distinct sweep periods",
+        "The installed effort label starts a real rise on tier change and a brief glow on confirmed maximum",
+        "native effort steps and reversal keep the selected option, composer caption, track and slider ink in sync",
+        "The installed caption observer recognizes seven controlled localized labels without changing a native selection",
+        "the installed dark stylesheet distinguishes six controlled effort labels",
+        "Two native model switches close and reopen the menu; the original model shows Low in its inactive row and restores Low in one native request"
+      ],
+      "rawReceiptSha256": "11176de1996b2a881c656678280de336724466e8b41f4d0da3f609e9216a8146"
+    },
+    "sidebar": {
+      "checks": [
+        "real native collapse/expand creates exactly one owned Animation per stable chat/composer with measured inverse translation and retained grid easing",
+        "native sidebar shortcut animates both stable columns once per direction with editor focus, selection, scroll, draft and canvas identity intact",
+        "two trusted native shortcuts reverse a moving chat and composer without losing focus, selection, scroll position, draft or canvases",
+        "Shift-click commits the native sidebar state without starting a second animation through layout observation",
+        "trusted rapid reversal replaces the two owned effects and settles without retaining obsolete animations or native node replacements",
+        "native sidebar resize pointer ownership cancels FLIP immediately without intercepting capture or assigning widths",
+        "real native conversation width input changes its saved preference and immediately retires FLIP; restoring the stable width uses the same native handle",
+        "trusted native editing retires FLIP, inserts one character and restores the exact draft using Backspace",
+        "trusted Backspace clears invisible draft residue and native Undo restores the cleanup and original deletion separately",
+        "real prefers-reduced-motion changes cancel active effects and yield subsequent toggles to native layout",
+        "explicit off and disable release effects; re-enable creates exactly two fresh owned animations",
+        "390px native drawer/rail owns its behavior with no sidebar FLIP effects or replaced input/canvases",
+        "white native caption sampler and start page, with the near-white sidebar kept separate",
+        "search focus has no blue outer glow or duplicate rectangular inner outline",
+        "start-page search opens the actual native terminal",
+        "guide URL opens a working native browser with compact controls, rather than an Omni preview",
+        "ordinary transcript links follow both native default destinations without an empty URL pane",
+        "visited websites do not create recent history; native tools fit a 390px guide without horizontal overflow"
+      ],
+      "rawReceiptSha256": "27f41ac5fe07ed8efa87d40c898a37683b3ab23b8e2e7327c8578b74a3ea8038"
+    },
+    "intermediateSamples": 14
   }
 }
