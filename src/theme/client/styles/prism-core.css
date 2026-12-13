@@ -333,6 +333,34 @@ html[data-ag-cs-style] body[data-has-drawer-browser-hole="true"] {
   background-image: none !important;
 }
 
+/* Obsidian Prism beta.10 three-tier custom.css bridge. Limit selectors to the
+   declared tier, preserving host defaults, terminal metrics and icon glyphs. */
+html[data-ag-prism-native][data-ag-prism-custom-css="active"][data-prism-css-ui]
+  :is([data-sidebar-root], [role="dialog"], [role="menu"], [role="listbox"]) {
+  --dsh-font-family-text: var(--ag-prism-ui-font) !important;
+  --dsw-font-family: var(--ag-prism-ui-font) !important;
+  --font-sans: var(--ag-prism-ui-font);
+  font-family: var(--ag-prism-ui-font) !important;
+}
+html[data-ag-prism-native][data-ag-prism-custom-css="active"][data-prism-css-chat]
+  :is([data-conversation-content], [data-chat-flow], [data-composer-root], [data-composer-input], .ag-prism-thought-body) {
+  --dsh-font-family-text: var(--ag-prism-chat-font) !important;
+  --dsw-font-family: var(--ag-prism-chat-font) !important;
+  --font-sans: var(--ag-prism-chat-font);
+  font-family: var(--ag-prism-chat-font) !important;
+}
+html[data-ag-prism-native][data-ag-prism-custom-css="active"][data-prism-css-code]
+  :is(pre, code, kbd, .md-code-block, .ag-cs-inline-diff-body, [data-md-code-block]) {
+  --ag-cs-mono-stack: var(--ag-prism-code-font);
+  --dsh-font-family-code: var(--ag-prism-code-font) !important;
+  font-family: var(--ag-prism-code-font) !important;
+}
+html[data-ag-prism-native][data-ag-prism-custom-css="active"][data-prism-css-code]
+  :is(pre, code, kbd, .md-code-block, .ag-cs-inline-diff-body, [data-md-code-block])
+  :is(span, b, i, em, strong, a):not([data-icon-font], .codicon, [class*="codicon-"], .octicon, [data-icon-font] *) {
+  font-family: inherit !important;
+}
+
 /* Code Font & Ligatures */
 html[data-ag-cs-style][data-ag-cs-ligatures="1"] {
   --ag-cs-fvl: contextual common-ligatures;

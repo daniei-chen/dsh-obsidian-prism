@@ -1,0 +1,133 @@
+{
+  "date": "2026-12-14",
+  "build": "Post-v0.0.23 local build",
+  "harness": "0.3.0-rc.1",
+  "completeParity": false,
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "checks": [
+    "native custom.css editor saves through the authenticated Host gateway, strips remote imports with the original upstream sanitizer and changes the real composer",
+    "local CSS and opt-in preference both survive reload",
+    "Template variables style native sidebar and composer, plus controlled code, nested diff and icon samples after changing font presets",
+    "A trusted editor save supersedes a held pre-save Host read and the delayed response cannot overwrite the new rules",
+    "A comment-only sheet removes the user overrides and restores the selected chat preset",
+    "a stale editor cannot overwrite a concurrent CSS change and retains its unsaved text for review",
+    "disabling custom styles removes the entire injected stylesheet and restores native theme geometry"
+  ],
+  "errors": [],
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 52776,
+      "sha256": "d657792815c5a34eadbd7ea0bb0f1c74557e2ca86d4a6dd1bcfae7197a09dae7"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28780,
+      "sha256": "1cdbe094209c34a222d479a986a16117f754c88279d5fc871424f4ad1d176946"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 66638,
+      "sha256": "54d5f2506caa0dc6cc504b00e94d3e30b808dd5d5950d2f1e593863181bf029d"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8626,
+      "sha256": "4a739c9c3ba8f4b54ecd92c99243399340c45dc2981c163dc9d8a7d1cd3cf30c"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 260688,
+      "sha256": "165067966c271385dcbe92fd0d6800cf1326de10ae8ecd8e9ec73c525e97c796"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 280659,
+      "sha256": "db6f20dbcefef492d3ee943147e6db23fee0656143105dfff290a7fd61a22158"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3204968,
+      "sha256": "46ba2e05936334c7ae140e18373c3a51c74651414f9862969d6e8542f89d961f"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 47823,
+      "sha256": "1032c1f4fba028f6d38b302a9c805f46c77d509f52b0c7b1f11fb3f93a79ea52"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30725,
+      "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 269406,
+      "sha256": "3e50b9fb3238a8cd85c4480c23c8a557e2062859d0e16aa451d61b8dedaa4d52"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 281610,
+      "sha256": "1f22e235eeee785681bdcc34a66341a52d2e35b8bd8789ed4e4148b89bceb2f2"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 352613,
+      "sha256": "be2d751ef1851438bb1ec2331d37ac383537f69b04320b7144fc14549c6241f9"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1761964,
+      "sha256": "957d1a772a06daa206df4ce64b6a5620177cf6e0e884976173d682addd675839"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 283958,
+      "sha256": "d115a904ba9a7d8359eab2c91bce08effac083927c5c0260102278016e037c88"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 287614,
+      "sha256": "6005d8347af9b1dba73eac835687d4066722545f54ccb1ea399862e2f885b6ca"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 886434,
+      "sha256": "aa6ee006e4197da9a1b72900573db40a6df430f702493b11ee699595605b2d20"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 556621,
+      "sha256": "e52f7a040c156e79c827498a9f4fa1177f05ee10c6c689e67e24d5b3cc65838b"
+    }
+  ],
+  "evidence": {
+    "fonts": {
+      "ui": "\"Prism UI\", sans-serif",
+      "input": "\"Prism Chat\", serif",
+      "code": "\"Prism Code\", monospace",
+      "icon": "Glyphs",
+      "diff": "\"Prism Code\", monospace",
+      "userLast": true
+    }
+  },
+  "limits": [
+    "Isolated web profile. Sidebar and composer are native. The nested code, diff and icon nodes were temporary probes. The older authenticated GET was deliberately delayed by the test.",
+    "The checks measure computed families, not physical glyph rendering. Missing and rejected files use controlled component responses."
+  ],
+  "sourceTests": {
+    "files": 215,
+    "tests": 3012,
+    "pinnedFixtureRequired": true
+  },
+  "localArchive": {
+    "bytes": 2483152,
+    "sha256": "e1abe959a6d3cff816e21d76461a3004471054638af0bf6e53aaf1fc08ae9783",
+    "published": false
+  }
+}

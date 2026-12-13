@@ -1,5 +1,7 @@
 # Upstream adaptation and settings status
 
+**Custom CSS.** The template variables `--ag-prism-ui-font`, `--ag-prism-chat-font` and `--ag-prism-code-font` independently affect sidebar/menu text, conversation/composer text and code. A save supersedes any earlier read. Removing the sheet restores native preferences. [Installed evidence](upstream-evidence/native-post-v0023-custom-css.json).
+
 **v0.0.23.** Native selections restore a supported effort when switching back to a model. Stars keep their phase across speed changes. Suggestion profile changes invalidate old catalog requests. The [installed checks](upstream-evidence/native-v0.0.23.json) include the native sidebar, terminal and browser.
 
 **Effort recall.** With memory enabled, the catalog shows remembered levels on inactive models. A switch uses one native selection with the last level still offered by that provider. After a level is removed the provider default applies. Visible stars keep their position while changing speed. [Installed verification](upstream-evidence/native-post-v0022-catalog.json).

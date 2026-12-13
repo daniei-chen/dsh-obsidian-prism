@@ -1,5 +1,7 @@
 # Plugin development
 
+Run `node tests/native-browser-isolated.mjs --custom-css` with `PRISM_BROWSER_TEST_HOME` in a disposable `.artifacts` profile. The editor writes a temporary CSS file and tests an old response across a save. Never point it at an everyday profile.
+
 **v0.0.23 validation.** Use the rc.1 desktop Host CLI inside `resources/app.asar` in a disposable web profile. Compare all 30 archive files and the 18 script digests before testing. Count the first two cold-start checks as installation and the next four as suggestion Host checks. [Receipt](upstream-evidence/native-v0.0.23.json).
 
 **Effort client.** The isolated effort runner needs two native DeepSeek models and a four-level ladder. Check the inactive caption and exact count of selection requests, and distinguish continuously visible particles from newly revealed ones. [Receipt](upstream-evidence/native-post-v0022-catalog.json).

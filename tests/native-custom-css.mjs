@@ -10,7 +10,8 @@ const output = resolve(process.env.PRISM_PROBE_OUTPUT ?? '.artifacts/native-cust
 await mkdir(output, { recursive: true })
 const browser = await chromium.launch({ headless: true })
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
-const errors = [], checks = []
+const errors = [], checks = [], evidence = {}
+await page.route('**/api/session/prompt', route => route.abort())
 page.on('pageerror', error => errors.push(error.message))
 const dialog = page.getByRole('dialog', { name: '设置', exact: true })
 let original, originalCss
@@ -60,8 +61,67 @@ try {
   assert.ok(!(await readCss()).css.includes('@import "https:'))
   checks.push('native custom.css editor saves through the authenticated Host gateway, strips remote imports with the original upstream sanitizer and changes the real composer')
   await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.locator('[data-composer-card]').waitFor({ state: 'visible' })
   await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-composer-card]')).borderRadius === '19px')
   checks.push('local CSS and opt-in preference both survive reload')
+  await edit(':root { --ag-prism-ui-font: "Prism UI", sans-serif; --ag-prism-chat-font: "Prism Chat", serif; --ag-prism-code-font: "Prism Code", monospace; } html[data-ag-cs-style]{--font-sans:"Prism Order";}')
+  await page.waitForFunction(() => document.documentElement.hasAttribute('data-prism-css-chat'))
+  await importConfig({ settings: { ...original.settings, customCss: 'on', chatFont: 'harmony', codeFont: 'jetbrains' } })
+  await close()
+  await page.waitForFunction(() => document.querySelector('#ag-prism-custom-fonts-style')?.textContent.includes('HarmonyOS'))
+  evidence.fonts = await page.evaluate(() => {
+    const fixture = document.createElement('div')
+    fixture.hidden = true
+    fixture.innerHTML = '<pre><code><span style="font-family:serif">syntax</span><i data-icon-font style="font-family:Glyphs">icon</i></code></pre><div class="ag-cs-inline-diff-body"><span>diff</span></div>'
+    document.body.append(fixture)
+    const family = el => getComputedStyle(el).fontFamily
+    try {
+      return { ui: family(document.querySelector('[data-sidebar-root]')), input: family(document.querySelector('[data-composer-input]')),
+        code: family(fixture.querySelector('span')), icon: family(fixture.querySelector('i')), diff: family(fixture.querySelector('div span')),
+        userLast: getComputedStyle(document.documentElement).getPropertyValue('--font-sans').includes('Prism Order') }
+    } finally { fixture.remove() }
+  })
+  const { fonts } = evidence
+  assert.match(fonts.ui, /Prism UI/)
+  assert.match(fonts.input, /Prism Chat/)
+  assert.match(fonts.code, /Prism Code/)
+  assert.match(fonts.diff, /Prism Code/)
+  assert.equal(fonts.icon, 'Glyphs')
+  assert.equal(fonts.userLast, true)
+  checks.push('Template variables style native sidebar and composer, plus controlled code, nested diff and icon samples after changing font presets')
+  // Delay one authenticated view of the previous revision. The real editor
+  // must invalidate it on save, even with a long interval between polls.
+  await settings('workspace')
+  await page.waitForFunction(() => !document.querySelector('[data-prism-custom-css-source]')?.disabled)
+  const held = Promise.withResolvers(), release = Promise.withResolvers()
+  let delayed = false
+  const route = async request => {
+    if (delayed || request.request().method() !== 'GET') return request.continue()
+    delayed = true
+    const snapshot = await request.fetch()
+    held.resolve()
+    await release.promise
+    await request.fulfill({ response: snapshot }).catch(() => {}) // superseded request can be aborted
+  }
+  await page.route('**/prism-api/custom-css', route)
+  try {
+    await page.evaluate(() => window.dispatchEvent(new Event('dsh:prism:custom-css-changed')))
+    await Promise.race([held.promise, page.waitForTimeout(5000).then(() => { throw new Error('Missing pre-save read') })])
+    await edit('html [data-composer-card] { border-radius: 27px !important; }')
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-composer-card]')).borderRadius === '27px', null, { timeout: 2000 })
+  } finally {
+    release.resolve()
+    await page.unroute('**/prism-api/custom-css', route)
+  }
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
+  assert.equal(await page.locator('[data-composer-card]').evaluate(el => getComputedStyle(el).borderRadius), '27px')
+  checks.push('A trusted editor save supersedes a held pre-save Host read and the delayed response cannot overwrite the new rules')
+  await edit('/* no active rules */')
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-ag-prism-custom-css') === 'empty'
+    && !document.querySelector('style[data-prism-custom-css]')
+    && !document.documentElement.hasAttribute('data-prism-css-chat')
+    && getComputedStyle(document.querySelector('[data-composer-input]')).fontFamily.includes('HarmonyOS'))
+  checks.push('A comment-only sheet removes the user overrides and restores the selected chat preset')
   const cssPath = process.env.PRISM_CUSTOM_CSS_TEST_PATH
   if (cssPath) {
     const absolute = resolve(cssPath), boundary = resolve('.artifacts')
@@ -93,9 +153,10 @@ try {
   checks.push('disabling custom styles removes the entire injected stylesheet and restores native theme geometry')
   assert.deepEqual(errors, [])
   await page.screenshot({ path: join(output, 'native-css-restored.png') })
-  await writeFile(join(output, 'native-custom-css.json'), JSON.stringify({ checks, errors }, null, 2))
+  await writeFile(join(output, 'native-custom-css.json'), JSON.stringify({ checks, errors, evidence }, null, 2))
   console.log(JSON.stringify({ checks, errors }, null, 2))
 } catch (error) {
+  await writeFile(join(output, 'failure-evidence.json'), JSON.stringify({ checks, errors, evidence }, null, 2))
   await page.screenshot({ path: join(output, 'failure.png') }).catch(() => {})
   throw error
 } finally {

@@ -80,6 +80,7 @@ const expectedRuntimeReviews = [
   'suggester-settings-runtime-review',
   'effort-coexist-runtime-review',
   'effort-client-runtime-review',
+  'custom-assets-client-runtime-review',
 ]
 
 describe('exhaustive pinned upstream segment inventory', () => {

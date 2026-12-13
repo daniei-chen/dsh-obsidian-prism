@@ -1,5 +1,7 @@
 # Verification record
 
+**Post-v0.0.23 custom CSS.** 3,012 tests passed in 215 files. The local build has 30 archive entries and matches the 18 tested script hashes. [Seven installed checks](upstream-evidence/native-post-v0023-custom-css.json) include a held read across a real editor save, native computed fonts after preview changes, and comment-only cleanup. Code, diff and icon nodes were temporary samples.
+
 **Post-v0.0.23 effort travel.** [Installed evidence](upstream-evidence/native-post-v0023-effort-flight.json): 13 checks and 25 intermediate Full-mode positions. Maximum absolute error between computed fill opacity and normalized travel above Low was below 0.00052. An earlier Fast-mode run did not sample both sides of High. Component tests cover both modes and the binary Off/On ladder.
 
 **v0.0.23 · December 14, 2026.** All 3,001 tests in 214 files passed with beta.10 pinned, alongside type checking, the build and package verification. The [installed build](upstream-evidence/native-v0.0.23.json) passed 46 functional checks: effort 12, release catalog 4, suggestion settings 8, suggestion Host 4, sidebar and browser 18. Four additional Add Plugin and cold-start checks matched all 30 files with unchanged configuration. Both GitHub catalog reads returned HTTP 200. Coverage ratios and Inspector markup were controlled; suggestion Host calls used a loopback provider. [Archive](upstream-evidence/release-v0.0.23.json): 2,482,026 bytes, SHA-256 `52b3413eb9fd11771b5aefa53d71cc0650d30661f23e3700e5e7a37cac54cfbb`.

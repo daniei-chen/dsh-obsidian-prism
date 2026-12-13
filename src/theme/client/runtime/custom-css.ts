@@ -1,5 +1,9 @@
 import { callPrismApi } from './prism-api.ts'
 
+// Adapted from RMvdesi / Obsidian Prism beta.10 vendor/custom-assets/custom-assets-client.js
+// (6a8919dd41ee5db907692d79cbf7094f18787456, GPL-3.0-only). The Harness Host owns reads and sanitization.
+const STATUS_ATTRIBUTE = 'data-ag-prism-custom-css'
+
 export class CustomCssController {
   private enabled = false
   private disposed = false
@@ -10,8 +14,11 @@ export class CustomCssController {
   private revision = ''
   private readonly wake = () => {
     clearTimeout(this.timer)
-    if (this.doc.hidden) { this.pending?.abort(); this.pending = undefined }
-    else void this.refresh()
+    // A save supersedes even an already dispatched poll. The aborted request
+    // must not restore an older revision or schedule a second polling loop.
+    this.pending?.abort()
+    this.pending = undefined
+    if (!this.doc.hidden) void this.refresh()
   }
 
   constructor(private readonly doc: Document) {
@@ -29,7 +36,22 @@ export class CustomCssController {
     }
     this.enabled = enabled
     if (enabled) void this.refresh()
-    else { clearTimeout(this.timer); this.pending?.abort(); this.pending = undefined; this.style?.remove(); this.style = undefined; this.revision = '' }
+    else {
+      clearTimeout(this.timer)
+      this.pending?.abort()
+      this.pending = undefined
+      this.removeSheet()
+    }
+  }
+
+  private removeSheet(status?: string): void {
+    this.style?.remove()
+    this.style = undefined
+    this.revision = ''
+    const root = this.doc.documentElement
+    for (const tier of ['ui', 'chat', 'code']) root.removeAttribute('data-prism-css-' + tier)
+    if (status === undefined) root.removeAttribute(STATUS_ATTRIBUTE)
+    else if (root.getAttribute(STATUS_ATTRIBUTE) !== status) root.setAttribute(STATUS_ATTRIBUTE, status)
   }
 
   private async refresh(): Promise<void> {
@@ -38,16 +60,26 @@ export class CustomCssController {
     this.pending = request
     try {
       const state = await callPrismApi<{ ok: boolean; revision: string; css: string; status: string }>('/prism-api/custom-css', { method: 'GET', signal: request.signal, doc: this.doc })
-      if (request.signal.aborted || this.disposed || !this.enabled || !state.ok || typeof state.css !== 'string') return
-      if (state.revision !== this.revision || !this.style?.isConnected) {
-        this.style ??= this.doc.createElement('style')
-        this.style.dataset.prismCustomCss = ''
-        this.style.textContent = state.css
-        if (!this.style.isConnected) this.doc.head.append(this.style)
-        this.revision = state.revision
-      }
+      if (request.signal.aborted || this.disposed || !this.enabled) return
+      if (!state.ok || typeof state.css !== 'string') return this.removeSheet('error')
+      if (state.status !== 'active' || !state.css.trim()) return this.removeSheet(state.status === 'active' ? 'empty' : state.status || 'missing')
+      const sheet = this.style ??= this.doc.createElement('style')
+      if (!sheet.hasAttribute('data-prism-custom-css')) sheet.dataset.prismCustomCss = ''
+      if (this.revision !== state.revision || !sheet.isConnected) sheet.textContent = state.css
+      this.revision = state.revision
+      const head = this.doc.head
+      if (sheet.parentElement !== head || sheet.nextElementSibling) head.append(sheet)
+      const root = this.doc.documentElement
+      if (root.getAttribute(STATUS_ATTRIBUTE) !== 'active') root.setAttribute(STATUS_ATTRIBUTE, 'active')
+      // Read resolved variables together: comments, inactive media queries and
+      // empty declarations must never displace a native preference.
+      const computed = this.doc.defaultView?.getComputedStyle(root)
+      const tiers = ['ui', 'chat', 'code'].map(tier => ({
+        tier, active: Boolean(computed?.getPropertyValue('--ag-prism-' + tier + '-font').trim()),
+      }))
+      for (const { tier, active } of tiers) root.toggleAttribute('data-prism-css-' + tier, active)
     } catch {
-      if (!request.signal.aborted) { this.style?.remove(); this.style = undefined; this.revision = '' }
+      if (!request.signal.aborted) this.removeSheet('error')
     } finally {
       if (this.pending === request) {
         this.pending = undefined

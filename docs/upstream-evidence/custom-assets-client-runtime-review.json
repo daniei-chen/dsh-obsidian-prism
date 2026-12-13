@@ -1,0 +1,567 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/custom-assets/custom-assets-client.js",
+      "bytes": 19144,
+      "lines": 397,
+      "sha256": "919276feca4ab0ce05456e86d488c2cf9ecd1c86155c2c2ca762123cb6daecdf",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 13,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/resource-scope.ts"
+          ],
+          "mapping": "applyOwned creates document-bound controllers under PrismResourceScope. The plugin entry point has no __agPrismCustomAssets global, secondary window export or CommonJS factory.",
+          "sha256": "134f8fbd100c2fb974fffcb987e878eede5c503e7bc88ab85bfeb541bf601b67"
+        },
+        {
+          "startLine": 14,
+          "endLine": 19,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/font-customizer.ts",
+            "src/theme/client/runtime/custom-css.ts",
+            "src/theme/client/runtime/terminal-font.ts",
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "The theme uses data-ag-prism-custom-css for the active or inactive file state, and three scoped tier flags. Harness stores the UI and terminal preferences.",
+          "sha256": "e8c548ed4cce0bf19a2e76906518039115a80c0d252c1e30d627815e0d668a95"
+        },
+        {
+          "startLine": 20,
+          "endLine": 24,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/fonts.ts",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "DEFAULT_UI_FONT_STACK supplies a custom chat fallback without -apple-system or BlinkMacSystemFont. The native glyph rule keeps both spellings of negative letter spacing and adds a sidebar terminal ancestor.",
+          "sha256": "dc2f9310625794b83dd13597fc3e3d45db5baad1321188d25a9d68b7f4587109"
+        },
+        {
+          "startLine": 25,
+          "endLine": 36,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/shared/native-appearance.ts",
+            "src/theme/shared/fonts.ts",
+            "src/theme/client/ui/NativeTypographySettings.tsx"
+          ],
+          "mapping": "NATIVE_UI_FONTS reuses CHAT_FONT_STACKS with the same ordered system-sans, noto-sans, inter and harmony families. FontRow sends an empty string for default and presents a separate custom input.",
+          "sha256": "e5932be3af7aef4c4138036ee230151ae8a2667a180e7018513caf96d0b3324e"
+        },
+        {
+          "startLine": 37,
+          "endLine": 49,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/upstream-custom-css.js",
+            "src/theme/host/custom-css-service.ts",
+            "src/theme/client/runtime/custom-css.ts"
+          ],
+          "mapping": "makeEmptyCssSnap initializes missing CSS, lengths, digest and counters under a 256 KiB limit. CustomCssService.read exposes CSS, status, three removal counts and a revision derived from status, SHA-256 and raw length. The renderer keeps no matching filename or byte metadata.",
+          "sha256": "f9cba4d69635011b1e8f18106f9aebdc49ce643dcc29f24d8cd0d8d9a6c9c9c0"
+        },
+        {
+          "startLine": 50,
+          "endLine": 64,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/font-customizer.ts",
+            "src/theme/client/runtime/custom-css.ts"
+          ],
+          "mapping": "The settings form supplies the current preferences. createFontPreview overlays draft fields on a fresh snapshot. CustomCssController holds the request, revision and style per document. There is no shared pair of mutable payloads to clone recursively.",
+          "sha256": "d9d4a6a09fcdb328f3341dfc55d7c64de68a773057a62b428bb0ffe356c5fa00"
+        },
+        {
+          "startLine": 65,
+          "endLine": 82,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/runtime/font-customizer.ts",
+            "src/theme/shared/native-appearance.ts",
+            "src/theme/client/runtime/terminal-font.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "The font customizer imports its CSS builder. Native appearance imports terminal helpers and the client constructs TerminalFontGlyphStyle directly. Neither optional window lookup nor a runtime require fallback is needed.",
+          "sha256": "9c8ff0b04e05473c6a7720b1cd7c8c14929d84db557b5a035e46cd4b4672056e"
+        },
+        {
+          "startLine": 83,
+          "endLine": 90,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/fonts.ts",
+            "src/theme/client/ui/NativeTypographySettings.tsx"
+          ],
+          "mapping": "sanitizeCustomFontInput returns families and hadRejected plus normalized text and a CSS list. It caps input at 160 characters and eight families, checks unsafe characters before trimming, and deduplicates names case-insensitively. FontRow rejects the whole edit on any reported rejection.",
+          "sha256": "2a56f213e2c5942d4831b37c062dad41155e9112d350c1e66edefc94b8f79597"
+        },
+        {
+          "startLine": 91,
+          "endLine": 98,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/fonts.ts",
+            "src/theme/shared/native-appearance.ts",
+            "src/theme/shared/terminal-font.ts",
+            "src/theme/client/ui/NativeTypographySettings.tsx"
+          ],
+          "mapping": "The upstream kind argument selects a CSS fallback through terminal sync. Native text and terminal preferences store normalized names. The chat and code resolvers use cssList with unquoted generic families and their own fallback stacks.",
+          "sha256": "2899385653e8d8c2bc478a7a74710bd3921669b16c13d008c7825dc162deec2c"
+        },
+        {
+          "startLine": 99,
+          "endLine": 107,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/native-appearance.ts",
+            "src/theme/shared/schema.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "When nativeAppearance is unavailable, importUpstreamAppearance maps known UI choices to the text role. It compares uiFont literally, so a space-padded preset is ignored. A custom list with rejected tokens leaves the preference untouched. applyNativeAppearance writes accepted values via setFontFamily.",
+          "sha256": "e5d1c72de7462d1ddbdc33e850d1c9b7320a1a7b9b97237ad034eb2f17760ac6"
+        },
+        {
+          "startLine": 108,
+          "endLine": 115,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/fonts.ts",
+            "src/theme/client/runtime/font-customizer.ts"
+          ],
+          "mapping": "buildCustomFontsCss calls resolveChatFontStack directly. Default or empty sanitized custom input leaves chat unset. A valid custom stack gets the UI fallback. There is no second resolver for extra panels when the core is unavailable.",
+          "sha256": "94d2a9f6446a7d2667c06fff94f2a1473303c27bf44629a37fb63f914fe07a34"
+        },
+        {
+          "startLine": 116,
+          "endLine": 123,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/shared/terminal-font.ts",
+            "src/theme/shared/native-appearance.ts",
+            "src/client.tsx",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "resolveTerminalFontFamily handles imports, including trimmed preset keys, explicit reset and invalid input. Runtime glyph styling reads theme.getTheme().fontFamilies?.terminal. Harness owns the effective terminal stack.",
+          "sha256": "694928c47b8d7fa728261efef4383f972558c55294bb55a481e30f5d098567be"
+        },
+        {
+          "startLine": 124,
+          "endLine": 131,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/shared/fonts.ts",
+            "src/theme/client/runtime/custom-css.ts",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "Client sync configures CSS polling, terminal glyphs and the chat/code preview separately. buildCustomFontsCss receives neither the UI and terminal preferences nor a flag for active user CSS.",
+          "sha256": "3ee66003fb68711ca455f318e15c53898dcb6d4c534be619124ed5f0313b7892"
+        },
+        {
+          "startLine": 132,
+          "endLine": 138,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/native-appearance.ts",
+            "src/theme/client/styles/prism-core.css",
+            "src/theme/shared/fonts.ts",
+            "src/theme/client/runtime/custom-css.ts"
+          ],
+          "mapping": "A resolved --ag-prism-ui-font controls text variables in the sidebar, dialogs and menus. No foreign sidebar display token is needed.",
+          "sha256": "3b20cfd8ad232173537c9c53b5df473bd2b5820376b7aeb4ed232ed65b374066"
+        },
+        {
+          "startLine": 139,
+          "endLine": 144,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/client.tsx",
+            "src/theme/shared/fonts.ts"
+          ],
+          "mapping": "FontRow changes the text preference through theme.setFontFamily. The plugin does not impose a UI family on every shell, portal, dialog and form control. The upstream control selector with icon exclusions has no direct counterpart.",
+          "sha256": "62f175cdf75f0be88774a937fa624216274f00d78c4cb2845e9ebb94f17a16b5"
+        },
+        {
+          "startLine": 145,
+          "endLine": 152,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/shared/fonts.ts",
+            "src/theme/client/styles/prism-core.css",
+            "src/native-layout.ts",
+            "src/theme/client/runtime/custom-css.ts"
+          ],
+          "mapping": "Explicit --ag-prism-chat-font reaches conversational text, thoughts and composer fields. Without it the native conversation preference remains in effect. Independent upstream planner prose selectors have no direct mapping.",
+          "sha256": "b66b40c85ccd588d5b01643ed42e82c1257513d69d38552341d55f499da019e8"
+        },
+        {
+          "startLine": 153,
+          "endLine": 162,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/upstream-custom-css.js",
+            "src/theme/client/runtime/custom-css.ts",
+            "src/theme/shared/fonts.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "The template UI variable works with native default preferences. Scoped UI rules do not replace the body or write to the host theme settings.",
+          "sha256": "9176977ad2fc1872545871fb5e2d34ae0d2f6dad18723e2fa2eafd0fd5a7d655"
+        },
+        {
+          "startLine": 163,
+          "endLine": 172,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/custom-css.ts",
+            "src/theme/shared/fonts.ts",
+            "src/theme/client/runtime/font-customizer.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "A user chat variable can activate the override without first selecting a non-default chat preset. Prose uses normal inheritance within native conversation content.",
+          "sha256": "519f1a6f9fbf1fc6f626baa666c9e21395df390a3f9c2e1c205807a7e7bff18e"
+        },
+        {
+          "startLine": 173,
+          "endLine": 177,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/fonts.ts",
+            "src/theme/host/upstream-custom-css.js",
+            "src/theme/client/runtime/custom-css.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "Native font rules leave glyph fonts in place. The nested code inheritance rule excludes data-icon-font, codicons and octicons instead of supplying font files from the upstream host.",
+          "sha256": "e89b8ac40ffad694d245ac6ee06e12150d4f7b6a8593b654e13bbe1928dac8e8"
+        },
+        {
+          "startLine": 178,
+          "endLine": 188,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/fonts.ts",
+            "src/native-layout.ts",
+            "src/theme/client/runtime/custom-css.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "The active chat variable takes priority over the chosen preset in native conversation, flow and composer roots. The native owner retains its original preference when custom CSS is disabled.",
+          "sha256": "069a8a9ff5806d14c2d8983c42cbf16bae9dc2b3fbaa75d7aad41abb54a6b2d1"
+        },
+        {
+          "startLine": 189,
+          "endLine": 197,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/fonts.ts",
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/styles/prism-core.css",
+            "src/theme/client/runtime/custom-css.ts"
+          ],
+          "mapping": "The active code variable applies even on the default preset. Terminal fonts and editor persistence remain native-owned.",
+          "sha256": "458f3f10d3d696115dd714334058652868d5cf30323b77e758ca4dfb3afb8e6b"
+        },
+        {
+          "startLine": 198,
+          "endLine": 207,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/fonts.ts",
+            "src/theme/client/runtime/font-customizer.ts",
+            "src/theme/client/runtime/custom-css.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "JetBrains, Cascadia and SF Mono remain available. A resolved --ag-prism-code-font takes priority in code and inline diff surfaces. Without it the native stack remains intact.",
+          "sha256": "bb7614c75b94160edec7f3a67eb063a35d5d64bd1e3c40b30ca30a15205e58ba"
+        },
+        {
+          "startLine": 208,
+          "endLine": 210,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/styles/prism-core.css",
+            "src/theme/client/runtime/inline-diff-client.ts",
+            "src/theme/shared/fonts.ts",
+            "src/theme/client/runtime/custom-css.ts"
+          ],
+          "mapping": "The bridge styles pre, code, kbd, Markdown blocks and inline diffs without changing external editor or terminal line metrics. Individual foreign task and editor selectors remain unmapped.",
+          "sha256": "cd2bf45f3bf2dd58f1ae9a749bf6d74c9fd1ce4c05c54ef3377cc08a8ef8e0b6"
+        },
+        {
+          "startLine": 211,
+          "endLine": 215,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/styles/prism-core.css",
+            "src/theme/client/runtime/inline-diff-client.ts",
+            "src/theme/client/runtime/custom-css.ts"
+          ],
+          "mapping": "Nested code and inline diff spans inherit the chosen family even over normal inline styles. Explicit icon nodes retain their own families. Foreign Monaco line ownership is excluded.",
+          "sha256": "1db015f8811501211d27d6141a9b4a011903c1eb7e38a740bb902bccb7ed4eb6"
+        },
+        {
+          "startLine": 216,
+          "endLine": 228,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/terminal-font.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "TerminalFontGlyphStyle.configure installs a separate rule only while Prism is enabled and the native terminal family is nonblank. Relative positioning and z-index 1 apply to negative letter spacing under [data-sidebar-terminal] .xterm-rows. No font-family or grid metrics are assigned.",
+          "sha256": "e995de3a2da9dbbcfd83f572670ba899c3f16d38015ef8d30a5c9ec759d1ef00"
+        },
+        {
+          "startLine": 229,
+          "endLine": 238,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/font-customizer.ts",
+            "src/theme/client/runtime/custom-css.ts",
+            "src/theme/client/runtime/terminal-font.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "An inactive or empty snapshot removes the sheet and all three tier flags. Disabling or destroying the controller removes its root status.",
+          "sha256": "8d9995d5d769926c083d98b1854749f2f8553067511a7116160fe787780fd736"
+        },
+        {
+          "startLine": 239,
+          "endLine": 249,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/font-customizer.ts",
+            "src/theme/client/runtime/custom-css.ts",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "syncCustomFontsStyle reuses an ID and falls back from head to documentElement. The other controllers hold element references, mark their nodes with dedicated data attributes and append to head. They do not set data-ag-prism-owned.",
+          "sha256": "d8921bd6a8d46717ef989022548c44d92359f2d36ababa497498970d27f12d23"
+        },
+        {
+          "startLine": 250,
+          "endLine": 258,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/font-customizer.ts",
+            "src/theme/client/runtime/custom-css.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "The controller compares revisions, reuses the current style node and moves it to the end of head when later siblings appeared. Detached nodes receive current content.",
+          "sha256": "88ef263a11160f8965f9540780dd1ddd6d66cc97b9a0282c1795553713d9447c"
+        },
+        {
+          "startLine": 259,
+          "endLine": 269,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/runtime/custom-css.ts",
+            "src/theme/client/runtime/font-customizer.ts",
+            "src/theme/client/runtime/terminal-font.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "Each successful refresh repairs source order. A new chat or code preview is inserted before user CSS so editing the font settings cannot override a same-specificity user rule by source order.",
+          "sha256": "a7da4dff642ddcd3bb9ec932230718117f86c4f2027f422bdbd7aa889077c75b"
+        },
+        {
+          "startLine": 270,
+          "endLine": 278,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/shared/schema.ts",
+            "src/theme/client/runtime/custom-css.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/custom-css-service.ts"
+          ],
+          "mapping": "The form normalizes imported boolean and string switches. Client sync requires Prism enabled and customCss set to on. CustomCssController reads complete revisions from GET /prism-api/custom-css instead of merging partial payloads with a cached config.",
+          "sha256": "599050755185527a8bafd03646d0a6e94fa9fb5929d7aa86a9f6b30c27980acd"
+        },
+        {
+          "startLine": 279,
+          "endLine": 289,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/custom-css.ts"
+          ],
+          "mapping": "applyOwned passes the active document to the controller. Its constructor attaches visibility and change listeners immediately. The upstream documentless sync result with inactive flags and a zero update count has no native call site.",
+          "sha256": "36d079f5001819029ba9b0c2ed38096641b069db52637650df2e1052671c18a1"
+        },
+        {
+          "startLine": 290,
+          "endLine": 295,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/shared/native-appearance.ts",
+            "src/theme/shared/terminal-font.ts"
+          ],
+          "mapping": "FontRow derives the displayed preset from the stored text or terminal family. nativeFontPreset and terminalFontPreset match normalized lists. The runtime does not reconstruct a pair of mode strings from the last configuration.",
+          "sha256": "749517843641d7c3bd087778594abe45547ebd0b53a4bf391276a1d208df8058"
+        },
+        {
+          "startLine": 296,
+          "endLine": 300,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/upstream-custom-css.js",
+            "src/theme/host/custom-css-service.ts",
+            "src/theme/client/runtime/custom-css.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "The authenticated Host returns sanitized snapshots. The controller accepts only active nonempty CSS, and clears the previous sheet on missing, rejected or failed reads.",
+          "sha256": "b0f7975ec4dc0b7c3e661d4bedf55fd8eb5cfcaeb314f44f17b05cadc709b148"
+        },
+        {
+          "startLine": 301,
+          "endLine": 314,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "syncPrismRootAttributes tracks code font, ligatures and UI size. The preset controls reflect native preferences. Neither data-ag-cs-ui-font nor data-ag-cs-terminal-font is set on html. The terminal style marker carries no preset value.",
+          "sha256": "cb52d1bae449b37da8fdcdbd199d214fe87eb214c256d1a298993ac4478aa794"
+        },
+        {
+          "startLine": 315,
+          "endLine": 323,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/custom-css-service.ts",
+            "src/theme/client/ui/CustomCssSettings.tsx",
+            "src/theme/client/runtime/custom-css.ts",
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "The document records active, empty, missing, rejected or error status on data-ag-prism-custom-css. Disabled or destroyed controllers remove the attribute rather than keeping an off marker.",
+          "sha256": "c237e035394d5e8e229b6bc3c65f79660d121aa6b5a756d3b50e0ec5539dfbe4"
+        },
+        {
+          "startLine": 324,
+          "endLine": 329,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/custom-css.ts",
+            "src/theme/client/runtime/font-customizer.ts",
+            "src/theme/client/ui/CustomCssSettings.tsx",
+            "src/theme/client/runtime/prism-api.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "A save invalidates and aborts the pending poll and starts a new read while visible. Only the current request schedules a timer. Repeated refreshes repair stylesheet order and update the resolved font flags.",
+          "sha256": "94330b6e2c4d542e9c16f2cf1ed9acbc82246131ca4c271f71ee06196cfaad75"
+        },
+        {
+          "startLine": 330,
+          "endLine": 333,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/shared/native-appearance.ts",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "The text and terminal settings write through the theme API. A theme/change subscription refreshes the sidebar glyph rule. The plugin does not call terminal sync on xterm instances or count changed terminals.",
+          "sha256": "830292d061208abc709fb58767e5ea469ab7a851fd25ca976e49633c98c359a1"
+        },
+        {
+          "startLine": 334,
+          "endLine": 343,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/custom-css.ts",
+            "src/theme/client/runtime/terminal-font.ts",
+            "src/theme/client/ui/CustomCssSettings.tsx"
+          ],
+          "mapping": "Client sync and the configure methods return no combined activity report. Save success and removal counts in the editor do not confirm that the stylesheet reached the document or a terminal changed.",
+          "sha256": "6df8d4f5b2054dc8648e8e8e5d921225853596e246eb260b91b6dddea907ab3a"
+        },
+        {
+          "startLine": 344,
+          "endLine": 350,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/host/custom-css-service.ts",
+            "src/theme/client/runtime/custom-css.ts"
+          ],
+          "mapping": "Settings export includes sanitized native appearance. The CSS service reads a separate local snapshot. There is no getState returning cloned preferences together with the last CSS payload.",
+          "sha256": "24c3767a0711b8cd65520fe588d9166db67a4be9474fe1c30ef29e714220eb81"
+        },
+        {
+          "startLine": 351,
+          "endLine": 360,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/resource-scope.ts",
+            "src/theme/client/runtime/custom-css.ts",
+            "src/theme/client/runtime/font-customizer.ts",
+            "src/theme/client/runtime/terminal-font.ts"
+          ],
+          "mapping": "PrismResourceScope registers destroy callbacks and releases them in reverse order. The preview clears drafts and the terminal controller drops its glyph rule. Harness retains its text and terminal preferences and owns renderer disposal.",
+          "sha256": "f503944b0bac9d58c9f1dc3808d238940d73621a1903b98546dbc04c3d273690"
+        },
+        {
+          "startLine": 361,
+          "endLine": 379,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/runtime/custom-css.ts",
+            "src/theme/client/runtime/font-customizer.ts",
+            "src/theme/client/runtime/terminal-font.ts",
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/client/styles/prism-core.css"
+          ],
+          "mapping": "Disposal aborts outstanding reads, releases the timer and listeners, and removes the user sheet, its three scoped flags and the root file state. Native preference ownership remains with Harness.",
+          "sha256": "1273a2e7c62be93413b922b0654323e8f4e163b0ce5244e7e7c47d0bc94583b4"
+        },
+        {
+          "startLine": 380,
+          "endLine": 397,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/shared/fonts.ts",
+            "src/theme/shared/native-appearance.ts",
+            "src/theme/shared/terminal-font.ts",
+            "src/theme/client/runtime/custom-css.ts"
+          ],
+          "mapping": "Module imports expose typed font utilities and controller methods to the plugin. Configuration, preview and cleanup run through the client lifecycle. The upstream aggregate API, including the bridge builder, order repair and state getter, is absent.",
+          "sha256": "ed2f0b873780f8e935af33283e2da4f4471faf1e6432b3942d7fada5c7ece818"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/custom-css.spec.ts",
+    "tests/fonts.client.spec.ts",
+    "tests/font-runtime-parity.client.spec.tsx",
+    "tests/terminal-font-runtime-review.client.spec.ts",
+    "tests/native-custom-css.mjs"
+  ],
+  "limits": [
+    "The UI bridge is scoped to native sidebar and menu surfaces; it does not claim foreign planner elements or extension editor lines.",
+    "Only resolved variables on the root activate the font bridge. Harness keeps UI and terminal preference ownership.",
+    "The terminal sync module, locale bundle and host file reader are separate source-review units."
+  ],
+  "installedValidation": {
+    "status": "scoped",
+    "scope": "Seven installed checks with an isolated rc.1 web profile, real Host reads and writes, delayed read across save, comment-only cleanup, stale writes and disable. Computed fonts were checked on real sidebar and composer elements and controlled nested code and icon samples.",
+    "evidence": "docs/upstream-evidence/native-post-v0023-custom-css.json",
+    "remaining": [
+      "Physical glyph appearance, external editor integration and OS-level font availability are outside this test."
+    ]
+  }
+}

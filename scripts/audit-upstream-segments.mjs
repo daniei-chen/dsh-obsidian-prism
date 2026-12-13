@@ -54,6 +54,7 @@ export const RUNTIME_REVIEW_DOCUMENTS = [
   'suggester-settings-runtime-review',
   'effort-coexist-runtime-review',
   'effort-client-runtime-review',
+  'custom-assets-client-runtime-review',
 ]
 // This is an explicit evidence allowlist, independent of channel/requirement status.
 export const REVIEW_DOCUMENTS = [

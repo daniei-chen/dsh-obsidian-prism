@@ -16,6 +16,13 @@ The native settings editor owns shared profiles and never duplicates credentials
 
 The native sidebar navigator adapts role and toggle SVGs, category palettes, occurrence numbering, running markers, delayed hover, pointer corridor, context controls, selection glide and title icon spring from RMvdesi and Obsidian Prism contributors, GPL-3.0-only, beta.10 commit `6a8919dd41ee5db907692d79cbf7094f18787456`, `vendor/side-panel-vtabs/vtabs-constants.js`, `vtabs-dom-actions.js`, `vtabs-collapsed-ux.js`, `vtabs-motion.js` and `vtabs-theme.css`. Native resource identities and session projections replace Antigravity DOM and fiber access.
 
+The post-v0.0.23 custom CSS and typography bridge adapts the three-tier
+font variables, file state and user stylesheet ordering of
+`vendor/custom-assets/custom-assets-client.js`, RMvdesi and Obsidian Prism
+contributors, GPL-3.0-only, beta.10 commit
+`6a8919dd41ee5db907692d79cbf7094f18787456`. The Harness adapter uses
+scoped font overrides and cancels stale reads after editor saves.
+
 The post-v0.0.22 changes adapt `vendor/effort-slider/model-sync-helper.js`,
 `vendor/pulse-dashboard/{telemetry-speed-card,capsule-skin}.js`,
 `vendor/prompt-enhancer/prompt-enhancer-{client,panel,i18n}.js`,

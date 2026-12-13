@@ -1,5 +1,7 @@
 # 上游适配与设置验收
 
+**自定义样式。** 模板中的 `--ag-prism-ui-font`、`--ag-prism-chat-font` 和 `--ag-prism-code-font` 分别控制侧栏与菜单、对话与输入框、代码。保存后旧读取失效，清空后恢复原偏好。[安装验收](upstream-evidence/native-post-v0023-custom-css.json)。
+
 **v0.0.23。** 切回模型时通过原生选择恢复仍受支持的推理档位。星光变速时保留当前位置，切换联想配置后旧列表请求失效。[安装验收](upstream-evidence/native-v0.0.23.json)同时覆盖原生侧栏、终端与浏览器。
 
 **档位记忆。** 开启记忆后，模型列表也会展示未选中模型上次使用的档位。切回模型时，在同一次原生选择中恢复档位；已移除的档位回到服务商默认值。切换强度时，仍可见的星光会从当前位置继续播放。[安装验证](upstream-evidence/native-post-v0022-catalog.json)。

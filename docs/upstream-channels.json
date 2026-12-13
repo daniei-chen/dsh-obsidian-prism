@@ -1564,6 +1564,22 @@
       ],
       "scope": "Thirteen checks in the installed model menu. Across 25 intermediate Full-mode positions, fill opacity, lit ticks and active stars agreed with the rendered knob.",
       "limit": "Post-release build. Full motion was selected to avoid skipping positions during software rendering. The binary Off/On ladder and fast reversals are component checks."
+    },
+    "custom-assets-client-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/custom-assets-client-runtime-review.json"
+      ],
+      "scope": "All 397 lines of the pinned custom-assets client in 42 disjoint segments.",
+      "limit": "The native preferences and terminal renderer remain host-owned. Foreign editor selectors are not active native surfaces."
+    },
+    "native-post-v0023-custom-css": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-post-v0023-custom-css.json"
+      ],
+      "scope": "Seven checks of the installed CSS editor, font overrides, revision conflicts and cleanup, including an intentionally delayed pre-save read.",
+      "limit": "Isolated web profile. Sidebar and composer are native. The nested code, diff and icon nodes were temporary probes. The older authenticated GET was deliberately delayed by the test. The checks measure computed families, not physical glyph rendering. Missing and rejected files use controlled component responses."
     }
   },
   "channels": [
@@ -3193,10 +3209,13 @@
             "src/theme/client/runtime/custom-css.ts",
             "src/theme/client/runtime/font-customizer.ts",
             "src/theme/client/ui/CustomCssSettings.tsx",
-            "src/theme/client/ui/NativeTypographySettings.tsx"
+            "src/theme/client/ui/NativeTypographySettings.tsx",
+            "src/theme/client/styles/prism-core.css"
           ],
           "evidence": [
-            "assets-specs"
+            "assets-specs",
+            "custom-assets-client-runtime-review",
+            "native-post-v0023-custom-css"
           ],
           "limitation": "Native profile paths/authenticated settings replace Antigravity config; no iframe CSS injection or terminal renderer replacement."
         },

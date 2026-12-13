@@ -60,7 +60,8 @@ export function syncCustomFontsStyle(doc: Document, settings: PrismSettings): vo
   const styleEl = existing ?? doc.createElement('style')
   if (!existing) styleEl.id = CUSTOM_FONTS_STYLE_ID
   if (styleEl.textContent !== css) styleEl.textContent = css
-  if (styleEl.parentNode !== host) host.appendChild(styleEl)
+  // Keep the user's custom.css last even when the preview is enabled later.
+  if (styleEl.parentNode !== host) host.insertBefore(styleEl, host.querySelector(':scope > style[data-prism-custom-css]'))
 }
 
 /**
