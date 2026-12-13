@@ -34,13 +34,14 @@ function mountSettings(manualHydration = false, withImport = false, telemetryMod
     route: string
     action: string
     params: Record<string, unknown>
+    signal?: AbortSignal | null
     response: ReturnType<typeof deferred<Response>>
   }> = []
   const fetchMock = vi.fn(async (url: RequestInfo | URL, options?: RequestInit) => {
     const route = typeof url === 'string' ? url : url instanceof URL ? url.href : url.url
     const body = JSON.parse(typeof options?.body === 'string' ? options.body : '{}') as { action: string; params?: Record<string, unknown> }
     const response = deferred<Response>()
-    requests.push({ route, action: body.action, params: body.params ?? {}, response })
+    requests.push({ route, action: body.action, params: body.params ?? {}, signal: options?.signal, response })
     if (body.action === 'get-config' && !manualHydration) {
       return new Response(JSON.stringify(route.includes('/thought/') ? saved : route.includes('/suggester/') ? savedSuggester : savedWallpaper))
     }
@@ -277,6 +278,40 @@ describe('Prism settings response ordering', () => {
     expect(input('API Base URL').value).toBe('https://draft.example/v1')
     expect(input('Model Name').value).toBe('draft-model')
     expect(keyInput().value).toBe('synthetic-draft-key')
+  })
+
+  it('uses the chosen protocol immediately and copies a separate draft without the stored or typed key', async () => {
+    const fixture = mountSettings(true)
+    thoughtTab()
+    await waitFor(() => expect(fixture.requests.some(request => request.route.includes('/thought/'))).toBe(true))
+    const profiles = [profileA, { ...profileB, protocol: 'anthropic' }]
+    await settle(fixture.requests.filter(request => request.route.includes('/thought/')).at(-1)!, { ...saved, profiles })
+    const selection = screen.getByLabelText<HTMLSelectElement>(t('thoughtProfileSelectLabel'))
+    const protocol = screen.getByLabelText<HTMLSelectElement>('Auxiliary provider protocol')
+    fireEvent.change(selection, { target: { value: 'b' } })
+    expect(protocol.value).toBe('anthropic')
+    await waitFor(() => expect(fixture.mutations()).toHaveLength(1))
+    await settle(fixture.mutations()[0]!, { ...saved, profiles, activeProfileId: 'b' })
+    fireEvent.change(keyInput(), { target: { value: 'draft-credential' } })
+    fireEvent.click(screen.getByRole('button', { name: t('thoughtFetchModelsBtn') }))
+    const query = fixture.mutations()[1]!
+    fireEvent.click(screen.getByRole('button', { name: t('thoughtProfileCopyBtn') }))
+    expect(query.signal?.aborted).toBe(true)
+    await settle(query, { ok: true, models: ['from-old-configuration'] })
+    expect(selection.value).toBe('')
+    expect(keyInput().value).toBe('')
+    expect(keyInput().placeholder).not.toContain(profileB.maskedApiKey)
+    expect(document.querySelector('[data-prism-thought-catalog]')).toBeNull()
+    expect(input('Model Name').value).toBe(profileB.model)
+    expect(input('API Base URL').value).toBe(profileB.baseUrl)
+    expect(protocol.value).toBe('anthropic')
+    expect(fixture.mutations()).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: t('thoughtSaveBtn') }))
+    await waitFor(() => expect(fixture.mutations()).toHaveLength(3))
+    const upsert = fixture.mutations()[2]!.params.upsertProfile as Record<string, unknown>
+    expect(upsert).toMatchObject({ baseUrl: profileB.baseUrl, model: profileB.model, protocol: 'anthropic' })
+    expect(upsert).not.toHaveProperty('apiKey')
+    expect(upsert.id).not.toBe('b')
   })
 
   it('keeps unsaved fields across tab rehydration and a delayed save acknowledgement', async () => {
@@ -891,7 +926,88 @@ describe('Prism Beta write ordering', () => {
     await settle(fixture.mutations()[0]!, outcome === 'success' ? { ok: true, models: ['stale-model'] } : { ok: false, error: 'older query failure' })
     expect(screen.getByText('newer save failure')).toBeTruthy()
     expect(screen.queryByText('older query failure')).toBeNull()
-    expect(screen.queryByLabelText(`${t('suggesterModelTitle')} list`)).toBeNull()
+    expect(screen.queryByLabelText(t('suggesterCatalogTitle'))).toBeNull()
+  })
+
+  it('keeps manual overrides, cancels a stale catalog and saves only the chosen profile model', async () => {
+    const fixture = mountSettings()
+    await hydrateBeta()
+    const fetchButton = screen.getByRole<HTMLButtonElement>('button', { name: t('suggesterFetchModelsBtn') })
+    const catalog = () => screen.queryByLabelText<HTMLSelectElement>(t('suggesterCatalogTitle'))
+    fireEvent.click(fetchButton)
+    expect(fetchButton.disabled).toBe(true)
+    fireEvent.click(fetchButton)
+    expect(fixture.mutations()).toHaveLength(1)
+    const first = fixture.mutations()[0]!
+    expect(first.signal?.aborted).toBe(false)
+    fireEvent.change(screen.getByLabelText(t('suggesterProfileTitle')), { target: { value: 'b' } })
+    expect(first.signal?.aborted).toBe(true)
+    await waitFor(() => expect(fixture.mutations()).toHaveLength(2))
+    await settle(fixture.mutations()[1]!, { ...savedSuggester, activeProfileId: 'b' })
+    fireEvent.click(fetchButton)
+    await settle(fixture.mutations()[2]!, { ok: true, models: ['b-only', 'b-only', ''], latencyMs: 11 })
+    await settle(first, { ok: true, models: ['a-only'] })
+    expect(screen.getByRole('status').textContent).toContain('11 ms')
+    expect(catalog()?.value).toBe('')
+    expect(Array.from(catalog()!.options, o => o.value)).toEqual(['', 'b-only'])
+    expect(screen.getByLabelText<HTMLInputElement>(t('suggesterModelTitle')).value).toBe('model-b')
+    expect(fixture.mutations()).toHaveLength(3)
+    fireEvent.change(catalog()!, { target: { value: 'b-only' } })
+    await waitFor(() => expect(fixture.mutations()).toHaveLength(4))
+    expect(fixture.mutations()[3]).toMatchObject({ action: 'save-config', params: { profileId: 'b', model: 'b-only' } })
+  })
+
+  it('cancels diagnostics on tab exit and unmount, even if the response ignores abort', async () => {
+    const fixture = mountSettings()
+    await hydrateBeta()
+    fireEvent.click(screen.getByRole('button', { name: t('suggesterTestBtn') }))
+    const first = fixture.mutations()[0]!
+    configTab()
+    expect(first.signal?.aborted).toBe(true)
+    await hydrateBeta()
+    await settle(first, { ok: true, suggestion: 'stale response' })
+    expect(screen.queryByText('stale response')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: t('suggesterFetchModelsBtn') }))
+    fixture.unmount()
+    expect(fixture.mutations()[1]!.signal?.aborted).toBe(true)
+  })
+
+  it('shows the resolved model and latency, and retains the current count until a successful clear', async () => {
+    const fixture = mountSettings(true)
+    betaTab()
+    await waitFor(() => expect(fixture.requests.some(request => request.route.includes('/suggester/'))).toBe(true))
+    await settle(fixture.requests.filter(request => request.route.includes('/suggester/')).at(-1)!, { ...savedSuggester, cacheSize: 3 })
+    const count = () => document.querySelector('[data-prism-suggester-cache]')?.getAttribute('data-count')
+    expect(count()).toBe('3')
+    fireEvent.click(screen.getByRole('button', { name: t('suggesterTestBtn') }))
+    await settle(fixture.mutations()[0]!, { ok: true, model: 'resolved', latencyMs: 12, suggestion: 'ready', cacheSize: 4 })
+    expect(screen.getByRole('status').textContent).toBe('resolved · 12 ms · ready')
+    expect(count()).toBe('4')
+    configTab()
+    betaTab()
+    expect(screen.queryByText(/resolved ·/)).toBeNull()
+    const hydration = fixture.requests.filter(request => request.action === 'get-config' && request.route.includes('/suggester/')).at(-1)!
+    const clear = screen.getByRole('button', { name: t('suggesterClearCacheBtn') })
+    fireEvent.click(clear)
+    await waitFor(() => expect(fixture.mutations()).toHaveLength(2))
+    await settle(fixture.mutations()[1]!, { ok: false, error: 'failed' })
+    expect(count()).toBe('4')
+    fireEvent.click(clear)
+    await waitFor(() => expect(fixture.mutations()).toHaveLength(3))
+    await settle(fixture.mutations()[2]!, { ok: true })
+    await settle(hydration, { ...savedSuggester, cacheSize: 4 })
+    expect(count()).toBe('0')
+  })
+
+  it('links an unconfigured suggester to the shared editor without sending a query', async () => {
+    const fixture = mountSettings(true)
+    betaTab()
+    await waitFor(() => expect(fixture.requests.some(request => request.route.includes('/suggester/'))).toBe(true))
+    await settle(fixture.requests.filter(request => request.route.includes('/suggester/')).at(-1)!, { ok: true, profiles: [] })
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: t('suggesterTestBtn') }).disabled).toBe(true)
+    fireEvent.click(document.querySelector('[data-prism-suggester-setup]')!)
+    expect(screen.getByRole('tab', { name: t('tabThought') }).getAttribute('aria-selected')).toBe('true')
+    expect(fixture.mutations()).toHaveLength(0)
   })
 
   it('ignores a late hydration error from the other Beta card after a confirmed save', async () => {

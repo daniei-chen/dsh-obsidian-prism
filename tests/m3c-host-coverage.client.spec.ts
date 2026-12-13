@@ -230,7 +230,7 @@ describe('Host coverage closure: path-guard, suggester, wallpaper', () => {
       else process.env.DSH_HOME = origDsh
     }
     sug.saveWorkbenchConfig({ ttlMinutes: 'bad', profileId: 'p1', model: 123 })
-    expect(await sug.fetchModels()).toEqual({ ok: true, models: [] })
+    expect(await sug.fetchModels()).toEqual({ ok: true, models: [], latencyMs: expect.any(Number) })
     expect(await sug.suggest({})).toMatchObject({ reason: 'empty-context' })
     expect(await sug.suggest({
       turns: [{ role: 'user', text: 'next?' }],

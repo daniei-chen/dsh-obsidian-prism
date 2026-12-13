@@ -428,11 +428,22 @@ export class PromptSuggesterService {
    * @returns Curated chat model list or proxy error response.
    */
   async fetchModels(payload: Record<string, unknown> = {}, signal?: AbortSignal): Promise<Record<string, unknown>> {
-    const profileId = typeof payload.profileId === 'string' ? payload.profileId : this.config.activeProfileId
-    const res = await this.thoughtProxy.fetchModels({ ...payload, profileId }, signal)
+    if (payload.profileId !== undefined && typeof payload.profileId !== 'string') return { ok: false, reason: 'profile-unavailable' }
+    const profileId = payload.profileId || this.config.activeProfileId
+    const selected = this.thoughtProxy.resolveProfile(profileId)
+    // The shared resolver may fall back to the first enabled profile. An
+    // explicit settings query must never silently target that other provider.
+    if (payload.profileId && selected?.id !== profileId) return { ok: false, reason: 'profile-unavailable' }
+    const identity = JSON.stringify(selected)
+    const start = performance.now()
+    // Only the shared profile editor owns endpoint and credential changes.
+    const res = await this.thoughtProxy.fetchModels({ profileId: selected?.id ?? '' }, signal)
+    if (signal?.aborted || identity !== JSON.stringify(this.thoughtProxy.resolveProfile(profileId))) {
+      return { ok: false, cancelled: true, reason: 'cancelled' }
+    }
     if (res.ok !== true) return res
     const rawModels = Array.isArray(res.models) ? (res.models as string[]) : []
-    return { ok: true, models: curateChatModelList(rawModels) }
+    return { ok: true, models: curateChatModelList(rawModels), latencyMs: Math.round(performance.now() - start) }
   }
 
   /**
@@ -442,12 +453,16 @@ export class PromptSuggesterService {
    * @returns Test suggestion result payload.
    */
   async testConnection(payload: Record<string, unknown> = {}, signal?: AbortSignal): Promise<Record<string, unknown>> {
-    return await this.suggest({
+    const start = performance.now()
+    const result = await this.suggest({
       turns: [{ role: 'user', text: 'Briefly summarize the project status.' }],
       profileId: payload.profileId,
       model: payload.model,
       forceRefresh: true,
     }, signal)
+    return result.ok === true
+      ? { ...result, cacheSize: this.cache.size, latencyMs: Math.round(performance.now() - start) }
+      : result
   }
 
   /**
@@ -465,10 +480,12 @@ export class PromptSuggesterService {
       return { ok: false, reason: 'empty-context' }
     }
 
+    if (payload.profileId !== undefined && typeof payload.profileId !== 'string') return { ok: false, reason: 'profile-unavailable' }
     const profileId = typeof payload.profileId === 'string' && payload.profileId !== ''
       ? payload.profileId
       : this.config.activeProfileId
     const profile = this.thoughtProxy.resolveProfile(profileId)
+    if (payload.profileId && profile?.id !== profileId) return { ok: false, reason: 'profile-unavailable' }
     if (profile === undefined || profile.baseUrl === '') {
       return { ok: false, reason: 'no-profile', error: 'No AI endpoint profile configured' }
     }

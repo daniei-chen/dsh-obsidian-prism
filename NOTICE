@@ -3,6 +3,11 @@ An independent Obsidian Prism plugin for an existing DeepSeek Harness.
 
 Original theme: Obsidian Prism, Copyright (C) 2026 RMvdesi.
 
+Prompt suggestion settings, cache feedback and profile controls adapted from
+RMvdesi and Obsidian Prism contributors, GPL-3.0-only, beta.10 commit
+6a8919dd41ee5db907692d79cbf7094f18787456, vendor/prompt-suggester/suggester-settings-ui.js.
+The native settings editor owns shared profiles and never duplicates credentials.
+
 Side-panel navigation: icons, palettes, hover navigation, tab glide and role markers adapted from RMvdesi
 and Obsidian Prism contributors, GPL-3.0-only, beta.10 6a8919dd41ee5db907692d79cbf7094f18787456,
 vendor/side-panel-vtabs/{vtabs-constants.js,vtabs-dom-actions.js,vtabs-theme.css,vtabs-collapsed-ux.js,vtabs-motion.js}.

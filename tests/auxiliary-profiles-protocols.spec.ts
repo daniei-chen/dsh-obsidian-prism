@@ -22,6 +22,17 @@ function createThought(fetchImpl: typeof fetch) {
   })
 }
 
+function savedProvider() {
+  const fetchImpl = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => Response.json({
+    data: [{ id: 'model' }], choices: [{ message: { content: 'OpenAI reply' } }],
+    candidates: [{ content: { parts: [{ text: 'Gemini reply' }] } }], content: [{ type: 'text', text: 'Anthropic reply' }],
+  }))
+  const thought = createThought(fetchImpl)
+  const profile = { id: 'saved', baseUrl: 'https://api.example.test/v1', apiKey: 'stored-secret', model: 'model' }
+  expect(thought.saveSettings({ upsertProfile: profile })).toMatchObject({ ok: true })
+  return { thought, profile, fetchImpl }
+}
+
 function rpcRequest(token: string, action: string, params: Record<string, unknown>, callback: (json: Record<string, unknown>) => void) {
   const req = Readable.from([Buffer.from(JSON.stringify({ action, params }), 'utf8')]) as unknown as IncomingMessage
   Object.assign(req, {
@@ -47,6 +58,118 @@ function rpcRequest(token: string, action: string, params: Record<string, unknow
   })
   return { req, res, read: () => { const json = JSON.parse(body) as Record<string, unknown>; callback(json); return json } }
 }
+
+describe('auxiliary profile credential boundaries', () => {
+  it.each(['https://api.example.test.other.test/v1', 'https://api.example.test:8443/v1', 'http://api.example.test/v1'])(
+    'requires a replacement key before saving or probing %s', async baseUrl => {
+      const { thought, profile, fetchImpl } = savedProvider()
+      const before = fs.readFileSync(thought.configPath, 'utf8')
+      for (const fields of [{ baseUrl }, { baseUrl, apiKey: '  ' }]) {
+        expect(thought.saveSettings({ upsertProfile: { id: profile.id, ...fields } })).toMatchObject({ ok: false })
+        expect(await thought.fetchModels({ profileId: profile.id, ...fields })).toMatchObject({ ok: false })
+        expect(await thought.testConnection({ profileId: profile.id, ...fields })).toMatchObject({ ok: false })
+      }
+      expect(await thought.requestChat(profile.id, profile.model, [], { baseUrl })).toMatchObject({ ok: false })
+      expect(fetchImpl).not.toHaveBeenCalled()
+      expect(thought.resolveProfile()).toMatchObject(profile)
+      expect(fs.readFileSync(thought.configPath, 'utf8')).toBe(before)
+    },
+  )
+
+  it('keeps credentials across same-origin paths and supports omitted-id diagnostics', async () => {
+    const { thought, profile, fetchImpl } = savedProvider()
+    const baseUrl = 'https://API.EXAMPLE.TEST:443/other/'
+    expect(await thought.fetchModels({ profileId: profile.id, baseUrl, apiKey: '' })).toMatchObject({ ok: true })
+    expect(await thought.testConnection({ profileId: profile.id, baseUrl })).toMatchObject({ ok: true, engine: 'ai' })
+    expect(thought.saveSettings({ upsertProfile: { id: profile.id, baseUrl, apiKey: ' ' } })).toMatchObject({ ok: true })
+    expect(await thought.fetchModels()).toMatchObject({ ok: true })
+    expect(await thought.testConnection()).toMatchObject({ ok: true, engine: 'ai' })
+    expect(fetchImpl).toHaveBeenCalledTimes(4)
+    for (const [url, init] of fetchImpl.mock.calls) {
+      expect(String(url)).toMatch(/^https:\/\/api\.example\.test\/other\//)
+      expect(new Headers(init?.headers).get('authorization')).toBe(`Bearer ${profile.apiKey}`)
+    }
+  })
+
+  it('allows a changed keyless local endpoint without sending or persisting the previous key', async () => {
+    const { thought, profile, fetchImpl } = savedProvider()
+    const baseUrl = 'http://127.0.0.1:11434/v1'
+    const target = { profileId: profile.id, baseUrl }
+    expect(await thought.fetchModels(target)).toMatchObject({ ok: true })
+    expect(await thought.testConnection(target)).toMatchObject({ ok: true, engine: 'ai' })
+    expect(await thought.translate({ ...target, mode: 'ai', text: 'Local' })).toMatchObject({ engine: 'ai' })
+    expect(thought.saveSettings({ upsertProfile: { id: profile.id, baseUrl } })).toMatchObject({ ok: true })
+    expect(thought.resolveProfile()?.apiKey).toBe('')
+    for (const [, init] of fetchImpl.mock.calls) expect(new Headers(init?.headers).has('authorization')).toBe(false)
+  })
+
+  it('isolates a clone even on the active origin and requires its own URL, key and model', async () => {
+    const { thought, profile, fetchImpl } = savedProvider()
+    const draft = { profileId: '', baseUrl: profile.baseUrl, model: profile.model, protocol: 'openai-compat' }
+    expect(await thought.fetchModels(draft)).toMatchObject({ ok: false })
+    expect(await thought.testConnection({ ...draft, apiKey: '' })).toMatchObject({ ok: false })
+    expect(await thought.fetchModels({ profileId: '', apiKey: 'new-secret' })).toMatchObject({ ok: false })
+    expect(await thought.testConnection({ ...draft, model: '', apiKey: 'new-secret' })).toMatchObject({ ok: false })
+    expect(fetchImpl).not.toHaveBeenCalled()
+    expect(await thought.fetchModels({ ...draft, apiKey: 'new-secret' })).toMatchObject({ ok: true })
+    expect(new Headers(fetchImpl.mock.calls[0]![1]?.headers).get('authorization')).toBe('Bearer new-secret')
+  })
+
+  it.each(['gemini', 'anthropic'])('keeps a local %s clone keyless on the active origin', async protocol => {
+    const { thought, profile, fetchImpl } = savedProvider()
+    const draft = { baseUrl: 'http://127.0.0.1:11434', model: profile.model, protocol }
+    expect(thought.saveSettings({ upsertProfile: { ...draft, id: 'local', apiKey: 'local-secret' } })).toMatchObject({ ok: true })
+    expect(await thought.fetchModels({ ...draft, profileId: '' })).toMatchObject({ ok: true })
+    expect(await thought.testConnection({ ...draft, profileId: '', apiKey: '' })).toMatchObject({ ok: true, engine: 'ai' })
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
+    for (const [, init] of fetchImpl.mock.calls) {
+      const headers = new Headers(init?.headers)
+      for (const name of ['authorization', 'x-api-key', 'x-goog-api-key']) expect(headers.has(name)).toBe(false)
+    }
+  })
+
+  it.each(['fetch-models', 'test-connection', 'diagnose'])('rejects invalid or unavailable IDs before %s probes', async action => {
+    const { thought, profile, fetchImpl } = savedProvider()
+    thought.saveSettings({ upsertProfile: { ...profile, id: 'disabled' } })
+    thought.saveSettings({ disableProfileId: 'disabled' })
+    for (const profileId of ['disabled', 'deleted', null, 42]) {
+      expect(await thought.handleAction(action, { profileId, baseUrl: profile.baseUrl, apiKey: 'new-secret', model: 'model' }))
+        .toMatchObject({ ok: false, reason: 'profile-unavailable' })
+    }
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['gemini', '/v1beta/models/model:generateContent', 'x-goog-api-key', 'Gemini reply'],
+    ['anthropic', '/v1/messages', 'x-api-key', 'Anthropic reply'],
+  ])('uses an explicitly entered key and the selected %s protocol for drafts and edits', async (protocol, path, header, reply) => {
+    const { thought, profile, fetchImpl } = savedProvider()
+    const fields = { baseUrl: 'https://other.example.test', protocol, model: 'model', apiKey: ' new-secret ' }
+    for (const profileId of ['', profile.id]) {
+      expect(await thought.testConnection({ ...fields, profileId })).toMatchObject({ ok: true, engine: 'ai', translatedText: reply })
+    }
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
+    for (const [url, init] of fetchImpl.mock.calls) {
+      expect(url).toBe(fields.baseUrl + path)
+      expect(new Headers(init?.headers).get(header)).toBe('new-secret')
+      expect(new Headers(init?.headers).has('authorization')).toBe(false)
+    }
+    expect(thought.resolveProfile()).toMatchObject(profile)
+    expect(thought.saveSettings({ upsertProfile: { id: profile.id, ...fields } })).toMatchObject({ ok: true })
+    expect(thought.resolveProfile()).toMatchObject({ baseUrl: fields.baseUrl, apiKey: 'new-secret', protocol })
+  })
+
+  it('rejects unsupported protocols and reports failed connection tests without machine fallback', async () => {
+    const { thought, fetchImpl } = savedProvider()
+    for (const action of ['fetch-models', 'test-connection']) {
+      expect(await thought.handleAction(action, { protocol: 'unknown' })).toMatchObject({ ok: false, error: expect.stringMatching(/protocol/i) })
+    }
+    expect(fetchImpl).not.toHaveBeenCalled()
+    fetchImpl.mockResolvedValueOnce(new Response('failure', { status: 401 }))
+    expect(await thought.testConnection()).toMatchObject({ ok: false, error: expect.stringContaining('401') })
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+})
 
 describe('auxiliary AI provider profiles', () => {
   it.each([

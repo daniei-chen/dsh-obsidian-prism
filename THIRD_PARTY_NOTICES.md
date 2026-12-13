@@ -1,5 +1,10 @@
 # Third-Party Open Source Notices & Upstream Credits
 
+Prompt suggestion settings, cache feedback and profile controls adapted from
+RMvdesi and Obsidian Prism contributors, GPL-3.0-only, beta.10 commit
+6a8919dd41ee5db907692d79cbf7094f18787456, vendor/prompt-suggester/suggester-settings-ui.js.
+The native settings editor owns shared profiles and never duplicates credentials.
+
 The native sidebar navigator adapts role and toggle SVGs, category palettes, occurrence numbering, running markers, delayed hover, pointer corridor, context controls, selection glide and title icon spring from RMvdesi and Obsidian Prism contributors, GPL-3.0-only, beta.10 commit `6a8919dd41ee5db907692d79cbf7094f18787456`, `vendor/side-panel-vtabs/vtabs-constants.js`, `vtabs-dom-actions.js`, `vtabs-collapsed-ux.js`, `vtabs-motion.js` and `vtabs-theme.css`. Native resource identities and session projections replace Antigravity DOM and fiber access.
 
 The post-v0.0.22 changes adapt `vendor/effort-slider/model-sync-helper.js`,

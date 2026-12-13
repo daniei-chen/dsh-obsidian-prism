@@ -149,7 +149,7 @@ describe('Host coverage closure part 2 (DSH_HOME, ThoughtProxy, Suggester, Wallp
       })).toMatchObject({ ok: false, reason: 'upstream-error' })
 
       vi.spyOn(tp, 'fetchModels').mockResolvedValueOnce({ ok: true, models: 'not-array' })
-      expect(await sug.fetchModels()).toEqual({ ok: true, models: [] })
+      expect(await sug.fetchModels()).toEqual({ ok: true, models: [], latencyMs: expect.any(Number) })
 
       let rejectAborted!: (e: Error) => void
       const tpSlow = new ThoughtProxyService({

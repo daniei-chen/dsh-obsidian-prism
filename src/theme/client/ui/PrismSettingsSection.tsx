@@ -200,6 +200,10 @@ interface SuggesterRpcState {
   profiles?: ThoughtProfileSummary[]
   models?: string[]
   suggestion?: string
+  cacheSize?: number
+  latencyMs?: number
+  model?: string
+  reason?: string
   error?: string
   bindingStatus?: string
 }
@@ -401,6 +405,11 @@ export function PrismSettingsSection({
   const [thoughtModel, setThoughtModel] = useState('')
   const [thoughtProtocol, setThoughtProtocol] = useState<'openai-compat' | 'gemini' | 'anthropic'>('openai-compat')
   const [thoughtModels, setThoughtModels] = useState<string[]>([])
+  const thoughtQuery = useRef<AbortController | null>(null)
+  useLayoutEffect(() => {
+    setThoughtModels([])
+    return () => { thoughtQuery.current?.abort(); thoughtQuery.current = null }
+  }, [thoughtActiveProfileId, thoughtBaseUrl, thoughtApiKey, thoughtMaskedApiKey, thoughtProtocol, tab, serviceRevision])
   const [thoughtStylePreset, setThoughtStylePreset] = useState<ThoughtStylePresetValue>('technical')
   const [thoughtCustomPrompt, setThoughtCustomPrompt] = useState('')
   const [thoughtProxyMode, setThoughtProxyMode] = useState<ThoughtProxyModeValue>('auto')
@@ -415,7 +424,28 @@ export function PrismSettingsSection({
   const [suggesterProfiles, setSuggesterProfiles] = useState<ThoughtProfileSummary[]>([])
   const [suggesterActiveProfileId, setSuggesterActiveProfileId] = useState('')
   const [suggesterModelsByProfile, setSuggesterModelsByProfile] = useState<Record<string, string>>({})
-  const [suggesterModels, setSuggesterModels] = useState<string[]>([])
+  const [suggesterCatalog, setSuggesterCatalog] = useState<{ owner: string; models: string[] }>()
+  const [suggesterCacheSize, setSuggesterCacheSize] = useState<number>()
+  const suggesterCacheEpoch = useRef(0)
+  const suggesterQuery = useRef<AbortController | null>(null)
+  const suggesterFeedback = useRef<SettingsTicket | null>(null)
+  const [suggesterBusy, setSuggesterBusy] = useState<'fetch-models' | 'test-connection'>()
+  const suggesterProfile = suggesterActiveProfileId
+    ? suggesterProfiles.find(p => p.id === suggesterActiveProfileId) : suggesterProfiles[0]
+  const suggesterProfileId = suggesterProfile?.id ?? ''
+  const suggesterModel = suggesterModelsByProfile[suggesterProfileId] ?? ''
+  const suggesterOwner = JSON.stringify([suggesterProfileId, suggesterProfile?.baseUrl, suggesterProfile?.protocol, suggesterProfile?.maskedApiKey])
+  const suggesterModels = suggesterCatalog?.owner === suggesterOwner ? suggesterCatalog.models : []
+  useLayoutEffect(() => {
+    const feedback = suggesterFeedback.current?.beta
+    suggesterFeedback.current = null
+    if (feedback && feedback.operation === operations.current.latest.beta && feedback.version === operations.current.versions.beta) {
+      setBetaWbStatus(null)
+    }
+    setSuggesterCatalog(undefined)
+    setSuggesterBusy(undefined)
+    return () => { suggesterQuery.current?.abort(); suggesterQuery.current = null }
+  }, [suggesterOwner, tab, serviceRevision])
   const [suggesterTtlMinutes, setSuggesterTtlMinutes] = useState(15)
   const [wallpaperEnabled, setWallpaperEnabled] = useState(false)
   const [wallpaperConfigUnreadable, setWallpaperConfigUnreadable] = useState(false)
@@ -647,6 +677,11 @@ export function PrismSettingsSection({
   }
 
   const markEdited = (area: SettingsArea): void => {
+    if (area === 'suggester' && suggesterQuery.current) {
+      suggesterQuery.current.abort()
+      suggesterQuery.current = null
+      setSuggesterBusy(undefined)
+    }
     if (area === 'thought' && !operations.current.dirty.thought) {
       operations.current.thoughtDraftRevision = operations.current.revisions.capture('thought')
     }
@@ -1026,26 +1061,52 @@ export function PrismSettingsSection({
     })
   }
 
+  const startProfileDraft = (copy: boolean): void => {
+    beginOperation(['thought'])
+    markEdited('thought')
+    operations.current.profile = { id: '' }
+    setThoughtActiveProfileId('')
+    setThoughtProfileName('')
+    setThoughtApiKey('')
+    setThoughtMaskedApiKey('')
+    setThoughtHasApiKey(false)
+    setThoughtModels([])
+    if (!copy) {
+      setThoughtBaseUrl('')
+      setThoughtModel('')
+      setThoughtProtocol('openai-compat')
+    }
+  }
+
   const queryThought = (
     body: { action: string; params: Record<string, unknown> },
     report: (res: ThoughtRpcState) => void,
     fallback: string,
   ): void => {
+    thoughtQuery.current?.abort()
+    const request = new AbortController()
+    thoughtQuery.current = request
     const ticket = beginOperation(['thought'])
-    void callPrismApi<ThoughtRpcState>('/prism-api/thought/rpc', { method: 'POST', body }).then((res) => {
-      if (canUpdateDraft(ticket, 'thought')) report(res)
+    void callPrismApi<ThoughtRpcState>('/prism-api/thought/rpc', { method: 'POST', body, signal: request.signal }).then((res) => {
+      if (!request.signal.aborted && canUpdateDraft(ticket, 'thought')) report(res)
     }).catch((err: unknown) => {
-      if (isCurrent(ticket, 'thought')) setThoughtWbStatus(err instanceof Error ? err.message : fallback)
+      if (!request.signal.aborted && canUpdateDraft(ticket, 'thought')) setThoughtWbStatus(err instanceof Error ? err.message : fallback)
+    }).finally(() => {
+      if (thoughtQuery.current === request) thoughtQuery.current = null
     })
   }
 
   const applySuggesterRpcState = (res: SuggesterRpcState, snapshot?: BetaSnapshot): void => {
+    if (typeof res.cacheSize === 'number' && Number.isSafeInteger(res.cacheSize) && res.cacheSize >= 0) {
+      setSuggesterCacheSize(res.cacheSize)
+      suggesterCacheEpoch.current++
+    }
     const confirmed = { ...operations.current.confirmedSuggester }
     for (const key of ['enabled', 'ttlMinutes', 'activeProfileId'] as const) {
       if (res[key] !== undefined && isFreshBetaField('suggester', key, snapshot)) Object.assign(confirmed, { [key]: res[key] })
     }
     operations.current.confirmedSuggester = confirmed
-    if (Array.isArray(res.profiles)) setSuggesterProfiles(res.profiles)
+    if (Array.isArray(res.profiles) && canApplyBetaField('suggester', 'profiles', snapshot)) setSuggesterProfiles(res.profiles)
     if (typeof res.enabled === 'boolean' && canApplyBetaField('suggester', 'enabled', snapshot)) setSuggesterEnabled(res.enabled)
     if (typeof res.ttlMinutes === 'number' && Number.isFinite(res.ttlMinutes) && canApplyBetaField('suggester', 'ttlMinutes', snapshot)) {
       setSuggesterTtlMinutes(res.ttlMinutes)
@@ -1242,15 +1303,27 @@ export function PrismSettingsSection({
     params: { profileId: string; model?: string },
     report: (res: SuggesterRpcState) => void,
   ): void => {
+    if (!params.profileId || suggesterQuery.current) return
+    const request = new AbortController()
+    suggesterQuery.current = request
+    setSuggesterBusy(action)
+    if (action === 'fetch-models') setSuggesterCatalog(undefined)
     const ticket = beginOperation(['beta'])
+    suggesterFeedback.current = ticket
     void callPrismApi<SuggesterRpcState>('/prism-api/suggester/rpc', {
-      method: 'POST', body: { action, params },
+      method: 'POST', body: { action, params }, signal: request.signal,
     }).then((res) => {
-      if (!canUpdateDraft(ticket, 'beta')) return
-      if (res.ok !== true) throw new Error(res.error ?? t('operationError'))
+      if (request.signal.aborted || !canUpdateDraft(ticket, 'beta')) return
+      if (res.ok !== true) throw new Error(res.reason === 'profile-unavailable' ? t('suggesterChooseProfile') : res.error ?? t('operationError'))
+      if (res.cacheSize !== undefined) applySuggesterRpcState({ cacheSize: res.cacheSize })
       report(res)
     }).catch((error: unknown) => {
-      if (canUpdateDraft(ticket, 'beta')) reportBetaFailure(ticket, error)
+      if (!request.signal.aborted && canUpdateDraft(ticket, 'beta')) reportBetaFailure(ticket, error)
+    }).finally(() => {
+      if (suggesterQuery.current === request) {
+        suggesterQuery.current = null
+        setSuggesterBusy(undefined)
+      }
     })
   }
 
@@ -1261,8 +1334,10 @@ export function PrismSettingsSection({
       })
       if (signal.aborted) return
       if (res.ok !== true) throw new Error(res.error ?? t('operationError'))
+      suggesterCacheEpoch.current++
+      if (operations.current.active) setSuggesterCacheSize(0)
       window.dispatchEvent(new CustomEvent('dsh:prism:suggester-config', { detail: { clearCache: true } }))
-      if (canUpdateDraft(ticket, 'beta')) setBetaWbStatus('Suggester cache cleared')
+      if (canUpdateDraft(ticket, 'beta')) setBetaWbStatus(t('suggesterCacheCleared'))
     }, reportBetaFailure)
   }
 
@@ -1370,6 +1445,7 @@ export function PrismSettingsSection({
       const revisions = owner.revisions
       const thoughtRead = revisions.beginRead('thought')
       const suggesterRead = revisions.beginRead('suggester')
+      const cacheEpoch = suggesterCacheEpoch.current
       const wallpaperRead = revisions.beginRead('wallpaper')
       const suggesterSnapshot = captureBetaSnapshot('suggester')
       const wallpaperSnapshot = captureBetaSnapshot('wallpaper')
@@ -1393,7 +1469,7 @@ export function PrismSettingsSection({
         if (signal.aborted || cancelled || !owner.active) return
         if (res.ok === false) throw new Error('Suggester settings unavailable')
         revisions.acceptRead('suggester', suggesterRead, res.revision)
-        applySuggesterRpcState(res, suggesterSnapshot)
+        applySuggesterRpcState(cacheEpoch === suggesterCacheEpoch.current ? res : { ...res, cacheSize: undefined }, suggesterSnapshot)
       }).catch(() => { if (!signal.aborted && canHydrate('suggester') && canHydrate('beta')) setBetaWbStatus(t('operationError')) })
 
       void callPrismApi<WallpaperRpcState>('/prism-api/wallpaper/rpc', {
@@ -3207,12 +3283,11 @@ export function PrismSettingsSection({
                       setThoughtHasApiKey(prof.hasApiKey)
                       setThoughtMaskedApiKey(prof.maskedApiKey)
                       setThoughtApiKey('')
-      setThoughtProtocol('openai-compat')
                     }
                     mutateThought({ activeProfileId: nextId }, { replaceDraft: true, rollbackSelection: true })
                   }}
                 >
-                  {thoughtProfiles.length === 0 && <option value="">—</option>}
+                  {!thoughtActiveProfileId && <option value="" disabled>—</option>}
                   {thoughtProfiles.map(p => (
                     <option key={p.id} value={p.id}>{p.name}{p.enabled === false ? ' · disabled' : ''}</option>
                   ))}
@@ -3221,22 +3296,13 @@ export function PrismSettingsSection({
                   type="button"
                   className={css.actionBtn}
                   data-prism-thought-new-profile=""
-                  onClick={() => {
-                    beginOperation(['thought'])
-                    markEdited('thought')
-                    operations.current.profile = { id: '' }
-                    setThoughtActiveProfileId('')
-                    setThoughtProfileName('')
-                    setThoughtBaseUrl('')
-                    setThoughtApiKey('')
-                    setThoughtMaskedApiKey('')
-                    setThoughtHasApiKey(false)
-                    setThoughtModel('')
-                    setThoughtProtocol('openai-compat')
-                    setThoughtWbStatus(null)
-                  }}
+                  onClick={() => startProfileDraft(false)}
                 >
                   {t('thoughtProfileNewBtn')}
+                </button>
+                <button type="button" className={css.actionBtn} data-prism-thought-copy-profile=""
+                  disabled={!thoughtActiveProfileId} onClick={() => startProfileDraft(true)}>
+                  {t('thoughtProfileCopyBtn')}
                 </button>
                 <button
                   type="button"
@@ -3332,9 +3398,12 @@ export function PrismSettingsSection({
               {thoughtModels.length > 0 && (
                 <select
                   className={css.wbSelect}
-                  value={thoughtModel}
+                  data-prism-thought-catalog=""
+                  aria-label={t('thoughtModelName')}
+                  value={thoughtModels.includes(thoughtModel) ? thoughtModel : ''}
                   onChange={(e) => { setThoughtModel(e.target.value) }}
                 >
+                  <option value="" disabled>{t('thoughtModelName')}</option>
                   {thoughtModels.map(m => (
                     <option key={m} value={m}>{m}</option>
                   ))}
@@ -3423,7 +3492,7 @@ export function PrismSettingsSection({
                         setThoughtWbStatus(res.error ?? 'Fetch failed')
                         return
                       }
-                      const list = res.models ?? []
+                      const list = [...new Set((res.models ?? []).filter(model => typeof model === 'string' && model.trim()))]
                       setThoughtModels(list)
                       const firstModel = list[0]
                       if (firstModel !== undefined && !thoughtModel) setThoughtModel(firstModel)
@@ -3555,10 +3624,24 @@ export function PrismSettingsSection({
             <div className={css.noticeBanner} data-prism-beta-notice="">{t('betaPlaceholderNotice')}</div>
 
             <div className={css.wbCard} onChangeCapture={() => { markEdited('suggester') }}
-              onClickCapture={(event) => { if ((event.target as HTMLElement).closest('button')) markEdited('suggester') }}>
-              <div className={css.wbTitle}>{t('suggesterSectionTitle')}</div>
+              onClickCapture={(event) => {
+                const button = (event.target as HTMLElement).closest('button:enabled')
+                if (button?.matches('[data-prism-suggester-opt], [data-prism-suggester-ttl]:not([aria-pressed="true"]), [data-prism-suggester-clear]')) markEdited('suggester')
+              }}>
+              <div className={css.wbTitle}>{t('suggesterSectionTitle')}
+                {suggesterCacheSize !== undefined && <span className={css.rowHint} data-prism-suggester-cache="" data-count={suggesterCacheSize}>
+                  {' · '}{t('suggesterCacheCount').replace('{count}', String(suggesterCacheSize))}
+                </span>}
+              </div>
               {betaConflict === 'suggester' && <div className={css.wbStatus} role="alert">{t('settingsConflict')}</div>}
               <span className={css.rowHint}>{t('suggesterAcceptHint')}</span>
+              <div className={css.rowHint}>{t('suggesterSharedHint')}</div>
+              {!suggesterProfileId && <div className={css.actionRow}>
+                <span className={css.rowHint}>{t('suggesterChooseProfile')}</span>
+                <button type="button" className={css.actionBtn} data-prism-suggester-setup="" onClick={() => {
+                  setSettingsQuery(''); setModifiedOnly(false); setTab('thought'); tabButtons.current.thought?.focus()
+                }}>{t('tabThought')}</button>
+              </div>}
               <div className={css.row}>
                 <span className={css.rowTitle}>{t('suggesterEnableTitle')}</span>
                 <div className={css.segmented}>
@@ -3582,7 +3665,8 @@ export function PrismSettingsSection({
               <div className={css.wbGrid}>
                 <select
                   className={css.wbSelect}
-                  value={suggesterActiveProfileId}
+                  data-prism-suggester-profile=""
+                  value={suggesterProfileId}
                   aria-label={t('suggesterProfileTitle')}
                   onChange={(e) => {
                     const nextId = e.target.value
@@ -3590,7 +3674,7 @@ export function PrismSettingsSection({
                     saveSuggester({ activeProfileId: nextId })
                   }}
                 >
-                  {suggesterProfiles.length === 0 && <option value="">—</option>}
+                  {!suggesterProfileId && <option value="" disabled>—</option>}
                   {suggesterProfiles.map(p => (
                     <option key={p.id} value={p.id}>{p.name}</option>
                   ))}
@@ -3598,11 +3682,13 @@ export function PrismSettingsSection({
                 <input
                   type="text"
                   className={css.wbInput}
-                  placeholder={t('suggesterModelTitle')}
+                  data-prism-suggester-model=""
+                  disabled={!suggesterProfileId}
+                  placeholder={suggesterProfile?.model || t('suggesterModelTitle')}
                   aria-label={t('suggesterModelTitle')}
-                  value={suggesterModelsByProfile[suggesterActiveProfileId || suggesterProfiles[0]?.id || ''] ?? ''}
+                  value={suggesterModel}
                   onChange={(e) => {
-                    const effectiveProfileId = suggesterActiveProfileId || suggesterProfiles[0]?.id || ''
+                    const effectiveProfileId = suggesterProfileId
                     const nextModel = e.target.value
                     if (effectiveProfileId !== '') {
                       setSuggesterModelsByProfile(prev => ({ ...prev, [effectiveProfileId]: nextModel }))
@@ -3625,20 +3711,35 @@ export function PrismSettingsSection({
                   aria-label={t('suggesterTtlTitle')}
                 />
               </div>
+              <div className={css.row}>
+                <span className={css.rowTitle}>{t('suggesterTtlTitle')}</span>
+                <div className={css.segmented} role="group" aria-label={t('suggesterTtlPresets')}>
+                  {([5, 15, 30] as const).map(minutes => <button type="button" key={minutes}
+                    className={clsx(css.segBtn, suggesterTtlMinutes === minutes && css.segBtnActive)}
+                    data-prism-suggester-ttl={minutes} aria-pressed={suggesterTtlMinutes === minutes}
+                    onClick={() => {
+                      if (suggesterTtlMinutes === minutes) return
+                      setSuggesterTtlMinutes(minutes)
+                      saveSuggester({ ttlMinutes: minutes })
+                    }}>{minutes}</button>)}
+                </div>
+              </div>
               {suggesterModels.length > 0 && (
                 <select
                   className={css.wbSelect}
-                  aria-label={`${t('suggesterModelTitle')} list`}
-                  value={suggesterModelsByProfile[suggesterActiveProfileId || suggesterProfiles[0]?.id || ''] ?? ''}
+                  data-prism-suggester-catalog=""
+                  aria-label={t('suggesterCatalogTitle')}
+                  value={suggesterModels.includes(suggesterModel) ? suggesterModel : ''}
                   onChange={(e) => {
-                    const effectiveProfileId = suggesterActiveProfileId || suggesterProfiles[0]?.id || ''
+                    const effectiveProfileId = suggesterProfileId
                     const nextModel = e.target.value
-                    if (effectiveProfileId !== '') {
+                    if (effectiveProfileId && suggesterModels.includes(nextModel)) {
                       setSuggesterModelsByProfile(prev => ({ ...prev, [effectiveProfileId]: nextModel }))
                       saveSuggester({ profileId: effectiveProfileId, model: nextModel })
                     }
                   }}
                 >
+                  <option value="" disabled>{t('suggesterCatalogTitle')}</option>
                   {suggesterModels.map(m => (
                     <option key={m} value={m}>{m}</option>
                   ))}
@@ -3648,12 +3749,15 @@ export function PrismSettingsSection({
                 <button
                   type="button"
                   className={css.actionBtn}
+                  data-prism-suggester-fetch=""
+                  disabled={!suggesterProfileId || !!suggesterBusy}
+                  aria-busy={suggesterBusy === 'fetch-models'}
                   onClick={() => {
-                    const effectiveProfileId = suggesterActiveProfileId || suggesterProfiles[0]?.id || ''
-                    querySuggester('fetch-models', { profileId: effectiveProfileId }, (res) => {
-                      const list = res.models ?? []
-                      setSuggesterModels(list)
-                      setBetaWbStatus(`Loaded ${list.length} suggester models`)
+                    querySuggester('fetch-models', { profileId: suggesterProfileId }, (res) => {
+                      const list = [...new Set((res.models ?? []).filter(model => typeof model === 'string' && model.trim()))]
+                      setSuggesterCatalog({ owner: suggesterOwner, models: list })
+                      const count = t('suggesterModelsLoaded').replace('{count}', String(list.length))
+                      setBetaWbStatus(res.latencyMs === undefined ? count : `${count} · ${res.latencyMs} ms`)
                     })
                   }}
                 >
@@ -3662,11 +3766,12 @@ export function PrismSettingsSection({
                 <button
                   type="button"
                   className={css.actionBtn}
+                  disabled={!suggesterProfileId || !!suggesterBusy}
+                  aria-busy={suggesterBusy === 'test-connection'}
                   onClick={() => {
-                    const effectiveProfileId = suggesterActiveProfileId || suggesterProfiles[0]?.id || ''
-                    const model = effectiveProfileId !== '' ? (suggesterModelsByProfile[effectiveProfileId] ?? '') : ''
-                    querySuggester('test-connection', { profileId: effectiveProfileId, model }, (res) => {
-                      setBetaWbStatus(res.suggestion ?? 'Suggester OK')
+                    querySuggester('test-connection', { profileId: suggesterProfileId, model: suggesterModel }, (res) => {
+                      setBetaWbStatus([res.model, res.latencyMs === undefined ? undefined : `${res.latencyMs} ms`,
+                        res.suggestion || t('suggesterTestOk')].filter(Boolean).join(' · '))
                     })
                   }}
                 >
@@ -3675,6 +3780,7 @@ export function PrismSettingsSection({
                 <button
                   type="button"
                   className={css.actionBtn}
+                  data-prism-suggester-clear=""
                   onClick={clearSuggesterCache}
                 >
                   {t('suggesterClearCacheBtn')}

@@ -38,6 +38,30 @@ const payload = { turns: [{ role: 'user', text: 'Verify the requested fix' }, { 
 const completion = (text: string) => ({ ok: true, body: { choices: [{ message: { content: text } }] } })
 
 describe('prompt suggester host request lifetime', () => {
+  it('does not redirect an explicit missing profile to the first enabled provider', async () => {
+    const { service, thought, calls } = setup()
+    const catalog = vi.spyOn(thought, 'fetchModels').mockResolvedValue({ ok: true, models: ['fallback'] })
+    const target = { profileId: 'deleted' }
+    const unavailable = { ok: false, reason: 'profile-unavailable' }
+    expect(await service.fetchModels(target)).toMatchObject(unavailable)
+    expect(await service.testConnection(target)).toMatchObject(unavailable)
+    expect(await service.suggest({ ...payload, ...target })).toMatchObject(unavailable)
+    expect(catalog).not.toHaveBeenCalled()
+    expect(calls).toHaveLength(0)
+  })
+
+  it('queries only the shared profile and discards a stale catalog when that endpoint changes', async () => {
+    const { service, thought } = setup()
+    const catalog = vi.spyOn(thought, 'fetchModels').mockResolvedValue({ ok: true, models: ['chat'] })
+    const pending = service.fetchModels({ profileId: 'fixture', baseUrl: 'http://127.0.0.1:5192/other/v1', apiKey: 'ignore' })
+    expect(catalog).toHaveBeenCalledWith({ profileId: 'fixture' }, undefined)
+    thought.saveSettings({ upsertProfile: { id: 'fixture', baseUrl: 'http://127.0.0.1:5192/changed/v1' } })
+    expect(await pending).toMatchObject({ ok: false, cancelled: true })
+    const result = await service.fetchModels({})
+    expect(result).toMatchObject({ ok: true, models: ['chat'] })
+    expect(result.latencyMs).toBeGreaterThanOrEqual(0)
+  })
+
   it.each(['clear-cache', 'disable', 'model', 'profile-reconcile', 'profile-restore'])(
     'retires pending work after %s and refuses late cache refill', async action => {
       const { service, calls } = setup()
@@ -108,7 +132,9 @@ describe('prompt suggester host request lifetime', () => {
     service.saveWorkbenchConfig({ enabled: false })
     const pending = service.testConnection({})
     calls[0]!.finish(completion('Connection ready'))
-    expect(await pending).toMatchObject({ ok: true })
+    const result = await pending
+    expect(result).toMatchObject({ ok: true, model: 'chat', cacheSize: 1, suggestion: 'Connection ready' })
+    expect(result.latencyMs).toBeGreaterThanOrEqual(0)
     expect(service.getPublicState().enabled).toBe(false)
   })
 

@@ -153,10 +153,13 @@
       "files": [
         "tests/prompt-suggester.client.spec.ts",
         "tests/prompt-suggester-lifecycle.client.spec.ts",
-        "tests/beta-config-persistence.client.spec.ts"
+        "tests/beta-config-persistence.client.spec.ts",
+        "tests/settings-concurrency.client.spec.tsx",
+        "tests/prompt-suggester-service-review.spec.ts",
+        "tests/auxiliary-profiles-protocols.spec.ts"
       ],
       "scope": "Session/turn/locale cache fencing, ghost acceptance, IME and disable cleanup.",
-      "limit": "Existing assertions inspected; these suites were not rerun for this inventory. A spec path is not a native acceptance result."
+      "limit": "Automated checks include cancellation and saved credential isolation. Installed evidence is recorded separately."
     },
     "home-specs": {
       "kind": "unit-spec",
@@ -1480,6 +1483,22 @@
       ],
       "scope": "19 boundary and 18 sidebar/browser checks, four installation checks. Two actual terminal selections in opposite directions across remounted native strips.",
       "limit": "Reduced tiers, stale occurrence resets and occlusion used controlled tests."
+    },
+    "suggester-settings-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/suggester-settings-runtime-review.json"
+      ],
+      "scope": "All 1,007 lines of the beta.10 suggestion settings UI, in 66 hash-checked ranges.",
+      "limit": "One shared profile editor, independent field writes and deliberate exclusion of credential inheritance."
+    },
+    "native-post-v0022-suggester": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-post-v0022-suggester.json"
+      ],
+      "scope": "Eight installed UI checks, four real gateway checks against a loopback fixture, eighteen sidebar/browser checks and four installation checks.",
+      "limit": "The UI fixture controls timing. Only the fresh installation tested actual Host persistence and diagnostic routing."
     }
   },
   "channels": [
@@ -2517,7 +2536,7 @@
         {
           "id": "ghost-and-config",
           "status": "portable-implemented",
-          "behavior": "Opt-in next-prompt ghost, Tab/Escape/IME rules, session/turn/locale TTL cache, streaming/menu suppression and provider/model/expiry settings.",
+          "behavior": "Opt-in next-prompt ghost, Tab/Escape/IME rules, session/turn/locale TTL cache, streaming/menu suppression and provider/model/expiry settings. Profile-specific model discovery, timed diagnostics, cache count and expiry presets.",
           "upstreamFiles": [
             "vendor/prompt-suggester/suggester-client.js",
             "vendor/prompt-suggester/suggester-settings-ui.js",
@@ -2526,12 +2545,16 @@
           "nativeFiles": [
             "src/theme/client/runtime/prompt-suggester.ts",
             "src/theme/host/suggester-service.ts",
-            "src/theme/client/ui/PrismSettingsSection.tsx"
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/shared/i18n.ts"
           ],
           "evidence": [
             "suggester-specs",
             "prompt-suggester-runtime-review",
-            "native-v0020"
+            "native-v0020",
+            "suggester-settings-runtime-review",
+            "native-post-v0022-suggester"
           ],
           "limitation": "The Host follows the saved TTL, uses least-recently-used eviction and partitions results by endpoint, protocol, model, locale and sanitized turns. Clock-controlled tests verify expiry and refetch after an endpoint edit. Actual provider quality lies outside this evidence."
         }

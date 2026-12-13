@@ -475,16 +475,22 @@ try {
   await toggle()
   // The fading wide button and sliding rail have different hit regions.
   // Resolve the live control without waiting for a settled layout or pointer hover.
-  const rail = await page.evaluate(async count => {
+  const rail = await page.evaluate(async ({ count, initial }) => {
     const { frame, own, chat } = window.__sidebarFlipProbe
-    const start = performance.now(), initial = chat.getBoundingClientRect().left
+    // The first trusted click can already have advanced the FLIP before
+    // Playwright regains control. Compare with the actual pre-click position.
+    const start = performance.now()
+    let samples = 0, moving = 0, candidates = 0
     while (performance.now() - start < 1200) {
-      await new Promise(requestAnimationFrame)
+      if (samples++) await new Promise(requestAnimationFrame)
       if (own.length < count + 2) continue
       if (!own.slice(count).every(r => r.animation.playState === 'paused')) break
       if (Math.abs(chat.getBoundingClientRect().left - initial) <= 0.5) continue
+      moving++
       for (const button of frame.querySelectorAll('button[data-sidebar-toggle]:enabled')) {
         const rect = button.getBoundingClientRect()
+        if (!rect.width || !rect.height) continue
+        candidates++
         const y = rect.top + rect.height / 2
         for (const fraction of [.5, .25, .75]) {
           const x = rect.left + rect.width * fraction
@@ -492,8 +498,8 @@ try {
         }
       }
     }
-    throw new Error('No native toggle was hittable during the first FLIP')
-  }, countReverse)
+    throw new Error(`No native toggle was hittable during the first FLIP: ${samples} samples, ${moving} moving, ${candidates} candidates, ${own.length - count} effects`)
+  }, { count: countReverse, initial: beforeReverse.rect.chat.left })
   await page.mouse.click(rail.x, rail.y)
   const interrupted = await page.evaluate(() => window.__sidebarFlipProbe.reversal)
   assert.equal(interrupted?.own.filter(item => item.state === 'paused').length, 2, 'Trusted reversal must reach the toggle during both effects')

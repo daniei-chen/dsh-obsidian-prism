@@ -1,5 +1,7 @@
 # Upstream adaptation and settings status
 
+**Prompt suggestions.** A model list belongs to the selected service. Switching profiles cancels discovery and keeps manual model IDs. The Beta page shows the resolved model, latency and cache count. Set a 5, 15 or 30 minute preset or enter 1–120 minutes. In Thought settings, Duplicate starts a separate draft with the same address, protocol and model and an empty key. [Installed checks](upstream-evidence/native-post-v0022-suggester.json).
+
 **Native tab motion.** With vertical navigation enabled and standard or ultra motion, selecting another tab in the same right pane glides a 3px line beneath the target and briefly scales its title icon. The close target stays still. [Installed verification](upstream-evidence/native-post-v0022-glide.json).
 
 **Preview sidebar tabs.** With vertical navigation enabled, right-click its header button or press Shift+F10 there to enable Auto-expand on hover. The preview preserves editor focus. Clicking keeps it open for keyboard navigation. Guide cards now follow registered shortcuts. [Installed checks](upstream-evidence/native-post-v0022-hover.json).

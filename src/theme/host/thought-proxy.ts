@@ -1299,6 +1299,14 @@ function asProviderProtocol(value: unknown): ThoughtProviderProtocol | undefined
     : undefined
 }
 
+/** Only a validated URL on the saved origin may inherit this profile's credential. */
+function storedKeyForOrigin(profile: ThoughtEndpointProfile | undefined, validatedUrl: string): string {
+  if (!profile?.apiKey) return ''
+  if (profile.baseUrl === validatedUrl) return profile.apiKey
+  const saved = validateOpenAiBaseUrl(profile.baseUrl)
+  return saved.ok && new URL(saved.url).origin === new URL(validatedUrl).origin ? profile.apiKey : ''
+}
+
 function resolveModelsEndpoint(baseUrl: string, protocol: ThoughtProviderProtocol): string {
   const clean = baseUrl.replace(/\/+$/, '')
   if (protocol === 'gemini') {
@@ -1694,11 +1702,8 @@ export class ThoughtProxyService {
       const rawBase = typeof up.baseUrl === 'string' ? up.baseUrl : (existing?.baseUrl ?? '')
       const baseCheck = validateOpenAiBaseUrl(rawBase)
       if (!baseCheck.ok) return { ok: false, error: baseCheck.error }
-      const rawKey = up.clearApiKey === true
-        ? ''
-        : typeof up.apiKey === 'string'
-          ? up.apiKey.trim()
-          : (existing?.apiKey ?? '')
+      const enteredKey = typeof up.apiKey === 'string' ? up.apiKey.trim() : ''
+      const rawKey = up.clearApiKey === true ? '' : enteredKey || storedKeyForOrigin(existing, baseCheck.url)
       if (rawKey === '' && !isKeylessAllowedEndpoint(baseCheck.url) && up.clearApiKey !== true) {
         return { ok: false, error: 'API key is required for non-local endpoints' }
       }
@@ -1933,25 +1938,42 @@ export class ThoughtProxyService {
     return fetchNoRedirect((input, reqInit) => this.executeFetch(input, reqInit), url, init)
   }
 
-  /** Discover models through the endpoint's declared OpenAI, Gemini, or Anthropic protocol. */
-  async fetchModels(payload: Record<string, unknown> = {}, signal?: AbortSignal): Promise<Record<string, unknown>> {
-    if (signal?.aborted) return { ok: false, cancelled: true, reason: 'cancelled' }
+  /** An omitted ID selects the default. An empty ID is an independent, unsaved draft. */
+  private diagnosticProfile(payload: Record<string, unknown>) {
     if (Object.hasOwn(payload, 'protocol') && asProviderProtocol(payload.protocol) === undefined) {
-      return { ok: false, error: 'Unsupported auxiliary provider protocol' }
+      return { ok: false, error: 'Unsupported auxiliary provider protocol' } as const
     }
-    const profile = this.resolveProfile(typeof payload.profileId === 'string' ? payload.profileId : undefined)
+    if (!Object.hasOwn(payload, 'profileId')) return { ok: true, profile: this.resolveProfile() } as const
+    if (payload.profileId === '') return { ok: true, profile: undefined } as const
+    const profile = this.config.profiles.find(p => p.enabled && p.id === payload.profileId)
+    if (!profile) return { ok: false, reason: 'profile-unavailable', error: 'AI endpoint profile unavailable' } as const
+    return { ok: true, profile } as const
+  }
+
+  private diagnosticEndpoint(payload: Record<string, unknown>) {
+    const selected = this.diagnosticProfile(payload)
+    if (!selected.ok) return selected
+    const { profile } = selected
     const rawBase = typeof payload.baseUrl === 'string' && payload.baseUrl.trim() !== ''
       ? payload.baseUrl
       : (profile?.baseUrl ?? '')
     const baseCheck = validateOpenAiBaseUrl(rawBase)
-    if (!baseCheck.ok) return { ok: false, error: baseCheck.error }
-    const apiKey = typeof payload.apiKey === 'string' && payload.apiKey.trim() !== ''
-      ? payload.apiKey.trim()
-      : (profile?.apiKey ?? '')
-    const protocol = asProviderProtocol(payload.protocol) ?? profile?.protocol ?? 'openai-compat'
+    if (!baseCheck.ok) return { ok: false, error: baseCheck.error } as const
+    const enteredKey = typeof payload.apiKey === 'string' ? payload.apiKey.trim() : ''
+    const apiKey = enteredKey || storedKeyForOrigin(profile, baseCheck.url)
     if (apiKey === '' && !isKeylessAllowedEndpoint(baseCheck.url)) {
-      return { ok: false, error: 'API key required for remote endpoint' }
+      return { ok: false, error: 'API key required for remote endpoint' } as const
     }
+    const protocol = asProviderProtocol(payload.protocol) ?? profile?.protocol ?? 'openai-compat'
+    return { ok: true, profile, baseUrl: baseCheck.url, apiKey, protocol } as const
+  }
+
+  /** Discover models through the endpoint's declared OpenAI, Gemini, or Anthropic protocol. */
+  async fetchModels(payload: Record<string, unknown> = {}, signal?: AbortSignal): Promise<Record<string, unknown>> {
+    if (signal?.aborted) return { ok: false, cancelled: true, reason: 'cancelled' }
+    const endpoint = this.diagnosticEndpoint(payload)
+    if (!endpoint.ok) return endpoint
+    const { baseUrl, apiKey, protocol } = endpoint
     try {
       const headers: Record<string, string> = { Accept: 'application/json' }
       if (protocol === 'gemini') {
@@ -1960,11 +1982,11 @@ export class ThoughtProxyService {
         headers['anthropic-version'] = '2023-06-01'
         if (apiKey !== '') headers['x-api-key'] = apiKey
       } else if (apiKey !== '') headers.Authorization = `Bearer ${apiKey}`
-      const modelsUrl = resolveModelsEndpoint(baseCheck.url, protocol)
+      const modelsUrl = resolveModelsEndpoint(baseUrl, protocol)
       let res = await this.requestOutbound(modelsUrl, { method: 'GET', headers, signal: signal ?? null })
       let originalNotFoundSnippet: string | undefined
       const hasBareOrigin = (() => {
-        try { return new URL(baseCheck.url).pathname.replace(/\/+$/, '') === '' }
+        try { return new URL(baseUrl).pathname.replace(/\/+$/, '') === '' }
         catch { return false }
       })()
       if (res.status === 404 && hasBareOrigin && protocol === 'openai-compat') {
@@ -1974,7 +1996,7 @@ export class ThoughtProxyService {
           originalNotFoundSnippet = ''
         }
         signal?.throwIfAborted()
-        const versionedModelsUrl = `${baseCheck.url}/v1/models`
+        const versionedModelsUrl = `${baseUrl}/v1/models`
         try {
           const fallback = await this.requestOutbound(versionedModelsUrl, { method: 'GET', headers, signal: signal ?? null })
           if (fallback.ok) { res = fallback; originalNotFoundSnippet = undefined }
@@ -2033,11 +2055,14 @@ export class ThoughtProxyService {
     const profile = this.resolveProfile(profileId)
     const normalizedModel = model.trim().slice(0, 140)
     if (normalizedModel === '') return { ok: false, error: 'Model is required' }
-    const apiKey = options.apiKey ?? profile?.apiKey ?? ''
     const rawBaseUrl = options.baseUrl?.trim() || profile?.baseUrl || ''
     const protocol = options.protocol ?? profile?.protocol ?? 'openai-compat'
     if (rawBaseUrl === '') return { ok: false, error: 'No enabled AI endpoint profile configured' }
-    if (apiKey === '' && !isKeylessAllowedEndpoint(rawBaseUrl)) {
+    const baseCheck = validateOpenAiBaseUrl(rawBaseUrl)
+    if (!baseCheck.ok) return { ok: false, error: baseCheck.error }
+    // A resolved keyless draft passes an explicit empty string. Never reselect a key for it.
+    const apiKey = options.apiKey ?? storedKeyForOrigin(profile, baseCheck.url)
+    if (apiKey === '' && !isKeylessAllowedEndpoint(baseCheck.url)) {
       return { ok: false, error: 'API key required for remote endpoint' }
     }
     const boundedMessages = messages.slice(-16).map(message => ({
@@ -2047,8 +2072,6 @@ export class ThoughtProxyService {
     if (boundedMessages.reduce((sum, message) => sum + message.content.length, 0) > 32_000) {
       return { ok: false, error: 'Chat request exceeds the auxiliary profile size limit' }
     }
-    const baseCheck = validateOpenAiBaseUrl(rawBaseUrl)
-    if (!baseCheck.ok) return { ok: false, error: baseCheck.error }
     const maxTokens = Math.max(1, Math.min(16_000, Math.round(options.maxTokens ?? 2048)))
     const temperature = Number.isFinite(options.temperature)
       ? Math.max(0, Math.min(2, options.temperature as number))
@@ -2131,17 +2154,25 @@ export class ThoughtProxyService {
    * @returns Live test translation outcome.
    */
   async testConnection(payload: Record<string, unknown> = {}, signal?: AbortSignal): Promise<Record<string, unknown>> {
-    const res = await this.translate({
-      text: 'Checking connection latency.',
-      mode: 'ai',
-      targetLang: 'zh-CN',
-      profileId: payload.profileId,
-      baseUrl: payload.baseUrl,
-      apiKey: payload.apiKey,
-      model: payload.model,
-      noCache: true,
-    }, signal)
-    return res
+    if (signal?.aborted) return { ok: false, cancelled: true, reason: 'cancelled' }
+    const endpoint = this.diagnosticEndpoint(payload)
+    if (!endpoint.ok) return endpoint
+    const { profile, baseUrl, apiKey, protocol } = endpoint
+    const model = (typeof payload.model === 'string' && payload.model.trim()) || profile?.model || ''
+    if (!model) return { ok: false, error: 'Model is required' }
+    // A machine translation cannot establish whether this AI provider works.
+    const epoch = this.cacheEpoch
+    try {
+      const translatedText = await this.runWithConcurrency(async () => {
+        if (epoch !== this.cacheEpoch) throw new DOMException('Translation settings changed', 'AbortError')
+        return this.callAiTranslate(profile?.id ?? '', baseUrl, apiKey, model, protocol, 'Checking connection latency.', 'zh-CN', signal)
+      }, signal)
+      if (signal?.aborted || epoch !== this.cacheEpoch) return { ok: false, cancelled: true, reason: 'cancelled' }
+      return { ok: true, engine: 'ai', translatedText }
+    } catch (err) {
+      if (isCancelled(err, signal) || epoch !== this.cacheEpoch) return { ok: false, cancelled: true, reason: 'cancelled' }
+      return { ok: false, error: redactWithKeys(err instanceof Error ? err.message : String(err), [apiKey]) }
+    }
   }
 
   /**
@@ -2151,10 +2182,13 @@ export class ThoughtProxyService {
    * @returns Combined Machine Translate and AI diagnostics result.
    */
   async diagnose(payload: Record<string, unknown> = {}, signal?: AbortSignal): Promise<Record<string, unknown>> {
+    if (signal?.aborted) return { ok: false, cancelled: true, reason: 'cancelled' }
+    const selected = this.diagnosticProfile(payload)
+    if (!selected.ok) return selected
+    const { profile } = selected
     try {
       const mt = await this.mtClient.diagnose(signal)
       signal?.throwIfAborted()
-      const profile = this.resolveProfile(typeof payload.profileId === 'string' ? payload.profileId : undefined)
       let ai: Record<string, unknown> = { ok: false, skipped: true, reason: 'no-profile' }
       if (profile !== undefined && profile.baseUrl !== '') {
         ai = await this.fetchModels({ profileId: profile.id }, signal)
@@ -2228,9 +2262,13 @@ export class ThoughtProxyService {
       signal?.throwIfAborted()
       if (this.cacheEpoch !== epoch) throw new DOMException('Translation settings or cache changed', 'AbortError')
     }
-    const profile = this.resolveProfile(typeof payload.profileId === 'string' ? payload.profileId : undefined)
+    const profile = mode === 'ai' && payload.profileId !== ''
+      ? this.resolveProfile(typeof payload.profileId === 'string' ? payload.profileId : undefined)
+      : undefined
     const rawBase = typeof payload.baseUrl === 'string' && payload.baseUrl.trim() !== '' ? payload.baseUrl : (profile?.baseUrl ?? '')
-    const apiKey = typeof payload.apiKey === 'string' && payload.apiKey.trim() !== '' ? payload.apiKey.trim() : (profile?.apiKey ?? '')
+    const baseCheck = validateOpenAiBaseUrl(rawBase)
+    const enteredKey = typeof payload.apiKey === 'string' ? payload.apiKey.trim() : ''
+    const apiKey = enteredKey || (baseCheck.ok ? storedKeyForOrigin(profile, baseCheck.url) : '')
     const model = typeof payload.model === 'string' && payload.model.trim() !== '' ? payload.model.trim() : (profile?.model ?? '')
     const protocol = asProviderProtocol(payload.protocol) ?? profile?.protocol ?? 'openai-compat'
     // Use an opaque keyed digest, including explicit per-request overrides. No credential
@@ -2273,8 +2311,6 @@ export class ThoughtProxyService {
           }
         }
       }
-
-      const baseCheck = validateOpenAiBaseUrl(rawBase)
 
       const aiUsable = baseCheck.ok && model !== '' && (apiKey !== '' || isKeylessAllowedEndpoint(baseCheck.url))
       if (aiUsable) {

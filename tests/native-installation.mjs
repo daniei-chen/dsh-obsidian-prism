@@ -67,6 +67,11 @@ try {
   const installed = join(home, 'profiles/web/node_modules', manifest.name)
   for (const [name, expected] of files) assert.deepEqual(await readFile(join(installed, name.slice('package/'.length))), expected, name)
   checks.push(`All ${files.size} installed files match the inspected archive; configuration is unchanged`)
+  if (verifyOnly && process.argv.includes('--suggester-host')) {
+    const { checkInstalledSuggester } = await import('./native-suggester-host.mjs')
+    await checkInstalledSuggester(page, home, checks)
+    assert.deepEqual(await readFile(configurationPath), beforeConfiguration)
+  }
   assert.deepEqual(errors, [])
   await page.screenshot({ path: join(output, 'native-installation.png') })
   const result = { version: manifest.version, source: after.dependencies[manifest.name], verifyOnly,

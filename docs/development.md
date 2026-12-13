@@ -1,5 +1,7 @@
 # Plugin development
 
+**Suggestion settings.** Run `tests/native-browser-isolated.mjs --suggester-settings` with the isolated browser fixture for delayed catalogs, cache feedback and draft duplication. Use `tests/native-installation.mjs --verify --suggester-host` only on a fresh disposable installation after Add Plugin. This second test writes synthetic profiles and checks real gateway persistence, discovery, diagnostics and cache eviction with an exclusive localhost:5192 provider. [Evidence](upstream-evidence/native-post-v0022-suggester.json).
+
 **DockKit selection.** Never retain the previous chip across a selection: the strip can be remounted. Match its tab and occurrence in the same current session and pane. The [installed check](upstream-evidence/native-post-v0022-glide.json) captures both glide directions, geometry, title SVG animation and cleanup on actual terminal selection.
 
 **Hover and shortcuts.** The native form owns sidePanelHoverExpand (off by default). The isolated boundaries runner checks the 360ms seam crossing, search focus, saved preference, accessibility and 390px keyboard menu. [Installed evidence](upstream-evidence/native-post-v0022-hover.json). Use parseAudit for the schema 4 range references and older schema 2 or 3 records.

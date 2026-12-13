@@ -1,0 +1,785 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/prompt-suggester/suggester-settings-ui.js",
+      "bytes": 49937,
+      "lines": 1007,
+      "sha256": "6489824b03e1d6cacd1f018c0873e3aeebc2fcf5edd2c503dd96fbb896ca6849",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 9,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "PrismSettingsSection renders the Beta card in React. The upstream global wrapper, translation exclusion attributes and ordered key list have no separate mount point.",
+          "sha256": "9b2a47904d8c4113e89a8bd51422520180ce4a610cc837228ace91419d0dd8cb"
+        },
+        {
+          "startLine": 10,
+          "endLine": 31,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "All nine Prism locales supply the Beta controls, setup guidance, shared endpoint hint, catalog prompt, cache count and operation feedback. Profile editing uses the Thought settings labels.",
+          "sha256": "4803e74c31482cb7c7e3286b975ed3135c7247c5c71b87e02c698dc9f0633c4f"
+        },
+        {
+          "startLine": 32,
+          "endLine": 42,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "translatePrism looks up named keys. The card substitutes {count} in the cache and catalog messages and joins the available model, elapsed time and reply for connection diagnostics.",
+          "sha256": "f01387ed50d040d4e15590c4ac0e057ef0aae408d72dda27406d79586e4d3e86"
+        },
+        {
+          "startLine": 43,
+          "endLine": 58,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "resolvePrismLocale handles language names, regional tags and Chinese variants, including Cantonese. It also recognizes localized language names and falls back to English for unknown input.",
+          "sha256": "2af086a17b4e49f7a0eae5fba7b0c8057adef279ac4fd84da558855db53ac8ba"
+        },
+        {
+          "startLine": 59,
+          "endLine": 82,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "The component receives a resolved locale. Auto uses the host locale. The card has no separate precedence chain for context getters, document language attributes and navigator.language.",
+          "sha256": "35e893875b221c0b97accea4738b123036dd962419576f175805df1ea82adf79"
+        },
+        {
+          "startLine": 83,
+          "endLine": 92,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "The Thought editor recognizes localhost, 127.0.0.1 and IPv6 loopback for its keyless hint. The shared proxy applies its own endpoint rules, including permitted local network addresses, before allowing a request without a key.",
+          "sha256": "172d0ca63bfc258dc19105d222680ac13029733ba5a5b9c0983f7e50207de452"
+        },
+        {
+          "startLine": 93,
+          "endLine": 100,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The shared editor creates a separate draft with no saved or typed key. The Host checks validated origins before reusing a saved credential on the same profile for discovery, diagnostics or saving an edit. An empty draft ID cannot borrow the active profile.",
+          "sha256": "6f88d490081c853541c55479575c0a54d90a27f9ef3b133874ca840c10cae44d"
+        },
+        {
+          "startLine": 101,
+          "endLine": 108,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "The shared profile editor does not choose gemini-3-flash-preview from a Google AI Studio hostname. Suggestion requests use an explicit model, a saved override or the profile model.",
+          "sha256": "39cc7060e9686f8ad4f0bc7f80f29d9b6345b2a62349f15ac6b1e93b355482af"
+        },
+        {
+          "startLine": 109,
+          "endLine": 118,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "React owns the card and its children. The upstream helper for stamping six translation exclusions and a DOM ownership attribute has no consumer here.",
+          "sha256": "7dd7c740283d4671978d67cd9aba27d778e8af41fcfff4b282ac143236dac845"
+        },
+        {
+          "startLine": 119,
+          "endLine": 127,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The shared workbench card, heading, hint and row styles provide the layout. The upstream slot margin, separate light-theme selectors and exact card dimensions are specific to its injected panel.",
+          "sha256": "3527e74f8a9a364570d4006f66089bdf4faaa23a150314616f8fefa7338bb099"
+        },
+        {
+          "startLine": 128,
+          "endLine": 140,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The quick picker uses a native select. The browser controls its menu placement, scrolling and selection appearance. The 208px popup, rotating caret and custom option styling are absent.",
+          "sha256": "556c6dff1bf00b3bd795620ca5f8a6b1dceebdc629a121e18de36c16fb092512"
+        },
+        {
+          "startLine": 141,
+          "endLine": 150,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The component imports PrismSettings.module.css. It does not create or deduplicate a model dropdown stylesheet in the document head.",
+          "sha256": "6cacf452f317a5ca7fc4dea6cf50b7199fce6e68594eda0ec34eb9418bef84bb"
+        },
+        {
+          "startLine": 151,
+          "endLine": 161,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The Beta and All settings views determine when the card renders. There is no hidden upstream slot to unhide or restyle.",
+          "sha256": "e29e0d94680cfc4d751ef3307485c0910dc78e12dee2761bfbc6583dd3f66745"
+        },
+        {
+          "startLine": 162,
+          "endLine": 177,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "React manages mounting and rerendering in the settings section. There is no slot property, active handle registry or guarded imperative remount path.",
+          "sha256": "2032a8db69e1beef3fd2bc26c2d465f679bc9f16c961d79159d941488897816f"
+        },
+        {
+          "startLine": 178,
+          "endLine": 188,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/prism-api.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/client.tsx",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "The settings section posts actions to /prism-api/suggester/rpc. The gateway passes the request signal to the service. Shared profile state and client configuration events replace global bridge and peer editor lookups.",
+          "sha256": "7e6bdfa123fcb9d46f1444f02ecbe3a7ec96c761bc40707306192336c94cfa4d"
+        },
+        {
+          "startLine": 189,
+          "endLine": 208,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "JSX creates text, fields and ordinary buttons. The locale, component lifetime and operation state come from the settings section. Upstream button classes and test IDs are specific to its DOM.",
+          "sha256": "5a240f5e078bc89d7d7499f7b7dc0e7ce7fc264d71e67da4a1fc81355e843f7d"
+        },
+        {
+          "startLine": 209,
+          "endLine": 231,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Both implementations default to off and 15 minutes. The local service starts with an empty profile ID and model map. The card reads enabled shared profiles and waits for a reported cache size before showing the badge.",
+          "sha256": "1cd478f58496fd8ad9b27f4ba2ee416155cb366dac07bcbaa13625579d92c333"
+        },
+        {
+          "startLine": 232,
+          "endLine": 244,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "All nine locales describe background suggestions after replies in an empty composer, Tab acceptance and Escape dismissal. The native controller additionally respects active drafts, streaming, approval prompts and IME.",
+          "sha256": "9c790bc2a9b9c2c20363586116d77691e7d44962783947ea73daf25d163dfbaa"
+        },
+        {
+          "startLine": 245,
+          "endLine": 258,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The on and off buttons use localized labels and aria-pressed. React computes the active style directly from suggesterEnabled.",
+          "sha256": "1b4bc114e9a5227d8d1b4dd9e39c399d7e2de374987152ca6a6a50cd5f727e12"
+        },
+        {
+          "startLine": 259,
+          "endLine": 274,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "A labeled group offers the upstream 5, 15 and 30 minute presets as one-click buttons. The group label supplies the unit. A numeric field also accepts custom durations from 1 to 120 minutes.",
+          "sha256": "f8cf630540f1c55222d27b9ad153e3406c02c6f8af50787653c052ffee3b67f6"
+        },
+        {
+          "startLine": 275,
+          "endLine": 294,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/suggester-service.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "Selecting a different preset updates the shared TTL value and queues a ttlMinutes patch. Clicking the active preset skips the write. The number field rounds and bounds positive input and falls back to 15 for invalid values. The client receives confirmed settings.",
+          "sha256": "d6b5bf7b1a9ddc0cc2704a8d50239b38cd702c9f38d34f214f526d2debe515ce"
+        },
+        {
+          "startLine": 295,
+          "endLine": 301,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "The select lists enabled profiles by name. Without a selected profile, the card disables model entry, Fetch and Test and offers a localized setup button. It clears the search and modified-only filters, opens Thought settings and focuses that tab.",
+          "sha256": "b8d9aca06138f8f4fdbe1affe3d914e8211738b036f3223a3f67d65f5fce7468"
+        },
+        {
+          "startLine": 302,
+          "endLine": 315,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The workbench grid uses labeled form controls. The name, URL and key fields are part of the shared Thought editor and do not appear alongside the suggester model.",
+          "sha256": "c27e48280e4cd686f8afa2d9fdcdf79d43b5a12bb564171bf97c0bfb589bc275"
+        },
+        {
+          "startLine": 316,
+          "endLine": 326,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The setup button leads to the shared Thought editor for profile names and base URLs. The suggester uses the saved endpoint selected by ID.",
+          "sha256": "8e0396ae0f92e30af5264c08d67dcac0063552c0da4346b08da5d2ba62ee77cc"
+        },
+        {
+          "startLine": 327,
+          "endLine": 346,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Thought settings owns the password field, masked saved key and clear action. The suggester service returns public profile summaries. The Beta form has no credential draft or pending-clear button.",
+          "sha256": "63fa1c04ace1cfda3e6bd258423d0f5048beea961280ff5aaded309ece440c72"
+        },
+        {
+          "startLine": 347,
+          "endLine": 357,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "The text field shows the selected profile override and uses its default model as the placeholder when available. A blank override restores that default. Fetch Models requests choices for the selected saved profile.",
+          "sha256": "d2d20f105b650e5d07f687850054706d8d420fa0fb835a1edda437afb2038d4d"
+        },
+        {
+          "startLine": 358,
+          "endLine": 379,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Fetched choices render as options in a native select when results are available. The browser supplies the popup and accessibility semantics of the upstream button and listbox pair.",
+          "sha256": "c932aab756eef35c4f926cb0c566c7deef5a933963885fc75ae1441bcb7856fa"
+        },
+        {
+          "startLine": 380,
+          "endLine": 392,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Native select dismissal needs no React state for hidden, data-open or aria-expanded and no temporary document handlers to detach.",
+          "sha256": "20ea92f7a897fbe71fda822508c4ada9b64fb6738f86ac9f89600db9a7e5eff4"
+        },
+        {
+          "startLine": 393,
+          "endLine": 409,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "The native select shows a matching override or a disabled, localized prompt. A custom model ID stays in the text field. The fetch status shows the number of available models.",
+          "sha256": "499a2b2fd96c5160797168dd6605ac8021f3a26b5f8c98081650052b2ff261a6"
+        },
+        {
+          "startLine": 410,
+          "endLine": 439,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Opening, revealing the selected option, handling outside clicks and dismissing with Escape belong to the browser. The component installs no document capture handlers for the picker.",
+          "sha256": "538b7651e7dfae0a9fe1e405b5c54f438cf994487e260d9f679dcf15fcd827d3"
+        },
+        {
+          "startLine": 440,
+          "endLine": 456,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "The rendered grid contains the shared profile selector, model override and expiry control. A browser select replaces the upstream menu toggle and the spanning dropdown row.",
+          "sha256": "5e33911874225839a5d0b19cc21d5bff4f8cf870364eeb8985681cbd82275628"
+        },
+        {
+          "startLine": 457,
+          "endLine": 474,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "Fetch Models, Test and Clear Cache are separate actions. Each field saves on change. The heading displays the localized cacheSize snapshot, including zero, once a count is available.",
+          "sha256": "a557dbe2be4515c40ad6d5da2928ce3aabac461723696ca7dffd3df3e2d15b9d"
+        },
+        {
+          "startLine": 475,
+          "endLine": 488,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "The shared hint explains that the endpoint and key come from Thought translation and a blank suggestion model uses the profile default. The service stores overrides independently in modelsByProfile. A status region reports results and an alert identifies conflicts.",
+          "sha256": "4ccd543b5c3b12bed328f4a1b7de46735cc0f08244ac9d45c2e2dc8a6ed0b034"
+        },
+        {
+          "startLine": 489,
+          "endLine": 507,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css"
+          ],
+          "mapping": "Enable and TTL buttons expose aria-pressed. Fetch and Test expose aria-busy on the current action. The shared Beta status region reports results and errors, and a new operation clears earlier feedback.",
+          "sha256": "0def148badd40fee7ac760cf25d73cfee34773dce16d16679dc367aa042ba020"
+        },
+        {
+          "startLine": 508,
+          "endLine": 521,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The card looks up the active ID and uses the first profile only when that ID is empty. An unmatched ID leaves model actions disabled. The service trims overrides to 120 characters. The UI sends edits as individual patches.",
+          "sha256": "d1670fa7f54e77e0f3a4ac1da741904eb96d7733bc58bb3c4ef6fe03ca5572b7"
+        },
+        {
+          "startLine": 522,
+          "endLine": 538,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "There is no inherited-key lookup or copied mask in the suggester. The shared editor displays the selected profile mask and offers key removal when a saved key exists.",
+          "sha256": "26d8cfb378f04bb6991df17122db5feae3567743c3b5fcb190391003a0f6c7ec"
+        },
+        {
+          "startLine": 539,
+          "endLine": 554,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The Thought editor shows a saved key mask or a keyless hint for loopback endpoints. Its clear action submits clearApiKey immediately. There is no separate pending-clear state in Beta.",
+          "sha256": "5d79bd8c8db91b41faec4511228ba60fcd0b0f71c28ff4107cea69d6850b9403"
+        },
+        {
+          "startLine": 555,
+          "endLine": 568,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "React derives the toggle, number field and preset selection from the current settings. Custom durations leave all three presets unpressed. The card keeps configuration accessible when suggestions are off.",
+          "sha256": "ef9f7c83391a8e46db9a7b43b5c595e6e1e2d2f17ca919a6258bc5145072692d"
+        },
+        {
+          "startLine": 569,
+          "endLine": 591,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Selecting a profile saves the suggester activeProfileId independently of Thought. The catalog belongs to the profile ID, base URL, protocol and masked key. An identity mismatch hides it immediately. Changes to that identity, settings tab or service revision discard it.",
+          "sha256": "d5fc4039d50f21527c1892d70e51e073ebbd735e868009944e6053e4490a5e01"
+        },
+        {
+          "startLine": 592,
+          "endLine": 616,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Setup navigates to the shared Thought editor. New starts blank; Duplicate creates a distinct unsaved draft preserving address, protocol and model. Credentials stay with their owner and no hard-coded model replaces the user’s model.",
+          "sha256": "2c5d5c71108eaff0d65a4d57780fc876841ad5a3544f9b48e874d22f851dc113"
+        },
+        {
+          "startLine": 617,
+          "endLine": 630,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "Thought settings handles deletion and disabling. The gateway reconciles affected bindings. The service removes deleted overrides, rebinds an affected active profile and reports an empty selection if no enabled endpoint remains.",
+          "sha256": "867ba306cf525fe86908323810883e8d4311b3f0930d42eb544d7b9ded9a55a0"
+        },
+        {
+          "startLine": 631,
+          "endLine": 642,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "Profile changes update the model override and default placeholder. The cache badge counts stored suggestions across profiles. It accepts nonnegative integer snapshots from configuration and successful tests. A newer count or clear prevents an older settings read from replacing it.",
+          "sha256": "a05aac2a59573adfba73e589fe0a3f310a14bfd71124c5244a6468d33e3a227a"
+        },
+        {
+          "startLine": 643,
+          "endLine": 660,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "saveSuggester sends a patch for enabled, ttlMinutes, activeProfileId or a profileId and model pair. expectedRevision and mutationId accompany the edit. The request excludes the upstream array of endpoint, draft-key and key-copy fields.",
+          "sha256": "2fb78a0c206363e991ebef6b45ed8d5462825711df7cb4952309f53173bed6ff"
+        },
+        {
+          "startLine": 661,
+          "endLine": 681,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "getPublicState returns enabled, ttlMinutes, activeProfileId, modelsByProfile, public profiles and cacheSize. The component checks field versions before applying changes to the draft and tracks cache updates separately.",
+          "sha256": "aaddfbd29b2d0afc781eab3264fdd0c3e019db85bb33efcddcce1074754def6d"
+        },
+        {
+          "startLine": 682,
+          "endLine": 690,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "A configuration read may resolve a missing binding to the first enabled profile. For Fetch and Test, an explicit profile ID must still match the resolved endpoint. A mismatch returns profile-unavailable and the card displays localized setup guidance.",
+          "sha256": "f034d3a948b0fadef833787768d1c19f69422a5544c0b32ecb1b706a55801061"
+        },
+        {
+          "startLine": 691,
+          "endLine": 705,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The shared profile editor updates name and URL drafts and derives the keyless hint from the URL. There is no live rename of a suggester profile chip.",
+          "sha256": "4b5d3f0c2fdd32daa2e8aa81676216ed0d133742cf5234955eea92463e54d97a"
+        },
+        {
+          "startLine": 706,
+          "endLine": 711,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Typing updates the selected profile override and the visible catalog selection. The service removes an empty override from modelsByProfile, restoring the profile default.",
+          "sha256": "b86e91a738315fee9d8d015f19fab9bf9dd0f8497a24a43bcdc230e72d84a722"
+        },
+        {
+          "startLine": 712,
+          "endLine": 729,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Only the Thought editor accepts a replacement API key or explicitly clears a stored key. There is no unsaved key to copy, cancel or clear inside the suggester card.",
+          "sha256": "bd9265527002820339cf4cf9a8d138007762185379060897ab414fcf43fa4008"
+        },
+        {
+          "startLine": 730,
+          "endLine": 746,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/suggester-service.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "On and off update React state and queue a revision-checked save. The service cancels active generation and clears its cache on successful writes. The client receives confirmed settings through the suggester configuration event.",
+          "sha256": "5f5b920c5eebdbb940655f11bd3a15250888f443f4bab4432283ae07bae8b1ed"
+        },
+        {
+          "startLine": 747,
+          "endLine": 767,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/runtime/prism-api.ts",
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "Fetch Models requires a saved profile and clears the old catalog before requesting a new one. Fetch and Test share one AbortController and disable both actions while busy. The gateway forwards cancellation to the service, which rejects an unavailable explicit profile before querying the proxy.",
+          "sha256": "8f2a51c08854b9217baf6a55662ea9400fa3be1a8d82e5c373fd7afa6950facc"
+        },
+        {
+          "startLine": 768,
+          "endLine": 780,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "The service discards a response if the request was aborted or the resolved profile changed. It trims and deduplicates IDs, excludes non-chat models and sorts fast chat models first. The UI filters blank and duplicate choices and records the requesting endpoint with the catalog.",
+          "sha256": "697f0ce703ec7f5b88a91d02536dde85f41cd8947a9dfc0f90fe4c5f2f415889"
+        },
+        {
+          "startLine": 781,
+          "endLine": 794,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Only an ID in the current catalog can be chosen. Selection updates the text field and saves the override for the active profile. An empty list hides the picker. The UI ignores responses after cancellation or a newer Beta edit.",
+          "sha256": "b65fa3b51402841188c89069f957c6220fa23aeb57186d8ba547f34a6b22cdcc"
+        },
+        {
+          "startLine": 795,
+          "endLine": 803,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "The service measures fetch latency with performance.now(). The card displays the localized model count and elapsed milliseconds. Current failures reach the status region. Only the request that still owns the controller can release the busy state.",
+          "sha256": "aa43fea883f4435a0b3c500a896190d2a2efc67a6b8a7b31392e1456b052a720"
+        },
+        {
+          "startLine": 804,
+          "endLine": 817,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "saveSuggester queues edits with the current revision and a mutation ID. The settings queue orders writes without an explicit Save Config button or a card-level reloadPromise.",
+          "sha256": "0477bc634e331193ae8228a68f98b5a0c02371bf30033349a9c9768bef97e4f4"
+        },
+        {
+          "startLine": 818,
+          "endLine": 832,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/suggester-service.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "The service checks revisions, persists atomically and returns the updated public state. React reconciles confirmed fields, reports conflicts and can reread after an uncertain write. The client receives the confirmed enablement and TTL. No bulk profile save is required.",
+          "sha256": "5ad8bc3d3e5a254b5b3c524ec2d76f31b51a5d42994f9bd91d7ec91f8b106336"
+        },
+        {
+          "startLine": 833,
+          "endLine": 845,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/prism-api.ts"
+          ],
+          "mapping": "Test requires a selected profile and shares the in-flight guard with Fetch Models. The active action exposes aria-busy. Suggester edits abort the current query and clear its busy state. The completion handler checks the request signal and current Beta operation.",
+          "sha256": "5be48a30a06cd8d423b8489dbf813834f2c34b2b0faabc49b43e094affaf3107"
+        },
+        {
+          "startLine": 846,
+          "endLine": 858,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "Test sends the selected saved profile ID and suggestion model. The service rejects an unavailable explicit ID, resolves the model and forces a fresh suggestion for a fixed project-status prompt. It combines caller cancellation with a 15-second generation timeout.",
+          "sha256": "cf35b35c3bafc20d47d6c571a86eb586af35a7a4589a99b6049d185ee728ac88"
+        },
+        {
+          "startLine": 859,
+          "endLine": 870,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "After generation the service checks the endpoint identity again. Success returns the resolved model, rounded latencyMs, suggestion and current cacheSize. The UI refreshes the badge from that response and displays the model, milliseconds and suggestion or localized fallback. The test writes no provider settings.",
+          "sha256": "ea90c9db4af057a6cb7a346caf64d13df04817c81e6289bd4de5169881a03ee2"
+        },
+        {
+          "startLine": 871,
+          "endLine": 882,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/suggester-service.ts",
+            "src/client.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "Clear Cache cancels active generation and empties the service map. The service returns the number evicted. On success the card sets the remaining count to zero, invalidates older count reads, notifies the client to clear its cache and displays localized confirmation.",
+          "sha256": "b275c20c0976b63555d9890f95cd87f419caa00148c80d5a7024dcbdcf6a2e4d"
+        },
+        {
+          "startLine": 883,
+          "endLine": 900,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/prism-api.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "The settings effect reads get-config on mount and on tab or service revision changes. It ignores cancelled and unmounted reads. A cache epoch check excludes an outdated count while allowing current fields to load. A current read failure appears in the Beta status area.",
+          "sha256": "f94567c9e4fc132992333a0dad6bf900fad96e2f7ca392d703eeee8a173f5e0a"
+        },
+        {
+          "startLine": 901,
+          "endLine": 912,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The section coordinates reads with the settings operation queue, revision tracking and per-field snapshots. Upstream shares a single reloadPromise among callers.",
+          "sha256": "a1493bd0905c94a6cf7068d9cc4a4ef7c6e3facc974bc58db9969142d33197fc"
+        },
+        {
+          "startLine": 913,
+          "endLine": 939,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "React resolves the card, setup, sharing, catalog and cache labels from the active locale. The settings group supplies the localized minute unit for the numeric preset labels.",
+          "sha256": "401b212406b2e7e9a372b3fd5ead79cba9f413fdaa7721ce7a04e6afbebabb44"
+        },
+        {
+          "startLine": 940,
+          "endLine": 959,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismSettings.module.css",
+            "src/theme/client/runtime/prism-api.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "Effect cleanup aborts model and connection queries on unmount or changes to the endpoint, tab or service revision. Settings reads check component lifetime. The browser owns select dismissal and the CSS module needs no per-card cleanup.",
+          "sha256": "95adc461310fcb11d618c1ea0638d910388970655bb183292667835750bd309b"
+        },
+        {
+          "startLine": 960,
+          "endLine": 980,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Rendering the settings section and loading service state replace destructive slot replacement and a handle with refresh, language, peer sync and destroy methods.",
+          "sha256": "b87923a5eef10669d3292cf190e1a37976974e5413d9de081987df466cc79a7d"
+        },
+        {
+          "startLine": 981,
+          "endLine": 992,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "The gateway reconciles shared profile changes. Each mounted settings section reads service state on tab and revision changes without a global registry of cards.",
+          "sha256": "fde5276bb51b45a675058d06ccf9bb934a5d779ec42c760b7da8d7b8db98107d"
+        },
+        {
+          "startLine": 993,
+          "endLine": 1007,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts",
+            "src/theme/client/runtime/prism-api.ts"
+          ],
+          "mapping": "The React component, locale helpers and typed API calls use module imports. The application does not publish the upstream settings API or mount function on window or globalThis.",
+          "sha256": "104ba30e1757a5bb08cc37f5cdfff9a8a3e69c9464d4990374ca08e87281efb0"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/settings-concurrency.client.spec.tsx",
+    "tests/beta-config-persistence.client.spec.ts",
+    "tests/prompt-suggester-service-review.spec.ts",
+    "tests/native-prompt-followup.mjs",
+    "tests/native-suggester-settings.mjs"
+  ],
+  "limits": [
+    "The Beta card uses saved Thought profiles. Users manage names, URLs and keys in the shared editor. The setup button opens that editor when no profile is selected.",
+    "Each setting saves independently. Fetch and Test operate on a saved endpoint. The badge reads cacheSize from settings reads, saves and successful connection tests. After a successful clear the card sets the count to zero because the service returns the number removed.",
+    "The native select uses browser menu behavior. The shared profile editor handles credential changes one profile at a time. Copying a draft deliberately excludes saved and typed credentials."
+  ],
+  "installedValidation": {
+    "status": "pending",
+    "scope": "Source review of the settings card, shared profile editor and suggester service. Installed evidence is separate.",
+    "remaining": [
+      "The shared editor cannot duplicate the current endpoint with an inherited same-origin key or a Google AI Studio model preset.",
+      "Users cannot stage key removal and other provider edits for one bulk save, or fetch and test against unsaved endpoint credentials from the Beta card."
+    ]
+  }
+}
