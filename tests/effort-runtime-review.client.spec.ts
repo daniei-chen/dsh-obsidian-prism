@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   EFFORT_MEMORY_KEY, EFFORT_SLIDER_SETTINGS_EVENT, EFFORT_SLIDER_SETTINGS_KEY, LEGACY_EFFORT_SLIDER_SETTINGS_KEY,
   EffortSliderController, getRememberedModelEffort, loadEffortMemory, readEffortSliderSettings,
-  rememberModelEffort, writeEffortSliderSettings, type EffortSliderConfig, type ModelBridgeSnapshot,
+  rememberModelEffort, writeEffortSliderSettings, knobOffsetOf, type EffortSliderConfig, type ModelBridgeSnapshot,
 } from '../src/theme/client/runtime/effort-slider.ts'
 import { EffortMenuBridge } from '../src/theme/client/runtime/effort-menu-bridge.ts'
 import type { PrismDomReceiver, PrismDomSubscribe } from '../src/theme/client/runtime/dom-observation.ts'
@@ -144,6 +144,26 @@ describe('effort settings migration and runtime ownership', () => {
 })
 
 describe('effort gesture modes and native submission', () => {
+  it.each(['fast', 'quick', 'full'] as const)('follows fractional %s positions even when the selected detent is unchanged', motion => {
+    writeEffortSliderSettings({ motion, ticks: 'highlight' })
+    const { select, track } = mount({ reduceMotion: false, effortMemory: 'off' })
+    const active = track()
+    pointer(active, 'pointerdown', 0.25)
+    pointer(active, 'pointermove', 0.3125)
+    expect(active.style.getPropertyValue('--ces-fill')).toBe(knobOffsetOf(0.3125))
+    expect(active.getAttribute('aria-valuenow')).toBe('1')
+    pointer(active, 'pointermove', 0.4375)
+    expect(active.querySelectorAll('.ces-tick.is-on')).toHaveLength(2)
+    expect(active.getAttribute('aria-valuenow')).toBe('2')
+    emit(snapshot())
+    expect(active.style.getPropertyValue('--ces-fill')).toBe(knobOffsetOf(0.4375))
+    pointer(active, 'pointermove', 0.5)
+    expect(active.querySelectorAll('.ces-tick.is-on')).toHaveLength(3)
+    expect(select).not.toHaveBeenCalled()
+    pointer(active, 'pointerup', 0.5)
+    expect(select).toHaveBeenCalledOnce()
+  })
+
   it.each(['fast', 'quick', 'full'] as const)('previews %s drags and commits once through the native model bridge on release', motion => {
     writeEffortSliderSettings({ motion })
     const { select, track } = mount({ effortMemory: 'off', reduceMotion: false })

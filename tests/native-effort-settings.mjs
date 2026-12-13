@@ -154,6 +154,17 @@ try {
   await page.evaluate(() => { window.__effortSelections = [] })
   await page.mouse.move(dragX(startingIndex), dragBounds.y + dragBounds.height / 2)
   await page.mouse.down()
+  const between = startingIndex + Math.sign(destination - startingIndex) * 0.27
+  await page.mouse.move(dragX(between), dragBounds.y + dragBounds.height / 2)
+  const preview = await track.evaluate(el => {
+    const knob = el.querySelector('.ces-knob').getBoundingClientRect()
+    return { center: knob.left + knob.width / 2, index: Number(el.getAttribute('aria-valuenow')) }
+  })
+  assert.ok(Math.abs(preview.center - dragX(between)) < 2, 'The knob must follow the pointer inside a detent')
+  assert.equal(preview.index, startingIndex)
+  assert.equal(await page.evaluate(() => window.__effortSelections.length), 0)
+  evidence.withinDetent = { requested: dragX(between), observed: preview.center, index: preview.index }
+  checks.push('The actual knob follows a fractional drag inside the starting detent without changing the selected effort')
   await page.mouse.move(dragX(destination), dragBounds.y + dragBounds.height / 2, { steps: 5 })
   assert.equal(await page.evaluate(() => window.__effortSelections.length), 0, 'Dragging is preview only')
   await page.mouse.up()

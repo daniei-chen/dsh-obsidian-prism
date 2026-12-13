@@ -599,7 +599,7 @@ interface MountedEffortControls {
   sliderSettings: EffortSliderSettings
   curIdx: number
   dragging: boolean
-  commitIndex: (nextIdx: number, submit?: boolean) => void
+  commitIndex: (nextIdx: number, dragPosition?: number) => void
   cancelDrag: () => void
   syncInPlace: (
     nextInfo: {
@@ -1320,6 +1320,14 @@ export class EffortSliderController {
       track.appendChild(knob)
     }
 
+    // Upstream applyVisualPct separates the continuous pointer from the
+    // detent selected by the current motion mode. Only the latter is submitted.
+    const syncTicks = (position: number, settings: EffortSliderSettings): void => {
+      tickEls.forEach((tick, index) => {
+        const reached = position + 1e-4 >= pctFromIndex(index, tickEls.length)
+        tick.classList.toggle('is-on', settings.ticks === 'highlight' && reached)
+      })
+    }
     const controls: MountedEffortControls = {
       panel,
       valueEl,
@@ -1333,7 +1341,7 @@ export class EffortSliderController {
       curIdx: info.currentIdx,
       dragging: false,
       cancelDrag: () => { controls.dragging = false },
-      commitIndex: (nextIdx: number, submit = true): void => {
+      commitIndex: (nextIdx: number, dragPosition?: number): void => {
         if (readOnlyAuto || this.destroyed || this.mountedControls !== controls || !track.isConnected
           || this.modelState?.locked === true || this.modelState?.preview) return
         const curInfo = controls.info
@@ -1343,21 +1351,20 @@ export class EffortSliderController {
         /* v8 ignore next -- clamped index guarantees chosen exists */
         if (chosen === undefined) return
         controls.curIdx = clamped
-        const nextPct = pctFromIndex(clamped, curCount)
+        const nextPct = dragPosition ?? pctFromIndex(clamped, curCount)
         this.motionState.target = nextPct
-        valueEl.textContent = chosen.name
-        track.setAttribute('aria-valuenow', String(clamped))
-        track.setAttribute('aria-valuetext', chosen.name)
-        for (let i = 0; i < tickEls.length; i += 1) {
-          const tick = tickEls[i]
-          /* v8 ignore next -- i < tickEls.length */
-          if (tick === undefined) continue
-          tick.className = i <= clamped && controls.sliderSettings.ticks === 'highlight' ? 'ces-tick is-on' : 'ces-tick'
+        if (track.getAttribute('aria-valuenow') !== String(clamped)) {
+          valueEl.textContent = chosen.name
+          track.setAttribute('aria-valuenow', String(clamped))
+          track.setAttribute('aria-valuetext', chosen.name)
         }
+        syncTicks(nextPct, controls.sliderSettings)
         syncMaterial(curInfo.efforts, clamped, nextPct)
-        if (controls.sliderSettings.motion === 'quick' || this.config.reduceMotion) {
+        if (dragPosition !== undefined || controls.sliderSettings.motion === 'quick' || this.config.reduceMotion) {
+          this.knobAnimation = undefined
           this.motionState.x = nextPct
           this.motionState.v = 0
+          this.motionState.a = 0
           const off = knobOffsetOf(nextPct)
           track.style.setProperty('--ces-fill', off)
           /* v8 ignore next -- knob non-null when hideLock creates slider */
@@ -1368,7 +1375,7 @@ export class EffortSliderController {
         this.crystalHandle?.invalidate()
         this.renderCrystal(true)
         // The native directory owns deduplication; its rendered snapshot can lag rapid input.
-        if (submit) this.dispatchSelectEffort(curInfo.provider, curInfo.model, chosen.id)
+        if (dragPosition === undefined) this.dispatchSelectEffort(curInfo.provider, curInfo.model, chosen.id)
       },
       syncInPlace: (nextInfo, nextTargetPct, nextSliderSettings): void => {
         controls.info = nextInfo
@@ -1379,7 +1386,8 @@ export class EffortSliderController {
         // to the previously rendered tier. Final success/failure reconciles it.
         const keepGesture = controls.dragging || this.modelState?.selecting === true
         const visibleIdx = keepGesture ? controls.curIdx : nextInfo.currentIdx
-        const visiblePct = keepGesture ? pctFromIndex(visibleIdx, nextInfo.efforts.length) : nextTargetPct
+        const visiblePct = controls.dragging ? this.motionState.x
+          : keepGesture ? pctFromIndex(visibleIdx, nextInfo.efforts.length) : nextTargetPct
         controls.curIdx = visibleIdx
         this.motionState.target = visiblePct
         if (nextSliderSettings.motion === 'quick' || this.config.reduceMotion) {
@@ -1397,12 +1405,7 @@ export class EffortSliderController {
           track.setAttribute('aria-valuenow', String(visibleIdx))
           track.setAttribute('aria-valuetext', nextLabel)
         }
-        for (let i = 0; i < tickEls.length; i += 1) {
-          const tick = tickEls[i]
-          /* v8 ignore next -- i < tickEls.length */
-          if (tick === undefined) continue
-          tick.className = i <= visibleIdx && nextSliderSettings.ticks === 'highlight' ? 'ces-tick is-on' : 'ces-tick'
-        }
+        syncTicks(visiblePct, nextSliderSettings)
         syncMaterial(nextInfo.efforts, visibleIdx, visiblePct)
         const off = knobOffsetOf(this.motionState.x)
         track.style.setProperty('--ces-fill', off)
@@ -1511,9 +1514,7 @@ export class EffortSliderController {
         lastMoveAt = performance.now()
         lastSpeed = 0
         const snapped = indexFromPct(lastPtrPct, controls.info.efforts.length)
-        if (snapped !== controls.curIdx) {
-          controls.commitIndex(snapped, false)
-        }
+        controls.commitIndex(snapped, position)
       })
 
       track.addEventListener('pointermove', (e) => {
@@ -1529,9 +1530,7 @@ export class EffortSliderController {
         const snapped = motionMode() === 'fast'
           ? detentTargetIndex(controls.curIdx, nextPct, controls.info.efforts.length)
           : indexFromPct(nextPct, controls.info.efforts.length)
-        if (snapped !== controls.curIdx) {
-          controls.commitIndex(snapped, false)
-        }
+        controls.commitIndex(snapped, nextPct)
       })
 
       const finishDrag = (e: PointerEvent): void => {

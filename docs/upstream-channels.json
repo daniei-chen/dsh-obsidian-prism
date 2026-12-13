@@ -1515,6 +1515,14 @@
       ],
       "scope": "Seven installed effort checks, four real gateway checks against a loopback fixture and four installation checks.",
       "limit": "Four native effort levels; seven localized captions and six dark colors are controlled samples."
+    },
+    "native-post-v0022-pointer": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-post-v0022-pointer.json"
+      ],
+      "scope": "Eight installed effort checks, four real gateway checks on a loopback fixture and four installation checks. Pointer tracking inside a detent and release-only selection.",
+      "limit": "This refines the earlier effort-runtime-review pointer findings. Exact star timing, brand dither and text transitions remain independent."
     }
   },
   "channels": [
@@ -2788,7 +2796,8 @@
             "model-sync-runtime-review",
             "native-post-v0022-bridge",
             "effort-coexist-runtime-review",
-            "native-post-v0022-coexist"
+            "native-post-v0022-coexist",
+            "native-post-v0022-pointer"
           ],
           "limitation": "Native reasoning remains owned by Harness. Retained nine-language settings provide motion/tick hints, selected state and diagnostic copy. Installed keyboard, stationary long press, reset/reload, nested Escape, connected focus and 390px checks passed. This is not the upstream Orchestrator Auto panel."
         },
