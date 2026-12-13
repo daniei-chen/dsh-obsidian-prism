@@ -1,0 +1,156 @@
+{
+  "date": "2026-12-14",
+  "version": "0.0.25",
+  "harness": "0.3.0-rc.1",
+  "completeParity": false,
+  "fullCheck": {
+    "files": 221,
+    "tests": 3147,
+    "pinnedFixtureRequired": true,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true
+  },
+  "nativeFunctionalChecks": 74,
+  "nativeGroups": {
+    "update": 5,
+    "effort": 13,
+    "suggester": 8,
+    "enhancer": 10,
+    "sidebar": 18,
+    "enhancerHost": 20
+  },
+  "nativeInstallation": [
+    {
+      "phase": "first",
+      "checks": [
+        "Native Add Plugin installs the complete archive without manual extraction",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    },
+    {
+      "phase": "cold",
+      "checks": [
+        "Cold restart activates the package with no stale path or locale diagnostic",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    }
+  ],
+  "limits": [
+    "Isolated Harness web profiles. The translation service used synthetic text and a loopback provider. Two pages shared one browser context. The composer and suggestion settings suites use controlled replies.",
+    "The initial and manual release reads used GitHub. The delayed 503 and two channel reads were controlled. The setup did not install an upgrade via the card.",
+    "The installed keyboard test covers Ctrl+S. IME and stale writes use controlled tests. The full upstream review remains open."
+  ],
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "sourceReview": {
+    "trackedPaths": 750,
+    "bytes": 38928443,
+    "textFiles": 741,
+    "binaryFiles": 9,
+    "textLines": 542477,
+    "reviewedFiles": 108,
+    "partiallyReviewedFiles": 11,
+    "unreviewedFiles": 631,
+    "reviewedSegments": 2301,
+    "reviewedLines": 48905,
+    "unreviewedLines": 493572
+  },
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 52776,
+      "sha256": "d657792815c5a34eadbd7ea0bb0f1c74557e2ca86d4a6dd1bcfae7197a09dae7"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28780,
+      "sha256": "1cdbe094209c34a222d479a986a16117f754c88279d5fc871424f4ad1d176946"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 67160,
+      "sha256": "99e9c45710f33fe7f43cc72bac37a19650b4d721cddbbaf8c0c7d9e7e0c2ee22"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8626,
+      "sha256": "4a739c9c3ba8f4b54ecd92c99243399340c45dc2981c163dc9d8a7d1cd3cf30c"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 272037,
+      "sha256": "76e0d9747408b5f4eba9835070cbafd23d5be82c3e9bde1d06e4239fb25fafae"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 292008,
+      "sha256": "a2b56a419046df39ecdbefe8186c6c980616bc5ebfdbb6269d05a894403f310b"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3261324,
+      "sha256": "d8337e4ebc40435363beba435454db22d3b410ca9ecd7a319eb485a5a467ac2a"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 47823,
+      "sha256": "1032c1f4fba028f6d38b302a9c805f46c77d509f52b0c7b1f11fb3f93a79ea52"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30725,
+      "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 280755,
+      "sha256": "07eb54ba14fdcd17b8fa9eb49da51c823b9715ffc65e995ad5f8b709a1bc2677"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 292959,
+      "sha256": "f13fbd409924c4b42a354ab0edd20f93261f34b2f77b6b6806948808fe11b603"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 352613,
+      "sha256": "be2d751ef1851438bb1ec2331d37ac383537f69b04320b7144fc14549c6241f9"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1761964,
+      "sha256": "957d1a772a06daa206df4ce64b6a5620177cf6e0e884976173d682addd675839"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 295307,
+      "sha256": "f81ff660adacc2fa294930e2c66091163c20356f5d3f0c0ab045a1db5681f0c0"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 299498,
+      "sha256": "24d0cd9aeadcf3917673e6ef27ec4617bc0f372d97c5e4441201638b8632ca81"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 886434,
+      "sha256": "aa6ee006e4197da9a1b72900573db40a6df430f702493b11ee699595605b2d20"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 606129,
+      "sha256": "983397f17e320bed7d693e8ecc638cb774877c10c14e31acdea2b596804024f8"
+    }
+  ],
+  "sha256": "6b6a93101197bf0b49c46cdb8ad178bb19cc07f0dd254d64eb5a8e705ae0f7c7",
+  "bytes": 2530700,
+  "files": 30,
+  "nativeFunctionalEvidence": "docs/upstream-evidence/native-v0.0.25.json"
+}

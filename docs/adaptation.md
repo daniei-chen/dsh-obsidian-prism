@@ -1,5 +1,7 @@
 # Upstream adaptation and settings status
 
+**Update channels.** Changing the selected channel starts a fresh check even if the previous request is outstanding. Both the plugin details and settings card keep the newest result. The native plugin manager handles package changes. [Installed evidence](upstream-evidence/native-v0.0.25.json).
+
 **Translation diagnostics.** AI diagnosis checks whether the saved translation model appears in the service catalog. A missing listing does not rule out a working private model. Use Send Test to try a fixed translation sample with the current editor values.
 
 **Translation styles.** Selecting a style saves just that choice. Save a multiline custom instruction separately with the button or Ctrl/Cmd+S. Existing 4,000-character instructions remain supported. A successful translation cache clear also refreshes connected windows. [Installed verification](upstream-evidence/native-post-v0024-prompt.json).

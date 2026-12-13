@@ -1,4 +1,4 @@
-/** Read-only installed check against the supplied Chinese Harness web fixture. */
+/** Installed checks on the isolated Chinese Harness fixture; restore the original channel. */
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -97,6 +97,7 @@ try {
       evidence.writes.push(target.pathname)
     }
   })
+  await page.route(u => u.origin === url.origin && /^\/api\/pluginManager\/(installBundle|updateBundle|removeBundle)$|^\/prism-api\/update\/install$/.test(u.pathname), route => route.abort())
   await page.goto(url.href, { waitUntil: 'domcontentloaded' })
   await page.locator('[data-sidebar-root]').waitFor()
   evidence.hostVersion = await page.evaluate(() => window.__DSH_BOOT__?.release?.version)
@@ -177,6 +178,64 @@ try {
   assert.deepEqual(errors, [])
   checks.push('Manual status and install affordance match the channel catalog without installing or submitting prompts')
   await card.screenshot({ path: join(output, 'update-check.png'), animations: 'disabled' })
+  // Keep the old HTTP response open while switching the actual preference.
+  // The second read must finish before the old one gets any response.
+  page.setDefaultTimeout(6000)
+  const original = evidence.channel
+  const other = original === 'stable' ? 'beta' : 'stable'
+  const choose = async channel => {
+    const control = section.locator('[data-prism-setting="updateChannel"][data-prism-setting-value="' + channel + '"]')
+    const [mutation] = await Promise.all([
+      page.waitForResponse(r => r.url().endsWith('/api/settings/mutate') && r.request().postData()?.includes('updateChannel')),
+      control.click(),
+    ])
+    assert.equal(mutation.status(), 200)
+    await control.and(page.locator('[aria-pressed="true"]')).waitFor()
+  }
+  const held = Promise.withResolvers(), release = Promise.withResolvers()
+  let controlledReads = 0
+  await page.route(u => u.href === catalogUrl, async route => {
+    const first = ++controlledReads === 1
+    if (first) { held.resolve(); await release.promise }
+    await route.fulfill({ status: first ? 503 : 200, json: [], headers: { 'access-control-allow-origin': '*' } })
+  })
+  assert.equal(await section.locator('[data-prism-setting="autoUpdate"][aria-pressed="true"]').getAttribute('data-prism-setting-value'), 'off')
+  try {
+    await button.click()
+    await Promise.race([held.promise, new Promise((_,reject) => {
+      const timer = setTimeout(() => reject(new Error('The manual check did not reach the controlled catalog')), 4500)
+      timer.unref()
+      void held.promise.then(() => clearTimeout(timer))
+    })])
+    evidence.phase = 'switch'
+    await choose(other)
+    evidence.phase = 'new-channel'
+    await card.getByText(other === 'beta' ? '预览版' : '正式版', { exact: true }).waitFor({ timeout: 4000 })
+    await button.waitFor({ timeout: 4500 })
+    assert.equal(await settled(), '已是当前渠道的最新版。')
+    assert.equal(controlledReads, 2)
+    evidence.phase = 'delayed-response'
+    const delayed = page.waitForResponse(r => r.url() === catalogUrl && r.status() === 503, { timeout: 4500 })
+    release.resolve()
+    // The release reader cancels non-success bodies, so a download-finished
+    // event is not required. Wait for the actual status and two render cycles.
+    await delayed
+    evidence.phase = 'render-after-error'
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    assert.equal(await settled(), '已是当前渠道的最新版。')
+    assert.equal(await card.getByRole('alert').count(), 0)
+  } finally {
+    release.resolve()
+    if (await section.locator('[data-prism-setting="updateChannel"][aria-pressed="true"]').getAttribute('data-prism-setting-value') !== original) await choose(original)
+  }
+  await button.waitFor()
+  assert.equal(await settled(), '已是当前渠道的最新版。')
+  assert.equal(controlledReads, 3)
+  assert.deepEqual(evidence.writes, [])
+  assert.deepEqual(errors, [])
+  delete evidence.phase
+  evidence.switchRace = { original, other, controlledReads, lateHttpStatus: 503, restored: true }
+  checks.push('An installed channel switch completes while the previous manual check is held. Its late HTTP 503 cannot overwrite the new result; switching back refreshes the original channel without installing.')
   console.log(JSON.stringify({ checks, evidence, errors }, null, 2))
 } catch (error) {
   errors.push(clean(error.message))

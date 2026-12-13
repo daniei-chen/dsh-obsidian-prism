@@ -1691,6 +1691,22 @@
       ],
       "scope": "56 functional and four installation/restart checks including four catalog outcomes in the installed translation diagnostics panel at 390px.",
       "limit": "A synthetic local endpoint supplied directory responses. Listing alone does not establish translation availability."
+    },
+    "dock-about-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/dock-about-runtime-review.json"
+      ],
+      "scope": "All 52 lines of the version, update and About card in 14 contiguous source ranges.",
+      "limit": "Harness owns uninstall and data management. The review does not establish full coverage of native search aliases or translation copy."
+    },
+    "native-v0.0.25": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-v0.0.25.json"
+      ],
+      "scope": "74 functional checks and four installation checks, including saved translation model, two-window refresh, four catalog outcomes and a delayed response during channel changes.",
+      "limit": "Isolated Harness web profiles. The translation service used synthetic text and a loopback provider. Two pages shared one browser context. The composer and suggestion settings suites use controlled replies."
     }
   },
   "channels": [
@@ -1972,7 +1988,8 @@
             "native-post-v0024-model",
             "dock-ai-runtime-review",
             "native-post-v0024-prompt",
-            "native-post-v0024-catalog"
+            "native-post-v0024-catalog",
+            "native-v0.0.25"
           ],
           "limitation": "Cold reasoning, tool summaries and titles wait for the scoped scrollport and its 800px buffer. Cached content remains immediately available. Installed acceptance uses the native disclosure and browser fixtures cover summary and title deferral. Provider quality has separate verification."
         },
@@ -2757,7 +2774,8 @@
             "native-v0023",
             "native-post-v0024-translation",
             "dock-ai-runtime-review",
-            "native-post-v0024-prompt"
+            "native-post-v0024-prompt",
+            "native-v0.0.25"
           ],
           "limitation": "The Host follows the saved TTL, uses least-recently-used eviction and partitions results by endpoint, protocol, model, locale and sanitized turns. Clock-controlled tests verify expiry and refetch after an endpoint edit. Actual provider quality lies outside this evidence."
         }
@@ -3464,7 +3482,9 @@
             "settings-specs",
             "sidebar-specs",
             "native-boundaries",
-            "native-layout-current"
+            "native-layout-current",
+            "dock-about-runtime-review",
+            "native-v0.0.25"
           ],
           "limitation": "Native forms/provider UI replaces Dock shell/store/bridge; bounded controls do not establish full six-tab Dock/submodule parity."
         },
@@ -3482,7 +3502,8 @@
             "src/theme/shared/i18n.ts"
           ],
           "evidence": [
-            "settings-search-specs"
+            "settings-search-specs",
+            "dock-about-runtime-review"
           ],
           "limitation": "Indexes native Prism setting rows, including key/title search, modified-only filtering, destination focus/highlight and revision-safe single-field reset. The index does not expose credentials or claim the separate config snapshot-history service."
         },
@@ -3538,7 +3559,8 @@
             "native-prism-gaps",
             "dock-ai-runtime-review",
             "native-post-v0024-prompt",
-            "native-post-v0024-catalog"
+            "native-post-v0024-catalog",
+            "native-v0.0.25"
           ],
           "limitation": "Gemini and Anthropic are implemented for optional Prism auxiliary endpoints and keep the shared SSRF/permission policy. Harness remains the owner of main-chat providers, credentials and native Sessions."
         },
@@ -3660,7 +3682,8 @@
             "src/native-guide.tsx"
           ],
           "evidence": [
-            "host-boundary-review"
+            "host-boundary-review",
+            "dock-about-runtime-review"
           ],
           "limitation": "Native plugin manager/theme registration owns packages. No converted DLC assets or awaitable exit archive transaction; keepMounted is not pinned Dock. Portable snapshots remain separate gap."
         }
@@ -3766,7 +3789,8 @@
             "native-post-v0024-translation",
             "enhancer-rpc-runtime-review",
             "dock-ai-runtime-review",
-            "native-post-v0024-prompt"
+            "native-post-v0024-prompt",
+            "native-v0.0.25"
           ],
           "limitation": "References/attachments/pending/session changes refuse unsafe replacement; no auto submit. Auxiliary profile gaps under prismDock."
         }

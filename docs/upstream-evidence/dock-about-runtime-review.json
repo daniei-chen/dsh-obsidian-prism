@@ -1,0 +1,179 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/prism-dock/dock-tab-system-about.js",
+      "bytes": 6696,
+      "lines": 52,
+      "sha256": "996eec85b79410777bd753c48d968ccb279dbbbc39dd2b5cf301e77b41bab1e8",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 6,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "React and Harness plugin slots own the two release card mounts. No global Dock factory is required.",
+          "sha256": "38bdd4b6c910dc4cca62b2e2230a0996e79de06fde089162beeab13b5f53fbb4"
+        },
+        {
+          "startLine": 7,
+          "endLine": 10,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The card has Chinese, Traditional Chinese and English copy. The surrounding native settings have nine locales; the remaining card languages fall back to English.",
+          "sha256": "cba3669bf740c8276639a56b116874d350314d6d699df5b692b371f40e37a61c"
+        },
+        {
+          "startLine": 11,
+          "endLine": 15,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismPluginTab.tsx"
+          ],
+          "mapping": "React owns DOM creation, cleanup and accessible button state for each mounted card.",
+          "sha256": "ec92c8540948e8509fb3af6fc6670be7150c7816c4ed2d7d3b9e0fbc25c1fd6b"
+        },
+        {
+          "startLine": 16,
+          "endLine": 19,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-release.ts",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/theme/shared/prism-update-error.ts"
+          ],
+          "mapping": "Native manager calls and the shared release reader replace daemon and repository bridges. Show a scoped error and available native diagnostics.",
+          "sha256": "0f79f1d81e31362dcc72f0a0caf3470be16fdca0c16ed911dc6fd5812e82c9d9"
+        },
+        {
+          "startLine": 20,
+          "endLine": 24,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/shared/prism-release.ts",
+            "src/theme/client/ui/PrismPluginTab.tsx"
+          ],
+          "mapping": "The plugin version comes from the packaged release. A visible install action requires a verified candidate and no pending restart.",
+          "sha256": "2b18dcc9791796d62d2cddb45416b510fcbdd9413e17a540d601e32c4b59d98f"
+        },
+        {
+          "startLine": 25,
+          "endLine": 26,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/native-release.ts",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/theme/shared/prism-release.ts"
+          ],
+          "mapping": "Force manual discovery and deduplicate concurrent reads per channel. Generation and component sequence guards reject older completions, including a manual reply after a channel change.",
+          "sha256": "017d504111a1cfc7d72756099de64c6a8fae67735a6683e73cb7be167a11092c"
+        },
+        {
+          "startLine": 27,
+          "endLine": 27,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-release.ts",
+            "src/theme/client/ui/PrismPluginTab.tsx"
+          ],
+          "mapping": "Manual install asks Harness to install the checked asset and rechecks installed identity and enabled state. Queue and package writes stay native.",
+          "sha256": "b7c10ee7d253eb4b56f9608f500a7d25814dfbd3a06db97d098ace6db7768e81"
+        },
+        {
+          "startLine": 28,
+          "endLine": 29,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "The panel is already inside native Settings. No command for opening a second upstream host settings page is invoked.",
+          "sha256": "663cf0490df9d8b290de8d57f26f5799d164f84017083b26232323db8f94c431"
+        },
+        {
+          "startLine": 30,
+          "endLine": 36,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Uninstallation, confirmation and user data retention belong to the Harness plugin manager. No Prism self-uninstall or data purge RPC.",
+          "sha256": "8d6f061e07348efa383aaeb5af4349e3d6bbc069e3469d48fea8e07fb7122a48"
+        },
+        {
+          "startLine": 37,
+          "endLine": 39,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/theme/shared/prism-release.ts"
+          ],
+          "mapping": "Show version, channel, pending or latest status, check, install and release history in the shared card.",
+          "sha256": "bb40e845a5958f05524d5c394f89ab8848d45461171541793569dacbf0d6c3a9"
+        },
+        {
+          "startLine": 40,
+          "endLine": 43,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "THIRD_PARTY_NOTICES.md"
+          ],
+          "mapping": "About credits and licensing are available on the native detail and settings surfaces. Native management owns uninstall and host navigation.",
+          "sha256": "3542c7931a6a81c84457f2d35696bc5d0b0307497561b9575b4cdd9f37a6f0c3"
+        },
+        {
+          "startLine": 44,
+          "endLine": 45,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismPluginTab.tsx",
+            "src/native-release.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Stable and preview settings drive separate reads. Changing channels releases stale read ownership without releasing an active installation lock. Only the selected generation can update failure, cache or busy state.",
+          "sha256": "5a489baddb9e1d164600b766edb226206a8235b53b57c5ac2a297459113b152d"
+        },
+        {
+          "startLine": 46,
+          "endLine": 50,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The native settings search indexes channel and automatic update preferences. Static acknowledgement and uninstall keywords do not have separate native navigation targets.",
+          "sha256": "f1aa0f640e7af02f20e4d9e3e7bf573ac56d20eda4ebf9e62d15821241e7f902"
+        },
+        {
+          "startLine": 51,
+          "endLine": 52,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismPluginTab.tsx"
+          ],
+          "mapping": "Module exports and plugin lifetimes replace the frozen Dock global.",
+          "sha256": "207ff362d4d22be5314e040453a45860eefb3a33b32a613b8cb8f9fa98def32b"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/native-release.spec.ts",
+    "tests/release-card.client.spec.tsx",
+    "tests/native-update-check.mjs"
+  ],
+  "limits": [
+    "Harness owns uninstall and data management. The review does not establish full coverage of native search aliases or translation copy."
+  ]
+}

@@ -1,8 +1,10 @@
 # beta.10 上游通道覆盖审计
 
+**v0.0.25。** [关于和更新](upstream-evidence/dock-about-runtime-review.json)核对上游 52 行、14 段。累计完整审查 108 份、部分审查 11 份、631 份尚未审查；共 2,301 段、48,905 行。[安装验收](upstream-evidence/native-v0.0.25.json)覆盖切换渠道时返回的旧响应，以及本版翻译、推理等级与原生侧栏行为。
+
 **翻译诊断。** [安装验证](upstream-evidence/native-post-v0024-catalog.json)在 390px 窄屏覆盖目录列出模型、缺少模型、空目录和 HTTP 403 四种情况。诊断只读取目录；实际译文单独测试。
 
-**翻译风格和双窗缓存。** [AI 设置页](upstream-evidence/dock-ai-runtime-review.json)新增 303 行、60 段。已审查 107 份完整文件、11 份部分文件，632 份未审查，共 2,287 段、48,853 行。[安装记录](upstream-evidence/native-post-v0024-prompt.json)覆盖独立多行保存、窄屏重载和同一浏览器上下文中两页之间的翻译缓存清理。
+**翻译风格和双窗缓存。** [AI 设置页](upstream-evidence/dock-ai-runtime-review.json)新增 303 行、60 段。当时已审查 107 份完整文件、11 份部分文件，632 份未审查，共 2,287 段、48,853 行。[安装记录](upstream-evidence/native-post-v0024-prompt.json)覆盖独立多行保存、窄屏重载和同一浏览器上下文中两页之间的翻译缓存清理。
 
 **翻译独立模型。** [后续安装验证](upstream-evidence/native-post-v0024-model.json)检查从设置页写入、清空翻译模型以及服务实际收到的模型名。按服务 ID 存储，停用后保留、删除后移除、撤销后恢复。快速切换、迟到回复和三类缓存的回归另由客户端测试覆盖。
 

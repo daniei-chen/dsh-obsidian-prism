@@ -58,6 +58,10 @@ export function createNativeReleaseActions({ currentVersion, manager, discover =
       if (next.channel === channel) return
       channel = next.channel
       generation++
+      // The old read may still finish. New subscribers must never join its
+      // channel or inherit its failure; an installation retains its own lock.
+      read = undefined
+      if (!installing) operation = null
       invalidate()
       failure = undefined
       emit()
@@ -75,7 +79,7 @@ export function createNativeReleaseActions({ currentVersion, manager, discover =
       failure = undefined
       const stamp = generation
       const requestedChannel = channel
-      read = Promise.resolve().then(async (): Promise<PrismUpdateStatus> => {
+      const request = Promise.resolve().then(async (): Promise<PrismUpdateStatus> => {
         const bundle = await installed()
         // The manifest on disk is authoritative even after this plugin's own module is reloaded.
         if (bundle?.version && !bundle.error && comparePrismReleaseVersion(`v${bundle.version}`, currentVersion) > 0) {
@@ -91,10 +95,19 @@ export function createNativeReleaseActions({ currentVersion, manager, discover =
         if (stamp !== generation) throw new PrismUpdateError('release-changed', 'check', 'The update channel changed. Check again.')
         cached = status; checkedAt = Date.now(); return status
       })
-        .catch(error => { invalidate(); failure = error; throw error })
-        .finally(() => { read = undefined; if (!installing) operation = null; emit() })
+        .catch(error => {
+          if (stamp !== generation) throw new PrismUpdateError('release-changed', 'check', 'The update channel changed. Check again.')
+          invalidate(); failure = error; throw error
+        })
+        .finally(() => {
+          if (stamp !== generation) return
+          read = undefined
+          if (!installing) operation = null
+          emit()
+        })
+      read = request
       emit()
-      return read
+      return request
     },
     install(version: string, permit?: () => boolean) {
       if (installing) return installing

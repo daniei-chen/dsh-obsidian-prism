@@ -98,34 +98,36 @@ export function PrismReleaseCard({ locale, version = PRISM_RELEASE, releaseActio
   const pending = status?.pendingVersion
   const candidate = status?.candidate
   const mounted = useRef(true)
+  const readSequence = useRef(0)
   useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
   useEffect(() => {
     if (!autoCheck) return
-    let cancelled = false
+    const request = ++readSequence.current
     setStatus(undefined)
     setFailed(null)
     setOperation('checking')
     const read = releaseActions === undefined
       ? callPrismApi<PrismUpdateStatus>('/prism-api/update/check')
       : releaseActions.check(version)
-    void read.then((value) => { if (!cancelled) setStatus(value) })
-      .catch(error => { if (!cancelled) setFailed(describePrismUpdateError(error, locale, 'check')) })
-      .finally(() => { if (!cancelled) setOperation(null) })
-    return () => { cancelled = true }
+    void read.then((value) => { if (request === readSequence.current) setStatus(value) })
+      .catch(error => { if (request === readSequence.current) setFailed(describePrismUpdateError(error, locale, 'check')) })
+      .finally(() => { if (request === readSequence.current) setOperation(null) })
+    return () => { readSequence.current++ }
   }, [autoCheck, releaseActions, version, locale, channel])
 
   async function check() {
+    const request = ++readSequence.current
     setOperation('checking')
     setFailed(null)
     try {
       const result = releaseActions === undefined
         ? await callPrismApi<PrismUpdateStatus>('/prism-api/update/check')
         : await releaseActions.check(version, true)
-      if (mounted.current) setStatus(result)
+      if (mounted.current && request === readSequence.current) setStatus(result)
     } catch (error) {
-      if (mounted.current) setFailed(describePrismUpdateError(error, locale, 'check'))
+      if (mounted.current && request === readSequence.current) setFailed(describePrismUpdateError(error, locale, 'check'))
     } finally {
-      if (mounted.current) setOperation(null)
+      if (mounted.current && request === readSequence.current) setOperation(null)
     }
   }
 

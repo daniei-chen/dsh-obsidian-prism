@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { PrismReleaseCard } from '../src/theme/client/ui/PrismPluginTab.tsx'
 import { PrismUpdateError } from '../src/theme/shared/prism-update-error.ts'
 
@@ -36,6 +36,23 @@ describe('Prism release card on settings and native detail pages', () => {
     fireEvent.click(view.getByRole('button', { name: 'Check for updates' }))
     await waitFor(() => { expect(view.getByRole('status').textContent).toContain('latest version') })
     expect(check).toHaveBeenCalledTimes(2)
+  })
+
+  it('ignores a late manual failure after the card changes channel and checks again', async () => {
+    const manual = Promise.withResolvers<never>()
+    const done = { candidate: null, pendingVersion: null, managed: true }
+    const check = vi.fn().mockResolvedValueOnce(done).mockReturnValueOnce(manual.promise).mockResolvedValueOnce(done)
+    const stable = { check, install: vi.fn(), getChannel: () => 'stable' as const }
+    const view = render(<PrismReleaseCard locale="en" releaseActions={stable} autoCheck />)
+    await view.findByRole('status')
+    fireEvent.click(view.getByRole('button', { name: 'Check for updates' }))
+    const preview = { ...stable, getChannel: () => 'beta' as const }
+    view.rerender(<PrismReleaseCard locale="en" releaseActions={preview} autoCheck />)
+    await waitFor(() => expect(view.getByRole('button', { name: 'Check for updates' })).toBeTruthy())
+    await act(async () => { manual.reject(new Error('stale')) })
+    expect(view.queryByRole('alert')).toBeNull()
+    expect(view.getByRole('status').textContent).toContain('latest version')
+    expect(check).toHaveBeenCalledTimes(3)
   })
 
   it('retains a pending restart when another update entry is opened', async () => {
