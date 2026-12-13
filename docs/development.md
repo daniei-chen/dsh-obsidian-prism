@@ -1,5 +1,7 @@
 # Plugin development
 
+**Prompt acceptance.** The installed enhancer probe verifies the multiline save through Ctrl+S and the button at 390px. It checks independent drafts and a peer translation refresh at an unchanged revision using a synthetic thought block. IME composition and out-of-order replies use component tests.
+
 **Two-window acceptance.** Run the installed `--verify --enhancer-host` probe on a fresh profile after Add Plugin. The second page shares its browser context. The fixture exercises automatic refresh, conflicts, cancellation, activation changes, AI catalog diagnostics, cache replacement and three prompt styles. Run the isolated `--suggester-settings` suite separately for the 5/15/30/60 minute presets.
 
 **Enhancer.** On a fresh disposable installation run `tests/native-installation.mjs --verify --enhancer-host` for the settings and Host round trip. The fixture binds exclusively to 127.0.0.1:5192. Do not reuse a profile containing service credentials. Run `tests/native-browser-isolated.mjs --runtime-adaptation` separately for the real composer with controlled replies. Its draft checks do not exercise a live provider.

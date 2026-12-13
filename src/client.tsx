@@ -492,10 +492,15 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
       }
       // A new revision already cancels requests and refreshes all three caches in place.
       if (update.clearCache && previousRevision === betaState.thought?.revision) engines?.clearThoughtCache()
+      if (update.clearCache && update.revision === undefined) windowSync?.publish(['thought-cache'])
     }
     const suggester = event => {
       const changed = serviceRuntime.confirmed('suggester', event.detail?.revision)
-      if (event.detail?.clearCache) { engines?.clearSuggesterCache(); return }
+      if (event.detail?.clearCache) {
+        engines?.clearSuggesterCache()
+        windowSync?.publish(['suggester-cache'])
+        return
+      }
       if (changed) engines?.clearSuggesterCache()
       const { revision: _revision, ...update } = event.detail ?? {}
       Object.assign(betaState.suggester ??= {}, update)
@@ -540,7 +545,12 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
       lifetime.add(ctx.remote.$on('agent-preset/selected', sessionId => commandAvailability.invalidate(sessionId)))
       lifetime.add(ctx.on('connection/reset', () => { commandAvailability.invalidate(); usage.reset() }))
       lifetime.add(ctx.on('slots/changed', key => { if (key === 'conversation.view') sync() }))
-      windowSync = createPrismSettingsWindowSync(window, invalidate)
+      windowSync = createPrismSettingsWindowSync(window, invalidate, undefined, area => {
+        // A cache clear leaves the service revision unchanged. Retire the local
+        // entries directly, without echoing a new clear to the originating tab.
+        if (area === 'thought') engines?.clearThoughtCache()
+        else engines?.clearSuggesterCache()
+      })
       window.addEventListener('dsh:prism:thought-config', thought)
       window.addEventListener('dsh:prism:suggester-config', suggester)
       window.addEventListener('dsh:prism:wallpaper-config', wallpaper)

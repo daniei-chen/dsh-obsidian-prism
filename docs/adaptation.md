@@ -1,5 +1,7 @@
 # Upstream adaptation and settings status
 
+**Translation styles.** Selecting a style saves just that choice. Save a multiline custom instruction separately with the button or Ctrl/Cmd+S. Existing 4,000-character instructions remain supported. A successful translation cache clear also refreshes connected windows. [Installed verification](upstream-evidence/native-post-v0024-prompt.json).
+
 **Translation-only model.** Select a saved service on the Thought tab. Save an override for that service or clear it to return to the shared default. This action leaves other service drafts and the enhancer model alone. [Installed verification](upstream-evidence/native-post-v0024-model.json).
 
 **After v0.0.24.** An open enhancer editor now refreshes changes from another window. Edited endpoint/model pairs stay together; review the conflict and save explicitly. Disabling the feature cancels live provider calls. Translation diagnostics follow the selected mode, and manual retranslation replaces a warm cache entry. Technical and concise presets use distinct prompts for nine target locales. [Installed checks](upstream-evidence/native-post-v0024-translation.json).

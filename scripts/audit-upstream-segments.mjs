@@ -61,6 +61,7 @@ export const RUNTIME_REVIEW_DOCUMENTS = [
   'enhancer-helpers-runtime-review',
   'enhancer-service-runtime-review',
   'enhancer-rpc-runtime-review',
+  'dock-ai-runtime-review',
 ]
 // This is an explicit evidence allowlist, independent of channel/requirement status.
 export const REVIEW_DOCUMENTS = [

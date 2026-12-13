@@ -1,0 +1,765 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/prism-dock/dock-tab-ai.js",
+      "bytes": 33952,
+      "lines": 303,
+      "sha256": "d50c06f79bca245e6e48ce5d76cf54a7f97b4b79429a80ae392684853ca18eac",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 5,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "Harness mounts PrismSettingsSection through the plugin settings contribution. React owns element creation and the section reads localized labels. There is no shared Dock module or global last-profile list.",
+          "sha256": "1753961f10a7051364e6c7505885ccc9f1d3e0a47e175689afa0c5c296cb1fb5"
+        },
+        {
+          "startLine": 6,
+          "endLine": 9,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/prism-api.ts",
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "Native fields use the settings form. The editor calls the Thought and Suggester RPC routes for service-owned fields and displays operation errors in the panel. The shared profile editor lives inside the Thought section.",
+          "sha256": "12d35b8989bb6812322256fd944719ac3f6ac1a2a3364f8d17564ca3a702c412"
+        },
+        {
+          "startLine": 10,
+          "endLine": 11,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "Pressed states come from React settings. The upstream migration check for the host Show Thinking switch has no native probe. The translation controller configures presentation of available content.",
+          "sha256": "e1b08de5c5dfe3107c18f9a7f4a8976642f6314eb2bcb8d04776e24463ec5e6d"
+        },
+        {
+          "startLine": 12,
+          "endLine": 14,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/schema.ts",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "Thought translation defaults to off. The suggester stores enabled and modelsByProfile separately. Translation overrides belong to translationModels by profile ID. Enhancement uses its own profileId and model. Changing a selection can recover a previously saved override for that ID.",
+          "sha256": "5bedea6df7294793b7075ddbf723e20c1e0a9c7b95a2dd1aef69376a0be281d0"
+        },
+        {
+          "startLine": 15,
+          "endLine": 18,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/settings-mutation-lane.ts",
+            "src/theme/client/runtime/service-settings-revisions.ts"
+          ],
+          "mapping": "The panel tracks the current operation and service read generations. Panel teardown retires UI callbacks. The plugin mutation queue can finish accepted writes across panel remounts.",
+          "sha256": "a3a10b403f5cbb6b21aac7538ddff4d076cff376317bb110de867d841c92c899"
+        },
+        {
+          "startLine": 19,
+          "endLine": 22,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "The section renders localized labels, selects and pressed buttons. React rerenders from state. No Dock kit segment builder, switch attribute adapter or manual container clearing is required.",
+          "sha256": "47b29dbaf3f666717464f66bb66cdbbdecbf78b5518c23604f17a43baba2d673"
+        },
+        {
+          "startLine": 23,
+          "endLine": 26,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/EnhancerSettings.tsx"
+          ],
+          "mapping": "The Thought section houses translation and auxiliary profiles. The Beta card contains suggestions. EnhancerSettings is mounted separately when the native feature is on. The upstream probing placeholder has no counterpart.",
+          "sha256": "bae018c386360c4f25817f4db1dbec5ffde067c5d6e837d36a93febfea7973df"
+        },
+        {
+          "startLine": 27,
+          "endLine": 27,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The Thought editor presents automatic, custom and direct proxy settings inline. The shared proxy service resolves routing. No navigation to a Dock system subtab is involved.",
+          "sha256": "762b14d2c7ca7f5224f6838d18ca752a06fe1432a153eced22d0ed3f4e0973b8"
+        },
+        {
+          "startLine": 28,
+          "endLine": 31,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "The selected profile can clear its saved key. The settings section has no bulk credential button or combined AI module disable action with an undo toast. Translation and enhancement have independent switches.",
+          "sha256": "2dd78ae15f746960be275d9f781c5ea7b2ca8202b0a5659f8a3c2b2d23007fe0"
+        },
+        {
+          "startLine": 32,
+          "endLine": 37,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "The panel tracks confirmed service snapshots, draft revisions, query controllers and per-field edits. Technical style and a 15-minute suggestion TTL are defaults. Pause and fallback information comes from services and translation results.",
+          "sha256": "7938d5d47994f92a9ead7c82126455368336a6fd950a37f87e8176e93f3e0e76"
+        },
+        {
+          "startLine": 38,
+          "endLine": 51,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/runtime/thought-translator.ts",
+            "src/theme/client/runtime/text-cache.ts"
+          ],
+          "mapping": "The translator holds bounded in-memory caches for thought text, tool summaries and titles. It does not count entries in the two legacy localStorage formats or query a global thought runtime.",
+          "sha256": "3e80e3047b4780baf62cb8248702bf15dab502344b42ba915256654c3492b333"
+        },
+        {
+          "startLine": 52,
+          "endLine": 56,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/thought-translator.ts",
+            "src/theme/client/runtime/engines.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "clearClientCache cancels pending translations, empties all three caches, restores rendered content and scans again while enabled. It leaves the legacy storage keys alone.",
+          "sha256": "b57e82241a6629d047f66f4b803a5f8248c11f2cf5c2ada2f822b640d88c5dba"
+        },
+        {
+          "startLine": 57,
+          "endLine": 62,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/thought-translator.ts"
+          ],
+          "mapping": "The service sums its in-memory translation cache sizes. The installed editor reads cacheSize. There is no count of renderer entries, persistent disk byte total or maximum of local and disk counts as in the Dock badge.",
+          "sha256": "15677f9181e16e1a4c6f111e7949e66ab229c2582bfbc51a14706497230bc6c0"
+        },
+        {
+          "startLine": 63,
+          "endLine": 68,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/client/runtime/thought-translator.ts"
+          ],
+          "mapping": "publishThoughtFlags carries confirmed flags and a settings revision. The client updates the optional engine. A changed revision cancels pending work, advances the renderer generation, clears cached translations and schedules another scan even when the mode stays the same.",
+          "sha256": "3dfeb1ddf19cb0ec3bc07be90ee67839c6f615bc2a338901ae9561a08cb9aab6"
+        },
+        {
+          "startLine": 69,
+          "endLine": 75,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The diagnostic grid reports the requested AI or machine branch and elapsed time. Off shows a local status. The Host also handles off without a probe. A successful machine check cannot make an explicit AI diagnostic pass.",
+          "sha256": "a19313bac2050f85c0a9d099efbb6e44ba3c02200354d0def0f756aadde79f56"
+        },
+        {
+          "startLine": 76,
+          "endLine": 83,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The grid prints the configured proxy mode and a generic failure or OK. The UI does not render the actual resolved proxy route, branch error, HTTP status or suggested remedies shown or summarized by the upstream notice.",
+          "sha256": "b5d9e5a5b4f1c2453e8ec66fe0f9f578f89607ad35685cef4235c5ce5bbede51"
+        },
+        {
+          "startLine": 84,
+          "endLine": 87,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/settings-mutation-lane.ts",
+            "src/theme/client/runtime/service-settings-revisions.ts"
+          ],
+          "mapping": "mutateThought queues a conditional save with a mutation ID. It takes the draft revision into account before sending. Live feature flags come from a confirmed response. The Dock updates its live flags ahead of the daemon reply.",
+          "sha256": "86acd2f64a8c4e7da6b094379119b6d1d0af74f53d8a309bc3513d12d319c837"
+        },
+        {
+          "startLine": 88,
+          "endLine": 97,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/settings-revision.ts",
+            "src/theme/client/runtime/service-settings-revisions.ts"
+          ],
+          "mapping": "On a conflict the panel records the returned revision and can apply confirmed fields without replacing an edited draft. A failed transport can trigger a get-config read. A matching lastMutationId helps distinguish a committed write from an unrelated update.",
+          "sha256": "831293b2578eb2bf6d12b7ad6cee2402ad746297a7fcf7eb0ce193ea831840fd"
+        },
+        {
+          "startLine": 98,
+          "endLine": 99,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "getPublicState returns a masked profile summary and translation overrides. The editor includes disabled profiles for management. The suggester exposes enabled profiles only. The clear-key action depends on the selected profile.",
+          "sha256": "7155a395682ecb40d0d029a17322489bbd78d6ae0774d1ad72f25df40e39a232"
+        },
+        {
+          "startLine": 100,
+          "endLine": 105,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "The upstream Show Thinking notice can open the host Appearance page or general settings. The Harness settings contribution exposes translation preferences without either bridge command.",
+          "sha256": "d15b3420a7a5002892bca9be687391a3198995dcef9593c95edb0269c94dd5f6"
+        },
+        {
+          "startLine": 106,
+          "endLine": 112,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/client/runtime/thought-translator.ts"
+          ],
+          "mapping": "No showThinking capability probe or host toggle is issued. The controller observes the reasoning blocks already rendered by Harness. A translation switch cannot make an absent host block visible.",
+          "sha256": "da69567564afc062c0f08cc0ddb73902db00d69c6561ada15397820b5b7bf52c"
+        },
+        {
+          "startLine": 113,
+          "endLine": 120,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/client/ui/EnhancerSettings.tsx"
+          ],
+          "mapping": "Creating a shared profile and selecting a feature are separate native operations. Saving an endpoint does not perform the upstream create-and-bind sequence with automatic feature enablement and compensating switch rollback.",
+          "sha256": "2e3560c4e0648e6a51043285a56f5269a12344a49b6c10c76aeeb2de4838263f"
+        },
+        {
+          "startLine": 121,
+          "endLine": 125,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/EnhancerSettings.tsx"
+          ],
+          "mapping": "The setup actions navigate to the shared Thought editor. New and Copy start drafts without inherited credentials. There is no Dock profile modal or timed pulse on the profile card.",
+          "sha256": "d61349e3c1c6a82b4b4170360136fa10ada9509fe3679f35b495514564a241d5"
+        },
+        {
+          "startLine": 126,
+          "endLine": 130,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "Disable or deletion selects an enabled shared fallback by recent use and update time. The suggester can rebind to that fallback. An explicitly pinned enhancer keeps its ID and pauses. The translation setting can remain AI while individual requests fall back to machine translation.",
+          "sha256": "4d458c07d97dc071f7a512924eaaa3a41aa26397a714987e0c1d3e5f2be9b252"
+        },
+        {
+          "startLine": 131,
+          "endLine": 133,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "The panel exposes profile undo. The gateway retains related service snapshots for a 20-second undo window and checks their revisions. Restoring a deleted profile can recover its own translation override without resetting other overrides. There is no combined six-second Dock toast.",
+          "sha256": "703246f67c75143f1305f025f63f4959f93f755ae70d8b64c9e7227ec48fb958"
+        },
+        {
+          "startLine": 134,
+          "endLine": 135,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/settings-mutation-lane.ts",
+            "src/theme/client/runtime/service-settings-revisions.ts",
+            "src/theme/client/runtime/settings-window-sync.ts"
+          ],
+          "mapping": "The plugin serializes writes for Thought and Suggester across settings mounts. Service revisions identify conflicting writes. Peer notifications carry area names and cause fresh reads. The three bindings have no shared llm-save-bindings transaction.",
+          "sha256": "e6b5055ad0cb35d2354c740321c65f8ac23f8701355d54d1973c530f6fb24f7a"
+        },
+        {
+          "startLine": 136,
+          "endLine": 139,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/EnhancerSettings.tsx",
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "The suggestion card offers setup when no profile is available. The enhancer distinguishes missing profile and missing model in its public state. Its editor marks unavailable selections and links to profile setup. The user can still edit a model manually.",
+          "sha256": "27eb060119e56025ca281d00ed405f87de3fe3a4fbfeb81331be606860dcbff6"
+        },
+        {
+          "startLine": 140,
+          "endLine": 143,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The translation-only field and its effective-model label use the enabled selected profile. The label shows its saved override or the shared default. The Host resolves a nonblank request override first, then translationModels[profile.id], then profile.model.",
+          "sha256": "291328b09bf56751c31aff79c97029251d8f652b98b1219598fa6117924e1ad4"
+        },
+        {
+          "startLine": 144,
+          "endLine": 146,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/runtime/service-settings-revisions.ts"
+          ],
+          "mapping": "Translation drafts and their captured revisions are keyed by profile ID. Save sends translationProfileId and translationModel independently of profile edits. The service accepts up to 140 characters after normalization and removes an override on empty input. A confirmation only retires the matching draft.",
+          "sha256": "b2c3c37703de57b1777c6a62632a4d9fd6c3c0cb08d1cc085fa1a9463ec42552"
+        },
+        {
+          "startLine": 147,
+          "endLine": 150,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/client/runtime/prompt-suggester.ts"
+          ],
+          "mapping": "The suggestion switch, selected profile and model use separate save-config patches. modelsByProfile can restore an earlier choice when switching back. A blank override restores the shared default. Enabling without a usable profile leaves setup available.",
+          "sha256": "0d36a25f058ca28f363cb7e5c24ef8e97d2a6f52e7f1f9c28ade6262bbe53413"
+        },
+        {
+          "startLine": 151,
+          "endLine": 154,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/schema.ts",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "Thought mode comes from the native thoughtTranslate preference. The service supplies the selected profile, effective translation model and flags. The UI does not infer the mode from a second llm binding or send an optimistic binding patch.",
+          "sha256": "dd74b694a9a561074fe3a8be66201acd870ac67bade6c64cf2ea31f7846268b9"
+        },
+        {
+          "startLine": 155,
+          "endLine": 162,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/runtime/thought-translator.ts"
+          ],
+          "mapping": "The editor offers separate tool-summary and title controls even when translation is off. The Host stores booleans. The translator cancels affected work and restores original labels when the corresponding option is disabled.",
+          "sha256": "4c886446f5761bbc4dce7cd93dbd6015fd923b774d26e570c5f1c9b731dc249b"
+        },
+        {
+          "startLine": 163,
+          "endLine": 166,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The native select offers technical, concise and custom. The Host chooses localized technical or concise instructions for the target language. A nonblank custom prompt supplies its own instructions with a source boundary. Empty custom text falls back to technical.",
+          "sha256": "789909334f315359e3d57a445c5a1284e874f0ade76c65ce2c77cf007e5adb75"
+        },
+        {
+          "startLine": 167,
+          "endLine": 171,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/runtime/service-settings-revisions.ts"
+          ],
+          "mapping": "A three-row editor uses its own revision baseline and saves only the trimmed custom instruction and its style, preserving internal whitespace and other service drafts. Native accepts 4000 characters for existing policies; the Dock slices to 2000.",
+          "sha256": "21b43b8e9d1f684a81eaec180cb41171b25194c6a6a2eeb33faf70977160b469"
+        },
+        {
+          "startLine": 172,
+          "endLine": 176,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Ctrl or Meta plus S and the Save button perform an independent save. Composition, key code 229 and held keys are guarded. The installed editor was verified with Ctrl+S and the button; composition and late acknowledgements use component tests.",
+          "sha256": "4bcf9eb2add07218b591218ec040b542e06c443b321114fb012bc4251df66e32"
+        },
+        {
+          "startLine": 177,
+          "endLine": 182,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/client.tsx",
+            "src/theme/client/runtime/thought-translator.ts",
+            "src/theme/client/runtime/settings-window-sync.ts"
+          ],
+          "mapping": "A successful Host clear advances the cache epoch, empties translation caches, resets the displayed count and sends a cache-specific invalidation. The installed peer fetches the same text once more while the settings revision stays unchanged.",
+          "sha256": "0562be734ffb084039d47bf856aca773aae2cfd5501c430e43289855d305d5a5"
+        },
+        {
+          "startLine": 183,
+          "endLine": 186,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/runtime/service-runtime-sync.ts",
+            "src/theme/client/runtime/settings-window-sync.ts"
+          ],
+          "mapping": "A failed clear reaches the native operation error path. Peers on the settings channel receive a dedicated cache invalidation independent of configuration revision; no message contains text or settings values. A disconnected window has no delivery guarantee.",
+          "sha256": "dfccd8b307b32d94c6f4e1062bd07887542f8efca275067772e94a6e09620964"
+        },
+        {
+          "startLine": 187,
+          "endLine": 193,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "queryThought aborts the preceding query and uses an operation ticket to ignore stale completions. Off reports locally. Machine mode probes the machine client alone. AI mode queries the selected saved catalog and requires a model. The legacy combined probe is reserved for callers that omit mode.",
+          "sha256": "e94ccfb1937f65bb0c1e0ab2a5542e284a873bbb0d8d4601cabee8eaea55c5a3"
+        },
+        {
+          "startLine": 194,
+          "endLine": 196,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The grid displays the selected branch result, elapsed time and configured proxy mode. A successful catalog response does not establish that the effective model is listed or can generate translations. Test Connection separately sends a fixed translation through the AI path with the draft endpoint and model.",
+          "sha256": "64f5e1e7195ec687ee6ba29d2ad5fb747c91a54354104acb3c8cb60e3ec58ccd"
+        },
+        {
+          "startLine": 197,
+          "endLine": 202,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/schema.ts",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The mode buttons change thoughtTranslate independently of the profile editor. Selecting AI does not require first creating a shared profile. The translation service can attempt a machine fallback for an unusable AI configuration.",
+          "sha256": "5094f52e0b3e50f797d04e9ef7cded4e745263ddab3c31eb23ef196ab7e52a0d"
+        },
+        {
+          "startLine": 203,
+          "endLine": 205,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/runtime/thought-translator.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "The renderer marks machine-fallback results and offers a retry. Translation fallback applies per request. The editor does not change the saved AI mode to machine or display the upstream degradation badge on profile removal.",
+          "sha256": "d52ba2c04d029b032011f9bf01d64031e8e81541f4cd2cd98444ddb72b84d746"
+        },
+        {
+          "startLine": 206,
+          "endLine": 210,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/engines.ts",
+            "src/theme/client/runtime/thought-translator.ts",
+            "src/theme/shared/schema.ts"
+          ],
+          "mapping": "The native trigger and view preferences default to preload and immersive. The panel dims them in Off and exposes them in machine mode too. Expand skips collapsed blocks. The renderer applies the view attribute without a duplicate daemon viewMode write.",
+          "sha256": "62b529649608ffebbec13ba9d4e7e40f904cc3fb4c8ea063ca77202c7a2535d4"
+        },
+        {
+          "startLine": 211,
+          "endLine": 214,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/runtime/thought-translator.ts"
+          ],
+          "mapping": "The shared profile selector persists activeProfileId while the translation-only field saves its own override. Disabled or missing explicit targets fail validation. AI cache identity includes the profile, endpoint, credential, protocol, model and instructions through a keyed digest. A changed settings revision also refreshes rendered translations.",
+          "sha256": "77bdf57895feb116cf856cd33e421b352b88f6d5fc51dc867a24ff194f55b282"
+        },
+        {
+          "startLine": 215,
+          "endLine": 219,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/client/runtime/prompt-suggester.ts"
+          ],
+          "mapping": "The suggestion card retains the 5, 15, 30 and 60 minute presets and adds a numeric editor. Both service and renderer clamp finite values to 1 through 120 minutes. A change is saved through the Suggester service.",
+          "sha256": "c1b94f53e79ffd732152452c569d3c386d9655bdcbcdbae33d1a5a99fd6cbd5d"
+        },
+        {
+          "startLine": 220,
+          "endLine": 225,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/client/runtime/prompt-suggester.ts",
+            "src/client.tsx",
+            "src/theme/client/runtime/settings-window-sync.ts"
+          ],
+          "mapping": "A confirmed cache clear advances the count generation and displays zero. The Host cancels pending work and clears its cache. The initiating renderer and listeners on the settings channel invalidate local suggestions and dismissals without echoing a message.",
+          "sha256": "192e8a88245460a7de69e20782419ec0ac151c2965f0623ce9c0e93bd9016da9"
+        },
+        {
+          "startLine": 226,
+          "endLine": 229,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "A failed clear uses the settings error path. The displayed count comes from public service state and successful connection tests. It is a snapshot of Host entries and does not include each window’s cached suggestions.",
+          "sha256": "94e06743423e3ad1c4254f24468c97cc40567b64fa2776df25f422a145e39037"
+        },
+        {
+          "startLine": 230,
+          "endLine": 238,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/EnhancerSettings.tsx",
+            "src/theme/client/runtime/native-adaptation.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "The feature switch lives in the native form. The editor can point to shared profile setup and displays an unavailable selection. Enabling the feature does not automatically pick and write the first profile. The Host distinguishes missing profile and missing model.",
+          "sha256": "19e2bb0ab89d7b14d03fe2740134d8d948e286494ae700e8da1be2c1ecc92003"
+        },
+        {
+          "startLine": 239,
+          "endLine": 247,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/ui/EnhancerSettings.tsx",
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/suggester-service.ts"
+          ],
+          "mapping": "An empty enhancer selector follows the current shared service. Changing the selector clears the draft model. The editor shows the effective model and saves the binding explicitly. The suggestion card saves its own selected profile and per-profile overrides independently.",
+          "sha256": "05c6243929d0fa1eb69c9e35f96d0a23cba79d8d8ac8037c88b5a0954c491053"
+        },
+        {
+          "startLine": 248,
+          "endLine": 252,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/service-settings-revisions.ts"
+          ],
+          "mapping": "The panel keeps dirty profile fields during service reads and discards obsolete responses. Load errors use the Thought status area. There is no dedicated replacement card with an llm-state retry button.",
+          "sha256": "4133bedb491866e2be6239d2280aac563f8c5b71257dbef901778af714f63f81"
+        },
+        {
+          "startLine": 253,
+          "endLine": 257,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "The native section owns profile creation, copying, editing, enabling, disabling, deletion and undo. The host returns masked summaries. No separately loaded Dock profile module or unavailable-module placeholder is required.",
+          "sha256": "63494a2076587219084dfe2adf2ef00f855ca02a33bc7974310444f8b26882b1"
+        },
+        {
+          "startLine": 258,
+          "endLine": 261,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "The native clear-key button submits clearApiKey for a selected profile. There is no aggregate key count, bulk confirmation or single operation to clear all credentials and degrade the three bindings together.",
+          "sha256": "f3ef3aca7fbf7b658afad783c20efcb80bfb6a2fbbda48cd3ac7a9107a03cffc"
+        },
+        {
+          "startLine": 262,
+          "endLine": 264,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "React renders the native controls and the engine observes translation targets. The initial host-bridge-probe and its fallback card are specific to the upstream Dock.",
+          "sha256": "9f04b91eb3b2ed67814e6a2c647cda3bbf9b278cc819df9b4f7564dbec1bb145"
+        },
+        {
+          "startLine": 265,
+          "endLine": 270,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/settings-mutation-lane.ts",
+            "src/theme/client/runtime/service-settings-revisions.ts",
+            "src/theme/client/runtime/service-runtime-sync.ts"
+          ],
+          "mapping": "The panel reads public Thought state instead of a standalone llm-state. Read generations, the latest operation and panel lifetime guard hydration. Runtime refresh cancels superseded reads and ignores late replies from a replaced request.",
+          "sha256": "ba886c6b7a09a9226b7b230443ae9ed6cb7310f1b847e83348e0743698b6e1b4"
+        },
+        {
+          "startLine": 271,
+          "endLine": 276,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/client.tsx",
+            "src/theme/client/runtime/engines.ts"
+          ],
+          "mapping": "Thought get-config supplies the two translation flags, style and overrides. The client forwards confirmed flags and the settings revision to the renderer. Service state and native theme preferences are loaded independently.",
+          "sha256": "1ab9331578aec88eaa77854678101b7cea268a6b57781fe01916b9b05fbe8950"
+        },
+        {
+          "startLine": 277,
+          "endLine": 281,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/service-settings-revisions.ts"
+          ],
+          "mapping": "A custom instruction with edits or active IME composition survives peer refresh. Saving uses an edit generation to preserve newer typing after a delayed acknowledgement. A failed style save reverts only the option. Focus alone does not protect an unedited field as in the Dock.",
+          "sha256": "222a177f66ed1f7e4f104ff3d230407668a5de635a457d4c46df801abf8c8cda"
+        },
+        {
+          "startLine": 282,
+          "endLine": 285,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/runtime/text-cache.ts"
+          ],
+          "mapping": "The panel reads cacheSize from Thought and resets the badge after successful clear. The Host counts in-memory entries. No separate diskBytes or merged disk and renderer count is available.",
+          "sha256": "a74baa8ba7ace5c7716ebc8da23cc3a31b9d46213b2f6ad029c5b6e22bc0f77b"
+        },
+        {
+          "startLine": 286,
+          "endLine": 292,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/suggester-service.ts",
+            "src/theme/client/runtime/settings-window-sync.ts",
+            "src/theme/client/runtime/service-runtime-sync.ts"
+          ],
+          "mapping": "Suggester get-config supplies the TTL, per-profile models, available profiles and cache size. Per-field snapshots protect pending edits. The panel drops a count from a read begun before a cache clear. Peer messages and foreground focus trigger service refreshes.",
+          "sha256": "df59ed3548da85ffd192467ca2862a7a91752237ebdf4498a5d7d33323472b1b"
+        },
+        {
+          "startLine": 293,
+          "endLine": 296,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/shared/schema.ts",
+            "src/theme/shared/i18n.ts"
+          ],
+          "mapping": "The All settings search indexes native data-prism-setting controls that have a default settings key. It matches terms in the key and label. It does not reproduce the Dock AI keyword table, action entries or AI-only filtering of trigger and view.",
+          "sha256": "1f4ff1a3ba01ba36cabe858c1f38c7a613cb2f514caefe7011045452847642ff"
+        },
+        {
+          "startLine": 297,
+          "endLine": 298,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Profile names are available in the service selector. The search index does not append per-profile destinations with protocol and default-model keywords from the last profile list.",
+          "sha256": "4c09494f885fbb25d90bbac35d2f2d53c1fea29eb0ba7a601847467613ad2d6e"
+        },
+        {
+          "startLine": 299,
+          "endLine": 303,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/client/ui/PrismSettingsSection.tsx"
+          ],
+          "mapping": "Plugin activation contributes the settings component to Harness. It does not publish a frozen AI tab on globalThis, window or module.exports.",
+          "sha256": "90fd2ebc25a7a719720598f2eed9fa258720994b9bd4b007c6e459ffbf37083f"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/thought-model-override.spec.ts",
+    "tests/thought-modes.spec.ts",
+    "tests/thought-retranslation.client.spec.ts",
+    "tests/settings-concurrency.client.spec.tsx",
+    "tests/settings-window-sync.client.spec.ts",
+    "tests/auxiliary-profiles-protocols.spec.ts",
+    "tests/prompt-suggester-service-review.spec.ts",
+    "tests/enhancer-settings.client.spec.tsx",
+    "tests/native-suggester-settings.mjs",
+    "tests/native-enhancer-host.mjs",
+    "tests/native-thought-config.client.spec.ts"
+  ],
+  "limits": [
+    "The hashed ranges cover only vendor/prism-dock/dock-tab-ai.js. The separate profiles editor and daemon implementations require their own reviews.",
+    "Translation overrides are local to existing profile IDs. The Host filters orphaned entries, retains the binding on disable, removes it on deletion and can restore it on guarded undo. A catalog import does not transfer overrides by name or position. The shared default, suggestion override and enhancer model have separate owners.",
+    "Off performs no diagnostic request. Machine probes the machine client. AI checks a saved service catalog. An empty successful catalog can pass and the selected model need not be present. Test Connection uses the editable endpoint and a fixed input. AI translation can fall back to machine translation during ordinary use.",
+    "The suggestion catalog belongs to the selected profile, URL, protocol and masked key. A profile change invalidates the list. Discovery and testing use saved endpoints. A forced test uses a fixed conversation and may update the suggestion cache count.",
+    "The mutation queue orders local writes. The dsh-prism-settings channel sends service names. Peer windows reread state and visible focus can recover missed events. EnhancerSettings reconciles the profile and model together, merges edited context fields separately and defers peer refresh while saving. These notifications provide no acknowledgement from other windows.",
+    "The installed translation test uses a synthetic thought block and two pages sharing one browser context. Physical IME and separate browser partitions are outside this acceptance."
+  ],
+  "installedValidation": {
+    "status": "scoped",
+    "evidence": "docs/upstream-evidence/native-post-v0024-prompt.json",
+    "scope": "The native editor saves and reloads a translation-only model and a separate multiline instruction. A local service checks model, style, newlines and indentation. In the peer page the same text obtains exactly one new translation following an explicit cache clear at an unchanged settings revision.",
+    "remaining": [
+      "Verify a suggestion cache clear across live windows and missed invalidations after reconnect.",
+      "Exercise physical IME, desktop windows with separate storage and 2000/4000 character boundaries.",
+      "Check selected model availability separately from a successful catalog request."
+    ]
+  }
+}

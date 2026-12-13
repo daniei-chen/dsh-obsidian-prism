@@ -1,8 +1,10 @@
 # beta.10 上游通道覆盖审计
 
+**翻译风格和双窗缓存。** [AI 设置页](upstream-evidence/dock-ai-runtime-review.json)新增 303 行、60 段。已审查 107 份完整文件、11 份部分文件，632 份未审查，共 2,287 段、48,853 行。[安装记录](upstream-evidence/native-post-v0024-prompt.json)覆盖独立多行保存、窄屏重载和同一浏览器上下文中两页之间的翻译缓存清理。
+
 **翻译独立模型。** [后续安装验证](upstream-evidence/native-post-v0024-model.json)检查从设置页写入、清空翻译模型以及服务实际收到的模型名。按服务 ID 存储，停用后保留、删除后移除、撤销后恢复。快速切换、迟到回复和三类缓存的回归另由客户端测试覆盖。
 
-**v0.0.24 之后的本地构建。** [增强器 RPC](upstream-evidence/enhancer-rpc-runtime-review.json)新增 136 行、27 段逐行对照。两个窗口保留独立草稿，停用时中止请求，重新启用后拒绝旧预览。翻译预设、重译缓存、诊断与联想 60 分钟预设的[安装记录](upstream-evidence/native-post-v0024-translation.json)仅覆盖具名场景。当前 106 份完整审查、11 份部分审查、633 份未审查，共 2,227 段、48,550 行。
+**v0.0.24 之后的本地构建。** [增强器 RPC](upstream-evidence/enhancer-rpc-runtime-review.json)新增 136 行、27 段逐行对照。两个窗口保留独立草稿，停用时中止请求，重新启用后拒绝旧预览。翻译预设、重译缓存、诊断与联想 60 分钟预设的[安装记录](upstream-evidence/native-post-v0024-translation.json)仅覆盖具名场景。该构建时 106 份完整审查、11 份部分审查、633 份未审查，共 2,227 段、48,550 行。
 
 **v0.0.24 提示词增强。** [服务](upstream-evidence/enhancer-service-runtime-review.json)与[辅助算法](upstream-evidence/enhancer-helpers-runtime-review.json)新增 826 行、135 个连续区间。固定服务失效时暂停，切换服务清空旧模型覆盖值，过期配置不能发送草稿。通过原生设置页和回环服务检查目录、固定诊断、重载、撤销、上下文脱敏和取消。[安装记录](upstream-evidence/native-v0.0.24.json)区分真实 Host 与受控回复。全库 750 个路径中，105 份完成逐行审查，11 份部分审查，634 份尚未审查。该计数包含测试、工具与资料，不能折算成功能完成率。
 

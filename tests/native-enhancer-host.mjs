@@ -471,6 +471,140 @@ export async function checkInstalledEnhancer(page, home, checks) {
       }
       assert.deepEqual(routes.slice(beforeTranslation), [messageRoute, messageRoute])
       checks.push('The Thought UI saves only the translation model for the selected profile. Local AI uses translation-only, then fixture-default after clearing. Both endpoint profiles and the independent enhancer configuration stay unchanged.')
+
+      const prompt = dialog.locator('textarea[data-prism-thought-prompt]')
+      const promptSave = dialog.locator('[data-prism-thought-prompt-save]')
+      const profileModel = dialog.getByPlaceholder('模型名称', { exact: true })
+      const policy = 'Translate the synthetic sample.\n\n  Keep identifiers intact.\nPreserve line breaks.'
+      const promptStart = routes.length
+      assert.equal(baseline.stylePreset, 'custom')
+      assert.equal(await prompt.inputValue(), baseline.customPrompt)
+      assert.equal(await profileModel.inputValue(), primary.model)
+
+      // Count all Thought writes, including any unintended second save triggered by Ctrl+S.
+      const writes = []
+      const recordWrite = request => {
+        if (request.method() !== 'POST' || request.url() !== `${app.origin}/prism-api/thought/rpc`) return
+        const body = request.postDataJSON()
+        if (body.action === 'save-config') writes.push(request)
+      }
+      async function savePrompt(action, customPrompt) {
+        const [response] = await Promise.all([thoughtResponse('save-config'), action()])
+        assert.equal(response.status(), 200)
+        const { expectedRevision, mutationId, ...fields } = response.request().postDataJSON().params
+        assert.ok(expectedRevision && mutationId)
+        assert.deepEqual(fields, { stylePreset: 'custom', customPrompt })
+        assert.equal((await response.json()).ok, true)
+        const confirmed = await rpc('thought', 'get-config')
+        assert.ok(confirmed.ok && confirmed.stylePreset === 'custom')
+        assert.equal(confirmed.customPrompt, customPrompt)
+        assert.deepEqual(confirmed.profiles, baseline.profiles)
+        assert.deepEqual(confirmed.translationModels, {})
+      }
+      page.on('request', recordWrite)
+      const viewport = page.viewportSize()
+      try {
+        await profileModel.fill('unsaved-profile-model')
+        await translationInput.fill('unsaved-translation-model')
+        await prompt.fill(`  \n${policy}\n  `)
+        assert.equal(writes.length, 0)
+        await savePrompt(() => prompt.press('Control+s'), policy)
+        assert.equal(await profileModel.inputValue(), 'unsaved-profile-model')
+        assert.equal(await translationInput.inputValue(), 'unsaved-translation-model')
+        assert.equal(routes.length, promptStart)
+        const translation = await translate(true)
+        assert.ok(translation.ok && translation.engine === 'ai' && !translation.cached)
+        const sent = messages.at(-1)
+        assert.equal(sent.model, primary.model)
+        assert.ok(sent.system.includes(policy), 'The provider must receive the multiline policy with its blank line and indentation')
+        assert.deepEqual(routes.slice(promptStart), [messageRoute])
+        assert.equal(writes.length, 1)
+        checks.push('Ctrl+S saves only the trimmed custom translation policy and keeps both model drafts unsaved. The loopback AI receives its internal newlines and indentation.')
+
+        await page.reload({ waitUntil: 'domcontentloaded' })
+        await workspace()
+        const [reload] = await Promise.all([thoughtResponse('get-config'), dialog.locator('[data-prism-tab="thought"]').click()])
+        const persisted = await reload.json()
+        assert.ok(persisted.ok && persisted.stylePreset === 'custom' && persisted.customPrompt === policy)
+        await page.waitForFunction(text => document.querySelector('textarea[data-prism-thought-prompt]')?.value === text, policy)
+        assert.equal(await profileModel.inputValue(), primary.model)
+        assert.equal(await translationInput.inputValue(), '')
+        assert.equal(writes.length, 1)
+
+        await page.setViewportSize({ width: 390, height: 844 })
+        assert.equal(await prompt.inputValue(), policy)
+        for (const control of [prompt, promptSave]) {
+          await control.scrollIntoViewIfNeeded()
+          const box = await control.boundingBox()
+          assert.ok(box && box.width > 0 && box.height > 0 && box.x >= -1 && box.x + box.width <= 391,
+            'The translation prompt and save button must fit the 390px viewport')
+        }
+        await prompt.fill(baseline.customPrompt)
+        await savePrompt(() => promptSave.click(), baseline.customPrompt)
+        assert.equal(writes.length, 2)
+        assert.deepEqual(routes.slice(promptStart), [messageRoute])
+        checks.push('Reload restores the multiline prompt and discards the unsaved model edits. At 390px the editor and save button fit, and the button restores the previous custom policy without a provider call.')
+      } finally {
+        page.off('request', recordWrite)
+        await page.setViewportSize(viewport)
+      }
+      // Use the installed client for both windows; only the reasoning text and
+      // the upstream provider are fixtures. No real session is created or sent.
+      const setTranslation = async mode => {
+        const option = dialog.locator(`[data-prism-thought-mode-opt="${mode}"]`)
+        const [response] = await Promise.all([
+          page.waitForResponse(r => r.url().endsWith('/api/settings/mutate') && r.request().postData()?.includes('thoughtTranslate')),
+          option.click(),
+        ])
+        assert.equal(response.status(), 200)
+        await option.and(page.locator('[aria-pressed="true"]')).waitFor()
+      }
+      assert.equal(await dialog.locator('[data-prism-thought-mode-opt="off"]').getAttribute('aria-pressed'), 'true')
+      await setTranslation('ai')
+      const [reader] = await Promise.all([
+        page.waitForEvent('popup'), page.evaluate(() => { window.open('about:blank', '_blank') }),
+      ])
+      const errors = []
+      reader.on('pageerror', error => errors.push(error.message))
+      await reader.route(/\/api\/session\/prompt\/?(?:\?.*)?$/, route => { errors.push('unexpected prompt'); return route.abort() })
+      const source = 'Synthetic sample for cross-window cache invalidation.'
+      const count = () => messages.filter(m => m.messages[0].content.includes(source)).length
+      try {
+        await reader.evaluate(() => { window.opener = null })
+        await reader.goto(app.href, {waitUntil:'domcontentloaded'})
+        await reader.locator('html[data-ag-prism-thought-view]').waitFor({state:'attached'})
+        await reader.evaluate(text => {
+          const block = document.createElement('section')
+          block.id = 'cache-fixture'
+          block.dataset.variant = 'think'
+          block.dataset.state = 'ok'
+          block.style.cssText = 'position:fixed;top:10px;left:10px;z-index:9999;width:370px'
+          const content = document.createElement('div')
+          content.dataset.reasoningContent = ''
+          content.textContent = text
+          block.append(content)
+          document.body.append(block)
+        },source)
+        const selector = '#cache-fixture .ag-prism-thought-text'
+        const overlay = reader.locator(selector)
+        await overlay.filter({hasText:'本地模拟译文'}).waitFor({state:'attached'})
+        const firstText = await overlay.textContent()
+        const warm = await rpc('thought','get-config')
+        assert.ok(warm.cacheSize > 0 && count() === 1)
+        const [clear] = await Promise.all([thoughtResponse('clear-cache'),dialog.locator('[data-prism-thought-clear-cache]').click()])
+        assert.equal((await clear.json()).ok, true)
+        await reader.waitForFunction(({selector,firstText}) => {
+          const current = document.querySelector(selector)?.textContent
+          return current?.includes('本地模拟译文') && current !== firstText
+        },{selector,firstText})
+        assert.equal((await rpc('thought','get-config')).revision,warm.revision)
+        assert.equal(count(),2)
+        assert.deepEqual(errors,[])
+        checks.push('Clearing the cache in the native settings refreshes a synthetic translated block on the second installed page exactly once without a settings revision change.')
+      } finally {
+        await reader.close()
+        await setTranslation('off')
+      }
       assert.deepEqual(denied, [], 'Unexpected external translation attempt blocked by the loopback fixture')
     } finally {
       const reset = await rpc('thought', 'save-config', { proxyMode: thought.proxyMode, proxyUrl: '' })

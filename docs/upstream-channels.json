@@ -1667,6 +1667,22 @@
       ],
       "scope": "52 installed checks: 16 Host/peer, 8 suggestion settings, 10 composer/runtime, 18 sidebar/browser. Includes translation-only model binding and clearing with real loopback request inspection.",
       "limit": "The native settings editor saved and cleared a translation model on an isolated profile; the actual installed Host sent synthetic translation text to a local Anthropic-compatible service. Neither a third-party endpoint nor a real session was used."
+    },
+    "dock-ai-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/dock-ai-runtime-review.json"
+      ],
+      "scope": "All 303 lines of dock-tab-ai.js in 60 ordered ranges for the shared provider editor, translation and suggestion behavior.",
+      "limit": "The separate profile editor, provider services and browser partitions require their own evidence."
+    },
+    "native-post-v0024-prompt": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-post-v0024-prompt.json"
+      ],
+      "scope": "55 functional checks including multiline translation policy editing and a peer translation cache refresh at the same revision, plus four installation and restart checks.",
+      "limit": "Two pages in one browser context, synthetic text, local provider only. Physical IME and distinct browser partitions remain untested."
     }
   },
   "channels": [
@@ -1945,7 +1961,9 @@
             "thought-specs",
             "thought-translation-viewport",
             "native-post-v0024-translation",
-            "native-post-v0024-model"
+            "native-post-v0024-model",
+            "dock-ai-runtime-review",
+            "native-post-v0024-prompt"
           ],
           "limitation": "Cold reasoning, tool summaries and titles wait for the scoped scrollport and its 800px buffer. Cached content remains immediately available. Installed acceptance uses the native disclosure and browser fixtures cover summary and title deferral. Provider quality has separate verification."
         },
@@ -2728,7 +2746,9 @@
             "suggester-settings-runtime-review",
             "native-post-v0022-suggester",
             "native-v0023",
-            "native-post-v0024-translation"
+            "native-post-v0024-translation",
+            "dock-ai-runtime-review",
+            "native-post-v0024-prompt"
           ],
           "limitation": "The Host follows the saved TTL, uses least-recently-used eviction and partitions results by endpoint, protocol, model, locale and sanitized turns. Clock-controlled tests verify expiry and refetch after an endpoint edit. Actual provider quality lies outside this evidence."
         }
@@ -3506,7 +3526,9 @@
           ],
           "evidence": [
             "profile-gap-review",
-            "native-prism-gaps"
+            "native-prism-gaps",
+            "dock-ai-runtime-review",
+            "native-post-v0024-prompt"
           ],
           "limitation": "Gemini and Anthropic are implemented for optional Prism auxiliary endpoints and keep the shared SSRF/permission policy. Harness remains the owner of main-chat providers, credentials and native Sessions."
         },
@@ -3732,7 +3754,9 @@
             "enhancer-service-runtime-review",
             "native-v0.0.24",
             "native-post-v0024-translation",
-            "enhancer-rpc-runtime-review"
+            "enhancer-rpc-runtime-review",
+            "dock-ai-runtime-review",
+            "native-post-v0024-prompt"
           ],
           "limitation": "References/attachments/pending/session changes refuse unsafe replacement; no auto submit. Auxiliary profile gaps under prismDock."
         }

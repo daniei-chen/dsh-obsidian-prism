@@ -165,6 +165,7 @@ interface ThoughtProfileSummary {
 }
 
 interface ThoughtRpcState {
+  cacheSize?: number
   translationModels?: Record<string, string>
   ok?: boolean
   revision?: string
@@ -426,6 +427,15 @@ export function PrismSettingsSection({
   }, [thoughtActiveProfileId, thoughtBaseUrl, thoughtApiKey, thoughtMaskedApiKey, thoughtProtocol, tab, serviceRevision])
   const [thoughtStylePreset, setThoughtStylePreset] = useState<ThoughtStylePresetValue>('technical')
   const [thoughtCustomPrompt, setThoughtCustomPrompt] = useState('')
+  const promptBaseline = useRef<PrismServiceRevisionBaseline | undefined>(undefined)
+  const promptEdit = useRef(0)
+  const promptComposing = useRef(false)
+  const promptSaving = useRef<number | undefined>(undefined)
+  const [thoughtCacheSize, setThoughtCacheSize] = useState<number>()
+  const cacheLabel = {
+    'zh-CN': '翻译缓存', 'zh-TW': '翻譯快取', en: 'Cached translations', ja: '翻訳キャッシュ', ko: '번역 캐시',
+    es: 'Traducciones en caché', fr: 'Traductions en cache', de: 'Übersetzungscache', tr: 'Çeviri önbelleği',
+  }[locale]
   const [thoughtProxyMode, setThoughtProxyMode] = useState<ThoughtProxyModeValue>('auto')
   const [thoughtProxyUrl, setThoughtProxyUrl] = useState('')
   const [thoughtSavedMaskedProxy, setThoughtSavedMaskedProxy] = useState('')
@@ -963,6 +973,10 @@ export function PrismSettingsSection({
 
   const applyThoughtRpcState = (res: ThoughtRpcState, updateDraft = true): void => {
     operations.current.confirmedThought = { ...operations.current.confirmedThought, ...res }
+    if (typeof res.cacheSize === 'number' && Number.isSafeInteger(res.cacheSize) && res.cacheSize >= 0) setThoughtCacheSize(res.cacheSize)
+    if (!promptBaseline.current && !promptComposing.current && typeof res.customPrompt === 'string') {
+      setThoughtCustomPrompt(res.customPrompt)
+    }
     if (res.translationModels) setTranslationModels(res.translationModels)
     if (Array.isArray(res.profiles)) setThoughtProfiles(res.profiles)
     if (typeof res.undoToken === 'string') setThoughtUndoToken(res.undoToken)
@@ -1003,7 +1017,6 @@ export function PrismSettingsSection({
     if (res.stylePreset === 'technical' || res.stylePreset === 'concise' || res.stylePreset === 'custom') {
       setThoughtStylePreset(res.stylePreset)
     }
-    if (typeof res.customPrompt === 'string') setThoughtCustomPrompt(res.customPrompt)
     if (res.proxyMode === 'auto' || res.proxyMode === 'custom' || res.proxyMode === 'direct') {
       setThoughtProxyMode(res.proxyMode)
     }
@@ -1016,14 +1029,25 @@ export function PrismSettingsSection({
   const mutateThought = (
     params: Record<string, unknown>,
     options: { replaceDraft?: boolean; success?: string; failure?: string; rollbackSelection?: boolean; profile?: { id: string } } = {},
-  ): void => {
+  ): Promise<void> => {
     const mutationId = crypto.randomUUID()
     const revisions = operations.current.revisions
     const translationId = typeof params.translationProfileId === 'string' ? params.translationProfileId : undefined
-    const baseline = translationId ? translationBaselines.current.get(translationId) ?? revisions.capture('thought')
+    const promptVersion = typeof params.customPrompt === 'string' ? promptEdit.current : undefined
+    const switchingStyle = params.stylePreset !== undefined && promptVersion === undefined
+    const restoreStyle = (ticket: SettingsTicket) => {
+      if (!switchingStyle || !isCurrent(ticket, 'thought')) return
+      const confirmed = operations.current.confirmedThought?.stylePreset
+      if (confirmed) setThoughtStylePreset(confirmed)
+    }
+    const baseline = promptVersion !== undefined ? promptBaseline.current ?? revisions.capture('thought')
+      : translationId ? translationBaselines.current.get(translationId) ?? revisions.capture('thought')
       : options.replaceDraft && operations.current.dirty.thought
         ? operations.current.thoughtDraftRevision ?? revisions.capture('thought') : revisions.capture('thought')
-    const confirmModel = (res: ThoughtRpcState) => {
+    const confirmTranslationEdit = (res: ThoughtRpcState) => {
+      if (promptVersion === promptEdit.current && res.customPrompt === params.customPrompt) {
+        promptBaseline.current = undefined
+      }
       if (!translationId || !res.translationModels || (res.translationModels[translationId] ?? '') !== params.translationModel) return
       translationBaselines.current.delete(translationId)
       if (operations.current.active) setTranslationDrafts(previous => {
@@ -1035,12 +1059,13 @@ export function PrismSettingsSection({
       options.profile.id = crypto.randomUUID()
     }
     const reportFailure = (ticket: SettingsTicket, error: string, rollback: boolean, conflict = false): void => {
+      if (rollback) restoreStyle(ticket)
       if (rollback && options.rollbackSelection && canUpdateDraft(ticket, 'thought') && operations.current.confirmedThought !== undefined) {
         applyThoughtRpcState(operations.current.confirmedThought)
       }
       if (isCurrent(ticket, 'thought')) setThoughtWbStatus({ error, conflict })
     }
-    enqueueOperation(['thought'], async (ticket, signal) => {
+    return enqueueOperation(['thought'], async (ticket, signal) => {
       const expectedRevision = await revisionForWrite('thought', baseline, signal)
       const upsert = params.upsertProfile as Record<string, unknown> | undefined
       const payload = upsert !== undefined && options.profile?.id
@@ -1054,6 +1079,7 @@ export function PrismSettingsSection({
         if (res.code === 'settings-conflict') {
           revisions.conflict('thought', res.revision)
           if (translationId) translationBaselines.current.set(translationId, revisions.capture('thought'))
+          if (promptVersion !== undefined) promptBaseline.current = revisions.capture('thought')
           operations.current.thoughtDraftRevision = revisions.capture('thought')
           if (operations.current.active) applyThoughtRpcState(res, false)
           publishThoughtFlags(res)
@@ -1062,12 +1088,12 @@ export function PrismSettingsSection({
         return
       }
       revisions.commit('thought', res.revision)
-      confirmModel(res)
+      confirmTranslationEdit(res)
       if (options.profile !== undefined && typeof res.activeProfileId === 'string') options.profile.id = res.activeProfileId
       if (operations.current.active) {
         applyThoughtRpcState(res, canUpdateDraft(ticket, 'thought') && (options.replaceDraft === true || !operations.current.dirty.thought))
       }
-      publishThoughtFlags(res, !!translationId)
+      publishThoughtFlags(res, !!translationId || params.stylePreset !== undefined)
       if (options.success !== undefined && canUpdateDraft(ticket, 'thought')) setThoughtWbStatus(options.success)
     }, async (ticket, error, signal) => {
       reportFailure(ticket, error instanceof Error ? error.message : (options.failure ?? t('operationError')), false)
@@ -1085,13 +1111,22 @@ export function PrismSettingsSection({
       const previous = operations.current.confirmedThought
       const flagsChanged = confirmed.translateTitles !== previous?.translateTitles
         || confirmed.translateToolSummaries !== previous?.translateToolSummaries
+      if (confirmed.lastMutationId === mutationId) confirmTranslationEdit(confirmed)
       if (operations.current.active) {
         const replaceDraft = canUpdateDraft(ticket, 'thought') && (options.rollbackSelection === true || !operations.current.dirty.thought)
         applyThoughtRpcState(confirmed, replaceDraft)
+        restoreStyle(ticket)
       }
-      if (translationId && confirmed.lastMutationId === mutationId) confirmModel(confirmed)
-      if (flagsChanged || translationId) publishThoughtFlags(confirmed, !!translationId)
+      if (flagsChanged || translationId || params.stylePreset !== undefined) publishThoughtFlags(confirmed, !!translationId || params.stylePreset !== undefined)
     })
+  }
+
+  const saveThoughtPrompt = () => {
+    const edit = promptEdit.current
+    if (promptComposing.current || promptSaving.current === edit) return
+    promptSaving.current = edit
+    void mutateThought({ stylePreset: 'custom', customPrompt: thoughtCustomPrompt.trim() }, { success: copy.saved })
+      .finally(() => { if (promptSaving.current === edit) promptSaving.current = undefined })
   }
 
   const startProfileDraft = (copy: boolean): void => {
@@ -3173,7 +3208,7 @@ export function PrismSettingsSection({
 
         {show('thought') && (
           <div className={css.tabBody} data-prism-thought-workbench="" onChangeCapture={event => {
-            if (!(event.target as HTMLElement).closest('[data-prism-thought-binding]')) markEdited('thought')
+            if (!(event.target as HTMLElement).closest('[data-prism-thought-binding], [data-prism-thought-prompt], [data-prism-thought-style]')) markEdited('thought')
           }}>
             <div className={css.noticeBanner}>{t('thoughtPrivacyHint')}</div>
 
@@ -3478,8 +3513,15 @@ export function PrismSettingsSection({
               <div className={css.wbGrid}>
                 <select
                   className={css.wbSelect}
+                  data-prism-thought-style=""
                   value={thoughtStylePreset}
-                  onChange={(e) => { setThoughtStylePreset(e.target.value as ThoughtStylePresetValue) }}
+                  onChange={(e) => {
+                    const stylePreset = e.target.value as ThoughtStylePresetValue
+                    if (stylePreset === thoughtStylePreset) return
+                    promptComposing.current = false
+                    setThoughtStylePreset(stylePreset)
+                    void mutateThought({ stylePreset }, { success: copy.saved })
+                  }}
                   aria-label={t('thoughtStylePresetTitle')}
                 >
                   <option value="technical">{t('thoughtStyleTechnical')}</option>
@@ -3531,13 +3573,34 @@ export function PrismSettingsSection({
                 </>
               )}
 
-              <input
-                type="text"
-                className={css.wbInput}
-                placeholder={t('thoughtCustomPromptTitle')}
-                value={thoughtCustomPrompt}
-                onChange={(e) => { setThoughtCustomPrompt(e.target.value) }}
-              />
+              {thoughtStylePreset === 'custom' && <div className={css.thoughtPrompt}>
+                <label className={css.rowTitle} htmlFor={`${tabGroupId}-thought-prompt`}>{t('thoughtCustomPromptTitle')}</label>
+                <textarea data-prism-thought-prompt="" rows={3} id={`${tabGroupId}-thought-prompt`}
+                  className={css.wbInput} maxLength={4000} value={thoughtCustomPrompt}
+                  placeholder={t('thoughtCustomPromptTitle')}
+                  onCompositionStart={() => { promptComposing.current = true }}
+                  onCompositionEnd={() => { promptComposing.current = false }}
+                  onBlur={() => { promptComposing.current = false }}
+                  onChange={event => {
+                    promptBaseline.current ??= operations.current.revisions.capture('thought')
+                    promptEdit.current++
+                    operations.current.versions.thought++
+                    setThoughtWbStatus(null)
+                    setThoughtCustomPrompt(event.target.value)
+                  }}
+                  onKeyDown={event => {
+                    if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 || promptComposing.current) return
+                    if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 's') return
+                    event.preventDefault()
+                    event.stopPropagation()
+                    if (!event.repeat) saveThoughtPrompt()
+                  }} />
+                <div className={css.actionRow}>
+                  <span className={css.rowHint}>{thoughtCustomPrompt.length} / 4000</span>
+                  <button className={css.actionBtn} data-prism-thought-prompt-save="" type="button"
+                    aria-keyshortcuts="Control+s Meta+s" onClick={saveThoughtPrompt}>{copy.save} · Ctrl/⌘ S</button>
+                </div>
+              </div>}
 
               <div className={css.actionRow}>
                 <button
@@ -3572,8 +3635,6 @@ export function PrismSettingsSection({
                   className={css.actionBtn}
                   onClick={() => {
                     const params: Record<string, unknown> = {
-                      stylePreset: thoughtStylePreset,
-                      customPrompt: thoughtCustomPrompt,
                       proxyMode: thoughtProxyMode,
                     }
                     if (thoughtSavedMaskedProxy === '' || thoughtProxyUrl.trim() !== thoughtSavedMaskedProxy) {
@@ -3639,6 +3700,7 @@ export function PrismSettingsSection({
                 <button
                   type="button"
                   className={css.actionBtn}
+                  data-prism-thought-clear-cache=""
                   onClick={() => {
                     enqueueOperation(['thought'], async (ticket, signal) => {
                       const res = await callPrismApi<ThoughtRpcState>('/prism-api/thought/rpc', {
@@ -3646,13 +3708,17 @@ export function PrismSettingsSection({
                       })
                       if (signal.aborted) return
                       if (res.ok !== true) throw new Error('Cache was not cleared')
+                      if (operations.current.active) setThoughtCacheSize(0)
                       window.dispatchEvent(new CustomEvent('dsh:prism:thought-config', { detail: { clearCache: true } }))
-                      if (canUpdateDraft(ticket, 'thought')) setThoughtWbStatus('Cache cleared')
+                      if (canUpdateDraft(ticket, 'thought')) setThoughtWbStatus(`${cacheLabel} · 0`)
                     })
                   }}
                 >
                   {t('thoughtClearCacheBtn')}
                 </button>
+                {thoughtCacheSize !== undefined && <span className={css.rowHint} data-prism-thought-cache="" data-count={thoughtCacheSize}>
+                  {cacheLabel} · {thoughtCacheSize}
+                </span>}
               </div>
               {thoughtWbStatus && (
                 <div className={css.wbStatus} role={typeof thoughtWbStatus === 'string' ? 'status' : 'alert'}>

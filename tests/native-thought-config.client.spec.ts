@@ -73,6 +73,31 @@ async function translatedPage() {
   return requests
 }
 
+it('clears warm peer translations independently of settings revision, without echoing the clear', async () => {
+  const sent = vi.fn()
+  let channel!: EventTarget
+  vi.stubGlobal('BroadcastChannel', class extends EventTarget {
+    constructor() { super(); channel = this }
+    postMessage = sent
+    close() {}
+  })
+  const requests = await translatedPage()
+  channel.dispatchEvent(new MessageEvent('message', {data:['suggester-cache']}))
+  await settle()
+  expect(requests).toHaveLength(3)
+  channel.dispatchEvent(new MessageEvent('message', {data:['thought-cache','thought-cache']}))
+  await settle()
+  expect(sent).not.toHaveBeenCalled()
+  expect(requests).toHaveLength(6)
+  for (const request of requests.slice(3)) request.finish(`peer ${request.body.text}`)
+  await settle()
+  expect(rendered()).toEqual(['peer Reason', 'peer Title', 'peer Summary'])
+  publish({ clearCache:true })
+  expect(sent).toHaveBeenCalledExactlyOnceWith(['thought-cache'])
+  publish({ clearCache:true, revision:'b' })
+  expect(sent).toHaveBeenCalledOnce()
+})
+
 it('refreshes each automatic translation once on a model save without pinning the profile or model', async () => {
   const requests = await translatedPage()
   publish({ clearCache: true, revision: 'b' })
