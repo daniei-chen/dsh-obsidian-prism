@@ -362,37 +362,120 @@ export async function checkInstalledEnhancer(page, home, checks) {
     checks.push('Re-enabling keeps the configuration, rejects a pre-disable preview and accepts a fresh diagnostic without restarting the plugin.')
     if (wasOff) await setEnabled('off')
 
-    const start = routes.length
-    const off = await rpc('thought', 'diagnose', { mode: 'off' })
-    assert.ok(off.ok && off.machine.skipped && off.ai.skipped)
-    assert.equal(routes.length, start)
-    const onlyAI = await rpc('thought', 'diagnose', { mode:'ai', profileId })
-    assert.ok(onlyAI.ok && onlyAI.machine.skipped && onlyAI.ai.ok && onlyAI.ai.status === 200)
-    assert.deepEqual(routes.slice(start), [catalogRoute])
-    checks.push('Off-mode diagnostics make no request; the AI diagnostic checks only the selected local catalog and skips machine translation.')
-    const translate = (noCache = false) => rpc('thought', 'translate', { mode:'ai', targetLang:'zh-CN', profileId, noCache,
-      text:'Synthetic text for the installed translation fixture.' })
-    const first = await translate()
-    assert.equal(first.engine, 'ai')
-    const technical = messages.at(-1).system
-    const cached = await translate()
-    assert.ok(cached.cached && cached.translatedText === first.translatedText)
-    const fresh = await translate(true)
-    assert.equal(fresh.translatedText, '本地模拟译文 2')
-    assert.equal((await translate()).translatedText, fresh.translatedText)
-    assert.equal(routes.length, start + 3)
-    checks.push('A warm installed translation is reused, explicit refresh obtains a new reply once, and the replacement becomes the next cache hit.')
-    for (const stylePreset of ['concise', 'custom']) {
-      const change = await rpc('thought', 'save-config', { stylePreset, customPrompt:'Fixture custom translation policy' })
-      assert.ok(change.ok)
-      assert.equal((await translate()).engine, 'ai')
-      const system = messages.at(-1).system
-      assert.notEqual(system, technical)
-      if (stylePreset === 'concise') assert.match(system, /摘要|精炼|提炼/)
-      else assert.match(system, /Fixture custom translation policy/)
+    // The Host can fall back to machine translation on an AI error. During this
+    // phase its proxy accepts only this fixture, never a remote destination.
+    const { createConnection } = await import('node:net')
+    const denied = []
+    server.on('connect', (request, client, head) => {
+      if (request.url !== '127.0.0.1:5192') {
+        denied.push(request.url)
+        client.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n')
+        return
+      }
+      const local = createConnection({ host: '127.0.0.1', port: 5192 }, () => {
+        client.write('HTTP/1.1 200 Connection Established\r\n\r\n')
+        if (head.length) local.write(head)
+        client.pipe(local).pipe(client)
+      })
+      client.on('error', () => client.destroy())
+      local.on('error', () => local.destroy())
+      client.on('close', () => local.destroy())
+      local.on('close', () => client.destroy())
+    })
+    assert.ok(!thought.proxyUrl && thought.proxyMode === 'auto', 'Expected a fresh proxy configuration')
+    const guarded = await rpc('thought', 'save-config', { proxyMode: 'custom', proxyUrl: origin })
+    assert.ok(guarded.ok)
+    try {
+      assert.ok(guarded.proxyMode === 'custom' && new URL(guarded.proxyUrl).href === `${origin}/`)
+
+      const start = routes.length
+      const off = await rpc('thought', 'diagnose', { mode: 'off' })
+      assert.ok(off.ok && off.machine.skipped && off.ai.skipped)
+      assert.equal(routes.length, start)
+      const onlyAI = await rpc('thought', 'diagnose', { mode:'ai', profileId })
+      assert.ok(onlyAI.ok && onlyAI.machine.skipped && onlyAI.ai.ok && onlyAI.ai.status === 200)
+      assert.deepEqual(routes.slice(start), [catalogRoute])
+      checks.push('Off-mode diagnostics make no request; the AI diagnostic checks only the selected local catalog and skips machine translation.')
+      const translate = (noCache = false) => rpc('thought', 'translate', { mode:'ai', targetLang:'zh-CN', profileId, noCache,
+        text:'Synthetic text for the installed translation fixture.' })
+      const first = await translate()
+      assert.equal(first.engine, 'ai')
+      const technical = messages.at(-1).system
+      const cached = await translate()
+      assert.ok(cached.cached && cached.translatedText === first.translatedText)
+      const fresh = await translate(true)
+      assert.equal(fresh.translatedText, '本地模拟译文 2')
+      assert.equal((await translate()).translatedText, fresh.translatedText)
+      assert.equal(routes.length, start + 3)
+      checks.push('A warm installed translation is reused, explicit refresh obtains a new reply once, and the replacement becomes the next cache hit.')
+      for (const stylePreset of ['concise', 'custom']) {
+        const change = await rpc('thought', 'save-config', { stylePreset, customPrompt:'Fixture custom translation policy' })
+        assert.ok(change.ok)
+        assert.equal((await translate()).engine, 'ai')
+        const system = messages.at(-1).system
+        assert.notEqual(system, technical)
+        if (stylePreset === 'concise') assert.match(system, /摘要|精炼|提炼/)
+        else assert.match(system, /Fixture custom translation policy/)
+      }
+      assert.deepEqual(routes.slice(start), [catalogRoute, messageRoute, messageRoute, messageRoute, messageRoute])
+      checks.push('The installed technical, concise and custom settings produce distinct system instructions at the local provider for identical source text.')
+
+      const dialog = settingsDialog(page)
+      const translationInput = dialog.locator('[data-prism-thought-translation-model]')
+      const translationSave = dialog.locator('[data-prism-thought-translation-save]')
+      const effective = dialog.locator('[data-prism-thought-translation-effective]')
+      const thoughtResponse = action => page.waitForResponse(response => response.url() === `${app.origin}/prism-api/thought/rpc`
+        && response.request().method() === 'POST' && response.request().postDataJSON().action === action)
+      const beforeTranslation = routes.length
+      const [hydrated] = await Promise.all([
+        thoughtResponse('get-config'), dialog.locator('[data-prism-tab="thought"]').click(),
+      ])
+      const baseline = await hydrated.json()
+      assert.ok(baseline.ok && baseline.activeProfileId === profileId)
+      assert.deepEqual(baseline.translationModels, {})
+      const primary = baseline.profiles.find(profile => profile.id === profileId)
+      assert.ok(primary?.enabled && primary.protocol === 'anthropic' && !primary.hasApiKey)
+      assert.equal(new URL(primary.baseUrl).href, `${origin}/`)
+      assert.equal(primary.model, 'fixture-default')
+      await effective.filter({ hasText: primary.model }).waitFor()
+      assert.equal(await translationInput.inputValue(), '')
+
+      for (const translationModel of ['translation-only', '']) {
+        const effectiveModel = translationModel || primary.model
+        await translationInput.fill(translationModel)
+        const [write] = await Promise.all([thoughtResponse('save-config'), translationSave.click()])
+        assert.equal(write.status(), 200)
+        const { expectedRevision, mutationId, ...patchFields } = write.request().postDataJSON().params
+        assert.ok(expectedRevision && mutationId)
+        assert.deepEqual(patchFields, { translationProfileId: profileId, translationModel })
+        assert.equal((await write.json()).ok, true)
+        await effective.filter({ hasText: effectiveModel }).waitFor()
+        assert.equal(await translationInput.inputValue(), translationModel)
+        assert.ok(await translationSave.isDisabled())
+
+        const current = await rpc('thought', 'get-config')
+        assert.ok(current.ok && current.activeProfileId === profileId)
+        assert.deepEqual(current.translationModels, translationModel ? { [profileId]: translationModel } : {})
+        assert.deepEqual(current.profiles, baseline.profiles)
+        assert.deepEqual((await enhancer('get-config')).config, expected)
+        assert.equal(routes.length, beforeTranslation + (translationModel ? 0 : 1))
+
+        // Supply no model override. The Host must resolve the saved model for this local AI profile.
+        const previousMessages = messages.length
+        const translated = await translate(true)
+        assert.ok(translated.ok && translated.engine === 'ai' && !translated.cached)
+        assert.match(translated.translatedText, /^本地模拟译文 \d+$/)
+        assert.equal(messages.length, previousMessages + 1)
+        assert.equal(messages.at(-1).model, effectiveModel)
+        assert.match(messages.at(-1).messages[0].content, /^<thought_source>\nSynthetic text for the installed translation fixture\./)
+      }
+      assert.deepEqual(routes.slice(beforeTranslation), [messageRoute, messageRoute])
+      checks.push('The Thought UI saves only the translation model for the selected profile. Local AI uses translation-only, then fixture-default after clearing. Both endpoint profiles and the independent enhancer configuration stay unchanged.')
+      assert.deepEqual(denied, [], 'Unexpected external translation attempt blocked by the loopback fixture')
+    } finally {
+      const reset = await rpc('thought', 'save-config', { proxyMode: thought.proxyMode, proxyUrl: '' })
+      assert.ok(reset.ok && reset.proxyMode === thought.proxyMode && !reset.proxyUrl)
     }
-    assert.deepEqual(routes.slice(start), [catalogRoute, messageRoute, messageRoute, messageRoute, messageRoute])
-    checks.push('The installed technical, concise and custom settings produce distinct system instructions at the local provider for identical source text.')
   } finally {
     server.closeAllConnections()
     await new Promise(done => server.close(done))

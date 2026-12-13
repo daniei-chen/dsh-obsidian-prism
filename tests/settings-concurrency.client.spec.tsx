@@ -283,6 +283,36 @@ describe('Prism settings response ordering', () => {
     expect(grid()).toBeNull()
   })
 
+  it('saves only the translation binding, retains a newer edit and restores the shared model on clear', async () => {
+    const fixture = mountSettings(true)
+    thoughtTab()
+    await waitFor(() => expect(fixture.requests.some(request => request.route.includes('/thought/'))).toBe(true))
+    await settle(fixture.requests.find(request => request.route.includes('/thought/'))!, { ...saved, revision:'rev-a', translationModels:{} })
+    const field = screen.getByRole<HTMLInputElement>('textbox', {name:'Translation-only model'})
+    const save = document.querySelector<HTMLButtonElement>('[data-prism-thought-translation-save]')!
+    const effective = () => document.querySelector('[data-prism-thought-translation-effective]')?.textContent
+    expect(effective()).toContain('model-a')
+    fireEvent.change(input('Model Name'), {target:{ value:'other-unsaved-model' }})
+    fireEvent.change(keyInput(), {target:{ value:'other-unsaved-key' }})
+    fireEvent.change(field, {target:{ value:'translation-a' }})
+    fireEvent.click(save)
+    await waitFor(() => expect(fixture.mutations()).toHaveLength(1))
+    expect(fixture.mutations()[0].params).toEqual({translationProfileId:'a', translationModel:'translation-a', expectedRevision:'rev-a',mutationId:mutationIdMatcher})
+    fireEvent.change(field, {target:{value:'new-edit'}})
+    await settle(fixture.mutations()[0],{...saved, revision:'rev-b',translationModels:{a:'translation-a'}})
+    expect(effective()).toContain('translation-a')
+    expect(field.value).toBe('new-edit')
+    expect(input('Model Name').value).toBe('other-unsaved-model')
+    expect(keyInput().value).toBe('other-unsaved-key')
+    fireEvent.change(field, {target:{value:''}})
+    fireEvent.click(save)
+    await waitFor(() => expect(fixture.mutations()).toHaveLength(2))
+    expect(fixture.mutations()[1].params).toEqual({translationProfileId:'a',translationModel:'',expectedRevision:'rev-b',mutationId:mutationIdMatcher})
+    await settle(fixture.mutations()[1],{...saved, revision:'rev-c',translationModels:{}})
+    expect(effective()).toContain('model-a')
+    expect(save.disabled).toBe(true)
+  })
+
   it('preserves a new profile, endpoint, model and typed key when initial hydration arrives late', async () => {
     const fixture = mountSettings(true)
     thoughtTab()

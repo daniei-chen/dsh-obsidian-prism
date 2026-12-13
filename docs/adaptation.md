@@ -1,5 +1,7 @@
 # Upstream adaptation and settings status
 
+**Translation-only model.** Select a saved service on the Thought tab. Save an override for that service or clear it to return to the shared default. This action leaves other service drafts and the enhancer model alone. [Installed verification](upstream-evidence/native-post-v0024-model.json).
+
 **After v0.0.24.** An open enhancer editor now refreshes changes from another window. Edited endpoint/model pairs stay together; review the conflict and save explicitly. Disabling the feature cancels live provider calls. Translation diagnostics follow the selected mode, and manual retranslation replaces a warm cache entry. Technical and concise presets use distinct prompts for nine target locales. [Installed checks](upstream-evidence/native-post-v0024-translation.json).
 
 **Prompt enhancer.** Select a fixed service or follow the active one. Fetch Models and Test Connection run only on demand. A test sends a fixed diagnostic, or reads the catalog when there is no model. Only Enhance or Retry sends draft text. Recent context is optional (1–10 turns). A disabled fixed service pauses enhancement; restoring the service restores the binding. Changes to a selected endpoint or context settings invalidate an older attempt. The original draft is kept if output is truncated, blocked or cannot safely replace it.

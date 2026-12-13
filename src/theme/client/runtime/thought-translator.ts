@@ -86,6 +86,7 @@ export class ThoughtTranslatorController {
   private translateTitles = false
   private localeCode: PrismLocaleCode = 'en'
   private settingsRevision = ''
+  private revisionGeneration = 0
   private onOpenOmni?: ((target: string) => void) | undefined
   private readonly doc: Document
   private readonly win: Window
@@ -168,13 +169,11 @@ export class ThoughtTranslatorController {
       this.cancelPendingTranslations()
       this.releaseViewportTargets()
     }
-    if (outputChanged) {
-      this.clearCaches()
-      this.restoreAllRenderedDom()
-    }
-    // Keep the readable overlay while obtaining its replacement. The new key
-    // cannot reuse stale model/style output or accept a cancelled old response.
-    if (revisionChanged) this.clearCaches()
+    // Revisions are content hashes. On A → B → A the first A may still be
+    // readable while B is pending, but it must not suppress the new A request.
+    if (revisionChanged) this.revisionGeneration++
+    if (outputChanged || revisionChanged) this.clearCaches()
+    if (outputChanged) this.restoreAllRenderedDom()
     if (hadOpenAction !== (this.onOpenOmni !== undefined)) this.syncFileActions()
     this.attach()
     if (!this.translateToolSummaries) this.restoreLabelsByKind('toolSummary')
@@ -291,6 +290,10 @@ export class ThoughtTranslatorController {
 
   private clearCaches(): void {
     for (const cache of Object.values(this.caches)) cache.clear()
+  }
+
+  private cacheKey(kind: TranslationKind, text: string): string {
+    return `${this.revisionGeneration}:${this.settingsRevision}::${kind}::${this.mode}::${this.localeCode}::${text}`
   }
 
   private releaseViewportTargets(): void {
@@ -461,7 +464,7 @@ export class ThoughtTranslatorController {
     forceRefresh: boolean,
     cacheOnly = false,
   ): void {
-    const cacheKey = `${this.settingsRevision}::thought::${this.mode}::${this.localeCode}::${rawText}`
+    const cacheKey = this.cacheKey('thought', rawText)
     const rendered = this.renderedThoughts.get(block)
     if (!forceRefresh && rendered?.key === cacheKey && rendered.body === bodyEl && bodyEl.nextElementSibling === rendered.container
       && block.getAttribute('data-ag-prism-thought-rendered') === cacheKey
@@ -635,7 +638,7 @@ export class ThoughtTranslatorController {
       el.removeAttribute('data-ag-prism-label-key')
       el.setAttribute('data-ag-prism-label-kind', kind)
     }
-    const cacheKey = `${this.settingsRevision}::${kind}::${this.mode}::${this.localeCode}::${original.trim()}`
+    const cacheKey = this.cacheKey(kind, original.trim())
     if (el.getAttribute('data-ag-prism-label-key') === cacheKey && current === this.renderedLabels.get(el)) return
 
     const cache = this.caches[kind]

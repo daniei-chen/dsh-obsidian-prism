@@ -478,15 +478,20 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
     }
 
     const thought = event => {
-      serviceRuntime.confirmed('thought', event.detail?.revision)
-      if (event.detail?.clearCache) { engines?.clearThoughtCache(); return }
       const update = event.detail ?? {}
-      betaState.thought = { ...betaState.thought,
+      const previousRevision = betaState.thought?.revision
+      const flags = {
         ...(typeof update.revision === 'string' ? { revision: update.revision } : {}),
         ...(typeof update.translateToolSummaries === 'boolean' ? { toolSummaries: update.translateToolSummaries } : {}),
         ...(typeof update.translateTitles === 'boolean' ? { titles: update.translateTitles } : {}),
       }
-      engines?.configureOptional(settings.getSettings(), resolvePrismLocale(settings.getSettings().language, locale.getSnapshot().active))
+      if (Object.keys(flags).length) {
+        serviceRuntime.confirmed('thought', flags.revision)
+        betaState.thought = { ...betaState.thought, ...flags }
+        engines?.configureOptional(settings.getSettings(), resolvePrismLocale(settings.getSettings().language, locale.getSnapshot().active))
+      }
+      // A new revision already cancels requests and refreshes all three caches in place.
+      if (update.clearCache && previousRevision === betaState.thought?.revision) engines?.clearThoughtCache()
     }
     const suggester = event => {
       const changed = serviceRuntime.confirmed('suggester', event.detail?.revision)

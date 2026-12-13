@@ -1285,6 +1285,7 @@ export interface PublicThoughtEndpointProfile {
 interface ProfileUndoEntry {
   token: string
   profile: ThoughtEndpointProfile
+  translationModel?: string
   profileIndex: number
   operation: 'disable' | 'delete'
   committedProfile?: ThoughtEndpointProfile
@@ -1459,6 +1460,7 @@ export interface ThoughtDiagnosticBranch {
   reason?: string
   error?: string
   target?: 'gtx' | 'bing' | 'machine' | 'ai'
+  model?: string
   models?: string[]
 }
 
@@ -1479,6 +1481,7 @@ export interface ThoughtProxyConfig {
   version: 1
   activeProfileId: string
   profiles: ThoughtEndpointProfile[]
+  translationModels: Record<string, string>
   stylePreset: ThoughtStylePreset
   customPrompt: string
   proxyMode: ThoughtProxyMode
@@ -1499,12 +1502,36 @@ const DEFAULT_THOUGHT_CONFIG: ThoughtProxyConfig = {
   version: 1,
   activeProfileId: '',
   profiles: [],
+  translationModels: {},
   stylePreset: 'technical',
   customPrompt: '',
   proxyMode: 'auto',
   proxyUrl: '',
   translateToolSummaries: false,
   translateTitles: false,
+}
+
+function validTranslationProfileId(id: unknown): id is string {
+  return typeof id === 'string' && id !== '' && id.trim() === id && !/[\x00-\x1f\x7f]/.test(id)
+    && !['__proto__', 'constructor', 'prototype'].includes(id)
+}
+
+function normalizedTranslationModel(value: unknown): string | undefined {
+  if (typeof value !== 'string' || /[\x00-\x1f\x7f\u200b-\u200d\ufeff]/.test(value)) return undefined
+  const model = value.trim()
+  return model.length <= 140 ? model : undefined
+}
+
+/** Only existing local identities own overrides. Imported names and array positions are not identities. */
+function savedTranslationModels(raw: unknown, profiles: readonly ThoughtEndpointProfile[]): Record<string, string> {
+  const models: Record<string, string> = Object.create(null)
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return models
+  for (const { id } of profiles) {
+    if (!validTranslationProfileId(id) || !Object.hasOwn(raw, id)) continue
+    const model = normalizedTranslationModel((raw as Record<string, unknown>)[id])
+    if (model) models[id] = model
+  }
+  return models
 }
 
 // Localized prompts and input boundaries from RMvdesi/Obsidian Prism (GPL-3.0-only),
@@ -1667,6 +1694,7 @@ export class ThoughtProxyService {
         version: 1,
         activeProfileId: typeof parsed.activeProfileId === 'string' ? parsed.activeProfileId : '',
         profiles,
+        translationModels: savedTranslationModels(parsed.translationModels, profiles),
         stylePreset: parsed.stylePreset === 'concise' || parsed.stylePreset === 'custom' ? parsed.stylePreset : 'technical',
         customPrompt: typeof parsed.customPrompt === 'string' ? parsed.customPrompt.slice(0, 4000) : '',
         proxyMode: parsed.proxyMode === 'custom' || parsed.proxyMode === 'direct' ? parsed.proxyMode : 'auto',
@@ -1727,6 +1755,8 @@ export class ThoughtProxyService {
     const next = {
       ...this.config,
       profiles,
+      // Only profiles already present in this installation can retain a local binding.
+      translationModels: savedTranslationModels(this.config.translationModels, this.config.profiles),
       activeProfileId: active?.id ?? (this.config.activeProfileId || imported[0]?.id || ''),
     }
     // Publish only after the complete batch is validated and its atomic write succeeds.
@@ -1759,6 +1789,13 @@ export class ThoughtProxyService {
       ?? this.config.profiles.find(p => p.enabled)
   }
 
+  private translationModel(profile: ThoughtEndpointProfile | undefined, explicit: unknown): string {
+    if (typeof explicit === 'string' && explicit.trim()) return explicit.trim()
+    if (!profile) return ''
+    const models = this.config.translationModels
+    return Object.hasOwn(models, profile.id) ? models[profile.id]! : profile.model
+  }
+
   /**
    * Return public config state with all API keys and proxy credentials masked.
    * @returns Public sanitized Thought Proxy state object.
@@ -1769,6 +1806,7 @@ export class ThoughtProxyService {
       revision: getSettingsRevision(this.config),
       lastMutationId: this.lastMutationId,
       activeProfileId: this.resolveProfile()?.id ?? '',
+      translationModels: { ...this.config.translationModels },
       profiles: this.config.profiles.map((p): PublicThoughtEndpointProfile => ({
         id: p.id,
         name: p.name,
@@ -1798,6 +1836,18 @@ export class ThoughtProxyService {
     const conflict = rejectSettingsConflict(payload, this.getPublicState())
     if (conflict !== undefined) return conflict
     const next = { ...this.config, profiles: this.config.profiles.map(p => ({ ...p })) }
+    if (Object.hasOwn(payload, 'translationProfileId') || Object.hasOwn(payload, 'translationModel')) {
+      const id = payload.translationProfileId
+      if (!validTranslationProfileId(id) || !next.profiles.some(p => p.id === id && p.enabled)) {
+        return { ok: false, reason: 'profile-unavailable', error: 'Translation profile unavailable' }
+      }
+      const model = normalizedTranslationModel(payload.translationModel)
+      if (model === undefined) return { ok: false, reason: 'invalid-model', error: 'Invalid translation model' }
+      next.translationModels = { ...this.config.translationModels }
+      if (model) next.translationModels[id] = model
+      else delete next.translationModels[id]
+      return this.commitSettings(next, payload)
+    }
     if (payload.stylePreset === 'technical' || payload.stylePreset === 'concise' || payload.stylePreset === 'custom') {
       next.stylePreset = payload.stylePreset
     }
@@ -1878,6 +1928,10 @@ export class ThoughtProxyService {
     if (next.activeProfileId !== '' && !next.profiles.some(p => p.id === next.activeProfileId && p.enabled)) {
       return { ok: false, error: 'Active translation profile was not found' }
     }
+    return this.commitSettings(next, payload)
+  }
+
+  private commitSettings(next: ThoughtProxyConfig, payload: Record<string, unknown>): Record<string, unknown> {
     this.saveConfig(next)
     if (getSettingsRevision(next) !== getSettingsRevision(this.config)) this.clearCache()
     this.config = next
@@ -1892,6 +1946,7 @@ export class ThoughtProxyService {
     committedProfile: ThoughtEndpointProfile | undefined,
     previousActiveProfileId: string,
     committedActiveProfileId: string,
+    translationModel?: string,
   ): string {
     for (const [token, entry] of this.profileUndo) {
       if (entry.profile.id === profile.id) {
@@ -1912,6 +1967,7 @@ export class ThoughtProxyService {
     this.profileUndo.set(token, {
       token,
       profile,
+      translationModel,
       profileIndex,
       operation,
       ...(committedProfile === undefined ? {} : { committedProfile }),
@@ -1965,6 +2021,7 @@ export class ThoughtProxyService {
       ...previous,
       activeProfileId: fallback?.id ?? '',
       profiles,
+      translationModels: savedTranslationModels(previous.translationModels, profiles),
     }
     this.saveConfig(next)
     this.config = next
@@ -1975,6 +2032,7 @@ export class ThoughtProxyService {
       { ...target }, profileIndex, operation,
       committedProfile === undefined ? undefined : { ...committedProfile },
       previousActiveProfileId, next.activeProfileId,
+      Object.hasOwn(previous.translationModels, id) ? previous.translationModels[id] : undefined,
     )
     return {
       ...this.getPublicState(),
@@ -2007,7 +2065,9 @@ export class ThoughtProxyService {
     const activeProfileId = this.config.activeProfileId === entry.committedActiveProfileId
       ? entry.previousActiveProfileId
       : this.config.activeProfileId
-    const next = { ...this.config, profiles, activeProfileId }
+    const translationModels = { ...this.config.translationModels }
+    if (entry.operation === 'delete' && entry.translationModel) translationModels[entry.profile.id] = entry.translationModel
+    const next = { ...this.config, profiles, activeProfileId, translationModels }
     this.saveConfig(next)
     this.config = next
     this.lastMutationId = undefined
@@ -2332,7 +2392,7 @@ export class ThoughtProxyService {
     const endpoint = this.diagnosticEndpoint(payload)
     if (!endpoint.ok) return endpoint
     const { profile, baseUrl, apiKey, protocol } = endpoint
-    const model = (typeof payload.model === 'string' && payload.model.trim()) || profile?.model || ''
+    const model = this.translationModel(profile, payload.model)
     if (!model) return { ok: false, error: 'Model is required' }
     // A machine translation cannot establish whether this AI provider works.
     const epoch = this.cacheEpoch
@@ -2382,14 +2442,15 @@ export class ThoughtProxyService {
       }
       if (selected) {
         const profile = selected.profile
+        const model = this.translationModel(profile, payload.model)
         if (!profile?.baseUrl) result.ai = skipped('no-profile')
-        else if (mode === 'ai' && !profile.model.trim()) result.ai = skipped('missing-model')
+        else if (mode === 'ai' && !model.trim()) result.ai = skipped('missing-model')
         else {
           const start = Date.now()
           const ai = await this.queryModels({ profileId: profile.id }, signal)
           signal?.throwIfAborted()
           if (ai.cancelled) return cancelled()
-          result.ai = { ...ai, target: 'ai', latencyMs: Math.max(0, Date.now() - start) }
+          result.ai = { ...ai, target: 'ai', model: redactWithKeys(model, [profile.apiKey]), latencyMs: Math.max(0, Date.now() - start) }
         }
       }
       return finish({ ok: mode === 'combined' ? result.machine.ok || result.ai.ok : result[mode].ok })
@@ -2460,19 +2521,19 @@ export class ThoughtProxyService {
       signal?.throwIfAborted()
       if (this.cacheEpoch !== epoch) throw new DOMException('Translation settings or cache changed', 'AbortError')
     }
-    const profile = mode === 'ai' && payload.profileId !== ''
-      ? this.resolveProfile(typeof payload.profileId === 'string' ? payload.profileId : undefined)
-      : undefined
+    const selected = mode === 'ai' ? this.diagnosticProfile(payload) : undefined
+    if (selected && !selected.ok) return selected
+    const profile = selected?.profile
     const rawBase = typeof payload.baseUrl === 'string' && payload.baseUrl.trim() !== '' ? payload.baseUrl : (profile?.baseUrl ?? '')
     const baseCheck = validateOpenAiBaseUrl(rawBase)
     const enteredKey = typeof payload.apiKey === 'string' ? payload.apiKey.trim() : ''
     const apiKey = enteredKey || (baseCheck.ok ? storedKeyForOrigin(profile, baseCheck.url) : '')
-    const model = typeof payload.model === 'string' && payload.model.trim() !== '' ? payload.model.trim() : (profile?.model ?? '')
+    const model = this.translationModel(profile, payload.model)
     const protocol = asProviderProtocol(payload.protocol) ?? profile?.protocol ?? 'openai-compat'
     // Use an opaque keyed digest, including explicit per-request overrides. No credential
     // becomes part of a public cache key, and two endpoints cannot share AI output.
     const context = mode === 'ai' ? getSettingsRevision({
-      baseUrl: rawBase, apiKey, model, protocol, stylePreset: this.config.stylePreset, customPrompt: this.config.customPrompt,
+      profileId: profile?.id, baseUrl: rawBase, apiKey, model, protocol, stylePreset: this.config.stylePreset, customPrompt: this.config.customPrompt,
     }) : ''
     const cacheKey = JSON.stringify([mode, targetLang, context, rawText])
     const cache = this.caches[kind]

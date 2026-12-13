@@ -57,6 +57,7 @@ import { AnimatedIcon } from './AnimatedIcon.tsx'
 import { PrismWhaleEmblem } from './PrismWhaleEmblem.tsx'
 import { TelemetrySettings } from './TelemetrySettings.tsx'
 import { EnhancerSettings } from './EnhancerSettings.tsx'
+import { enhancerCopy } from './enhancer-settings-copy.ts'
 import { RuntimeSettings } from './RuntimeSettings.tsx'
 import { NativeStorageSettings } from './NativeStorageSettings.tsx'
 import { CustomCssSettings } from './CustomCssSettings.tsx'
@@ -164,6 +165,7 @@ interface ThoughtProfileSummary {
 }
 
 interface ThoughtRpcState {
+  translationModels?: Record<string, string>
   ok?: boolean
   revision?: string
   lastMutationId?: string
@@ -404,6 +406,17 @@ export function PrismSettingsSection({
   const [thoughtMaskedApiKey, setThoughtMaskedApiKey] = useState('')
   const [thoughtHasApiKey, setThoughtHasApiKey] = useState(false)
   const [thoughtModel, setThoughtModel] = useState('')
+  const [translationModels, setTranslationModels] = useState<Record<string, string>>({})
+  const [translationDrafts, setTranslationDrafts] = useState<Record<string, string>>({})
+  const translationBaselines = useRef(new Map<string, PrismServiceRevisionBaseline>())
+  const translationProfile = thoughtProfiles.find(p => p.id === thoughtActiveProfileId && p.enabled !== false)
+  const savedModel = Object.hasOwn(translationModels, thoughtActiveProfileId) ? translationModels[thoughtActiveProfileId] : ''
+  const translationDraft = Object.hasOwn(translationDrafts, thoughtActiveProfileId) ? translationDrafts[thoughtActiveProfileId] : savedModel
+  const translationLabel = {
+    'zh-CN':'翻译专用模型', 'zh-TW':'翻譯專用模型', en:'Translation-only model', ja:'翻訳専用モデル', ko:'번역 전용 모델',
+    es:'Modelo solo para traducción', fr:'Modèle de traduction', de:'Modell nur für Übersetzungen', tr:'Çeviriye özel model',
+  }[locale]
+  const copy = enhancerCopy[locale]
   const [thoughtProtocol, setThoughtProtocol] = useState<'openai-compat' | 'gemini' | 'anthropic'>('openai-compat')
   const [thoughtModels, setThoughtModels] = useState<string[]>([])
   const thoughtQuery = useRef<AbortController | null>(null)
@@ -782,11 +795,12 @@ export function PrismSettingsSection({
     return tail
   }
 
-  const publishThoughtFlags = (res: ThoughtRpcState): void => {
-    if (typeof res.translateToolSummaries !== 'boolean' && typeof res.translateTitles !== 'boolean') return
+  const publishThoughtFlags = (res: ThoughtRpcState, clearCache = false): void => {
+    if (!clearCache && typeof res.translateToolSummaries !== 'boolean' && typeof res.translateTitles !== 'boolean') return
     window.dispatchEvent(new CustomEvent('dsh:prism:thought-config', {
       detail: {
         revision: res.revision,
+        ...(clearCache ? {clearCache:true} : {}),
         ...(typeof res.translateToolSummaries === 'boolean' ? { translateToolSummaries: res.translateToolSummaries } : {}),
         ...(typeof res.translateTitles === 'boolean' ? { translateTitles: res.translateTitles } : {}),
       },
@@ -949,6 +963,7 @@ export function PrismSettingsSection({
 
   const applyThoughtRpcState = (res: ThoughtRpcState, updateDraft = true): void => {
     operations.current.confirmedThought = { ...operations.current.confirmedThought, ...res }
+    if (res.translationModels) setTranslationModels(res.translationModels)
     if (Array.isArray(res.profiles)) setThoughtProfiles(res.profiles)
     if (typeof res.undoToken === 'string') setThoughtUndoToken(res.undoToken)
     else if (res.restored === true) setThoughtUndoToken('')
@@ -1004,8 +1019,18 @@ export function PrismSettingsSection({
   ): void => {
     const mutationId = crypto.randomUUID()
     const revisions = operations.current.revisions
-    const baseline = options.replaceDraft && operations.current.dirty.thought
-      ? operations.current.thoughtDraftRevision ?? revisions.capture('thought') : revisions.capture('thought')
+    const translationId = typeof params.translationProfileId === 'string' ? params.translationProfileId : undefined
+    const baseline = translationId ? translationBaselines.current.get(translationId) ?? revisions.capture('thought')
+      : options.replaceDraft && operations.current.dirty.thought
+        ? operations.current.thoughtDraftRevision ?? revisions.capture('thought') : revisions.capture('thought')
+    const confirmModel = (res: ThoughtRpcState) => {
+      if (!translationId || !res.translationModels || (res.translationModels[translationId] ?? '') !== params.translationModel) return
+      translationBaselines.current.delete(translationId)
+      if (operations.current.active) setTranslationDrafts(previous => {
+        if (previous[translationId]?.trim() !== params.translationModel) return previous
+        const next = { ...previous }; delete next[translationId]; return next
+      })
+    }
     if (params.upsertProfile !== undefined && options.profile !== undefined && options.profile.id === '') {
       options.profile.id = crypto.randomUUID()
     }
@@ -1028,6 +1053,7 @@ export function PrismSettingsSection({
       if (res.ok !== true) {
         if (res.code === 'settings-conflict') {
           revisions.conflict('thought', res.revision)
+          if (translationId) translationBaselines.current.set(translationId, revisions.capture('thought'))
           operations.current.thoughtDraftRevision = revisions.capture('thought')
           if (operations.current.active) applyThoughtRpcState(res, false)
           publishThoughtFlags(res)
@@ -1036,11 +1062,12 @@ export function PrismSettingsSection({
         return
       }
       revisions.commit('thought', res.revision)
+      confirmModel(res)
       if (options.profile !== undefined && typeof res.activeProfileId === 'string') options.profile.id = res.activeProfileId
       if (operations.current.active) {
         applyThoughtRpcState(res, canUpdateDraft(ticket, 'thought') && (options.replaceDraft === true || !operations.current.dirty.thought))
       }
-      publishThoughtFlags(res)
+      publishThoughtFlags(res, !!translationId)
       if (options.success !== undefined && canUpdateDraft(ticket, 'thought')) setThoughtWbStatus(options.success)
     }, async (ticket, error, signal) => {
       reportFailure(ticket, error instanceof Error ? error.message : (options.failure ?? t('operationError')), false)
@@ -1062,7 +1089,8 @@ export function PrismSettingsSection({
         const replaceDraft = canUpdateDraft(ticket, 'thought') && (options.rollbackSelection === true || !operations.current.dirty.thought)
         applyThoughtRpcState(confirmed, replaceDraft)
       }
-      if (flagsChanged) publishThoughtFlags(confirmed)
+      if (translationId && confirmed.lastMutationId === mutationId) confirmModel(confirmed)
+      if (flagsChanged || translationId) publishThoughtFlags(confirmed, !!translationId)
     })
   }
 
@@ -3144,7 +3172,9 @@ export function PrismSettingsSection({
         )}
 
         {show('thought') && (
-          <div className={css.tabBody} data-prism-thought-workbench="" onChangeCapture={() => { markEdited('thought') }}>
+          <div className={css.tabBody} data-prism-thought-workbench="" onChangeCapture={event => {
+            if (!(event.target as HTMLElement).closest('[data-prism-thought-binding]')) markEdited('thought')
+          }}>
             <div className={css.noticeBanner}>{t('thoughtPrivacyHint')}</div>
 
             <div className={css.row}>
@@ -3417,6 +3447,34 @@ export function PrismSettingsSection({
                 </select>
               )}
 
+              {translationProfile && <div data-prism-thought-binding="">
+                <label htmlFor={`${tabGroupId}-translation-model`} className={css.rowTitle}>{translationLabel}</label>
+                <div className={css.wbRangeRow}>
+                  <input id={`${tabGroupId}-translation-model`} className={css.wbInput} data-prism-thought-translation-model=""
+                    value={translationDraft} placeholder={copy.defaultModel} maxLength={140}
+                    list={thoughtModels.length ? `${tabGroupId}-translation-options` : undefined}
+                    onChange={event => {
+                      const next = event.target.value
+                      if (!translationBaselines.current.has(thoughtActiveProfileId)) {
+                        translationBaselines.current.set(thoughtActiveProfileId, operations.current.revisions.capture('thought'))
+                      }
+                      setTranslationDrafts(drafts => ({ ...drafts, [thoughtActiveProfileId]: next }))
+                      beginOperation(['thought'])
+                    }} />
+                  {thoughtModels.length > 0 && <datalist id={`${tabGroupId}-translation-options`}>
+                    {thoughtModels.map(name => <option key={name} value={name} />)}
+                  </datalist>}
+                  <button type="button" className={css.actionBtn} data-prism-thought-translation-save=""
+                    disabled={translationDraft.trim() === savedModel}
+                    onClick={() => mutateThought({ translationProfileId: thoughtActiveProfileId, translationModel: translationDraft.trim() }, { success: copy.saved })}>
+                    {copy.save}
+                  </button>
+                </div>
+                <span className={css.rowHint} data-prism-thought-translation-effective="" style={{ overflowWrap: 'anywhere' }}>
+                  {copy.effective} · {savedModel || translationProfile.model || copy.missingModel} ({savedModel ? copy.override : copy.defaultModel})
+                </span>
+              </div>}
+
               <div className={css.wbGrid}>
                 <select
                   className={css.wbSelect}
@@ -3547,7 +3605,7 @@ export function PrismSettingsSection({
                         profileId: thoughtActiveProfileId,
                         baseUrl: thoughtBaseUrl,
                         apiKey: thoughtApiKey,
-                        model: thoughtModel,
+                        model: translationDraft.trim() || thoughtModel,
                         protocol: thoughtProtocol,
                         targetLang: locale,
                       },
