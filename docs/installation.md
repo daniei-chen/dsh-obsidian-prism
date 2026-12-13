@@ -13,23 +13,25 @@ English | [中文](installation.zh.md)
 | Native controls | Current-provider models, reasoning levels, project access modes, and the original file, terminal, and browser tools. |
 | Clear statistics | Separate speed, cache, and context cards using recorded session values. Missing capacity is stated explicitly. |
 
-## Install v0.0.23
+## Install v0.0.24
+
+Use the [release page](https://github.com/daniei-chen/dsh-obsidian-prism/releases/tag/v0.0.24) for the package and checksums.
 
 If an older Prism version reports `pluginManager/listBundles expected 1 argument(s), got 0`, install the package below once through Harness **Add Plugin**. The corrected updater is inside the new package.
 
 In **Plugins → Add Plugin**, select the complete `.tgz` or paste the URL below, then enable **Prism Theme**. The integration target is Harness `0.3.0-rc.1`. Retain existing configuration and sessions; Harness reports whether activation requires a restart.
 
 ```text
-https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.23/dsh-obsidian-prism-0.0.23.tgz
+https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.24/dsh-obsidian-prism-0.0.24.tgz
 ```
 
 ```powershell
-dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.23.tgz"
+dsh plugin --profile desktop add "D:\Downloads\dsh-obsidian-prism-0.0.24.tgz"
 ```
 
-Use the `web` profile for web. [Release and verification](releases/v0.0.23.md#integration-status) · [SHA-256](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.23/SHA256SUMS.txt)
+Use the `web` profile for web. [Release notes and integration scope](releases/v0.0.24.md#integration-status) · [SHA-256](https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.24/SHA256SUMS.txt)
 
-This version improves code-fold lifetime, release-to-commit reasoning strength, native periodic models, context water and ghost suggestions. Native resources and the user's existing customization remain. Sidebar FLIP handles per-element translation only for a wide, single conversation with stable content width and a closed resource panel. Other layout remains native. `completeParity:false`; the source migration continues.
+Sidebar FLIP handles per-element translation only for a wide, single conversation with stable content width and a closed resource panel. Other layout remains native. `completeParity:false`; the source migration continues.
 
 <a id="missing-package-files"></a>
 
@@ -42,20 +44,20 @@ source; the directory's name alone does not establish corruption. Install the
 complete release archive, including its entry, icon, deferred modules and locales.
 Check its SHA-256 against `SHA256SUMS.txt` from the same release. The
 [historical v0.0.19 installed functional receipt](upstream-evidence/native-v0.0.19.json)
-records only that build's named accepted behaviors; it does not establish v0.0.23 acceptance.
+records only that build's named accepted behaviors; it does not establish v0.0.24 acceptance.
 
 1. Keep the current profile, chats, settings and other plugins. In **Plugins → Add Plugin**, paste the `.tgz` URL below directly.
 2. Enable **Prism Theme** after installation, then **fully quit Harness, including its tray process, and reopen it** if activation fails or an old path persists. Refreshing a browser page need not clear the Host's module cache.
-3. After installing v0.0.23, check that the Plugins page shows **Prism Theme / 0.0.23** without the missing-file diagnostic. Stop loading an incomplete extracted directory.
+3. After installing v0.0.24, check that the Plugins page shows **Prism Theme / 0.0.24** without the missing-file diagnostic. Stop loading an incomplete extracted directory.
 
 ```text
-https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.23/dsh-obsidian-prism-0.0.23.tgz
+https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.24/dsh-obsidian-prism-0.0.24.tgz
 ```
 
 The bundled Harness CLI can also repair the source in the same desktop profile:
 
 ```powershell
-dsh plugin --profile desktop add "https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.23/dsh-obsidian-prism-0.0.23.tgz"
+dsh plugin --profile desktop add "https://github.com/daniei-chen/dsh-obsidian-prism/releases/download/v0.0.24/dsh-obsidian-prism-0.0.24.tgz"
 ```
 
 Fully restart afterward. Fresh installation, replacement of a missing-file local
@@ -64,6 +66,18 @@ that historical recovery check matched its public archive. The
 third-party machine's original source/path transition still needs its own saved
 dependency and installation log. Include the Harness version, steps, complete
 error and native installation log in a report; keep API keys and credentials private.
+
+## Using the changes in v0.0.24
+
+**Reasoning effort.** The label and level color change as soon as you choose a level. Tick highlights, fill opacity and the number and speed of stars follow the knob frame by frame until it settles. Dragging previews the choice. Releasing the knob applies it once.
+
+**Custom CSS.** In `custom.css`, set `--ag-prism-ui-font`, `--ag-prism-chat-font` or `--ag-prism-code-font` on `:root`. Each variable overrides only its own font setting. Leave a variable unset to keep your existing preference. An older reload cannot overwrite a newer save in the editor.
+
+**Project partitions and Chat.** Use a project’s partition menu to move it or create a partition. Use the arrows to reorder partitions. Searching temporarily expands matches. The short list keeps the current conversation visible, and **Show more** reveals the rest. On Harness 0.3.0-rc.1, Chat checks tools in the current scope and blocks calls if the list is unavailable or the tool definition has changed.
+
+**Prompt enhancer.** Select **Load enhancer settings**, then choose **Use active endpoint** or pin a Thought translator endpoint. Enter a model ID or select **Fetch Models**. Switching endpoints clears the previous model override and catalog. Fetch and **Test connection** use your edits. Choose **Save** to apply them to enhancement.
+
+If you specify a model or the endpoint has a default, the only test prompt is `Reply with OK.` Otherwise, **Test connection** checks the catalog without testing generation. Neither diagnostic sends your draft or recent conversation. If a pinned endpoint is disabled or deleted, enhancement stops until you restore it or explicitly choose another endpoint.
 
 ## Settings and updates
 
@@ -112,7 +126,7 @@ partitions and the separate Chat organization also use native sessions.
 
 Speed, cache, and context readouts use Harness session samples. When capacity is unavailable, Prism shows the known values and an empty context bottle. DS Bot 0.4.7 retains its own composer and voice controls without extra Prism metric buttons. Wallpaper, thought translation, suggestions, and file previews use this plugin's local services through the native Harness HTTP interface. See the [adaptation matrix](adaptation.md) for platform differences and verified settings.
 
-`completeParity:false` remains. Exact upstream sidebar chat/composer FLIP is still partial under native layout ownership, and the [full-source segment audit](upstream-segment-audit.md) remains incomplete. The pale sidebar, white chat and companion artwork remain. Local-font availability depends on browser support and permission; controlled font/battery fixtures do not establish real OS font-permission or physical battery validation. Historical caret, stream, theme, icon and menu installed checks cover only the named behaviors and fixtures in the [v0.0.19 receipt](upstream-evidence/native-v0.0.19.json). v0.0.23 does not rerun that motion suite; current acceptance covers only groups explicitly recorded as passing in its own same-build evidence. Context commands prepare drafts without submission. Physical IME, OS rendering and exhaustive icon rerenders are separate scopes.
+`completeParity:false` remains. Exact upstream sidebar chat/composer FLIP is still partial under native layout ownership, and the [full-source segment audit](upstream-segment-audit.md) remains incomplete. The pale sidebar, white chat and companion artwork remain. Local-font availability depends on browser support and permission; controlled font/battery fixtures do not establish real OS font-permission or physical battery validation. Historical caret, stream, theme, icon and menu installed checks cover only the named behaviors and fixtures in the [v0.0.19 receipt](upstream-evidence/native-v0.0.19.json). v0.0.23 did not rerun that motion suite. Its verification record covers only the groups listed for that build. Context commands prepare drafts without submission. Physical IME, OS rendering and exhaustive icon rerenders are separate scopes.
 
 ## Upstream and license
 

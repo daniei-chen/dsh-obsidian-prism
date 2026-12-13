@@ -1,0 +1,364 @@
+{
+  "date": "2026-12-14",
+  "version": "0.0.24",
+  "harness": "0.3.0-rc.1",
+  "completeParity": false,
+  "fullCheck": {
+    "files": 217,
+    "tests": 3082,
+    "pinnedFixtureRequired": true,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true
+  },
+  "nativeFunctionalChecks": 71,
+  "nativeGroups": {
+    "effort": 13,
+    "update": 4,
+    "css": 7,
+    "enhancer": 10,
+    "partitions": 12,
+    "sidebar": 18,
+    "enhancerHost": 7
+  },
+  "nativeInstallation": [
+    {
+      "phase": "first",
+      "checks": [
+        "Native Add Plugin installs the complete archive without manual extraction",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    },
+    {
+      "phase": "cold",
+      "checks": [
+        "Cold restart activates the package with no stale path or locale diagnostic",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    }
+  ],
+  "limits": [
+    "Disposable Harness web profiles with headless Chromium. The enhanced draft and diagnostic checks used an exclusive loopback fixture and the actual installed Host. The separate composer runner used controlled replies. No external model service was called.",
+    "Visibility and blur checks use controlled inputs. The native Inspector was absent in the test profile, so the launcher rule was checked against localized DOM samples and unrelated controls.",
+    "The exact native sidebar layout and application controls remain Harness-owned. The full-source review is ongoing. No periodic table adaptation is claimed."
+  ],
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "sourceReview": {
+    "trackedPaths": 750,
+    "bytes": 38928443,
+    "textFiles": 741,
+    "binaryFiles": 9,
+    "textLines": 542477,
+    "reviewedFiles": 105,
+    "partiallyReviewedFiles": 11,
+    "unreviewedFiles": 634,
+    "reviewedSegments": 2200,
+    "reviewedLines": 48414,
+    "unreviewedLines": 494063
+  },
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 52776,
+      "sha256": "d657792815c5a34eadbd7ea0bb0f1c74557e2ca86d4a6dd1bcfae7197a09dae7"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28780,
+      "sha256": "1cdbe094209c34a222d479a986a16117f754c88279d5fc871424f4ad1d176946"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 67160,
+      "sha256": "99e9c45710f33fe7f43cc72bac37a19650b4d721cddbbaf8c0c7d9e7e0c2ee22"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8626,
+      "sha256": "4a739c9c3ba8f4b54ecd92c99243399340c45dc2981c163dc9d8a7d1cd3cf30c"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 265603,
+      "sha256": "8f408fddfb9ae4ac35a93b1d1977f0b26ae3f892414bedea2bb6115e205ad88a"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 285574,
+      "sha256": "72d5b779a46f2435a2fdc94f5fb5dd4d4cdcc6e082c910f520c5b9a106572508"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3236649,
+      "sha256": "9f30926f04494d6d7d99b11dcb7b2ebd8f70304802f53e50361011467f1fefdd"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 47823,
+      "sha256": "1032c1f4fba028f6d38b302a9c805f46c77d509f52b0c7b1f11fb3f93a79ea52"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30725,
+      "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 274321,
+      "sha256": "d93cafbc3dc025945972eea0eeb9d691f71bdbe8f334fd07b6485baef381d2a1"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 286525,
+      "sha256": "e2b5ca09189279296a86b050e21317d0b9876227719b59cadad15852f3be4bb3"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 352613,
+      "sha256": "be2d751ef1851438bb1ec2331d37ac383537f69b04320b7144fc14549c6241f9"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1761964,
+      "sha256": "957d1a772a06daa206df4ce64b6a5620177cf6e0e884976173d682addd675839"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 288873,
+      "sha256": "d3b148a0d6d04fa14a040af81df6b801f98331339a613f624838a9b9af1abdea"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 292529,
+      "sha256": "f55d49f604074208eb9ed8e4aa04c455662a1a1f7173acf3b78020e4d596840e"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 886434,
+      "sha256": "aa6ee006e4197da9a1b72900573db40a6df430f702493b11ee699595605b2d20"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 582740,
+      "sha256": "73e0d2c3d2fe4297f687fd6de3b6158bb41a4cf4e20018562f9e9bf55f610a21"
+    }
+  ],
+  "groups": {
+    "effort": [
+      "trusted keyboard input opens the localized settings, preserves edited focus, copies actual diagnostics and closes back to the native model slider",
+      "The actual knob follows a fractional drag inside the starting detent without changing the selected effort",
+      "a controlled earlier peer and its stale close leave the real native slider focused; the trusted release targets only the live menu",
+      "trusted dragging previews without selecting, release commits once through the native model owner, and controlled blur cancels the next gesture",
+      "a stationary native pointer press opens settings; reset survives reload and all controls fit the 390px model menu",
+      "The same installed star advances after blur at 79% coverage, freezes at 80% and resumes at 20% without a focus event",
+      "Rendered knob positions, fill opacity, stars and lit ticks agree during travel on both sides of High",
+      "The first High–Max–High flight keeps its CSS animation and phase through speed changes; the 22 peak stars have distinct sweep periods",
+      "The installed effort label starts a real rise on tier change and a brief glow on confirmed maximum",
+      "native effort steps and reversal keep the selected option, composer caption, track and slider ink in sync",
+      "The installed caption observer recognizes seven controlled localized labels without changing a native selection",
+      "the installed dark stylesheet distinguishes six controlled effort labels",
+      "Two native model switches close and reopen the menu; the original model shows Low in its inactive row and restores Low in one native request"
+    ],
+    "update": [
+      "rc.1 Inspector launcher markup is hidden with and without unread count; unrelated menu launcher stays visible",
+      "Opened the installed Prism settings card through the native account menu and waited for its entry check",
+      "Trusted manual check issued the scoped rc.1 listBundles read and matched the installed package version",
+      "Manual status and install affordance match the channel catalog without installing or submitting prompts"
+    ],
+    "css": [
+      "native custom.css editor saves through the authenticated Host gateway, strips remote imports with the original upstream sanitizer and changes the real composer",
+      "local CSS and opt-in preference both survive reload",
+      "Template variables style native sidebar and composer, plus controlled code, nested diff and icon samples after changing font presets",
+      "A trusted editor save supersedes a held pre-save Host read and the delayed response cannot overwrite the new rules",
+      "A comment-only sheet removes the user overrides and restores the selected chat preset",
+      "a stale editor cannot overwrite a concurrent CSS change and retains its unsaved text for review",
+      "disabling custom styles removes the entire injected stylesheet and restores native theme geometry"
+    ],
+    "enhancer": [
+      "all four upstream runtime controls save through native settings; independent enhancer model and countdown threshold are persisted",
+      "local preview sends nothing; an explicit synthetic enhancement can be edited, applied and restored through the real native editor",
+      "original upstream enhance and restore buttons change the real native editor and preserve its draft pipeline",
+      "the original enhancer remains inside the real native composer at 390px without a floating overlay",
+      "a response arriving after manual edits opens the original preview and preserves the newer draft",
+      "strict focus blocks unsolicited composer focus while actual pointer focus and keyboard editing remain functional",
+      "the installed context guard reads real native capacity and stays idle below its configured threshold",
+      "the original clean-restart command opens a native blank chat with an editable conversation brief and no model request",
+      "runtime choices, independent enhancer settings and context threshold survive reload",
+      "disabling removes original enhancer controls, focus interception and host animation markers without a page restart"
+    ],
+    "partitions": [
+      "Escape leaves placement untouched; creating a partition on a real workspace assigns it in one native settings write",
+      "Case-insensitive duplicate rejection keeps the draft and issues no write; order controls stop at both boundaries",
+      "Moving into a folded partition reopens it. Group order, assignment and workspace identity survive reload",
+      "Selecting a late search result keeps the same native conversation visible in the short page",
+      "Searching across two folded levels exposes later hits, clearing it restores both folds without persisting search state",
+      "The assigned workspace reveals all original session identities beyond the first eight and collapses again",
+      "Pinning a real session in the native menu moves it to the top; unpinning restores its original position",
+      "Marking a session unread and read again through Harness toggles the partition badge on the same row",
+      "Shift+F10 opens the native session menu at the intended row; the visible more button opens it by pointer",
+      "Removing the partition keeps the original native workspace and session identities",
+      "Pure admission is read-only; moving to a Spark project and switching Code/Chat keeps the original frozen session policy and Code identities",
+      "Disabling partitions restores the native sidebar owner and real rows"
+    ],
+    "sidebar": [
+      "real native collapse/expand creates exactly one owned Animation per stable chat/composer with measured inverse translation and retained grid easing",
+      "native sidebar shortcut animates both stable columns once per direction with editor focus, selection, scroll, draft and canvas identity intact",
+      "two trusted native shortcuts reverse a moving chat and composer without losing focus, selection, scroll position, draft or canvases",
+      "Shift-click commits the native sidebar state without starting a second animation through layout observation",
+      "trusted rapid reversal replaces the two owned effects and settles without retaining obsolete animations or native node replacements",
+      "native sidebar resize pointer ownership cancels FLIP immediately without intercepting capture or assigning widths",
+      "real native conversation width input changes its saved preference and immediately retires FLIP; restoring the stable width uses the same native handle",
+      "trusted native editing retires FLIP, inserts one character and restores the exact draft using Backspace",
+      "trusted Backspace clears invisible draft residue and native Undo restores the cleanup and original deletion separately",
+      "real prefers-reduced-motion changes cancel active effects and yield subsequent toggles to native layout",
+      "explicit off and disable release effects; re-enable creates exactly two fresh owned animations",
+      "390px native drawer/rail owns its behavior with no sidebar FLIP effects or replaced input/canvases",
+      "white native caption sampler and start page, with the near-white sidebar kept separate",
+      "search focus has no blue outer glow or duplicate rectangular inner outline",
+      "start-page search opens the actual native terminal",
+      "guide URL opens a working native browser with compact controls, rather than an Omni preview",
+      "ordinary transcript links follow both native default destinations without an empty URL pane",
+      "visited websites do not create recent history; native tools fit a 390px guide without horizontal overflow"
+    ],
+    "enhancerHost": [
+      "Opening the installed enhancer, loading settings and entering a model send no provider request.",
+      "Manual discovery filters the loopback catalog and preserves typed text. Testing the selected model sends only “Reply with OK.” and does not save the draft.",
+      "The UI saves the fixed profile, independent model and two turns to private Host storage and restores all four controls after reload.",
+      "Disabling the pinned profile blocks all three actions despite an active second account. Undo restores the original binding and controls.",
+      "An earlier preview cannot send a draft after a change to service or context settings.",
+      "Real enhancement sends only the two most recent synthetic exchanges, redacts the draft and context before transmission and redacts the provider reply.",
+      "Cancelling a live request by ID disconnects the held provider response and returns no enhanced text. No session prompt was submitted."
+    ]
+  },
+  "observations": {
+    "update": {
+      "catalogs": [
+        {
+          "phase": "entry",
+          "source": "github",
+          "httpStatus": 200
+        },
+        {
+          "phase": "manual",
+          "source": "github",
+          "httpStatus": 200
+        }
+      ],
+      "listBundles": {
+        "args": {
+          "options": {
+            "names": [
+              "dsh-obsidian-prism"
+            ]
+          }
+        },
+        "httpStatus": 200,
+        "name": "dsh-obsidian-prism",
+        "installed": true,
+        "version": "0.0.24"
+      },
+      "inspector": {
+        "nativePresent": false,
+        "nativeHidden": null,
+        "chinese": true,
+        "english": true,
+        "otherVisible": true
+      },
+      "blockedPrompts": 0
+    },
+    "effort": {
+      "colors": [
+        {
+          "tier": "off",
+          "ink": "rgb(88, 102, 124)",
+          "captionColor": "rgb(88, 102, 124)",
+          "optionColor": "rgb(88, 102, 124)"
+        },
+        {
+          "tier": "low",
+          "ink": "rgb(8, 117, 99)",
+          "captionColor": "rgb(8, 117, 99)",
+          "optionColor": "rgb(8, 117, 99)"
+        },
+        {
+          "tier": "high",
+          "ink": "rgb(80, 67, 198)",
+          "captionColor": "rgb(80, 67, 198)",
+          "optionColor": "rgb(80, 67, 198)"
+        },
+        {
+          "tier": "max",
+          "ink": "rgb(124, 58, 237)",
+          "captionColor": "rgb(124, 58, 237)",
+          "optionColor": "rgb(124, 58, 237)"
+        },
+        {
+          "tier": "high",
+          "ink": "rgb(80, 67, 198)",
+          "captionColor": "rgb(80, 67, 198)",
+          "optionColor": "rgb(80, 67, 198)"
+        },
+        {
+          "tier": "low",
+          "ink": "rgb(8, 117, 99)",
+          "captionColor": "rgb(8, 117, 99)",
+          "optionColor": "rgb(8, 117, 99)"
+        },
+        {
+          "tier": "off",
+          "ink": "rgb(88, 102, 124)",
+          "captionColor": "rgb(88, 102, 124)",
+          "optionColor": "rgb(88, 102, 124)"
+        },
+        {
+          "tier": "low",
+          "ink": "rgb(8, 117, 99)",
+          "captionColor": "rgb(8, 117, 99)",
+          "optionColor": "rgb(8, 117, 99)"
+        },
+        {
+          "tier": "high",
+          "ink": "rgb(80, 67, 198)",
+          "captionColor": "rgb(80, 67, 198)",
+          "optionColor": "rgb(80, 67, 198)"
+        },
+        {
+          "tier": "max",
+          "ink": "rgb(124, 58, 237)",
+          "captionColor": "rgb(124, 58, 237)",
+          "optionColor": "rgb(124, 58, 237)"
+        }
+      ],
+      "coverage": {
+        "source": "controlled visibility RPC and DOM blur",
+        "before": {
+          "time": 1635.5235622842072,
+          "state": "running",
+          "connected": true
+        },
+        "at79": {
+          "time": 8950.146230538447,
+          "state": "running",
+          "connected": true
+        },
+        "at80": {
+          "time": 13236.629405114621,
+          "state": "paused",
+          "connected": true
+        },
+        "at20": {
+          "time": 14036.71769040293,
+          "state": "running",
+          "connected": true
+        }
+      }
+    }
+  }
+}

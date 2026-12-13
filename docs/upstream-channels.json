@@ -20,9 +20,9 @@
   },
   "native": {
     "target": "DeepSeek Harness 0.3.0-rc.1",
-    "publishedBase": "v0.0.22",
-    "publishedCommit": "c44dd2794c4e22f8c1d5f1437a670fa37f72e73f",
-    "observation": "v0.0.23: 3,001 tests in 214 files with the pinned beta.10 fixture. The 18 installed scripts matched the inspected archive. Forty-six functional checks and four installation checks passed; the full upstream review is still in progress."
+    "publishedBase": "v0.0.23",
+    "publishedCommit": "e18f792a9c4067e92d7bc67d19579fb249d37047",
+    "observation": "v0.0.24: 3,082 tests in 217 files, 71 installed functional checks and four installation checks. See the per-build receipt for scope and controlled inputs."
   },
   "scope": {
     "includes": "Exactly static-spec + registry addon channels, declared files, builder-discovered lazy assets and selected backing services. Requirements are bounded behavior judgments, not channel-complete badges.",
@@ -290,10 +290,13 @@
       "files": [
         "tests/enhancer-service.spec.ts",
         "tests/native-safety.client.spec.ts",
-        "tests/native-adaptation-loading.client.spec.ts"
+        "tests/native-adaptation-loading.client.spec.ts",
+        "tests/enhancer-settings.client.spec.tsx",
+        "tests/enhancer-transport.spec.ts",
+        "tests/prompt-enhancer-runtime-review.client.spec.tsx"
       ],
       "scope": "Explicit enhancement, restore/stale-draft fencing, independent chunk gates and context safety.",
-      "limit": "Existing assertions inspected; these suites were not rerun for this inventory. A spec path is not a native acceptance result."
+      "limit": "Controlled responses verify protocol behavior. Native installation evidence is recorded separately."
     },
     "performance-specs": {
       "kind": "unit-spec",
@@ -1612,6 +1615,30 @@
       ],
       "scope": "Twelve installed checks: single-write placement, validation, ordering across reload, folded search, late current-session paging, native menu, pin/read changes, Pure admission, Chat relocation and sidebar restoration. The same 18 scripts passed 18 sidebar and browser checks.",
       "limit": "Isolated Harness 0.3.0-rc.1 web profile. The fixture had 39 Code conversations. The browser blocked model submissions. Archive, deletion and undo were not exercised. The Host confirmed read-only admission for a new Pure session. The test checked the frozen policy after moving to a Spark project. No tools were invoked. The program-only root and nested child activity have component coverage only."
+    },
+    "enhancer-helpers-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/enhancer-helpers-runtime-review.json"
+      ],
+      "scope": "Provider-specific payloads, bounded retries, model detection, context, token and output checks.",
+      "limit": "Source and controlled protocol checks. The native plugin retains its own service registry, settings and guarded provider transport."
+    },
+    "enhancer-service-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/enhancer-service-runtime-review.json"
+      ],
+      "scope": "Explicit service selection, diagnostics, cancellation, safe draft handoff and response limits.",
+      "limit": "Source and controlled protocol checks. The native plugin retains its own service registry, settings and guarded provider transport."
+    },
+    "native-v0.0.24": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-v0.0.24.json"
+      ],
+      "scope": "Installed settings and Host round trip: model catalog, safe test prompt, persistence, stale preview rejection, no cross-account fallback, redaction and cancellation. Same script digests for all seven groups.",
+      "limit": "Disposable Harness web profiles with headless Chromium. The enhanced draft and diagnostic checks used an exclusive loopback fixture and the actual installed Host. The separate composer runner used controlled replies. No external model service was called."
     }
   },
   "channels": [
@@ -3645,7 +3672,7 @@
         {
           "id": "explicit-enhance-and-restore",
           "status": "portable-implemented",
-          "behavior": "Three upstream i18n/panel/client modules behind separate native chunk; explicit enhance, same-draft replacement and restore.",
+          "behavior": "Manual model discovery and connection diagnostics; explicit enhancement, optional recent context, guarded same-draft replacement and restore. Disabled fixed profiles stay paused; changes to the effective provider or context invalidate stale attempts.",
           "upstreamFiles": [
             "vendor/prompt-enhancer/prompt-enhancer-i18n.js",
             "vendor/prompt-enhancer/prompt-enhancer-panel.js",
@@ -3660,13 +3687,19 @@
             "src/theme/client/deferred/adaptation-prompt.ts",
             "src/theme/host/enhancer-service.ts",
             "src/theme/client/ui/EnhancerSettings.tsx",
-            "src/theme/host/upstream-enhancer-helpers.js"
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/client/ui/enhancer-settings-copy.ts"
           ],
           "evidence": [
             "enhancer-specs",
             "native-studio",
             "prompt-enhancer-runtime-review",
-            "native-post-v0022-bridge"
+            "native-post-v0022-bridge",
+            "enhancer-helpers-runtime-review",
+            "enhancer-service-runtime-review",
+            "native-v0.0.24"
           ],
           "limitation": "References/attachments/pending/session changes refuse unsafe replacement; no auto submit. Auxiliary profile gaps under prismDock."
         }

@@ -1,0 +1,751 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/prompt-enhancer/enhancer-service.mjs",
+      "bytes": 27077,
+      "lines": 381,
+      "sha256": "3000926034cf15de858d7c477fa6e05540576a85f166d4d9600029c87fbcf09c",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 10,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/path-guard.ts"
+          ],
+          "mapping": "PrismGateway injects its ThoughtProxyService into PromptEnhancerService. The proxy owns the profile store, model discovery and chat transport. Native path guards cover the local configuration file. The upstream daemon and sidecar modules are separate dependencies of the original service.",
+          "sha256": "0e43dc1cad357d97e141e655cbf392b4cf4abf9c4bf470ffefbf80a4810612cc"
+        },
+        {
+          "startLine": 11,
+          "endLine": 27,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/settings-revision.ts"
+          ],
+          "mapping": "The service imports the prompt and output limits plus OAI_R_RE and EXT_R_RE. The proxy loads MAX_RESPONSE_BYTES for enhancer chat. getSettingsRevision and redactWithKeys replace the file revision and redaction helpers. Error formatting and deadlines live in handleAction.",
+          "sha256": "67c4c24113777a32a3e31a378de36735cf36f51c17b0bc3023292888391906f9"
+        },
+        {
+          "startLine": 28,
+          "endLine": 41,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The text helper supplies task classification, system instructions, turn and configuration cleanup, extraction, output checks and URL repair. ThoughtProxyService builds the wire requests, adapts rejected fields and reads bounded responses.",
+          "sha256": "e341aaa473c8aba0db683c43f2cd3fe029424367b1d83d6efca81e5bc375725e"
+        },
+        {
+          "startLine": 42,
+          "endLine": 62,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/upstream-enhancer-helpers.js"
+          ],
+          "mapping": "Native callers import constants and text functions from upstream-enhancer-helpers.js. The service module exports the class without the upstream collection of helper re-exports.",
+          "sha256": "712b735e42b3a37311cbaeec4364218c12f3bf4af033d246ccc57f63a41097df"
+        },
+        {
+          "startLine": 63,
+          "endLine": 68,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/private-config-paths.ts",
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "The gateway can supply enhancerConfigPath. The default is prompt-enhancer.json in the ui-prism directory under the Harness home. No legacy Gemini configuration directory or profiles-service path is consulted.",
+          "sha256": "4ce2b35c3b28d58df1c9bc8782706b4ec62332ba9db6b0eeebb23316ae5358dd"
+        },
+        {
+          "startLine": 69,
+          "endLine": 80,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "Custom fetch and DNS lookup belong to the shared proxy options. The enhancer has no individual request implementation, platform, proxy resolver, logger, enablement callback or timeout override. It uses a 60-second operation deadline.",
+          "sha256": "618c434797ec8ac7220042cd574ebf2d65963d6788517108cab8e4ae71778609"
+        },
+        {
+          "startLine": 81,
+          "endLine": 87,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The gateway shares one profile service with other auxiliary features. The enhancer initializes its own sanitized preferences and a map of controllers with per-request identity checks. Anonymous requests use symbols in place of a sequence counter.",
+          "sha256": "017508e2b38e4c1dbafe56b0d50631c62ee2f7cc8505c50dbd702ee0574609f8"
+        },
+        {
+          "startLine": 88,
+          "endLine": 93,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "handleAction collects nonempty keys from internal profiles. redactWithKeys covers literal and URL-encoded keys of at least four trimmed characters, longer matches first, plus generic patterns. No enhancer logger collects extra draft keys or a per-request proxy object.",
+          "sha256": "b9b2b7c4e276e64e69661b0fcf4befd7f92917335f1ee813b1d7907915bd4e77"
+        },
+        {
+          "startLine": 94,
+          "endLine": 102,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/path-guard.ts",
+            "src/theme/host/upstream-enhancer-helpers.js"
+          ],
+          "mapping": "The constructor checks the path and reads at most a 32 KiB configuration by stat size. Missing, invalid and oversized files leave defaults in memory. It strips a leading BOM but does not reread file revisions or log load failures. get-config reads the in-memory state.",
+          "sha256": "ef3ca2af29320ea456ea0c2547c2d0690ffad85b02bed2926eda5374d257279d"
+        },
+        {
+          "startLine": 103,
+          "endLine": 106,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/settings-revision.ts",
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/path-guard.ts",
+            "src/theme/client/ui/EnhancerSettings.tsx"
+          ],
+          "mapping": "EnhancerSettings sends the edited configuration with expectedRevision. rejectSettingsConflict compares a supplied revision before merging or writing. The service rejects a supplied profile ID changed by sanitization or an unavailable explicit profile. The guarded atomic writer requests mode 0600.",
+          "sha256": "27573ec801fffe6beca53fa419a542bafa49acbc0d8c96a94dce3110eb24a45f"
+        },
+        {
+          "startLine": 107,
+          "endLine": 109,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/settings-revision.ts",
+            "src/theme/client/ui/EnhancerSettings.tsx"
+          ],
+          "mapping": "After the write the service publishes the sanitized config, records a valid optional mutation ID, cancels stale requests and returns public state. A stale save returns code settings-conflict. The editor keeps the draft, updates revision guards and asks the user to review before retrying. Only a successful save dispatches dsh:prism:enhancer-changed.",
+          "sha256": "7c5a2d2538c0c39f13352ed4d101c52662e6b1ee03d0c75f19804d295e032cc8"
+        },
+        {
+          "startLine": 110,
+          "endLine": 110,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/client/ui/EnhancerSettings.tsx"
+          ],
+          "mapping": "The Load control repeats get-config. There is no reloadConfig operation to invalidate the file cache and reload the shared profile store after external edits.",
+          "sha256": "02bb2a56125e39a58e00dd16c3807bd080b64365170f2c19ae3124752f286d70"
+        },
+        {
+          "startLine": 111,
+          "endLine": 112,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/native-adaptation.ts",
+            "src/theme/client/ui/PrismSettingsSection.tsx",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "NativeAdaptation gates the composer feature on the plugin and promptEnhancer switches. The native settings section conditions its editor on the feature. Host handleAction has no equivalent of _isEnabled and does not check the switch or payload.enabled on an enhance RPC.",
+          "sha256": "9a00709df8510840f055a93f0bf4a987d7f20d7f2cc875c4539d58367e305870"
+        },
+        {
+          "startLine": 113,
+          "endLine": 118,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "An omitted profileId uses the enhancer setting. An empty ID follows the active or first enabled shared profile. A nonempty ID must match an enabled profile exactly. Disable or deletion preserves an explicit selection so the enhancer pauses until that profile is available or replaced.",
+          "sha256": "2a52cf22e7d0dc239986f80e205d5df15d14fd166b882258b0263ed05df6c53f"
+        },
+        {
+          "startLine": 119,
+          "endLine": 122,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/client/ui/EnhancerSettings.tsx"
+          ],
+          "mapping": "The settings draft selects a shared profile and model. A raw baseUrl cannot stand in for a missing profile on the enhancer route. An unresolved selection fails with no-profile or profile-unavailable.",
+          "sha256": "3f21b2d951160f0f072e257f3b7840bf9e40fbf4a35db839b223140ec8ab0d25"
+        },
+        {
+          "startLine": 123,
+          "endLine": 133,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/ui/EnhancerSettings.tsx"
+          ],
+          "mapping": "The enhancer ignores payload baseUrl, apiKey and clearApiKey. Credentials come from the shared profile. The proxy checks the stored origin and keyless endpoint policy. Draft key replacement belongs to the profile editor.",
+          "sha256": "591c0cdfff790b98dd7b628f6212cae728eca74736ad0e8c807487e4d387fbb0"
+        },
+        {
+          "startLine": 134,
+          "endLine": 136,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The stored profile supplies the protocol. An explicit model overrides the configured model, including an empty string that selects the profile model. A missing model permits discovery and a list-only connection test. Enhancement requires a model.",
+          "sha256": "3f34f19be3a35b480fb26f659a0f6d6cd1df0af50b93f6f7dd9d74f2f36f2f9a"
+        },
+        {
+          "startLine": 137,
+          "endLine": 144,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/settings-revision.ts"
+          ],
+          "mapping": "The service captures a revision of the resolved internal profile, including its endpoint, protocol, model and credential. A supplied expectedBindingRevision must match and the requested profile selector must equal the saved selector. The upstream composite backend with per-call proxy, timeout and HTTP flags stays outside the enhancer RPC.",
+          "sha256": "4e328f8865afd3657ffdca125184a108ccbb590cc781d5931d896fbcd36ccba8"
+        },
+        {
+          "startLine": 145,
+          "endLine": 148,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/settings-revision.ts",
+            "src/theme/client/deferred/adaptation-prompt.ts",
+            "src/theme/client/ui/EnhancerSettings.tsx"
+          ],
+          "mapping": "Public state carries masked profiles, resolvedProfileId, bindingStatus, revision, bindingRevision and lastMutationId. The Host computes separate keyed digests of the enhancer configuration and the resolved profile. A ready binding means the profile resolved. Model and key checks occur when an operation starts.",
+          "sha256": "6691aba4946a1121e6015ccd3d4ccbc17d793eae424c6f6707063529f5091a20"
+        },
+        {
+          "startLine": 149,
+          "endLine": 157,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The shared proxy validates outbound requests. The service redacts its error using all stored keys and limits provider error text to 200 characters. It collapses most transport failures into upstream-error without the upstream blocked flag, reason taxonomy or zero-latency result.",
+          "sha256": "11e50423ada22989ba3638f7e4fc659fabcaef04fefe5d660ed59118927d67d4"
+        },
+        {
+          "startLine": 158,
+          "endLine": 167,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "validateOpenAiBaseUrl parses the base, checks scheme, credentials, port and host, and normalizes the path. requestOutbound checks the constructed URL. Native profiles have no enhancer-specific allowInsecureHttp switch.",
+          "sha256": "9ac7fefda821e5e2a388423dda7532aaa8489866ff9bc7fcc01447ba22fe6e54"
+        },
+        {
+          "startLine": 168,
+          "endLine": 172,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The shared proxy owns injected fetch and DNS lookup. The service fixes its deadline and the proxy selects byte limits by request type. No per-call transport, timeout or response limit override is exposed to enhancer callers.",
+          "sha256": "02fd98cdce585e27777cce7e4b3ba9db0396c6fc94f31b718d5475314f394eb4"
+        },
+        {
+          "startLine": 173,
+          "endLine": 178,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "AbortSignal.any combines explicit cancellation, the 60-second deadline and the gateway signal. The gateway observes request aborts and premature response closes. The composer gives the configuration read and enhancement a combined 65-second timer.",
+          "sha256": "4ab10cfb64b33c656c57d2954ece0e67c93e1e6856a0ac1795a2030f523f2217"
+        },
+        {
+          "startLine": 179,
+          "endLine": 193,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Elapsed time uses Date.now across the operation, including any retry. The proxy reads shared configuration and the process environment. Enhancer RPCs cannot inject a platform, legacy path, proxy resolver, command runner or TLS options.",
+          "sha256": "769c801f2151d4574d6fdc02b1680679772178c07b05e0f4aa5c6e1e11ff3bae"
+        },
+        {
+          "startLine": 194,
+          "endLine": 201,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "resolveEffectiveProxyUrl supports direct, custom and environment routing. The environment path considers loopback and NO_PROXY. The configured custom path returns earlier. Upstream also checks the target after selecting a proxy and supports an opaque proxy callback.",
+          "sha256": "dbe74617d2b5d5afacf5c01a6ee57caee1f7f9a30ccd2be42ae731291a83fd31"
+        },
+        {
+          "startLine": 202,
+          "endLine": 215,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "requestOutbound runs verifyOutboundUrlSafety with the shared private-address policy and optional DNS lookup. It checks cancellation before and after validation. The upstream proxy-mode, unresolved-host and interface options have no equivalent per-operation inputs.",
+          "sha256": "b867b089396658e8ae5466341a6145c446737d5391cbd87c010ef1b8f5223778"
+        },
+        {
+          "startLine": 216,
+          "endLine": 222,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "verifyOutboundUrlSafety can return resolvedAddresses. requestOutbound does not forward a selected address to executeFetch. Upstream chooses an address for the connection and checks for a usable family on the direct path.",
+          "sha256": "66aefae1af9b74acf599db36e1b48c762713f33a2f389c0833d33ba6cac3c271"
+        },
+        {
+          "startLine": 223,
+          "endLine": 228,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "executeFetch uses the configured fetch implementation or fetchViaProxy with an HTTP CONNECT or SOCKS tunnel. The upstream custom request, proxy sidecar fallback and pinnedDirectReq branches are absent.",
+          "sha256": "616d69c044dedb9e400827a82f223c86b06afdb9ec5b17f8d438cdaf9cdce5ae"
+        },
+        {
+          "startLine": 229,
+          "endLine": 235,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "fetchNoRedirect requests redirect error handling and cancels a returned 3xx body before throwing. The enhancer reports an upstream error without the upstream redirect-specific status and timing record.",
+          "sha256": "fe44df7689596f944294d72f1224601185102d11f8e08efe13699d4cff5c1961"
+        },
+        {
+          "startLine": 236,
+          "endLine": 242,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/upstream-enhancer-helpers.js"
+          ],
+          "mapping": "Enhancer chat caps successful bodies at MAX_RESPONSE_BYTES (256 KiB) and reads an 8192-byte error prefix. Discovery uses 512 KiB for success and 4096 bytes for errors. Upstream bounds errors at 16 KiB and returns a redacted endpoint on success. Native diagnostics omit that endpoint.",
+          "sha256": "b93049943a31f7b539c061c33307a5e002610f1f6445388099b3763a42bbbc11"
+        },
+        {
+          "startLine": 243,
+          "endLine": 253,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "Aborted operations distinguish the service deadline from caller cancellation. The gateway detaches its listeners in finally. HTTP, parsing, oversized response and proxy errors generally surface as upstream-error. The original exception codes and nested cause text are not preserved as separate fields.",
+          "sha256": "79f068d7ae639dd43c32b35bd2ab9d6dc8b9315cf81aa32483b821da13e30054"
+        },
+        {
+          "startLine": 254,
+          "endLine": 257,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/upstream-enhancer-helpers.js"
+          ],
+          "mapping": "Both chat operations pass enhancer: true to requestChat. This internal option selects the reasoning rules, preserves full OpenAI chat and Gemini generateContent URLs and suppresses buildNoThinkingParams. It is absent from the provider JSON. Only the service chooses the messages and options.",
+          "sha256": "a9b0245faa6369c545eb79013f169e060d5bab3ec56cdabb2731a40343e34a15"
+        },
+        {
+          "startLine": 258,
+          "endLine": 264,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "For HTTP 400 or 422, enhancerRejection extracts specific error fields or plain text. adaptEnhancerBody requires a rejection cue and a recognized parameter or system role. It can drop temperature or a Gemini output limit, swap the OpenAI token field or fold a system message within size limits. Generic unsupported-field cleanup is absent. A bare OpenAI origin can instead spend the single retry on a 404 at the versioned chat route.",
+          "sha256": "d7902e2ea7ba01928480b0647d06c63431cb9cc39cc756701ced058953f9c427"
+        },
+        {
+          "startLine": 265,
+          "endLine": 268,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "fetchModels resolves the selected profile, uses protocol-specific authentication and sends GET to the model catalog. resolveModelsEndpoint recognizes a complete models URL, versioned roots and the Gemini and Anthropic default versions.",
+          "sha256": "ccce036ca84695adcf3e52a4693f41ed1572b9a5ea3a873aee6d582331485bbd"
+        },
+        {
+          "startLine": 269,
+          "endLine": 279,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Only a bare OpenAI-compatible origin returning 404 qualifies for the /v1/models fallback. A successful fallback replaces the first result. A failed optional probe preserves the original diagnostic unless cancelled.",
+          "sha256": "6ff5bcd8687b4c901ee51c7e2001f1e67840e4391b5de202f6b75b40128c6b11"
+        },
+        {
+          "startLine": 280,
+          "endLine": 284,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/ui/EnhancerSettings.tsx"
+          ],
+          "mapping": "The settings editor sends its unsaved profile and model for manual discovery. The Host resolves an enabled shared profile, checks key policy, passes its concrete ID to fetchModels and rechecks the binding after the await. A provider failure goes through the common error formatter.",
+          "sha256": "11bdc2b08c8fa3cf01cf1e04ec92f2ecf11d740cc9f4ed6b16bb1c0a29ae00c8"
+        },
+        {
+          "startLine": 285,
+          "endLine": 290,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/client/ui/EnhancerSettings.tsx"
+          ],
+          "mapping": "The proxy combines data and models arrays, prefers Gemini names, strips a models/ prefix, deduplicates and sorts. The service filters control characters, IDs over 140 characters, embedded keys and values changed by redaction. The UI offers a catalog while keeping manual entry available. Invalid JSON has no separate invalid_response code.",
+          "sha256": "84ae7f472f10bcaf5612413a565743d8fde964f429ae058d3a9f85cc2d3dd3be"
+        },
+        {
+          "startLine": 291,
+          "endLine": 294,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/client/ui/EnhancerSettings.tsx"
+          ],
+          "mapping": "If neither the draft override nor the profile supplies a model, test-connection runs the discovery path. It parses and filters the list instead of accepting an HTTP success alone. The reply includes models, count and protocol. The settings status checks models before protocol.",
+          "sha256": "bb0417eeb0b633f07b8c40f0609bfae8b7eb15f09e5dfa3cf10153826e465491"
+        },
+        {
+          "startLine": 295,
+          "endLine": 296,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/upstream-enhancer-helpers.js"
+          ],
+          "mapping": "A model test sends only Reply with OK. It omits recent turns and the draft prompt, requests 512 tokens for reasoning models or 64 otherwise, and supplies temperature 0.2. The enhancer transport omits temperature on reasoning models.",
+          "sha256": "049db3d9e5a4ec9e363896be8e268d3236f740b30acd01e816cb3980fc673060"
+        },
+        {
+          "startLine": 297,
+          "endLine": 300,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/upstream-enhancer-helpers.js"
+          ],
+          "mapping": "The proxy parses JSON before extractAssistantResult inspects the selected protocol. Native tests reject any truncated or blocked result, including a nonempty partial response. Upstream explicitly rejects truncation here only if the text is empty.",
+          "sha256": "7d9dc531ab18fe799d5e154d39aeb29b58d1e7e0d48ba7707776046f04526dca"
+        },
+        {
+          "startLine": 301,
+          "endLine": 304,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/client/ui/EnhancerSettings.tsx",
+            "src/theme/host/upstream-enhancer-helpers.js"
+          ],
+          "mapping": "Tests clean and redact the reply and keep at most 80 characters. Empty replies fail with empty-reply. The settings UI displays the returned model, protocol, latency and optional reply. The native result omits HTTP status.",
+          "sha256": "b2e3f9b252bf1b8033efeddadf02dbb2a942c8cf46468095c3d4e8f3c6600e29"
+        },
+        {
+          "startLine": 305,
+          "endLine": 312,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "A missing or blank requestId cancels all tracked operations and reports a count. The map includes model discovery and connection tests. A supplied non-string cancel ID fails with invalid-request-id before it can trigger bulk cancellation.",
+          "sha256": "955a23df69ec044090bdc5fa99a2c554b867ebdfb632514278e03d75c8153b38"
+        },
+        {
+          "startLine": 313,
+          "endLine": 320,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "A specific cancel removes and aborts the matching controller and reports the count, including zero for an unknown ID. The gateway routes cancel through handleAction. No cancelRequest alias is exported.",
+          "sha256": "f352a7b9e671d18318b501dfc254eaf9b020e51dc5190aab66b056087d4f0cf1"
+        },
+        {
+          "startLine": 321,
+          "endLine": 323,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/client/runtime/native-adaptation.ts",
+            "src/theme/client/deferred/adaptation-prompt.ts",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "Enhance and Retry read the current configuration after a user action. Feature activation and deactivation are client decisions. The gateway authenticates the POST and passes the abort signal. The service checks disposal and cancellation but has no disabled result for the feature switch.",
+          "sha256": "73c103fb5012d925e39351d8994ffa8bc54391a4d620425aedeaa3be64b7ef62"
+        },
+        {
+          "startLine": 324,
+          "endLine": 326,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "The service accepts prompt, text and input in order. Non-string values become empty. Blank input and input over 10000 characters return invalid-length with the observed and maximum lengths. Upstream stringifies input and uses separate error reasons.",
+          "sha256": "7336a1f9ed0bc0ba4ce5cf9d8607bfae94a6dabf3d71e113f469d3e9ea9ff2ec"
+        },
+        {
+          "startLine": 327,
+          "endLine": 329,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/settings-revision.ts",
+            "src/theme/client/deferred/adaptation-prompt.ts",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "The composer reuses one AbortSignal for get-config and enhance. The adapter stores expectedRevision and expectedBindingRevision in a WeakMap by signal, consumes them once and forwards both with the selected profile and model. The Host rejects a stale supplied precondition before any provider call. An unavailable explicit profile fails without falling back.",
+          "sha256": "b0cfc680d4b1ed8d895caff4ec7726c43b560e0550c7ace4e0ab7b5c7ec22270"
+        },
+        {
+          "startLine": 330,
+          "endLine": 333,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs",
+            "src/theme/client/ui/EnhancerSettings.tsx"
+          ],
+          "mapping": "The composer sends an empty recentContext array when context is off. The Host accepts three turn aliases, checks for a boolean override and rounds a finite numeric count into 1 through 10. The helper keeps up to twice that many turns with role filtering, redaction and text budgets. Diagnostics omit context.",
+          "sha256": "9c1f16225dc717515b8e3243269488a08609cc55c0d8a364dbb1bec20100fe09"
+        },
+        {
+          "startLine": 334,
+          "endLine": 338,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The classifier reads the original prompt. The system instructions depend on task and usable context. The service wraps labeled turns and the redacted prompt in recent_context and raw_prompt tags. It omits the unused lang option and rejects any assembled message longer than 16000 characters.",
+          "sha256": "673d30780531f1f22e1a398d4ec843cca5983b498701467e21816df2859ae68b"
+        },
+        {
+          "startLine": 339,
+          "endLine": 341,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "The composer generates a random request ID. The Host trims string IDs, cancels an earlier matching operation before checking capacity and gives anonymous calls unique symbols. Four pending operations share the limit across enhancement, discovery and testing.",
+          "sha256": "f77bb6c1a64ac8cff369735fccbe1b86ed7762a65c4e8a1a1b19814c1a36aa97"
+        },
+        {
+          "startLine": 342,
+          "endLine": 344,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Each operation captures the resolved profile revision. The gateway calls cancelChangedBindings after successful shared profile saves. checkCurrent repeats the comparison after discovery or chat to discard late results. Enhancement also compares the entire saved enhancer configuration. Unaffected profile requests can continue.",
+          "sha256": "c7da0685eba3abff2031fb124b11aed9441b819f12d0d9fea9a9cc112fd52a42"
+        },
+        {
+          "startLine": 345,
+          "endLine": 346,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/upstream-enhancer-helpers.js"
+          ],
+          "mapping": "The two reasoning patterns select twice the input length clamped to 2048 through 8192 tokens. Other models use the ceiling of 1.5 times input length clamped to 1024 through 4096.",
+          "sha256": "4793bf476effc45830aa3bd801df73fb590a3dab03fd7d74f2aa76b99ab317d7"
+        },
+        {
+          "startLine": 347,
+          "endLine": 347,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/upstream-enhancer-helpers.js"
+          ],
+          "mapping": "With enhancer: true, ordinary enhancement uses 0.3 and reasoning requests omit temperature. OpenAI reasoning uses max_completion_tokens for OAI_R_RE and max_tokens for other models. Anthropic separates system text and sends stream false. Gemini uses systemInstruction, contents and generationConfig.maxOutputTokens. The RPC forwards no arbitrary extraBody.",
+          "sha256": "ff8753f6d7e6af0924fb9eef0bd9b4001f4c7c0e35e791f42083f48502d65fc5"
+        },
+        {
+          "startLine": 348,
+          "endLine": 351,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The proxy parses provider JSON before returning the body. The service distinguishes cancellation and timeout but groups malformed JSON, HTTP errors and most transport failures under upstream-error with elapsed time and a redacted message.",
+          "sha256": "f469575966072855f2888b13ba918455f73571abdadda553d45588265b85bc85"
+        },
+        {
+          "startLine": 352,
+          "endLine": 354,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/upstream-enhancer-helpers.js"
+          ],
+          "mapping": "extractAssistantResult interprets the profile protocol. Truncation and safety blocks stop processing before cleanup. The service reports the rejection reason and selected model details without the original provider block and finish strings.",
+          "sha256": "676270c8be55474a7480db8d65b9c2a24ea4d946aac40663d5bfcef85fc6791f"
+        },
+        {
+          "startLine": 355,
+          "endLine": 359,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The service cleans assistant text and checks the 16000-character limit both before and after restoreMissingUrls. It redacts the restored text with the shared profile keys before issue detection.",
+          "sha256": "45ade4426259f39ff2caa06aa56ae5b1c8746bc42f096234dd643362e5457742"
+        },
+        {
+          "startLine": 360,
+          "endLine": 361,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/upstream-enhancer-helpers.js"
+          ],
+          "mapping": "detectOutputIssue checks the redacted output. Native code rejects every reported issue except language-mismatch and missing-tokens. Upstream only rejects issues in ISSUE_MAP here. In particular, a missing-urls result now rejects the rewrite.",
+          "sha256": "4483571e312d367626a1c23d9de0589c1736fcf989573e71799ce5d90613e4e4"
+        },
+        {
+          "startLine": 362,
+          "endLine": 364,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "The service calculates tokensPreserved independently of the first issue. The panel can show both a language warning and a token warning. Success carries the enhanced text, task, redacted model, protocol, profile ID and latency. The composer retains the original draft locally. The response omits profileName and finishReason.",
+          "sha256": "a7d43300a515d253b435d1c0caa82ad4aa8c6d8f304b7bf208bfe083ea73ff39"
+        },
+        {
+          "startLine": 365,
+          "endLine": 370,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "The finally block checks controller identity before deleting the request. A late completion cannot remove its replacement. The gateway releases the abort and close listeners and suppresses writes to a closed response.",
+          "sha256": "7ccf397c50e228b1e2debcfcd51eae74e182cc0d16aeb8d80c340156c59520b7"
+        },
+        {
+          "startLine": 371,
+          "endLine": 375,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/client/deferred/adaptation-prompt.ts",
+            "src/theme/client/ui/EnhancerSettings.tsx"
+          ],
+          "mapping": "The gateway accepts POST actions at /prism-api/enhancer/rpc. handleAction branches over get-config, save-config, fetch-models, test-connection, enhance and cancel. It rejects unknown actions and returns a save conflict without replacing it with a successful state read.",
+          "sha256": "247e770ab6712411a2f1c9c36cf50fda341792a3814afd76ce26d3efb806f26f"
+        },
+        {
+          "startLine": 376,
+          "endLine": 378,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/host.ts"
+          ],
+          "mapping": "Host teardown disposes the enhancer. Disposing marks the service closed and cancels all tracked operations. Later actions return cancelled.",
+          "sha256": "b98e17621148aa78333178d239110755a9341d97fc67645c21d7eefe5436a391"
+        },
+        {
+          "startLine": 379,
+          "endLine": 381,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "PrismGateway constructs the named PromptEnhancerService with its shared proxy and optional configuration path. The upstream named factory and default factory export are absent.",
+          "sha256": "6f81bed31ba0d6fc55a76d082963ff2ea9d9fa454e0acf8f4ee8e308d8047997"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/enhancer-service.spec.ts",
+    "tests/enhancer-transport.spec.ts",
+    "tests/auxiliary-profiles-protocols.spec.ts",
+    "tests/enhancer-settings.client.spec.tsx",
+    "tests/prompt-enhancer-runtime-review.client.spec.tsx",
+    "tests/native-enhancer-host.mjs"
+  ],
+  "limits": [
+    "Only vendor/prompt-enhancer/enhancer-service.mjs contributes hashed ranges. The comparison uses the working tree for the Host, shared proxy, settings editor and composer adapter. It grants no line coverage to the imported helpers, upstream profile service or network guard.",
+    "The composer adapter pairs get-config and enhance by AbortSignal. The Host checks expectedRevision and expectedBindingRevision when supplied. A missing precondition skips that comparison. The profile digest covers the resolved profile, including an endpoint or key change under the same ID. The configuration digest covers the saved enhancer settings. These checks do not undo an already transmitted request.",
+    "User-initiated settings queries and saves check the service list and settings revisions. Conflict handling retains the draft, refreshes the selection list and waits for another explicit action. Only service names are sent to peer windows. An explicit reload discards edits.",
+    "The enhancer: true option applies to chat and model-backed tests. Model discovery and a connection test without a model use fetchModels. They have separate response limits. The Host accepts no arbitrary extraBody, draft endpoint or draft credential through the enhancer RPC.",
+    "Native feature switches gate the composer and settings UI. The Host does not repeat the upstream enablement check. Loading settings reads the in-memory state. The service has no file revision refresh or per-profile timeout override."
+  ],
+  "installedValidation": {
+    "status": "pending",
+    "scope": "Static comparison of the pinned Git object and current native sources. The listed tests and installed probe are references only. No Host, provider request or runtime test was run for this review.",
+    "remaining": [
+      "Exercise two windows changing the active account, replacing a profile under the same ID, disabling and undoing a binding, and saving conflicting drafts before dispatch and during a pending operation.",
+      "Verify complete and bare endpoints, reasoning parameters, model discovery, and the single route or body retry with OpenAI-compatible, Anthropic and Gemini providers.",
+      "Check direct and proxied response limits, disconnect and timeout handling, URL restoration at the output cap and combined language and protected-token warnings in the installed composer."
+    ]
+  }
+}

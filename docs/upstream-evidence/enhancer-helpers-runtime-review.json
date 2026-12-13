@@ -1,0 +1,823 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/prompt-enhancer/enhancer-helpers.mjs",
+      "bytes": 31546,
+      "lines": 445,
+      "sha256": "74d3d9415d986f381587e934cc10bcc8b877d1bb3537bd30be5ec9fbd211057a",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 6,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "The native helper keeps the text algorithms. PromptEnhancerService owns configuration I/O and ThoughtProxyService handles provider requests. The helper imports no filesystem, socket or compression modules.",
+          "sha256": "85d00d5f0b2220dbf1a4f98b9031969b07f78af18d9ba929320111898e68f4bd"
+        },
+        {
+          "startLine": 7,
+          "endLine": 11,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/path-guard.ts"
+          ],
+          "mapping": "The helper defines cleanProfileInput locally and aliases redactAll to redactWithKeys. The service imports assertNoSymlink from path-guard. The upstream profile, proxy and generic redaction functions are separate dependencies.",
+          "sha256": "fbd21b761931b7e79971d0fd01494891de7cefcacac04fb7c5c774bc09793c0f"
+        },
+        {
+          "startLine": 12,
+          "endLine": 13,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "The exported action set and frozen version 1 defaults match. PromptEnhancerService copies the defaults and dispatches the six named actions directly without consulting the exported set.",
+          "sha256": "356601b5cff9fd414063cc66eee6269d2e3d0dc8ef1e5f76a816ccd911125493"
+        },
+        {
+          "startLine": 14,
+          "endLine": 17,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "The service enforces the 10000 character input and 16000 character output limits. With enhancer enabled, requestChat reads successful responses up to MAX_RESPONSE_BYTES (256 KiB). Other chat callers and shared model discovery keep the 512 KiB limit.",
+          "sha256": "eeaf66782e828bd75db66169913f7ab6f2ce8ab92500b27b50a9739cdb0ad5a9"
+        },
+        {
+          "startLine": 18,
+          "endLine": 20,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "The helper uses BAD_KEYS to guard profile IDs and PROTOS for response inference. The service checks overrides and model IDs with CTRL_RE. The proxy validates URLs separately and checks protocol names against its own set.",
+          "sha256": "d29b173eb0b8d460e7e79870a5dd2d64581d1741486e781c9d00e9ae5224ea68"
+        },
+        {
+          "startLine": 21,
+          "endLine": 23,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "The service and enhancer transport use OAI_R_RE and EXT_R_RE for token budgets and sampling. adaptEnhancerBody looks for a rejected field in provider errors. It does not use the broader INCOMPAT_RE gate.",
+          "sha256": "bc253a8e6e9e8277fb3da894b85051845997292aca9eca512343aa06cddd2c70"
+        },
+        {
+          "startLine": 24,
+          "endLine": 28,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js"
+          ],
+          "mapping": "The same refusal, direct answer and preamble patterns guard English and Chinese output. URL_RE and EXT_RE retain their character exclusions and file extension list.",
+          "sha256": "ae54dad358b536aaf5672546be4c8df2dfabdf725677cb783917a429a8d5aec6"
+        },
+        {
+          "startLine": 29,
+          "endLine": 37,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js"
+          ],
+          "mapping": "FOCUS supplies the same seven task-specific instructions to buildEnhancementSystemPrompt, including the general fallback.",
+          "sha256": "e47f998603d72eb1e783adea9a9c8c846464e54594e941e1a87849fab546f869"
+        },
+        {
+          "startLine": 38,
+          "endLine": 45,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "ISSUE_MAP still exports five pairs of reasons and error labels. The service branches on detectOutputIssue results directly. The table cannot establish which warnings the caller returns.",
+          "sha256": "6ab23331dddf05bd0eefd687e1860780f6bd1aa7c80dea78df0c2cc8da73c38e"
+        },
+        {
+          "startLine": 46,
+          "endLine": 47,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "The service tests both retained model patterns to set the token budget. On enhancer requests the proxy uses the same union to omit temperature and the OpenAI subset alone to select max_completion_tokens for compatible endpoints.",
+          "sha256": "de63ea828218d66d6f740569af733c8bcbc978daf4accfd28bcfb4d18f4bb62a"
+        },
+        {
+          "startLine": 48,
+          "endLine": 49,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "The upstream clamp rounds positive timeouts into 50 to 120000 ms with a 25000 ms fallback. The native caller passes an AbortSignal and uses native errors. requestChat has no matching clampMs or mkErr option.",
+          "sha256": "8688d933d083ed8ba5eaab559d72b57d61f33afe8419887b6f0f9133a71d5821"
+        },
+        {
+          "startLine": 50,
+          "endLine": 50,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/path-guard.ts",
+            "src/theme/host/settings-revision.ts"
+          ],
+          "mapping": "fileRev combines two timestamps, inode and size after a symlink check. The native service guards its config path and uses getSettingsRevision, a process-keyed HMAC of canonical configuration content. File metadata alone does not identify that revision.",
+          "sha256": "b825ecd8f529b846d04199eb0c786bef730eac8f6f55929240edd853382a1d4d"
+        },
+        {
+          "startLine": 51,
+          "endLine": 52,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "httpCode distinguishes authentication, rate limits, other HTTP failures and missing status. fmtFail can carry block state and latency. requestChat returns its own result objects with status on the HTTP error path. It does not use this formatter.",
+          "sha256": "898ca963f173c819f45ffdbf1a5b94d41e705044289347066dd0a3672a37afd1"
+        },
+        {
+          "startLine": 53,
+          "endLine": 62,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "hostOf supplies a default HTTPS scheme, lowercases the hostname and drops a trailing dot for inference. validateOpenAiBaseUrl parses a URL for validation and returns origin plus path. The proxy does not use that hostname to choose the provider.",
+          "sha256": "9b9cf1c8b0aeff87cb662397f65afe1ac75ada3331e2efa7b1ef0e827b339581"
+        },
+        {
+          "startLine": 63,
+          "endLine": 69,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "inferProto normalizes an explicit value or infers Gemini outside the Google OpenAI path and Anthropic on its API host. Native asProviderProtocol accepts exact names. The proxy uses the selected or saved protocol with an OpenAI-compatible default.",
+          "sha256": "b8b7025bb0d95dae76eacd9b798bdecc612fcf388d702277163cfec3bd57279b"
+        },
+        {
+          "startLine": 70,
+          "endLine": 76,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "normUrl defaults bare localhost, 127.0.0.1 and bracketed IPv6 loopback to HTTP. validateOpenAiBaseUrl defaults missing schemes to HTTPS even there, rejects embedded credentials and unsupported protocols, and drops query and fragment when rebuilding the URL.",
+          "sha256": "c142dbbeb4c5e652d30a618fb544be2c962a4170e08582909dcddec50522f92a"
+        },
+        {
+          "startLine": 77,
+          "endLine": 78,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "storedKeyForOrigin limits saved key reuse to a matching validated origin. The native long-key display uses four characters at each end around an ellipsis. No equivalent of isMaskedKey checks star or bullet placeholders in requestChat.",
+          "sha256": "3b514264de98d88e44f839a84af2adfc145bd316e8fd0bc68d120f5e84aaa9f5"
+        },
+        {
+          "startLine": 79,
+          "endLine": 89,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/shared/schema.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "redactWithKeys trims known values, skips those shorter than four characters, deduplicates raw and encodeURIComponent forms and replaces longer matches first. A malformed UTF-16 value still gets literal protection. Native provider and query patterns follow these replacements. The upstream proxy argument and replacement marker differ.",
+          "sha256": "7c94bacb5c6f168f25477292d35db6ee791a0118564eaae095db8ede43721a1b"
+        },
+        {
+          "startLine": 90,
+          "endLine": 101,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "classifyEnhancementTask tests English and Chinese patterns in priority order from debug through test, refactor, review, docs and feature. Empty or unmatched input selects general. The caller classifies the original prompt.",
+          "sha256": "8def47380526f7bf27a33251e8140767af4fda967075841ae4e75fa064a92fbe"
+        },
+        {
+          "startLine": 102,
+          "endLine": 110,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js"
+          ],
+          "mapping": "buildEnhancementSystemPrompt uses an own-property check for FOCUS and retains the coding-agent rewrite instruction, language and literal preservation rules, formatting constraints and data boundaries.",
+          "sha256": "4d84a640d13c02543d3580720a138b3ea57510059c1f4c5e1834a73a87ddb126"
+        },
+        {
+          "startLine": 111,
+          "endLine": 114,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "The optional disambiguation line appears only when requested. Both enhancement callers pass turns.length > 0, so filtering out every turn removes that line as well as the context block.",
+          "sha256": "1c4da55e8ce9cc3d6f9b9479382fae6d5618682d760f3cbdbad104c263814bf7"
+        },
+        {
+          "startLine": 115,
+          "endLine": 119,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js"
+          ],
+          "mapping": "compactContextText floors a finite budget, defaults to 1200, rejects nonpositive limits and normalizes CRLF, ANSI escapes and extra blank lines. Short text returns before fence compaction.",
+          "sha256": "eb8ed58e53d1e7ed430451cc6b5d8b60c19541c6bcb71a1d162cfa4d0e92d607"
+        },
+        {
+          "startLine": 120,
+          "endLine": 126,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js"
+          ],
+          "mapping": "For over-budget text, fenced bodies longer than 280 trimmed characters shrink to 180 plus a marker. If necessary the helper cuts a short prefix for limits below 12 or reserves five characters for a separator and takes about 45 percent of the remainder from the head.",
+          "sha256": "81c3489768c59b1782afc2f6d5b79eeb8e05bdb0c6e6b132ba8488581c2c8016"
+        },
+        {
+          "startLine": 127,
+          "endLine": 133,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "sanitizeEnhancerTurns keeps the same defaults of eight turns, 1600 characters per turn and 4800 total. Both callers accept turns, recentContext or contextTurns and double the count. The native caller accepts a finite numeric override. The pinned caller also coerces numeric strings.",
+          "sha256": "6892c91299e4900488e5599cdbdddb82285c7126566ae9a4e9ba1220e3ed1c9d"
+        },
+        {
+          "startLine": 134,
+          "endLine": 140,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js"
+          ],
+          "mapping": "The helper maps model and assistant to assistant, keeps user and drops other roles. It prefers text over content, normalizes CRLF, removes reserved wrapper tags and strips standalone work or running lines.",
+          "sha256": "65420c36e37657c5a85941702ad69f22d2631dbec1e3cb9ff5b817ef478d5026"
+        },
+        {
+          "startLine": 141,
+          "endLine": 144,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "The redactAll call now runs redactWithKeys. Its replacement strings and matching rules can change the length used to drop short assistant status messages and to compact each turn. Empty turns are still skipped.",
+          "sha256": "936d8405dfdc6a563104bed0aef1481eeec808665432ec6a34308151312f9df8"
+        },
+        {
+          "startLine": 145,
+          "endLine": 148,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js"
+          ],
+          "mapping": "Adjacent surviving turns of the same role are joined with a blank line and compacted again before the count limit applies.",
+          "sha256": "28eaf26d1b18866c3e29938e7738beaf636792dc233db22b4ecf77e613c948f0"
+        },
+        {
+          "startLine": 149,
+          "endLine": 157,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "The helper walks the newest merged turns first and returns chronological order. It shortens an older turn only with at least 160 characters left and can always shorten the newest turn. Both callers format bracketed roles on separate lines and join turns with blank lines.",
+          "sha256": "19472e83a4e5fa624cd17ef8a3ed2c4f4e11eccec7a51ad6b8624ab6fca69dfc"
+        },
+        {
+          "startLine": 158,
+          "endLine": 164,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "sanitizePromptEnhancerConfig retains the profileId or activeProfileId fallback, reserved-key check, 80 and 140 character limits and rounded count from 1 to 10. Both input cleaners remove U+200B through U+200D and U+FEFF before trimming. The local helper also removes ASCII controls.",
+          "sha256": "b46b8fb5f3881de45a1fe79d1ed0a7e68ddc6b877a9c52c571395223f6cf9733"
+        },
+        {
+          "startLine": 165,
+          "endLine": 171,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "extractAssistantResult accepts JSON text or an object, returns empty metadata for invalid input and infers a protocol from candidates or content when needed. requestChat normally parses JSON first and the enhancer passes the saved protocol.",
+          "sha256": "935b9bec95cbe9d061c90662302019fdc6127aa1b0a19a2b2d31767001995ed2"
+        },
+        {
+          "startLine": 172,
+          "endLine": 176,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "The enhancer uses the retained Anthropic parser, including untyped text blocks, completion fallback, max_tokens truncation and refusal blocking. The separate extractProviderAssistantText utility is outside this path.",
+          "sha256": "049494b1bcf78254b777a2ddd8de0ecc19bae830e9bccd5a083364956bef1cd0"
+        },
+        {
+          "startLine": 177,
+          "endLine": 183,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "The Gemini parser reads only the first candidate, excludes thought parts, accepts both finish field spellings, recognizes token exhaustion and reports safety reasons or promptFeedback blocking.",
+          "sha256": "6dedecd5aa5e672b414ea1ac81f51e993b71e5f6543ee0ecab35d7d61d16bc86"
+        },
+        {
+          "startLine": 184,
+          "endLine": 189,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "The OpenAI-compatible parser reads only the first choice, supporting string and block content, legacy choice text and output_text. It flags length or max_tokens as truncated and content_filter as blocked.",
+          "sha256": "bbfdb6162bf014f254f8dbc2e6d97245c81822bd1479ac7d5cd53025a6674e76"
+        },
+        {
+          "startLine": 190,
+          "endLine": 195,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js"
+          ],
+          "mapping": "stripPromptAsterisks temporarily replaces fenced code, inline code, HTTP URLs and matching path globs with numbered placeholders. Text without an asterisk returns immediately.",
+          "sha256": "83c8c56021956d3c28ec1e219c6afffa4c88f45a85c909f1cac2067c81a65532"
+        },
+        {
+          "startLine": 196,
+          "endLine": 201,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js"
+          ],
+          "mapping": "The same list marker conversion, three-pass bold removal and boundary-sensitive single emphasis removal run before restoring protected spans.",
+          "sha256": "4e62cdad4afe04a796ed279cbb6a488f573f3c3f9dacf1b4cc81f47e9a9ca6c2"
+        },
+        {
+          "startLine": 202,
+          "endLine": 207,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js"
+          ],
+          "mapping": "cleanEnhancedOutput normalizes CRLF and strips paired think or thinking blocks. It unwraps a full response tag and removes matching English or Chinese preambles.",
+          "sha256": "bf48826065d4c4d66ead6bd0f05b081d525a139c28f76439cf083ae671783260"
+        },
+        {
+          "startLine": 208,
+          "endLine": 218,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js"
+          ],
+          "mapping": "A single outer fence is removed only when its body contains no further fence. One surrounding quote pair may be removed if the interior has no matching delimiter. Emphasis cleanup and blank-line normalization finish the pass.",
+          "sha256": "339722d0a9f27393b493031f33731788fc94138d05a7bed1b600f5430ce0eb4c"
+        },
+        {
+          "startLine": 219,
+          "endLine": 228,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js"
+          ],
+          "mapping": "trimUrlToken strips trailing punctuation one character at a time and removes a final closing parenthesis or bracket only when closing delimiters outnumber opening ones.",
+          "sha256": "df94a6ccf865550edb79db63511315c847941df9110e9133d5d0e960d36bbb80"
+        },
+        {
+          "startLine": 229,
+          "endLine": 242,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js"
+          ],
+          "mapping": "urlBaseKey combines the lowercase host and path without trailing slashes, ignoring scheme, query and fragment. extractUrls validates trimmed URLs and deduplicates by full string in encounter order.",
+          "sha256": "6e588cd0906a44c41109c9870d5297f180f935157dde05f3000ef5c480b72781"
+        },
+        {
+          "startLine": 243,
+          "endLine": 250,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js"
+          ],
+          "mapping": "restoreMissingUrls detects missing originals by substring and counts missing URLs per base key. It returns trimmed output unchanged when every original is already present.",
+          "sha256": "eb813822f335d7a0a9ad08188ac183bd6387840bd54b4698bd4a3dcc1632865e"
+        },
+        {
+          "startLine": 251,
+          "endLine": 259,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js"
+          ],
+          "mapping": "A replacement requires exactly one missing original at the base and one distinct candidate outside the original set. The candidate is replaced wherever its trimmed value matches, preserving surrounding punctuation.",
+          "sha256": "05c0aba7c82c160ecf042926de2f6db2b746b923cb4aa00637a7a4d771ae621c"
+        },
+        {
+          "startLine": 260,
+          "endLine": 263,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "Unresolved original URLs are appended even when the cleaned text is empty. Both services redact after restoring URLs. The native caller uses redactWithKeys, so a masked query can fail the later exact URL check against the original prompt.",
+          "sha256": "7b66dd5ef014c2d673d5d25930d29fc1140bdc6fcba9b17834fe58a92644068b"
+        },
+        {
+          "startLine": 264,
+          "endLine": 271,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js"
+          ],
+          "mapping": "extractProtectedTokens deduplicates trimmed strings of at least two characters. It records URLs first and backtick contents of length 2 to 80 next, excluding URLs and inline spans from later scans.",
+          "sha256": "35a5da5826fec24b9c24dfbb826d487aa7e23ea058214b98cfd69b835d5025d4"
+        },
+        {
+          "startLine": 272,
+          "endLine": 278,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js"
+          ],
+          "mapping": "The same patterns collect Windows and selected relative paths, line references, filenames, underscore and mixed-case identifiers, versions, long CLI flags and dotted names with common domain suffix exclusions.",
+          "sha256": "64fc7e5419cc9afdb3ce19945afc51d8692055060e55cbe5cd1e2f0dd35dc3ad"
+        },
+        {
+          "startLine": 279,
+          "endLine": 287,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "preservesProtectedTokens rejects blank output and tests literal inclusion, allowing slash normalization for tokens with backslashes. Matching uses substrings, with no token boundary or multiplicity check.",
+          "sha256": "89bf4aa7b38d7d90e484922aed0868c25dafb44e213b9920f89adaae54816667"
+        },
+        {
+          "startLine": 288,
+          "endLine": 293,
+          "status": "retained",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "Both callers reject truncated and blocked responses before cleaning and check the 16000 character limit before and after URL repair. The retained predicate checks metadata, empty output and the length of the redacted result.",
+          "sha256": "d18c46c6304006cecdef32f0563119e511051733b5e348691edf2b739fb348b8"
+        },
+        {
+          "startLine": 294,
+          "endLine": 297,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "The same guard checks leaked instructions, refusals, direct answers and missing URLs in that order. The upstream caller maps five hard failures through ISSUE_MAP. The native caller also rejects missing-urls, which has no entry in that map.",
+          "sha256": "4331fae27531ed645711d8108cc7cc3c13249d154c45eaf4d5c3cb6c6e150472"
+        },
+        {
+          "startLine": 298,
+          "endLine": 305,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "The language check removes code and URLs, then compares pure CJK and Latin prose with thresholds of four source or six output CJK characters and twelve Latin letters. It precedes token checks. The native caller recomputes tokensPreserved independently, so a language warning can accompany false when a token is also lost. The upstream caller derives that flag from the first issue alone.",
+          "sha256": "e46c68039f7d436d6f772486082e7499b358f6b554cf87b26d096d07d7e52bdf"
+        },
+        {
+          "startLine": 306,
+          "endLine": 309,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "fetchModels and resolveModelsEndpoint reproduce the Gemini and Anthropic versioned models paths, preserve a terminal /models and send the corresponding key headers. Anthropic also sends version 2023-06-01. This comparison assumes an already validated base URL and an explicit protocol.",
+          "sha256": "d32f16c891a8f60062654d859b1d4b3e03acc1df1b9c7100020b239ccf24029c"
+        },
+        {
+          "startLine": 310,
+          "endLine": 313,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "OpenAI-compatible model discovery uses optional Bearer authentication and preserves a terminal /models path. Both callers can probe /v1/models after a bare-origin 404.",
+          "sha256": "e400e57033ec123e7b8b61f334469614d955f3c95314da11dfa5663f6155ec01"
+        },
+        {
+          "startLine": 314,
+          "endLine": 316,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "buildChatReq takes a separate system prompt and drops system and non-string conversation entries. The native enhancer checks each assembled message against 16000 characters. requestChat trims the model to 140 characters, keeps the last 16 typed messages, limits each to 16000 characters and rejects totals above 32000.",
+          "sha256": "73d578fc5b14e4c7b7b91350978a99212eba15646d2cd1eaecb04c87df391c2c"
+        },
+        {
+          "startLine": 317,
+          "endLine": 320,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Enhancer requests use the Anthropic messages route, version and key headers, max_tokens and stream false. The proxy joins system messages with blank lines and includes an empty system field when absent. It omits temperature on reasoning models and has no top_p option.",
+          "sha256": "2e9eac2ea84cea945acc25c0e95ac1b94c34e1fea18b7ad1ebcee0bc35f74cce"
+        },
+        {
+          "startLine": 321,
+          "endLine": 325,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Gemini enhancer requests preserve a full generateContent endpoint or build one from an encoded model ID. The proxy also accepts a /models stem. It maps system and model parts and uses maxOutputTokens. Reasoning requests omit temperature. There is no topP option.",
+          "sha256": "bf3048b410692ac7e7b2c7ef70f07705b785cfd4fb70d3899383849a39e0a92a"
+        },
+        {
+          "startLine": 326,
+          "endLine": 328,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "OpenAI-compatible enhancer requests use Bearer authentication when configured, stream false and bounded messages. They skip the translation-specific buildNoThinkingParams settings. No caller-supplied extraBody can overwrite the request.",
+          "sha256": "26d0430efc39afe15ddb795672fbbda24c1ee13673cc19c7b71435e4c1409f5a"
+        },
+        {
+          "startLine": 329,
+          "endLine": 331,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "Enhancer requests suppress sampling on reasoning models. OpenAI-compatible requests use max_completion_tokens for the OpenAI subset and max_tokens for the extended group, including DeepSeek Reasoner. No penalties are added.",
+          "sha256": "48ab46329b2bdf542ad66a3492ee642f4692af65c0f1ff2b9aea331f7c15294d"
+        },
+        {
+          "startLine": 332,
+          "endLine": 336,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "The enhancer uses twice the prompt length clamped to 2048 through 8192 tokens for reasoning and 1.5 times rounded up and clamped to 1024 through 4096 otherwise. Ordinary requests default to temperature 0.3 and honor explicit values such as 0.2 for diagnostics. The proxy accepts no topP option.",
+          "sha256": "5851b3b40ba4ee7f2c753f44f9e53514068671ca4f4bf0d586689417343c661b"
+        },
+        {
+          "startLine": 337,
+          "endLine": 339,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The enhancer preserves a full /chat/completions endpoint. After a bare-origin 404 the proxy can try /v1/chat/completions with the same request body. This uses the single retry available to that call.",
+          "sha256": "5f428aa0dd5b7d4f349c46b20dc337c92dbd3caee2d451ea277dd2f05faa8650"
+        },
+        {
+          "startLine": 340,
+          "endLine": 346,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "A first HTTP 400 or 422 can trigger one adapted POST. enhancerRejection reads selected JSON error fields or plain text. adaptEnhancerBody requires evidence of an incompatible parameter and a changed request. Every retry uses requestOutbound with the same authentication and cancellation signal. There are no caller-defined extra fields.",
+          "sha256": "097e495a94710559bdde77e35c6abd0274d3bd37ee91a3e989b505545031b1e4"
+        },
+        {
+          "startLine": 347,
+          "endLine": 356,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The adapter can remove a rejected temperature at the top level or inside Gemini generationConfig. The enhancer does not send the optional thinking, penalty or top-p fields in this upstream removal list. Generic unsupported errors alone do not trigger broad deletion.",
+          "sha256": "a387f16be2ea54e7a04fe8057b25025a18010681c35fb4b344dffebe7f485598"
+        },
+        {
+          "startLine": 357,
+          "endLine": 361,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "A Gemini rejection naming maxOutputTokens or max_output_tokens can remove that control. The adapter drops an empty generationConfig and preserves other fields. The native enhancer has no topK setting.",
+          "sha256": "a149998f0a3744f78bfd46eac8f585ce5c05fdaf2f4e776f26410127ebbfb175"
+        },
+        {
+          "startLine": 362,
+          "endLine": 372,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "A rejected OpenAI system role can move joined system text to the start of the first user message or a new user message. The adapter checks message and total character limits before resending. A developer-only error does not change the role.",
+          "sha256": "ace96169c4f2c111d15ac9f9681e1a2198999c4edd16737769def802d93cc626"
+        },
+        {
+          "startLine": 373,
+          "endLine": 380,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "An OpenAI-compatible rejection naming the token field in use can swap max_tokens and max_completion_tokens without changing the budget. The proxy avoids the generic swap when the error gives no field and skips retries for unchanged bodies.",
+          "sha256": "1d31c9f9dcfd3c5f28e9e355b3bfe3fa6898890a146b1a19f6ffcceb093acddc"
+        },
+        {
+          "startLine": 381,
+          "endLine": 387,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "pinnedDirectReq converts the body to bytes, sets Host and supplies identity encoding and content length when missing. Native direct requests use fetch. fetchViaProxy builds headers and byte length for a tunnel without the same explicit identity encoding default.",
+          "sha256": "a6eb631efb63c9630d387d331639ca0848728b2eb7d9176fee2e83a9c477ce39"
+        },
+        {
+          "startLine": 388,
+          "endLine": 388,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The upstream lookup callback returns the supplied IP and family in scalar or array form. requestOutbound awaits verifyOutboundUrlSafety but does not pass its resolvedAddresses to executeFetch. The direct fetch and proxy tunnel still receive the hostname. This comparison establishes a preflight check only.",
+          "sha256": "24b018fd0ba54f21dd704448766eda611b10985a0c8a7f011e4718634245fd9b"
+        },
+        {
+          "startLine": 389,
+          "endLine": 393,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The upstream promise guards settlement, destroys the request on abort and removes its listener. requestOutbound checks the signal around URL validation and passes it through fetchNoRedirect. The proxy and response reader manage separate cancellation listeners.",
+          "sha256": "7265a1d378df025b1a6fb473acd043c01b138da0f12ad46dec0858b6b6ca7548"
+        },
+        {
+          "startLine": 394,
+          "endLine": 399,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Upstream uses a Node request with explicit lookup, socket options, timeout and TLS server name for a DNS host. The direct native path delegates connection options to fetch. The tunnel path can negotiate TLS with the target hostname and send through the resulting socket.",
+          "sha256": "5eabe14fabefd3aa1cdac77f1d04a0fda6fcd29cd78598435c53abe564055294"
+        },
+        {
+          "startLine": 400,
+          "endLine": 401,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The upstream direct helper drains or destroys a redirect and returns an unsuccessful response with empty text. fetchNoRedirect requests redirect error mode and cancels and throws on a returned 3xx status.",
+          "sha256": "df1c9f8a0e6fb56b010126b6725a662d6ed9cb89838e9330e8ca6405737579fa"
+        },
+        {
+          "startLine": 402,
+          "endLine": 405,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Upstream selects gzip, x-gzip, deflate or Brotli decoding before counting chunks. Direct native requests rely on fetch decoding. fetchViaProxy wraps the incoming stream with Readable.toWeb and has no corresponding explicit decompression step.",
+          "sha256": "439ae7d523de2c1d12828cb3e01a50b974ef305d71d380111a7c8e96fed482d6"
+        },
+        {
+          "startLine": 406,
+          "endLine": 414,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/upstream-enhancer-helpers.js",
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Enhancer chat accepts at most 256 KiB of successful response data. It reads at most the first 8192 bytes of an HTTP error stream and cancels the remainder. Other chat requests and model discovery retain their 512 KiB success and 4096 byte error limits.",
+          "sha256": "996ca28b7ca3ce7861ef72cffeb36c91ddd6c56c7a394633513a40a875a179cc"
+        },
+        {
+          "startLine": 415,
+          "endLine": 418,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "The direct helper checks incomplete uncompressed successes on close and can retain a partial HTTP error body after a stream error. The native reader relies on stream completion and propagates read failures after cancellation.",
+          "sha256": "7c6874673422f9e854b43b041abe12334778265b86206d2cda84e9304590c4cb"
+        },
+        {
+          "startLine": 419,
+          "endLine": 426,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "Upstream destroys the Node request on timeout, rejects request errors and writes and ends a nonempty body explicitly. The enhancer passes a signal to requestChat. Direct fetch manages its own send, while fetchViaProxy writes the buffer and ends its request.",
+          "sha256": "b0a6e05a7819056fa2fc30732fb24eaaaa61af4c850d414bc56ccdc3eb298cc6"
+        },
+        {
+          "startLine": 427,
+          "endLine": 435,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "readBoundedText returns an empty string for a missing response. readResponseTextBounded expects a Response and checks cancellation around reader.read. Both accumulate streamed bytes before UTF-8 decoding.",
+          "sha256": "85867f7a8cee0573de712b6968d01ee6ae4a908a60c5880758c070a7e23c638d"
+        },
+        {
+          "startLine": 436,
+          "endLine": 441,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "Both readers cancel an over-limit stream, release the reader lock and concatenate accepted chunks. The native reader cancels on other read failures too and throws a plain limit error without the upstream response_too_large code.",
+          "sha256": "9f7081887132ba3f863dcdf4e98d19ea5d0752fc667d6c03448b70f57b47bafb"
+        },
+        {
+          "startLine": 442,
+          "endLine": 445,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/thought-proxy.ts"
+          ],
+          "mapping": "When body is null, readResponseTextBounded calls text(), checks the signal and enforces the UTF-8 byte limit, retaining only a prefix when requested for an enhancer error. The upstream JSON-only fallback is absent.",
+          "sha256": "b8b5c8cb9187ee23854d975cef261b88a8adbecdeac0ea722549795bc69f57fd"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/enhancer-transport.spec.ts",
+    "tests/enhancer-service.spec.ts",
+    "tests/auxiliary-profiles-protocols.spec.ts",
+    "tests/thought-proxy-base-url.client.spec.ts"
+  ],
+  "limits": [
+    "Only vendor/prompt-enhancer/enhancer-helpers.mjs contributes hashed ranges. The pinned enhancer-service.mjs and llm-profiles-ops.mjs clarify caller behavior and imported functions. Their lines and the separate network guard are outside this review.",
+    "Upstream lines 12–45 and 90–304 match lines 6–39 and 40–254 of upstream-enhancer-helpers.js after line-ending normalization. Imported redaction, profile cleanup and the caller can change results even where the function text matches.",
+    "The transport tests use injected fetch and DNS responses. They cover request shaping, bounded retry, cancellation, response limits and redaction. They do not establish behavior on a live network or in an installed Host."
+  ],
+  "installedValidation": {
+    "status": "pending",
+    "scope": "Source comparison and focused tests only. No Host or live provider was started for this review.",
+    "remaining": [
+      "Verify the actual request body and endpoint for each provider, including reasoning models and parameter rejections.",
+      "Check restored URL handling with real provider output, simultaneous language and token warnings and the output length boundary.",
+      "Check compressed, incomplete and oversized responses on direct and proxied connections."
+    ]
+  }
+}

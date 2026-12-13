@@ -373,6 +373,7 @@ export class PrismHostGateway {
               const suggesterSnapshot = isProfileLifecycleSave ? this.suggester.captureProfileLifecycleState() : undefined
               const enhancerSnapshot = isProfileLifecycleSave ? this.enhancer.captureProfileLifecycleState() : undefined
               result = await this.thought.handleAction(action, params, operation.signal)
+              if (action === 'save-config' && result.ok === true) this.enhancer.cancelChangedBindings()
               if (undoEntry !== undefined && result.ok === true && result.restored === true) {
                 const restored = this.restoreProfileLifecycle(undoEntry)
                 if (!restored) {

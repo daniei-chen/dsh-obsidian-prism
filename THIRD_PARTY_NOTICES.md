@@ -1,5 +1,11 @@
 # Third-Party Open Source Notices & Upstream Credits
 
+Prompt enhancement, output checks, request budgets, provider formats and bounded
+parameter retries adapt `vendor/prompt-enhancer/enhancer-service.mjs` and
+`enhancer-helpers.mjs`, RMvdesi and Obsidian Prism contributors, GPL-3.0-only,
+beta.10 commit `6a8919dd41ee5db907692d79cbf7094f18787456`. The Harness plugin
+uses its own settings, profile selection, cancellation and transport guards.
+
 Star timing, brightness, slider motion and model effort recall adapted from
 vendor/effort-slider/upstream-client.js, RMvdesi and Obsidian Prism contributors,
 beta.10 commit 6a8919dd41ee5db907692d79cbf7094f18787456, GPL-3.0-only.

@@ -272,7 +272,7 @@ describe('auxiliary AI provider profiles', () => {
     const disabled = await call('save-config', { disableProfileId: 'p2' })
     expect(disabled).toMatchObject({ ok: true, bindingSync: 'ready', fallbackProfileId: 'p1' })
     expect(gateway.suggester.getPublicState()).toMatchObject({ activeProfileId: 'p1' })
-    expect(gateway.enhancer.getPublicState()).toMatchObject({ config: { profileId: 'p1' } })
+    expect(gateway.enhancer.getPublicState()).toMatchObject({ config: { profileId: '' }, resolvedProfileId: 'p1' })
 
     const undone = await call('save-config', { undoProfileToken: disabled.undoToken })
     expect(undone).toMatchObject({ ok: true, restored: true })

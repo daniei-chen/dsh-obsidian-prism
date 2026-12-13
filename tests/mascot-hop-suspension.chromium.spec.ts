@@ -157,10 +157,15 @@ it('continues habitat light on blur and resumes the same rig and roof animations
       const animations = () => stage.getAnimations({ subtree: true }) as CSSAnimation[]
       await waitFrames()
       const lights = animations().filter(a => a.animationName === 'ag-prism-hab-breath')
+      // A compositor animation may still be pending after two callbacks under load.
+      // Observe the running objects, then measure actual progress while blurred.
+      await Promise.all(lights.map(a => a.ready))
       const before = lights.map(a => Number(a.currentTime))
       document.documentElement.setAttribute('data-ag-cs-win-blur', '1'); window.dispatchEvent(new Event('blur'))
-      await waitFrames()
-      const continued = lights.length === 2 && lights.every((a, i) => Number(a.currentTime) > before[i])
+      const deadline = performance.now() + 500
+      const advancing = () => lights.length === 2 && lights.every((a, i) => a.playState === 'running' && Number(a.currentTime) > before[i])
+      do { await waitFrames() } while (!advancing() && performance.now() < deadline)
+      const continued = advancing()
       hop.runVerticalRoofTransition({ stageEl: stage, direction: 'hop-up', reducedMotion: false })
       await waitFrames(); cover(true); await waitFrames()
       const motion = animations().filter(a => a.animationName !== 'hold')

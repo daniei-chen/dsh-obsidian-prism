@@ -29,10 +29,13 @@ const configurationPath = join(home, 'profiles/web/cordis.patch.yml')
 const beforeConfiguration = await readFile(configurationPath)
 const before = JSON.parse(await readFile(profilePath, 'utf8'))
 const verifyOnly = process.argv.includes('--verify')
+const enhancerHost = verifyOnly && process.argv.includes('--enhancer-host')
+assert.ok(!enhancerHost || !process.argv.includes('--suggester-host'), 'Run each Host check on its own fresh installation')
 if (!verifyOnly) assert.ok(!before.dependencies?.[manifest.name] || /^(?:link|file):/.test(before.dependencies[manifest.name]), 'Use a fresh or intentionally broken local-directory fixture')
 const browser = await chromium.launch({ headless: true })
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, locale: 'zh-CN' })
-await page.route('**/api/session/prompt', route => route.abort())
+let promptAttempts = 0
+await page.route(/\/api\/session\/prompt\/?(?:\?.*)?$/, route => { promptAttempts++; return route.abort() })
 page.setDefaultTimeout(20000)
 const welcome = page.getByText('开始使用', { exact: true })
 await page.addLocatorHandler(welcome, async () => {
@@ -71,6 +74,11 @@ try {
     const { checkInstalledSuggester } = await import('./native-suggester-host.mjs')
     await checkInstalledSuggester(page, home, checks)
     assert.deepEqual(await readFile(configurationPath), beforeConfiguration)
+  }
+  if (enhancerHost) {
+    const { checkInstalledEnhancer } = await import('./native-enhancer-host.mjs')
+    await checkInstalledEnhancer(page, home, checks)
+    assert.equal(promptAttempts, 0, 'Enhancer verification must never submit a session prompt')
   }
   assert.deepEqual(errors, [])
   await page.screenshot({ path: join(output, 'native-installation.png') })

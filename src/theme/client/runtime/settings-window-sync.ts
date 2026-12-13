@@ -6,7 +6,7 @@ export type PrismServiceArea = 'thought' | 'suggester' | 'wallpaper'
 /** One plugin instance's cross-window notification lifetime. */
 export interface PrismSettingsWindowSync {
   /** Notify peer windows after service mutations settle. */
-  publish(areas: readonly PrismServiceArea[]): void
+  publish(areas: readonly (PrismServiceArea | 'enhancer')[]): void
   /** Close the channel and remove its focus listener. */
   dispose(): void
 }
@@ -21,11 +21,13 @@ export interface PrismSettingsWindowSync {
 export function createPrismSettingsWindowSync(
   win: Window | undefined,
   invalidate: (areas: readonly PrismServiceArea[] | undefined) => void,
+  invalidateEnhancer?: () => void,
 ): PrismSettingsWindowSync {
   let disposed = false
   let channel: BroadcastChannel | undefined
   const onMessage = (event: MessageEvent<unknown>): void => {
     if (disposed || !Array.isArray(event.data)) return
+    if (event.data.includes('enhancer')) invalidateEnhancer?.()
     const areas = event.data.filter((area): area is PrismServiceArea =>
       area === 'thought' || area === 'suggester' || area === 'wallpaper')
     if (areas.length > 0) invalidate([...new Set(areas)])

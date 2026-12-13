@@ -2,7 +2,7 @@
 // Pure prompt builders and output validation from RMvdesi/obsidian-prism 264a4d1.
 import { redactWithKeys } from './thought-proxy.ts';
 const redactAll = redactWithKeys;
-const cleanProfileInput = v => String(v ?? "").trim().replace(/[\u0000-\u001f\u007f]/g, "");
+const cleanProfileInput = v => String(v ?? "").replace(/[\u0000-\u001f\u007f\u200b-\u200d\ufeff]/g, "").trim();
 export const PROMPT_ENHANCER_ACTIONS = new Set(['get-config', 'save-config', 'fetch-models', 'test-connection', 'enhance', 'cancel']);
 export const DEFAULT_PROMPT_ENHANCER_CONFIG = Object.freeze({ version: 1, profileId: '', model: '', includeRecentContext: false, recentContextCount: 1 });
 export const MAX_PROMPT_CHARS = 10000;

@@ -49,3 +49,116 @@ describe('original prompt enhancement with guarded native transport', () => {
     expect(result).toMatchObject({ ok: false, reason: 'cancelled' })
   })
 })
+
+describe('explicit enhancer request lifecycle', () => {
+  it('pins diagnostics to the displayed service list and never carries a previous model to a different service', async () => {
+    const { thought, service, fetchImpl } = setup({})
+    const saved = await service.handleAction('save-config', { profileId:'fixture', model:'only-on-fixture' })
+    thought.saveSettings({ upsertProfile: { id:'second',name:'Second',baseUrl:'http://127.0.0.1:5192/new',model:'model' } })
+    for (const action of ['test-connection','fetch-models','save-config']) {
+      expect(await service.handleAction(action, { profileId:'', expectedRevision:saved.revision, expectedProfilesRevision:saved.profilesRevision }))
+        .toMatchObject({ ok:false, code:'settings-conflict', config:{model:'only-on-fixture'} })
+    }
+    expect(fetchImpl).not.toHaveBeenCalled()
+    expect(await service.handleAction('save-config', { profileId:'second' })).toMatchObject({ config:{model:''} })
+  })
+  it('blocks a draft if its active account, endpoint or saved context setting changed since preview', async () => {
+    const { thought, service, fetchImpl } = setup({})
+    const snapshot = () => {
+      const { revision, bindingRevision } = service.getPublicState()
+      return { expectedRevision: revision, expectedBindingRevision: bindingRevision, prompt: 'Review this draft.' }
+    }
+    const stale = {ok:false,reason:'settings-conflict'}
+    const original = snapshot()
+    thought.saveSettings({ upsertProfile: { id:'new',name:'New',baseUrl:'http://127.0.0.1:5192/new',model:'model' } })
+    thought.saveSettings({ activeProfileId: 'new' })
+    expect(await service.handleAction('enhance',original)).toMatchObject(stale)
+    const beforeEdit = snapshot()
+    thought.saveSettings({ upsertProfile: { id:'new',name:'New',baseUrl:'http://127.0.0.1:5192/changed',model:'model' } })
+    expect(await service.handleAction('enhance',beforeEdit)).toMatchObject(stale)
+    const beforeContext = snapshot()
+    await service.handleAction('save-config', { includeRecentContext: true })
+    expect(await service.handleAction('enhance',beforeContext)).toMatchObject(stale)
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+  it('aborts requests for a changed account without retiring an independent fixed account', async () => {
+    const { thought, service } = setup({})
+    thought.saveSettings({ upsertProfile: { id:'new',name:'New',baseUrl:'http://127.0.0.1:5192/new',model:'model' } })
+    thought.saveSettings({ activeProfileId: 'fixture' })
+    const pending = Promise.withResolvers<Record<string, unknown>>()
+    const chat = vi.spyOn(thought, 'requestChat').mockReturnValue(pending.promise)
+    const following = service.handleAction('enhance', { prompt: 'Review changes.' })
+    const pinned = service.handleAction('enhance', { prompt: 'Review changes.', profileId:'fixture' })
+    thought.saveSettings({ activeProfileId: 'new' })
+    service.cancelChangedBindings()
+    expect(chat.mock.calls.map(args => args[4]?.aborted)).toEqual([true, false])
+    pending.resolve({ok:true,body:{choices:[{message:{content:'Review the changes and list potential regressions.'}}]}})
+    expect(await following).toMatchObject({ok:false,cancelled:true})
+    expect(await pinned).toMatchObject({ok:true,profileId:'fixture'})
+  })
+  it('isolates explicit missing, malformed and disabled selections from a valid active provider', async () => {
+    const { thought, service, fetchImpl, file } = setup({ data:[{id:'ok'}] })
+    await service.handleAction('save-config', { profileId: 'fixture' })
+    thought.saveSettings({ upsertProfile:{id:'second',name:'Second',baseUrl:'http://127.0.0.1:5192/b',model:'second-model'} })
+    thought.saveSettings({ disableProfileId:'fixture' })
+    service.reconcileProfileLifecycle({profileId:'fixture',fallbackProfileId:'second',deleted:false})
+    expect(new PromptEnhancerService(thought,file).getPublicState()).toMatchObject({config:{profileId:'fixture'},bindingStatus:'PAUSED_NEEDS_PROFILE'})
+    for(const action of ['test-connection','enhance','fetch-models']) {
+      for(const invalid of [null, 'missing', 'fixture', 1, '__proto__', '  ']) {
+        expect(await service.handleAction(action,{profileId:invalid,prompt:'Never redirect my draft'})).toMatchObject({ok:false,reason:'profile-unavailable'})
+      }
+      expect(await service.handleAction(action,{prompt:'Pinned profile no longer available'})).toMatchObject({ok:false})
+    }
+    expect(fetchImpl).not.toHaveBeenCalled()
+    expect(await service.handleAction('save-config',{profileId:''})).toMatchObject({config:{profileId:''},resolvedProfileId:'second'})
+    expect(await service.handleAction('fetch-models')).toMatchObject({ok:true,models:['ok'],profileId:'second'})
+    expect(String(fetchImpl.mock.calls[0]![0])).toContain('/b/models')
+  })
+  it('sends only a fixed diagnostic and never returns credentials from a reply or model IDs', async () => {
+    const { service, thought, fetchImpl } = setup({choices:[{message:{content:'OK synthetic-marker-7291'},finish_reason:'stop'}]})
+    thought.saveSettings({upsertProfile:{id:'p2',name:'Another',baseUrl:'http://127.0.0.1:5192/other',model:'second',apiKey:'synthetic-marker-7291'}})
+    const result = await service.handleAction('test-connection',{profileId:'fixture',model:'deepseek-reasoner',prompt:'original draft',includeRecentContext:true,recentContext:[{role:'user',text:'private history'}]})
+    expect(result).toMatchObject({ok:true,profileId:'fixture',model:'deepseek-reasoner',protocol:'openai-compat',latencyMs:expect.any(Number)})
+    expect(JSON.stringify(result)).not.toContain('synthetic-marker')
+    const request=JSON.parse(String(fetchImpl.mock.calls[0]![1]!.body))
+    expect(request.messages).toEqual([{role:'user',content:'Reply with OK.'}])
+    expect(request.max_tokens).toBe(512)
+    fetchImpl.mockResolvedValueOnce(Response.json({data:[{id:'synthetic-marker-7291'},{id:'safe-model'}]}))
+    expect(await service.handleAction('fetch-models',{profileId:'fixture'})).toMatchObject({ok:true,models:['safe-model'],count:1})
+  })
+  it('replaces only the matching request, rejects a late result, and retains the current cancellation handle', async () => {
+    const { service, thought } = setup({})
+    const pending: { signal:AbortSignal; complete:()=>void }[] = []
+    vi.spyOn(thought,'requestChat').mockImplementation((_profile,_model,_messages,_opts,signal)=> new Promise(resolve => {
+      pending.push({signal:signal!,complete:()=>resolve({ok:true,body:{choices:[{message:{content:'Review the changes.'}}]}})})
+    }))
+    const start = (requestId:string) => service.handleAction('enhance',{prompt:'Review changes',requestId})
+    const old=start('same'), peer=start('peer'), current=start('same')
+    expect(pending[0]!.signal.aborted).toBe(true)
+    pending[0]!.complete()
+    expect(await old).toMatchObject({ok:false,cancelled:true})
+    expect(await service.handleAction('cancel',{requestId:'same'})).toMatchObject({cancelled:true,count:1})
+    expect(pending[2]!.signal.aborted).toBe(true)
+    expect(pending[1]!.signal.aborted).toBe(false)
+    pending[2]!.complete()
+    expect(await current).toMatchObject({ok:false,cancelled:true})
+    service.dispose()
+    expect(pending[1]!.signal.aborted).toBe(true)
+    pending[1]!.complete()
+    expect(await peer).toMatchObject({ok:false,cancelled:true})
+    expect(await start('after-dispose')).toMatchObject({ok:false,cancelled:true})
+  })
+  it('uses explicit context limits, task type, URL restoration and output redaction together', async () => {
+    const {service,thought,fetchImpl}=setup({choices:[{message:{content:'Fix src/app.ts and test with private-marker-18745.'},finish_reason:'stop'}]})
+    thought.saveSettings({upsertProfile:{id:'redact',name:'Synthetic',baseUrl:'http://127.0.0.1:5192/redact',model:'test',apiKey:'private-marker-18745'}})
+    const res=await service.handleAction('enhance',{prompt:'Fix src/app.ts https://example.test/page',profileId:'fixture',includeRecentContext:true,recentContextCount:1,
+      turns:[{role:'user',text:'older'},{role:'assistant',text:'second'},{role:'user',text:'last'}]})
+    expect(res).toMatchObject({ok:true,model:'deepseek-chat',taskType:expect.any(String),protocol:'openai-compat'})
+    expect(res.enhanced).toContain('https://example.test/page')
+    expect(res.enhanced).not.toContain('private-marker')
+    const body = JSON.parse(String(fetchImpl.mock.calls[0]![1]!.body))
+    expect(body.messages[1].content).not.toContain('older')
+    expect(body.messages[1].content).toContain('[assistant]\nsecond\n\n[user]\nlast')
+    expect(body.max_tokens).toBe(1024)
+  })
+})

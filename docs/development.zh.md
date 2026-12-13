@@ -1,5 +1,7 @@
 # 插件开发
 
+**提示词优化器。** 在新装的一次性配置中运行 `tests/native-installation.mjs --verify --enhancer-host`，验证设置页和真实 Host 往返。模拟服务独占 127.0.0.1:5192，不得使用含有日常服务凭据的配置。另用 `tests/native-browser-isolated.mjs --runtime-adaptation` 验证真实输入框的草稿交互，该组使用受控回复。
+
 使用 .artifacts 下的一次性 PRISM_BROWSER_TEST_HOME、5192 本地模拟服务和演示工作区运行 `node tests/native-browser-isolated.mjs --partitions`。脚本会创建一条空白 Pure 会话、移动归属并恢复导出的设置。建议每次验收使用新测试配置。rc.1 使用带作用域的 getAll，旧版使用 definitions。[验证记录](upstream-evidence/native-post-v0023-partitions.json)。
 
 使用 `.artifacts` 下的可丢弃 `PRISM_BROWSER_TEST_HOME` 配置运行 `node tests/native-browser-isolated.mjs --custom-css`。编辑器会写入临时测试样式，并验证保存前读取延迟返回时的行为。请勿使用日常配置。

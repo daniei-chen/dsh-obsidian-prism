@@ -1,5 +1,7 @@
 # Plugin development
 
+**Enhancer.** On a fresh disposable installation run `tests/native-installation.mjs --verify --enhancer-host` for the settings and Host round trip. The fixture binds exclusively to 127.0.0.1:5192. Do not reuse a profile containing service credentials. Run `tests/native-browser-isolated.mjs --runtime-adaptation` separately for the real composer with controlled replies. Its draft checks do not exercise a live provider.
+
 Run `node tests/native-browser-isolated.mjs --partitions` with a disposable PRISM_BROWSER_TEST_HOME under .artifacts, a loopback provider on 5192 and the demonstration workspace. It creates a blank Pure session, moves it, and restores the exported settings. Use a fresh test profile for each acceptance run. The rc.1 Host tool catalog uses scoped getAll; earlier versions use definitions. See the [receipt](upstream-evidence/native-post-v0023-partitions.json).
 
 Run `node tests/native-browser-isolated.mjs --custom-css` with `PRISM_BROWSER_TEST_HOME` in a disposable `.artifacts` profile. The editor writes a temporary CSS file and tests an old response across a save. Never point it at an everyday profile.

@@ -2530,7 +2530,9 @@ export function PrismSettingsSection({
           <div className={css.tabBody}>
             <RuntimeSettings settings={settings} locale={locale} setField={setField} nativeHost={nativeHost} />
             {nativeHost && <NativeStorageSettings storageGuard={settings.enabled ? settings.storageGuard : 'off'} visible={show('workspace')} locale={locale} />}
-            {nativeHost && settings.promptEnhancer === 'on' && <EnhancerSettings locale={locale} />}
+            {nativeHost && settings.promptEnhancer === 'on' && <EnhancerSettings locale={locale} onSetup={() => {
+              setSettingsQuery(''); setModifiedOnly(false); setTab('thought'); tabButtons.current.thought?.focus()
+            }} />}
             {nativeHost && <CustomCssSettings settings={settings} locale={locale} setField={setField} />}
             {nativeHost && (['projectPartitions', 'sidebarStudio'] as const).map(field => <div className={css.row} key={field}>
               <div className={css.rowLabel}>

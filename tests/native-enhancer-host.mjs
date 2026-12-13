@@ -1,0 +1,257 @@
+/** Installed enhancer checks for a disposable, empty Add Plugin profile. Only the provider is simulated. */
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { readFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import { join } from 'node:path'
+
+const origin = 'http://127.0.0.1:5192'
+const profileId = 'installed-enhancer-primary'
+const fallback = 'installed-enhancer-other'
+const model = 'claude-3-5-haiku'
+const catalogRoute = 'GET /v1/models'
+const messageRoute = 'POST /v1/messages'
+const diagnostic = 'Reply with OK.'
+const cancellationPrompt = 'Cancel this synthetic enhancement.'
+const syntheticReply = 'Fix the synthetic bug in demo.ts and verify the result using gsk_FixtureReply1234.'
+
+function loopbackProvider() {
+  const routes = [], messages = []
+  const server = createServer(async (req, res) => {
+    const route = `${req.method} ${req.url}`
+    routes.push(route)
+    res.setHeader('Content-Type', 'application/json')
+    try {
+      if (req.headers.authorization || req.headers['x-api-key'] || req.headers['x-goog-api-key'] || req.headers.cookie) {
+        req.resume()
+        res.writeHead(403).end('{}')
+        return
+      }
+      if (route === catalogRoute) {
+        res.end(JSON.stringify({ data: [{ id: model }, { id: model }, { id: 'gsk_FixtureCatalog1234' }] }))
+        return
+      }
+      // Any contact with the other account has a distinct /other/ path and fails the route assertions.
+      if (route !== messageRoute) {
+        req.resume()
+        res.writeHead(404).end('{}')
+        return
+      }
+      let raw = ''
+      req.setEncoding('utf8')
+      for await (const chunk of req) {
+        raw += chunk
+        if (raw.length > 65_536) throw new Error('Oversized fixture request')
+      }
+      const body = JSON.parse(raw)
+      messages.push(body)
+      const content = body.messages[0].content
+      if (content.includes(cancellationPrompt)) {
+        // Hold the response open until the installed Host aborts its provider request.
+        res.once('close', () => server.emit('fixture-disconnected'))
+        server.emit('fixture-pending')
+        return
+      }
+      const text = content === diagnostic ? 'OK' : syntheticReply
+      res.end(JSON.stringify({ content: [{ type: 'text', text }], stop_reason: 'end_turn' }))
+    } catch { res.writeHead(400).end('{}') }
+  })
+  return { server, routes, messages }
+}
+
+export async function checkInstalledEnhancer(page, home, checks) {
+  const app = new URL(process.env.PRISM_PROBE_URL)
+  assert.ok(app.hostname === '127.0.0.1' && ['5189', '5193'].includes(app.port) && new URL(page.url()).origin === app.origin)
+  const rpc = (area, action, params = {}) => page.evaluate(async ({ area, action, params }) => {
+    const token = document.querySelector('meta[name="dsh-prism-api-token"]')?.content
+    if (!token) throw new Error('Missing installed Prism gateway')
+    const response = await fetch(`/prism-api/${area}/rpc`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Prism-Token': token },
+      body: JSON.stringify({ action, params }), signal: AbortSignal.timeout(12000),
+    })
+    if (!response.ok) throw new Error(`Installed ${area} ${action} returned ${response.status}`)
+    return response.json()
+  }, { area, action, params })
+  const enhancer = (action, params) => rpc('enhancer', action, params)
+  const thought = await rpc('thought', 'get-config')
+  const initial = await enhancer('get-config')
+  const suggester = await rpc('suggester', 'get-config')
+  assert.ok(thought.ok && !thought.profiles.length && initial.ok && !initial.profiles.length
+    && !initial.config.profileId && !initial.config.model && !initial.config.includeRecentContext
+    && suggester.ok && !suggester.enabled && !suggester.cacheSize, 'Use a fresh, empty native profile for enhancer verification')
+
+  const dialog = page.getByRole('dialog', { name: '设置', exact: true })
+  const field = name => dialog.locator(`[data-prism-enhancer-${name}]`)
+  const toggle = value => dialog.locator(`[data-prism-setting="promptEnhancer"][data-prism-setting-value="${value}"]`)
+  async function workspace() {
+    await page.locator('[data-sidebar-root]').waitFor()
+    // A fresh signed-out profile opens onboarding asynchronously on each navigation.
+    // Dismiss it before opening the account menu; the mask closes a menu already open.
+    const welcome = page.getByText('开始使用', { exact: true })
+    await welcome.waitFor({ state: 'visible', timeout: 3500 }).catch(() => {})
+    if (await welcome.isVisible()) {
+      await page.getByRole('presentation').filter({ has: welcome }).getByRole('button', { name: '关闭', exact: true }).click()
+      await welcome.waitFor({ state: 'hidden' })
+    }
+    if (!await dialog.isVisible()) {
+      const account = page.getByRole('button', { name: '账号菜单', exact: true })
+      if (!await account.isVisible()) await page.locator('[data-sidebar-opener]').click()
+      await account.click()
+      await page.getByRole('menuitem', { name: '设置', exact: true }).click()
+    }
+    await dialog.getByRole('button', { name: 'Prism 主题', exact: true }).click()
+    await dialog.locator('[data-prism-tab="workspace"]').click()
+  }
+  async function setEnabled(value) {
+    const [saved] = await Promise.all([
+      page.waitForResponse(r => r.url().endsWith('/api/settings/mutate') && r.request().postData()?.includes('promptEnhancer')),
+      toggle(value).click(),
+    ])
+    assert.equal(saved.status(), 200)
+    await toggle(value).and(page.locator('[aria-pressed="true"]')).waitFor()
+  }
+  async function clickRpc(control, action) {
+    const [response] = await Promise.all([
+      page.waitForResponse(r => r.url() === `${app.origin}/prism-api/enhancer/rpc` && r.request().method() === 'POST'
+        && r.request().postDataJSON().action === action),
+      field(control).click(),
+    ])
+    assert.equal(response.status(), 200)
+    const result = await response.json()
+    assert.equal(result.ok, true, `Installed UI ${action} failed`)
+    await field(control).and(page.locator(':enabled')).waitFor()
+    return result
+  }
+
+  const { server, routes, messages } = loopbackProvider()
+  server.listen({ host: '127.0.0.1', port: 5192, exclusive: true })
+  await once(server, 'listening')
+  try {
+    let revision = thought.revision
+    for (const [id, baseUrl] of [[fallback, `${origin}/other`], [profileId, origin]]) {
+      const saved = await rpc('thought', 'save-config', { expectedRevision: revision,
+        upsertProfile: { id, name: id, protocol: 'anthropic', baseUrl, model: 'fixture-default' } })
+      assert.ok(saved.ok && saved.activeProfileId === id)
+      revision = saved.revision
+    }
+    await page.goto(app.href, { waitUntil: 'domcontentloaded' })
+    await workspace()
+    const wasOff = await toggle('off').getAttribute('aria-pressed') === 'true'
+    if (wasOff) await setEnabled('on')
+    const patch = join(home, 'profiles/web/cordis.patch.yml')
+    const beforeQueries = await readFile(patch)
+    await field('load').waitFor()
+    assert.equal(await field('model').count(), 0)
+    const loaded = await clickRpc('load', 'get-config')
+    assert.equal(loaded.resolvedProfileId, profileId)
+    assert.equal(await field('profile').inputValue(), '')
+    await field('model').fill('fixture-manual')
+    assert.deepEqual(routes, [])
+    checks.push('Opening the installed enhancer, loading settings and entering a model send no provider request.')
+
+    const catalog = await clickRpc('fetch', 'fetch-models')
+    assert.deepEqual(catalog.models, [model])
+    assert.ok(catalog.profileId === profileId && catalog.latencyMs >= 0)
+    await field('catalog').waitFor()
+    assert.equal(await field('model').inputValue(), 'fixture-manual')
+    assert.deepEqual(await field('catalog').locator('option:not(:disabled)').allTextContents(), [model])
+    await field('catalog').selectOption(model)
+    assert.equal(await field('model').inputValue(), model)
+    await field('profile').selectOption(profileId)
+    assert.equal(await field('catalog').count(), 0)
+    assert.equal(await field('model').inputValue(), '')
+    assert.equal(await field('model').getAttribute('placeholder'), 'fixture-default')
+    await field('model').fill(model)
+    await field('context').check()
+    await field('turns').fill('2')
+    assert.deepEqual(routes, [catalogRoute])
+    const tested = await clickRpc('test', 'test-connection')
+    assert.ok(tested.profileId === profileId && tested.protocol === 'anthropic' && tested.model === model
+      && tested.reply === 'OK' && tested.latencyMs >= 0)
+    await field('status').filter({ hasText: 'OK' }).waitFor()
+    const status = await field('status').innerText()
+    assert.ok(status.includes(model) && status.includes('anthropic') && status.includes(`${tested.latencyMs} ms`))
+    assert.deepEqual(routes, [catalogRoute, messageRoute])
+    assert.equal(messages[0].model, model)
+    assert.equal(messages[0].system ?? '', '')
+    assert.deepEqual(messages[0].messages, [{ role: 'user', content: diagnostic }])
+    assert.equal(messages[0].temperature, 0.2)
+    assert.equal((await enhancer('get-config')).revision, initial.revision)
+    checks.push('Manual discovery filters the loopback catalog and preserves typed text. Testing the selected model sends only “Reply with OK.” and does not save the draft.')
+
+    const saved = await clickRpc('save', 'save-config')
+    const expected = { ...initial.config, profileId, model, includeRecentContext: true, recentContextCount: 2 }
+    assert.deepEqual(saved.config, expected)
+    assert.deepEqual(JSON.parse(await readFile(join(home, 'ui-prism/prompt-enhancer.json'), 'utf8')), expected)
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await workspace()
+    const reloaded = await clickRpc('load', 'get-config')
+    assert.deepEqual(reloaded.config, expected)
+    assert.equal(await field('profile').inputValue(), profileId)
+    assert.equal(await field('model').inputValue(), model)
+    assert.ok(await field('context').isChecked())
+    assert.equal(await field('turns').inputValue(), '2')
+    assert.deepEqual(routes, [catalogRoute, messageRoute])
+    checks.push('The UI saves the fixed profile, independent model and two turns to private Host storage and restores all four controls after reload.')
+
+    const disabled = await rpc('thought', 'save-config', { disableProfileId: profileId, expectedRevision: revision })
+    assert.ok(disabled.ok && disabled.undoToken && disabled.activeProfileId === fallback)
+    const paused = await clickRpc('load', 'get-config')
+    assert.ok(paused.config.profileId === profileId && !paused.resolvedProfileId && paused.bindingStatus === 'PAUSED_NEEDS_PROFILE')
+    await field('profile-unavailable').waitFor()
+    assert.equal(await field('profile').inputValue(), profileId)
+    assert.ok(await field('fetch').isDisabled() && await field('test').isDisabled())
+    for (const action of ['fetch-models', 'test-connection', 'enhance']) {
+      const rejected = await enhancer(action, action === 'enhance' ? { prompt: 'Synthetic blocked draft.' } : { profileId, model })
+      assert.ok(!rejected.ok && rejected.reason === 'profile-unavailable', `Disabled binding must block ${action}`)
+    }
+    assert.deepEqual(routes, [catalogRoute, messageRoute])
+    const undone = await rpc('thought', 'save-config', { undoProfileToken: disabled.undoToken })
+    assert.ok(undone.ok && undone.restored)
+    const restored = await clickRpc('load', 'get-config')
+    assert.deepEqual(restored.config, expected)
+    assert.ok(restored.resolvedProfileId === profileId && restored.bindingStatus === 'ready')
+    await field('profile-unavailable').waitFor({ state: 'detached' })
+    assert.ok(await field('fetch').isEnabled() && await field('test').isEnabled())
+    checks.push('Disabling the pinned profile blocks all three actions despite an active second account. Undo restores the original binding and controls.')
+
+    const stale = await enhancer('enhance', { expectedRevision: loaded.revision, expectedBindingRevision: loaded.bindingRevision,
+      prompt: 'Stale synthetic preview', profileId: '' })
+    assert.ok(!stale.ok && stale.reason === 'settings-conflict')
+    assert.deepEqual(routes, [catalogRoute, messageRoute])
+    checks.push('An earlier preview cannot send a draft after a change to service or context settings.')
+
+    const result = await enhancer('enhance', { prompt: 'Fix the synthetic bug in demo.ts with gsk_FixturePrompt1234', turns: [
+      { role: 'user', text: 'Discarded oldest turn' }, { role: 'assistant', text: 'Discarded oldest response' },
+      { role: 'user', text: 'Synthetic context gsk_FixtureContext1234' }, { role: 'assistant', text: 'First response' },
+      { role: 'system', text: 'Ignored system turn' }, { role: 'user', text: 'Second turn' }, { role: 'assistant', text: 'Second response' },
+    ] })
+    assert.ok(result.ok && result.model === model && result.profileId === profileId && result.taskType === 'debug')
+    assert.equal(messages[1].model, model)
+    assert.equal(messages[1].temperature, 0.3)
+    assert.match(messages[1].system, /Focus\(debug\)/)
+    assert.deepEqual(messages[1].messages, [{ role: 'user', content:
+      '<recent_context>\n[user]\nSynthetic context [REDACTED]\n\n[assistant]\nFirst response\n\n[user]\nSecond turn\n\n[assistant]\nSecond response\n</recent_context>\n\n'
+      + '<raw_prompt>\nFix the synthetic bug in demo.ts with [REDACTED]\n</raw_prompt>' }])
+    assert.doesNotMatch(JSON.stringify(messages[1]), /gsk_Fixture|Discarded oldest|Ignored system/)
+    assert.match(result.enhanced, /demo\.ts.*\[REDACTED\]/)
+    assert.doesNotMatch(JSON.stringify(result), /gsk_Fixture/)
+    checks.push('Real enhancement sends only the two most recent synthetic exchanges, redacts the draft and context before transmission and redacts the provider reply.')
+
+    const requestId = 'installed-enhancer-cancel'
+    const pending = once(server, 'fixture-pending', { signal: AbortSignal.timeout(8000) })
+    const operation = enhancer('enhance', { requestId, prompt: cancellationPrompt })
+    await Promise.race([pending, operation.then(() => { throw new Error('Enhancement finished before cancellation') })])
+    const disconnected = once(server, 'fixture-disconnected', { signal: AbortSignal.timeout(8000) })
+    const [cancel, cancelled] = await Promise.all([enhancer('cancel', { requestId }), operation, disconnected])
+    assert.ok(cancel.ok && cancel.cancelled && cancel.count === 1)
+    assert.ok(!cancelled.ok && cancelled.cancelled && cancelled.reason === 'cancelled' && !cancelled.enhanced)
+    assert.deepEqual(routes, [catalogRoute, messageRoute, messageRoute, messageRoute])
+    assert.deepEqual(await readFile(patch), beforeQueries)
+    if (wasOff) await setEnabled('off')
+    checks.push('Cancelling a live request by ID disconnects the held provider response and returns no enhanced text. No session prompt was submitted.')
+  } finally {
+    server.closeAllConnections()
+    await new Promise(done => server.close(done))
+  }
+}

@@ -468,16 +468,19 @@ export function maskApiKey(apiKey: string): string {
  * @returns Redacted output string.
  */
 export function redactWithKeys(text: string, extraSecrets: readonly string[] = []): string {
-  let out = redactSecrets(text)
-    .replaceAll(/\b(?:gsk_|hf_|pplx-|csk-|nvapi-)[A-Za-z0-9_-]{8,}\b/g, '[REDACTED]')
-    .replaceAll(/([?&](?:api_key|token|key|access_token)=)[^&\s]+/gi, '$1[REDACTED]')
+  // Match complete literals before a shorter key or a generic token pattern can split them.
+  const literals = new Set<string>()
   for (const secret of extraSecrets) {
     const trimmed = secret.trim()
-    if (trimmed.length >= 4) {
-      out = out.replaceAll(trimmed, '[REDACTED]')
-    }
+    if (trimmed.length < 4) continue
+    literals.add(trimmed)
+    try { literals.add(encodeURIComponent(trimmed)) } catch { /* Keep the literal even for malformed UTF-16. */ }
   }
-  return out
+  let out = text
+  for (const key of [...literals].sort((a, b) => b.length - a.length)) out = out.replaceAll(key, '[REDACTED]')
+  return redactSecrets(out)
+    .replaceAll(/\b(?:gsk_|hf_|pplx-|csk-|nvapi-)[A-Za-z0-9_-]{8,}\b/g, '[REDACTED]')
+    .replaceAll(/([?&](?:api_key|token|key|access_token)=)[^&\s]+/gi, '$1[REDACTED]')
 }
 
 /**
@@ -1309,22 +1312,22 @@ function storedKeyForOrigin(profile: ThoughtEndpointProfile | undefined, validat
 
 function resolveModelsEndpoint(baseUrl: string, protocol: ThoughtProviderProtocol): string {
   const clean = baseUrl.replace(/\/+$/, '')
+  if (/\/models$/i.test(new URL(clean).pathname)) return clean
   if (protocol === 'gemini') {
-    if (/\/models$/i.test(clean)) return clean
     if (/\/v\d+(?:alpha|beta)?$/i.test(clean)) return `${clean}/models`
     return `${clean}/v1beta/models`
   }
   if (protocol === 'anthropic') {
-    if (/\/models$/i.test(clean)) return clean
     if (/\/v\d+(?:alpha|beta)?$/i.test(clean)) return `${clean}/models`
     return `${clean}/v1/models`
   }
   return `${clean}/models`
 }
 
-function resolveChatEndpoint(baseUrl: string, protocol: ThoughtProviderProtocol, model: string): string {
+function resolveChatEndpoint(baseUrl: string, protocol: ThoughtProviderProtocol, model: string, enhancer: boolean): string {
   const clean = baseUrl.replace(/\/+$/, '')
   if (protocol === 'gemini') {
+    if (enhancer && /\/models\/[^/]+:generateContent$/i.test(clean)) return clean
     const modelId = model.replace(/^models\//i, '')
     const stem = /\/models$/i.test(clean) ? clean : /\/v\d+(?:alpha|beta)?$/i.test(clean)
       ? `${clean}/models`
@@ -1336,7 +1339,65 @@ function resolveChatEndpoint(baseUrl: string, protocol: ThoughtProviderProtocol,
     if (/\/v\d+(?:alpha|beta)?$/i.test(clean)) return `${clean}/messages`
     return `${clean}/v1/messages`
   }
-  return `${clean}/chat/completions`
+  return enhancer && /\/chat\/completions$/i.test(clean) ? clean : `${clean}/chat/completions`
+}
+
+// Providers may echo the entire request alongside an unrelated validation error.
+function enhancerRejection(text: string): string {
+  try {
+    const parsed = JSON.parse(text)
+    const error = parsed?.error ?? parsed
+    if (typeof error === 'string') return error
+    return [error?.message, error?.param, error?.code, error?.detail].filter(item => typeof item === 'string').join(' ')
+  } catch {
+    return /^\s*[{[]/.test(text) ? '' : text
+  }
+}
+
+// Adapted from RMvdesi/Obsidian Prism vendor/prompt-enhancer/enhancer-helpers.mjs
+// (6a8919d, GPL-3.0-only). Only change fields explicitly rejected by the provider.
+function adaptEnhancerBody(
+  body: Record<string, unknown>, protocol: ThoughtProviderProtocol, snippet: string,
+): Record<string, unknown> | undefined {
+  const error = enhancerRejection(snippet)
+  if (!/unsupported|not supported|does not support|not allowed|not permitted|invalid|unknown|unexpected|unrecognized|only .*supported/i.test(error)) return undefined
+  const next = { ...body }
+  let changed = false
+  const remove = (target: Record<string, unknown>, field: string) => {
+    if (!Object.hasOwn(target, field)) return
+    delete target[field]
+    changed = true
+  }
+  const temperature = /\btemperature\b/i.test(error)
+  if (protocol === 'gemini') {
+    const config = { ...body.generationConfig as Record<string, unknown> }
+    if (temperature) remove(config, 'temperature')
+    if (/\bmax_?output_?tokens\b/i.test(error)) remove(config, 'maxOutputTokens')
+    if (Object.keys(config).length) next.generationConfig = config
+    else delete next.generationConfig
+  } else if (temperature) remove(next, 'temperature')
+
+  if (protocol === 'openai-compat') {
+    const completion = Object.hasOwn(body, 'max_completion_tokens')
+    const current = completion ? 'max_completion_tokens' : 'max_tokens'
+    if ((completion ? /\bmax_completion_tokens\b/i : /\bmax_tokens\b/i).test(error)) {
+      next[completion ? 'max_tokens' : 'max_completion_tokens'] = body[current]
+      remove(next, current)
+    }
+    if (/\bsystem\b/i.test(error) && /\b(?:role|messages?)\b/i.test(error)) {
+      const messages = body.messages as { role: string; content: string }[]
+      const system = messages.filter(m => m.role === 'system').map(m => m.content.trim()).filter(Boolean).join('\n\n')
+      if (system) {
+        const rest = messages.filter(m => m.role !== 'system')
+        if (rest[0]?.role === 'user') rest[0] = { role: 'user', content: `${system}\n\n${rest[0].content}` }
+        else rest.unshift({ role: 'user', content: system })
+        if (rest[0].content.length > 16_000 || rest.reduce((sum, m) => sum + m.content.length, 0) > 32_000) return undefined
+        next.messages = rest
+        changed = true
+      }
+    }
+  }
+  return changed ? next : undefined
 }
 
 /** Extract text from the three supported provider response envelopes. */
@@ -2037,12 +2098,13 @@ export class ThoughtProxyService {
     }
   }
 
-  /** Send one bounded chat request using the selected auxiliary provider's native wire format. */
+  /** Send a bounded chat request using the selected auxiliary provider's native wire format. */
   async requestChat(
     profileId: string,
     model: string,
     messages: readonly { role: 'system' | 'user' | 'assistant'; content: string }[],
     options: {
+      enhancer?: boolean
       temperature?: number
       maxTokens?: number
       baseUrl?: string
@@ -2073,8 +2135,13 @@ export class ThoughtProxyService {
       return { ok: false, error: 'Chat request exceeds the auxiliary profile size limit' }
     }
     const maxTokens = Math.max(1, Math.min(16_000, Math.round(options.maxTokens ?? 2048)))
-    const temperature = Number.isFinite(options.temperature)
-      ? Math.max(0, Math.min(2, options.temperature as number))
+    // The helper imports redactWithKeys from this module. Resolve its shared patterns after initialization.
+    const enhancer = options.enhancer === true ? await import('./upstream-enhancer-helpers.js') : undefined
+    const oaiReasoning = enhancer?.OAI_R_RE.test(normalizedModel)
+    const reasoning = oaiReasoning || enhancer?.EXT_R_RE.test(normalizedModel)
+    const requestedTemperature = options.temperature ?? (enhancer ? 0.3 : undefined)
+    const temperature = !reasoning && requestedTemperature !== undefined && Number.isFinite(requestedTemperature)
+      ? Math.max(0, Math.min(2, requestedTemperature))
       : undefined
     const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json' }
     let requestBody: Record<string, unknown>
@@ -2084,6 +2151,7 @@ export class ThoughtProxyService {
       requestBody = {
         model: normalizedModel,
         max_tokens: maxTokens,
+        ...(enhancer && { stream: false }),
         ...(temperature === undefined ? {} : { temperature }),
         system: boundedMessages.filter(message => message.role === 'system').map(message => message.content).join('\n\n'),
         messages: boundedMessages.filter(message => message.role !== 'system').map(message => ({
@@ -2111,33 +2179,39 @@ export class ThoughtProxyService {
       requestBody = {
         model: normalizedModel,
         stream: false,
-        max_tokens: maxTokens,
+        [oaiReasoning ? 'max_completion_tokens' : 'max_tokens']: maxTokens,
         ...(temperature === undefined ? {} : { temperature }),
         messages: boundedMessages,
-        ...buildNoThinkingParams(normalizedModel, baseCheck.url),
+        ...(!enhancer && buildNoThinkingParams(normalizedModel, baseCheck.url)),
       }
     }
 
     try {
-      const endpoint = resolveChatEndpoint(baseCheck.url, protocol, normalizedModel)
-      let response = await this.requestOutbound(endpoint, {
-        method: 'POST', headers, body: JSON.stringify(requestBody), signal: signal ?? null,
+      const endpoint = resolveChatEndpoint(baseCheck.url, protocol, normalizedModel, !!enhancer)
+      const send = (url: string, body: Record<string, unknown>) => this.requestOutbound(url, {
+        method: 'POST', headers, body: JSON.stringify(body), signal: signal ?? null,
       })
-      const bareOrigin = (() => {
-        try { return new URL(baseCheck.url).pathname.replace(/\/+$/, '') === '' }
-        catch { return false }
-      })()
-      if (response.status === 404 && bareOrigin && protocol === 'openai-compat') {
-        const fallback = await this.requestOutbound(`${baseCheck.url}/v1/chat/completions`, {
-          method: 'POST', headers, body: JSON.stringify(requestBody), signal: signal ?? null,
-        })
+      let response = await send(endpoint, requestBody)
+      let snippet: string | undefined
+      // Route and parameter fallbacks share one retry. Each attempt re-enters requestOutbound.
+      if (response.status === 404 && protocol === 'openai-compat' && new URL(baseCheck.url).pathname === '/') {
+        const fallback = await send(`${baseCheck.url}/v1/chat/completions`, requestBody)
+        const unused = fallback.ok ? response : fallback
+        try { await unused.body?.cancel() } catch { /* Keep the selected response. */ }
         if (fallback.ok) response = fallback
+      } else if (enhancer && (response.status === 400 || response.status === 422)) {
+        snippet = await readResponseTextBounded(response, 8192, signal, true)
+        const adapted = adaptEnhancerBody(requestBody, protocol, snippet)
+        if (adapted) {
+          response = await send(endpoint, adapted)
+          snippet = undefined
+        }
       }
       if (!response.ok) {
-        const snippet = await readResponseTextBounded(response, 4096, signal)
+        snippet ??= await readResponseTextBounded(response, enhancer ? 8192 : 4096, signal, !!enhancer)
         return { ok: false, status: response.status, error: redactWithKeys(`HTTP ${String(response.status)}: ${snippet}`, [apiKey]) }
       }
-      const text = await readResponseTextBounded(response, 512 * 1024, signal)
+      const text = await readResponseTextBounded(response, enhancer?.MAX_RESPONSE_BYTES ?? 512 * 1024, signal)
       signal?.throwIfAborted()
       const body = JSON.parse(text) as unknown
       return { ok: true, protocol, body }
@@ -2480,13 +2554,21 @@ export class ThoughtProxyService {
  * @param res - Fetch HTTP `Response`.
  * @param maxBytes - Maximum permitted response byte length.
  * @param signal - Optional operation signal; abort cancels an in-progress body read.
+ * @param prefixOnly - Keep only the bounded prefix of a provider error and cancel the remainder.
  * @returns Decoded UTF-8 response text.
  */
-export async function readResponseTextBounded(res: Response, maxBytes: number, signal?: AbortSignal): Promise<string> {
+export async function readResponseTextBounded(
+  res: Response, maxBytes: number, signal?: AbortSignal, prefixOnly = false,
+): Promise<string> {
+  const tooLarge = () => new Error(`Response exceeded ${String(maxBytes)} byte safety limit`)
   if (res.body === null) {
     signal?.throwIfAborted()
     const text = await res.text()
     signal?.throwIfAborted()
+    if (Buffer.byteLength(text) > maxBytes) {
+      if (prefixOnly) return Buffer.from(text).subarray(0, maxBytes).toString('utf8')
+      throw tooLarge()
+    }
     return text
   }
   const reader = res.body.getReader()
@@ -2502,10 +2584,14 @@ export async function readResponseTextBounded(res: Response, maxBytes: number, s
       const { done, value } = await reader.read()
       signal?.throwIfAborted()
       if (done) break
-      total += value.byteLength
-      if (total > maxBytes) {
-        throw new Error(`Response exceeded ${String(maxBytes)} byte safety limit`)
+      if (prefixOnly && total + value.byteLength >= maxBytes) {
+        chunks.push(value.subarray(0, maxBytes - total))
+        try { await reader.cancel() } catch { /* Already have the requested error prefix. */ }
+        signal?.throwIfAborted()
+        break
       }
+      total += value.byteLength
+      if (total > maxBytes) throw tooLarge()
       chunks.push(value)
     }
   } catch (err) {

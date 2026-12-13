@@ -52,7 +52,7 @@ const tick = (ms = 0) => vi.advanceTimersByTimeAsync(ms)
 const raw = '  Fix src/a.ts\nKeep this part.  '
 const improved = 'Fix src/a.ts and test the change.'
 const answer = { ok: true, enhanced: '\ufeff```text\r\n' + improved + '\r\n```' }
-const settings = { ok: true, profiles: [], revision: 'abc', config: { profileId: 'p1', model: 'm1', includeRecentContext: false, recentContextCount: 1 } }
+const settings = { ok: true, profiles: [], revision: 'abc', bindingRevision: 'endpoint-1', config: { profileId: 'p1', model: 'm1', includeRecentContext: false, recentContextCount: 1 } }
 const response = (data: unknown) => new Response(JSON.stringify(data))
 const pane = (phase = 'active') => `<main data-conversation-content data-conversation-session="A" data-content-phase="${phase}">
   <div data-conversation-scroll></div><form data-composer-card><div data-composer-input contenteditable="true" data-phase="plain"></div>
@@ -127,7 +127,7 @@ describe('enhancer gestures and native draft ownership', () => {
     expect(f.calls()).toEqual([])
     click('retry')
     await tick()
-    expect(f.calls()).toEqual([{ action: 'get-config' }, { action: 'enhance', params: expect.objectContaining({ prompt: raw, model: 'm1', recentContext: [] }) }])
+    expect(f.calls()).toEqual([{ action: 'get-config' }, { action: 'enhance', params: expect.objectContaining({ prompt: raw, model: 'm1', recentContext: [], expectedRevision: 'abc', expectedBindingRevision: 'endpoint-1' }) }])
     expect(el('content').textContent).toBe(improved)
     click('edit')
     const edit = document.querySelector<HTMLTextAreaElement>(id('edit-input'))!

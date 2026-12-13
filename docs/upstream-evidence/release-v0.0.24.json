@@ -1,0 +1,157 @@
+{
+  "date": "2026-12-14",
+  "version": "0.0.24",
+  "harness": "0.3.0-rc.1",
+  "completeParity": false,
+  "fullCheck": {
+    "files": 217,
+    "tests": 3082,
+    "pinnedFixtureRequired": true,
+    "typecheck": true,
+    "build": true,
+    "packageVerification": true
+  },
+  "nativeFunctionalChecks": 71,
+  "nativeGroups": {
+    "effort": 13,
+    "update": 4,
+    "css": 7,
+    "enhancer": 10,
+    "partitions": 12,
+    "sidebar": 18,
+    "enhancerHost": 7
+  },
+  "nativeInstallation": [
+    {
+      "phase": "first",
+      "checks": [
+        "Native Add Plugin installs the complete archive without manual extraction",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    },
+    {
+      "phase": "cold",
+      "checks": [
+        "Cold restart activates the package with no stale path or locale diagnostic",
+        "All 30 installed files match the inspected archive; configuration is unchanged"
+      ],
+      "errors": []
+    }
+  ],
+  "limits": [
+    "Disposable Harness web profiles with headless Chromium. The enhanced draft and diagnostic checks used an exclusive loopback fixture and the actual installed Host. The separate composer runner used controlled replies. No external model service was called.",
+    "Visibility and blur checks use controlled inputs. The native Inspector was absent in the test profile, so the launcher rule was checked against localized DOM samples and unrelated controls.",
+    "The exact native sidebar layout and application controls remain Harness-owned. The full-source review is ongoing. No periodic table adaptation is claimed."
+  ],
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "sourceReview": {
+    "trackedPaths": 750,
+    "bytes": 38928443,
+    "textFiles": 741,
+    "binaryFiles": 9,
+    "textLines": 542477,
+    "reviewedFiles": 105,
+    "partiallyReviewedFiles": 11,
+    "unreviewedFiles": 634,
+    "reviewedSegments": 2200,
+    "reviewedLines": 48414,
+    "unreviewedLines": 494063
+  },
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 52776,
+      "sha256": "d657792815c5a34eadbd7ea0bb0f1c74557e2ca86d4a6dd1bcfae7197a09dae7"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28780,
+      "sha256": "1cdbe094209c34a222d479a986a16117f754c88279d5fc871424f4ad1d176946"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 67160,
+      "sha256": "99e9c45710f33fe7f43cc72bac37a19650b4d721cddbbaf8c0c7d9e7e0c2ee22"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8626,
+      "sha256": "4a739c9c3ba8f4b54ecd92c99243399340c45dc2981c163dc9d8a7d1cd3cf30c"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 265603,
+      "sha256": "8f408fddfb9ae4ac35a93b1d1977f0b26ae3f892414bedea2bb6115e205ad88a"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 285574,
+      "sha256": "72d5b779a46f2435a2fdc94f5fb5dd4d4cdcc6e082c910f520c5b9a106572508"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3236649,
+      "sha256": "9f30926f04494d6d7d99b11dcb7b2ebd8f70304802f53e50361011467f1fefdd"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 47823,
+      "sha256": "1032c1f4fba028f6d38b302a9c805f46c77d509f52b0c7b1f11fb3f93a79ea52"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30725,
+      "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 274321,
+      "sha256": "d93cafbc3dc025945972eea0eeb9d691f71bdbe8f334fd07b6485baef381d2a1"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 286525,
+      "sha256": "e2b5ca09189279296a86b050e21317d0b9876227719b59cadad15852f3be4bb3"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 352613,
+      "sha256": "be2d751ef1851438bb1ec2331d37ac383537f69b04320b7144fc14549c6241f9"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1761964,
+      "sha256": "957d1a772a06daa206df4ce64b6a5620177cf6e0e884976173d682addd675839"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 288873,
+      "sha256": "d3b148a0d6d04fa14a040af81df6b801f98331339a613f624838a9b9af1abdea"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 292529,
+      "sha256": "f55d49f604074208eb9ed8e4aa04c455662a1a1f7173acf3b78020e4d596840e"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 886434,
+      "sha256": "aa6ee006e4197da9a1b72900573db40a6df430f702493b11ee699595605b2d20"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 582740,
+      "sha256": "73e0d2c3d2fe4297f687fd6de3b6158bb41a4cf4e20018562f9e9bf55f610a21"
+    }
+  ],
+  "sha256": "8b4c31102323f8ebc44c51081af74309f8dfde5497b5d9d2ec914350c7e8aa3b",
+  "bytes": 2505052,
+  "files": 30,
+  "nativeFunctionalEvidence": "docs/upstream-evidence/native-v0.0.24.json"
+}
