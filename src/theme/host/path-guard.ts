@@ -539,10 +539,14 @@ export async function readJsonBody(
   let total = 0
   const chunks: Buffer[] = []
   try {
-    for await (const rawChunk of req) {
+    // Returning from the default async iterator destroys IncomingMessage. That
+    // emits 'aborted' before the gateway can deliver a 413 to a connected caller.
+    const input = typeof req.iterator === 'function' ? req.iterator({ destroyOnReturn: false }) : req
+    for await (const rawChunk of input) {
       const chunk = Buffer.isBuffer(rawChunk) ? rawChunk : Buffer.from(String(rawChunk), 'utf8')
       total += chunk.length
       if (total > maxBytes) {
+        req.resume?.()
         return { ok: false, status: 413, error: 'Payload too large' }
       }
       chunks.push(chunk)

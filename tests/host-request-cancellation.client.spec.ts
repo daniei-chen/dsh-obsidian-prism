@@ -44,6 +44,7 @@ function fixture(fetchImpl: FetchLike, baseUrl = 'http://127.0.0.1:11434/v1', pi
     token: 'a'.repeat(64),
     thought: { configPath: path.join(directory, 'thought.json'), allowPrivateIp: true, fetchImpl },
     suggesterConfigPath: path.join(directory, 'suggester.json'),
+    enhancerConfigPath: path.join(directory, 'enhancer.json'),
     wallpaper: { configPath: path.join(directory, 'wallpaper.json'), ...(pickMediaImpl === undefined ? {} : { pickMediaImpl }) },
   })
   gateway.thought.saveSettings({
@@ -62,7 +63,7 @@ async function serveGateway(gateway: PrismHostGateway) {
   return { url, exchanges }
 }
 
-function post(baseUrl: string, area: 'thought' | 'suggester' | 'wallpaper', action: string, params: Record<string, unknown> = {}) {
+function post(baseUrl: string, area: 'thought' | 'suggester' | 'wallpaper' | 'enhancer', action: string, params: Record<string, unknown> = {}) {
   const request = http.request(`${baseUrl}/prism-api/${area}/rpc`, {
     method: 'POST',
     headers: { 'X-Prism-Token': 'a'.repeat(64), 'Content-Type': 'application/json', Connection: 'close' },
@@ -82,6 +83,23 @@ function post(baseUrl: string, area: 'thought' | 'suggester' | 'wallpaper', acti
   request.end(JSON.stringify({ action, params }))
   return { request, finished }
 }
+
+it('rejects ambiguous enhancer fields, bounds UTF-8 payloads and keeps storage failure details private', async () => {
+  const fetcher = vi.fn()
+  const gateway = fixture(fetcher)
+  const { url } = await serveGateway(gateway)
+  const rpc = async (action:string, params:Record<string,unknown>) => post(url,'enhancer',action,params).finished
+  const initial = await rpc('get-config',{})
+  expect((await rpc('save-config',{includeRecentContext:'false'})).body).toMatchObject({ok:false,reason:'invalid-params'})
+  expect((await rpc('cancel',[] as unknown as Record<string,unknown>)).body).toMatchObject({ok:false,reason:'invalid-params'})
+  expect((await rpc('get-config',{})).body?.revision).toBe(initial.body?.revision)
+  expect((await rpc('enhance',{prompt:'界'.repeat(44000)})).status).toBe(413)
+  vi.spyOn(gateway.enhancer, 'handleAction').mockRejectedValue(new Error('private diagnostic detail'))
+  const failed = await rpc('save-config',{})
+  expect(failed.body).toMatchObject({ok:false,reason:'service-error'})
+  expect(JSON.stringify(failed.body)).not.toContain('private diagnostic detail')
+  expect(fetcher).not.toHaveBeenCalled()
+})
 
 async function localUpstream(sse = false) {
   const calls: Array<{ req: IncomingMessage; res: ServerResponse; closed: ReturnType<typeof deferred<undefined>> }> = []

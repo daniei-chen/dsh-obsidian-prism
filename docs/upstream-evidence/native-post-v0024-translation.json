@@ -1,0 +1,200 @@
+{
+  "date": "2026-12-14",
+  "base": "v0.0.24",
+  "kind": "post-release-source-candidate",
+  "published": false,
+  "completeParity": false,
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "archive": {
+    "sha256": "06995533718df0f5680415060e4280b94a9855d06e2bec1d9739fab103671a92",
+    "bytes": 2515188,
+    "files": 30
+  },
+  "sourceReview": {
+    "trackedPaths": 750,
+    "bytes": 38928443,
+    "textFiles": 741,
+    "binaryFiles": 9,
+    "textLines": 542477,
+    "reviewedFiles": 106,
+    "partiallyReviewedFiles": 11,
+    "unreviewedFiles": 633,
+    "reviewedSegments": 2227,
+    "reviewedLines": 48550,
+    "unreviewedLines": 493927
+  },
+  "fullCheck": {
+    "tests": 3115,
+    "files": 219,
+    "pinnedFixtureRequired": true
+  },
+  "installedFiles": [
+    {
+      "file": "lib/client.adaptation-context.js",
+      "bytes": 52776,
+      "sha256": "d657792815c5a34eadbd7ea0bb0f1c74557e2ca86d4a6dd1bcfae7197a09dae7"
+    },
+    {
+      "file": "lib/client.adaptation-focus.js",
+      "bytes": 28780,
+      "sha256": "1cdbe094209c34a222d479a986a16117f754c88279d5fc871424f4ad1d176946"
+    },
+    {
+      "file": "lib/client.adaptation-performance.js",
+      "bytes": 78637,
+      "sha256": "6d6c75d807a0c25ab0997eaffa4c947bc7f4b82b0a407702ec29adbd25a79711"
+    },
+    {
+      "file": "lib/client.adaptation-prompt.js",
+      "bytes": 67160,
+      "sha256": "99e9c45710f33fe7f43cc72bac37a19650b4d721cddbbaf8c0c7d9e7e0c2ee22"
+    },
+    {
+      "file": "lib/client.adaptation.js",
+      "bytes": 8626,
+      "sha256": "4a739c9c3ba8f4b54ecd92c99243399340c45dc2981c163dc9d8a7d1cd3cf30c"
+    },
+    {
+      "file": "lib/client.context-menu.js",
+      "bytes": 265603,
+      "sha256": "8f408fddfb9ae4ac35a93b1d1977f0b26ae3f892414bedea2bb6115e205ad88a"
+    },
+    {
+      "file": "lib/client.inline-diff.js",
+      "bytes": 285574,
+      "sha256": "72d5b779a46f2435a2fdc94f5fb5dd4d4cdcc6e082c910f520c5b9a106572508"
+    },
+    {
+      "file": "lib/client.js",
+      "bytes": 3240696,
+      "sha256": "459ad7402e08ba533f332342f21660dba754542b2745b079ab1e92fc3e07be9d"
+    },
+    {
+      "file": "lib/client.mascot-codex.js",
+      "bytes": 47823,
+      "sha256": "1032c1f4fba028f6d38b302a9c805f46c77d509f52b0c7b1f11fb3f93a79ea52"
+    },
+    {
+      "file": "lib/client.mascot-stage.js",
+      "bytes": 30725,
+      "sha256": "7cf9ebc24ac0b25850aa2e0578ab357fc6fe120550a18f08cd68f27a03f2bff5"
+    },
+    {
+      "file": "lib/client.omni-pane.js",
+      "bytes": 274321,
+      "sha256": "d93cafbc3dc025945972eea0eeb9d691f71bdbe8f334fd07b6485baef381d2a1"
+    },
+    {
+      "file": "lib/client.omni.js",
+      "bytes": 286525,
+      "sha256": "e2b5ca09189279296a86b050e21317d0b9876227719b59cadad15852f3be4bb3"
+    },
+    {
+      "file": "lib/client.periodic-2d.js",
+      "bytes": 352613,
+      "sha256": "be2d751ef1851438bb1ec2331d37ac383537f69b04320b7144fc14549c6241f9"
+    },
+    {
+      "file": "lib/client.periodic.js",
+      "bytes": 1761964,
+      "sha256": "957d1a772a06daa206df4ce64b6a5620177cf6e0e884976173d682addd675839"
+    },
+    {
+      "file": "lib/client.suggester.js",
+      "bytes": 288873,
+      "sha256": "d3b148a0d6d04fa14a040af81df6b801f98331339a613f624838a9b9af1abdea"
+    },
+    {
+      "file": "lib/client.thought.js",
+      "bytes": 292963,
+      "sha256": "2c8ce8591e21d959c6376b9e4167429af8d29573e9d00452b825e3fd1bd7fe46"
+    },
+    {
+      "file": "lib/client.wallpaper.js",
+      "bytes": 886434,
+      "sha256": "aa6ee006e4197da9a1b72900573db40a6df430f702493b11ee699595605b2d20"
+    },
+    {
+      "file": "lib/index.js",
+      "bytes": 602825,
+      "sha256": "917ceb5cbe59ff59e7657d70ffddf843e00e946c3dd15e7a546dcceca68d7e11"
+    }
+  ],
+  "installation": {
+    "first": [
+      "Native Add Plugin installs the complete archive without manual extraction",
+      "All 30 installed files match the inspected archive; configuration is unchanged"
+    ],
+    "cold": [
+      "Cold restart activates the package with no stale path or locale diagnostic",
+      "All 30 installed files match the inspected archive; configuration is unchanged"
+    ]
+  },
+  "nativeFunctionalChecks": 51,
+  "checks": {
+    "suggester": [
+      "Only configuration reads occurred before explicit interaction. Both synthetic profiles loaded with a cache count of 3.",
+      "The disabled blank choice preserves the unlisted A override without a save.",
+      "Switching removes A’s list. Selecting a B model submits only B’s override.",
+      "Releasing the held A request after switching to B leaves B’s override intact and its catalog empty until an explicit B fetch.",
+      "The 5, 15, 30 and 60 minute presets each save once and update the numeric input. Reloading restores 30 minutes and B’s saved override from the fixture.",
+      "The visible cache badge changes from 3 to 0 after the controlled clear-cache reply.",
+      "The explicit B connection test displays the simulated response model, latency and suggestion, updates the badge to 1 and preserves the selected override.",
+      "Duplicating the synthetic shared profile keeps the endpoint, model and Anthropic protocol in a separate unsaved draft with no stored or typed credential."
+    ],
+    "enhancer": [
+      "all four upstream runtime controls save through native settings; independent enhancer model and countdown threshold are persisted",
+      "local preview sends nothing; an explicit synthetic enhancement can be edited, applied and restored through the real native editor",
+      "original upstream enhance and restore buttons change the real native editor and preserve its draft pipeline",
+      "the original enhancer remains inside the real native composer at 390px without a floating overlay",
+      "a response arriving after manual edits opens the original preview and preserves the newer draft",
+      "strict focus blocks unsolicited composer focus while actual pointer focus and keyboard editing remain functional",
+      "the installed context guard reads real native capacity and stays idle below its configured threshold",
+      "the original clean-restart command opens a native blank chat with an editable conversation brief and no model request",
+      "runtime choices, independent enhancer settings and context threshold survive reload",
+      "disabling removes original enhancer controls, focus interception and host animation markers without a page restart"
+    ],
+    "sidebar": [
+      "real native collapse/expand creates exactly one owned Animation per stable chat/composer with measured inverse translation and retained grid easing",
+      "native sidebar shortcut animates both stable columns once per direction with editor focus, selection, scroll, draft and canvas identity intact",
+      "two trusted native shortcuts reverse a moving chat and composer without losing focus, selection, scroll position, draft or canvases",
+      "Shift-click commits the native sidebar state without starting a second animation through layout observation",
+      "trusted rapid reversal replaces the two owned effects and settles without retaining obsolete animations or native node replacements",
+      "native sidebar resize pointer ownership cancels FLIP immediately without intercepting capture or assigning widths",
+      "real native conversation width input changes its saved preference and immediately retires FLIP; restoring the stable width uses the same native handle",
+      "trusted native editing retires FLIP, inserts one character and restores the exact draft using Backspace",
+      "trusted Backspace clears invisible draft residue and native Undo restores the cleanup and original deletion separately",
+      "real prefers-reduced-motion changes cancel active effects and yield subsequent toggles to native layout",
+      "explicit off and disable release effects; re-enable creates exactly two fresh owned animations",
+      "390px native drawer/rail owns its behavior with no sidebar FLIP effects or replaced input/canvases",
+      "white native caption sampler and start page, with the near-white sidebar kept separate",
+      "search focus has no blue outer glow or duplicate rectangular inner outline",
+      "start-page search opens the actual native terminal",
+      "guide URL opens a working native browser with compact controls, rather than an Omni preview",
+      "ordinary transcript links follow both native default destinations without an empty URL pane",
+      "visited websites do not create recent history; native tools fit a 390px guide without horizontal overflow"
+    ],
+    "host": [
+      "Opening the installed enhancer, loading settings and entering a model send no provider request.",
+      "Manual discovery filters the loopback catalog and preserves typed text. Testing the selected model sends only “Reply with OK.” and does not save the draft.",
+      "The UI saves the fixed profile, independent model and two turns to private Host storage and restores all four controls after reload.",
+      "Disabling the pinned profile blocks all three actions despite an active second account. Undo restores the original binding and controls.",
+      "An earlier preview cannot send a draft after a change to service or context settings.",
+      "Real enhancement sends only the two most recent synthetic exchanges, redacts the draft and context before transmission and redacts the provider reply.",
+      "Cancelling a live request by ID disconnects the held provider response and returns no enhanced text. No session prompt was submitted.",
+      "The clean first window automatically reads the revision saved in the second window and displays its model without a manual reload.",
+      "The first window retains its unsaved model and conflict alert across a peer save. One explicit Save updates the second window and clears the conflict.",
+      "Both windows return to the original enhancer settings without sending a provider request or a session prompt.",
+      "The native off switch disconnects the independent in-flight request and blocks all provider actions even when the payload claims the feature is on.",
+      "Re-enabling keeps the configuration, rejects a pre-disable preview and accepts a fresh diagnostic without restarting the plugin.",
+      "Off-mode diagnostics make no request; the AI diagnostic checks only the selected local catalog and skips machine translation.",
+      "A warm installed translation is reused, explicit refresh obtains a new reply once, and the replacement becomes the next cache hit.",
+      "The installed technical, concise and custom settings produce distinct system instructions at the local provider for identical source text."
+    ]
+  },
+  "limits": [
+    "Isolated headless browser and Harness web profiles. The provider was a synthetic Anthropic-compatible loopback service. No real account and no external model submission.",
+    "The Host fixture exercised the AI catalog and translation styles through RPC. Controlled unit tests cover machine probes and nine target locales. Browser composer and suggestion settings used controlled replies.",
+    "Cross-window tests used two pages in one browser context. The operating-system desktop and an unavailable channel were not tested in the installed profile."
+  ]
+}

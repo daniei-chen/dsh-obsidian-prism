@@ -3,6 +3,7 @@ import { prismPrivateDirectory } from './private-config-paths.ts'
  * vendor/prompt-enhancer/enhancer-service.mjs, GPL-3.0-only.
  * Harness owns the profile store, credential lookup and guarded transport. */
 import fs from 'node:fs'
+import { randomUUID } from 'node:crypto'
 import { assertNoSymlink, atomicWriteFileExclusiveSync } from './path-guard.ts'
 import { getSettingsRevision, readSettingsMutationId } from './settings-revision.ts'
 import { isKeylessAllowedEndpoint, redactWithKeys, type ThoughtProxyService } from './thought-proxy.ts'
@@ -16,8 +17,12 @@ export class PromptEnhancerService {
   private lastMutationId: string | undefined
   private readonly inflight = new Map<string | symbol, { controller: AbortController; current: () => boolean }>()
   private disposed = false
+  private activation = randomUUID()
+  private enabled: boolean
   constructor(private readonly thought: ThoughtProxyService,
-    private readonly file = prismPrivateDirectory('prompt-enhancer.json')) {
+    private readonly file = prismPrivateDirectory('prompt-enhancer.json'),
+    private readonly isEnabled: () => boolean = () => true) {
+    this.enabled = this.isEnabled()
     try {
       const safe = assertNoSymlink(file)
       if (fs.statSync(safe).size <= 32768) this.config = sanitizePromptEnhancerConfig(JSON.parse(fs.readFileSync(safe, 'utf8').replace(/^\ufeff/, '')))
@@ -29,14 +34,30 @@ export class PromptEnhancerService {
     return this.thought.getInternalProfiles().find(profile => profile.enabled && profile.id === id)
   }
 
+  /** Closing and reopening the feature must not revive pending requests or old previews. */
+  syncEnablement(): string {
+    const enabled = !this.disposed && this.isEnabled()
+    if (this.enabled !== enabled) {
+      this.enabled = enabled
+      this.activation = randomUUID()
+      if (!enabled) this.cancel()
+    }
+    return this.activation
+  }
+
   private profilesRevision(): string {
-    return getSettingsRevision({ active: this.thought.resolveProfile()?.id, profiles: this.thought.getInternalProfiles() })
+    return getSettingsRevision({ active: this.thought.resolveProfile()?.id, profiles: this.thought.getInternalProfiles(), activation: this.activation })
+  }
+
+  private bindingRevision(profile: unknown): string {
+    return getSettingsRevision({ profile, activation: this.activation })
   }
 
   getPublicState(): Record<string, unknown> {
+    this.syncEnablement()
     const profile = this.resolveProfile(this.config.profileId)
-    return { ok: true, config: { ...this.config }, resolvedProfileId: profile?.id ?? '', activeProfileId: this.thought.resolveProfile()?.id ?? '',
-      bindingRevision: getSettingsRevision({ profile }), profilesRevision: this.profilesRevision(),
+    return { ok: true, enabled: this.enabled, config: { ...this.config }, resolvedProfileId: profile?.id ?? '', activeProfileId: this.thought.resolveProfile()?.id ?? '',
+      bindingRevision: this.bindingRevision(profile), profilesRevision: this.profilesRevision(),
       bindingStatus: !profile ? 'PAUSED_NEEDS_PROFILE' : this.config.model || profile.model ? 'ready' : 'PAUSED_NEEDS_MODEL',
       revision: getSettingsRevision(this.config), lastMutationId: this.lastMutationId,
       profiles: this.thought.getPublicState().profiles }
@@ -87,9 +108,25 @@ export class PromptEnhancerService {
     this.cancel()
   }
 
-  async handleAction(action: string, payload: Record<string, unknown> = {}, signal?: AbortSignal): Promise<Record<string, unknown>> {
+  async handleAction(action: string, payload: Record<string, unknown> = {}, signal?: AbortSignal, activation?: string): Promise<Record<string, unknown>> {
     if (this.disposed || signal?.aborted) return { ok: false, cancelled: true, reason: 'cancelled' }
     if (action === 'get-config') return this.getPublicState()
+    const currentActivation = this.syncEnablement()
+    if (action === 'cancel') {
+      const id = typeof payload.requestId === 'string' ? payload.requestId.trim() : ''
+      // A renderer cannot issue a global cancellation. Only the Host's own
+      // shutdown and enablement transitions may retire other windows' work.
+      return id ? this.cancel(id) : { ok: false, reason: 'invalid-request-id' }
+    }
+    if ((action === 'save-config' || action === 'enhance') && (
+      Object.hasOwn(payload, 'includeRecentContext') && typeof payload.includeRecentContext !== 'boolean'
+      || Object.hasOwn(payload, 'recentContextCount') && !Number.isFinite(payload.recentContextCount)
+      || Object.hasOwn(payload, 'model') && typeof payload.model !== 'string'
+    )) return { ok: false, reason: 'invalid-params', error: 'Invalid prompt enhancer settings.' }
+    if (['enhance','fetch-models','test-connection'].includes(action)) {
+      if (!this.enabled) return { ok:false, reason:'disabled', error:'Prompt enhancement is disabled.' }
+      if (activation !== undefined && activation !== currentActivation) return { ok:false, cancelled:true, reason:'cancelled' }
+    }
     if (['save-config', 'fetch-models', 'test-connection'].includes(action)
       && (Object.hasOwn(payload, 'expectedProfilesRevision') && payload.expectedProfilesRevision !== this.profilesRevision()
         || Object.hasOwn(payload, 'expectedRevision') && payload.expectedRevision !== getSettingsRevision(this.config))) {
@@ -108,10 +145,6 @@ export class PromptEnhancerService {
       return this.getPublicState()
     }
     const requestId = typeof payload.requestId === 'string' ? payload.requestId.trim() : ''
-    if (action === 'cancel') {
-      if (Object.hasOwn(payload, 'requestId') && typeof payload.requestId !== 'string') return { ok: false, reason: 'invalid-request-id' }
-      return this.cancel(requestId)
-    }
     if (!['enhance', 'fetch-models', 'test-connection'].includes(action)) return { ok: false, error: 'Unknown prompt-enhancer action' }
     const raw = payload.prompt ?? payload.text ?? payload.input
     const prompt = typeof raw === 'string' ? raw : ''
@@ -124,7 +157,7 @@ export class PromptEnhancerService {
     const profileId = Object.hasOwn(payload, 'profileId') ? payload.profileId : this.config.profileId
     const profile = this.resolveProfile(profileId)
     if (!profile) return { ok: false, reason: profileId === '' ? 'no-profile' : 'profile-unavailable', error: 'Choose an available endpoint profile.' }
-    const bindingRevision = getSettingsRevision({ profile })
+    const bindingRevision = this.bindingRevision(profile)
     if (Object.hasOwn(payload, 'expectedBindingRevision') && (payload.expectedBindingRevision !== bindingRevision || profileId !== this.config.profileId)) return conflict
     const override = Object.hasOwn(payload, 'model') ? payload.model : profileId === this.config.profileId ? this.config.model : ''
     if (typeof override !== 'string' || CTRL_RE.test(override) || /[\t\u200b-\u200d\ufeff]/.test(override) || override.length > 140) return { ok: false, reason: 'invalid-model', error: 'Invalid model.' }
@@ -139,7 +172,7 @@ export class PromptEnhancerService {
     const controller = new AbortController()
     const deadline = AbortSignal.timeout(60_000)
     const operation = AbortSignal.any([controller.signal, deadline, ...(signal ? [signal] : [])])
-    const current = () => getSettingsRevision({ profile: this.resolveProfile(profileId) }) === bindingRevision
+    const current = () => this.isEnabled() && this.bindingRevision(this.resolveProfile(profileId)) === bindingRevision
       && (action !== 'enhance' || getSettingsRevision(this.config) === settingsRevision)
     this.inflight.set(key, { controller, current })
     const checkCurrent = () => {

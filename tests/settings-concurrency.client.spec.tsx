@@ -24,12 +24,12 @@ const savedSuggester = { ok: true, profiles: [profileA, profileB], activeProfile
 const savedWallpaper = { ok: true, enabled: false, mediaPath: 'D:/saved.png', mediaType: 'image', opacity: 0.28, blurPx: 4, dimOverlay: 0.45, fit: 'cover', pauseOnBlur: true }
 const t = (key: Parameters<typeof translatePrism>[1]): string => translatePrism('en', key)
 
-function mountSettings(manualHydration = false, withImport = false, telemetryModule: 'auto' | 'on' | 'off' = 'auto', nativeHost = false) {
+function mountSettings(manualHydration = false, withImport = false, telemetryModule: 'auto' | 'on' | 'off' = 'auto', nativeHost = false, thoughtTranslate: 'ai'|'machine'|'off' = 'off') {
   const lane = createPrismSettingsMutationLane()
   lanes.push(lane)
   const instance = createPrismStore().create()
   instance.actions.syncEnvironment('en', 'dark')
-  instance.actions.syncSettings({ ...instance.store.getSnapshot().settings, telemetryModule }, 'memory', 0)
+  instance.actions.syncSettings({ ...instance.store.getSnapshot().settings, telemetryModule, thoughtTranslate }, 'memory', 0)
   const requests: Array<{
     route: string
     action: string
@@ -261,6 +261,26 @@ describe('Prism settings response ordering', () => {
     expect(fixture.mutations()[1]!.params.expectedRevision).toBe('wall-b')
     await settle(fixture.mutations()[1]!, { ...savedWallpaper, mediaPath: 'D:/my-draft.png', revision: 'wall-c' })
     expect(wallpaperPath().value).toBe('D:/my-draft.png')
+  })
+
+  it.each(['off','ai','machine'] as const)('diagnoses only %s without echoing a proxy draft or reporting an unrelated success', async mode => {
+    const fixture = mountSettings(false, false, 'auto', true, mode)
+    thoughtTab()
+    await waitFor(() => expect(input('Model Name').value).toBe('model-a'))
+    fireEvent.change(screen.getByLabelText(t('thoughtProxyModeTitle')), {target:{value:'custom'}})
+    fireEvent.change(input(t('thoughtProxyUrlTitle')), {target:{value:'http://example:fixture-pass@proxy.invalid'}})
+    fireEvent.click(screen.getByRole('button',{name:t('thoughtDiagnoseBtn')}))
+    if (mode === 'off') { expect(fixture.mutations()).toHaveLength(0); return }
+    const query=fixture.mutations()[0]!
+    expect(query.params).toEqual(mode==='ai'?{mode,profileId:'a'}:{mode})
+    await settle(query,{ok:true,machine:{ok:true},ai:{ok:false},latencyMs:12,proxyMode:'direct'})
+    const grid = () => document.querySelector('[data-prism-thought-diagnose-grid]')
+    expect(grid()?.textContent).toContain(mode==='ai'?t('operationError'):'OK')
+    expect(grid()?.textContent).toContain('12 ms')
+    expect(grid()?.textContent).toContain(t('thoughtProxyDirect'))
+    expect(grid()?.textContent).not.toContain('fixture-pass')
+    fireEvent.change(input('Model Name'), {target:{value:'another-model'}})
+    expect(grid()).toBeNull()
   })
 
   it('preserves a new profile, endpoint, model and typed key when initial hydration arrives late', async () => {

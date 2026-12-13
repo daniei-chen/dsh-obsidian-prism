@@ -86,6 +86,7 @@ const expectedRuntimeReviews = [
   'partitions-ui-runtime-review',
   'enhancer-helpers-runtime-review',
   'enhancer-service-runtime-review',
+  'enhancer-rpc-runtime-review',
 ]
 
 describe('exhaustive pinned upstream segment inventory', () => {

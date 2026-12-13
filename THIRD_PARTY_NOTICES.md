@@ -1,5 +1,12 @@
 # Third-Party Open Source Notices & Upstream Credits
 
+Translation presets, manual retranslation, mode-specific diagnostics and enhancer
+invalidation adapt `vendor/thought-translator/translator-service.mjs`,
+`vendor/thought-translator/thought-client.js`, `vendor/prism-dock/dock-tab-ai.js`
+and `src/daemon/prompt-enhancer-rpc.mjs` by RMvdesi and Obsidian Prism contributors,
+GPL-3.0-only, beta.10 commit `6a8919dd41ee5db907692d79cbf7094f18787456`.
+The native plugin uses its own authenticated HTTP exchange and Harness settings.
+
 Prompt enhancement, output checks, request budgets, provider formats and bounded
 parameter retries adapt `vendor/prompt-enhancer/enhancer-service.mjs` and
 `enhancer-helpers.mjs`, RMvdesi and Obsidian Prism contributors, GPL-3.0-only,

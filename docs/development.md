@@ -1,5 +1,7 @@
 # Plugin development
 
+**Two-window acceptance.** Run the installed `--verify --enhancer-host` probe on a fresh profile after Add Plugin. The second page shares its browser context. The fixture exercises automatic refresh, conflicts, cancellation, activation changes, AI catalog diagnostics, cache replacement and three prompt styles. Run the isolated `--suggester-settings` suite separately for the 5/15/30/60 minute presets.
+
 **Enhancer.** On a fresh disposable installation run `tests/native-installation.mjs --verify --enhancer-host` for the settings and Host round trip. The fixture binds exclusively to 127.0.0.1:5192. Do not reuse a profile containing service credentials. Run `tests/native-browser-isolated.mjs --runtime-adaptation` separately for the real composer with controlled replies. Its draft checks do not exercise a live provider.
 
 Run `node tests/native-browser-isolated.mjs --partitions` with a disposable PRISM_BROWSER_TEST_HOME under .artifacts, a loopback provider on 5192 and the demonstration workspace. It creates a blank Pure session, moves it, and restores the exported settings. Use a fresh test profile for each acceptance run. The rc.1 Host tool catalog uses scoped getAll; earlier versions use definitions. See the [receipt](upstream-evidence/native-post-v0023-partitions.json).

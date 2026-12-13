@@ -51,6 +51,30 @@ describe('original prompt enhancement with guarded native transport', () => {
 })
 
 describe('explicit enhancer request lifecycle', () => {
+  it('drops delayed results and pre-disable requests after a quick off/on cycle even when the transport ignores abort', async () => {
+    const { thought, file } = setup({})
+    let enabled = true
+    const service = new PromptEnhancerService(thought, file, () => enabled)
+    const pending = Promise.withResolvers<Record<string, unknown>>()
+    const chat = vi.spyOn(thought, 'requestChat').mockReturnValue(pending.promise)
+    const snapshot = service.getPublicState()
+    const activation = service.syncEnablement()
+    const old = service.handleAction('enhance', { prompt:'Fix this draft.' })
+    service.syncEnablement()
+    expect(chat.mock.calls[0][4]?.aborted).toBe(false)
+    enabled = false
+    service.syncEnablement()
+    expect(chat.mock.calls[0][4]?.aborted).toBe(true)
+    expect(await service.handleAction('test-connection', { enabled:true })).toMatchObject({ok:false,reason:'disabled'})
+    enabled = true
+    service.syncEnablement()
+    pending.resolve({ok:true,body:{choices:[{message:{content:'Late result.'}}]}})
+    expect(await old).toMatchObject({cancelled:true})
+    expect(await service.handleAction('enhance',{prompt:'Already uploading'},undefined,activation)).toMatchObject({cancelled:true})
+    expect(await service.handleAction('enhance',{prompt:'Old preview',expectedBindingRevision:snapshot.bindingRevision})).toMatchObject({reason:'settings-conflict'})
+    expect(await service.handleAction('test-connection',{expectedProfilesRevision:snapshot.profilesRevision})).toMatchObject({code:'settings-conflict'})
+    expect(chat).toHaveBeenCalledOnce()
+  })
   it('pins diagnostics to the displayed service list and never carries a previous model to a different service', async () => {
     const { thought, service, fetchImpl } = setup({})
     const saved = await service.handleAction('save-config', { profileId:'fixture', model:'only-on-fixture' })
@@ -135,6 +159,10 @@ describe('explicit enhancer request lifecycle', () => {
     const start = (requestId:string) => service.handleAction('enhance',{prompt:'Review changes',requestId})
     const old=start('same'), peer=start('peer'), current=start('same')
     expect(pending[0]!.signal.aborted).toBe(true)
+    for (const params of [{}, {requestId:'  '}, {requestId:12}]) {
+      expect(await service.handleAction('cancel',params)).toMatchObject({ok:false,reason:'invalid-request-id'})
+    }
+    expect(pending[2]!.signal.aborted).toBe(false)
     pending[0]!.complete()
     expect(await old).toMatchObject({ok:false,cancelled:true})
     expect(await service.handleAction('cancel',{requestId:'same'})).toMatchObject({cancelled:true,count:1})

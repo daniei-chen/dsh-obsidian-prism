@@ -38,6 +38,7 @@ export interface PrismHostGatewayOptions {
   inlineDiffOptions?: ReadSafeInlineDiffOptions
   customCssRoot?: string
   enhancerConfigPath?: string
+  enhancerEnabled?: () => boolean
   snapshots?: ConfigSnapshotServiceOptions
   chatTools?: () => PrismChatToolCatalog | Promise<PrismChatToolCatalog>
   storage?: (options: NativeStorageReadOptions) => Promise<NativeStorageResult>
@@ -94,7 +95,7 @@ export class PrismHostGateway {
     this.suggester = new PromptSuggesterService(sugOpts)
     this.wallpaper = new WallpaperService(options.wallpaper)
     this.customCss = new CustomCssService(options.customCssRoot)
-    this.enhancer = new PromptEnhancerService(this.thought, options.enhancerConfigPath)
+    this.enhancer = new PromptEnhancerService(this.thought, options.enhancerConfigPath, options.enhancerEnabled)
     this.snapshots = new ConfigSnapshotService(options.snapshots)
     this.inlineDiffOpts = options.inlineDiffOptions
     this.chatTools = options.chatTools ?? (() => ({ available: false, tools: [] }))
@@ -342,6 +343,7 @@ export class PrismHostGateway {
         res.once('close', onClose)
         if ((req.destroyed && !req.complete) || res.destroyed) onAbort()
         try {
+          const activation = pathname === '/prism-api/enhancer/rpc' ? this.enhancer.syncEnablement() : undefined
           const body = await readJsonBody(req)
           if (!body.ok) {
             if (!operation.signal.aborted && !res.destroyed) sendPrismJson(res, body.status, { ok: false, error: body.error })
@@ -354,7 +356,12 @@ export class PrismHostGateway {
 
           let result: Record<string, unknown>
           if (pathname === '/prism-api/enhancer/rpc') {
-            result = await this.enhancer.handleAction(action, params, operation.signal)
+            if (Object.hasOwn(body.value, 'params') && (body.value.params === null || typeof body.value.params !== 'object' || Array.isArray(body.value.params))) {
+              result = { ok: false, reason: 'invalid-params', error: 'Expected an object for enhancer parameters.' }
+            } else {
+              try { result = await this.enhancer.handleAction(action.trim(), params, operation.signal, activation) }
+              catch { result = { ok: false, reason: 'service-error', error: 'Prompt enhancer operation failed.' } }
+            }
           } else if (pathname === '/prism-api/thought/rpc') {
             const isProfileLifecycleSave = action === 'save-config'
               && (typeof params.disableProfileId === 'string' || typeof params.deleteProfileId === 'string')

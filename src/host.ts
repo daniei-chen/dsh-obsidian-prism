@@ -60,8 +60,14 @@ export function apply(ctx: Context, config: { [K in keyof PrismSettings]: Volati
   ctx.inject(['settings'], child => {
     child.effect(() => child.settings.configure({ auto: false }, ctx.fiber), 'prism: custom settings page')
   })
+  // The loader delivers this event to the plugin's own fiber after all live
+  // values are committed, not to the webServer injection's child fiber.
+  ctx.on('loader/volatile-update', (paths: readonly (readonly string[])[]) => {
+    if (paths.some(([field]) => field === 'enabled' || field === 'promptEnhancer')) gateway?.enhancer.syncEnablement()
+  })
   ctx.inject(['webServer'], child => {
     const active = new PrismHostGateway({
+      enhancerEnabled: () => config.enabled.get() === true && config.promptEnhancer.get() === 'on',
       chatTools: () => chatTools?.catalog() ?? { available: false, tools: [] },
       storage: options => !config.enabled.get() || config.storageGuard.get() !== 'on'
         ? Promise.resolve({ ok: false, reason: 'disabled' })

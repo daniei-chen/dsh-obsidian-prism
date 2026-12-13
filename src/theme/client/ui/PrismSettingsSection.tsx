@@ -179,6 +179,7 @@ interface ThoughtRpcState {
   translateTitles?: boolean
   models?: string[]
   translatedText?: string
+  latencyMs?: number
   summary?: string
   machine?: { ok?: boolean; error?: string }
   ai?: { ok?: boolean; skipped?: boolean; error?: string }
@@ -419,7 +420,11 @@ export function PrismSettingsSection({
   const [thoughtTitles, setThoughtTitles] = useState(false)
   const [thoughtWbStatus, setThoughtWbStatus] = useState<string | { error: string; conflict?: boolean } | null>(null)
   const [thoughtUndoToken, setThoughtUndoToken] = useState('')
-  const [thoughtDiag, setThoughtDiag] = useState<{ machine: string; ai: string; proxy: string } | null>(null)
+  const [thoughtDiag, setThoughtDiag] = useState<{ mode: 'ai' | 'machine'; ok: boolean; latency?: number; proxy?: ThoughtProxyModeValue } | null>(null)
+  useEffect(() => {
+    setThoughtDiag(null)
+    return () => { thoughtQuery.current?.abort(); thoughtQuery.current = null }
+  }, [settings.thoughtTranslate, thoughtActiveProfileId, thoughtProxyMode, thoughtProxyUrl, tab, serviceRevision])
   const [suggesterEnabled, setSuggesterEnabled] = useState(false)
   const [suggesterProfiles, setSuggesterProfiles] = useState<ThoughtProfileSummary[]>([])
   const [suggesterActiveProfileId, setSuggesterActiveProfileId] = useState('')
@@ -670,7 +675,7 @@ export function PrismSettingsSection({
     for (const area of areas) {
       ticket[area] = { version: ++operations.current.versions[area], operation: ++operations.current.latest[area] }
     }
-    if (areas.includes('thought')) setThoughtWbStatus(null)
+    if (areas.includes('thought')) { setThoughtWbStatus(null); setThoughtDiag(null) }
     if (areas.includes('config')) setStatusNote(null)
     if (areas.includes('beta')) { setBetaWbStatus(null); setBetaConflict(null) }
     return ticket
@@ -687,7 +692,7 @@ export function PrismSettingsSection({
     }
     operations.current.versions[area]++
     operations.current.dirty[area] = true
-    if (area === 'thought') setThoughtWbStatus(null)
+    if (area === 'thought') { setThoughtWbStatus(null); setThoughtDiag(null) }
     if (area === 'config') setStatusNote(null)
     if (area === 'suggester' || area === 'wallpaper') {
       operations.current.versions.beta++
@@ -3561,14 +3566,14 @@ export function PrismSettingsSection({
                   type="button"
                   className={css.actionBtn}
                   onClick={() => {
-                    queryThought({ action: 'diagnose', params: { profileId: thoughtActiveProfileId } }, (res) => {
-                      setThoughtWbStatus(res.summary ?? (res.ok ? 'Healthy' : 'Issue detected'))
-                      setThoughtDiag({
-                        machine: res.machine?.ok ? 'OK' : (res.machine?.error ?? 'Unavailable'),
-                        ai: res.ai?.ok ? 'OK' : (res.ai?.skipped ? 'Skipped' : (res.ai?.error ?? 'Issue')),
-                        proxy: `${thoughtProxyMode}${thoughtProxyUrl ? ` (${thoughtProxyUrl})` : ''}`,
-                      })
-                    }, 'Diagnose failed')
+                    const mode = settings.thoughtTranslate
+                    if (mode === 'off') { setThoughtWbStatus(`${t('thoughtModeTitle')} · ${t('thoughtModeOff')}`); return }
+                    queryThought({ action: 'diagnose', params: { mode, ...(mode === 'ai' && { profileId: thoughtActiveProfileId }) } }, (res) => {
+                      // Only the selected branch can confirm health, including against an older Host.
+                      const branch = mode === 'ai' ? res.ai : res.machine
+                      setThoughtDiag({ mode, ok: branch?.ok === true,
+                        latency: res.latencyMs, proxy: res.proxyMode ?? operations.current.confirmedThought?.proxyMode })
+                    }, t('operationError'))
                   }}
                 >
                   {t('thoughtDiagnoseBtn')}
@@ -3602,19 +3607,16 @@ export function PrismSettingsSection({
                 </div>
               )}
               {thoughtDiag !== null && (
-                <div className={css.diagGrid} data-prism-thought-diagnose-grid="">
+                <div className={css.diagGrid} role="status" data-prism-thought-diagnose-grid="" data-mode={thoughtDiag.mode}>
                   <div className={css.diagItem}>
-                    <span className={css.rowHint}>Machine</span>
-                    <span>{thoughtDiag.machine}</span>
+                    <span className={css.rowHint}>{t(thoughtDiag.mode === 'ai' ? 'thoughtModeAi' : 'thoughtModeMachine')}</span>
+                    <span>{thoughtDiag.ok ? 'OK' : t('operationError')}</span>
                   </div>
-                  <div className={css.diagItem}>
-                    <span className={css.rowHint}>AI Upstream</span>
-                    <span>{thoughtDiag.ai}</span>
-                  </div>
-                  <div className={css.diagItem}>
-                    <span className={css.rowHint}>Proxy</span>
-                    <span>{thoughtDiag.proxy}</span>
-                  </div>
+                  {typeof thoughtDiag.latency === 'number' && <span className={css.diagItem}>{thoughtDiag.latency} ms</span>}
+                  {thoughtDiag.proxy && <div className={css.diagItem}>
+                    <span className={css.rowHint}>{t('thoughtProxyModeTitle')}</span>
+                    <span>{t(thoughtDiag.proxy === 'custom' ? 'thoughtProxyCustom' : thoughtDiag.proxy === 'direct' ? 'thoughtProxyDirect' : 'thoughtProxyAuto')}</span>
+                  </div>}
                 </div>
               )}
             </div>
@@ -3716,7 +3718,7 @@ export function PrismSettingsSection({
               <div className={css.row}>
                 <span className={css.rowTitle}>{t('suggesterTtlTitle')}</span>
                 <div className={css.segmented} role="group" aria-label={t('suggesterTtlPresets')}>
-                  {([5, 15, 30] as const).map(minutes => <button type="button" key={minutes}
+                  {([5, 15, 30, 60] as const).map(minutes => <button type="button" key={minutes}
                     className={clsx(css.segBtn, suggesterTtlMinutes === minutes && css.segBtnActive)}
                     data-prism-suggester-ttl={minutes} aria-pressed={suggesterTtlMinutes === minutes}
                     onClick={() => {

@@ -60,6 +60,7 @@ export const RUNTIME_REVIEW_DOCUMENTS = [
   'partitions-ui-runtime-review',
   'enhancer-helpers-runtime-review',
   'enhancer-service-runtime-review',
+  'enhancer-rpc-runtime-review',
 ]
 // This is an explicit evidence allowlist, independent of channel/requirement status.
 export const REVIEW_DOCUMENTS = [

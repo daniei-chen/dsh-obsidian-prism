@@ -1639,6 +1639,22 @@
       ],
       "scope": "Installed settings and Host round trip: model catalog, safe test prompt, persistence, stale preview rejection, no cross-account fallback, redaction and cancellation. Same script digests for all seven groups.",
       "limit": "Disposable Harness web profiles with headless Chromium. The enhanced draft and diagnostic checks used an exclusive loopback fixture and the actual installed Host. The separate composer runner used controlled replies. No external model service was called."
+    },
+    "native-post-v0024-translation": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-post-v0024-translation.json"
+      ],
+      "scope": "51 checks: 15 Host/peer, 8 suggestion settings, 10 composer/runtime, 18 sidebar/browser. Four additional installation checks.",
+      "limit": "The Host fixture exercised the AI catalog and translation styles through RPC. Controlled unit tests cover machine probes and nine target locales. Browser composer and suggestion settings used controlled replies."
+    },
+    "enhancer-rpc-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/enhancer-rpc-runtime-review.json"
+      ],
+      "scope": "All 136 lines and 27 continuous segments of the pinned prompt-enhancer RPC, adapted to native Host lifetime and cross-window settings.",
+      "limit": "The native HTTP response and service invalidations replace upstream CDP evaluation and document identity."
     }
   },
   "channels": [
@@ -1915,7 +1931,8 @@
           ],
           "evidence": [
             "thought-specs",
-            "thought-translation-viewport"
+            "thought-translation-viewport",
+            "native-post-v0024-translation"
           ],
           "limitation": "Cold reasoning, tool summaries and titles wait for the scoped scrollport and its 800px buffer. Cached content remains immediately available. Installed acceptance uses the native disclosure and browser fixtures cover summary and title deferral. Provider quality has separate verification."
         },
@@ -2697,7 +2714,8 @@
             "native-v0020",
             "suggester-settings-runtime-review",
             "native-post-v0022-suggester",
-            "native-v0023"
+            "native-v0023",
+            "native-post-v0024-translation"
           ],
           "limitation": "The Host follows the saved TTL, uses least-recently-used eviction and partitions results by endpoint, protocol, model, locale and sanitized turns. Clock-controlled tests verify expiry and refetch after an endpoint edit. Actual provider quality lies outside this evidence."
         }
@@ -3699,7 +3717,9 @@
             "native-post-v0022-bridge",
             "enhancer-helpers-runtime-review",
             "enhancer-service-runtime-review",
-            "native-v0.0.24"
+            "native-v0.0.24",
+            "native-post-v0024-translation",
+            "enhancer-rpc-runtime-review"
           ],
           "limitation": "References/attachments/pending/session changes refuse unsafe replacement; no auto submit. Auxiliary profile gaps under prismDock."
         }

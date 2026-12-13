@@ -483,10 +483,18 @@ export class ThoughtTranslatorController {
       isRelevant: () => this.isCurrentThought(block, bodyEl, rawText)
         && (forceRefresh || this.isNearViewport(block)),
       run: async (signal) => {
-        const result = await this.requestTranslation(rawText, 'thought', signal)
+        const result = await this.requestTranslation(rawText, 'thought', signal, forceRefresh)
         if (!result || signal.aborted || this.work !== work) return
         if (result.translatedText.trim() && !result.error && result.ok !== false) {
           this.caches.thought.set(cacheKey, result)
+          if (forceRefresh) {
+            // Already rendered peers would otherwise skip the refresh on the next scan.
+            for (const [peer, rendered] of this.renderedThoughts) {
+              if (peer !== block && rendered.key === cacheKey && this.isCurrentThought(peer, rendered.body, rawText)) {
+                this.renderThoughtOverlay(peer, rendered.body, cacheKey, result)
+              }
+            }
+          }
           this.scheduleScan() // Hydrate peers which shared this deduplicated request.
         }
         if (this.isCurrentThought(block, bodyEl, rawText)) {
@@ -695,6 +703,7 @@ export class ThoughtTranslatorController {
     text: string,
     kind: TranslationKind,
     signal: AbortSignal,
+    forceRefresh = false,
   ): Promise<ThoughtRpcTranslateResult | undefined> {
     try {
       const response = await callPrismApi<ThoughtRpcTranslateResult>('/prism-api/thought/rpc', {
@@ -706,6 +715,7 @@ export class ThoughtTranslatorController {
           targetLang: this.localeCode,
           kind,
           isToolSummary: kind === 'toolSummary',
+          ...(forceRefresh ? { noCache: true } : {}),
         },
         signal,
         doc: this.doc,

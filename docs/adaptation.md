@@ -1,5 +1,7 @@
 # Upstream adaptation and settings status
 
+**After v0.0.24.** An open enhancer editor now refreshes changes from another window. Edited endpoint/model pairs stay together; review the conflict and save explicitly. Disabling the feature cancels live provider calls. Translation diagnostics follow the selected mode, and manual retranslation replaces a warm cache entry. Technical and concise presets use distinct prompts for nine target locales. [Installed checks](upstream-evidence/native-post-v0024-translation.json).
+
 **Prompt enhancer.** Select a fixed service or follow the active one. Fetch Models and Test Connection run only on demand. A test sends a fixed diagnostic, or reads the catalog when there is no model. Only Enhance or Retry sends draft text. Recent context is optional (1–10 turns). A disabled fixed service pauses enhancement; restoring the service restores the binding. Changes to a selected endpoint or context settings invalidate an older attempt. The original draft is kept if output is truncated, blocked or cannot safely replace it.
 
 **Project partitions.** The Code view groups existing workspaces. Choose New Partition from a workspace selector to create and assign it in one save. Search reveals matches without changing saved folds. The initial eight rows include the current conversation. Shift+F10 and More open the native session menu. [Installation checks](upstream-evidence/native-post-v0023-partitions.json) cover toggling native pins and read state, then moving a Pure session without changing its read-only policy.

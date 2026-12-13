@@ -1,5 +1,7 @@
 # beta.10 上游通道覆盖审计
 
+**v0.0.24 之后的本地构建。** [增强器 RPC](upstream-evidence/enhancer-rpc-runtime-review.json)新增 136 行、27 段逐行对照。两个窗口保留独立草稿，停用时中止请求，重新启用后拒绝旧预览。翻译预设、重译缓存、诊断与联想 60 分钟预设的[安装记录](upstream-evidence/native-post-v0024-translation.json)仅覆盖具名场景。当前 106 份完整审查、11 份部分审查、633 份未审查，共 2,227 段、48,550 行。
+
 **v0.0.24 提示词增强。** [服务](upstream-evidence/enhancer-service-runtime-review.json)与[辅助算法](upstream-evidence/enhancer-helpers-runtime-review.json)新增 826 行、135 个连续区间。固定服务失效时暂停，切换服务清空旧模型覆盖值，过期配置不能发送草稿。通过原生设置页和回环服务检查目录、固定诊断、重载、撤销、上下文脱敏和取消。[安装记录](upstream-evidence/native-v0.0.24.json)区分真实 Host 与受控回复。全库 750 个路径中，105 份完成逐行审查，11 份部分审查，634 份尚未审查。该计数包含测试、工具与资料，不能折算成功能完成率。
 
 **项目分区与新版 Chat。** [安装验收](upstream-evidence/native-post-v0023-partitions.json)覆盖 39 条会话、双层折叠搜索、置顶与未读往返、当前行保留和原生只读初始化。上游 [客户端](upstream-evidence/partitions-client-runtime-review.json)、[宿主适配](upstream-evidence/partitions-host-runtime-review.json)和[界面](upstream-evidence/partitions-ui-runtime-review.json)共 1,729 行、181 段。累计完整审查 103 份，部分审查 11 份，尚未审查 636 份。

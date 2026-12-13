@@ -17,6 +17,7 @@ const syntheticReply = 'Fix the synthetic bug in demo.ts and verify the result u
 
 function loopbackProvider() {
   const routes = [], messages = []
+  let translations = 0
   const server = createServer(async (req, res) => {
     const route = `${req.method} ${req.url}`
     routes.push(route)
@@ -52,7 +53,8 @@ function loopbackProvider() {
         server.emit('fixture-pending')
         return
       }
-      const text = content === diagnostic ? 'OK' : syntheticReply
+      const text = content.startsWith('<thought_source>') ? `本地模拟译文 ${++translations}`
+        : content === diagnostic ? 'OK' : syntheticReply
       res.end(JSON.stringify({ content: [{ type: 'text', text }], stop_reason: 'end_turn' }))
     } catch { res.writeHead(400).end('{}') }
   })
@@ -80,24 +82,25 @@ export async function checkInstalledEnhancer(page, home, checks) {
     && !initial.config.profileId && !initial.config.model && !initial.config.includeRecentContext
     && suggester.ok && !suggester.enabled && !suggester.cacheSize, 'Use a fresh, empty native profile for enhancer verification')
 
-  const dialog = page.getByRole('dialog', { name: '设置', exact: true })
-  const field = name => dialog.locator(`[data-prism-enhancer-${name}]`)
-  const toggle = value => dialog.locator(`[data-prism-setting="promptEnhancer"][data-prism-setting-value="${value}"]`)
-  async function workspace() {
-    await page.locator('[data-sidebar-root]').waitFor()
+  const settingsDialog = target => target.getByRole('dialog', { name: '设置', exact: true })
+  const field = (name, target = page) => settingsDialog(target).locator(`[data-prism-enhancer-${name}]`)
+  const toggle = value => settingsDialog(page).locator(`[data-prism-setting="promptEnhancer"][data-prism-setting-value="${value}"]`)
+  async function workspace(target = page) {
+    const dialog = settingsDialog(target)
+    await target.locator('[data-sidebar-root]').waitFor()
     // A fresh signed-out profile opens onboarding asynchronously on each navigation.
     // Dismiss it before opening the account menu; the mask closes a menu already open.
-    const welcome = page.getByText('开始使用', { exact: true })
+    const welcome = target.getByText('开始使用', { exact: true })
     await welcome.waitFor({ state: 'visible', timeout: 3500 }).catch(() => {})
     if (await welcome.isVisible()) {
-      await page.getByRole('presentation').filter({ has: welcome }).getByRole('button', { name: '关闭', exact: true }).click()
+      await target.getByRole('presentation').filter({ has: welcome }).getByRole('button', { name: '关闭', exact: true }).click()
       await welcome.waitFor({ state: 'hidden' })
     }
     if (!await dialog.isVisible()) {
-      const account = page.getByRole('button', { name: '账号菜单', exact: true })
-      if (!await account.isVisible()) await page.locator('[data-sidebar-opener]').click()
+      const account = target.getByRole('button', { name: '账号菜单', exact: true })
+      if (!await account.isVisible()) await target.locator('[data-sidebar-opener]').click()
       await account.click()
-      await page.getByRole('menuitem', { name: '设置', exact: true }).click()
+      await target.getByRole('menuitem', { name: '设置', exact: true }).click()
     }
     await dialog.getByRole('button', { name: 'Prism 主题', exact: true }).click()
     await dialog.locator('[data-prism-tab="workspace"]').click()
@@ -110,17 +113,93 @@ export async function checkInstalledEnhancer(page, home, checks) {
     assert.equal(saved.status(), 200)
     await toggle(value).and(page.locator('[aria-pressed="true"]')).waitFor()
   }
-  async function clickRpc(control, action) {
+  const isRpc = (response, action) => response.url() === `${app.origin}/prism-api/enhancer/rpc`
+    && response.request().method() === 'POST' && response.request().postDataJSON().action === action
+  async function clickRpc(control, action, target = page) {
     const [response] = await Promise.all([
-      page.waitForResponse(r => r.url() === `${app.origin}/prism-api/enhancer/rpc` && r.request().method() === 'POST'
-        && r.request().postDataJSON().action === action),
-      field(control).click(),
+      target.waitForResponse(r => isRpc(r, action)),
+      field(control, target).click(),
     ])
     assert.equal(response.status(), 200)
     const result = await response.json()
     assert.equal(result.ok, true, `Installed UI ${action} failed`)
-    await field(control).and(page.locator(':enabled')).waitFor()
+    await field(control, target).and(target.locator(':enabled')).waitFor()
     return result
+  }
+
+  async function checkPeerSettings(original) {
+    // The installer uses browser.newPage(), whose owned context rejects context.newPage().
+    // Open a blank page first so the prompt guard is installed before the app loads.
+    const [peer] = await Promise.all([
+      page.waitForEvent('popup'),
+      page.evaluate(() => { window.open('about:blank', '_blank') }),
+    ])
+    let promptAttempts = 0
+    const errors = []
+    const before = [...routes]
+    const cleanModel = 'fixture-peer-clean'
+    const remoteModel = 'fixture-peer-remote'
+    const draftModel = 'fixture-local-draft'
+    async function saveAndObserve(writer, reader, nextModel) {
+      // Watch the receiving page before clicking Save. Never reload it to force synchronization.
+      const [read, saved] = await Promise.all([
+        reader.waitForResponse(async response => isRpc(response, 'get-config') && response.ok()
+          && (await response.json()).config?.model === nextModel),
+        clickRpc('save', 'save-config', writer),
+      ])
+      const refreshed = await read.json()
+      assert.deepEqual(saved.config, { ...original, model: nextModel })
+      assert.ok(refreshed.ok && refreshed.revision === saved.revision)
+      assert.deepEqual(refreshed.config, saved.config)
+      await reader.waitForFunction(value => document.querySelector('[data-prism-enhancer-model]')?.value === value, nextModel)
+      assert.equal(await field('model', reader).inputValue(), nextModel)
+      assert.equal(await field('conflict', reader).count(), 0)
+    }
+    try {
+      assert.ok(peer.context() === page.context())
+      peer.setDefaultTimeout(20000)
+      peer.on('pageerror', error => errors.push(error.message))
+      await peer.route(/\/api\/session\/prompt\/?(?:\?.*)?$/, route => { promptAttempts++; return route.abort() })
+      await peer.evaluate(() => { window.opener = null })
+      await peer.goto(app.href, { waitUntil: 'domcontentloaded' })
+      await workspace(peer)
+      for (const target of [page, peer]) {
+        const loaded = await clickRpc('load', 'get-config', target)
+        assert.deepEqual(loaded.config, original)
+        assert.equal(await field('model', target).inputValue(), original.model)
+        assert.equal(await field('conflict', target).count(), 0)
+      }
+
+      await field('model', peer).fill(cleanModel)
+      await saveAndObserve(peer, page, cleanModel)
+      checks.push('The clean first window automatically reads the revision saved in the second window and displays its model without a manual reload.')
+
+      await field('model').fill(draftModel)
+      await field('model', peer).fill(remoteModel)
+      const remote = await clickRpc('save', 'save-config', peer)
+      assert.deepEqual(remote.config, { ...original, model: remoteModel })
+      const conflict = field('conflict')
+      await conflict.waitFor()
+      assert.equal(await conflict.getAttribute('role'), 'alert')
+      assert.ok((await conflict.innerText()).trim())
+      assert.equal(await field('model').inputValue(), draftModel)
+      assert.deepEqual((await enhancer('get-config')).config, remote.config)
+      assert.ok(await conflict.isVisible())
+      assert.equal(await field('model').inputValue(), draftModel)
+      await saveAndObserve(page, peer, draftModel)
+      await conflict.waitFor({ state: 'detached' })
+      assert.equal(await field('model').inputValue(), draftModel)
+      checks.push('The first window retains its unsaved model and conflict alert across a peer save. One explicit Save updates the second window and clears the conflict.')
+
+      await field('model').fill(original.model)
+      await saveAndObserve(page, peer, original.model)
+    } finally {
+      await peer.close()
+    }
+    assert.equal(promptAttempts, 0, 'The second window must never submit a session prompt')
+    assert.deepEqual(errors, [])
+    assert.deepEqual(routes, before, 'Cross-window settings changes must not contact the provider')
+    checks.push('Both windows return to the original enhancer settings without sending a provider request or a session prompt.')
   }
 
   const { server, routes, messages } = loopbackProvider()
@@ -247,9 +326,73 @@ export async function checkInstalledEnhancer(page, home, checks) {
     assert.ok(cancel.ok && cancel.cancelled && cancel.count === 1)
     assert.ok(!cancelled.ok && cancelled.cancelled && cancelled.reason === 'cancelled' && !cancelled.enhanced)
     assert.deepEqual(routes, [catalogRoute, messageRoute, messageRoute, messageRoute])
-    assert.deepEqual(await readFile(patch), beforeQueries)
-    if (wasOff) await setEnabled('off')
     checks.push('Cancelling a live request by ID disconnects the held provider response and returns no enhanced text. No session prompt was submitted.')
+    await checkPeerSettings(expected)
+    assert.deepEqual(await readFile(patch), beforeQueries)
+    const snapshot = await enhancer('get-config')
+    assert.equal(snapshot.enabled, true)
+    const started = once(server, 'fixture-pending', { signal: AbortSignal.timeout(8000) })
+    const stopped = once(server, 'fixture-disconnected', { signal: AbortSignal.timeout(12000) })
+    const held = enhancer('enhance', { requestId: 'disable-inflight', prompt: cancellationPrompt })
+    await started
+    // The request belongs to this page's independent RPC, not the settings
+    // component. Unmounting the editor alone cannot cancel the HTTP exchange.
+    await setEnabled('off')
+    const [retired] = await Promise.all([held, stopped])
+    assert.ok(retired.cancelled && !retired.enhanced)
+    assert.equal((await enhancer('get-config')).enabled, false)
+    const attempts = routes.length
+    for (const action of ['enhance', 'fetch-models', 'test-connection']) {
+      const blocked = await enhancer(action, { enabled:true, prompt:'Synthetic disabled request' })
+      assert.ok(!blocked.ok && blocked.reason === 'disabled')
+    }
+    assert.equal(routes.length, attempts)
+    checks.push('The native off switch disconnects the independent in-flight request and blocks all provider actions even when the payload claims the feature is on.')
+    await setEnabled('on')
+    const reopened = await enhancer('get-config')
+    assert.equal(reopened.enabled, true)
+    assert.deepEqual(reopened.config, snapshot.config)
+    assert.notEqual(reopened.bindingRevision, snapshot.bindingRevision)
+    const previous = await enhancer('enhance', { prompt:'Stale preview', expectedBindingRevision:snapshot.bindingRevision })
+    assert.ok(!previous.ok && previous.reason === 'settings-conflict')
+    assert.equal(routes.length, attempts)
+    const healthy = await enhancer('test-connection', { expectedProfilesRevision:reopened.profilesRevision })
+    assert.ok(healthy.ok && healthy.reply === 'OK')
+    assert.equal(routes.length, attempts + 1)
+    checks.push('Re-enabling keeps the configuration, rejects a pre-disable preview and accepts a fresh diagnostic without restarting the plugin.')
+    if (wasOff) await setEnabled('off')
+
+    const start = routes.length
+    const off = await rpc('thought', 'diagnose', { mode: 'off' })
+    assert.ok(off.ok && off.machine.skipped && off.ai.skipped)
+    assert.equal(routes.length, start)
+    const onlyAI = await rpc('thought', 'diagnose', { mode:'ai', profileId })
+    assert.ok(onlyAI.ok && onlyAI.machine.skipped && onlyAI.ai.ok && onlyAI.ai.status === 200)
+    assert.deepEqual(routes.slice(start), [catalogRoute])
+    checks.push('Off-mode diagnostics make no request; the AI diagnostic checks only the selected local catalog and skips machine translation.')
+    const translate = (noCache = false) => rpc('thought', 'translate', { mode:'ai', targetLang:'zh-CN', profileId, noCache,
+      text:'Synthetic text for the installed translation fixture.' })
+    const first = await translate()
+    assert.equal(first.engine, 'ai')
+    const technical = messages.at(-1).system
+    const cached = await translate()
+    assert.ok(cached.cached && cached.translatedText === first.translatedText)
+    const fresh = await translate(true)
+    assert.equal(fresh.translatedText, '本地模拟译文 2')
+    assert.equal((await translate()).translatedText, fresh.translatedText)
+    assert.equal(routes.length, start + 3)
+    checks.push('A warm installed translation is reused, explicit refresh obtains a new reply once, and the replacement becomes the next cache hit.')
+    for (const stylePreset of ['concise', 'custom']) {
+      const change = await rpc('thought', 'save-config', { stylePreset, customPrompt:'Fixture custom translation policy' })
+      assert.ok(change.ok)
+      assert.equal((await translate()).engine, 'ai')
+      const system = messages.at(-1).system
+      assert.notEqual(system, technical)
+      if (stylePreset === 'concise') assert.match(system, /摘要|精炼|提炼/)
+      else assert.match(system, /Fixture custom translation policy/)
+    }
+    assert.deepEqual(routes.slice(start), [catalogRoute, messageRoute, messageRoute, messageRoute, messageRoute])
+    checks.push('The installed technical, concise and custom settings produce distinct system instructions at the local provider for identical source text.')
   } finally {
     server.closeAllConnections()
     await new Promise(done => server.close(done))

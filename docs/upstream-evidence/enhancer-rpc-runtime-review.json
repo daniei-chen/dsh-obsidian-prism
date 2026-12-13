@@ -1,0 +1,363 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "src/daemon/prompt-enhancer-rpc.mjs",
+      "bytes": 5469,
+      "lines": 136,
+      "sha256": "3c1b956993df7a3815b228223ed9d87c8bda8ffea6427b66a77ab53c411c194c",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 6,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/path-guard.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "PrismHostGateway uses the shared HTTP reader and delegates enhancer actions to PromptEnhancerService. The fixed daemon constants specify a 131072-byte limit and six action names. The native reader and service define their own limits and dispatch checks.",
+          "sha256": "4bbf21b8730a4f24d45490531c350cc87cf8c3c496037e10ca87f65919c13802"
+        },
+        {
+          "startLine": 7,
+          "endLine": 9,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts",
+            "src/theme/client/runtime/prism-api.ts",
+            "src/theme/client/runtime/settings-window-sync.ts"
+          ],
+          "mapping": "sendPrismJson and callPrismApi exchange JSON over HTTP. Window notifications carry service names. Native clients do not evaluate generated JavaScript or call the legacy Dock refresh helpers.",
+          "sha256": "8c884106f61f80513ae1ce13b2ae3b73dc1d52095085406c0ca89eae6e12f8f3"
+        },
+        {
+          "startLine": 10,
+          "endLine": 11,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts",
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "readJsonBody rejects null, scalar and array roots. The enhancer branch separately rejects a present null, scalar or array params value with invalid-params. It does not validate every field of each action.",
+          "sha256": "f3f13119edc53042d81785675b17d5d4a6c4287280090dbc5043e9a88a164b59"
+        },
+        {
+          "startLine": 12,
+          "endLine": 18,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/host.ts",
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "The Harness webServer registers the /prism-api prefix. The enhancer route uses the request and response objects of one HTTP exchange. The gateway creates the service once with the shared Thought proxy.",
+          "sha256": "b2ff82e8abefce9336af1ed473c267d01d3e57bb4a203d5121e890ba0f5e7f43"
+        },
+        {
+          "startLine": 19,
+          "endLine": 26,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/path-guard.ts",
+            "src/theme/host/omni-server.ts"
+          ],
+          "mapping": "authenticateMasterRequest requires a loopback Host and checks a supplied peer address, Origin authority and fetch site. A missing Origin is permitted. Trusted OPTIONS ends with 204. Other requests require the gateway token, with a nonempty header taking precedence over the query value.",
+          "sha256": "a2e7eebc19613f8477a450b0225197dc9cd917dad0239a3f1d4d86ef71529802"
+        },
+        {
+          "startLine": 27,
+          "endLine": 29,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs",
+            "src/theme/client/deferred/adaptation-prompt.ts",
+            "src/theme/client/runtime/prism-api.ts"
+          ],
+          "mapping": "The composer captures owner, session, view, root, editor, route and draft revision on the client. A fetch promise and AbortSignal belong to the initiating request. The gateway does not receive a document generation or frame identity.",
+          "sha256": "e236b55ad8b7079d9925a09406b4d9af3009eed8d77da440670f5a873c2cff86"
+        },
+        {
+          "startLine": 30,
+          "endLine": 35,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/host.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/client/runtime/native-adaptation.ts"
+          ],
+          "mapping": "The Host reads both live feature switches and responds to volatile updates. The gateway captures the activation before awaiting the request body. Disable cancels tracked work, and reactivation changes the identity. Enhancement, discovery and testing require an enabled service and the same activation. Disposal rejects all subsequent actions.",
+          "sha256": "660b87cea0496e8681a41b2edfe111a4f57ff8a9021e360d184141d843a106dd"
+        },
+        {
+          "startLine": 36,
+          "endLine": 44,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/path-guard.ts"
+          ],
+          "mapping": "The POST route uses readJsonBody with its default inclusive 131072-byte limit for the entire envelope. It counts streamed bytes before parsing and returns a 413 outcome on excess. Upstream silently drops non-string or oversized binding payloads.",
+          "sha256": "338b0ee6f0fd1698984445ab33b6d3007f3a6f8fb6b4ab45a6042ae49f4c4937"
+        },
+        {
+          "startLine": 45,
+          "endLine": 52,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/path-guard.ts",
+            "src/theme/host/prism-gateway.ts"
+          ],
+          "mapping": "Malformed JSON, a non-object root or a failed stream read yield a 400 outcome. Empty and whitespace-only bodies become an empty object and reach action dispatch. The reader does not require a JSON Content-Type header.",
+          "sha256": "6d9469d4cab337ba8afd56c301b872fd41dadc4c707f8cbf0261dac9628ec24a"
+        },
+        {
+          "startLine": 53,
+          "endLine": 55,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "The HTTP exchange correlates the reply without an upstream numeric id. The composer supplies a random string requestId for enhancement. The shared service map uses that ID for replacement and cancellation, or a fresh symbol for an unnamed operation.",
+          "sha256": "1eb0c7d350b1d3d648c0e39d674e43d10adba77e7cce22cd8e5428da033bfcdd"
+        },
+        {
+          "startLine": 56,
+          "endLine": 56,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "The gateway takes a string action from the outer envelope, substitutes an empty string otherwise and trims whitespace before invoking the enhancer service.",
+          "sha256": "22aaf337aedc2eef06c7fb50da447d7cfbcd34a523cb44629a59beb0a5c4ce91"
+        },
+        {
+          "startLine": 57,
+          "endLine": 62,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/path-guard.ts",
+            "src/theme/client/runtime/prism-api.ts"
+          ],
+          "mapping": "The server writes a JSON response with no-store, no-referrer and nosniff headers. callPrismApi resolves the originating fetch. The native path needs neither the signed 32-bit conversion of a callback ID nor the two window-global eval resolvers.",
+          "sha256": "d5585d85f70aaf8920f39541eda51800f81fa18e8295772ebf2e3293cd167827"
+        },
+        {
+          "startLine": 63,
+          "endLine": 69,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/upstream-enhancer-helpers.js"
+          ],
+          "mapping": "The service branches over get-config, save-config, fetch-models, test-connection, enhance and cancel. These match the pinned action set. An unknown action yields an application error in an HTTP 200 reply without echoing the requested name. The gateway has no separate enhancer action allowlist.",
+          "sha256": "74b736023430354610afac7e15f3b3712130d4d7bc3815d4fb25663b6ca215b1"
+        },
+        {
+          "startLine": 70,
+          "endLine": 73,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/client/ui/EnhancerSettings.tsx",
+            "src/theme/client/deferred/adaptation-prompt.ts"
+          ],
+          "mapping": "The editor and composer send action and params. The gateway does not unwrap the upstream payload or input object envelopes. The service still accepts a flat input string as a prompt.",
+          "sha256": "9ff564e2f179966d2cdf4bf89c55c30538cd864e8d2abd3d5f9829452935126b"
+        },
+        {
+          "startLine": 74,
+          "endLine": 78,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/upstream-enhancer-helpers.js"
+          ],
+          "mapping": "With params absent, the gateway passes the whole root including action and id. With params present, only its fields reach the service. A requestId outside the selected object is ignored. The Host rejects missing or blank cancellation IDs. A renderer may only target a named request.",
+          "sha256": "75c3e1fd983e6ff7409b610823b4ae674cd131dc4917d843bbbeffb3b75f1ac0"
+        },
+        {
+          "startLine": 79,
+          "endLine": 86,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/host.ts",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "The gateway calls its existing enhancer with the HTTP operation signal. The service checks disposal before dispatch. No lazy service acquisition or prompt_enhancer_service_unavailable reply is needed. On a shared profile save the gateway also checks pending bindings.",
+          "sha256": "ec2c43119ac0dc6355aafb1d568c7204804415834358301b516796902def6cd0"
+        },
+        {
+          "startLine": 87,
+          "endLine": 90,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/client/runtime/prism-api.ts"
+          ],
+          "mapping": "Provider failures use service-level redaction. The gateway catches exceptions from the enhancer action and returns a fixed service-error message. That catch does not cover the earlier activation read or later JSON serialization. The outer HTTP error handler can still use err.message.",
+          "sha256": "dd4cb908807c7c28ecdd3a72d7621bbf4eb27e58c27ee58b153f06486bee471c"
+        },
+        {
+          "startLine": 91,
+          "endLine": 95,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/host/settings-revision.ts",
+            "src/theme/client/ui/EnhancerSettings.tsx"
+          ],
+          "mapping": "Save checks supplied expectedRevision and expectedProfilesRevision against the saved configuration and shared profile directory. A conflict returns current public state with code settings-conflict before writing. A successful atomic write updates memory and cancels stale operations. No legacy LLM cache refresh runs.",
+          "sha256": "467e73a320883e5dc7a7495d80181af72efde4c57aa0a40c51e1e3f6b6fb63f0"
+        },
+        {
+          "startLine": 96,
+          "endLine": 99,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs",
+            "src/theme/client/deferred/adaptation-prompt.ts"
+          ],
+          "mapping": "The gateway observes request abort and premature response close. It suppresses normal replies on cancellation, destruction or an ended response. The service rechecks the profile after a provider await and the configuration for enhance. The composer checks request and editor ownership. The final HTTP write has no document generation or gateway shutdown check.",
+          "sha256": "07a27939702536ad259bfb90d1d2b9efcde561fb0d9516fe702a166196da983f"
+        },
+        {
+          "startLine": 100,
+          "endLine": 103,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/client/ui/EnhancerSettings.tsx",
+            "src/theme/host/settings-revision.ts"
+          ],
+          "mapping": "A successful save returns the public settings, active and resolved profile IDs, masked profiles and three revisions. The editor updates its baseline from the response. An enhancer configuration change triggers a peer notification only after the saving editor accepts this reply.",
+          "sha256": "59e6d855415bb12c7ee6f52cb4e9a7e4b8ade880f3ecb6e2444171ea64691672"
+        },
+        {
+          "startLine": 104,
+          "endLine": 114,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/host/enhancer-service.ts",
+            "src/theme/client/ui/EnhancerSettings.tsx",
+            "src/theme/client/deferred/adaptation-prompt.ts"
+          ],
+          "mapping": "The service returns its complete public state directly. A peer editor can ask for get-config again. The composer reads get-config before each Enhance or Retry. The gateway has no secondary getConfigSync lookup to assemble a broadcast.",
+          "sha256": "99045ad8a176a8472c823699ac1a2230086d65463a2b37d4bc5459f6f06d554b"
+        },
+        {
+          "startLine": 115,
+          "endLine": 117,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/host.ts",
+            "src/theme/client/runtime/native-adaptation.ts",
+            "src/theme/client/deferred/adaptation-prompt.ts",
+            "src/theme/host/enhancer-service.ts"
+          ],
+          "mapping": "getPublicState returns the live enabled flag. The client applies enabled and locale through the native feature controller. The adapter uses the service revisions for requests and does not merge a service save into the native feature switches.",
+          "sha256": "a9a87e32a7fb20143544031450a24a7b99aa50c87ec301461f6e6ee84296884e"
+        },
+        {
+          "startLine": 118,
+          "endLine": 122,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/EnhancerSettings.tsx",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs",
+            "src/theme/client/runtime/settings-window-sync.ts"
+          ],
+          "mapping": "The saving editor emits dsh:prism:enhancer-changed locally. The active composer listens for it and stops its request. Peer messages convey the enhancer area without configuration or credentials. No Dock or injected applyConfig script runs.",
+          "sha256": "de932ba92c7440b26fdf08553e97e063879ca44f33089d95b9cd574afd888487"
+        },
+        {
+          "startLine": 123,
+          "endLine": 125,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/ui/EnhancerSettings.tsx",
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs"
+          ],
+          "mapping": "The originating editor ignores an aborted response. A save can commit before a disconnect or unmount. In that case the gateway has no independent publication step and the local composer event and peer notification may both be lost.",
+          "sha256": "57be194256733588e5fdae23cb9f168a5d4b86dad279cd71f901a8c0cb2eb912"
+        },
+        {
+          "startLine": 126,
+          "endLine": 130,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/client/ui/EnhancerSettings.tsx",
+            "src/theme/client/runtime/settings-window-sync.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "An active settings editor subscribes to enhancer and thought notifications. It aborts an older query, clears the catalog and rereads the Host. It leaves an unopened editor dormant and defers refresh during Save. The general client subscription has no enhancer callback. There is no registry of trusted peer execution contexts.",
+          "sha256": "118da85a898b6d84f234d0c20fadf3b0e1a2da7574d9982237bc9e4c03e213d0"
+        },
+        {
+          "startLine": 131,
+          "endLine": 134,
+          "status": "partial",
+          "nativeFiles": [
+            "src/theme/client/runtime/settings-window-sync.ts",
+            "src/theme/client/ui/EnhancerSettings.tsx"
+          ],
+          "mapping": "The dsh-prism-settings BroadcastChannel delivers same-partition invalidations without acknowledgements. Publication failure leaves a committed save successful. The gateway neither waits for peer refreshes nor reports per-window results.",
+          "sha256": "a9df1f67f342cebbfbd226eeaf8f38325656543e1f6fb466a80ffaad97a6b72e"
+        },
+        {
+          "startLine": 135,
+          "endLine": 136,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/host/prism-gateway.ts",
+            "src/theme/host/path-guard.ts",
+            "src/theme/client/runtime/prism-api.ts"
+          ],
+          "mapping": "The route normally returns HTTP 200 with a service result, including application errors and revision conflicts. callPrismApi retries once after a 401 only if the boot token changes. It throws for remaining HTTP failures. Callers inspect the JSON ok field separately.",
+          "sha256": "3160d9e1abfa92ac45d92a0e419e6c83f752d44e17de8eee8d634ca192daa399"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/m3c-host.client.spec.ts",
+    "tests/enhancer-service.spec.ts",
+    "tests/enhancer-settings.client.spec.tsx",
+    "tests/settings-window-sync.client.spec.ts",
+    "tests/prompt-enhancer-runtime-review.client.spec.tsx",
+    "tests/native-enhancer-host.mjs",
+    "tests/host-request-cancellation.client.spec.ts"
+  ],
+  "limits": [
+    "Only src/daemon/prompt-enhancer-rpc.mjs contributes hashed ranges. The fixed daemon constants supply the action names and byte budget. The HTTP route, service and UI were read from the working tree.",
+    "The settings editor sends expectedRevision and, when available, expectedProfilesRevision for saves and diagnostics. A settings-conflict reply supplies a new baseline. reconcileDraft preserves an edited profile and model as a pair, keeps independently edited context fields and takes untouched fields from the Host. Retrying a write requires another explicit save. The service accepts callers that omit these preconditions.",
+    "Enhance and Retry carry expectedRevision and expectedBindingRevision from get-config using the same AbortSignal. The binding and directory revisions include the activation. The Host rechecks the binding after provider work and also rechecks saved settings for enhancement. A change after this check can still race with delivery. A local composer rechecks the session, editor and draft but receives no peer revision with the enhanced text.",
+    "Peer editors refresh after a successful save. On focus, an idle loaded editor also reconciles missed changes; a dormant editor does not initiate any RPC. If the writer closes after persistence but before notification, the next focus or guarded action reconciles the change.",
+    "The Host checks the parameter envelope, context permission type and request ID on cancellation. Only service shutdown and feature disabling can cancel all operations. IDs have no separate per-window namespace; native requests use random IDs.",
+    "Disabling the feature cancels provider work. The activation comparison covers enhance, fetch-models and test-connection. The disabled service can still read or save configuration and handle cancellation. Unload unregisters the route and disposes the service. The final response check uses the HTTP connection state without rechecking the activation."
+  ],
+  "installedValidation": {
+    "status": "scoped",
+    "evidence": "docs/upstream-evidence/native-post-v0024-translation.json",
+    "scope": "Two installed pages, persisted revision handoff, unsaved model conflict, explicit save, live cancellation on disable, rejected earlier preview and fresh diagnosis after re-enable.",
+    "remaining": [
+      "Different browser partitions, lost acknowledgements and simultaneous delivery during plugin shutdown were not exercised in the installed profile."
+    ]
+  }
+}

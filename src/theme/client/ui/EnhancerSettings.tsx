@@ -19,6 +19,22 @@ interface Settings {
   resolvedProfileId?: string
   profiles: { id: string; name: string; model: string; enabled: boolean; protocol?: string }[]
 }
+// Keep endpoint and model together. A locally typed model must never be silently
+// paired with another window's selection. Untouched context choices follow the Host.
+function reconcileDraft(previous: Config, draft: Config, saved: Config): Config {
+  const bindingEdited = previous.profileId !== draft.profileId || previous.model !== draft.model
+  return {
+    ...saved,
+    ...(bindingEdited ? { profileId: draft.profileId, model: draft.model } : {}),
+    ...(previous.includeRecentContext !== draft.includeRecentContext ? { includeRecentContext: draft.includeRecentContext } : {}),
+    ...(previous.recentContextCount !== draft.recentContextCount ? { recentContextCount: draft.recentContextCount } : {}),
+  }
+}
+
+function hasEdits(a: Config, b: Config): boolean {
+  return a.profileId !== b.profileId || a.model !== b.model || a.includeRecentContext !== b.includeRecentContext
+    || a.recentContextCount !== b.recentContextCount
+}
 type Action = 'get-config' | 'save-config' | 'fetch-models' | 'test-connection'
 type Reply = ({ ok: false; reason?: string; code?: string; error: string } & Partial<Settings>) | ({ ok: true } & (
   Settings | { models: string[]; latencyMs: number; protocol?: string } | { model: string; protocol: string; latencyMs: number; reply?: string }
@@ -30,6 +46,11 @@ export function EnhancerSettings({ locale, onSetup }: { locale: PrismLocaleCode;
   const [busy, setBusy] = useState<Action>()
   const [result, setResult] = useState<Reply & { probeOnly?: boolean }>()
   const request = useRef<AbortController | undefined>(undefined)
+  const baseline = useRef<Settings | undefined>(undefined)
+  const currentDraft = useRef<Config | undefined>(undefined)
+  const saving = useRef(false)
+  const refreshPending = useRef(false)
+  const refreshPeer = useRef<(() => void) | undefined>(undefined)
   const warningId = useId()
   const effectiveId = useId()
   const copy = enhancerCopy[locale]
@@ -44,38 +65,69 @@ export function EnhancerSettings({ locale, onSetup }: { locale: PrismLocaleCode;
   const peers = useRef<PrismSettingsWindowSync | undefined>(undefined)
   const [changed, setChanged] = useState(false)
   useEffect(() => {
-    const markChanged = () => {
-      setChanged(true)
+    const refresh = () => {
+      // Do not activate a dormant editor or interrupt an explicit save. A
+      // notification can arrive before the earlier save acknowledgement.
+      if (saving.current) { refreshPending.current = true; return }
+      if (!baseline.current && !request.current) return
+      request.current?.abort()
+      const controller = new AbortController()
+      request.current = controller
+      setBusy(undefined)
       setModels([])
       setResult(undefined)
+      void callPrismApi<Reply>('/prism-api/enhancer/rpc', {
+        method: 'POST', body: { action: 'get-config' }, signal: controller.signal,
+      }).then(response => {
+        if (controller.signal.aborted) return
+        if (!response.ok || !('config' in response)) throw new Error('Invalid enhancer state')
+        const previous = baseline.current
+        const config = previous && currentDraft.current
+          ? reconcileDraft(previous.config, currentDraft.current, response.config) : response.config
+        const updated = !previous || previous.revision !== response.revision || previous.profilesRevision !== response.profilesRevision
+        baseline.current = response
+        currentDraft.current = config
+        setSettings({ ...response, config })
+        setChanged(wasChanged => hasEdits(config, response.config) && (updated || wasChanged))
+      }).catch(() => {
+        if (!controller.signal.aborted) setResult({ ok: false, reason: 'request-failed', error: '' })
+      }).finally(() => {
+        if (request.current === controller) request.current = undefined
+      })
     }
+    refreshPeer.current = refresh
     const sync = createPrismSettingsWindowSync(window, areas => {
-      if (areas?.includes('thought')) markChanged()
-    }, markChanged)
+      // A missed acknowledgement or unavailable channel can be reconciled on
+      // foreground return. A focus event alone must never interrupt a diagnostic.
+      if (areas?.includes('thought') || (!areas && baseline.current && !request.current)) refresh()
+    }, refresh)
     peers.current = sync
-    return () => { request.current?.abort(); sync.dispose(); peers.current = undefined }
+    return () => { request.current?.abort(); sync.dispose(); peers.current = undefined; refreshPeer.current = undefined }
   }, [])
 
   const edit = (change: Partial<Config>) => {
     if (!settings || configuring) return
     if (change.profileId !== undefined || change.model !== undefined) {
-      request.current?.abort()
-      request.current = undefined
+      if (busy) { request.current?.abort(); request.current = undefined }
       setBusy(undefined)
       if (change.profileId !== undefined) setModels([])
     }
     setResult(undefined)
-    setSettings({ ...settings, config: { ...settings.config, ...change } })
+    const config = { ...settings.config, ...change }
+    currentDraft.current = config
+    if (baseline.current && !hasEdits(config, baseline.current.config)) setChanged(false)
+    setSettings({ ...settings, config })
   }
 
   const run = async (action: Action) => {
     const query = action === 'fetch-models' || action === 'test-connection'
-    if (configuring || (query && (!available || request.current))) return
+    if (configuring || (query && (!available || busy))) return
     if (action !== 'get-config' && !settings) return
     // An explicit reload or save supersedes any pending query, even for the same profile ID.
     request.current?.abort()
     const controller = new AbortController()
     request.current = controller
+    saving.current = action === 'save-config'
     setBusy(action)
     setResult(undefined)
     if (action === 'fetch-models' || action === 'get-config') setModels([])
@@ -89,8 +141,13 @@ export function EnhancerSettings({ locale, onSetup }: { locale: PrismLocaleCode;
       })
       if (controller.signal.aborted) return
       if (!response.ok) {
-        if (response.code === 'settings-conflict' && response.revision && response.profiles && draft) {
-          setSettings({ ...response, config: draft, revision: response.revision, profiles: response.profiles })
+        if (response.code === 'settings-conflict' && response.revision && response.profiles && response.config && draft) {
+          const saved = { ...response, config: response.config, revision: response.revision, profiles: response.profiles }
+          const local = currentDraft.current ?? draft
+          const config = baseline.current ? reconcileDraft(baseline.current.config, local, saved.config) : local
+          baseline.current = saved
+          currentDraft.current = config
+          setSettings({ ...saved, config })
           setChanged(true)
           setModels([])
         } else setResult(response)
@@ -104,12 +161,15 @@ export function EnhancerSettings({ locale, onSetup }: { locale: PrismLocaleCode;
       } else if (!query && 'config' in response) {
         // On earlier hosts the resolved ID describes the active service only when following it.
         const activeProfileId = response.activeProfileId ?? (response.config.profileId ? undefined : response.resolvedProfileId)
-        setSettings({ ...response, activeProfileId })
+        const changedRevision = baseline.current?.revision !== response.revision
+        baseline.current = { ...response, activeProfileId }
+        currentDraft.current = response.config
+        setSettings(baseline.current)
         setChanged(false)
         setModels([])
         if (action === 'save-config') {
           setResult(response)
-          peers.current?.publish(['enhancer'])
+          if (changedRevision) peers.current?.publish(['enhancer'])
           window.dispatchEvent(new CustomEvent('dsh:prism:enhancer-changed'))
         }
       } else throw new Error(failure)
@@ -118,7 +178,9 @@ export function EnhancerSettings({ locale, onSetup }: { locale: PrismLocaleCode;
     } finally {
       if (request.current === controller) {
         request.current = undefined
+        saving.current = false
         setBusy(undefined)
+        if (refreshPending.current) { refreshPending.current = false; refreshPeer.current?.() }
       }
     }
   }

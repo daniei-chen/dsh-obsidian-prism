@@ -221,7 +221,7 @@ try {
 
   assert.equal(revision, 4)
   await checkTtl(15)
-  for (const ttlMinutes of [5, 15, 30]) {
+  for (const ttlMinutes of [5, 15, 60, 30]) {
     phase = `ttl-${ttlMinutes}`
     const preset = dialog.locator(`[data-prism-suggester-ttl="${ttlMinutes}"]`)
     const saved = await perform('save-config', { ttlMinutes }, () => preset.click())
@@ -236,7 +236,7 @@ try {
   assert.ok(actions.some(row => row.phase === phase && row.action === 'get-config'))
   await checkTtl(30)
   await checkProfile(B, selectedB)
-  checks.push('The 5, 15 and 30 minute presets each save once and update the numeric input. Reloading restores 30 minutes and B’s saved override from the fixture.')
+  checks.push('The 5, 15, 30 and 60 minute presets each save once and update the numeric input. Reloading restores 30 minutes and B’s saved override from the fixture.')
 
   phase = 'clear-cache'
   assert.deepEqual(await perform('clear-cache', {}, () => clear.click()), { ok: true, cleared: 3 })
@@ -251,7 +251,7 @@ try {
   assert.ok(report.includes(connection.model) && report.includes(`${connection.latencyMs} ms`) && report.includes(connection.suggestion))
   await checkCache(connection.cacheSize)
   assert.equal(await model.inputValue(), selectedB)
-  assert.equal(revision, 7)
+  assert.equal(revision, 8) // Four binding edits and four distinct TTL presets; diagnostics never write.
   evidence.mockConnection = { model: connection.model, latencyMs: connection.latencyMs, suggestionShown: true, cacheSize: connection.cacheSize }
   checks.push('The explicit B connection test displays the simulated response model, latency and suggestion, updates the badge to 1 and preserves the selected override.')
   phase = 'duplicate-profile'

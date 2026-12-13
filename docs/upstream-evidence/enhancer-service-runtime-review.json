@@ -163,9 +163,10 @@
             "src/theme/client/runtime/native-adaptation.ts",
             "src/theme/client/ui/PrismSettingsSection.tsx",
             "src/theme/client/runtime/adaptation-upstream/prompt-enhancer-client.cjs",
-            "src/theme/host/enhancer-service.ts"
+            "src/theme/host/enhancer-service.ts",
+            "src/host.ts"
           ],
-          "mapping": "NativeAdaptation gates the composer feature on the plugin and promptEnhancer switches. The native settings section conditions its editor on the feature. Host handleAction has no equivalent of _isEnabled and does not check the switch or payload.enabled on an enhance RPC.",
+          "mapping": "The native Host reads both live switches and invalidates provider operations when disabled. A client payload cannot override the setting. The editor and composer use the same native feature gate.",
           "sha256": "9a00709df8510840f055a93f0bf4a987d7f20d7f2cc875c4539d58367e305870"
         },
         {
@@ -494,7 +495,7 @@
           "nativeFiles": [
             "src/theme/host/enhancer-service.ts"
           ],
-          "mapping": "A missing or blank requestId cancels all tracked operations and reports a count. The map includes model discovery and connection tests. A supplied non-string cancel ID fails with invalid-request-id before it can trigger bulk cancellation.",
+          "mapping": "Only an explicit non-blank requestId may cancel a renderer request. An unnamed operation can still be retired via its HTTP connection, feature disablement or plugin disposal. This deliberately scopes cancellation more narrowly than the upstream daemon.",
           "sha256": "955a23df69ec044090bdc5fa99a2c554b867ebdfb632514278e03d75c8153b38"
         },
         {
@@ -737,7 +738,7 @@
     "The composer adapter pairs get-config and enhance by AbortSignal. The Host checks expectedRevision and expectedBindingRevision when supplied. A missing precondition skips that comparison. The profile digest covers the resolved profile, including an endpoint or key change under the same ID. The configuration digest covers the saved enhancer settings. These checks do not undo an already transmitted request.",
     "User-initiated settings queries and saves check the service list and settings revisions. Conflict handling retains the draft, refreshes the selection list and waits for another explicit action. Only service names are sent to peer windows. An explicit reload discards edits.",
     "The enhancer: true option applies to chat and model-backed tests. Model discovery and a connection test without a model use fetchModels. They have separate response limits. The Host accepts no arbitrary extraBody, draft endpoint or draft credential through the enhancer RPC.",
-    "Native feature switches gate the composer and settings UI. The Host does not repeat the upstream enablement check. Loading settings reads the in-memory state. The service has no file revision refresh or per-profile timeout override."
+    "The native feature switches stop provider work on the Host and gate the composer. Configuration reads and saves remain available locally while disabled. There is no external file watcher or per-profile timeout override."
   ],
   "installedValidation": {
     "status": "pending",

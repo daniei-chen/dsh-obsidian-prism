@@ -12,6 +12,14 @@ const config = { profileId: '', model: 'manual', includeRecentContext: true, rec
 const settings = { ok: true, revision: 'rev-1', config, profiles, activeProfileId: 'b', resolvedProfileId: 'b' }
 const connected = { ok: true, model: 'resolved', protocol: 'openai', latencyMs: 21, reply: 'pong' }
 
+class PeerChannel extends EventTarget {
+  static current: PeerChannel
+  constructor() { super(); PeerChannel.current = this }
+  postMessage = vi.fn()
+  close = vi.fn()
+  invalidate(area = 'enhancer') { this.dispatchEvent(new MessageEvent('message', { data: [area] })) }
+}
+
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
@@ -38,6 +46,61 @@ async function load(profileId = '', endpoints = profiles, initialModel = config.
   expect(requests()).toEqual([{ action: 'get-config' }])
   return { ui, transport, requests, model, profile, discover, test }
 }
+
+it('keeps a dormant editor offline and discards out-of-order peer refreshes and model catalogs', async () => {
+  vi.stubGlobal('BroadcastChannel', PeerChannel)
+  const fetcher = vi.fn()
+  vi.stubGlobal('fetch', fetcher)
+  const dormant = render(<EnhancerSettings locale="en" />)
+  act(() => PeerChannel.current.invalidate())
+  expect(fetcher).not.toHaveBeenCalled()
+  dormant.unmount()
+  const { model, transport, discover, requests, ui } = await load()
+  const pending = Promise.withResolvers<Response>(), stale = Promise.withResolvers<Response>()
+  transport.mockReturnValueOnce(pending.promise).mockReturnValueOnce(stale.promise)
+    .mockResolvedValueOnce(Response.json({ ...settings, revision: 'rev-2', config: { ...config, model: 'latest' } }))
+  fireEvent.click(discover)
+  act(() => PeerChannel.current.invalidate())
+  expect(transport.mock.calls[1][1]?.signal?.aborted).toBe(true)
+  await act(async () => PeerChannel.current.invalidate('thought'))
+  await act(async () => {
+    pending.resolve(Response.json({ ok: true, models: ['stale-result'] }))
+    stale.resolve(Response.json(settings))
+  })
+  expect(model.value).toBe('latest')
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(screen.queryByText('stale-result')).toBeNull()
+  expect(requests().slice(-2)).toEqual([{action:'get-config'}, {action:'get-config'}])
+  ui.unmount()
+  PeerChannel.current.invalidate()
+  expect(transport).toHaveBeenCalledTimes(4)
+})
+
+it('merges untouched context settings without detaching a typed model from its endpoint and waits for a pending save', async () => {
+  vi.stubGlobal('BroadcastChannel', PeerChannel)
+  const { model, profile, transport, requests } = await load('a')
+  const delayed = Promise.withResolvers<Response>()
+  const peer = { ...settings, revision:'rev-peer', config:{ ...config, profileId:'b', model:'remote', includeRecentContext:false } }
+  transport.mockReturnValueOnce(delayed.promise)
+  act(() => PeerChannel.current.invalidate())
+  fireEvent.change(model, {target:{value:'local-unsaved'}})
+  await act(async () => delayed.resolve(Response.json(peer)))
+  expect(profile.value).toBe('a')
+  expect(model.value).toBe('local-unsaved')
+  expect(screen.getByRole<HTMLInputElement>('checkbox').checked).toBe(false)
+  expect(screen.getByRole('alert').textContent).toContain('another window')
+  const saving = Promise.withResolvers<Response>()
+  transport.mockReturnValueOnce(saving.promise).mockResolvedValueOnce(Response.json(peer))
+  fireEvent.click(screen.getByRole('button', {name:'Save'}))
+  act(() => PeerChannel.current.invalidate())
+  expect(requests()).toHaveLength(3)
+  expect(requests()[2].params).toMatchObject({expectedRevision:'rev-peer', profileId:'a', model:'local-unsaved',includeRecentContext:false})
+  await act(async () => saving.resolve(Response.json({...settings,revision:'rev-save',config:requests()[2].params})))
+  expect(PeerChannel.current.postMessage).toHaveBeenCalledExactlyOnceWith(['enhancer'])
+  expect(requests()[3]).toEqual({action:'get-config'})
+  expect(model.value).toBe('remote')
+  expect(screen.queryByRole('alert')).toBeNull()
+})
 
 it('preserves the draft after another window changes settings and retries only on a new click', async () => {
   const { model, transport, requests } = await load()
