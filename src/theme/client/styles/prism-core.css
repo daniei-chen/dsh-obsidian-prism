@@ -2223,8 +2223,7 @@ html[data-ag-cs-motion="off"] .ces-ag-effort-row[data-effort-material="starfield
   animation: none;
 }
 
-.ces-ag-section[data-effort-suspended="true"] :is(.ces-star, .ces-energy-sheen),
-html[data-ag-cs-win-blur="1"] :is(.ces-star, .ces-energy-sheen) {
+.ces-ag-section[data-effort-suspended="true"] :is(.ces-star, .ces-energy-sheen) {
   animation-play-state: paused;
 }
 

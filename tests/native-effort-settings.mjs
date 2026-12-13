@@ -11,6 +11,9 @@ const browser = await chromium.launch({ headless: true })
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'zh-CN' })
 await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: url.origin })
 await context.route('**/api/session/prompt', route => route.abort())
+let coveredRatio = 0
+await context.addInitScript(() => { window.dshDesktop = { protocolVersion: 1 } })
+await context.route('**/prism-api/window-visibility', route => route.fulfill({ json: { available: true, coveredRatio, minimized: false } }))
 const page = await context.newPage()
 await page.addInitScript(() => {
   window.__effortKeyTrace = []
@@ -219,6 +222,16 @@ try {
   const highestColor = Number(await slider.getAttribute('aria-valuemax'))
   const start = Number(await slider.getAttribute('aria-valuenow'))
   const colors = evidence.colors = []
+  await page.evaluate(() => {
+    const label = document.querySelector('.ces-ag-effort-value')
+    const animate = label.animate
+    window.__effortFeedback = []
+    label.animate = function (frames, options) {
+      const animation = animate.call(this, frames, options)
+      window.__effortFeedback.push({ duration: animation.effect.getTiming().duration, tier: this.closest('.ces-ag-effort-row').dataset.prismEffortColor })
+      return animation
+    }
+  })
   for (const step of [...Array.from({ length: highestColor + 1 }, (_, i) => i), ...Array.from({ length: highestColor }, (_, i) => highestColor - i - 1), ...Array.from({ length: start }, (_, i) => i + 1)]) {
     const current = Number(await slider.getAttribute('aria-valuenow'))
     if (step !== current) {
@@ -245,6 +258,43 @@ try {
     })
     const state = await read()
     colors.push(state)
+    if (step === highestColor && !evidence.coverage) {
+      coveredRatio = .79
+      const star = await slider.locator('.ces-star:not([hidden])').first().elementHandle()
+      const frame = () => star.evaluate(el => ({ time: el.getAnimations()[0]?.currentTime, state: getComputedStyle(el).animationPlayState, connected: el.isConnected }))
+      const oldBlur = await page.evaluate(() => {
+        const old = document.documentElement.getAttribute('data-ag-cs-win-blur')
+        document.documentElement.setAttribute('data-ag-cs-win-blur', '1')
+        window.dispatchEvent(new Event('blur'))
+        return old
+      })
+      try {
+        const before = await frame()
+        await page.waitForTimeout(1250)
+        const at79 = await frame()
+        assert.ok(at79.connected && at79.state === 'running' && at79.time > before.time)
+        coveredRatio = .8
+        await page.waitForFunction(() => document.querySelector('.ces-ag-section')?.dataset.effortSuspended === 'true')
+        await page.waitForTimeout(100)
+        const at80 = await frame()
+        await page.waitForTimeout(250)
+        assert.equal(at80.state, 'paused')
+        assert.deepEqual(await frame(), at80)
+        coveredRatio = .2
+        await page.waitForFunction(star => star.getAnimations()[0]?.playState === 'running', star)
+        await page.waitForTimeout(130)
+        const at20 = await frame()
+        assert.ok(at20.connected && at20.time > at80.time)
+        evidence.coverage = { source: 'controlled visibility RPC and DOM blur', before, at79, at80, at20 }
+        checks.push('The same installed star advances after blur at 79% coverage, freezes at 80% and resumes at 20% without a focus event')
+      } finally {
+        coveredRatio = 0
+        await page.evaluate(old => {
+          if (old === null) document.documentElement.removeAttribute('data-ag-cs-win-blur')
+          else document.documentElement.setAttribute('data-ag-cs-win-blur', old)
+        }, oldBlur)
+      }
+    }
     if (state.tier !== 'auto') {
       assert.equal(state.captionColor, state.ink)
       assert.equal(state.optionColor, state.ink)
@@ -254,6 +304,11 @@ try {
     }
   }
   assert.ok(new Set(colors.map(x => x.ink)).size >= 2)
+  evidence.feedback = await page.evaluate(() => window.__effortFeedback)
+  assert.ok(evidence.feedback.some(f => f.duration === 240))
+  const glows = evidence.feedback.filter(f => f.duration === 400)
+  assert.ok(glows.length && glows.every(f => f.tier === 'max'), 'Every peak animation must start after the Max color is applied')
+  checks.push('The installed effort label starts a real rise on tier change and a brief glow on confirmed maximum')
   assert.ok(new Set(colors.map(x => x.fill)).size >= 2)
   assert.ok(new Set(colors.map(x => x.border)).size >= 2)
   checks.push('native effort steps and reversal keep the selected option, composer caption, track and slider ink in sync')

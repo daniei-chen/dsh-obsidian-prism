@@ -144,6 +144,24 @@ describe('effort settings migration and runtime ownership', () => {
 })
 
 describe('effort gesture modes and native submission', () => {
+  it.each([false, true])('waits for native peak confirmation and retires label effects (reduceMotion=%s)', reduceMotion => {
+    const { controller, track } = mount({ reduceMotion, effortMemory: 'off' })
+    const label = document.querySelector<HTMLElement>('.ces-ag-effort-value')!
+    const cancel = vi.fn()
+    const animate = vi.fn(() => ({ cancel }))
+    Object.defineProperty(label, 'animate', { value: animate })
+    pointer(track(), 'pointerdown', 1)
+    expect(animate).toHaveBeenCalledTimes(reduceMotion ? 0 : 1)
+    pointer(track(), 'pointerup', 1)
+    emit(snapshot('a', 'low', { selecting: true }))
+    expect(animate).toHaveBeenCalledTimes(reduceMotion ? 0 : 1)
+    emit(snapshot('a', 'max'))
+    emit(snapshot('a', 'max'))
+    expect(animate).toHaveBeenCalledTimes(reduceMotion ? 0 : 2)
+    controller.destroy()
+    expect(cancel).toHaveBeenCalledTimes(reduceMotion ? 0 : 2)
+  })
+
   it.each(['fast', 'quick', 'full'] as const)('follows fractional %s positions even when the selected detent is unchanged', motion => {
     writeEffortSliderSettings({ motion, ticks: 'highlight' })
     const { select, track } = mount({ reduceMotion: false, effortMemory: 'off' })

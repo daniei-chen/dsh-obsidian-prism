@@ -10,6 +10,7 @@
  */
 
 import { translatePrism, type PrismLocaleCode } from '../../shared/i18n.ts'
+import { isPrismMotionSuspended, MOTION_VISIBILITY_EVENT } from '../../shared/window-visibility.ts'
 import { getPack, type EffortSettingsPack } from './upstream-effort-i18n.cjs'
 import type { PrismAutoMode, PrismEffortSliderMaterial, PrismOnOff, PrismTargetFps } from '../../shared/schema.ts'
 import { mountCrystalPrismBar, type CrystalPrismHandle } from './crystal-prism-bar.ts'
@@ -641,6 +642,8 @@ export class EffortSliderController {
   private crystalHandle: CrystalPrismHandle | null = null
   private frameSubscription: PrismFrameSubscription | undefined
   private readonly frameClock = new PrismFrameClock()
+  private labelRise?: Animation
+  private peakGlow?: Animation
   private knobAnimation: { track: HTMLElement; knob: HTMLElement | null; params: EffortMotionParams } | undefined
   private motionState: EffortMotionState = { x: 0, v: 0, a: 0, target: 0 }
   private settingsOpen = false
@@ -717,8 +720,9 @@ export class EffortSliderController {
   }
 
   private readonly onVisibilityChange = (): void => {
-    this.mountedSection?.setAttribute('data-effort-suspended', String(this.doc?.hidden === true))
-    if (this.doc?.hidden === true) {
+    const suspended = isPrismMotionSuspended(this.doc)
+    this.mountedSection?.setAttribute('data-effort-suspended', String(suspended))
+    if (suspended) {
       this.cancelSettingsPress()
       this.stopAnimations()
       this.mountedControls?.cancelDrag()
@@ -773,6 +777,7 @@ export class EffortSliderController {
     // this nested settings popup closes.
     this.doc.defaultView?.addEventListener('keydown', this.onSettingsKeyDown, true)
     this.doc.addEventListener('visibilitychange', this.onVisibilityChange)
+    this.doc.defaultView?.addEventListener(MOTION_VISIBILITY_EVENT, this.onVisibilityChange)
     this.doc.defaultView?.addEventListener('resize', this.onViewResize)
     this.doc.defaultView?.addEventListener('blur', this.onViewBlur)
     this.doc.defaultView?.addEventListener('storage', this.onStorage)
@@ -823,6 +828,7 @@ export class EffortSliderController {
     this.doc?.removeEventListener('pointercancel', this.cancelSettingsPress)
     this.doc?.defaultView?.removeEventListener('keydown', this.onSettingsKeyDown, true)
     this.doc?.removeEventListener('visibilitychange', this.onVisibilityChange)
+    this.doc?.defaultView?.removeEventListener(MOTION_VISIBILITY_EVENT, this.onVisibilityChange)
     this.doc?.defaultView?.removeEventListener('resize', this.onViewResize)
     this.doc?.defaultView?.removeEventListener('blur', this.onViewBlur)
     this.doc?.defaultView?.removeEventListener('storage', this.onStorage)
@@ -936,6 +942,9 @@ export class EffortSliderController {
   }
 
   private stopAnimations(): void {
+    this.labelRise?.cancel()
+    this.peakGlow?.cancel()
+    this.labelRise = this.peakGlow = undefined
     this.frameSubscription?.stop()
     this.frameSubscription = undefined
     this.frameClock.reset()
@@ -1199,7 +1208,7 @@ export class EffortSliderController {
     const sec = this.mountedSection
     sec.toggleAttribute('data-effort-preview', this.modelState.preview !== undefined)
     this.mountedSig = structSig
-    sec.setAttribute('data-effort-suspended', String(this.doc.hidden))
+    sec.setAttribute('data-effort-suspended', String(isPrismMotionSuspended(this.doc)))
 
     const row = this.doc.createElement('div')
     row.className = 'ces-ag-effort-row'
@@ -1328,6 +1337,35 @@ export class EffortSliderController {
         tick.classList.toggle('is-on', settings.ticks === 'highlight' && reached)
       })
     }
+    // Match the upstream label rise and peak feedback with owned animations.
+    // A drag may preview the last label; wait for native confirmation to glow.
+    let confirmed = info.currentIdx
+    const showLabel = (name: string, index: number, acknowledged: boolean): void => {
+      const changed = valueEl.textContent !== name
+      const peak = index === count - 1 && count > 1 && effortColor(info.efforts[index]?.id, name) !== 'off'
+      const enteringPeak = acknowledged && peak && confirmed !== index
+      if (acknowledged) confirmed = index
+      if (changed) valueEl.textContent = name
+      if (!peak) this.peakGlow?.cancel()
+      if (this.config.reduceMotion || isPrismMotionSuspended(doc) || typeof valueEl.animate !== 'function') return
+      if (changed) {
+        this.labelRise?.cancel()
+        this.labelRise = valueEl.animate([
+          { transform: 'translateY(20%) scale(.98)', opacity: 0.15 },
+          { opacity: 1, offset: 0.6 },
+          { transform: 'translateY(-2%) scale(1.01)', offset: 0.85 },
+          { transform: 'none', opacity: 1 },
+        ], { duration: 240, easing: 'cubic-bezier(.2,.85,.25,1)' })
+      }
+      if (enteringPeak) {
+        this.peakGlow?.cancel()
+        this.peakGlow = valueEl.animate([
+          { textShadow: '0 0 2px currentColor' },
+          { textShadow: '0 0 9px currentColor', offset: 0.3 },
+          { textShadow: '0 0 14px transparent' },
+        ], { duration: 400, easing: 'cubic-bezier(.16,1,.3,1)' })
+      }
+    }
     const controls: MountedEffortControls = {
       panel,
       valueEl,
@@ -1353,13 +1391,13 @@ export class EffortSliderController {
         controls.curIdx = clamped
         const nextPct = dragPosition ?? pctFromIndex(clamped, curCount)
         this.motionState.target = nextPct
+        syncMaterial(curInfo.efforts, clamped, nextPct)
         if (track.getAttribute('aria-valuenow') !== String(clamped)) {
-          valueEl.textContent = chosen.name
+          showLabel(chosen.name, clamped, false)
           track.setAttribute('aria-valuenow', String(clamped))
           track.setAttribute('aria-valuetext', chosen.name)
         }
         syncTicks(nextPct, controls.sliderSettings)
-        syncMaterial(curInfo.efforts, clamped, nextPct)
         if (dragPosition !== undefined || controls.sliderSettings.motion === 'quick' || this.config.reduceMotion) {
           this.knobAnimation = undefined
           this.motionState.x = nextPct
@@ -1398,7 +1436,9 @@ export class EffortSliderController {
         const nextEffort = nextInfo.efforts[visibleIdx]
         /* v8 ignore next -- nextEffort name fallback */
         const nextLabel = nextEffort?.name ?? ''
-        valueEl.textContent = nextLabel
+        // Install the new color before starting keyframes that use currentColor.
+        syncMaterial(nextInfo.efforts, visibleIdx, visiblePct)
+        showLabel(nextLabel, visibleIdx, !keepGesture)
         if (readOnlyAuto) {
           track.setAttribute('aria-label', nextLabel)
         } else {
@@ -1406,7 +1446,6 @@ export class EffortSliderController {
           track.setAttribute('aria-valuetext', nextLabel)
         }
         syncTicks(visiblePct, nextSliderSettings)
-        syncMaterial(nextInfo.efforts, visibleIdx, visiblePct)
         const off = knobOffsetOf(this.motionState.x)
         track.style.setProperty('--ces-fill', off)
         /* v8 ignore next -- knob non-null when hideLock creates slider */
@@ -1425,7 +1464,7 @@ export class EffortSliderController {
     }
     this.mountedControls = controls
 
-    const isCurrent = (): boolean => !this.destroyed && this.doc?.hidden !== true
+    const isCurrent = (): boolean => !this.destroyed && !isPrismMotionSuspended(this.doc)
       && this.mountedControls === controls && track.isConnected && isOpenPanel(panel)
     const updatePointer = (event: PointerEvent, wake = false): void => {
       const press = this.settingsPress
@@ -1622,13 +1661,13 @@ export class EffortSliderController {
   }
 
   private startKnobLoop(track: HTMLElement, knob: HTMLElement | null, mode: EffortMotionMode): void {
-    if (this.destroyed || this.doc?.hidden === true || this.config.reduceMotion || !track.isConnected) return
+    if (this.destroyed || isPrismMotionSuspended(this.doc) || this.config.reduceMotion || !track.isConnected) return
     this.knobAnimation = { track, knob, params: motionParamsForMode(mode) }
     this.startFrames()
   }
 
   private renderCrystal(wake = false, redrawSurface = false): void {
-    if (this.destroyed || this.doc?.hidden === true || this.mountedSection?.isConnected !== true) return
+    if (this.destroyed || isPrismMotionSuspended(this.doc) || this.mountedSection?.isConnected !== true) return
     if (wake && !this.config.reduceMotion) this.crystalHandle?.wake()
     this.crystalHandle?.invalidate()
     // Pointer bursts share the next admitted frame. Surface changes and reduced motion still paint once immediately.
@@ -1643,13 +1682,13 @@ export class EffortSliderController {
 
   private startFrames(): void {
     const view = this.doc?.defaultView
-    if (this.frameSubscription?.active || view == null || this.destroyed || this.config.reduceMotion || this.doc?.hidden === true) return
+    if (this.frameSubscription?.active || view == null || this.destroyed || this.config.reduceMotion || isPrismMotionSuspended(this.doc)) return
     if (this.knobAnimation === undefined && (this.crystalHandle?.isIdle() ?? true)) return
     this.frameSubscription = subscribePrismFrames(view, {
       clock: this.frameClock,
       targetFps: () => this.config.targetFps,
       onFrame: (elapsed) => {
-        if (this.destroyed || this.doc?.hidden === true || this.mountedSection?.isConnected !== true) {
+        if (this.destroyed || isPrismMotionSuspended(this.doc) || this.mountedSection?.isConnected !== true) {
           this.knobAnimation = undefined
           return false
         }

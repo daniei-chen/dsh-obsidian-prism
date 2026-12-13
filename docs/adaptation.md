@@ -1,5 +1,7 @@
 # Upstream adaptation and settings status
 
+**Effort animation.** A changed level rises for 240 ms. Confirming the highest level flashes its own color for 400 ms. With normal motion, losing focus cancels a drag but the stars keep moving until at least 80% of the window is covered or the page is hidden. [Installed verification](upstream-evidence/native-post-v0022-effort-motion.json).
+
 **Dragging within one effort level.** The slider follows the pointer continuously while labels stay on a real provider level. Highlighted ticks light up at their positions. Releasing commits a change once. [Installed check](upstream-evidence/native-post-v0022-pointer.json).
 
 **Reasoning colors.** The composer caption, selected model, native fallback buttons and slider use the same color mapping. This includes parenthesized and localized levels such as 低推理 and 高強度. The provider keeps its original labels and IDs. [Installed verification](upstream-evidence/native-post-v0022-coexist.json).

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as crystal from '../src/theme/client/runtime/crystal-prism-bar.ts'
 import { EffortSliderController, knobOffsetOf, rememberModelEffort, writeEffortSliderSettings, type EffortSliderConfig, type ModelBridgeEffort, type ModelBridgeSnapshot } from '../src/theme/client/runtime/effort-slider.ts'
 import { EFFORT_SETTINGS_I18N } from '../src/theme/client/runtime/upstream-effort-i18n.cjs'
+import { MOTION_OCCLUDED_ATTRIBUTE, MOTION_VISIBILITY_EVENT } from '../src/theme/shared/window-visibility.ts'
 
 const config: EffortSliderConfig = {
   enabled: true, effortSliderMaterial: 'crystal', effortSliderModule: 'on', effortMemory: 'off', localeCode: 'en',
@@ -84,6 +85,7 @@ beforeEach(() => {
 
 afterEach(() => {
   for (const controller of controllers.splice(0)) controller.destroy()
+  document.documentElement.removeAttribute(MOTION_OCCLUDED_ATTRIBUTE)
   document.body.replaceChildren()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
@@ -642,6 +644,33 @@ describe('real effort crystal pointer wake and lifetime', () => {
     canvas.dispatchEvent(new Event('webglcontextrestored'))
     expect(step).not.toHaveBeenCalled()
     expect(frames.size).toBe(0)
+  })
+
+  it('keeps frames on blur but drops an occluded drag and resumes on the same canvas', () => {
+    const { track, handle, select } = mount()
+    const canvas = track.querySelector('canvas')
+    const step = vi.spyOn(handle, 'step')
+    pointer(track, 'pointerdown', 14)
+    window.dispatchEvent(new Event('blur'))
+    expect(frames.size).toBe(1)
+    expect(select).not.toHaveBeenCalled()
+    pointer(track, 'pointerdown', 14)
+    document.documentElement.setAttribute(MOTION_OCCLUDED_ATTRIBUTE, '1')
+    window.dispatchEvent(new Event(MOTION_VISIBILITY_EVENT))
+    expect(frames.size).toBe(0)
+    step.mockClear()
+    pointer(track, 'pointerup', 14)
+    window.dispatchEvent(new Event('resize'))
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(select).not.toHaveBeenCalled()
+    expect(step).not.toHaveBeenCalled()
+    expect(frames.size).toBe(0)
+    document.documentElement.removeAttribute(MOTION_OCCLUDED_ATTRIBUTE)
+    window.dispatchEvent(new Event(MOTION_VISIBILITY_EVENT))
+    expect(track.querySelector('canvas')).toBe(canvas)
+    expect(track.getAttribute('aria-valuetext')).toBe('High')
+    expect(frames.size).toBe(1)
+    settle()
   })
 
   it('suspends both motion loops while hidden and resumes the current native effort without replaying retired frames', () => {

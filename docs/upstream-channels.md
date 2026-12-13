@@ -1,5 +1,7 @@
 # beta.10 上游通道覆盖审计
 
+**档位反馈与遮挡。** 确认切换到最高档后，按当前档位颜色短暂高亮。滑轨和星光使用共享遮挡信号。[安装检查](upstream-evidence/native-post-v0022-effort-motion.json)实测了同一颗星在受控遮挡值 79%、80%、20% 下的播放时间。
+
 **滑轨连续拖动。** 对照上游 `applyVisualPct`、`renderTicks` 和 `endDrag`，指针位置与预览档位分开，松开才提交。原生滑轨的[安装测量](upstream-evidence/native-post-v0022-pointer.json)覆盖档内移动、取消和提交。
 
 **推理档位配色 · 本地验证。** [上游滑轨共存模块](upstream-evidence/effort-coexist-runtime-review.json)共 445 行、42 段，补齐此前只覆盖部分行的记录。[安装检查](upstream-evidence/native-post-v0022-coexist.json)区分真实四档、七个受控标签和六档深色样本。[分段清单](upstream-segment-audit.md)当前为 98 份完整审查、12 份部分审查、640 份未审查，按文件统计，不代表功能完成率。
