@@ -43,7 +43,7 @@ import { NativePrismLayout } from './native-layout.ts'
 import { NativeChromeCopy } from './native-copy.ts'
 import { openNativeWebLink } from './native-links.ts'
 import { NativeGuide } from './native-guide.tsx'
-import { createNativeSidebarBridge, NativeSidebar, type NativeTerminalTitleSource } from './native-sidebar.tsx'
+import { createNativeSidebarBridge, nativeSidebarStatusSource, NativeSidebar, type NativeTerminalTitleSource } from './native-sidebar.tsx'
 import type { NativeSidebarPreferences } from './theme/shared/native-sidebar.ts'
 import { NativeModelOptions } from './theme/client/ui/NativeModelOptions.tsx'
 import { NativeSessionActivity } from './theme/client/ui/NativeSessionActivity.tsx'
@@ -689,6 +689,14 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
   }
   ctx.inject(['sidebarRight'], scope => {
     const bridge = createNativeSidebarBridge(scope.sidebarRight)
+    const sessionStatus = nativeSidebarStatusSource()
+    scope.inject(['uiSession.sessionStatus'], native => {
+      native.effect(() => sessionStatus.attach(native.uiSession.sessionStatus), 'Prism native tab status')
+    })
+    const navActions = { ...bridge.actions, sessionStatus, sessionList: {
+      subscribe: (listener: () => void) => ctx.sessions.list.subscribe(listener),
+      getSnapshot: () => ctx.sessions.list.getSnapshot(),
+    } }
     scope.effect(() => () => bridge.dispose(), 'Prism native tab navigation')
     scope.inject(['webTerminals', 'connection'], native => {
       const connection = native.get('connection') as { generation: NativeTerminalTitleSource<string>['generation'] }
@@ -700,7 +708,7 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
       const reconcile = () => {
         if (form.getSnapshot().status === 'ready' && settings.getSettings().enabled) remove ??= scope.slots.register({
           name: 'conversation.session.header.utilities', id: 'prism-native-tab-navigation', order: 80,
-          inject: () => ({ hooks: { nativeSidebar: bridge.source, sidebarPreferences, language: sidebarLanguage }, actions: bridge.actions }),
+          inject: () => ({ hooks: { nativeSidebar: bridge.source, sidebarPreferences, language: sidebarLanguage }, actions: navActions }),
         }, NativeSidebar)
         else { remove?.(); remove = undefined }
       }
@@ -710,11 +718,13 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
     })
   })
   ctx.inject(['sidebarRight', 'sidebarRightTabs'], scope => scope.slots.inject('sidebar.right.tab.guide', () => {
+    const getWebTerminals = () => scope.get('webTerminals')
     let remove
     const reconcile = () => {
       if (form.getSnapshot().status === 'ready' && settings.getSettings().enabled) remove ??= scope.slots.register({
-        name: 'sidebar.right.tab.guide', id: 'prism-browser-start', select: () => ({}),
-        inject: () => ({
+        name: 'sidebar.right.tab.guide', id: 'prism-browser-start', select: () => ({}), locale: 'sidebarTerminal',
+        inject: sessionId => ({
+          sessionId, getWebTerminals,
           hooks: {
             guideEntries: { getSnapshot: () => scope.sidebarRightTabs.guide(), subscribe: listener => scope.sidebarRightTabs.subscribe(listener) },
             language: sidebarLanguage,

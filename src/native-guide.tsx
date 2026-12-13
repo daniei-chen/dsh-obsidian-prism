@@ -1,5 +1,6 @@
 /** A compact start page over native registered tools; resource owners keep their tabs and lifetimes. */
-import { useEffect, useId, useRef, useState, type ComponentType, type CSSProperties } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ComponentType, type CSSProperties, type KeyboardEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { AnimatedIcon } from './theme/client/ui/AnimatedIcon.tsx'
 import type { NativeSidebarPreferencesHook } from './native-sidebar.tsx'
 import {
@@ -17,6 +18,18 @@ export interface NativeGuideEntry {
   icon?: ComponentType<{ size?: number }>
 }
 
+interface TerminalLaunchShells {
+  readonly shells: readonly { readonly name: string; readonly path: string }[]
+  readonly selectedShell?: string
+}
+
+interface GuideTerminals {
+  launchShells(sessionId: string, signal: AbortSignal): Promise<TerminalLaunchShells>
+  selectShell(path: string): void
+}
+
+type TerminalTranslate = (key: 'shell' | 'shellLoading' | 'shellEmpty' | 'failed' | 'retry', params?: { message: string }) => string
+
 /** Accept only website addresses; a search query never becomes a guessed external request. */
 export function guideWebsite(value: string): string | undefined {
   const input = value.trim()
@@ -32,7 +45,16 @@ export function guideWebsite(value: string): string | undefined {
 }
 
 export interface NativeGuideProps {
-  useTabInfo: () => { tab: { actions: { openTab: (kind: string, options?: object) => void; close: () => void } } }
+  useTabInfo: () => { tab: {
+    id?: string
+    visible?: boolean
+    signal?: AbortSignal
+    actions: { openTab: (kind: string, options?: object) => void; close: () => void }
+  } }
+  /** Session slot identity and the terminal provider's sidebarTerminal locale seat. */
+  sessionId?: string
+  t?: TerminalTranslate
+  getWebTerminals?: () => Partial<GuideTerminals> | undefined
   useGuideEntries: <T>(select: (entries: readonly NativeGuideEntry[]) => T) => T
   useLanguage: <T>(select: (language: string) => T) => T
   useSidebarPreferences?: NativeSidebarPreferencesHook
@@ -44,9 +66,136 @@ export interface NativeGuideProps {
 
 const useDefaultSidebarPreferences: NativeSidebarPreferencesHook = select => select(DEFAULT_NATIVE_SIDEBAR_PREFERENCES)
 
+function supportsShells(service?: Partial<GuideTerminals>): service is GuideTerminals {
+  return typeof service?.launchShells === 'function' && typeof service.selectShell === 'function'
+}
+
+type ShellMenu = { phase: 'loading' } | { phase: 'ready'; choices: TerminalLaunchShells } | { phase: 'failed'; message: string }
+
+/** Each visible occurrence owns its menu. The tab signal alone survives a session switch. */
+function ShellPicker({ sessionId, signal, t, getWebTerminals, launch }: {
+  sessionId: string
+  signal?: AbortSignal
+  t: TerminalTranslate
+  getWebTerminals: NonNullable<NativeGuideProps['getWebTerminals']>
+  launch: (path: string) => void
+}) {
+  const id = useId()
+  const trigger = useRef<HTMLButtonElement>(null)
+  const menu = useRef<HTMLDivElement>(null)
+  const request = useRef<AbortController | undefined>(undefined)
+  const [state, setState] = useState<ShellMenu>()
+  const open = state !== undefined
+  const close = useCallback(() => {
+    request.current?.abort()
+    setState(undefined)
+  }, [])
+
+  useLayoutEffect(() => {
+    signal?.addEventListener('abort', close)
+    return () => {
+      signal?.removeEventListener('abort', close)
+      request.current?.abort()
+    }
+  }, [signal, close])
+
+  async function load() {
+    const terminals = getWebTerminals()
+    if (!supportsShells(terminals) || signal?.aborted) return close()
+    request.current?.abort()
+    const lifetime = new AbortController()
+    request.current = lifetime
+    setState({ phase: 'loading' })
+    try {
+      const choices = await terminals.launchShells(sessionId, lifetime.signal)
+      if (!lifetime.signal.aborted) setState({ phase: 'ready', choices })
+    } catch (error) {
+      if (!lifetime.signal.aborted) setState({ phase: 'failed', message: error instanceof Error ? error.message : String(error) })
+    }
+  }
+
+  function choose(path: string) {
+    const terminals = getWebTerminals()
+    if (!supportsShells(terminals) || signal?.aborted || request.current?.signal.aborted) return close()
+    terminals.selectShell(path)
+    close()
+    launch(path)
+  }
+
+  useLayoutEffect(() => {
+    const anchor = trigger.current, panel = menu.current
+    if (!open || !anchor || !panel) return
+    const doc = anchor.ownerDocument, win = doc.defaultView!
+    const rect = anchor.getBoundingClientRect()
+    const below = win.innerHeight - rect.bottom - 12
+    const above = rect.top - 12
+    const flip = below < 240 && above > below
+    panel.style.left = `${Math.max(8, Math.min(rect.right - panel.offsetWidth, win.innerWidth - panel.offsetWidth - 8))}px`
+    panel.style[flip ? 'bottom' : 'top'] = `${(flip ? win.innerHeight - rect.top : rect.bottom) + 4}px`
+    panel.style.maxHeight = `${Math.max(0, Math.min(320, flip ? above : below))}px`
+    const outside = (event: Event) => {
+      const target = event.target as Node
+      if (!anchor.contains(target) && !panel.contains(target)) close()
+    }
+    doc.addEventListener('pointerdown', outside, true)
+    doc.addEventListener('focusin', outside, true)
+    win.addEventListener('resize', close)
+    return () => {
+      doc.removeEventListener('pointerdown', outside, true)
+      doc.removeEventListener('focusin', outside, true)
+      win.removeEventListener('resize', close)
+    }
+  }, [open, close])
+
+  useLayoutEffect(() => {
+    const panel = menu.current
+    if (panel) (panel.querySelector<HTMLButtonElement>('button:not(:disabled)') ?? panel).focus({ preventScroll: true })
+  }, [state])
+
+  function navigate(event: KeyboardEvent<HTMLElement>) {
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229
+      || event.ctrlKey || event.altKey || event.metaKey) return
+    if (open && (event.key === 'Escape' || event.key === 'Tab')) {
+      if (event.key === 'Escape') event.preventDefault()
+      event.stopPropagation()
+      close()
+      trigger.current?.focus({ preventScroll: true })
+    } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+      event.preventDefault()
+      event.stopPropagation()
+      if (!open) return void load()
+      const items = Array.from(menu.current!.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'))
+      if (!items.length) return
+      const index = items.indexOf(event.target as HTMLButtonElement)
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1
+        : (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length
+      items[next]?.focus()
+    }
+  }
+
+  if (signal?.aborted) return null
+  const label = t('shell')
+  return <>
+    <button type="button" ref={trigger} className={css.shellTrigger} aria-label={label} title={label}
+      aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined}
+      onKeyDown={navigate} onClick={() => { if (open) close(); else void load() }}>
+      <AnimatedIcon name="chevron-down" size={15} motionLevel="off" />
+    </button>
+    {state && createPortal(<div ref={menu} id={id} role="menu" tabIndex={-1} aria-label={label} className={css.shellMenu} onKeyDown={navigate}>
+      {state.phase === 'failed' ? <>
+        <div role="alert">{t('failed', { message: state.message })}</div>
+        <button type="button" role="menuitem" tabIndex={-1} onClick={() => { void load() }}>{t('retry')}</button>
+      </> : state.phase === 'loading' || !state.choices.shells.length
+        ? <div role="status">{t(state.phase === 'loading' ? 'shellLoading' : 'shellEmpty')}</div>
+        : state.choices.shells.map(shell => <button type="button" key={shell.path} role="menuitemradio" tabIndex={-1}
+          aria-checked={state.choices.selectedShell === shell.path} onClick={() => choose(shell.path)}>{shell.name}</button>)}
+    </div>, trigger.current!.ownerDocument.body)}
+  </>
+}
+
 /** Registered through the native guide replacement seam; no browser or terminal implementation is replaced. */
 export function NativeGuide({ useTabInfo, useGuideEntries, useLanguage, useSidebarPreferences = useDefaultSidebarPreferences,
-  setHiddenDockTabs, canBrowse = () => true, openExternal }: NativeGuideProps) {
+  setHiddenDockTabs, canBrowse = () => true, openExternal, sessionId, t, getWebTerminals }: NativeGuideProps) {
   const { tab } = useTabInfo()
   const entries = useGuideEntries(value => value)
   const language = useLanguage(value => value)
@@ -112,10 +261,19 @@ export function NativeGuide({ useTabInfo, useGuideEntries, useLanguage, useSideb
       </button> : visible.length ? <div className={css.entries} style={{ '--prism-guide-columns': Math.min(4, visible.length) } as CSSProperties}>
         {visible.map(entry => {
           const Icon = entry.icon
-          return <button key={nativeGuideEntryIdentity(entry)} type="button" data-prism-guide-entry={entry.kind}
-            data-prism-guide-identity={nativeGuideEntryIdentity(entry)} onClick={() => { openNativeTab(entry.kind) }}>
+          const identity = nativeGuideEntryIdentity(entry)
+          const launch = <button key={identity} type="button" data-prism-guide-entry={entry.kind}
+            data-prism-guide-identity={identity} onClick={() => { openNativeTab(entry.kind) }}>
             {Icon ? <Icon size={18} /> : <AnimatedIcon name="folder" size={18} motionLevel="off" />}<span>{entry.title()}</span>
           </button>
+          if (entry.providerId !== '@deepseek-ai/dsh-client-ui-sidebar-terminal' || entry.kind !== 'terminal' || entry.id !== 'new'
+            || !sessionId || !t || !getWebTerminals || tab.visible === false || tab.signal?.aborted
+            || !supportsShells(getWebTerminals())) return launch
+          return <div key={identity} className={css.terminalEntry}>
+            {launch}
+            <ShellPicker key={`${sessionId}:${tab.id}`} sessionId={sessionId} signal={tab.signal} getWebTerminals={getWebTerminals} t={t}
+              launch={shellPath => tab.actions.openTab('terminal', { replaceTab: true, params: { shellPath } })} />
+          </div>
         })}
       </div> : <p className={css.empty} role="status">{copy.noMatch}</p>}
       {website && hiddenBrowser && <p className={css.notice}>{copy.directUrl}</p>}

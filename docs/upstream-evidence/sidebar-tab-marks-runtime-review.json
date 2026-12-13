@@ -1,0 +1,571 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/side-panel-vtabs/vtabs-dom-actions.js",
+      "bytes": 29538,
+      "lines": 579,
+      "sha256": "8f0668d5f48e021873b8f58bff2829e7b72600708eb53bddc026b409c64f4da7",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 22,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "The optional header slot receives sidebarRight metadata. There is no foreign runtime namespace or private interaction selector table.",
+          "sha256": "fc4532f39dc9310f5df93f488df67fb551ecc3e68459924bcc3e25fbab9d9ca5"
+        },
+        {
+          "startLine": 23,
+          "endLine": 44,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/shared/native-sidebar.ts",
+            "src/native-terminal-titles.ts"
+          ],
+          "mapping": "Use the adopted title and bound terminal title from Harness; do not extract text from a live resource or include display badges.",
+          "sha256": "a072f450907451a60cc6bba5efe7d07495a6dca779048619a031f5a46b2f4379"
+        },
+        {
+          "startLine": 45,
+          "endLine": 67,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Close controls in DockKit are left to Harness. The separate navigator has a dismiss button that cannot close resources.",
+          "sha256": "37a9f56bf33cae268429e18960f31dcfce3544f1d46070fba625cde47fc87535"
+        },
+        {
+          "startLine": 68,
+          "endLine": 108,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Do not discover or move host tab action buttons. Only explicit focus and expansion actions are consumed.",
+          "sha256": "5f213fb2d6ca3cbc00579fd5be4343b7378380f358dd75b8541e07175d5a6c6b"
+        },
+        {
+          "startLine": 109,
+          "endLine": 120,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "No host close wrapper is hidden when the Prism overlay opens.",
+          "sha256": "39f4ac51c2ca47d6b1104b775a142cd378cbbf89060435f63ffc16c220d13ce9"
+        },
+        {
+          "startLine": 121,
+          "endLine": 154,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/shared/native-sidebar.ts",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "The public inventory does not supply pin semantics to this adapter. No inference from arbitrary classes, hover controls or translated text.",
+          "sha256": "39f52686bcccb0878d40e328c0b1d1742d64e22e952191208d5bf191e96496cc"
+        },
+        {
+          "startLine": 155,
+          "endLine": 177,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Own a React icon in the navigation row. The host icon and its parent are never changed.",
+          "sha256": "1f21c9f54dd654bdc1a914608b63acae789597d6c1d9e22075a2d71f010daa26"
+        },
+        {
+          "startLine": 178,
+          "endLine": 195,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "The controlled row structure removes the need to classify SVG and action wrappers.",
+          "sha256": "d01f25c2fff0cd0b4e0043e9fe9330100206555e55bb30cb5b311a5c208ef22c"
+        },
+        {
+          "startLine": 196,
+          "endLine": 235,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "mapping": "Use explicit title, kind and identifier fields in place of recursive label scoring. Keep one focusable control per tab.",
+          "sha256": "643262af1bfabb3d1204775bae11809d57c7cb9ebb6ca861ef18456fce91dca3"
+        },
+        {
+          "startLine": 236,
+          "endLine": 248,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "mapping": "The kind comes from the active provider record, not icon metadata.",
+          "sha256": "d50c611040e3740ed7fbd38400d35c9eda411310dfa801e728e18dad95f9186e"
+        },
+        {
+          "startLine": 249,
+          "endLine": 264,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "mapping": "Map browser, terminal, text, files, plan, compaction-summary, changes-review and plugin kinds to channel colors. Ordinary chat resources are distinct from verified children. Unknown kinds retain separate groups.",
+          "sha256": "9d5a83abfce6d124200341a7fa92e988c904a704007ceb517ede12b22b3fb0f5"
+        },
+        {
+          "startLine": 265,
+          "endLine": 287,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/shared/native-sidebar.ts",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Render #N only for multiple occurrences in the current group. Removal and reordering recompute the ordinal with stable tab keys.",
+          "sha256": "6d0a7c4465fd3d87c3f746514059eeffb93ca28ac33792fe5700640ecb0f5e5b"
+        },
+        {
+          "startLine": 288,
+          "endLine": 299,
+          "status": "retained",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Both double-chevron and rail coordinate sets are retained on the expansion control.",
+          "sha256": "8217e25b299cb58efb0a4093b56ab7a20d6f0ed4c8e1da9c22385d52f773ad73"
+        },
+        {
+          "startLine": 300,
+          "endLine": 318,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "React renders the 15px toggle SVG next to native expansion text. No manual document allocation is needed.",
+          "sha256": "d95431db2e0ab95d8c33462d1c0b3f510c37c21b34b79812a3acc2b031f2455e"
+        },
+        {
+          "startLine": 319,
+          "endLine": 326,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Switch geometry using the latest sampled native expansion state.",
+          "sha256": "6c68309a3af9fdd499fe81db2613c42fc5d2ccfd65a1512f90835a105bef1b70"
+        },
+        {
+          "startLine": 327,
+          "endLine": 343,
+          "status": "retained",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Retain director, audit, engineering and generic agent geometry inside the plugin-owned label.",
+          "sha256": "d60d0d54b9b76883330ac733c5e7e3a674ac642fe7bf482ab6e42c7fd25d244d"
+        },
+        {
+          "startLine": 344,
+          "endLine": 366,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "mapping": "Check the resource address and walk confirmed child ancestry to the current session, rejecting cycles and external entries. Resolve descriptor, catalog and current summary before an adopted title; keep filename exclusions and upstream role precedence.",
+          "sha256": "dc8b1a0770da7f2f21aee934a809ae2d75dbf4624747f89e9932340945e7c7e3"
+        },
+        {
+          "startLine": 367,
+          "endLine": 393,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "No hidden host SVG or detached node registry is required.",
+          "sha256": "ff398fac412616ca602a7fbfeb9553dcda268934922398f492020b8400e3164a"
+        },
+        {
+          "startLine": 394,
+          "endLine": 433,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Reconcile role icons in the owned row instead of stamping or removing native elements.",
+          "sha256": "11ac1df3c2c089a0115871dab8e0343c3d9566b0118473c77b630cbe3b8f379d"
+        },
+        {
+          "startLine": 434,
+          "endLine": 453,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/native-sidebar.ts",
+            "src/native-sidebar.tsx",
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "The open list uses one accessible ordinal description and one visual badge. Singletons lose both.",
+          "sha256": "cd8d7aa138e384d0bf4a44fe6aa996c0f51aca9cbe807d681eac3bf245600923"
+        },
+        {
+          "startLine": 454,
+          "endLine": 464,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "mapping": "Group accounting is scoped to the filtered mounted-session inventory.",
+          "sha256": "f2ad9dd13014efac5bbb8f6abec3c1038549451d166285238c27d9d4a9996e1e"
+        },
+        {
+          "startLine": 465,
+          "endLine": 480,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "mapping": "Verified child roles form their own groups. Other providers count by exact kind. The native tab ID stays independent of group ordinal.",
+          "sha256": "72136888140961bb8f1480f5c72edbabbacf80db9deb3ec10e0fac1b6367f3b0"
+        },
+        {
+          "startLine": 481,
+          "endLine": 494,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Mark the current row with aria-current. The native tab body, close and pin actions remain with Harness.",
+          "sha256": "e99aec4991fa5ee3d02e9fd6ab7bd0df3ba5637b502a5db2852318c847a21d66"
+        },
+        {
+          "startLine": 495,
+          "endLine": 510,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/theme/shared/native-sidebar.ts",
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "React draws duplicate marks and a per-kind color stripe. Roving focus and the active native resource ID are independent of color.",
+          "sha256": "ad9d4f6d4603caf5e2fd06b919cfecfea547ffc043e7bd443f2392b224a8d3c8"
+        },
+        {
+          "startLine": 511,
+          "endLine": 524,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-terminal-titles.ts"
+          ],
+          "mapping": "Titles live only on the Prism button, using the adopted title or a public terminal roster update.",
+          "sha256": "80df96bc9a40700113af34ab656e7a4c6863b886e4692864a11cdc94a5205a4e"
+        },
+        {
+          "startLine": 525,
+          "endLine": 531,
+          "status": "partial",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/theme/shared/native-sidebar.ts",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Use the native live sessionStatus running flag, including false, before the roster fallback for a confirmed descendant. No Antigravity /btw completion or unread signal is inferred from a stopped session.",
+          "sha256": "2965f5c05d3b73dfb2f5daaf3ad9c2af19518290ecfcf72c031e3750759361a3"
+        },
+        {
+          "startLine": 532,
+          "endLine": 553,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Keyed unmount removes owned marks; roster subscriptions end when the navigator closes or no child surfaces remain. Harness owns sizing.",
+          "sha256": "b6d8274e1bc05c2a1896640bf1d06b7586d0b13f7a5543c4840c2fc6ff806f40"
+        },
+        {
+          "startLine": 554,
+          "endLine": 567,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Removed or reclassified rows release icons and titles via React. No native marks to restore.",
+          "sha256": "ce0c72b59864a2ee41a366b55aa4a69a6d5c2a2eb0d6db9edf9c2bebffbb7b65"
+        },
+        {
+          "startLine": 568,
+          "endLine": 579,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/native-sidebar.ts",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Native metadata helpers and the header component replace global factory exports.",
+          "sha256": "51c9458ee6229ef021953b905415687c6710e40132eb7afb9938da079f65bd55"
+        }
+      ]
+    },
+    {
+      "file": "vendor/side-panel-vtabs/vtabs-theme.css",
+      "bytes": 26532,
+      "lines": 251,
+      "sha256": "67a219325155e9922b3e58f2e93d7fa15df453c5d1c6f268d0b0f24cb19a3bda",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 14,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/native-sidebar.ts",
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "Dark category palette for supported resource types. Antigravity /btw has no corresponding native sidebar resource.",
+          "sha256": "672e7a21bc6de70c5262f847a4eb523735ed039fc3f956432974141512998629"
+        },
+        {
+          "startLine": 15,
+          "endLine": 26,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/native-sidebar.ts",
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "Light colors from the same table on the native theme root.",
+          "sha256": "53e8524d35f43822e3620acbfe52db580e06c0a1996c1880a425409693015e09"
+        },
+        {
+          "startLine": 27,
+          "endLine": 32,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/shared/native-sidebar.ts",
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "Owned row CSS variables select a light or dark color.",
+          "sha256": "80bfc08206d541bbf5b7fe6eed485b2c8f9bba53f65a77cc630a37ccbef2b8f6"
+        },
+        {
+          "startLine": 33,
+          "endLine": 36,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "mapping": "No /btw type is synthesized.",
+          "sha256": "7d246245aa0d27e8e36c431c5f3b62ba422990cbfb10161f623a4296ac93b26e"
+        },
+        {
+          "startLine": 37,
+          "endLine": 56,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "mapping": "Rotate the supported four-tone categories independently. Native document and review types use distinct palettes.",
+          "sha256": "0569866084a9ec6cfefedadb2c9e6be7cff2bf1ba5b92ff429c85d5c9bd4dd8a"
+        },
+        {
+          "startLine": 57,
+          "endLine": 63,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "mapping": "Retain six plugin and agent tones.",
+          "sha256": "3c870c8a3ae179bdc18fde2478c39edf2180d7239067fb3d57137b3ccc063de7"
+        },
+        {
+          "startLine": 64,
+          "endLine": 69,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "mapping": "The other palette applies to remaining provider kinds.",
+          "sha256": "75be786c93f66fc122e8bfb88904208bfb223c7727d991353f8c92d3ef9d5ba8"
+        },
+        {
+          "startLine": 70,
+          "endLine": 73,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "Mono harmony uses the upstream 42 percent mix with the active accent.",
+          "sha256": "7d8429f8273aaac9a927ddaaec6a31933fa5696fb78d9a7ec0644b9e320b5738"
+        },
+        {
+          "startLine": 74,
+          "endLine": 86,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "The completion sweep and unread pulse depend on Antigravity /btw lifecycle notifications.",
+          "sha256": "4bf9e4e7fe2536839b0e4057c0ab24cdff8dede38ff72bcc3a462d266c316f79"
+        },
+        {
+          "startLine": 87,
+          "endLine": 100,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "No caustic overlay without a completion event.",
+          "sha256": "37feab84087f3e650d239d01a11d6f8d04948266c90687c9c663c88b87834d2b"
+        },
+        {
+          "startLine": 101,
+          "endLine": 117,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "Light and monochrome completion gradients have no active /btw selector.",
+          "sha256": "a34af29cd2197c27b0af198fdefc4ccc49372789b07a56f7820b76ae5326ac5e"
+        },
+        {
+          "startLine": 118,
+          "endLine": 137,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "Do not paint ready state on an ordinal on the basis of session inactivity.",
+          "sha256": "bb5e7992bc79e7ed438e15fc51b4becfa26153980b301777d496efed01bf338d"
+        },
+        {
+          "startLine": 138,
+          "endLine": 155,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Neither the full row nor the collapsed rail can claim unread completion without an owner signal.",
+          "sha256": "11785d978b444866a8ce2c8f0ab441d5fbe231b232ac4a718aecdf4ab558181c"
+        },
+        {
+          "startLine": 156,
+          "endLine": 164,
+          "status": "native-owned",
+          "nativeFiles": [
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "The existing Harness strip retains dimensions and pin behavior. The header button opens an independent panel.",
+          "sha256": "0fb469ac551e32d395012a7d41a9f4f3efb5cf986bb696b4013269973f4a59e5"
+        },
+        {
+          "startLine": 165,
+          "endLine": 175,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "Do not suppress native labels, actions, or position a rail over the live browser.",
+          "sha256": "67bfb78199f568ad050ee1e50295a55b2a3e508d56a99373c55e0da9486c577f"
+        },
+        {
+          "startLine": 176,
+          "endLine": 184,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.module.css",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Keep the native title available even without an icon. Ellipsis protects narrow panels.",
+          "sha256": "970432942844d6b07e1fef5edb7195a75b30681b84d507cad0195caa8d56dbc5"
+        },
+        {
+          "startLine": 185,
+          "endLine": 198,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "Use the 15px line icons inside the header navigator only. Native SVG visibility remains unchanged.",
+          "sha256": "715b8e9052b148d79c4e3a2b9a721d5d2380f8a9d014f35be12fa7cfeae6362f"
+        },
+        {
+          "startLine": 199,
+          "endLine": 210,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.module.css",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Tabular digits show collision ordinals including the first item, sized for a readable full row.",
+          "sha256": "cbdd5dff64331c3d47d0905e2b9fd45568196c011e690c551adc61a2a410fd83"
+        },
+        {
+          "startLine": 211,
+          "endLine": 223,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "The 42px strip geometry is not imposed on DockKit. A separate grid column prevents icon and label overlap.",
+          "sha256": "a1183d582a1eee3e6da972aa034f07784eb308a7d8a1133251737bdc64a005ce"
+        },
+        {
+          "startLine": 224,
+          "endLine": 231,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "Use 3px full-row color bars on a 44px minimum touch target. The active outline follows Harness selection.",
+          "sha256": "687c7f2f5c05c4eabfd586da038ae07e8d3b236304bcb8369a5d98bb752cc761"
+        },
+        {
+          "startLine": 232,
+          "endLine": 243,
+          "status": "adapted",
+          "nativeFiles": [
+            "src/native-sidebar.module.css",
+            "src/native-sidebar.tsx",
+            "src/client.tsx"
+          ],
+          "mapping": "Use the original 5px 2.4s opacity/scale cycle only on running children. Pause for measured occlusion, leave it running on blur and honor reduced motion and battery settings.",
+          "sha256": "a3dab40a91fdf6263bfcb45eed470a92b16ea1fe18c53d9c473ac0a0673f3f30"
+        },
+        {
+          "startLine": 244,
+          "endLine": 251,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-sidebar.module.css",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "No transparent hover-expanded strip is placed over a native webview. The explicit navigator uses the current native surface tokens.",
+          "sha256": "720f1fafdf3c844cf18f599d1c0049cf406d44237545cfaa4093d89a3e041147"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/native-sidebar-upstream.client.spec.tsx",
+    "tests/native-sidebar.client.spec.tsx",
+    "tests/native-sidebar.layout.spec.tsx",
+    "tests/native-boundaries.mjs"
+  ],
+  "limits": [
+    "Matching the original role shapes and decision order uses controlled rc.1 session snapshots. The installed check uses real terminal tabs.",
+    "The selector, /btw completion effects and full native rail are separate from this optional navigator."
+  ]
+}

@@ -16,6 +16,15 @@
 .entries button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .entries button svg { width: 17px; height: 17px; }
 .entries button:hover, .heading button:hover, .website:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.terminalEntry { position: relative; display: grid; min-width: 0; }
+.entries .shellTrigger { position: absolute; inset-block-start: 12px; inset-inline-end: 10px; display: grid; place-items: center; width: 30px; height: 30px; min-height: 0; padding: 0; border-radius: 8px; background: transparent; color: var(--dsw-alias-label-secondary); }
+.entries .shellTrigger:is(:hover, [aria-expanded="true"]) { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.shellMenu { position: fixed; z-index: 70; box-sizing: border-box; width: min(240px, 100vw - 16px); overflow: auto; overscroll-behavior: contain; padding: 4px; border: 1px solid var(--dsw-alias-border-l2, #8884); border-radius: 12px; background: var(--dsw-alias-bg-base, #fff); color: var(--dsw-alias-label-primary, #222); box-shadow: 0 8px 28px #0002; font: 13px/1.5 var(--dsw-font-family, 'Segoe UI', 'Microsoft YaHei UI', system-ui, sans-serif); overflow-wrap: anywhere; -webkit-app-region: no-drag; }
+.shellMenu > div { padding: 8px 10px; color: var(--dsw-alias-label-secondary); }
+.shellMenu button { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 34px; padding: 6px 10px; border: 0; border-radius: 8px; color: inherit; background: transparent; font: inherit; text-align: start; cursor: pointer; }
+.shellMenu button[aria-checked="true"]::after { content: '✓'; color: var(--dsw-alias-brand-primary, currentColor); }
+.shellMenu button:is(:hover, :focus-visible) { background: var(--dsw-alias-interactive-bg-hover); }
+.shellMenu button:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary, currentColor); outline-offset: -2px; }
 .website { display: flex; align-items: center; gap: 18px; width: 100%; min-width: 0; padding: 13px 18px; border: 0; border-radius: 12px; background: transparent; color: inherit; font: inherit; font-size: 13px; text-align: start; cursor: pointer; }
 .website svg { flex: none; color: var(--dsw-alias-label-secondary); }
 .website span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

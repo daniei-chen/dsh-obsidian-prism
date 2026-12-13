@@ -93,6 +93,110 @@ export interface NativeSidebarTabRecord<TabId extends string = string> {
   readonly title: string
 }
 
+// Adapted from RMvdesi/obsidian-prism beta.10, vtabs-dom-actions.js and
+// vtabs-theme.css and vtabs-constants.js (GPL-3.0-only). Harness supplies kind.
+function palette(dark: string, light: string) {
+  const day = light.split(' ')
+  return dark.split(' ').map((color, index) => ({ dark: `#${color}`, light: `#${day[index]}` }))
+}
+
+const tabTones = {
+  browser: palette('5BC4BE 38BDF8 2DD4BF 67E8F9', '0D9488 0284C7 0891B2 0E7490'),
+  terminal: palette('4CC39A 34D399 56A87E 6EE7B7', '059669 15803D 047857 0F766E'),
+  doc: palette('4F8BFF 58C4F6 7AA2D4 3B9EE8', '2563EB 0284C7 3B66A8 1D4ED8'),
+  diff: palette('E2B354 F0935B E5C07B D98A4E', 'D97706 EA580C B45309 C2410C'),
+  plugin: palette('62B6CB D4A36A 9F8FEF 6BBF8E D47A8F 7AA2D4', '2B7F94 A67232 6B5CB8 358258 A84B63 456EA3'),
+  other: palette('8C99B0 94A3B8 7B8BA6 A5B4C8', '475569 64748B 334155 526075'),
+} as const
+
+function tabCategory(kind: string): keyof typeof tabTones {
+  switch (kind) {
+    case 'terminal': case 'browser': case 'diff': case 'plugin': return kind
+    case 'file': case 'files': case 'document': case 'text': case 'plan': case 'compaction-summary': return 'doc'
+    case 'changes-review': return 'diff'
+    case 'subagent': case 'subagentchat': return 'plugin'
+    default: return 'other'
+  }
+}
+
+export type NativeTabRole = 'director' | 'audit' | 'eng' | 'agent'
+
+export interface NativeTabSessions {
+  readonly byId: Readonly<Record<string, {
+    readonly origin?: string
+    readonly parentId?: string
+    readonly running?: boolean
+    readonly title?: string
+    readonly projectionValues?: {
+      readonly subagent?: { readonly label?: string }
+      readonly subagentCatalog?: readonly { id: string; mode: string; label?: string }[]
+    }
+  } | undefined>>
+}
+
+export type NativeTabStatuses = ReadonlyMap<string, { readonly running?: boolean }>
+
+// A nested sidebar address carries the immediate parent, not the session
+// that owns the dock. Ordinary session links share the same resource kind.
+function childFor(tab: NativeSidebarTabRecord, parent: string | undefined, sessions?: NativeTabSessions) {
+  if (!parent || !sessions || (tab.kind !== 'subagentchat' && tab.kind !== 'subagent')) return
+  try {
+    const url = new URL(tab.contentId)
+    if (url.protocol !== 'dsh-resource:' || url.host !== 'subagentchat' || url.username || url.password || url.hash) return
+    const path = /^\/session\/([^/]+)$/.exec(url.pathname)
+    const direct = url.searchParams.get('parent')
+    if (!path || !direct || url.searchParams.getAll('parent').length !== 1) return
+    if (url.searchParams.getAll('mode').length !== 1 || !['one-shot', 'continuable', 'unknown'].includes(url.searchParams.get('mode') ?? '')) return
+    const id = decodeURIComponent(path[1]!)
+    if (!id || id === parent || !Object.hasOwn(sessions.byId, id)) return
+    const row = sessions.byId[id]
+    if (row?.origin !== 'subagent' || row.parentId !== direct) return
+    const seen = new Set([id])
+    let current = direct
+    while (current !== parent) {
+      if (seen.has(current) || !Object.hasOwn(sessions.byId, current)) return
+      seen.add(current)
+      const ancestor = sessions.byId[current]
+      if (ancestor?.origin !== 'subagent' || !ancestor.parentId) return
+      current = ancestor.parentId
+    }
+    const catalog = Object.hasOwn(sessions.byId, direct) ? sessions.byId[direct]?.projectionValues?.subagentCatalog : undefined
+    const entry = catalog?.find(item => item.id === id)
+    if (entry?.mode === 'external') return
+    const label = row.projectionValues?.subagent?.label?.trim() || entry?.label?.trim() || row.title?.trim() || tab.title
+    return { id, label, running: row.running }
+  } catch { /* Malformed or retired resources remain ordinary navigation rows. */ }
+}
+
+/** A title may suggest a role only after Harness has identified the tab as a child chat. */
+function tabRole(title: string): NativeTabRole {
+  const label = title.replace(/\S*\.(?:[cm]?[jt]sx?|css|scss|less|json|md|html?|py|cs|rs|go|java|swift|sh|ya?ml|toml|txt|xml|svg)(?:\b|$)/gi, ' ')
+  if (/director|fe[-_]|design|\bui\b|visual|前端|视觉/i.test(label)) return 'director'
+  if (/review|audit|critic|verify|check|审|检|核/i.test(label)) return 'audit'
+  if (/\beng\b|eng[-_]|code|dev|fix|build|worker|impl|工程|开发/i.test(label)) return 'eng'
+  return 'agent'
+}
+
+/** Number occurrences only within the native inventory already filtered for this session. */
+export function nativeTabMarks(tabs: readonly NativeSidebarTabRecord[], parent?: string, sessions?: NativeTabSessions, statuses?: NativeTabStatuses) {
+  const counts = new Map<string, number>()
+  const groups = tabs.map(tab => {
+    const child = childFor(tab, parent, sessions)
+    const role = child && tabRole(child.label)
+    const key = role ? `role:${role}` : `kind:${tab.kind}`
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+    return { tab, role, key, running: !!child && (statuses?.get(child.id)?.running ?? child.running) === true }
+  })
+  const seen = new Map<string, number>()
+  return groups.map(({ tab, role, key, running }) => {
+    const index = seen.get(key) ?? 0
+    seen.set(key, index + 1)
+    const count = counts.get(key)!
+    const tones = tabTones[tabCategory(tab.kind)]
+    return { tab, role, running, count, ordinal: count > 1 ? index + 1 : undefined, ...tones[index % tones.length]! }
+  })
+}
+
 /** Intersect inventory with adopted records; neither saved foreign sessions nor guessed tabs can navigate. */
 export function mapNativeSidebarTabs<TabId extends string>(
   inventory: readonly NativeSidebarOpenTab[], sessionId: string | undefined, records: readonly NativeSidebarTabRecord<TabId>[],

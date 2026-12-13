@@ -1,5 +1,7 @@
 # Third-Party Open Source Notices & Upstream Credits
 
+The native sidebar navigator adapts role and toggle SVGs, category palettes, occurrence numbering and running markers from RMvdesi and Obsidian Prism contributors, GPL-3.0-only, beta.10 commit `6a8919dd41ee5db907692d79cbf7094f18787456`, `vendor/side-panel-vtabs/vtabs-constants.js`, `vtabs-dom-actions.js` and `vtabs-theme.css`. Native resource identities and session projections replace Antigravity DOM and fiber access.
+
 The post-v0.0.22 changes adapt `vendor/effort-slider/model-sync-helper.js`,
 `vendor/pulse-dashboard/{telemetry-speed-card,capsule-skin}.js`,
 `vendor/prompt-enhancer/prompt-enhancer-{client,panel,i18n}.js`,

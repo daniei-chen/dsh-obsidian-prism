@@ -1,11 +1,12 @@
 /** Additive navigation for native open tabs. This component never renders or retains their bodies. */
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { createNativeTerminalTitles, type NativeTerminalTitleSource } from './native-terminal-titles.ts'
 import { AnimatedIcon } from './theme/client/ui/AnimatedIcon.tsx'
+import { resolvePrismLocale, translatePrism } from './theme/shared/i18n.ts'
 import {
-  mapNativeSidebarTabs, nativeSidebarCopy, normalizeNativeSidebarPreferences,
-  type NativeSidebarOpenTab, type NativeSidebarPreferences, type NativeSidebarTabRecord,
+  mapNativeSidebarTabs, nativeSidebarCopy, nativeTabMarks, normalizeNativeSidebarPreferences,
+  type NativeSidebarOpenTab, type NativeSidebarPreferences, type NativeSidebarTabRecord, type NativeTabRole, type NativeTabSessions, type NativeTabStatuses,
 } from './theme/shared/native-sidebar.ts'
 import css from './native-sidebar.module.css'
 
@@ -24,11 +25,43 @@ export interface NativeSidebarSnapshot {
 }
 
 export interface NativeSidebarActions {
+  readonly sessionList?: NativeSidebarObservable<NativeTabSessions>
+  readonly sessionStatus?: NativeSidebarObservable<NativeTabStatuses | undefined>
   /** Both ids fence an event from an outgoing Session. */
-  activate(sessionId: string, tabId: string): void
+  activate(sessionId: string, tabId: string, expected?: NativeSidebarTabRecord): void
   toggleExpanded(sessionId: string): void
   /** Inventory does not notify on focus/title-only changes; sample again when the navigator opens. */
   refresh(): void
+}
+
+/** Session status is an optional service; only an open child navigator needs its notifications. */
+export function nativeSidebarStatusSource() {
+  let source: NativeSidebarObservable<NativeTabStatuses> | undefined
+  const listeners = new Set<() => void>()
+  const notify = () => { for (const listener of listeners) listener() }
+  let off: (() => void) | undefined
+  return {
+    getSnapshot: () => source?.getSnapshot(),
+    subscribe(listener: () => void) {
+      listeners.add(listener)
+      if (listeners.size === 1) off = source?.subscribe(notify)
+      return () => {
+        listeners.delete(listener)
+        if (!listeners.size) { off?.(); off = undefined }
+      }
+    },
+    attach(next: NativeSidebarObservable<NativeTabStatuses>) {
+      off?.()
+      source = next
+      off = listeners.size ? next.subscribe(notify) : undefined
+      notify()
+      return () => {
+        if (source !== next) return
+        off?.(); off = undefined; source = undefined
+        notify()
+      }
+    },
+  }
 }
 
 /** Structural face supplied by the client integration; no native runtime imports. */
@@ -105,14 +138,24 @@ export function createNativeSidebarBridge<SessionId extends string, TabId extend
   }
   const actions: NativeSidebarActions = {
     refresh,
-    activate(expectedSessionId, tabId) {
+    activate(expectedSessionId, tabId, expected) {
       if (disposed) return
       const sessionId = runtime.mounted.getSnapshot()
       if (sessionId === undefined || sessionId !== expectedSessionId) return
       const record = mapNativeSidebarTabs(runtime.openTabs.getSnapshot(), sessionId, runtime.tabsIn(sessionId)).find(tab => tab.id === tabId)
-      if (record) {
+      if (record && (!expected || (record.kind === expected.kind && record.contentId === expected.contentId))) {
         // Reveal before focusing so the final focus still belongs to the selected native tab, including a float.
-        if (!runtime.isExpanded()) runtime.toggleExpanded()
+        if (!runtime.isExpanded()) {
+          runtime.toggleExpanded()
+          // Revealing a collapsed panel can synchronously replace the active
+          // session or reuse a tab id for a different resource.
+          if (disposed || runtime.mounted.getSnapshot() !== sessionId) return
+          const visible = mapNativeSidebarTabs(runtime.openTabs.getSnapshot(), sessionId, runtime.tabsIn(sessionId))
+          if (!visible.some(tab => tab.id === record.id && tab.contentId === record.contentId && tab.kind === record.kind)) {
+            refresh()
+            return
+          }
+        }
         runtime.focus(record.id)
       }
       refresh()
@@ -163,6 +206,31 @@ function EnabledNativeSidebar({ useNativeSidebar, useLanguage, actions }: Omit<N
   return <NativeSidebarControl key={sidebar.sessionId} sidebar={sidebar} language={language} actions={actions} />
 }
 
+// Adapted from RMvdesi/obsidian-prism beta.10 vtabs-dom-actions.js, GPL-3.0-only.
+// Only the Prism navigator owns these icons. The resource's original mark stays in place.
+function TabRoleIcon({ role }: { role: NativeTabRole }) {
+  return <svg data-prism-tab-role={role} width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+    strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    {role === 'director' && <><path d="M8 1.8 L13.4 8 L8 14.2 L2.6 8 Z" /><line x1="2.6" y1="8" x2="13.4" y2="8" opacity="0.48" /></>}
+    {role === 'audit' && <><path d="M8 1.8 L13 3.8 V7.9 C13 11 10.9 13.2 8 14.2 C5.1 13.2 3 11 3 7.9 V3.8 Z" /><polyline points="5.8 7.9 7.4 9.5 10.3 6.4" /></>}
+    {role === 'eng' && <><polyline points="5.6 4.6 2.4 8 5.6 11.4" /><polyline points="10.4 4.6 13.6 8 10.4 11.4" /><line x1="8.9" y1="3.4" x2="7.1" y2="12.6" /></>}
+    {role === 'agent' && <><circle cx="8" cy="8" r="1.9" /><path d="M2.6 8 C4.4 5 6.2 3.9 8 3.9 C9.8 3.9 11.6 5 13.4 8 C11.6 11 9.8 12.1 8 12.1 C6.2 12.1 4.4 11 2.6 8 Z" opacity="0.62" /></>}
+  </svg>
+}
+
+function ExpansionIcon({ expanded }: { expanded: boolean }) {
+  const rail = expanded ? '13.5' : '2.5'
+  return <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5"
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <line x1={rail} y1="3.5" x2={rail} y2="12.5" opacity="0.72" />
+    <polyline points={expanded ? '3 4.5 6.5 8 3 11.5' : '8.5 4.5 5 8 8.5 11.5'} />
+    <polyline points={expanded ? '7.5 4.5 11 8 7.5 11.5' : '13 4.5 9.5 8 13 11.5'} />
+  </svg>
+}
+
+const noSubscription = () => () => {}
+const noSessions = () => undefined
+
 function NativeSidebarControl({ sidebar, language, actions }: { sidebar: NativeSidebarSnapshot; language: string; actions: NativeSidebarActions }) {
   const copy = nativeSidebarCopy(language)
   const id = useId()
@@ -172,6 +240,12 @@ function NativeSidebarControl({ sidebar, language, actions }: { sidebar: NativeS
   const [open, setOpen] = useState(false)
   const [top, setTop] = useState(56)
   const [focusedId, setFocusedId] = useState<string>()
+  const roster = open && sidebar.tabs.some(tab => tab.kind === 'subagentchat' || tab.kind === 'subagent') ? actions.sessionList : undefined
+  const sessions = useSyncExternalStore(roster?.subscribe ?? noSubscription, roster?.getSnapshot ?? noSessions, noSessions)
+  const status = roster && actions.sessionStatus
+  const statuses = useSyncExternalStore(status?.subscribe ?? noSubscription, status?.getSnapshot ?? noSessions, noSessions)
+  const rows = useMemo(() => open ? nativeTabMarks(sidebar.tabs, sidebar.sessionId, sessions, statuses) : [], [open, sidebar.tabs, sidebar.sessionId, sessions, statuses])
+  const runningLabel = translatePrism(resolvePrismLocale(language), 'organizationRunning')
   const rovingId = sidebar.tabs.some(tab => tab.id === focusedId) ? focusedId
     : sidebar.tabs.some(tab => tab.id === sidebar.activeTabId) ? sidebar.activeTabId : sidebar.tabs[0]?.id
 
@@ -254,17 +328,23 @@ function NativeSidebarControl({ sidebar, language, actions }: { sidebar: NativeS
         <button className={css.iconButton} type="button" aria-label={copy.close} onClick={dismiss}>×</button>
       </div>
       <nav className={css.navigation} aria-label={copy.navigation} onKeyDown={navigate}>
-        {sidebar.tabs.length ? <ul>{sidebar.tabs.map(tab => <li key={tab.id}>
+        {rows.length ? <ul>{rows.map(({ tab, role, running, count, ordinal, dark, light }) => <li key={tab.id}>
           <button type="button" data-prism-native-tab={tab.id} aria-current={tab.id === sidebar.activeTabId ? 'page' : undefined}
+            style={{ '--prism-tab-dark': dark, '--prism-tab-light': light } as CSSProperties}
+            aria-description={[ordinal && `${ordinal} / ${count}`, running && runningLabel].filter(Boolean).join(' · ') || undefined}
             tabIndex={tab.id === rovingId ? 0 : -1} title={tab.title || tab.kind}
             onFocus={event => { lastFocusedRow.current = event.currentTarget; setFocusedId(tab.id) }}
-            onClick={() => { setOpen(false); actions.activate(sidebar.sessionId!, tab.id) }}>
-            <span className={css.tabTitle}>{tab.title || tab.kind}</span>{' '}<small>{tab.kind}</small>
+            onClick={() => { setOpen(false); actions.activate(sidebar.sessionId!, tab.id, tab) }}>
+            <span className={css.tabTitle}>{role && <TabRoleIcon role={role} />}{tab.title || tab.kind}</span>{' '}
+            <small>{running && <span className={css.running} data-prism-tab-running="" aria-hidden="true" title={runningLabel} />}{tab.kind}</small>
+            {ordinal && <span aria-hidden="true" className={css.ordinal} data-prism-tab-ordinal={ordinal}>#{ordinal}</span>}
           </button>
         </li>)}</ul> : <p role="status">{copy.noTabs}</p>}
       </nav>
       <button className={css.expansion} type="button" aria-expanded={sidebar.expanded}
-        onClick={() => { dismiss(); actions.toggleExpanded(sidebar.sessionId!) }}>{sidebar.expanded ? copy.collapse : copy.expand}</button>
+        onClick={() => { dismiss(); actions.toggleExpanded(sidebar.sessionId!) }}>
+        <ExpansionIcon expanded={sidebar.expanded} />{sidebar.expanded ? copy.collapse : copy.expand}
+      </button>
     </div>, trigger.current?.ownerDocument.body ?? document.body)}
   </>
 }

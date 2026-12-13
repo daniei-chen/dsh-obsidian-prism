@@ -47,6 +47,7 @@ export const RUNTIME_REVIEW_DOCUMENTS = [
   'prompt-enhancer-runtime-review',
   'terminal-font-runtime-review',
   'wallpaper-hud-runtime-review',
+  'sidebar-tab-marks-runtime-review',
 ]
 // This is an explicit evidence allowlist, independent of channel/requirement status.
 export const REVIEW_DOCUMENTS = [

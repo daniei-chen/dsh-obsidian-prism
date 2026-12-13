@@ -123,7 +123,9 @@ try {
   const popup = page.waitForEvent('popup')
   await page.locator('#prism-native-link-qa').click()
   const external = await popup
-  await external.waitForLoadState('domcontentloaded')
+  // Chromium can emit the popup with an already-loaded initial blank document.
+  await external.waitForURL(target, { waitUntil: 'domcontentloaded', timeout: 15000 })
+  await external.getByRole('heading', { name: 'Prism Browser QA' }).waitFor({ timeout: 15000 })
   assert.equal(external.url(), target)
   await external.close()
   assert.equal(await page.locator('[data-dockkit-strip] [role="tab"]').count(), before)

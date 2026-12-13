@@ -73,6 +73,7 @@ const expectedRuntimeReviews = [
   'prompt-enhancer-runtime-review',
   'terminal-font-runtime-review',
   'wallpaper-hud-runtime-review',
+  'sidebar-tab-marks-runtime-review',
 ]
 
 describe('exhaustive pinned upstream segment inventory', () => {

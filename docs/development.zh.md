@@ -1,5 +1,7 @@
 # 插件开发
 
+**标签标记与 Shell 选择。** 串行运行原生边界检查和带 `--sidebar-followup` 的隔离浏览器检查。核对选择器由内置终端提供，Esc 后焦点返回，隐藏入口仍保留两个终端 ID。将全部 18 个 JS 摘要与[候选包记录](upstream-evidence/native-post-v0022-sidebar.json)对照。上游图标、调色板与子代理状态单独验证，不启动真实子代理。
+
 **v0.0.22 发布后的验证。** 使用下文的隔离浏览器脚本，依次传入 `--runtime-adaptation`、`--telemetry-preferences`、`--effort-settings`、`--typography`、`--sidebar-followup`，各组使用独立输出目录。壁纸套件在另一份隔离配置上使用 `--shared-size`，验证从悬浮工具栏返回原生图库。合并记录前核对全部 18 个 JS 文件的摘要。[安装记录](upstream-evidence/native-post-v0022-bridge.json)。
 
 **v0.0.22 · 2026-12-13**　Harness 0.3.0-rc.1 下，推理滑轨、选中模型与输入框旁的档位颜色随 Off → Low → High → Max 及反向选择同步。原生插件查询和 GitHub 更新目录均返回 HTTP 200。隔离配置未启用实验性诊断插件，右下角浮标以中英文控件标记验证。

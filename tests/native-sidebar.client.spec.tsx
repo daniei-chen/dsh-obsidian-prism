@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   createNativeSidebarBridge, NativeSidebar, type NativeSidebarObservable, type NativeSidebarProps,
 } from '../src/native-sidebar.tsx'
-import type { NativeSidebarOpenTab, NativeSidebarPreferences, NativeSidebarTabRecord } from '../src/theme/shared/native-sidebar.ts'
+import { nativeTabMarks, type NativeSidebarOpenTab, type NativeSidebarPreferences, type NativeSidebarTabRecord } from '../src/theme/shared/native-sidebar.ts'
 
 function observable<T>(initial: T) {
   let value = initial
@@ -149,9 +149,63 @@ describe('native open-tab metadata bridge', () => {
     expect(state.runtime.close).not.toHaveBeenCalled()
     state.bridge.dispose()
   })
+
+  it.each(['navigation', 'replacement', 'closed'])('abandons stale activation when revealing a collapsed panel causes %s', change => {
+    const state = setup()
+    state.bridge.actions.toggleExpanded('s1')
+    const target = state.bridge.source.getSnapshot().tabs[0]!
+    state.runtime.toggleExpanded.mockImplementationOnce(() => {
+      if (change === 'navigation') state.runtime.mounted.set('s2')
+      else if (change === 'closed') state.runtime.openTabs.set([])
+      else {
+        state.records.s1 = [{ ...target, contentId: 'shell:replacement' }]
+        state.runtime.openTabs.set([{ sessionId: 's1', tabId: target.id, kind: target.kind, contentId: 'shell:replacement' }])
+      }
+    })
+    state.bridge.actions.activate('s1', target.id, target)
+    expect(state.runtime.focus).not.toHaveBeenCalled()
+    state.bridge.dispose()
+  })
 })
 
 describe('native vertical tab navigation', () => {
+  it('distinguishes identical native titles in inventory order and keeps the selected id when reordering and closing', () => {
+    const state = setup()
+    state.records.s1 = state.records.s1!.map(tab => tab.kind === 'terminal' ? { ...tab, title: 'shell' } : tab)
+    const view = render(<NativeSidebar {...state.props} />)
+    fireEvent.click(view.getByRole('button', { name: 'Open sidebar tabs' }))
+    const rows = () => view.getAllByRole('button', { name: 'shell terminal' })
+    const selected = rows()[1]!
+    expect(selected.getAttribute('aria-description')).toBe('2 / 2')
+    expect(selected.querySelector('[data-prism-tab-ordinal]')?.textContent).toBe('#2')
+    expect(view.getByRole('button', { name: 'Files files' }).querySelector('[data-prism-tab-ordinal]')).toBeNull()
+    const inventory = state.runtime.openTabs.getSnapshot()
+    act(() => state.runtime.openTabs.set([...inventory].reverse()))
+    expect(rows()[0]).toBe(selected)
+    expect(selected.getAttribute('aria-description')).toBe('1 / 2')
+    expect(selected.getAttribute('aria-current')).toBe('page')
+    act(() => state.runtime.openTabs.set(inventory.filter(t => t.tabId !== 'native-1')))
+    expect(rows()[0]).toBe(selected)
+    expect(selected.hasAttribute('aria-description')).toBe(false)
+    expect(selected.querySelector('[data-prism-tab-ordinal]')).toBeNull()
+    fireEvent.click(selected)
+    expect(state.runtime.focus).toHaveBeenCalledExactlyOnceWith('native-2')
+    state.bridge.dispose()
+  })
+
+  it('cycles the beta.10 colors per kind without grouping unrelated provider types or inferring roles from titles', () => {
+    const kinds = ['terminal', 'browser', 'terminal', 'other-a', 'other-b', ...Array(3).fill('terminal'), ...Array(7).fill('plugin')]
+    const rows = nativeTabMarks(kinds.map((kind, i) => ({ id: String(i), kind, contentId: `content-${i}`, title: 'Browser terminal diff' })))
+    expect(rows.slice(0, 5).map(r => r.ordinal)).toEqual([1, undefined, 2, undefined, undefined])
+    for (const [kind, size] of [['terminal', 4], ['plugin', 6]] as const) {
+      const group = rows.filter(row => row.tab.kind === kind)
+      for (const scheme of ['light', 'dark'] as const) {
+        expect(new Set(group.map(row => row[scheme])).size).toBe(size)
+        expect(group[size]?.[scheme]).toBe(group[0]?.[scheme])
+      }
+    }
+  })
+
   it('leaves the final focus with the native resource when choosing a tab', () => {
     const state = setup()
     const terminal = document.createElement('textarea')

@@ -9,12 +9,24 @@
 .iconButton { flex: none; inline-size: 28px; block-size: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: inherit; font-size: 20px; cursor: pointer; }
 .navigation { min-block-size: 0; overflow: auto; overscroll-behavior: contain; }
 .navigation ul { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 3px; list-style: none; }
-.navigation button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; box-sizing: border-box; min-inline-size: 0; inline-size: 100%; min-block-size: 44px; padding: 8px 10px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.navigation button { --prism-tab-raw: var(--prism-tab-light); --prism-tab-color: var(--prism-tab-raw); display: grid; grid-template-columns: 3px minmax(0, 1fr) auto; align-items: center; gap: 2px 8px; box-sizing: border-box; min-inline-size: 0; inline-size: 100%; min-block-size: 44px; padding: 8px 10px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+html[data-ag-cs-theme='dark'] .navigation button { --prism-tab-raw: var(--prism-tab-dark); }
+html[data-ag-cs-accent='mono'] .navigation button { --prism-tab-color: color-mix(in srgb, var(--prism-tab-raw) 42%, var(--ag-cs-accent, #cbd5e1)); }
+.navigation button::before { content: ''; grid-column: 1; grid-row: 1 / 3; align-self: stretch; border-radius: 3px; background: var(--prism-tab-color); }
+.navigation .ordinal { grid-column: 3; grid-row: 1 / 3; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--prism-tab-color) 14%, transparent); color: inherit; font-size: 12px; font-variant-numeric: tabular-nums; }
+.navigation .tabTitle, .navigation small { grid-column: 2; }
 .navigation button[aria-current='page'] { border-color: var(--dsw-alias-brand-primary, currentColor); background: color-mix(in srgb, var(--dsw-alias-label-primary, #222) 5%, transparent); }
 .tabTitle { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabTitle svg { vertical-align: -3px; margin-inline-end: 5px; color: var(--prism-tab-color); }
+.running { display: inline-block; vertical-align: 2px; margin-inline: 2px 6px; width: 5px; height: 5px; border-radius: 50%; background: var(--prism-tab-color); box-shadow: 0 0 4px var(--prism-tab-color); animation: tabBreathing 2.4s ease-in-out infinite; }
+@keyframes tabBreathing { 0%, 100% { opacity: .46; transform: scale(.86); } 50% { opacity: 1; transform: scale(1.1); } }
+html[data-prism-motion-occluded='1'] .running { animation-play-state: paused; }
+html:is([data-ag-cs-motion='off'], [data-ag-cs-battery-saving='1'], [data-ag-cs-perf-mode='performance']) .running { animation: none; }
+@media (prefers-reduced-motion: reduce) { .running { animation: none; } }
 .navigation small { max-inline-size: 100%; color: var(--dsw-alias-label-secondary); font-size: 11px; overflow-wrap: anywhere; }
 .navigation p { margin: 8px 4px; color: var(--dsw-alias-label-secondary); }
 .expansion { flex: none; min-block-size: 36px; padding: 6px 10px; border: 1px solid var(--dsw-alias-border-l2, #8884); border-radius: 7px; background: transparent; color: inherit; font: inherit; cursor: pointer; overflow-wrap: anywhere; }
+.expansion svg { margin-inline-end: 6px; vertical-align: -3px; }
 .trigger:focus-visible, .panel button:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary, currentColor); outline-offset: 2px; }
 @media (max-width: 460px) { .panel { inset-inline-end: 8px; inline-size: min(300px, calc(100vw - 16px)); } .trigger { inline-size: 32px; block-size: 32px; } }
 @media (forced-colors: active) { .navigation button[aria-current='page'] { border-color: Highlight; } }

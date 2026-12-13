@@ -252,10 +252,12 @@
         "tests/native-sidebar.client.spec.tsx",
         "tests/native-sidebar.layout.spec.tsx",
         "tests/native-sidebar.preferences.spec.tsx",
-        "tests/native-guide.client.spec.tsx"
+        "tests/native-guide.client.spec.tsx",
+        "tests/native-sidebar-upstream.client.spec.tsx",
+        "tests/native-guide-shells.client.spec.tsx"
       ],
-      "scope": "Actual current-session tab IDs, additive keyboard navigator, native focus, exact guide identities and launcher visibility.",
-      "limit": "Existing assertions inspected; these suites were not rerun for this inventory. A spec path is not a native acceptance result."
+      "scope": "Actual current-session tab IDs, additive keyboard navigator, native focus, exact guide identities and launcher visibility. Verified child ancestry, public live status, terminal chooser cancellation, role geometry and tone wraparound.",
+      "limit": "Focused tests use controlled child projections and service failures; installed shell and terminal evidence is reported separately."
     },
     "assets-specs": {
       "kind": "unit-spec",
@@ -1411,6 +1413,22 @@
       ],
       "scope": "Post-v0.0.22 source candidate on Harness 0.3.0-rc.1: 107 functional checks across six groups and four fresh install/restart checks. All 18 JS digests matched the archive.",
       "limit": "Controlled enhancement reply, additional model portal, and negative-spacing glyph; real editor, terminal and settings. This archive is local only."
+    },
+    "sidebar-tab-marks-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/sidebar-tab-marks-runtime-review.json"
+      ],
+      "scope": "51 pinned segments: category colors, role/toggle geometry, occurrence numbering and running markers from vtabs-dom-actions.js and vtabs-theme.css.",
+      "limit": "Antigravity strip, private actions and /btw readiness remain outside the native navigator."
+    },
+    "native-post-v0022-sidebar": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-post-v0022-sidebar.json"
+      ],
+      "scope": "Native terminal discovery, shell selection, focus and ordered tab colors. 14 boundary and 18 sidebar/browser checks plus four installation checks with matching archive bytes on rc.1.",
+      "limit": "Descendant roles and running updates use controlled projections and a browser clock. No model or subagent was launched."
     }
   },
   "channels": [
@@ -2905,7 +2923,7 @@
         {
           "id": "additive-native-navigator",
           "status": "portable-implemented",
-          "behavior": "Optional vertical keyboard navigator selects existing current-session tab IDs, preserving resource lifetime/focus.",
+          "behavior": "The optional keyboard navigator selects existing tabs with distinct role marks, ordinals and light/dark stripes. Confirmed child chats use native running status. The guide offers the terminal provider’s shell picker.",
           "upstreamFiles": [
             "vendor/side-panel-vtabs/vtabs-constants.js",
             "vendor/side-panel-vtabs/vtabs-dom.js",
@@ -2923,12 +2941,17 @@
           "nativeFiles": [
             "src/native-sidebar.tsx",
             "src/native-guide.tsx",
-            "src/theme/shared/native-sidebar.ts"
+            "src/theme/shared/native-sidebar.ts",
+            "src/client.tsx",
+            "src/native-sidebar.module.css",
+            "src/native-guide.module.css"
           ],
           "evidence": [
             "sidebar-specs",
             "native-boundaries",
-            "native-layout-current"
+            "native-layout-current",
+            "sidebar-tab-marks-runtime-review",
+            "native-post-v0022-sidebar"
           ],
           "limitation": "Additive public header utility, not the twelve-file Antigravity rail just because navigation is vertical."
         },
@@ -2957,9 +2980,10 @@
             "host-boundary-review",
             "sidebar-specs",
             "native-boundaries",
-            "native-layout-current"
+            "native-layout-current",
+            "sidebar-tab-marks-runtime-review"
           ],
-          "limitation": "No public fullscreen header append slot or provider dynamic-title/layout subscription. Adopted titles sampled on open/notification. Fullscreen rail/horizontal-strip replacement remains unimplemented."
+          "limitation": "The public header slot does not own the fullscreen rail or horizontal strip. Terminal titles use the public roster. Other provider titles are sampled on open or inventory notification."
         }
       ]
     },

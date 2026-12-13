@@ -549,7 +549,25 @@ async function run() {
       const guideId = await start.evaluate(element => element.closest('div[data-sidebar-right-tab]')?.getAttribute('data-sidebar-right-tab'))
       assert.ok(guideId, 'The guide must belong to an observed native tab')
       baselineIds.delete(guideId)
-      await entry.click()
+      if (index === 0) await entry.click()
+      else {
+        const trigger = start.locator('[data-prism-guide-entry="terminal"] + button[aria-haspopup="menu"]')
+        await trigger.click()
+        const chooser = page.getByRole('menu').filter({ has: page.getByRole('menuitemradio') })
+        await chooser.waitFor()
+        const choices = await chooser.getByRole('menuitemradio').count()
+        const label = await trigger.getAttribute('aria-label')
+        assert.ok(choices > 0 && label && label !== 'shell')
+        await page.keyboard.press('Escape')
+        await chooser.waitFor({ state: 'detached' })
+        assert.ok(await trigger.evaluate(node => node === document.activeElement))
+        await trigger.click()
+        await chooser.waitFor()
+        const selected = chooser.getByRole('menuitemradio', { checked: true })
+        const option = (await selected.count()) ? selected.first() : chooser.getByRole('menuitemradio').first()
+        await option.click()
+        await record('native-shell-picker-and-escape', { choices, focusReturned: true, localized: true })
+      }
       await page.waitForFunction(id => ![...document.querySelectorAll('[data-sidebar-right-session]:not([hidden]) [data-dockkit-strip] [role="tab"][aria-selected="true"] [data-sidebar-right-tab]')]
         .some(element => element.getAttribute('data-sidebar-right-tab') === id), guideId)
       await rightSession.locator('.xterm:visible').last().waitFor()
@@ -575,6 +593,17 @@ async function run() {
     await navigationTrigger.click()
     const keyboardPanel = page.locator('[data-prism-native-sidebar]'); await keyboardPanel.waitFor()
     const rowIds = await keyboardPanel.locator('[data-prism-native-tab]').evaluateAll(rows => rows.map(row => row.getAttribute('data-prism-native-tab')))
+    const terminalMarks = await keyboardPanel.locator('[data-prism-native-tab]').evaluateAll((rows, ids) => rows
+      .filter(row => ids.includes(row.dataset.prismNativeTab))
+      .map(row => ({ number: row.querySelector('[data-prism-tab-ordinal]')?.textContent,
+        description: row.getAttribute('aria-description'), stripe: getComputedStyle(row, '::before').backgroundColor,
+        width: getComputedStyle(row, '::before').width })), terminals.map(tab => tab.id))
+    assert.equal(terminalMarks.length, 2)
+    const positions = terminalMarks.map(mark => Number(mark.number?.slice(1)))
+    assert.ok(positions[0] >= 1 && positions[1] > positions[0])
+    assert.ok(terminalMarks.every((mark, i) => mark.description?.startsWith(`${positions[i]} / `) && mark.width === '3px'))
+    assert.notEqual(terminalMarks[0].stripe, terminalMarks[1].stripe)
+    await record('native-terminal-ordinal-and-palette', { terminalMarks })
     await page.keyboard.press('End')
     assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-prism-native-tab')), rowIds.at(-1))
     await page.keyboard.press('ArrowDown')
@@ -669,6 +698,10 @@ async function run() {
     await page.locator('[data-prism-native-sidebar-toggle]').click()
     const navigator = page.locator('[data-prism-native-sidebar]'); await navigator.waitFor()
     const navigationBounds = await bounds(navigator); assertBounds(navigationBounds, '390px native tab navigator', true)
+    assert.ok(await navigator.locator('[data-prism-tab-ordinal]').evaluateAll(badges => badges.length >= 2 && badges.every(badge => {
+      const rect = badge.getBoundingClientRect(), row = badge.closest('button')
+      return rect.width > 0 && rect.right <= row.getBoundingClientRect().right && rect.left > row.firstElementChild.getBoundingClientRect().right
+    })))
     await navigator.locator(`[data-prism-native-tab="${terminals[1].id}"]`).click({ trial: true })
     await page.waitForFunction(() => document.getAnimations().filter(animation => animation instanceof CSSTransition)
       .every(animation => animation.playState !== 'running'))
