@@ -1,0 +1,435 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-review",
+  "upstreamCommit": "6a8919dd41ee5db907692d79cbf7094f18787456",
+  "completeParity": false,
+  "sourceFiles": [
+    {
+      "file": "vendor/side-panel-vtabs/vtabs-motion.js",
+      "bytes": 16500,
+      "lines": 478,
+      "sha256": "b246500520819f291dd1906c3204879b6406c5cc6288aaf3042a52611b1549d5",
+      "segments": [
+        {
+          "startLine": 1,
+          "endLine": 24,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-tab-motion.ts",
+            "src/theme/client/runtime/motion-engine.ts",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "NativeTabMotion imports glideIndicator and spring directly. The header navigator reads child status separately. Neither module depends on the upstream namespace, DOM helpers or /btw detector.",
+          "sha256": "81b5071d76393879323b14f6a946b564de59dfa2edc411dcefe2a608129d4027"
+        },
+        {
+          "startLine": 25,
+          "endLine": 35,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-tab-motion.ts",
+            "src/native-layout.ts"
+          ],
+          "mapping": "The controller remembers selected tab and occurrence IDs per native session and pane. It keeps a single cancellation callback, without retaining DockKit elements across remounts.",
+          "sha256": "36bcf9d7d32939ab8f73915e31787211476216e156c06ad3f9d8bfb480e4a387"
+        },
+        {
+          "startLine": 36,
+          "endLine": 48,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-tab-motion.ts",
+            "src/theme/client/runtime/motion-engine.ts"
+          ],
+          "mapping": "The current stop callback clears its safety timer, removes temporary listeners and cancels the glide and optional icon spring together. An older callback cannot stop a replacement animation.",
+          "sha256": "e876954ab7a519632c5e5e01425c9d2c7a7211892d6238cd69a6802088772746"
+        },
+        {
+          "startLine": 49,
+          "endLine": 65,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-tab-motion.ts"
+          ],
+          "mapping": "Upstream hides a reusable bar and clears the container mark before unmounting. Prism removes its entire temporary layer on stop. The strip never receives a gliding attribute.",
+          "sha256": "689b371c51d4223e447af963de7f1f57db47e74e0b510863e3d432d9163fda1f"
+        },
+        {
+          "startLine": 66,
+          "endLine": 85,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-tab-motion.ts"
+          ],
+          "mapping": "Each glide creates an aria-hidden, pointer-transparent layer in the document body. It clips the bar to the existing strip. There is no search for stray bars or reparenting of native elements.",
+          "sha256": "5b0140f5b82ea61a26f8fe652464bd1b734f41a6fa95a9fde9bda7fc4538e19d"
+        },
+        {
+          "startLine": 86,
+          "endLine": 102,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-tab-motion.ts",
+            "src/native-layout.ts"
+          ],
+          "mapping": "The first aria-selected observation establishes a baseline. A changed selection must have distinct tab and occurrence IDs in the same session and pane. Resolve both live chips in the new strip, verifying the previous occurrence is still present. Focus alone never triggers motion.",
+          "sha256": "4bcffae7ccb3ddf1297cf4e80c8199a42bd499773a5d625e7c2e9c5c0fe9baf5"
+        },
+        {
+          "startLine": 103,
+          "endLine": 113,
+          "status": "partial",
+          "nativeFiles": [
+            "src/client.tsx",
+            "src/native-layout.ts",
+            "src/native-tab-motion.ts",
+            "src/theme/client/theme-tokens.ts",
+            "src/theme/shared/window-visibility.ts"
+          ],
+          "mapping": "Prism and sidePanelVerticalTabs must be on with effective standard or ultra motion. The client applies the reduced-motion preference and its ignoreReducedMotion override. The controller checks the root tier, performance mode, battery saving, document visibility and occlusion. Resize and pointerdown interrupt motion without reproducing upstream drag, resize or blurFrozen flags.",
+          "sha256": "64e1fc62ff24786df02af9fed638d03bc0376a0fa76806a25f871d00344c97e0"
+        },
+        {
+          "startLine": 114,
+          "endLine": 118,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-tab-motion.ts"
+          ],
+          "mapping": "A changed selection or missing strip stops the prior animation. Prism validates the new selection and geometry before creating a fresh layer.",
+          "sha256": "18280a0cfb2feb967f1b2b716bc4951e2dd755ea8bf9e6628999fa0488d87209"
+        },
+        {
+          "startLine": 119,
+          "endLine": 123,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-tab-motion.ts"
+          ],
+          "mapping": "Upstream copies category and tone from the destination tab. The horizontal indicator uses the Prism accent with a native brand color fallback.",
+          "sha256": "bb8d9a47a473bcd1bc4c7054a9d7e4d8f5b402faafea98834c6714d89a5bb305"
+        },
+        {
+          "startLine": 124,
+          "endLine": 138,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-tab-motion.ts"
+          ],
+          "mapping": "barRect turns the 3px vertical bar into a 3px horizontal underline. Its top is 5px above the chip bottom and each end is inset 4px. Chips under 20px wide or 8px high are skipped. There is no collapsed-rail inset.",
+          "sha256": "e61bb1f522187de3dd4ca0710ac1afc073fcfe2a33df0c8fa43297e05af2ea33"
+        },
+        {
+          "startLine": 139,
+          "endLine": 159,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-tab-motion.ts"
+          ],
+          "mapping": "Upstream substitutes positions at 36px intervals for missing or coincident rows. The DockKit adapter skips a horizontal displacement below 0.5px and never invents positions from tab order.",
+          "sha256": "f066735decdbf8787891519aab6a1222e1d7b78d8d3428c3e6c9781a6fd73945"
+        },
+        {
+          "startLine": 160,
+          "endLine": 175,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-tab-motion.ts"
+          ],
+          "mapping": "The fixed layer uses the measured strip viewport rectangle. Subtracting its left and top from the destination gives local bar coordinates. Scroll cancels the animation, so there is no container border or scroll offset correction.",
+          "sha256": "f79424d89f980fddc233fa1dfcb74bffa916b189e514cd3657ad9b03bf830f01"
+        },
+        {
+          "startLine": 176,
+          "endLine": 186,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-tab-motion.ts"
+          ],
+          "mapping": "The bar sits at the destination inside an overflow-hidden layer marked data-prism-tab-flight. Only the overlay receives positioning styles. DockKit keeps its own active indicator, tab geometry and controls.",
+          "sha256": "35ae54a02915d6e4b3b63e35740a44fc70829fe0f700804d3fe24e69b42d348d"
+        },
+        {
+          "startLine": 187,
+          "endLine": 198,
+          "status": "retained",
+          "nativeFiles": [
+            "src/native-tab-motion.ts",
+            "src/theme/client/runtime/motion-engine.ts"
+          ],
+          "mapping": "glideIndicator receives the measured start and end rectangles and the current motion tier. It retains stiffness 430, damping 30 and mass 0.9 for the FLIP translation and size change.",
+          "sha256": "bce2492d36c5567a8054c84c067ab558482b70b80301a342585c3f83043483f7"
+        },
+        {
+          "startLine": 199,
+          "endLine": 219,
+          "status": "host-specific",
+          "nativeFiles": [
+            "src/native-tab-motion.ts",
+            "src/theme/client/runtime/motion-engine.ts"
+          ],
+          "mapping": "The upstream fallback runs translateY and scaleY for 240ms with a fixed cubic-bezier curve. Prism relies on the shared motion engine for Web Animations support and easing fallback. It has no separate vertical animation.",
+          "sha256": "829470b3c119bee1e42465196fdb0e9e022bbc3d24fdfb452d482988ecbabf30"
+        },
+        {
+          "startLine": 220,
+          "endLine": 228,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-tab-motion.ts",
+            "src/theme/client/runtime/motion-engine.ts"
+          ],
+          "mapping": "If the engine returns no live glide animation, the adapter removes the layer immediately and skips the icon spring. Upstream can still attempt the icon after hiding a failed glide.",
+          "sha256": "c6c93bec1b8f749e26324f2dab052a177f57dd1bbc8faa9b682dd17833092c5b"
+        },
+        {
+          "startLine": 229,
+          "endLine": 247,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-tab-motion.ts",
+            "src/theme/shared/window-visibility.ts"
+          ],
+          "mapping": "An identity check makes cleanup safe after supersession. Completion, resize, captured scroll, pointerdown or suspension through visibility or occlusion changes can end the animation and release its layer and listeners.",
+          "sha256": "c356ff6545cc554233567419dc9af1c59a4c16508611314aba57448c700ff8a4"
+        },
+        {
+          "startLine": 248,
+          "endLine": 255,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-tab-motion.ts"
+          ],
+          "mapping": "Keep the 420ms safety floor from the pinned vtabs-constants.js and the 120ms margin. The timeout also covers the icon spring when its reported duration exceeds the glide duration.",
+          "sha256": "24ace43ce16fee8bccef6da63de3076d4d2472d270292e2536026a2f98e68d90"
+        },
+        {
+          "startLine": 256,
+          "endLine": 268,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-tab-motion.ts",
+            "src/theme/client/runtime/motion-engine.ts"
+          ],
+          "mapping": "The engine provides finished promises. Promise.all waits for the glide and optional spring. Both fulfillment and rejection call the same guarded stop function, with the timer as a backstop.",
+          "sha256": "4e8f26106757837dd61a6ff0f5edabd1932c37b73223594b06d3eece4d90a322"
+        },
+        {
+          "startLine": 269,
+          "endLine": 270,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-tab-motion.ts"
+          ],
+          "mapping": "Only the first SVG inside the selected occurrence title is eligible. An SVG inside a button, a button role or a DockKit tab close control is excluded. The chip and close control receive no spring transform.",
+          "sha256": "3edfaee4594d3e1176693331c1a3ee4383a3bce49f1226315da5e86025d37815"
+        },
+        {
+          "startLine": 271,
+          "endLine": 282,
+          "status": "retained",
+          "nativeFiles": [
+            "src/native-tab-motion.ts",
+            "src/theme/client/runtime/motion-engine.ts"
+          ],
+          "mapping": "The title SVG scales from 0.84 through 1.15 to 1. The vtab-active spring retains stiffness 450, damping 22, mass 0.85 and the current motion tier.",
+          "sha256": "799a63bfbaa5341fa9f4c6bc05e0045c830d74c21f05cdc03c22772df70cdf87"
+        },
+        {
+          "startLine": 283,
+          "endLine": 300,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-tab-motion.ts",
+            "src/theme/client/runtime/motion-engine.ts"
+          ],
+          "mapping": "Upstream releases the icon handle separately when it settles. Prism keeps it with the glide until joint cleanup. The engine clears a slot only if the finishing animation still owns it.",
+          "sha256": "c916caaf059044a50df432359dfa7e42aa4322faf0ea2521d7324fc2ef923075"
+        },
+        {
+          "startLine": 301,
+          "endLine": 314,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/native-tab-motion.ts",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "No /btw caustic timer, ready set or tracked completion attributes exist for a tab. Cancelling the selection animation has no effect on child session status.",
+          "sha256": "afc5ed27e7890146a3407fb0d47a02a11c162521d9ad6f2a1c9b0fc2b7a2afb9"
+        },
+        {
+          "startLine": 315,
+          "endLine": 328,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/native-tab-motion.ts",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "Upstream clears all timed caustics and unread marks in bulk. The native layout has no completion marks to remove from DockKit tabs.",
+          "sha256": "b37af7e2951e2375f74b0a61d18731b25e778e15df11ed3f9d0c3788ae1a1cf1"
+        },
+        {
+          "startLine": 329,
+          "endLine": 340,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "mapping": "The /btw processor receives Redux, body, agent and provider state plus cascade identifiers. The navigator consumes public session metadata and has no equivalent /btw run source.",
+          "sha256": "dc049de4b6edb7311940a7783403bded14c700fca25d20758cab2913c97d7684"
+        },
+        {
+          "startLine": 341,
+          "endLine": 347,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-tab-motion.ts",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "The previous tab and occurrence must match a live chip in the same session and pane, even when DockKit replaced its DOM. No completion history carries over to a reused tab.",
+          "sha256": "496e2732c0447d8745ed59567eeef05ad7a8b0cc6e2fe8fa32e884b0d3bb633d"
+        },
+        {
+          "startLine": 348,
+          "endLine": 354,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/theme/shared/native-sidebar.ts",
+            "src/client.tsx",
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "The open navigator shows a running dot only for a verified child of the current session. A live sessionStatus running value, including false, takes precedence over the roster fallback. The dot disappears when idle and never stamps a running attribute on the DockKit tab.",
+          "sha256": "b35aa5d685a14367067b242f8662b4cf04c07114db3172b32aee39da0279807f"
+        },
+        {
+          "startLine": 355,
+          "endLine": 359,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "mapping": "Upstream clears completion state and exits for non-/btw tabs. The navigator has no /btw category and treats child running status independently of completion.",
+          "sha256": "4bef2b05c3a615a56461ff03b066b0dfd382ed29e0607083346afd4ff5a0e8a2"
+        },
+        {
+          "startLine": 360,
+          "endLine": 374,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "mapping": "There is no /btw runKey lookup, active-tab unread acknowledgement or collection of running cascade IDs. Selecting a native tab does not acknowledge any inferred completion.",
+          "sha256": "0eb6fa32d02f4aff6d1492a97665e7a5e582bbfaec97458f90addf5f0b417ea2"
+        },
+        {
+          "startLine": 375,
+          "endLine": 383,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "mapping": "Upstream excludes loss of an active-only observation when testing for a running-to-stopped transition. Neither switching away nor seeing a child stop creates a completion event here.",
+          "sha256": "e41d9d59523d4db458a724d4a9ea209731ec31c8005171e31dcf7c8f2206103b"
+        },
+        {
+          "startLine": 384,
+          "endLine": 400,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/native-sidebar.module.css"
+          ],
+          "mapping": "The visible, unfrozen standard or ultra path replaces a caustic timer and removes its mark after 920ms. The navigator has no completion sweep. Its running dot pauses on occlusion and respects reduced motion.",
+          "sha256": "7a6f1e0a2f9eb184aa2eb77b29b912927eefd35d6d8fcc0f6b732fdb6f5c64b3"
+        },
+        {
+          "startLine": 401,
+          "endLine": 412,
+          "status": "no-active-consumer",
+          "nativeFiles": [
+            "src/native-sidebar.tsx",
+            "src/theme/shared/native-sidebar.ts"
+          ],
+          "mapping": "Upstream records readiness on inactive completed tabs and saves running, scope and prior active state. Prism stores no /btw history and shows no unread or ready pulse.",
+          "sha256": "473df9490bb687703482650ed8ee97e8dfad5429adb3ae263b4237fbd4193598"
+        },
+        {
+          "startLine": 413,
+          "endLine": 432,
+          "status": "partial",
+          "nativeFiles": [
+            "src/native-tab-motion.ts",
+            "src/native-sidebar.tsx"
+          ],
+          "mapping": "The controller rebuilds the per-strip selection map on sync and stops motion when a strip disappears. React removes obsolete running dots with their rows. No stale /btw keys, timers, ready tabs or native running marks require pruning.",
+          "sha256": "0d4435f7600a505762de8326b33492380182e399b0ee965e1e5b3deeae778836"
+        },
+        {
+          "startLine": 433,
+          "endLine": 447,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-tab-motion.ts",
+            "src/native-layout.ts"
+          ],
+          "mapping": "NativePrismLayout calls sync and clear. Bar creation, cancellation and the selection map stay private. There are no public caustic or ready queries.",
+          "sha256": "2ae2c09e8745566154a792c252756e7b1e7e379ad8ec78766f3ee8cc76c80770"
+        },
+        {
+          "startLine": 448,
+          "endLine": 452,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-tab-motion.ts"
+          ],
+          "mapping": "Each strip retains its own previous selection for the next sync. The adapter exposes neither a previous-tab setter nor a combined timer and completion state query.",
+          "sha256": "d0a4f5e53c8d43b940c0a992b0fc747566fed5395ca47d45d7d652eec5aee0fe"
+        },
+        {
+          "startLine": 453,
+          "endLine": 466,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-tab-motion.ts",
+            "src/native-layout.ts",
+            "src/client.tsx"
+          ],
+          "mapping": "A session change cannot animate from the previous session. Disabling tab motion or clearing the layout cancels the active animation and clears the selection map. Upstream has separate scope-change and unbind reset paths.",
+          "sha256": "e3cfa3a01d651cec46fd6229d0b3af726f8f623027a81d26da87ab4c1607aa92"
+        },
+        {
+          "startLine": 467,
+          "endLine": 478,
+          "status": "adapted-with-differences",
+          "nativeFiles": [
+            "src/native-tab-motion.ts",
+            "src/native-layout.ts"
+          ],
+          "mapping": "NativePrismLayout constructs the exported NativeTabMotion class directly. No namespace registration, global initializer or CommonJS fallback is required.",
+          "sha256": "ca69bddf3b46a5d552654a65cd87f0f1b8a2f49bfbba4dc0ff20347a05a9919d"
+        }
+      ]
+    }
+  ],
+  "validation": [
+    "tests/native-tab-motion.client.spec.ts",
+    "tests/native-boundaries.mjs"
+  ],
+  "limits": [
+    "The installed test selected two real terminals in both directions. Controlled DOM tests cover occlusion, remounts, stale callbacks and reduced tiers.",
+    "Motion follows selection changes in the existing horizontal DockKit strip. The temporary underline and eligible title SVG are the only motion targets. Focus alone, the close control and the native strip layout are outside the animation.",
+    "Child running status belongs to the header navigator. Harness supplies no /btw completion signal to this adapter, so caustic and unread effects are unsupported."
+  ],
+  "installedValidation": {
+    "status": "scoped",
+    "scope": "See native-post-v0022-glide.json for rc.1 terminal selection, aligned 3px bar, title spring, unaffected close glyph and cleanup.",
+    "remaining": [
+      "No live /btw producer. Reduced motion and occlusion are covered separately with controlled inputs."
+    ]
+  }
+}

@@ -399,7 +399,8 @@ function applyOwned(ctx: Context, startup: PrismResourceScope): void {
       }
       syncPrismRootAttributes(document.documentElement, values, colorScheme, media.matches)
       motionVisibility.configure(values.enabled && 'dshDesktop' in window)
-      layout.configure(values.enabled, [...slots.entries('conversation.view')].length, hostLocale, values.permissionIconTone)
+      layout.configure(values.enabled, [...slots.entries('conversation.view')].length, hostLocale, values.permissionIconTone,
+        values.sidePanelVerticalTabs === 'on' && (motion === 'standard' || motion === 'ultra'))
       chromeCopy.configure(values.enabled && hostLocale.toLowerCase().startsWith('zh'))
       fontPreview.sync(values)
       if (values.enabled && motion !== 'off') syncSpringCssVars(document.documentElement)

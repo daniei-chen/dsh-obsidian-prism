@@ -256,7 +256,8 @@
         "tests/native-sidebar-upstream.client.spec.tsx",
         "tests/native-guide-shells.client.spec.tsx",
         "tests/native-sidebar-hover.client.spec.tsx",
-        "tests/native-guide-shortcuts.client.spec.tsx"
+        "tests/native-guide-shortcuts.client.spec.tsx",
+        "tests/native-tab-motion.client.spec.ts"
       ],
       "scope": "Actual current-session tab IDs, additive keyboard navigator, native focus, exact guide identities and launcher visibility. Verified child ancestry, public live status, terminal chooser cancellation, role geometry and tone wraparound.",
       "limit": "Focused tests use controlled child projections and service failures; installed shell and terminal evidence is reported separately."
@@ -1463,6 +1464,22 @@
       ],
       "scope": "18 native boundary and 18 sidebar/browser checks, four installation checks. Real header hover, keyboard menu and provider shortcut on the same build.",
       "limit": "Read-only configuration failures, remapping and exact timeout edges use controlled tests."
+    },
+    "sidebar-tab-motion-runtime-review": {
+      "kind": "source-review",
+      "files": [
+        "docs/upstream-evidence/sidebar-tab-motion-runtime-review.json"
+      ],
+      "scope": "37 segments of the tab motion module, covering glide, icon spring, completion, running and cancellation paths.",
+      "limit": "The native strip stays horizontal. No native /btw completion signal was identified."
+    },
+    "native-post-v0022-glide": {
+      "kind": "installed-acceptance",
+      "files": [
+        "docs/upstream-evidence/native-post-v0022-glide.json"
+      ],
+      "scope": "19 boundary and 18 sidebar/browser checks, four installation checks. Two actual terminal selections in opposite directions across remounted native strips.",
+      "limit": "Reduced tiers, stale occurrence resets and occlusion used controlled tests."
     }
   },
   "channels": [
@@ -2957,7 +2974,7 @@
         {
           "id": "additive-native-navigator",
           "status": "portable-implemented",
-          "behavior": "The optional keyboard navigator selects existing tabs with distinct role marks, ordinals and light/dark stripes. Confirmed child chats use native running status. The guide offers the terminal provider’s shell picker. A separate switch returns the start page and its More menu to the native provider. An opt-in header preview retains focus across pointer gaps. The start page displays the native shortcut catalog.",
+          "behavior": "The optional keyboard navigator selects existing tabs with distinct role marks, ordinals and light/dark stripes. Confirmed child chats use native running status. The guide offers the terminal provider’s shell picker. A separate switch returns the start page and its More menu to the native provider. An opt-in header preview retains focus across pointer gaps. The start page displays the native shortcut catalog. Existing horizontal tab selections animate a temporary underline and the title SVG.",
           "upstreamFiles": [
             "vendor/side-panel-vtabs/vtabs-constants.js",
             "vendor/side-panel-vtabs/vtabs-dom.js",
@@ -2981,7 +2998,9 @@
             "src/native-guide.module.css",
             "src/theme/shared/schema.ts",
             "src/theme/client/ui/RuntimeSettings.tsx",
-            "src/native-sidebar-hover.ts"
+            "src/native-sidebar-hover.ts",
+            "src/native-tab-motion.ts",
+            "src/native-layout.ts"
           ],
           "evidence": [
             "sidebar-specs",
@@ -2992,7 +3011,9 @@
             "native-post-v0022-guide",
             "sidebar-constants-runtime-review",
             "sidebar-hover-runtime-review",
-            "native-post-v0022-hover"
+            "native-post-v0022-hover",
+            "sidebar-tab-motion-runtime-review",
+            "native-post-v0022-glide"
           ],
           "limitation": "Additive public header utility, not the twelve-file Antigravity rail just because navigation is vertical."
         },
@@ -3024,9 +3045,10 @@
             "native-layout-current",
             "sidebar-tab-marks-runtime-review",
             "sidebar-constants-runtime-review",
-            "sidebar-hover-runtime-review"
+            "sidebar-hover-runtime-review",
+            "sidebar-tab-motion-runtime-review"
           ],
-          "limitation": "The public header slot does not own the fullscreen rail or horizontal strip. Terminal titles use the public roster. Other provider titles are sampled on open or inventory notification. Hover applies to the owned header preview, not the native strip."
+          "limitation": "The public header slot does not own the fullscreen rail or horizontal strip. Terminal titles use the public roster. Other provider titles are sampled on open or inventory notification. Hover applies to the owned header preview, not the native strip. A horizontal selection effect is supported. Layout and resource controls remain native."
         }
       ]
     },

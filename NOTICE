@@ -3,9 +3,9 @@ An independent Obsidian Prism plugin for an existing DeepSeek Harness.
 
 Original theme: Obsidian Prism, Copyright (C) 2026 RMvdesi.
 
-Side-panel navigation: icons, palettes, hover navigation and role markers adapted from RMvdesi
+Side-panel navigation: icons, palettes, hover navigation, tab glide and role markers adapted from RMvdesi
 and Obsidian Prism contributors, GPL-3.0-only, beta.10 6a8919dd41ee5db907692d79cbf7094f18787456,
-vendor/side-panel-vtabs/{vtabs-constants.js,vtabs-dom-actions.js,vtabs-theme.css,vtabs-collapsed-ux.js}.
+vendor/side-panel-vtabs/{vtabs-constants.js,vtabs-dom-actions.js,vtabs-theme.css,vtabs-collapsed-ux.js,vtabs-motion.js}.
 
 Post-v0.0.22: adapted beta.10 model menu synchronization, Pulse speed card
 and capsule behavior, prompt preview, terminal font presets and wallpaper HUD

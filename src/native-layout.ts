@@ -1,4 +1,5 @@
 import { NativePermissionIcons } from './native-permission-icons.ts'
+import { NativeTabMotion } from './native-tab-motion.ts'
 import { isAssistantTranscriptChurn, mutationElement } from './theme/client/runtime/mutation-scope.ts'
 
 /** Reversible DOM markers for the shipped Harness shell. Native buttons and React owners remain in place. */
@@ -12,15 +13,20 @@ export class NativePrismLayout {
   private locale = 'zh-CN'
   private permissionTone = 'off'
   private readonly permissionIcons: NativePermissionIcons
+  private readonly tabMotion: NativeTabMotion
+  private animateTabs = false
   private readonly originals = new Map<Element, Map<string, string | null>>()
 
   constructor(private readonly doc: Document, private readonly openAutoReview?: () => void) {
     this.permissionIcons = new NativePermissionIcons(doc)
+    this.tabMotion = new NativeTabMotion(doc)
   }
 
   /** Activate layout markers only while Prism is enabled. @param enabled - Confirmed plugin preference. */
-  configure(enabled: boolean, viewCount = 12, locale = 'zh-CN', permissionTone = 'off'): void {
+  configure(enabled: boolean, viewCount = 12, locale = 'zh-CN', permissionTone = 'off', animateTabs = false): void {
     this.enabled = enabled
+    this.animateTabs = animateTabs
+    if (!animateTabs) this.tabMotion.clear()
     this.locale = locale
     this.permissionTone = permissionTone
     if (!enabled) { this.clear(); return }
@@ -46,6 +52,7 @@ export class NativePrismLayout {
 
   private sync(): void {
     if (!this.enabled) return
+    if (this.animateTabs) this.tabMotion.sync()
     this.permissionIcons.sync(this.permissionTone === 'duotone')
     for (const [element, attributes] of this.originals) if (!element.isConnected) {
       for (const [key, value] of attributes) {
@@ -242,6 +249,7 @@ export class NativePrismLayout {
   }
 
   private clear(): void {
+    this.tabMotion.clear()
     this.observer?.disconnect(); this.observer = undefined
     this.permissionIcons.destroy()
     if (this.frame !== 0) this.doc.defaultView?.cancelAnimationFrame(this.frame)

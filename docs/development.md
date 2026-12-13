@@ -1,5 +1,7 @@
 # Plugin development
 
+**DockKit selection.** Never retain the previous chip across a selection: the strip can be remounted. Match its tab and occurrence in the same current session and pane. The [installed check](upstream-evidence/native-post-v0022-glide.json) captures both glide directions, geometry, title SVG animation and cleanup on actual terminal selection.
+
 **Hover and shortcuts.** The native form owns sidePanelHoverExpand (off by default). The isolated boundaries runner checks the 360ms seam crossing, search focus, saved preference, accessibility and 390px keyboard menu. [Installed evidence](upstream-evidence/native-post-v0022-hover.json). Use parseAudit for the schema 4 range references and older schema 2 or 3 records.
 
 **Guide handoff.** The native-only setting `nativeSidebarGuide` defaults to off. Withdraw only the guide registration to return control to the host. The [installed test](upstream-evidence/native-post-v0022-guide.json) checks the native More menu, both terminal IDs and the return to Prism, without activating plugin management commands.

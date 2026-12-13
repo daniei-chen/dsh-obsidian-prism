@@ -237,13 +237,16 @@ async function run() {
   }
   async function settings(tab = 'workspace') {
     if (!await dialog.isVisible()) {
-      await page.getByRole('button', { name: '账号菜单', exact: true }).click()
-      await page.getByRole('menuitem', { name: '设置', exact: true }).click()
+      const account = page.getByRole('button', { name: /^(账号菜单|Account menu)$/ })
+      const opener = page.locator('[data-sidebar-opener]:visible').first()
+      if (!await account.isVisible() && await opener.isVisible()) await opener.click()
+      await account.click()
+      await page.getByRole('menuitem', { name: /^(设置|Settings)$/ }).click()
     }
-    await dialog.getByRole('button', { name: 'Prism 主题', exact: true }).click()
+    await dialog.getByRole('button', { name: /^(Prism 主题|Prism Theme)$/ }).click()
     await dialog.locator(`[data-prism-tab="${tab}"]`).click()
   }
-  async function closeSettings() { await dialog.getByRole('button', { name: '关闭', exact: true }).first().click() }
+  async function closeSettings() { await dialog.getByRole('button', { name: /^(关闭|Close)$/ }).first().click() }
   async function saved(action, key) {
     const [response] = await Promise.all([
       page.waitForResponse(response => new URL(response.url()).pathname === '/api/settings/mutate'
@@ -356,8 +359,9 @@ async function run() {
 
   try {
     const url = await startHost()
-    browser = await chromium.launch({ headless: true })
-    context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block' })
+    browser = await chromium.launch({ headless: true, timeout: 30_000 })
+    console.log(`[native-boundaries] headless Chromium ${browser.version()} launched`)
+    context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'zh-CN', serviceWorkers: 'block' })
     await context.route('**/*', async route => {
       const request = route.request(), target = new URL(request.url())
       const prompt = /\/api\/session\/prompt(?:\/|$)/.test(target.pathname)
@@ -373,8 +377,10 @@ async function run() {
       const url = new URL(request.url())
       if (url.pathname === '/prism-api/storage') storageRequests.push({ method: request.method(), refresh: url.searchParams.get('refresh') === '1' })
     })
-    await page.goto(url, { waitUntil: 'domcontentloaded' }); await page.locator('[data-sidebar-root]').waitFor()
-    dialog = page.getByRole('dialog', { name: '设置', exact: true })
+    console.log('[native-boundaries] loading isolated client')
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 15_000 }); await page.locator('[data-sidebar-root]').waitFor()
+    console.log('[native-boundaries] sidebar mounted')
+    dialog = page.getByRole('dialog', { name: /^(设置|Settings)$/ })
     original = await exportSettings()
     restoreSettings = async () => {
       await importSettings(original)
@@ -383,7 +389,7 @@ async function run() {
     }
     await importSettings({ ...original, settings: { ...original.settings, enabled: true, language: 'zh-CN',
       storageGuard: 'off', sidePanelVerticalTabs: 'off', sidePanelHoverExpand: 'off', nativeSidebarGuide: 'off', hiddenDockTabs: '', sidebarStudio: 'off', projectPartitions: 'off',
-      strictInputFocus: 'off', contextGuard: 'off', promptEnhancer: 'off', thoughtTranslate: 'off', autoUpdate: 'off' } })
+      motionLevel: 'standard', performanceMode: 'balanced', strictInputFocus: 'off', contextGuard: 'off', promptEnhancer: 'off', thoughtTranslate: 'off', autoUpdate: 'off' } })
     await closeSettings()
     storageRequests.length = 0 // Count the entire off-state reload, including first paint.
     await page.reload({ waitUntil: 'domcontentloaded' }); await page.locator('[data-sidebar-root]').waitFor()
@@ -586,6 +592,52 @@ async function run() {
     assert.notEqual(terminals[0].id, terminals[1].id, 'The real native owner must create distinct terminal tabs')
     assert.ok(terminals.every(tab => tab.occurrence), 'Observe the native resource occurrence identities')
     await record('two-real-native-terminal-tabs', { tabs: terminals, entryIdentity: terminalIdentity })
+
+    // Observe the indicator as Chromium inserts it; do not stretch a short
+    // flight to compensate for protocol round trips on a busy machine.
+    await page.evaluate(async () => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      window.__tabFlights = []
+      const selector = '[data-sidebar-right-session]:not([hidden]) [data-dockkit-strip] [role="tab"][aria-selected="true"] [data-sidebar-right-occurrence][data-sidebar-right-tab]'
+      const initial = document.querySelector(selector)
+      const strip = initial?.closest('[data-dockkit-strip]')
+      window.__tabState = () => {
+        const next = document.querySelector(selector), root = document.documentElement.dataset
+        return { tier: root.agCsMotion, perf: root.agCsPerfMode, suspended: root.prismMotionOccluded, hidden: document.hidden,
+          initialAttached: initial?.isConnected, sameStrip: strip === next?.closest('[data-dockkit-strip]'),
+          selectedCount: document.querySelectorAll(selector).length, sameTitle: next === initial,
+          activeWidth: next?.closest('[role="tab"]')?.getBoundingClientRect().width, flights: window.__tabFlights }
+      }
+      window.__tabObserver = new MutationObserver(mutations => {
+        for (const mutation of mutations) for (const layer of mutation.addedNodes) {
+          if (!(layer instanceof HTMLElement) || !layer.hasAttribute('data-prism-tab-flight')) continue
+          const bar = layer.firstElementChild
+          const effect = bar?.getAnimations()[0]?.effect
+          const active = document.querySelector('[data-sidebar-right-session]:not([hidden]) [data-dockkit-strip] [role="tab"][aria-selected="true"]')
+          const rect = active?.getBoundingClientRect()
+          const frame = layer.getBoundingClientRect()
+          window.__tabFlights.push({ direction: Math.sign(parseFloat(effect?.getKeyframes()[0].transform.match(/translate3d\(([-.\d]+)/)?.[1])),
+            aligned: !!rect && Math.abs(frame.left + parseFloat(bar.style.left) - rect.left - 4) < 1
+              && Math.abs(parseFloat(bar.style.width) - rect.width + 8) < 1,
+            thickness: bar.offsetHeight, transparent: getComputedStyle(layer).pointerEvents === 'none',
+            titleSpring: !!active?.querySelector('[data-sidebar-right-occurrence] svg')?.getAnimations().length,
+            closeAnimated: !!active?.querySelector('[data-dockkit-tab-close] svg')?.getAnimations().length })
+        }
+      })
+      window.__tabObserver.observe(document.body, { childList: true })
+    })
+    for (const [index, terminal] of terminals.entries()) {
+      await nativeTab(terminal.id).click()
+      try { await page.waitForFunction(count => window.__tabFlights.length >= count, index + 1) }
+      catch (error) { evidence.tabState = await page.evaluate(() => window.__tabState()); throw error }
+      await page.locator('[data-prism-tab-flight]').waitFor({ state: 'detached' })
+      assert.equal((await nativeTabs()).find(t => t.id === terminal.id)?.selected, true)
+    }
+    const flights = await page.evaluate(() => { window.__tabObserver.disconnect(); return window.__tabFlights })
+    assert.equal(flights.length, 2)
+    assert.ok(flights.every(f => f.aligned && f.thickness === 3 && f.transparent && f.titleSpring && !f.closeAnimated))
+    assert.equal(flights[0].direction * flights[1].direction, -1)
+    await record('native-tab-selection-glide-and-cleanup', { flights })
 
     let start = await guide(), details = await management(start)
     const checkbox = entryCheckbox(details, terminalIdentity)
@@ -797,21 +849,22 @@ async function run() {
     evidence.storageRequests = storageRequests.slice()
   } catch (error) {
     failure = sanitize(error.stack ?? String(error))
-    if (page && !page.isClosed()) evidence.focusFailure = await page.evaluate(() => ({
+    console.error('[native-boundaries] failed after %d checks: %s', checks.length, failure.split('\n')[0])
+    if (original && page && !page.isClosed()) evidence.focusFailure = await page.locator('body').evaluate(() => ({
       active: { tag: document.activeElement?.tagName, cls: document.activeElement?.className },
       documentFocused: document.hasFocus(), keys: window.__prismSidebarKeys,
       trace: window.__prismSidebarFocus,
       terminals: [...document.querySelectorAll('[data-sidebar-right-session]:not([hidden]) .xterm-helper-textarea')]
         .map(element => ({ tab: element.closest('[data-sidebar-right-tab]')?.getAttribute('data-sidebar-right-tab'),
           disabled: element.disabled, readOnly: element.readOnly, visible: !!element.getClientRects().length })),
-    })).catch(() => undefined)
-    if (page && !page.isClosed()) await page.screenshot({ path: join(output, 'failure.png') }).catch(() => {})
+    }), undefined, { timeout: 3000 }).catch(() => undefined)
+    if (page && !page.isClosed()) await page.screenshot({ path: join(output, 'failure.png'), timeout: 5000 }).catch(() => {})
   } finally {
     clearTimeout(startupTimer)
     const attempt = async (name, action) => {
       try { await action() } catch (error) { cleanup[name] = sanitize(String(error)); failure ??= `Cleanup failed (${name}): ${sanitize(String(error))}` }
     }
-    if (page && !page.isClosed()) {
+    if (original && page && !page.isClosed()) {
       await attempt('escapeError', () => page.keyboard.press('Escape'))
       if (cleanupTabs) await attempt('nativeTabCleanupError', cleanupTabs)
       if (restoreSettings) await attempt('settingsRestoreError', restoreSettings)

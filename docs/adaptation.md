@@ -1,5 +1,7 @@
 # Upstream adaptation and settings status
 
+**Native tab motion.** With vertical navigation enabled and standard or ultra motion, selecting another tab in the same right pane glides a 3px line beneath the target and briefly scales its title icon. The close target stays still. [Installed verification](upstream-evidence/native-post-v0022-glide.json).
+
 **Preview sidebar tabs.** With vertical navigation enabled, right-click its header button or press Shift+F10 there to enable Auto-expand on hover. The preview preserves editor focus. Clicking keeps it open for keyboard navigation. Guide cards now follow registered shortcuts. [Installed checks](upstream-evidence/native-post-v0022-hover.json).
 
 **Use the native sidebar start page.** Under Prism workspace settings, turn this on to use Harness provider cards and the More menu. Switch it off to restore Prism search and launcher preferences. Existing tabs stay open. [Installed verification](upstream-evidence/native-post-v0022-guide.json).

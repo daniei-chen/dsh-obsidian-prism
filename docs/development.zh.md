@@ -1,5 +1,7 @@
 # 插件开发
 
+**原生标签栏重建。** 切换时 DockKit 可能重建整条标签栏。请在相同会话和面板中按标签 ID 和实例 ID 重新查找上一个标签。[安装检查](upstream-evidence/native-post-v0022-glide.json)记录两个真实终端的双向滑动、指示条位置、图标动画和资源清理。
+
 **悬停与快捷键。** 原生设置表单保存 sidePanelHoverExpand，默认关闭。原生边界脚本检查跨间隙停留 360 毫秒、搜索焦点、重载持久化、快捷键标记和 390px 键盘菜单。[安装记录](upstream-evidence/native-post-v0022-hover.json)。请用 parseAudit 还原第 4 版分段清单中的索引和第 2、3 版记录。
 
 **起始页切换。** `nativeSidebarGuide` 默认关闭。开启时只撤销 Prism 起始页的注册，由原生侧栏提供工具卡和菜单。[安装检查](upstream-evidence/native-post-v0022-guide.json)验证菜单可打开、切换前后终端 ID 相同及 Prism 入口恢复，不执行菜单中的插件管理命令。

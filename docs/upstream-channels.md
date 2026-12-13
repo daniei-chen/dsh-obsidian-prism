@@ -1,5 +1,7 @@
 # beta.10 上游通道覆盖审计
 
+**右侧栏标签动效 · 本地验证。** [上游动效](upstream-evidence/sidebar-tab-motion-runtime-review.json)共 37 段、478 行。Harness 切换时可能重建标签栏，Prism 用会话、面板、标签和实例 ID 在新标签栏定位起点与终点。[安装记录](upstream-evidence/native-post-v0022-glide.json)覆盖同一构建的 37 项功能和 4 项安装、重启检查。当前[清单](upstream-segment-audit.md)为 96 份完整审查、13 份部分审查、641 份未审查。
+
 **侧栏悬停 · 本地验证。** 对照 [vtabs-constants.js](upstream-evidence/sidebar-constants-runtime-review.json) 与 [vtabs-collapsed-ux.js](upstream-evidence/sidebar-hover-runtime-review.json) 的 108 段、1,277 行。新增可选的悬停导航、跨间隙保持、右键和键盘设置、工具快捷键。当前[清单](upstream-segment-audit.md)为 95 份完整审查、13 份部分审查、642 份未审查。[安装验证](upstream-evidence/native-post-v0022-hover.json)覆盖 36 项功能、4 项安装及冷启动检查。
 
 **原生起始页 · 本地验证。** “使用原生侧栏起始页”让 Harness 接管工具卡和“更多”菜单。切换保留已有终端，关闭后恢复 Prism 搜索与隐藏偏好。最新[安装记录](upstream-evidence/native-post-v0022-guide.json)为 15 项边界、18 项侧栏和浏览器、4 项安装及冷启动检查，取代下方前一构建的计数。
